@@ -2,8 +2,8 @@
 
 **ID**: US-066
 **Story Points**: 3
-**Status**: backlog
-**Sprint**: unassigned
+**Status**: in-progress
+**Sprint**: S18
 
 ## Story
 
@@ -39,6 +39,10 @@ As a Data Architect, I want to see at a glance which connections in the diagram 
 
 - When: CIO opens a diagram in the web portal with n-connection indicator
 - Then: Indicator visible (read-only; no create button)
+
+## Implementation Notes
+
+Realized by the change `us-066-lineage-view`: every edge of the view carries `nConnectionCount` and `nConnections` (the count per connection type), and the canvas shows one focusable indicator with `•••` and the count at the same size at every zoom (AC1 to AC3). **AC4 is open:** the web portal is not part of the change.
 
 ## Technical Notes
 

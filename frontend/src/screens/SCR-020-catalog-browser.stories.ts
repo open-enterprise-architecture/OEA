@@ -31,6 +31,7 @@ import {
 } from '../test/catalogs'
 import { routedFetch } from '../test/fetch'
 import { clearTree } from '../navigation/store'
+import { showDetails } from '../test/showDetails'
 import { navigationApi } from '../test/navigation'
 
 // SCR-020 Catalog Browser (UC-06, US-046, US-049): a catalog with its entity table and the
@@ -353,5 +354,14 @@ export const NoShowDeletedForArchitect: Story = {
     await expect(await canvas.findByText('CRM System')).toBeInTheDocument()
     await expect(canvas.queryByRole('switch', { name: 'Show deleted' })).toBeNull()
     await expect(canvas.queryByText('Legacy CRM')).toBeNull()
+  },
+}
+
+/** "Show details" on the name of a row: a right click opens the details modal (SCR-012, us-066-lineage-view). */
+export const ShowDetails: Story = {
+  ...catalog(APPLICATIONS),
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByText('CRM System')
+    await showDetails(canvasElement, 'CRM System')
   },
 }

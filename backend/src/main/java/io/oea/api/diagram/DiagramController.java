@@ -19,8 +19,6 @@ import io.oea.api.generated.model.DiagramEntityChildList;
 import io.oea.api.generated.model.DiagramHierarchyLine;
 import io.oea.api.generated.model.DiagramEntityDetails;
 import io.oea.api.generated.model.DiagramEntityField;
-import io.oea.api.generated.model.PropertyValue;
-import io.oea.api.generated.model.PropertyValueValueRef;
 import io.oea.api.generated.model.DiagramEntityPage;
 import io.oea.api.generated.model.DiagramPage;
 import io.oea.api.generated.model.DiagramShape;
@@ -42,6 +40,7 @@ import io.oea.app.diagram.Diagrams;
 import io.oea.app.metamodel.PropertyVisibility;
 import io.oea.config.security.ConditionsEnforcedByHandler;
 import io.oea.app.diagramview.DiagramViews;
+import io.oea.api.EntityViewMapper;
 import io.oea.audit.AuditEvent;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.config.security.OeaAuthentication;
@@ -189,7 +188,8 @@ public class DiagramController implements DiagramsApi {
 					.map((connection) -> new DiagramViews.NewConnectionInput(connection.getKey(),
 							connection.getMetatypeId(), connection.getName(), connection.getDescription(),
 							properties(connection.getProperties()), connection.getSourceShapeId(),
-							connection.getTargetEntityId(), connection.getTargetNewEntityKey()))
+							connection.getSourceEdgeConnectionId(), connection.getTargetEntityId(),
+							connection.getTargetNewEntityKey()))
 					.toList();
 		List<DiagramViews.RemovedConnectionInput> removed = (request.getRemovedConnections() == null) ? List.of()
 				: request.getRemovedConnections()
@@ -272,7 +272,7 @@ public class DiagramController implements DiagramsApi {
 				new MetatypeSummary().id(details.metatypeId())
 					.name(details.metatypeName())
 					.abbreviation(details.metatypeAbbreviation()),
-				details.version(), details.properties().stream().map(DiagramController::value).toList(),
+				details.version(), details.properties().stream().map(EntityViewMapper::value).toList(),
 				details.fields()
 					.stream()
 					.map((field) -> new DiagramEntityField(field.propertyDefId(), field.readable(), field.writable()))
@@ -282,8 +282,9 @@ public class DiagramController implements DiagramsApi {
 
 	@Override
 	public ResponseEntity<DiagramEntityPage> searchDiagramReferenceTargets(UUID id, UUID propertyDefId, String part,
-			String q, Integer page, Integer pageSize) {
-		return entityPage(this.views.referenceTargets(id, propertyDefId, part, q, page(page), size(pageSize)));
+			UUID connectionMetatypeId, String q, Integer page, Integer pageSize) {
+		return entityPage(this.views.referenceTargets(id, propertyDefId, part, connectionMetatypeId, q, page(page),
+				size(pageSize)));
 	}
 
 	private static List<io.oea.app.entity.EntityInput.PropertyInput> properties(
@@ -293,27 +294,6 @@ public class DiagramController implements DiagramsApi {
 					.map((property) -> new io.oea.app.entity.EntityInput.PropertyInput(property.getPropertyDefId(),
 							property.getValue()))
 					.toList();
-	}
-
-	private static PropertyValue value(DiagramViews.Value value) {
-		PropertyValue result = new PropertyValue().propertyDefId(value.propertyDefId())
-			.propertyName(value.propertyName())
-			.dataType(PropertyValue.DataTypeEnum.fromValue(value.dataType()))
-			.redacted(value.redacted());
-		DiagramViews.Typed typed = value.typed();
-		if (typed != null) {
-			result.valueText(typed.text())
-				.valueInt(typed.integer())
-				.valueBool(typed.bool())
-				.valueDate(typed.date())
-				.valueEnum(typed.enumValue());
-			if (typed.reference() != null) {
-				result.valueRef(new PropertyValueValueRef().id(typed.reference().id())
-					.name(typed.reference().name())
-					.metatypeAbbr(typed.reference().metatypeAbbreviation()));
-			}
-		}
-		return result;
 	}
 
 	private static ResponseEntity<DiagramView> view(DiagramViews.View view) {
@@ -337,7 +317,12 @@ public class DiagramController implements DiagramsApi {
 										edge.metatypeId()),
 								edge.sourceShapeId(), edge.targetShapeId(),
 								edge.points().stream().map((point) -> new DiagramPoint(point.x(), point.y())).toList(),
-								edge.missingMandatory(), edge.conflict()))
+								edge.missingMandatory(), edge.conflict(), edge.nConnectionCount(),
+								edge.nConnections()
+									.stream()
+									.map((count) -> new io.oea.api.generated.model.DiagramNConnectionCount(
+											count.metatypeId(), count.metatypeName(), count.count()))
+									.toList()))
 						.toList(),
 					view.hierarchyLines()
 						.stream()

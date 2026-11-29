@@ -15,6 +15,7 @@ import { rejectsCursor } from '../api/cursors'
 import { fetchMetatypes, type MetatypeDetail } from '../api/metamodel'
 import { rateLimitMessage } from '../api/problem'
 import RestoreEntityDialog from '../components/deleted/RestoreEntityDialog.vue'
+import EntityName from '../components/EntityName.vue'
 import RestoreNotice from '../components/deleted/RestoreNotice.vue'
 import { currentLanguage } from '../i18n'
 import { label, labelKeys } from '../i18n/labels'
@@ -172,7 +173,7 @@ async function conflicted(target: RestoreTarget, reason: 'stale' | 'endpoint-del
           <li v-for="entry in items" :key="entry.id" data-testid="deleted-entity" class="flex items-center justify-between gap-3 px-4 py-3">
             <span class="flex min-w-0 flex-1 flex-col">
               <span class="truncate font-medium text-highlighted">
-                {{ entry.name }}
+                <EntityName :entity-id="entry.id" :name="entry.name" :connection="entry.isConnection" />
                 <span v-if="entry.isConnection && entry.source && entry.target" class="text-sm font-normal text-muted" data-testid="deleted-entity-ends">
                   ({{ entry.source.name }} → {{ entry.target.name }})
                 </span>

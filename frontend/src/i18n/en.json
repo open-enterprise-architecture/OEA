@@ -1624,8 +1624,10 @@
       "hintEdges": "Select an edge with Tab or a click: a double click adds a bend point, a double click on a bend point removes it, Delete removes the edge from the diagram.",
       "connectFrom": "Drag from here to another shape to draw a connection",
       "forbiddenConnection": "You may not create connections of this type. A connection of a scoping type needs the permission to assign visibility scopes.",
-      "details": "Details",
-      "hintDelete": "Ctrl+Delete deletes the selected entity from the repository."
+      "details": "Properties",
+      "hintDelete": "Ctrl+Delete deletes the selected entity from the repository.",
+      "showDetails": "Show details",
+      "showLineage": "Show lineage"
     },
     "details": {
       "label": "Details of the selected entity",
@@ -1790,6 +1792,22 @@
         "length": "A tag has at most {length} characters.",
         "count": "At most {max} tags."
       }
+    },
+    "nConnections": {
+      "limit": "At most {count} n-connections can be changed with one save.",
+      "indicator": "{count} further connections",
+      "label": "Further connections of the connection",
+      "chips": "Connection types",
+      "saveFirst": "Save the connection first; then connections can be added.",
+      "none": "No connections of this type",
+      "keep": "Keep",
+      "remove": "Remove {name}",
+      "unsaved": "Unsaved",
+      "undo": "Undo",
+      "noTypes": "No connection type may start at this connection.",
+      "type": "Connection type",
+      "target": "Target",
+      "open": "Further connections…"
     }
   },
   "dashboards": {
@@ -1993,5 +2011,121 @@
     "showLegend": "Show legend",
     "showDataLabels": "Show data labels",
     "metamodelFailed": "The element types could not be loaded."
+  },
+  "entityDetails": {
+    "show": "Show details",
+    "showLineage": "Show lineage",
+    "back": "Back",
+    "description": "The details of the entity, read-only",
+    "tabs": {
+      "overview": "Overview",
+      "connections": "Connections",
+      "diagrams": "Diagrams",
+      "lineage": "Lineage",
+      "history": "History"
+    },
+    "solutionBadge": "Solution: {name}",
+    "solutionStateLabel": "State of the solution",
+    "solutionState": "The entity as the solution sees it, read-only",
+    "showRepository": "Show repository state",
+    "loading": "Loading the details…",
+    "failed": "The details could not be loaded.",
+    "gone": "The entity no longer exists or is not visible to you.",
+    "deleted": "Deleted {time}",
+    "incomplete": "Incomplete: {properties}",
+    "proposed": "Proposed by the solution {name}; it does not exist in the repository yet.",
+    "metatype": "Type",
+    "version": "Version",
+    "descriptionLabel": "Description",
+    "source": "Source",
+    "target": "Target",
+    "noConnections": "No connections",
+    "group": "{type} – {direction} ({count})",
+    "direction": {
+      "outgoing": "outgoing",
+      "incoming": "incoming"
+    },
+    "loadMore": "Load more",
+    "noDiagrams": "No diagram shows this entity.",
+    "shapes": "{count} shapes",
+    "notice": {
+      "diagrams": "Diagrams show the repository.",
+      "lineage": "Lineage of the repository; the changes of this solution are not applied",
+      "history": "The history shows the repository."
+    },
+    "openLineage": "Open on lineage page",
+    "openHistory": "Open the change history",
+    "lifecycle": {
+      "active": "Active",
+      "modified": "Modified by the solution",
+      "retiring": "Retiring",
+      "proposed": "Proposed"
+    }
+  },
+  "lineage": {
+    "title": "Data lineage",
+    "intro": "Where the data of a data object or a system comes from and where it goes, along the data flows.",
+    "controls": "Lineage controls",
+    "start": "Start",
+    "startHelp": "Search a data object or a system by name.",
+    "startChosen": "Chosen: {name}",
+    "startPlaceholder": "Name of a data object or a system",
+    "startResults": "Found entities",
+    "startNone": "No entity found.",
+    "direction": "Direction",
+    "directions": {
+      "downstream": "Downstream",
+      "upstream": "Upstream",
+      "both": "Both",
+      "impact": "Impact"
+    },
+    "depth": "Depth",
+    "depthRefused": "The depth is a whole number from {min} to {max}.",
+    "filter": "Show only these types",
+    "filterRefused": "At most {max} types can be chosen.",
+    "dataObject": "Data object",
+    "dataObjectHelp": "Optional: follow only the flows that carry this data object.",
+    "dataObjectClear": "Remove the data object",
+    "pick": "Choose a start to see its lineage.",
+    "graph": "Lineage graph",
+    "fitView": "Fit view",
+    "from": "Show lineage from here",
+    "mark": {
+      "start": "Start",
+      "origin": "Origin",
+      "sink": "Sink",
+      "impact": "Impact",
+      "cycle": "Cycle"
+    },
+    "edge": {
+      "flow": "Data flow",
+      "association": "Data association"
+    },
+    "moreCarried": "+{count}",
+    "moreCarriedOrMore": "+{count} or more",
+    "restricted": "Restricted",
+    "loading": "Loading the lineage…",
+    "incomplete": "The lineage model is incomplete",
+    "incompleteHint": "A metamodel administrator has to set the data object, data flow and carries-data types of the lineage model.",
+    "configure": "Open the lineage model",
+    "gone": "The start no longer exists.",
+    "failed": "The lineage could not be loaded.",
+    "cycleDetected": "Cycle detected",
+    "truncated": "The lineage is incomplete: it has more nodes or edges than the query returns.",
+    "capped": "Only the first 500 nodes are drawn; {count} more are listed below.",
+    "empty": "No lineage for this entity",
+    "restCaption": "Nodes that are not drawn",
+    "table": {
+      "name": "Name",
+      "roles": "Roles",
+      "depth": "Depth"
+    },
+    "role": {
+      "origin": "Origin",
+      "intermediate": "Intermediate",
+      "sink": "Sink",
+      "reader": "Reader",
+      "writer": "Writer"
+    }
   }
 }

@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { WidgetData } from '../../api/dashboards'
 import type { Outcome } from '../../api/session'
+import EntityName from '../EntityName.vue'
 
 // A table widget (US-058): the page of rows from the dashboard data, and further pages per widget
 // (design D4 of us-055-dashboards). Values are text; a column the reader may not see is marked and
@@ -75,7 +76,8 @@ async function goTo(page: number) {
           <tbody>
             <tr v-for="row in current.table.rows" :key="row.entityId" data-testid="widget-row">
               <td v-for="column in current.table.columns" :key="column.key" class="border-b border-default px-2 py-1">
-                {{ row.values[column.key] ?? '' }}
+                <EntityName v-if="column.key === 'name' && (row.values[column.key] ?? '') !== ''" :entity-id="row.entityId" :name="row.values[column.key] ?? ''" />
+                <template v-else>{{ row.values[column.key] ?? '' }}</template>
               </td>
             </tr>
           </tbody>

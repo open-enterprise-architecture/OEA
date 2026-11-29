@@ -88,6 +88,14 @@ export const METATYPE_PROCESS = 'c1000000-0000-4000-8000-000000000002'
 export const METATYPE_OUTSIDER = 'c1000000-0000-4000-8000-000000000003'
 /** Connection types of the viewpoint: "Flow" stores a length of 150 pt, "Association" has none (90 pt). */
 export const METATYPE_FLOW = 'c1000000-0000-4000-8000-000000000011'
+/** The connection types that may start at a connection of a flow (us-066-lineage-view): "Carries Data" and "Security Control". */
+export const METATYPE_CARRIES = 'c0000000-0000-4000-8000-00000000ca01'
+export const METATYPE_SECURITY = 'c0000000-0000-4000-8000-00000000ca02'
+export const N_TYPES = [
+  { id: METATYPE_CARRIES, name: 'Carries Data' },
+  { id: METATYPE_SECURITY, name: 'Security Control' },
+]
+
 export const METATYPE_ASSOCIATION = 'c1000000-0000-4000-8000-000000000012'
 
 type ViewpointConfig = Viewpoint
@@ -244,6 +252,9 @@ export function allowedConnections(source: string, target: string): AllowedConne
     options.push({ connectionMetatype: flow, direction: 'source-to-target' })
   } else if (source === METATYPE_PROCESS && target === METATYPE_COMPONENT) {
     options.push({ connectionMetatype: flow, direction: 'target-to-source' })
+  } else if (source === METATYPE_FLOW && target === '') {
+    // without a target: the types that may start at a connection of the type (us-066-lineage-view D4)
+    options.push({ connectionMetatype: { ...N_TYPES[0]!, abbreviation: 'CD' }, direction: 'source-to-target' })
   }
   return { allowed: options.length > 0, options }
 }
@@ -329,6 +340,8 @@ export function edge(overrides: Partial<DiagramEdge> = {}): DiagramEdge {
     points: [],
     missingMandatory: [],
     conflict: false,
+    nConnectionCount: 0,
+    nConnections: [],
     ...overrides,
   }
 }
@@ -404,12 +417,31 @@ export interface DiagramApiOptions {
   blockedEntities?: number[]
   /** the page size of the fake entity search */
   searchPageSize?: number
+  /** the n-connections of the edges (us-066-lineage-view): connections that start at the connection of an edge */
+  nEntries?: NEntry[]
+  /** the targets of the search `part=n-connection` */
+  nTargets?: DiagramEntity[]
+  /** the page size of the n-connections of the panel */
+  nPageSize?: number
   /** the deletion: what the preview names per entity, the IDs a deletion takes along, and a rejection of the preview or the deletion */
   deletion?: {
     previews?: Record<number, { childCount: number; connectionCount: number; solutions?: { id: string; name: string; deltaCount: number }[]; cascade?: number[] }>
     rejectPreview?: { status: number; type?: string }
     rejectDelete?: { status: number; type?: string; extra?: Record<string, unknown> }
   }
+}
+
+/** An n-connection of the fake backend. */
+export interface NEntry {
+  id: number
+  edgeConnectionId: number
+  version?: number
+  name?: string
+  metatypeId: string
+  metatypeName: string
+  targetId: number
+  targetName: string
+  targetMetatypeName?: string
 }
 
 export type DiagramApi = typeof fetch & {
@@ -421,6 +453,7 @@ export type DiagramApi = typeof fetch & {
     lines: DiagramHierarchyLine[]
     saves: DiagramViewWrite[]
     entities: Record<number, FakeEntity>
+    nEntries: NEntry[]
     queries: { entityIds: number[]; shownEntityIds: number[] }[]
     /** the viewpoint of the canvas after a change; `undefined` while the fake shows the viewpoint of the stories */
     viewpoint?: Viewpoint
@@ -442,6 +475,7 @@ export function diagramApi(options: DiagramApiOptions): DiagramApi {
     saves: [] as DiagramViewWrite[],
     queries: [] as { entityIds: number[]; shownEntityIds: number[] }[],
     entities: structuredClone(options.entityStates ?? fakeEntities()),
+    nEntries: structuredClone(options.nEntries ?? []),
     viewpoint: options.viewpoint,
   }
   let counter = 100
@@ -466,9 +500,20 @@ export function diagramApi(options: DiagramApiOptions): DiagramApi {
     state.viewpoint ? !state.viewpoint.allowedMetatypes.some((type) => type.id === entry.entity.metatypeId) : entry.conflict
   const edgeConflict = (entry: DiagramEdge): boolean =>
     state.viewpoint ? !state.viewpoint.allowedRelations.some((type) => type.id === entry.connection.metatypeId) : entry.conflict
+  /** the counts of the n-connections of an edge, per type by name ignoring case */
+  const nCounts = (connectionId: number) => {
+    const counts = new Map<string, { metatypeId: string; metatypeName: string; count: number }>()
+    for (const entry of state.nEntries.filter((candidate) => candidate.edgeConnectionId === connectionId)) {
+      const found = counts.get(entry.metatypeId) ?? { metatypeId: entry.metatypeId, metatypeName: entry.metatypeName, count: 0 }
+      found.count += 1
+      counts.set(entry.metatypeId, found)
+    }
+    const list = [...counts.values()].sort((a, b) => a.metatypeName.toLowerCase().localeCompare(b.metatypeName.toLowerCase()))
+    return { nConnectionCount: list.reduce((sum, entry) => sum + entry.count, 0), nConnections: list }
+  }
   const viewOf = (found: Diagram): DiagramView => {
     const shapes = state.shapes.map((entry) => ({ ...entry, conflict: shapeConflict(entry) }))
-    const edges = state.edges.map((entry) => ({ ...entry, conflict: edgeConflict(entry) }))
+    const edges = state.edges.map((entry) => ({ ...entry, conflict: edgeConflict(entry), ...nCounts(entry.connection.id) }))
     const conflictCount = shapes.filter((entry) => entry.conflict).length + edges.filter((entry) => entry.conflict).length
     return { diagram: found, viewpoint: state.viewpoint ?? viewpointConfig(), shapes, edges, hierarchyLines: state.lines, askNewParent: options.askNewParent ?? true, conflictCount }
   }
@@ -655,7 +700,7 @@ export function diagramApi(options: DiagramApiOptions): DiagramApi {
         const createdConnections = new Map<string, { id: number; metatypeId: string; values: Record<string, string> }>()
         const entityOfShape = (shapeId: string) => state.shapes.find((entry) => entry.id === shapeId)?.entity
         for (const connection of request.newConnections ?? []) {
-          if (connection.sourceShapeId) continue
+          if (connection.sourceShapeId || connection.sourceEdgeConnectionId !== undefined) continue
           const first = (request.edges ?? []).find((entry) => entry.newConnectionKey === connection.key)
           entityCounter += 1
           const values = Object.fromEntries((connection.properties ?? []).map((property) => [property.propertyDefId, property.value]))
@@ -674,8 +719,26 @@ export function diagramApi(options: DiagramApiOptions): DiagramApi {
             points: entry.points,
             missingMandatory: connection ? mandatoryMissing(connection) : [],
             conflict: false,
+            ...nCounts(connection?.id ?? entry.connectionId ?? -1),
           }
         })
+        // the n-connections: new ones start at the connection of an edge, removed ones leave
+        const goneN = new Set((request.removedConnections ?? []).map((removal) => removal.connectionId))
+        state.nEntries = state.nEntries.filter((entry) => !goneN.has(entry.id))
+        for (const connection of request.newConnections ?? []) {
+          if (connection.sourceEdgeConnectionId === undefined) continue
+          const target = [...ENTITIES, ...(options.nTargets ?? [])].find((entity) => entity.id === connection.targetEntityId)
+          entityCounter += 1
+          state.nEntries.push({
+            id: entityCounter,
+            edgeConnectionId: connection.sourceEdgeConnectionId,
+            metatypeId: connection.metatypeId,
+            metatypeName: N_TYPES.find((type) => type.id === connection.metatypeId)?.name ?? 'Connection',
+            targetId: connection.targetEntityId ?? 0,
+            targetName: target?.name ?? 'Entity',
+            targetMetatypeName: target?.metatype.name,
+          })
+        }
         // the assignments (us-075-lane-assignments): removed connections leave the shapes, new ones without an edge join them
         const model = options.organization as Record<string, { metatypeId: string | null }> | undefined
         const listOf = (metatypeId: string): 'orgUnits' | 'roles' | 'persons' | 'realizedBy' | undefined =>
@@ -795,13 +858,37 @@ export function diagramApi(options: DiagramApiOptions): DiagramApi {
       )
       return respond(200, { items, truncated: false })
     }
+    const nList = /^\/api\/v1\/entities\/(\d+)\/connections$/.exec(path)
+    if (nList && method === 'GET') {
+      const type = url.searchParams.get('metatypeId')
+      const all = state.nEntries.filter((entry) => entry.edgeConnectionId === Number(nList[1]) && entry.metatypeId === type).sort((a, b) => a.targetName.toLowerCase().localeCompare(b.targetName.toLowerCase()))
+      const size = options.nPageSize ?? Number(url.searchParams.get('pageSize') ?? 50)
+      const index = Number(url.searchParams.get('page') ?? 0)
+      const items = all.slice(index * size, (index + 1) * size).map((entry) => ({
+        id: entry.id,
+        name: entry.name ?? `${entry.metatypeName} #${entry.id}`,
+        version: entry.version ?? 1,
+        metatype: { id: entry.metatypeId, name: entry.metatypeName, abbreviation: '' },
+        lifecycle: 'active' as const,
+        otherEnd: { id: entry.targetId, name: entry.targetName, metatype: { id: 'a0000000-0000-4000-8000-0000000000aa', name: entry.targetMetatypeName ?? 'Data Object', abbreviation: '' }, connection: false, lifecycle: 'active' as const },
+      }))
+      return respond(200, {
+        items,
+        page: { page: index, pageSize: size, totalElements: all.length, totalPages: Math.ceil(all.length / size) },
+        nextCursor: (index + 1) * size < all.length ? `n-cursor-${index + 1}` : null,
+      })
+    }
     if (path === '/api/v1/metamodel/allowed-connections' && method === 'GET') {
       return respond(200, (options.allowed ?? allowedConnections)(url.searchParams.get('sourceMetatypeId') ?? '', url.searchParams.get('targetMetatypeId') ?? ''))
     }
     const targets = /^\/api\/v1\/views\/diagrams\/([^/]+)\/reference-targets$/.exec(path)
     if (targets && method === 'GET') {
       const q = (url.searchParams.get('q') ?? '').toLowerCase()
-      const part = url.searchParams.get('part') as 'org-unit' | 'role' | 'person' | 'realizer' | null
+      const part = url.searchParams.get('part') as 'org-unit' | 'role' | 'person' | 'realizer' | 'n-connection' | null
+      if (part === 'n-connection') {
+        const found = (options.nTargets ?? []).filter((entity) => entity.name.toLowerCase().includes(q))
+        return respond(200, { items: found, page: { page: 0, pageSize: 20, totalElements: found.length, totalPages: 1 } })
+      }
       if (part) {
         const found = (options.assignmentTargets?.[part] ?? []).filter((entity) => entity.name.toLowerCase().includes(q))
         return respond(200, { items: found, page: { page: 0, pageSize: 20, totalElements: found.length, totalPages: 1 } })

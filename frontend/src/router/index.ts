@@ -9,6 +9,7 @@ import DiagramPage from '../pages/DiagramPage.vue'
 import DiagramsPage from '../pages/DiagramsPage.vue'
 import EntityHistoryPage from '../pages/EntityHistoryPage.vue'
 import ChangePasswordPage from '../pages/ChangePasswordPage.vue'
+import LineagePage from '../pages/LineagePage.vue'
 import LoginPage from '../pages/LoginPage.vue'
 import MetamodelPage from '../pages/MetamodelPage.vue'
 import PropertyVisibilityPage from '../pages/PropertyVisibilityPage.vue'
@@ -65,6 +66,8 @@ export const router = createRouter({
     { path: '/solutions/:id/diff', name: 'solution-diff', component: SolutionDiffPage, props: true },
     // the change history of an entity, opened from a catalog row (SCR-026, us-098-entity-history)
     { path: '/entities/:id/history', name: 'entity-history', component: EntityHistoryPage, props: true },
+    // the data lineage of a data object or a system (SCR-023, us-066-lineage-view)
+    { path: '/lineage', name: 'lineage', component: LineagePage },
     // the deleted entities with their restore (SCR-068, s17-deleted-entities)
     { path: '/entities/deleted', name: 'deleted-entities', component: DeletedEntitiesPage },
   ],

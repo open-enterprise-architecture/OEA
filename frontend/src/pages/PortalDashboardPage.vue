@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, provide, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { DashboardConfig, DashboardData } from '../api/dashboards'
 import { fetchPortalDashboard, fetchPortalDashboardData, fetchPortalWidgetData } from '../api/portal'
 import { rateLimitMessage, RequestRejected } from '../api/problem'
 import ChartWidget from '../components/dashboard/ChartWidget.vue'
 import DashboardGrid from '../components/dashboard/DashboardGrid.vue'
+import { ENTITY_DETAILS_ENABLED } from '../components/EntityName.vue'
 import KpiWidget from '../components/dashboard/KpiWidget.vue'
 import TableWidget from '../components/dashboard/TableWidget.vue'
 import TextWidget from '../components/dashboard/TextWidget.vue'
@@ -16,6 +17,8 @@ import { refreshSession, session } from '../session/store'
 // drop or resizing. The configuration and the data are read in parallel; "Refresh" reads the data
 // again, there is no polling.
 const props = defineProps<{ id: string; fetchFn?: typeof fetch }>()
+// the portal has no "Show details" (design D2 of us-066-lineage-view)
+provide(ENTITY_DETAILS_ENABLED, false)
 const { t, locale } = useI18n()
 
 const config = ref<DashboardConfig>()

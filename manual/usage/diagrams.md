@@ -2,7 +2,7 @@
 title: Diagrams
 covers:
   screens: [SCR-021, SCR-067]
-  stories: [US-074, US-075, US-076, US-083]
+  stories: [US-074, US-075, US-076, US-083, US-066, US-067]
 ---
 
 # Diagrams
@@ -121,7 +121,7 @@ The lineage through processes and the data objects in the read-only portal canva
 
 ## Details of an entity
 
-Select a shape to open the details panel of its entity beside the canvas. It shows the name, the description, the type and the version of the entity and one field for each property of its type, in the order of the type; a required property is marked. Close the panel with the close button or with Escape; Tab leads from the selected shape into the panel.
+Select a shape to open the details panel of its entity beside the canvas (the menu entry *Properties*). It shows the name, the description, the type and the version of the entity and one field for each property of its type, in the order of the type; a required property is marked. Close the panel with the close button or with Escape; Tab leads from the selected shape into the panel.
 
 - **Read:** every holder of `entity:read` sees the values. A value you may not read, for example one that is restricted to a role, shows as *Restricted*. Without `entity:write` the panel is read-only.
 - **Change:** with `entity:write` you change the name, the description and the values of the properties you may write. A property that is restricted to a role you do not hold shows its value without an input field. For a reference property you search the entities of the referenced type by name. An empty input removes the value.
@@ -141,8 +141,20 @@ A connection is an entity of its own: it joins a source entity with a target ent
 - **Bend points:** double-click an edge to add a bend point, drag a bend point of the selected edge to move it, and double-click a bend point to remove it. An edge has at most 50 bend points.
 - **Select and remove:** reach an edge with Tab or click it; its details open next to the canvas (see [Details of an entity](#details-of-an-entity)). *Remove from diagram*, Delete or the context menu of the edge removes only the edge; **the connection stays in the repository.** Removing a shape removes its edges, and a connection that was only drawn and not yet saved disappears with its last edge.
 - **Limits:** a diagram holds at most 4000 edges, and one save creates at most 500 new connections; the canvas tells when a limit is reached.
+- **Context menu:** a right click, or Shift+F10 or the context menu key on a selected shape or edge, opens the menu of the canvas, **also for readers**. *Properties* opens the details panel next to the canvas, *Show details* opens the [entity details](./entity-details) of the shape or of the connection in a window, and *Show lineage* opens the [lineage page](./data-lineage) for an element. An edge has no lineage. The entries *Remove from diagram* and the others need the permissions they needed before.
 
 If a connection is deleted, its edges are hidden; they show again when it is restored. A stored edge stays when the viewpoint no longer allows its connection type, but it is a conflict (see [Change the viewpoint](#change-the-viewpoint)), and you cannot draw new ones of that type.
+
+## Further connections of a connection (n-connections) {#n-connections}
+
+A connection can itself be the source of further connections, for example a data flow that carries data objects (*Carries Data*) or has a security control. These are **n-connections**. An edge with n-connections shows one circle with `•••` and their number, at the same size at every zoom; a connection without n-connections has no circle.
+
+- **Open the panel:** double-click the circle, or focus it with Tab and press Enter or Space. A double click on the circle adds no bend point. The panel names the connection (*Source → Target (type)*) and shows one chip per connection type with its count, for example *Carries Data (2)*. All chips are active at first. A click on a chip while all are active keeps only that type; further clicks switch a type on or off, and switching the last one off shows all again. Below, each entry reads *Carries Data #103 → Customer Master (Data Object, ID 42)*; *Load more* shows more than 50. A right click on a name offers *Show details*, which shows the properties of the connection or of the target.
+- **Add:** with `entity:write`, *Add* offers the connection types that may start at this connection and searches the targets they allow by name. The new connection is marked *Unsaved* and counted by the circle; *Save* creates it with the layout. The viewpoint need not allow the type. A connection that is not saved yet cannot get n-connections: *Add* is disabled until you have saved it. For an edge without n-connections, open the panel with *Further connections…* in the context menu of the edge.
+- **Remove:** with `entity:delete`, *×* marks an entry for removal; it is struck through until *Save* deletes the connection (it can be restored like any deleted entity), and *Keep* takes the mark back. Without these permissions the panel has no *Add* and no *×*.
+- **Limits:** one save adds at most 500 and removes at most 500 n-connections. If someone changed an n-connection since you read it, the save answers that it was changed by someone else and saves nothing.
+
+The web portal does not show the circle or the panel in this release.
 
 ## Change the viewpoint {#change-the-viewpoint}
 

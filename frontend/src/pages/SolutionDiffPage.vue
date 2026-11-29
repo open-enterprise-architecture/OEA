@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import EntityName from '../components/EntityName.vue'
 import { rejectsCursor } from '../api/cursors'
 import { rateLimitMessage, RequestRejected } from '../api/problem'
 import {
@@ -210,7 +211,14 @@ const sides = ['current', 'target'] as const
                 :icon="badge(entry).icon"
                 :label="t(`solutions.deltas.types.${entry.deltaType}`)"
               />
-              <h2 :id="`diff-${entry.deltaId}`" class="font-semibold text-highlighted">{{ entry.name }}</h2>
+              <h2 :id="`diff-${entry.deltaId}`" class="font-semibold text-highlighted">
+                <EntityName
+                  :entity-id="entry.entityId ?? undefined"
+                  :delta-id="entry.entityId == null ? entry.deltaId : undefined"
+                  :name="entry.name"
+                  :solution="{ id: props.id, name: solution?.name ?? '' }"
+                />
+              </h2>
               <span class="text-sm text-muted">{{ label(labelKeys.metatype(entry.metatypeId), entry.metatypeName) }}</span>
             </header>
             <SolutionConflicts :conflicts="entry.conflicts ?? []" />

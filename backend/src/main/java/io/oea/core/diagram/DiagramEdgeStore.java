@@ -91,6 +91,34 @@ public class DiagramEdgeStore {
 				diagramId);
 	}
 
+	/** The active connections of one metatype that start at a connection. */
+	public record NConnectionCount(UUID metatypeId, String metatypeName, int count) {
+	}
+
+	/**
+	 * The active connections that start at the given connections (n-connections, ADR-010) per source
+	 * and connection metatype, in one grouped query, by metatype name ignoring case, then ID.
+	 */
+	public Map<Integer, List<NConnectionCount>> nConnections(Collection<Integer> connectionIds) {
+		Map<Integer, List<NConnectionCount>> found = new HashMap<>();
+		if (connectionIds.isEmpty()) {
+			return found;
+		}
+		this.jdbc.query("""
+				SELECT ec.source_entity_id, c.metatype_id, m.name, count(*)
+				FROM entity_connections ec
+				JOIN entities c ON c.id = ec.entity_id AND c.deleted_at IS NULL
+				JOIN entities t ON t.id = ec.target_entity_id AND t.deleted_at IS NULL
+				JOIN metatypes m ON m.id = c.metatype_id
+				WHERE ec.source_entity_id = ANY (?)
+				GROUP BY ec.source_entity_id, c.metatype_id, m.name
+				ORDER BY ec.source_entity_id, lower(m.name), c.metatype_id""", (rs) -> {
+			found.computeIfAbsent(rs.getInt(1), (id) -> new ArrayList<>())
+				.add(new NConnectionCount(rs.getObject(2, UUID.class), rs.getString(3), rs.getInt(4)));
+		}, (Object) connectionIds.toArray(Integer[]::new));
+		return found;
+	}
+
 	/** The IDs among the given ones that are edges of another diagram. */
 	public Set<UUID> idsOfOtherDiagrams(UUID diagramId, Collection<UUID> ids) {
 		if (ids.isEmpty()) {

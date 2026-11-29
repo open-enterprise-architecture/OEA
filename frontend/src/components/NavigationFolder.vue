@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import EntityName from './EntityName.vue'
 import { itemLabel, itemRoute, type TreeNode, type TreeNodeItem } from '../api/navigation'
 import { DRAG_STATE, planDrop, planStep, type DropTarget, type Move, type Subject } from '../navigation/moves'
 
@@ -218,21 +219,28 @@ const folderKey = computed(() => `folder:${props.node.id}`)
           @drop="dropOn($event, { kind: 'item', node, item })"
         >
           <UIcon data-testid="tree-item-icon" :name="itemIcon(item)" class="size-4 shrink-0 text-muted" aria-hidden="true" />
-          <RouterLink
-            v-if="itemRoute(item)"
-            data-testid="tree-item-link"
-            :to="itemRoute(item)!"
-            class="min-w-0 flex-1 truncate py-1 text-sm text-default hover:underline"
-            :class="item.deleted ? 'text-muted line-through' : ''"
-            active-class="font-semibold text-highlighted"
-            @click="emit('navigate')"
+          <EntityName
+            :entity-id="item.itemType === 'entity' ? (item.entityId ?? undefined) : undefined"
+            :name="itemLabel(item)"
+            :focusable="false"
+            class="flex min-w-0 flex-1"
           >
-            {{ itemLabel(item) }}<span v-if="item.scope === 'personal'" class="sr-only"> ({{ t('navigation.personal') }})</span><span
-              v-if="item.deleted"
-              class="sr-only"
-            > ({{ t('navigation.deleted') }})</span>
-          </RouterLink>
-          <span v-else data-testid="tree-item-label" class="min-w-0 flex-1 truncate py-1 text-sm text-muted">{{ itemLabel(item) }}</span>
+            <RouterLink
+              v-if="itemRoute(item)"
+              data-testid="tree-item-link"
+              :to="itemRoute(item)!"
+              class="min-w-0 flex-1 truncate py-1 text-sm text-default hover:underline"
+              :class="item.deleted ? 'text-muted line-through' : ''"
+              active-class="font-semibold text-highlighted"
+              @click="emit('navigate')"
+            >
+              {{ itemLabel(item) }}<span v-if="item.scope === 'personal'" class="sr-only"> ({{ t('navigation.personal') }})</span><span
+                v-if="item.deleted"
+                class="sr-only"
+              > ({{ t('navigation.deleted') }})</span>
+            </RouterLink>
+            <span v-else data-testid="tree-item-label" class="min-w-0 flex-1 truncate py-1 text-sm text-muted">{{ itemLabel(item) }}</span>
+          </EntityName>
           <UBadge
             v-if="item.deleted"
             data-testid="tree-item-deleted"

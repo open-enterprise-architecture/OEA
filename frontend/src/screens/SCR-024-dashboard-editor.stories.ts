@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
 import DashboardPage from '../pages/DashboardPage.vue'
+import { showDetails } from '../test/showDetails'
 import {
   BAR_WIDGET,
   dashboard,
@@ -234,5 +235,14 @@ export const AddChartWidget: Story = {
     await expect(await dialog.findByText('Group by')).toBeInTheDocument()
     await expect(dialog.getByText('Chart type')).toBeInTheDocument()
     await expect(dialog.getByText('Show legend')).toBeInTheDocument()
+  },
+}
+
+/** "Show details" on the name in a table widget (SCR-012, us-066-lineage-view). */
+export const TableWidgetShowDetails: Story = {
+  ...page(ME_MANAGER, FILLED_DASHBOARD),
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByText('Application 01')
+    await showDetails(canvasElement, 'Application 01')
   },
 }

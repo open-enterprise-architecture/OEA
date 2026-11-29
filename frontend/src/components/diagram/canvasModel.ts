@@ -11,6 +11,7 @@ import type {
 import { CANVAS_LIMITS } from '../../api/diagramView'
 import type { Viewpoint } from '../../api/metamodel'
 import { BAND_WIDTH, isBpmnContainer, type BpmnSymbol } from './bpmnSymbols'
+import { nConnectionRequest, nConnectionsEdited, NO_N_EDITS, type NConnectionEdits } from './nConnections'
 import { assignmentRequest, assignmentsEdited, NO_ASSIGNMENT_EDITS, type AssignmentEdits, type OrganizationIds, type ShownAssignment } from './assignments'
 import { edgeFingerprint, type CanvasEdge } from './edgeModel'
 
@@ -370,6 +371,7 @@ export function writeRequest(
   parents: ParentChanges = {},
   assignments: AssignmentEdits = NO_ASSIGNMENT_EDITS,
   organization: OrganizationIds = {},
+  nConnections: NConnectionEdits = NO_N_EDITS,
 ): DiagramViewWrite {
   const named = shapes.filter((shape) => shape.entityId !== undefined || (shape.newEntity && shape.name.trim().length > 0))
   const placed = new Set(named.map((shape) => shape.id))
@@ -395,6 +397,7 @@ export function writeRequest(
   drawn.forEach((edge) => edge.connectionId !== undefined && shown.add(edge.connectionId))
   const created = new Map(drawn.filter((edge) => edge.newConnection).map((edge) => [edge.newConnection!.key, edge.newConnection!]))
   const assigned = assignmentRequest(assignments, placed, organization)
+  const nChanges = nConnectionRequest(nConnections, new Set(drawn.flatMap((edge) => (edge.connectionId !== undefined ? [edge.connectionId] : []))))
   const updates: DiagramEntityUpdate[] = Object.entries(edits)
     .filter(([id, edit]) => isEdited(edit) && shown.has(Number(id)))
     .map(([id, edit]) => ({
@@ -454,8 +457,10 @@ export function writeRequest(
           ...(values.length > 0 ? { properties: values.map(([propertyDefId, value]) => ({ propertyDefId, value })) } : {}),
         }
       })
-      .concat(assigned.newConnections),
-    ...(assigned.removedConnections.length > 0 ? { removedConnections: assigned.removedConnections } : {}),
+      .concat(assigned.newConnections, nChanges.newConnections),
+    ...(assigned.removedConnections.length + nChanges.removedConnections.length > 0
+      ? { removedConnections: [...assigned.removedConnections, ...nChanges.removedConnections] }
+      : {}),
   }
 }
 
@@ -478,6 +483,7 @@ export function hasUnsavedChanges(
   savedLines: CanvasLine[] = [],
   parents: ParentChanges = {},
   assignments: AssignmentEdits = NO_ASSIGNMENT_EDITS,
+  nConnections: NConnectionEdits = NO_N_EDITS,
 ): boolean {
   const current = shapes.filter((shape) => !shape.editing || shape.name.trim().length > 0)
   const placed = new Set(current.map((shape) => shape.id))
@@ -492,6 +498,7 @@ export function hasUnsavedChanges(
     drawnLines.some((line) => !savedLines.some((entry) => entry.id === line.id && entry.parentShapeId === line.parentShapeId && entry.childShapeId === line.childShapeId)) ||
     Object.keys(parents).length > 0 ||
     assignmentsEdited(assignments) ||
+    nConnectionsEdited(nConnections) ||
     editedCount(edits) > 0
   )
 }
@@ -573,9 +580,12 @@ export function rejectedShapes(
         if (sent && candidate.newConnection?.key === sent.key) markEdge(candidate, error.message)
       }
       if (sent) fields.set(`${sent.key}|${fieldOf(connection[2], sent.properties)}`, error.message)
-      // a connection without an edge (an assignment, "Realized By") is named by its source shape
+      // a connection without an edge (an assignment, "Realized By") is named by its source shape, an n-connection by the edge of its source
       const source = sent?.sourceShapeId ? byId.get(sent.sourceShapeId) : undefined
       if (source) mark(source, error.message)
+      for (const candidate of edges) {
+        if (sent?.sourceEdgeConnectionId !== undefined && candidate.connectionId === sent.sourceEdgeConnectionId) markEdge(candidate, error.message)
+      }
     } else if (shape) {
       const id = request.shapes[Number(shape[1])]?.id
       if (id && byId.has(id)) mark(byId.get(id)!, error.message)

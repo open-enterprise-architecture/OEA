@@ -5,7 +5,7 @@ status: draft
 priority: should
 target_release: v1.0
 complexity: large
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-26
 last_updated: 2026-11-28
 primary_actor: SH-02
@@ -315,6 +315,7 @@ Lukas (SH-02)
 ## Realizing Components
 
 - Change `us-065-lineage-model-and-query` (S18, 2026-11-28): TOGAF starter package 1.5.0 with "Data Flow", "Carries Data" and the data properties, the lineage model setting, the depth rule for connections of connections and `POST /views/lineage/query` (AC1 to AC5; AC6 by the catalog filters). The data flow carries its data objects through "Carries Data" (the n-connection of ADR-010), not through the property `carriedDataObjectIds`. The lineage page follows in `us-066-lineage-view`.
+- Change `us-066-lineage-view` (S18, 2026-11-28): the page SCR-023 "Data lineage", the entity details modal SCR-012 with its tabs "Connections", "Diagrams" and "Lineage", the n-connection indicator and the connection panel of the canvas (SCR-021). Open: the web portal, "Open in diagram" and the CSV export.
 
 - REQ: still to be derived (REQ-060 ff.)
 - US: still to be derived
@@ -339,3 +340,4 @@ The decision to store `carriedDataObjectIds` as a PropertyValue string instead o
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | Requirements Engineer | Initial draft; data lineage as traversable graph; lineage API; GDPR side flow; cycle detection |
 | 0.2.0 | 2026-11-28 | Change us-065-lineage-model-and-query | Realizing components: lineage model and query |
+| 0.3.0 | 2026-11-28 | Change us-066-lineage-view | Realizing components: lineage page, entity details, indicator and panel |

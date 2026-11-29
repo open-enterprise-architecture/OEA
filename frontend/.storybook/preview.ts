@@ -2,6 +2,8 @@ import UApp from '@nuxt/ui/components/App.vue'
 import ui from '@nuxt/ui/vue-plugin'
 import { setup, type Preview } from '@storybook/vue3-vite'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import EntityDetailsModal from '../src/components/EntityDetailsModal.vue'
+import { detailsState } from '../src/entity-details/store'
 import { i18n, setLanguage } from '../src/i18n'
 import { clearLabels } from '../src/i18n/labels'
 import '../src/style.css'
@@ -26,7 +28,10 @@ const preview: Preview = {
       // every story starts in English without metamodel labels; a story may switch the language
       setLanguage('en')
       clearLabels()
-      return { components: { UApp }, template: '<UApp><story /></UApp>' }
+      // the one details modal of the application (SCR-012), opened by "Show details" in every story
+      detailsState.stack = []
+      detailsState.fetchFn = undefined
+      return { components: { UApp, EntityDetailsModal }, template: '<UApp><story /><EntityDetailsModal /></UApp>' }
     },
   ],
 }

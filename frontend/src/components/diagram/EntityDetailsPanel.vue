@@ -9,7 +9,9 @@ import {
 import { fetchMetatype, type PropertyMapping } from '../../api/metamodel'
 import { CANVAS_LIMITS } from '../../api/diagramView'
 import type { components } from '../../api/generated/schema'
+import EntityName from '../EntityName.vue'
 import PropertyInput, { type ReferenceChoice } from '../PropertyInput.vue'
+import PropertyValueText from '../PropertyValueText.vue'
 import type { AssignmentField, ShownAssignment } from './assignments'
 import { AFFECTED_ATTRIBUTES_ID, MAX_TAG_LENGTH, MAX_TAGS, type TagRefusal } from './dataObjects'
 import type { EntityEdit, FieldChange } from './canvasModel'
@@ -182,7 +184,10 @@ const metatypeName = computed(() => details.value?.metatype.name ?? '')
   >
     <div class="flex items-start gap-2">
       <div class="min-w-0 flex-1">
-        <h2 class="truncate text-base font-semibold text-highlighted" data-testid="details-title">{{ name }}</h2>
+        <h2 class="truncate text-base font-semibold text-highlighted" data-testid="details-title">
+          <EntityName v-if="saved" :entity-id="shape.entityId" :name="name" :connection="shape.connection" />
+          <template v-else>{{ name }}</template>
+        </h2>
         <p class="text-xs text-muted" data-testid="details-meta">
           <span v-if="metatypeName">{{ metatypeName }}</span>
           <span v-else-if="shape.newEntity">{{ t('diagrams.details.newEntity') }}</span>
@@ -288,9 +293,9 @@ const metatypeName = computed(() => details.value?.metatype.name ?? '')
           :invalid="!!error(mapping.propertyDefinition.id)"
           @update:model-value="(value: string | undefined) => setValue(mapping.propertyDefinition.id, value)"
         />
-        <p v-else-if="restricted(mapping)" class="text-muted" data-testid="details-restricted">{{ t('diagrams.details.restricted') }}</p>
+        <p v-else-if="restricted(mapping)" class="text-muted" data-testid="details-restricted"><PropertyValueText restricted /></p>
         <p v-else :data-testid="`details-value-${mapping.propertyDefinition.name}`">
-          {{ display(stored(mapping.propertyDefinition.id)) || t('diagrams.details.noValue') }}
+          <PropertyValueText :value="stored(mapping.propertyDefinition.id)" />
           <span v-if="canEdit && mapping.necessity === 'mandatory' && missing(mapping)" class="text-xs text-muted"> ({{ t('diagrams.details.notChangeable') }})</span>
         </p>
         <p v-if="mapping.propertyDefinition.id === AFFECTED_ATTRIBUTES_ID && tagRefusal && writable(mapping)" class="mt-1 text-xs text-warning" role="status" data-testid="details-tag-refused">

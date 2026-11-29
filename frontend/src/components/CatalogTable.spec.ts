@@ -69,4 +69,40 @@ describe('CatalogTable', () => {
     expect(wrapper.find('[data-testid="open-issues-101"]').attributes('aria-label')).toContain('Open issues')
     expect(wrapper.find('[data-testid="open-issues-102"]').exists()).toBe(false)
   })
+
+  // spec repository/entity-details "Show details on every entity name" (us-066-lineage-view D2)
+  it('offers "Show details" on the name of a row and of a joined entity, and no lineage for a connection catalog', async () => {
+    const join = {
+      id: 'e0000000-0000-4000-8000-000000000001',
+      name: 'Interfaces',
+      mode: 'aggregate',
+      columns: [{ key: 'name', label: 'Name', sortable: false, filterType: 'text' }],
+    }
+    const result = {
+      ...RESULT,
+      joins: [join],
+      rows: [{ entityId: 101, openIssues: false, values: { name: 'CRM System' }, joinResults: { [join.id]: [{ entityId: 301, values: { name: 'Billing API' } }] } }],
+    } as unknown as CatalogQueryResult
+    session.me = ME_HISTORY_READER as unknown as Me
+    const router = testRouter()
+    await router.push('/catalogs/1')
+    const wrapper = mount(CatalogTable, { props: { result }, global: { plugins: [ui, router] }, attachTo: document.body })
+    await flushPromises()
+    const names = wrapper.findAll('[data-testid="entity-name"]').map((name) => name.text())
+    expect(names).toEqual(['CRM System', 'Billing API'])
+    wrapper.findAll('[data-testid="entity-name"]')[0]!.element.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 2, clientY: 2 }))
+    await flushPromises()
+    expect([...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())).toEqual(['Show details', 'Show lineage'])
+    wrapper.unmount()
+    document.body.innerHTML = ''
+    // the rows of a connection catalog are connections: no lineage
+    const connections = { ...RESULT, columns: [{ key: 'source.name', label: 'Source', sortable: true, filterType: 'text' }, { key: 'name', label: 'Name', sortable: true, filterType: 'text' }], rows: [{ entityId: 201, openIssues: false, values: { 'source.name': 'SAP ERP', name: 'SAP ERP → DWH' } }] } as unknown as CatalogQueryResult
+    const second = mount(CatalogTable, { props: { result: connections }, global: { plugins: [ui, router] }, attachTo: document.body })
+    await flushPromises()
+    second.get('[data-testid="entity-name"]').element.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 2, clientY: 2 }))
+    await flushPromises()
+    expect([...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())).toEqual(['Show details'])
+    second.unmount()
+    document.body.innerHTML = ''
+  })
 })

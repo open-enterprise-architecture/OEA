@@ -57,6 +57,16 @@ describe('PortalCatalogPage', () => {
     expect(wrapper.find('[data-testid="sort-status"]').exists()).toBe(true)
   })
 
+  it('shows plain names without "Show details" (us-066-lineage-view D2)', async () => {
+    const { wrapper } = await open(PATH)
+    expect(names(wrapper)).toEqual(['CRM System', 'ERP', 'Intranet'])
+    expect(wrapper.find('[data-testid="entity-name"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="entity-name-plain"]').exists()).toBe(true)
+    wrapper.get('[data-testid="entity-name-plain"]').element.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 3, clientY: 3 }))
+    await flushPromises()
+    expect(document.querySelector('[role="menuitem"]')).toBeNull()
+  })
+
   it('offers no action that changes the catalog', async () => {
     const { wrapper } = await open(PATH)
     for (const action of ['configure-columns', 'configure-joins', 'place-in-navigation', 'save-view', 'filter-add']) {

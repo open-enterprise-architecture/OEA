@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -58,6 +59,9 @@ public class AllowedConnections {
 				order.add(id);
 			}
 		}
+		if (targetMetatypeId == null) {
+			return startingAt(sourceMetatypeId);
+		}
 		if (!existing.contains(sourceMetatypeId) || !existing.contains(targetMetatypeId)) {
 			throw new NoSuchElementException("unknown metatype");
 		}
@@ -85,6 +89,97 @@ public class AllowedConnections {
 			}
 		}
 		return options;
+	}
+
+	/**
+	 * The connection metatypes that may start at a connection of the metatype (change
+	 * us-066-lineage-view D4): those with a source list that is not empty and allows the metatype, which
+	 * must itself be a connection metatype; the direction is always source to target. Without any
+	 * connection source, or for an element metatype, there are none.
+	 */
+	@Transactional(readOnly = true)
+	public List<Option> startingAt(UUID sourceMetatypeId) {
+		Map<UUID, UUID> bases = new HashMap<>();
+		Map<UUID, MetatypeCatalog.MetatypeRef> connections = new HashMap<>();
+		List<UUID> order = new ArrayList<>();
+		boolean exists = false;
+		boolean sourceIsConnection = false;
+		for (MetatypeStore.KindRow row : this.metatypes.kinds()) {
+			if (row.baseMetatypeId() != null) {
+				bases.put(row.id(), row.baseMetatypeId());
+			}
+			if (row.id().equals(sourceMetatypeId)) {
+				exists = true;
+				sourceIsConnection = row.connection();
+			}
+			if (row.connection()) {
+				connections.put(row.id(), new MetatypeCatalog.MetatypeRef(row.id(), row.name(), row.abbreviation()));
+				order.add(row.id());
+			}
+		}
+		if (!exists) {
+			throw new NoSuchElementException("unknown metatype");
+		}
+		if (!sourceIsConnection) {
+			return List.of();
+		}
+		Map<UUID, Set<UUID>> sources = new HashMap<>();
+		for (ConnectionConstraintStore.ConstraintRow row : this.constraintStore.all()) {
+			if (ConnectionConstraintStore.SOURCE.equals(row.direction())) {
+				sources.computeIfAbsent(row.metatypeId(), (k) -> new HashSet<>()).add(row.allowedMetatypeId());
+			}
+		}
+		List<Option> options = new ArrayList<>();
+		for (UUID connection : order) {
+			Set<UUID> list = sources.get(connection);
+			if (list != null && !list.isEmpty() && allows(list, sourceMetatypeId, bases)) {
+				options.add(new Option(connections.get(connection), Direction.SOURCE_TO_TARGET));
+			}
+		}
+		return options;
+	}
+
+	/**
+	 * The element metatypes that a connection of the metatype may end at when it starts at a connection
+	 * (change us-066-lineage-view D4): the allowed targets and their subtypes, or every element metatype
+	 * for an empty target list; empty for an unknown metatype, an element metatype and a type whose
+	 * source list is empty or names no connection metatype.
+	 */
+	@Transactional(readOnly = true)
+	public Optional<List<UUID>> targetsOfConnectionSource(UUID connectionMetatypeId) {
+		Map<UUID, UUID> bases = new HashMap<>();
+		Set<UUID> connections = new HashSet<>();
+		List<UUID> elements = new ArrayList<>();
+		boolean connection = false;
+		for (MetatypeStore.KindRow row : this.metatypes.kinds()) {
+			if (row.baseMetatypeId() != null) {
+				bases.put(row.id(), row.baseMetatypeId());
+			}
+			if (row.connection()) {
+				connections.add(row.id());
+			}
+			else {
+				elements.add(row.id());
+			}
+			if (row.id().equals(connectionMetatypeId)) {
+				connection = row.connection();
+			}
+		}
+		if (!connection) {
+			return Optional.empty();
+		}
+		Set<UUID> sources = new HashSet<>();
+		Set<UUID> targets = new HashSet<>();
+		for (ConnectionConstraintStore.ConstraintRow row : this.constraintStore.all()) {
+			if (row.metatypeId().equals(connectionMetatypeId)) {
+				(ConnectionConstraintStore.SOURCE.equals(row.direction()) ? sources : targets)
+					.add(row.allowedMetatypeId());
+			}
+		}
+		if (sources.stream().noneMatch(connections::contains)) {
+			return Optional.empty();
+		}
+		return Optional.of(elements.stream().filter((element) -> allows(targets, element, bases)).toList());
 	}
 
 	/** Whether the metatype or one of its base types is allowed; no list allows every metatype. */

@@ -73,6 +73,10 @@ The rules:
 - A solution can hold any number of changes.
 - An implemented or archived solution is completed: it cannot be changed, and its changes stay as they are.
 
+## Details in the state of a solution {#entity-details}
+
+Right-click an entity in the baseline, the changes or the comparison and choose *Show details*. The window shows the entity as the solution sees it, marked *Solution: name* and *State of the solution*: with the changes of the solution applied, or, for a new entity, with the values the solution proposes. *Show repository state* leaves the solution; the tabs *Diagrams*, *Lineage* and *History* show the repository, with a notice (see [Entity details](./entity-details#solution-state)).
+
 ## Go live {#go-live}
 
 When the initiative is done, *Go live* takes the solution into the catalog. It needs `solution:write` and is offered until the solution is implemented or archived. A solution that works toward a [plateau](./plateaus) has no *Go live* of its own: it goes live with its plateau, and its page links to it.

@@ -2,7 +2,9 @@
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { browserItemRoute, type BrowserItem } from '../../api/navigation'
+import EntityName from '../EntityName.vue'
 import { HIERARCHY_CONTEXT } from '../../navigation/hierarchyContext'
+import { useEntityDetails } from '../../entity-details/store'
 import { browser, canDropOn, childrenKey, childrenQuery, drag, entityKey, loadCategory } from '../../navigation/store'
 
 // One entity of the browser (SCR-055; US-135, US-136; design D5 of us-135-component-hierarchy): an element with its
@@ -37,12 +39,17 @@ function more() {
   void loadCategory(childrenKey(props.item.id), childrenQuery(Number(props.item.id)), props.fetchFn, true)
 }
 
+const { open: showDetails } = useEntityDetails()
+
 const menu = computed(() => {
+  // "Show details" is the first entry of the menu, besides the context menu of the name (us-066-lineage-view D2)
+  const details = [{ label: t('entityDetails.show'), icon: 'i-lucide-info', onSelect: () => showDetails({ entityId: Number(props.item.id), name: props.item.name }) }]
   if (!context || !writable.value) {
     return []
   }
   const aid = props.item.structuringAid
   return [
+    details,
     [
       { label: t('browser.moveTo'), icon: 'i-lucide-folder-input', onSelect: () => context.moveTo(props.item) },
       { label: t('browser.newAid'), icon: 'i-lucide-folder-plus', onSelect: () => context.newAid(props.item) },
@@ -153,15 +160,17 @@ const indent = computed(() => ({ paddingInlineStart: `${props.depth * 0.75 + (pr
         class="size-4 shrink-0 text-muted"
         aria-hidden="true"
       />
-      <RouterLink
-        data-testid="browser-item-link"
-        :to="browserItemRoute(item)!"
-        class="min-w-0 flex-1 truncate py-1 text-sm text-default hover:underline"
-        active-class="font-semibold text-highlighted"
-        @click="emit('navigate')"
-      >
-        {{ item.name }}
-      </RouterLink>
+      <EntityName :entity-id="Number(item.id)" :name="item.name" :focusable="false" class="flex min-w-0 flex-1">
+        <RouterLink
+          data-testid="browser-item-link"
+          :to="browserItemRoute(item)!"
+          class="min-w-0 flex-1 truncate py-1 text-sm text-default hover:underline"
+          active-class="font-semibold text-highlighted"
+          @click="emit('navigate')"
+        >
+          {{ item.name }}
+        </RouterLink>
+      </EntityName>
       <UBadge v-if="item.metatypeAbbreviation" data-testid="browser-item-abbreviation" color="neutral" variant="outline" size="sm" :label="item.metatypeAbbreviation" />
       <span v-if="marker === 'invalid'" data-testid="browser-drop-invalid" class="sr-only">{{ t('navigation.dropInvalid') }}</span>
       <UDropdownMenu v-if="menu.length" :items="menu" :modal="false" :content="{ align: 'end' }">

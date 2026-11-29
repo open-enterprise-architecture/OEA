@@ -21,6 +21,7 @@ import {
   solutionApi,
 } from '../test/solutions'
 import { clearTree } from '../navigation/store'
+import { showDetails } from '../test/showDetails'
 import { navigationApi } from '../test/navigation'
 import { plateauApi, TARGET_2027_ID, TARGET_2028_ID, withPlateaus } from '../test/plateaus'
 
@@ -323,5 +324,15 @@ export const PlateauBasis: Story = {
     // a solution of a plateau goes live with its plateau (us-086-plateau-go-live)
     await expect(canvas.getByRole('link', { name: 'Goes live with plateau Target 2028' })).toBeInTheDocument()
     await expect(canvas.queryByRole('button', { name: 'Go live' })).toBeNull()
+  },
+}
+
+/** "Show details" on a delta `new` of the changes opens the details of the proposed entity in the state of the solution (SCR-012, us-066-lineage-view). */
+export const NewDeltaDetails: Story = {
+  ...screen('5d000000-0000-4000-8000-000000000002', undefined, DELTAS_WITH_MODIFIED, ME_SOLUTION_MANAGER),
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByText('Warehouse Cloud')
+    const dialog = await showDetails(canvasElement, 'Warehouse Cloud')
+    await expect(await within(dialog).findByTestId('details-solution-badge')).toBeInTheDocument()
   },
 }

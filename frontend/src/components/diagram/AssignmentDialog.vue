@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import EntityName from '../EntityName.vue'
 import { CANVAS_LIMITS, searchAssignmentTargets, type DiagramEntity } from '../../api/diagramView'
 import { rateLimitMessage } from '../../api/problem'
 import { SEARCH_PART, type Part } from './assignments'
@@ -121,7 +122,7 @@ function create() {
               @click="pick(entity)"
             >
               <span class="rounded-sm bg-elevated px-1 font-mono text-xs text-muted">{{ entity.metatype.abbreviation }}</span>
-              <span class="min-w-0 flex-1 truncate">{{ entity.name }}</span>
+              <EntityName :entity-id="entity.id" :name="entity.name" :focusable="false" class="min-w-0 flex-1 truncate" />
               <span v-if="assigned?.includes(entity.id)" class="text-xs text-muted">{{ t('diagrams.assignments.assigned') }}</span>
               <span v-else class="text-xs text-muted">{{ entity.metatype.name }}</span>
             </button>

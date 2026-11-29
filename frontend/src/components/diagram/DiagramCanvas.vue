@@ -4,6 +4,8 @@ import '@vue-flow/core/dist/style.css'
 import '@vue-flow/node-resizer/dist/style.css'
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import { useEntityDetails } from '../../entity-details/store'
 import {
   CANVAS_LIMITS,
   fetchAllowedConnections,
@@ -29,9 +31,22 @@ import ConflictsPanel, { type ConflictItem } from './ConflictsPanel.vue'
 import ConnectionTypeDialog from './ConnectionTypeDialog.vue'
 import DeleteFromRepositoryDialog from './DeleteFromRepositoryDialog.vue'
 import EntityDetailsPanel from './EntityDetailsPanel.vue'
+import NConnectionPanel from './NConnectionPanel.vue'
 import NewParentDialog from './NewParentDialog.vue'
 import RemoveContainerDialog from './RemoveContainerDialog.vue'
 import ViewpointChangeDialog from './ViewpointChangeDialog.vue'
+import {
+  addNConnection,
+  dropAddedNConnection,
+  keepNConnection,
+  NO_N_EDITS,
+  pruneNConnections,
+  removeNConnection,
+  shownCount,
+  type AddedNConnection,
+  type NConnectionEdits,
+  type RemovedNConnection,
+} from './nConnections'
 import {
   addAssignment,
   addCreated,
@@ -134,6 +149,7 @@ import {
   edgeLine,
   edgeSubject,
   fromViewEdge,
+  nConnectionCountOf,
   hierarchyPath,
   moveBendPoint,
   newEdge,
@@ -160,12 +176,14 @@ import EntityShape from './EntityShape.vue'
 const props = defineProps<{ view: DiagramView; version: number; editable: boolean; canDelete?: boolean; fetchFn?: typeof fetch }>()
 const emit = defineEmits<{ saved: [view: DiagramView]; reload: []; dirty: [dirty: boolean] }>()
 const { t } = useI18n()
+const router = useRouter()
+const entityDetails = useEntityDetails()
 
 /** The type of the data a palette entry carries when it is dragged onto the canvas. */
 const PALETTE_TYPE = 'application/x-oea-metatype'
 
 const flowId = `diagram-canvas-${useId()}`
-const { screenToFlowCoordinate, zoomIn, zoomOut, fitView, setNodes } = useVueFlow(flowId)
+const { screenToFlowCoordinate, zoomIn, zoomOut, fitView, setNodes, viewport } = useVueFlow(flowId)
 
 /** The shapes of a view, with the lanes stacked: the restacked shapes are the baseline, so that loading is no unsaved change (design D1 of us-074-bpmn-pools-and-lanes). */
 function laidOut(view: DiagramView): CanvasShape[] {
@@ -199,6 +217,9 @@ const blockedByConflicts = ref(false)
 // changes, and the open search
 const organization = ref<OrganizationContext>()
 const assignmentEdits = ref<AssignmentEdits>(NO_ASSIGNMENT_EDITS)
+// the n-connections of the edges (us-066-lineage-view): the unsaved changes and the edge whose panel is open
+const nEdits = ref<NConnectionEdits>(NO_N_EDITS)
+const nPanel = ref<string>()
 const assigning = ref<{ shapeId: string; part: Part; title: string }>()
 const assignOpen = ref(false)
 const selectedId = ref<string>()
@@ -237,7 +258,7 @@ const selectedShape = computed(() => shapes.value.find((shape) => shape.id === s
 const selectedEdge = computed(() => edges.value.find((edge) => edge.id === selectedEdgeId.value))
 const selectedSymbol = computed(() => (selectedShape.value ? bpmnSymbol(notation.value, notationElementOf(props.view, selectedShape.value.metatypeId))?.kind : undefined))
 const subject = computed(() => selectedShape.value ?? (selectedEdge.value ? edgeSubject(selectedEdge.value, shapes.value) : undefined))
-const dirty = computed(() => hasUnsavedChanges(shapes.value, saved.value, edits.value, edges.value, savedEdges.value, lines.value, savedLines.value, parents.value, assignmentEdits.value))
+const dirty = computed(() => hasUnsavedChanges(shapes.value, saved.value, edits.value, edges.value, savedEdges.value, lines.value, savedLines.value, parents.value, assignmentEdits.value, nEdits.value))
 watch([selectedId, selectedEdgeId], ([shape, edge]) => {
   panelOpen.value = shape !== undefined || edge !== undefined
 })
@@ -258,6 +279,8 @@ function adopt(view: DiagramView) {
   savedLines.value = view.hierarchyLines.map(fromViewLine)
   parents.value = {}
   assignmentEdits.value = NO_ASSIGNMENT_EDITS
+  nEdits.value = NO_N_EDITS
+  nPanel.value = undefined
   descriptions.value = {}
   selectedId.value = shapes.value.some((shape) => shape.id === selectedId.value) ? selectedId.value : undefined
   selectedEdgeId.value = edges.value.some((edge) => edge.id === selectedEdgeId.value) ? selectedEdgeId.value : undefined
@@ -554,8 +577,8 @@ function isConflict(item: { id: string; conflict?: boolean }): boolean {
 }
 
 const conflictItems = computed<ConflictItem[]>(() => [
-  ...shapes.value.filter(isConflict).map((shape): ConflictItem => ({ id: shape.id, kind: 'shape', name: shape.name })),
-  ...edges.value.filter(isConflict).map((edge): ConflictItem => ({ id: edge.id, kind: 'edge', name: edgeLabel(edge, shapes.value) })),
+  ...shapes.value.filter(isConflict).map((shape): ConflictItem => ({ id: shape.id, kind: 'shape', name: shape.name, entityId: shape.entityId })),
+  ...edges.value.filter(isConflict).map((edge): ConflictItem => ({ id: edge.id, kind: 'edge', name: edgeLabel(edge, shapes.value), entityId: edge.connectionId })),
 ])
 
 // Vue Flow pauses its watcher of the `nodes` prop while it writes its own changes (selection, measured sizes) back in the
@@ -605,6 +628,8 @@ const edgeDraws = computed<EdgeDraw[]>(() => [
             incomplete: edge.missingMandatory,
             error: edge.error,
             conflict: isConflict(edge),
+            nCount: shownCount(nEdits.value, edge.connectionId, nConnectionCountOf(edge)),
+            nUnsaved: nEdits.value.added.some((entry) => entry.edgeConnectionId === edge.connectionId) || nEdits.value.removed.some((entry) => entry.edgeConnectionId === edge.connectionId),
             flow: flowStyle(notation.value, notationElementOf(props.view, edge.metatypeId)),
             ...(flowWarnings.value.has(edge.id) ? { warning: warningText(flowWarnings.value.get(edge.id)!) } : {}),
           },
@@ -1456,7 +1481,8 @@ function select(event: NodeMouseEvent) {
 }
 
 function contextMenu(event: NodeMouseEvent) {
-  if (!(props.editable || props.canDelete) || !(event.event instanceof MouseEvent)) {
+  // the menu opens for readers too: "Show details" and "Show lineage" need no write permission (us-066-lineage-view D2)
+  if (!(event.event instanceof MouseEvent)) {
     return
   }
   event.event.preventDefault()
@@ -1465,9 +1491,6 @@ function contextMenu(event: NodeMouseEvent) {
 }
 
 function edgeMenu(id: string, event: MouseEvent) {
-  if (!(props.editable || props.canDelete)) {
-    return
-  }
   selectEdge(id)
   menu.value = { x: event.clientX, y: event.clientY, edge: true }
 }
@@ -1479,7 +1502,70 @@ function focusIn(event: FocusEvent) {
   }
 }
 
+/** The entity or connection that "Show details" opens: the selected shape or edge, when it is saved. */
+const menuEntityId = computed(() => selectedShape.value?.entityId ?? selectedEdge.value?.connectionId)
+
+/** The element that opened the menu, so that the focus returns to it when the modal closes. */
+function menuOpener(): HTMLElement | null {
+  const target = selectedShape.value ? `shape-${selectedShape.value.id}` : selectedEdge.value ? `edge-hit-${selectedEdge.value.id}` : undefined
+  return target ? (surface.value?.querySelector<HTMLElement>(`[data-testid="${target}"]`) ?? null) : null
+}
+
+function showDetails() {
+  const shape = selectedShape.value
+  const edge = selectedEdge.value
+  const opener = menuOpener()
+  menu.value = undefined
+  if (shape?.entityId !== undefined) {
+    entityDetails.open({ entityId: shape.entityId, name: shape.name }, { opener })
+  } else if (edge?.connectionId !== undefined) {
+    entityDetails.open({ entityId: edge.connectionId, name: edgeLabel(edge, shapes.value), connection: true }, { opener })
+  }
+}
+
+function showLineage() {
+  const entityId = selectedShape.value?.entityId
+  menu.value = undefined
+  if (entityId !== undefined) void router.push({ path: '/lineage', query: { start: String(entityId) } })
+}
+
+/** The panel of the n-connections opens on the indicator of an edge (US-067). */
+function openNPanel(id: string) {
+  selectEdge(id)
+  nPanel.value = id
+  panelOpen.value = false
+}
+
+function nAdd(entry: Omit<AddedNConnection, 'key'>) {
+  const next = addNConnection(nEdits.value, entry)
+  if (next) nEdits.value = next
+  else notice.value = t('diagrams.nConnections.limit', { count: 500 })
+}
+
+function nRemove(entry: RemovedNConnection) {
+  const next = removeNConnection(nEdits.value, entry)
+  if (next) nEdits.value = next
+  else notice.value = t('diagrams.nConnections.limit', { count: 500 })
+}
+
+const nPanelEdge = computed(() => (nPanel.value !== undefined && selectedEdgeId.value === nPanel.value ? edges.value.find((edge) => edge.id === nPanel.value) : undefined))
+watch(selectedEdgeId, (id) => {
+  if (id !== nPanel.value) nPanel.value = undefined
+})
+// the changes of an edge that left the layout are dropped
+const edgeConnectionIds = computed(() => new Set(edges.value.flatMap((edge) => (edge.connectionId !== undefined ? [edge.connectionId] : []))))
+watch(edgeConnectionIds, (ids) => {
+  nEdits.value = pruneNConnections(nEdits.value, ids)
+})
+
 function keydown(event: KeyboardEvent) {
+  // Shift+F10 and the context menu key open the menu of the selected shape or edge at the element (us-066-lineage-view D2)
+  if ((event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) && (selectedId.value || selectedEdgeId.value)) {
+    event.preventDefault()
+    const box = (event.target instanceof HTMLElement ? event.target : (surface.value as HTMLElement)).getBoundingClientRect()
+    menu.value = { x: box.left, y: box.bottom, edge: selectedId.value === undefined }
+    return
+  }
   if (event.key === 'Escape') {
     menu.value = undefined
     panelOpen.value = false
@@ -1608,7 +1694,7 @@ function reloadEntity(entityId: number) {
 }
 
 async function save() {
-  const request = writeRequest(shapes.value, edits.value, edges.value, lines.value, parents.value, assignmentEdits.value, organization.value?.ids ?? {})
+  const request = writeRequest(shapes.value, edits.value, edges.value, lines.value, parents.value, assignmentEdits.value, organization.value?.ids ?? {}, nEdits.value)
   saving.value = true
   failure.value = undefined
   rejected.value = false
@@ -1641,6 +1727,7 @@ async function save() {
         name:
           shapes.value.find((shape) => shape.entityId === entry.entityId)?.name ??
           assignmentEdits.value.removed.find((removal) => removal.connectionId === entry.entityId)?.name ??
+          nEdits.value.removed.find((removal) => removal.connectionId === entry.entityId)?.name ??
           String(entry.entityId),
         currentVersion: entry.currentVersion,
       }))
@@ -1859,14 +1946,32 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu))
               <EntityShape :id="nodeProps.id" :data="nodeProps.data" :selected="nodeProps.selected" />
             </template>
             <template #zoom-pane>
-              <ConnectionEdges :edges="edgeDraws" :editable="editable" :to-flow="toFlow" @select="selectEdge" @context-menu="edgeMenu" @bend-added="bendAdded" @bend-moved="bendMoved" @bend-removed="bendRemoved" />
+              <ConnectionEdges :edges="edgeDraws" :editable="editable" :to-flow="toFlow" :zoom="viewport.zoom" @indicator="openNPanel" @select="selectEdge" @context-menu="edgeMenu" @bend-added="bendAdded" @bend-moved="bendMoved" @bend-removed="bendRemoved" />
             </template>
           </VueFlow>
         </div>
 
       </div>
+      <NConnectionPanel
+        v-if="nPanelEdge"
+        :diagram-id="view.diagram.id"
+        :edge-connection-id="nPanelEdge.connectionId"
+        :metatype-id="nPanelEdge.metatypeId"
+        :title="edgeLabel(nPanelEdge, shapes)"
+        :metatype-name="view.viewpoint.allowedRelations.find((type) => type.id === nPanelEdge!.metatypeId)?.name ?? ''"
+        :counts="nPanelEdge.nConnections ?? []"
+        :can-add="editable"
+        :can-remove="canDelete === true"
+        :edits="nEdits"
+        :fetch-fn="fetchFn"
+        @add="nAdd"
+        @remove="nRemove"
+        @undo-add="(key: string) => (nEdits = dropAddedNConnection(nEdits, key))"
+        @undo-remove="(id: number) => (nEdits = keepNConnection(nEdits, id))"
+        @close="nPanel = undefined"
+      />
       <EntityDetailsPanel
-        v-if="panelOpen && subject && !selectedShape?.editing"
+        v-if="panelOpen && subject && !selectedShape?.editing && !nPanelEdge"
         :diagram-id="view.diagram.id"
         :shape="subject"
         :editable="editable"
@@ -1889,6 +1994,15 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu))
       </button>
       <button type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-details" @click="panelOpen = true">
         {{ t('diagrams.canvas.details') }}
+      </button>
+      <button v-if="menuEntityId !== undefined" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-show-details" @click="showDetails">
+        {{ t('diagrams.canvas.showDetails') }}
+      </button>
+      <button v-if="menu.edge && editable && selectedEdge" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-nconnections" @click="openNPanel(selectedEdge.id); menu = undefined">
+        {{ t('diagrams.nConnections.open') }}
+      </button>
+      <button v-if="!menu.edge && selectedShape?.entityId !== undefined" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-lineage" @click="showLineage">
+        {{ t('diagrams.canvas.showLineage') }}
       </button>
       <button v-if="editable && !menu.edge" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-connected" @click="openConnected">
         {{ t('diagrams.canvas.addConnected') }}

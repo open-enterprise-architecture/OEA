@@ -59,6 +59,10 @@ Through the API, `GET /catalogs/{id}/query` returns the same rows with the param
 - A column whose property you may not read has `readable: false` and `null` values; a sort or filter on it answers 400. A connection-based column is `readable: true` when your account is linked to an element, with `null` in the rows outside your scope.
 - A query above the time limit answers 503 with the problem type `urn:oea:problem:query-timeout` (*Query took too long*).
 
+### Show details {#show-details}
+
+Right-click the name of an entity in a row, or focus it and press Shift+F10, and choose *Show details* to read its values, connections, diagrams, lineage and history in a window without leaving the catalog (see [Entity details](./entity-details)). The names of joined entities offer it too. A connection catalog's rows are connections, which have no lineage. The [portal](./portal) shows plain names.
+
 ## Show deleted rows {#show-deleted}
 
 With the permission `entity:restore` (role `enterprise-architect`) the switch *Show deleted* above the table adds the deleted entities of the catalog's entity type as rows. A deleted row is greyed and marked *Deleted* with the time of the deletion; it has the action *Restore* instead of *History*. Choose *Restore*, confirm, and the row becomes an active one; a notice names what else came back and what stayed deleted (see [Deleted entities](./deleted-entities#restore-an-entity)). If the entity was restored or changed meanwhile, the page says so and refreshes the rows.

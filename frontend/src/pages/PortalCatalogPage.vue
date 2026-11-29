@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, provide, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter, type LocationQuery } from 'vue-router'
 import type { CatalogQueryResult, CatalogSort } from '../api/catalogs'
@@ -7,6 +7,7 @@ import { PageCursors, rejectsCursor } from '../api/cursors'
 import { fetchPortalCatalogs, queryPortalCatalog } from '../api/portal'
 import { queryTimeoutMessage, rateLimitMessage, RequestRejected } from '../api/problem'
 import CatalogTable from '../components/CatalogTable.vue'
+import { ENTITY_DETAILS_ENABLED } from '../components/EntityName.vue'
 import { label, labelKeys } from '../i18n/labels'
 import { refreshSession } from '../session/store'
 
@@ -14,6 +15,8 @@ import { refreshSession } from '../session/store'
 // configured columns with paging and sorting, and no action that changes the catalog. Sort and
 // page are part of the URL as on the catalog page (ADR-044), so reload and back navigation keep them.
 const props = defineProps<{ id: string; fetchFn?: typeof fetch }>()
+// the portal has no "Show details" (design D2 of us-066-lineage-view)
+provide(ENTITY_DETAILS_ENABLED, false)
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()

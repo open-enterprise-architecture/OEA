@@ -100,6 +100,20 @@ public class SolutionDiff {
 		return new Page(entries, page);
 	}
 
+	/**
+	 * The entry of one delta of the solution: the current state of its entity in the baseline of the
+	 * solution next to the target state, as {@link #read} computes it for a page (design D5 of
+	 * us-066-lineage-view, so that the details in the state of a solution equal the diff).
+	 */
+	@Transactional(readOnly = true)
+	public Entry of(OeaPrincipal principal, UUID solutionId, Delta delta) {
+		PropertyAccess.Snapshot snapshot = this.access.of(principal);
+		Integer[] ids = (delta.entityId() != null) ? new Integer[] { delta.entityId() } : new Integer[0];
+		Map<Integer, Catalog> catalog = this.landscape.onBasis(solutionId) ? basis(principal, solutionId, ids)
+				: catalog(ids, snapshot);
+		return entry(delta, catalog.get(delta.entityId()));
+	}
+
 	private static Entry entry(Delta delta, Catalog current) {
 		List<Field> fields = switch (delta.type()) {
 			case NEW -> created(delta);
