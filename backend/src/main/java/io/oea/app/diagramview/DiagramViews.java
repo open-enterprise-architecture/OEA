@@ -1,6 +1,7 @@
 package io.oea.app.diagramview;
 
 import io.oea.app.deletion.EntityDeletions;
+import io.oea.app.entitydetails.EntityValueRead;
 import io.oea.app.diagram.Diagrams;
 import io.oea.app.entity.AtomicBatchFailedException;
 import io.oea.app.entity.EntityBatch;
@@ -11,6 +12,7 @@ import io.oea.app.hierarchy.EntityHierarchy;
 import io.oea.app.hierarchy.InvalidHierarchyException;
 import io.oea.app.entity.MetatypeRules;
 import io.oea.app.entity.PropertyWriteAccess;
+import io.oea.app.metamodel.AllowedConnections;
 import io.oea.app.metamodel.DiagramSettings;
 import io.oea.app.metamodel.OrganizationModels;
 import io.oea.app.metamodel.OverrideAccessAudit;
@@ -36,10 +38,7 @@ import io.oea.core.diagram.DiagramShapeStore.StoredShape;
 import io.oea.core.entity.EntityHierarchyStore;
 import io.oea.core.entity.EntitySearchStore;
 import io.oea.core.entity.EntityStore;
-import io.oea.core.entity.LabeledValue;
 import io.oea.core.entity.MetatypeRuleStore;
-import io.oea.core.entity.PropertyValueStore;
-import io.oea.core.entity.TypedValue;
 import io.oea.core.metamodel.MetatypeStore;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -113,6 +112,8 @@ public class DiagramViews {
 
 	private static final String REALIZER = "realizer";
 
+	private static final String N_CONNECTION = "n-connection";
+
 	private static final String DATA_PARENT_MESSAGE = "A shape drawn as data object or data store lies in its container for the layout only and has no parent.";
 
 	private static final String HORIZONTAL = "horizontal";
@@ -143,8 +144,6 @@ public class DiagramViews {
 
 	private final EntityStore entityStore;
 
-	private final PropertyValueStore valueStore;
-
 	private final MetatypeStore metatypes;
 
 	private final PropertyAccess access;
@@ -167,13 +166,19 @@ public class DiagramViews {
 
 	private final EntityDeletions deletions;
 
+	private final EntityValueRead valueRead;
+
+	private final AllowedConnections allowedConnections;
+
 	DiagramViews(Diagrams diagrams, Viewpoints viewpoints, EntityBatch entities, DiagramShapeStore shapes,
 			DiagramEdgeStore edges, EntitySearchStore search, MetatypeRuleStore ruleStore, AuditWriter audit, Clock clock,
-			EntityStore entityStore, PropertyValueStore valueStore, MetatypeStore metatypes, PropertyAccess access,
+			EntityStore entityStore, MetatypeStore metatypes, PropertyAccess access,
 			PermissionResolver permissions, OverrideAccessAudit overrideAudit, DiagramHierarchyLineStore lines,
 			EntityHierarchy hierarchy, EntityHierarchyStore hierarchyStore, DiagramSettings settings,
 			OrganizationModels organizationModels, DiagramAssignmentStore assignmentStore,
-			EntityDeletions deletions) {
+			EntityDeletions deletions, EntityValueRead valueRead, AllowedConnections allowedConnections) {
+		this.valueRead = valueRead;
+		this.allowedConnections = allowedConnections;
 		this.organizationModels = organizationModels;
 		this.assignmentStore = assignmentStore;
 		this.deletions = deletions;
@@ -182,7 +187,6 @@ public class DiagramViews {
 		this.hierarchyStore = hierarchyStore;
 		this.settings = settings;
 		this.entityStore = entityStore;
-		this.valueStore = valueStore;
 		this.metatypes = metatypes;
 		this.access = access;
 		this.permissions = permissions;
@@ -234,7 +238,12 @@ public class DiagramViews {
 	 * {@code missingMandatory} names the mandatory properties of the connection without a value.
 	 */
 	public record Edge(UUID id, int connectionId, String connectionName, UUID metatypeId, UUID sourceShapeId,
-			UUID targetShapeId, List<Point> points, List<String> missingMandatory, boolean conflict) {
+			UUID targetShapeId, List<Point> points, List<String> missingMandatory, boolean conflict,
+			int nConnectionCount, List<NConnectionCount> nConnections) {
+	}
+
+	/** The active connections of one metatype that start at the connection of an edge (n-connections, ADR-010). */
+	public record NConnectionCount(UUID metatypeId, String metatypeName, int count) {
 	}
 
 	/**
@@ -269,16 +278,20 @@ public class DiagramViews {
 
 	/** A new connection to create with the save; its endpoints are those of the shapes of its first edge. */
 	public record NewConnectionInput(UUID key, UUID metatypeId, String name, String description,
-			List<EntityInput.PropertyInput> properties, UUID sourceShapeId, Integer targetEntityId,
-			UUID targetNewEntityKey) {
+			List<EntityInput.PropertyInput> properties, UUID sourceShapeId, Integer sourceEdgeConnectionId,
+			Integer targetEntityId, UUID targetNewEntityKey) {
 
 		public NewConnectionInput {
 			properties = (properties != null) ? List.copyOf(properties) : List.of();
 		}
 
-		/** Whether the request names its own endpoints, which an assignment does and an edge's connection does not. */
+		/**
+		 * Whether the request names its own endpoints, which an assignment and an n-connection do and
+		 * an edge's connection does not.
+		 */
 		boolean hasEndpoints() {
-			return this.sourceShapeId != null || this.targetEntityId != null || this.targetNewEntityKey != null;
+			return this.sourceShapeId != null || this.sourceEdgeConnectionId != null || this.targetEntityId != null
+					|| this.targetNewEntityKey != null;
 		}
 
 	}
@@ -349,26 +362,13 @@ public class DiagramViews {
 
 	}
 
-	/** A reference to an entity in a value. */
-	public record Reference(int id, String name, String metatypeAbbreviation) {
-	}
-
-	/** A typed value: at most one component is set. */
-	public record Typed(String text, Long integer, Boolean bool, LocalDate date, String enumValue,
-			Reference reference) {
-	}
-
-	/** A value of the entity; {@code typed} is {@code null} when {@code redacted}. */
-	public record Value(UUID propertyDefId, String propertyName, String dataType, boolean redacted, Typed typed) {
-	}
-
 	/** Whether the caller may read and change the value of a mapped property of the entity. */
 	public record Field(UUID propertyDefId, boolean readable, boolean writable) {
 	}
 
 	/** The details of an entity shown in the diagram. */
 	public record Details(int id, String name, String description, UUID metatypeId, String metatypeName,
-			String metatypeAbbreviation, int version, List<Value> properties, List<Field> fields,
+			String metatypeAbbreviation, int version, List<EntityValueRead.Value> properties, List<Field> fields,
 			List<String> missingMandatory, Assignments assignments) {
 	}
 
@@ -473,21 +473,7 @@ public class DiagramViews {
 		MetatypeRules rules = MetatypeRules.load(this.ruleStore, LocalDate.now(this.clock))
 			.forWriter(PropertyWriteAccess.writer(snapshot));
 		MetatypeRules.Metatype metatype = rules.metatype(entity.metatypeId());
-		List<Value> values = new ArrayList<>();
-		Map<UUID, String> overridden = new LinkedHashMap<>();
-		for (PropertyValueStore.NamedValue named : this.valueStore.labeledValues(List.of(entityId))
-			.getOrDefault(entityId, List.of())) {
-			if (snapshot.readableFor(named.propertyDefId(), entityId)) {
-				values.add(new Value(named.propertyDefId(), named.propertyName(), named.dataType(), false,
-						typed(named.value())));
-				if (snapshot.throughOverrideFor(named.propertyDefId(), entityId)) {
-					overridden.put(named.propertyDefId(), named.propertyName());
-				}
-			}
-			else {
-				values.add(new Value(named.propertyDefId(), named.propertyName(), named.dataType(), true, null));
-			}
-		}
+		EntityValueRead.Read read = this.valueRead.read(snapshot, entityId);
 		List<Field> fields = new ArrayList<>();
 		if (metatype != null) {
 			metatype.mappings().keySet().forEach((definition) -> fields.add(new Field(definition,
@@ -497,11 +483,7 @@ public class DiagramViews {
 		MetatypeStore.NameRow name = this.metatypes.nameAndAbbreviation(entity.metatypeId());
 		List<String> missing = missingMandatory(Map.of(entityId, entity.metatypeId()))
 			.getOrDefault(entityId, List.of());
-		if (!overridden.isEmpty()) {
-			Map<UUID, List<Integer>> entities = new LinkedHashMap<>();
-			overridden.keySet().forEach((definition) -> entities.put(definition, List.of(entityId)));
-			this.overrideAudit.append(principal, "diagram", 0, "diagram", id.toString(), overridden, entities);
-		}
+		this.valueRead.audit(principal, "diagram", "diagram", id.toString(), read, entityId);
 		Assignments assignments = null;
 		if (byShape) {
 			Map<UUID, Assignments> carried = assignmentsOf(this.viewpoints.get(diagram.viewpoint().id()), shownShapes);
@@ -512,7 +494,7 @@ public class DiagramViews {
 				.orElse(null);
 		}
 		return new Details(entity.id(), entity.name(), entity.description(), entity.metatypeId(), name.name(),
-				name.abbreviation(), entity.version(), values, fields, missing, assignments);
+				name.abbreviation(), entity.version(), read.values(), fields, missing, assignments);
 	}
 
 	/**
@@ -537,16 +519,6 @@ public class DiagramViews {
 			.toList(), found.truncated());
 	}
 
-	private static Typed typed(LabeledValue labeled) {
-		TypedValue value = (labeled != null) ? labeled.value() : null;
-		if (value == null) {
-			return null;
-		}
-		Reference reference = (value.reference() != null)
-				? new Reference(value.reference(), labeled.referenceName(), labeled.referenceAbbreviation()) : null;
-		return new Typed(value.text(), value.integer(), value.bool(), value.date(), value.enumValue(), reference);
-	}
-
 	/**
 	 * One page of the active element entities of exactly the metatype that the reference property
 	 * references, by name ignoring case, then ID; {@code q} filters by a name part (wildcards literal).
@@ -556,8 +528,15 @@ public class DiagramViews {
 	 *         one that is not a reference property (422)
 	 */
 	@Transactional(readOnly = true)
-	public EntityPage referenceTargets(UUID id, UUID propertyDefId, String part, String q, int page, int pageSize) {
+	public EntityPage referenceTargets(UUID id, UUID propertyDefId, String part, UUID connectionMetatypeId, String q,
+			int page, int pageSize) {
 		this.diagrams.get(id);
+		if (N_CONNECTION.equals(part) != (connectionMetatypeId != null)) {
+			throw new DiagramViewException(DiagramViewException.Reason.INVALID,
+					"The connectionMetatypeId goes with the part n-connection and with no other part.",
+					List.of(new Issue("connectionMetatypeId", "CONNECTION_METATYPE",
+							"The connectionMetatypeId goes with the part n-connection and with no other part.")));
+		}
 		if ((propertyDefId == null) == (part == null)) {
 			throw new DiagramViewException(DiagramViewException.Reason.INVALID,
 					"Exactly one of propertyDefId and part is needed.",
@@ -566,6 +545,13 @@ public class DiagramViews {
 		List<UUID> types;
 		if (REALIZER.equals(part)) {
 			types = this.metatypes.elementIds();
+		}
+		else if (N_CONNECTION.equals(part)) {
+			types = this.allowedConnections.targetsOfConnectionSource(connectionMetatypeId)
+				.orElseThrow(() -> new DiagramViewException(DiagramViewException.Reason.INVALID,
+						"The metatype is unknown, no connection metatype or not allowed to start at a connection.",
+						List.of(new Issue("connectionMetatypeId", "NOT_AN_N_CONNECTION_TYPE",
+								"The metatype is unknown, no connection metatype or not allowed to start at a connection."))));
 		}
 		else if (part != null) {
 			types = partTypes(part);
@@ -659,7 +645,7 @@ public class DiagramViews {
 		errors.addAll(validateNesting(shapeInputs));
 		errors.addAll(validateEdges(id, shapeInputs, edgeInputs, newConnections, newEntities, allowedConnections,
 				rules, data, storedEdges, conflicts));
-		errors.addAll(validateRemovals(removed, shapeInputs, stored, edgeInputs, rules));
+		errors.addAll(validateRemovals(removed, shapeInputs, stored, edgeInputs, storedEdges, rules));
 		errors.addAll(validateUpdates(updates, shapeInputs, edgeInputs));
 		errors.addAll(validateLines(id, shapeInputs, lineInputs));
 		errors.addAll(validateParentChanges(parentChanges, shapeInputs, newEntities, data));
@@ -966,6 +952,7 @@ public class DiagramViews {
 		edgeInputs.stream().filter((edge) -> edge.newConnectionKey() != null).forEach((edge) -> referencedByEdge.add(edge.newConnectionKey()));
 		Set<UUID> newEntityKeys = new HashSet<>();
 		newEntities.forEach((entity) -> newEntityKeys.add(entity.key()));
+		Set<Integer> shownConnections = shownEdgeConnections(edgeInputs, storedEdges);
 		for (int i = 0; i < newConnections.size(); i++) {
 			NewConnectionInput connection = newConnections.get(i);
 			if (keys.putIfAbsent(connection.key(), i) != null) {
@@ -974,7 +961,16 @@ public class DiagramViews {
 			}
 			String path = "newConnections[" + i + "]";
 			if (connection.hasEndpoints() && !referencedByEdge.contains(connection.key())) {
-				assignmentIssues(errors, path, connection, rules, data, shapes, newEntityKeys);
+				if ((connection.sourceShapeId() == null) == (connection.sourceEdgeConnectionId() == null)) {
+					errors.add(new Issue(path, "CONNECTION_SOURCE_INVALID",
+							"A connection without an edge names exactly one of sourceShapeId and sourceEdgeConnectionId."));
+				}
+				else if (connection.sourceEdgeConnectionId() != null) {
+					nConnectionIssues(errors, path, connection, shownConnections);
+				}
+				else {
+					assignmentIssues(errors, path, connection, rules, data, shapes, newEntityKeys);
+				}
 			}
 			else if (connection.hasEndpoints()) {
 				errors.add(new Issue(path, "ENDPOINTS_WITH_EDGE",
@@ -1100,6 +1096,34 @@ public class DiagramViews {
 	}
 
 	/**
+	 * The connections that an edge of the request shows or a shown edge of the stored layout shows: the
+	 * sources an n-connection may start at (design D4 of us-066-lineage-view).
+	 */
+	private static Set<Integer> shownEdgeConnections(List<EdgeInput> edgeInputs, List<StoredEdge> storedEdges) {
+		Set<Integer> shown = new HashSet<>();
+		edgeInputs.stream().filter((edge) -> edge.connectionId() != null).forEach((edge) -> shown.add(edge.connectionId()));
+		storedEdges.stream().filter((edge) -> !edge.hidden()).forEach((edge) -> shown.add(edge.connectionId()));
+		return shown;
+	}
+
+	/**
+	 * A new n-connection (design D4 of us-066-lineage-view): its source is the connection of an edge of
+	 * the request or of the stored layout, its target an existing entity; the metatype and the target
+	 * are checked by the entity write, not by the viewpoint.
+	 */
+	private static void nConnectionIssues(List<Issue> errors, String path, NewConnectionInput connection,
+			Set<Integer> shownConnections) {
+		if (!shownConnections.contains(connection.sourceEdgeConnectionId())) {
+			errors.add(new Issue(path + ".sourceEdgeConnectionId", "EDGE_NOT_IN_LAYOUT",
+					"No edge of the request or of the stored layout shows the connection."));
+		}
+		if (connection.targetEntityId() == null || connection.targetNewEntityKey() != null) {
+			errors.add(new Issue(path, "ASSIGNMENT_TARGET_INVALID",
+					"An n-connection names an existing entity as target, not a new entity."));
+		}
+	}
+
+	/**
 	 * A new connection without an edge is an assignment (design D4 of us-075-lane-assignments): its
 	 * metatype is the belongs-to, performs-role or responsible type of the organization model or a
 	 * subtype, its source a shape of the request and its target exactly one of an entity and a new entity.
@@ -1137,7 +1161,8 @@ public class DiagramViews {
 	 * shape of the request or the stored layout, and shown by no edge of the request.
 	 */
 	private List<Issue> validateRemovals(List<RemovedConnectionInput> removed, List<ShapeInput> shapeInputs,
-			List<StoredShape> stored, List<EdgeInput> edgeInputs, AssignmentRules rules) {
+			List<StoredShape> stored, List<EdgeInput> edgeInputs, List<StoredEdge> storedEdges,
+			AssignmentRules rules) {
 		List<Issue> errors = new ArrayList<>();
 		if (removed.isEmpty()) {
 			return errors;
@@ -1151,21 +1176,24 @@ public class DiagramViews {
 		Set<Integer> shownByEdge = new HashSet<>();
 		edgeInputs.stream().filter((edge) -> edge.connectionId() != null).forEach((edge) -> shownByEdge.add(edge.connectionId()));
 		Set<Integer> seen = new HashSet<>();
+		Set<Integer> edgeConnections = shownEdgeConnections(edgeInputs, storedEdges);
 		for (int i = 0; i < removed.size(); i++) {
 			int id = removed.get(i).connectionId();
 			String path = "removedConnections[" + i + "].connectionId";
 			EntityRef ref = refs.get(id);
+			// an n-connection starts at the connection of an edge (design D4 of us-066-lineage-view)
+			boolean nConnection = sources.get(id) != null && edgeConnections.contains(sources.get(id));
 			if (!seen.add(id)) {
 				errors.add(new Issue(path, "DUPLICATE_ENTITY", "The connection is removed earlier in the request."));
 			}
 			else if (ref == null || ref.deleted() || !ref.connection()) {
 				errors.add(new Issue(path, "CONNECTION_NOT_FOUND", "The connection does not exist or is deleted."));
 			}
-			else if (!rules.isAssignmentConnection(ref.metatypeId()) && !rules.isRealizedBy(ref.metatypeId())) {
+			else if (!nConnection && !rules.isAssignmentConnection(ref.metatypeId()) && !rules.isRealizedBy(ref.metatypeId())) {
 				errors.add(new Issue(path, "NOT_AN_ASSIGNMENT",
 						"Only the connections of belongs-to, performs-role, responsible and \"Realized By\" are removed this way."));
 			}
-			else if (!onDiagram.contains(sources.get(id))) {
+			else if (!nConnection && !onDiagram.contains(sources.get(id))) {
 				errors.add(new Issue(path, "SOURCE_NOT_ON_DIAGRAM",
 						"No shape of the request or of the stored layout shows the source of the connection."));
 			}
@@ -1533,8 +1561,9 @@ public class DiagramViews {
 				// an assignment: no edge, the endpoints are named (design D4 of us-075-lane-assignments)
 				int target = (connection.targetEntityId() != null) ? connection.targetEntityId()
 						: createdEntities.get(connection.targetNewEntityKey());
-				inputs.add(new ConnectionInput(entity, entityOf(shapes.get(connection.sourceShapeId()), createdEntities),
-						null, target, null));
+				int source = (connection.sourceEdgeConnectionId() != null) ? connection.sourceEdgeConnectionId()
+						: entityOf(shapes.get(connection.sourceShapeId()), createdEntities);
+				inputs.add(new ConnectionInput(entity, source, null, target, null));
 				continue;
 			}
 			EdgeInput edge = first.get(connection.key());
@@ -1845,13 +1874,20 @@ public class DiagramViews {
 			before.put(shape.id(), shape);
 		}
 		conflicts += (int) view.stream().filter(Shape::conflict).count();
-		List<Edge> edgeView = shownEdges.stream()
-			.map((edge) -> new Edge(edge.id(), edge.connectionId(), edge.connectionName(), edge.metatypeId(),
+		Map<Integer, List<DiagramEdgeStore.NConnectionCount>> nConnections = this.edges
+			.nConnections(shownEdges.stream().map(ShownEdge::connectionId).distinct().toList());
+		List<Edge> edgeView = shownEdges.stream().map((edge) -> {
+			List<NConnectionCount> counts = nConnections.getOrDefault(edge.connectionId(), List.of())
+				.stream()
+				.map((count) -> new NConnectionCount(count.metatypeId(), count.metatypeName(), count.count()))
+				.toList();
+			return new Edge(edge.id(), edge.connectionId(), edge.connectionName(), edge.metatypeId(),
 					edge.sourceShapeId(), edge.targetShapeId(),
 					edge.points().stream().map((point) -> new Point(point.x(), point.y())).toList(),
 					missing.getOrDefault(edge.connectionId(), List.of()),
-					!allowedConnections.contains(edge.metatypeId())))
-			.toList();
+					!allowedConnections.contains(edge.metatypeId()),
+					counts.stream().mapToInt(NConnectionCount::count).sum(), counts);
+		}).toList();
 		conflicts += (int) edgeView.stream().filter(Edge::conflict).count();
 		Set<UUID> shownIds = before.keySet();
 		List<HierarchyLine> lineView = this.lines.shown(diagram.id())
@@ -1868,31 +1904,7 @@ public class DiagramViews {
 	 * value, ordered by name ignoring case. Incompleteness is computed, not stored (design D3).
 	 */
 	private Map<Integer, List<String>> missingMandatory(Map<Integer, UUID> metatypes) {
-		Map<Integer, List<String>> missing = new HashMap<>();
-		if (metatypes.isEmpty()) {
-			return missing;
-		}
-		MetatypeRules rules = MetatypeRules.load(this.ruleStore, LocalDate.now(this.clock));
-		Map<Integer, Set<UUID>> values = this.shapes.valueProperties(metatypes.keySet());
-		metatypes.forEach((entityId, metatypeId) -> {
-			MetatypeRules.Metatype metatype = rules.metatype(metatypeId);
-			if (metatype == null) {
-				return;
-			}
-			Set<UUID> have = values.getOrDefault(entityId, Set.of());
-			List<String> names = metatype.mappings()
-				.values()
-				.stream()
-				.filter((mapping) -> "mandatory".equals(mapping.necessity()) && !have.contains(mapping.definition().id()))
-				.map((mapping) -> mapping.definition().name())
-				.sorted(Comparator.comparing((String name) -> name.toLowerCase(java.util.Locale.ROOT))
-					.thenComparing(Comparator.naturalOrder()))
-				.toList();
-			if (!names.isEmpty()) {
-				missing.put(entityId, names);
-			}
-		});
-		return missing;
+		return this.valueRead.missingMandatory(metatypes);
 	}
 
 	/** The pattern with {@code \}, {@code %} and {@code _} escaped, so that they match literally. */

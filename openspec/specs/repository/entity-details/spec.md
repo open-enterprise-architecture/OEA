@@ -1,0 +1,209 @@
+# repository/entity-details Specification
+
+## Purpose
+
+Defines the details of one entity, read in a large modal over the current view: its values, its connections per connection type, its appearances in diagrams and its lineage, and how "Show details" opens it from the entity names of the work area.
+
+## Requirements
+
+### Requirement: Details of an entity
+
+`getEntityDetails` (`entity:read`) SHALL return name, metatype, version, description, the values redacted and audited as by `getDiagramEntityDetails`, the missing mandatory properties, for a connection its source and target, the number of connections per connection metatype and direction, and the number of diagrams showing it. A deleted entity SHALL give 404 except for `entity:restore`, which sees it marked deleted.
+
+Trace: owner decision 2026-11-28, UC-06, REQ-160
+
+#### Scenario: Details of a system
+
+- **GIVEN** "SAP ERP" has three outgoing "Data Flow" connections, one incoming "Composition", and shapes in two diagrams
+- **WHEN** Lukas reads its details
+- **THEN** the counts are "Data Flow" outgoing 3, "Composition" incoming 1, and 2 diagrams
+
+#### Scenario: Restricted value
+
+- **GIVEN** Lukas may not read "Cost center"
+- **WHEN** he reads the details
+- **THEN** "Cost center" is marked restricted without a value
+
+#### Scenario: Read through the override
+
+- **GIVEN** Lukas can read "Cost center" only through an override role
+- **WHEN** he reads the details of "SAP ERP"
+- **THEN** he gets the value, and one `property-override-access` event with the channel `entity-details` names the property and the entity
+
+#### Scenario: Deleted entity
+
+- **WHEN** a reader without `entity:restore` reads a deleted entity, and then a holder of `entity:restore`
+- **THEN** the first gets 404, the second the details marked as deleted
+
+#### Scenario: Without entity:read
+
+- **WHEN** a person without `entity:read` reads the details
+- **THEN** the request is rejected with 403
+
+#### Scenario: Unknown entity
+
+- **WHEN** Lukas reads the details of an ID that no entity has
+- **THEN** the request is rejected with 404
+
+### Requirement: Connections of an entity
+
+`listEntityConnections` (`entity:read`) SHALL page the active connections of one connection metatype and direction of an entity, ordered by the other end's name ignoring case then ID, each with ID, name, version, the other end's ID, name and metatype, and whether it is a connection; pages of 1–200 (default 50) with a cursor. A metatype that is unknown or no connection metatype SHALL give 422 naming `metatypeId`.
+
+Trace: owner decision 2026-11-28, US-067
+
+#### Scenario: Outgoing data flows
+
+- **WHEN** Lukas lists the outgoing "Data Flow" connections of "SAP ERP"
+- **THEN** he gets three entries with Billing, CRM and DWH as other ends, in this order
+
+#### Scenario: Connection of a connection
+
+- **WHEN** Lukas lists the outgoing "Carries Data" connections of the data flow "SAP ERP → DWH"
+- **THEN** the entry names "Customer Master" as other end
+
+#### Scenario: Not a connection metatype
+
+- **WHEN** Lukas lists the connections of "SAP ERP" with the metatype "Application Component"
+- **THEN** the request is rejected with 422 naming `metatypeId`
+
+#### Scenario: Page limits
+
+- **WHEN** the page size is 1, 200, 0 or 201
+- **THEN** 1 and 200 are accepted, 0 and 201 are rejected with 400
+
+### Requirement: Diagram appearances of an entity
+
+`listEntityDiagramUsages` (`entity:read`) SHALL page the diagrams that are not deleted and show the entity as a shape or, for a connection, as an edge whose endpoints are not deleted, ordered by name then ID, with name, viewpoint, notation, the number of shapes or edges and the last change; pages as for connections.
+
+Trace: owner decision 2026-11-28
+
+#### Scenario: Two diagrams
+
+- **GIVEN** "SAP ERP" is shown twice in "Landscape" and once in "Order process"
+- **WHEN** Lukas lists its diagram appearances
+- **THEN** both diagrams are listed, "Landscape" with 2 shapes
+
+#### Scenario: Deleted diagram
+
+- **WHEN** "Order process" is deleted
+- **THEN** it is no longer listed
+
+### Requirement: Details in the state of a solution
+
+`getSolutionEntityDetails` (`entity:read`) SHALL return an entity, or a proposed one by its delta, as the solution sees it: its baseline entry with the solution's own delta applied, its lifecycle, values redacted as in the deltas, and the counts. Exactly one of `entityId` and `deltaId` SHALL be given, else 422; an unknown solution, delta or entity not in its content SHALL give 404.
+
+Trace: owner decision 2026-11-28, US-041, US-155, REQ-039
+
+#### Scenario: Modified entity
+
+- **GIVEN** "CRM Replacement" modifies "Release" of "ERP-Core" from `v4` to `v5`
+- **WHEN** Michael opens the details of "ERP-Core" in "CRM Replacement", and then in the repository
+- **THEN** the first shows `v5` and the lifecycle `modified`, the second `v4`
+
+#### Scenario: Proposed entity
+
+- **GIVEN** "CRM Replacement" proposes "CRM Cloud" by a delta `new`
+- **WHEN** Michael opens its details from the changes
+- **THEN** the modal shows its proposed values, the lifecycle `proposed`, no connections, and no tabs "Diagrams", "Lineage" and "History"
+
+#### Scenario: Basis predecessor
+
+- **GIVEN** "Analytics Platform" targets a plateau with the basis `predecessor`, whose solution renames "ERP-Core" to "ERP-Core 2"
+- **WHEN** Michael opens the details of "ERP-Core" in "Analytics Platform"
+- **THEN** the name is "ERP-Core 2"
+
+#### Scenario: Neither or both keys
+
+- **WHEN** a request names neither `entityId` nor `deltaId`, or both
+- **THEN** it is rejected with 422 naming `entityId`
+
+#### Scenario: Without entity:read
+
+- **WHEN** a person without `entity:read` reads the details in a solution
+- **THEN** the request is rejected with 403
+
+### Requirement: Connections in the state of a solution
+
+`listEntityConnections` with `solutionId` SHALL return the repository connections with each other end's name and lifecycle in the solution's content, a connection with an end retiring there marked `retiring`, ordered by the other end's name in the solution. An unknown solution SHALL give 404.
+
+Trace: owner decision 2026-11-28, solution/solution-go-live
+
+#### Scenario: Retiring end
+
+- **GIVEN** "CRM Replacement" retires "CRM-Legacy", the target of the data flow "ERP-Core → CRM-Legacy"
+- **WHEN** Michael lists the outgoing data flows of "ERP-Core" in "CRM Replacement"
+- **THEN** the flow is listed, marked `retiring`, with "CRM-Legacy" as `retiring` end
+
+#### Scenario: Renamed end
+
+- **GIVEN** "CRM Replacement" renames "DWH" to "Data Platform"
+- **WHEN** Michael lists the outgoing data flows of "ERP-Core" in "CRM Replacement"
+- **THEN** the other end is named "Data Platform"
+
+### Requirement: Modal in the state of a solution
+
+"Show details" in a solution's baseline, changes and diff SHALL open the modal in the solution's state, marked "Solution: <name>" and "State of the solution", with names inside opened in the same context and "Show repository state" for an existing entity. "Diagrams", "Lineage" and "History" SHALL show the repository with a notice saying so.
+
+Trace: owner decision 2026-11-28
+
+#### Scenario: Labelled modal
+
+- **WHEN** Michael right-clicks "ERP-Core" in the baseline of "CRM Replacement" and chooses "Show details"
+- **THEN** the modal shows "Solution: CRM Replacement" and "State of the solution"
+
+#### Scenario: Lineage notice
+
+- **WHEN** Michael opens the tab "Lineage" there
+- **THEN** it shows the repository lineage with the notice "Lineage of the repository; the changes of this solution are not applied"
+
+#### Scenario: Back to the repository
+
+- **WHEN** Michael chooses "Show repository state"
+- **THEN** the modal shows the repository details of "ERP-Core" without the solution badge
+
+### Requirement: Entity details modal
+
+"Show details" SHALL open a large modal over the current view, titled by the entity, with the tabs "Overview", "Connections" (grouped by connection metatype and direction, with "Load more"), "Diagrams" (each opening the diagram), "Lineage" (not for a connection) and "History". A name in the modal SHALL open its details with "Back". The modal SHALL be read-only, keep the focus and close with Escape.
+
+Trace: owner decision 2026-11-28
+
+#### Scenario: Navigate within the modal
+
+- **WHEN** Lukas opens the details of "SAP ERP", clicks "DWH" in "Connections" and then "Back"
+- **THEN** the modal shows "DWH", then "SAP ERP" again, and the view behind it is unchanged
+
+#### Scenario: Close
+
+- **WHEN** Lukas presses Escape
+- **THEN** the modal closes, and the focus returns to the name that opened it
+
+#### Scenario: Open a diagram
+
+- **WHEN** Lukas clicks "Landscape" in "Diagrams"
+- **THEN** the modal closes and the diagram opens
+
+### Requirement: Show details on every entity name
+
+A right click on an entity name, or Shift+F10 or the context menu key on a focused one, SHALL offer "Show details" in the catalog, the navigation tree, the solution browser, the canvas (shapes and edges, also for readers) and its details panel, "Deleted entities", solution deltas and baseline, the history, lineage nodes, dashboard table widgets, the entity searches and the connection panel. The portal SHALL not offer it.
+
+Trace: owner decision 2026-11-28
+
+#### Scenario: Catalog
+
+- **WHEN** Lukas right-clicks "SAP ERP" in a catalog and chooses "Show details"
+- **THEN** the details modal of "SAP ERP" opens over the catalog
+
+#### Scenario: Canvas edge
+
+- **WHEN** a reader with `entity:read` only right-clicks the edge "SAP ERP → DWH" and chooses "Show details"
+- **THEN** the details of the data flow open
+
+#### Scenario: Keyboard
+
+- **WHEN** Lukas focuses a name in the navigation tree and presses Shift+F10
+- **THEN** the context menu with "Show details" opens
+
+#### Scenario: Portal
+
+- **WHEN** a portal user right-clicks a name in a portal catalog
+- **THEN** no "Show details" is offered

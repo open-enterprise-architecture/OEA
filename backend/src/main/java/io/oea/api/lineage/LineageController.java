@@ -10,7 +10,13 @@ import io.oea.api.generated.model.LineageQuery;
 import io.oea.api.generated.model.LineageResult;
 import io.oea.api.generated.model.LineageRole;
 import io.oea.api.generated.model.LineageStart;
+import io.oea.api.EntityViewMapper;
+import io.oea.api.generated.model.DiagramEntity;
+import io.oea.api.generated.model.DiagramEntityPage;
+import io.oea.api.generated.model.PageMeta;
+import io.oea.app.entitydetails.EntityViews;
 import io.oea.app.lineage.Lineages;
+import java.util.UUID;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.config.security.OeaAuthentication;
 import java.util.List;
@@ -26,8 +32,11 @@ public class LineageController implements LineageApi {
 
 	private final Lineages lineages;
 
-	public LineageController(Lineages lineages) {
+	private final EntityViews entities;
+
+	public LineageController(Lineages lineages, EntityViews entities) {
 		this.lineages = lineages;
+		this.entities = entities;
 	}
 
 	@Override
@@ -43,6 +52,19 @@ public class LineageController implements LineageApi {
 				LineageDirection.fromValue(result.direction().value()), result.cycleDetected(), result.truncated(),
 				result.nodes().stream().map(LineageController::node).toList(),
 				result.edges().stream().map(LineageController::edge).toList(), result.paths()));
+	}
+
+	@Override
+	public ResponseEntity<DiagramEntityPage> searchEntities(String q, UUID metatypeId, Integer page,
+			Integer pageSize) {
+		EntityViews.EntityPage result = this.entities.search(q, metatypeId, (page != null) ? page : 0,
+				(pageSize != null) ? pageSize : 50);
+		return ResponseEntity.ok(new DiagramEntityPage(result.items()
+			.stream()
+			.map((found) -> new DiagramEntity(found.id(), found.name(), EntityViewMapper.type(found.metatype()),
+					found.childCount(), found.parentEntityId()))
+			.toList(), new PageMeta(result.page(), result.pageSize(), Math.toIntExact(result.totalElements()),
+					result.totalPages())));
 	}
 
 	private static LineageNode node(Lineages.Node node) {

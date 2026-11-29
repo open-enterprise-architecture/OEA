@@ -30,6 +30,10 @@ export interface EdgeDraw {
   flow?: FlowStyle
   /** the warning of a flow that breaks a pool rule (design D6): the text and a warning style; the save is not blocked */
   warning?: string
+  /** the number of n-connections (ADR-010) with the unsaved changes; the indicator shows above 0 (us-066-lineage-view D4) */
+  nCount?: number
+  /** the n-connections of the edge have unsaved changes */
+  nUnsaved?: boolean
 }
 
 const props = defineProps<{
@@ -37,6 +41,8 @@ const props = defineProps<{
   editable: boolean
   /** screen position to the position in the viewport of the canvas, in px */
   toFlow: (x: number, y: number) => Point
+  /** the zoom of the canvas, so that the indicator keeps its size on the screen */
+  zoom?: number
 }>()
 const emit = defineEmits<{
   select: [id: string]
@@ -44,6 +50,7 @@ const emit = defineEmits<{
   bendMoved: [id: string, index: number, point: Point]
   bendRemoved: [id: string, index: number]
   contextMenu: [id: string, event: MouseEvent]
+  indicator: [id: string]
 }>()
 const { t } = useI18n()
 
@@ -177,6 +184,24 @@ onBeforeUnmount(() => stop?.())
         @contextmenu.prevent.stop="emit('contextMenu', edge.id, $event)"
         @dblclick.stop="editable && !edge.hierarchy && emit('bendAdded', edge.id, toPt($event.clientX, $event.clientY))"
       />
+      <g
+        v-if="!edge.hierarchy && (edge.nCount ?? 0) > 0"
+        :transform="`translate(${edge.label_.x + 22} ${edge.label_.y - 14}) scale(${1 / (zoom ?? 1)})`"
+        class="nopan nodrag pointer-events-auto cursor-pointer outline-none [&:focus-visible>circle]:stroke-primary"
+        tabindex="0"
+        role="button"
+        :aria-label="t('diagrams.nConnections.indicator', { count: edge.nCount ?? 0 })"
+        :data-testid="`edge-indicator-${edge.id}`"
+        :data-unsaved="edge.nUnsaved ? 'true' : undefined"
+        @click.stop="emit('select', edge.id)"
+        @dblclick.stop.prevent="emit('indicator', edge.id)"
+        @keydown.enter.prevent.stop="emit('indicator', edge.id)"
+        @keydown.space.prevent.stop="emit('indicator', edge.id)"
+      >
+        <circle r="14" fill="var(--ui-bg)" stroke="var(--ui-text-muted)" stroke-width="1.5" :stroke-dasharray="edge.nUnsaved ? '3 2' : undefined" />
+        <text text-anchor="middle" y="-2" class="fill-default text-[9px]" aria-hidden="true">•••</text>
+        <text text-anchor="middle" y="9" class="fill-default text-[10px] font-semibold" aria-hidden="true" data-testid="edge-indicator-count">{{ edge.nCount }}</text>
+      </g>
       <text
         v-if="!edge.hierarchy"
         :x="edge.label_.x"

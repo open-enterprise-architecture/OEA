@@ -144,12 +144,12 @@ describe('SolutionBrowser hierarchy', () => {
       await browser(ME_HIERARCHY_WRITER)
       expect(row(MODULE).getAttribute('draggable')).toBe('true')
       expect(document.querySelector('[data-testid="browser-new-aid"]')).not.toBeNull()
-      expect(await openMenu(MODULE)).toHaveLength(2)
+      expect(await openMenu(MODULE)).toHaveLength(3)
     })
 
     it('offers "Delete" only on a structuring aid and only with entity:delete', async () => {
       await browser(ME_HIERARCHY_WRITER)
-      expect((await openMenu(AID)).map((entry) => entry.textContent?.trim())).toEqual(['Move to…', 'New structuring aid'])
+      expect((await openMenu(AID)).map((entry) => entry.textContent?.trim())).toEqual(['Show details', 'Move to…', 'New structuring aid'])
     })
 
     // two tests, one menu each: closing one menu and opening the next raced under load
@@ -160,7 +160,7 @@ describe('SolutionBrowser hierarchy', () => {
 
     it('does not offer "Delete" on another component with entity:delete', async () => {
       await browser(ME_HIERARCHY_MANAGER)
-      expect((await openMenu(MODULE)).map((entry) => entry.textContent?.trim())).toEqual(['Move to…', 'New structuring aid'])
+      expect((await openMenu(MODULE)).map((entry) => entry.textContent?.trim())).toEqual(['Show details', 'Move to…', 'New structuring aid'])
     })
   })
 

@@ -17,6 +17,7 @@ import {
 } from '../api/history'
 import { rateLimitMessage, RequestRejected } from '../api/problem'
 import PartialRestoreWizard from '../components/history/PartialRestoreWizard.vue'
+import EntityName from '../components/EntityName.vue'
 import RestoreEntityModal from '../components/history/RestoreEntityModal.vue'
 import VersionDiff from '../components/history/VersionDiff.vue'
 import VersionState from '../components/history/VersionState.vue'
@@ -272,7 +273,7 @@ function day(value: string): string {
 
     <template v-if="history">
       <div class="flex flex-col gap-1">
-        <h1 data-testid="history-title" class="text-2xl font-semibold text-highlighted">{{ t('history.title') }}: {{ history.entityName }}</h1>
+        <h1 data-testid="history-title" class="text-2xl font-semibold text-highlighted">{{ t('history.title') }}: <EntityName :entity-id="Number(props.id)" :name="history.entityName" /></h1>
         <p class="text-sm text-muted">{{ t('history.intro') }}</p>
       </div>
       <UAlert

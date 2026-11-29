@@ -2,8 +2,8 @@
 
 **ID**: US-067
 **Story Points**: 5
-**Status**: backlog
-**Sprint**: unassigned
+**Status**: in-progress
+**Sprint**: S18
 
 ## Story
 
@@ -48,6 +48,10 @@ As a Data Architect, I want to open a panel by double-clicking the 3-dot indicat
 
 - When: CIO opens panel in the web portal
 - Then: Panel shows entries; no "Create new n-connection" button; no edit icons
+
+## Implementation Notes
+
+Realized by the change `us-066-lineage-view`: the panel opens by a double click, Enter or Space on the indicator, lists the connections per connection type with chips (while all are active a click keeps only that chip; otherwise a click toggles it, which gives AC3 and AC4), shows each entry as "Carries Data #103 → Customer Master (Data Object, ID 42)" (AC5) with "Show details" instead of expanded properties, and offers "Add" for holders of `entity:write` and "×" for holders of `entity:delete`; both are saved with the diagram. **AC6 is open:** the web portal is not part of the change.
 
 ## Technical Notes
 

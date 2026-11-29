@@ -1,5 +1,6 @@
 package io.oea.core.solution;
 
+import io.oea.core.entity.EntityViewStore;
 import io.oea.core.entity.TypedValue;
 import java.sql.Date;
 import java.sql.ResultSet;
@@ -164,6 +165,82 @@ public class PlateauContentStore {
 					solutionId, entityId)
 			.stream()
 			.findFirst();
+	}
+
+	/**
+	 * The solution that proposes the entity of the delta {@code new}: the solution itself, or a solution
+	 * of a layer that is not completed; empty for any other delta.
+	 */
+	public Optional<UUID> proposedBy(List<UUID> layers, UUID solutionId, UUID deltaId) {
+		List<UUID> own = this.jdbc.queryForList(
+				"SELECT solution_id FROM entity_deltas WHERE id = ? AND solution_id = ? AND delta_type = 'new'",
+				UUID.class, deltaId, solutionId);
+		if (!own.isEmpty()) {
+			return Optional.of(own.get(0));
+		}
+		if (layers.isEmpty()) {
+			return Optional.empty();
+		}
+		return this.jdbc
+			.query(CONTENT + "SELECT r.solution_id FROM ranked r WHERE r.delta_id = ? AND r.delta_type = 'new'",
+					(rs, row) -> rs.getObject(1, UUID.class), array(layers), deltaId)
+			.stream()
+			.findFirst();
+	}
+
+	/**
+	 * One page of the active connections of the metatype at the entity in the direction, with the other
+	 * end's name and lifecycle in the content of the solution (the layers and the solution's own deltas):
+	 * a renamed end has its new name and sorts by it, and a connection with an end that retires is
+	 * {@code retiring}, as is every connection of an entity that retires itself ({@code selfRetiring}).
+	 * {@code afterName} and {@code afterId} (both set or both {@code null}) start after that row
+	 * instead of at {@code offset}.
+	 */
+	public List<EntityViewStore.ConnectionRow> connections(List<UUID> layers, UUID solutionId, int entityId,
+			UUID metatypeId, boolean outgoing, boolean selfRetiring, String afterName, Integer afterId, int limit,
+			long offset) {
+		String other = outgoing ? "target_entity_id" : "source_entity_id";
+		String own = outgoing ? "source_entity_id" : "target_entity_id";
+		String name = "coalesce(own.name, ct.name, o.name)";
+		List<Object> args = new ArrayList<>(
+				List.of(array(layers), solutionId, selfRetiring, metatypeId, entityId));
+		StringBuilder sql = new StringBuilder(CONTENT).append("""
+				, own AS (
+				    SELECT d.entity_id, d.delta_type,
+				           (SELECT v.after_value_text FROM entity_delta_property_values v
+				            WHERE v.delta_id = d.id AND v.system_field = 'name') AS name
+				    FROM entity_deltas d WHERE d.solution_id = ? AND d.delta_type IN ('modified', 'retiring'))
+				SELECT c.id, c.name, c.version, c.metatype_id, cm.name, cm.abbreviation, o.id, """).append(name).append("""
+				, o.metatype_id, om.name, om.abbreviation, om.is_connection,
+				       (?::boolean OR ct.lifecycle = 'retiring' OR own.delta_type = 'retiring'),
+				       (ct.lifecycle = 'retiring' OR own.delta_type = 'retiring'), lower(""").append(name).append(") ")
+			.append("""
+					FROM entity_connections ec
+					JOIN entities c ON c.id = ec.entity_id AND c.deleted_at IS NULL AND c.metatype_id = ?
+					JOIN entities o ON o.id = ec.""").append(other).append("""
+					 AND o.deleted_at IS NULL
+					JOIN metatypes om ON om.id = o.metatype_id
+					JOIN metatypes cm ON cm.id = c.metatype_id
+					LEFT JOIN content ct ON ct.entity_id = o.id
+					LEFT JOIN own ON own.entity_id = o.id
+					WHERE ec.""").append(own).append(" = ?");
+		if (afterName != null) {
+			sql.append(" AND (lower(").append(name).append("), c.id) > (?, ?)");
+			args.add(afterName);
+			args.add(afterId);
+		}
+		sql.append(" ORDER BY lower(").append(name).append("), c.id LIMIT ?");
+		args.add(limit);
+		if (afterName == null) {
+			sql.append(" OFFSET ?");
+			args.add(offset);
+		}
+		return this.jdbc.query(sql.toString(),
+				(rs, n) -> new EntityViewStore.ConnectionRow(rs.getInt(1), rs.getString(2), rs.getInt(3),
+						rs.getObject(4, UUID.class), rs.getString(5), rs.getString(6), rs.getInt(7), rs.getString(8),
+						rs.getObject(9, UUID.class), rs.getString(10), rs.getString(11), rs.getBoolean(12),
+						rs.getBoolean(13), rs.getBoolean(14), rs.getString(15)),
+				args.toArray());
 	}
 
 	/** The description of the entity in the catalog. */

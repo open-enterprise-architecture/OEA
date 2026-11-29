@@ -37,6 +37,13 @@ export interface CanvasEdge {
   error?: string
   /** the viewpoint does not allow the type of the connection: a conflict (design D2 of us-074-diagram-viewpoint-change) */
   conflict?: boolean
+  /** the active connections that start at the connection (n-connections, ADR-010), per type, as the view read them */
+  nConnections?: { metatypeId: string; metatypeName: string; count: number }[]
+}
+
+/** The number of n-connections of a saved edge. */
+export function nConnectionCountOf(edge: Pick<CanvasEdge, 'nConnections'>): number {
+  return (edge.nConnections ?? []).reduce((sum, entry) => sum + entry.count, 0)
 }
 
 /** The edge of a saved view. */
@@ -51,6 +58,7 @@ export function fromViewEdge(edge: DiagramEdge): CanvasEdge {
     points: edge.points.map((point) => ({ x: point.x, y: point.y })),
     missingMandatory: [...edge.missingMandatory],
     ...(edge.conflict ? { conflict: true } : {}),
+    ...(edge.nConnectionCount > 0 ? { nConnections: edge.nConnections.map((entry) => ({ ...entry })) } : {}),
   }
 }
 
@@ -66,6 +74,8 @@ export function edgeLabel(edge: CanvasEdge, shapes: CanvasShape[]): string {
 
 /** What the details panel needs of a shape or an edge: the entity or connection it shows. */
 export interface DetailsSubject {
+  /** the subject is the connection of an edge */
+  connection?: boolean
   entityId?: number
   newEntity?: { key: string; metatypeId: string; description?: string; properties?: Record<string, string> }
   name: string
@@ -74,7 +84,7 @@ export interface DetailsSubject {
 
 /** The details panel's view of an edge: its connection is the entity. */
 export function edgeSubject(edge: CanvasEdge, shapes: CanvasShape[]): DetailsSubject {
-  return { entityId: edge.connectionId, newEntity: edge.newConnection, name: edgeLabel(edge, shapes), metatypeId: edge.metatypeId }
+  return { connection: true, entityId: edge.connectionId, newEntity: edge.newConnection, name: edgeLabel(edge, shapes), metatypeId: edge.metatypeId }
 }
 
 /** The length in pt of a connection metatype in the viewpoint: its stored length, else 90. */

@@ -1624,8 +1624,10 @@
       "hintEdges": "Wähle eine Kante mit Tab oder per Klick: Ein Doppelklick fügt einen Knickpunkt hinzu, ein Doppelklick auf einen Knickpunkt entfernt ihn, Entf entfernt die Kante aus dem Diagramm.",
       "connectFrom": "Von hier auf eine andere Form ziehen, um eine Verbindung zu zeichnen",
       "forbiddenConnection": "Du darfst Verbindungen dieses Typs nicht anlegen. Eine Verbindung eines Scoping-Typs braucht die Berechtigung, Sichtbarkeitsbereiche zuzuweisen.",
-      "details": "Details",
-      "hintDelete": "Strg+Entf löscht die gewählte Entität aus dem Repository."
+      "details": "Eigenschaften",
+      "hintDelete": "Strg+Entf löscht die gewählte Entität aus dem Repository.",
+      "showDetails": "Details anzeigen",
+      "showLineage": "Herkunft anzeigen"
     },
     "details": {
       "label": "Details der gewählten Entität",
@@ -1790,6 +1792,22 @@
         "length": "Ein Tag hat höchstens {length} Zeichen.",
         "count": "Höchstens {max} Tags."
       }
+    },
+    "nConnections": {
+      "limit": "Mit einem Speichern können höchstens {count} n-Verbindungen geändert werden.",
+      "indicator": "{count} weitere Verbindungen",
+      "label": "Weitere Verbindungen der Verbindung",
+      "chips": "Verbindungstypen",
+      "saveFirst": "Zuerst die Verbindung speichern; danach können Verbindungen hinzugefügt werden.",
+      "none": "Keine Verbindungen dieses Typs",
+      "keep": "Behalten",
+      "remove": "{name} entfernen",
+      "unsaved": "Ungespeichert",
+      "undo": "Rückgängig",
+      "noTypes": "Kein Verbindungstyp darf an dieser Verbindung beginnen.",
+      "type": "Verbindungstyp",
+      "target": "Ziel",
+      "open": "Weitere Verbindungen …"
     }
   },
   "dashboards": {
@@ -1993,5 +2011,121 @@
     "showLegend": "Legende anzeigen",
     "showDataLabels": "Datenbeschriftungen anzeigen",
     "metamodelFailed": "Die Elementtypen konnten nicht geladen werden."
+  },
+  "entityDetails": {
+    "show": "Details anzeigen",
+    "showLineage": "Herkunft anzeigen",
+    "back": "Zurück",
+    "description": "Die Details der Entität, nur lesbar",
+    "tabs": {
+      "overview": "Übersicht",
+      "connections": "Verbindungen",
+      "diagrams": "Diagramme",
+      "lineage": "Herkunft",
+      "history": "Verlauf"
+    },
+    "solutionBadge": "Lösung: {name}",
+    "solutionStateLabel": "Stand der Lösung",
+    "solutionState": "Die Entität, wie die Lösung sie sieht, nur lesbar",
+    "showRepository": "Stand des Repositorys anzeigen",
+    "loading": "Die Details werden geladen …",
+    "failed": "Die Details konnten nicht geladen werden.",
+    "gone": "Die Entität existiert nicht mehr oder ist für dich nicht sichtbar.",
+    "deleted": "Gelöscht {time}",
+    "incomplete": "Unvollständig: {properties}",
+    "proposed": "Von der Lösung {name} vorgeschlagen; sie existiert im Repository noch nicht.",
+    "metatype": "Typ",
+    "version": "Version",
+    "descriptionLabel": "Beschreibung",
+    "source": "Quelle",
+    "target": "Ziel",
+    "noConnections": "Keine Verbindungen",
+    "group": "{type} – {direction} ({count})",
+    "direction": {
+      "outgoing": "ausgehend",
+      "incoming": "eingehend"
+    },
+    "loadMore": "Mehr laden",
+    "noDiagrams": "Kein Diagramm zeigt diese Entität.",
+    "shapes": "{count} Formen",
+    "notice": {
+      "diagrams": "Diagramme zeigen das Repository.",
+      "lineage": "Herkunft des Repositorys; die Änderungen dieser Lösung sind nicht angewendet",
+      "history": "Der Verlauf zeigt das Repository."
+    },
+    "openLineage": "Auf der Herkunftsseite öffnen",
+    "openHistory": "Änderungsverlauf öffnen",
+    "lifecycle": {
+      "active": "Aktiv",
+      "modified": "Von der Lösung geändert",
+      "retiring": "Wird abgelöst",
+      "proposed": "Vorgeschlagen"
+    }
+  },
+  "lineage": {
+    "title": "Datenherkunft",
+    "intro": "Woher die Daten eines Datenobjekts oder eines Systems kommen und wohin sie gehen, entlang der Datenflüsse.",
+    "controls": "Steuerung der Herkunft",
+    "start": "Start",
+    "startHelp": "Ein Datenobjekt oder ein System nach Namen suchen.",
+    "startChosen": "Gewählt: {name}",
+    "startPlaceholder": "Name eines Datenobjekts oder Systems",
+    "startResults": "Gefundene Entitäten",
+    "startNone": "Keine Entität gefunden.",
+    "direction": "Richtung",
+    "directions": {
+      "downstream": "Abwärts",
+      "upstream": "Aufwärts",
+      "both": "Beide",
+      "impact": "Auswirkung"
+    },
+    "depth": "Tiefe",
+    "depthRefused": "Die Tiefe ist eine ganze Zahl von {min} bis {max}.",
+    "filter": "Nur diese Typen zeigen",
+    "filterRefused": "Es können höchstens {max} Typen gewählt werden.",
+    "dataObject": "Datenobjekt",
+    "dataObjectHelp": "Optional: nur den Flüssen folgen, die dieses Datenobjekt tragen.",
+    "dataObjectClear": "Datenobjekt entfernen",
+    "pick": "Einen Start wählen, um seine Herkunft zu sehen.",
+    "graph": "Graph der Herkunft",
+    "fitView": "Ansicht einpassen",
+    "from": "Herkunft von hier anzeigen",
+    "mark": {
+      "start": "Start",
+      "origin": "Ursprung",
+      "sink": "Senke",
+      "impact": "Auswirkung",
+      "cycle": "Zyklus"
+    },
+    "edge": {
+      "flow": "Datenfluss",
+      "association": "Datenassoziation"
+    },
+    "moreCarried": "+{count}",
+    "moreCarriedOrMore": "+{count} oder mehr",
+    "restricted": "Eingeschränkt",
+    "loading": "Die Herkunft wird geladen …",
+    "incomplete": "Das Lineage-Modell ist unvollständig",
+    "incompleteHint": "Ein Metamodell-Administrator muss die Typen für Datenobjekt, Datenfluss und „Trägt Daten“ im Lineage-Modell festlegen.",
+    "configure": "Lineage-Modell öffnen",
+    "gone": "Der Start existiert nicht mehr.",
+    "failed": "Die Herkunft konnte nicht geladen werden.",
+    "cycleDetected": "Zyklus erkannt",
+    "truncated": "Die Herkunft ist unvollständig: Sie hat mehr Knoten oder Kanten, als die Abfrage liefert.",
+    "capped": "Nur die ersten 500 Knoten werden gezeichnet; {count} weitere stehen unten in der Liste.",
+    "empty": "Keine Herkunft für diese Entität",
+    "restCaption": "Knoten, die nicht gezeichnet werden",
+    "table": {
+      "name": "Name",
+      "roles": "Rollen",
+      "depth": "Tiefe"
+    },
+    "role": {
+      "origin": "Ursprung",
+      "intermediate": "Zwischenstation",
+      "sink": "Senke",
+      "reader": "Leser",
+      "writer": "Schreiber"
+    }
   }
 }

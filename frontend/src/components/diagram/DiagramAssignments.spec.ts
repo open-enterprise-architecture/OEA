@@ -152,7 +152,8 @@ describe('assignments on the canvas', () => {
     it('offers no entry to a reader and none for a part that is unset', async () => {
       const reader = await mountCanvas(bpmnView(process()), { editable: false })
       await contextMenu(reader.wrapper, 'lane')
-      expect(reader.wrapper.find('[data-testid="canvas-menu"]').exists()).toBe(false)
+      // the menu opens for a reader (us-066-lineage-view D2) but offers no assignment
+      expect(menuEntries(reader.wrapper)).toEqual([])
       const { wrapper } = await mountCanvas(bpmnView(process()), { unset: ['role', 'performsRole'], canDelete: true })
       await contextMenu(wrapper, 'lane')
       expect(menuEntries(wrapper)).toEqual(['Assign organizational unit'])

@@ -4,6 +4,7 @@ import type { Me } from '../api/session'
 import AppHeader from '../components/AppHeader.vue'
 import EntityHistoryPage from '../pages/EntityHistoryPage.vue'
 import { session } from '../session/store'
+import { showDetails } from '../test/showDetails'
 import { CRM_VERSIONS, crmState, HISTORY_IDS, historyApi, ME_HISTORY_READER, ME_RESTORER, MICHAEL, partiallyRestoredVersions, restoredVersions } from '../test/history'
 
 // SCR-026 Change history (UC-14, US-098; design D5 of us-098-entity-history): the versions of an
@@ -45,7 +46,7 @@ export const Timeline: Story = {
   ...screen(),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(await canvas.findByText('Change history: CRM System')).toBeInTheDocument()
+    await expect(await canvas.findByRole('heading', { name: 'Change history: CRM System' })).toBeInTheDocument()
     await expect(canvas.getByText('Created')).toBeInTheDocument()
     await expect(canvas.getByText('Version 5')).toBeInTheDocument()
     await expect(canvas.getByText('5 of 5 versions')).toBeInTheDocument()
@@ -56,7 +57,7 @@ export const FilteredByPerson: Story = {
   ...screen(),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(await canvas.findByText('Change history: CRM System')).toBeInTheDocument()
+    await expect(await canvas.findByRole('heading', { name: 'Change history: CRM System' })).toBeInTheDocument()
     await userEvent.click(canvas.getByRole('combobox'))
     await userEvent.click(await within(document.body).findByRole('option', { name: MICHAEL.name }))
     await expect(await canvas.findByText('3 of 3 versions')).toBeInTheDocument()
@@ -96,7 +97,7 @@ export const Diff: Story = {
   ...screen(),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(await canvas.findByText('Change history: CRM System')).toBeInTheDocument()
+    await expect(await canvas.findByRole('heading', { name: 'Change history: CRM System' })).toBeInTheDocument()
     await userEvent.click(canvas.getAllByRole('button', { name: 'Show changes' })[1]!)
     await expect(await canvas.findByText('CRM System', { selector: 'ins' })).toBeInTheDocument()
     await expect(canvas.getByText('CRM', { selector: 'del' })).toBeInTheDocument()
@@ -107,7 +108,7 @@ export const CompleteState: Story = {
   ...screen(),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(await canvas.findByText('Change history: CRM System')).toBeInTheDocument()
+    await expect(await canvas.findByRole('heading', { name: 'Change history: CRM System' })).toBeInTheDocument()
     await userEvent.click(canvas.getAllByRole('button', { name: 'Show changes' })[1]!)
     await userEvent.click(await canvas.findByRole('button', { name: 'Show complete state v4' }))
     await expect(await canvas.findByText('Complete state of version 4')).toBeInTheDocument()
@@ -118,7 +119,7 @@ export const Compare: Story = {
   ...screen(),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(await canvas.findByText('Change history: CRM System')).toBeInTheDocument()
+    await expect(await canvas.findByRole('heading', { name: 'Change history: CRM System' })).toBeInTheDocument()
     await userEvent.click(canvas.getByRole('button', { name: 'Compare' }))
     await userEvent.click(canvas.getByRole('checkbox', { name: 'Select version 5 for the comparison' }))
     await userEvent.click(canvas.getByRole('checkbox', { name: 'Select version 2 for the comparison' }))
@@ -211,5 +212,14 @@ export const OpenIssues: Story = {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText('Open issues')).toBeInTheDocument()
     await expect(canvas.getByRole('link', { name: 'CRM Replacement' })).toBeInTheDocument()
+  },
+}
+
+/** "Show details" on the name in the title of the history (SCR-012, us-066-lineage-view). */
+export const ShowDetails: Story = {
+  ...screen(),
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByText('Change history:', { exact: false })
+    await showDetails(canvasElement, 'CRM System')
   },
 }

@@ -9,6 +9,7 @@ import { clearTree, sidebarTab, type SidebarTab } from '../navigation/store'
 import CatalogPage from '../pages/CatalogPage.vue'
 import { session } from '../session/store'
 import { APPLICATIONS, CATALOG, catalogApi } from '../test/catalogs'
+import { showDetails } from '../test/showDetails'
 import {
   APPLICATIONS_ID,
   BROWSER,
@@ -409,5 +410,24 @@ export const ReaderCannotMove: Story = {
     await canvas.findByRole('link', { name: 'SAP ERP' })
     await expect(canvas.queryByRole('button', { name: /^Actions for/ })).toBeNull()
     await expect(entry(canvas, 'SAP ERP')).not.toHaveAttribute('draggable')
+  },
+}
+
+/** "Show details" on an entity of the navigation tree (SCR-012, us-066-lineage-view). */
+export const TreeShowDetails: Story = {
+  ...shell(ME_TREE_MANAGER, [ROOT_ID, LANDSCAPE_ID], TREE_WITH_ENTITIES),
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByRole('link', { name: 'SAP ERP' })
+    await showDetails(canvasElement, 'SAP ERP')
+  },
+}
+
+/** "Show details" on a component of the solution browser (SCR-012, us-066-lineage-view). */
+export const BrowserShowDetails: Story = {
+  ...hierarchy(),
+  play: async ({ canvasElement }) => {
+    await openComponents(within(canvasElement))
+    await within(canvasElement).findByRole('link', { name: 'Finance landscape' })
+    await showDetails(canvasElement, 'Finance landscape')
   },
 }

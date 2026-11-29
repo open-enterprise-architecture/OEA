@@ -59,6 +59,10 @@ Ein Warnzeichen neben *Historie* markiert eine Entität mit [offenen Punkten](./
 - Eine Spalte, deren Eigenschaft du nicht lesen darfst, hat `readable: false` und `null` als Werte; Sortieren oder Filtern nach ihr antwortet mit 400. Eine verbindungsbasierte Spalte ist `readable: true`, wenn dein Konto mit einem Element verknüpft ist, mit `null` in den Zeilen außerhalb deines Bereichs.
 - Eine Abfrage über der Zeitgrenze antwortet mit 503 und dem Problemtyp `urn:oea:problem:query-timeout` (*Query took too long*).
 
+### Details anzeigen {#show-details}
+
+Klicke mit der rechten Maustaste auf den Namen einer Entität in einer Zeile, oder fokussiere ihn und drücke Umschalt+F10, und wähle *Details anzeigen*, um ihre Werte, Verbindungen, Diagramme, Herkunft und Historie in einem Fenster zu lesen, ohne den Katalog zu verlassen (siehe [Entitätsdetails](./entity-details)). Auch die Namen verbundener Entitäten bieten es. Die Zeilen eines Verbindungskatalogs sind Verbindungen, die keine Herkunft haben. Das [Portal](./portal) zeigt schlichte Namen.
+
 ## Gelöschte Zeilen anzeigen {#show-deleted}
 
 Mit der Berechtigung `entity:restore` (Rolle `enterprise-architect`) fügt der Schalter *Gelöschte anzeigen* über der Tabelle die gelöschten Entitäten des Entitätstyps des Katalogs als Zeilen hinzu. Eine gelöschte Zeile ist ausgegraut und mit *Gelöscht* und dem Zeitpunkt des Löschens markiert; sie hat statt *Historie* die Aktion *Wiederherstellen*. Wähle *Wiederherstellen*, bestätige, und die Zeile wird zu einer aktiven; ein Hinweis nennt, was sonst noch zurückkam und was gelöscht blieb (siehe [Gelöschte Entitäten](./deleted-entities#restore-an-entity)). Wurde die Entität inzwischen wiederhergestellt oder geändert, meldet die Seite das und aktualisiert die Zeilen.

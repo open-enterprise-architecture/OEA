@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import EntityName from '../EntityName.vue'
 import { PageCursors, rejectsCursor } from '../../api/cursors'
 import { fetchMetatypes } from '../../api/metamodel'
 import { rateLimitMessage } from '../../api/problem'
@@ -25,6 +26,8 @@ import { label, labelKeys } from '../../i18n/labels'
 // us-084-plateaus).
 const props = defineProps<{
   solutionId: string
+  /** the name of the solution, for the details in its state */
+  solutionName?: string
   canWrite?: boolean
   reloadKey?: number
   /** the basis of the target plateau, named above the baseline (US-155) */
@@ -173,7 +176,12 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
           <template #name-cell="{ row }">
             <div class="flex flex-col gap-1">
               <span class="flex flex-wrap items-center gap-2">
-                <span>{{ row.original.name }}</span>
+                <EntityName
+                  :entity-id="row.original.id ?? undefined"
+                  :delta-id="row.original.id == null ? (row.original.deltaId ?? undefined) : undefined"
+                  :name="row.original.name"
+                  :solution="{ id: props.solutionId, name: props.solutionName ?? '' }"
+                />
                 <UBadge
                   v-if="row.original.lifecycle !== 'active'"
                   :data-testid="`baseline-lifecycle-${row.original.lifecycle}`"

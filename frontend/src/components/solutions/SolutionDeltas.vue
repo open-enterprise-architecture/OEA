@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { rateLimitMessage } from '../../api/problem'
 import { deleteSolutionDelta, type SolutionDelta } from '../../api/solutions'
 import { label, labelKeys } from '../../i18n/labels'
+import EntityName from '../EntityName.vue'
 import SolutionConflicts from './SolutionConflicts.vue'
 import SolutionDeltaDialog from './SolutionDeltaDialog.vue'
 
@@ -18,6 +19,8 @@ import SolutionDeltaDialog from './SolutionDeltaDialog.vue'
 // warn of its conflicts.
 const props = defineProps<{
   solutionId: string
+  /** the name of the solution, for the details in its state */
+  solutionName?: string
   deltas: SolutionDelta[]
   total?: number
   hasMore?: boolean
@@ -121,7 +124,12 @@ async function confirmRemoval() {
       </template>
       <template #name-cell="{ row }">
         <div class="flex flex-col gap-1">
-          <span>{{ row.original.name }}</span>
+          <EntityName
+            :entity-id="row.original.entityId ?? undefined"
+            :delta-id="row.original.entityId == null && row.original.deltaType === 'new' ? row.original.id : undefined"
+            :name="row.original.name"
+            :solution="{ id: props.solutionId, name: props.solutionName ?? '' }"
+          />
           <UBadge
             v-if="row.original.entityDeleted"
             :data-testid="`delta-entity-deleted-${row.original.id}`"

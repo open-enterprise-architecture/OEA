@@ -8,6 +8,7 @@ import { useRoute, useRouter } from 'vue-router'
 import type { CatalogColumn, CatalogQueryResult, CatalogRow, CatalogSort, JoinMode } from '../api/catalogs'
 import UBadge from '@nuxt/ui/components/Badge.vue'
 import { currentLanguage } from '../i18n'
+import EntityName from './EntityName.vue'
 import { session } from '../session/store'
 
 // The rows of a catalog (US-049, SCR-020; design D6 of us-049-show-catalog-data). Renders the
@@ -83,9 +84,11 @@ function restoreAction(row: CatalogRow) {
 }
 
 /** The text of a cell; a deleted row is greyed, and its first cell carries the marker as text, not by colour only. */
-function cell(row: CatalogRow, value: string, first: boolean) {
-  if (!row.deleted) return value
-  const grey = h('span', { class: 'text-muted' }, value)
+function cell(row: CatalogRow, value: string, first: boolean, key?: string) {
+  // the name opens "Show details" (us-066-lineage-view D2); the rows of a connection catalog are connections
+  const named = key === 'name' && value !== '' ? h(EntityName, { entityId: row.entityId, name: value, connection: connectionCatalog.value }) : value
+  if (!row.deleted) return named
+  const grey = h('span', { class: 'text-muted' }, [named])
   if (!first) return grey
   const at = row.deletedAt ? new Date(row.deletedAt).toLocaleString(currentLanguage(), { dateStyle: 'medium', timeStyle: 'short' }) : ''
   return h('span', { class: 'inline-flex flex-wrap items-center gap-2' }, [
@@ -109,6 +112,9 @@ function placeAction(row: CatalogRow) {
     [h(UIcon, { name: 'i-lucide-folder-tree', class: 'size-4 shrink-0', 'aria-hidden': 'true' }), t('navigation.place')],
   )
 }
+
+/** The rows of a connection catalog are connections: they have no lineage. */
+const connectionCatalog = computed(() => props.result.columns.some((column) => column.key.startsWith('source.') || column.key.startsWith('target.')))
 
 const sort = computed(() => props.result.sort ?? undefined)
 
@@ -184,7 +190,7 @@ const columns = computed<TableColumn<CatalogRow>[]>(() => {
     accessorFn: (row: CatalogRow) => row.values[column.key] ?? '',
     enableSorting: column.sortable,
     header: header(column, column.key),
-    cell: ({ row }: { row: { original: CatalogRow } }) => cell(row.original, row.original.values[column.key] ?? '', index === 0),
+    cell: ({ row }: { row: { original: CatalogRow } }) => cell(row.original, row.original.values[column.key] ?? '', index === 0, column.key),
   }))
   if (canReadHistory.value || props.restorable) {
     primary.push({
@@ -219,8 +225,13 @@ const columns = computed<TableColumn<CatalogRow>[]>(() => {
         enableSorting: column.sortable,
         header: header(column, key),
         cell: ({ row }: { row: { original: CatalogRow } }) => {
-          const values = (row.original.joinResults?.[join.id] ?? []).map((result) => result.values[column.key] ?? '')
-          return join.mode === 'rows' ? (values[0] ?? '') : h('ul', { 'data-testid': 'join-cell' }, values.map((value) => h('li', value)))
+          const results = row.original.joinResults?.[join.id] ?? []
+          // the name of a joined entity opens "Show details" too
+          const shown = results.map((result) => {
+            const value = result.values[column.key] ?? ''
+            return column.key === 'name' && value !== '' ? h(EntityName, { entityId: result.entityId, name: value }) : value
+          })
+          return join.mode === 'rows' ? (shown[0] ?? '') : h('ul', { 'data-testid': 'join-cell' }, shown.map((value) => h('li', [value])))
         },
       }
     }),

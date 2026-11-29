@@ -3,7 +3,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import NewParentDialog from '../components/diagram/NewParentDialog.vue'
 import DiagramPage from '../pages/DiagramPage.vue'
 import { allowedDataConnections, assignment, assignmentTargets, bpmnEdge, entityStatesOf, bpmnShape, bpmnViewpoint, orgShape, organizationMetatypes, organizationModel, organizationViewpoint, withAssignments } from '../test/bpmn'
-import { diagram, diagramApi, edge, ENTITIES, FINANCE_SUITE, METATYPE_COMPONENT, METATYPE_FLOW, METATYPE_PROCESS, ME_DIAGRAM_ARCHITECT, ME_DIAGRAM_READER, ME_DIAGRAM_WRITER, PROP_INVESTMENT, shape, viewpointConfigs, type DiagramApi } from '../test/diagrams'
+import { diagram, diagramApi, edge, ENTITIES, FINANCE_SUITE, METATYPE_CARRIES, METATYPE_COMPONENT, METATYPE_FLOW, METATYPE_PROCESS, METATYPE_SECURITY, ME_DIAGRAM_ARCHITECT, ME_DIAGRAM_READER, ME_DIAGRAM_WRITER, PROP_INVESTMENT, shape, viewpointConfigs, type DiagramApi } from '../test/diagrams'
 
 // SCR-021 Diagram editor (UC-10, US-074; design D6 of us-074-diagram-canvas and D3 of
 // us-074-diagram-entity-details and D5 of us-074-diagram-connections): the canvas of a diagram with the
@@ -678,5 +678,48 @@ export const RealizedByReadOnly: Story = {
     await expect(await canvas.findByTestId('realizer-badge')).toHaveTextContent('PostgreSQL')
     await expect(canvas.queryByRole('button', { name: /^Remove / })).toBeNull()
     await expect(canvas.queryByRole('menuitem', { name: 'Realized by…' })).toBeNull()
+  },
+}
+
+/**
+ * The edge of a data flow carries three further connections (n-connections, US-066, US-067): an indicator with the count
+ * opens the panel with a double click; it lists the connections per type, "Add" searches the targets and "×" removes one.
+ */
+export const NConnections: Story = {
+  args: {
+    id: ID,
+    fetchFn: diagramApi({
+      me: ME_DIAGRAM_ARCHITECT,
+      shapes: SHAPES,
+      edges: EDGES,
+      nEntries: [
+        { id: 103, edgeConnectionId: 21, metatypeId: METATYPE_CARRIES, metatypeName: 'Carries Data', targetId: 42, targetName: 'Customer Master', targetMetatypeName: 'Data Object' },
+        { id: 104, edgeConnectionId: 21, metatypeId: METATYPE_CARRIES, metatypeName: 'Carries Data', targetId: 43, targetName: 'Invoice', targetMetatypeName: 'Data Object' },
+        { id: 105, edgeConnectionId: 21, metatypeId: METATYPE_SECURITY, metatypeName: 'Security Control', targetId: 44, targetName: 'Firewall', targetMetatypeName: 'Control' },
+      ],
+      nTargets: [{ id: 77, name: 'Order Item', metatype: { id: 'c1000000-0000-4000-8000-0000000000a2', name: 'Data Object', abbreviation: 'DO' }, childCount: 0, parentEntityId: null }],
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    // a real double click on the indicator opens the panel and adds no bend point
+    await userEvent.dblClick(await canvas.findByRole('button', { name: '3 further connections' }))
+    const panel = await canvas.findByTestId('n-panel')
+    await expect(within(panel).getByText('Carries Data (2)')).toBeInTheDocument()
+    await expect(within(panel).getByText('Security Control (1)')).toBeInTheDocument()
+    await expect(await within(panel).findAllByTestId('n-entry')).toHaveLength(3)
+    // only the bend point the edge has already: the double click on the indicator added none
+    await expect(canvas.queryAllByTestId(/^edge-bend-/)).toHaveLength(1)
+    // a chip keeps only its connections while all are active
+    await userEvent.click(within(panel).getByRole('button', { name: 'Security Control (1)' }))
+    await expect(within(panel).getAllByTestId('n-entry')).toHaveLength(1)
+    await userEvent.click(within(panel).getByRole('button', { name: 'Security Control (1)' }))
+    await expect(await within(panel).findAllByTestId('n-entry')).toHaveLength(3)
+    // "Add": the target is searched, the new connection is marked unsaved
+    await userEvent.click(within(panel).getByRole('button', { name: 'Add' }))
+    await userEvent.type(await within(panel).findByTestId('n-add-search'), 'order')
+    await userEvent.click(await within(panel).findByTestId('n-add-option'))
+    await expect(await within(panel).findByTestId('n-entry-added')).toHaveTextContent('Carries Data → Order Item')
+    await expect(canvas.getByText('Unsaved changes')).toBeInTheDocument()
   },
 }

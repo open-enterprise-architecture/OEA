@@ -1,6 +1,8 @@
 import ui from '@nuxt/ui/vue-plugin'
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import { defineComponent, h, provide } from 'vue'
+import { ENTITY_DETAILS_ENABLED } from '../EntityName.vue'
 import { fetchWidgetData, type WidgetData } from '../../api/dashboards'
 import { dashboardApi, FILLED_DASHBOARD, ME_READER, TABLE_WIDGET, widgetData } from '../../test/dashboards'
 import type { RecordedRequest } from '../../test/fetch'
@@ -13,6 +15,25 @@ function mountWidget(data: WidgetData | null = widgetData(TABLE_WIDGET), recorde
 
 // spec dashboard/widgets "Table widget", "Dashboard data" (US-058)
 describe('TableWidget', () => {
+  // spec repository/entity-details "Show details on every entity name": the name of a row, and the plain name in the portal
+  it('offers "Show details" on the name column and, where the portal turns it off, shows the plain name', async () => {
+    const wrapper = mountWidget()
+    const rows = wrapper.findAll('[data-testid="widget-row"]')
+    expect(rows[0]!.find('[data-testid="entity-name"]').exists()).toBe(true)
+    expect(rows[0]!.findAll('td')[1]!.find('[data-testid="entity-name"]').exists()).toBe(false)
+    const data = widgetData(TABLE_WIDGET)
+    const Host = defineComponent({
+      setup() {
+        provide(ENTITY_DETAILS_ENABLED, false)
+        return () => h(TableWidget, { data, loadPage: async () => ({ ok: true as const, value: data }) })
+      },
+    })
+    const portal = mount(Host, { global: { plugins: [ui] } })
+    await flushPromises()
+    expect(portal.find('[data-testid="entity-name"]').exists()).toBe(false)
+    expect(portal.findAll('[data-testid="widget-row"]')[0]!.text()).toContain('Application 01')
+  })
+
   it('renders cell values as text', () => {
     const data = widgetData(TABLE_WIDGET)
     data.table!.rows[0]!.values.name = '<b>bold</b>'

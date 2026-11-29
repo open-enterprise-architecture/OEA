@@ -1,0 +1,46 @@
+---
+title: Entity details
+covers:
+  screens: [SCR-012]
+  stories: []
+---
+
+# Entity details
+
+The details of an entity open in a large window over the page you are on: its values, its connections, the diagrams that show it, its lineage and its history. You open them with *Show details* on the name of an entity. The window only reads; you change values where you changed them before, for example in the details panel of a diagram.
+
+You need `entity:read` (for example the role `viewer`). The portal has no *Show details*.
+
+## Open the details
+
+Right-click the name of an entity, or focus it with Tab and press Shift+F10 or the context menu key, and choose *Show details*. For an element the menu also offers *Show lineage*, which opens the [lineage page](./data-lineage) with the entity as start. You find the names in these places:
+
+- the [catalogs](./catalogs), also the names of joined entities, and the dashboard tables;
+- the [navigation tree](./navigation) and the browser of the sidebar (also in the menu *…* of a component);
+- the canvas of a [diagram](./diagrams), on shapes and on edges, and in its details panel;
+- *Deleted entities*, the [change history](./change-history), the changes, the baseline and the comparison of a [solution](./solutions);
+- the lineage page, the dialogs *Add existing* and the assignment search, and the connection panel of an edge.
+
+## The tabs
+
+- **Overview:** the type, the version, the description and the values. A value you may not read shows as *Restricted*. *Incomplete:* names the mandatory properties without a value. A deleted entity, which only holders of `entity:restore` can open, is marked *Deleted* with the time. A connection shows its source and target.
+- **Connections:** one group per connection type and direction, for example *Data Flow – outgoing (3)*. A group loads when you open it, 50 entries at a time; choose *Load more* for the next ones. An entry names the connection and the entity at its other end.
+- **Diagrams:** the diagrams that show the entity, with their viewpoint and the number of shapes. A click closes the window and opens the diagram; if you have unsaved changes on a diagram, you are asked first.
+- **Lineage:** the lineage of the entity in both directions with the default depth, and *Open on lineage page*. A connection has no lineage.
+- **History:** a link to the change history.
+
+A name in the window, for example the other end of a connection, opens its details in the same window. *Back* returns to the entity before. Escape closes the window and puts the focus back on the name you started from.
+
+## Details in the state of a solution {#solution-state}
+
+If you open *Show details* in the baseline, the changes or the comparison of a [solution](./solutions), the window shows the entity **as the solution sees it**: *Solution: name* and *State of the solution* mark it. A modified entity shows the name, description and values that the solution gives it, a retiring one is marked *Retiring*, and an entity that the solution proposes (a new entity) shows its proposed values and has only the tab *Overview*. Names inside the window open in the same solution. *Show repository state* leaves the solution.
+
+The tabs *Diagrams*, *Lineage* and *History* show the repository, with a notice that says so: diagrams and lineage do not contain the changes of a solution.
+
+## Through the API
+
+- `GET /entities/{id}/details` returns the values, the counts of the connections per type and direction and the number of diagrams; `GET /entities/{id}/connections` and `GET /entities/{id}/diagram-usages` return the lists in pages of 1 to 200 entries (50 by default). A deleted entity answers `404` unless you hold `entity:restore`.
+- `GET /solutions/{id}/entity-details` returns an entity, or a proposed one by `deltaId`, in the state of the solution; `GET /entities/{id}/connections` takes `solutionId` for the names and lifecycles of the other ends in the solution.
+- `GET /views/entities` searches the active entities by name (at most 255 characters), without connections.
+
+See the [API reference](../api/) for the fields.

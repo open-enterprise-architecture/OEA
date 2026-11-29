@@ -73,6 +73,10 @@ Die Regeln:
 - Eine Lösung kann beliebig viele Änderungen enthalten.
 - Eine umgesetzte oder archivierte Lösung ist abgeschlossen: Sie lässt sich nicht mehr ändern, und ihre Änderungen bleiben, wie sie sind.
 
+## Details im Stand einer Lösung {#entity-details}
+
+Klicke mit der rechten Maustaste auf eine Entität in der Ausgangslage, den Änderungen oder dem Vergleich und wähle *Details anzeigen*. Das Fenster zeigt die Entität so, wie die Lösung sie sieht, gekennzeichnet mit *Lösung: Name* und *Stand der Lösung*: mit den angewendeten Änderungen der Lösung oder, bei einer neuen Entität, mit den Werten, die die Lösung vorschlägt. *Stand des Repositorys anzeigen* verlässt die Lösung; die Reiter *Diagramme*, *Herkunft* und *Verlauf* zeigen das Repository, mit einem Hinweis (siehe [Entitätsdetails](./entity-details#solution-state)).
+
 ## Live schalten {#go-live}
 
 Ist die Initiative umgesetzt, übernimmt *Live schalten* die Lösung in den Katalog. Das braucht `solution:write` und wird angeboten, bis die Lösung umgesetzt oder archiviert ist. Eine Lösung, die auf ein [Plateau](./plateaus) hinarbeitet, hat kein eigenes *Live schalten*: Sie geht mit ihrem Plateau live, und ihre Seite verlinkt es.

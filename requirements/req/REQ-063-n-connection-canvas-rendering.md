@@ -4,9 +4,9 @@ title: n-Connection canvas rendering (3-dot indicator + connection panel)
 type: functional
 priority: should
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-06-26
-last_updated: 2026-06-26
+last_updated: 2026-11-28
 author: requirements-engineer
 references:
   use_cases:
@@ -130,6 +130,14 @@ The indicator is precalculated server-side when a diagram is loaded: for each co
 - Panel as Vue side panel / popover; loads n-connection data via `GET /api/v1/entities/{id}/n-connections`
 - Filter state: local in the frontend (no server call when filtering)
 
+## Implementation Notes (change `us-066-lineage-view`, 2026-11-28)
+
+- The view carries `nConnectionCount` and `nConnections` (the count per connection type) on every edge, computed with one grouped query per view read; the earlier `hasNConnections` flag is replaced by the count.
+- The indicator is a focusable circle with `•••` and the count, drawn at the same size at every zoom; a double click, Enter or Space opens the panel and adds no bend point. The panel lists the connections through `listEntityConnections` (`GET /entities/{id}/connections`), not through `GET /entities/{id}/n-connections`.
+- Chips: while all are active a click keeps only that chip; otherwise a click toggles it, and turning off the last active chip makes all active again.
+- "Create new n-connection" is "Add" in the panel: the connection types come from `getAllowedConnections` without a target, the targets from `searchDiagramReferenceTargets` with `part=n-connection`; the save creates the connection from `sourceEdgeConnectionId`, and "×" puts it into `removedConnections`.
+- The properties of an entry are shown by "Show details" (the entity details modal, SCR-012) instead of expanded in the panel. The web portal is not part of the change (AC5).
+
 ## Implementation
 
 - ADR(s): [ADR-010](../../adrs/ADR-010-n-connection-data-lineage.md) (accepted), [ADR-007](../../adrs/ADR-007-canvas-library.md), [ADR-009](../../adrs/ADR-009-client-app-framework.md)
@@ -142,3 +150,4 @@ The indicator is precalculated server-side when a diagram is loaded: for each co
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft; 3-dot indicator + panel with type filter; Obsidian as reference |
+| 0.2.0 | 2026-11-28 | Change us-066-lineage-view | Implementation note: indicator, panel and n-connections in the save |

@@ -59,6 +59,19 @@ public class DeltaStore {
 				personId);
 	}
 
+	/** A delta of a solution for an entity: its ID and type. */
+	public record OwnDelta(UUID id, String type) {
+	}
+
+	/** The delta of the solution for the entity; empty if there is none. */
+	public Optional<OwnDelta> ownDelta(UUID solutionId, int entityId) {
+		return this.jdbc
+			.query("SELECT id, delta_type FROM entity_deltas WHERE solution_id = ? AND entity_id = ?",
+					(rs, n) -> new OwnDelta(rs.getObject(1, UUID.class), rs.getString(2)), solutionId, entityId)
+			.stream()
+			.findFirst();
+	}
+
 	/** Locks the delta of the solution against concurrent edits; empty if there is none. */
 	public Optional<Locked> lock(UUID deltaId, UUID solutionId) {
 		return this.jdbc

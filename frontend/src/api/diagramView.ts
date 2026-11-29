@@ -29,6 +29,7 @@ export type DiagramEntityChildList = components['schemas']['DiagramEntityChildLi
 export type DiagramAssignments = components['schemas']['DiagramAssignments']
 export type DiagramAssignment = components['schemas']['DiagramAssignment']
 export type DiagramRemovedConnection = components['schemas']['DiagramRemovedConnection']
+export type DiagramNConnectionCount = components['schemas']['DiagramNConnectionCount']
 
 /** The limits of the contract (design D1 and D2 of us-074-diagram-canvas, us-074-diagram-nesting), in pt. */
 export const CANVAS_LIMITS = {
@@ -208,13 +209,33 @@ export async function findDiagramConnections(
  */
 export async function fetchAllowedConnections(
   sourceMetatypeId: string,
-  targetMetatypeId: string,
+  targetMetatypeId: string | undefined,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<AllowedConnectionResult>> {
-  const query = new URLSearchParams({ sourceMetatypeId, targetMetatypeId })
+  // without a target: the types that may start at a connection of the source type (us-066-lineage-view D4)
+  const query = new URLSearchParams({ sourceMetatypeId, ...(targetMetatypeId ? { targetMetatypeId } : {}) })
   const response = await fetchFn(`/api/v1/metamodel/allowed-connections?${query.toString()}`, { credentials: 'same-origin', headers: JSON_HEADERS })
   if (response.ok) {
     return { ok: true, value: (await response.json()) as AllowedConnectionResult }
+  }
+  return { ok: false, rejection: await readRejection(response) }
+}
+
+/**
+ * GET /views/diagrams/{id}/reference-targets with `part=n-connection`: the active entities that a connection of the
+ * type may end at when it starts at a connection, by name (us-066-lineage-view D4).
+ */
+export async function searchNConnectionTargets(
+  id: string,
+  connectionMetatypeId: string,
+  term: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<Outcome<DiagramEntityPage>> {
+  const search = new URLSearchParams({ part: 'n-connection', connectionMetatypeId, pageSize: String(CANVAS_LIMITS.searchPageSize) })
+  if (term.trim().length > 0) search.set('q', term.trim())
+  const response = await fetchFn(`${VIEWS}/${encodeURIComponent(id)}/reference-targets?${search.toString()}`, { credentials: 'same-origin', headers: JSON_HEADERS })
+  if (response.ok) {
+    return { ok: true, value: (await response.json()) as DiagramEntityPage }
   }
   return { ok: false, rejection: await readRejection(response) }
 }

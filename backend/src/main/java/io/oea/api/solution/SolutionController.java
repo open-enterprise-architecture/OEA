@@ -41,6 +41,8 @@ import io.oea.app.security.OeaPrincipal;
 import io.oea.app.solution.SolutionConflicts;
 import io.oea.app.solution.SolutionDeltas;
 import io.oea.app.solution.SolutionDiff;
+import io.oea.app.solution.SolutionEntityDetails;
+import io.oea.api.EntityViewMapper;
 import io.oea.app.solution.OpenIssues;
 import io.oea.app.solution.SolutionGoLive;
 import io.oea.app.solution.SolutionLandscape;
@@ -73,8 +75,11 @@ public class SolutionController implements SolutionsApi {
 
 	private final OpenIssues openIssues;
 
+	private final SolutionEntityDetails entityDetails;
+
 	public SolutionController(Solutions solutions, SolutionLandscape landscape, SolutionDeltas deltas,
-			SolutionDiff diff, SolutionGoLive goLive, OpenIssues openIssues) {
+			SolutionDiff diff, SolutionGoLive goLive, OpenIssues openIssues, SolutionEntityDetails entityDetails) {
+		this.entityDetails = entityDetails;
 		this.openIssues = openIssues;
 		this.solutions = solutions;
 		this.landscape = landscape;
@@ -259,6 +264,31 @@ public class SolutionController implements SolutionsApi {
 		return ResponseEntity.ok(delta(this.deltas.update(principal(), id, deltaId,
 				new SolutionDeltas.Modification(request.getName(), request.getDescription(),
 						properties(request.getProperties())))));
+	}
+
+	@Override
+	public ResponseEntity<io.oea.api.generated.model.SolutionEntityDetails> getSolutionEntityDetails(UUID id,
+			Integer entityId, UUID deltaId) {
+		SolutionEntityDetails.Details details = this.entityDetails.read(principal(), id, entityId, deltaId);
+		SolutionEntityDetails.ChangedBy changedBy = details.changedBy();
+		return ResponseEntity.ok(new io.oea.api.generated.model.SolutionEntityDetails().id(details.id())
+			.name(details.name())
+			.description(details.description())
+			.metatype(EntityViewMapper.type(details.metatype()))
+			.connection(details.connection())
+			.version(details.version())
+			.properties(details.properties().stream().map(EntityViewMapper::value).toList())
+			.missingMandatory(details.missingMandatory())
+			.source(EntityViewMapper.end(details.source()))
+			.target(EntityViewMapper.end(details.target()))
+			.connectionCounts(EntityViewMapper.counts(details.connectionCounts()))
+			.diagramCount(details.diagramCount())
+			.solution(new io.oea.api.generated.model.SolutionEntityDetailsSolution(details.solutionId(),
+					details.solutionName()))
+			.lifecycle(io.oea.api.generated.model.SolutionEntityDetails.LifecycleEnum.fromValue(details.lifecycle()))
+			.changedBy((changedBy != null) ? new io.oea.api.generated.model.SolutionEntityDetailsChangedBy(
+					changedBy.solutionId(), changedBy.name()) : null)
+			.deltaId(details.deltaId()));
 	}
 
 	@Override

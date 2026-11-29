@@ -2,7 +2,7 @@
 title: Diagramme
 covers:
   screens: [SCR-021, SCR-067]
-  stories: [US-074, US-075, US-076, US-083]
+  stories: [US-074, US-075, US-076, US-083, US-066, US-067]
 ---
 
 # Diagramme
@@ -141,8 +141,20 @@ Eine Verbindung ist eine eigene Entität: Sie verbindet eine Quell- mit einer Zi
 - **Knickpunkte:** Ein Doppelklick auf eine Kante fügt einen Knickpunkt hinzu, ein Knickpunkt der gewählten Kante wird durch Ziehen verschoben, ein Doppelklick auf einen Knickpunkt entfernt ihn. Eine Kante hat höchstens 50 Knickpunkte.
 - **Wählen und entfernen:** Erreiche eine Kante mit Tab oder klicke sie an; ihre Details öffnen sich neben der Zeichenfläche (siehe [Details einer Entität](#details-of-an-entity)). *Aus Diagramm entfernen*, Entf oder das Kontextmenü der Kante entfernt nur die Kante; **die Verbindung bleibt im Repository.** Das Entfernen einer Form entfernt ihre Kanten, und eine nur gezeichnete, noch nicht gespeicherte Verbindung verschwindet mit ihrer letzten Kante.
 - **Grenzen:** Ein Diagramm enthält höchstens 4000 Kanten, und ein Speichern legt höchstens 500 neue Verbindungen an; die Zeichenfläche meldet, wenn eine Grenze erreicht ist.
+- **Kontextmenü:** Ein Rechtsklick, oder Umschalt+F10 oder die Kontextmenütaste auf einer gewählten Form oder Kante, öffnet das Menü der Zeichenfläche, **auch für Leser**. *Eigenschaften* öffnet das Detailfenster neben der Zeichenfläche, *Details anzeigen* öffnet die [Entitätsdetails](./entity-details) der Form oder der Verbindung in einem Fenster, und *Herkunft anzeigen* öffnet die [Herkunftsseite](./data-lineage) für ein Element. Eine Kante hat keine Herkunft. *Aus Diagramm entfernen* und die übrigen Einträge brauchen die Berechtigungen, die sie bisher brauchten.
 
 Wird eine Verbindung gelöscht, werden ihre Kanten ausgeblendet; sie erscheinen wieder, wenn die Verbindung wiederhergestellt wird. Eine gespeicherte Kante bleibt bestehen, wenn der Viewpoint ihren Verbindungstyp nicht mehr erlaubt, ist dann aber ein Konflikt (siehe [Viewpoint ändern](#change-the-viewpoint)); neue Kanten dieses Typs kannst du nicht mehr zeichnen.
+
+## Weitere Verbindungen einer Verbindung (n-Verbindungen) {#n-connections}
+
+Eine Verbindung kann selbst die Quelle weiterer Verbindungen sein, zum Beispiel ein Datenfluss, der Datenobjekte trägt (*Carries Data*) oder eine Sicherheitsmaßnahme hat. Das sind **n-Verbindungen**. Eine Kante mit n-Verbindungen zeigt einen Kreis mit `•••` und ihrer Zahl, bei jedem Zoom in gleicher Größe; eine Verbindung ohne n-Verbindungen hat keinen Kreis.
+
+- **Bereich öffnen:** Doppelklicke den Kreis, oder fokussiere ihn mit Tab und drücke Enter oder Leertaste. Ein Doppelklick auf den Kreis fügt keinen Knickpunkt hinzu. Der Bereich nennt die Verbindung (*Quelle → Ziel (Typ)*) und zeigt je Verbindungstyp einen Chip mit seiner Zahl, zum Beispiel *Carries Data (2)*. Zuerst sind alle Chips aktiv. Ein Klick auf einen Chip, solange alle aktiv sind, behält nur diesen Typ; weitere Klicks schalten einen Typ ein oder aus, und schaltest du den letzten aus, werden wieder alle gezeigt. Darunter lautet jeder Eintrag *Carries Data #103 → Customer Master (Data Object, ID 42)*; *Mehr laden* zeigt mehr als 50. Ein Rechtsklick auf einen Namen bietet *Details anzeigen*, das die Eigenschaften der Verbindung oder des Ziels zeigt.
+- **Hinzufügen:** Mit `entity:write` bietet *Hinzufügen* die Verbindungstypen, die an dieser Verbindung beginnen dürfen, und sucht die Ziele, die sie erlauben, nach Namen. Die neue Verbindung ist als *Ungespeichert* markiert und vom Kreis mitgezählt; *Speichern* legt sie mit dem Layout an. Der Viewpoint muss den Typ nicht erlauben. Eine Verbindung, die noch nicht gespeichert ist, kann keine n-Verbindungen bekommen: *Hinzufügen* ist gesperrt, bis du sie gespeichert hast. Für eine Kante ohne n-Verbindungen öffnest du den Bereich mit *Weitere Verbindungen …* im Kontextmenü der Kante.
+- **Entfernen:** Mit `entity:delete` markiert *×* einen Eintrag zum Entfernen; er ist durchgestrichen, bis *Speichern* die Verbindung löscht (sie lässt sich wie jede gelöschte Entität wiederherstellen), und *Behalten* nimmt die Markierung zurück. Ohne diese Berechtigungen hat der Bereich weder *Hinzufügen* noch *×*.
+- **Grenzen:** Ein Speichern fügt höchstens 500 n-Verbindungen hinzu und entfernt höchstens 500. Hat jemand eine n-Verbindung geändert, seit du sie gelesen hast, antwortet das Speichern, dass sie von jemand anderem geändert wurde, und speichert nichts.
+
+Das Webportal zeigt den Kreis und den Bereich in diesem Release nicht.
 
 ## Viewpoint ändern {#change-the-viewpoint}
 

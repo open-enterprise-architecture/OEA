@@ -437,6 +437,7 @@ const createdAt = computed(() =>
       />
       <SolutionDeltas
         :solution-id="solution.id"
+        :solution-name="solution.name"
         :deltas="deltas"
         :total="deltaTotal"
         :has-more="deltaCursor !== null"
@@ -451,6 +452,7 @@ const createdAt = computed(() =>
       />
       <SolutionBaseline
         :solution-id="solution.id"
+        :solution-name="solution.name"
         :can-write="canWrite"
         :reload-key="baselineKey"
         :basis="basis"
