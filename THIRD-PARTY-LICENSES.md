@@ -188,7 +188,7 @@ License texts and notices: the backend jar contains the license and notice files
 | unhead (`unhead`) | 3.4.3 | MIT | – | <https://github.com/unjs/unhead> |
 | uqr (`uqr`) | 0.1.3 | MIT | – | <https://github.com/unjs/uqr> |
 | vue-i18n (`vue-i18n`) | 11.4.23 | MIT | – | <https://github.com/intlify/vue-i18n> |
-| vue-router (`vue-router`) | 5.5.1 | MIT | – | <https://github.com/vuejs/router> |
+| vue-router (`vue-router`) | 5.5.3 | MIT | – | <https://github.com/vuejs/router> |
 | zrender (`zrender`) | 6.1.0 | BSD-3-Clause | – | <https://github.com/ecomfe/zrender> |
 
 ## Runtime Environment (Container Base Images)
