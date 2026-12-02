@@ -22,7 +22,7 @@
 	</licenses>
 	<properties>
 		<java.version>25</java.version>
-		<openapi-generator.version>7.27.0</openapi-generator.version>
+		<openapi-generator.version>7.28.0</openapi-generator.version>
 		<archunit.version>1.5.1</archunit.version>
 		<cucumber.version>8.1.0</cucumber.version>
 		<bouncycastle.version>1.87</bouncycastle.version>
