@@ -151,7 +151,7 @@ License texts and notices: the backend jar contains the license and notice files
 | @intlify/core-base (`@intlify/core-base`) | 11.4.23 | MIT | – | <https://github.com/intlify/vue-i18n> |
 | @intlify/message-compiler (`@intlify/message-compiler`) | 11.4.23 | MIT | – | <https://github.com/intlify/vue-i18n> |
 | @intlify/shared (`@intlify/shared`) | 11.4.23 | MIT | – | <https://github.com/intlify/vue-i18n> |
-| @nuxt/ui (`@nuxt/ui`) | 4.13.0 | MIT | – | <https://github.com/nuxt/ui> |
+| @nuxt/ui (`@nuxt/ui`) | 4.13.1 | MIT | – | <https://github.com/nuxt/ui> |
 | @simplewebauthn/browser (`@simplewebauthn/browser`) | 14.0.0 | MIT | – | <https://github.com/MasterKale/SimpleWebAuthn> |
 | @tanstack/table-core (`@tanstack/table-core`) | 8.21.3 | MIT | – | <https://github.com/TanStack/table> |
 | @tanstack/virtual-core (`@tanstack/virtual-core`) | 3.19.11 | MIT | – | <https://github.com/TanStack/virtual> |
