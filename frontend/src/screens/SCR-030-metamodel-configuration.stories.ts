@@ -165,6 +165,44 @@ export const LayersReader: Story = {
   },
 }
 
+/** The document collections: Arc42 for application components, one with documentation (delete disabled) and the chapter dialog (us-070-document-collections). */
+export const DocumentCollections: Story = {
+  ...page('collections'),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText('Arc42 Standard')).toBeInTheDocument()
+    await expect(canvas.getAllByTestId('collection-row')).toHaveLength(2)
+    // a collection with documentation can only be archived
+    const deletes = await canvas.findAllByTestId('collection-delete')
+    await expect(deletes[0]).toBeEnabled()
+    await expect(deletes[1]).toBeDisabled()
+    await expect(canvas.getByTestId('collection-delete-hint')).toHaveTextContent('3 entities have documentation')
+    await userEvent.click(canvas.getAllByTestId('collection-edit')[0]!)
+    const dialog = within(canvasElement.ownerDocument.body)
+    await expect(await dialog.findAllByTestId('chapter-row')).toHaveLength(3)
+    // Alt+ArrowUp moves the second chapter before the first
+    const rows = dialog.getAllByTestId('chapter-row')
+    rows[1]!.focus()
+    await userEvent.keyboard('{Alt>}{ArrowUp}{/Alt}')
+    await waitFor(() => expect((dialog.getAllByTestId('chapter-title')[0] as HTMLInputElement).value).toBe('Constraints'))
+  },
+}
+
+/** A reader sees the collections and what they are offered for, and can show the archived ones. */
+export const DocumentCollectionsReader: Story = {
+  ...page('collections', undefined, ME_READER),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText('Arc42 Standard')).toBeInTheDocument()
+    await expect(await canvas.findByText(/Changes need the metamodel administrator role/)).toBeInTheDocument()
+    for (const testId of ['collection-new', 'collection-import', 'collection-edit', 'collection-archive', 'collection-delete']) {
+      await expect(canvas.queryByTestId(testId)).toBeNull()
+    }
+    await userEvent.click(canvas.getByTestId('collections-show-archived'))
+    await expect(await canvas.findByText('Legacy documentation')).toBeInTheDocument()
+  },
+}
+
 /** The warning of deleting a layer that entity types still have: the number of entity types (409 in-use). */
 export const LayerInUse: Story = {
   render: () => ({
