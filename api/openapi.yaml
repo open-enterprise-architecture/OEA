@@ -424,6 +424,11 @@ components:
       in: path
       required: true
       schema: { type: string, enum: [de, en, fr, it] }
+    DocumentLocaleQuery:
+      name: locale
+      in: query
+      description: Locale of the returned texts; without it the base texts (400 for another value)
+      schema: { type: string, enum: [de, en, fr, it] }
     EntityIdParam:
       name: id
       in: path
@@ -1068,10 +1073,11 @@ components:
     # ── Metamodel changes (US-034) ─────────────────────────────────────────────
     MetamodelChangeKind:
       type: string
-      enum: [metatype, property, category, enum-value, mapping, labels, reimport, package, configuration, layer]
+      enum: [metatype, property, category, enum-value, mapping, labels, reimport, package, configuration, layer, document-collection]
       description: |
         Group of metamodel event types: `metatype` (`metamodel.metatype-*` except imports),
-        `property`, `category`, `enum-value`, `mapping`, `layer` (`metamodel.layer-*`), `labels`, `reimport`
+        `property`, `category`, `enum-value`, `mapping`, `layer` (`metamodel.layer-*`),
+        `document-collection` (`metamodel.document-collection-*`), `labels`, `reimport`
         (`metamodel.reimport-policy-changed`), `package` (`metamodel.package-*` and
         `metamodel.metatype-imported`) and `configuration` (`metamodel.configuration-*` and
         `metamodel.edit-mode-changed`).
@@ -1208,6 +1214,109 @@ components:
           enum: [keep, remove]
           default: keep
           description: Whether a package re-import keeps or removes organization mappings of imported metatypes; removing deletes their values
+
+    # ── Document collections (UC-09, US-070; change us-070-document-collections) ─
+    DocumentLocale:
+      type: string
+      enum: [de, en, fr, it]
+
+    DocumentChapterTemplate:
+      type: object
+      required: [id, chapterId, title, prompt]
+      description: |
+        A chapter template of a document collection (change us-070-document-collections): its
+        position is its index in `chapters`. The `id` stays while the `chapterId` stays.
+      properties:
+        id:        { type: string, format: uuid }
+        chapterId: { type: string, minLength: 1, maxLength: 60, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', description: "Kebab-case, unique in the collection" }
+        title:     { type: string, minLength: 1, maxLength: 200, description: "In the requested locale, else in the base locale" }
+        prompt:    { type: string, maxLength: 2000, description: "The guiding question; in the requested locale, else in the base locale" }
+
+    DocumentCollectionMetatype:
+      type: object
+      required: [id, name]
+      properties:
+        id:   { type: string, format: uuid }
+        name: { type: string, maxLength: 100 }
+
+    DocumentCollection:
+      type: object
+      required: [id, name, description, baseLocale, metatypes, chapters, documentedEntityCount, archived, version]
+      description: |
+        A document collection (documentation type) of the metamodel (change
+        us-070-document-collections, owner decisions 2026-11-29): chapter templates in order and
+        the element metatypes it is offered for, their subtypes included; an empty assignment
+        means no type. The texts are those of the requested `locale`, else the base texts.
+      properties:
+        id:          { type: string, format: uuid }
+        name:        { type: string, minLength: 1, maxLength: 200, description: "Unique ignoring case (of the base texts)" }
+        description: { type: string, maxLength: 2000 }
+        baseLocale:  { $ref: '#/components/schemas/DocumentLocale' }
+        metatypes:
+          type: array
+          maxItems: 200
+          items: { $ref: '#/components/schemas/DocumentCollectionMetatype' }
+        chapters:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/DocumentChapterTemplate' }
+        documentedEntityCount:
+          type: integer
+          minimum: 0
+          description: Number of entities with documentation of this collection (0 until the documentation exists)
+        archived:    { type: boolean }
+        archivedAt:  { type: [string, 'null'], format: date-time }
+        version:     { type: integer, minimum: 1, description: "Grows with every change (`ETag`, `If-Match`)" }
+
+    DocumentChapterWrite:
+      type: object
+      required: [chapterId, title, prompt]
+      properties:
+        chapterId: { type: string, minLength: 1, maxLength: 60, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', description: "Kebab-case; a duplicate gives 422 naming `chapters/{index}/chapterId` of the second" }
+        title:     { type: string, minLength: 1, maxLength: 200, description: "Blank gives 422 naming `chapters/{index}/title`" }
+        prompt:    { type: string, maxLength: 2000 }
+
+    DocumentCollectionWrite:
+      type: object
+      required: [name, description, metatypeIds, chapters]
+      description: The whole collection; the position of a chapter is its index in `chapters`.
+      properties:
+        name:        { type: string, minLength: 1, maxLength: 200, description: "Stripped; blank gives 422; taken ignoring case gives 409 `name-taken`" }
+        description: { type: string, maxLength: 2000 }
+        metatypeIds:
+          type: array
+          maxItems: 200
+          items: { type: string, format: uuid }
+        chapters:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/DocumentChapterWrite' }
+        locale:
+          allOf:
+            - $ref: '#/components/schemas/DocumentLocale'
+          description: |
+            The locale of the texts. A create stores them as the base texts of that locale
+            (default `en`); an update in another locale stores name, description, titles and
+            prompts as labels of that locale, in the base locale it writes the base texts
+            (default: the base locale).
+
+    DocumentCollectionTemplate:
+      type: object
+      required: [id, name, chapterCount]
+      properties:
+        id:           { type: string, maxLength: 60, description: "e.g. `arc42`" }
+        name:         { type: string, maxLength: 200, description: "In the requested locale" }
+        chapterCount: { type: integer, minimum: 0 }
+
+    DocumentCollectionTemplateImport:
+      type: object
+      required: [locale]
+      properties:
+        locale:
+          allOf:
+            - $ref: '#/components/schemas/DocumentLocale'
+          description: "`de` imports German texts as the base, any other locale English; the other of en and de becomes labels"
+
 
     # ── Property categories ───────────────────────────────────────────────────
     ArchitectureLayer:
@@ -11344,6 +11453,290 @@ paths:
         '409': { $ref: '#/components/responses/MetamodelConflict' }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  # ── Document collections (UC-09, US-070; change us-070-document-collections) ─
+  /metamodel/document-collections:
+    get:
+      operationId: listDocumentCollections
+      summary: List the document collections (SCR-030)
+      description: |
+        Every collection ordered by name ignoring case, with its chapter templates in order, its
+        assignment, `documentedEntityCount`, `archived` and `version`; at most 50, so without
+        paging. Archived collections are left out unless `includeArchived=true`. `metatypeId`
+        keeps the collections offered for that metatype (assigned to it or to one of its base
+        types); archived collections are never returned with it. Needs `entity:read` or
+        `metamodel:write`; read only, not audited.
+      tags: [Metamodel]
+      x-oea-authorization: {"access": "permission", "anyOfPermissions": ["entity:read", "metamodel:write"]}
+      parameters:
+        - $ref: '#/components/parameters/DocumentLocaleQuery'
+        - name: includeArchived
+          in: query
+          schema: { type: boolean, default: false }
+        - name: metatypeId
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Collections
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 50
+                items: { $ref: '#/components/schemas/DocumentCollection' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    post:
+      operationId: createDocumentCollection
+      summary: Create a document collection (SCR-030)
+      description: |
+        Creates a collection with version 1: a name of 1 to 200 characters unique ignoring case
+        (409 `urn:oea:problem:name-taken`), a description of at most 2000, up to 200 assigned
+        element metatypes of the instance (422 naming `metatypeIds` for a connection metatype, an
+        unknown one or one of a solution extension) and up to 100 chapter templates (a duplicate
+        `chapterId` gives 422 naming `chapters/{index}/chapterId`). At most 50 collections exist,
+        archived ones included (422). Audits `metamodel.document-collection-created`. In
+        `import-only` the answer is 403 `metamodel-locked`.
+      tags: [Metamodel]
+      x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DocumentCollectionWrite' }
+      responses:
+        '201':
+          description: Collection created
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentCollection' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/MetamodelForbidden' }
+        '409': { $ref: '#/components/responses/MetamodelConflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /metamodel/document-collections/{id}:
+    get:
+      operationId: getDocumentCollection
+      summary: One document collection (SCR-030)
+      description: The collection with its version as `ETag`; 404 when unknown. Read only, not audited.
+      tags: [Metamodel]
+      x-oea-authorization: {"access": "permission", "anyOfPermissions": ["entity:read", "metamodel:write"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/DocumentLocaleQuery'
+      responses:
+        '200':
+          description: The collection
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentCollection' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    put:
+      operationId: updateDocumentCollection
+      summary: Change a document collection (SCR-030)
+      description: |
+        Writes the whole collection with its templates and assignment, in the `locale` of the
+        texts. Needs `If-Match` (428 without, 412 `stale-version` when stale). A template whose
+        `chapterId` is sent again keeps its identity; the order is the order sent. The limits and
+        errors are those of `createDocumentCollection`. A write that changes nothing keeps the
+        version and audits nothing; otherwise it audits `metamodel.document-collection-updated`.
+        An archived collection gives 409 `urn:oea:problem:conflict`. In `import-only` the answer
+        is 403 `metamodel-locked`.
+      tags: [Metamodel]
+      x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DocumentCollectionWrite' }
+      responses:
+        '200':
+          description: Updated
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentCollection' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/MetamodelForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/MetamodelConflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      operationId: deleteDocumentCollection
+      summary: Delete a document collection (SCR-030)
+      description: |
+        Deletes a collection without documentation, active or archived, with its templates,
+        assignment and labels. A collection with documentation gives 422 `validation-failed`
+        naming `documentedEntityCount` with the number; it can only be archived. Needs
+        `If-Match`. Audits `metamodel.document-collection-deleted`. In `import-only` the answer
+        is 403 `metamodel-locked`.
+      tags: [Metamodel]
+      x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      responses:
+        '204':
+          description: Deleted
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/MetamodelForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /metamodel/document-collections/{id}/archive:
+    post:
+      operationId: archiveDocumentCollection
+      summary: Archive a document collection (SCR-030)
+      description: |
+        Archives a collection: it is read-only, not offered for a metatype and listed only on
+        request; its documentation stays readable. Needs `If-Match`; raises the version by one.
+        Archiving an archived collection gives 409 `urn:oea:problem:conflict`. Audits
+        `metamodel.document-collection-archived`. In `import-only` the answer is 403
+        `metamodel-locked`.
+      tags: [Metamodel]
+      x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      responses:
+        '200':
+          description: Archived
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentCollection' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/MetamodelForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/MetamodelConflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /metamodel/document-collections/{id}/unarchive:
+    post:
+      operationId: unarchiveDocumentCollection
+      summary: Unarchive a document collection (SCR-030)
+      description: |
+        Makes an archived collection active again. Needs `If-Match`; raises the version by one.
+        Unarchiving an active collection gives 409 `urn:oea:problem:conflict`. Audits
+        `metamodel.document-collection-unarchived`. In `import-only` the answer is 403
+        `metamodel-locked`.
+      tags: [Metamodel]
+      x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      responses:
+        '200':
+          description: Unarchived
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentCollection' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/MetamodelForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/MetamodelConflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /metamodel/document-collection-templates:
+    get:
+      operationId: listDocumentCollectionTemplates
+      summary: List the shipped document collection templates (SCR-030)
+      description: |
+        The templates OEA ships, with ID, name and number of chapters in the requested locale;
+        only `arc42` is shipped. Needs `metamodel:write`.
+      tags: [Metamodel]
+      x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
+      parameters:
+        - $ref: '#/components/parameters/DocumentLocaleQuery'
+      responses:
+        '200':
+          description: Templates
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 10
+                items: { $ref: '#/components/schemas/DocumentCollectionTemplate' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /metamodel/document-collection-templates/{templateId}/import:
+    post:
+      operationId: importDocumentCollectionTemplate
+      summary: Import a document collection template (SCR-030)
+      description: |
+        Creates an editable copy of the shipped template, named like the template ("Arc42
+        Architecture"), or with " (2)", " (3)" when the name is taken, assigned to no type. The
+        texts of `locale` (`de`, else English) are the base texts, the other of en and de become
+        labels. A 51st collection gives 422; an unknown template 404. Audits
+        `metamodel.document-collection-created` with `cause` `template-import`. In `import-only`
+        the answer is 403 `metamodel-locked`.
+      tags: [Metamodel]
+      x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema: { type: string, maxLength: 60 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DocumentCollectionTemplateImport' }
+      responses:
+        '201':
+          description: Collection created
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentCollection' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/MetamodelForbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /metamodel/property-categories:

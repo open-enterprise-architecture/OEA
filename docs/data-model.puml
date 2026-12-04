@@ -760,6 +760,7 @@ package "I18N" #FFF3E0 {
     --
     + entity_type  : TEXT                 {NN}
     .. enum: metatype | property_def | enum_value | property_category (V17) | architecture_layer (V44) ..
+    .. | document_collection | document_chapter (V55, texts of a document collection in another locale) ..
     .. authorization_role and description fields follow later ..
     .. business roles are EA entities (monolingual), not translated here ..
     + entity_id    : UUID                 {NN}
@@ -767,7 +768,8 @@ package "I18N" #FFF3E0 {
     + locale       : TEXT                 {NN}
     .. BCP 47: 'de' | 'en' | 'fr' | 'it' ..
     + field        : TEXT                 {NN}
-    .. enum: name | label (description later) ..
+    .. enum: name | label (V17) | description | title | prompt (V55); value 1–200 characters, ..
+    .. 1–2000 for description and prompt (V55) ..
     + value        : TEXT                 {NN}
     .. 1–200 characters ..
     + scope        : TEXT                 {NN}
@@ -827,7 +829,7 @@ package "Metamodel" #E8F5E9 {
     .. mapped via @JdbcTypeCode(SqlTypes.JSON) ..
     .. viewpoints[] ..
     .. constraintRules[], stereotypes[]   ..
-    .. documentCollectionDefinitions[]    ..
+    .. document collection definitions: tables document_collections ... (V55), not JSONB ..
   }
 
   class metatypes <<Table>> #C8E6C9 {
@@ -908,6 +910,51 @@ package "Metamodel" #E8F5E9 {
     .. s17-architecture-layers D1; US-057 AC4, REQ-053 BR-04, ADR-017 ..
   }
 
+  ' The document collections (V55, change us-070-document-collections D1; US-070, REQ-067, UC-09): documentation types of the metamodel.
+  class document_collections <<Table>> #C8E6C9 {
+    + id           : UUID        {PK}
+    --
+    + name         : TEXT        {NN}
+    .. 1–200 characters, stripped (CHECK); UNIQUE(lower(name)); the base text, translations in i18n_entries ..
+    + description  : TEXT        {NN} DEFAULT ''
+    .. up to 2000 characters (CHECK) ..
+    + base_locale  : TEXT        {NN}
+    .. enum: de | en | fr | it (CHECK); the locale of the columns of the collection and its chapter templates ..
+    + archived_at  : TIMESTAMPTZ
+    + archived_by  : BIGINT      {FK→persons.id}
+    .. NULL while active; archived = read-only, not offered for a type, listed on request (CHECK: both or neither) ..
+    + version      : BIGINT      {NN} DEFAULT 1
+    .. grows with every change; If-Match of the writes; at most 50 collections, archived ones included (service) ..
+    + created_at   : TIMESTAMPTZ {NN} DEFAULT NOW()
+    + created_by   : BIGINT      {FK→persons.id}
+    + updated_at   : TIMESTAMPTZ {NN} DEFAULT NOW()
+    + updated_by   : BIGINT      {FK→persons.id}
+    .. stored apart from architecture entities: not in catalogs or the lineage (owner decisions 2026-11-29) ..
+  }
+
+  class document_collection_metatypes <<Table>> #C8E6C9 {
+    + collection_id : UUID       {PK} {FK→document_collections.id ON DELETE CASCADE}
+    + metatype_id   : UUID       {PK} {FK→metatypes.id ON DELETE CASCADE}
+    .. the element metatypes of the instance a collection is offered for, their subtypes included; ..
+    .. no row = offered for no type; at most 200 per collection (service) ..
+  }
+
+  class document_chapter_templates <<Table>> #C8E6C9 {
+    + id            : UUID       {PK}
+    --
+    + collection_id : UUID       {NN} {FK→document_collections.id ON DELETE CASCADE}
+    + chapter_id    : TEXT       {NN}
+    .. kebab-case, 1–60 characters (CHECK); UNIQUE(collection_id, chapter_id); a template keeps its UUID while ..
+    .. its chapter_id stays, so written chapters (change us-071) and labels can name it ..
+    + title         : TEXT       {NN}
+    .. 1–200 characters (CHECK); translations in i18n_entries (document_chapter, title) ..
+    + prompt        : TEXT       {NN} DEFAULT ''
+    .. the guiding question, up to 2000 characters (CHECK); translations in i18n_entries (document_chapter, prompt) ..
+    + position      : INT        {NN}
+    .. 0–99 (CHECK); UNIQUE(collection_id, position) DEFERRABLE INITIALLY DEFERRED, so a reorder is one transaction ..
+    .. at most 100 templates per collection (service); flat, chapters nest only in the documentation of an entity ..
+  }
+
   class metamodel_package_imports <<Table>> #C8E6C9 {
     + id                    : UUID        {PK}
     --
@@ -927,6 +974,9 @@ package "Metamodel" #E8F5E9 {
   metamodel_configurations "1"    --o{ "0..*" metatypes                      : defines
   metamodel_configurations "1"    --o{ "0..*" architecture_layers            : defines (V44)
   architecture_layers      "0..1" --o{ "0..*" metatypes                      : layer of (V44)
+  document_collections     "1"    --o{ "0..*" document_collection_metatypes   : offered for (V55)
+  metatypes                "1"    --o{ "0..*" document_collection_metatypes   : offered for (V55)
+  document_collections     "1"    --o{ "0..*" document_chapter_templates      : chapters (V55)
   metatypes                "1"    --o{ "0..*" metatype_connection_constraints : constrains
   metatypes                "1"    --o{ "0..*" metatype_connection_constraints : allowed endpoint
 
@@ -2655,6 +2705,14 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   ordinary entity_connections row whose source is a connection (ADR-010); the write rejects
 '   a connection at a connection that itself connects a connection (CONNECTION_DEPTH_EXCEEDED).
 '   Reason: US-064, US-065, REQ-061, REQ-062; owner decisions 2026-11-28.
+' 2026-11-29 (us-070-document-collections):
+'   V55: document_collections (name unique ignoring case, description, base_locale, archived_at and
+'   archived_by, version), document_collection_metatypes (the element metatypes a collection is
+'   offered for; an empty assignment means no type) and document_chapter_templates (chapter_id,
+'   title, prompt, position; own UUID). The texts of a collection in another locale are
+'   organization labels in i18n_entries (document_collection, document_chapter). The collections
+'   are not architecture entities: the documentation of an entity (change us-071) lives in tables
+'   of its own. Reason: US-070, REQ-067, UC-09; owner decisions 2026-11-29.
 ' ─────────────────────────────────────────────────────
 
 @enduml

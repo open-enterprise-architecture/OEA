@@ -3,10 +3,10 @@ id: REQ-067
 title: Configure Arc42ChapterCollection in the metamodel
 type: functional
 priority: should
-status: proposed
-version: 0.1.0
+status: accepted
+version: 0.2.0
 created: 2026-06-26
-last_updated: 2026-06-26
+last_updated: 2026-11-29
 author: requirements-engineer
 references:
   use_cases:
@@ -29,7 +29,7 @@ superseded_by: []
 
 ## Statement
 
-The system MUST enable the metamodel administrator to create, edit and delete `Arc42ChapterCollection` objects in the MetamodelConfiguration. A collection consists of a `name`, an ordered list of `Arc42QuestionTemplate` entries and a list of `assignedEntityTypeIds`. The system MUST also ship a predefined built-in collection `arc42-standard` with the 12 classic Arc42 chapters, which can be imported as a starting point.
+The system MUST enable the metamodel administrator to create, edit, archive and delete document collections (documentation types) in the metamodel. A collection consists of a `name`, a description, an ordered list of chapter templates (`chapterId`, title, guiding question) and the element metatypes it is offered for. The system MUST also ship an Arc42 template with the 12 classic Arc42 chapters, which can be imported as an editable copy.
 
 ## Rationale
 
@@ -37,30 +37,32 @@ Without configurable collections, Arc42 would be a rigid format that does not fi
 
 ## Acceptance Criteria
 
+Realigned on 2026-11-29 to the contract of change `us-070-document-collections` (owner decisions 2026-11-29).
+
 **AC1** (Create collection):
 
-- When: Admin posts `{ id: "arc42-sme", name: "Arc42 SME", questions: [...], assignedEntityTypeIds: ["application-component"] }`
-- Then: HTTP 201; collection stored in MetamodelConfiguration; EntityType `application-component` shows the collection when opened
+- When: Admin posts `{ name: "Arc42 SME", description: "", metatypeIds: [<application-component>], chapters: [...] }` (`createDocumentCollection`)
+- Then: HTTP 201 with version 1; the collection is stored; it is offered for the entity type `application-component` and its subtypes (`listDocumentCollections?metatypeId=…`); the entity details show it in the tab "Documentation" with change `us-071-entity-documentation`
 
-**AC2** (Add question):
+**AC2** (Add chapter template):
 
-- When: Admin adds `{ questionId: "context", title: "Context", questionText: "...", sortOrder: 1 }` to a collection
-- Then: Question appears at position 1 in the collection
+- When: Admin adds `{ chapterId: "context", title: "Context", prompt: "…" }` to a collection (`updateDocumentCollection`)
+- Then: The chapter appears at its position (its index in `chapters`); a `chapterId` is kebab-case, 1–60 characters and unique in the collection (422 naming `chapters/{index}/chapterId` for a duplicate)
 
-**AC3** (Import built-in standard collection):
+**AC3** (Import built-in Arc42 template):
 
-- When: Admin clicks "Import standard Arc42"
-- Then: Collection `arc42-standard` with 12 questions is created as a user-defined copy (editable); original remains immutable
+- When: Admin clicks "Import standard Arc42" (`importDocumentCollectionTemplate`)
+- Then: A collection "Arc42 Architecture" with the 12 chapters (titles and OEA's own guiding questions in English and German) is created as an editable copy, assigned to no entity type; a second import is named "Arc42 Architecture (2)"; the shipped template stays unchanged
 
-**AC4** (Multiple assigned EntityTypes):
+**AC4** (Multiple assigned entity types):
 
-- When: `assignedEntityTypeIds: ["application-component", "technology-component"]`
-- Then: Both EntityTypes show the collection in the Arc42 tab
+- When: `metatypeIds: [<application-component>, <technology-component>]`
+- Then: Both entity types, and their subtypes, are offered the collection; an empty assignment means the collection is offered for no entity type; a connection metatype is rejected with 422 naming `metatypeIds`
 
-**AC5** (Delete collection):
+**AC5** (Delete or archive a collection):
 
-- When: Admin deletes a collection that already has answer entities
-- Then: HTTP 422; message: "Collection has {N} answers — first remove answers or mark the collection as inactive"; no data loss
+- When: Admin deletes a collection that already has documentation
+- Then: HTTP 422 naming `documentedEntityCount` with the number of documented entities; nothing changes; the collection can be archived instead (`archiveDocumentCollection`): it is then read-only, not offered for new documentation and listed only on request, and its existing documentation stays readable. A collection without documentation, active or archived, is deleted with its chapters, assignment and translations
 
 ## Dependencies
 
@@ -69,12 +71,15 @@ Without configurable collections, Arc42 would be a rigid format that does not fi
 
 ## Implementation Notes
 
-- Arc42ChapterCollection is stored as part of the MetamodelConfiguration (new top-level array `arc42Collections: Arc42ChapterCollection[]`)
-- Built-in `arc42-standard` is registered automatically at system start; it is not in the DB but in the code
-- Import/export of collections via REQ-033/REQ-058 (MetamodelConfiguration import/export also covers arc42Collections)
+- Realized by change `us-070-document-collections` (S19, 1/2): the tables `document_collections`, `document_collection_metatypes` and `document_chapter_templates` (V55, [data model](../../docs/data-model.puml)), the nine operations `listDocumentCollections` to `importDocumentCollectionTemplate` and the section "Document collections" on SCR-030. The documentation of an entity follows with change `us-071-entity-documentation`.
+- Collections are not part of the MetamodelConfiguration JSON and not of the package import and the metamodel export in this change (REQ-033, REQ-058 do not carry them yet).
+- The built-in template is a resource of the backend (`document-templates/arc42.json`), not a record in the database; an import copies it. The guiding questions are OEA's own text; the chapter titles are the arc42 chapter names and arc42 (arc42.org) is named as the source, so ADR-043 stays unchanged.
+- Texts per locale: a collection keeps its texts in the locale it was created in; a write in another locale stores labels (`i18n_entries`), a read with `locale` resolves them.
+- The audit events are `metamodel.document-collection-created`, `-updated`, `-deleted`, `-archived` and `-unarchived`.
 
 ## Change History
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-11-29 | change us-070-document-collections | Statement and AC1 to AC5 realigned to the contract and the owner decisions of 2026-11-29 (own tables, UUID chapters, no type for an empty assignment, archive instead of delete); implementation notes |
