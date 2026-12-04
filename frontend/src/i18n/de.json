@@ -385,7 +385,8 @@
       "settings": "Einstellungen",
       "viewpoints": "Viewpoints",
       "organization": "Organisationsmodell",
-      "lineage": "Lineage-Modell"
+      "lineage": "Lineage-Modell",
+      "collections": "Dokumentensammlungen"
     },
     "scope": {
       "title": "Herkunft",
@@ -587,7 +588,8 @@
         "reimport": "Einstellungen zum erneuten Import",
         "package": "Paketimporte",
         "configuration": "Konfigurationen und Sperrmodus",
-        "layer": "Schichten"
+        "layer": "Schichten",
+        "document-collection": "Dokumentensammlungen"
       },
       "event": {
         "metatype-created": "Entitätstyp angelegt",
@@ -796,6 +798,50 @@
         "dataInput": "Dateneingabe (Verbindung)",
         "dataOutput": "Datenausgabe (Verbindung)"
       }
+    },
+    "collections": {
+      "list": "Dokumentensammlungen ({count})",
+      "intro": "Dokumentationstypen mit Kapitelvorlagen, die für die zugeordneten Entitätstypen angeboten werden. Eine Sammlung mit Dokumentation wird archiviert statt gelöscht.",
+      "new": "Neue Dokumentensammlung",
+      "edit": "Dokumentensammlung bearbeiten",
+      "delete": "Dokumentensammlung löschen",
+      "deleteHint": "„{name}“ mit Kapiteln und Zuordnung löschen? Das lässt sich nicht rückgängig machen.",
+      "deleteBlocked": "{count} Entität hat Dokumentation – archiviere die Sammlung stattdessen. | {count} Entitäten haben Dokumentation – archiviere die Sammlung stattdessen.",
+      "archive": "Archivieren",
+      "unarchive": "Wiederherstellen",
+      "archived": "Archiviert",
+      "showArchived": "Archivierte anzeigen",
+      "importArc42": "Standard-Arc42 importieren",
+      "none": "Noch keine Dokumentensammlungen. Importiere die Arc42-Standardstruktur oder lege eine eigene an.",
+      "noneArchived": "Keine Dokumentensammlungen.",
+      "loadFailed": "Die Dokumentensammlungen konnten nicht geladen werden.",
+      "chapterCount": "Keine Kapitel | 1 Kapitel | {count} Kapitel",
+      "offeredFor": "Angeboten für: {types}",
+      "offeredForNone": "Für keinen Entitätstyp angeboten",
+      "name": "Name",
+      "nameInvalid": "Gib einen Namen mit 1 bis {max} Zeichen ein.",
+      "description": "Beschreibung",
+      "textTooLong": "Verwende höchstens {max} Zeichen.",
+      "types": "Angeboten für Entitätstypen",
+      "typesHelp": "Die Sammlung wird auch für die Untertypen der gewählten Typen angeboten. Ohne Auswahl wird sie für keinen Typ angeboten.",
+      "noType": "Kein Entitätstyp",
+      "chapters": "Kapitel ({count} von {limit})",
+      "chaptersHelp": "Ziehe ein Kapitel oder drücke Alt+Pfeil hoch oder Alt+Pfeil runter, um die Reihenfolge zu ändern. Die ID bleibt gleich, solange das Kapitel sie behält.",
+      "addChapter": "Kapitel hinzufügen",
+      "noChapters": "Noch keine Kapitel.",
+      "chapterRow": "Kapitel {position}: {title}",
+      "chapterTitle": "Titel",
+      "chapterId": "ID",
+      "chapterIdInvalid": "Verwende Kleinbuchstaben, Ziffern und einzelne Bindestriche, 1 bis {max} Zeichen.",
+      "chapterIdDuplicate": "Diese ID verwendet ein anderes Kapitel.",
+      "titleInvalid": "Gib einen Titel mit 1 bis {max} Zeichen ein.",
+      "prompt": "Leitfrage",
+      "drag": "Kapitel {title} ziehen",
+      "moveUp": "{title} nach oben",
+      "moveDown": "{title} nach unten",
+      "removeChapter": "{title} entfernen",
+      "limitReached": "Das Limit von 50 Dokumentensammlungen ist erreicht.",
+      "translationHint": "Du bearbeitest die Texte in der Sprache der Oberfläche. Die Sammlung wurde in {base} angelegt; ihre Texte in dieser Sprache bleiben unverändert."
     }
   },
   "navigation": {
