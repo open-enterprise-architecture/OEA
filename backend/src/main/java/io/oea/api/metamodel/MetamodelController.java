@@ -6,6 +6,13 @@ import io.oea.api.generated.model.SolutionDecision;
 import io.oea.api.generated.model.AllowedConnectionResult;
 import io.oea.api.generated.model.ArchitectureLayer;
 import io.oea.api.generated.model.ArchitectureLayerWrite;
+import io.oea.api.generated.model.DocumentChapterTemplate;
+import io.oea.api.generated.model.DocumentCollection;
+import io.oea.api.generated.model.DocumentCollectionMetatype;
+import io.oea.api.generated.model.DocumentCollectionTemplate;
+import io.oea.api.generated.model.DocumentCollectionTemplateImport;
+import io.oea.api.generated.model.DocumentCollectionWrite;
+import io.oea.api.generated.model.DocumentLocale;
 import io.oea.api.generated.model.AllowedConnectionResultOptionsInner;
 import io.oea.api.generated.model.CreateEnumValueRequest;
 import io.oea.api.generated.model.AuditActorType;
@@ -40,6 +47,7 @@ import io.oea.api.generated.model.SourcePackage;
 import io.oea.app.metamodel.SolutionImpact;
 import io.oea.app.metamodel.AllowedConnections;
 import io.oea.app.metamodel.ArchitectureLayers;
+import io.oea.app.metamodel.DocumentCollections;
 import io.oea.app.metamodel.MetamodelChanges;
 import io.oea.app.metamodel.MetamodelConfigurations;
 import io.oea.app.metamodel.MetamodelLabels;
@@ -105,11 +113,14 @@ public class MetamodelController implements MetamodelApi {
 
 	private final LineageModels lineageModels;
 
+	private final DocumentCollections documentCollections;
+
 	public MetamodelController(MetatypeCatalog catalog, MetatypeEditing metatypes, PropertyDefinitions properties,
 			PropertyMappings mappings, ReimportPolicies policies, MetamodelLabels labels,
 			AllowedConnections allowedConnections, MetamodelConfigurations configurations, MetamodelChanges changes,
 			ParallelChangeSettings parallelChanges, ArchitectureLayers layers, OrganizationModels organizationModels,
-			LineageModels lineageModels) {
+			LineageModels lineageModels, DocumentCollections documentCollections) {
+		this.documentCollections = documentCollections;
 		this.organizationModels = organizationModels;
 		this.lineageModels = lineageModels;
 		this.layers = layers;
@@ -262,6 +273,72 @@ public class MetamodelController implements MetamodelApi {
 	public ResponseEntity<Void> deleteArchitectureLayer(UUID id, String ifMatch) {
 		this.layers.delete(principal(), id, expectedVersion(ifMatch));
 		return ResponseEntity.noContent().build();
+	}
+
+	@Override
+	public ResponseEntity<List<DocumentCollection>> listDocumentCollections(String locale,
+			Boolean includeArchived, UUID metatypeId) {
+		return ResponseEntity.ok(this.documentCollections
+			.list(localeValue(locale), Boolean.TRUE.equals(includeArchived), metatypeId)
+			.stream()
+			.map(MetamodelController::documentCollection)
+			.toList());
+	}
+
+	@Override
+	public ResponseEntity<DocumentCollection> getDocumentCollection(UUID id, String locale) {
+		return versioned(documentCollection(this.documentCollections.get(id, localeValue(locale))));
+	}
+
+	@Override
+	public ResponseEntity<DocumentCollection> createDocumentCollection(DocumentCollectionWrite write) {
+		DocumentCollection created = documentCollection(this.documentCollections.create(principal(), documentWrite(write)));
+		return ResponseEntity.created(URI.create("/api/v1/metamodel/document-collections/" + created.getId()))
+			.eTag(etag(created.getVersion()))
+			.body(created);
+	}
+
+	@Override
+	public ResponseEntity<DocumentCollection> updateDocumentCollection(UUID id, String ifMatch,
+			DocumentCollectionWrite write) {
+		return versioned(documentCollection(
+				this.documentCollections.update(principal(), id, documentWrite(write), expectedVersion(ifMatch))));
+	}
+
+	@Override
+	public ResponseEntity<Void> deleteDocumentCollection(UUID id, String ifMatch) {
+		this.documentCollections.delete(principal(), id, expectedVersion(ifMatch));
+		return ResponseEntity.noContent().build();
+	}
+
+	@Override
+	public ResponseEntity<DocumentCollection> archiveDocumentCollection(UUID id, String ifMatch) {
+		return versioned(documentCollection(
+				this.documentCollections.archive(principal(), id, true, expectedVersion(ifMatch))));
+	}
+
+	@Override
+	public ResponseEntity<DocumentCollection> unarchiveDocumentCollection(UUID id, String ifMatch) {
+		return versioned(documentCollection(
+				this.documentCollections.archive(principal(), id, false, expectedVersion(ifMatch))));
+	}
+
+	@Override
+	public ResponseEntity<List<DocumentCollectionTemplate>> listDocumentCollectionTemplates(String locale) {
+		return ResponseEntity.ok(this.documentCollections.listTemplates(localeValue(locale))
+			.stream()
+			.map((template) -> new DocumentCollectionTemplate(template.id(), template.name(), template.chapterCount()))
+			.toList());
+	}
+
+	@Override
+	public ResponseEntity<DocumentCollection> importDocumentCollectionTemplate(String templateId,
+			DocumentCollectionTemplateImport request) {
+		DocumentCollection created = documentCollection(this.documentCollections.importTemplate(principal(), templateId,
+				request.getLocale().getValue()));
+		return ResponseEntity.created(URI.create("/api/v1/metamodel/document-collections/" + created.getId()))
+			.eTag(etag(created.getVersion()))
+			.body(created);
 	}
 
 	@Override
@@ -590,6 +667,49 @@ public class MetamodelController implements MetamodelApi {
 			.version(metatype.version())
 			.configId(metatype.configId())
 			.showParallelChanges(metatype.showParallelChanges());
+	}
+
+	/** The locale of a query parameter, {@code null} without one; another value than {@link DocumentLocale} gives 400. */
+	private static String localeValue(String locale) {
+		if (locale != null && java.util.Arrays.stream(DocumentLocale.values()).noneMatch((l) -> l.getValue().equals(locale))) {
+			throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"The locale is not supported.");
+		}
+		return locale;
+	}
+
+	private static String localeValue(DocumentLocale locale) {
+		return (locale != null) ? locale.getValue() : null;
+	}
+
+	private static DocumentCollections.Write documentWrite(DocumentCollectionWrite write) {
+		return new DocumentCollections.Write(write.getName(), write.getDescription(), write.getMetatypeIds(),
+				write.getChapters()
+					.stream()
+					.map((chapter) -> new DocumentCollections.ChapterWrite(chapter.getChapterId(), chapter.getTitle(),
+							chapter.getPrompt()))
+					.toList(),
+				localeValue(write.getLocale()));
+	}
+
+	private static ResponseEntity<DocumentCollection> versioned(DocumentCollection collection) {
+		return ResponseEntity.ok().eTag(etag(collection.getVersion())).body(collection);
+	}
+
+	private static DocumentCollection documentCollection(DocumentCollections.Collection collection) {
+		return new DocumentCollection(collection.id(), collection.name(), collection.description(),
+				DocumentLocale.fromValue(collection.baseLocale()),
+				collection.metatypes()
+					.stream()
+					.map((metatype) -> new DocumentCollectionMetatype(metatype.id(), metatype.name()))
+					.toList(),
+				collection.chapters()
+					.stream()
+					.map((chapter) -> new DocumentChapterTemplate(chapter.id(), chapter.chapterId(), chapter.title(),
+							chapter.prompt()))
+					.toList(),
+				(int) collection.documentedEntityCount(), collection.archived(), (int) collection.version())
+			.archivedAt((collection.archivedAt() != null) ? collection.archivedAt().atOffset(ZoneOffset.UTC) : null);
 	}
 
 	private static ArchitectureLayer layer(ArchitectureLayers.Layer layer) {
