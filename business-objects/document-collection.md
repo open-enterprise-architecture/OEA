@@ -1,10 +1,10 @@
 ---
 id: document-collection
 title: DocumentCollection – Structured Documentation
-version: 0.3.0
+version: 0.4.0
 status: draft
 created: 2026-06-26
-last_updated: 2026-06-27
+last_updated: 2026-11-29
 author: business-engineer
 references:
   concept:
@@ -23,7 +23,7 @@ references:
 
 OEA makes it possible to maintain structured text documentation directly on entities — linked to the EA model, not in a separate tool. The concept is fully generic: operators define their own documentation types (e.g. Arc42 architecture, third-party management, license register) as a `DocumentCollectionDefinition` with arbitrary chapters.
 
-An entity can be assigned to multiple documentation types (1 entity → n DocumentCollections). The content of each chapter is stored as its own `DocumentationEntry` entity and linked to the documented entity via a `documents` connection.
+An entity can be assigned to multiple documentation types (1 entity → n DocumentCollections). **Owner decisions of 2026-11-29 (change `us-070-document-collections`):** the documentation is stored in tables of its own, apart from the architecture entities. Collections and chapters are not entities: they have their own history and audit and do not appear in catalogs or the lineage. The `DocumentationEntry` entity type and the `documents` connection described below are therefore superseded; change `us-071-entity-documentation` models the documentation of an entity.
 
 **Two-level model:**
 
@@ -72,31 +72,41 @@ Through this connection, the system can retrieve all associated documentation en
 
 ### DocumentCollectionDefinition (metamodel object)
 
-A `DocumentCollectionDefinition` is an operator-defined documentation type with an ordered list of chapter templates. It is stored in the MetamodelConfiguration and can be assigned to arbitrary EntityTypes.
+A `DocumentCollectionDefinition` is an operator-defined documentation type with an ordered list of chapter templates. It is stored in the tables `document_collections`, `document_collection_metatypes` and `document_chapter_templates` ([data model](../docs/data-model.puml), V55) and assigned to element metatypes (entity types). Implemented by change `us-070-document-collections` (REQ-067, US-070).
 
 | Attribute | Type | Optional | Default | Description |
 |---|---|---|---|---|
-| id | string | required | | kebab-case; globally unique in the MetamodelConfiguration |
-| name | string | required | | Display name (e.g. "Arc42 Architecture", "Third-Party Management", "License Register") |
-| description | string | optional | null | Description of the collection's purpose |
-| assignedEntityTypeIds | string[] | required | [] | EntityTypeDefinition IDs for which this collection applies; empty = available for all EntityTypes |
-| chapters | DocumentChapterDefinition[] | required | [] | Ordered list of chapter templates |
+| id | UUID | required | | generated; replaces the kebab-case ID |
+| name | string | required | | 1–200 characters, unique ignoring case (of the base texts); e.g. "Arc42 Architecture" |
+| description | string | optional | `""` | up to 2000 characters |
+| baseLocale | enum | required | | `de`, `en`, `fr` or `it`: the locale of the stored texts; a write in another locale stores labels in `i18n_entries` and leaves the base texts |
+| metatypeIds | UUID[] | required | [] | the element metatypes of the instance the collection is offered for (up to 200, subtypes included); **empty = offered for no type** (the earlier "all types" is replaced, so that an imported template does not appear on every entity at once) |
+| chapters | DocumentChapterDefinition[] | required | [] | ordered, up to 100 |
+| archived / archivedAt | boolean / datetime | required | false | an archived collection is read-only, not offered for a type and listed on request; existing documentation stays readable |
+| documentedEntityCount | integer | read-only | 0 | the number of entities with documentation of the collection; a collection with documentation cannot be deleted, only archived |
+| version | integer | read-only | 1 | `ETag` and `If-Match` of the writes |
+
+At most 50 collections exist per instance, archived ones included.
 
 ### DocumentChapterDefinition (sub-object of DocumentCollectionDefinition)
 
 | Attribute | Type | Optional | Default | Description |
 |---|---|---|---|---|
-| chapterId | string | required | | kebab-case; unique within the collection |
-| title | string | required | | Chapter name (e.g. "System Context", "Vendor Assessment", "License Type") |
-| prompt | string | optional | null | Completion hint displayed below the chapter |
-| sortOrder | integer | required | | Order within the collection; ascending |
-| entryEntityTypeId | string | optional | `documentation-entry` | Which subtype is used for the entry; default = base type |
+| id | UUID | required | | generated; stays while the `chapterId` stays, so that written chapters and labels can name the template |
+| chapterId | string | required | | kebab-case (`^[a-z0-9]+(-[a-z0-9]+)*$`), 1–60 characters, unique in the collection |
+| title | string | required | | 1–200 characters |
+| prompt | string | optional | `""` | the guiding question shown as a hint, up to 2000 characters |
+| position | integer | required | | the index in the ordered list (replaces `sortOrder`) |
+
+Chapter templates are flat; chapters nest only in the documentation of an entity (change `us-071-entity-documentation`). The attribute `entryEntityTypeId` (subtypes of the documentation entry with their own properties) is not part of change `us-070-document-collections`.
 
 ## Predefined Documentation Types (Templates)
 
 OEA ships predefined `DocumentCollectionDefinitions` as an optional template set. Operators can adopt, adapt, or ignore them:
 
-### Template: Arc42 Architecture Documentation (`arc42-standard`)
+### Template: Arc42 Architecture Documentation (`arc42`)
+
+Shipped as the resource `document-templates/arc42.json`; "Import standard Arc42" creates an editable copy named "Arc42 Architecture" (then "(2)", "(3)"), assigned to no type, with titles and prompts in English and German. **Owner decision 2026-11-29:** the chapter titles are the 12 arc42 chapter names, the prompts are OEA's own text and not the help texts of arc42 (CC BY-SA 4.0), and arc42 (arc42.org) is named as the source of the structure, so that ADR-043 stays unchanged.
 
 | # | chapterId | title | Arc42 Reference |
 |---|---|---|---|
@@ -115,6 +125,8 @@ OEA ships predefined `DocumentCollectionDefinitions` as an optional template set
 
 ### Template: Third-Party Management (`third-party-management`)
 
+Not shipped by change `us-070-document-collections`.
+
 | # | chapterId | title |
 |---|---|---|
 | 1 | vendor-profile | Vendor Profile and Assessment |
@@ -123,6 +135,8 @@ OEA ships predefined `DocumentCollectionDefinitions` as an optional template set
 | 4 | contact-persons | Contact Persons |
 
 ### Template: License Register (`license-register`)
+
+Not shipped by change `us-070-document-collections`.
 
 | # | chapterId | title |
 |---|---|---|
@@ -188,8 +202,8 @@ Typing `{{` in the free-text area of the WYSIWYG editor opens an autocomplete dr
 |---|---|---|---|
 | BR-01 | `documentation-entry` entities MUST be linked to exactly one subject via a `documents` connection | onCreate | – |
 | BR-02 | `documents` MUST NOT be created between two `documentation-entry` instances (`sourceEntityId` must not be a `documentation-entry`) | onCreate | – |
-| BR-03 | `DocumentCollectionDefinition.chapters[].sortOrder` must be unique within the collection | onCreate, onUpdate | – |
-| BR-04 | If a `DocumentCollectionDefinition` is assigned to an EntityType that already carries another collection, both are valid (additive assignment); an EntityType can carry n collections | onCreate | – |
+| BR-03 | The chapter positions of a `DocumentCollectionDefinition` are the order of the list; the `chapterId` must be unique within the collection (422 naming `chapters/{index}/chapterId`) | onCreate, onUpdate | – |
+| BR-04 | If a `DocumentCollectionDefinition` is assigned to an EntityType that already carries another collection, both are valid (additive assignment); an EntityType can carry n collections; an empty assignment means no type | onCreate | – |
 | BR-05 | At most one `DocumentationEntry` may exist per (subject entity + `chapterRef` + `collectionRef`); saving again overwrites the existing entry | onCreate, onUpdate | – |
 | BR-06 | `DocumentChapterDefinition.entryEntityTypeId` must be an EntityType that has `documentation-entry` as a direct or transitive parent type (`extends` chain) | onCreate, onUpdate | – |
 | BR-07 | The `content` value may be at most 100,000 characters; code blocks are not rendered before saving | onRead | – |
@@ -214,6 +228,10 @@ Typing `{{` in the free-text area of the WYSIWYG editor opens an autocomplete dr
 - **NOT** a diagram (`diagram.md`): diagrams are canvas-based visual models; documentation entries are textual content with optional inline diagrams
 - **NOT** a use case or REQ: chapter contents are architecture descriptions or management information, not requirements
 
+## Notes
+
+- **2026-11-29 (change `us-070-document-collections`):** the definition level is implemented as tables (V55) and the section "Document collections" on SCR-030. The instance level (`DocumentItem`, the editor, the diagrams) follows with change `us-071-entity-documentation`; BR-01, BR-02, BR-05 to BR-15 concern it. The decisions: UUID IDs instead of kebab-case IDs, `baseLocale` with labels per locale, the template UUID, an empty assignment meaning no type, archiving instead of deleting a collection with documentation, the position instead of `sortOrder`, and the storage apart from entities.
+
 ## Change History
 
 | Version | Date | Author | Change |
@@ -221,3 +239,4 @@ Typing `{{` in the free-text area of the WYSIWYG editor opens an autocomplete dr
 | 0.1.0 | 2026-06-26 | Business Engineer | Initial draft as arc42.md (Arc42-specific) |
 | 0.2.0 | 2026-06-27 | Business Engineer | Generalization: Arc42MetaObject → DocumentationEntry; Arc42Describes → Documents; Arc42ChapterCollection → DocumentCollectionDefinition; Arc42QuestionTemplate → DocumentChapterDefinition; three predefined templates (Arc42, third-party, license register); 1-entity-to-n-collections relationship explicitly modeled (BR-04/BR-05) |
 | 0.3.0 | 2026-06-28 | Business Engineer | `DocumentItem` introduced as new atomic instance unit (replaces `DocumentationEntry`); attributes: `name`, `alias`, `content`, `parentId` (nesting up to 5 levels), `sortOrder`; `{{` cross-reference syntax in the WYSIWYG editor for cross-chapter references; BR-11–15 added; `DocumentationEntry` marked as deprecated |
+| 0.4.0 | 2026-11-29 | change us-070-document-collections | Definition level realigned to the implementation (owner decisions 2026-11-29): tables of their own instead of entities and the `documents` connection, UUID IDs, `baseLocale`, an empty assignment meaning no type, archiving, `position`, the Arc42 template with own prompts; `entryEntityTypeId` and the two other templates not implemented |

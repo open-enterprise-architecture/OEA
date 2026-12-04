@@ -23,12 +23,18 @@ public class MetamodelChanges {
 	private static final Pattern PERSON_REF = Pattern.compile("[1-9][0-9]{0,18}");
 
 	/** The event types of each kind, as LIKE patterns, and the types a kind leaves out (design D2). */
-	private static final Map<String, List<String>> KINDS = Map.of("metatype", List.of("metamodel.metatype-%"),
-			"property", List.of("metamodel.property-%"), "category", List.of("metamodel.category-%"), "enum-value",
-			List.of("metamodel.enum-value-%"), "mapping", List.of("metamodel.mapping-%"), "layer", List.of("metamodel.layer-%"), "labels",
-			List.of("metamodel.labels-changed"), "reimport", List.of("metamodel.reimport-policy-changed"), "package",
-			List.of("metamodel.package-%", "metamodel.metatype-imported"), "configuration",
-			List.of("metamodel.configuration-%", "metamodel.edit-mode-changed"));
+	private static final Map<String, List<String>> KINDS = Map.ofEntries(
+			Map.entry("metatype", List.of("metamodel.metatype-%")),
+			Map.entry("property", List.of("metamodel.property-%")),
+			Map.entry("category", List.of("metamodel.category-%")),
+			Map.entry("enum-value", List.of("metamodel.enum-value-%")),
+			Map.entry("mapping", List.of("metamodel.mapping-%")),
+			Map.entry("layer", List.of("metamodel.layer-%")),
+			Map.entry("document-collection", List.of("metamodel.document-collection-%")),
+			Map.entry("labels", List.of("metamodel.labels-changed")),
+			Map.entry("reimport", List.of("metamodel.reimport-policy-changed")),
+			Map.entry("package", List.of("metamodel.package-%", "metamodel.metatype-imported")),
+			Map.entry("configuration", List.of("metamodel.configuration-%", "metamodel.edit-mode-changed")));
 
 	private final MetamodelChangeStore store;
 

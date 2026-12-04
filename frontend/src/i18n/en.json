@@ -385,7 +385,8 @@
       "settings": "Settings",
       "viewpoints": "Viewpoints",
       "organization": "Organization model",
-      "lineage": "Lineage model"
+      "lineage": "Lineage model",
+      "collections": "Document collections"
     },
     "scope": {
       "title": "Origin",
@@ -587,7 +588,8 @@
         "reimport": "Re-import settings",
         "package": "Package imports",
         "configuration": "Configurations and lock mode",
-        "layer": "Layers"
+        "layer": "Layers",
+        "document-collection": "Document collections"
       },
       "event": {
         "metatype-created": "Entity type created",
@@ -796,6 +798,50 @@
         "dataInput": "Data input (connection)",
         "dataOutput": "Data output (connection)"
       }
+    },
+    "collections": {
+      "list": "Document collections ({count})",
+      "intro": "Documentation types with chapter templates, offered for the entity types they are assigned to. A collection with documentation is archived instead of deleted.",
+      "new": "New document collection",
+      "edit": "Edit document collection",
+      "delete": "Delete document collection",
+      "deleteHint": "Delete “{name}” with its chapters and assignment? This cannot be undone.",
+      "deleteBlocked": "{count} entity has documentation – archive the collection instead. | {count} entities have documentation – archive the collection instead.",
+      "archive": "Archive",
+      "unarchive": "Unarchive",
+      "archived": "Archived",
+      "showArchived": "Show archived",
+      "importArc42": "Import standard Arc42",
+      "none": "No document collections yet. Import the standard Arc42 structure or create your own.",
+      "noneArchived": "No document collections.",
+      "loadFailed": "The document collections could not be loaded.",
+      "chapterCount": "No chapters | 1 chapter | {count} chapters",
+      "offeredFor": "Offered for: {types}",
+      "offeredForNone": "Offered for no entity type",
+      "name": "Name",
+      "nameInvalid": "Enter a name with 1 to {max} characters.",
+      "description": "Description",
+      "textTooLong": "Use at most {max} characters.",
+      "types": "Offered for entity types",
+      "typesHelp": "The collection is also offered for the subtypes of the selected types. Without a selection it is offered for no type.",
+      "noType": "No entity type",
+      "chapters": "Chapters ({count} of {limit})",
+      "chaptersHelp": "Drag a chapter or press Alt+Arrow up or Alt+Arrow down to change the order. The ID stays the same while the chapter keeps it.",
+      "addChapter": "Add chapter",
+      "noChapters": "No chapters yet.",
+      "chapterRow": "Chapter {position}: {title}",
+      "chapterTitle": "Title",
+      "chapterId": "ID",
+      "chapterIdInvalid": "Use lower case letters, digits and single hyphens, 1 to {max} characters.",
+      "chapterIdDuplicate": "This ID is used by another chapter.",
+      "titleInvalid": "Enter a title with 1 to {max} characters.",
+      "prompt": "Guiding question",
+      "drag": "Drag the chapter {title}",
+      "moveUp": "Move {title} up",
+      "moveDown": "Move {title} down",
+      "removeChapter": "Remove {title}",
+      "limitReached": "The limit of 50 document collections is reached.",
+      "translationHint": "You edit the texts in the language of the screen. The collection was created in {base}; its texts in that language stay unchanged."
     }
   },
   "navigation": {
