@@ -2,7 +2,7 @@
 title: Metamodell bearbeiten
 covers:
   screens: [SCR-030, SCR-031]
-  stories: [US-075, US-076, US-032, US-057, US-034, US-035, US-036, US-037, US-135, US-090, US-091, US-092, US-093, US-137, US-140, US-154, US-156]
+  stories: [US-075, US-076, US-032, US-057, US-034, US-035, US-036, US-037, US-135, US-090, US-091, US-092, US-093, US-137, US-140, US-154, US-156, US-070]
 ---
 
 # Metamodell bearbeiten
@@ -19,6 +19,7 @@ Wähle in der Kopfzeile *Metamodell*. Die Seite hat diese Bereiche:
 | Eigenschaften | alle Eigenschaften mit Datentyp, Kategorie, Werten und Grenzen |
 | Kategorien | die Kategorien, die Eigenschaften gruppieren |
 | Schichten | die [Architekturschichten](#layers), zu denen Entitätstypen gehören |
+| Dokumentensammlungen | die [Dokumentensammlungen](#document-collections) mit ihren Kapitelvorlagen |
 | Viewpoints | die [Viewpoints](#viewpoints) mit ihrer Notation |
 | Übersetzungen | die Namen aller Elemente pro Sprache |
 | Starterpakete | die mit OEA gelieferten Pakete und ihr [Import](./metamodel-packages#starter-packages-section) (nur für die Administration) |
@@ -198,6 +199,34 @@ Der Abschnitt *Lineage-Modell* neben dem Organisationsmodell sagt, welche Typen 
 - Das Datenobjekt braucht einen Entitätstyp, die anderen Teile einen Verbindungstyp; sonst nennt die Seite den Teil (`422`). *Transportiert Daten* muss den Datenfluss als Quelle und das Datenobjekt als Ziel erlauben, *Dateneingabe* das Datenobjekt als Quelle und *Datenausgabe* das Datenobjekt als Ziel, jeweils außer seine Liste ist leer (sie erreicht dann jeden Typ); Basistypen zählen. Die Prüfung gilt, sobald beide Teile gesetzt sind.
 - Der Import des TOGAF-Pakets 1.5.0 füllt Datenobjekt, Datenfluss und transportiert Daten, der Import des BPMN-Pakets 1.2.0 Dateneingabe und Datenausgabe, jeweils nur Teile, die nicht gesetzt sind. Ein Teil, den du auf einen eigenen Typ gesetzt hast, bleibt. Die Lineage-Abfrage braucht Datenobjekt, Datenfluss und transportiert Daten (sonst `422 LINEAGE_MODEL_INCOMPLETE`); ohne Dateneingabe oder Datenausgabe liefert sie keine Leser oder keine Schreiber.
 - Wird der Entitätstyp eines Teils gelöscht, ist der Teil nicht mehr gesetzt. Jede Änderung wird als `metamodel.lineage-model-updated` mit den geänderten Teilen protokolliert; `GET` und `PUT /metamodel/lineage-model` lesen und setzen die Einstellung (`If-Match` mit der Version; `412` und `428` wie bei anderen Einstellungen, `403` mit `urn:oea:problem:metamodel-locked` in einem gesperrten Metamodell).
+
+## Dokumentensammlungen {#document-collections}
+
+Eine Dokumentensammlung ist ein Dokumentationstyp: eine geordnete Liste von Kapitelvorlagen, die für die zugeordneten Entitätstypen angeboten wird, zum Beispiel die Kapitel von *Arc42* für Anwendungskomponenten. Der Abschnitt *Dokumentensammlungen* listet sie nach Name mit der Zahl der Kapitel und den Entitätstypen, für die sie angeboten werden; alle, die das Metamodell lesen dürfen, sehen sie. Die Dokumentation einer Entität selbst folgt mit einem späteren Release.
+
+1. Wähle in *Dokumentensammlungen* *Neu*.
+2. Gib einen Namen und eine optionale Beschreibung ein, wähle die Entitätstypen, für die die Sammlung angeboten wird, und füge die Kapitel hinzu. Jedes Kapitel hat einen Titel, eine *ID* (aus dem Titel abgeleitet, bis du sie änderst) und eine *Leitfrage*, die der Autorin oder dem Autor als Hinweis angezeigt wird.
+3. Wähle *Speichern*.
+
+- Name und Beschreibung: Der Name hat 1 bis 200 Zeichen und ist unabhängig von Groß- und Kleinschreibung eindeutig; die Beschreibung hat bis zu 2000.
+- Entitätstypen: bis zu 200. Eine Sammlung wird auch für die Untertypen ihrer Entitätstypen angeboten. Ohne Auswahl wird sie für keinen Entitätstyp angeboten; Verbindungstypen lassen sich nicht wählen.
+- Kapitel: bis zu 100. Die ID besteht aus Kleinbuchstaben und Ziffern, getrennt durch einzelne Bindestriche (zum Beispiel `building-blocks`), hat 1 bis 60 Zeichen und ist in der Sammlung eindeutig; der Titel hat 1 bis 200 Zeichen, die Leitfrage bis zu 2000. Ändere die Reihenfolge durch Ziehen eines Kapitels, mit den Pfeilen oder mit Alt+Pfeil hoch und Alt+Pfeil runter auf einem Kapitel. Ein Kapitel behält seine Identität, solange seine ID bleibt; wer die ID ändert, entfernt das Kapitel und fügt ein neues hinzu.
+- Eine Instanz hat höchstens 50 Dokumentensammlungen, archivierte eingeschlossen.
+- Änderungen folgen dem [Sperrmodus](#lock-mode) und brauchen die Berechtigung `metamodel:write`; in einem gesperrten Metamodell und für Lesende ist der Abschnitt schreibgeschützt. Hat jemand anderes die Sammlung inzwischen geändert, zeigt der Dialog den [aktuellen Stand](#concurrent-changes).
+
+### Standard-Arc42 importieren {#arc42}
+
+*Standard-Arc42 importieren* legt eine bearbeitbare Kopie namens *Arc42 Architektur* mit den zwölf Kapiteln der Struktur von [arc42](https://arc42.org) an, von *Einführung und Ziele* bis *Glossar*. Ein zweiter Import heißt *Arc42 Architektur (2)*, ein dritter *(3)*. Die Kopie ist keinem Entitätstyp zugeordnet, damit sie nicht für alle Typen auf einmal erscheint; ordne sie im Dialog zu. Die Kapitelnamen sind die von arc42; die Leitfragen hat OEA selbst geschrieben, es sind nicht die Hilfetexte von arc42. Die Struktur folgt arc42 (arc42.org), das in der Beschreibung der Kopie als Quelle genannt wird.
+
+### Texte in mehreren Sprachen {#document-collection-languages}
+
+Eine Sammlung behält ihre Texte in der Sprache der Oberfläche, in der sie angelegt oder importiert wurde. Bearbeitest du sie mit der Oberfläche in einer anderen Sprache, werden die Änderungen an Name, Beschreibung, Kapiteltiteln und Leitfragen als Übersetzungen für diese Sprache gespeichert, und die Texte der ersten Sprache bleiben, wie sie sind; der Dialog weist darauf hin. Ein Text, den du gleich dem Original eingibst, oder eine leere Beschreibung oder Leitfrage entfernt die Übersetzung. Eine importierte Arc42-Sammlung hat englische und deutsche Texte, sodass alle sie in ihrer Sprache lesen. Der Name ist nur unter den Originalnamen eindeutig.
+
+### Archivieren und löschen {#archiving-collections}
+
+Eine Sammlung ohne Dokumentation lässt sich mit *Löschen* entfernen; ihre Kapitel, Zuordnung und Übersetzungen gehen mit. Eine Sammlung, zu der Entitäten schon Dokumentation haben, lässt sich nicht löschen: *Löschen* ist abgeschaltet, und die Zeile nennt, wie viele Entitäten Dokumentation haben. Nutze stattdessen *Archivieren*. Eine archivierte Sammlung ist schreibgeschützt, wird für keinen Entitätstyp mehr angeboten und nur mit *Archivierte anzeigen* aufgelistet; ihre vorhandene Dokumentation bleibt lesbar. *Wiederherstellen* macht sie wieder aktiv. Eine archivierte Sammlung zählt zum Limit von 50 und behält ihren Namen.
+
+Über die API listet `GET /metamodel/document-collections` die Sammlungen nach Name (`entity:read` oder `metamodel:write`); `locale` (`de`, `en`, `fr`, `it`) liefert die Texte dieser Sprache, `includeArchived=true` nimmt archivierte Sammlungen hinzu, und `metatypeId` behält die für diesen Entitätstyp oder einen seiner Basistypen angebotenen (nie archivierte). Jede Sammlung trägt ihre `chapters` in Reihenfolge, ihre `metatypes`, `baseLocale`, `documentedEntityCount`, `archived`, `archivedAt` und `version`, die auch der `ETag` ist. `POST` legt eine an; `PUT /metamodel/document-collections/{id}` schreibt die ganze Sammlung mit `If-Match` und der `locale` der Texte; `DELETE` braucht `If-Match`; `POST …/{id}/archive` und `…/{id}/unarchive` brauchen ebenfalls `If-Match`. `GET /metamodel/document-collection-templates` listet die mitgelieferten Vorlagen, und `POST /metamodel/document-collection-templates/arc42/import` mit `{"locale": "de"}` importiert eine (`metamodel:write`). Die Antworten sind `409` mit `name-taken`, `409` mit `conflict` für die Änderung einer archivierten Sammlung und für doppeltes Archivieren, `422` mit `metatypeIds`, `chapters/{index}/chapterId` oder `documentedEntityCount`, `428` und `412` für die Version, `403` mit `urn:oea:problem:metamodel-locked` in einem gesperrten Metamodell und `404` für eine unbekannte Vorlage. Die Audit-Ereignisse sind `metamodel.document-collection-created`, `-updated`, `-deleted`, `-archived` und `-unarchived`, aufgelistet von `GET /metamodel/changes?kind=document-collection`.
 
 ## Das Metamodell sperren {#lock-mode}
 

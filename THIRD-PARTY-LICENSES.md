@@ -198,4 +198,4 @@ The container images are built on these base images. OEA does not link against t
 | Image | Reference | Licenses |
 |---|---|---|
 | Eclipse Temurin JRE (OpenJDK) on Ubuntu | `docker.io/library/eclipse-temurin:25-jre-noble` | GPL-2.0-with-classpath-exception (JRE); operating system packages under their own licenses |
-| PostgreSQL on Alpine Linux | `docker.io/library/postgres:18-alpine` | PostgreSQL (database); operating system packages under their own licenses |
+| PostgreSQL on Alpine Linux | `docker.io/library/postgres:19-alpine` | PostgreSQL (database); operating system packages under their own licenses |
