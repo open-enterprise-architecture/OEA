@@ -1,11 +1,11 @@
 ---
 id: UC-09
 title: Document an Entity in a Structured Way
-version: 0.2.0
+version: 0.3.0
 status: draft
 priority: should
 created: 2026-06-26
-last_updated: 2026-06-27
+last_updated: 2026-11-29
 author: requirements-engineer
 primary_actor: SH-04
 references:
@@ -84,6 +84,8 @@ Every entity can be linked to one or more operator-defined documentation collect
 8. Michael switches to "9. Architecture Decisions" and links existing ADRs via link in the editor
 9. Michael switches to "5. Building Block View" and inserts a PlantUML component diagram
 10. After completion: all filled chapters are marked with status "✓" in the overview
+
+**Realignment 2026-11-29 (owner decisions, S19):** the documentation of an entity is stored in tables of its own, apart from the architecture entities. Step 7 therefore writes the chapter to the documentation of the entity and the collection, not a `documentation-entry` entity linked via `documents`; A1 and E2 follow. A page of its own per entity and collection edits the documentation, and chapters embed OEA diagrams, Mermaid, PlantUML and Draw.io. A collection with documentation is archived instead of deleted: an archived collection is not offered for new documentation, and its existing documentation stays readable. The definitions (precondition) are implemented by change `us-070-document-collections` (US-070, REQ-067); the documentation of an entity follows with change `us-071-entity-documentation`.
 
 ## Alternative Flows
 
