@@ -16,6 +16,7 @@ type Scope = components['schemas']['MetamodelScope']
 type Configuration = Mutable<components['schemas']['MetamodelConfiguration']>
 type Change = components['schemas']['MetamodelChange']
 type Layer = Mutable<components['schemas']['ArchitectureLayer']>
+type Collection = Mutable<components['schemas']['DocumentCollection']>
 
 function me(displayName: string, permissions: string[]) {
   return {
@@ -48,6 +49,9 @@ export const IDS = {
   layerApplication: 'f1000000-0000-4000-8000-000000000002',
   layerTechnology: 'f1000000-0000-4000-8000-000000000003',
   layerStrategy: 'f1000000-0000-4000-8000-000000000004',
+  collectionArc42: 'd1000000-0000-4000-8000-000000000001',
+  collectionOperations: 'd1000000-0000-4000-8000-000000000002',
+  collectionLegacy: 'd1000000-0000-4000-8000-000000000003',
 }
 
 const STARTER = { packageId: 'oea-starter-togaf-classic', version: '1.1.0' }
@@ -93,6 +97,8 @@ interface Stored {
   categories: Category[]
   /** The architecture layers in their order, without the number of metatypes (change s17-architecture-layers). */
   layers: Omit<Layer, 'metatypeCount'>[]
+  /** The document collections, archived ones included (change us-070-document-collections). */
+  collections: Collection[]
   entries: Entry[]
   globalReimport: 'keep' | 'remove'
   /** The instance configuration with its edit mode (US-035). */
@@ -160,6 +166,59 @@ export interface MetamodelApi {
   switchElsewhere(editMode: Configuration['editMode']): void
 }
 
+const chapter = (n: number, chapterId: string, title: string, prompt = '') => ({
+  id: `d2000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+  chapterId,
+  title,
+  prompt,
+})
+
+/** The three collections of the fake: Arc42 for application components, one with documentation, an archived one. */
+function seedCollections(): Collection[] {
+  return [
+    {
+      id: IDS.collectionArc42,
+      name: 'Arc42 Standard',
+      description: 'Architecture documentation of a system.',
+      baseLocale: 'en',
+      metatypes: [{ id: IDS.component, name: 'Application Component' }],
+      chapters: [
+        chapter(1, 'context-goals', 'Introduction and Goals', 'What does the system do and for whom?'),
+        chapter(2, 'constraints', 'Constraints', 'Which limits apply?'),
+        chapter(3, 'system-context', 'Context and Scope', 'Where does the system start and end?'),
+      ],
+      documentedEntityCount: 0,
+      archived: false,
+      archivedAt: null,
+      version: 1,
+    },
+    {
+      id: IDS.collectionOperations,
+      name: 'Operations manual',
+      description: '',
+      baseLocale: 'en',
+      metatypes: [],
+      chapters: [chapter(4, 'runbook', 'Runbook')],
+      documentedEntityCount: 3,
+      archived: false,
+      archivedAt: null,
+      version: 2,
+    },
+    {
+      id: IDS.collectionLegacy,
+      name: 'Legacy documentation',
+      description: 'Replaced by Arc42.',
+      baseLocale: 'en',
+      metatypes: [{ id: IDS.zone, name: 'Network Zone' }],
+      chapters: [chapter(5, 'overview', 'Overview')],
+      documentedEntityCount: 0,
+      archived: true,
+      archivedAt: '2026-11-20T09:00:00Z',
+      version: 3,
+    },
+  ]
+}
+
 function seed(): Stored {
   const today = new Date().toISOString().slice(0, 10)
   const future = `${Number(today.slice(0, 4)) + 1}-01-01`
@@ -172,6 +231,7 @@ function seed(): Stored {
       { id: IDS.layerTechnology, name: 'Technology', sortOrder: 2, scope: 'imported', sourcePackage: STARTER_WITH_LAYERS, version: 1 },
       { id: IDS.layerStrategy, name: 'Strategy', sortOrder: 3, scope: 'organization', sourcePackage: null, version: 1 },
     ],
+    collections: seedCollections(),
     diagramSettings: { askNewParent: true, version: 1 },
     starterPackages: [
       {
@@ -851,6 +911,138 @@ export function metamodelApi(options: MetamodelApiOptions = {}): MetamodelApi {
         stored.version = (stored.version ?? 1) + 1
         return json(undefined, 204)
       }
+    }
+
+    // the document collections (us-070-document-collections): names unique ignoring case, at most 50, a version
+    if (kind === 'document-collections' || kind === 'document-collection-templates') {
+      const summary = (metatypeId: string) => ({ id: metatypeId, name: state.metatypes.find((metatype) => metatype.id === metatypeId)?.name ?? metatypeId })
+      const nameTaken = (name: string, except?: string) =>
+        state.collections.some((other) => other.id !== except && other.name.toLowerCase() === name.trim().toLowerCase())
+      const chaptersOf = (given: unknown, previous: Collection['chapters'] = []): Collection['chapters'] =>
+        ((given ?? []) as { chapterId: string; title: string; prompt: string }[]).map((entry, index) => ({
+          id: previous.find((old) => old.chapterId === entry.chapterId)?.id ?? `d3000000-0000-4000-8000-${String(state.collections.length * 1000 + index).padStart(12, '0')}`,
+          chapterId: entry.chapterId,
+          title: entry.title.trim(),
+          prompt: entry.prompt,
+        }))
+      const invalid = (): Response | undefined => {
+        if (String(body?.name ?? '').trim() === '') {
+          return problem(422, 'validation-failed', { invalidFields: ['name'] })
+        }
+        const ids = ((body?.chapters ?? []) as { chapterId: string; title: string }[]).map((entry) => entry.chapterId)
+        const duplicate = ids.findIndex((chapterId, index) => ids.indexOf(chapterId) !== index)
+        if (duplicate >= 0) {
+          return problem(422, 'validation-failed', { invalidFields: [`chapters/${duplicate}/chapterId`] })
+        }
+        if (((body?.metatypeIds ?? []) as string[]).some((metatypeId) => state.metatypes.find((metatype) => metatype.id === metatypeId)?.isConnection !== false)) {
+          return problem(422, 'validation-failed', { invalidFields: ['metatypeIds'] })
+        }
+        return undefined
+      }
+      const full = () => problem(422, 'validation-failed', { invalidFields: ['documentCollections'] })
+      const added = (collection: Collection) => {
+        state.collections.push(collection)
+        return json(collection, 201, 1)
+      }
+      if (kind === 'document-collection-templates') {
+        if (method === 'GET') {
+          return json([{ id: 'arc42', name: 'Arc42 Architecture', chapterCount: 12 }])
+        }
+        if (id !== 'arc42') {
+          return problem(404, 'not-found')
+        }
+        if (state.collections.length >= 50) {
+          return full()
+        }
+        let name = 'Arc42 Architecture'
+        for (let n = 2; nameTaken(name); n += 1) {
+          name = `Arc42 Architecture (${n})`
+        }
+        const titles = ['Introduction and Goals', 'Constraints', 'Context and Scope', 'Solution Strategy', 'Building Block View', 'Runtime View', 'Deployment View', 'Cross-cutting Concepts', 'Architecture Decisions', 'Quality Requirements', 'Risks and Technical Debt', 'Glossary']
+        return added({
+          id: newId(),
+          name,
+          description: 'Chapter structure following the arc42 template, arc42.org',
+          baseLocale: body?.locale === 'de' ? 'de' : 'en',
+          metatypes: [],
+          chapters: titles.map((title, index) => chapter(100 + index, title.toLowerCase().replace(/[^a-z0-9]+/g, '-'), title, `Guiding question of ${title}`)),
+          documentedEntityCount: 0,
+          archived: false,
+          archivedAt: null,
+          version: 1,
+        })
+      }
+      const stored = state.collections.find((collection) => collection.id === id)
+      if (!id) {
+        if (method === 'GET') {
+          const shown = state.collections.filter((collection) => !collection.archived || url.searchParams.get('includeArchived') === 'true')
+          return json([...shown].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase())))
+        }
+        const rejected = invalid()
+        if (rejected) {
+          return rejected
+        }
+        if (nameTaken(String(body?.name))) {
+          return problem(409, 'name-taken')
+        }
+        if (state.collections.length >= 50) {
+          return full()
+        }
+        return added({
+          id: newId(),
+          name: String(body?.name).trim(),
+          description: String(body?.description ?? ''),
+          baseLocale: (body?.locale as Collection['baseLocale'] | undefined) ?? 'en',
+          metatypes: ((body?.metatypeIds ?? []) as string[]).map(summary),
+          chapters: chaptersOf(body?.chapters),
+          documentedEntityCount: 0,
+          archived: false,
+          archivedAt: null,
+          version: 1,
+        })
+      }
+      if (!stored) {
+        return problem(404, 'not-found')
+      }
+      if (method === 'GET') {
+        return json(stored, 200, stored.version)
+      }
+      const rejected = stale(stored, ifMatch)
+      if (rejected) {
+        return rejected
+      }
+      if (sub === 'archive' || sub === 'unarchive') {
+        if (stored.archived !== (sub === 'unarchive')) {
+          return problem(409, 'conflict')
+        }
+        Object.assign(stored, { archived: sub === 'archive', archivedAt: sub === 'archive' ? '2026-11-29T09:00:00Z' : null, version: stored.version + 1 })
+        return json(stored, 200, stored.version)
+      }
+      if (method === 'DELETE') {
+        if (stored.documentedEntityCount > 0) {
+          return problem(422, 'validation-failed', { invalidFields: ['documentedEntityCount'] })
+        }
+        state.collections = state.collections.filter((collection) => collection.id !== stored.id)
+        return json(undefined, 204)
+      }
+      if (stored.archived) {
+        return problem(409, 'conflict')
+      }
+      const invalidWrite = invalid()
+      if (invalidWrite) {
+        return invalidWrite
+      }
+      if (nameTaken(String(body?.name), stored.id)) {
+        return problem(409, 'name-taken')
+      }
+      Object.assign(stored, {
+        name: String(body?.name).trim(),
+        description: String(body?.description ?? ''),
+        metatypes: ((body?.metatypeIds ?? []) as string[]).map(summary),
+        chapters: chaptersOf(body?.chapters, stored.chapters),
+        version: stored.version + 1,
+      })
+      return json(stored, 200, stored.version)
     }
 
     if (kind === 'architecture-layers') {

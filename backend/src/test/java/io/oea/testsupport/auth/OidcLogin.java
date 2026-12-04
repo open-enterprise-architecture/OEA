@@ -75,8 +75,24 @@ public final class OidcLogin {
 	}
 
 	public static Tokens login(String issuer, String clientId, String redirectUri, String username) {
-		return CACHE.computeIfAbsent(issuer + "|" + clientId + "|" + username,
-				(key) -> performLogin(issuer, clientId, redirectUri, username));
+		// a cached login is reused only while its tokens stay valid for a while: a full test run
+		// lasts longer than the token lifespan of the development realm
+		return CACHE.compute(issuer + "|" + clientId + "|" + username,
+				(key, cached) -> (cached != null && validFor(cached, MIN_REMAINING_VALIDITY)) ? cached
+						: performLogin(issuer, clientId, redirectUri, username));
+	}
+
+	/** Remaining validity a cached login needs to be handed out again. */
+	private static final Duration MIN_REMAINING_VALIDITY = Duration.ofMinutes(2);
+
+	private static boolean validFor(Tokens tokens, Duration remaining) {
+		Instant limit = Instant.now().plus(remaining);
+		return expiresAfter(tokens.idTokenClaims(), limit) && expiresAfter(tokens.accessTokenClaims(), limit);
+	}
+
+	private static boolean expiresAfter(JsonNode claims, Instant limit) {
+		JsonNode exp = claims.get("exp");
+		return exp != null && exp.canConvertToLong() && Instant.ofEpochSecond(exp.asLong()).isAfter(limit);
 	}
 
 	private static Tokens performLogin(String issuer, String clientId, String redirectUri, String username) {

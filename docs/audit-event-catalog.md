@@ -567,6 +567,17 @@ An organization architecture layer was created, renamed or moved, or deleted ([U
 | Target | `architecture-layer`, ID of the layer |
 | Details | `name`; created also `sortOrder`; updated also `changedFields` (`name`, `sortOrder`) |
 
+### `metamodel.document-collection-created` / `-updated` / `-deleted` / `-archived` / `-unarchived`
+
+A document collection was created or imported from a template, changed, deleted, archived or unarchived ([US-070](../requirements/user-stories/US-070-configure-arc42-chapter-collection.md), [REQ-067](../requirements/req/REQ-067-arc42-chapter-collection.md), UC-09; change us-070-document-collections D5). A write that changes nothing and rejected writes (invalid or taken name, an unknown, connection or extension metatype, a duplicate chapter ID, the 51st collection, a collection with documentation on delete, an archived collection on change, stale or missing version, missing permission, `import-only`) are not audited. The metamodel changes list them under the kind `document-collection`. The documentation of an entity, which change us-071-entity-documentation adds, is not part of these events.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `change` / `info` / `success` |
+| Actor | the metamodel administrator |
+| Target | `document-collection`, ID of the collection |
+| Details | `name` (the base name); created also `chapterCount` and `metatypeIds`, and for an import of a template `cause` (`template-import`) and `templateId`; updated also `locale` (the locale of the write) and `changedFields` (`name`, `description`, `metatypeIds`, `chapters`); archived and unarchived also `documentedEntityCount` |
+
 ### `metamodel.organization-model-updated`
 
 The organization model, which entity types play organizational unit, role and person and which connection types play belongs-to, performs-role and responsible, was changed, or a package import filled its unset parts ([US-075](../requirements/user-stories/US-075-assign-lane-orgunit-and-role.md), [US-076](../requirements/user-stories/US-076-assign-task-to-person.md), [REQ-077](../requirements/req/REQ-077-role-orgunit-person-process-assignment.md); change us-075-lane-assignments D2). A write that changes nothing, a rejected write (wrong kind of metatype, a connection part that does not reach its element part, stale or missing version, missing permission, `import-only`) and a re-import that fills nothing are not audited.

@@ -2,7 +2,7 @@
 title: Editing the metamodel
 covers:
   screens: [SCR-030, SCR-031]
-  stories: [US-075, US-076, US-032, US-057, US-034, US-035, US-036, US-037, US-135, US-090, US-091, US-092, US-093, US-137, US-140, US-154, US-156]
+  stories: [US-075, US-076, US-032, US-057, US-034, US-035, US-036, US-037, US-135, US-090, US-091, US-092, US-093, US-137, US-140, US-154, US-156, US-070]
 ---
 
 # Editing the metamodel
@@ -19,6 +19,7 @@ Choose *Metamodel* in the header. The page has these sections:
 | Properties | all properties with data type, category, values and limits |
 | Categories | the categories that group properties |
 | Layers | the [architecture layers](#layers) that entity types belong to |
+| Document collections | the [document collections](#document-collections) with their chapter templates |
 | Viewpoints | the [viewpoints](#viewpoints) with their notation |
 | Translations | the names of all elements per language |
 | Starter packages | the packages shipped with OEA and their [import](./metamodel-packages#starter-packages-section) (administrators only) |
@@ -198,6 +199,34 @@ The section *Lineage model*, next to the organization model, says which types pl
 - The data object needs an entity type, the other parts a connection type; otherwise the page names the part (`422`). *Carries data* must allow the data flow as source and the data object as target, *data input* the data object as source and *data output* the data object as target, each unless its list is empty (it then reaches every type); base types count. The check applies whenever both parts are set.
 - The import of the TOGAF package 1.5.0 fills data object, data flow and carries data, the import of the BPMN package 1.2.0 data input and data output, in each case only parts that are not set. A part you set to an own type stays. The lineage query needs data object, data flow and carries data (otherwise `422 LINEAGE_MODEL_INCOMPLETE`); without data input or data output it returns no readers or no writers.
 - If the entity type of a part is deleted, the part is not set any more. Every change is audited as `metamodel.lineage-model-updated` with the changed parts; `GET` and `PUT /metamodel/lineage-model` read and set the setting (`If-Match` with the version; `412` and `428` as for other settings, `403` with `urn:oea:problem:metamodel-locked` in a locked metamodel).
+
+## Document collections {#document-collections}
+
+A document collection is a documentation type: an ordered list of chapter templates that is offered for the entity types it is assigned to, for example the chapters of *Arc42* for application components. The section *Document collections* lists them by name with their number of chapters and the entity types they are offered for; everyone who may read the metamodel sees them. The documentation of an entity itself follows with a later release.
+
+1. In *Document collections*, choose *New*.
+2. Enter a name, an optional description, choose the entity types the collection is offered for and add the chapters. Each chapter has a title, an *ID* (derived from the title until you edit it) and a *guiding question*, which is shown to the author as a hint.
+3. Choose *Save*.
+
+- Name and description: the name has 1 to 200 characters and is unique regardless of upper and lower case; the description has up to 2000.
+- Entity types: up to 200. A collection is also offered for the subtypes of its entity types. Without a selection it is offered for no entity type; connection types cannot be selected.
+- Chapters: up to 100. The ID is lower case letters and digits separated by single hyphens (for example `building-blocks`), 1 to 60 characters, and unique in the collection; the title has 1 to 200 characters, the guiding question up to 2000. Change the order by dragging a chapter, with the arrows, or with Alt+Arrow up and Alt+Arrow down on a chapter. A chapter keeps its identity while its ID stays; changing the ID removes the chapter and adds a new one.
+- An instance has at most 50 document collections, archived ones included.
+- Changes follow the [lock mode](#lock-mode) and need the permission `metamodel:write`; in a locked metamodel and for readers the section is read-only. If someone else changed the collection meanwhile, the dialog shows the [current state](#concurrent-changes).
+
+### Import standard Arc42 {#arc42}
+
+*Import standard Arc42* creates an editable copy named *Arc42 Architecture* with the twelve chapters of the [arc42](https://arc42.org) structure, from *Introduction and Goals* to *Glossary*. A second import is named *Arc42 Architecture (2)*, a third *(3)*. The copy is assigned to no entity type, so that it does not appear for every type at once; assign it in the dialog. The chapter names are those of arc42; the guiding questions are written by OEA and are not the help texts of arc42. The structure follows arc42 (arc42.org), which is the source named in the description of the copy.
+
+### Texts in several languages {#document-collection-languages}
+
+A collection keeps its texts in the language of the screen it was created or imported in. When you edit it with the screen in another language, the changes to the name, the description, the chapter titles and the guiding questions are stored as translations for that language, and the texts of the first language stay as they are; the dialog says so. A text that you enter equal to the original, or an empty description or guiding question, removes the translation. An imported Arc42 collection has English and German texts, so that everyone reads it in their language. The name is unique among the original names only.
+
+### Archiving and deleting {#archiving-collections}
+
+A collection without documentation can be deleted with *Delete*; its chapters, assignment and translations go with it. A collection that entities already have documentation for cannot be deleted: *Delete* is switched off and the row says how many entities have documentation. Use *Archive* instead. An archived collection is read-only, is not offered for any entity type any more and is listed only with *Show archived*; its existing documentation stays readable. *Unarchive* makes it active again. An archived collection counts towards the limit of 50 and keeps its name.
+
+Through the API, `GET /metamodel/document-collections` lists the collections by name (`entity:read` or `metamodel:write`); `locale` (`de`, `en`, `fr`, `it`) returns the texts of that language, `includeArchived=true` adds archived collections, and `metatypeId` keeps those offered for that entity type or one of its base types (never archived ones). Each collection carries its `chapters` in order, its `metatypes`, `baseLocale`, `documentedEntityCount`, `archived`, `archivedAt` and `version`, which is also the `ETag`. `POST` creates one; `PUT /metamodel/document-collections/{id}` writes the whole collection with `If-Match` and the `locale` of the texts; `DELETE` needs `If-Match`; `POST …/{id}/archive` and `…/{id}/unarchive` need `If-Match` as well. `GET /metamodel/document-collection-templates` lists the shipped templates and `POST /metamodel/document-collection-templates/arc42/import` with `{"locale": "en"}` imports one (`metamodel:write`). The answers are `409` with `name-taken`, `409` with `conflict` for a change of an archived collection and for archiving twice, `422` naming `metatypeIds`, `chapters/{index}/chapterId` or `documentedEntityCount`, `428` and `412` for the version, `403` with `urn:oea:problem:metamodel-locked` in a locked metamodel and `404` for an unknown template. The audit events are `metamodel.document-collection-created`, `-updated`, `-deleted`, `-archived` and `-unarchived`, listed by `GET /metamodel/changes?kind=document-collection`.
 
 ## Locking the metamodel {#lock-mode}
 

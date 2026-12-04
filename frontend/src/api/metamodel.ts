@@ -22,10 +22,26 @@ export type MetamodelChangePage = components['schemas']['MetamodelChangePage']
 export type MetamodelChangeKind = components['schemas']['MetamodelChangeKind']
 export type ArchitectureLayer = components['schemas']['ArchitectureLayer']
 export type ArchitectureLayerWrite = components['schemas']['ArchitectureLayerWrite']
+export type DocumentCollection = components['schemas']['DocumentCollection']
+export type DocumentCollectionWrite = components['schemas']['DocumentCollectionWrite']
+export type DocumentChapterWrite = components['schemas']['DocumentChapterWrite']
+export type DocumentChapterTemplate = components['schemas']['DocumentChapterTemplate']
+export type DocumentCollectionTemplate = components['schemas']['DocumentCollectionTemplate']
 
 /** The limits of the architecture layers (change s17-architecture-layers): name length and number of layers. */
 export const LAYER_NAME_MAX = 100
 export const LAYER_LIMIT = 20
+
+/** The limits of the document collections (change us-070-document-collections D2). */
+export const DOCUMENT_COLLECTION_LIMIT = 50
+export const DOCUMENT_COLLECTION_NAME_MAX = 200
+export const DOCUMENT_TEXT_MAX = 2000
+export const DOCUMENT_CHAPTER_LIMIT = 100
+export const DOCUMENT_CHAPTER_ID_MAX = 60
+export const DOCUMENT_CHAPTER_TITLE_MAX = 200
+export const DOCUMENT_METATYPE_LIMIT = 200
+/** The kebab-case format of a chapter ID. */
+export const DOCUMENT_CHAPTER_ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
 /** The filters of the metamodel changes; an empty filter is left out. */
 export interface ChangeFilter {
@@ -181,6 +197,49 @@ export function updateArchitectureLayer(
 /** DELETE /metamodel/architecture-layers/{id}: 409 `in-use` with the number of metatypes that have it. */
 export function deleteArchitectureLayer(id: string, version: number | undefined, fetchFn: typeof fetch = fetch) {
   return write<void>('DELETE', `${METAMODEL}/architecture-layers/${at(id)}`, undefined, version, fetchFn)
+}
+
+/** GET /metamodel/document-collections: the collections by name with texts in the locale; archived ones on request. */
+export function fetchDocumentCollections(
+  locale: string,
+  includeArchived: boolean,
+  fetchFn: typeof fetch = fetch,
+): Promise<DocumentCollection[]> {
+  const query = new URLSearchParams({ locale })
+  if (includeArchived) {
+    query.set('includeArchived', 'true')
+  }
+  return read(`${METAMODEL}/document-collections?${query.toString()}`, fetchFn)
+}
+
+/** POST /metamodel/document-collections: 409 `name-taken`, 422 naming the field (`metatypeIds`, `chapters/{index}/chapterId`, ...). */
+export function createDocumentCollection(body: DocumentCollectionWrite, fetchFn: typeof fetch = fetch) {
+  return write<DocumentCollection>('POST', `${METAMODEL}/document-collections`, body, undefined, fetchFn)
+}
+
+/** PUT /metamodel/document-collections/{id}: the whole collection in the locale of the texts; needs the version. */
+export function updateDocumentCollection(
+  id: string,
+  body: DocumentCollectionWrite,
+  version: number | undefined,
+  fetchFn: typeof fetch = fetch,
+) {
+  return write<DocumentCollection>('PUT', `${METAMODEL}/document-collections/${at(id)}`, body, version, fetchFn)
+}
+
+/** DELETE /metamodel/document-collections/{id}: 422 naming `documentedEntityCount` for a collection with documentation. */
+export function deleteDocumentCollection(id: string, version: number | undefined, fetchFn: typeof fetch = fetch) {
+  return write<void>('DELETE', `${METAMODEL}/document-collections/${at(id)}`, undefined, version, fetchFn)
+}
+
+/** POST /metamodel/document-collections/{id}/archive or `/unarchive`; 409 `conflict` when the state already is the requested one. */
+export function archiveDocumentCollection(id: string, archive: boolean, version: number | undefined, fetchFn: typeof fetch = fetch) {
+  return write<DocumentCollection>('POST', `${METAMODEL}/document-collections/${at(id)}/${archive ? 'archive' : 'unarchive'}`, undefined, version, fetchFn)
+}
+
+/** POST /metamodel/document-collection-templates/{templateId}/import: an editable copy of a shipped template (Arc42). */
+export function importDocumentCollectionTemplate(templateId: string, locale: string, fetchFn: typeof fetch = fetch) {
+  return write<DocumentCollection>('POST', `${METAMODEL}/document-collection-templates/${at(templateId)}/import`, { locale }, undefined, fetchFn)
 }
 
 /** GET /metamodel/metatypes/{id}/property-mappings with every dated entry (US-137). */
