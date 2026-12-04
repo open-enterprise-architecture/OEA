@@ -1,0 +1,146 @@
+{
+  "id": "arc42",
+  "source": "arc42.org",
+  "name": {
+    "en": "Arc42 Architecture",
+    "de": "Arc42 Architektur"
+  },
+  "description": {
+    "en": "Chapter structure following the arc42 template, arc42.org",
+    "de": "Kapitelstruktur nach dem arc42-Template, arc42.org"
+  },
+  "chapters": [
+    {
+      "chapterId": "context-goals",
+      "title": {
+        "en": "Introduction and Goals",
+        "de": "Einführung und Ziele"
+      },
+      "prompt": {
+        "en": "What does the system do, for whom, and why does it exist? Name the most important requirements, the quality goals that matter most and the stakeholders with their expectations.",
+        "de": "Was leistet das System, für wen und warum gibt es es? Nenne die wichtigsten Anforderungen, die entscheidenden Qualitätsziele und die Stakeholder mit ihren Erwartungen."
+      }
+    },
+    {
+      "chapterId": "constraints",
+      "title": {
+        "en": "Constraints",
+        "de": "Randbedingungen"
+      },
+      "prompt": {
+        "en": "Which technical, organizational and legal limits does the design have to respect? Note mandated technologies, standards, policies and conventions, and say where they come from.",
+        "de": "Welche technischen, organisatorischen und rechtlichen Grenzen muss der Entwurf einhalten? Halte vorgegebene Technologien, Standards, Richtlinien und Konventionen fest und nenne ihre Herkunft."
+      }
+    },
+    {
+      "chapterId": "system-context",
+      "title": {
+        "en": "Context and Scope",
+        "de": "Kontext und Abgrenzung"
+      },
+      "prompt": {
+        "en": "Where does the system start and end? Show the neighbouring systems, users and organizational units, and describe what is exchanged with each of them, from a business and a technical point of view.",
+        "de": "Wo beginnt und endet das System? Zeige die Nachbarsysteme, Nutzer und Organisationseinheiten und beschreibe, was mit jedem von ihnen ausgetauscht wird, fachlich und technisch."
+      }
+    },
+    {
+      "chapterId": "solution-strategy",
+      "title": {
+        "en": "Solution Strategy",
+        "de": "Lösungsstrategie"
+      },
+      "prompt": {
+        "en": "Which fundamental decisions shape the solution? Summarize the approach in a few points: the key technologies, the structure, and how the quality goals are met.",
+        "de": "Welche grundlegenden Entscheidungen prägen die Lösung? Fasse den Ansatz in wenigen Punkten zusammen: die Schlüsseltechnologien, den Aufbau und wie die Qualitätsziele erreicht werden."
+      }
+    },
+    {
+      "chapterId": "building-blocks",
+      "title": {
+        "en": "Building Block View",
+        "de": "Bausteinsicht"
+      },
+      "prompt": {
+        "en": "How is the system divided into building blocks? Describe the top level first, then refine the important blocks, with their responsibilities and interfaces.",
+        "de": "Wie ist das System in Bausteine zerlegt? Beschreibe zuerst die oberste Ebene und verfeinere dann die wichtigen Bausteine mit ihren Verantwortlichkeiten und Schnittstellen."
+      }
+    },
+    {
+      "chapterId": "runtime-view",
+      "title": {
+        "en": "Runtime View",
+        "de": "Laufzeitsicht"
+      },
+      "prompt": {
+        "en": "How do the building blocks work together in the important scenarios? Pick the flows that show the architecture best, such as typical use, start-up, error handling or external interfaces.",
+        "de": "Wie arbeiten die Bausteine in den wichtigen Szenarien zusammen? Wähle die Abläufe, die die Architektur am besten zeigen, etwa typische Nutzung, Start, Fehlerbehandlung oder externe Schnittstellen."
+      }
+    },
+    {
+      "chapterId": "deployment-view",
+      "title": {
+        "en": "Deployment View",
+        "de": "Verteilungssicht"
+      },
+      "prompt": {
+        "en": "Where and on what does the system run? Describe the environments, the infrastructure, the nodes and how the building blocks are mapped to them.",
+        "de": "Wo und worauf läuft das System? Beschreibe die Umgebungen, die Infrastruktur, die Knoten und die Zuordnung der Bausteine zu ihnen."
+      }
+    },
+    {
+      "chapterId": "crosscutting-concepts",
+      "title": {
+        "en": "Cross-cutting Concepts",
+        "de": "Querschnittliche Konzepte"
+      },
+      "prompt": {
+        "en": "Which rules and solutions apply across several building blocks? Think of security, error handling, logging, persistence, user interface, configuration and testing.",
+        "de": "Welche Regeln und Lösungen gelten über mehrere Bausteine hinweg? Denke an Sicherheit, Fehlerbehandlung, Protokollierung, Persistenz, Benutzeroberfläche, Konfiguration und Tests."
+      }
+    },
+    {
+      "chapterId": "architecture-decisions",
+      "title": {
+        "en": "Architecture Decisions",
+        "de": "Architekturentscheidungen"
+      },
+      "prompt": {
+        "en": "Which important decisions were taken, and why? List them with the alternatives considered and the consequences, or link the decision records.",
+        "de": "Welche wichtigen Entscheidungen wurden getroffen, und warum? Liste sie mit den erwogenen Alternativen und den Folgen auf oder verlinke die Entscheidungsdokumente."
+      }
+    },
+    {
+      "chapterId": "quality-requirements",
+      "title": {
+        "en": "Quality Requirements",
+        "de": "Qualitätsanforderungen"
+      },
+      "prompt": {
+        "en": "Which quality requirements apply and how are they measured? Give concrete scenarios with a target value for each, and link the requirements where they are kept.",
+        "de": "Welche Qualitätsanforderungen gelten und wie werden sie gemessen? Nenne konkrete Szenarien mit je einem Zielwert und verlinke die Anforderungen dort, wo sie gepflegt werden."
+      }
+    },
+    {
+      "chapterId": "risks",
+      "title": {
+        "en": "Risks and Technical Debt",
+        "de": "Risiken und technische Schulden"
+      },
+      "prompt": {
+        "en": "What could go wrong, and what shortcuts were taken? Name the known risks and the technical debt with their impact and, where there is one, the plan to deal with them.",
+        "de": "Was kann schiefgehen, und welche Abkürzungen wurden genommen? Nenne die bekannten Risiken und die technischen Schulden mit ihren Auswirkungen und, wo vorhanden, dem Plan dagegen."
+      }
+    },
+    {
+      "chapterId": "glossary",
+      "title": {
+        "en": "Glossary",
+        "de": "Glossar"
+      },
+      "prompt": {
+        "en": "Which terms do readers need to know? Define the domain and technical terms in a table, so that everyone reads them the same way.",
+        "de": "Welche Begriffe müssen Leser kennen? Definiere die fachlichen und technischen Begriffe in einer Tabelle, damit alle sie gleich verstehen."
+      }
+    }
+  ]
+}
