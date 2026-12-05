@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{St as t,Xt as n,br as r,bt as i,cn as a}from"./Button-DAYyqzp0.js";function o(e){return a(()=>!r(e)||!!t(e)?.closest(`form`))}function s(){return(s=e((()=>{n(),i()})))()}export{o as n,s as t};

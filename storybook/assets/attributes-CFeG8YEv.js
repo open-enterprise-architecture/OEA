@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{$ as t,at as n,rt as r}from"./Button-DAYyqzp0.js";function i(e,t){return t===`root`?n(e,a):r(e,[`data-state`,...a])}var a;function o(){return(o=e((()=>{t(),a=[`onPointermove`,`onPointerenter`,`onPointerleave`,`data-grace-area-trigger`]})))()}export{o as n,i as t};

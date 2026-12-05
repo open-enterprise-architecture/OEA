@@ -2266,7 +2266,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-vue-router 5.5.1 (MIT)
+vue-router 5.5.3 (MIT)
 https://github.com/vuejs/router
 
 The MIT License (MIT)
