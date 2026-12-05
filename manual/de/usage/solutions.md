@@ -2,7 +2,7 @@
 title: Lösungen
 covers:
   screens: [SCR-060, SCR-061, SCR-062, SCR-063, SCR-064]
-  stories: [US-038, US-039, US-040, US-041, US-042, US-043, US-044, US-152, US-153, US-155, US-157]
+  stories: [US-038, US-039, US-040, US-041, US-042, US-043, US-044, US-152, US-153, US-155, US-157, US-158]
 ---
 
 # Lösungen
@@ -77,12 +77,16 @@ Die Regeln:
 
 Klicke mit der rechten Maustaste auf eine Entität in der Ausgangslage, den Änderungen oder dem Vergleich und wähle *Details anzeigen*. Das Fenster zeigt die Entität so, wie die Lösung sie sieht, gekennzeichnet mit *Lösung: Name* und *Stand der Lösung*: mit den angewendeten Änderungen der Lösung oder, bei einer neuen Entität, mit den Werten, die die Lösung vorschlägt. *Stand des Repositorys anzeigen* verlässt die Lösung; die Reiter *Diagramme*, *Herkunft* und *Verlauf* zeigen das Repository, mit einem Hinweis (siehe [Entitätsdetails](./entity-details#solution-state)).
 
+## Dokumentation {#documentation}
+
+Der Bereich *Dokumentation* auf der Seite einer Lösung im Projektmodus listet die Dokumente der Entitäten, die die Lösung überarbeitet (siehe [In einer Lösung](./entity-documentation#in-einer-losung)). Jeder Eintrag zeigt die Entität oder die vorgeschlagene Entität, die Dokumentensammlung, die Zahl der geänderten Kapitel, die Zahl der Dokumentationskonflikte und eine Warnung für jede andere aktive Lösung, die dieselbe Dokumentation überarbeitet. *Öffnen* öffnet das Dokument im Stand der Lösung; mit `solution:write` löscht *Änderungen verwerfen* das Dokument nach einer Bestätigung, solange die Lösung nicht abgeschlossen ist, und die Dokumentation im Repository bleibt, wie sie ist. Die Liste zeigt 50 Einträge und lädt mit *Mehr laden* weitere.
+
 ## Live schalten {#go-live}
 
 Ist die Initiative umgesetzt, übernimmt *Live schalten* die Lösung in den Katalog. Das braucht `solution:write` und wird angeboten, bis die Lösung umgesetzt oder archiviert ist. Eine Lösung, die auf ein [Plateau](./plateaus) hinarbeitet, hat kein eigenes *Live schalten*: Sie geht mit ihrem Plateau live, und ihre Seite verlinkt es.
 
 1. OEA prüft, ob ein Feld, das die Lösung ändert, nach dem Erfassen im Katalog geändert wurde. Nur ein solches Feld ist ein Konflikt; eine Änderung eines anderen Felds der Entität bleibt erhalten. Für jeden Konflikt zeigt der Dialog *Konflikte auflösen* den Wert beim Erfassen und lässt dich den aktuellen Wert behalten, den Wert der Lösung übernehmen oder einen eigenen Wert eingeben. *Übernehmen* speichert deine Wahl in der Änderung.
-2. Eine Bestätigung zeigt, wie viele Entitäten angelegt, geändert und stillgelegt werden und wie viele Verbindungen stillgelegter Entitäten mit stillgelegt werden. Das Live-Schalten kann nicht rückgängig gemacht werden.
+2. Eine Bestätigung zeigt, wie viele Entitäten angelegt, geändert und stillgelegt werden, wie viele Verbindungen stillgelegter Entitäten mit stillgelegt werden und wie viele Dokumente in die Dokumentation im Repository übernommen werden. Steht ein Dokument der Lösung im Konflikt mit einer Änderung des Repository, nennt die Bestätigung jeden [Dokumentationskonflikt](./entity-documentation#in-einer-losung) mit *Auflösen*, das das Merge-Fenster öffnet; *Live schalten* ist möglich, sobald keiner mehr übrig ist. Das Live-Schalten kann nicht rückgängig gemacht werden.
 3. Nach *Live schalten* stehen neue Entitäten im Katalog, geänderte Entitäten haben die neuen Werte, und stillgelegte Entitäten samt ihren Verbindungen sind aus dem Katalog gelöscht; ihre Historie bleibt. Die Lösung ist *Umgesetzt* und kann nicht mehr geändert werden.
 
 Wurde eine Entität einer Änderung aus dem Repository gelöscht, ist die Änderung mit *Entität gelöscht* markiert, die Bestätigung nennt sie, und das Live-Schalten ist nicht möglich: Entferne die Änderung oder stelle die Entität wieder her (siehe [Aus Repository löschen](./diagrams#the-canvas)). Das gilt für Änderungen, die eine Entität ändern, und für solche, die sie ausser Betrieb nehmen.

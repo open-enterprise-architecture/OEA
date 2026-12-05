@@ -10,7 +10,7 @@ License texts and notices: the backend jar contains the license and notice files
 
 | License | Components |
 |---|---|
-| MIT | 112 |
+| MIT | 113 |
 | Apache-2.0 | 102 |
 | BSD-3-Clause | 15 |
 | BSD-2-Clause | 3 |
@@ -142,7 +142,7 @@ License texts and notices: the backend jar contains the license and notice files
 | Jackson dataformat: CBOR (`tools.jackson.dataformat:jackson-dataformat-cbor`) | 3.1.7 | Apache-2.0 | – | <https://github.com/FasterXML/jackson-dataformats-binary> |
 | Jackson-dataformat-YAML (`tools.jackson.dataformat:jackson-dataformat-yaml`) | 3.1.7 | Apache-2.0 | – | <https://github.com/FasterXML/jackson-dataformats-text> |
 
-## Frontend Bundle (132)
+## Frontend Bundle (133)
 
 | Component | Version | License | Alternatives | Project |
 |---|---|---|---|---|
@@ -245,6 +245,7 @@ License texts and notices: the backend jar contains the license and notice files
 | marked (`marked`) | 17.0.6 | MIT | – | git://github.com/markedjs/marked |
 | mdurl (`mdurl`) | 2.1.0 | MIT | – | <https://github.com/markdown-it/mdurl> |
 | mermaid (`mermaid`) | 11.17.2 | MIT | – | <https://github.com/mermaid-js/mermaid> |
+| node-diff3 (`node-diff3`) | 4.0.0 | MIT | – | <https://github.com/bhousel/node-diff3> |
 | ohash (`ohash`) | 2.0.12 | MIT | – | unjs/ohash |
 | orderedmap (`orderedmap`) | 2.1.1 | MIT | – | <https://github.com/marijnh/orderedmap> |
 | prosemirror-commands (`prosemirror-commands`) | 1.7.2 | MIT | – | <https://code.haverbeke.berlin/prosemirror/prosemirror-commands> |

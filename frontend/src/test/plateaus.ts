@@ -88,7 +88,7 @@ export const GO_LIVE_SOLUTIONS = [
 
 /** The preview of the go-live of Target Cloud Migration 2027, with conflicts of a solution if given. */
 export function goLivePreview(options: { conflicts?: DeltaConflict[]; warnings?: boolean; deletions?: boolean } = {}): PlateauGoLivePreview {
-  const counts = { created: 1, modified: 2, retired: 1, retiredConnections: 0, notInMetamodel: 0 }
+  const counts = { created: 1, modified: 2, retired: 1, retiredConnections: 0, notInMetamodel: 0, documentsChanged: 0 }
   const warnings = options.warnings ?? true
   return {
     plateauId: TARGET_2027_ID,

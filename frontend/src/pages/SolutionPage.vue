@@ -21,6 +21,7 @@ import PlaceInNavigation from '../components/PlaceInNavigation.vue'
 import OpenIssuesDialog from '../components/solutions/OpenIssuesDialog.vue'
 import DeltaMergeDialog from '../components/solutions/DeltaMergeDialog.vue'
 import SolutionBaseline from '../components/solutions/SolutionBaseline.vue'
+import SolutionDocumentation from '../components/solutions/SolutionDocumentation.vue'
 import SolutionDeltas from '../components/solutions/SolutionDeltas.vue'
 import SolutionModifyDialog from '../components/solutions/SolutionModifyDialog.vue'
 import { currentLanguage } from '../i18n'
@@ -38,7 +39,10 @@ import { refreshSession, session } from '../session/store'
 // until it is closed (US-044; design D4 of us-044-conflict-warning). "Go live" (US-152; design D6
 // of us-152-solution-go-live) loads the preview: with field conflicts it opens the merge dialog
 // SCR-063 first, then the confirmation with the counts; after the go-live the page shows the
-// status `implemented` and the open issues.
+// status `implemented` and the open issues. The area "Documentation" (US-158; design D8 of
+// us-071-solution-documentation) lists the solution documents; the confirmation of the go-live
+// counts the documents taken over, and documentation conflicts block it with "Resolve", which
+// opens the merge window SCR-070.
 const props = defineProps<{ id: string; fetchFn?: typeof fetch }>()
 const { t } = useI18n()
 
@@ -67,6 +71,7 @@ const deltaPage = ref(0)
 const deltaCursor = ref<string | null>(null)
 const loadingMore = ref(false)
 const baselineKey = ref(0)
+const documentationKey = ref(0)
 const deltasFailure = ref<string>()
 const completed = ref(false)
 const preview = ref<SolutionGoLivePreview>()
@@ -229,6 +234,7 @@ async function confirmGoLive() {
       openIssues.value = outcome.value.openIssues
       solution.value = await fetchSolution(props.id, props.fetchFn)
       baselineKey.value += 1
+      documentationKey.value += 1
       await loadDeltas()
     } else if (outcome.rejection.problemType === 'merge-required') {
       confirming.value = false
@@ -450,6 +456,13 @@ const createdAt = computed(() =>
         @completed="onCompleted"
         @edit="(delta: SolutionDelta) => (modifying = { entityId: delta.entityId!, delta })"
       />
+      <SolutionDocumentation
+        v-if="!solution.toPlateauId"
+        :solution-id="solution.id"
+        :can-write="canWrite"
+        :reload-key="documentationKey"
+        :fetch-fn="props.fetchFn"
+      />
       <SolutionBaseline
         :solution-id="solution.id"
         :solution-name="solution.name"
@@ -506,10 +519,32 @@ const createdAt = computed(() =>
               <li v-if="preview.counts.retiredConnections > 0">
                 {{ t('solutions.goLive.retiredConnections', { n: preview.counts.retiredConnections }, preview.counts.retiredConnections) }}
               </li>
+              <li v-if="preview.counts.documentsChanged > 0" data-testid="go-live-documents">
+                {{ t('solutions.goLive.documents', { n: preview.counts.documentsChanged }, preview.counts.documentsChanged) }}
+              </li>
               <li v-if="preview.counts.notInMetamodel > 0" data-testid="go-live-not-in-metamodel">
                 {{ t('solutions.goLive.notInMetamodel', { n: preview.counts.notInMetamodel }, preview.counts.notInMetamodel) }}
               </li>
             </ul>
+            <UAlert
+              v-if="preview.documentationConflicts.length > 0"
+              data-testid="go-live-documentation-conflicts"
+              color="error"
+              variant="subtle"
+              icon="i-lucide-git-merge"
+              :description="t('solutions.goLive.documentationConflicts', { n: preview.documentationConflicts.length }, preview.documentationConflicts.length)"
+            >
+              <template #actions>
+                <UButton
+                  size="xs"
+                  color="error"
+                  variant="outline"
+                  :to="`/solutions/${encodeURIComponent(solution.id)}/documentation-conflicts`"
+                  :label="t('solutions.goLive.resolveDocumentation')"
+                  data-testid="go-live-resolve-documentation"
+                />
+              </template>
+            </UAlert>
             <UAlert
               v-if="preview.violations.length > 0"
               data-testid="go-live-violations"
@@ -536,7 +571,7 @@ const createdAt = computed(() =>
             <UAlert v-if="goLiveFailure" color="error" variant="subtle" :description="goLiveFailure" />
             <div class="flex justify-end gap-2">
               <UButton data-testid="go-live-cancel" color="neutral" variant="outline" :label="t('solutions.goLive.cancel')" @click="confirming = false" />
-              <UButton data-testid="go-live-confirm-button" icon="i-lucide-rocket" :disabled="preview.deletionConflicts.length > 0" :label="t('solutions.goLive.confirm')" :loading="goingLive" @click="confirmGoLive" />
+              <UButton data-testid="go-live-confirm-button" icon="i-lucide-rocket" :disabled="preview.deletionConflicts.length > 0 || preview.documentationConflicts.length > 0" :label="t('solutions.goLive.confirm')" :loading="goingLive" @click="confirmGoLive" />
             </div>
           </div>
         </template>

@@ -1245,7 +1245,10 @@
       },
       "entityBlocked": "An entity this solution changes has open issues of another solution. Resolve them first.",
       "notInMetamodel": "{n} value only this solution keeps becomes an open issue | {n} values only this solution keeps become open issues",
-      "deletionConflicts": "{n} change concerns a deleted entity ({names}). Remove the change or restore the entity before the go-live. | {n} changes concern deleted entities ({names}). Remove the changes or restore the entities before the go-live."
+      "deletionConflicts": "{n} change concerns a deleted entity ({names}). Remove the change or restore the entity before the go-live. | {n} changes concern deleted entities ({names}). Remove the changes or restore the entities before the go-live.",
+      "documents": "1 document is taken over into the repository documentation. | {n} documents are taken over into the repository documentation.",
+      "documentationConflicts": "1 documentation conflict must be resolved before the go-live. | {n} documentation conflicts must be resolved before the go-live.",
+      "resolveDocumentation": "Resolve"
     },
     "openIssues": {
       "action": "Resolve",
@@ -1282,6 +1285,24 @@
       "start": "Starts from {name}",
       "goesLiveWith": "Goes live with plateau {name}",
       "goesLiveWithPlateau": "Goes live with its plateau"
+    },
+    "documentation": {
+      "title": "Documentation",
+      "intro": "The documents of entities revised in this solution. The repository documentation changes at the go-live.",
+      "empty": "No document is revised in this solution.",
+      "failed": "The documents could not be loaded.",
+      "proposed": "proposed",
+      "changed": "{n} chapters changed",
+      "conflicts": "{n} conflicts",
+      "warning": "Also revised in {name}",
+      "open": "Open",
+      "discard": "Discard changes",
+      "discardTitle": "Discard changes",
+      "discardBody": "The changes of this solution to the document of \"{name}\" in \"{collection}\" are discarded; the repository document stays as it is.",
+      "discardConfirm": "Discard changes",
+      "loadMore": "Load more",
+      "resolve": "Resolve",
+      "readOnly": "read-only"
     }
   },
   "history": {
@@ -2185,7 +2206,10 @@
     "progress": "{written} / {total} written",
     "readOnly": {
       "archived": "Read-only: the collection is archived",
-      "not-assigned": "Read-only: the collection is no longer assigned to this type"
+      "not-assigned": "Read-only: the collection is no longer assigned to this type",
+      "retiring": "Read-only: the solution retires this entity",
+      "solution-completed": "Read-only: the solution is completed",
+      "plateau-mode": "Read-only: the solution is in plateau mode"
     },
     "readerNote": "You can read this documentation but not change it.",
     "notDocumented": "Not documented yet",
@@ -2205,7 +2229,8 @@
       "rename": "Rename",
       "delete": "Delete",
       "maxDepth": "Maximum depth (5) reached",
-      "moveHint": "Reorder with drag and drop, or with Alt+Arrow keys."
+      "moveHint": "Reorder with drag and drop, or with Alt+Arrow keys.",
+      "changed": "Changed in the solution"
     },
     "dialog": {
       "newChapter": "New chapter",
@@ -2269,7 +2294,8 @@
       "chapters": "A document has at most 500 chapters.",
       "template": "The template is not available.",
       "title": "A title of 1 to 200 characters is required.",
-      "generic": "The change could not be saved."
+      "generic": "The change could not be saved.",
+      "solutionCompleted": "The solution is completed; its documentation can no longer be changed."
     },
     "editor": {
       "toolbar": "Formatting",
@@ -2336,6 +2362,25 @@
       "invalid": "Draw.io saved something that is not a diagram.",
       "compressed": "Draw.io saved a compressed diagram, which cannot be used. Turn compression off in the Draw.io file properties and save again.",
       "limit": "The chapter would be longer than 100,000 characters with this diagram."
+    },
+    "solution": {
+      "marker": "Solution: {name}",
+      "changedChapters": "{count} chapters changed",
+      "showRepository": "Show repository state",
+      "showSolutionState": "Show solution state",
+      "discard": "Discard changes",
+      "warning": "The solution \"{name}\" revises this documentation too.",
+      "revised": "Being revised in solution",
+      "repositoryNotice": "This is the repository document, read-only here. \"Edit in this solution\" copies it into the solution.",
+      "repositoryReadOnly": "This is the repository document. It cannot be edited in this solution ({reason}).",
+      "notDocumentedHint": "No document exists for this entity in this collection yet. \"Edit in this solution\" starts it in the solution.",
+      "edit": "Edit in this solution",
+      "startTitle": "Edit in this solution",
+      "startBody": "The repository document is copied into the solution \"{solution}\". The repository stays unchanged until the go-live.",
+      "startConfirm": "Edit in this solution",
+      "discardTitle": "Discard changes",
+      "discardBody": "The changes of this solution to the document are discarded; the repository document stays as it is.",
+      "discardConfirm": "Discard changes"
     }
   },
   "systemSettings": {
@@ -2390,5 +2435,54 @@
         "reload": "Reload"
       }
     }
+  },
+  "documentationConflicts": {
+    "title": "Resolve documentation conflicts",
+    "intro": "The repository changed these chapters after they were copied into \"{solution}\". Merge the texts; the go-live continues once every conflict is resolved.",
+    "back": "Back to the solution",
+    "list": "Conflicts",
+    "none": "No documentation conflicts. The go-live can continue.",
+    "failed": "The conflicts could not be loaded.",
+    "chapterOf": "{chapter} – {subject}, {collection}",
+    "kind": {
+      "changed-in-both": "Changed in both",
+      "deleted-in-repository": "Deleted in the repository",
+      "deleted-in-solution": "Deleted in the solution",
+      "alias-taken": "Alias taken"
+    },
+    "hint": {
+      "changed-in-both": "The solution and the repository changed this chapter. Conflicting parts sit between the markers; accept a side or edit the text, then mark it as resolved.",
+      "deleted-in-repository": "The solution changed this chapter, and the repository deleted it since.",
+      "deleted-in-solution": "The solution deleted this chapter, and the repository changed it since.",
+      "alias-taken": "The alias of this chapter is used by another chapter of the repository document. Choose another alias."
+    },
+    "alias": "Alias",
+    "useSolution": "Use solution value",
+    "useRepository": "Use repository value",
+    "solutionText": "Solution",
+    "repositoryText": "Repository",
+    "baseText": "Copied text",
+    "block": "Conflict {n} of {total}",
+    "acceptSolution": "Accept solution",
+    "acceptRepository": "Accept repository",
+    "acceptBoth": "Accept both",
+    "merged": "Merged text",
+    "resolved": "Mark as resolved",
+    "markersLeft": "Resolve or remove the conflict markers first.",
+    "tooLong": "The merged text has {count} characters; at most 100000 are allowed.",
+    "repositoryChanged": "The repository chapter changed again meanwhile. The conflict is shown with its current state.",
+    "previousMerge": "Your previous merge",
+    "keep": "Keep",
+    "drop": "Drop",
+    "keepDeletion": "Keep deletion",
+    "takeRepository": "Take repository changes",
+    "saveAlias": "Save alias",
+    "aliasTaken": "This alias is taken, too.",
+    "deleted": "(deleted)",
+    "stale": "The solution chapter changed meanwhile; the conflicts are loaded again.",
+    "readOnly": "You need solution:write to resolve conflicts.",
+    "generic": "The conflict could not be resolved.",
+    "repositoryVersion": "Repository version {version}",
+    "title_field": "Title"
   }
 }

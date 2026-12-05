@@ -13,6 +13,13 @@ function detailsOf(name: string): typeof fetch {
     if (/^\/api\/v1\/entities\/\d+\/documentation$/.test(url.pathname)) {
       return new Response(JSON.stringify({ documents: [], offered: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } })
     }
+    // the same in the state of a solution (us-071-solution-documentation)
+    if (/^\/api\/v1\/solutions\/[^/]+\/entity-documentation$/.test(url.pathname)) {
+      return new Response(JSON.stringify({ entityId: null, deltaId: null, readOnly: false, readOnlyReason: null, documents: [], offered: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
     const found = /^\/api\/v1\/entities\/(\d+)\/details$/.exec(url.pathname)
     const body = found ? sapDetails({ id: Number(found[1]), name, connectionCounts: [], diagramCount: 0 }) : solutionDetails({ name, connectionCounts: [], diagramCount: 0 })
     return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })

@@ -15,6 +15,7 @@ import {
 } from '../test/documentation'
 import { diagram, diagramApi, ME_DIAGRAM_READER, shape } from '../test/diagrams'
 import { renderingApi, TWO_SHAPES, type RenderingApiOptions } from '../test/rendering'
+import { OTHER_SOLUTION, SOLUTION_ID, solutionDocumentationApi, type SolutionDocumentationApiOptions } from '../test/solutionDocumentation'
 
 // SCR-069 Entity documentation (US-071 AC3, US-129, US-130; design D8 of us-071-entity-documentation): the document of one
 // entity in one collection. The chapter tree is on the left, the chapter with its guiding question, the editor, "Save" and
@@ -230,5 +231,70 @@ export const DrawioRoundTrip: Story = {
     await expect(await canvas.findByTestId('chapter-unsaved')).toBeInTheDocument()
     await userEvent.click(canvas.getByTestId('editor-preview-toggle'))
     await expect(canvasElement.querySelector('.ProseMirror')).toHaveTextContent('Added in the editor')
+  },
+}
+
+/** The page in the state of a solution (US-158; us-071-solution-documentation): the solution document with its marker, the warning and the changed chapters. */
+function solutionArgs(options: SolutionDocumentationApiOptions = {}) {
+  return { solutionId: SOLUTION_ID, id: String(DOC_ENTITY), collectionId: DOC_COLLECTION, fetchFn: solutionDocumentationApi(options).fetch }
+}
+
+/** Opened from a solution: "Solution: CRM Renewal", a warning naming another solution, "Show repository state" and "Discard changes"; a saved chapter is marked changed. */
+export const InSolution: Story = {
+  args: solutionArgs({ warnings: [{ solutionId: OTHER_SOLUTION, name: 'Cloud Move' }] }),
+  play: async ({ canvasElement }) => {
+    session.me = undefined
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('documentation-solution')).toHaveTextContent('Solution: CRM Renewal')
+    await expect(canvas.getByTestId('documentation-warnings')).toHaveTextContent('"Cloud Move" revises this documentation too.')
+    await expect(canvas.getByTestId('documentation-show-repository')).toHaveTextContent('Show repository state')
+    await expect(canvas.getByTestId('documentation-discard')).toBeInTheDocument()
+    const title = await canvas.findByTestId('chapter-title')
+    await userEvent.clear(title)
+    await userEvent.type(title, 'Goals of the renewal')
+    await userEvent.click(canvas.getByTestId('chapter-save'))
+    await expect(await canvas.findByTestId('documentation-changed')).toHaveTextContent('1 chapters changed')
+    await expect(canvasElement.querySelector('[data-testid^="chapter-changed-"]')).not.toBeNull()
+  },
+}
+
+/** Without a solution document the repository document is read-only, and "Edit in this solution" asks before it copies it. */
+export const InSolutionNotStarted: Story = {
+  args: solutionArgs({ started: false }),
+  play: async ({ canvasElement }) => {
+    session.me = undefined
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('documentation-repository-notice')).toBeInTheDocument()
+    await expect(canvas.queryByTestId('chapter-save')).toBeNull()
+    await userEvent.click(await canvas.findByTestId('documentation-edit-in-solution'))
+    await expect(await within(canvasElement.ownerDocument.body).findByTestId('start-solution-dialog')).toBeInTheDocument()
+  },
+}
+
+/** A solution in plateau mode documents nothing yet: the repository document is read-only with the reason and no "Edit in this solution". */
+export const InSolutionPlateauMode: Story = {
+  args: solutionArgs({ started: false, subjectReason: 'plateau-mode' }),
+  play: async ({ canvasElement }) => {
+    session.me = undefined
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('documentation-repository-notice')).toHaveTextContent('plateau mode')
+    await expect(canvas.queryByTestId('documentation-edit-in-solution')).toBeNull()
+  },
+}
+
+/** The repository page names the active solutions revising the document, with a link each (SCR-069 in the repository). */
+export const RevisedInSolutions: Story = {
+  args: args({
+    me: ME_DOC_READER,
+    revisedIn: [
+      { solutionId: SOLUTION_ID, name: 'CRM Renewal' },
+      { solutionId: OTHER_SOLUTION, name: 'Cloud Move' },
+    ],
+  }),
+  play: async ({ canvasElement }) => {
+    session.me = undefined
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('documentation-revised')).toHaveTextContent('Being revised in solution')
+    await expect(canvas.getAllByTestId('documentation-revised-link')).toHaveLength(2)
   },
 }

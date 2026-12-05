@@ -1,0 +1,98 @@
+import {
+  createDocumentChapter,
+  deleteDocumentChapter,
+  fetchChapterVersion,
+  fetchChapterVersions,
+  fetchDocumentChapter,
+  fetchEntityDocument,
+  moveDocumentChapter,
+  restoreDocumentChapter,
+  updateDocumentChapter,
+  type DocumentChapter,
+  type DocumentChapterNode,
+  type DocumentChapterVersion,
+  type DocumentChapterVersionPage,
+  type EntityDocument,
+  type NewChapter,
+} from './entityDocumentation'
+import {
+  createSolutionChapter,
+  deleteSolutionChapter,
+  fetchSolutionChapter,
+  fetchSolutionChapterVersion,
+  fetchSolutionChapterVersions,
+  fetchSolutionDocument,
+  moveSolutionChapter,
+  restoreSolutionChapter,
+  updateSolutionChapter,
+  type DocumentRevision,
+} from './solutionDocumentation'
+import type { Outcome } from './session'
+
+// The page SCR-069 and its panel of versions work on one document of a collection; the repository document of an entity
+// and the solution document of a solution answer the same operations with a few more members (design D8 of
+// us-071-solution-documentation: "an API adapter chosen by the route, so the page component, tree and editor stay one
+// implementation").
+
+/** A chapter in the tree; the markers come from a solution document. */
+export type PageChapterNode = DocumentChapterNode & { changed?: boolean; moved?: boolean; baseChapterId?: string | null }
+
+/** What the page needs of a document, from the repository or from a solution. */
+export type PageDocument = Pick<
+  EntityDocument,
+  'collectionName' | 'version' | 'readOnly' | 'readOnlyReason' | 'progress' | 'availableTemplates'
+> & {
+  chapters: PageChapterNode[]
+  /** the solution documents revising the repository document (repository only) */
+  revisedIn?: DocumentRevision[]
+  /** the other active solutions revising the same entity and collection (solution only) */
+  warnings?: DocumentRevision[]
+  changedChapters?: number
+}
+
+export type PageChapter = DocumentChapter & { changed?: boolean; moved?: boolean }
+
+export interface DocumentationAdapter {
+  readonly kind: 'repository' | 'solution'
+  fetchDocument(locale?: string): Promise<Outcome<PageDocument>>
+  fetchChapter(chapterId: string, locale?: string): Promise<Outcome<PageChapter>>
+  createChapter(chapter: NewChapter, documentVersion: number, locale?: string): Promise<Outcome<PageDocument>>
+  updateChapter(chapterId: string, text: { title: string; alias: string | null; content: string }, chapterVersion: number, locale?: string): Promise<Outcome<PageChapter>>
+  moveChapter(chapterId: string, target: { parentId: string | null; position: number }, documentVersion: number, locale?: string): Promise<Outcome<PageDocument>>
+  deleteChapter(chapterId: string, documentVersion: number, locale?: string): Promise<Outcome<PageDocument>>
+  fetchVersions(chapterId: string, options: { page?: number; cursor?: string | null }): Promise<Outcome<DocumentChapterVersionPage>>
+  fetchVersion(chapterId: string, version: number): Promise<Outcome<DocumentChapterVersion>>
+  restoreChapter(chapterId: string, version: number, chapterVersion: number, locale?: string): Promise<Outcome<PageChapter>>
+}
+
+/** The adapter of the repository document of an entity in a collection. */
+export function repositoryAdapter(entityId: number, collectionId: string, fetchFn: typeof fetch = fetch): DocumentationAdapter {
+  return {
+    kind: 'repository',
+    fetchDocument: (locale) => fetchEntityDocument(entityId, collectionId, locale, fetchFn),
+    fetchChapter: (chapterId, locale) => fetchDocumentChapter(entityId, collectionId, chapterId, locale, fetchFn),
+    createChapter: (chapter, version, locale) => createDocumentChapter(entityId, collectionId, chapter, version, locale, fetchFn),
+    updateChapter: (chapterId, text, version, locale) => updateDocumentChapter(entityId, collectionId, chapterId, text, version, locale, fetchFn),
+    moveChapter: (chapterId, target, version, locale) => moveDocumentChapter(entityId, collectionId, chapterId, target, version, locale, fetchFn),
+    deleteChapter: (chapterId, version, locale) => deleteDocumentChapter(entityId, collectionId, chapterId, version, locale, fetchFn),
+    fetchVersions: (chapterId, options) => fetchChapterVersions(entityId, collectionId, chapterId, options, fetchFn),
+    fetchVersion: (chapterId, version) => fetchChapterVersion(entityId, collectionId, chapterId, version, fetchFn),
+    restoreChapter: (chapterId, version, chapterVersion, locale) => restoreDocumentChapter(entityId, collectionId, chapterId, version, chapterVersion, locale, fetchFn),
+  }
+}
+
+/** The adapter of a solution document. */
+export function solutionAdapter(solutionId: string, documentId: string, fetchFn: typeof fetch = fetch): DocumentationAdapter {
+  return {
+    kind: 'solution',
+    fetchDocument: (locale) => fetchSolutionDocument(solutionId, documentId, locale, fetchFn),
+    fetchChapter: (chapterId, locale) => fetchSolutionChapter(solutionId, documentId, chapterId, locale, fetchFn),
+    createChapter: (chapter, version, locale) => createSolutionChapter(solutionId, documentId, chapter, version, locale, fetchFn),
+    updateChapter: (chapterId, text, version, locale) => updateSolutionChapter(solutionId, documentId, chapterId, text, version, locale, fetchFn),
+    moveChapter: (chapterId, target, version, locale) => moveSolutionChapter(solutionId, documentId, chapterId, target, version, locale, fetchFn),
+    deleteChapter: (chapterId, version, locale) => deleteSolutionChapter(solutionId, documentId, chapterId, version, locale, fetchFn),
+    fetchVersions: (chapterId, options) => fetchSolutionChapterVersions(solutionId, documentId, chapterId, options, fetchFn),
+    fetchVersion: (chapterId, version) => fetchSolutionChapterVersion(solutionId, documentId, chapterId, version, fetchFn),
+    restoreChapter: (chapterId, version, chapterVersion, locale) => restoreSolutionChapter(solutionId, documentId, chapterId, version, chapterVersion, locale, fetchFn),
+  }
+}

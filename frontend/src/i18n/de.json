@@ -1245,7 +1245,10 @@
       },
       "entityBlocked": "Eine Entität, die diese Lösung ändert, hat offene Punkte einer anderen Lösung. Löse sie zuerst.",
       "notInMetamodel": "{n} Wert, den nur diese Lösung behält, wird ein offener Punkt | {n} Werte, die nur diese Lösung behält, werden offene Punkte",
-      "deletionConflicts": "{n} Änderung betrifft eine gelöschte Entität ({names}). Entferne die Änderung oder stelle die Entität vor dem Go-live wieder her. | {n} Änderungen betreffen gelöschte Entitäten ({names}). Entferne die Änderungen oder stelle die Entitäten vor dem Go-live wieder her."
+      "deletionConflicts": "{n} Änderung betrifft eine gelöschte Entität ({names}). Entferne die Änderung oder stelle die Entität vor dem Go-live wieder her. | {n} Änderungen betreffen gelöschte Entitäten ({names}). Entferne die Änderungen oder stelle die Entitäten vor dem Go-live wieder her.",
+      "documents": "1 Dokument wird in die Dokumentation im Repository übernommen. | {n} Dokumente werden in die Dokumentation im Repository übernommen.",
+      "documentationConflicts": "1 Dokumentationskonflikt muss vor dem Go-live aufgelöst werden. | {n} Dokumentationskonflikte müssen vor dem Go-live aufgelöst werden.",
+      "resolveDocumentation": "Auflösen"
     },
     "openIssues": {
       "action": "Auflösen",
@@ -1282,6 +1285,24 @@
       "start": "Startet von {name}",
       "goesLiveWith": "Geht mit Plateau {name} live",
       "goesLiveWithPlateau": "Geht mit seinem Plateau live"
+    },
+    "documentation": {
+      "title": "Dokumentation",
+      "intro": "Die Dokumente der Entitäten, die in dieser Lösung überarbeitet werden. Die Dokumentation im Repository ändert sich mit dem Go-live.",
+      "empty": "In dieser Lösung wird kein Dokument überarbeitet.",
+      "failed": "Die Dokumente konnten nicht geladen werden.",
+      "proposed": "vorgeschlagen",
+      "changed": "{n} Kapitel geändert",
+      "conflicts": "{n} Konflikte",
+      "warning": "Wird auch in {name} überarbeitet",
+      "open": "Öffnen",
+      "discard": "Änderungen verwerfen",
+      "discardTitle": "Änderungen verwerfen",
+      "discardBody": "Die Änderungen dieser Lösung am Dokument von „{name}“ in „{collection}“ werden verworfen; das Repository-Dokument bleibt, wie es ist.",
+      "discardConfirm": "Änderungen verwerfen",
+      "loadMore": "Mehr laden",
+      "resolve": "Auflösen",
+      "readOnly": "schreibgeschützt"
     }
   },
   "history": {
@@ -2185,7 +2206,10 @@
     "progress": "{written} / {total} geschrieben",
     "readOnly": {
       "archived": "Schreibgeschützt: Die Sammlung ist archiviert",
-      "not-assigned": "Schreibgeschützt: Die Sammlung ist diesem Typ nicht mehr zugeordnet"
+      "not-assigned": "Schreibgeschützt: Die Sammlung ist diesem Typ nicht mehr zugeordnet",
+      "retiring": "Schreibgeschützt: Die Lösung legt diese Entität still",
+      "solution-completed": "Schreibgeschützt: Die Lösung ist abgeschlossen",
+      "plateau-mode": "Schreibgeschützt: Die Lösung ist im Plateau-Modus"
     },
     "readerNote": "Du kannst diese Dokumentation lesen, aber nicht ändern.",
     "notDocumented": "Noch nicht dokumentiert",
@@ -2205,7 +2229,8 @@
       "rename": "Umbenennen",
       "delete": "Löschen",
       "maxDepth": "Maximale Tiefe (5) erreicht",
-      "moveHint": "Mit Drag-and-drop oder mit Alt+Pfeiltasten umordnen."
+      "moveHint": "Mit Drag-and-drop oder mit Alt+Pfeiltasten umordnen.",
+      "changed": "In der Lösung geändert"
     },
     "dialog": {
       "newChapter": "Neues Kapitel",
@@ -2269,7 +2294,8 @@
       "chapters": "Ein Dokument hat höchstens 500 Kapitel.",
       "template": "Die Vorlage ist nicht verfügbar.",
       "title": "Ein Titel mit 1 bis 200 Zeichen ist erforderlich.",
-      "generic": "Die Änderung konnte nicht gespeichert werden."
+      "generic": "Die Änderung konnte nicht gespeichert werden.",
+      "solutionCompleted": "Die Lösung ist abgeschlossen; ihre Dokumentation kann nicht mehr geändert werden."
     },
     "editor": {
       "toolbar": "Formatierung",
@@ -2336,6 +2362,25 @@
       "invalid": "Draw.io hat etwas gespeichert, das kein Diagramm ist.",
       "compressed": "Draw.io hat ein komprimiertes Diagramm gespeichert, das nicht verwendet werden kann. Schalte die Komprimierung in den Dateieigenschaften von Draw.io aus und speichere erneut.",
       "limit": "Mit diesem Diagramm wäre das Kapitel länger als 100.000 Zeichen."
+    },
+    "solution": {
+      "marker": "Lösung: {name}",
+      "changedChapters": "{count} Kapitel geändert",
+      "showRepository": "Repository-Stand anzeigen",
+      "showSolutionState": "Stand der Lösung anzeigen",
+      "discard": "Änderungen verwerfen",
+      "warning": "Die Lösung „{name}“ überarbeitet diese Dokumentation ebenfalls.",
+      "revised": "Wird überarbeitet in der Lösung",
+      "repositoryNotice": "Dies ist das Repository-Dokument, hier schreibgeschützt. „In dieser Lösung bearbeiten“ kopiert es in die Lösung.",
+      "repositoryReadOnly": "Dies ist das Repository-Dokument. Es kann in dieser Lösung nicht bearbeitet werden ({reason}).",
+      "notDocumentedHint": "Für diese Entität gibt es in dieser Sammlung noch kein Dokument. „In dieser Lösung bearbeiten“ startet es in der Lösung.",
+      "edit": "In dieser Lösung bearbeiten",
+      "startTitle": "In dieser Lösung bearbeiten",
+      "startBody": "Das Repository-Dokument wird in die Lösung „{solution}“ kopiert. Das Repository bleibt bis zum Go-live unverändert.",
+      "startConfirm": "In dieser Lösung bearbeiten",
+      "discardTitle": "Änderungen verwerfen",
+      "discardBody": "Die Änderungen dieser Lösung am Dokument werden verworfen; das Repository-Dokument bleibt, wie es ist.",
+      "discardConfirm": "Änderungen verwerfen"
     }
   },
   "systemSettings": {
@@ -2390,5 +2435,54 @@
         "reload": "Neu laden"
       }
     }
+  },
+  "documentationConflicts": {
+    "title": "Dokumentationskonflikte auflösen",
+    "intro": "Das Repository hat diese Kapitel geändert, nachdem sie in „{solution}“ kopiert wurden. Führe die Texte zusammen; der Go-live geht weiter, sobald jeder Konflikt aufgelöst ist.",
+    "back": "Zurück zur Lösung",
+    "list": "Konflikte",
+    "none": "Keine Dokumentationskonflikte. Der Go-live kann weitergehen.",
+    "failed": "Die Konflikte konnten nicht geladen werden.",
+    "chapterOf": "{chapter} – {subject}, {collection}",
+    "kind": {
+      "changed-in-both": "In beiden geändert",
+      "deleted-in-repository": "Im Repository gelöscht",
+      "deleted-in-solution": "In der Lösung gelöscht",
+      "alias-taken": "Alias vergeben"
+    },
+    "hint": {
+      "changed-in-both": "Die Lösung und das Repository haben dieses Kapitel geändert. Widersprüchliche Teile stehen zwischen den Markierungen; übernimm eine Seite oder bearbeite den Text und markiere ihn dann als aufgelöst.",
+      "deleted-in-repository": "Die Lösung hat dieses Kapitel geändert, und das Repository hat es seither gelöscht.",
+      "deleted-in-solution": "Die Lösung hat dieses Kapitel gelöscht, und das Repository hat es seither geändert.",
+      "alias-taken": "Der Alias dieses Kapitels wird von einem anderen Kapitel des Repository-Dokuments verwendet. Wähle einen anderen Alias."
+    },
+    "alias": "Alias",
+    "useSolution": "Wert der Lösung verwenden",
+    "useRepository": "Wert des Repository verwenden",
+    "solutionText": "Lösung",
+    "repositoryText": "Repository",
+    "baseText": "Kopierter Text",
+    "block": "Konflikt {n} von {total}",
+    "acceptSolution": "Lösung übernehmen",
+    "acceptRepository": "Repository übernehmen",
+    "acceptBoth": "Beide übernehmen",
+    "merged": "Zusammengeführter Text",
+    "resolved": "Als aufgelöst markieren",
+    "markersLeft": "Löse die Konfliktmarkierungen zuerst auf oder entferne sie.",
+    "tooLong": "Der zusammengeführte Text hat {count} Zeichen; erlaubt sind höchstens 100000.",
+    "repositoryChanged": "Das Repository-Kapitel hat sich inzwischen erneut geändert. Der Konflikt wird mit seinem aktuellen Stand gezeigt.",
+    "previousMerge": "Deine bisherige Zusammenführung",
+    "keep": "Behalten",
+    "drop": "Verwerfen",
+    "keepDeletion": "Löschung beibehalten",
+    "takeRepository": "Änderungen des Repository übernehmen",
+    "saveAlias": "Alias speichern",
+    "aliasTaken": "Dieser Alias ist ebenfalls vergeben.",
+    "deleted": "(gelöscht)",
+    "stale": "Das Kapitel der Lösung hat sich inzwischen geändert; die Konflikte werden neu geladen.",
+    "readOnly": "Zum Auflösen von Konflikten brauchst du solution:write.",
+    "generic": "Der Konflikt konnte nicht aufgelöst werden.",
+    "repositoryVersion": "Version {version} des Repository",
+    "title_field": "Titel"
   }
 }

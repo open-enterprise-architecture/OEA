@@ -1035,7 +1035,7 @@ A solution went live in project mode ([US-152](../requirements/user-stories/US-1
 | Category / severity / outcome | `change` / `info` / `success` |
 | Actor | the person who took the solution live (`solution:write`) |
 | Target | `solution`, ID of the solution |
-| Details | `name`, `created`, `modified`, `retired`, `retiredConnections`, `openIssues` (the metamodel violations taken live) |
+| Details | `name`, `created`, `modified`, `retired`, `retiredConnections`, `notInMetamodel`, `openIssues` (the metamodel violations taken live), `documentsChanged` (the solution documents that changed or created a repository document, change us-071-solution-documentation) |
 
 The resolution of field conflicts before a go-live writes `solution.delta-updated` with `resolvedFields` (the keys of the resolved fields).
 
@@ -1105,6 +1105,21 @@ The documentation of an entity in a document collection was started, or one of i
 | Actor | the person or service account that wrote (`entity:write`) |
 | Target | `entity-document`, ID of the document; the common fields `entity_id` and `entity_name` stay reserved for `entity.*` events |
 | Details | always `entityId` and `collectionId`; started also `chapterCount` and `locale`; created also `chapterId`, `title`, and `parentId` and `templateId` where there are some; updated also `chapterId`, `changedFields` (`title`, `alias`, `content`) and the new `version`; moved also `chapterId`, `oldParentId` and `newParentId` (absent at the root) and `oldPosition` and `newPosition`; deleted also `chapterId`, `title` and `deletedSubchapters` (the number of deleted subchapters); restored also `chapterId`, `restoredVersion` and the new `version` |
+
+### Documentation in a solution (`solutionId` on `documentation.*`, `documentation.document-discarded`, `documentation.conflict-resolved`, `documentation.taken-live`)
+
+The documentation of an entity within a solution ([US-071](../requirements/user-stories/US-071-answer-arc42-question.md), [US-158](../requirements/user-stories/US-158-document-within-a-solution.md), [REQ-206](../requirements/req/REQ-206-documentation-in-solutions.md), UC-09; change us-071-solution-documentation D3). Every accepted write of a solution document writes the events of the repository documentation above, with the target `solution-document` (ID of the solution document) and the details `solutionId` and, for a document of an entity, `entityId`, for a document of a delta `new` `deltaId`, always `collectionId`; `documentation.document-started` also has `copied` (whether the repository document was copied). Rejected writes (a limit, a read-only document, a completed solution, a stale or missing version, a missing permission) and reads are not audited. The content of a chapter never reaches the audit trail.
+
+| Event | When | Details besides the common ones |
+|---|---|---|
+| `documentation.document-discarded` | the solution document was discarded with its chapters, versions and removed chapters (`solution:write`) | `chapterCount` |
+| `documentation.conflict-resolved` | a documentation conflict was resolved (`solution:write`) | `chapterId`, `kind` (`changed-in-both`, `deleted-in-repository`, `deleted-in-solution`), `resolution` (`merged`, `keep`, `drop`, `keep-deletion`, `withdraw-deletion`), `repositoryVersion` where one was merged against |
+| `documentation.taken-live` | the go-live applied a solution document to the repository document, one event per document in the transaction of the go-live; target `entity-document`, ID of the repository document; the actor is the person who took the solution live | `solutionId`, `documentId` (the solution document), `entityId`, `collectionId`, `createdDocument`, `changedChapters`, `createdChapters`, `movedChapters`, `deletedChapters` |
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `change` / `info` / `success` |
+| Actor | the person who wrote (`solution:write`), for `documentation.taken-live` the person who took the solution live |
 
 ## Planned Event Types
 

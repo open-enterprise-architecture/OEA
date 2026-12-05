@@ -19,6 +19,7 @@ import {
   startEntityDocument,
   type EntityDocumentList,
 } from '../api/entityDocumentation'
+import { fetchSolutionEntityDocuments } from '../api/solutionDocumentation'
 import { detailsState, useEntityDetails } from '../entity-details/store'
 import { currentLanguage } from '../i18n'
 import { session } from '../session/store'
@@ -101,8 +102,31 @@ const canStart = computed(() => (session.me?.permissions ?? []).some((entry) => 
 
 async function loadDocumentation(current: number) {
   const value = details.value
-  // a connection, a proposed or deleted entity and the state of a solution have no documentation
-  if (!value || solution.value || proposed.value || isConnection.value || value.deleted || value.id === undefined || value.id === null) return
+  // a connection and a deleted entity have no documentation
+  if (!value || isConnection.value || value.deleted) return
+  if (solution.value) {
+    // in the state of a solution: the solution documents, the repository documents and the offered collections; a proposed
+    // entity is documented by its delta (design D8 of us-071-solution-documentation)
+    const subject = proposed.value ? { deltaId: top.value!.deltaId! } : value.id !== undefined && value.id !== null ? { entityId: value.id } : undefined
+    if (!subject) return
+    const outcome = await fetchSolutionEntityDocuments(solution.value.id, subject, currentLanguage(), fetcher())
+    if (current !== generation) return
+    if (outcome.ok) {
+      documentation.value = {
+        entityId: value.id ?? 0,
+        documents: outcome.value.documents.map((document) => ({
+          collectionId: document.collectionId,
+          collectionName: document.collectionName,
+          progress: document.progress,
+          readOnly: document.readOnly,
+          readOnlyReason: document.readOnlyReason,
+        })),
+        offered: outcome.value.offered,
+      }
+    }
+    return
+  }
+  if (proposed.value || value.id === undefined || value.id === null) return
   const outcome = await fetchEntityDocuments(value.id, currentLanguage(), fetcher())
   if (current !== generation) return
   if (outcome.ok) {
@@ -114,8 +138,22 @@ const hasDocumentation = computed(() => (documentation.value?.documents?.length 
 
 async function openDocument(collectionId: string) {
   const id = details.value?.id
+  const collection = encodeURIComponent(collectionId)
+  if (solution.value) {
+    // the page of the solution marked "Solution: <name>", for the entity or the proposed entity
+    const base = `/solutions/${encodeURIComponent(solution.value.id)}`
+    if (proposed.value && top.value?.deltaId) {
+      await router.push({ path: `${base}/deltas/${encodeURIComponent(top.value.deltaId)}/documentation/${collection}` })
+    } else if (id !== undefined && id !== null) {
+      await router.push({ path: `${base}/entities/${id}/documentation/${collection}` })
+    } else {
+      return
+    }
+    close()
+    return
+  }
   if (id === undefined || id === null) return
-  await router.push({ path: `/entities/${id}/documentation/${encodeURIComponent(collectionId)}` })
+  await router.push({ path: `/entities/${id}/documentation/${collection}` })
   close()
 }
 
@@ -398,7 +436,8 @@ const returnFocus = (event: Event) => {
                 <li v-for="offered in documentation.offered" :key="offered.collectionId" class="flex flex-wrap items-center gap-2 text-sm" data-testid="details-offered">
                   <span class="font-medium">{{ offered.name }}</span>
                   <span class="text-xs text-muted">{{ t('documentation.tab.chapters', { count: offered.templateCount }) }}</span>
-                  <UButton v-if="canStart" size="xs" :loading="starting === offered.collectionId" :label="t('documentation.tab.start')" data-testid="details-offered-start" @click="startDocument(offered.collectionId)" />
+                  <UButton v-if="canStart && !solution" size="xs" :loading="starting === offered.collectionId" :label="t('documentation.tab.start')" data-testid="details-offered-start" @click="startDocument(offered.collectionId)" />
+                  <UButton v-else-if="solution" size="xs" color="neutral" variant="outline" :label="t('documentation.tab.open')" data-testid="details-offered-open" @click="openDocument(offered.collectionId)" />
                 </li>
               </ul>
             </div>
