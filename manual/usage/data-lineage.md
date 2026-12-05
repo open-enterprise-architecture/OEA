@@ -28,7 +28,7 @@ Choose *Data lineage* in the menu. You need `entity:read`.
 1. **Start:** search a data object or a system by name (at most 255 characters) and choose it. The details of an entity and the context menu of a shape in a diagram open the page with the entity as start (*Show lineage*).
 2. **Direction:** *Downstream*, *Upstream*, *Both* or *Impact*, as in the query below.
 3. **Depth:** a whole number from 1 to 100 (50 by default). Another value is refused with a message and is not queried.
-4. **Filter:** at most 50 types; the 51st is refused with a message. For a system as start you can also choose a **data object**, so that only the flows that carry it are followed.
+4. **Filter:** at most 50 types; the 51st is refused with a message. For a system as start you can also choose a **data object**, so that only the flows that carry it are followed; *Remove the data object* clears the choice.
 
 The choice is kept in the address of the page, so you can copy it or return to it with the back button.
 
@@ -36,7 +36,7 @@ The graph lies in layers from left to right along the flows, for every direction
 
 Zoom and pan the graph with the mouse or the buttons, and *Fit view* shows everything. Click a box or an arrow, or reach it with Tab and press Enter, to select it. A right click, Shift+F10 or the context menu key offers *Show details* and, on a box, *Show lineage from here*, which makes it the start.
 
-A graph shows at most **500 nodes**; the others are listed in a table below it with the same menu, and a notice says so. *The lineage is incomplete* tells that the query reached its limit of 5000 nodes or 10000 edges. *No lineage for this entity* means that no flow carries the start. *The lineage model is incomplete* means that the data object, data flow or *Carries Data* type is not set; a metamodel administrator sets it in the [lineage model](../administration/metamodel-editing#lineage-model). If the start no longer exists, the page says so.
+A graph shows at most **500 nodes**; the others are listed in a table below it with the same menu, and a notice says so. *The lineage is incomplete* tells that the query reached its limit of 5000 nodes or 10000 edges. *No lineage for this entity* means that no flow carries the start. *The lineage model is incomplete* means that the data object, data flow or *Carries Data* type is not set; a metamodel administrator sets it in the [lineage model](../administration/metamodel-editing#lineage-model). With `metamodel:write`, the notice has the button *Open the lineage model*, which opens that section. If the start no longer exists, the page says so.
 
 ## Query the lineage
 

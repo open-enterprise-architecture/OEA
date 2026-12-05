@@ -19,6 +19,8 @@ Wähle in der Kopfzeile *Metamodell*. Die Seite hat diese Bereiche:
 | Eigenschaften | alle Eigenschaften mit Datentyp, Kategorie, Werten und Grenzen |
 | Kategorien | die Kategorien, die Eigenschaften gruppieren |
 | Schichten | die [Architekturschichten](#layers), zu denen Entitätstypen gehören |
+| Organisationsmodell | das [Organisationsmodell](#organization-model): welche Typen die Teile einer Zuordnung übernehmen |
+| Lineage-Modell | das [Lineage-Modell](#lineage-model): welche Typen die Teile der Datenherkunft übernehmen |
 | Dokumentensammlungen | die [Dokumentensammlungen](#document-collections) mit ihren Kapitelvorlagen |
 | Viewpoints | die [Viewpoints](#viewpoints) mit ihrer Notation |
 | Übersetzungen | die Namen aller Elemente pro Sprache |
@@ -31,6 +33,8 @@ Die Herkunft sagt dir, was du ändern darfst: *Eigene* Inhalte gehören deiner O
 <Screenshot name="metamodel-entity-type" alt="Seite Metamodell mit der Liste der Entitätstypen und dem gewählten Entitätstyp Security Zone mit seinen Eigenschaften" />
 
 ## Entitätstypen
+
+Das Feld *Suchen …* über der Liste engt sie auf die Entitätstypen ein, deren Name, übersetzter Name oder Kürzel deinen Text enthält, unabhängig von Groß- und Kleinschreibung; *Nichts gefunden.* heißt, dass keiner ihn enthält. Wähle einen Entitätstyp in der Liste, um seine Eigenschaften zu sehen.
 
 1. Wähle in *Entitätstypen* die Schaltfläche *Neu*.
 2. Gib den Namen ein, ein optionales Kürzel mit bis zu 10 Zeichen, die Reihenfolge, einen optionalen Basistyp und eine optionale [Schicht](#layers).
@@ -262,7 +266,7 @@ Jede Änderung des Metamodells wird zusammen mit der Änderung selbst im Audit-T
 
 - Jede Zeile zeigt die Zeit, die Person, die Art der Änderung (zum Beispiel *Entitätstyp gelöscht*), das Element und Details wie die geänderten Felder oder das importierte Paket. *System* kennzeichnet Änderungen, die OEA selbst gemacht hat, zum Beispiel eine Zuordnung, die an ihrem Datum wirksam wird.
 - Filtere nach Art, nach Person und mit *Von* und *Bis* nach Zeitraum.
-- Die Änderungen eines Paketimports gehören zu einem Import-Batch. Wähle in einer Zeile *Import-Batch*, um den ganzen Import aufzulisten; entferne den Filter, um wieder alle Änderungen zu sehen.
+- Die Änderungen eines Paketimports gehören zu einem Import-Batch. Wähle in einer Zeile *Import-Batch*, um den ganzen Import aufzulisten; der Chip *Import-Batch …* über der Liste nennt den Filter, und sein × (*Alle Änderungen zeigen*) entfernt ihn.
 - *Mehr laden* zeigt ältere Änderungen.
 
 Der Bereich listet nur Änderungen des Metamodells. Das ganze Audit-Log verlangt die Berechtigung `audit:read`.

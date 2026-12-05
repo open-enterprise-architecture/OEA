@@ -32,6 +32,7 @@ The page has the chapter **tree** on the left and the selected chapter on the ri
 - **New subchapter** adds a chapter under the selected one. A document nests up to five levels; at level 5 the button is disabled (*Maximum depth (5) reached*). A document has at most 500 chapters.
 - **Rename** puts the cursor in the title of the selected chapter. A title has 1 to 200 characters. An optional **alias** (lower case with hyphens, up to 60 characters) must be unique in the document.
 - **Delete** asks for confirmation and names how many subchapters are deleted with the chapter. The versions of all of them are deleted too. A chapter that came from a template is offered again in *New chapter*.
+- **Move between chapters:** Tab into the tree, then the Up and Down keys select the chapter above or below; Enter selects the focused chapter.
 - **Reorder** by dragging a chapter onto another one (into it, or above or below it), or with the keys Alt+Up and Alt+Down (among its siblings), Alt+Left (one level up, behind its parent) and Alt+Right (into the sibling above). A move that would create a cycle or exceed five levels is refused.
 
 A chapter without content is marked as open, a chapter with content as written; the header counts them.
@@ -42,7 +43,7 @@ A chapter that came from a template shows the template's question above the edit
 
 ### Write a chapter
 
-The editor edits the chapter as rich text and stores Markdown. Its toolbar offers headings 1 to 4, bold, italic, inline code, code blocks (with a language), lists, tables and links. Links are active only for `https`, `http` and `mailto`; other addresses are not accepted. HTML you type or paste stays text. A chapter has at most 100,000 characters.
+The editor edits the chapter as rich text and stores Markdown. Its toolbar offers headings 1 to 4, bold, italic, inline code, code blocks (with a language), lists, tables and links. *Link* opens a field *Link address (https, http or mailto)*: enter the address and choose *Apply* (or press Enter), or *Cancel*. Links are active only for `https`, `http` and `mailto`; other addresses are not accepted. A button that shows its state, such as *Bold*, is pressed while the cursor is in such text. HTML you type or paste stays text. A chapter has at most 100,000 characters.
 
 *Save* writes the chapter; *Unsaved changes* shows while the editor differs from the saved text. If you open another chapter or leave the page with unsaved changes, you are asked first. If someone else saved the chapter or changed the structure in the meantime, you are told that it changed and choose *Reload*; your unsaved text is then discarded.
 
