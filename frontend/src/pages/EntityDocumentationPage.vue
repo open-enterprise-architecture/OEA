@@ -451,7 +451,7 @@ const readOnlyReason = computed(() => (doc.value?.readOnlyReason ? t(`documentat
       </template>
     </UModal>
 
-    <UModal :open="leaving !== undefined" :dismissible="false" :title="t('documentation.leave.title')" :description="t('documentation.leave.body')" @update:open="(value) => !value && answerLeave(false)">
+    <UModal :open="leaving !== undefined" :dismissible="false" :title="t('documentation.leave.title')" :description="t('documentation.leave.body')" @update:open="(value: boolean) => !value && answerLeave(false)">
       <template #body>
         <div class="flex justify-end gap-2" data-testid="leave-dialog">
           <UButton color="neutral" variant="ghost" :label="t('documentation.leave.stay')" data-testid="leave-stay" @click="answerLeave(false)" />
