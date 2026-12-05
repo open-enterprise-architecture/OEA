@@ -210,9 +210,9 @@ Trace: owner decision 2026-11-28
 
 ### Requirement: Documentation tab
 
-The tab "Documentation" SHALL list the documents of the entity and its offered collections, each with its progress, and "Open" leading to SCR-069. Holders of `entity:write` SHALL get "Start", the only write of the modal, which starts the document and opens SCR-069. The tab SHALL be hidden for a connection, a proposed or deleted entity, in the state of a solution, and without a document or an offered collection.
+The tab "Documentation" SHALL list the documents of the entity and its offered collections with progress, and "Open" leading to SCR-069. `entity:write` SHALL get "Start", the only write of the modal. In the state of a solution, "Open" SHALL open the solution's documentation, without "Start". The tab SHALL be hidden for a connection, a deleted entity and without a document or offered collection.
 
-Trace: US-071 AC1 AC4, owner decision 2026-11-29
+Trace: US-071 AC1 AC4, REQ-206, owner decisions 2026-11-29 and 2026-12-05
 
 #### Scenario: Documentation tab
 
@@ -226,5 +226,10 @@ Trace: US-071 AC1 AC4, owner decision 2026-11-29
 
 #### Scenario: Hidden tab
 
-- **WHEN** Michael opens the details of a connection, of a proposed or deleted entity, of an entity in the state of a solution, or of an entity without a document and without an offered collection
+- **WHEN** Michael opens the details of a connection, of a deleted entity, or of an entity without a document and without an offered collection
 - **THEN** the modal shows no tab "Documentation"
+
+#### Scenario: In the state of a solution
+
+- **WHEN** Michael opens the details of "CRM" from "CRM Renewal", or of the proposed entity "Salesforce"
+- **THEN** the tab lists the documents in the state of the solution, and "Open" opens SCR-069 marked "Solution: CRM Renewal"

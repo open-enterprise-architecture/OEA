@@ -2,14 +2,8 @@
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { rejectsCursor } from '../../api/cursors'
-import {
-  fetchChapterVersion,
-  fetchChapterVersions,
-  restoreDocumentChapter,
-  type DocumentChapter,
-  type DocumentChapterVersion,
-  type DocumentChapterVersionSummary,
-} from '../../api/entityDocumentation'
+import type { DocumentationAdapter, PageChapter } from '../../api/documentationAdapter'
+import type { DocumentChapterVersion, DocumentChapterVersionSummary } from '../../api/entityDocumentation'
 import { currentLanguage } from '../../i18n'
 import MarkdownView from './MarkdownView.vue'
 
@@ -17,8 +11,7 @@ import MarkdownView from './MarkdownView.vue'
 // the versions newest first with time and author, one version shown rendered, and "Restore this version", which writes
 // a new version with the old text. The current version cannot be restored.
 const props = defineProps<{
-  entityId: number
-  collectionId: string
+  adapter: DocumentationAdapter
   chapterId: string
   chapterTitle: string
   /** the version of the chapter as loaded, for `If-Match` of a restore */
@@ -27,7 +20,7 @@ const props = defineProps<{
   fetchFn?: typeof fetch
 }>()
 const open = defineModel<boolean>('open', { required: true })
-const emit = defineEmits<{ restored: [chapter: DocumentChapter]; stale: [] }>()
+const emit = defineEmits<{ restored: [chapter: PageChapter]; stale: [] }>()
 const { t } = useI18n()
 
 const items = ref<DocumentChapterVersionSummary[]>([])
@@ -41,9 +34,9 @@ const restoring = ref(false)
 async function load(more = false) {
   state.value = 'loading'
   const requested = more ? page.value + 1 : 0
-  let outcome = await fetchChapterVersions(props.entityId, props.collectionId, props.chapterId, { page: requested, cursor: more ? next.value : undefined }, props.fetchFn)
+  let outcome = await props.adapter.fetchVersions(props.chapterId, { page: requested, cursor: more ? next.value : undefined })
   if (!outcome.ok && more && rejectsCursor(outcome.rejection)) {
-    outcome = await fetchChapterVersions(props.entityId, props.collectionId, props.chapterId, { page: requested }, props.fetchFn)
+    outcome = await props.adapter.fetchVersions(props.chapterId, { page: requested })
   }
   if (!outcome.ok) {
     state.value = 'failed'
@@ -56,7 +49,7 @@ async function load(more = false) {
 }
 
 async function show(version: number) {
-  const outcome = await fetchChapterVersion(props.entityId, props.collectionId, props.chapterId, version, props.fetchFn)
+  const outcome = await props.adapter.fetchVersion(props.chapterId, version)
   shown.value = outcome.ok ? outcome.value : undefined
   message.value = outcome.ok ? undefined : t('documentation.versions.failed')
 }
@@ -65,7 +58,7 @@ async function restore() {
   if (!shown.value) return
   restoring.value = true
   message.value = undefined
-  const outcome = await restoreDocumentChapter(props.entityId, props.collectionId, props.chapterId, shown.value.version, props.chapterVersion, currentLanguage(), props.fetchFn)
+  const outcome = await props.adapter.restoreChapter(props.chapterId, shown.value.version, props.chapterVersion, currentLanguage())
   restoring.value = false
   if (outcome.ok) {
     shown.value = undefined

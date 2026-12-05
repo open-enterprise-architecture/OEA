@@ -46,7 +46,7 @@ Realigned on 2026-12-05 to change `us-071-entity-documentation` (owner decisions
 
 ## Implementation Notes
 
-Realized in part by the change `us-071-entity-documentation` (S19): AC1 to AC4 with the tab in SCR-012 and the page SCR-069 (REQ-069); AC5 follows with the portal view (SCR-051). The documentation in solutions follows with change `us-071-solution-documentation`.
+Realized in part by the change `us-071-entity-documentation` (S19): AC1 to AC4 with the tab in SCR-012 and the page SCR-069 (REQ-069); AC5 follows with the portal view (SCR-051). The documentation in solutions is realized by change `us-071-solution-documentation` (US-158, REQ-206): the tab "Documentation" lists the documents in the state of a solution, and the go-live takes the documentation of a solution over into the repository.
 
 ## Definition of Done
 

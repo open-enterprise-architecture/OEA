@@ -2,23 +2,24 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
-import { fetchEntityDetails } from '../api/entityDetails'
+import { repositoryAdapter, solutionAdapter, type DocumentationAdapter, type PageChapter, type PageDocument } from '../api/documentationAdapter'
+import { fetchEntityDetails, fetchSolutionEntityDetails } from '../api/entityDetails'
 import {
   ALIAS_PATTERN,
-  createDocumentChapter,
-  deleteDocumentChapter,
   DOCUMENTATION_LIMITS,
-  fetchDocumentChapter,
-  fetchEntityDocument,
-  moveDocumentChapter,
   startEntityDocument,
   treeOf,
-  updateDocumentChapter,
-  type DocumentChapter,
-  type EntityDocument,
   type NewChapter,
 } from '../api/entityDocumentation'
 import { rateLimitMessage, type Rejection } from '../api/problem'
+import {
+  discardSolutionDocument,
+  fetchSolutionEntityDocuments,
+  startSolutionDocument,
+  type SolutionEntityDocumentList,
+  type SolutionSubject,
+} from '../api/solutionDocumentation'
+import { fetchSolution } from '../api/solutions'
 import ChapterEditor from '../components/documentation/ChapterEditor.vue'
 import ChapterTree from '../components/documentation/ChapterTree.vue'
 import MarkdownView from '../components/documentation/MarkdownView.vue'
@@ -33,20 +34,35 @@ import { refreshSession, session } from '../session/store'
 // "Delete"; the right side the selected chapter with its guiding question, the editor, "Save" and "Versions". Without
 // `entity:write`, or for a read-only document, the page renders the content without actions. Leaving a chapter with
 // unsaved changes asks first; a save or a structure change on a stale version offers "Reload".
-const props = defineProps<{ id: string; collectionId: string; fetchFn?: typeof fetch }>()
+//
+// In the state of a solution (US-158; design D8 of us-071-solution-documentation) the same page edits the solution
+// document through an adapter chosen by the route: it is marked "Solution: <name>", offers "Show repository state",
+// "Edit in this solution" (a confirmation starts the solution document) and "Discard changes", marks the chapters
+// changed against the repository text and names the warnings. Writing needs `solution:write` there. The repository page
+// names the solutions revising it.
+const props = defineProps<{ id?: string; deltaId?: string; solutionId?: string; collectionId: string; fetchFn?: typeof fetch }>()
 const { t } = useI18n()
 const router = useRouter()
 const { open: showDetails } = useEntityDetails()
 
-const entityId = computed(() => Number(props.id))
+const solutionMode = computed(() => props.solutionId !== undefined)
+const entityId = computed<number | undefined>(() => (props.id !== undefined ? Number(props.id) : undefined))
+const subject = computed<SolutionSubject | undefined>(() =>
+  entityId.value !== undefined ? { entityId: entityId.value } : props.deltaId !== undefined ? { deltaId: props.deltaId } : undefined,
+)
 const permissions = computed(() => new Set((session.me?.permissions ?? []).map((entry) => entry.permission)))
-const canWrite = computed(() => permissions.value.has('entity:write'))
+const canWrite = computed(() => permissions.value.has(solutionMode.value ? 'solution:write' : 'entity:write'))
 
 const state = ref<'loading' | 'ready' | 'none' | 'gone' | 'failed'>('loading')
 const entityName = ref('')
-const doc = ref<EntityDocument>()
+const solutionName = ref('')
+/** the solution document being edited; without one, the page shows the repository document read-only */
+const solutionDocumentId = ref<string>()
+const listing = ref<SolutionEntityDocumentList>()
+const repositoryShown = ref(false)
+const doc = ref<PageDocument>()
 const selectedId = ref<string>()
-const chapter = ref<DocumentChapter>()
+const chapter = ref<PageChapter>()
 const draft = ref({ title: '', alias: '', content: '' })
 const editorKey = ref(0)
 const saving = ref(false)
@@ -57,7 +73,17 @@ const aliasError = ref<string>()
 const starting = ref(false)
 const startFailure = ref(false)
 
-const writable = computed(() => canWrite.value && doc.value !== undefined && !doc.value.readOnly)
+const adapter = computed<DocumentationAdapter | undefined>(() => {
+  if (props.solutionId !== undefined && solutionDocumentId.value !== undefined && !repositoryShown.value) {
+    return solutionAdapter(props.solutionId, solutionDocumentId.value, props.fetchFn)
+  }
+  return entityId.value !== undefined ? repositoryAdapter(entityId.value, props.collectionId, props.fetchFn) : undefined
+})
+const editingSolution = computed(() => adapter.value?.kind === 'solution')
+const writable = computed(() => canWrite.value && doc.value !== undefined && !doc.value.readOnly && (!solutionMode.value || editingSolution.value))
+const canStartInSolution = computed(
+  () => solutionMode.value && canWrite.value && !editingSolution.value && listing.value !== undefined && !listing.value.readOnly,
+)
 const tree = computed(() => treeOf(doc.value?.chapters ?? []))
 const selected = computed(() => tree.value.find((node) => node.id === selectedId.value))
 const dirty = computed(
@@ -76,7 +102,12 @@ function fail(rejection: Rejection | undefined) {
 
 // ── loading ──
 async function loadDocument(): Promise<boolean> {
-  const outcome = await fetchEntityDocument(entityId.value, props.collectionId, currentLanguage(), props.fetchFn)
+  const current = adapter.value
+  if (!current) {
+    state.value = 'none'
+    return false
+  }
+  const outcome = await current.fetchDocument(currentLanguage())
   if (outcome.ok) {
     doc.value = outcome.value
     state.value = 'ready'
@@ -87,7 +118,7 @@ async function loadDocument(): Promise<boolean> {
 }
 
 async function loadChapter(id: string) {
-  const outcome = await fetchDocumentChapter(entityId.value, props.collectionId, id, currentLanguage(), props.fetchFn)
+  const outcome = await adapter.value!.fetchChapter(id, currentLanguage())
   if (!outcome.ok) {
     chapter.value = undefined
     fail(outcome.rejection)
@@ -98,6 +129,27 @@ async function loadChapter(id: string) {
   editorKey.value++
   titleError.value = aliasError.value = message.value = undefined
   savedAt.value = false
+}
+
+/** Reads the subject's name and, in a solution, the solution and its documents of the subject; `gone` for an unknown one. */
+async function loadSubject(): Promise<'ok' | 'gone'> {
+  if (props.solutionId === undefined) {
+    const details = await fetchEntityDetails(entityId.value!, props.fetchFn)
+    entityName.value = details.ok ? details.value.name : `#${entityId.value}`
+    return details.ok === false && details.rejection.status === 404 ? 'gone' : 'ok'
+  }
+  const [solution, documents, details] = await Promise.all([
+    fetchSolution(props.solutionId, props.fetchFn).catch(() => undefined),
+    fetchSolutionEntityDocuments(props.solutionId, subject.value!, currentLanguage(), props.fetchFn),
+    fetchSolutionEntityDetails(props.solutionId, subject.value!, props.fetchFn),
+  ])
+  solutionName.value = solution?.name ?? ''
+  entityName.value = details.ok ? details.value.name : entityId.value !== undefined ? `#${entityId.value}` : ''
+  if (!documents.ok) return documents.rejection.status === 404 ? 'gone' : 'ok'
+  listing.value = documents.value
+  const item = documents.value.documents.find((candidate) => candidate.collectionId === props.collectionId)
+  solutionDocumentId.value = item?.origin === 'solution' ? (item.documentId ?? undefined) : undefined
+  return 'ok'
 }
 
 async function select(id: string | undefined) {
@@ -115,9 +167,8 @@ async function load() {
   state.value = 'loading'
   // the rendering capabilities are read once per document load (design D4 of us-078-plantuml-drawio)
   resetCapabilities()
-  const [details] = await Promise.all([fetchEntityDetails(entityId.value, props.fetchFn), refreshSession(props.fetchFn)])
-  entityName.value = details.ok ? details.value.name : `#${entityId.value}`
-  if (details.ok === false && details.rejection.status === 404) {
+  const [details] = await Promise.all([loadSubject(), refreshSession(props.fetchFn)])
+  if (details === 'gone') {
     state.value = 'gone'
     return
   }
@@ -168,6 +219,9 @@ async function reload() {
 function rejected(rejection: Rejection) {
   if (rejection.status === 412) {
     stale.value = true
+  } else if (rejection.status === 409 && rejection.problemType.endsWith('solution-completed')) {
+    message.value = t('documentation.errors.solutionCompleted')
+    void loadDocument()
   } else if (rejection.status === 409 && rejection.invalidFields.includes('readOnlyReason')) {
     message.value = t('documentation.errors.readOnly')
     void loadDocument()
@@ -193,14 +247,11 @@ async function save() {
   if (!chapter.value || !writable.value || titleInvalid.value || aliasInvalid.value) return
   saving.value = true
   message.value = titleError.value = aliasError.value = undefined
-  const outcome = await updateDocumentChapter(
-    entityId.value,
-    props.collectionId,
+  const outcome = await adapter.value!.updateChapter(
     chapter.value.id,
     { title: draft.value.title.trim(), alias: draft.value.alias === '' ? null : draft.value.alias, content: draft.value.content },
     chapter.value.version,
     currentLanguage(),
-    props.fetchFn,
   )
   saving.value = false
   if (outcome.ok) {
@@ -214,7 +265,7 @@ async function save() {
 }
 
 // ── the structure ──
-async function applyStructure(outcome: Awaited<ReturnType<typeof moveDocumentChapter>>, afterwards?: string) {
+async function applyStructure(outcome: Awaited<ReturnType<DocumentationAdapter['moveChapter']>>, afterwards?: string) {
   if (!outcome.ok) {
     rejected(outcome.rejection)
     return
@@ -234,7 +285,7 @@ async function applyStructure(outcome: Awaited<ReturnType<typeof moveDocumentCha
 
 async function move(id: string, parentId: string | null, position: number) {
   if (!doc.value || !writable.value) return
-  await applyStructure(await moveDocumentChapter(entityId.value, props.collectionId, id, { parentId, position }, doc.value.version, currentLanguage(), props.fetchFn))
+  await applyStructure(await adapter.value!.moveChapter(id, { parentId, position }, doc.value.version, currentLanguage()))
 }
 
 const dialog = ref<{ kind: 'new' | 'sub'; parentId?: string }>()
@@ -263,7 +314,7 @@ const newInvalid = computed(
 async function create(body: NewChapter): Promise<boolean> {
   if (!doc.value) return false
   const before = new Set(doc.value.chapters.map((node) => node.id))
-  const outcome = await createDocumentChapter(entityId.value, props.collectionId, body, doc.value.version, currentLanguage(), props.fetchFn)
+  const outcome = await adapter.value!.createChapter(body, doc.value.version, currentLanguage())
   if (!outcome.ok) {
     if (outcome.rejection.invalidFields.includes('alias')) {
       newError.value = t('documentation.errors.aliasTaken')
@@ -300,7 +351,7 @@ const deleting = ref(false)
 async function confirmDelete() {
   if (!doc.value || !selected.value) return
   if (dirty.value) draft.value = { title: chapter.value?.title ?? '', alias: chapter.value?.alias ?? '', content: chapter.value?.content ?? '' }
-  const outcome = await deleteDocumentChapter(entityId.value, props.collectionId, selected.value.id, doc.value.version, currentLanguage(), props.fetchFn)
+  const outcome = await adapter.value!.deleteChapter(selected.value.id, doc.value.version, currentLanguage())
   deleting.value = false
   await applyStructure(outcome)
 }
@@ -308,7 +359,7 @@ async function confirmDelete() {
 // ── versions ──
 const versionsOpen = ref(false)
 
-async function restored(value: DocumentChapter) {
+async function restored(value: PageChapter) {
   chapter.value = value
   draft.value = { title: value.title, alias: value.alias ?? '', content: value.content }
   editorKey.value++
@@ -319,7 +370,7 @@ async function restored(value: DocumentChapter) {
 async function start() {
   starting.value = true
   startFailure.value = false
-  const outcome = await startEntityDocument(entityId.value, props.collectionId, currentLanguage(), props.fetchFn)
+  const outcome = await startEntityDocument(entityId.value!, props.collectionId, currentLanguage(), props.fetchFn)
   starting.value = false
   if (outcome.ok) {
     await load()
@@ -328,8 +379,57 @@ async function start() {
   }
 }
 
+// ── in the state of a solution ──
+const startDialog = ref(false)
+const discardDialog = ref(false)
+
+/** "Edit in this solution" after the confirmation: copies the repository document into the solution. */
+async function startInSolution() {
+  starting.value = true
+  startFailure.value = false
+  const outcome = await startSolutionDocument(props.solutionId!, subject.value!, props.collectionId, currentLanguage(), props.fetchFn)
+  starting.value = false
+  startDialog.value = false
+  if (outcome.ok) {
+    repositoryShown.value = false
+    await load()
+  } else {
+    startFailure.value = true
+  }
+}
+
+async function discard() {
+  if (!doc.value || !solutionDocumentId.value) return
+  const outcome = await discardSolutionDocument(props.solutionId!, solutionDocumentId.value, doc.value.version, props.fetchFn)
+  discardDialog.value = false
+  if (outcome.ok) {
+    repositoryShown.value = false
+    await load()
+  } else if (outcome.rejection.status === 412) {
+    stale.value = true
+  } else {
+    fail(outcome.rejection)
+  }
+}
+
+function showDocumentDetails() {
+  void showDetails(
+    { ...(entityId.value !== undefined ? { entityId: entityId.value } : { deltaId: props.deltaId }), name: entityName.value },
+    props.solutionId ? { solution: { id: props.solutionId, name: solutionName.value } } : {},
+  )
+}
+
+/** The page of a solution revising the repository document. */
+function revisionRoute(solutionId: string): string {
+  return `/solutions/${encodeURIComponent(solutionId)}/entities/${entityId.value}/documentation/${encodeURIComponent(props.collectionId)}`
+}
+
 watch(() => props.collectionId, () => void load())
+watch(repositoryShown, () => void load())
 const readOnlyReason = computed(() => (doc.value?.readOnlyReason ? t(`documentation.readOnly.${doc.value.readOnlyReason}`) : undefined))
+const subjectReason = computed(() =>
+  solutionMode.value && listing.value?.readOnlyReason && !editingSolution.value ? t(`documentation.readOnly.${listing.value.readOnlyReason}`) : undefined,
+)
 </script>
 
 <template>
@@ -343,17 +443,44 @@ const readOnlyReason = computed(() => (doc.value?.readOnlyReason ? t(`documentat
         <h1 class="text-xl font-semibold" data-testid="documentation-title">
           {{ t('documentation.title', { entity: entityName, collection: doc?.collectionName ?? '' }) }}
         </h1>
-        <UButton size="xs" color="neutral" variant="outline" icon="i-lucide-info" :label="t('documentation.showDetails')" data-testid="documentation-details" @click="showDetails({ entityId, name: entityName })" />
+        <UButton size="xs" color="neutral" variant="outline" icon="i-lucide-info" :label="t('documentation.showDetails')" data-testid="documentation-details" @click="showDocumentDetails" />
+        <UBadge v-if="solutionMode" color="primary" variant="subtle" icon="i-lucide-git-branch" :label="t('documentation.solution.marker', { name: solutionName })" data-testid="documentation-solution" />
         <template v-if="doc">
           <UBadge color="neutral" variant="subtle" :label="t('documentation.progress', { written: doc.progress.written, total: doc.progress.total })" data-testid="documentation-progress" />
           <UBadge v-if="readOnlyReason" color="warning" variant="subtle" icon="i-lucide-lock" :label="readOnlyReason" data-testid="documentation-readonly" />
+          <UBadge v-if="editingSolution && doc.changedChapters" color="primary" variant="subtle" :label="t('documentation.solution.changedChapters', { count: doc.changedChapters })" data-testid="documentation-changed" />
         </template>
+        <div v-if="solutionMode" class="ms-auto flex flex-wrap gap-2">
+          <UButton v-if="entityId !== undefined && (editingSolution || repositoryShown)" size="xs" color="neutral" variant="outline" icon="i-lucide-archive" :label="repositoryShown ? t('documentation.solution.showSolutionState') : t('documentation.solution.showRepository')" data-testid="documentation-show-repository" @click="repositoryShown = !repositoryShown" />
+          <UButton v-if="editingSolution && canWrite && !doc?.readOnly" size="xs" color="error" variant="outline" icon="i-lucide-undo-2" :label="t('documentation.solution.discard')" data-testid="documentation-discard" @click="discardDialog = true" />
+        </div>
       </header>
+
+      <UAlert v-if="solutionMode && editingSolution && doc?.warnings?.length" color="warning" variant="subtle" icon="i-lucide-triangle-alert" data-testid="documentation-warnings">
+        <template #description>
+          <p v-for="warning in doc.warnings" :key="warning.solutionId">{{ t('documentation.solution.warning', { name: warning.name }) }}</p>
+        </template>
+      </UAlert>
+      <UAlert v-if="!solutionMode && doc?.revisedIn?.length" color="info" variant="subtle" icon="i-lucide-git-branch" data-testid="documentation-revised">
+        <template #description>
+          <p v-for="revision in doc.revisedIn" :key="revision.solutionId">
+            {{ t('documentation.solution.revised') }}
+            <RouterLink class="font-medium underline" :to="revisionRoute(revision.solutionId)" data-testid="documentation-revised-link">{{ revision.name }}</RouterLink>
+          </p>
+        </template>
+      </UAlert>
+      <UAlert v-if="solutionMode && !editingSolution && state !== 'none' && doc" color="neutral" variant="subtle" icon="i-lucide-info" data-testid="documentation-repository-notice">
+        <template #description>
+          <p>{{ subjectReason ? t('documentation.solution.repositoryReadOnly', { reason: subjectReason }) : t('documentation.solution.repositoryNotice') }}</p>
+        </template>
+      </UAlert>
 
       <div v-if="state === 'none'" class="flex flex-col items-start gap-3" data-testid="documentation-none">
         <p class="font-medium">{{ t('documentation.notDocumented') }}</p>
-        <p class="text-sm text-muted">{{ t('documentation.notDocumentedHint') }}</p>
-        <UButton v-if="canWrite" :loading="starting" :label="t('documentation.start')" data-testid="documentation-start" @click="start" />
+        <p class="text-sm text-muted">{{ solutionMode ? t('documentation.solution.notDocumentedHint') : t('documentation.notDocumentedHint') }}</p>
+        <UButton v-if="!solutionMode && canWrite" :loading="starting" :label="t('documentation.start')" data-testid="documentation-start" @click="start" />
+        <UButton v-else-if="canStartInSolution" :loading="starting" :label="t('documentation.solution.edit')" data-testid="documentation-edit-in-solution" @click="startDialog = true" />
+        <p v-else-if="subjectReason" class="text-sm text-muted" data-testid="documentation-subject-reason">{{ subjectReason }}</p>
         <p v-if="startFailure" class="text-sm text-error" role="alert">{{ t('documentation.startFailed') }}</p>
       </div>
 
@@ -367,6 +494,7 @@ const readOnlyReason = computed(() => (doc.value?.readOnlyReason ? t(`documentat
             <UButton size="xs" color="neutral" variant="outline" icon="i-lucide-pencil" :disabled="!selected" :label="t('documentation.tree.rename')" data-testid="tree-rename" @click="rename" />
             <UButton size="xs" color="error" variant="outline" icon="i-lucide-trash-2" :disabled="!selected" :label="t('documentation.tree.delete')" data-testid="tree-delete" @click="deleting = true" />
           </div>
+          <UButton v-if="canStartInSolution && doc" size="xs" icon="i-lucide-pencil" :label="t('documentation.solution.edit')" data-testid="documentation-edit-in-solution" @click="startDialog = true" />
           <p v-if="!writable && canWrite === false" class="text-sm text-muted" data-testid="documentation-reader">{{ t('documentation.readerNote') }}</p>
           <ChapterTree :chapters="doc.chapters" :selected-id="selectedId" :writable="writable" @select="select" @move="move" />
           <p v-if="writable" class="text-xs text-muted">{{ t('documentation.tree.moveHint') }}</p>
@@ -411,10 +539,9 @@ const readOnlyReason = computed(() => (doc.value?.readOnlyReason ? t(`documentat
     </template>
 
     <VersionsPanel
-      v-if="chapter"
+      v-if="chapter && adapter"
       v-model:open="versionsOpen"
-      :entity-id="entityId"
-      :collection-id="collectionId"
+      :adapter="adapter"
       :chapter-id="chapter.id"
       :chapter-title="chapter.title"
       :chapter-version="chapter.version"
@@ -438,6 +565,30 @@ const readOnlyReason = computed(() => (doc.value?.readOnlyReason ? t(`documentat
             <UButton type="submit" :disabled="newInvalid" :label="t('documentation.dialog.create')" data-testid="new-chapter-submit" />
           </div>
         </form>
+      </template>
+    </UModal>
+
+    <UModal v-model:open="startDialog" :title="t('documentation.solution.startTitle')" :description="t('documentation.solution.startBody', { solution: solutionName })">
+      <template #body>
+        <div class="flex flex-col gap-3" data-testid="start-solution-dialog">
+          <p>{{ t('documentation.solution.startBody', { solution: solutionName }) }}</p>
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="ghost" :label="t('common.cancel')" @click="startDialog = false" />
+            <UButton :loading="starting" :label="t('documentation.solution.startConfirm')" data-testid="start-solution-confirm" @click="startInSolution" />
+          </div>
+        </div>
+      </template>
+    </UModal>
+
+    <UModal v-model:open="discardDialog" :title="t('documentation.solution.discardTitle')" :description="t('documentation.solution.discardBody')">
+      <template #body>
+        <div class="flex flex-col gap-3" data-testid="discard-solution-dialog">
+          <p>{{ t('documentation.solution.discardBody') }}</p>
+          <div class="flex justify-end gap-2">
+            <UButton color="neutral" variant="ghost" :label="t('common.cancel')" @click="discardDialog = false" />
+            <UButton color="error" :label="t('documentation.solution.discardConfirm')" data-testid="discard-solution-confirm" @click="discard" />
+          </div>
+        </div>
       </template>
     </UModal>
 

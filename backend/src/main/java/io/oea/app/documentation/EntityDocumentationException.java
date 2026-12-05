@@ -17,7 +17,9 @@ public class EntityDocumentationException extends RuntimeException {
 		/** {@code If-Match} names another version than the current one (412 {@code stale-version}). */
 		STALE_VERSION,
 		/** A write came without {@code If-Match} (428 {@code precondition-required}). */
-		PRECONDITION_REQUIRED
+		PRECONDITION_REQUIRED,
+		/** The solution of a solution document is {@code implemented} or {@code archived} (409 {@code solution-completed}). */
+		SOLUTION_COMPLETED
 
 	}
 
@@ -41,6 +43,11 @@ public class EntityDocumentationException extends RuntimeException {
 
 	static EntityDocumentationException conflict(String field, String message) {
 		return new EntityDocumentationException(Reason.CONFLICT, message, List.of(field), null);
+	}
+
+	static EntityDocumentationException solutionCompleted() {
+		return new EntityDocumentationException(Reason.SOLUTION_COMPLETED, "This solution is completed and can no longer be changed",
+				List.of(), null);
 	}
 
 	static EntityDocumentationException preconditionRequired(String element) {

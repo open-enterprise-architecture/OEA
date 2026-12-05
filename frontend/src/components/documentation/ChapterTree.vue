@@ -6,8 +6,9 @@ import { DOCUMENTATION_LIMITS, treeOf, type DocumentChapterNode, type TreeNode }
 // The chapter tree of SCR-069 (design D8 of us-071-entity-documentation; US-130): the chapters in their order, indented
 // by level, the chapters without content marked as open, the selected one highlighted. A writer reorders it by drag and
 // by Alt+ArrowUp, Alt+ArrowDown, Alt+ArrowLeft (one level up) and Alt+ArrowRight (into the previous sibling); both
-// answer with `move`, which the page sends to the server. A move that would exceed the depth of 5 is not offered.
-const props = defineProps<{ chapters: DocumentChapterNode[]; selectedId?: string; writable: boolean }>()
+// answer with `move`, which the page sends to the server. A move that would exceed the depth of 5 is not offered. In a
+// solution document the chapters changed against the repository text carry a marker "Changed in the solution".
+const props = defineProps<{ chapters: (DocumentChapterNode & { changed?: boolean })[]; selectedId?: string; writable: boolean }>()
 const emit = defineEmits<{
   select: [id: string]
   move: [id: string, parentId: string | null, position: number]
@@ -171,6 +172,15 @@ function onDragEnd() {
         />
         <span class="min-w-0 truncate" :title="node.title" data-testid="tree-title">{{ node.title }}</span>
         <span class="sr-only">{{ node.written ? t('documentation.tree.written') : t('documentation.tree.open') }}</span>
+        <UBadge
+          v-if="node.changed"
+          class="ms-auto shrink-0"
+          color="primary"
+          variant="subtle"
+          size="sm"
+          :label="t('documentation.tree.changed')"
+          :data-testid="`chapter-changed-${node.id}`"
+        />
       </div>
     </li>
   </ul>

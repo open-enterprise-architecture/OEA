@@ -6,7 +6,7 @@ package io.oea.app.solution;
  */
 public class SolutionCompletedException extends RuntimeException {
 
-	SolutionCompletedException() {
+	public SolutionCompletedException() {
 		super("This solution is completed and can no longer be changed");
 	}
 

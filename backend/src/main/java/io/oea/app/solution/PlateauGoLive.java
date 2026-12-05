@@ -99,7 +99,7 @@ public class PlateauGoLive {
 			}
 		}
 		return new Preview(plateauId, baseline.id(),
-				new SolutionGoLive.Counts(created, modified, retired, connections, kept), plans, violations,
+				new SolutionGoLive.Counts(created, modified, retired, connections, kept, 0), plans, violations,
 				notApproved, violations.size() + kept);
 	}
 

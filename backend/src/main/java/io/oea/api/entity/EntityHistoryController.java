@@ -212,7 +212,7 @@ public class EntityHistoryController implements EntitiesApi {
 	 * The version named by {@code If-Match}: {@code null} without one (428); {@code -1} for a
 	 * value that is not a strong ETag of a version, which matches no version (412).
 	 */
-	static Long expectedVersion(String ifMatch) {
+	public static Long expectedVersion(String ifMatch) {
 		if (ifMatch == null || ifMatch.isBlank()) {
 			return null;
 		}

@@ -94,6 +94,10 @@ public class SolutionController implements SolutionsApi {
 		return ResponseEntity.ok(new SolutionGoLivePreview().solutionId(preview.solutionId())
 			.counts(counts(preview.counts()))
 			.conflicts(preview.conflicts().stream().map(SolutionController::conflict).toList())
+			.documentationConflicts(preview.documentationConflicts()
+				.stream()
+				.map(SolutionDocumentationController::conflictRef)
+				.toList())
 			.deletionConflicts(deletionConflicts(preview.deletionConflicts()))
 			.violations(preview.violations().stream().map(SolutionController::violation).toList()));
 	}
@@ -178,7 +182,8 @@ public class SolutionController implements SolutionsApi {
 			.modified(counts.modified())
 			.retired(counts.retired())
 			.retiredConnections(counts.retiredConnections())
-			.notInMetamodel(counts.notInMetamodel());
+			.notInMetamodel(counts.notInMetamodel())
+			.documentsChanged(counts.documentsChanged());
 	}
 
 	static SolutionOpenIssue openIssue(OpenIssues.OpenIssue issue) {

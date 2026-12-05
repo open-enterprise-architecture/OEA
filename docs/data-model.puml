@@ -1005,6 +1005,76 @@ package "Metamodel" #E8F5E9 {
     + saved_by   : BIGINT      {NN} {FK→persons.id}
     .. written at creation, on every save that changes title, alias or content and on every restore; immutable; ..
     .. the author stays when the account is deactivated; the content never reaches the audit trail ..
+    + solution_id : UUID       {FK→solutions.id ON DELETE SET NULL}
+    .. V58: the solution whose go-live wrote the version; NULL for every other version ..
+  }
+
+  ' The documentation in a solution (V58, change us-071-solution-documentation D1; US-071, US-158, REQ-069, REQ-206, UC-09).
+  class solution_documents <<Table>> #C8E6C9 {
+    + id               : UUID        {PK}
+    --
+    + solution_id      : UUID        {NN} {FK→solutions.id ON DELETE CASCADE}
+    + collection_id    : UUID        {NN} {FK→document_collections.id ON DELETE RESTRICT}
+    .. a collection with a solution document cannot be deleted; counts as a documented entity ..
+    + entity_id        : INTEGER     {FK→entities.id ON DELETE CASCADE}
+    + delta_id         : UUID        {FK→entity_deltas.id ON DELETE CASCADE}
+    .. exactly one of entity_id and delta_id (CHECK); the documents of a delta new go with the delta ..
+    .. UNIQUE(solution_id, entity_id, collection_id) and UNIQUE(solution_id, delta_id, collection_id) ..
+    + base_document_id : UUID
+    .. the repository document copied; NULL when seeded from the templates; no foreign key ..
+    + version          : BIGINT      {NN} DEFAULT 1
+    + created_at       : TIMESTAMPTZ {NN} DEFAULT NOW()
+    + created_by       : BIGINT      {NN} {FK→persons.id}
+    .. a solution in plateau mode has no solution document (read-only, plateau-mode); read-only is computed ..
+  }
+
+  class solution_document_chapters <<Table>> #C8E6C9 {
+    + id              : UUID        {PK}
+    --
+    + document_id     : UUID        {NN} {FK→solution_documents.id ON DELETE CASCADE}
+    + parent_id       : UUID
+    + template_id     : UUID        {FK→document_chapter_templates.id ON DELETE SET NULL}
+    + title           : TEXT        {NN}
+    + alias           : TEXT
+    + content         : TEXT        {NN} DEFAULT ''
+    + position        : INT         {NN}
+    + version         : BIGINT      {NN} DEFAULT 1
+    + updated_at      : TIMESTAMPTZ {NN} DEFAULT NOW()
+    + updated_by      : BIGINT      {NN} {FK→persons.id}
+    .. the columns and CHECKs of entity_document_chapters (title 1–200, alias 1–60 kebab-case, content 100 000, position 0–499) ..
+    + base_chapter_id : UUID
+    .. the repository chapter copied; NULL for a chapter added in the solution and for a seeded one; no foreign key ..
+    + base_version    : BIGINT
+    + base_title      : TEXT
+    + base_alias      : TEXT
+    + base_content    : TEXT
+    .. the text copied, or the repository text a resolution merged against; all NULL for a chapter added; the base ..
+    .. columns are set together (CHECK) with the limits of title, alias and content ..
+    + changed         : BOOLEAN     {NN} DEFAULT TRUE
+    .. title, alias or content differ from the base text; always true for a chapter added in the solution ..
+    + moved           : BOOLEAN     {NN} DEFAULT FALSE
+    .. the chapter itself was moved in the solution ..
+  }
+
+  class solution_document_chapter_versions <<Table>> #C8E6C9 {
+    + chapter_id : UUID        {PK} {FK→solution_document_chapters.id ON DELETE CASCADE}
+    + version    : BIGINT      {PK}
+    --
+    + title      : TEXT        {NN}
+    + alias      : TEXT
+    + content    : TEXT        {NN}
+    + saved_at   : TIMESTAMPTZ {NN} DEFAULT NOW()
+    + saved_by   : BIGINT      {NN} {FK→persons.id}
+    .. like entity_document_chapter_versions; the copy writes version 1 with the copied text ..
+  }
+
+  class solution_document_removed_chapters <<Table>> #C8E6C9 {
+    + document_id     : UUID   {PK} {FK→solution_documents.id ON DELETE CASCADE}
+    + base_chapter_id : UUID   {PK}
+    --
+    + base_version    : BIGINT {NN}
+    .. the copied chapters the solution deleted, also those deleted with their parent; the go-live deletes them in the ..
+    .. repository where the repository chapter is still at base_version, otherwise a conflict deleted-in-solution ..
   }
 
   class metamodel_package_imports <<Table>> #C8E6C9 {
@@ -1035,6 +1105,15 @@ package "Metamodel" #E8F5E9 {
   entity_document_chapters "0..1" --o{ "0..*" entity_document_chapters        : parent (V56)
   document_chapter_templates "0..1" --o{ "0..*" entity_document_chapters      : seeded from (V56)
   entity_document_chapters "1"    --o{ "1..*" entity_document_chapter_versions : versions (V56)
+  solutions                "1"    --o{ "0..*" solution_documents              : documentation (V58)
+  entities                 "0..1" --o{ "0..*" solution_documents              : documented in solutions (V58)
+  entity_deltas            "0..1" --o{ "0..*" solution_documents              : documents of a new entity (V58)
+  document_collections     "1"    --o{ "0..*" solution_documents              : documents of (V58)
+  solution_documents       "1"    --o{ "0..*" solution_document_chapters      : chapters (V58)
+  solution_document_chapters "0..1" --o{ "0..*" solution_document_chapters    : parent (V58)
+  solution_document_chapters "1"  --o{ "1..*" solution_document_chapter_versions : versions (V58)
+  solution_documents       "1"    --o{ "0..*" solution_document_removed_chapters : removed (V58)
+  solutions                "0..1" --o{ "0..*" entity_document_chapter_versions : written by a go-live (V58)
   metatypes                "1"    --o{ "0..*" metatype_connection_constraints : constrains
   metatypes                "1"    --o{ "0..*" metatype_connection_constraints : allowed endpoint
 
@@ -2796,6 +2875,15 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   computed from the collection, not stored. The documents count as the documented entities of a
 '   collection (a collection with a document cannot be deleted). Reason: US-071, US-129, US-130,
 '   REQ-068, REQ-069, REQ-132, REQ-133, UC-09; owner decisions 2026-11-29 and 2026-12-05.
+' 2026-12-05 (us-071-solution-documentation):
+'   V58: solution_documents (a copy of the repository document of an entity, the seeded templates, or the
+'   document of a delta new; one per solution, subject and collection), solution_document_chapters (the chapter
+'   columns plus base_chapter_id, base_version and the copied base text, changed and moved), their versions, and
+'   solution_document_removed_chapters (the copied chapters the solution deleted); solution_id on
+'   entity_document_chapter_versions names the solution whose go-live wrote a version. The go-live applies a
+'   solution document chapter by chapter; a chapter changed on both sides is a documentation conflict. The
+'   documents count as documented entities of the collection. Reason: US-071, US-158, REQ-069, REQ-206, UC-09;
+'   owner decisions 2026-12-05.
 ' ─────────────────────────────────────────────────────
 
 @enduml

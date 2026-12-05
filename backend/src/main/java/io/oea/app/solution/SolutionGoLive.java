@@ -1,6 +1,8 @@
 package io.oea.app.solution;
 
 import io.oea.app.access.LanguagePreferences;
+import io.oea.app.documentation.DocumentationLimitException;
+import io.oea.app.documentation.SolutionDocumentMerge;
 import io.oea.app.entity.EntityBlockedException;
 import io.oea.app.entity.EntityBlocks;
 import io.oea.app.entity.EntityDeletion;
@@ -110,11 +112,14 @@ public class SolutionGoLive {
 
 	private final EntityDeletion deletion;
 
+	private final SolutionDocumentMerge documentation;
+
 	SolutionGoLive(GoLiveStore store, EntityStore entities, EntityVersionStore versions, PropertyValueStore values,
 			MetatypeRuleStore ruleStore, EntityWriter writer, PropertyAccess access, MetamodelLabels labels,
 			LanguagePreferences languages, SolutionDeltas deltas, AuditWriter audit, Clock clock, OpenIssueStore issues,
 			OpenIssues openIssues, SnapshotStore snapshots, EntityBlocks blocks, PlateauStore plateaus,
-			EntityDeletion deletion) {
+			EntityDeletion deletion, SolutionDocumentMerge documentation) {
+		this.documentation = documentation;
 		this.deletion = deletion;
 		this.plateaus = plateaus;
 		this.issues = issues;
@@ -135,8 +140,18 @@ public class SolutionGoLive {
 		this.clock = clock;
 	}
 
-	/** The counts of a go-live; connections retired with an endpoint are counted separately. */
-	public record Counts(int created, int modified, int retired, int retiredConnections, int notInMetamodel) {
+	/**
+	 * The counts of a go-live; connections retired with an endpoint are counted separately;
+	 * {@code documentsChanged} counts the solution documents that change or create a repository document.
+	 */
+	public record Counts(int created, int modified, int retired, int retiredConnections, int notInMetamodel,
+			int documentsChanged) {
+
+		Counts withDocuments(int documentsChanged) {
+			return new Counts(this.created, this.modified, this.retired, this.retiredConnections, this.notInMetamodel,
+					documentsChanged);
+		}
+
 	}
 
 	/**
@@ -183,7 +198,8 @@ public class SolutionGoLive {
 
 	/** What a go-live would do. */
 	public record Preview(UUID solutionId, Counts counts, List<Conflict> conflicts,
-			List<DeletionConflict> deletionConflicts, List<Violation> violations) {
+			List<SolutionDocumentMerge.Conflict> documentationConflicts, List<DeletionConflict> deletionConflicts,
+			List<Violation> violations) {
 	}
 
 	/** The outcome of a go-live. */
@@ -236,8 +252,9 @@ public class SolutionGoLive {
 		String language = this.languages.language(principal);
 		List<RawConflict> all = new ArrayList<>(plan.conflicts());
 		all.addAll(plan.snapshotValues());
-		return new Preview(solutionId, plan.counts(), conflicts(plan, all, reader, language), plan.deletions(),
-				violations(plan, language));
+		SolutionDocumentMerge.Plan documents = this.documentation.plan(solutionId, false);
+		return new Preview(solutionId, plan.counts().withDocuments(documents.documentsChanged()),
+				conflicts(plan, all, reader, language), documents.conflicts(), plan.deletions(), violations(plan, language));
 	}
 
 	/**
@@ -289,9 +306,14 @@ public class SolutionGoLive {
 						.map(DeltaRow::id)
 						.toList());
 		}
-		if (!plan.conflicts().isEmpty()) {
+		SolutionDocumentMerge.Plan documents = this.documentation.plan(solutionId, true);
+		if (!plan.conflicts().isEmpty() || !documents.conflicts().isEmpty()) {
 			throw new MergeRequiredException(
-					conflicts(plan, plan.conflicts(), this.access.of(principal), this.languages.language(principal)));
+					conflicts(plan, plan.conflicts(), this.access.of(principal), this.languages.language(principal)),
+					documents.conflicts());
+		}
+		if (!documents.oversize().isEmpty()) {
+			throw new DocumentationLimitException(documents.oversize());
 		}
 		Instant now = this.clock.instant();
 		EntityWriter.WriteContext context = new EntityWriter.WriteContext(UUID.randomUUID(), AuditEvent.Agent.NONE);
@@ -323,6 +345,7 @@ public class SolutionGoLive {
 			this.issues.insert(solutionId, entityId, kept.field().key(), kept.field().propertyDefId(), NOT_IN_METAMODEL,
 					kept.field().after().asText(), now);
 		}
+		this.documentation.apply(principal, solutionId, documents, createdEntities, now);
 		this.snapshots.deleteOf(solutionId);
 		this.store.setStatus(solutionId, "implemented");
 		List<OpenIssues.OpenIssue> issues = this.openIssues.list(principal, solutionId);
@@ -334,10 +357,11 @@ public class SolutionGoLive {
 		details.put("retiredConnections", plan.counts().retiredConnections());
 		details.put("notInMetamodel", plan.counts().notInMetamodel());
 		details.put("openIssues", issues.size());
+		details.put("documentsChanged", documents.documentsChanged());
 		this.audit.append(new AuditEvent("solution.went-live", AuditEvent.Category.CHANGE, AuditEvent.Severity.INFO,
 				AuditEvent.Outcome.SUCCESS, AuditEvent.Source.API, Sessions.actor(principal), "solution",
 				solutionId.toString(), details));
-		return new Result(solutionId, "implemented", plan.counts(), issues);
+		return new Result(solutionId, "implemented", plan.counts().withDocuments(documents.documentsChanged()), issues);
 	}
 
 	/**
@@ -525,7 +549,7 @@ public class SolutionGoLive {
 			}
 		}
 		Counts counts = new Counts(created, modified, retiring.size(), retiredConnections.size(),
-				snapshotValues.size());
+				snapshotValues.size(), 0);
 		return new Plan(solution, rows, rules, stored, current, counts, retiredConnections, origins, conflicts,
 				violations, snapshotValues, List.copyOf(deletions));
 	}

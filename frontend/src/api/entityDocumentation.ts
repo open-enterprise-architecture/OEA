@@ -16,7 +16,7 @@ export type DocumentChapterVersionPage = components['schemas']['DocumentChapterV
 export type DocumentChapterVersionSummary = components['schemas']['DocumentChapterVersionSummary']
 export type DocumentChapterVersion = components['schemas']['DocumentChapterVersion']
 export type DocumentProgress = components['schemas']['DocumentProgress']
-export type DocumentReadOnlyReason = 'archived' | 'not-assigned'
+export type DocumentReadOnlyReason = NonNullable<EntityDocument['readOnlyReason']>
 
 /** The limits of the contract (design D1 and D2 of us-071-entity-documentation). */
 export const DOCUMENTATION_LIMITS = { title: 200, alias: 60, content: 100_000, depth: 5, chapters: 500, pageSize: 50 }
@@ -25,7 +25,7 @@ export const DOCUMENTATION_LIMITS = { title: 200, alias: 60, content: 100_000, d
 export const ALIAS_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
 /** A chapter ready for the tree: its level (the root is 1), the number of its subchapters and the levels of its subtree. */
-export interface TreeNode extends DocumentChapterNode {
+export type TreeNode<T extends DocumentChapterNode = DocumentChapterNode> = T & {
   level: number
   descendants: number
   /** 1 for a chapter without subchapters */
@@ -33,18 +33,18 @@ export interface TreeNode extends DocumentChapterNode {
 }
 
 /** The chapters of a document in the order of the tree with their level and number of subchapters. */
-export function treeOf(chapters: DocumentChapterNode[]): TreeNode[] {
-  const byParent = new Map<string | null, DocumentChapterNode[]>()
+export function treeOf<T extends DocumentChapterNode>(chapters: T[]): TreeNode<T>[] {
+  const byParent = new Map<string | null, T[]>()
   for (const chapter of chapters) {
     const key = chapter.parentId ?? null
     byParent.set(key, [...(byParent.get(key) ?? []), chapter])
   }
-  const nodes: TreeNode[] = []
+  const nodes: TreeNode<T>[] = []
   const walk = (parent: string | null, level: number): { count: number; height: number } => {
     let count = 0
     let height = 0
     for (const chapter of [...(byParent.get(parent) ?? [])].sort((a, b) => a.position - b.position)) {
-      const node: TreeNode = { ...chapter, level, descendants: 0, height: 1 }
+      const node: TreeNode<T> = { ...chapter, level, descendants: 0, height: 1 }
       nodes.push(node)
       const below = walk(chapter.id, level + 1)
       node.descendants = below.count
