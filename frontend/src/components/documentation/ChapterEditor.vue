@@ -1,0 +1,143 @@
+<script setup lang="ts">
+import type { Editor } from '@tiptap/core'
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type { Diagram } from '../../api/diagrams'
+import { isAllowedLink, markdownOptions, starterKitOptions, tableExtensions } from '../../documentation/editor'
+import InsertDiagramDialog from './InsertDiagramDialog.vue'
+import MarkdownView from './MarkdownView.vue'
+
+// The chapter editor of SCR-069 (design D7 of us-071-entity-documentation; REQ-068): the editor of Nuxt UI (TipTap) over
+// the Markdown of the chapter, with headings H1 to H4, lists, tables, links, bold, italic, inline code and code blocks with
+// a language. "Preview" shows the chapter as the read view does, with the rendered Mermaid and OEA diagram blocks.
+// "Insert diagram" searches the diagrams and inserts an `oea-diagram` block.
+defineProps<{ editable: boolean; fetchFn?: typeof fetch }>()
+const content = defineModel<string>({ required: true })
+const { t } = useI18n()
+
+const editorRef = ref<{ editor?: Editor }>()
+const revision = ref(0)
+const preview = ref(false)
+const linkOpen = ref(false)
+const linkUrl = ref('')
+const diagramOpen = ref(false)
+
+const extensions = tableExtensions()
+
+function editor(): Editor | undefined {
+  return editorRef.value?.editor
+}
+
+// the toolbar follows the selection
+const active = computed(() => {
+  void revision.value
+  const current = editor()
+  const state = (name: string, attributes?: Record<string, unknown>) => current?.isActive(name, attributes) === true
+  return {
+    bold: state('bold'),
+    italic: state('italic'),
+    code: state('code'),
+    codeBlock: state('codeBlock'),
+    link: state('link'),
+    bulletList: state('bulletList'),
+    orderedList: state('orderedList'),
+    table: state('table'),
+    headings: [1, 2, 3, 4].map((level) => state('heading', { level })),
+    language: (current?.getAttributes('codeBlock').language as string | undefined) ?? '',
+  }
+})
+
+function run(command: (chain: ReturnType<Editor['chain']>) => ReturnType<Editor['chain']>) {
+  const current = editor()
+  if (current) command(current.chain().focus()).run()
+}
+
+const headings = [1, 2, 3, 4] as const
+
+function setLanguage(language: string) {
+  run((chain) => chain.updateAttributes('codeBlock', { language: language.trim() || null }))
+}
+
+function insertMermaid() {
+  run((chain) =>
+    chain.insertContent({ type: 'codeBlock', attrs: { language: 'mermaid' }, content: [{ type: 'text', text: 'graph LR\n  A[Start] --> B[End]' }] }),
+  )
+}
+
+function openLink() {
+  linkUrl.value = (editor()?.getAttributes('link').href as string | undefined) ?? ''
+  linkOpen.value = true
+}
+
+const linkInvalid = computed(() => linkUrl.value.trim() !== '' && !isAllowedLink(linkUrl.value))
+
+function applyLink() {
+  const url = linkUrl.value.trim()
+  if (url === '') {
+    run((chain) => chain.unsetLink())
+  } else if (isAllowedLink(url)) {
+    run((chain) => chain.setLink({ href: url }))
+  } else {
+    return
+  }
+  linkOpen.value = false
+}
+
+function insertDiagram(diagram: Diagram) {
+  run((chain) => chain.insertContent({ type: 'codeBlock', attrs: { language: 'oea-diagram' }, content: [{ type: 'text', text: diagram.id }] }))
+}
+
+defineExpose({ editor })
+</script>
+
+<template>
+  <div class="flex flex-col gap-2" data-testid="chapter-editor">
+    <div v-if="editable" class="flex flex-wrap items-center gap-1" role="toolbar" :aria-label="t('documentation.editor.toolbar')" data-testid="editor-toolbar">
+      <template v-if="!preview">
+        <UButton v-for="(level, index) in headings" :key="level" size="xs" color="neutral" :variant="active.headings[index] ? 'solid' : 'ghost'" :label="`H${level}`" :title="t('documentation.editor.heading', { level })" :aria-pressed="active.headings[index]" :data-testid="`editor-h${level}`" @click="run((chain) => chain.toggleHeading({ level }))" />
+        <UButton size="xs" color="neutral" :variant="active.bold ? 'solid' : 'ghost'" icon="i-lucide-bold" :aria-label="t('documentation.editor.bold')" :aria-pressed="active.bold" data-testid="editor-bold" @click="run((chain) => chain.toggleBold())" />
+        <UButton size="xs" color="neutral" :variant="active.italic ? 'solid' : 'ghost'" icon="i-lucide-italic" :aria-label="t('documentation.editor.italic')" :aria-pressed="active.italic" data-testid="editor-italic" @click="run((chain) => chain.toggleItalic())" />
+        <UButton size="xs" color="neutral" :variant="active.code ? 'solid' : 'ghost'" icon="i-lucide-code" :aria-label="t('documentation.editor.code')" :aria-pressed="active.code" data-testid="editor-code" @click="run((chain) => chain.toggleCode())" />
+        <UButton size="xs" color="neutral" :variant="active.codeBlock ? 'solid' : 'ghost'" icon="i-lucide-square-code" :aria-label="t('documentation.editor.codeBlock')" :aria-pressed="active.codeBlock" data-testid="editor-code-block" @click="run((chain) => chain.toggleCodeBlock())" />
+        <UButton size="xs" color="neutral" :variant="active.bulletList ? 'solid' : 'ghost'" icon="i-lucide-list" :aria-label="t('documentation.editor.bulletList')" :aria-pressed="active.bulletList" data-testid="editor-bullet-list" @click="run((chain) => chain.toggleBulletList())" />
+        <UButton size="xs" color="neutral" :variant="active.orderedList ? 'solid' : 'ghost'" icon="i-lucide-list-ordered" :aria-label="t('documentation.editor.orderedList')" :aria-pressed="active.orderedList" data-testid="editor-ordered-list" @click="run((chain) => chain.toggleOrderedList())" />
+        <UButton size="xs" color="neutral" :variant="active.table ? 'solid' : 'ghost'" icon="i-lucide-table" :aria-label="t('documentation.editor.table')" :aria-pressed="active.table" data-testid="editor-table" @click="run((chain) => chain.insertTable({ rows: 3, cols: 3, withHeaderRow: true }))" />
+        <UButton size="xs" color="neutral" :variant="active.link ? 'solid' : 'ghost'" icon="i-lucide-link" :aria-label="t('documentation.editor.link')" :aria-pressed="active.link" data-testid="editor-link" @click="openLink()" />
+        <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-workflow" :label="t('documentation.editor.mermaid')" data-testid="editor-mermaid" @click="insertMermaid()" />
+        <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-image-plus" :label="t('documentation.editor.insertDiagram')" data-testid="editor-insert-diagram" @click="diagramOpen = true" />
+      </template>
+      <UButton class="ms-auto" size="xs" color="neutral" variant="outline" :icon="preview ? 'i-lucide-pencil' : 'i-lucide-eye'" :label="preview ? t('documentation.editor.edit') : t('documentation.editor.preview')" data-testid="editor-preview-toggle" @click="preview = !preview" />
+    </div>
+
+    <form v-if="editable && linkOpen && !preview" class="flex flex-wrap items-center gap-2" data-testid="editor-link-form" @submit.prevent="applyLink">
+      <UInput v-model="linkUrl" class="min-w-64 flex-1" size="sm" :placeholder="t('documentation.editor.linkUrl')" :aria-label="t('documentation.editor.linkUrl')" :maxlength="2000" data-testid="editor-link-url" />
+      <UButton type="submit" size="sm" :label="t('documentation.editor.linkApply')" :disabled="linkInvalid" data-testid="editor-link-apply" />
+      <UButton size="sm" color="neutral" variant="ghost" :label="t('common.cancel')" @click="linkOpen = false" />
+      <p v-if="linkInvalid" class="w-full text-sm text-error" role="alert" data-testid="editor-link-invalid">{{ t('documentation.editor.linkInvalid') }}</p>
+    </form>
+
+    <div v-if="editable && active.codeBlock && !preview" class="flex items-center gap-2 text-sm" data-testid="editor-language">
+      <label for="code-language" class="text-muted">{{ t('documentation.editor.language') }}</label>
+      <UInput id="code-language" :model-value="active.language" size="xs" :maxlength="30" :placeholder="t('documentation.editor.languageHint')" @update:model-value="setLanguage($event as string)" />
+    </div>
+
+    <MarkdownView v-if="preview" class="rounded-md border border-default p-3" :source="content" :fetch-fn="fetchFn" />
+    <UEditor
+      v-else
+      ref="editorRef"
+      v-model="content"
+      content-type="markdown"
+      :editable="editable"
+      :markdown="markdownOptions"
+      :starter-kit="starterKitOptions"
+      :extensions="extensions"
+      :image="false"
+      :mention="false"
+      :aria-label="t('documentation.editor.content')"
+      :on-transaction="() => revision++"
+      class="min-h-48 rounded-md border border-default p-3"
+      data-testid="editor-content"
+    />
+    <InsertDiagramDialog v-model:open="diagramOpen" :fetch-fn="fetchFn" @pick="insertDiagram" />
+  </div>
+</template>

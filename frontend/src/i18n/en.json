@@ -2068,6 +2068,7 @@
       "connections": "Connections",
       "diagrams": "Diagrams",
       "lineage": "Lineage",
+      "documentation": "Documentation",
       "history": "History"
     },
     "solutionBadge": "Solution: {name}",
@@ -2172,6 +2173,147 @@
       "sink": "Sink",
       "reader": "Reader",
       "writer": "Writer"
+    }
+  },
+  "documentation": {
+    "loading": "Loading …",
+    "failed": "The documentation could not be loaded.",
+    "gone": "This entity or its documentation does not exist, or you may not read it.",
+    "title": "Documentation: {entity} – {collection}",
+    "back": "Back to the entity",
+    "showDetails": "Show details",
+    "progress": "{written} / {total} written",
+    "readOnly": {
+      "archived": "Read-only: the collection is archived",
+      "not-assigned": "Read-only: the collection is no longer assigned to this type"
+    },
+    "readerNote": "You can read this documentation but not change it.",
+    "notDocumented": "Not documented yet",
+    "notDocumentedHint": "No document exists for this entity in this collection.",
+    "start": "Start",
+    "startFailed": "The documentation could not be started: the collection is not offered for this entity.",
+    "noChapters": "The document has no chapters yet. Add one with \"New chapter\".",
+    "selectChapter": "Select a chapter in the tree.",
+    "tree": {
+      "label": "Chapters",
+      "written": "written",
+      "open": "open",
+      "newChapter": "New chapter",
+      "emptyChapter": "Empty chapter",
+      "fromTemplate": "From a template",
+      "newSubchapter": "New subchapter",
+      "rename": "Rename",
+      "delete": "Delete",
+      "maxDepth": "Maximum depth (5) reached",
+      "moveHint": "Reorder with drag and drop, or with Alt+Arrow keys."
+    },
+    "dialog": {
+      "newChapter": "New chapter",
+      "newSubchapter": "New subchapter under \"{parent}\"",
+      "rename": "Rename chapter",
+      "title": "Title",
+      "alias": "Alias",
+      "aliasHint": "Optional, lower case with hyphens, up to 60 characters",
+      "create": "Create",
+      "save": "Save",
+      "titleRequired": "A title of 1 to 200 characters is required.",
+      "aliasInvalid": "The alias is lower case with hyphens only, up to 60 characters."
+    },
+    "delete": {
+      "title": "Delete chapter",
+      "body": "This deletes the chapter \"{title}\" with its versions.",
+      "subchapters": "It also deletes {count} subchapters with their versions.",
+      "confirm": "Delete"
+    },
+    "chapter": {
+      "title": "Title",
+      "alias": "Alias",
+      "guiding": "Guiding question",
+      "save": "Save",
+      "saving": "Saving …",
+      "saved": "Saved",
+      "unsaved": "Unsaved changes",
+      "versions": "Versions",
+      "count": "{count} characters of 100000"
+    },
+    "leave": {
+      "title": "Unsaved changes",
+      "body": "The chapter has changes that are not saved.",
+      "stay": "Stay",
+      "discard": "Discard the changes"
+    },
+    "stale": {
+      "title": "Changed meanwhile",
+      "body": "Someone else changed this document or chapter since you opened it. Reload to see the current state; your unsaved text is discarded.",
+      "reload": "Reload"
+    },
+    "versions": {
+      "title": "Versions of \"{title}\"",
+      "version": "Version {version}",
+      "current": "Current",
+      "empty": "No versions.",
+      "loadMore": "Load more",
+      "restore": "Restore this version",
+      "restoreFailed": "The version could not be restored.",
+      "close": "Close",
+      "by": "by {name}",
+      "written": "written",
+      "open": "empty",
+      "failed": "The versions could not be loaded."
+    },
+    "errors": {
+      "aliasTaken": "Another chapter of the document has this alias.",
+      "readOnly": "The document is read-only.",
+      "parent": "The chapter cannot be placed there: maximum depth (5) or a cycle.",
+      "position": "The position is outside the siblings.",
+      "chapters": "A document has at most 500 chapters.",
+      "template": "The template is not available.",
+      "title": "A title of 1 to 200 characters is required.",
+      "generic": "The change could not be saved."
+    },
+    "editor": {
+      "toolbar": "Formatting",
+      "heading": "Heading {level}",
+      "bold": "Bold",
+      "italic": "Italic",
+      "code": "Inline code",
+      "codeBlock": "Code block",
+      "bulletList": "Bullet list",
+      "orderedList": "Ordered list",
+      "table": "Insert table",
+      "link": "Link",
+      "linkUrl": "Link address (https, http or mailto)",
+      "linkApply": "Apply",
+      "linkInvalid": "Only https, http and mailto links are allowed.",
+      "mermaid": "Mermaid",
+      "insertDiagram": "Insert diagram",
+      "preview": "Preview",
+      "edit": "Edit",
+      "language": "Language",
+      "languageHint": "e.g. mermaid",
+      "content": "Chapter content"
+    },
+    "diagram": {
+      "loading": "Loading the diagram …",
+      "mermaidFailed": "The Mermaid diagram could not be rendered:",
+      "unavailable": "Diagram not available",
+      "open": "Open diagram"
+    },
+    "insertDiagram": {
+      "title": "Insert diagram",
+      "description": "Search a diagram by name; it is embedded in the chapter, read-only.",
+      "search": "Search diagrams",
+      "none": "No diagram found.",
+      "failed": "The diagrams could not be loaded."
+    },
+    "tab": {
+      "documents": "Documents",
+      "offered": "Offered collections",
+      "open": "Open",
+      "start": "Start",
+      "chapters": "{count} chapters",
+      "none": "No documentation.",
+      "startFailed": "The documentation could not be started."
     }
   }
 }

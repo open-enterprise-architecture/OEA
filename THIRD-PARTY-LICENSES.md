@@ -10,10 +10,11 @@ License texts and notices: the backend jar contains the license and notice files
 
 | License | Components |
 |---|---|
-| MIT | 46 |
+| MIT | 112 |
 | Apache-2.0 | 98 |
-| BSD-3-Clause | 11 |
+| BSD-3-Clause | 15 |
 | BSD-2-Clause | 3 |
+| ISC | 13 |
 | 0BSD | 1 |
 | EPL-2.0 | 5 |
 
@@ -138,26 +139,56 @@ License texts and notices: the backend jar contains the license and notice files
 | Jackson dataformat: CBOR (`tools.jackson.dataformat:jackson-dataformat-cbor`) | 3.1.7 | Apache-2.0 | – | <https://github.com/FasterXML/jackson-dataformats-binary> |
 | Jackson-dataformat-YAML (`tools.jackson.dataformat:jackson-dataformat-yaml`) | 3.1.7 | Apache-2.0 | – | <https://github.com/FasterXML/jackson-dataformats-text> |
 
-## Frontend Bundle (48)
+## Frontend Bundle (131)
 
 | Component | Version | License | Alternatives | Project |
 |---|---|---|---|---|
+| @braintree/sanitize-url (`@braintree/sanitize-url`) | 7.1.2 | MIT | – | <https://github.com/braintree/sanitize-url> |
 | @floating-ui/core (`@floating-ui/core`) | 1.8.0 | MIT | – | <https://github.com/floating-ui/floating-ui> |
 | @floating-ui/dom (`@floating-ui/dom`) | 1.8.0 | MIT | – | <https://github.com/floating-ui/floating-ui> |
 | @floating-ui/utils (`@floating-ui/utils`) | 0.2.12 | MIT | – | <https://github.com/floating-ui/floating-ui> |
 | @floating-ui/vue (`@floating-ui/vue`) | 2.0.1 | MIT | – | <https://github.com/floating-ui/floating-ui> |
+| @iconify/utils (`@iconify/utils`) | 3.1.7 | MIT | – | <https://github.com/iconify/iconify> |
 | @iconify/vue (`@iconify/vue`) | 5.0.5 | MIT | – | <https://github.com/iconify/iconify> |
 | @internationalized/number (`@internationalized/number`) | 3.6.9 | Apache-2.0 | – | <https://github.com/adobe/react-spectrum> |
 | @intlify/core-base (`@intlify/core-base`) | 11.4.24 | MIT | – | <https://github.com/intlify/vue-i18n> |
 | @intlify/message-compiler (`@intlify/message-compiler`) | 11.4.24 | MIT | – | <https://github.com/intlify/vue-i18n> |
 | @intlify/shared (`@intlify/shared`) | 11.4.24 | MIT | – | <https://github.com/intlify/vue-i18n> |
+| @mermaid-js/parser (`@mermaid-js/parser`) | 1.2.1 | MIT | – | <https://github.com/mermaid-js/mermaid> |
 | @nuxt/ui (`@nuxt/ui`) | 4.13.1 | MIT | – | <https://github.com/nuxt/ui> |
 | @simplewebauthn/browser (`@simplewebauthn/browser`) | 14.0.0 | MIT | – | <https://github.com/MasterKale/SimpleWebAuthn> |
 | @tanstack/table-core (`@tanstack/table-core`) | 8.21.3 | MIT | – | <https://github.com/TanStack/table> |
 | @tanstack/virtual-core (`@tanstack/virtual-core`) | 3.19.11 | MIT | – | <https://github.com/TanStack/virtual> |
 | @tanstack/vue-table (`@tanstack/vue-table`) | 8.21.3 | MIT | – | <https://github.com/TanStack/table> |
 | @tanstack/vue-virtual (`@tanstack/vue-virtual`) | 3.13.52 | MIT | – | <https://github.com/TanStack/virtual> |
+| @tiptap/core (`@tiptap/core`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/extension-blockquote (`@tiptap/extension-blockquote`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/extension-bold (`@tiptap/extension-bold`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/extension-code (`@tiptap/extension-code`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/extension-code-block (`@tiptap/extension-code-block`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/extension-document (`@tiptap/extension-document`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/extension-hard-break (`@tiptap/extension-hard-break`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/extension-heading (`@tiptap/extension-heading`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/extension-horizontal-rule (`@tiptap/extension-horizontal-rule`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/extension-image (`@tiptap/extension-image`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/extension-italic (`@tiptap/extension-italic`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/extension-link (`@tiptap/extension-link`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/extension-list (`@tiptap/extension-list`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/extension-mention (`@tiptap/extension-mention`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/extension-paragraph (`@tiptap/extension-paragraph`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/extension-placeholder (`@tiptap/extension-placeholder`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/extension-strike (`@tiptap/extension-strike`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/extension-table (`@tiptap/extension-table`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/extension-text (`@tiptap/extension-text`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/extension-underline (`@tiptap/extension-underline`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/extensions (`@tiptap/extensions`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/markdown (`@tiptap/markdown`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/pm (`@tiptap/pm`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/starter-kit (`@tiptap/starter-kit`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/suggestion (`@tiptap/suggestion`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/vue-3 (`@tiptap/vue-3`) | 3.35.0 | MIT | – | <https://github.com/ueberdosis/tiptap> |
 | @unhead/vue (`@unhead/vue`) | 3.4.3 | MIT | – | <https://github.com/unjs/unhead> |
+| @upsetjs/venn.js (`@upsetjs/venn.js`) | 2.0.0 | MIT | – | <https://github.com/upsetjs/venn.js> |
 | @vue-flow/core (`@vue-flow/core`) | 1.48.2 | MIT | – | <https://github.com/bcakmakoglu/vue-flow> |
 | @vue-flow/node-resizer (`@vue-flow/node-resizer`) | 1.5.1 | MIT | – | <https://github.com/bcakmakoglu/vue-flow/packages/plugins/node-resizer> |
 | @vue/reactivity (`@vue/reactivity`) | 3.5.46 | MIT | – | <https://github.com/vuejs/core> |
@@ -167,28 +198,81 @@ License texts and notices: the backend jar contains the license and notice files
 | @vueuse/core (`@vueuse/core`) | 14.4.0 | MIT | – | <https://github.com/vueuse/vueuse> |
 | @vueuse/shared (`@vueuse/shared`) | 14.4.0 | MIT | – | <https://github.com/vueuse/vueuse> |
 | aria-hidden (`aria-hidden`) | 1.2.6 | MIT | – | <https://github.com/theKashey/aria-hidden> |
+| cose-base (`cose-base`) | 1.0.3 | MIT | – | <https://github.com/iVis-at-Bilkent/cose-base> |
+| cose-base (`cose-base`) | 2.2.0 | MIT | – | <https://github.com/iVis-at-Bilkent/cose-base> |
+| cytoscape (`cytoscape`) | 3.35.0 | MIT | – | <https://github.com/cytoscape/cytoscape.js> |
+| cytoscape-cose-bilkent (`cytoscape-cose-bilkent`) | 4.1.0 | MIT | – | <https://github.com/cytoscape/cytoscape.js-cose-bilkent> |
+| cytoscape-fcose (`cytoscape-fcose`) | 2.2.0 | MIT | – | <https://github.com/iVis-at-Bilkent/cytoscape.js-fcose> |
+| d3-array (`d3-array`) | 2.12.1 | BSD-3-Clause | – | <https://github.com/d3/d3-array> |
+| d3-array (`d3-array`) | 3.2.5 | ISC | – | <https://github.com/d3/d3-array> |
+| d3-axis (`d3-axis`) | 3.0.1 | ISC | – | <https://github.com/d3/d3-axis> |
+| d3-color (`d3-color`) | 3.1.1 | ISC | – | <https://github.com/d3/d3-color> |
+| d3-format (`d3-format`) | 3.1.3 | ISC | – | <https://github.com/d3/d3-format> |
+| d3-hierarchy (`d3-hierarchy`) | 3.1.3 | ISC | – | <https://github.com/d3/d3-hierarchy> |
+| d3-interpolate (`d3-interpolate`) | 3.0.2 | ISC | – | <https://github.com/d3/d3-interpolate> |
+| d3-path (`d3-path`) | 1.0.9 | BSD-3-Clause | – | <https://github.com/d3/d3-path> |
+| d3-path (`d3-path`) | 3.1.1 | ISC | – | <https://github.com/d3/d3-path> |
+| d3-sankey (`d3-sankey`) | 0.12.3 | BSD-3-Clause | – | <https://github.com/d3/d3-sankey> |
+| d3-scale (`d3-scale`) | 4.0.3 | ISC | – | <https://github.com/d3/d3-scale> |
+| d3-scale-chromatic (`d3-scale-chromatic`) | 3.1.1 | ISC | – | <https://github.com/d3/d3-scale-chromatic> |
+| d3-selection (`d3-selection`) | 3.0.1 | ISC | – | <https://github.com/d3/d3-selection> |
+| d3-shape (`d3-shape`) | 1.3.7 | BSD-3-Clause | – | <https://github.com/d3/d3-shape> |
+| d3-shape (`d3-shape`) | 3.2.1 | ISC | – | <https://github.com/d3/d3-shape> |
+| d3-time (`d3-time`) | 3.1.1 | ISC | – | <https://github.com/d3/d3-time> |
+| d3-time-format (`d3-time-format`) | 4.1.1 | ISC | – | <https://github.com/d3/d3-time-format> |
+| dagre-d3-es (`dagre-d3-es`) | 7.0.14 | MIT | – | <https://github.com/tbo47/dagre-es> |
+| dayjs (`dayjs`) | 1.11.23 | MIT | – | <https://github.com/iamkun/dayjs> |
 | defu (`defu`) | 6.1.7 | MIT | – | unjs/defu |
 | dompurify (`dompurify`) | 3.4.18 | Apache-2.0 | MPL-2.0 | git://github.com/cure53/DOMPurify |
 | echarts (`echarts`) | 6.1.0 | Apache-2.0 | – | <https://github.com/apache/echarts> |
 | entities (`entities`) | 8.1.0 | BSD-2-Clause | – | <https://github.com/fb55/entities> |
+| es-toolkit (`es-toolkit`) | 1.53.2 | MIT | – | <https://github.com/toss/es-toolkit> |
+| fastdom (`fastdom`) | 1.0.12 | MIT | – | git://github.com/wilsonpage/fastdom |
 | hookable (`hookable`) | 6.1.2 | MIT | – | unjs/hookable |
+| katex (`katex`) | 0.16.47 | MIT | – | <https://github.com/KaTeX/KaTeX> |
+| khroma (`khroma`) | 2.1.0 | MIT | – | github:fabiospampinato/khroma |
+| layout-base (`layout-base`) | 1.0.2 | MIT | – | <https://github.com/iVis-at-Bilkent/layout-base> |
+| layout-base (`layout-base`) | 2.0.1 | MIT | – | <https://github.com/iVis-at-Bilkent/layout-base> |
 | linkify-it (`linkify-it`) | 6.1.0 | MIT | – | <https://github.com/markdown-it/linkify-it> |
+| linkifyjs (`linkifyjs`) | 4.4.0 | MIT | – | <https://github.com/nfrasser/linkifyjs> |
+| lodash-es (`lodash-es`) | 4.18.1 | MIT | – | lodash/lodash |
 | markdown-it (`markdown-it`) | 15.0.3 | MIT | – | markdown-it/markdown-it |
+| marked (`marked`) | 16.4.2 | MIT | – | git://github.com/markedjs/marked |
+| marked (`marked`) | 17.0.6 | MIT | – | git://github.com/markedjs/marked |
 | mdurl (`mdurl`) | 2.1.0 | MIT | – | <https://github.com/markdown-it/mdurl> |
+| mermaid (`mermaid`) | 11.17.2 | MIT | – | <https://github.com/mermaid-js/mermaid> |
 | ohash (`ohash`) | 2.0.12 | MIT | – | unjs/ohash |
+| orderedmap (`orderedmap`) | 2.1.1 | MIT | – | <https://github.com/marijnh/orderedmap> |
+| prosemirror-commands (`prosemirror-commands`) | 1.7.2 | MIT | – | <https://code.haverbeke.berlin/prosemirror/prosemirror-commands> |
+| prosemirror-dropcursor (`prosemirror-dropcursor`) | 1.8.4 | MIT | – | <https://code.haverbeke.berlin/prosemirror/prosemirror-dropcursor> |
+| prosemirror-gapcursor (`prosemirror-gapcursor`) | 1.4.1 | MIT | – | git://github.com/prosemirror/prosemirror-gapcursor |
+| prosemirror-history (`prosemirror-history`) | 1.5.2 | MIT | – | <https://code.haverbeke.berlin/prosemirror/prosemirror-history> |
+| prosemirror-keymap (`prosemirror-keymap`) | 1.2.3 | MIT | – | git://github.com/prosemirror/prosemirror-keymap |
+| prosemirror-model (`prosemirror-model`) | 1.25.13 | MIT | – | <https://code.haverbeke.berlin/prosemirror/prosemirror-model> |
+| prosemirror-schema-list (`prosemirror-schema-list`) | 1.6.1 | MIT | – | <https://code.haverbeke.berlin/prosemirror/prosemirror-schema-list> |
+| prosemirror-state (`prosemirror-state`) | 1.4.4 | MIT | – | git://github.com/prosemirror/prosemirror-state |
+| prosemirror-tables (`prosemirror-tables`) | 1.8.5 | MIT | – | <https://github.com/ProseMirror/prosemirror-tables> |
+| prosemirror-transform (`prosemirror-transform`) | 1.12.7 | MIT | – | <https://code.haverbeke.berlin/prosemirror/prosemirror-transform> |
+| prosemirror-view (`prosemirror-view`) | 1.43.0 | MIT | – | <https://code.haverbeke.berlin/prosemirror/prosemirror-view> |
 | punycode.js (`punycode.js`) | 2.3.1 | MIT | – | <https://github.com/mathiasbynens/punycode.js> |
 | reka-ui (`reka-ui`) | 2.11.0 | MIT | – | <https://github.com/unovue/reka-ui> |
+| rope-sequence (`rope-sequence`) | 1.3.4 | MIT | – | <https://github.com/marijnh/rope-sequence> |
+| roughjs (`roughjs`) | 4.6.6 | MIT | – | <https://github.com/pshihn/rough> |
 | scule (`scule`) | 1.3.0 | MIT | – | unjs/scule |
+| stylis (`stylis`) | 4.4.0 | MIT | – | <https://github.com/thysultan/stylis.js> |
 | tailwind-merge (`tailwind-merge`) | 3.7.1 | MIT | – | <https://github.com/dcastil/tailwind-merge> |
 | tailwind-variants (`tailwind-variants`) | 3.2.2 | MIT | – | <https://github.com/heroui-inc/tailwind-variants> |
 | tailwindcss (`tailwindcss`) | 4.3.5 | MIT | – | <https://github.com/tailwindlabs/tailwindcss> |
+| ts-dedent (`ts-dedent`) | 2.3.0 | MIT | – | <https://github.com/tamino-martinius/node-ts-dedent> |
 | tslib (`tslib`) | 2.3.0 | 0BSD | – | <https://github.com/Microsoft/tslib> |
 | uc.micro (`uc.micro`) | 3.0.0 | MIT | – | markdown-it/uc.micro |
 | ufo (`ufo`) | 1.6.4 | MIT | – | unjs/ufo |
 | unhead (`unhead`) | 3.4.3 | MIT | – | <https://github.com/unjs/unhead> |
 | uqr (`uqr`) | 0.1.3 | MIT | – | <https://github.com/unjs/uqr> |
+| uuid (`uuid`) | 14.0.3 | MIT | – | <https://github.com/uuidjs/uuid> |
 | vue-i18n (`vue-i18n`) | 11.4.24 | MIT | – | <https://github.com/intlify/vue-i18n> |
 | vue-router (`vue-router`) | 5.5.3 | MIT | – | <https://github.com/vuejs/router> |
+| w3c-keyname (`w3c-keyname`) | 2.2.8 | MIT | – | <https://github.com/marijnh/w3c-keyname> |
 | zrender (`zrender`) | 6.1.0 | BSD-3-Clause | – | <https://github.com/ecomfe/zrender> |
 
 ## Runtime Environment (Container Base Images)

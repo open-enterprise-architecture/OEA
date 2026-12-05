@@ -238,12 +238,12 @@ frontmatter and reference sections of the artifacts.
 |---|---|---|---|---|
 | [REQ-067](req/REQ-067-arc42-chapter-collection.md) | Configure Arc42ChapterCollection in the metamodel | functional | should | [US-070](user-stories/US-070-configure-arc42-chapter-collection.md) |
 | [REQ-068](req/REQ-068-arc42-wysiwyg-editor.md) | Arc42 WYSIWYG editor with Mermaid and PlantUML rendering | functional | should | [US-072](user-stories/US-072-arc42-mermaid-plantuml.md) |
-| [REQ-069](req/REQ-069-edit-arc42-documentation.md) | Edit and display Arc42 documentation for an entity | functional | should | [US-071](user-stories/US-071-answer-arc42-question.md) |
+| [REQ-069](req/REQ-069-edit-arc42-documentation.md) | Edit and display the documentation of an entity | functional | should | [US-071](user-stories/US-071-answer-arc42-question.md) |
 | [REQ-070](req/REQ-070-entity-mention-autocomplete.md) | Entity mention via [[ in the WYSIWYG editor (autocomplete + linking) | functional | should | [US-073](user-stories/US-073-entity-mention-autocomplete.md) |
 | [REQ-078](req/REQ-078-embed-drawio.md) | Embed Draw.io diagrams in the WYSIWYG editor | functional | should | [US-077](user-stories/US-077-embed-drawio-diagram.md) |
 | [REQ-080](req/REQ-080-spell-checking-wysiwyg.md) | Spell checking in the WYSIWYG editor | functional | could | [US-082](user-stories/US-082-spell-checking-wysiwyg.md) |
-| [REQ-132](req/REQ-132-document-item-structure.md) | DocumentItem as the Atomic Unit of the DocumentCollection | functional | must | [US-129](user-stories/US-129-create-document-item.md) |
-| [REQ-133](req/REQ-133-document-item-nesting.md) | Nesting of DocumentItems (Hierarchical Chapter Structure) | functional | must | [US-130](user-stories/US-130-document-item-nesting.md) |
+| [REQ-132](req/REQ-132-document-item-structure.md) | Chapter as the Atomic Unit of the Documentation of an Entity | functional | must | [US-129](user-stories/US-129-create-document-item.md) |
+| [REQ-133](req/REQ-133-document-item-nesting.md) | Nesting of Chapters (Hierarchical Chapter Structure) | functional | must | [US-130](user-stories/US-130-document-item-nesting.md) |
 | [REQ-134](req/REQ-134-document-item-cross-reference.md) | DocumentItem Cross-Reference via {{ in the WYSIWYG Editor | functional | must | [US-131](user-stories/US-131-document-item-cross-reference.md) |
 | [REQ-178](req/REQ-178-outbound-request-controls.md) | Controls for server-side outbound requests | constraint | must | – |
 | [REQ-180](req/REQ-180-safe-rendering-user-content.md) | Safe rendering of user-supplied content | constraint | must | – |

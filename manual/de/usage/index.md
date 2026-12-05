@@ -16,6 +16,7 @@ covers:
 - [Dashboards](./dashboards): Text und Katalogtabellen in einem Raster anordnen, für dich selbst oder für alle
 - [Diagramme](./diagrams): Diagramme anlegen, finden, umbenennen, löschen, wiederherstellen und Elemente auf ihrer Zeichenfläche platzieren
 - [Entitätsdetails](./entity-details): Werte, Verbindungen, Diagramme und Herkunft einer Entität in einem Fenster lesen, das *Details anzeigen* öffnet
+- [Entitäten dokumentieren](./entity-documentation): die Dokumentation einer Entität in einer Sammlung wie Arc42 starten, verschachtelte Kapitel mit Mermaid und OEA-Diagrammen schreiben und frühere Versionen wiederherstellen
 - [Datenherkunft](./data-lineage): Datenflüsse und die Daten, die sie transportieren, modellieren und sehen, woher Daten kommen und wohin sie gehen
 - [Gelöschte Entitäten](./deleted-entities): gelöschte Entitäten finden und mit dem wiederherstellen, was ihre Löschung mitgenommen hat
 - [Entitäten im Batch schreiben](./entities-batch): Entitäten aus einem Quellsystem über die API anlegen und aktualisieren

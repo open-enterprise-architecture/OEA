@@ -15,6 +15,12 @@ export interface BundledPackage {
 
 const NODE_MODULES = '/node_modules/'
 
+/**
+ * The license of packages whose `package.json` declares none, taken from their license file and checked by hand:
+ * khroma (a dependency of Mermaid) ships the MIT license text and no `license` field.
+ */
+const UNDECLARED_LICENSES: Record<string, string> = { khroma: 'MIT' }
+
 function packageRoot(moduleId: string): string | undefined {
   const id = moduleId.replace(/^\0/, '').split('?')[0]!.replaceAll('\\', '/')
   const index = id.lastIndexOf(NODE_MODULES)
@@ -41,7 +47,7 @@ export function describePackage(root: string): BundledPackage {
     repository?: string | { url: string }
   }
   const license =
-    typeof manifest.license === 'string' ? manifest.license : (manifest.license?.type ?? 'UNKNOWN')
+    typeof manifest.license === 'string' ? manifest.license : (manifest.license?.type ?? UNDECLARED_LICENSES[manifest.name] ?? 'UNKNOWN')
   const repository =
     typeof manifest.repository === 'string' ? manifest.repository : (manifest.repository?.url ?? '')
   return {
