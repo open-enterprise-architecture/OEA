@@ -415,7 +415,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-@nuxt/ui 4.13.0 (MIT)
+@nuxt/ui 4.13.1 (MIT)
 https://github.com/nuxt/ui
 
 MIT License

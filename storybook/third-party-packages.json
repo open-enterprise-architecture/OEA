@@ -73,7 +73,7 @@
   },
   {
     "name": "@nuxt/ui",
-    "version": "4.13.0",
+    "version": "4.13.1",
     "license": "MIT",
     "repository": "https://github.com/nuxt/ui",
     "licenseFile": true,
