@@ -49,7 +49,7 @@ class I18nEntriesSchemaTests {
 		try (Connection app = OeaDatabases.asRole(postgres, "oea_app"); Statement statement = app.createStatement()) {
 			for (String row : new String[] { "'role', %s, 'de', 'name', 'x', 'organization', NULL",
 					"'metatype', %s, 'es', 'name', 'x', 'organization', NULL",
-					"'metatype', %s, 'de', 'description', 'x', 'organization', NULL",
+					"'metatype', %s, 'de', 'body', 'x', 'organization', NULL",
 					"'metatype', %s, 'de', 'name', '', 'organization', NULL",
 					"'metatype', %s, 'en', 'name', 'x', 'imported', NULL",
 					"'metatype', %s, 'en', 'name', 'x', 'organization', 'p'" }) {

@@ -2,12 +2,12 @@
 
 **ID**: US-070
 **Story Points**: 5
-**Status**: backlog
-**Sprint**: unassigned
+**Status**: in-progress
+**Sprint**: S19
 
 ## Story
 
-As a metamodel administrator, I want to create an Arc42 chapter collection, define questions and assign it to the EntityType "ApplicationComponent" – so that solution architects immediately see the right documentation questions when opening a system.
+As a metamodel administrator, I want to create a document collection for Arc42 with chapters and guiding questions and assign it to the EntityType "ApplicationComponent" – so that solution architects immediately see the right documentation chapters when opening a system.
 
 ## Reference
 
@@ -19,18 +19,22 @@ As a metamodel administrator, I want to create an Arc42 chapter collection, defi
 
 **AC1** (create collection):
 
-- When: Admin creates collection "Arc42 Standard" with 12 questions and assigns it to `application-component`
-- Then: Collection saved; ApplicationComponent entities show the Arc42 tab
+- When: Admin creates collection "Arc42 Standard" with 12 chapters and assigns it to `application-component`
+- Then: Collection saved with its assignment (change `us-070-document-collections`); ApplicationComponent entities show the Arc42 tab (change `us-071-entity-documentation`)
 
 **AC2** (import built-in):
 
 - When: Admin clicks "Import standard Arc42"
-- Then: 12-question collection available as an editable copy
+- Then: "Arc42 Architecture" with 12 chapters available as an editable copy, assigned to no type
 
 **AC3** (change question order):
 
-- When: Admin changes the sortOrder of the questions
-- Then: New order displayed correctly in the tab
+- When: Admin changes the order of the chapters (drag and drop, or Alt+Arrow keys)
+- Then: New order displayed correctly in the list and in the tab (the tab with change `us-071-entity-documentation`)
+
+## Implementation Notes
+
+Realized in part by the change `us-070-document-collections` (S19): AC1 up to the stored assignment, AC2 and AC3 with the section "Document collections" on SCR-030 (REQ-067, owner decisions 2026-11-29: archiving instead of deleting a collection with documentation, own prompts for the Arc42 template). The tab in the entity details (AC1, AC3) follows with change `us-071-entity-documentation`.
 
 ## Definition of Done
 
