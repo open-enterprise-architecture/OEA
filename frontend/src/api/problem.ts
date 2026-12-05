@@ -11,6 +11,7 @@ type Problem = components['schemas']['Problem'] & {
   solutions?: AffectedSolution[]
   conflicts?: { entityId: number; currentVersion: number }[]
   entities?: BlockedEntity[]
+  reason?: string
 }
 
 /** An entity with open issues of a solution (409 `entity-blocked`, US-153). */
@@ -55,6 +56,8 @@ export interface Rejection {
   conflicts?: { entityId: number; currentVersion: number }[]
   /** `entity-blocked` (409): the entities with open issues */
   entities?: BlockedEntity[]
+  /** `rendering-failed` (502): why the PlantUML server could not render */
+  reason?: string
   detail?: string
 }
 
@@ -107,6 +110,7 @@ export async function readRejection(response: Response): Promise<Rejection> {
     solutions: problem?.solutions,
     conflicts: problem?.conflicts,
     entities: problem?.entities,
+    reason: problem?.reason,
     detail: problem?.detail,
   }
 }

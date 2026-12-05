@@ -310,6 +310,19 @@ public class ApiExceptionHandler {
 		return ResponseEntity.status(HttpStatus.FORBIDDEN).body(problem);
 	}
 
+	@ExceptionHandler(io.oea.app.rendering.DiagramRendering.NotConfiguredException.class)
+	ResponseEntity<ProblemDetail> renderingNotConfigured(io.oea.app.rendering.DiagramRendering.NotConfiguredException ex) {
+		return ResponseEntity.status(HttpStatus.CONFLICT)
+			.body(problem(HttpStatus.CONFLICT, "rendering-not-configured", "Rendering not configured", ex.getMessage()));
+	}
+
+	@ExceptionHandler(io.oea.app.rendering.DiagramRendering.RenderingFailedException.class)
+	ResponseEntity<ProblemDetail> renderingFailed(io.oea.app.rendering.DiagramRendering.RenderingFailedException ex) {
+		ProblemDetail problem = problem(HttpStatus.BAD_GATEWAY, "rendering-failed", "Rendering failed", ex.getMessage());
+		problem.setProperty("reason", ex.reason());
+		return ResponseEntity.status(HttpStatus.BAD_GATEWAY).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(problem);
+	}
+
 	@ExceptionHandler(InvalidAccessRequestException.class)
 	ResponseEntity<ProblemDetail> invalidAccessRequest(InvalidAccessRequestException ex) {
 		ProblemDetail problem = problem(HttpStatus.UNPROCESSABLE_CONTENT, "validation-failed", "Invalid request",

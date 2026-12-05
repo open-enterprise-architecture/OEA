@@ -7,21 +7,23 @@ import MarkdownIt from 'markdown-it'
 // http, https and mailto, so that no script, event handler or unknown tag reaches the page. The result is the only
 // content the pages set with v-html.
 //
-// The documentation additionally replaces the fences `mermaid` and `oea-diagram` by placeholders (`div` with
+// The documentation additionally replaces the fences `mermaid`, `oea-diagram`, `plantuml` and `drawio` by placeholders (`div` with
 // `data-oea-block` holding the index of the block): the page mounts a component into each. The source of a block stays
 // in the result and never passes through the DOM. The widget keeps its fences as code.
 const markdown = new MarkdownIt({ html: false, linkify: false, breaks: false })
 
 /** The kinds of a fence that the documentation renders as a block. */
-export type BlockKind = 'mermaid' | 'oea-diagram'
+export type BlockKind = 'mermaid' | 'oea-diagram' | 'plantuml' | 'drawio'
 
 /** A fence the page renders as a component. */
 export interface DocumentBlock {
   kind: BlockKind
   source: string
+  /** the lines of the fence in the Markdown source: the opening line to the line after the closing one (zero-based) */
+  lines: [number, number]
 }
 
-const BLOCK_KINDS: readonly string[] = ['mermaid', 'oea-diagram']
+const BLOCK_KINDS: readonly string[] = ['mermaid', 'oea-diagram', 'plantuml', 'drawio']
 
 interface RenderEnvironment {
   blocks?: DocumentBlock[]
@@ -34,7 +36,7 @@ markdown.renderer.rules.fence = (tokens, index, options, environment, self) => {
   const token = tokens[index]!
   const language = token.info.trim().split(/\s+/)[0] ?? ''
   if (env.blocks && BLOCK_KINDS.includes(language)) {
-    env.blocks.push({ kind: language as BlockKind, source: token.content })
+    env.blocks.push({ kind: language as BlockKind, source: token.content, lines: [token.map?.[0] ?? 0, token.map?.[1] ?? 0] })
     return `<div data-oea-block="${env.blocks.length - 1}"></div>\n`
   }
   return fence(tokens, index, options, environment, self)
@@ -88,9 +90,24 @@ export interface RenderedDocument {
   blocks: DocumentBlock[]
 }
 
-/** The sanitized HTML of a chapter; the fences `mermaid` and `oea-diagram` become placeholders and `blocks`. */
+/** The sanitized HTML of a chapter; the fences `mermaid`, `oea-diagram`, `plantuml` and `drawio` become placeholders and `blocks`. */
 export function renderDocument(source: string): RenderedDocument {
   const blocks: DocumentBlock[] = []
   const html = sanitize(markdown.render(source, { blocks } satisfies RenderEnvironment), true)
   return { html, blocks }
+}
+
+const CLOSING_FENCE = /^\s{0,3}(`{3,}|~{3,})\s*$/
+
+/**
+ * The Markdown with the source of one block replaced (the Draw.io editor saves into its block): the lines between the
+ * fences are replaced, the fences stay. A source that holds a fence line would end the block early and is refused.
+ */
+export function replaceBlockSource(markdownText: string, block: DocumentBlock, source: string): string | undefined {
+  if (/(^|\n)\s{0,3}(`{3,}|~{3,})/.test(source)) return undefined
+  const lines = markdownText.split(/\r?\n/)
+  const [start, end] = block.lines
+  const closed = end - 1 > start && CLOSING_FENCE.test(lines[end - 1] ?? '')
+  const inner = source === '' ? [] : source.replace(/\n$/, '').split('\n')
+  return [...lines.slice(0, start + 1), ...inner, ...lines.slice(closed ? end - 1 : end)].join('\n')
 }

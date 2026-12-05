@@ -4,7 +4,10 @@
 // resource, so the two cannot drift), answers the API with canned responses for a portal reader,
 // opens the login, the portal and a shared catalog in Chromium and fails on any policy violation. It also opens the
 // documentation of an entity (SCR-069; us-071-entity-documentation) with a Mermaid block and an embedded OEA diagram,
-// which runs Mermaid under the policy: no `eval`, no inline script, the SVG styled by `style-src`.
+// which runs Mermaid under the policy: no `eval`, no inline script, the SVG styled by `style-src`, and with a Draw.io block
+// (us-078-plantuml-drawio), whose preview runs in a sandboxed frame of the viewer page under the viewer policy the backend
+// sends for `/drawio-viewer/**` (SecurityConfiguration, PortalContentSecurityPolicy). The portal policy is the base policy
+// plus `frame-src`, as the backend appends it with and without a Draw.io origin.
 // Usage: npm run build && npm run test:csp
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -13,7 +16,13 @@ import { chromium } from 'playwright'
 import { preview } from 'vite'
 
 const frontend = join(dirname(fileURLToPath(import.meta.url)), '..')
-const policy = readFileSync(join(frontend, '../backend/src/main/resources/portal/content-security-policy.txt'), 'utf8').trim()
+const basePolicy = readFileSync(join(frontend, '../backend/src/main/resources/portal/content-security-policy.txt'), 'utf8').trim()
+// the portal policy of the backend: the base policy plus the frame sources, with the stored Draw.io origin if there is one
+const portalPolicy = (drawioOrigin) => `${basePolicy}; frame-src 'self'${drawioOrigin ? ` ${drawioOrigin}` : ''}`
+// the viewer page: scripts, styles and images only from the origin of the instance, framed only by it
+const viewerPolicy = (origin) =>
+  `default-src 'none'; script-src ${origin}; style-src ${origin} 'unsafe-inline'; img-src ${origin} data:; base-uri 'none'; form-action 'none'; frame-ancestors ${origin}`
+let drawioOrigin = null
 const catalogId = 'c0000000-0000-4000-8000-000000000001'
 
 const me = {
@@ -28,7 +37,12 @@ const reader = { ...me, permissions: [{ permission: 'portal:read', grantedBy: []
 const collectionId = 'e1000000-0000-4000-8000-000000000001'
 const chapterId = 'f1000000-0000-4000-8000-000000000001'
 const diagramId = 'a1000000-0000-4000-8000-000000000001'
-const chapterText = ['The CRM exchanges data with the ERP.', '', '```mermaid', 'graph LR', '  CRM --> ERP', '  ERP --> DWH', '```', '', '```oea-diagram', diagramId, '```'].join('\n')
+const drawioModel =
+  '<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>' +
+  '<mxCell id="a" value="&lt;b&gt;Alice&lt;/b&gt;" style="html=1" vertex="1" parent="1"><mxGeometry x="20" y="20" width="80" height="40" as="geometry"/></mxCell>' +
+  '<mxCell id="b" value="Bob" style="html=1" vertex="1" parent="1"><mxGeometry x="200" y="20" width="80" height="40" as="geometry"/></mxCell>' +
+  '<mxCell id="e" edge="1" source="a" target="b" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell></root></mxGraphModel>'
+const chapterText = ['The CRM exchanges data with the ERP.', '', '```mermaid', 'graph LR', '  CRM --> ERP', '  ERP --> DWH', '```', '', '```oea-diagram', diagramId, '```', '', '```drawio', drawioModel, '```'].join('\n')
 const diagram = {
   id: diagramId,
   name: 'CRM Context',
@@ -92,6 +106,7 @@ function answer(path) {
   if (path === `/api/v1/entities/1/documentation/${collectionId}/chapters/${chapterId}`) {
     return { body: { ...documentation.chapters[0], documentVersion: 1, content: chapterText } }
   }
+  if (path === '/api/v1/rendering/capabilities') return { body: { plantuml: false, drawioEditorUrl: drawioOrigin } }
   if (path === `/api/v1/diagrams/${diagramId}`) return { body: diagram }
   if (path === `/api/v1/views/diagrams/${diagramId}`) return { body: diagramView }
   if (path === '/api/v1/portal/catalogs') return { body: catalogs }
@@ -101,10 +116,24 @@ function answer(path) {
 
 let currentMe = me
 
+// the policy of every response, as the backend sends it: the viewer page its own policy and SAMEORIGIN, the rest the portal policy
 const server = await preview({
   root: frontend,
   logLevel: 'warn',
-  preview: { port: 0, strictPort: false, host: '127.0.0.1', headers: { 'Content-Security-Policy': policy } },
+  preview: { port: 0, strictPort: false, host: '127.0.0.1' },
+  plugins: [
+    {
+      name: 'oea-csp-smoke',
+      configurePreviewServer(preview) {
+        preview.middlewares.use((request, response, next) => {
+          const viewer = (request.url ?? '').startsWith('/drawio-viewer/')
+          response.setHeader('Content-Security-Policy', viewer ? viewerPolicy(`http://${request.headers.host}`) : portalPolicy(drawioOrigin))
+          response.setHeader('X-Frame-Options', viewer ? 'SAMEORIGIN' : 'DENY')
+          next()
+        })
+      },
+    },
+  ],
 })
 const base = server.resolvedUrls.local[0].replace(/\/$/, '')
 const browser = await chromium.launch()
@@ -126,7 +155,7 @@ try {
   })
   for (const [path, text] of [['/login', null], ['/portal', 'Application Inventory'], [`/portal/catalogs/${catalogId}`, 'CRM System']]) {
     const response = await page.goto(base + path)
-    if (response?.headers()['content-security-policy'] !== policy) {
+    if (response?.headers()['content-security-policy'] !== portalPolicy(null)) {
       violations.push(`${path}: the preview did not send the portal policy`)
     }
     await page.waitForLoadState('networkidle')
@@ -143,7 +172,27 @@ try {
   if (await page.locator('[data-testid="mermaid-error"]').count() > 0) {
     violations.push(`${documentationPath}: Mermaid did not render under the policy: ${await page.locator('[data-testid="mermaid-error"]').first().innerText()}`)
   }
-  console.log(`✓ ${documentationPath}`)
+  // the Draw.io preview: the viewer page runs in a sandboxed frame under its own policy and draws the two shapes
+  await page.getByTestId('drawio-preview').waitFor({ timeout: 10_000 })
+  const viewerFrame = page.frames().find((frame) => frame.url().endsWith('/drawio-viewer/index.html'))
+  if (!viewerFrame) {
+    violations.push(`${documentationPath}: the Draw.io viewer frame was not loaded`)
+  } else {
+    await viewerFrame.locator('svg rect').first().waitFor({ timeout: 10_000 })
+    const shapes = await viewerFrame.locator('svg rect').count()
+    if (shapes !== 2) violations.push(`${documentationPath}: the Draw.io preview drew ${shapes} shapes instead of 2`)
+    if (!(await viewerFrame.content()).includes('Alice')) violations.push(`${documentationPath}: the Draw.io label is missing`)
+  }
+  console.log(`✓ ${documentationPath} (with the Draw.io preview)`)
+  // with a Draw.io origin stored, the policy of the portal frames it in addition: the page loads under the longer policy as well
+  drawioOrigin = 'https://drawio.example.org'
+  const withEditor = await page.goto(base + documentationPath)
+  if (withEditor?.headers()['content-security-policy'] !== portalPolicy(drawioOrigin)) {
+    violations.push(`${documentationPath}: the preview did not send the policy with the Draw.io origin`)
+  }
+  await page.waitForLoadState('networkidle')
+  await page.getByTestId('drawio-preview').waitFor({ timeout: 10_000 })
+  console.log(`✓ ${documentationPath} (policy with the Draw.io origin)`)
 } finally {
   await browser.close()
   await server.close()

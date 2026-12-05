@@ -47,6 +47,9 @@ class PortalDeliveryTests {
 
 	private static final Path PORTAL = portal();
 
+	/** The base policy with the frame sources of an instance without a Draw.io editor (us-078-plantuml-drawio D7). */
+	private static final String FRAMES = SecurityConfiguration.PORTAL_CONTENT_SECURITY_POLICY + "; frame-src 'self'";
+
 	@DynamicPropertySource
 	static void database(DynamicPropertyRegistry registry) {
 		registry.add("spring.datasource.url", postgres::getJdbcUrl);
@@ -90,7 +93,7 @@ class PortalDeliveryTests {
 		assertThat(root.headers().firstValue("Content-Type").orElse("")).startsWith("text/html");
 		assertThat(root.headers().firstValue("Cache-Control").orElse("")).isEqualTo("no-cache");
 		assertThat(root.headers().firstValue("Content-Security-Policy").orElse(""))
-			.isEqualTo(SecurityConfiguration.PORTAL_CONTENT_SECURITY_POLICY);
+			.isEqualTo(FRAMES);
 	}
 
 	@Test
@@ -159,9 +162,9 @@ class PortalDeliveryTests {
 			.hasValue("X-Frame-Options", "DENY")
 			.containsHeader("Strict-Transport-Security");
 		String policy = result.getResponse().getHeader("Content-Security-Policy");
-		assertThat(policy).isEqualTo(SecurityConfiguration.PORTAL_CONTENT_SECURITY_POLICY)
+		assertThat(policy).isEqualTo(FRAMES)
 			.contains("default-src 'self'", "script-src 'self'", "connect-src 'self'", "object-src 'none'",
-					"base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'")
+					"base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'", "frame-src 'self'")
 			.doesNotContain("unsafe-eval");
 		String scripts = policy.substring(policy.indexOf("script-src"));
 		assertThat(scripts.substring(0, scripts.indexOf(';'))).doesNotContain("unsafe-inline");
@@ -186,7 +189,7 @@ class PortalDeliveryTests {
 		assertThat(result.getResponse().getContentType()).startsWith("text/html");
 		assertThat(result.getResponse().getHeader("Cache-Control")).isEqualTo("no-cache");
 		assertThat(result.getResponse().getHeader("Content-Security-Policy"))
-			.isEqualTo(SecurityConfiguration.PORTAL_CONTENT_SECURITY_POLICY);
+			.isEqualTo(FRAMES);
 	}
 
 	private static String content(MvcTestResult result) {

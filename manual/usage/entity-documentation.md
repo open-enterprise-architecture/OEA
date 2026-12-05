@@ -2,12 +2,12 @@
 title: Documenting entities
 covers:
   screens: [SCR-069]
-  stories: [US-071, US-129, US-130]
+  stories: [US-071, US-072, US-077, US-129, US-130]
 ---
 
 # Documenting entities
 
-You document an entity, for example a system, in a structured way, directly where it lives in OEA: a **document** per entity and per **document collection** such as *Arc42 Architecture*, made of **chapters**. The chapters can be nested, they hold text with tables, Mermaid diagrams and embedded OEA diagrams, and every change is kept as a version. The documentation is stored apart from the architecture entities: it is not part of catalogs or the lineage.
+You document an entity, for example a system, in a structured way, directly where it lives in OEA: a **document** per entity and per **document collection** such as *Arc42 Architecture*, made of **chapters**. The chapters can be nested, they hold text with tables, Mermaid, PlantUML and Draw.io diagrams and embedded OEA diagrams, and every change is kept as a version. The documentation is stored apart from the architecture entities: it is not part of catalogs or the lineage.
 
 You need `entity:read` to read the documentation and `entity:write` to start a document and to write it. An administrator defines the collections and assigns them to entity types; see [Editing the metamodel](../administration/metamodel-editing).
 
@@ -57,7 +57,14 @@ The *Mermaid* button inserts such a block. *Preview* shows the chapter as reader
 
 **OEA diagrams.** *Insert diagram* searches the diagrams by name and inserts a block with the language `oea-diagram` that holds the ID of the diagram. The chapter then shows that diagram read-only, with its name and the link *Open diagram*. If the diagram was deleted, the chapter shows *Diagram not available* in its place.
 
-Blocks with the language `plantuml` or `drawio` are shown as code for now.
+**PlantUML.** A code block with the language `plantuml` is drawn as a diagram by the PlantUML server that an administrator has set up (see [Diagram rendering](../administration/diagram-rendering)). The source is sent to that server; a source with an `!include` or `!import` directive is refused. In the preview, the diagram follows your typing after a short pause. Without a server, or if it cannot render, the block shows its code with a warning icon and the reason, for example *PlantUML rendering is not configured*; nothing is sent anywhere then.
+
+**Draw.io.** A code block with the language `drawio` holds the XML of a Draw.io diagram (`<mxGraphModel>`) and is shown as a preview, which OEA draws itself, also without any service. Shapes from the Draw.io libraries are drawn as plain rectangles in the preview. A block with invalid XML shows its code with an error mark; an empty block shows *Add Draw.io diagram*. When an administrator has set up the Draw.io editor, you can edit a diagram:
+
+- In the preview, choose **Open in Draw.io** under the diagram. The editor opens in a window of its own with the diagram; **Save & Exit** (in the menu of the editor) writes the diagram into the block, **Exit** closes the window without a change.
+- Choose **Insert Draw.io diagram** in the toolbar to insert an empty block at the cursor and open the editor with an empty canvas.
+
+You need `entity:write` and a writable document for both; without an editor URL, a Draw.io block shows only its preview. Draw.io may save a file with a compressed diagram; OEA cannot use that and asks you to turn the compression off in the file properties of Draw.io. If the diagram would make the chapter longer than 100,000 characters, the editor stays open with a message.
 
 ### Versions
 

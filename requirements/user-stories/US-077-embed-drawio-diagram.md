@@ -4,7 +4,7 @@ title: Embed a Draw.io Diagram in Arc42 Documentation
 use_case: UC-09
 requirement: REQ-078
 priority: should
-status: proposed
+status: in-progress
 story_points: 8
 created: 2026-06-26
 ---
@@ -26,6 +26,10 @@ created: 2026-06-26
 - [ ] Draw.io XML is sanitized before rendering (no script tags, no javascript: URIs) — AC6 REQ-078
 - [ ] Web portal: SVG visible read-only; no editor button
 - [ ] Configurable `drawioEditorUrl` (env/MetamodelConfiguration) for air-gapped deployments
+
+## Implementation Notes
+
+Realigned on 2026-12-05 to change `us-078-plantuml-drawio` (owner decisions 2026-12-05): the block is in the content of a chapter of the documentation of an entity (SCR-069); the editor URL is a system setting of an administrator (SCR-038, section "Diagram rendering"), and the `drawio` service of `compose.yaml` is the editor shipped with the deployment. The preview is drawn within the instance by `@maxgraph/core` in a sandboxed frame (stencil shapes of the draw.io libraries are drawn as rectangles). "Open in Draw.io" and "Insert Draw.io diagram" need `entity:write`, a writable document and a configured editor URL; without the URL the block shows only its preview. The entity autocomplete in labels (S20) and the web portal (SCR-051) follow with later changes.
 
 ## Technical Notes
 

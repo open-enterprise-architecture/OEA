@@ -27,6 +27,7 @@ import PortalPage from '../pages/PortalPage.vue'
 import ProfilePage from '../pages/ProfilePage.vue'
 import SecondFactorPage from '../pages/SecondFactorPage.vue'
 import SetupPage from '../pages/SetupPage.vue'
+import SystemSettingsPage from '../pages/SystemSettingsPage.vue'
 import StartPage from '../pages/StartPage.vue'
 import { session } from '../session/store'
 import { passwordChangeTarget, portalTarget } from './guards'
@@ -59,6 +60,8 @@ export const router = createRouter({
     { path: '/admin/override-roles', name: 'override-roles', component: OverrideRolesPage },
     { path: '/admin/roles', name: 'authorization-roles', component: AuthorizationRolesPage },
     { path: '/admin/service-accounts', name: 'service-accounts', component: ServiceAccountsPage },
+    // the system settings with the section "Diagram rendering" (SCR-038, us-078-plantuml-drawio)
+    { path: '/admin/settings', name: 'system-settings', component: SystemSettingsPage },
     // the plateaus of plateau mode (SCR-065, us-084-plateaus)
     { path: '/plateaus', name: 'plateaus', component: PlateausPage },
     { path: '/solutions', name: 'solutions', component: SolutionsPage },

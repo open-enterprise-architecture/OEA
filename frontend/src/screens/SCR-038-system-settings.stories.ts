@@ -1,0 +1,130 @@
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
+import type { Me } from '../api/session'
+import AppHeader from '../components/AppHeader.vue'
+import SystemSettingsPage from '../pages/SystemSettingsPage.vue'
+import { session } from '../session/store'
+import { backend, me, problem } from '../test/systemSettings'
+
+// SCR-038 System settings (UC-02; design D9 of us-078-plantuml-drawio): in this change the page holds the section
+// "Diagram rendering" for holders of `settings:manage` – the PlantUML server URL with its allowed internal hosts, the
+// Draw.io editor URL, a "Test connection" for each, "Save" and the dialog for a stale version (docs/screens/SCREENS.md).
+// The first story is the screen image.
+
+const CONFIGURED = { plantumlServerUrl: 'http://plantuml:8080', allowedHosts: ['plantuml'], drawioEditorUrl: 'https://drawio.example.org' }
+
+function screen(api: ReturnType<typeof backend>, props: Record<string, unknown> = {}): Story {
+  return {
+    render: () => ({
+      components: { AppHeader, SystemSettingsPage },
+      setup: () => {
+        session.me = me(['settings:manage', 'entity:read']) as unknown as Me
+        session.loaded = true
+        return { fetchFn: api.fetch, props }
+      },
+      template: `
+        <AppHeader :fetch-fn="fetchFn" />
+        <SystemSettingsPage :fetch-fn="fetchFn" v-bind="props" />`,
+    }),
+  }
+}
+
+const meta: Meta<typeof SystemSettingsPage> = {
+  title: 'Screens/SCR-038 System settings',
+  component: SystemSettingsPage,
+}
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+/** Both services configured, as an operator of the Compose setup does it. */
+export const DiagramRendering: Story = {
+  ...screen(backend({ settings: CONFIGURED })),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole('heading', { name: 'Diagram rendering' })).toBeInTheDocument()
+    await expect(canvas.getByTestId('plantuml-url')).toHaveValue('http://plantuml:8080')
+    await expect(canvas.getByTestId('drawio-url')).toHaveValue('https://drawio.example.org')
+    await expect(canvas.getAllByTestId('host-item')).toHaveLength(1)
+    await expect(canvas.getByTestId('plantuml-test')).toBeEnabled()
+    await expect(canvas.getByTestId('drawio-test')).toBeEnabled()
+    await expect(canvas.getByTestId('settings-save')).toBeDisabled()
+  },
+}
+
+/** A new instance: neither service is configured, and the tests wait for an URL. */
+export const NothingConfigured: Story = {
+  ...screen(backend()),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('hosts-empty')).toBeInTheDocument()
+    await expect(canvas.getByTestId('plantuml-url')).toHaveValue('')
+    await expect(canvas.getByTestId('plantuml-test')).toBeDisabled()
+    await expect(canvas.getByTestId('drawio-test')).toBeDisabled()
+  },
+}
+
+/** The PlantUML test runs in the backend and reports a reason. */
+export const PlantumlTestFailed: Story = {
+  ...screen(backend({ settings: CONFIGURED, test: { ok: false, reason: 'address-not-allowed' } })),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByTestId('plantuml-test'))
+    await expect(await canvas.findByTestId('plantuml-test-result')).toHaveTextContent('The address of the server is not allowed.')
+  },
+}
+
+/** The Draw.io test needs the saved URL: an edit disables it with "Save first". */
+export const DrawioTest: Story = {
+  ...screen(backend({ settings: CONFIGURED }), { drawioTest: async () => ({ ok: true }) }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByTestId('drawio-test'))
+    await expect(await canvas.findByTestId('drawio-test-result')).toHaveTextContent('The connection works.')
+    await userEvent.type(canvas.getByTestId('drawio-url'), 'x')
+    await expect(canvas.getByTestId('drawio-test')).toBeDisabled()
+    await expect(canvas.getByTestId('drawio-save-first')).toHaveTextContent('Save first')
+  },
+}
+
+/** Saving a changed Draw.io URL reloads the page, so that the new content security policy applies. */
+export const SaveReloads: Story = (() => {
+  const reload = fn()
+  return {
+    ...screen(backend(), { reload }),
+    play: async ({ canvasElement }) => {
+      const canvas = within(canvasElement)
+      await userEvent.type(await canvas.findByTestId('drawio-url'), 'https://drawio.example.org')
+      await userEvent.click(canvas.getByTestId('settings-save'))
+      await waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
+    },
+  }
+})()
+
+/** Another administrator saved first: the dialog offers "Reload". */
+export const StaleVersion: Story = {
+  ...screen(backend({ putProblem: problem(412, 'stale-version', { currentVersion: 2 }) })),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.type(await canvas.findByTestId('plantuml-url'), 'https://plantuml.example.org')
+    await userEvent.click(canvas.getByTestId('settings-save'))
+    const dialog = await within(canvasElement.ownerDocument.body).findByTestId('settings-stale')
+    await expect(dialog).toHaveTextContent('Another administrator saved the settings.')
+  },
+}
+
+/** Without `settings:manage` the page shows no section. */
+export const WithoutPermission: Story = {
+  render: () => ({
+    components: { SystemSettingsPage },
+    setup: () => {
+      const api = backend({ permissions: ['entity:read'] })
+      session.me = undefined
+      return { fetchFn: api.fetch }
+    },
+    template: '<SystemSettingsPage :fetch-fn="fetchFn" />',
+  }),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByTestId('settings-no-access')).toBeInTheDocument()
+  },
+}

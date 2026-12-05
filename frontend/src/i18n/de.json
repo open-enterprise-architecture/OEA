@@ -2291,7 +2291,8 @@
       "edit": "Bearbeiten",
       "language": "Sprache",
       "languageHint": "z. B. mermaid",
-      "content": "Inhalt des Kapitels"
+      "content": "Inhalt des Kapitels",
+      "insertDrawio": "Draw.io-Diagramm einfügen"
     },
     "diagram": {
       "loading": "Das Diagramm wird geladen …",
@@ -2314,6 +2315,80 @@
       "chapters": "{count} Kapitel",
       "none": "Keine Dokumentation.",
       "startFailed": "Die Dokumentation konnte nicht gestartet werden."
+    },
+    "plantuml": {
+      "not-configured": "PlantUML-Rendering ist nicht konfiguriert",
+      "include": "Der Quelltext enthält eine Include- oder Import-Anweisung, die nicht erlaubt ist.",
+      "address-not-allowed": "Der PlantUML-Server darf unter seiner Adresse nicht erreicht werden.",
+      "unreachable": "Der PlantUML-Server ist nicht erreichbar.",
+      "timeout": "Der PlantUML-Server hat nicht rechtzeitig geantwortet.",
+      "invalid-response": "Der PlantUML-Server konnte den Quelltext nicht rendern.",
+      "not-https": "Der PlantUML-Server konnte nicht sicher (HTTPS) erreicht werden.",
+      "failed": "Das Diagramm konnte nicht gerendert werden."
+    },
+    "drawio": {
+      "title": "Draw.io",
+      "description": "Bearbeite das Diagramm in Draw.io. Speichern übernimmt es ins Kapitel.",
+      "preview": "Vorschau des Draw.io-Diagramms",
+      "add": "Draw.io-Diagramm hinzufügen",
+      "open": "In Draw.io öffnen",
+      "invalidSource": "Das Draw.io-Diagramm ist kein gültiges XML (mxGraphModel).",
+      "invalid": "Draw.io hat etwas gespeichert, das kein Diagramm ist.",
+      "compressed": "Draw.io hat ein komprimiertes Diagramm gespeichert, das nicht verwendet werden kann. Schalte die Komprimierung in den Dateieigenschaften von Draw.io aus und speichere erneut.",
+      "limit": "Mit diesem Diagramm wäre das Kapitel länger als 100.000 Zeichen."
+    }
+  },
+  "systemSettings": {
+    "title": "Systemeinstellungen",
+    "noAccess": "Die Systemeinstellungen erfordern die Berechtigung, Einstellungen zu verwalten.",
+    "loadFailed": "Die Systemeinstellungen konnten nicht geladen werden.",
+    "loading": "Systemeinstellungen werden geladen …",
+    "rendering": {
+      "title": "Diagramm-Rendering",
+      "description": "PlantUML und Draw.io sind eigene Dienste, die eine Administratorin oder ein Administrator hier einschaltet. Nichts ist vorkonfiguriert, und ohne URL verlassen keine Inhalte die Instanz.",
+      "manual": "Handbuch: Diagramm-Rendering",
+      "plantuml": {
+        "title": "PlantUML",
+        "url": "URL des PlantUML-Servers",
+        "urlHint": "Der Quelltext von PlantUML-Blöcken wird zum Rendern an diesen Server gesendet. Leer lassen, um das Rendering auszuschalten.",
+        "hosts": "Erlaubte interne Hosts",
+        "hostsHint": "Hosts des PlantUML-Servers, die auf private Adressen auflösen dürfen, z. B. plantuml für http://plantuml:8080. Höchstens 20.",
+        "host": "Hostname oder IP-Adresse",
+        "addHost": "Host hinzufügen",
+        "removeHost": "{host} entfernen",
+        "noHosts": "Kein interner Host ist erlaubt.",
+        "hostsFull": "20 Hosts sind das Maximum."
+      },
+      "drawio": {
+        "title": "Draw.io",
+        "url": "URL des Draw.io-Editors",
+        "urlHint": "Der Browser lädt den Editor von diesem Origin, z. B. https://drawio.example.org. Leer lassen, um keinen Editor anzubieten.",
+        "saveFirst": "Erst speichern"
+      },
+      "test": "Verbindung testen",
+      "testing": "Test läuft …",
+      "testOk": "Die Verbindung funktioniert.",
+      "reason": {
+        "address-not-allowed": "Die Adresse des Servers ist nicht erlaubt. Erlaube den Host oder nutze eine öffentliche Adresse.",
+        "unreachable": "Der Server ist nicht erreichbar.",
+        "timeout": "Der Server hat nicht rechtzeitig geantwortet.",
+        "invalid-response": "Der Server hat geantwortet, aber nicht wie ein PlantUML- oder Draw.io-Server.",
+        "not-https": "Der Server konnte nicht sicher erreicht werden (HTTPS oder sein Zertifikat)."
+      },
+      "save": "Speichern",
+      "saving": "Speichern …",
+      "saved": "Gespeichert.",
+      "errors": {
+        "plantumlServerUrl": "Die URL des PlantUML-Servers muss eine absolute https-URL sein, oder http für einen erlaubten Host, ohne Benutzerangabe, Query und Fragment.",
+        "drawioEditorUrl": "Die URL des Draw.io-Editors muss ein Origin sein (Schema, Host und Port): https, oder http für localhost.",
+        "allowedHosts": "Ein erlaubter Host ist ein Hostname oder eine IP-Adresse ohne Schema, Port und Pfad und kommt einmal vor.",
+        "generic": "Die Einstellungen konnten nicht gespeichert werden."
+      },
+      "stale": {
+        "title": "Die Einstellungen haben sich geändert",
+        "body": "Eine andere Administratorin oder ein anderer Administrator hat die Einstellungen gespeichert. Lade sie neu, um die aktuellen Werte zu sehen; deine Änderungen sind nicht gespeichert.",
+        "reload": "Neu laden"
+      }
     }
   }
 }

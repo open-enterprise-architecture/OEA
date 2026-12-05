@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { renderDocument, renderMarkdown, sanitize } from './markdown'
+import { renderDocument, replaceBlockSource, renderMarkdown, sanitize } from './markdown'
 
 // spec repository/documentation-rendering "Sanitized output", "Other code blocks" and "Embedded OEA diagrams"
 // (design D7 of us-071-entity-documentation; REQ-180 AC1)
@@ -48,8 +48,8 @@ describe('renderDocument', () => {
     const diagram = '1b4e28ba-2fa1-11d2-883f-0016d3cca427'
     const { html, blocks } = renderDocument(`Before\n\n\`\`\`mermaid\ngraph LR; A-->B;\n\`\`\`\n\n\`\`\`oea-diagram\n${diagram}\n\`\`\`\n\nAfter`)
     expect(blocks).toEqual([
-      { kind: 'mermaid', source: 'graph LR; A-->B;\n' },
-      { kind: 'oea-diagram', source: `${diagram}\n` },
+      { kind: 'mermaid', source: 'graph LR; A-->B;\n', lines: [2, 5] },
+      { kind: 'oea-diagram', source: `${diagram}\n`, lines: [6, 9] },
     ])
     const placeholders = [...dom(html).querySelectorAll('div[data-oea-block]')]
     expect(placeholders.map((node) => node.getAttribute('data-oea-block'))).toEqual(['0', '1'])
@@ -58,13 +58,20 @@ describe('renderDocument', () => {
     expect(html).not.toContain(diagram)
   })
 
-  it.each(['plantuml', 'drawio', 'js', 'sql'])('keeps a %s block as code', (language) => {
+  it.each(['js', 'sql'])('keeps a %s block as code', (language) => {
     const { html, blocks } = renderDocument(`\`\`\`${language}\nsome code\n\`\`\``)
     expect(blocks).toEqual([])
     const code = dom(html).querySelector('pre > code')
     expect(code?.textContent).toBe('some code\n')
     expect(code?.getAttribute('class')).toBe(`language-${language}`)
     expect(dom(html).querySelector('div[data-oea-block]')).toBeNull()
+  })
+
+  it.each(['plantuml', 'drawio'])('turns a %s fence into a placeholder with its lines', (language) => {
+    const { html, blocks } = renderDocument(`Text\n\n\`\`\`${language}\nsome code\n\`\`\`\n`)
+    expect(blocks).toEqual([{ kind: language, source: 'some code\n', lines: [2, 5] }])
+    expect(dom(html).querySelector('div[data-oea-block="0"]')).not.toBeNull()
+    expect(html).not.toContain('some code')
   })
 
   it('does not turn a data-oea-block of the source into a placeholder', () => {
@@ -107,5 +114,38 @@ describe('renderMarkdown for the text widget', () => {
     const html = renderMarkdown('```mermaid\ngraph LR; A-->B;\n```')
     expect(dom(html).querySelector('pre > code')?.textContent).toBe('graph LR; A-->B;\n')
     expect(dom(html).querySelector('div')).toBeNull()
+  })
+})
+
+describe('replaceBlockSource', () => {
+  const text = (body: string) => `Before\n\n\`\`\`drawio\n${body}\n\`\`\`\n\nAfter`
+
+  it('puts the source between the fences and keeps the rest', () => {
+    const original = text('<mxGraphModel/>')
+    const block = renderDocument(original).blocks[0]!
+    expect(replaceBlockSource(original, block, '<mxGraphModel><root/></mxGraphModel>')).toBe(text('<mxGraphModel><root/></mxGraphModel>'))
+  })
+
+  it('fills an empty block and empties a filled one', () => {
+    const empty = 'A\n\n```drawio\n```\n\nB'
+    expect(replaceBlockSource(empty, renderDocument(empty).blocks[0]!, 'x')).toBe('A\n\n```drawio\nx\n```\n\nB')
+    const filled = text('x\ny')
+    expect(replaceBlockSource(filled, renderDocument(filled).blocks[0]!, '')).toBe('Before\n\n```drawio\n```\n\nAfter')
+  })
+
+  it('replaces a block that the document does not close', () => {
+    const open = 'A\n\n```drawio\nold'
+    expect(replaceBlockSource(open, renderDocument(open).blocks[0]!, 'new')).toBe('A\n\n```drawio\nnew')
+  })
+
+  it('replaces only the chosen of two blocks', () => {
+    const two = `${text('one')}\n\n\`\`\`drawio\ntwo\n\`\`\``
+    const blocks = renderDocument(two).blocks
+    expect(replaceBlockSource(two, blocks[1]!, 'second')).toBe(`${text('one')}\n\n\`\`\`drawio\nsecond\n\`\`\``)
+  })
+
+  it('refuses a source that holds a fence line', () => {
+    const original = text('x')
+    expect(replaceBlockSource(original, renderDocument(original).blocks[0]!, 'a\n```\nb')).toBeUndefined()
   })
 })

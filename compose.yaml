@@ -69,6 +69,26 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
 
+  # Diagram rendering (us-078-plantuml-drawio): both are switched on by an administrator in the system settings
+  # ("Diagram rendering"); neither is preconfigured, and the backend gets no variable for them. The operator pulls and
+  # runs the images and is responsible for their licenses (ADR-043, THIRD-PARTY-LICENSES.md).
+  plantuml:
+    image: docker.io/plantuml/plantuml-server:jetty-v1.2026.10@sha256:3719f4a9b0b061f1aa42d14d130388f831954ca65685d521b6c5b72301e993e6
+    environment:
+      # no file access and no URL includes: the source comes from users of OEA
+      PLANTUML_SECURITY_PROFILE: SANDBOX
+    ports:
+      # Diagnostics only: the backend reaches the service as http://plantuml:8080 on the Compose network
+      - "${OEA_PLANTUML_BIND:-127.0.0.1}:${OEA_PLANTUML_PORT:-8082}:8080"
+    restart: unless-stopped
+
+  drawio:
+    image: docker.io/jgraph/drawio:32.8.0@sha256:c1f97fa58e3340b4ef6be808b64cbd112aa1e433fcf8e6c66f32606fbb4efcc0
+    ports:
+      # Publish behind the TLS reverse proxy under a host of its own: the editor needs an origin of its own (ADR-036 §8)
+      - "${OEA_DRAWIO_BIND:-127.0.0.1}:${OEA_DRAWIO_PORT:-8081}:8080"
+    restart: unless-stopped
+
 volumes:
   postgres-data:
 

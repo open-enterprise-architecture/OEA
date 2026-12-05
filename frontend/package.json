@@ -19,7 +19,7 @@
     "pretest:stories": "npm run generate:api",
     "test:stories": "vitest run --project storybook",
     "prebuild": "npm run generate:api",
-    "build": "vue-tsc --build && vite build",
+    "build": "vue-tsc --build && vite build --config vite.viewer.config.ts && vite build",
     "test:csp": "node scripts/csp-smoke.mjs",
     "preview": "vite preview",
     "storybook": "storybook dev -p 6006",
@@ -28,6 +28,7 @@
     "render:screens": "node scripts/render-screens.mjs storybook-static ../docs/screens"
   },
   "dependencies": {
+    "@maxgraph/core": "^0.25.2",
     "@nuxt/ui": "^4.13.1",
     "@simplewebauthn/browser": "^14.0.0",
     "@tiptap/extension-table": "3.35.0",

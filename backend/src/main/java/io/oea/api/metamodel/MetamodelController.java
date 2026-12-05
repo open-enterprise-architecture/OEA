@@ -589,7 +589,7 @@ public class MetamodelController implements MetamodelApi {
 	 * {@code null} without the header or for {@code *}; {@code -1}, which never matches, for a
 	 * value that is not one quoted version (also a weak ETag, which If-Match never matches).
 	 */
-	static Long expectedVersion(String ifMatch) {
+	public static Long expectedVersion(String ifMatch) {
 		if (ifMatch == null || ifMatch.isBlank() || "*".equals(ifMatch.strip())) {
 			return null;
 		}

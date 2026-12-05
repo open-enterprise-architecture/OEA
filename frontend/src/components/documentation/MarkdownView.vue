@@ -1,13 +1,26 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { renderDocument } from '../../markdown/markdown'
+import { PLANTUML_DEBOUNCE_MS } from '../../markdown/plantuml'
+import DrawioBlock from './DrawioBlock.vue'
 import MermaidBlock from './MermaidBlock.vue'
 import OeaDiagramBlock from './OeaDiagramBlock.vue'
+import PlantumlBlock from './PlantumlBlock.vue'
 
-// The read view and the preview of a chapter (design D7 of us-071-entity-documentation): the sanitized HTML of the
-// Markdown, with a component mounted into the placeholder of every `mermaid` and `oea-diagram` block. The source of a
-// block stays in the renderer; only its index is in the DOM.
-const props = defineProps<{ source: string; fetchFn?: typeof fetch }>()
+// The read view and the preview of a chapter (design D7 of us-071-entity-documentation, D4 to D6 of
+// us-078-plantuml-drawio): the sanitized HTML of the Markdown, with a component mounted into the placeholder of every
+// `mermaid`, `oea-diagram`, `plantuml` and `drawio` block. The source of a block stays in the renderer; only its index is
+// in the DOM. In the editor preview (`editable`) a `drawio` block can be edited: it reports the new XML as `replace` with
+// the index of the block.
+const props = defineProps<{
+  source: string
+  fetchFn?: typeof fetch
+  /** the preview of a writable chapter: the PlantUML request is debounced and a Draw.io block can be edited */
+  editable?: boolean
+  /** whether the chapter can hold the XML a block would get; by the index of the block */
+  accept?: (index: number, xml: string) => boolean
+}>()
+const emit = defineEmits<{ replace: [index: number, xml: string] }>()
 const root = ref<HTMLElement>()
 const targets = ref<(HTMLElement | undefined)[]>([])
 const rendered = computed(() => renderDocument(props.source))
@@ -33,6 +46,8 @@ onMounted(collect)
     <template v-for="(block, index) in rendered.blocks" :key="`${index}-${block.kind}`">
       <Teleport v-if="targets[index]" :to="targets[index]!">
         <MermaidBlock v-if="block.kind === 'mermaid'" :source="block.source" />
+        <PlantumlBlock v-else-if="block.kind === 'plantuml'" :source="block.source" :fetch-fn="fetchFn" :debounce="editable ? PLANTUML_DEBOUNCE_MS : 0" />
+        <DrawioBlock v-else-if="block.kind === 'drawio'" :source="block.source" :fetch-fn="fetchFn" :editable="editable" :accept="accept ? (xml: string) => accept!(index, xml) : undefined" @save="emit('replace', index, $event)" />
         <OeaDiagramBlock v-else :source="block.source" :fetch-fn="fetchFn" />
       </Teleport>
     </template>

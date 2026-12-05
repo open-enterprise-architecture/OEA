@@ -42,6 +42,7 @@ Das sind Richtwerte, geschätzt aus der Architektur; gemessene Werte folgen mit 
    | `OEA_KEK_FILE` | Pfad der Datei mit dem Key-Encryption-Key |
    | `OEA_HTTP_BIND`, `OEA_HTTP_PORT` | optional: veröffentlichte Adresse, Standard `127.0.0.1:8080` |
    | `OEA_LOG_FORMAT` | optional: `ecs`, `logstash` oder `gelf` für JSON-Logs, Standard ist Klartext (siehe [Log-Format](../administration/operations#log-format)) |
+   | `OEA_PLANTUML_BIND`, `OEA_PLANTUML_PORT`, `OEA_DRAWIO_BIND`, `OEA_DRAWIO_PORT` | optional: veröffentlichte Adressen der Diagramm-Dienste, Standard `127.0.0.1:8082` und `127.0.0.1:8081` (siehe [Diagramm-Dienste](#diagramm-dienste)) |
    | `OEA_TRUSTED_PROXIES` | optional: Adressen deiner Reverse Proxys, Standard sind Loopback und die privaten Netze (siehe [Reverse Proxy](#reverse-proxy)) |
 
 2. Erzeuge den Key-Encryption-Key. Er verschlüsselt gespeicherte Geheimnisse (zweite Faktoren, Client-Secrets von Identity-Providern). Bewahre ihn außerhalb der Datenbank-Backups auf:
@@ -72,6 +73,12 @@ Weiter geht es mit dem [ersten Administrator](./first-administrator).
 ::: warning Öffentlicher Zugriff
 Mach die Instanz nicht aus dem Internet erreichbar, bevor die Setup-Phase beendet ist (siehe [Erster Administrator](./first-administrator)). Stell einen Reverse Proxy mit TLS vor OEA: Das Portal braucht `https`, weil das Session-Cookie `Secure` ist und das Backend `Strict-Transport-Security` sendet. Setze die öffentliche Adresse mit `OEA_WEB_PUBLIC_URL` (`https`), bevor du einen Identity-Provider anbindest.
 :::
+
+## Diagramm-Dienste
+
+`compose.yaml` startet außerdem die Dienste `plantuml` (ein PlantUML-Server) und `drawio` (den Draw.io-Editor), die die Diagramme der [Dokumentation einer Entität](../usage/entity-documentation) rendern und bearbeiten. Sie sind optional und werden von einer Administratorin oder einem Administrator in den Systemeinstellungen eingeschaltet; nichts ist vorkonfiguriert, und das Backend braucht dafür keine Variable. Veröffentliche `drawio` hinter deinem TLS-Proxy unter einem eigenen Host; [Diagramm-Rendering](../administration/diagram-rendering) beschreibt beide Dienste, die Einstellungen und die Tests.
+
+Die Images `plantuml/plantuml-server` (der PlantUML-Server, GPL-3.0) und `jgraph/drawio` (Draw.io, Apache-2.0) werden, wie das Image `postgres`, nicht mit OEA ausgeliefert: `compose.yaml` verweist nur darauf, du ziehst und betreibst sie selbst und bist dafür verantwortlich, ihre Lizenzen einzuhalten.
 
 ## Reverse Proxy
 

@@ -2,12 +2,12 @@
 title: Entitäten dokumentieren
 covers:
   screens: [SCR-069]
-  stories: [US-071, US-129, US-130]
+  stories: [US-071, US-072, US-077, US-129, US-130]
 ---
 
 # Entitäten dokumentieren
 
-Du dokumentierst eine Entität, zum Beispiel ein System, strukturiert direkt dort, wo sie in OEA lebt: ein **Dokument** je Entität und je **Dokumentensammlung** wie *Arc42 Architecture*, aufgebaut aus **Kapiteln**. Die Kapitel lassen sich verschachteln, sie enthalten Text mit Tabellen, Mermaid-Diagrammen und eingebetteten OEA-Diagrammen, und jede Änderung bleibt als Version erhalten. Die Dokumentation liegt getrennt von den Architekturentitäten: Sie gehört weder zu Katalogen noch zur Herkunft.
+Du dokumentierst eine Entität, zum Beispiel ein System, strukturiert direkt dort, wo sie in OEA lebt: ein **Dokument** je Entität und je **Dokumentensammlung** wie *Arc42 Architecture*, aufgebaut aus **Kapiteln**. Die Kapitel lassen sich verschachteln, sie enthalten Text mit Tabellen, Mermaid-, PlantUML- und Draw.io-Diagrammen und eingebetteten OEA-Diagrammen, und jede Änderung bleibt als Version erhalten. Die Dokumentation liegt getrennt von den Architekturentitäten: Sie gehört weder zu Katalogen noch zur Herkunft.
 
 Du brauchst `entity:read`, um die Dokumentation zu lesen, und `entity:write`, um ein Dokument zu starten und zu schreiben. Eine Administratorin oder ein Administrator legt die Sammlungen fest und ordnet sie Entitätstypen zu; siehe [Metamodell bearbeiten](../administration/metamodel-editing).
 
@@ -57,7 +57,14 @@ Die Schaltfläche *Mermaid* fügt einen solchen Block ein. *Vorschau* zeigt das 
 
 **OEA-Diagramme.** *Diagramm einfügen* sucht Diagramme nach dem Namen und fügt einen Block mit der Sprache `oea-diagram` ein, der die ID des Diagramms enthält. Das Kapitel zeigt dieses Diagramm dann schreibgeschützt, mit seinem Namen und dem Link *Diagramm öffnen*. Wurde das Diagramm gelöscht, zeigt das Kapitel an seiner Stelle *Diagramm nicht verfügbar*.
 
-Blöcke mit der Sprache `plantuml` oder `drawio` werden vorerst als Code gezeigt.
+**PlantUML.** Ein Codeblock mit der Sprache `plantuml` wird von dem PlantUML-Server als Diagramm gezeichnet, den eine Administratorin oder ein Administrator eingerichtet hat (siehe [Diagramm-Rendering](../administration/diagram-rendering)). Der Quelltext wird an diesen Server gesendet; ein Quelltext mit einer `!include`- oder `!import`-Anweisung wird zurückgewiesen. In der Vorschau folgt das Diagramm deiner Eingabe nach einer kurzen Pause. Ohne Server, oder wenn er nicht rendern kann, zeigt der Block seinen Code mit einem Warnsymbol und dem Grund, zum Beispiel *PlantUML-Rendering ist nicht konfiguriert*; dann wird nichts irgendwohin gesendet.
+
+**Draw.io.** Ein Codeblock mit der Sprache `drawio` enthält das XML eines Draw.io-Diagramms (`<mxGraphModel>`) und wird als Vorschau gezeigt, die OEA selbst zeichnet, auch ohne jeden Dienst. Formen aus den Draw.io-Bibliotheken werden in der Vorschau als einfache Rechtecke gezeichnet. Ein Block mit ungültigem XML zeigt seinen Code mit einer Fehlermarke; ein leerer Block zeigt *Draw.io-Diagramm hinzufügen*. Hat eine Administratorin oder ein Administrator den Draw.io-Editor eingerichtet, kannst du ein Diagramm bearbeiten:
+
+- Wähle in der Vorschau unter dem Diagramm **In Draw.io öffnen**. Der Editor öffnet sich in einem eigenen Fenster mit dem Diagramm; **Speichern & Beenden** (im Menü des Editors) schreibt das Diagramm in den Block, **Beenden** schließt das Fenster ohne Änderung.
+- Wähle in der Werkzeugleiste **Draw.io-Diagramm einfügen**, um am Cursor einen leeren Block einzufügen und den Editor mit leerer Zeichenfläche zu öffnen.
+
+Du brauchst für beides `entity:write` und ein schreibbares Dokument; ohne Editor-URL zeigt ein Draw.io-Block nur seine Vorschau. Draw.io kann eine Datei mit komprimiertem Diagramm speichern; OEA kann das nicht verwenden und bittet dich, die Komprimierung in den Dateieigenschaften von Draw.io auszuschalten. Würde das Diagramm das Kapitel über 100.000 Zeichen verlängern, bleibt der Editor mit einer Meldung offen.
 
 ### Versionen
 

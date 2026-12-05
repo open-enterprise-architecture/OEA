@@ -76,12 +76,17 @@ BOOT_PLUGIN_LIBRARIES = [
      "https://spring.io/projects/spring-boot"),
 ]
 
-# Main licenses of the base images (runtime environment, ADR-043 point 4)
+# Main licenses of the images (runtime environment, ADR-043 point 4): the base image of the OEA image and the helper
+# service images of compose.yaml, which OEA does not distribute (the operator pulls and runs them)
 IMAGE_LICENSES = {
     "eclipse-temurin": ("Eclipse Temurin JRE (OpenJDK) on Ubuntu",
                         "GPL-2.0-with-classpath-exception (JRE); operating system packages under their own licenses"),
     "postgres": ("PostgreSQL on Alpine Linux",
                  "PostgreSQL (database); operating system packages under their own licenses"),
+    "plantuml-server": ("PlantUML server (service `plantuml`, diagram rendering)",
+                        "GPL-3.0 (PlantUML server); PlantUML under its own licenses; operating system packages under their own licenses"),
+    "drawio": ("Draw.io (service `drawio`, diagram editor)",
+               "Apache-2.0 (Draw.io); operating system packages under their own licenses"),
 }
 
 
@@ -192,11 +197,13 @@ def render(backend: list[Component], frontend: list[Component], images: list[tup
     lines += ["", f"## Frontend Bundle ({len(frontend)})", ""] + table(frontend)
     lines += [
         "",
-        "## Runtime Environment (Container Base Images)",
+        "## Runtime Environment (Container Images, for Information)",
         "",
-        "The container images are built on these base images. OEA does not link against the operating system;"
-        " the GPL-2.0 of the Java runtime carries the Classpath Exception. They are listed for information and are"
-        " not subject to the library rule of ADR-043.",
+        "The container images of OEA are built on the first image below, and OEA does not link against the operating"
+        " system; the GPL-2.0 of the Java runtime carries the Classpath Exception. The other images are helper"
+        " services that `compose.yaml` only references: OEA does not distribute them, the operator pulls and runs"
+        " them and is responsible for complying with their licenses. All images are listed for information"
+        " (name, image, main license) and are not subject to the library rule of ADR-043.",
         "",
         "| Image | Reference | Licenses |",
         "|---|---|---|",

@@ -52,12 +52,12 @@ public class MetamodelChangeException extends RuntimeException {
 		this.currentVersion = currentVersion;
 	}
 
-	static MetamodelChangeException preconditionRequired(String element) {
+	public static MetamodelChangeException preconditionRequired(String element) {
 		return new MetamodelChangeException(Reason.PRECONDITION_REQUIRED,
 				"The write requires If-Match with the current version of the " + element + ".", List.of(), null);
 	}
 
-	static MetamodelChangeException staleVersion(String element, int currentVersion) {
+	public static MetamodelChangeException staleVersion(String element, int currentVersion) {
 		return new MetamodelChangeException(Reason.STALE_VERSION,
 				"The " + element + " was changed meanwhile; its current version is " + currentVersion + ".", List.of(),
 				null, currentVersion);

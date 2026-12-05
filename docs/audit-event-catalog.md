@@ -380,6 +380,17 @@ An administrator changed the password policy or the switch of password login of 
 | Target | `settings`, `password-policy` |
 | Details | `old`, `new`: each with `minLength`, `requireUppercase`, `requireLowercase`, `requireDigits`, `requireSpecialChars`, `expiryDays`, `historyCount`, `personPasswordLogin` |
 
+### `settings.diagram-rendering-changed`
+
+An administrator changed the PlantUML server URL, its allowed internal hosts or the Draw.io editor URL (change us-078-plantuml-drawio, REQ-178, REQ-078). A write that changes nothing and a rejected write are not audited; neither are the connection test of the PlantUML server and the rendering of PlantUML source.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `security` / `high` / `success` |
+| Actor | the administrator |
+| Target | `diagram-rendering`, `1` |
+| Details | `old`, `new`: each only with the changed fields of `plantumlServerUrl`, `allowedHosts` and `drawioEditorUrl`; the URLs are not secret, because user info is rejected |
+
 ### `auth.password-changed`
 
 A person or the system admin account changed the own local password (REQ-173 AC2); the other sessions of the principal were revoked.

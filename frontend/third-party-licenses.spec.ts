@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { describePackage, licenseEntry } from './third-party-licenses.ts'
+import { describePackage, licenseEntry, mergePackages, type BundledPackage } from './third-party-licenses.ts'
 
 function packageWith(files: Record<string, string>, manifest: Record<string, unknown> = { name: 'echarts', version: '6.1.0', license: 'Apache-2.0', repository: 'git+https://github.com/apache/echarts.git' }): string {
   const root = mkdtempSync(join(tmpdir(), 'oea-licenses-'))
@@ -56,5 +56,20 @@ describe('third-party licenses of the bundle', () => {
     expect(describePackage(packageWith({ LICENSE: 'text' }, { name: 'unknown-package', version: '1.0.0' })).license).toBe('UNKNOWN')
     // a declared license wins
     expect(describePackage(packageWith({}, { name: 'khroma', version: '2.1.0', license: 'ISC' })).license).toBe('ISC')
+  })
+})
+
+// the Draw.io viewer is a build of its own (us-078-plantuml-drawio): its packages are listed with those of the main bundle
+describe('merging the packages of two builds', () => {
+  const entry = (name: string, version: string, licenseText = ''): BundledPackage => ({ name, version, license: 'MIT', repository: '', licenseText, noticeText: '' })
+
+  it('lists a package of both builds once, sorted by name and version', () => {
+    const merged = mergePackages([entry('vue', '3.5.0'), entry('dompurify', '3.4.0')], [entry('@maxgraph/core', '0.25.2'), entry('dompurify', '3.4.0', 'text'), entry('dompurify', '3.3.0')])
+    expect(merged.map((item) => `${item.name}@${item.version}`)).toEqual(['@maxgraph/core@0.25.2', 'dompurify@3.3.0', 'dompurify@3.4.0', 'vue@3.5.0'])
+  })
+
+  it('keeps the packages of one list when the other is empty', () => {
+    expect(mergePackages([entry('vue', '3.5.0')], [])).toHaveLength(1)
+    expect(mergePackages([], [])).toEqual([])
   })
 })

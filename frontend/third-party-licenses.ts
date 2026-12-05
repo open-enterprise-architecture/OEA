@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Plugin } from 'vite'
 
@@ -66,12 +66,30 @@ export function licenseEntry(p: BundledPackage): string {
   return `${p.name} ${p.version} (${p.license})\n${p.repository}\n\n${p.licenseText || `License: ${p.license}`}${notice}\n`
 }
 
+/** The packages of two lists, once per name and version, sorted. */
+export function mergePackages(...lists: BundledPackage[][]): BundledPackage[] {
+  const byKey = new Map<string, BundledPackage>()
+  for (const list of lists) {
+    for (const entry of list) {
+      byKey.set(`${entry.name}@${entry.version}`, entry)
+    }
+  }
+  return [...byKey.values()].sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version))
+}
+
+export interface ThirdPartyLicensesOptions {
+  /** also write `third-party-packages.full.json` with the license texts, for the build that merges this one */
+  full?: boolean
+  /** the `third-party-packages.full.json` of another build, whose packages are listed as well */
+  also?: string
+}
+
 /**
  * Lists the third-party packages that end up in the bundle and ships their license texts and
  * notices (ADR-043; Apache-2.0 section 4(d) for `NOTICE` files): `third-party-licenses.txt` for
  * users, `third-party-packages.json` for scripts/generate_third_party_licenses.py.
  */
-export function thirdPartyLicenses(): Plugin {
+export function thirdPartyLicenses(options: ThirdPartyLicensesOptions = {}): Plugin {
   return {
     name: 'oea-third-party-licenses',
     apply: 'build',
@@ -87,9 +105,12 @@ export function thirdPartyLicenses(): Plugin {
           }
         }
       }
-      const packages = [...roots]
-        .map(describePackage)
-        .sort((a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version))
+      const other: BundledPackage[] =
+        options.also && existsSync(options.also) ? (JSON.parse(readFileSync(options.also, 'utf8')) as BundledPackage[]) : []
+      const packages = mergePackages([...roots].map(describePackage), other)
+      if (options.full) {
+        this.emitFile({ type: 'asset', fileName: 'third-party-packages.full.json', source: `${JSON.stringify(packages, null, 2)}\n` })
+      }
       this.emitFile({
         type: 'asset',
         fileName: 'third-party-packages.json',
