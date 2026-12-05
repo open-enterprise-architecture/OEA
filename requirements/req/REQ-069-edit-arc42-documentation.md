@@ -1,18 +1,18 @@
 ---
 id: REQ-069
-title: Edit and display Arc42 documentation for an entity
+title: Edit and display the documentation of an entity
 type: functional
 priority: should
-status: proposed
-version: 0.1.0
+status: accepted
+version: 0.2.0
 created: 2026-06-26
-last_updated: 2026-06-26
+last_updated: 2026-12-05
 author: requirements-engineer
 references:
   use_cases:
     - UC-09
   business_objects:
-    - arc42
+    - document-collection
     - entity
   stakeholders:
     - SH-04
@@ -24,124 +24,89 @@ supersedes: []
 superseded_by: []
 ---
 
-# REQ-069: Edit and display Arc42 documentation for an entity
+# REQ-069: Edit and display the documentation of an entity
 
 ## Statement
 
-For every ArchitectureEntity whose EntityType is assigned to at least one Arc42ChapterCollection, the system MUST display an "Arc42 Documentation" tab. This tab shows all configured questions of the assigned collections and enables creating, editing and deleting Arc42MetaObject answer entities (REQ-068). Creating an answer MUST automatically generate an `arc42-describes` connection between the answer entity and the subject entity. The system MUST display a progress indicator (answered vs. open questions).
+For every entity whose metatype (or a base type) is assigned to at least one active document collection (REQ-067), the system MUST offer the documentation of the entity in the tab "Documentation" of the entity details. The documentation is stored in tables of its own, apart from the architecture entities (owner decisions 2026-11-29): a **document** per entity and collection holds free, nested **chapters** (REQ-132, REQ-133) that the templates of the collection only seed. Holders of `entity:write` MUST be able to start a document and to create, change, move, delete and restore the chapters (REQ-068 for the content); `entity:read` reads. The system MUST display a progress indicator (chapters with content against all chapters, for example "3 / 12 written").
 
 ## Rationale
 
-Without the tab as an entry point, the solution architect lacks context: they would have to search for Arc42 answers as free-standing entities instead of seeing them in the context of the system. The tab makes Arc42 documentation a first-class feature in the system detail view.
+Without the tab as an entry point, the solution architect lacks context: they would have to search for documentation as free-standing objects instead of seeing it in the context of the system. The tab makes the documentation a first-class feature in the entity details; a page of its own per entity and collection (SCR-069) edits it.
 
 ## Context
 
-The implementation follows the pattern: "detail view of an ArchitectureEntity" + "Arc42 tab" as an additional tab alongside Properties, Connections, Diagrams. The questions come from the collections (MetamodelConfiguration), the answers are entities in the repository.
+Realigned on 2026-12-05 to the contract of change `us-071-entity-documentation` (owner decisions 2026-11-29 and 2026-12-05): the earlier model of answer entities (`arc42-meta-object`) linked by an `arc42-describes` connection is replaced by the tables `entity_documents`, `entity_document_chapters` and `entity_document_chapter_versions` (V56). The questions of the collections are the guiding questions of the chapters seeded from the templates.
 
 ## Type-Specific Fields
 
-### Tab Structure
+### Tab and Page
 
 ```text
-[Basic data] [Properties] [Connections] [Diagrams] [Arc42 Documentation]
-                                                    ↑ only if collection assigned
+[Overview] [Connections] [Diagrams] [Lineage] [Documentation] [History]
+                                                ↑ only if a document exists or a collection is offered
 
-Arc42 Documentation
-├── [Collection A: Standard Arc42 (4/12 answered)]    ← progress chip
-│   ├── 1. Context boundary  ✓  [Edit]
-│   ├── 2. Quality goals     ✗  [Answer now]
-│   ├── ...
-└── [Collection B: Security Review (0/5)]
-    ├── ...
+Documentation
+├── Arc42 Architecture   [3 / 12 written]  [Open]        ← the document, with its progress chip
+└── Security Review      (8 chapters)      [Start]       ← offered; Start only with entity:write
 ```
 
-### Create / Edit Answer
+"Open" leads to SCR-069 `/entities/{id}/documentation/{collectionId}`: the chapter tree on the left, the selected chapter with its guiding question, the editor, "Save" and "Versions" on the right.
 
-- `POST /api/v1/entities` with entityTypeId=`arc42-meta-object` (or subtype), `questionRef`, `name`, `content`
-- At the same time: `POST /api/v1/entities` with entityTypeId=`arc42-describes`, sourceEntityId=new-answer-id, targetEntityId=subject-id
-- Both in one transaction
+### API
 
-### Delete Answer
+All paths are under `/entities/{id}/documentation` (contract `api/openapi.yaml`, tag "Entity Documentation"):
 
-- `DELETE /api/v1/entities/{arc42AnswerId}`
-- Cascades: the arc42-describes connection is deleted along with it
-- The question appears again as "unanswered"
+- `listEntityDocuments` (`GET`): the documents with progress, `readOnly` and `readOnlyReason`, and the offered collections;
+- `startEntityDocument` (`POST`): copies the templates as root chapters, titled in the locale of the author;
+- `getEntityDocument` (`GET …/{collectionId}`): the document with its chapters as a flat list, the guiding questions and the templates still available;
+- `createDocumentChapter`, `updateDocumentChapter`, `moveDocumentChapter`, `deleteDocumentChapter`, `getDocumentChapter` (`…/chapters`), `listDocumentChapterVersions`, `getDocumentChapterVersion` and `restoreDocumentChapter` (`…/chapters/{chapterId}/…`).
 
-### API for Tab Data
-
-`GET /api/v1/entities/{id}/arc42` returns:
-
-```json
-{
-  "collections": [
-    {
-      "collectionId": "arc42-standard",
-      "name": "Standard Arc42",
-      "progress": { "answered": 4, "total": 12 },
-      "questions": [
-        {
-          "questionId": "context-goals",
-          "title": "1. Context boundary",
-          "answered": true,
-          "answerId": 201,
-          "answerName": "Context boundary CRM system"
-        },
-        {
-          "questionId": "constraints",
-          "title": "2. Constraints",
-          "answered": false,
-          "answerId": null
-        }
-      ]
-    }
-  ]
-}
-```
+Writes need `If-Match` (the version of the chapter for a save and a restore, of the document for structure changes) and are audited (`documentation.*`, audit event catalog). The documentation of an archived collection, or of a collection that is no longer assigned to the type, stays readable and answers 409 to writes. A deleted entity's documentation answers 404 and comes back with the entity.
 
 ## Acceptance Criteria
 
 **AC1** (Tab visible with collection assignment):
 
-- Given: EntityType `application-component` has collection `arc42-standard` assigned
-- When: Michael opens the CRM-System entity (id=1)
-- Then: "Arc42 Documentation" tab visible; 12 questions listed; all initially unanswered
+- Given: the metatype `application-component` has the collection "Arc42 Architecture" assigned
+- When: Michael opens the CRM System entity
+- Then: the tab "Documentation" lists "Arc42 Architecture" as offered; "Start" creates the document with the 12 templates as root chapters, all empty
 
-**AC2** (Tab missing without assignment):
+**AC2** (Tab missing without a document or an offered collection):
 
-- Given: EntityType `technology-component` has no collection
-- When: User opens a technology component entity
-- Then: No Arc42 tab; no error
+- Given: the metatype `technology-component` has no collection and the entity no document
+- When: a user opens a technology component entity
+- Then: no tab "Documentation"; no error
 
-**AC3** (Create answer):
+**AC3** (Write a chapter):
 
-- When: Michael clicks "Answer now" on question 1, writes content, saves
-- Then: arc42-meta-object entity created (id=201); arc42-describes(source=201, target=1) created; question 1 shows "✓"
+- When: Michael opens a chapter, writes content and clicks "Save"
+- Then: the chapter has a new version and counts as written; the save is audited without the content
 
-**AC4** (Edit answer):
+**AC4** (Edit a chapter):
 
-- When: Michael clicks "Edit" on question 1 (id=201)
-- Then: WYSIWYG editor opens with the current content; after saving, entity 201 is updated
+- When: Michael opens a written chapter
+- Then: the editor shows the current content; after saving, a version with the new content exists and the earlier one can be restored
 
 **AC5** (Progress indicator):
 
-- When: 4 of 12 questions answered
-- Then: Chip shows "4 / 12"; open questions visually distinguished (color or icon)
+- When: 3 of 12 chapters have content
+- Then: the chip shows "3 / 12 written"; the open chapters are marked in the tree
 
 **AC6** (Multiple collections):
 
-- Given: EntityType has 2 collections
-- When: Arc42 tab opened
-- Then: Both collections as separate sections (or tabs); progress per collection separate
+- Given: the metatype has 2 collections
+- When: the tab "Documentation" is opened
+- Then: both are listed with their own progress, and each has a document of its own
 
 **AC7** (Web portal read-only):
 
-- When: CIO opens an entity in the web portal
-- Then: Arc42 tab visible; contents with rendered diagrams; no "Answer" button
+- *Not part of change `us-071-entity-documentation`:* the portal view follows with SCR-051. Without `entity:write`, SCR-069 renders the content without actions.
 
-**AC8** (Delete answer):
+**AC8** (Delete a chapter):
 
-- When: Michael clicks "Delete" on an answered question
-- Then: arc42-meta-object entity (201) and arc42-describes connection deleted; question "unanswered" again
+- When: Michael deletes a chapter with 3 subchapters and confirms the warning naming 3
+- Then: the chapter, its subchapters and their versions are deleted; a chapter seeded from a template is offered again in "New chapter"
 
 ## Dependencies
 
@@ -150,11 +115,12 @@ Arc42 Documentation
 
 ## Implementation Notes
 
-- `GET /api/v1/entities/{id}/arc42`: aggregated endpoint; traverses arc42-describes connections inversely
-- Arc42 tab only appears if `GET .../arc42` returns at least one collection
+- The tab appears once `listEntityDocuments` has answered with at least one document or offered collection; it is hidden for a connection, a proposed or deleted entity and in the state of a solution (the documentation in solutions follows with change `us-071-solution-documentation`).
+- Read-only is computed on every read from the collection (`archived`, or `not-assigned`), never stored.
 
 ## Change History
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-05 | change us-071-entity-documentation | Realigned to documents, chapters and versions in tables of their own instead of answer entities and the `arc42-describes` connection; the paths of `/entities/{id}/documentation`; permissions `entity:read` and `entity:write` |

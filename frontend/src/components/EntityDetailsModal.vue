@@ -14,15 +14,23 @@ import {
   type EntityEnd,
   type SolutionEntityDetails,
 } from '../api/entityDetails'
+import {
+  fetchEntityDocuments,
+  startEntityDocument,
+  type EntityDocumentList,
+} from '../api/entityDocumentation'
 import { detailsState, useEntityDetails } from '../entity-details/store'
+import { currentLanguage } from '../i18n'
+import { session } from '../session/store'
 import EntityName from './EntityName.vue'
 import LineageView from './lineage/LineageView.vue'
 import PropertyValueText from './PropertyValueText.vue'
 
 // The details of an entity in a large modal over the current view (SCR-012, owner decision 2026-11-28; design D2 and D5
 // of us-066-lineage-view): the tabs "Overview", "Connections" (grouped by connection type and direction), "Diagrams",
-// "Lineage" (not for a connection) and "History". A name inside opens its details in the modal, with "Back". The modal
-// is read-only. Opened from a solution, it shows the entity in the state of the solution.
+// "Lineage" (not for a connection), "Documentation" and "History". A name inside opens its details in the modal, with
+// "Back". The modal is read-only, except for "Start" of a document (design D8 of us-071-entity-documentation). Opened
+// from a solution, it shows the entity in the state of the solution.
 const props = defineProps<{ fetchFn?: typeof fetch }>()
 const { t } = useI18n()
 // the stories and the specs set the fetch function of the one modal in the store
@@ -58,6 +66,8 @@ async function load() {
   usages.items = []
   usages.next = undefined
   usages.loaded = false
+  documentation.value = undefined
+  documentationFailed.value = false
   const outcome = entry.solution
     ? await fetchSolutionEntityDetails(entry.solution.id, entry, fetcher())
     : entry.entityId !== undefined
@@ -70,6 +80,7 @@ async function load() {
     const value = outcome.value as Partial<SolutionEntityDetails> & EntityDetails
     details.value = { ...value, deleted: value.deleted ?? false, deletedAt: value.deletedAt ?? null } as Loaded
     state.value = 'ready'
+    void loadDocumentation(current)
   } else {
     state.value = outcome.rejection.status === 404 ? 'gone' : 'failed'
   }
@@ -82,6 +93,46 @@ watch(
   { immediate: true },
 )
 
+// ── the documentation of the entity: its documents and the collections offered for it (design D8 of us-071-entity-documentation) ──
+const documentation = ref<EntityDocumentList>()
+const documentationFailed = ref(false)
+const starting = ref<string>()
+const canStart = computed(() => (session.me?.permissions ?? []).some((entry) => entry.permission === 'entity:write'))
+
+async function loadDocumentation(current: number) {
+  const value = details.value
+  // a connection, a proposed or deleted entity and the state of a solution have no documentation
+  if (!value || solution.value || proposed.value || isConnection.value || value.deleted || value.id === undefined || value.id === null) return
+  const outcome = await fetchEntityDocuments(value.id, currentLanguage(), fetcher())
+  if (current !== generation) return
+  if (outcome.ok) {
+    documentation.value = outcome.value
+  }
+}
+
+const hasDocumentation = computed(() => (documentation.value?.documents.length ?? 0) + (documentation.value?.offered.length ?? 0) > 0)
+
+async function openDocument(collectionId: string) {
+  const id = details.value?.id
+  if (id === undefined || id === null) return
+  await router.push({ path: `/entities/${id}/documentation/${encodeURIComponent(collectionId)}` })
+  close()
+}
+
+async function startDocument(collectionId: string) {
+  const id = details.value?.id
+  if (id === undefined || id === null || starting.value) return
+  starting.value = collectionId
+  documentationFailed.value = false
+  const outcome = await startEntityDocument(id, collectionId, currentLanguage(), fetcher())
+  starting.value = undefined
+  if (outcome.ok) {
+    await openDocument(collectionId)
+  } else {
+    documentationFailed.value = true
+  }
+}
+
 // ── the tabs ──
 const tabs = computed(() => {
   const items = [
@@ -89,6 +140,7 @@ const tabs = computed(() => {
     ...(proposed.value ? [] : [{ label: t('entityDetails.tabs.connections'), value: 'connections' }]),
     ...(proposed.value ? [] : [{ label: t('entityDetails.tabs.diagrams'), value: 'diagrams' }]),
     ...(proposed.value || isConnection.value ? [] : [{ label: t('entityDetails.tabs.lineage'), value: 'lineage' }]),
+    ...(hasDocumentation.value ? [{ label: t('entityDetails.tabs.documentation'), value: 'documentation' }] : []),
     ...(proposed.value ? [] : [{ label: t('entityDetails.tabs.history'), value: 'history' }]),
   ]
   return items
@@ -326,6 +378,31 @@ const returnFocus = (event: Event) => {
               <UButton size="xs" color="neutral" variant="outline" icon="i-lucide-external-link" :label="t('entityDetails.openLineage')" data-testid="details-lineage-open" @click="goTo('/lineage', { start: String(entityId) })" />
             </div>
             <LineageView :start="entityId" direction="both" :depth="50" :fetch-fn="fetcher()" @from="(id) => goTo('/lineage', { start: String(id) })" />
+          </section>
+
+          <section v-else-if="tab === 'documentation' && documentation" role="tabpanel" :aria-label="t('entityDetails.tabs.documentation')" class="flex flex-col gap-3" data-testid="details-documentation">
+            <div v-if="documentation.documents.length > 0" class="flex flex-col gap-1">
+              <h3 class="text-sm font-medium">{{ t('documentation.tab.documents') }}</h3>
+              <ul class="flex flex-col gap-1">
+                <li v-for="document in documentation.documents" :key="document.collectionId" class="flex flex-wrap items-center gap-2 text-sm" data-testid="details-document">
+                  <span class="font-medium">{{ document.collectionName }}</span>
+                  <UBadge color="neutral" variant="subtle" size="sm" :label="t('documentation.progress', { written: document.progress.written, total: document.progress.total })" data-testid="details-document-progress" />
+                  <UBadge v-if="document.readOnlyReason" color="warning" variant="subtle" size="sm" icon="i-lucide-lock" :label="t(`documentation.readOnly.${document.readOnlyReason}`)" data-testid="details-document-readonly" />
+                  <UButton size="xs" color="neutral" variant="outline" :label="t('documentation.tab.open')" data-testid="details-document-open" @click="openDocument(document.collectionId)" />
+                </li>
+              </ul>
+            </div>
+            <div v-if="documentation.offered.length > 0" class="flex flex-col gap-1">
+              <h3 class="text-sm font-medium">{{ t('documentation.tab.offered') }}</h3>
+              <ul class="flex flex-col gap-1">
+                <li v-for="offered in documentation.offered" :key="offered.collectionId" class="flex flex-wrap items-center gap-2 text-sm" data-testid="details-offered">
+                  <span class="font-medium">{{ offered.name }}</span>
+                  <span class="text-xs text-muted">{{ t('documentation.tab.chapters', { count: offered.templateCount }) }}</span>
+                  <UButton v-if="canStart" size="xs" :loading="starting === offered.collectionId" :label="t('documentation.tab.start')" data-testid="details-offered-start" @click="startDocument(offered.collectionId)" />
+                </li>
+              </ul>
+            </div>
+            <p v-if="documentationFailed" class="text-sm text-error" role="alert" data-testid="details-documentation-failed">{{ t('documentation.tab.startFailed') }}</p>
           </section>
 
           <section v-else-if="tab === 'history' && entityId !== undefined" role="tabpanel" :aria-label="t('entityDetails.tabs.history')" class="flex flex-col gap-2" data-testid="details-history">

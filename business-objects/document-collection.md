@@ -1,10 +1,10 @@
 ---
 id: document-collection
 title: DocumentCollection – Structured Documentation
-version: 0.4.0
+version: 0.5.0
 status: draft
 created: 2026-06-26
-last_updated: 2026-11-29
+last_updated: 2026-12-05
 author: business-engineer
 references:
   concept:
@@ -23,52 +23,43 @@ references:
 
 OEA makes it possible to maintain structured text documentation directly on entities — linked to the EA model, not in a separate tool. The concept is fully generic: operators define their own documentation types (e.g. Arc42 architecture, third-party management, license register) as a `DocumentCollectionDefinition` with arbitrary chapters.
 
-An entity can be assigned to multiple documentation types (1 entity → n DocumentCollections). **Owner decisions of 2026-11-29 (change `us-070-document-collections`):** the documentation is stored in tables of its own, apart from the architecture entities. Collections and chapters are not entities: they have their own history and audit and do not appear in catalogs or the lineage. The `DocumentationEntry` entity type and the `documents` connection described below are therefore superseded; change `us-071-entity-documentation` models the documentation of an entity.
+An entity can be assigned to multiple documentation types (1 entity → n DocumentCollections). **Owner decisions of 2026-11-29 (change `us-070-document-collections`):** the documentation is stored in tables of its own, apart from the architecture entities. Collections and chapters are not entities: they have their own history and audit and do not appear in catalogs or the lineage. The `DocumentationEntry` entity type and the `documents` connection described below are therefore superseded; change `us-071-entity-documentation` models the documentation of an entity as the documents, chapters and chapter versions below (V56).
 
 **Two-level model:**
 
 1. **Definition level** (metamodel): Which documentation types exist? Which chapters do they have? (`DocumentCollectionDefinition` in MetamodelConfiguration)
-2. **Instance level**: What was documented for this entity? (`DocumentationEntry` entities per system, linked via `documents`)
+2. **Instance level**: What was documented for this entity? (a document per entity and collection with its chapters in tables of their own, see "Entity document" below)
 
 ## Core Concepts
 
-### DocumentItem (atomic unit of a DocumentCollection)
+### Entity document, chapter and chapter version (instance level)
 
-`DocumentItem` is the atomic content unit of a `DocumentCollection`. It replaces and extends the former `DocumentationEntry`. Each DocumentItem corresponds to a chapter and carries both structural metadata (name, alias, position) and the actual content (WYSIWYG).
+**Owner decisions of 2026-11-29 and 2026-12-05 (change `us-071-entity-documentation`):** the documentation of an entity is stored in the tables `entity_documents`, `entity_document_chapters` and `entity_document_chapter_versions` ([data model](../docs/data-model.puml), V56), apart from the architecture entities. The templates of a collection only seed the documentation: every chapter is free to be renamed, moved and deleted, and further chapters and subchapters can be added. Whoever may write the entity (`entity:write`) may write its documentation; `entity:read` reads it.
+
+**Entity document** (`entity_documents`): the documentation of one entity in one collection; unique per entity and collection. An entity can be documented in every active collection assigned to its metatype or to one of its base types. Starting a document copies the templates as root chapters, titled in the locale of the author. The document has a `version` that grows with every change of its structure (create, move, delete of a chapter). **Read-only** is computed on every read, never stored: the documentation of an archived collection (`archived`), or of a collection that is no longer assigned to the entity's metatype or a base type (`not-assigned`), stays readable and rejects every write with 409; `archived` wins when both apply. A deleted entity keeps its documentation, which answers 404 until the entity is restored. There is no deletion of a whole document.
+
+**Chapter** (`entity_document_chapters`, the former `DocumentItem`):
 
 | Attribute | Type | Optional | Default | Description |
 |---|---|---|---|---|
-| id | string | required | | UUID v4; globally unique |
-| collectionId | string | required | | Reference to the associated `DocumentCollection` instance |
-| name | string | required | | Chapter name; displayed in navigation and outline (max. 200 characters) |
-| alias | string | optional | null | Short name for cross-references; must be unique within the collection (kebab-case; max. 60 characters); used as the primary search term in `{{` autocomplete |
-| content | rich-text | required | `""` | WYSIWYG content; supports Markdown, Mermaid, PlantUML, Draw.io, entity mentions (`[[`) and DocumentItem cross-references (`{{`) |
-| parentId | string | optional | null | Reference to the parent DocumentItem within the same collection; `null` = root chapter |
-| sortOrder | integer | required | | Order among sibling items (shared scope: all children of the same `parentId`); ascending |
-| chapterRef | string | optional | null | Optional link to `DocumentChapterDefinition.chapterId` of the originating template |
-| createdAt | datetime | required | | ISO 8601, UTC |
-| createdBy | reference | required | | target: person |
-| lastModifiedAt | datetime | required | | ISO 8601, UTC |
-| lastModifiedBy | reference | required | | target: person |
+| id | UUID | required | | generated |
+| documentId | UUID | required | | the document; the parent lies in the same document |
+| parentId | UUID | optional | null | the parent chapter; `null` = root chapter |
+| templateId | UUID | optional | null | the template the chapter was seeded from; becomes `null` when the template is removed, and the chapter stays as an ordinary one with its last title and content |
+| title | string | required | | 1–200 characters; replaces `name` |
+| alias | string | optional | null | kebab-case, 1–60 characters, unique in the document ignoring case; for cross-references (S20) |
+| content | markdown | required | `""` | at most 100 000 characters; a chapter with a character that is not whitespace counts as written |
+| position | integer | required | | 0–499, among the siblings (a parent and the root each number their children from 0); replaces `sortOrder` |
+| version | integer | read-only | 1 | `ETag` and `If-Match` of a save and a restore |
+| updatedAt / updatedBy | datetime / reference | required | | last write |
 
-**Nesting:** DocumentItems form a tree within a collection. The depth is limited to **5 levels** (level 0 = root). Sibling items share the same `parentId` and are ordered via `sortOrder`. Cycles are forbidden (BR-11).
+**Nesting:** the chapters form a tree within a document of at most **500 chapters**. The depth is limited to **5 levels**, the root counting as level 1 (the earlier "level 0 = root" is replaced). Moves are checked for cycles and for the depth of the deepest subchapter. Deleting a chapter deletes its subchapters and all their versions; the confirmation names the number of subchapters. **Guiding question:** a chapter seeded from a template shows the template's prompt in the reader's locale, resolved on every read, as long as the template exists.
 
-**Subtypes:** Via `extends: documentation-entry` at the EntityTypeDefinition level, subtypes with additional properties can be defined (e.g. `licenseType`, `expiryDate` for license register chapters). Subtypes inherit all DocumentItem attributes.
+**Chapter version** (`entity_document_chapter_versions`): every state of a chapter's title, alias and content with the time and the author, written at creation (version 1), on every save that changes one of them and on every restore; a save that changes nothing writes none. A move writes none, because a version holds the text and not the position. Versions are immutable (`PUT` and `DELETE` on a version answer 405), keep their author even when the account is deactivated and have no retention limit. A restore writes a new version with the old title, alias and content and gives 409 when the alias is now taken.
 
-### DocumentationEntry (built-in EntityType — deprecated)
+**Progress:** the chapters with content against all chapters of a document, for example "3 / 12 written".
 
-`documentation-entry` is retained as the base EntityType for subtype definitions but is replaced by `DocumentItem` at the instance level. Existing `DocumentationEntry` instances are converted to `DocumentItem` entries by migration.
-
-### Documents (built-in connection type)
-
-`documents` is a built-in connection type with `isConnection=true`. It links a `DocumentationEntry` instance to the documented entity (the "subject").
-
-| Attribute | Type | Description |
-|---|---|---|
-| sourceEntityId | integer | DocumentationEntry instance (type: `documentation-entry` or subtype) |
-| targetEntityId | integer | Documented object (any EntityType, e.g. `application-component`) |
-
-Through this connection, the system can retrieve all associated documentation entries for any entity (`GET /api/v1/entities/{id}/documentation`) and, conversely, find the documented object for any entry.
+**Subtypes and the connection `documents`:** the earlier model of documentation entries (`DocumentationEntry`, the connection type `documents`, subtypes with `extends: documentation-entry`) is superseded and not implemented.
 
 ### DocumentCollectionDefinition (metamodel object)
 
@@ -98,7 +89,7 @@ At most 50 collections exist per instance, archived ones included.
 | prompt | string | optional | `""` | the guiding question shown as a hint, up to 2000 characters |
 | position | integer | required | | the index in the ordered list (replaces `sortOrder`) |
 
-Chapter templates are flat; chapters nest only in the documentation of an entity (change `us-071-entity-documentation`). The attribute `entryEntityTypeId` (subtypes of the documentation entry with their own properties) is not part of change `us-070-document-collections`.
+Chapter templates are flat; chapters nest only in the documentation of an entity (change `us-071-entity-documentation`, V56). The collection delete counts the documented entities from the documents (deleted entities included), so a collection with documentation can no longer be deleted. The attribute `entryEntityTypeId` (subtypes of the documentation entry with their own properties) is not part of change `us-070-document-collections`.
 
 ## Predefined Documentation Types (Templates)
 
@@ -149,7 +140,7 @@ Not shipped by change `us-070-document-collections`.
 
 ## WYSIWYG Editor: Supported Formats
 
-The `content` value of a `DocumentationEntry` entity supports:
+The `content` of a chapter is Markdown (CommonMark and GFM), edited as rich text by the editor of the client (TipTap, ADR-014) with headings H1–H4, bullet and ordered lists, tables, links (only `https`, `http` and `mailto` are active), bold, italic, inline code and code blocks with a language; raw HTML stays text. Everything rendered passes an allowlist sanitizer (REQ-180). Change `us-071-entity-documentation` renders **Markdown, Mermaid** (client side, security level `strict`, no init directives) and **embedded OEA diagrams** (a code block `oea-diagram` with the ID of a diagram, read-only with a link that opens it, "Diagram not available" for a deleted one); the other formats follow: PlantUML and Draw.io with change `us-078-plantuml-drawio` (until then such a block is shown as code), entity mentions and cross-references with S20. The content supports:
 
 | Format | Syntax | Rendering |
 |---|---|---|
@@ -157,7 +148,8 @@ The `content` value of a `DocumentationEntry` entity supports:
 | Mermaid | ` ```mermaid ` … ` ``` ` | Client-side rendering via mermaid.js |
 | PlantUML | ` ```plantuml ` … ` ``` ` | Server-side rendering via PlantUML server or WASM |
 | Draw.io | ` ```drawio ` … ` ``` ` | SVG rendering via draw.io viewer library; editing in the draw.io editor popup |
-| Entity mention | `[[` → autocomplete → `[[Name\|entity:ID]]` | Inline badge with link to the entity (in code blocks: plain text name) |
+| OEA diagram | ` ```oea-diagram ` ID ` ``` ` | Read-only canvas in a frame 400 px high with the diagram name and the link "Open diagram" |
+| Entity mention | `[[` → autocomplete → `[[Name\|entity:ID]]` | Inline badge with link to the entity (in code blocks: plain text name; S20) |
 | DocumentItem cross-reference | `{{` → autocomplete → `{{Name\|item:ID}}` | Inline link to the referenced chapter; shows the `name` of the target item (in code blocks: plain text name) |
 
 ### Entity Mention via `[[`
@@ -192,29 +184,33 @@ Typing `{{` in the free-text area of the WYSIWYG editor opens an autocomplete dr
 
 | Relationship | Target Object | Cardinality | Optional | Description |
 |---|---|---|---|---|
-| documents | ArchitectureEntity (any) | n:1 | no | `documents` connection; each entry documents exactly one subject |
-| answersChapter | DocumentChapterDefinition | n:1 | yes | via `chapterRef`; assigns the entry to a chapter |
-| belongsToCollection | DocumentCollectionDefinition | n:1 | yes | via `collectionRef` → collection |
+| documentedBy | EntityDocument | 1:n | yes | an entity has a document per active collection assigned to its metatype or a base type (`entity_documents.entity_id`) |
+| documentsIn | DocumentCollectionDefinition | n:1 | no | a document belongs to one collection (`entity_documents.collection_id`, `ON DELETE RESTRICT`) |
+| hasChapter | Chapter | 1:n | yes | a document has up to 500 chapters, nested up to 5 levels (`parent_id`) |
+| seededFrom | DocumentChapterDefinition | n:1 | yes | via `templateId`; `null` for a free chapter or after the template was removed |
+| hasVersion | Chapter version | 1:n | no | every chapter has at least version 1 |
 
 ## Business Rules
 
 | Rule ID | Statement | Trigger | Compliance Reference |
 |---|---|---|---|
-| BR-01 | `documentation-entry` entities MUST be linked to exactly one subject via a `documents` connection | onCreate | – |
-| BR-02 | `documents` MUST NOT be created between two `documentation-entry` instances (`sourceEntityId` must not be a `documentation-entry`) | onCreate | – |
+| BR-01 | *(superseded by the owner decisions of 2026-11-29)* the documentation is no entity and has no connection `documents`; an entity has at most one document per collection (unique `entity_id` + `collection_id`) | onCreate | – |
+| BR-02 | *(superseded)* a document can be started only for an active collection assigned to the entity's metatype or a base type (422 naming `collectionId`); an existing document gives 409 | onCreate | – |
 | BR-03 | The chapter positions of a `DocumentCollectionDefinition` are the order of the list; the `chapterId` must be unique within the collection (422 naming `chapters/{index}/chapterId`) | onCreate, onUpdate | – |
 | BR-04 | If a `DocumentCollectionDefinition` is assigned to an EntityType that already carries another collection, both are valid (additive assignment); an EntityType can carry n collections; an empty assignment means no type | onCreate | – |
-| BR-05 | At most one `DocumentationEntry` may exist per (subject entity + `chapterRef` + `collectionRef`); saving again overwrites the existing entry | onCreate, onUpdate | – |
-| BR-06 | `DocumentChapterDefinition.entryEntityTypeId` must be an EntityType that has `documentation-entry` as a direct or transitive parent type (`extends` chain) | onCreate, onUpdate | – |
-| BR-07 | The `content` value may be at most 100,000 characters; code blocks are not rendered before saving | onRead | – |
-| BR-08 | Entity mentions in Markdown free text are stored in the format `[[Name\|entity:ID]]`; on rendering, the system MUST resolve the current `name` value via ID — for a deleted entity: `[deleted\|entity:ID]` in red text | onRead | – |
-| BR-09 | Entity mentions within code blocks (Mermaid, PlantUML, Draw.io) are stored as plain text names; no ID resolution on rendering | onCreate, onUpdate | – |
-| BR-10 | Draw.io code blocks (` ```drawio `) contain valid `<mxGraphModel>` XML; an invalid XML structure is flagged as an error before saving; the XML MUST be sanitized server-side or via DOMParser (no `<script>` tags, no `javascript:` URIs in `href` attributes) | onSave, onRead | – |
-| BR-11 | `DocumentItem.parentId` MUST NOT lead to a cycle; the cycle check occurs when setting and changing `parentId` | onCreate, onUpdate | – |
-| BR-12 | The nesting depth of a DocumentItem (distance to the root) MUST NOT exceed 5; level 0 = `parentId=null` | onCreate, onUpdate | – |
-| BR-13 | `DocumentItem.alias` must be unique within the same `DocumentCollection` (case-insensitive); spaces and special characters are not allowed (kebab-case validation) | onCreate, onUpdate | – |
-| BR-14 | DocumentItem cross-references (`{{Name\|item:uuid}}`) MUST be resolved via ID on rendering; for a deleted target, shows `[deleted chapter\|item:uuid]` in red text | onRead | – |
-| BR-15 | A DocumentItem cross-reference MUST NOT point to a DocumentItem of a different `DocumentCollection`; collection boundaries are scope boundaries for `{{` | onCreate, onUpdate | – |
+| BR-05 | A template is linked to at most one chapter per document; "New chapter" offers the templates without a chapter, and a removed template leaves its chapter as an ordinary one | onCreate, onUpdate | – |
+| BR-06 | *(not implemented)* `entryEntityTypeId` and subtypes of the documentation entry | – | – |
+| BR-07 | The `content` may be at most 100 000 characters; blocks are rendered in the client and never before saving | onRead | – |
+| BR-08 | *(S20)* Entity mentions in Markdown free text are stored in the format `[[Name\|entity:ID]]`; on rendering, the system MUST resolve the current `name` value via ID — for a deleted entity: `[deleted\|entity:ID]` in red text | onRead | – |
+| BR-09 | *(S20)* Entity mentions within code blocks (Mermaid, PlantUML, Draw.io) are stored as plain text names; no ID resolution on rendering | onCreate, onUpdate | – |
+| BR-10 | Draw.io code blocks (` ```drawio `) contain valid `<mxGraphModel>` XML; an invalid XML structure is flagged as an error before saving; the XML MUST be sanitized server-side or via DOMParser (no `<script>` tags, no `javascript:` URIs in `href` attributes); *change `us-078-plantuml-drawio`, until then such a block is shown as code* | onSave, onRead | – |
+| BR-11 | A chapter's `parentId` MUST NOT lead to a cycle (the chapter itself or a descendant as the new parent gives 422 naming `parentId`); the check runs on every move under the lock of the document | onCreate, onUpdate | – |
+| BR-12 | The depth of a chapter MUST NOT exceed 5, the root counting as level 1; a move takes the deepest subchapter into account; a document has at most 500 chapters (422 naming `parentId` or `chapters`) | onCreate, onUpdate | – |
+| BR-13 | A chapter's `alias` must be unique within the same document (case-insensitive, 409 naming `alias`); it is null or kebab-case of at most 60 characters | onCreate, onUpdate | – |
+| BR-16 | A write to a document of an archived collection, or of a collection no longer assigned to the entity's metatype or a base type, is rejected with 409 naming `readOnlyReason`; the document stays readable | onCreate, onUpdate | – |
+| BR-17 | Every save that changes a chapter's title, alias or content, and every restore, writes a chapter version; versions are immutable and kept | onUpdate | – |
+| BR-14 | *(S20)* DocumentItem cross-references (`{{Name\|item:uuid}}`) MUST be resolved via ID on rendering; for a deleted target, shows `[deleted chapter\|item:uuid]` in red text | onRead | – |
+| BR-15 | *(S20)* A DocumentItem cross-reference MUST NOT point to a DocumentItem of a different `DocumentCollection`; collection boundaries are scope boundaries for `{{` | onCreate, onUpdate | – |
 
 ## Usage
 
@@ -225,12 +221,14 @@ Typing `{{` in the free-text area of the WYSIWYG editor opens an autocomplete dr
 ## Delimitation
 
 - **NOT** the concept paper (`concept/`): the concept paper is project-internal documentation; `DocumentCollections` are system-specific content in the EA repository
-- **NOT** a diagram (`diagram.md`): diagrams are canvas-based visual models; documentation entries are textual content with optional inline diagrams
+- **NOT** a diagram (`diagram.md`): diagrams are canvas-based visual models; chapters are textual content with optional inline diagrams
 - **NOT** a use case or REQ: chapter contents are architecture descriptions or management information, not requirements
 
 ## Notes
 
-- **2026-11-29 (change `us-070-document-collections`):** the definition level is implemented as tables (V55) and the section "Document collections" on SCR-030. The instance level (`DocumentItem`, the editor, the diagrams) follows with change `us-071-entity-documentation`; BR-01, BR-02, BR-05 to BR-15 concern it. The decisions: UUID IDs instead of kebab-case IDs, `baseLocale` with labels per locale, the template UUID, an empty assignment meaning no type, archiving instead of deleting a collection with documentation, the position instead of `sortOrder`, and the storage apart from entities.
+- **2026-11-29 (change `us-070-document-collections`):** the definition level is implemented as tables (V55) and the section "Document collections" on SCR-030. The instance level follows with change `us-071-entity-documentation` (see below). The decisions: UUID IDs instead of kebab-case IDs, `baseLocale` with labels per locale, the template UUID, an empty assignment meaning no type, archiving instead of deleting a collection with documentation, the position instead of `sortOrder`, and the storage apart from entities.
+
+- **2026-12-05 (change `us-071-entity-documentation`):** the instance level is implemented as the tables `entity_documents`, `entity_document_chapters` and `entity_document_chapter_versions` (V56), the page SCR-069 and the tab "Documentation" of SCR-012. The decisions: free chapters seeded from the templates (every chapter can be renamed, moved and deleted, further chapters and subchapters up to depth 5), a removed template leaves an ordinary chapter, `entity:write` writes and `entity:read` reads, the versions of a chapter (every save audited, versions viewed and restored), read-only documents computed from the collection, a title instead of a name and a position instead of `sortOrder`, at most 500 chapters, the depth counted from 1, and the documented entities counted from the documents. PlantUML and Draw.io follow with change `us-078-plantuml-drawio`, the documentation in solutions with `us-071-solution-documentation`, entity mentions, cross-references and spell checking with S20.
 
 ## Change History
 
@@ -240,3 +238,4 @@ Typing `{{` in the free-text area of the WYSIWYG editor opens an autocomplete dr
 | 0.2.0 | 2026-06-27 | Business Engineer | Generalization: Arc42MetaObject → DocumentationEntry; Arc42Describes → Documents; Arc42ChapterCollection → DocumentCollectionDefinition; Arc42QuestionTemplate → DocumentChapterDefinition; three predefined templates (Arc42, third-party, license register); 1-entity-to-n-collections relationship explicitly modeled (BR-04/BR-05) |
 | 0.3.0 | 2026-06-28 | Business Engineer | `DocumentItem` introduced as new atomic instance unit (replaces `DocumentationEntry`); attributes: `name`, `alias`, `content`, `parentId` (nesting up to 5 levels), `sortOrder`; `{{` cross-reference syntax in the WYSIWYG editor for cross-chapter references; BR-11–15 added; `DocumentationEntry` marked as deprecated |
 | 0.4.0 | 2026-11-29 | change us-070-document-collections | Definition level realigned to the implementation (owner decisions 2026-11-29): tables of their own instead of entities and the `documents` connection, UUID IDs, `baseLocale`, an empty assignment meaning no type, archiving, `position`, the Arc42 template with own prompts; `entryEntityTypeId` and the two other templates not implemented |
+| 0.5.0 | 2026-12-05 | change us-071-entity-documentation | Instance level realigned to the implementation (owner decisions 2026-11-29 and 2026-12-05): documents, chapters and chapter versions in tables of their own instead of `DocumentationEntry` and `DocumentItem` entities, free chapters seeded from the templates, versions, read-only documents, a title and a position, the depth counted from 1; BR-01, BR-02, BR-05 to BR-07 realigned, BR-16 and BR-17 added |

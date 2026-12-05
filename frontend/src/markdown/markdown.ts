@@ -1,0 +1,96 @@
+import DOMPurify from 'dompurify'
+import MarkdownIt from 'markdown-it'
+
+// The shared Markdown renderer (design D7 of us-071-entity-documentation; REQ-180): the text widget of a dashboard
+// (US-059) and the documentation of an entity (SCR-069) render through it. Raw HTML in the source is shown as text
+// (`html: false`); the output passes through DOMPurify with an allowlist of tags and attributes and of the URL schemes
+// http, https and mailto, so that no script, event handler or unknown tag reaches the page. The result is the only
+// content the pages set with v-html.
+//
+// The documentation additionally replaces the fences `mermaid` and `oea-diagram` by placeholders (`div` with
+// `data-oea-block` holding the index of the block): the page mounts a component into each. The source of a block stays
+// in the result and never passes through the DOM. The widget keeps its fences as code.
+const markdown = new MarkdownIt({ html: false, linkify: false, breaks: false })
+
+/** The kinds of a fence that the documentation renders as a block. */
+export type BlockKind = 'mermaid' | 'oea-diagram'
+
+/** A fence the page renders as a component. */
+export interface DocumentBlock {
+  kind: BlockKind
+  source: string
+}
+
+const BLOCK_KINDS: readonly string[] = ['mermaid', 'oea-diagram']
+
+interface RenderEnvironment {
+  blocks?: DocumentBlock[]
+  [key: string]: unknown
+}
+
+const fence = markdown.renderer.rules.fence!
+markdown.renderer.rules.fence = (tokens, index, options, environment, self) => {
+  const env = (environment ?? {}) as RenderEnvironment
+  const token = tokens[index]!
+  const language = token.info.trim().split(/\s+/)[0] ?? ''
+  if (env.blocks && BLOCK_KINDS.includes(language)) {
+    env.blocks.push({ kind: language as BlockKind, source: token.content })
+    return `<div data-oea-block="${env.blocks.length - 1}"></div>\n`
+  }
+  return fence(tokens, index, options, environment, self)
+}
+
+const BASE_TAGS = [
+  'p', 'br', 'strong', 'em', 'del', 'code', 'pre', 'blockquote', 'ul', 'ol', 'li', 'a', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr',
+  'table', 'thead', 'tbody', 'tr', 'th', 'td',
+]
+const ALLOWED_ATTR = ['href', 'title', 'rel', 'target', 'class', 'data-oea-block']
+const ALLOWED_URI_REGEXP = /^(?:https?:|mailto:)/i
+const LANGUAGE_CLASS = /^language-[a-z0-9-]+$/
+const BLOCK_INDEX = /^\d{1,4}$/
+
+const purifier = DOMPurify(window)
+
+// links open outside of the application and keep no reference to it
+purifier.addHook('afterSanitizeAttributes', (node) => {
+  if (node.tagName === 'A') {
+    node.setAttribute('rel', 'noopener noreferrer')
+    node.setAttribute('target', '_blank')
+  }
+})
+
+// `class` stays only on `code` as the language of a fence, and `data-oea-block` only on the placeholder `div`
+purifier.addHook('uponSanitizeAttribute', (node, data) => {
+  if (data.attrName === 'class') {
+    data.keepAttr = node.nodeName === 'CODE' && LANGUAGE_CLASS.test(data.attrValue)
+  } else if (data.attrName === 'data-oea-block') {
+    data.keepAttr = node.nodeName === 'DIV' && BLOCK_INDEX.test(data.attrValue)
+  }
+})
+
+/** The sanitized HTML; `blocks` allows the placeholders of the documentation. */
+export function sanitize(html: string, blocks = false): string {
+  return purifier.sanitize(html, {
+    ALLOWED_TAGS: blocks ? [...BASE_TAGS, 'div'] : BASE_TAGS,
+    ALLOWED_ATTR,
+    ALLOWED_URI_REGEXP,
+  })
+}
+
+/** The sanitized HTML of Markdown text with every fence as code (the text widget). */
+export function renderMarkdown(source: string): string {
+  return sanitize(markdown.render(source, {}))
+}
+
+/** The rendered chapter: its sanitized HTML with a placeholder per block, and the blocks by their index. */
+export interface RenderedDocument {
+  html: string
+  blocks: DocumentBlock[]
+}
+
+/** The sanitized HTML of a chapter; the fences `mermaid` and `oea-diagram` become placeholders and `blocks`. */
+export function renderDocument(source: string): RenderedDocument {
+  const blocks: DocumentBlock[] = []
+  const html = sanitize(markdown.render(source, { blocks } satisfies RenderEnvironment), true)
+  return { html, blocks }
+}

@@ -2,8 +2,8 @@
 
 **ID**: US-130
 **Story Points**: 5
-**Status**: backlog
-**Sprint**: unassigned
+**Status**: done
+**Sprint**: S19
 
 ## Story
 
@@ -14,31 +14,32 @@ As Michael – Solution Architect, I want to nest chapters within a DocumentColl
 **Use Case**: [UC-09](../use-cases/UC-09-document-solution-architecture-arc42.md)
 **Persona**: Michael – Solution Architect (SH-04)
 **Requirements**: [REQ-133](../req/REQ-133-document-item-nesting.md)
+**Implementation**: OpenSpec change `us-071-entity-documentation` (S19), API level and page SCR-069; AC1 to AC4 verified by the Cucumber feature `entity-documentation.feature`, the integration tests `EntityDocumentationTests` and the specs of the chapter tree
 
 ## Acceptance Criteria
 
 **AC1** (Create subchapter):
 
-- When: Michael selects "Create subchapter" on an item
-- Then: new item appears indented below it in the navigation
+- When: Michael selects "New subchapter" on a chapter
+- Then: new chapter appears indented below it in the navigation
 
 **AC2** (Drag & drop):
 
-- When: Michael drags an item under another via drag & drop
-- Then: `parentId` and `sortOrder` are updated; structure immediately visible in navigation
+- When: Michael drags a chapter under another via drag & drop (or moves it with Alt+Arrow keys)
+- Then: `parentId` and `position` are updated; structure immediately visible in navigation
 
 **AC3** (Depth limit):
 
 - When: Michael tries to create a subchapter at level 6
-- Then: note "Maximum depth reached"; action not possible
+- Then: note "Maximum depth (5) reached"; action not possible (the root chapters are level 1)
 
 **AC4** (Cascade delete warning):
 
-- When: Michael deletes an item with subchapters
+- When: Michael deletes a chapter with subchapters
 - Then: warning with the number of affected subchapters; confirmation required
 
 ## Definition of Done
 
-- [ ] AC1–AC4 fulfilled
-- [ ] Tests present (incl. cycle protection test)
+- [x] AC1–AC4 fulfilled
+- [x] Tests present (incl. cycle protection test)
 - [ ] Code review; linter green; entered in trace matrix

@@ -1,11 +1,11 @@
 ---
 id: UC-09
 title: Document an Entity in a Structured Way
-version: 0.3.0
+version: 0.4.0
 status: draft
 priority: should
 created: 2026-06-26
-last_updated: 2026-11-29
+last_updated: 2026-12-05
 author: requirements-engineer
 primary_actor: SH-04
 references:
@@ -85,7 +85,9 @@ Every entity can be linked to one or more operator-defined documentation collect
 9. Michael switches to "5. Building Block View" and inserts a PlantUML component diagram
 10. After completion: all filled chapters are marked with status "✓" in the overview
 
-**Realignment 2026-11-29 (owner decisions, S19):** the documentation of an entity is stored in tables of its own, apart from the architecture entities. Step 7 therefore writes the chapter to the documentation of the entity and the collection, not a `documentation-entry` entity linked via `documents`; A1 and E2 follow. A page of its own per entity and collection edits the documentation, and chapters embed OEA diagrams, Mermaid, PlantUML and Draw.io. A collection with documentation is archived instead of deleted: an archived collection is not offered for new documentation, and its existing documentation stays readable. The definitions (precondition) are implemented by change `us-070-document-collections` (US-070, REQ-067); the documentation of an entity follows with change `us-071-entity-documentation`.
+**Realignment 2026-11-29 (owner decisions, S19):** the documentation of an entity is stored in tables of its own, apart from the architecture entities. Step 7 therefore writes the chapter to the documentation of the entity and the collection, not a `documentation-entry` entity linked via `documents`; A1 and E2 follow. A page of its own per entity and collection edits the documentation, and chapters embed OEA diagrams, Mermaid, PlantUML and Draw.io. A collection with documentation is archived instead of deleted: an archived collection is not offered for new documentation, and its existing documentation stays readable. The definitions (precondition) are implemented by change `us-070-document-collections` (US-070, REQ-067); the documentation of an entity is implemented by change `us-071-entity-documentation` (US-071, US-129, US-130, REQ-068, REQ-069, REQ-132, REQ-133).
+
+**Realignment 2026-12-05 (owner decisions, S19):** the sprint is cut into four changes: the documentation in the repository with Markdown, Mermaid and OEA diagrams (`us-071-entity-documentation`), PlantUML and Draw.io (`us-078-plantuml-drawio`), and the documentation in solutions (`us-071-solution-documentation`). The templates only seed the documentation: every chapter can be renamed, moved and deleted, and further chapters and subchapters can be added up to a depth of 5 (the root is level 1). A removed template leaves its written chapter in place as an ordinary chapter. Whoever may write the entity (`entity:write`) may write its documentation. Every save of a chapter is audited, and the earlier versions of a chapter can be viewed and restored. A deleted entity's documentation answers 404 and returns with the entity; the documentation of an archived collection is read-only. Cross-references, entity mentions and spell checking follow in S20.
 
 ## Alternative Flows
 
@@ -93,7 +95,7 @@ Every entity can be linked to one or more operator-defined documentation collect
 
 - Step 2a: Michael switches to the tab "Third-Party Management" of the same entity
 - There, Michael fills chapters "Vendor Assessment", "SLA Terms" and "Exit Strategy"
-- For each chapter, a separate `documentation-entry` entity is created and linked via `documents`
+- Each collection has a document of its own for the entity, with chapters of its own
 
 **A2 – PlantUML server unavailable:**
 
@@ -113,7 +115,7 @@ Every entity can be linked to one or more operator-defined documentation collect
 
 **E2 – Chapter content is overwritten:**
 
-- At most one entry is allowed per (subject entity + `chapterRef` + `collectionRef`) (BR-05); saving again overwrites the existing one
+- Two authors save the same chapter: the second save is rejected with 412 and offers "Reload"; the first author's content stays, and every earlier version can be restored
 
 ## Acceptance Criteria
 
@@ -126,7 +128,7 @@ Every entity can be linked to one or more operator-defined documentation collect
 **AC2** (WYSIWYG save):
 
 - When: Michael writes text + Mermaid block and clicks Save
-- Then: `documentation-entry` entity created with `content`, linked via `documents(sourceId=new, targetId=1)`
+- Then: the chapter of the document of the entity has a new version with the content (realigned 2026-12-05: no entity is created)
 
 **AC3** (Mermaid rendering):
 
@@ -163,7 +165,7 @@ Every entity can be linked to one or more operator-defined documentation collect
 
 - **UC-04**: Metamodel admin configures `DocumentCollectionDefinitions` and assigns them to EntityTypes (prerequisite)
 - **UC-05**: Architecture vision and solutions define the modeled system; UC-09 documents its contents
-- **UC-06**: Catalog can list `documentation-entry` entities (overview of all documented entities)
+- **UC-06**: A catalog of documented entities is not part of the walking skeleton; the documentation is no entity (owner decisions 2026-11-29)
 
 ## Concept Reference
 

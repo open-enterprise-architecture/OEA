@@ -2,12 +2,12 @@
 
 **ID**: US-071
 **Story Points**: 5
-**Status**: backlog
-**Sprint**: unassigned
+**Status**: in-progress
+**Sprint**: S19
 
 ## Story
 
-As a Solution Architect, I want to answer each chapter question individually in the system detail tab "Arc42 Documentation" and edit it later – so that the architecture documentation lives directly in the EA repository and is linked to the model.
+As a Solution Architect, I want to answer each chapter question individually in the tab "Documentation" of the system details and edit it later – so that the architecture documentation lives directly in the EA repository and is linked to the model.
 
 ## Reference
 
@@ -17,30 +17,36 @@ As a Solution Architect, I want to answer each chapter question individually in 
 
 ## Acceptance Criteria
 
+Realigned on 2026-12-05 to change `us-071-entity-documentation` (owner decisions 2026-11-29 and 2026-12-05): the documentation lives in tables of its own, a page per entity and collection (SCR-069) edits it, and an "answer" is the content of a chapter.
+
 **AC1** (tab + questions visible):
 
 - When: Michael opens the CRM system entity
-- Then: Tab "Arc42 Documentation" visible; all questions of the assigned collection listed
+- Then: Tab "Documentation" visible with the offered collections and documents; "Start" creates a document whose chapters are the templates of the assigned collection, each showing its guiding question
 
 **AC2** (create answer):
 
-- When: Michael clicks "Answer now", writes text, saves
-- Then: Answer entity created; question shows green checkmark icon; progress indicator updated
+- When: Michael opens a chapter, writes text and saves
+- Then: the chapter has a new version and shows a green checkmark icon in the tree; the progress indicator is updated
 
 **AC3** (edit answer):
 
-- When: Michael clicks "Edit" on an answered question
-- Then: Editor opens with existing content; changes can be saved
+- When: Michael opens a written chapter
+- Then: Editor opens with the existing content; changes can be saved, and the earlier versions can be viewed and restored
 
 **AC4** (progress indicator):
 
-- When: 3 of 12 answered
-- Then: Chip "3 / 12 answered" and open questions visually marked
+- When: 3 of 12 chapters written
+- Then: Chip "3 / 12 written" and open chapters visually marked
 
 **AC5** (web portal read-only):
 
-- When: CIO opens the same entity
-- Then: Content readable; no edit button
+- When: CIO opens the same entity in the web portal
+- Then: Content readable; no edit button (the portal view, SCR-051, follows; SCR-069 renders the content without actions for readers)
+
+## Implementation Notes
+
+Realized in part by the change `us-071-entity-documentation` (S19): AC1 to AC4 with the tab in SCR-012 and the page SCR-069 (REQ-069); AC5 follows with the portal view (SCR-051). The documentation in solutions follows with change `us-071-solution-documentation`.
 
 ## Definition of Done
 

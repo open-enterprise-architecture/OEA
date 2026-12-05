@@ -7,7 +7,7 @@ covers:
 
 # Entitätsdetails
 
-Die Details einer Entität öffnen sich in einem großen Fenster über der Seite, auf der du bist: ihre Werte, ihre Verbindungen, die Diagramme, die sie zeigen, ihre Herkunft und ihre Historie. Du öffnest sie mit *Details anzeigen* auf dem Namen einer Entität. Das Fenster liest nur; Werte änderst du dort, wo du sie bisher geändert hast, zum Beispiel im Detailbereich eines Diagramms.
+Die Details einer Entität öffnen sich in einem großen Fenster über der Seite, auf der du bist: ihre Werte, ihre Verbindungen, die Diagramme, die sie zeigen, ihre Herkunft, ihre Dokumentation und ihre Historie. Du öffnest sie mit *Details anzeigen* auf dem Namen einer Entität. Das Fenster liest nur (außer *Starten* im Reiter *Dokumentation*); Werte änderst du dort, wo du sie bisher geändert hast, zum Beispiel im Detailbereich eines Diagramms.
 
 Du brauchst `entity:read` (zum Beispiel die Rolle `viewer`). Das Portal hat kein *Details anzeigen*.
 
@@ -27,6 +27,7 @@ Klicke mit der rechten Maustaste auf den Namen einer Entität, oder fokussiere i
 - **Verbindungen:** eine Gruppe je Verbindungstyp und Richtung, zum Beispiel *Data Flow – ausgehend (3)*. Eine Gruppe lädt, wenn du sie öffnest, je 50 Einträge; *Mehr laden* holt die nächsten. Ein Eintrag nennt die Verbindung und die Entität an ihrem anderen Ende.
 - **Diagramme:** die Diagramme, die die Entität zeigen, mit ihrem Viewpoint und der Zahl der Formen. Ein Klick schließt das Fenster und öffnet das Diagramm; hast du ungespeicherte Änderungen an einem Diagramm, wirst du vorher gefragt.
 - **Herkunft:** die Herkunft der Entität in beide Richtungen mit der Standardtiefe, und *Auf der Herkunftsseite öffnen*. Eine Verbindung hat keine Herkunft.
+- **Dokumentation:** die Dokumente der Entität mit ihrem Fortschritt und *Öffnen* sowie die dafür angebotenen Sammlungen mit *Starten*, wenn du `entity:write` hast; siehe [Entitäten dokumentieren](./entity-documentation). Der Reiter erscheint nur, wenn es ein Dokument oder eine angebotene Sammlung gibt, und nicht bei einer Verbindung, einer gelöschten oder vorgeschlagenen Entität oder im Stand einer Lösung. *Starten* ist die einzige Änderung, die dieses Fenster macht.
 - **Verlauf:** ein Link zur Änderungshistorie.
 
 Ein Name im Fenster, zum Beispiel das andere Ende einer Verbindung, öffnet seine Details im selben Fenster. *Zurück* führt zur Entität davor. Escape schließt das Fenster und setzt den Fokus wieder auf den Namen, von dem du ausgegangen bist.

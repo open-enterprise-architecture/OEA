@@ -4,9 +4,9 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { describePackage, licenseEntry } from './third-party-licenses.ts'
 
-function packageWith(files: Record<string, string>): string {
+function packageWith(files: Record<string, string>, manifest: Record<string, unknown> = { name: 'echarts', version: '6.1.0', license: 'Apache-2.0', repository: 'git+https://github.com/apache/echarts.git' }): string {
   const root = mkdtempSync(join(tmpdir(), 'oea-licenses-'))
-  writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'echarts', version: '6.1.0', license: 'Apache-2.0', repository: 'git+https://github.com/apache/echarts.git' }))
+  writeFileSync(join(root, 'package.json'), JSON.stringify(manifest))
   for (const [name, content] of Object.entries(files)) {
     writeFileSync(join(root, name), content)
   }
@@ -49,5 +49,12 @@ describe('third-party licenses of the bundle', () => {
 
   it('names the license when a package has no license file', () => {
     expect(licenseEntry(describePackage(packageWith({})))).toContain('License: Apache-2.0')
+  })
+
+  it('takes the checked license of khroma, which declares none, and no other package without a license', () => {
+    expect(describePackage(packageWith({ LICENSE: 'The MIT License (MIT)' }, { name: 'khroma', version: '2.1.0' })).license).toBe('MIT')
+    expect(describePackage(packageWith({ LICENSE: 'text' }, { name: 'unknown-package', version: '1.0.0' })).license).toBe('UNKNOWN')
+    // a declared license wins
+    expect(describePackage(packageWith({}, { name: 'khroma', version: '2.1.0', license: 'ISC' })).license).toBe('ISC')
   })
 })

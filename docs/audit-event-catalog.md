@@ -569,7 +569,7 @@ An organization architecture layer was created, renamed or moved, or deleted ([U
 
 ### `metamodel.document-collection-created` / `-updated` / `-deleted` / `-archived` / `-unarchived`
 
-A document collection was created or imported from a template, changed, deleted, archived or unarchived ([US-070](../requirements/user-stories/US-070-configure-arc42-chapter-collection.md), [REQ-067](../requirements/req/REQ-067-arc42-chapter-collection.md), UC-09; change us-070-document-collections D5). A write that changes nothing and rejected writes (invalid or taken name, an unknown, connection or extension metatype, a duplicate chapter ID, the 51st collection, a collection with documentation on delete, an archived collection on change, stale or missing version, missing permission, `import-only`) are not audited. The metamodel changes list them under the kind `document-collection`. The documentation of an entity, which change us-071-entity-documentation adds, is not part of these events.
+A document collection was created or imported from a template, changed, deleted, archived or unarchived ([US-070](../requirements/user-stories/US-070-configure-arc42-chapter-collection.md), [REQ-067](../requirements/req/REQ-067-arc42-chapter-collection.md), UC-09; change us-070-document-collections D5). A write that changes nothing and rejected writes (invalid or taken name, an unknown, connection or extension metatype, a duplicate chapter ID, the 51st collection, a collection with documentation on delete, an archived collection on change, stale or missing version, missing permission, `import-only`) are not audited. The metamodel changes list them under the kind `document-collection`. The documentation of an entity is audited by the events `documentation.*` below.
 
 | Field | Value |
 |---|---|
@@ -1083,6 +1083,17 @@ The parent of an element entity was set, changed or cleared, or its structuring 
 | Target | `entity`, ID of the child; `entity_id` and `entity_name` (empty for modeled persons) |
 | Details | `version` (after the change), `fromParentId` and `toParentId` where there was or is a parent, `cause` `undeleted` and `reason` (`Parent deleted` or `Hierarchy too deep`) when a restore placed the entity at the top level, `createdConnectionId`, `removedConnectionId` where there are such; IDs only, no names |
 | Changes | one `audit.event_changes` row for the system field `parent_entity_id` with the old and the new parent ID as text |
+
+### `documentation.document-started` / `documentation.chapter-created` / `documentation.chapter-updated` / `documentation.chapter-moved` / `documentation.chapter-deleted` / `documentation.chapter-restored`
+
+The documentation of an entity in a document collection was started, or one of its chapters was created, saved, moved, deleted or restored to an earlier version ([US-071](../requirements/user-stories/US-071-answer-arc42-question.md), [US-129](../requirements/user-stories/US-129-create-document-item.md), [US-130](../requirements/user-stories/US-130-document-item-nesting.md), [REQ-069](../requirements/req/REQ-069-edit-arc42-documentation.md), UC-09; change us-071-entity-documentation D6). A change and its event are written in one transaction. A save that changes nothing, a move to the place the chapter has, and every rejected write (a taken alias, a limit, a read-only document, a stale or missing version, a missing permission) are not audited. Reads are not audited. The content of a chapter never reaches the audit trail.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `change` / `info` / `success` |
+| Actor | the person or service account that wrote (`entity:write`) |
+| Target | `entity-document`, ID of the document; the common fields `entity_id` and `entity_name` stay reserved for `entity.*` events |
+| Details | always `entityId` and `collectionId`; started also `chapterCount` and `locale`; created also `chapterId`, `title`, and `parentId` and `templateId` where there are some; updated also `chapterId`, `changedFields` (`title`, `alias`, `content`) and the new `version`; moved also `chapterId`, `oldParentId` and `newParentId` (absent at the root) and `oldPosition` and `newPosition`; deleted also `chapterId`, `title` and `deletedSubchapters` (the number of deleted subchapters); restored also `chapterId`, `restoredVersion` and the new `version` |
 
 ## Planned Event Types
 

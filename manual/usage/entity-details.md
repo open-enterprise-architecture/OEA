@@ -7,7 +7,7 @@ covers:
 
 # Entity details
 
-The details of an entity open in a large window over the page you are on: its values, its connections, the diagrams that show it, its lineage and its history. You open them with *Show details* on the name of an entity. The window only reads; you change values where you changed them before, for example in the details panel of a diagram.
+The details of an entity open in a large window over the page you are on: its values, its connections, the diagrams that show it, its lineage, its documentation and its history. You open them with *Show details* on the name of an entity. The window only reads (except *Start* on the tab *Documentation*); you change values where you changed them before, for example in the details panel of a diagram.
 
 You need `entity:read` (for example the role `viewer`). The portal has no *Show details*.
 
@@ -27,6 +27,7 @@ Right-click the name of an entity, or focus it with Tab and press Shift+F10 or t
 - **Connections:** one group per connection type and direction, for example *Data Flow – outgoing (3)*. A group loads when you open it, 50 entries at a time; choose *Load more* for the next ones. An entry names the connection and the entity at its other end.
 - **Diagrams:** the diagrams that show the entity, with their viewpoint and the number of shapes. A click closes the window and opens the diagram; if you have unsaved changes on a diagram, you are asked first.
 - **Lineage:** the lineage of the entity in both directions with the default depth, and *Open on lineage page*. A connection has no lineage.
+- **Documentation:** the documents of the entity with their progress and *Open*, and the collections offered for it with *Start* if you hold `entity:write`; see [Documenting entities](./entity-documentation). The tab appears only if there is a document or an offered collection, and not for a connection, a deleted or proposed entity or in the state of a solution. *Start* is the only change this window makes.
 - **History:** a link to the change history.
 
 A name in the window, for example the other end of a connection, opens its details in the same window. *Back* returns to the entity before. Escape closes the window and puts the focus back on the name you started from.

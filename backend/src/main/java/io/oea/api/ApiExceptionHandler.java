@@ -907,6 +907,27 @@ public class ApiExceptionHandler {
 		return ResponseEntity.status(problem.getStatus()).body(problem);
 	}
 
+	/** A documentation write that cannot be applied (design D2 of us-071-entity-documentation). */
+	@ExceptionHandler(io.oea.app.documentation.EntityDocumentationException.class)
+	ResponseEntity<ProblemDetail> entityDocumentation(io.oea.app.documentation.EntityDocumentationException ex) {
+		return switch (ex.getReason()) {
+			case INVALID -> catalogProblem("validation-failed", "Invalid documentation change", ex.getMessage(),
+					ex.getInvalidFields());
+			case CONFLICT -> {
+				ProblemDetail problem = problem(HttpStatus.CONFLICT, "conflict", "Conflict", ex.getMessage());
+				problem.setProperty("invalidFields", ex.getInvalidFields());
+				yield ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
+			}
+			case STALE_VERSION -> {
+				ProblemDetail problem = problem(HttpStatus.PRECONDITION_FAILED, "stale-version", "Changed meanwhile",
+						ex.getMessage());
+				problem.setProperty("currentVersion", ex.getCurrentVersion());
+				yield ResponseEntity.status(HttpStatus.PRECONDITION_FAILED).body(problem);
+			}
+			case PRECONDITION_REQUIRED -> preconditionRequired(new PreconditionRequiredException(ex.getMessage()));
+		};
+	}
+
 	/**
 	 * A method the path does not support, such as {@code PUT} or {@code DELETE} on an immutable
 	 * version (US-100 AC2, AC3; design D3 of us-099-version-diff): 405 with {@code Allow}.

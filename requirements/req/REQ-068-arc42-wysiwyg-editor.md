@@ -3,10 +3,10 @@ id: REQ-068
 title: Arc42 WYSIWYG editor with Mermaid and PlantUML rendering
 type: functional
 priority: should
-status: proposed
-version: 0.2.0
+status: accepted
+version: 0.3.0
 created: 2026-06-26
-last_updated: 2026-10-13
+last_updated: 2026-12-05
 author: requirements-engineer
 references:
   use_cases:
@@ -24,6 +24,8 @@ superseded_by: []
 # REQ-068: Arc42 WYSIWYG editor with Mermaid and PlantUML rendering
 
 ## Statement
+
+**Realization (2026-12-05):** change `us-071-entity-documentation` realizes the editor over the Markdown of a chapter with Mermaid (AC1, AC4 as a toggle between editor and preview, AC5, AC6, AC9, AC10) and embedded OEA diagrams; **PlantUML follows in change `us-078-plantuml-drawio`** (AC2, AC3), with Draw.io; until then a `plantuml` or `drawio` block is shown as code and no request leaves the instance (AC8). The content is that of a chapter of the documentation of an entity (REQ-132); the Arc42 answer entity of the original wording is replaced by it.
 
 The system MUST provide a WYSIWYG editor for the `content` field of an Arc42MetaObject entity that supports Markdown formatting, `mermaid` code blocks and `plantuml` code blocks. Mermaid blocks MUST be rendered client-side as SVG with Mermaid's strict security level and without honoring init directives. PlantUML blocks MUST be rendered as SVG either via WASM-based client rendering or via an operator-hosted PlantUML server; by default no diagram source leaves the instance, and an external PlantUML server MUST only be used if the operator configures it explicitly. All rendered output MUST pass the allowlist sanitizer of REQ-180. On a rendering error, the raw code MUST be displayed as a fallback.
 
@@ -154,3 +156,4 @@ Security review SEC-18 (2026-10-13) and owner decision Q9: Markdown links, Merma
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-18 / owner decision Q9: Mermaid strict mode without init directives, safe Markdown links, local PlantUML rendering by default, external server only if configured by the operator (AC8–AC10) |
+| 0.3.0 | 2026-12-05 | change us-071-entity-documentation | Realization split: Mermaid and OEA diagrams with change us-071-entity-documentation, PlantUML and Draw.io with change us-078-plantuml-drawio; the content is the Markdown of a chapter |

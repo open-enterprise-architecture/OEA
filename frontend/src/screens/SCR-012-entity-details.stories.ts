@@ -3,6 +3,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { onBeforeMount } from 'vue'
 import EntityDetailsModal from '../components/EntityDetailsModal.vue'
 import EntityName from '../components/EntityName.vue'
+import { documentationApi, DOC_ENTITY, ME_DOC_WRITER, OFFERED_COLLECTION } from '../test/documentation'
 import { detailsState } from '../entity-details/store'
 import {
   BILLING,
@@ -32,6 +33,10 @@ const meta: Meta<typeof EntityDetailsModal> = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+const documentation = documentationApi({
+  me: ME_DOC_WRITER,
+  offered: [{ collectionId: OFFERED_COLLECTION, name: 'Security Review', templateCount: 8 }],
+}).fetch
 const FLOWS = [connection(211, BILLING, 'Billing'), connection(212, CRM, 'CRM'), connection(213, DWH, 'DWH')]
 
 function api(overrides: Parameters<typeof entityViewApi>[0] = {}) {
@@ -42,6 +47,8 @@ function api(overrides: Parameters<typeof entityViewApi>[0] = {}) {
     ...overrides,
   })
 }
+
+const details = api()
 
 /** A list with one entity name under the modal: the stories open the modal from it, as the lists of the work area do. */
 function host(fetchFn: typeof fetch, names: { id: number; name: string; connection?: boolean; solution?: { id: string; name: string } }[]) {
@@ -89,6 +96,24 @@ export const EntityDetails: Story = {
     // the screen image shows the overview
     await userEvent.click(dialog.getByRole('tab', { name: 'Overview' }))
     await expect(await dialog.findByTestId('details-value-Owner')).toBeInTheDocument()
+  },
+}
+
+/** The tab "Documentation" (us-071-entity-documentation): the documents with their progress and the collections offered for the entity. */
+export const EntityDetailsDocumentation: Story = {
+  render: host(
+    ((input: RequestInfo | URL, init?: RequestInit) => {
+      const path = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost').pathname
+      return path.includes('/documentation') || path === `/api/v1/entities/${DOC_ENTITY}/details` ? documentation(input, init) : details(input, init)
+    }) as typeof fetch,
+    [{ id: CRM, name: 'CRM' }],
+  ),
+  play: async ({ canvasElement }) => {
+    const dialog = await open(canvasElement, 'CRM')
+    await expect(await dialog.findByRole('tab', { name: 'Documentation' })).toBeInTheDocument()
+    await userEvent.click(dialog.getByRole('tab', { name: 'Documentation' }))
+    await expect(await dialog.findByTestId('details-document-progress')).toHaveTextContent('2 / 5 written')
+    await expect(dialog.getByTestId('details-offered')).toHaveTextContent('Security Review')
   },
 }
 

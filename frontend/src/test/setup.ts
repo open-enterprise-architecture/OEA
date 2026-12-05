@@ -11,6 +11,12 @@ class ResizeObserverStub {
   disconnect() {}
 }
 globalThis.ResizeObserver ??= ResizeObserverStub
+// jsdom has no layout either for ranges: the editor of the documentation (ProseMirror, SCR-069) scrolls the cursor into view
+const noRects = { length: 0, item: () => null, [Symbol.iterator]: function* () {} } as unknown as DOMRectList
+Range.prototype.getClientRects ??= () => noRects
+Range.prototype.getBoundingClientRect ??= () => new DOMRect()
+const text = Text.prototype as unknown as { getClientRects?: () => DOMRectList }
+text.getClientRects ??= () => noRects
 globalThis.DOMMatrixReadOnly ??= class {
   m22 = 1
 } as unknown as typeof DOMMatrixReadOnly

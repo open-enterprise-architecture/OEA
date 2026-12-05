@@ -429,6 +429,18 @@ components:
       in: query
       description: Locale of the returned texts; without it the base texts (400 for another value)
       schema: { type: string, enum: [de, en, fr, it] }
+    DocumentCollectionIdParam:
+      name: collectionId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+      description: ID of the document collection
+    DocumentChapterIdParam:
+      name: chapterId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+      description: ID of the chapter
     EntityIdParam:
       name: id
       in: path
@@ -1317,6 +1329,206 @@ components:
             - $ref: '#/components/schemas/DocumentLocale'
           description: "`de` imports German texts as the base, any other locale English; the other of en and de becomes labels"
 
+
+    # ── Entity documentation (UC-09, US-071; change us-071-entity-documentation) ─
+    DocumentProgress:
+      type: object
+      required: [written, total]
+      description: The chapters with content (not empty, not only whitespace) against all chapters
+      properties:
+        written: { type: integer, minimum: 0, maximum: 500 }
+        total:   { type: integer, minimum: 0, maximum: 500 }
+
+    EntityDocumentSummary:
+      type: object
+      required: [collectionId, collectionName, progress, readOnly, readOnlyReason]
+      properties:
+        collectionId:   { type: string, format: uuid }
+        collectionName: { type: string, maxLength: 200, description: "In the requested locale, else in the base locale" }
+        progress:       { $ref: '#/components/schemas/DocumentProgress' }
+        readOnly:       { type: boolean }
+        readOnlyReason:
+          type: [string, 'null']
+          enum: [archived, not-assigned, null]
+          description: |
+            Why the document is read-only: its collection is archived, or no longer assigned to the
+            entity's metatype or one of its base types (`archived` wins when both apply); `null` while writable
+
+    OfferedDocumentCollection:
+      type: object
+      required: [collectionId, name, templateCount]
+      description: An active collection assigned to the entity's metatype or a base type that has no document of the entity yet
+      properties:
+        collectionId:  { type: string, format: uuid }
+        name:          { type: string, maxLength: 200 }
+        templateCount: { type: integer, minimum: 0, maximum: 100 }
+
+    EntityDocumentList:
+      type: object
+      required: [entityId, documents, offered]
+      properties:
+        entityId: { type: integer, minimum: 1 }
+        documents:
+          type: array
+          maxItems: 50
+          items: { $ref: '#/components/schemas/EntityDocumentSummary' }
+        offered:
+          type: array
+          maxItems: 50
+          items: { $ref: '#/components/schemas/OfferedDocumentCollection' }
+
+    EntityDocumentStart:
+      type: object
+      required: [collectionId]
+      properties:
+        collectionId: { type: string, format: uuid }
+        locale:
+          allOf:
+            - $ref: '#/components/schemas/DocumentLocale'
+          description: The locale of the chapter titles (the label of that locale, else the base title); default the base locale of the collection
+
+    DocumentChapterNode:
+      type: object
+      required: [id, parentId, position, title, alias, written, version, templateId, prompt]
+      description: A chapter in the flat list of a document, without its content
+      properties:
+        id:       { type: string, format: uuid }
+        parentId: { type: [string, 'null'], format: uuid, description: "`null` at the root" }
+        position: { type: integer, minimum: 0, maximum: 499, description: "Among the siblings, from 0" }
+        title:    { type: string, minLength: 1, maxLength: 200 }
+        alias:    { type: [string, 'null'], minLength: 1, maxLength: 60, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }
+        written:  { type: boolean, description: "The content is not empty and not only whitespace" }
+        version:  { type: integer, minimum: 1, description: "Version of the chapter (`ETag` of `getDocumentChapter`)" }
+        templateId: { type: [string, 'null'], format: uuid, description: "The template the chapter was seeded from; `null` for a free chapter or after the template was removed" }
+        prompt:   { type: [string, 'null'], maxLength: 2000, description: "The guiding question of the template in the requested locale; `null` without a template" }
+
+    AvailableChapterTemplate:
+      type: object
+      required: [id, title, prompt]
+      description: A template of the collection without a chapter in the document
+      properties:
+        id:     { type: string, format: uuid }
+        title:  { type: string, minLength: 1, maxLength: 200 }
+        prompt: { type: string, maxLength: 2000 }
+
+    EntityDocument:
+      type: object
+      required: [entityId, collectionId, collectionName, version, readOnly, readOnlyReason, progress, chapters, availableTemplates]
+      description: A document of an entity in one collection, with its chapters as a flat list
+      properties:
+        entityId:       { type: integer, minimum: 1 }
+        collectionId:   { type: string, format: uuid }
+        collectionName: { type: string, maxLength: 200 }
+        version:        { type: integer, minimum: 1, description: "Version of the structure (`ETag`, `If-Match` of create, move and delete)" }
+        readOnly:       { type: boolean }
+        readOnlyReason:
+          type: [string, 'null']
+          enum: [archived, not-assigned, null]
+          description: |
+            Why the document is read-only: its collection is archived, or no longer assigned to the
+            entity's metatype or one of its base types (`archived` wins when both apply); `null` while writable
+        progress:       { $ref: '#/components/schemas/DocumentProgress' }
+        chapters:
+          type: array
+          maxItems: 500
+          description: Ordered by parent and position; the order is the order of the tree
+          items: { $ref: '#/components/schemas/DocumentChapterNode' }
+        availableTemplates:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/AvailableChapterTemplate' }
+
+    DocumentChapter:
+      type: object
+      required: [id, documentVersion, parentId, position, title, alias, content, written, version, templateId, prompt]
+      properties:
+        id:              { type: string, format: uuid }
+        documentVersion: { type: integer, minimum: 1 }
+        parentId:        { type: [string, 'null'], format: uuid }
+        position:        { type: integer, minimum: 0, maximum: 499 }
+        title:           { type: string, minLength: 1, maxLength: 200 }
+        alias:           { type: [string, 'null'], minLength: 1, maxLength: 60, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }
+        content:         { type: string, maxLength: 100000, description: "Markdown" }
+        written:         { type: boolean }
+        version:         { type: integer, minimum: 1, description: "`ETag`, `If-Match` of save and restore" }
+        templateId:      { type: [string, 'null'], format: uuid }
+        prompt:          { type: [string, 'null'], maxLength: 2000 }
+
+    DocumentChapterCreate:
+      type: object
+      description: |
+        A new chapter. A `templateId` must be in `availableTemplates`; without a `title`, the
+        template's title in the locale is used, and without both the answer is 422 naming `title`.
+      properties:
+        parentId:   { type: [string, 'null'], format: uuid, description: "`null` or absent at the root" }
+        position:   { type: integer, minimum: 0, maximum: 499, description: "Absent means the end" }
+        title:      { type: string, minLength: 1, maxLength: 200, description: "A blank title gives 422 naming `title`" }
+        alias:      { type: [string, 'null'], minLength: 1, maxLength: 60, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }
+        templateId: { type: string, format: uuid }
+
+    DocumentChapterWriteBody:
+      type: object
+      required: [title, alias, content]
+      description: The whole chapter text; the structure changes through `moveDocumentChapter`
+      properties:
+        title:   { type: string, minLength: 1, maxLength: 200, description: "A blank title gives 422 naming `title`" }
+        alias:   { type: [string, 'null'], minLength: 1, maxLength: 60, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', description: "`null` for none; taken in the document ignoring case gives 409 naming `alias`" }
+        content: { type: string, maxLength: 100000, description: "Markdown" }
+
+    DocumentChapterMove:
+      type: object
+      required: [parentId, position]
+      properties:
+        parentId: { type: [string, 'null'], format: uuid, description: "The new parent, `null` for the root" }
+        position: { type: integer, minimum: 0, maximum: 499, description: "Among the new siblings; at most their number" }
+
+    DocumentChapterRestore:
+      type: object
+      required: [version]
+      properties:
+        version: { type: integer, minimum: 1, description: "The version to restore" }
+
+    DocumentChapterVersionSummary:
+      type: object
+      required: [version, savedAt, savedBy, title, written]
+      properties:
+        version: { type: integer, minimum: 1 }
+        savedAt: { type: string, format: date-time }
+        savedBy: { $ref: '#/components/schemas/DocumentChapterAuthor' }
+        title:   { type: string, minLength: 1, maxLength: 200 }
+        written: { type: boolean }
+
+    DocumentChapterAuthor:
+      type: object
+      required: [id, name]
+      properties:
+        id:   { type: integer, format: int64 }
+        name: { type: string, maxLength: 255 }
+
+    DocumentChapterVersionPage:
+      type: object
+      required: [items, page, nextCursor]
+      properties:
+        items:
+          type: array
+          maxItems: 200
+          items: { $ref: '#/components/schemas/DocumentChapterVersionSummary' }
+        page: { $ref: '#/components/schemas/PageMeta' }
+        nextCursor:
+          type: [string, 'null']
+          description: Opaque cursor to the following page, to be sent as `cursor` with `page` + 1; `null` on the last page
+
+    DocumentChapterVersion:
+      type: object
+      required: [version, savedAt, savedBy, title, alias, content, written]
+      properties:
+        version: { type: integer, minimum: 1 }
+        savedAt: { type: string, format: date-time }
+        savedBy: { $ref: '#/components/schemas/DocumentChapterAuthor' }
+        title:   { type: string, minLength: 1, maxLength: 200 }
+        alias:   { type: [string, 'null'], minLength: 1, maxLength: 60 }
+        content: { type: string, maxLength: 100000 }
+        written: { type: boolean }
 
     # ── Property categories ───────────────────────────────────────────────────
     ArchitectureLayer:
@@ -11739,6 +11951,394 @@ paths:
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  # ── Entity documentation (UC-09, US-071; change us-071-entity-documentation) ─
+  /entities/{id}/documentation:
+    get:
+      operationId: listEntityDocuments
+      summary: The documents of an entity and the offered collections (SCR-012, SCR-069)
+      description: |
+        The documents of the entity, each with the collection ID and name, the progress (`written`
+        of `total` chapters, a chapter with empty or whitespace content counts as not written),
+        `readOnly` and `readOnlyReason`, and the collections offered for a new document: active,
+        assigned to the entity's metatype or one of its base types, without a document of the
+        entity, with their name and number of templates. Both lists are ordered by name ignoring
+        case; the names are those of `locale`, else the base texts. A deleted or unknown entity
+        answers 404 and an ID below 1 answers 400. Read only, not audited.
+      tags: [Entity Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
+        - $ref: '#/components/parameters/DocumentLocaleQuery'
+      responses:
+        '200':
+          description: The documents and the offered collections
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EntityDocumentList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    post:
+      operationId: startEntityDocument
+      summary: Start the documentation of an entity in a collection (SCR-012, SCR-069)
+      description: |
+        Starts the document of the entity in the collection: one root chapter per template in
+        template order, with the title in `locale` (the label of that locale, else the base
+        title), empty content and version 1. An existing document gives 409
+        `urn:oea:problem:conflict`; a collection that is unknown, archived or not offered for
+        the entity answers 422 naming `collectionId`. Audits `documentation.document-started`.
+      tags: [Entity Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
+      parameters:
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EntityDocumentStart' }
+      responses:
+        '201':
+          description: The document started
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EntityDocument' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /entities/{id}/documentation/{collectionId}:
+    get:
+      operationId: getEntityDocument
+      summary: The document of an entity in a collection (SCR-069)
+      description: |
+        The document with its version as `ETag`, the collection name, `readOnly` and
+        `readOnlyReason`, the progress and the chapters as a flat list ordered as the tree. Each
+        chapter has its ID, `parentId`, position, title, alias, `written`, version, `templateId`
+        and the `prompt` of its template in `locale`, else the base text (`null` without a
+        template). `availableTemplates` lists the templates without a chapter in the document. No
+        document, or a deleted entity, answers 404. Read only, not audited.
+      tags: [Entity Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
+        - $ref: '#/components/parameters/DocumentCollectionIdParam'
+        - $ref: '#/components/parameters/DocumentLocaleQuery'
+      responses:
+        '200':
+          description: The document
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EntityDocument' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /entities/{id}/documentation/{collectionId}/chapters:
+    post:
+      operationId: createDocumentChapter
+      summary: Create a chapter (SCR-069)
+      description: |
+        Creates a chapter under `parentId` (the root without it) at `position` (the end without
+        it), in `locale` for the title of a template. A `templateId` must be in
+        `availableTemplates`, otherwise 422 naming `templateId`; without a `title` the title of
+        the template in `locale` is used, and without both the answer is 422 naming `title`.
+        Needs `If-Match` with the document version, which grows by one. The limits are 422 naming
+        `chapters` for the 501st chapter, `parentId` for a depth over 5 (the root is level 1) or a
+        parent from another document, and `position` for one after the last sibling + 1; an alias
+        taken in the document ignoring case gives 409 naming `alias`, and a read-only document
+        409 naming `readOnlyReason`. Audits `documentation.chapter-created`.
+      tags: [Entity Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
+      parameters:
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
+        - $ref: '#/components/parameters/DocumentCollectionIdParam'
+        - $ref: '#/components/parameters/DocumentLocaleQuery'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DocumentChapterCreate' }
+      responses:
+        '201':
+          description: The chapter created; the document with its new version
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EntityDocument' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /entities/{id}/documentation/{collectionId}/chapters/{chapterId}:
+    get:
+      operationId: getDocumentChapter
+      summary: One chapter with its content (SCR-069)
+      description: |
+        The chapter with its Markdown content, its guiding question in `locale` and its version as
+        `ETag`. An unknown chapter answers 404. Read only, not audited.
+      tags: [Entity Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
+        - $ref: '#/components/parameters/DocumentCollectionIdParam'
+        - $ref: '#/components/parameters/DocumentChapterIdParam'
+        - $ref: '#/components/parameters/DocumentLocaleQuery'
+      responses:
+        '200':
+          description: The chapter
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentChapter' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    put:
+      operationId: updateDocumentChapter
+      summary: Save a chapter (SCR-069)
+      description: |
+        Writes the title, alias and content of the chapter. Needs `If-Match` with the chapter
+        version; only the chapter version grows. A save that changes nothing keeps the version,
+        writes no version row and audits nothing; otherwise it writes a version and audits
+        `documentation.chapter-updated`. A blank title gives 422 naming `title`, an alias taken
+        in the document ignoring case 409 naming `alias`, and a read-only document 409 naming
+        `readOnlyReason`.
+      tags: [Entity Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
+      parameters:
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
+        - $ref: '#/components/parameters/DocumentCollectionIdParam'
+        - $ref: '#/components/parameters/DocumentChapterIdParam'
+        - $ref: '#/components/parameters/DocumentLocaleQuery'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DocumentChapterWriteBody' }
+      responses:
+        '200':
+          description: The chapter saved
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentChapter' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      operationId: deleteDocumentChapter
+      summary: Delete a chapter with its subchapters (SCR-069)
+      description: |
+        Deletes the chapter, its subchapters and all their versions, and renumbers the siblings.
+        Needs `If-Match` with the document version, which grows by one. Answers with the
+        document, so that the tree and the next `If-Match` come from one answer. Audits
+        `documentation.chapter-deleted` with the number of deleted subchapters.
+      tags: [Entity Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
+      parameters:
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
+        - $ref: '#/components/parameters/DocumentCollectionIdParam'
+        - $ref: '#/components/parameters/DocumentChapterIdParam'
+        - $ref: '#/components/parameters/DocumentLocaleQuery'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      responses:
+        '200':
+          description: The chapter deleted; the document with its new version
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EntityDocument' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /entities/{id}/documentation/{collectionId}/chapters/{chapterId}/move:
+    post:
+      operationId: moveDocumentChapter
+      summary: Move a chapter (SCR-069)
+      description: |
+        Moves the chapter under another chapter of the document or to the root, at `position`
+        among the new siblings, and renumbers the siblings. Needs `If-Match` with the document
+        version, which grows by one. The chapter itself or a descendant as the new parent, a
+        parent from another document, a depth over 5 counting the deepest subchapter, and a
+        `position` after the last sibling + 1 answer 422 naming `parentId` or `position`, and
+        change nothing. A move writes no version of the chapter. Audits
+        `documentation.chapter-moved`.
+      tags: [Entity Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
+      parameters:
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
+        - $ref: '#/components/parameters/DocumentCollectionIdParam'
+        - $ref: '#/components/parameters/DocumentChapterIdParam'
+        - $ref: '#/components/parameters/DocumentLocaleQuery'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DocumentChapterMove' }
+      responses:
+        '200':
+          description: The chapter moved; the document with its new version
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EntityDocument' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /entities/{id}/documentation/{collectionId}/chapters/{chapterId}/versions:
+    get:
+      operationId: listDocumentChapterVersions
+      summary: The versions of a chapter (SCR-069)
+      description: |
+        The versions of the chapter, newest first, each with version, time, author, title and
+        `written`, without the content, in pages of 1 to 200 (default 50) with a cursor, as
+        `getEntityHistory`: send `nextCursor` with `page` + 1; a cursor of another chapter or
+        query answers 400 naming `cursor`. Read only, not audited.
+      tags: [Entity Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
+        - $ref: '#/components/parameters/DocumentCollectionIdParam'
+        - $ref: '#/components/parameters/DocumentChapterIdParam'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PageSizeParam'
+        - $ref: '#/components/parameters/CursorParam'
+      responses:
+        '200':
+          description: One page of versions
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentChapterVersionPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /entities/{id}/documentation/{collectionId}/chapters/{chapterId}/versions/{version}:
+    get:
+      operationId: getDocumentChapterVersion
+      summary: One version of a chapter (SCR-069)
+      description: |
+        The title, alias and content of that version. An unknown version answers 404. Versions
+        are immutable: `PUT` and `DELETE` on this path answer 405 with `Allow: GET`; they are not
+        declared as operations. Read only, not audited.
+      tags: [Entity Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
+        - $ref: '#/components/parameters/DocumentCollectionIdParam'
+        - $ref: '#/components/parameters/DocumentChapterIdParam'
+        - name: version
+          in: path
+          required: true
+          description: Version number, 1 or more
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: The version
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentChapterVersion' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /entities/{id}/documentation/{collectionId}/chapters/{chapterId}/restore:
+    post:
+      operationId: restoreDocumentChapter
+      summary: Restore a version of a chapter (SCR-069)
+      description: |
+        Writes a new version with the title, alias and content of the version named in the body.
+        Needs `If-Match` with the chapter version; only the chapter version grows. An unknown
+        version answers 404, an alias taken in the document since then 409 naming `alias`, and a
+        read-only document 409 naming `readOnlyReason`. Audits `documentation.chapter-restored`
+        with the restored version.
+      tags: [Entity Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
+      parameters:
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
+        - $ref: '#/components/parameters/DocumentCollectionIdParam'
+        - $ref: '#/components/parameters/DocumentChapterIdParam'
+        - $ref: '#/components/parameters/DocumentLocaleQuery'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DocumentChapterRestore' }
+      responses:
+        '200':
+          description: The chapter restored
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentChapter' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /metamodel/property-categories:
     get:
       operationId: listPropertyCategories
@@ -15889,6 +16489,8 @@ tags:
     description: The lineage query over data flows and the data they carry (UC-08, US-065, REQ-062); the entity search for its start (`searchEntities`, change us-066-lineage-view)
   - name: Entities
     description: Entity history and restore (UC-14/15/16)
+  - name: Entity Documentation
+    description: The documentation of an entity per document collection – start, chapters and their nesting, versions and progress (UC-09, US-071, US-129, US-130; SCR-069)
   - name: Entity Details
     description: The details of one entity, its connections and its diagram usages, for the details modal (SCR-012, change us-066-lineage-view)
   - name: Entities – Write

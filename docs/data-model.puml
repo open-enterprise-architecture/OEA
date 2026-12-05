@@ -955,6 +955,58 @@ package "Metamodel" #E8F5E9 {
     .. at most 100 templates per collection (service); flat, chapters nest only in the documentation of an entity ..
   }
 
+  ' The documentation of entities (V56, change us-071-entity-documentation D1; US-071, US-129, US-130, REQ-069, REQ-132, REQ-133, UC-09).
+  class entity_documents <<Table>> #C8E6C9 {
+    + id            : UUID        {PK}
+    --
+    + entity_id     : INTEGER     {NN} {FK→entities.id ON DELETE CASCADE}
+    .. a deleted entity keeps its rows (soft delete, ADR-019); the cascade covers only a physical purge ..
+    + collection_id : UUID        {NN} {FK→document_collections.id ON DELETE RESTRICT}
+    .. a collection with a document cannot be deleted; UNIQUE(entity_id, collection_id); INDEX(collection_id) ..
+    + version       : BIGINT      {NN} DEFAULT 1
+    .. grows with every change of the structure (create, move, delete of a chapter); If-Match of those writes ..
+    + created_at    : TIMESTAMPTZ {NN} DEFAULT NOW()
+    + created_by    : BIGINT      {NN} {FK→persons.id}
+    .. read-only (archived collection, or no longer assigned to the metatype or a base type) is computed, never stored ..
+  }
+
+  class entity_document_chapters <<Table>> #C8E6C9 {
+    + id          : UUID        {PK}
+    --
+    + document_id : UUID        {NN} {FK→entity_documents.id ON DELETE CASCADE}
+    + parent_id   : UUID
+    .. NULL at the root; FK (document_id, parent_id) → (document_id, id) ON DELETE CASCADE keeps the parent in the same document ..
+    + template_id : UUID        {FK→document_chapter_templates.id ON DELETE SET NULL}
+    .. the template the chapter was seeded from; NULL for a free chapter or after the template was removed; ..
+    .. UNIQUE(document_id, template_id) where not NULL; the template belongs to the collection of the document (service) ..
+    + title       : TEXT        {NN}
+    .. 1–200 characters (CHECK) ..
+    + alias       : TEXT
+    .. NULL or kebab-case of 1–60 characters (CHECK); UNIQUE(document_id, lower(alias)) where not NULL ..
+    + content     : TEXT        {NN} DEFAULT ''
+    .. Markdown, up to 100 000 characters (CHECK); written = a character that is not whitespace ..
+    + position    : INT         {NN}
+    .. 0–499 (CHECK); UNIQUE NULLS NOT DISTINCT (document_id, parent_id, position) DEFERRABLE INITIALLY DEFERRED ..
+    .. at most 500 chapters per document and a depth of 5, the root is level 1 (service) ..
+    + version     : BIGINT      {NN} DEFAULT 1
+    .. grows with every save of the text; If-Match of save and restore ..
+    + updated_at  : TIMESTAMPTZ {NN} DEFAULT NOW()
+    + updated_by  : BIGINT      {NN} {FK→persons.id}
+  }
+
+  class entity_document_chapter_versions <<Table>> #C8E6C9 {
+    + chapter_id : UUID        {PK} {FK→entity_document_chapters.id ON DELETE CASCADE}
+    + version    : BIGINT      {PK}
+    --
+    + title      : TEXT        {NN}
+    + alias      : TEXT
+    + content    : TEXT        {NN}
+    + saved_at   : TIMESTAMPTZ {NN} DEFAULT NOW()
+    + saved_by   : BIGINT      {NN} {FK→persons.id}
+    .. written at creation, on every save that changes title, alias or content and on every restore; immutable; ..
+    .. the author stays when the account is deactivated; the content never reaches the audit trail ..
+  }
+
   class metamodel_package_imports <<Table>> #C8E6C9 {
     + id                    : UUID        {PK}
     --
@@ -977,6 +1029,12 @@ package "Metamodel" #E8F5E9 {
   document_collections     "1"    --o{ "0..*" document_collection_metatypes   : offered for (V55)
   metatypes                "1"    --o{ "0..*" document_collection_metatypes   : offered for (V55)
   document_collections     "1"    --o{ "0..*" document_chapter_templates      : chapters (V55)
+  entities                 "1"    --o{ "0..*" entity_documents                : documented (V56)
+  document_collections     "1"    --o{ "0..*" entity_documents                : documents of (V56)
+  entity_documents         "1"    --o{ "0..*" entity_document_chapters        : chapters (V56)
+  entity_document_chapters "0..1" --o{ "0..*" entity_document_chapters        : parent (V56)
+  document_chapter_templates "0..1" --o{ "0..*" entity_document_chapters      : seeded from (V56)
+  entity_document_chapters "1"    --o{ "1..*" entity_document_chapter_versions : versions (V56)
   metatypes                "1"    --o{ "0..*" metatype_connection_constraints : constrains
   metatypes                "1"    --o{ "0..*" metatype_connection_constraints : allowed endpoint
 
@@ -2713,6 +2771,14 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   organization labels in i18n_entries (document_collection, document_chapter). The collections
 '   are not architecture entities: the documentation of an entity (change us-071) lives in tables
 '   of its own. Reason: US-070, REQ-067, UC-09; owner decisions 2026-11-29.
+' 2026-12-05 (us-071-entity-documentation):
+'   V56: entity_documents (one per entity and document collection, version of the structure),
+'   entity_document_chapters (free, nested, ordered chapters seeded from the templates; the template
+'   link becomes NULL when the template is removed; title, alias, Markdown content, position, version)
+'   and entity_document_chapter_versions (every state of a chapter's text, immutable). Read-only is
+'   computed from the collection, not stored. The documents count as the documented entities of a
+'   collection (a collection with a document cannot be deleted). Reason: US-071, US-129, US-130,
+'   REQ-068, REQ-069, REQ-132, REQ-133, UC-09; owner decisions 2026-11-29 and 2026-12-05.
 ' ─────────────────────────────────────────────────────
 
 @enduml

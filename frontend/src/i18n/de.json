@@ -2068,6 +2068,7 @@
       "connections": "Verbindungen",
       "diagrams": "Diagramme",
       "lineage": "Herkunft",
+      "documentation": "Dokumentation",
       "history": "Verlauf"
     },
     "solutionBadge": "Lösung: {name}",
@@ -2172,6 +2173,147 @@
       "sink": "Senke",
       "reader": "Leser",
       "writer": "Schreiber"
+    }
+  },
+  "documentation": {
+    "loading": "Wird geladen …",
+    "failed": "Die Dokumentation konnte nicht geladen werden.",
+    "gone": "Dieses Element oder seine Dokumentation existiert nicht, oder du darfst es nicht lesen.",
+    "title": "Dokumentation: {entity} – {collection}",
+    "back": "Zurück zum Element",
+    "showDetails": "Details anzeigen",
+    "progress": "{written} / {total} geschrieben",
+    "readOnly": {
+      "archived": "Schreibgeschützt: Die Sammlung ist archiviert",
+      "not-assigned": "Schreibgeschützt: Die Sammlung ist diesem Typ nicht mehr zugeordnet"
+    },
+    "readerNote": "Du kannst diese Dokumentation lesen, aber nicht ändern.",
+    "notDocumented": "Noch nicht dokumentiert",
+    "notDocumentedHint": "Für dieses Element existiert in dieser Sammlung kein Dokument.",
+    "start": "Starten",
+    "startFailed": "Die Dokumentation konnte nicht gestartet werden: Die Sammlung wird für dieses Element nicht angeboten.",
+    "noChapters": "Das Dokument hat noch keine Kapitel. Füge eines mit „Neues Kapitel“ hinzu.",
+    "selectChapter": "Wähle ein Kapitel im Baum.",
+    "tree": {
+      "label": "Kapitel",
+      "written": "geschrieben",
+      "open": "offen",
+      "newChapter": "Neues Kapitel",
+      "emptyChapter": "Leeres Kapitel",
+      "fromTemplate": "Aus einer Vorlage",
+      "newSubchapter": "Neues Unterkapitel",
+      "rename": "Umbenennen",
+      "delete": "Löschen",
+      "maxDepth": "Maximale Tiefe (5) erreicht",
+      "moveHint": "Mit Drag-and-drop oder mit Alt+Pfeiltasten umordnen."
+    },
+    "dialog": {
+      "newChapter": "Neues Kapitel",
+      "newSubchapter": "Neues Unterkapitel unter „{parent}“",
+      "rename": "Kapitel umbenennen",
+      "title": "Titel",
+      "alias": "Alias",
+      "aliasHint": "Optional, Kleinbuchstaben mit Bindestrichen, bis zu 60 Zeichen",
+      "create": "Anlegen",
+      "save": "Speichern",
+      "titleRequired": "Ein Titel mit 1 bis 200 Zeichen ist erforderlich.",
+      "aliasInvalid": "Der Alias besteht nur aus Kleinbuchstaben mit Bindestrichen, bis zu 60 Zeichen."
+    },
+    "delete": {
+      "title": "Kapitel löschen",
+      "body": "Das löscht das Kapitel „{title}“ mit seinen Versionen.",
+      "subchapters": "Es löscht außerdem {count} Unterkapitel mit ihren Versionen.",
+      "confirm": "Löschen"
+    },
+    "chapter": {
+      "title": "Titel",
+      "alias": "Alias",
+      "guiding": "Leitfrage",
+      "save": "Speichern",
+      "saving": "Wird gespeichert …",
+      "saved": "Gespeichert",
+      "unsaved": "Ungespeicherte Änderungen",
+      "versions": "Versionen",
+      "count": "{count} von 100000 Zeichen"
+    },
+    "leave": {
+      "title": "Ungespeicherte Änderungen",
+      "body": "Das Kapitel hat Änderungen, die nicht gespeichert sind.",
+      "stay": "Bleiben",
+      "discard": "Änderungen verwerfen"
+    },
+    "stale": {
+      "title": "Zwischenzeitlich geändert",
+      "body": "Jemand anderes hat dieses Dokument oder Kapitel geändert, seit du es geöffnet hast. Lade neu, um den aktuellen Stand zu sehen; dein ungespeicherter Text wird verworfen.",
+      "reload": "Neu laden"
+    },
+    "versions": {
+      "title": "Versionen von „{title}“",
+      "version": "Version {version}",
+      "current": "Aktuell",
+      "empty": "Keine Versionen.",
+      "loadMore": "Mehr laden",
+      "restore": "Diese Version wiederherstellen",
+      "restoreFailed": "Die Version konnte nicht wiederhergestellt werden.",
+      "close": "Schließen",
+      "by": "von {name}",
+      "written": "geschrieben",
+      "open": "leer",
+      "failed": "Die Versionen konnten nicht geladen werden."
+    },
+    "errors": {
+      "aliasTaken": "Ein anderes Kapitel des Dokuments hat diesen Alias.",
+      "readOnly": "Das Dokument ist schreibgeschützt.",
+      "parent": "Das Kapitel kann dort nicht stehen: maximale Tiefe (5) oder ein Zyklus.",
+      "position": "Die Position liegt außerhalb der Geschwister.",
+      "chapters": "Ein Dokument hat höchstens 500 Kapitel.",
+      "template": "Die Vorlage ist nicht verfügbar.",
+      "title": "Ein Titel mit 1 bis 200 Zeichen ist erforderlich.",
+      "generic": "Die Änderung konnte nicht gespeichert werden."
+    },
+    "editor": {
+      "toolbar": "Formatierung",
+      "heading": "Überschrift {level}",
+      "bold": "Fett",
+      "italic": "Kursiv",
+      "code": "Code im Text",
+      "codeBlock": "Codeblock",
+      "bulletList": "Aufzählung",
+      "orderedList": "Nummerierte Liste",
+      "table": "Tabelle einfügen",
+      "link": "Link",
+      "linkUrl": "Adresse des Links (https, http oder mailto)",
+      "linkApply": "Übernehmen",
+      "linkInvalid": "Nur Links mit https, http und mailto sind erlaubt.",
+      "mermaid": "Mermaid",
+      "insertDiagram": "Diagramm einfügen",
+      "preview": "Vorschau",
+      "edit": "Bearbeiten",
+      "language": "Sprache",
+      "languageHint": "z. B. mermaid",
+      "content": "Inhalt des Kapitels"
+    },
+    "diagram": {
+      "loading": "Das Diagramm wird geladen …",
+      "mermaidFailed": "Das Mermaid-Diagramm konnte nicht gezeichnet werden:",
+      "unavailable": "Diagramm nicht verfügbar",
+      "open": "Diagramm öffnen"
+    },
+    "insertDiagram": {
+      "title": "Diagramm einfügen",
+      "description": "Suche ein Diagramm nach dem Namen; es wird schreibgeschützt im Kapitel eingebettet.",
+      "search": "Diagramme suchen",
+      "none": "Kein Diagramm gefunden.",
+      "failed": "Die Diagramme konnten nicht geladen werden."
+    },
+    "tab": {
+      "documents": "Dokumente",
+      "offered": "Angebotene Sammlungen",
+      "open": "Öffnen",
+      "start": "Starten",
+      "chapters": "{count} Kapitel",
+      "none": "Keine Dokumentation.",
+      "startFailed": "Die Dokumentation konnte nicht gestartet werden."
     }
   }
 }
