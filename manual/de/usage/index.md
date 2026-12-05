@@ -8,6 +8,7 @@ covers:
 # Nutzung
 
 - [Anmelden](./login): über deinen Identity-Provider oder mit dem lokalen Systemadmin-Konto anmelden, einen zweiten Faktor einrichten und dein Profil ansehen
+- [Kopfzeile, Startseite und Tastenkürzel](./interface): die Einträge der Kopfzeile, die Startseite sowie die Tasten, Kontextmenüs und Ziehaktionen, die über mehrere Bildschirme hinweg gelten
 - [Kataloge](./catalogs): einen Katalog anlegen und seine Entitäten in einer Tabelle durchsehen
 - [Änderungshistorie](./change-history): sehen, wer eine Entität wann geändert hat und welche Felder
 - [Navigationsbaum](./navigation): Kataloge in den Ordnern der Seitenleiste finden, Ordner anlegen und Kataloge einordnen

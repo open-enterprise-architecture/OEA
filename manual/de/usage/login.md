@@ -7,15 +7,13 @@ covers:
 
 # Anmelden
 
-Öffne die Weboberfläche und wähle *Anmelden*. Die Seite *Bei OEA anmelden* bietet pro Identity-Provider deiner Organisation einen Button *Mit … anmelden* und darunter die Anmeldung mit dem lokalen Systemadmin-Konto.
-
-Die Weboberfläche ist in dieser Version nur auf Englisch verfügbar; dieses Handbuch nennt ihre Beschriftungen deshalb im englischen Original.
+Öffne die Weboberfläche und wähle *Anmelden*. Die Seite *Bei OEA anmelden* bietet pro Identity-Provider deiner Organisation einen Button *Mit … anmelden* und darunter, hinter der Zeile *oder mit Benutzername oder E-Mail-Adresse*, das Formular der lokalen Anmeldung mit den Feldern *Benutzername oder E-Mail-Adresse* und *Passwort*. Eine fehlgeschlagene Anmeldung zeigt ihre Meldung über den Buttons. In einem Browser, der Passkeys unterstützt, bietet das Formular auch *Mit Passkey anmelden* (siehe unten).
 
 ## Über deinen Identity-Provider anmelden
 
 1. Wähle *Mit … anmelden* mit dem Namen deines Providers.
 2. Melde dich wie gewohnt bei deinem Provider an; er schickt dich zurück zu OEA.
-3. Du bist angemeldet. Die Kopfzeile zeigt *Kataloge*, dein Profil und *Abmelden*.
+3. Du bist angemeldet. Die Kopfzeile zeigt die Einträge, die deine Berechtigungen erlauben, deinen Namen und *Abmelden* (siehe [Kopfzeile, Startseite und Tastenkürzel](./interface#die-kopfzeile)).
 
 Deine Administration muss deine Person angelegt und an deine Identität beim Provider gebunden haben. Ist das nicht der Fall, zeigt die Anmeldeseite *Die Anmeldung ist fehlgeschlagen* – aus Sicherheitsgründen ohne den genauen Grund; deine Administration findet ihn im Audit-Log. Ist der Provider nicht erreichbar, bittet dich die Seite, es später erneut zu versuchen.
 
@@ -39,7 +37,7 @@ Betreibt deine Organisation OEA ohne Identity-Provider, gibt dir deine Administr
 2. Ab dann meldest du dich mit deiner E-Mail-Adresse und deinem eigenen Passwort an. Unter `/me/password` kannst du es wieder ändern; das beendet deine anderen Sitzungen.
 
 - Dein Passwort muss die Passwort-Richtlinie deiner Organisation erfüllen: mindestens 12 Zeichen und eventuell eine größere Mindestlänge, bestimmte Zeichentypen oder ein Passwort, das du nicht kürzlich verwendet hast. Die Seite *Passwort ändern* zeigt die verlangte Länge und prüft das neue Passwort vor dem Senden; verfehlt es eine Regel, listet die Seite jede verfehlte Regel auf. Clients lesen die Regeln mit `GET /me/password/rules`.
-- *Passwort vorschlagen* zeigt ein erzeugtes Passwort, das die Richtlinie erfüllt. Speichere es in deinem Passwortmanager und übernimm es dann mit *Als neues Passwort verwenden*. OEA behält den Vorschlag nicht.
+- *Passwort vorschlagen* zeigt ein erzeugtes Passwort, das die Richtlinie erfüllt, im schreibgeschützten Feld *Vorgeschlagenes Passwort*. *Kopieren* legt es in die Zwischenablage (der Button heißt dann *Kopiert*); *Als neues Passwort verwenden* trägt es in *Neues Passwort* und *Neues Passwort wiederholen* ein. Speichere es in deinem Passwortmanager. OEA behält den Vorschlag nicht.
 - Lässt deine Organisation Passwörter ablaufen, öffnet sich die Seite *Passwort ändern* bei der ersten Anmeldung nach dem Ablauf, wie nach einem Initialpasswort.
 - Das Initialpasswort läuft nach der Zeit ab, die deine Administration gewählt hat (Standard 72 Stunden). Ein abgelaufenes Initialpasswort scheitert wie ein falsches; bitte deine Administration um ein neues.
 - Hast du dein Passwort vergessen, setzt deine Administration es zurück und gibt dir ein temporäres Passwort. Dein altes Passwort und alle deine Sitzungen enden sofort; bei der nächsten Anmeldung wählst du ein neues Passwort.
@@ -60,6 +58,8 @@ Hast du einen Passkey eingerichtet (siehe [Zweiten Faktor einrichten](#set-up-a-
 
 *Profil* (`/me`) zeigt deinen Namen, die Kontoart, ob deine Sitzung mit einem zweiten Faktor bestätigt ist, und deine Rollen. Ist dir noch keine Rolle zugewiesen, sagt dir das Profil das; bitte deine Administration um Zugriff.
 
+Das Kennzeichen neben *Zweiter Faktor* sagt *Sitzung bestätigt* oder *Nicht bestätigt*. Jede Rolle in der Zeile *Rollen* kann eine Markierung tragen: *(Identity Provider)* für eine Rolle, die aus deinen Gruppen beim Provider stammt, *– braucht einen zweiten Faktor* für eine Rolle mit administrativen Berechtigungen, die nicht gilt, weil deine Sitzung nicht mit einem zweiten Faktor bestätigt ist, und *– nicht wirksam* für eine Rolle, die aus einem anderen Grund nicht gilt. *Berechtigungen (n)* öffnet eine Liste der Berechtigungen, die deine Rollen dir geben. *Abmelden* am Ende der Seite beendet deine Sitzung.
+
 Unter *Sprache* wählst du die Sprache der Oberfläche: *Deutsch*, *English*, *Français* oder *Italiano* oder *Sprache des Browsers* (Standard). Die Änderung gilt sofort und für alle deine Sitzungen. Menüs, Buttons und Meldungen gibt es auf Deutsch und Englisch; mit Französisch oder Italienisch erscheinen sie auf Englisch, die Namen von Entitätstypen und Werten aber in deiner Sprache, wo deine Organisation sie übersetzt hat. Vor der Anmeldung gilt die Sprache deines Browsers.
 
 ## Zweiten Faktor einrichten {#set-up-a-second-factor}
@@ -68,7 +68,9 @@ Ein zweiter Faktor ist ein Passkey auf deinem Gerät (Fingerabdruck, Gesicht ode
 
 1. Wähle in *Profil* den Button *Zweiten Faktor einrichten* (oder *Zweiten Faktor hinzufügen*). Wähle *Passkey (empfohlen)* oder *Authenticator-App*; die Auswahl erscheint nur in Browsern, die Passkeys unterstützen. Gib ihm bei Bedarf einen Namen, zum Beispiel das Gerät; ohne Namen heißt er „Passkey“ oder „Authenticator app“ mit dem Datum.
 2. Für einen Passkey wählst du *Passkey einrichten* und bestätigst im Dialog deines Browsers oder Geräts. Für eine Authenticator-App wählst du *Authenticator-App einrichten* und scannst den QR-Code mit der App.
-3. Für eine Authenticator-App gibst du den Code aus der App unter *Code aus der App* ein und wählst *Bestätigen*.
+3. Für eine Authenticator-App gibst du den Code aus der App unter *Code aus der App* ein und wählst *Bestätigen*. Kannst du den QR-Code nicht scannen, gib den *Schlüssel* darunter von Hand in der App ein; er erscheint nur jetzt.
+
+Der optionale Name des zweiten Faktors hat höchstens 64 Zeichen. Ist der zweite Faktor aktiv, sagt die Seite *Zweiter Faktor aktiv* und bietet *Weiter*, wenn OEA ihn nach der Anmeldung angeboten oder verlangt hat, sonst *Zurück zum Profil*. Liegt die letzte Anmeldung zu lange zurück, sagt die Seite *Erneut anmelden* und führt zur Anmeldeseite.
 
 <Screenshot name="second-factor-enroll" alt="Einrichten der Authenticator-App mit QR-Code und Codefeld" />
 

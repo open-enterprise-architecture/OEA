@@ -28,7 +28,7 @@ Wähle *Datenherkunft* im Menü. Du brauchst `entity:read`.
 1. **Start:** Suche ein Datenobjekt oder ein System nach Namen (höchstens 255 Zeichen) und wähle es. Die Details einer Entität und das Kontextmenü einer Form in einem Diagramm öffnen die Seite mit der Entität als Start (*Herkunft anzeigen*).
 2. **Richtung:** *Abwärts*, *Aufwärts*, *Beide* oder *Auswirkung*, wie in der Abfrage unten.
 3. **Tiefe:** eine ganze Zahl von 1 bis 100 (standardmäßig 50). Ein anderer Wert wird mit einer Meldung abgelehnt und nicht abgefragt.
-4. **Filter:** höchstens 50 Typen; der 51. wird mit einer Meldung abgelehnt. Bei einem System als Start kannst du auch ein **Datenobjekt** wählen, dann werden nur die Flüsse verfolgt, die es tragen.
+4. **Filter:** höchstens 50 Typen; der 51. wird mit einer Meldung abgelehnt. Bei einem System als Start kannst du auch ein **Datenobjekt** wählen, dann werden nur die Flüsse verfolgt, die es tragen; *Datenobjekt entfernen* nimmt die Wahl zurück.
 
 Die Auswahl steht in der Adresse der Seite, du kannst sie also kopieren oder mit der Zurück-Taste wiederfinden.
 
@@ -36,7 +36,7 @@ Der Graph liegt in Schichten von links nach rechts entlang der Flüsse, für jed
 
 Zoome und verschiebe den Graphen mit der Maus oder den Schaltflächen, *Ansicht einpassen* zeigt alles. Klicke auf einen Kasten oder Pfeil, oder erreiche ihn mit Tab und drücke Enter, um ihn auszuwählen. Ein Rechtsklick, Umschalt+F10 oder die Kontextmenütaste bietet *Details anzeigen* und, an einem Kasten, *Herkunft von hier anzeigen*, das ihn zum Start macht.
 
-Ein Graph zeigt höchstens **500 Knoten**; die übrigen stehen in einer Tabelle darunter mit demselben Menü, und ein Hinweis sagt es. *Die Herkunft ist unvollständig* heißt, dass die Abfrage ihre Grenze von 5000 Knoten oder 10000 Kanten erreicht hat. *Keine Herkunft für diese Entität* heißt, dass kein Fluss den Start trägt. *Das Lineage-Modell ist unvollständig* heißt, dass der Typ für Datenobjekt, Datenfluss oder „Trägt Daten“ nicht festgelegt ist; ein Metamodell-Administrator legt ihn im [Lineage-Modell](../administration/metamodel-editing#lineage-model) fest. Existiert der Start nicht mehr, sagt die Seite es.
+Ein Graph zeigt höchstens **500 Knoten**; die übrigen stehen in einer Tabelle darunter mit demselben Menü, und ein Hinweis sagt es. *Die Herkunft ist unvollständig* heißt, dass die Abfrage ihre Grenze von 5000 Knoten oder 10000 Kanten erreicht hat. *Keine Herkunft für diese Entität* heißt, dass kein Fluss den Start trägt. *Das Lineage-Modell ist unvollständig* heißt, dass der Typ für Datenobjekt, Datenfluss oder „Trägt Daten“ nicht festgelegt ist; ein Metamodell-Administrator legt ihn im [Lineage-Modell](../administration/metamodel-editing#lineage-model) fest. Mit `metamodel:write` hat der Hinweis den Button *Lineage-Modell öffnen*, der diesen Bereich öffnet. Existiert der Start nicht mehr, sagt die Seite es.
 
 ## Die Herkunft abfragen
 

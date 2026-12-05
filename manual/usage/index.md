@@ -8,6 +8,7 @@ covers:
 # Usage
 
 - [Logging in](./login): log in through your identity provider or with the local system admin account, set up a second factor and look at your profile
+- [Header, start page and shortcuts](./interface): the entries of the header, the start page, and the keys, context menus and drag actions that work across the screens
 - [Catalogs](./catalogs): create a catalog and browse its entities in a table
 - [Change history](./change-history): see who changed an entity when, and which fields
 - [Navigation tree](./navigation): find catalogs in the folders of the sidebar, arrange folders and place catalogs

@@ -38,13 +38,15 @@ Die Liste *Kataloge* zeigt jeden Katalog, den du sehen darfst, markiert mit *Get
 
 <Screenshot name="catalog-table" alt="Tabelle eines Katalogs mit Anwendungskomponenten" />
 
+*Historie* in einer Zeile öffnet die [Änderungshistorie](./change-history) der Entität. Es ist ein Link: Mit gedrückter Strg-, Umschalt- oder Alt-Taste oder mit der mittleren Maustaste öffnet dein Browser ihn so, wie er jeden Link öffnet, zum Beispiel in einem neuen Tab.
+
 Ein Warnzeichen neben *Historie* markiert eine Entität mit [offenen Punkten](./solutions#open-issues) einer Lösung. Sie kann erst geändert werden, wenn sie aufgelöst sind; ihre Änderungshistorie nennt sie.
 
 - Namen von Entitätstypen, Spaltenköpfe und Werte von Enum-Eigenschaften erscheinen in deiner Sprache, wo deine Organisation sie übersetzt hat (siehe [Dein Profil](./login#your-profile)).
 - Solange keine Spalten konfiguriert sind (siehe [Spalten konfigurieren](#configure-columns)), zeigt die Tabelle die Spalten *Name* und – wenn der Entitätstyp die Eigenschaft *Status* hat – *Status*.
 - Werte einer Aufzählungs-Eigenschaft wie *Status* werden in der Reihenfolge der Werte sortiert, nicht alphabetisch; Einträge ohne Wert kommen zuletzt.
 - Klicke auf einen Spaltenkopf, um zu sortieren: aufsteigend, absteigend und zurück zur Standardreihenfolge.
-- Die Tabelle zeigt 50 Einträge pro Seite; mit der Seitennavigation unter der Tabelle wechselst du zwischen den Seiten.
+- Die Tabelle zeigt 50 Einträge pro Seite; mit der Seitennavigation unter der Tabelle wechselst du zwischen den Seiten. Daneben sagt eine Zeile wie *Seite 2 von 5 · 237 Einträge*, wo du bist und wie viele Einträge die Filter passieren.
 - Sortierung und Seite sind Teil der Adresse der Seite. Zurücknavigation, Neuladen oder ein geteilter Link stellen dieselbe Ansicht wieder her; ungültige Werte in der Adresse werden ignoriert, und die erste Seite wird in der Standardreihenfolge gezeigt.
 - Hat der Entitätstyp noch keine Entitäten, zeigt die Tabelle *Keine Einträge gefunden*.
 - Eine Spalte zu einer Eigenschaft, deren Werte du nicht sehen darfst, zeigt ein Schloss im Spaltenkopf und leere Zellen; du kannst nicht nach ihr sortieren oder filtern (siehe [Sichtbarkeit von Eigenschaften](../administration/property-visibility)). Mit einer [Override-Rolle](../administration/property-visibility#override-roles) siehst du alle Werte, und die Abfrage wird im Audit-Log festgehalten.
@@ -150,7 +152,7 @@ Du bestimmst, welche Attribute ein Katalog zeigt, in welcher Reihenfolge und unt
    - *Überschrift* ersetzt den Namen des Attributs in der Tabelle, zum Beispiel *Betriebsstatus* für *Status*.
    - *Sortierbar* bestimmt, ob Lesende nach der Spalte sortieren dürfen.
 4. Ändere die Reihenfolge, indem du eine Zeile ziehst, oder mit den Pfeil-Buttons einer Zeile.
-5. Wähle unter *Standardsortierung* die Spalte und Richtung, nach der die Tabelle sortiert ist, solange niemand eine Sortierung gewählt hat.
+5. Wähle unter *Standardsortierung* die Spalte und Richtung, nach der die Tabelle sortiert ist, solange niemand eine Sortierung gewählt hat, oder *Name aufsteigend (keine Vorgabe)*, um nach dem Namen zu sortieren.
 6. Wähle *Speichern*. Mindestens eine Spalte muss sichtbar sein.
 
 Eine Eigenschaft, die dem Entitätstyp nicht mehr zugeordnet ist, erscheint als *Nicht verfügbar* und wird beim Speichern entfernt. Jede Änderung wird im Audit-Trail festgehalten.

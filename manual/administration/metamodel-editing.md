@@ -19,6 +19,8 @@ Choose *Metamodel* in the header. The page has these sections:
 | Properties | all properties with data type, category, values and limits |
 | Categories | the categories that group properties |
 | Layers | the [architecture layers](#layers) that entity types belong to |
+| Organization model | the [organization model](#organization-model): which types play the parts of an assignment |
+| Lineage model | the [lineage model](#lineage-model): which types play the parts of data lineage |
 | Document collections | the [document collections](#document-collections) with their chapter templates |
 | Viewpoints | the [viewpoints](#viewpoints) with their notation |
 | Translations | the names of all elements per language |
@@ -31,6 +33,8 @@ The origin tells you what you may change: *Own* content belongs to your organiza
 <Screenshot name="metamodel-entity-type" alt="Metamodel page with the list of entity types and the selected entity type Security Zone with its properties" />
 
 ## Entity types
+
+The field *Search…* above the list narrows it to the entity types whose name, translated name or abbreviation contains your text, regardless of upper and lower case; *Nothing found.* means that none does. Choose an entity type in the list to see its properties.
 
 1. In *Entity types*, choose *New*.
 2. Enter the name, an optional abbreviation of up to 10 characters, the sort order, an optional base type and an optional [layer](#layers).
@@ -262,7 +266,7 @@ Every change of the metamodel is recorded in the audit trail together with the c
 
 - Each row shows the time, the person, the kind of change (for example *Entity type deleted*), the element and details such as the changed fields or the imported package. *System* marks changes OEA made itself, for example an assignment taking effect on its date.
 - Filter by kind, by person, and with *From* and *To* by period.
-- The changes of one package import belong to one import batch. Choose *Import batch* in a row to list the whole import; remove the filter to see all changes again.
+- The changes of one package import belong to one import batch. Choose *Import batch* in a row to list the whole import; the chip *Import batch …* above the list names the filter, and its × (*Show all changes*) removes it.
 - *Load more* shows older changes.
 
 The section lists only metamodel changes. The whole audit log needs the permission `audit:read`.
