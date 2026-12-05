@@ -9,6 +9,10 @@ import { sapDetails, solutionDetails } from './entityDetails'
 function detailsOf(name: string): typeof fetch {
   return (async (input: RequestInfo | URL) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost')
+    // no documentation and no offered collection, so the tab "Documentation" stays hidden (us-071-entity-documentation)
+    if (/^\/api\/v1\/entities\/\d+\/documentation$/.test(url.pathname)) {
+      return new Response(JSON.stringify({ documents: [], offered: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }
     const found = /^\/api\/v1\/entities\/(\d+)\/details$/.exec(url.pathname)
     const body = found ? sapDetails({ id: Number(found[1]), name, connectionCounts: [], diagramCount: 0 }) : solutionDetails({ name, connectionCounts: [], diagramCount: 0 })
     return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })

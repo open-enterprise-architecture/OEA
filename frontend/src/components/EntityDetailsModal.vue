@@ -110,7 +110,7 @@ async function loadDocumentation(current: number) {
   }
 }
 
-const hasDocumentation = computed(() => (documentation.value?.documents.length ?? 0) + (documentation.value?.offered.length ?? 0) > 0)
+const hasDocumentation = computed(() => (documentation.value?.documents?.length ?? 0) + (documentation.value?.offered?.length ?? 0) > 0)
 
 async function openDocument(collectionId: string) {
   const id = details.value?.id
