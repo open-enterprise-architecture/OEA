@@ -7,13 +7,13 @@ covers:
 
 # Logging in
 
-Open the web interface and choose *Log in*. The page *Log in to OEA* offers one button *Log in with …* per identity provider of your organization and, below it, the login with the local system admin account.
+Open the web interface and choose *Log in*. The page *Log in to OEA* offers one button *Log in with …* per identity provider of your organization and, below it, after the line *or with your user name or e-mail address*, the form of the local login with the fields *User name or e-mail address* and *Password*. A failed login shows its message above the buttons. In a browser that supports passkeys, the form also offers *Log in with a passkey* (see below).
 
 ## Log in through your identity provider
 
 1. Choose *Log in with* and the name of your provider.
 2. Log in at your provider as usual; it sends you back to OEA.
-3. You are logged in. The header shows *Catalogs*, your profile and *Log out*.
+3. You are logged in. The header shows the entries your permissions allow, your name and *Log out* (see [Header, start page and shortcuts](./interface#the-header)).
 
 Your administrator must have created your person and bound it to your identity at the provider. If that is not the case, the login page shows *Login failed* – for safety, without the exact reason; your administrator finds it in the audit log. If the provider is not reachable, the page asks you to try again later.
 
@@ -37,7 +37,7 @@ If your organization runs OEA without an identity provider, your administrator g
 2. From then on, log in with your e-mail address and your own password. You can change it again under `/me/password`; this ends your other sessions.
 
 - Your password must meet the password policy of your organization: at least 12 characters, and possibly a longer minimum, certain character types, or a password you have not used recently. The page *Change password* shows the length the policy requires and checks the new password before sending it; if it misses a rule, the page lists every rule it misses. Clients read the rules with `GET /me/password/rules`.
-- *Suggest a password* shows a generated password that meets the policy. Store it in your password manager, then use it with *Use as new password*. OEA does not keep the suggestion.
+- *Suggest a password* shows a generated password that meets the policy in the read-only field *Suggested password*. *Copy* puts it on the clipboard (the button then says *Copied*); *Use as new password* fills it into *New password* and *Repeat the new password*. Store it in your password manager. OEA does not keep the suggestion.
 - If your organization lets passwords expire, the page *Change password* opens at the first login after the expiry, as after an initial password.
 - The initial password expires after the time your administrator chose (default 72 hours). An expired initial password fails like a wrong one; ask your administrator for a new one.
 - If you forgot your password, your administrator resets it and gives you a temporary password. Your old password and all your sessions end at once; at the next login, you choose a new password.
@@ -58,6 +58,8 @@ Once you have set up a passkey (see [Set up a second factor](#set-up-a-second-fa
 
 *Profile* (`/me`) shows your name, the account type, whether your session is confirmed with a second factor, your roles and your authenticator apps. If no role is assigned to you yet, the profile tells you so; ask an administrator for access.
 
+The badge next to *Second factor* says *Session confirmed* or *Not confirmed*. Each role in the line *Roles* can carry a mark: *(identity provider)* for a role that comes from your groups at the provider, *– needs a second factor* for a role with administrative permissions that does not apply because your session is not confirmed with a second factor, and *– not effective* for a role that does not apply for another reason. *Permissions (n)* opens a list of the permissions your roles give you. *Log out* at the end of the page ends your session.
+
 Under *Language* you choose the language of the user interface: *Deutsch*, *English*, *Français* or *Italiano*, or *Language of the browser* (the default). The change applies at once and to all your sessions. Menus, buttons and messages exist in English and German; with French or Italian they appear in English, while the names of entity types and values appear in your language wherever your organization has translated them. Before you log in, the language of your browser applies.
 
 ## Set up a second factor {#set-up-a-second-factor}
@@ -66,7 +68,9 @@ A second factor is a passkey on your device (fingerprint, face or PIN) or an aut
 
 1. In *Profile*, choose *Set up a second factor* (or *Add a second factor*). Choose *Passkey (recommended)* or *Authenticator app*; the choice appears only in browsers that support passkeys. Optionally, give it a name, for example the device; without a name it is called "Passkey" or "Authenticator app" with the date.
 2. For a passkey, choose *Set up passkey* and confirm in the dialog of your browser or device. For an authenticator app, choose *Set up authenticator app* and scan the QR code with the app.
-3. For an authenticator app, enter the code from the app under *Code from the app* and choose *Confirm*.
+3. For an authenticator app, enter the code from the app under *Code from the app* and choose *Confirm*. If you cannot scan the QR code, enter the *Key* shown below it in the app by hand; the key appears only now.
+
+The optional name of the second factor has at most 64 characters. When the second factor is active, the page says *Second factor active* and offers *Continue* if OEA offered or required it after the login, and otherwise *Back to the profile*. If the last login is too old, the page says *Log in again* and leads to the login page.
 
 <Screenshot name="second-factor-enroll" alt="Setting up the authenticator app with QR code and code field" />
 

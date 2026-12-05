@@ -55,6 +55,7 @@ const chapters: Chapter[] = [
     pages: [
       { path: '', title: { en: 'Overview', de: 'Überblick' } },
       { path: 'login', title: { en: 'Logging in', de: 'Anmelden' } },
+      { path: 'interface', title: { en: 'Header, start page and shortcuts', de: 'Kopfzeile, Startseite und Tastenkürzel' } },
       { path: 'catalogs', title: { en: 'Catalogs', de: 'Kataloge' } },
       { path: 'change-history', title: { en: 'Change history', de: 'Änderungshistorie' } },
       { path: 'navigation', title: { en: 'Navigation tree', de: 'Navigationsbaum' } },

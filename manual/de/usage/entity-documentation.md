@@ -32,6 +32,7 @@ Die Seite zeigt links den **Baum** der Kapitel und rechts das gewählte Kapitel.
 - **Neues Unterkapitel** fügt ein Kapitel unter dem gewählten hinzu. Ein Dokument verschachtelt bis zu fünf Ebenen; auf Ebene 5 ist die Schaltfläche deaktiviert (*Maximale Tiefe (5) erreicht*). Ein Dokument hat höchstens 500 Kapitel.
 - **Umbenennen** setzt den Cursor in den Titel des gewählten Kapitels. Ein Titel hat 1 bis 200 Zeichen. Ein optionaler **Alias** (Kleinbuchstaben mit Bindestrichen, bis zu 60 Zeichen) muss im Dokument eindeutig sein.
 - **Löschen** fragt nach und nennt, wie viele Unterkapitel mit dem Kapitel gelöscht werden. Die Versionen aller dieser Kapitel werden mitgelöscht. Ein Kapitel, das aus einer Vorlage stammte, wird in *Neues Kapitel* wieder angeboten.
+- **Zwischen Kapiteln wechseln:** Springe mit Tab in den Baum; dann wählen die Tasten Hoch und Runter das Kapitel darüber oder darunter, Enter wählt das fokussierte Kapitel.
 - **Umordnen** durch Ziehen eines Kapitels auf ein anderes (hinein, darüber oder darunter) oder mit den Tasten Alt+Hoch und Alt+Runter (unter den Geschwistern), Alt+Links (eine Ebene höher, hinter das Elternkapitel) und Alt+Rechts (in das Geschwister darüber). Eine Verschiebung, die einen Zyklus oder mehr als fünf Ebenen ergäbe, wird abgelehnt.
 
 Ein Kapitel ohne Inhalt ist als offen markiert, ein Kapitel mit Inhalt als geschrieben; die Kopfzeile zählt sie.
@@ -42,7 +43,7 @@ Ein Kapitel, das aus einer Vorlage stammt, zeigt die Frage der Vorlage über dem
 
 ### Ein Kapitel schreiben
 
-Der Editor bearbeitet das Kapitel als Rich Text und speichert Markdown. Seine Werkzeugleiste bietet Überschriften 1 bis 4, fett, kursiv, Code im Text, Codeblöcke (mit einer Sprache), Listen, Tabellen und Links. Links sind nur für `https`, `http` und `mailto` aktiv; andere Adressen werden nicht angenommen. HTML, das du tippst oder einfügst, bleibt Text. Ein Kapitel hat höchstens 100.000 Zeichen.
+Der Editor bearbeitet das Kapitel als Rich Text und speichert Markdown. Seine Werkzeugleiste bietet Überschriften 1 bis 4, fett, kursiv, Code im Text, Codeblöcke (mit einer Sprache), Listen, Tabellen und Links. *Link* öffnet ein Feld *Adresse des Links (https, http oder mailto)*: Gib die Adresse ein und wähle *Übernehmen* (oder drücke Enter) oder *Abbrechen*. Links sind nur für `https`, `http` und `mailto` aktiv; andere Adressen werden nicht angenommen. Ein Button mit Zustand, etwa *Fett*, ist gedrückt, solange der Cursor in einem solchen Text steht. HTML, das du tippst oder einfügst, bleibt Text. Ein Kapitel hat höchstens 100.000 Zeichen.
 
 *Speichern* schreibt das Kapitel; *Ungespeicherte Änderungen* erscheint, solange der Editor vom gespeicherten Text abweicht. Öffnest du ein anderes Kapitel oder verlässt du die Seite mit ungespeicherten Änderungen, wirst du vorher gefragt. Hat jemand anderes das Kapitel gespeichert oder die Struktur geändert, während du gearbeitet hast, erfährst du, dass es sich geändert hat, und wählst *Neu laden*; dein ungespeicherter Text wird dann verworfen.
 

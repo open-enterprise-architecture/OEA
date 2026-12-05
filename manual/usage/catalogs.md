@@ -38,13 +38,15 @@ The list *Catalogs* shows every catalog you may see, marked *Shared* or *Persona
 
 <Screenshot name="catalog-table" alt="Table of a catalog with application components" />
 
+*History* in a row opens the [change history](./change-history) of the entity. It is a link: with Ctrl, Shift or Alt held, or with the middle mouse button, your browser opens it the way it opens any link, for example in a new tab.
+
 A warning sign next to *History* marks an entity with [open issues](./solutions#open-issues) of a solution. It cannot be changed until they are resolved; its change history names them.
 
 - Names of entity types, column headers and values of enum properties appear in your language where your organization has translated them (see [Your profile](./login#your-profile)).
 - As long as no columns are configured (see [Configure columns](#configure-columns)), the table shows the columns *Name* and – if the entity type has the property *Status* – *Status*.
 - Values of an enum property, such as *Status*, are sorted in the order of the values, not alphabetically; entries without a value come last.
 - Click a column header to sort: ascending, descending, and back to the default order.
-- The table shows 50 entries per page; use the pagination below the table to move between pages.
+- The table shows 50 entries per page; use the pagination below the table to move between pages. Next to it, a line such as *Page 2 of 5 · 237 entries* says where you are and how many entries pass the filters.
 - Sort and page are part of the address of the page. Back navigation, a reload or a shared link restore the same view; invalid values in the address are ignored and the first page is shown in the default order.
 - If the entity type has no entities yet, the table shows *No entries found*.
 - A column on a property whose values you may not see shows a lock in its header and empty cells; you cannot sort or filter by it (see [Property visibility](../administration/property-visibility)). With an [override role](../administration/property-visibility#override-roles) you see all values, and the query is recorded in the audit log.
@@ -150,7 +152,7 @@ You decide which attributes a catalog shows, in which order and under which head
    - *Header* replaces the name of the attribute in the table, for example *Operational Status* for *Status*.
    - *Sortable* decides whether readers may sort by the column.
 4. Change the order by dragging a row, or with the arrow buttons of a row.
-5. Under *Default sort*, choose the column and direction the table is sorted by when nobody chose a sort.
+5. Under *Default sort*, choose the column and direction the table is sorted by when nobody chose a sort, or *Name ascending (no default)* to sort by name.
 6. Choose *Save*. At least one column must be visible.
 
 A property that is no longer assigned to the entity type shows as *Not available* and is removed when you save. Every change is recorded in the audit trail.
