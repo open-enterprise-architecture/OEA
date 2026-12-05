@@ -435,6 +435,12 @@ components:
       required: true
       schema: { type: string, format: uuid }
       description: ID of the document collection
+    SolutionDocumentIdParam:
+      name: documentId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+      description: ID of the solution document
     DocumentChapterIdParam:
       name: chapterId
       in: path
@@ -1349,7 +1355,7 @@ components:
         readOnly:       { type: boolean }
         readOnlyReason:
           type: [string, 'null']
-          enum: [archived, not-assigned, null]
+          enum: [archived, not-assigned, retiring, solution-completed, plateau-mode, null]
           description: |
             Why the document is read-only: its collection is archived, or no longer assigned to the
             entity's metatype or one of its base types (`archived` wins when both apply); `null` while writable
@@ -1413,9 +1419,14 @@ components:
 
     EntityDocument:
       type: object
-      required: [entityId, collectionId, collectionName, version, readOnly, readOnlyReason, progress, chapters, availableTemplates]
+      required: [entityId, collectionId, collectionName, version, readOnly, readOnlyReason, progress, chapters, availableTemplates, revisedIn]
       description: A document of an entity in one collection, with its chapters as a flat list
       properties:
+        revisedIn:
+          type: array
+          maxItems: 50
+          description: The active solutions (not `implemented` or `archived`) with a solution document for the entity and the collection, by name ignoring case
+          items: { $ref: '#/components/schemas/DocumentRevision' }
         entityId:       { type: integer, minimum: 1 }
         collectionId:   { type: string, format: uuid }
         collectionName: { type: string, maxLength: 200 }
@@ -1423,7 +1434,7 @@ components:
         readOnly:       { type: boolean }
         readOnlyReason:
           type: [string, 'null']
-          enum: [archived, not-assigned, null]
+          enum: [archived, not-assigned, retiring, solution-completed, plateau-mode, null]
           description: |
             Why the document is read-only: its collection is archived, or no longer assigned to the
             entity's metatype or one of its base types (`archived` wins when both apply); `null` while writable
@@ -1520,8 +1531,13 @@ components:
 
     DocumentChapterVersion:
       type: object
-      required: [version, savedAt, savedBy, title, alias, content, written]
+      required: [version, savedAt, savedBy, title, alias, content, written, solution]
       properties:
+        solution:
+          oneOf:
+            - $ref: '#/components/schemas/DocumentRevision'
+            - type: 'null'
+          description: The solution whose go-live wrote the version; `null` for every other version
         version: { type: integer, minimum: 1 }
         savedAt: { type: string, format: date-time }
         savedBy: { $ref: '#/components/schemas/DocumentChapterAuthor' }
@@ -1529,6 +1545,248 @@ components:
         alias:   { type: [string, 'null'], minLength: 1, maxLength: 60 }
         content: { type: string, maxLength: 100000 }
         written: { type: boolean }
+
+    # ── Documentation in a solution (UC-09, US-158; change us-071-solution-documentation) ─
+    DocumentRevision:
+      type: object
+      required: [solutionId, name]
+      description: An active solution that has a solution document for an entity and collection
+      properties:
+        solutionId: { type: string, format: uuid }
+        name:       { type: string, maxLength: 255 }
+
+    SolutionDocumentSubject:
+      type: object
+      required: [entityId, deltaId, name]
+      description: The subject of a solution document, exactly one of `entityId` and `deltaId`
+      properties:
+        entityId: { type: [integer, 'null'], minimum: 1, description: "An entity of the content" }
+        deltaId:  { type: [string, 'null'], format: uuid, description: "A delta `new` of the solution" }
+        name:     { type: string, maxLength: 255, description: "The name of the entity, or of the proposed entity" }
+
+    SolutionDocumentStart:
+      type: object
+      required: [collectionId]
+      description: Exactly one of `entityId` and `deltaId`, else 422 naming `entityId`
+      properties:
+        entityId:     { type: integer, minimum: 1 }
+        deltaId:      { type: string, format: uuid }
+        collectionId: { type: string, format: uuid }
+        locale:
+          allOf:
+            - $ref: '#/components/schemas/DocumentLocale'
+          description: The locale of the chapter titles of a seeded document; default the base locale of the collection
+
+    SolutionDocumentSummary:
+      type: object
+      required: [documentId, subject, collectionId, collectionName, changedChapters, conflictCount, warnings, readOnly, readOnlyReason]
+      properties:
+        documentId:      { type: string, format: uuid }
+        subject:         { $ref: '#/components/schemas/SolutionDocumentSubject' }
+        collectionId:    { type: string, format: uuid }
+        collectionName:  { type: string, maxLength: 200 }
+        changedChapters: { type: integer, minimum: 0, maximum: 500 }
+        conflictCount:   { type: integer, minimum: 0, maximum: 1000, description: "The documentation conflicts of the document that block the go-live" }
+        warnings:
+          type: array
+          maxItems: 50
+          description: The other active solutions with a solution document for the same entity and collection
+          items: { $ref: '#/components/schemas/DocumentRevision' }
+        readOnly:        { type: boolean }
+        readOnlyReason:
+          type: [string, 'null']
+          enum: [archived, not-assigned, retiring, solution-completed, plateau-mode, null]
+
+    SolutionDocumentPage:
+      type: object
+      required: [items, page, nextCursor]
+      properties:
+        items:
+          type: array
+          maxItems: 200
+          items: { $ref: '#/components/schemas/SolutionDocumentSummary' }
+        page: { $ref: '#/components/schemas/PageMeta' }
+        nextCursor:
+          type: [string, 'null']
+          description: Opaque cursor to the following page, to be sent as `cursor` with `page` + 1; `null` on the last page
+
+    SolutionDocumentListItem:
+      type: object
+      required: [origin, documentId, collectionId, collectionName, progress, changedChapters, readOnly, readOnlyReason]
+      properties:
+        origin:          { type: string, enum: [solution, repository], description: "`repository`: the repository document without a solution document, read-only" }
+        documentId:      { type: [string, 'null'], format: uuid, description: "`null` for a repository document" }
+        collectionId:    { type: string, format: uuid }
+        collectionName:  { type: string, maxLength: 200 }
+        progress:        { $ref: '#/components/schemas/DocumentProgress' }
+        changedChapters: { type: integer, minimum: 0, maximum: 500 }
+        readOnly:        { type: boolean }
+        readOnlyReason:
+          type: [string, 'null']
+          enum: [archived, not-assigned, retiring, solution-completed, plateau-mode, null]
+
+    SolutionEntityDocumentList:
+      type: object
+      required: [entityId, deltaId, readOnly, readOnlyReason, documents, offered]
+      properties:
+        entityId: { type: [integer, 'null'], minimum: 1 }
+        deltaId:  { type: [string, 'null'], format: uuid }
+        readOnly: { type: boolean, description: "The subject cannot be documented in the solution; no collection is offered" }
+        readOnlyReason:
+          type: [string, 'null']
+          enum: [retiring, solution-completed, plateau-mode, null]
+        documents:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/SolutionDocumentListItem' }
+        offered:
+          type: array
+          maxItems: 50
+          items: { $ref: '#/components/schemas/OfferedDocumentCollection' }
+
+    SolutionDocumentChapterNode:
+      allOf:
+        - $ref: '#/components/schemas/DocumentChapterNode'
+        - type: object
+          required: [changed, moved, baseChapterId]
+          properties:
+            changed:       { type: boolean, description: "Title, alias or content differ from the copied repository text; always true for a chapter added in the solution" }
+            moved:         { type: boolean, description: "The chapter itself was moved in the solution" }
+            baseChapterId: { type: [string, 'null'], format: uuid, description: "The repository chapter copied; `null` for a chapter added in the solution and for a seeded one" }
+
+    SolutionDocument:
+      type: object
+      required: [id, solutionId, subject, collectionId, collectionName, version, readOnly, readOnlyReason, progress, changedChapters, chapters, availableTemplates, warnings]
+      properties:
+        id:             { type: string, format: uuid }
+        solutionId:     { type: string, format: uuid }
+        subject:        { $ref: '#/components/schemas/SolutionDocumentSubject' }
+        collectionId:   { type: string, format: uuid }
+        collectionName: { type: string, maxLength: 200 }
+        version:        { type: integer, minimum: 1, description: "Version of the structure (`ETag`, `If-Match` of create, move, delete and discard)" }
+        readOnly:       { type: boolean }
+        readOnlyReason:
+          type: [string, 'null']
+          enum: [archived, not-assigned, retiring, solution-completed, plateau-mode, null]
+          description: |
+            Why the document is read-only; `solution-completed` wins over `plateau-mode`, which wins
+            over `retiring`, `archived` and `not-assigned`; `null` while writable
+        progress:        { $ref: '#/components/schemas/DocumentProgress' }
+        changedChapters: { type: integer, minimum: 0, maximum: 500 }
+        chapters:
+          type: array
+          maxItems: 500
+          items: { $ref: '#/components/schemas/SolutionDocumentChapterNode' }
+        availableTemplates:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/AvailableChapterTemplate' }
+        warnings:
+          type: array
+          maxItems: 50
+          items: { $ref: '#/components/schemas/DocumentRevision' }
+
+    SolutionDocumentChapter:
+      allOf:
+        - $ref: '#/components/schemas/DocumentChapter'
+        - type: object
+          required: [changed, moved, baseChapterId]
+          properties:
+            changed:       { type: boolean }
+            moved:         { type: boolean }
+            baseChapterId: { type: [string, 'null'], format: uuid }
+
+    DocumentationConflictKind:
+      type: string
+      enum: [changed-in-both, deleted-in-repository, deleted-in-solution, alias-taken]
+      description: |
+        `changed-in-both`: the chapter changed in the solution and in the repository after the copy;
+        `deleted-in-repository`: it changed in the solution and was deleted in the repository;
+        `deleted-in-solution`: the solution deleted it and the repository changed it since;
+        `alias-taken`: its alias is taken in the merged document
+
+    DocumentationConflictRef:
+      type: object
+      required: [documentId, subject, collectionId, collectionName, chapterId, chapterTitle, kind]
+      description: |
+        A documentation conflict without texts. `chapterId` is the solution chapter, or for
+        `deleted-in-solution` the repository chapter the solution deleted.
+      properties:
+        documentId:     { type: string, format: uuid }
+        subject:        { $ref: '#/components/schemas/SolutionDocumentSubject' }
+        collectionId:   { type: string, format: uuid }
+        collectionName: { type: string, maxLength: 200 }
+        chapterId:      { type: string, format: uuid }
+        chapterTitle:   { type: string, maxLength: 200 }
+        kind:           { $ref: '#/components/schemas/DocumentationConflictKind' }
+
+    DocumentationConflictText:
+      type: object
+      required: [version, title, alias, content]
+      properties:
+        version: { type: integer, minimum: 1, description: "The version of the chapter this text belongs to" }
+        title:   { type: string, minLength: 1, maxLength: 200 }
+        alias:   { type: [string, 'null'], maxLength: 60 }
+        content: { type: string, maxLength: 100000 }
+
+    DocumentationConflict:
+      allOf:
+        - $ref: '#/components/schemas/DocumentationConflictRef'
+        - type: object
+          required: [base, repository, solution]
+          properties:
+            base:
+              oneOf:
+                - $ref: '#/components/schemas/DocumentationConflictText'
+                - type: 'null'
+              description: The repository text copied into the solution, or merged against by a resolution
+            repository:
+              oneOf:
+                - $ref: '#/components/schemas/DocumentationConflictText'
+                - type: 'null'
+              description: The current repository chapter; `null` when it is deleted
+            solution:
+              oneOf:
+                - $ref: '#/components/schemas/DocumentationConflictText'
+                - type: 'null'
+              description: The solution chapter; `null` for a deletion in the solution
+
+    DocumentationMergedResolution:
+      type: object
+      required: [resolution, repositoryVersion, title, alias, content]
+      properties:
+        resolution:        { type: string, enum: [merged] }
+        repositoryVersion: { type: integer, minimum: 1, description: "The repository version merged against" }
+        title:             { type: string, minLength: 1, maxLength: 200 }
+        alias:             { type: [string, 'null'], minLength: 1, maxLength: 60, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }
+        content:           { type: string, maxLength: 100000 }
+
+    DocumentationChapterResolution:
+      type: object
+      required: [resolution]
+      properties:
+        resolution: { type: string, enum: [keep, drop] }
+
+    DocumentationDeletionResolution:
+      type: object
+      required: [resolution, repositoryVersion]
+      properties:
+        resolution:        { type: string, enum: [keep-deletion, withdraw-deletion] }
+        repositoryVersion: { type: integer, minimum: 1, description: "The repository version the deletion is accepted against" }
+
+    DocumentationConflictResolution:
+      oneOf:
+        - $ref: '#/components/schemas/DocumentationMergedResolution'
+        - $ref: '#/components/schemas/DocumentationChapterResolution'
+        - $ref: '#/components/schemas/DocumentationDeletionResolution'
+      discriminator:
+        propertyName: resolution
+        mapping:
+          merged: '#/components/schemas/DocumentationMergedResolution'
+          keep: '#/components/schemas/DocumentationChapterResolution'
+          drop: '#/components/schemas/DocumentationChapterResolution'
+          keep-deletion: '#/components/schemas/DocumentationDeletionResolution'
+          withdraw-deletion: '#/components/schemas/DocumentationDeletionResolution'
 
     # ── Property categories ───────────────────────────────────────────────────
     ArchitectureLayer:
@@ -5090,13 +5348,14 @@ components:
 
     SolutionGoLiveCounts:
       type: object
-      required: [created, modified, retired, retiredConnections, notInMetamodel]
+      required: [created, modified, retired, retiredConnections, notInMetamodel, documentsChanged]
       properties:
         created:            { type: integer, minimum: 0, description: "Entities created from deltas `new`" }
         modified:           { type: integer, minimum: 0, description: "Entities changed by deltas `modified`" }
         retired:            { type: integer, minimum: 0, description: "Entities soft-deleted by deltas `retiring`" }
         retiredConnections: { type: integer, minimum: 0, description: "Connections soft-deleted with an endpoint retired by the go-live" }
         notInMetamodel:     { type: integer, minimum: 0, description: "Snapshot values not discarded, which become open issues `not-in-metamodel` (US-154 AC4)" }
+        documentsChanged:   { type: integer, minimum: 0, description: "Solution documents that change or create a repository document; 0 for the solutions of a plateau, which have none" }
 
     DeltaConflict:
       type: object
@@ -5278,7 +5537,7 @@ components:
 
     SolutionGoLivePreview:
       type: object
-      required: [solutionId, counts, conflicts, deletionConflicts, violations]
+      required: [solutionId, counts, conflicts, documentationConflicts, deletionConflicts, violations]
       properties:
         solutionId: { type: string, format: uuid }
         counts:     { $ref: '#/components/schemas/SolutionGoLiveCounts' }
@@ -5286,6 +5545,11 @@ components:
           type: array
           description: Field conflicts that must be resolved before the go-live
           items: { $ref: '#/components/schemas/DeltaConflict' }
+        documentationConflicts:
+          type: array
+          maxItems: 1000
+          description: Documentation conflicts that must be resolved before the go-live (`listDocumentationConflicts` gives their texts)
+          items: { $ref: '#/components/schemas/DocumentationConflictRef' }
         deletionConflicts:
           type: array
           description: Deltas `modified` or `retiring` of entities deleted in the repository; the go-live is rejected (409 `entity-deleted`) until each delta is removed or its entity restored
@@ -8109,9 +8373,13 @@ paths:
         In one transaction: every delta `new` creates its entity, every delta `modified` writes
         its after values, every delta `retiring` soft-deletes its entity and the connections of
         that entity (ADR-019), metamodel violations are stored as open issues, and the solution
-        gets the status `implemented`. Writes `solution.went-live` and one event per entity. The
+        gets the status `implemented`. Every solution document is applied to its repository
+        document (a chapter changed in the solution replaces the repository chapter where that has
+        not changed since the copy; `documentation.taken-live` per document). Writes
+        `solution.went-live` with `documentsChanged` and one event per entity. The
         values of the deltas are taken as captured (owner decision 2026-11-16). An unresolved
-        field conflict gives 409 `merge-required` with `conflicts` (only conflicts `field`;
+        field conflict or documentation conflict gives 409 `merge-required` with `conflicts` (only
+        conflicts `field`;
         values `not-in-metamodel` become open issues, US-154 AC4); a delta `modified` or
         `retiring` of an entity with an open issue gives 409 `entity-blocked` with `entities`
         and `deltaIds` (US-153 AC1); an `implemented` or `archived` solution gives 409
@@ -8134,8 +8402,11 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409':
           description: |
-            Unresolved field conflicts (`merge-required`, extension member `conflicts` with the
-            `DeltaConflict` entries), a delta `modified` or `retiring` whose entity is deleted
+            Unresolved field conflicts and documentation conflicts (`merge-required`, extension
+            members `conflicts` with the `DeltaConflict` entries and `documentationConflicts` with
+            the `DocumentationConflictRef` entries), a merged document over 500 chapters or a depth
+            of 5 (`documentation-limit`, extension member `documentIds`; edit the solution
+            document), a delta `modified` or `retiring` whose entity is deleted
             (`entity-deleted`, extension member `deltaIds`; remove the delta or restore the entity), a delta of an entity with an open
             issue (`entity-blocked`, extension members `entities` and `deltaIds`), a completed
             solution (`solution-completed`), or a solution of a plateau (`plateau-solution`)
@@ -12388,6 +12659,539 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/DocumentChapter' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  # ── Documentation in a solution (UC-09, US-071, US-158; change us-071-solution-documentation) ─
+  /solutions/{id}/documents:
+    get:
+      operationId: listSolutionDocuments
+      summary: The documents of a solution (area "Documentation" of SCR-061)
+      description: |
+        The solution documents, ordered by the name of the entity (or of the delta `new`) ignoring
+        case, then by the collection name, in pages of 1 to 200 (default 50) with a cursor: send
+        `nextCursor` with `page` + 1; a cursor of another query answers 400 naming `cursor`. Each
+        document has its subject, the collection, the number of changed chapters, the number of
+        documentation conflicts, and the warnings naming the other active solutions that have a
+        solution document for the same entity and collection. Read only, not audited.
+      tags: [Solution Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PageSizeParam'
+        - $ref: '#/components/parameters/CursorParam'
+      responses:
+        '200':
+          description: One page of solution documents
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SolutionDocumentPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    post:
+      operationId: startSolutionDocument
+      summary: Start the documentation of an entity in a solution (SCR-069)
+      description: |
+        Starts the solution document of the entity (`entityId`) or of the delta `new` (`deltaId`)
+        in the collection: it copies the repository document with all chapters, their text, order,
+        nesting and template links (every chapter with version 1), or, without a repository
+        document, seeds the templates of the collection as root chapters with empty content. The
+        repository stays unchanged. Exactly one of `entityId` and `deltaId` is given, else 422
+        naming `entityId`; `entityId` below 1 answers 400. A second start of the same subject and
+        collection gives 409 `urn:oea:problem:conflict`; a collection that is unknown, archived or
+        not offered for the metatype answers 422 naming `collectionId`; a deleted entity, an entity
+        outside the content and a delta that is not a delta `new` of this solution answer 404. A
+        solution in status `implemented` or `archived` gives 409 `solution-completed`; a solution
+        in plateau mode, and a subject that the solution retires, give 409
+        `urn:oea:problem:conflict` naming `readOnlyReason` (`plateau-mode`, `retiring`). Audits
+        `documentation.document-started` with `solutionId`.
+      tags: [Solution Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["solution:write"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SolutionDocumentStart' }
+      responses:
+        '201':
+          description: The solution document started
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SolutionDocument' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /solutions/{id}/entity-documentation:
+    get:
+      operationId: listSolutionEntityDocuments
+      summary: The documents of an entity in the state of a solution (SCR-012, SCR-069)
+      description: |
+        For one subject, exactly one of `entityId` (1 or more) and `deltaId`, else 422 naming
+        `entityId`: the solution documents (`origin: solution`), the repository documents without a
+        solution document (`origin: repository`, read-only), and the collections offered for a new
+        solution document. In a solution in plateau mode the repository documents are listed
+        read-only with `plateau-mode` and no collection is offered; a retiring subject and a
+        solution in status `implemented` or `archived` are read-only and offer none. The names are
+        those of `locale`, else the base texts. A deleted entity, an entity outside the content, an
+        unknown solution and a delta that is no delta `new` of this solution answer 404. Read only,
+        not audited.
+      tags: [Solution Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - name: entityId
+          in: query
+          description: An entity of the content; exactly one of `entityId` and `deltaId`
+          schema: { type: integer, minimum: 1 }
+        - name: deltaId
+          in: query
+          description: A delta `new` of the solution; exactly one of `entityId` and `deltaId`
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/DocumentLocaleQuery'
+      responses:
+        '200':
+          description: The documents and the offered collections
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SolutionEntityDocumentList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /solutions/{id}/documents/{documentId}:
+    get:
+      operationId: getSolutionDocument
+      summary: A solution document with its chapters (SCR-069)
+      description: |
+        The solution document with its version as `ETag`, its subject and collection, `readOnly`
+        and `readOnlyReason`, the progress, the chapters as a flat list ordered as the tree (each
+        marked `changed` and `moved` against the copied repository chapter, with `baseChapterId`),
+        the number of changed chapters and the warnings. Read only, not audited.
+      tags: [Solution Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/SolutionDocumentIdParam'
+        - $ref: '#/components/parameters/DocumentLocaleQuery'
+      responses:
+        '200':
+          description: The solution document
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SolutionDocument' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      operationId: discardSolutionDocument
+      summary: Discard the changes of a solution document (SCR-061, SCR-069)
+      description: |
+        Deletes the solution document with its chapters, versions and removed chapters; the
+        repository document is unchanged. Needs `If-Match` with the document version. Removing a
+        delta `new` discards its documents too. A solution in status `implemented` or `archived`
+        gives 409 `solution-completed`. Audits `documentation.document-discarded`.
+      tags: [Solution Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["solution:write"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/SolutionDocumentIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      responses:
+        '204': { description: The solution document is discarded }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /solutions/{id}/documents/{documentId}/chapters:
+    post:
+      operationId: createSolutionDocumentChapter
+      summary: Create a chapter in a solution document (SCR-069)
+      description: |
+        As `createDocumentChapter` in the solution document: the same body, limits (title 1 to
+        200 characters, alias up to 60, 500 chapters, depth 5) and errors. Needs `If-Match` with
+        the document version, which grows by one. The new chapter is `changed`. A document that is
+        read-only gives 409 naming `readOnlyReason`, a solution in status `implemented` or
+        `archived` 409 `solution-completed`. Audits `documentation.chapter-created` with
+        `solutionId`.
+      tags: [Solution Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["solution:write"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/SolutionDocumentIdParam'
+        - $ref: '#/components/parameters/DocumentLocaleQuery'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DocumentChapterCreate' }
+      responses:
+        '201':
+          description: The chapter created; the solution document with its new version
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SolutionDocument' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /solutions/{id}/documents/{documentId}/chapters/{chapterId}:
+    get:
+      operationId: getSolutionDocumentChapter
+      summary: One chapter of a solution document with its content (SCR-069)
+      description: |
+        The chapter with its Markdown content, its guiding question in `locale`, its version as
+        `ETag`, and `changed`, `moved` and `baseChapterId`. An unknown chapter answers 404. Read
+        only, not audited.
+      tags: [Solution Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/SolutionDocumentIdParam'
+        - $ref: '#/components/parameters/DocumentChapterIdParam'
+        - $ref: '#/components/parameters/DocumentLocaleQuery'
+      responses:
+        '200':
+          description: The chapter
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SolutionDocumentChapter' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    put:
+      operationId: updateSolutionDocumentChapter
+      summary: Save a chapter of a solution document (SCR-069)
+      description: |
+        As `updateDocumentChapter`: needs `If-Match` with the chapter version; a save that changes
+        nothing keeps the version and audits nothing. `changed` is set when title, alias or
+        content differ from the copied repository text and cleared when they equal it again.
+        Audits `documentation.chapter-updated` with `solutionId`.
+      tags: [Solution Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["solution:write"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/SolutionDocumentIdParam'
+        - $ref: '#/components/parameters/DocumentChapterIdParam'
+        - $ref: '#/components/parameters/DocumentLocaleQuery'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DocumentChapterWriteBody' }
+      responses:
+        '200':
+          description: The chapter saved
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SolutionDocumentChapter' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      operationId: deleteSolutionDocumentChapter
+      summary: Delete a chapter of a solution document with its subchapters (SCR-069)
+      description: |
+        As `deleteDocumentChapter`; needs `If-Match` with the document version. A deleted chapter
+        copied from the repository is recorded as removed, so that the go-live deletes it there.
+        Audits `documentation.chapter-deleted` with `solutionId`.
+      tags: [Solution Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["solution:write"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/SolutionDocumentIdParam'
+        - $ref: '#/components/parameters/DocumentChapterIdParam'
+        - $ref: '#/components/parameters/DocumentLocaleQuery'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      responses:
+        '200':
+          description: The chapter deleted; the solution document with its new version
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SolutionDocument' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /solutions/{id}/documents/{documentId}/chapters/{chapterId}/move:
+    post:
+      operationId: moveSolutionDocumentChapter
+      summary: Move a chapter of a solution document (SCR-069)
+      description: |
+        As `moveDocumentChapter`; needs `If-Match` with the document version. A move sets `moved`
+        on the chapter. Audits `documentation.chapter-moved` with `solutionId`.
+      tags: [Solution Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["solution:write"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/SolutionDocumentIdParam'
+        - $ref: '#/components/parameters/DocumentChapterIdParam'
+        - $ref: '#/components/parameters/DocumentLocaleQuery'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DocumentChapterMove' }
+      responses:
+        '200':
+          description: The chapter moved; the solution document with its new version
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SolutionDocument' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /solutions/{id}/documents/{documentId}/chapters/{chapterId}/versions:
+    get:
+      operationId: listSolutionDocumentChapterVersions
+      summary: The versions of a chapter of a solution document (SCR-069)
+      description: |
+        As `listDocumentChapterVersions`: newest first, in pages of 1 to 200 (default 50) with a
+        cursor. The first version is the copied text. Read only, not audited.
+      tags: [Solution Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/SolutionDocumentIdParam'
+        - $ref: '#/components/parameters/DocumentChapterIdParam'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PageSizeParam'
+        - $ref: '#/components/parameters/CursorParam'
+      responses:
+        '200':
+          description: One page of versions
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentChapterVersionPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /solutions/{id}/documents/{documentId}/chapters/{chapterId}/versions/{version}:
+    get:
+      operationId: getSolutionDocumentChapterVersion
+      summary: One version of a chapter of a solution document (SCR-069)
+      description: |
+        The title, alias and content of that version. An unknown version answers 404. Versions
+        are immutable: `PUT` and `DELETE` on this path answer 405 with `Allow: GET`. Read only,
+        not audited.
+      tags: [Solution Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/SolutionDocumentIdParam'
+        - $ref: '#/components/parameters/DocumentChapterIdParam'
+        - name: version
+          in: path
+          required: true
+          description: Version number, 1 or more
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: The version
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentChapterVersion' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /solutions/{id}/documents/{documentId}/chapters/{chapterId}/restore:
+    post:
+      operationId: restoreSolutionDocumentChapter
+      summary: Restore a version of a chapter of a solution document (SCR-069)
+      description: |
+        As `restoreDocumentChapter`: writes a new version with the text of the named version;
+        needs `If-Match` with the chapter version. `changed` is recomputed against the copied
+        text. Audits `documentation.chapter-restored` with `solutionId`.
+      tags: [Solution Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["solution:write"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/SolutionDocumentIdParam'
+        - $ref: '#/components/parameters/DocumentChapterIdParam'
+        - $ref: '#/components/parameters/DocumentLocaleQuery'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DocumentChapterRestore' }
+      responses:
+        '200':
+          description: The chapter restored
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SolutionDocumentChapter' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /solutions/{id}/documentation-conflicts:
+    get:
+      operationId: listDocumentationConflicts
+      summary: The documentation conflicts of a solution (SCR-061, SCR-070)
+      description: |
+        Every documentation conflict the go-live would find, per conflict the document, the
+        subject, the collection, the chapter, the kind, the copied text (`base`), the current
+        repository state with its version (`null` when deleted) and the state in the solution
+        (`null` for a deletion in the solution). The same detection as `previewSolutionGoLive` and
+        `goLiveSolution`. Read only, not audited. A solution in status `implemented` or `archived`
+        gives 409 `solution-completed`.
+      tags: [Solution Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["solution:write"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+      responses:
+        '200':
+          description: The conflicts
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 1000
+                items: { $ref: '#/components/schemas/DocumentationConflict' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /solutions/{id}/documents/{documentId}/conflicts/{chapterId}:
+    post:
+      operationId: resolveDocumentationConflict
+      summary: Resolve a documentation conflict (SCR-070)
+      description: |
+        Resolves the conflict of one chapter; `chapterId` is the solution chapter, or for
+        `deleted-in-solution` the repository chapter the solution deleted (`baseChapterId`). The
+        body is chosen by `resolution`:
+
+        - `merged` (`changed-in-both`): the merged `title`, `alias` and `content` with the limits
+          of a chapter, naming the `repositoryVersion` merged against. The solution chapter gets
+          the merged text as a new version and records that repository text as its copied text.
+        - `keep` or `drop` (`deleted-in-repository`): `keep` keeps the solution chapter as a
+          chapter added in the solution, `drop` deletes it with its subchapters.
+        - `keep-deletion` or `withdraw-deletion` (`deleted-in-solution`), with `repositoryVersion`:
+          `keep-deletion` accepts the deletion against that version, `withdraw-deletion` adds the
+          current repository chapter back to the solution document unchanged.
+
+        Needs `If-Match` with the version of the solution chapter, or of the document for a
+        deletion in the solution. A `repositoryVersion` other than the current one gives 409
+        `urn:oea:problem:conflict` naming `repositoryVersion` and keeps the conflict; a chapter
+        without a conflict, a resolution of another kind and `alias-taken` (resolved by saving
+        another alias) give 422 naming `chapterId` or `resolution`. Audits
+        `documentation.conflict-resolved` with the kind and the resolution.
+      tags: [Solution Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["solution:write"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/SolutionDocumentIdParam'
+        - $ref: '#/components/parameters/DocumentChapterIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DocumentationConflictResolution' }
+      responses:
+        '200':
+          description: The conflict resolved; the solution document with its new version
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SolutionDocument' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -16691,6 +17495,8 @@ tags:
     description: The lineage query over data flows and the data they carry (UC-08, US-065, REQ-062); the entity search for its start (`searchEntities`, change us-066-lineage-view)
   - name: Entities
     description: Entity history and restore (UC-14/15/16)
+  - name: Solution Documentation
+    description: The documentation of entities within a solution – solution documents, their chapters, the conflicts at the go-live and their resolution (UC-09, US-071, US-158; SCR-061, SCR-069, SCR-070)
   - name: Entity Documentation
     description: The documentation of an entity per document collection – start, chapters and their nesting, versions and progress (UC-09, US-071, US-129, US-130; SCR-069)
   - name: Entity Details

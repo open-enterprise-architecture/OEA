@@ -174,3 +174,19 @@ Trace: US-071 AC3, US-129 AC3, US-130 AC1 AC2 AC4, owner decision 2026-11-29
 
 - **WHEN** a reader with `entity:read` only opens the page
 - **THEN** the content is rendered, and no edit action is offered
+
+### Requirement: Versions from a solution
+
+A chapter version written by a go-live SHALL name the solution, keep the last author of the solution chapter as its author, and be listed and restored like every other version. The audit SHALL name the person who took the solution live.
+
+Trace: REQ-206, owner decision 2026-12-05
+
+#### Scenario: Version from a go-live
+
+- **WHEN** "CRM Renewal" goes live with a change of "Quality Goals" saved by Michael, and Kurt takes it live
+- **THEN** the new version of "Quality Goals" has Michael as its author and names "CRM Renewal", and the audit names Kurt
+
+#### Scenario: Restore before the go-live
+
+- **WHEN** Anna restores the version of "Quality Goals" before the go-live
+- **THEN** a new version holds that content, as for every restore

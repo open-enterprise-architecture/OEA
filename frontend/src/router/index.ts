@@ -7,6 +7,7 @@ import DashboardsPage from '../pages/DashboardsPage.vue'
 import DeletedEntitiesPage from '../pages/DeletedEntitiesPage.vue'
 import DiagramPage from '../pages/DiagramPage.vue'
 import DiagramsPage from '../pages/DiagramsPage.vue'
+import DocumentationConflictsPage from '../pages/DocumentationConflictsPage.vue'
 import EntityDocumentationPage from '../pages/EntityDocumentationPage.vue'
 import EntityHistoryPage from '../pages/EntityHistoryPage.vue'
 import ChangePasswordPage from '../pages/ChangePasswordPage.vue'
@@ -72,6 +73,21 @@ export const router = createRouter({
     { path: '/entities/:id/history', name: 'entity-history', component: EntityHistoryPage, props: true },
     // the documentation of an entity in one document collection (SCR-069, us-071-entity-documentation)
     { path: '/entities/:id/documentation/:collectionId', name: 'entity-documentation', component: EntityDocumentationPage, props: true },
+    // the same page in the state of a solution (SCR-069, us-071-solution-documentation)
+    {
+      path: '/solutions/:solutionId/entities/:id/documentation/:collectionId',
+      name: 'solution-entity-documentation',
+      component: EntityDocumentationPage,
+      props: true,
+    },
+    {
+      path: '/solutions/:solutionId/deltas/:deltaId/documentation/:collectionId',
+      name: 'solution-delta-documentation',
+      component: EntityDocumentationPage,
+      props: true,
+    },
+    // the merge window for the documentation conflicts of a go-live (SCR-070, us-071-solution-documentation)
+    { path: '/solutions/:id/documentation-conflicts', name: 'documentation-conflicts', component: DocumentationConflictsPage, props: true },
     // the data lineage of a data object or a system (SCR-023, us-066-lineage-view)
     { path: '/lineage', name: 'lineage', component: LineagePage },
     // the deleted entities with their restore (SCR-068, s17-deleted-entities)

@@ -1,8 +1,8 @@
 ---
 title: Entitäten dokumentieren
 covers:
-  screens: [SCR-069]
-  stories: [US-071, US-072, US-077, US-129, US-130]
+  screens: [SCR-069, SCR-070]
+  stories: [US-071, US-072, US-077, US-129, US-130, US-158]
 ---
 
 # Entitäten dokumentieren
@@ -18,7 +18,7 @@ Du brauchst `entity:read`, um die Dokumentation zu lesen, und `entity:write`, um
 - die **Dokumente** der Entität, jedes mit seinem Fortschritt, zum Beispiel *3 / 12 geschrieben*, und *Öffnen*;
 - die **angebotenen Sammlungen** für die Entität, also die aktiven Sammlungen, die ihrem Typ oder einem Basistyp zugeordnet sind, mit *Starten*, wenn du `entity:write` hast.
 
-Der Reiter fehlt bei einer Verbindung, bei einer gelöschten oder vorgeschlagenen Entität, im Stand einer Lösung und wenn die Entität kein Dokument hat und keine Sammlung angeboten wird.
+Der Reiter fehlt bei einer Verbindung, bei einer gelöschten Entität und wenn die Entität kein Dokument hat und keine Sammlung angeboten wird. Aus einer Lösung geöffnet, listet er die Dokumente im Stand der Lösung (siehe [In einer Lösung](#in-einer-losung)), auch für eine vorgeschlagene Entität.
 
 *Starten* kopiert die Kapitelvorlagen der Sammlung als Kapitel, mit Titeln in deiner Sprache, und öffnet die Seite des Dokuments. Die Vorlagen füllen die Dokumentation nur an: Danach kannst du jedes Kapitel umbenennen, verschieben und löschen.
 
@@ -74,6 +74,31 @@ Jedes Speichern, das Titel, Alias oder Inhalt eines Kapitels ändert, schreibt e
 
 Die Dokumentation einer **archivierten** Sammlung und einer Sammlung, die dem Typ der Entität **nicht mehr zugeordnet** ist, bleibt lesbar, lässt sich aber nicht ändern; die Kopfzeile nennt den Grund. Wird die Sammlung wieder aus dem Archiv geholt oder zugeordnet, kannst du wieder schreiben. Ohne `entity:write` siehst du Inhalt und Versionen ohne jede Aktion.
 
+## In einer Lösung {#in-einer-losung}
+
+Eine Lösung kann die Dokumentation ihrer Entitäten überarbeiten, bevor die Änderung live geht, damit der geplante Stand dort dokumentiert wird, wo die Änderung geplant ist. Die Dokumentation im Repository bleibt bis zum Live-Schalten unverändert. Zum Lesen brauchst du `entity:read`, zum Schreiben `solution:write`.
+
+**Öffnen.** Öffne die Details einer Entität aus einer Lösung (siehe [Details im Stand einer Lösung](./solutions#entity-details)) und wähle den Reiter **Dokumentation**: Er listet die Dokumente im Stand der Lösung, auch für eine Entität, die die Lösung vorschlägt, und *Öffnen* führt zur Seite, die mit **Lösung: &lt;Name&gt;** gekennzeichnet ist. Der Bereich *Dokumentation* auf der Seite der Lösung listet alle Dokumente der Lösung (siehe [Lösungen](./solutions#documentation)).
+
+**In dieser Lösung bearbeiten.** Ohne Dokument der Lösung zeigt die Seite das Repository-Dokument schreibgeschützt. *In dieser Lösung bearbeiten* fragt nach und kopiert dann das Dokument mit allen Kapiteln, ihrem Text, ihrer Reihenfolge und Verschachtelung in die Lösung; für eine Entität ohne Repository-Dokument beginnt es mit den Kapiteln der Vorlagen der Sammlung. Danach schreibst, verschachtelst, verschiebst, löschst und stellst du Kapitel wieder her wie im Repository, mit denselben Grenzen, und die Änderungen bleiben in der Lösung. Der Baum markiert jedes Kapitel, das vom kopierten Text abweicht, mit *In der Lösung geändert*, und die Kopfzeile zählt sie. *Repository-Stand anzeigen* zeigt das Repository-Dokument schreibgeschützt, *Stand der Lösung anzeigen* führt zurück.
+
+**Änderungen verwerfen.** *Änderungen verwerfen* löscht das Dokument der Lösung nach einer Bestätigung. Das Repository-Dokument bleibt, wie es ist, und die Seite zeigt es wieder.
+
+**Schreibgeschützt.** Die Dokumentation einer Entität, die die Lösung stilllegt, ist schreibgeschützt, ebenso die Dokumentation einer umgesetzten oder archivierten Lösung. Eine Lösung im Plateau-Modus kann noch nicht dokumentieren: Ihre Seite zeigt das Repository-Dokument schreibgeschützt mit dem Grund *Plateau-Modus*. Die Kopfzeile nennt immer den Grund.
+
+**Wer sonst überarbeitet.** Die Seite des Dokuments im Repository zeigt *Wird überarbeitet in der Lösung* mit einem Link auf jede aktive Lösung, die ein Dokument dieser Entität in dieser Sammlung hat. Überarbeiten zwei aktive Lösungen dieselbe Dokumentation, zeigt jede eine Warnung, die die andere nennt, auf der Seite und im Bereich *Dokumentation*. Eine Warnung blockiert nie ein Speichern oder ein Live-Schalten.
+
+**Beim Live-Schalten.** Die Änderungen jedes Dokuments werden auf das Repository-Dokument angewendet: Ein Kapitel, das die Lösung geändert hat, ersetzt das Repository-Kapitel, wenn dieses sich seit der Kopie nicht geändert hat; ein Kapitel, das inzwischen das Repository und nicht die Lösung geändert hat, bleibt; Kapitel, die nach der Kopie im Repository hinzukamen, bleiben; Kapitel, die die Lösung hinzugefügt, verschoben oder gelöscht hat, werden übernommen. Ein Dokument für eine Entität ohne Repository-Dokument legt es an, auch für eine neue Entität. Jedes übernommene Kapitel erhält eine neue Version, die die Lösung nennt, mit dem letzten Autor des Kapitels der Lösung als Autor.
+
+**Dokumentationskonflikte.** Das Live-Schalten hält an, und nichts ändert sich, wenn
+
+- ein Kapitel in der Lösung geändert und nach der Kopie auch im Repository geändert oder gelöscht wurde,
+- die Lösung ein Kapitel gelöscht hat, das das Repository seither geändert hat,
+- der Alias eines Kapitels von einem anderen Kapitel des zusammengeführten Dokuments verwendet wird oder
+- das zusammengeführte Dokument mehr als 500 Kapitel oder fünf Ebenen hätte (bearbeite das Dokument der Lösung).
+
+Die Bestätigung des Live-Schaltens nennt die Konflikte, jeweils mit *Auflösen*, das das **Merge-Fenster** (*Dokumentationskonflikte auflösen*) öffnet. Für ein in beiden geändertes Kapitel zeigt es den Text mit den zusammengeführten Änderungen beider Seiten: Getrennte Änderungen brauchen keine Entscheidung, eine überlappende Änderung erscheint zwischen den Markierungen `<<<<<<< Solution`, `=======` und `>>>>>>> Repository`. *Lösung übernehmen*, *Repository übernehmen* und *Beide übernehmen* lösen je einen Konflikt, und du kannst den Text frei bearbeiten. *Als aufgelöst markieren* ist möglich, sobald keine Markierung übrig ist; es hält die Version des Repository fest, gegen die du zusammengeführt hast. Hat das Repository das Kapitel inzwischen erneut geändert, wirst du informiert, und der Konflikt erscheint mit seinem aktuellen Stand; deine bisherige Zusammenführung bleibt in einem Feld. Für ein Kapitel, das das Repository gelöscht hat, wähle *Behalten* oder *Verwerfen*; für ein Kapitel, das die Lösung gelöscht und das Repository geändert hat, wähle *Löschung beibehalten* oder *Änderungen des Repository übernehmen*; für einen vergebenen Alias gib einen anderen ein. Das Live-Schalten geht weiter, sobald kein Konflikt mehr übrig ist. Jede Auflösung wird im Audit festgehalten.
+
 ## Über die API
 
-Die Operationen liegen unter `/entities/{id}/documentation`; jede Schreiboperation braucht `If-Match` mit der Version, die du gelesen hast (die Version des Kapitels für Speichern und Wiederherstellen, die Version des Dokuments für ein neues Kapitel, Verschieben und Löschen), und jede Änderung wird als `documentation.*` ohne den Text im Audit festgehalten. Siehe die [API-Referenz](../api/).
+Die Operationen liegen unter `/entities/{id}/documentation`; jede Schreiboperation braucht `If-Match` mit der Version, die du gelesen hast (die Version des Kapitels für Speichern und Wiederherstellen, die Version des Dokuments für ein neues Kapitel, Verschieben und Löschen), und jede Änderung wird als `documentation.*` ohne den Text im Audit festgehalten. Die Dokumentation in einer Lösung liegt unter `/solutions/{id}/documents`, `/solutions/{id}/entity-documentation` und `/solutions/{id}/documentation-conflicts`, mit denselben Regeln; die Audit-Ereignisse nennen die Lösung. Siehe die [API-Referenz](../api/).

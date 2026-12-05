@@ -156,7 +156,11 @@ public class EntityDocumentationController implements EntityDocumentationApi {
 			.title(result.title())
 			.alias(result.alias())
 			.content(result.content())
-			.written(result.written()));
+			.written(result.written())
+			.solution((result.solution() != null)
+					? new io.oea.api.generated.model.DocumentRevision().solutionId(result.solution().solutionId())
+						.name(result.solution().name())
+					: null));
 	}
 
 	@Override
@@ -208,6 +212,11 @@ public class EntityDocumentationController implements EntityDocumentationApi {
 				.availableTemplates(document.availableTemplates()
 					.stream()
 					.map((template) -> new AvailableChapterTemplate(template.id(), template.title(), template.prompt()))
+					.toList())
+				.revisedIn(document.revisedIn()
+					.stream()
+					.map((revision) -> new io.oea.api.generated.model.DocumentRevision().solutionId(revision.solutionId())
+						.name(revision.name()))
 					.toList()));
 	}
 

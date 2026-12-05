@@ -2,7 +2,7 @@
 title: Solutions
 covers:
   screens: [SCR-060, SCR-061, SCR-062, SCR-063, SCR-064]
-  stories: [US-038, US-039, US-040, US-041, US-042, US-043, US-044, US-152, US-153, US-155, US-157]
+  stories: [US-038, US-039, US-040, US-041, US-042, US-043, US-044, US-152, US-153, US-155, US-157, US-158]
 ---
 
 # Solutions
@@ -77,12 +77,16 @@ The rules:
 
 Right-click an entity in the baseline, the changes or the comparison and choose *Show details*. The window shows the entity as the solution sees it, marked *Solution: name* and *State of the solution*: with the changes of the solution applied, or, for a new entity, with the values the solution proposes. *Show repository state* leaves the solution; the tabs *Diagrams*, *Lineage* and *History* show the repository, with a notice (see [Entity details](./entity-details#solution-state)).
 
+## Documentation {#documentation}
+
+The area *Documentation* on the page of a solution in project mode lists the documents of entities that the solution revises (see [In a solution](./entity-documentation#in-a-solution)). Each entry shows the entity, or the proposed entity, the document collection, the number of changed chapters, the number of documentation conflicts and a warning for every other active solution that revises the same documentation. *Open* opens the document in the state of the solution; with `solution:write`, while the solution is not completed, *Discard changes* deletes the document after a confirmation, and the repository documentation stays as it is. The list shows 50 entries and loads more with *Load more*.
+
 ## Go live {#go-live}
 
 When the initiative is done, *Go live* takes the solution into the catalog. It needs `solution:write` and is offered until the solution is implemented or archived. A solution that works toward a [plateau](./plateaus) has no *Go live* of its own: it goes live with its plateau, and its page links to it.
 
 1. OEA checks whether a field the solution changes was changed in the catalog after you captured it. Only such a field is a conflict; a change of another field of the entity is kept. For each conflict, the dialog *Resolve conflicts* shows the value when captured and lets you keep the current value, take the value of the solution, or enter your own value. *Apply* records your choice in the change.
-2. A confirmation shows how many entities are created, changed and retired, and how many connections of retired entities are retired with them. The go-live cannot be undone.
+2. A confirmation shows how many entities are created, changed and retired, how many connections of retired entities are retired with them, and how many documents are taken over into the repository documentation. If a document of the solution conflicts with a change of the repository, the confirmation names each [documentation conflict](./entity-documentation#in-a-solution) with *Resolve*, which opens the merge window; *Go live* is possible once none is left. The go-live cannot be undone.
 3. After *Go live*, new entities are in the catalog, modified entities have the new values, and retired entities and their connections are deleted from the catalog; their history stays. The solution is *Implemented* and can no longer be changed.
 
 If an entity of a change was deleted from the repository, the change is marked *Entity deleted*, the confirmation names it, and the go-live is not possible: remove the change, or restore the entity (see [Delete from repository](./diagrams#the-canvas)). This applies to changes that modify and to changes that retire an entity.

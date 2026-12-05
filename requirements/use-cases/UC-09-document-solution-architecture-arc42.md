@@ -1,7 +1,7 @@
 ---
 id: UC-09
 title: Document an Entity in a Structured Way
-version: 0.4.0
+version: 0.5.0
 status: draft
 priority: should
 created: 2026-06-26
@@ -88,6 +88,8 @@ Every entity can be linked to one or more operator-defined documentation collect
 **Realignment 2026-11-29 (owner decisions, S19):** the documentation of an entity is stored in tables of its own, apart from the architecture entities. Step 7 therefore writes the chapter to the documentation of the entity and the collection, not a `documentation-entry` entity linked via `documents`; A1 and E2 follow. A page of its own per entity and collection edits the documentation, and chapters embed OEA diagrams, Mermaid, PlantUML and Draw.io. A collection with documentation is archived instead of deleted: an archived collection is not offered for new documentation, and its existing documentation stays readable. The definitions (precondition) are implemented by change `us-070-document-collections` (US-070, REQ-067); the documentation of an entity is implemented by change `us-071-entity-documentation` (US-071, US-129, US-130, REQ-068, REQ-069, REQ-132, REQ-133).
 
 **Realignment 2026-12-05 (owner decisions, S19):** the sprint is cut into four changes: the documentation in the repository with Markdown, Mermaid and OEA diagrams (`us-071-entity-documentation`), PlantUML and Draw.io (`us-078-plantuml-drawio`), and the documentation in solutions (`us-071-solution-documentation`). The templates only seed the documentation: every chapter can be renamed, moved and deleted, and further chapters and subchapters can be added up to a depth of 5 (the root is level 1). A removed template leaves its written chapter in place as an ordinary chapter. Whoever may write the entity (`entity:write`) may write its documentation. Every save of a chapter is audited, and the earlier versions of a chapter can be viewed and restored. A deleted entity's documentation answers 404 and returns with the entity; the documentation of an archived collection is read-only. Cross-references, entity mentions and spell checking follow in S20.
+
+**Realignment 2026-12-05 (owner decisions, change `us-071-solution-documentation`, US-158, REQ-206):** the documentation is also edited inside a solution in project mode. The first edit copies the repository document into the solution (or seeds the templates); the repository stays unchanged until the go-live, which takes the changes over chapter by chapter: where the repository chapter did not change since the copy the solution wins, otherwise the go-live stops with a documentation conflict that a merge window resolves, like the conflict editor of GitHub. The repository page names the solutions revising a document, and two solutions revising the same documentation warn each other without blocking. A retiring entity and a completed solution are read-only; the documentation in solutions in plateau mode follows with change `us-071-plateau-documentation`.
 
 ## Alternative Flows
 

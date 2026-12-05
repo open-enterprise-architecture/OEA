@@ -13,6 +13,7 @@ import io.oea.core.documentation.EntityDocumentStore.DocumentSummaryRow;
 import io.oea.core.documentation.EntityDocumentStore.EntityHead;
 import io.oea.core.documentation.EntityDocumentStore.VersionContentRow;
 import io.oea.core.documentation.EntityDocumentStore.VersionRow;
+import io.oea.core.documentation.SolutionDocumentStore;
 import io.oea.core.metamodel.DocumentCollectionStore;
 import io.oea.core.metamodel.DocumentCollectionStore.CollectionRow;
 import io.oea.core.metamodel.DocumentCollectionStore.MetatypeRef;
@@ -84,8 +85,11 @@ public class EntityDocumentation {
 
 	private final Clock clock;
 
+	private final SolutionDocumentStore solutionStore;
+
 	EntityDocumentation(EntityDocumentStore store, DocumentCollectionStore collections, MetatypeStore metatypes,
-			AuditWriter audit, Clock clock) {
+			AuditWriter audit, Clock clock, SolutionDocumentStore solutionStore) {
+		this.solutionStore = solutionStore;
 		this.store = store;
 		this.collections = collections;
 		this.metatypes = metatypes;
@@ -119,10 +123,14 @@ public class EntityDocumentation {
 	public record AvailableTemplate(UUID id, String title, String prompt) {
 	}
 
+	/** An active solution with a solution document for the entity and the collection. */
+	public record Revision(UUID solutionId, String name) {
+	}
+
 	/** A document with its chapters in the order of the tree. */
 	public record Document(int entityId, UUID collectionId, String collectionName, long version, boolean readOnly,
 			String readOnlyReason, Progress progress, List<ChapterNode> chapters,
-			List<AvailableTemplate> availableTemplates) {
+			List<AvailableTemplate> availableTemplates, List<Revision> revisedIn) {
 	}
 
 	/** A chapter with its content. */
@@ -158,7 +166,7 @@ public class EntityDocumentation {
 
 	/** One version with its text. */
 	public record Version(long version, Instant savedAt, Author savedBy, String title, String alias, String content,
-			boolean written) {
+			boolean written, Revision solution) {
 	}
 
 	/** The state of the collection and the entity for the checks of one request. */
@@ -511,7 +519,8 @@ public class EntityDocumentation {
 		VersionContentRow row = this.store.version(chapterId, version)
 			.orElseThrow(() -> new NoSuchElementException("no version " + version));
 		return new Version(row.header().version(), row.header().savedAt(), Author.of(row.header().savedBy()), row.header().title(),
-				row.alias(), row.content(), row.header().written());
+				row.alias(), row.content(), row.header().written(),
+				(row.solution() != null) ? new Revision(row.solution().id(), row.solution().name()) : null);
 	}
 
 	/**
@@ -560,7 +569,7 @@ public class EntityDocumentation {
 	}
 
 	/** The checked, stripped title. */
-	private static String checkTitle(String title) {
+	static String checkTitle(String title) {
 		if (title.isBlank()) {
 			throw EntityDocumentationException.invalid(TITLE, "A chapter needs a title.");
 		}
@@ -693,7 +702,11 @@ public class EntityDocumentation {
 		String name = text(locale, base, labels, DocumentCollectionStore.COLLECTION_LABELS, context.collection().id(), "name",
 				context.collection().name());
 		return new Document(context.entity().id(), context.collection().id(), name, context.document().version(),
-				context.readOnly(), context.readOnlyReason(), new Progress(written, rows.size()), chapters, available);
+				context.readOnly(), context.readOnlyReason(), new Progress(written, rows.size()), chapters, available,
+				this.solutionStore.revisions(context.entity().id(), context.collection().id(), null)
+					.stream()
+					.map((revision) -> new Revision(revision.solutionId(), revision.name()))
+					.toList());
 	}
 
 	/** The templates of the collection without a chapter in the document, in template order. */
@@ -741,7 +754,7 @@ public class EntityDocumentation {
 		return this.collections.labels(ids, locale);
 	}
 
-	private static String text(String locale, String baseLocale, Map<String, String> labels, String entityType, UUID id,
+	static String text(String locale, String baseLocale, Map<String, String> labels, String entityType, UUID id,
 			String field, String baseText) {
 		if (locale == null || locale.equals(baseLocale)) {
 			return baseText;
@@ -750,7 +763,7 @@ public class EntityDocumentation {
 	}
 
 	/** The chapters in the order of the tree: the children of a chapter follow it, by position. */
-	private static List<ChapterRow> ordered(List<ChapterRow> rows) {
+	static List<ChapterRow> ordered(List<ChapterRow> rows) {
 		Map<UUID, List<ChapterRow>> children = new HashMap<>();
 		for (ChapterRow row : rows) {
 			children.computeIfAbsent(row.parentId(), (key) -> new ArrayList<>()).add(row);
@@ -768,14 +781,14 @@ public class EntityDocumentation {
 		}
 	}
 
-	private static Map<UUID, ChapterRow> index(List<ChapterRow> rows) {
+	static Map<UUID, ChapterRow> index(List<ChapterRow> rows) {
 		Map<UUID, ChapterRow> byId = new LinkedHashMap<>();
 		rows.forEach((row) -> byId.put(row.id(), row));
 		return byId;
 	}
 
 	/** The IDs of the children of the parent by position, without {@code except}; a modifiable list. */
-	private static List<UUID> siblings(List<ChapterRow> rows, UUID parentId, UUID except) {
+	static List<UUID> siblings(List<ChapterRow> rows, UUID parentId, UUID except) {
 		return new ArrayList<>(rows.stream()
 			.filter((row) -> Objects.equals(row.parentId(), parentId) && !row.id().equals(except))
 			.sorted(Comparator.comparingInt(ChapterRow::position))
@@ -801,7 +814,7 @@ public class EntityDocumentation {
 	}
 
 	/** The level of the chapter; the root is level 1. */
-	private static int depth(UUID chapterId, Map<UUID, ChapterRow> byId) {
+	static int depth(UUID chapterId, Map<UUID, ChapterRow> byId) {
 		int depth = 0;
 		for (UUID id = chapterId; id != null && depth <= MAXIMUM_CHAPTERS; id = byId.get(id).parentId()) {
 			depth++;
@@ -809,7 +822,7 @@ public class EntityDocumentation {
 		return depth;
 	}
 
-	private static boolean isSelfOrDescendant(UUID candidate, UUID chapterId, Map<UUID, ChapterRow> byId) {
+	static boolean isSelfOrDescendant(UUID candidate, UUID chapterId, Map<UUID, ChapterRow> byId) {
 		for (UUID id = candidate; id != null; id = byId.get(id).parentId()) {
 			if (id.equals(chapterId)) {
 				return true;
@@ -819,7 +832,7 @@ public class EntityDocumentation {
 	}
 
 	/** The levels of the subtree of the chapter, the chapter included: 1 for a chapter without subchapters. */
-	private static int height(UUID chapterId, List<ChapterRow> rows) {
+	static int height(UUID chapterId, List<ChapterRow> rows) {
 		int height = 1;
 		for (ChapterRow row : rows) {
 			if (chapterId.equals(row.parentId())) {
@@ -829,7 +842,7 @@ public class EntityDocumentation {
 		return height;
 	}
 
-	private static Set<UUID> descendants(UUID chapterId, List<ChapterRow> rows) {
+	static Set<UUID> descendants(UUID chapterId, List<ChapterRow> rows) {
 		Set<UUID> found = new LinkedHashSet<>();
 		for (ChapterRow row : rows) {
 			if (chapterId.equals(row.parentId())) {
@@ -841,7 +854,7 @@ public class EntityDocumentation {
 	}
 
 	/** Adds the ID to the details when there is one: the audit details hold no null (a root has no parent). */
-	private static void present(Map<String, Object> details, String key, UUID id) {
+	static void present(Map<String, Object> details, String key, UUID id) {
 		if (id != null) {
 			details.put(key, id.toString());
 		}

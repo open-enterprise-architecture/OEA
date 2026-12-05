@@ -4,7 +4,7 @@ title: Edit and display the documentation of an entity
 type: functional
 priority: should
 status: accepted
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-26
 last_updated: 2026-12-05
 author: requirements-engineer
@@ -115,7 +115,7 @@ Writes need `If-Match` (the version of the chapter for a save and a restore, of 
 
 ## Implementation Notes
 
-- The tab appears once `listEntityDocuments` has answered with at least one document or offered collection; it is hidden for a connection, a proposed or deleted entity and in the state of a solution (the documentation in solutions follows with change `us-071-solution-documentation`).
+- The tab appears once `listEntityDocuments` has answered with at least one document or offered collection; it is hidden for a connection and a deleted entity. In the state of a solution (change `us-071-solution-documentation`) it lists the documents in the state of the solution, also for a proposed entity, and "Open" opens SCR-069 marked "Solution: <name>" without "Start" (REQ-206).
 - Read-only is computed on every read from the collection (`archived`, or `not-assigned`), never stored.
 
 ## Change History
@@ -124,3 +124,4 @@ Writes need `If-Match` (the version of the chapter for a save and a restore, of 
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-05 | change us-071-entity-documentation | Realigned to documents, chapters and versions in tables of their own instead of answer entities and the `arc42-describes` connection; the paths of `/entities/{id}/documentation`; permissions `entity:read` and `entity:write` |
+| 0.3.0 | 2026-12-05 | change us-071-solution-documentation | The tab "Documentation" in the state of a solution (REQ-206) |

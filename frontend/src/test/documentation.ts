@@ -70,7 +70,7 @@ export interface DocumentationApiOptions {
   recorded?: RecordedRequest[]
   me?: unknown
   chapters?: FakeChapter[]
-  readOnlyReason?: 'archived' | 'not-assigned' | null
+  readOnlyReason?: EntityDocument['readOnlyReason']
   /** the document exists */
   document?: boolean
   /** the collections offered for a new document */
@@ -78,13 +78,15 @@ export interface DocumentationApiOptions {
   templates?: { id: string; title: string; prompt: string }[]
   /** the entity is unknown */
   unknownEntity?: boolean
+  /** the active solutions with a solution document of the entity (the notice of the repository page) */
+  revisedIn?: { solutionId: string; name: string }[]
 }
 
 /** The state of the fake backend, to look at after a spec. */
 export interface DocumentationApi {
   fetch: typeof fetch
   chapters: FakeChapter[]
-  state: { version: number; readOnlyReason: 'archived' | 'not-assigned' | null; document: boolean; failNext: number | undefined; failFields: string[] }
+  state: { version: number; readOnlyReason: EntityDocument['readOnlyReason']; document: boolean; failNext: number | undefined; failFields: string[] }
   /** the next write is answered with this status (and `invalidFields`) once */
   reject(status: number, fields?: string[]): void
 }
@@ -127,6 +129,7 @@ export function documentationApi(options: DocumentationApiOptions = {}): Documen
     progress: { written: chapters.filter((c) => written(c.content)).length, total: chapters.length },
     chapters: chapters.map(node),
     availableTemplates: templates,
+    revisedIn: options.revisedIn ?? [],
   })
   const full = (c: FakeChapter): DocumentChapter => ({ ...node(c), documentVersion: state.version, content: c.content })
   const siblings = (parentId: string | null, except?: string) =>

@@ -11,6 +11,7 @@ import type {
   SolutionLandscapeEntry,
   SolutionOpenIssue,
 } from '../api/solutions'
+import type { DocumentationConflictRef, SolutionDocumentSummary } from '../api/solutionDocumentation'
 
 // A fake backend for SCR-060 and SCR-061 (us-038-create-solution, us-039-solution-baseline,
 // us-040-entity-deltas): the solutions, creating one with the server-side name rule of REQ-038,
@@ -469,6 +470,8 @@ export interface SolutionApi {
   deltaPuts: Record<string, unknown>[]
   deltaDeletes: string[]
   goLives: string[]
+  /** the IDs of the solution documents discarded */
+  documentDiscards: string[]
   resolutions: { deltaId: string; fields: { field: string; choice: string; value?: string }[] }[]
   issueResolutions: { issueId: string; value?: string | null; remove?: boolean }[][]
 }
@@ -496,6 +499,10 @@ export function solutionApi(
     openIssues?: SolutionOpenIssue[]
     /** the open issues whose resolution the server rejects with 422 (US-153) */
     rejectIssues?: string[]
+    /** the solution documents of the area "Documentation" (US-158) */
+    documents?: SolutionDocumentSummary[]
+    /** the documentation conflicts the go-live finds (US-158) */
+    documentationConflicts?: DocumentationConflictRef[]
   } = {},
 ): SolutionApi {
   // copies: a go-live changes the status of its solution
@@ -516,7 +523,10 @@ export function solutionApi(
   const deletionOf = () => deltas.filter((delta) => delta.entityId !== null && deletedEntities.includes(delta.entityId))
   const goLiveConflicts = [...(options.goLiveConflicts ?? [])]
   const issues = [...(options.openIssues ?? [])]
+  const documents = [...(options.documents ?? [])]
+  const documentationConflicts = [...(options.documentationConflicts ?? [])]
   const goLives: string[] = []
+  const documentDiscards: string[] = []
   const resolutions: { deltaId: string; fields: { field: string; choice: string; value?: string }[] }[] = []
   const issueResolutions: { issueId: string; value?: string | null; remove?: boolean }[][] = []
   // a delta as the server returns it, with its conflicts computed on each read
@@ -765,6 +775,42 @@ export function solutionApi(
         nextCursor: page + 1 < totalPages ? `cursor-${page + 1}` : null,
       })
     }
+    // the documentation in a solution (SCR-061 area, SCR-012 tab; us-071-solution-documentation)
+    const area = /^\/api\/v1\/solutions\/([^/]+)\/documents$/.exec(url.pathname)
+    if (area && method === 'GET') {
+      const page = Number(url.searchParams.get('page') ?? '0')
+      const pageSize = Number(url.searchParams.get('pageSize') ?? '50')
+      const totalPages = Math.ceil(documents.length / pageSize)
+      return json({
+        items: documents.slice(page * pageSize, (page + 1) * pageSize),
+        page: { page, pageSize, totalElements: documents.length, totalPages },
+        nextCursor: page + 1 < totalPages ? `docursor-${page + 1}` : null,
+      })
+    }
+    const subjectDocuments = /^\/api\/v1\/solutions\/([^/]+)\/entity-documentation$/.exec(url.pathname)
+    if (subjectDocuments && method === 'GET') {
+      const entityId = url.searchParams.get('entityId')
+      return json({
+        entityId: entityId ? Number(entityId) : null,
+        deltaId: url.searchParams.get('deltaId'),
+        readOnly: false,
+        readOnlyReason: null,
+        documents: [],
+        offered: [],
+      })
+    }
+    const discarded = /^\/api\/v1\/solutions\/([^/]+)\/documents\/([^/]+)$/.exec(url.pathname)
+    if (discarded && method === 'GET') {
+      const found = documents.find((document) => document.documentId === decodeURIComponent(discarded[2]!))
+      return found ? json({ id: found.documentId, solutionId: decodeURIComponent(discarded[1]!), subject: found.subject, collectionId: found.collectionId, collectionName: found.collectionName, version: 3, readOnly: false, readOnlyReason: null, progress: { written: 0, total: 0 }, changedChapters: found.changedChapters, chapters: [], availableTemplates: [], warnings: found.warnings }) : json(problem(404), 404)
+    }
+    if (discarded && method === 'DELETE') {
+      const index = documents.findIndex((document) => document.documentId === decodeURIComponent(discarded[2]!))
+      if (index < 0) return json(problem(404), 404)
+      documentDiscards.push(documents[index]!.documentId)
+      documents.splice(index, 1)
+      return new Response(null, { status: 204 })
+    }
     const goLive = /^\/api\/v1\/solutions\/([^/]+)\/go-live$/.exec(url.pathname)
     if (goLive) {
       const found = solutions.find((candidate) => candidate.id === decodeURIComponent(goLive[1]!))
@@ -776,6 +822,7 @@ export function solutionApi(
         retired: deltas.filter((delta) => delta.deltaType === 'retiring').length,
         retiredConnections: 0,
         notInMetamodel: goLiveConflicts.filter((conflict) => conflict.kind === 'not-in-metamodel').length,
+        documentsChanged: documents.filter((document) => document.changedChapters > 0).length,
       }
       const violations = issues.map((issue) => ({
         deltaId: deltas[0]?.id ?? 'ae000000-0000-4000-8000-000000000001',
@@ -790,6 +837,7 @@ export function solutionApi(
           solutionId: found.id,
           counts,
           conflicts: goLiveConflicts,
+          documentationConflicts,
           deletionConflicts: deletionOf().map((delta) => ({ deltaId: delta.id, deltaType: delta.deltaType, entityId: delta.entityId, entityName: delta.name })),
           violations,
         })
@@ -799,8 +847,8 @@ export function solutionApi(
         return json({ type: 'urn:oea:problem:entity-deleted', title: 'Entity deleted', status: 409, deltaIds: deletionOf().map((delta) => delta.id) }, 409)
       }
       const fieldConflicts = goLiveConflicts.filter((conflict) => conflict.kind !== 'not-in-metamodel')
-      if (fieldConflicts.length > 0) {
-        return json({ type: 'urn:oea:problem:merge-required', title: 'Merge required', status: 409, conflicts: fieldConflicts }, 409)
+      if (fieldConflicts.length > 0 || documentationConflicts.length > 0) {
+        return json({ type: 'urn:oea:problem:merge-required', title: 'Merge required', status: 409, conflicts: fieldConflicts, documentationConflicts }, 409)
       }
       found.status = 'implemented'
       found.openIssueCount = issues.filter((issue) => issue.status === 'open').length
@@ -868,6 +916,7 @@ export function solutionApi(
     deltaPuts,
     deltaDeletes,
     goLives,
+    documentDiscards,
     resolutions,
     issueResolutions,
   }

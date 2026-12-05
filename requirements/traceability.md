@@ -5,7 +5,7 @@
 Traceability from use cases through requirements to user stories, derived from the
 frontmatter and reference sections of the artifacts.
 
-**Total UCs**: 24 | **Total REQs**: 205 | **Total USs**: 157
+**Total UCs**: 24 | **Total REQs**: 206 | **Total USs**: 158
 
 ---
 
@@ -168,6 +168,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-146](req/REQ-146-diagram-delete-vs-entity-delete.md) | Remove from Diagram (DEL) vs. Delete from Repository (Ctrl+DEL) via Context Menu | functional | must | – |
 | [REQ-147](req/REQ-147-api-completeness-automation.md) | API Completeness and Automation Suitability (API-First) | interface | must | – |
 | [REQ-181](req/REQ-181-electron-hardening-local-data.md) | Electron runtime hardening and local data protection | constraint | must | – |
+| [REQ-206](req/REQ-206-documentation-in-solutions.md) | Documentation in solutions | functional | should | [US-158](user-stories/US-158-document-within-a-solution.md) |
 
 ### [UC-06](use-cases/UC-06-create-and-use-catalog.md): Create, Configure and Use an Architecture Catalog
 
@@ -238,7 +239,7 @@ frontmatter and reference sections of the artifacts.
 |---|---|---|---|---|
 | [REQ-067](req/REQ-067-arc42-chapter-collection.md) | Configure Arc42ChapterCollection in the metamodel | functional | should | [US-070](user-stories/US-070-configure-arc42-chapter-collection.md) |
 | [REQ-068](req/REQ-068-arc42-wysiwyg-editor.md) | Arc42 WYSIWYG editor with Mermaid and PlantUML rendering | functional | should | [US-072](user-stories/US-072-arc42-mermaid-plantuml.md) |
-| [REQ-069](req/REQ-069-edit-arc42-documentation.md) | Edit and display the documentation of an entity | functional | should | [US-071](user-stories/US-071-answer-arc42-question.md) |
+| [REQ-069](req/REQ-069-edit-arc42-documentation.md) | Edit and display the documentation of an entity | functional | should | [US-071](user-stories/US-071-answer-arc42-question.md), [US-158](user-stories/US-158-document-within-a-solution.md) |
 | [REQ-070](req/REQ-070-entity-mention-autocomplete.md) | Entity mention via [[ in the WYSIWYG editor (autocomplete + linking) | functional | should | [US-073](user-stories/US-073-entity-mention-autocomplete.md) |
 | [REQ-078](req/REQ-078-embed-drawio.md) | Embed Draw.io diagrams in the WYSIWYG editor | functional | should | [US-077](user-stories/US-077-embed-drawio-diagram.md) |
 | [REQ-080](req/REQ-080-spell-checking-wysiwyg.md) | Spell checking in the WYSIWYG editor | functional | could | [US-082](user-stories/US-082-spell-checking-wysiwyg.md) |
@@ -247,6 +248,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-134](req/REQ-134-document-item-cross-reference.md) | DocumentItem Cross-Reference via {{ in the WYSIWYG Editor | functional | must | [US-131](user-stories/US-131-document-item-cross-reference.md) |
 | [REQ-178](req/REQ-178-outbound-request-controls.md) | Controls for server-side outbound requests | constraint | must | [US-072](user-stories/US-072-arc42-mermaid-plantuml.md) |
 | [REQ-180](req/REQ-180-safe-rendering-user-content.md) | Safe rendering of user-supplied content | constraint | must | [US-072](user-stories/US-072-arc42-mermaid-plantuml.md) |
+| [REQ-206](req/REQ-206-documentation-in-solutions.md) | Documentation in solutions | functional | should | [US-158](user-stories/US-158-document-within-a-solution.md) |
 
 ### [UC-10](use-cases/UC-10-model-business-processes.md): Model Business Processes According to BPMN 2.0
 
@@ -488,7 +490,7 @@ frontmatter and reference sections of the artifacts.
 
 | Type | Count |
 |---|---|
-| functional | 143 |
+| functional | 144 |
 | non-functional | 20 |
 | constraint | 16 |
 | business-rule | 12 |
@@ -504,11 +506,11 @@ frontmatter and reference sections of the artifacts.
 | UC-02 | 8 | 26 |
 | UC-03 | 9 | 32 |
 | UC-04 | 14 | 60 |
-| UC-05 | 16 | 84 |
+| UC-05 | 17 | 92 |
 | UC-06 | 12 | 47 |
 | UC-07 | 8 | 31 |
 | UC-08 | 6 | 24 |
-| UC-09 | 9 | 46 |
+| UC-09 | 10 | 54 |
 | UC-10 | 4 | 24 |
 | UC-11 | 11 | 53 |
 | UC-12 | 4 | 15 |
@@ -524,7 +526,7 @@ frontmatter and reference sections of the artifacts.
 | UC-22 | 1 | 5 |
 | UC-23 | 9 | 35 |
 | UC-24 | 0 | 0 |
-| **Total** | | **681** |
+| **Total** | | **697** |
 
 ## 5. Coverage Gaps
 

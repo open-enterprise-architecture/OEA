@@ -60,8 +60,12 @@ public class EntityDocumentStore {
 	public record VersionRow(long version, Instant savedAt, Author savedBy, String title, boolean written) {
 	}
 
-	/** A version of a chapter with its text. */
-	public record VersionContentRow(VersionRow header, String alias, String content) {
+	/** The solution whose go-live wrote a version. */
+	public record SolutionRef(UUID id, String name) {
+	}
+
+	/** A version of a chapter with its text; {@code solution} is set for a version written by a go-live. */
+	public record VersionContentRow(VersionRow header, String alias, String content, SolutionRef solution) {
 	}
 
 	public Optional<EntityHead> entity(int id) {
@@ -203,10 +207,14 @@ public class EntityDocumentStore {
 
 	public Optional<VersionContentRow> version(UUID chapterId, long version) {
 		return this.jdbc.query("""
-				SELECT v.version, v.saved_at, p.id, p.name, v.title, v.content ~ '[^[:space:]]', v.alias, v.content
+				SELECT v.version, v.saved_at, p.id, p.name, v.title, v.content ~ '[^[:space:]]', v.alias, v.content,
+				    s.id, s.name
 				FROM entity_document_chapter_versions v JOIN persons p ON p.id = v.saved_by
+				LEFT JOIN solutions s ON s.id = v.solution_id
 				WHERE v.chapter_id = ? AND v.version = ?""",
-				(rs, n) -> new VersionContentRow(versionRow(rs, n), rs.getString(7), rs.getString(8)), chapterId, version)
+				(rs, n) -> new VersionContentRow(versionRow(rs, n), rs.getString(7), rs.getString(8),
+						(rs.getObject(9) != null) ? new SolutionRef(rs.getObject(9, UUID.class), rs.getString(10)) : null),
+				chapterId, version)
 			.stream()
 			.findFirst();
 	}

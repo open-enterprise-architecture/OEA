@@ -1,8 +1,8 @@
 ---
 title: Documenting entities
 covers:
-  screens: [SCR-069]
-  stories: [US-071, US-072, US-077, US-129, US-130]
+  screens: [SCR-069, SCR-070]
+  stories: [US-071, US-072, US-077, US-129, US-130, US-158]
 ---
 
 # Documenting entities
@@ -18,7 +18,7 @@ Open the details of the entity (see [Entity details](./entity-details)) and choo
 - the **documents** of the entity, each with its progress, for example *3 / 12 written*, and *Open*;
 - the **collections offered** for the entity, that is the active collections assigned to its type or to a base type, with *Start* if you hold `entity:write`.
 
-The tab is missing for a connection, for a deleted or proposed entity, in the state of a solution, and when the entity has no document and no collection is offered.
+The tab is missing for a connection, for a deleted entity, and when the entity has no document and no collection is offered. Opened from a solution, it lists the documents in the state of the solution (see [In a solution](#in-a-solution)), also for a proposed entity.
 
 *Start* copies the chapter templates of the collection as chapters, titled in your language, and opens the page of the document. The templates only seed the documentation: afterwards every chapter is yours to rename, move and delete.
 
@@ -74,6 +74,31 @@ Every save that changes a chapter's title, alias or content writes a **version**
 
 The documentation of an **archived** collection, and of a collection that is **no longer assigned** to the entity's type, stays readable but cannot be changed; the header says why. If the administrator unarchives or assigns the collection again, you can write again. Without `entity:write` you see the content and the versions without any action.
 
+## In a solution {#in-a-solution}
+
+A solution can revise the documentation of its entities before the change goes live, so that the planned state is documented where the change is planned. The repository documentation stays as it is until the go-live. You need `entity:read` to read it and `solution:write` to write it.
+
+**Open it.** Open the details of an entity from a solution (see [Details in the state of a solution](./solutions#entity-details)) and choose the tab **Documentation**: it lists the documents in the state of the solution, also for an entity the solution proposes, and *Open* leads to the page, which is marked **Solution: &lt;name&gt;**. The area *Documentation* on the page of the solution lists all documents of the solution (see [Solutions](./solutions#documentation)).
+
+**Edit in this solution.** Without a document of the solution, the page shows the repository document read-only. *Edit in this solution* asks for a confirmation and then copies the document with all chapters, their text, order and nesting into the solution; for an entity without a repository document, it starts the chapters from the templates of the collection. From then on you write, nest, move, delete and restore chapters exactly as in the repository, with the same limits, and the changes stay in the solution. The tree marks every chapter that differs from the copied text with *Changed in the solution*, and the header counts them. *Show repository state* shows the repository document read-only, and *Show solution state* leads back.
+
+**Discard changes.** *Discard changes* deletes the document of the solution after a confirmation. The repository document stays as it is, and the page shows it again.
+
+**Read-only.** The documentation of an entity that the solution retires is read-only, and so is the documentation of a solution that is implemented or archived. A solution in plateau mode cannot document yet: its page shows the repository document read-only with the reason *plateau mode*. The header always names the reason.
+
+**Who else is revising.** The page of the document in the repository shows *Being revised in solution* with a link to each active solution that has a document of that entity in that collection. When two active solutions revise the same documentation, each shows a warning naming the other one, on the page and in the area *Documentation*. A warning never blocks a save or a go-live.
+
+**At the go-live.** The changes of each document are applied to the repository document: a chapter the solution changed replaces the repository chapter if that has not changed since the copy; a chapter the repository changed meanwhile and the solution did not stays; chapters added in the repository after the copy stay; chapters the solution added, moved or deleted are taken over. A document for an entity without a repository document creates it, also for a new entity. Every taken-over chapter gets a new version that names the solution, with the last author of the solution chapter as its author.
+
+**Documentation conflicts.** The go-live stops, and nothing changes, when
+
+- a chapter was changed in the solution and also changed or deleted in the repository after the copy,
+- the solution deleted a chapter that the repository changed since,
+- the alias of a chapter is taken by another chapter of the merged document, or
+- the merged document would exceed 500 chapters or five levels (edit the document of the solution).
+
+The confirmation of the go-live names the conflicts, each with *Resolve*, which opens the **merge window** (*Resolve documentation conflicts*). For a chapter changed in both, it shows the text with the changes of both sides merged: separate changes need no decision, and an overlapping change appears between the markers `<<<<<<< Solution`, `=======` and `>>>>>>> Repository`. *Accept solution*, *Accept repository* and *Accept both* resolve one conflict each, and you can edit the text freely. *Mark as resolved* is enabled once no marker is left; it records the repository version you merged against. If the repository changed the chapter again meanwhile, you are told and the conflict is shown with its current state; your previous merge stays in a panel. For a chapter the repository deleted, choose *Keep* or *Drop*; for a chapter the solution deleted and the repository changed, choose *Keep deletion* or *Take repository changes*; for an alias that is taken, enter another alias. The go-live continues once no conflict is left. Every resolution is audited.
+
 ## Through the API
 
-The operations are under `/entities/{id}/documentation`; every write needs `If-Match` with the version you read (the chapter's version for a save and a restore, the document's version for a new chapter, a move and a delete), and every change is audited as `documentation.*` without the text. See the [API reference](../api/).
+The operations are under `/entities/{id}/documentation`; every write needs `If-Match` with the version you read (the chapter's version for a save and a restore, the document's version for a new chapter, a move and a delete), and every change is audited as `documentation.*` without the text. The documentation in a solution is under `/solutions/{id}/documents`, `/solutions/{id}/entity-documentation` and `/solutions/{id}/documentation-conflicts`, with the same rules; the audit events carry the solution. See the [API reference](../api/).

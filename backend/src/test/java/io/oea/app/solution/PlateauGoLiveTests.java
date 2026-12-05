@@ -140,6 +140,7 @@ class PlateauGoLiveTests {
 		assertThat(preview.path("baselineId").asString()).isEqualTo(this.baseline);
 		assertThat(preview.path("counts").path("modified").asInt()).isOne();
 		assertThat(preview.path("counts").path("retired").asInt()).isOne();
+		assertThat(preview.path("counts").path("documentsChanged").asInt()).isZero();
 		assertThat(names(preview.path("solutions"))).containsExactly(name(crmSolution), name(erpSolution));
 		assertThat(preview.path("warnings").path("notApproved").toString()).isEqualTo("[\"" + name(crmSolution) + "\"]");
 		assertThat(preview.path("warnings").path("openIssues").asInt()).isZero();
@@ -210,6 +211,10 @@ class PlateauGoLiveTests {
 		assertThat(result.path("baseline").path("validFrom").asString()).isEqualTo(today.toString());
 		assertThat(result.path("realized").path("validTo").asString()).isEqualTo(today.toString());
 		assertThat(result.path("solutions")).hasSize(2);
+		// a plateau solution has no solution documents, so the repository documentation stays as it is (design D5)
+		result.path("solutions").forEach((entry) -> assertThat(entry.path("counts").path("documentsChanged").asInt()).isZero());
+		assertThat(this.jdbc.queryForObject("SELECT count(*) FROM solution_documents", Integer.class)).isZero();
+		assertThat(events("documentation.taken-live")).isZero();
 		assertThat(deleted(this.crm)).isTrue();
 		assertThat(deleted(this.erp)).isFalse();
 		assertThat(this.jdbc.queryForObject("SELECT description FROM entities WHERE id = ?", String.class, this.erp))

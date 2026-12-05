@@ -24,6 +24,7 @@ import { clearTree } from '../navigation/store'
 import { showDetails } from '../test/showDetails'
 import { navigationApi } from '../test/navigation'
 import { plateauApi, TARGET_2027_ID, TARGET_2028_ID, withPlateaus } from '../test/plateaus'
+import { areaDocument, DELTA_ID, mergeConflict, OTHER_SOLUTION } from '../test/solutionDocumentation'
 
 // SCR-061 Solution (UC-05, US-038, US-039): name, status, owner, creation time and the
 // architecture vision of one solution (design D4 of us-038-create-solution), and its baseline
@@ -334,5 +335,46 @@ export const NewDeltaDetails: Story = {
     await within(canvasElement).findByText('Warehouse Cloud')
     const dialog = await showDetails(canvasElement, 'Warehouse Cloud')
     await expect(await within(dialog).findByTestId('details-solution-badge')).toBeInTheDocument()
+  },
+}
+
+/** The area "Documentation" (US-158; us-071-solution-documentation): the documents with their changed chapters, a conflict and a warning, and the go-live naming the conflict with "Resolve". */
+export const Documentation: Story = {
+  render: () => ({
+    components: { AppHeader, SolutionPage },
+    setup: () => {
+      session.me = ME_SOLUTION_ARCHITECT as Me
+      session.loaded = true
+      const conflict = mergeConflict()
+      const fetchFn = navigationApi({
+        fallback: solutionApi({
+          me: ME_SOLUTION_ARCHITECT,
+          deltas: DELTAS_WITH_MODIFIED,
+          documents: [
+            areaDocument({ conflictCount: 1, warnings: [{ solutionId: OTHER_SOLUTION, name: 'Cloud Move' }] }),
+            areaDocument({ documentId: '5a000000-0000-4000-8000-0000000000d2', subject: { entityId: null, deltaId: DELTA_ID, name: 'Salesforce' }, changedChapters: 3 }),
+          ],
+          documentationConflicts: [
+            { documentId: conflict.documentId, subject: conflict.subject, collectionId: conflict.collectionId, collectionName: conflict.collectionName, chapterId: conflict.chapterId, chapterTitle: conflict.chapterTitle, kind: conflict.kind },
+          ],
+        }).fetch,
+      })
+      return { fetchFn, id: '5d000000-0000-4000-8000-000000000002' }
+    },
+    template: `
+      <AppHeader :fetch-fn="fetchFn" />
+      <SolutionPage :id="id" :fetch-fn="fetchFn" />`,
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('solution-documentation')).toBeInTheDocument()
+    await expect(await canvas.findByText('Salesforce', { selector: '[data-testid="solution-document-subject"]' })).toBeInTheDocument()
+    await expect(canvas.getByTestId('solution-document-conflicts')).toHaveTextContent('1 conflicts')
+    await expect(canvas.getByTestId('solution-document-warning')).toHaveTextContent('Also revised in Cloud Move')
+    await userEvent.click(canvas.getByRole('button', { name: 'Go live' }))
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByTestId('go-live-documentation-conflicts')).toHaveTextContent('1 documentation conflict must be resolved')
+    await expect(body.getByTestId('go-live-resolve-documentation')).toBeInTheDocument()
+    await expect(body.getByTestId('go-live-confirm-button')).toBeDisabled()
   },
 }

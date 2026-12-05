@@ -7,6 +7,7 @@ import { detailsState, useEntityDetails } from '../entity-details/store'
 import { session } from '../session/store'
 import { crmChapters, DOC_COLLECTION, DOC_ENTITY, documentationApi, ME_DOC_READER, ME_DOC_WRITER, OFFERED_COLLECTION, type DocumentationApiOptions } from '../test/documentation'
 import { flowDetails, SAP_TO_DWH, SOLUTION_ID, solutionDetails } from '../test/entityDetails'
+import { DELTA_ID, SOLUTION_ID as SOLUTION_ID_DOC, solutionDocumentationApi, type SolutionDocumentationApiOptions } from '../test/solutionDocumentation'
 import EntityDetailsModal from './EntityDetailsModal.vue'
 
 // spec repository/entity-details "Documentation tab" (design D8 of us-071-entity-documentation; US-071 AC1 AC4)
@@ -143,14 +144,67 @@ describe('the tab "Documentation" of the details modal', () => {
     expect(tabs()).not.toContain('Documentation')
   })
 
-  it('is hidden in the state of a solution', async () => {
-    await openModal({}, { entityId: DOC_ENTITY, name: 'CRM' }, { id: SOLUTION_ID, name: 'CRM Replacement' })
-    expect(tabs()).not.toContain('Documentation')
-  })
+  // in the state of a solution (design D8 of us-071-solution-documentation)
+  describe('in the state of a solution', () => {
+    async function openInSolution(options: SolutionDocumentationApiOptions = {}, subject: { entityId?: number; deltaId?: string; name: string } = { entityId: DOC_ENTITY, name: 'CRM' }) {
+      const api = solutionDocumentationApi(options)
+      const router = createRouter({
+        history: createMemoryHistory(),
+        routes: ['/', '/solutions/:solutionId/entities/:id/documentation/:collectionId', '/solutions/:solutionId/deltas/:deltaId/documentation/:collectionId'].map((path) => ({
+          path,
+          component: { template: '<div />' },
+        })),
+      })
+      await router.push('/')
+      const wrapper = mount(defineComponent({ setup: () => () => h(EntityDetailsModal, { fetchFn: api.fetch }) }), { global: { plugins: [ui, router] }, attachTo: document.body })
+      mounted.push(wrapper)
+      useEntityDetails().open(subject, { solution: { id: SOLUTION_ID_DOC, name: 'CRM Renewal' }, opener: null })
+      await flushPromises()
+      return { api, router }
+    }
 
-  it('is hidden for a proposed entity of a solution', async () => {
-    await openModal({}, { deltaId: 'dl000000-0000-4000-8000-000000000001', name: 'New system' } as never, { id: SOLUTION_ID, name: 'CRM Replacement' })
-    expect(tabs()).not.toContain('Documentation')
+    it('lists the documents in the state of the solution without "Start", and "Open" opens the page of the solution', async () => {
+      const { router } = await openInSolution({ offered: [{ collectionId: OFFERED_COLLECTION, name: 'Security Review', templateCount: 8 }] })
+      expect(tabs()).toContain('Documentation')
+      await openDocumentationTab()
+      expect(testId('details-document')!.textContent).toContain('Arc42 Architecture')
+      expect(testId('details-offered')!.textContent).toContain('Security Review')
+      expect(testId('details-offered-start')).toBeNull()
+      testId('details-document-open')!.click()
+      await flushPromises()
+      expect(router.currentRoute.value.path).toBe(`/solutions/${SOLUTION_ID_DOC}/entities/${DOC_ENTITY}/documentation/${DOC_COLLECTION}`)
+      expect(detailsState.stack).toHaveLength(0)
+    })
+
+    it('shows the repository document read-only before the solution document exists', async () => {
+      await openInSolution({ started: false })
+      await openDocumentationTab()
+      expect(testId('details-document')!.textContent).toContain('Arc42 Architecture')
+      expect(testId('details-document-readonly')).toBeNull()
+    })
+
+    it('is shown for a proposed entity and opens its page by the delta', async () => {
+      const { router } = await openInSolution({ proposed: true, started: false }, { deltaId: DELTA_ID, name: 'Salesforce' })
+      expect(tabs()).toContain('Documentation')
+      await openDocumentationTab()
+      expect(testId('details-document')).toBeNull()
+      expect(testId('details-offered')!.textContent).toContain('Arc42 Architecture')
+      testId('details-offered-open')!.click()
+      await flushPromises()
+      expect(router.currentRoute.value.path).toBe(`/solutions/${SOLUTION_ID_DOC}/deltas/${DELTA_ID}/documentation/${DOC_COLLECTION}`)
+    })
+
+    it('names the reason of a subject that cannot be documented and offers no collection', async () => {
+      await openInSolution({ started: false, subjectReason: 'plateau-mode', offered: [{ collectionId: OFFERED_COLLECTION, name: 'Security Review', templateCount: 8 }] })
+      await openDocumentationTab()
+      expect(testId('details-document')).not.toBeNull()
+      expect(testId('details-offered')).toBeNull()
+    })
+
+    it('is hidden without a document and without an offered collection', async () => {
+      await openInSolution({ proposed: true, started: false, subjectReason: 'retiring' })
+      expect(tabs()).not.toContain('Documentation')
+    })
   })
 
   it('appears once the list has answered, not before', async () => {

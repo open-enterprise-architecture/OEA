@@ -392,6 +392,29 @@ public class ApiExceptionHandler {
 			entry.put("redacted", conflict.redacted());
 			return entry;
 		}).toList());
+		problem.setProperty("documentationConflicts", ex.getDocumentationConflicts().stream().map((conflict) -> {
+			Map<String, Object> entry = new java.util.LinkedHashMap<>();
+			entry.put("documentId", conflict.documentId().toString());
+			Map<String, Object> subject = new java.util.LinkedHashMap<>();
+			subject.put("entityId", conflict.entityId());
+			subject.put("deltaId", (conflict.deltaId() != null) ? conflict.deltaId().toString() : null);
+			subject.put("name", conflict.subjectName());
+			entry.put("subject", subject);
+			entry.put("collectionId", conflict.collectionId().toString());
+			entry.put("collectionName", conflict.collectionName());
+			entry.put("chapterId", conflict.chapterId().toString());
+			entry.put("chapterTitle", conflict.chapterTitle());
+			entry.put("kind", conflict.kind());
+			return entry;
+		}).toList());
+		return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
+	}
+
+	/** A go-live whose merged documents exceed 500 chapters or a depth of 5 (design D4 of us-071-solution-documentation). */
+	@ExceptionHandler(io.oea.app.documentation.DocumentationLimitException.class)
+	ResponseEntity<ProblemDetail> documentationLimit(io.oea.app.documentation.DocumentationLimitException ex) {
+		ProblemDetail problem = problem(HttpStatus.CONFLICT, "documentation-limit", "Documentation limit", ex.getMessage());
+		problem.setProperty("documentIds", ex.getDocumentIds().stream().map(UUID::toString).toList());
 		return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
 	}
 
@@ -938,6 +961,8 @@ public class ApiExceptionHandler {
 				yield ResponseEntity.status(HttpStatus.PRECONDITION_FAILED).body(problem);
 			}
 			case PRECONDITION_REQUIRED -> preconditionRequired(new PreconditionRequiredException(ex.getMessage()));
+			case SOLUTION_COMPLETED -> ResponseEntity.status(HttpStatus.CONFLICT)
+				.body(problem(HttpStatus.CONFLICT, "solution-completed", "Solution completed", ex.getMessage()));
 		};
 	}
 
