@@ -42,6 +42,7 @@ These are guide values, estimated from the architecture; measured values follow 
    | `OEA_KEK_FILE` | path of the key-encryption key file |
    | `OEA_HTTP_BIND`, `OEA_HTTP_PORT` | optional: published address, default `127.0.0.1:8080` |
    | `OEA_LOG_FORMAT` | optional: `ecs`, `logstash` or `gelf` for JSON logs, default plain text (see [Log format](../administration/operations#log-format)) |
+   | `OEA_PLANTUML_BIND`, `OEA_PLANTUML_PORT`, `OEA_DRAWIO_BIND`, `OEA_DRAWIO_PORT` | optional: published addresses of the diagram services, default `127.0.0.1:8082` and `127.0.0.1:8081` (see [Diagram services](#diagram-services)) |
    | `OEA_TRUSTED_PROXIES` | optional: addresses of your reverse proxies, default loopback and the private networks (see [Reverse proxy](#reverse-proxy)) |
 
 2. Create the key-encryption key. It encrypts stored secrets (second factors, client secrets of identity providers). Keep it outside the database backups:
@@ -72,6 +73,12 @@ Continue with the [first administrator](./first-administrator).
 ::: warning Public access
 Do not make the instance reachable from the internet before the setup phase has ended (see [First administrator](./first-administrator)). Put a reverse proxy with TLS in front of OEA: the portal needs `https`, because the session cookie is `Secure` and the backend sends `Strict-Transport-Security`. Set the public address with `OEA_WEB_PUBLIC_URL` (`https`) before you connect an identity provider.
 :::
+
+## Diagram services
+
+`compose.yaml` also starts the services `plantuml` (a PlantUML server) and `drawio` (the Draw.io editor), which render and edit the diagrams of the [documentation of an entity](../usage/entity-documentation). They are optional and switched on by an administrator in the system settings; nothing is preconfigured, and the backend needs no variable for them. Publish `drawio` behind your TLS proxy under a host of its own; [Diagram rendering](../administration/diagram-rendering) describes both services, the settings and the tests.
+
+The images `plantuml/plantuml-server` (the PlantUML server, GPL-3.0) and `jgraph/drawio` (Draw.io, Apache-2.0), like the `postgres` image, are not distributed with OEA: `compose.yaml` only references them, you pull and run them, and you are responsible for complying with their licenses.
 
 ## Reverse proxy
 

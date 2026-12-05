@@ -30,6 +30,9 @@ const canManageServiceAccounts = computed(() =>
   (session.me?.permissions ?? []).some((entry) => entry.permission === 'service-account:manage'),
 )
 
+// SCR-038 needs settings:manage (design D9 of us-078-plantuml-drawio)
+const canManageSettings = computed(() => (session.me?.permissions ?? []).some((entry) => entry.permission === 'settings:manage'))
+
 // SCR-065 is readable with plateau:write, plateau:go-live or solution:write (design D8 of us-084-plateaus)
 const canSeePlateaus = computed(() =>
   (session.me?.permissions ?? []).some((entry) => ['plateau:write', 'plateau:go-live', 'solution:write'].includes(entry.permission)),
@@ -91,6 +94,7 @@ async function logOut() {
         <RouterLink v-if="canManageServiceAccounts" to="/admin/service-accounts" data-testid="header-service-accounts">{{
           t('serviceAccounts.title')
         }}</RouterLink>
+        <RouterLink v-if="canManageSettings" to="/admin/settings" data-testid="header-settings">{{ t('systemSettings.title') }}</RouterLink>
         <RouterLink to="/me" data-testid="header-profile">{{ session.me.principal.displayName }}</RouterLink>
         <UButton
           data-testid="header-logout"

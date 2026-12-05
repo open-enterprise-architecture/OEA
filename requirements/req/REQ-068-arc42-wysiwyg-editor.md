@@ -4,7 +4,7 @@ title: Arc42 WYSIWYG editor with Mermaid and PlantUML rendering
 type: functional
 priority: should
 status: accepted
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-26
 last_updated: 2026-12-05
 author: requirements-engineer
@@ -25,9 +25,9 @@ superseded_by: []
 
 ## Statement
 
-**Realization (2026-12-05):** change `us-071-entity-documentation` realizes the editor over the Markdown of a chapter with Mermaid (AC1, AC4 as a toggle between editor and preview, AC5, AC6, AC9, AC10) and embedded OEA diagrams; **PlantUML follows in change `us-078-plantuml-drawio`** (AC2, AC3), with Draw.io; until then a `plantuml` or `drawio` block is shown as code and no request leaves the instance (AC8). The content is that of a chapter of the documentation of an entity (REQ-132); the Arc42 answer entity of the original wording is replaced by it.
+**Realization (2026-12-05):** change `us-071-entity-documentation` realizes the editor over the Markdown of a chapter with Mermaid (AC1, AC4 as a toggle between editor and preview, AC5, AC6, AC9, AC10) and embedded OEA diagrams; change `us-078-plantuml-drawio` realizes **PlantUML** (AC2, AC3, AC8): the backend forwards the source to the PlantUML server that an administrator configures in the system settings (container `plantuml` of `compose.yaml`, or an operator-hosted server), under the outbound request controls of REQ-178, and the client sanitizes the SVG. There is **no WASM rendering**; without a configured server the code is shown with a warning icon and "PlantUML rendering is not configured", and no request leaves the instance. The content is that of a chapter of the documentation of an entity (REQ-132); the Arc42 answer entity of the original wording is replaced by it.
 
-The system MUST provide a WYSIWYG editor for the `content` field of an Arc42MetaObject entity that supports Markdown formatting, `mermaid` code blocks and `plantuml` code blocks. Mermaid blocks MUST be rendered client-side as SVG with Mermaid's strict security level and without honoring init directives. PlantUML blocks MUST be rendered as SVG either via WASM-based client rendering or via an operator-hosted PlantUML server; by default no diagram source leaves the instance, and an external PlantUML server MUST only be used if the operator configures it explicitly. All rendered output MUST pass the allowlist sanitizer of REQ-180. On a rendering error, the raw code MUST be displayed as a fallback.
+The system MUST provide a WYSIWYG editor for the `content` field of an Arc42MetaObject entity that supports Markdown formatting, `mermaid` code blocks and `plantuml` code blocks. Mermaid blocks MUST be rendered client-side as SVG with Mermaid's strict security level and without honoring init directives. PlantUML blocks MUST be rendered as SVG through a PlantUML server that an administrator configures (WASM client rendering is not provided); by default no diagram source leaves the instance, and no server is preconfigured. All rendered output MUST pass the allowlist sanitizer of REQ-180. On a rendering error, the raw code MUST be displayed as a fallback.
 
 ## Rationale
 
@@ -58,9 +58,8 @@ Security review SEC-18 (2026-10-13) and owner decision Q9: Markdown links, Merma
 
 - Trigger: code block with language `plantuml`
 - Rendering:
-  - Default: local rendering without a network call (WASM-based client rendering, or a PlantUML server shipped with and operated inside the instance's deployment)
-  - Optional: HTTP request to a PlantUML server set by the operator (`plantumlServerUrl`); no public server is preconfigured; the server must run with a security profile that disables `!include` of URLs and file access; outbound calls follow REQ-178
-  - If neither is available: code as fallback display, warning icon
+  - The backend sends the source to the PlantUML server set by an administrator in the system settings (SCR-038, section "Diagram rendering"; the service `plantuml` of `compose.yaml` runs with the security profile `SANDBOX`); no server is preconfigured; sources with `!include…` or `!import` directives are rejected; outbound calls follow REQ-178
+  - Without a server, or on an error: code as fallback display, warning icon and the reason
 
 ### Editor Behavior
 
@@ -96,7 +95,7 @@ Security review SEC-18 (2026-10-13) and owner decision Q9: Markdown links, Merma
 
 **AC3** (PlantUML fallback – no renderer):
 
-- Given: no PlantUML server configured and WASM not loaded
+- Given: no PlantUML server configured
 - When: Editor opened
 - Then: Raw code displayed; warning icon; message "PlantUML not available"
 
@@ -142,7 +141,7 @@ Security review SEC-18 (2026-10-13) and owner decision Q9: Markdown links, Merma
 
 - **Prerequisites**: REQ-067 (collections); REQ-069 (create Arc42 entity); REQ-180 (safe rendering, CSP)
 - **Related**: REQ-178 (outbound request controls for an operator-configured PlantUML server)
-- **Configuration**: `plantumlServerUrl` as an optional instance configuration (system setting); empty by default
+- **Configuration**: the PlantUML server URL and its allowed internal hosts as system settings (`diagram_rendering_settings`); empty by default
 
 ## Implementation Notes
 
@@ -157,3 +156,4 @@ Security review SEC-18 (2026-10-13) and owner decision Q9: Markdown links, Merma
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-18 / owner decision Q9: Mermaid strict mode without init directives, safe Markdown links, local PlantUML rendering by default, external server only if configured by the operator (AC8–AC10) |
 | 0.3.0 | 2026-12-05 | change us-071-entity-documentation | Realization split: Mermaid and OEA diagrams with change us-071-entity-documentation, PlantUML and Draw.io with change us-078-plantuml-drawio; the content is the Markdown of a chapter |
+| 0.4.0 | 2026-12-05 | change us-078-plantuml-drawio | PlantUML through a configured server, no WASM; the server URL and its allowed hosts are system settings; owner decision 2026-12-05: container and admin UI |

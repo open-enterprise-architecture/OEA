@@ -58,6 +58,17 @@ if [[ "$portal" != "200 text/html"* || "$policy" != *"default-src 'self'"* ]]; t
 fi
 echo "✓ GET / serves the web portal with its content security policy"
 
+# The diagram services run next to the backend; nothing is configured (change us-078-plantuml-drawio)
+for service in plantuml drawio; do
+  state=$("${compose[@]}" ps --format '{{.Service}}: {{.State}}' "$service" | tr -d '\r')
+  if [[ "$state" != "$service: running" ]]; then
+    echo "✗ the service $service is '$state' (expected running)"
+    "${compose[@]}" logs --tail 50 "$service"
+    exit 1
+  fi
+done
+echo "✓ the services plantuml and drawio are running"
+
 # Break-glass recovery in the built image (change us-019-admin-safeguards, task 5.2)
 api="http://127.0.0.1:$port/api/v1"
 token=$("${compose[@]}" exec -T backend cat /run/oea/setup-token | tr -d '[:space:]')

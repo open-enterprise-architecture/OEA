@@ -2794,6 +2794,66 @@ components:
       properties:
         askNewParent: { type: boolean }
 
+    DiagramRenderingSettings:
+      type: object
+      description: |
+        The settings of the diagram rendering. An empty URL, like `null`, means not configured.
+        The PlantUML server URL is an absolute HTTPS URL, or HTTP when its host is allowed, without
+        user info, query or fragment; the Draw.io editor URL is an origin (HTTPS, or HTTP with a
+        loopback host).
+      required: [plantumlServerUrl, allowedHosts, drawioEditorUrl]
+      properties:
+        plantumlServerUrl: { type: [string, 'null'], maxLength: 2000 }
+        allowedHosts:
+          type: array
+          maxItems: 20
+          description: Internal hosts of the PlantUML server that may resolve to private addresses (hostname or IP literal)
+          items: { type: string, minLength: 1, maxLength: 253 }
+        drawioEditorUrl: { type: [string, 'null'], maxLength: 2000 }
+
+    PlantumlServerTest:
+      type: object
+      required: [plantumlServerUrl, allowedHosts]
+      properties:
+        plantumlServerUrl: { type: string, minLength: 1, maxLength: 2000 }
+        allowedHosts:
+          type: array
+          maxItems: 20
+          items: { type: string, minLength: 1, maxLength: 253 }
+
+    RenderingFailureReason:
+      type: string
+      enum: [address-not-allowed, unreachable, timeout, invalid-response, not-https]
+      description: "`not-https` also covers a failed TLS handshake or certificate check"
+
+    RenderingTestResult:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+        reason: { $ref: '#/components/schemas/RenderingFailureReason' }
+
+    RenderingCapabilities:
+      type: object
+      required: [plantuml, drawioEditorUrl]
+      properties:
+        plantuml:        { type: boolean, description: A PlantUML server is configured }
+        drawioEditorUrl: { type: [string, 'null'], description: "Origin of the Draw.io editor, or null" }
+
+    PlantumlSource:
+      type: object
+      required: [source]
+      properties:
+        source: { type: string, minLength: 1, maxLength: 100000 }
+
+    RenderingFailedProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [reason]
+          properties:
+            reason: { $ref: '#/components/schemas/RenderingFailureReason' }
+
     OrganizationModelPart:
       type: object
       required: [metatypeId]
@@ -12929,6 +12989,146 @@ paths:
         '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /admin/diagram-rendering:
+    get:
+      operationId: getDiagramRenderingSettings
+      summary: Settings of the diagram rendering (SCR-038)
+      description: |
+        The PlantUML server URL, its allowed internal hosts and the Draw.io editor URL (US-072,
+        US-077); the `ETag` is the version. Neither URL is preconfigured. Requires `settings:manage`.
+      tags: [Rendering]
+      x-oea-authorization: {"access": "permission", "permissions": ["settings:manage"]}
+      responses:
+        '200':
+          description: The settings
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DiagramRenderingSettings' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    put:
+      operationId: updateDiagramRenderingSettings
+      summary: Change the settings of the diagram rendering (SCR-038)
+      description: |
+        Sets the three values; an empty URL means not configured. Requires `If-Match` with the
+        version read (428 without, 412 when stale). A URL that violates its rules, or an
+        allowed host that is not a hostname or IP literal, is rejected with 422 naming the field
+        (`invalidFields`). A change raises the version and audits `settings.diagram-rendering-changed`
+        with the old and new values of the changed fields; a write that changes nothing keeps the
+        version and audits nothing.
+      tags: [Rendering]
+      x-oea-authorization: {"access": "permission", "permissions": ["settings:manage"]}
+      parameters:
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DiagramRenderingSettings' }
+      responses:
+        '200':
+          description: Updated
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DiagramRenderingSettings' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/diagram-rendering/plantuml-test:
+    post:
+      operationId: testPlantumlServer
+      summary: Test a PlantUML server URL (SCR-038)
+      description: |
+        Renders a fixed diagram at the given server in the backend, under the outbound request
+        controls (REQ-178), so an unsaved value can be tested. The URL is validated as on the
+        save (422). The answer is `ok`, or the `reason` of the failure, and never the server's
+        response. The test is not audited. Requires `settings:manage`.
+      tags: [Rendering]
+      x-oea-authorization: {"access": "permission", "permissions": ["settings:manage"]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PlantumlServerTest' }
+      responses:
+        '200':
+          description: The result of the test
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RenderingTestResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /rendering/capabilities:
+    get:
+      operationId: getRenderingCapabilities
+      summary: What the diagram rendering offers (US-072, US-077)
+      description: |
+        Whether a PlantUML server is configured and the origin of the Draw.io editor, from the
+        stored settings. Requires `entity:read`.
+      tags: [Rendering]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      responses:
+        '200':
+          description: The capabilities
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RenderingCapabilities' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /rendering/plantuml:
+    post:
+      operationId: renderPlantuml
+      summary: Render PlantUML source as SVG (US-072)
+      description: |
+        Forwards the source to the configured PlantUML server under the outbound request
+        controls (REQ-178) and returns the SVG; the client sanitizes it. A source with an
+        `!include…` or `!import` directive is rejected with 422 and nothing is sent. Not audited.
+        Requires `entity:read`.
+      tags: [Rendering]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PlantumlSource' }
+      responses:
+        '200':
+          description: The diagram as SVG
+          content:
+            image/svg+xml:
+              schema: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: No PlantUML server is configured (problem type `urn:oea:problem:rendering-not-configured`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '502':
+          description: The server could not render the source (problem type `urn:oea:problem:rendering-failed`, member `reason`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/RenderingFailedProblem' }
+
   /admin/property-visibility:
     get:
       operationId: getPropertyVisibility
@@ -16469,6 +16669,8 @@ paths:
 # TAGS
 # ═════════════════════════════════════════════════════════════════════════════
 tags:
+  - name: Rendering
+    description: The rendering of PlantUML and Draw.io blocks and its settings (US-072, US-077)
   - name: Diagrams
     description: "Diagrams as objects – create, list, read, rename and delete them (UC-10, US-074) – and the canvas of a diagram: read its view, search entities for it and save its layout (`getDiagramView`, `searchDiagramEntities`, `saveDiagramView`)"
   - name: Dashboards

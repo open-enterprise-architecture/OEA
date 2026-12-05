@@ -54,6 +54,9 @@ Settings that need protection against the administrators who manage them are del
 | personPasswordLogin | boolean | required | true | can be switched on only while the operator permits password login of persons | Administrators' switch of the password login of persons (US-011) |
 | secondFactorPolicy.enforced | boolean | required | false | always `true` while the operator forces it (`oea.auth.second-factor.enforced`) | A person without second factor must enroll one after the password login (REQ-020, US-031) |
 | secondFactorPolicy.exemptRoles | list of role IDs | required | empty | existing roles without admin-class permission | Roles that need no second factor; a person is exempt only if every locally assigned role is in the list (REQ-029, US-028) |
+| diagramRendering.plantumlServerUrl | string | optional | `null` | 1–2000 characters; absolute `https` URL, or `http` for an allowed host; no user info, query or fragment | URL of the PlantUML server that renders `plantuml` blocks; `null` = not configured, no source leaves the instance (owner decision Q9). Stored in the table `diagram_rendering_settings` (V57) |
+| diagramRendering.allowedHosts | list of strings | required | empty | at most 20; each a host name or IP address of 1–253 characters, without scheme, port or path, unique ignoring case | Internal hosts of the PlantUML server that may resolve to private addresses (REQ-178) |
+| diagramRendering.drawioEditorUrl | string | optional | `null` | 1–2000 characters; an origin: `https`, or `http` with a loopback host; no path, query, fragment or user info | Origin of the Draw.io editor, which the browser frames; `null` = no editor. The content security policy of the portal follows it |
 | updatedAt | datetime | required | | | Time of the last change |
 | updatedBy | principal | optional | | person or system admin account | Actor of the last change |
 
@@ -78,6 +81,7 @@ No lifecycle; the single record is created by the first migration with the defau
 | BR-03 | Analytics limits are enforced by the server; a request can only lower them; `analytics.statementTimeoutSeconds` cannot exceed the role default of `oea_analytics` | onAnalyticsQuery | ADR-034 §5, REQ-186 |
 | BR-04 | The audit retention period is not a system setting; it is changed only through the dedicated retention operation (floor 365 days, reductions effective after 30 days) | onUpdate | ADR-033 §4, Q10 |
 | BR-05 | The effective value of every password policy rule is the stricter of the stored value and the operator floor (`oea.auth.password-policy.*`); a stored value below a floor is rejected; changes are audited as `settings.password-policy-changed` | onUpdate, onPasswordSet | REQ-028, owner decision 2026-10-29 |
+| BR-06 | The diagram rendering settings (PlantUML server URL, allowed internal hosts, Draw.io editor URL) are a record of their own with a version; a change needs `If-Match`, is audited as `settings.diagram-rendering-changed` with the old and new values of the changed fields, and a write that changes nothing keeps the version | onUpdate | REQ-178, REQ-078, owner decisions Q9 and 2026-12-05 |
 
 ## Examples
 

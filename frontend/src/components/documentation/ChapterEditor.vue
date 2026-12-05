@@ -3,15 +3,22 @@ import type { Editor } from '@tiptap/core'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Diagram } from '../../api/diagrams'
+import { DOCUMENTATION_LIMITS } from '../../api/entityDocumentation'
 import { isAllowedLink, markdownOptions, starterKitOptions, tableExtensions } from '../../documentation/editor'
+import { renderDocument, replaceBlockSource } from '../../markdown/markdown'
+import { capabilities, ensureCapabilities } from '../../rendering/capabilities'
+import { session } from '../../session/store'
+import DrawioEditorModal from './DrawioEditorModal.vue'
 import InsertDiagramDialog from './InsertDiagramDialog.vue'
 import MarkdownView from './MarkdownView.vue'
 
 // The chapter editor of SCR-069 (design D7 of us-071-entity-documentation; REQ-068): the editor of Nuxt UI (TipTap) over
 // the Markdown of the chapter, with headings H1 to H4, lists, tables, links, bold, italic, inline code and code blocks with
 // a language. "Preview" shows the chapter as the read view does, with the rendered Mermaid and OEA diagram blocks.
-// "Insert diagram" searches the diagrams and inserts an `oea-diagram` block.
-defineProps<{ editable: boolean; fetchFn?: typeof fetch }>()
+// "Insert diagram" searches the diagrams and inserts an `oea-diagram` block. With a Draw.io editor configured,
+// "Insert Draw.io diagram" inserts an empty `drawio` block and opens the editor; a block of the preview is edited in place
+// (design D6 of us-078-plantuml-drawio). XML that would push the content over the limit is refused.
+const props = defineProps<{ editable: boolean; fetchFn?: typeof fetch }>()
 const content = defineModel<string>({ required: true })
 const { t } = useI18n()
 
@@ -21,6 +28,14 @@ const preview = ref(false)
 const linkOpen = ref(false)
 const linkUrl = ref('')
 const diagramOpen = ref(false)
+const drawioOpen = ref(false)
+const drawioOrdinal = ref(0)
+const editorKey = ref(0)
+
+void ensureCapabilities(props.fetchFn)
+const canInsertDrawio = computed(
+  () => props.editable && capabilities.drawioEditorUrl !== null && (session.me?.permissions ?? []).some((entry) => entry.permission === 'entity:write'),
+)
 
 const extensions = tableExtensions()
 
@@ -87,6 +102,56 @@ function insertDiagram(diagram: Diagram) {
   run((chain) => chain.insertContent({ type: 'codeBlock', attrs: { language: 'oea-diagram' }, content: [{ type: 'text', text: diagram.id }] }))
 }
 
+/** The content after replacing a block, or `undefined` when it would be refused (the fence or the content limit). */
+function replaced(markdownText: string, index: number, xml: string): string | undefined {
+  const block = renderDocument(markdownText).blocks[index]
+  const next = block ? replaceBlockSource(markdownText, block, xml) : undefined
+  return next !== undefined && next.length <= DOCUMENTATION_LIMITS.content ? next : undefined
+}
+
+/** A block of the preview: whether the chapter would hold the XML. */
+function accepts(index: number, xml: string): boolean {
+  return replaced(content.value, index, xml) !== undefined
+}
+
+/** A block of the preview was edited in Draw.io. */
+function replaceBlock(index: number, xml: string) {
+  const next = replaced(content.value, index, xml)
+  if (next !== undefined) content.value = next
+}
+
+/** "Insert Draw.io diagram": an empty block at the cursor, and the editor for it. */
+function insertDrawio() {
+  const current = editor()
+  if (!current) return
+  const from = current.state.selection.from
+  let ordinal = 0
+  current.state.doc.descendants((node, position) => {
+    if (node.type.name === 'codeBlock' && node.attrs.language === 'drawio' && position < from) ordinal++
+  })
+  drawioOrdinal.value = ordinal
+  run((chain) => chain.insertContent({ type: 'codeBlock', attrs: { language: 'drawio' } }))
+  drawioOpen.value = true
+}
+
+/** The index of the inserted block among the blocks of the content: the n-th `drawio` block. */
+function insertedIndex(): number {
+  let seen = -1
+  return renderDocument(content.value).blocks.findIndex((block) => block.kind === 'drawio' && ++seen === drawioOrdinal.value)
+}
+
+function acceptInserted(xml: string): boolean {
+  return replaced(content.value, insertedIndex(), xml) !== undefined
+}
+
+function saveInserted(xml: string) {
+  const next = replaced(content.value, insertedIndex(), xml)
+  if (next !== undefined) {
+    content.value = next
+    editorKey.value++
+  }
+}
+
 defineExpose({ editor })
 </script>
 
@@ -105,6 +170,7 @@ defineExpose({ editor })
         <UButton size="xs" color="neutral" :variant="active.link ? 'solid' : 'ghost'" icon="i-lucide-link" :aria-label="t('documentation.editor.link')" :aria-pressed="active.link" data-testid="editor-link" @click="openLink()" />
         <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-workflow" :label="t('documentation.editor.mermaid')" data-testid="editor-mermaid" @click="insertMermaid()" />
         <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-image-plus" :label="t('documentation.editor.insertDiagram')" data-testid="editor-insert-diagram" @click="diagramOpen = true" />
+        <UButton v-if="canInsertDrawio" size="xs" color="neutral" variant="ghost" icon="i-lucide-shapes" :label="t('documentation.editor.insertDrawio')" data-testid="editor-insert-drawio" @click="insertDrawio()" />
       </template>
       <UButton class="ms-auto" size="xs" color="neutral" variant="outline" :icon="preview ? 'i-lucide-pencil' : 'i-lucide-eye'" :label="preview ? t('documentation.editor.edit') : t('documentation.editor.preview')" data-testid="editor-preview-toggle" @click="preview = !preview" />
     </div>
@@ -121,9 +187,10 @@ defineExpose({ editor })
       <UInput id="code-language" :model-value="active.language" size="xs" :maxlength="30" :placeholder="t('documentation.editor.languageHint')" @update:model-value="setLanguage($event as string)" />
     </div>
 
-    <MarkdownView v-if="preview" class="rounded-md border border-default p-3" :source="content" :fetch-fn="fetchFn" />
+    <MarkdownView v-if="preview" class="rounded-md border border-default p-3" :source="content" :fetch-fn="fetchFn" :editable="editable" :accept="accepts" @replace="replaceBlock" />
     <UEditor
       v-else
+      :key="editorKey"
       ref="editorRef"
       v-model="content"
       content-type="markdown"
@@ -139,5 +206,6 @@ defineExpose({ editor })
       data-testid="editor-content"
     />
     <InsertDiagramDialog v-model:open="diagramOpen" :fetch-fn="fetchFn" @pick="insertDiagram" />
+    <DrawioEditorModal v-if="canInsertDrawio && capabilities.drawioEditorUrl" v-model:open="drawioOpen" :editor-url="capabilities.drawioEditorUrl" xml="" :accept="acceptInserted" @save="saveInserted" />
   </div>
 </template>

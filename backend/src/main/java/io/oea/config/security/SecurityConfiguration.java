@@ -10,6 +10,9 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
+import io.oea.app.rendering.PortalContentSecurityPolicy;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
@@ -21,7 +24,10 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.header.writers.ContentSecurityPolicyHeaderWriter;
+import org.springframework.security.web.header.HeaderWriter;
 import org.springframework.security.web.header.writers.DelegatingRequestMatcherHeaderWriter;
+import org.springframework.security.web.header.writers.frameoptions.XFrameOptionsHeaderWriter;
+import org.springframework.security.web.header.writers.frameoptions.XFrameOptionsHeaderWriter.XFrameOptionsMode;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
@@ -50,9 +56,14 @@ public class SecurityConfiguration implements WebMvcConfigurer {
 	 */
 	public static final String PORTAL_CONTENT_SECURITY_POLICY = portalPolicy();
 
-	private static final RequestMatcher API = (request) -> api(request);
+	/** The page of the Draw.io preview, which frames itself under a policy of its own (design D5 of us-078-plantuml-drawio). */
+	public static final String VIEWER_PATH = "/drawio-viewer/";
 
-	private static final RequestMatcher PORTAL = (request) -> !api(request);
+	private static final RequestMatcher VIEWER = (request) -> viewer(request);
+
+	private static final RequestMatcher PORTAL_PAGE = (request) -> !api(request) && !viewer(request);
+
+	private static final RequestMatcher API = (request) -> api(request);
 
 	/** Reads of portal files; actuator paths stay closed even though no endpoint is exposed. */
 	private static final RequestMatcher PORTAL_READ = (request) -> !api(request) && !actuator(request)
@@ -64,8 +75,11 @@ public class SecurityConfiguration implements WebMvcConfigurer {
 
 	private final PermissionDenials denials;
 
+	private final PortalContentSecurityPolicy portalPolicy;
+
 	public SecurityConfiguration(ContractAuthorizationRules rules, PermissionResolver permissions,
-			PermissionDenials denials) {
+			PermissionDenials denials, ObjectProvider<PortalContentSecurityPolicy> portalPolicy) {
+		this.portalPolicy = portalPolicy.getIfAvailable();
 		this.rules = rules;
 		this.permissions = permissions;
 		this.denials = denials;
@@ -90,9 +104,14 @@ public class SecurityConfiguration implements WebMvcConfigurer {
 				.referrerPolicy((referrer) -> referrer.policy(ReferrerPolicy.NO_REFERRER))
 				.addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(API,
 						new ContentSecurityPolicyHeaderWriter(API_CONTENT_SECURITY_POLICY)))
-				.addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(PORTAL,
-						new ContentSecurityPolicyHeaderWriter(PORTAL_CONTENT_SECURITY_POLICY)))
-				.frameOptions((frame) -> frame.deny()))
+				.addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(PORTAL_PAGE, portalPolicyWriter()))
+				.addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(VIEWER, (request, response) -> response
+					.setHeader("Content-Security-Policy", PortalContentSecurityPolicy.viewerPolicy(origin(request)))))
+				.addHeaderWriter(new DelegatingRequestMatcherHeaderWriter((request) -> !viewer(request),
+						new XFrameOptionsHeaderWriter(XFrameOptionsMode.DENY)))
+				.addHeaderWriter(new DelegatingRequestMatcherHeaderWriter(VIEWER,
+						new XFrameOptionsHeaderWriter(XFrameOptionsMode.SAMEORIGIN)))
+				.frameOptions((frame) -> frame.disable()))
 			.addFilterBefore(new OeaTokenFilter(tokens), AnonymousAuthenticationFilter.class)
 			.addFilterAfter(new OeaSessionFilter(sessions), OeaTokenFilter.class)
 			.addFilterAfter(new CsrfOriginFilter(allowedOrigins), OeaSessionFilter.class)
@@ -120,6 +139,25 @@ public class SecurityConfiguration implements WebMvcConfigurer {
 			.addPathPatterns(ContractAuthorizationRules.API_PREFIX + "/**");
 		registry.addInterceptor(new NotImplementedInterceptor())
 			.addPathPatterns(ContractAuthorizationRules.API_PREFIX + "/**");
+	}
+
+	/** The base policy with the frame sources that follow the stored Draw.io editor URL (design D7). */
+	private HeaderWriter portalPolicyWriter() {
+		return (request, response) -> response.setHeader("Content-Security-Policy", (this.portalPolicy != null)
+				? this.portalPolicy.policy(PORTAL_CONTENT_SECURITY_POLICY) : PORTAL_CONTENT_SECURITY_POLICY);
+	}
+
+	/** The external origin of the request: {@code X-Forwarded-*} of a trusted proxy are applied by the server. */
+	static String origin(HttpServletRequest request) {
+		String scheme = request.getScheme().toLowerCase(Locale.ROOT);
+		int port = request.getServerPort();
+		boolean defaultPort = (scheme.equals("https") && port == 443) || (scheme.equals("http") && port == 80);
+		return scheme + "://" + request.getServerName().toLowerCase(Locale.ROOT) + (defaultPort ? "" : ":" + port);
+	}
+
+	private static boolean viewer(HttpServletRequest request) {
+		String path = request.getRequestURI().substring(request.getContextPath().length());
+		return path.startsWith(VIEWER_PATH);
 	}
 
 	private static boolean api(HttpServletRequest request) {

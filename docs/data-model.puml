@@ -2199,6 +2199,23 @@ package "Navigation & Presentation" #EDE7F6 {
     + updated_by     : BIGINT        {FK→persons.id}
   }
 
+  ' The settings of the diagram rendering (V57, change us-078-plantuml-drawio): one row, like diagram_settings. Neither URL is
+  ' preconfigured (owner decision Q9); the PlantUML server is reached under the outbound request controls (REQ-178).
+  class diagram_rendering_settings <<Table>> #D1C4E9 {
+    + id                  : SMALLINT      {PK}
+    .. CHECK (id = 1): exactly one row, inserted by the migration; the runtime role may only update it ..
+    --
+    + plantuml_server_url : TEXT
+    .. NULL = not configured; 1–2000 characters; absolute https URL, or http for an allowed host, without user info, query or fragment ..
+    + allowed_hosts       : TEXT[]        {NN} DEFAULT '{}'
+    .. internal hosts of the PlantUML server that may resolve to private addresses; at most 20 (CHECK), each 1–253 characters ..
+    + drawio_editor_url   : TEXT
+    .. NULL = not configured; 1–2000 characters; an origin (https, or http for a loopback host), stored without the trailing slash ..
+    + version             : BIGINT        {NN} DEFAULT 1
+    + updated_at          : TIMESTAMPTZ
+    + updated_by          : BIGINT        {FK→persons.id}
+  }
+
   class viewpoint_mappings <<Table>> #D1C4E9 {
     + viewpoint_id     : UUID     {PK} {FK→viewpoints.id ON DELETE CASCADE}
     + metatype_id      : UUID     {PK} {FK→metatypes.id ON DELETE CASCADE}

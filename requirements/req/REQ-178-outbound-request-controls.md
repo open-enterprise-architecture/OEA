@@ -4,9 +4,9 @@ title: Controls for server-side outbound requests
 type: constraint
 priority: must
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-10-13
-last_updated: 2026-10-13
+last_updated: 2026-12-05
 author: requirements-engineer
 references:
   use_cases:
@@ -47,6 +47,8 @@ Source: security review SEC-16, SEC-18 (proposal PR-22). Owner decision Q9: exte
 **Binding strength**: hard (exceptions only via operator allowlist)
 
 **Impact of non-compliance**: internal network scanning and data exfiltration via the OEA server
+
+**Realization (2026-12-05):** change `us-078-plantuml-drawio` implements the controls for the PlantUML server (AC1 to AC4) in the component `OutboundHttp` (Apache HttpClient 5): the host is resolved once and the connection goes to the checked addresses only, so a second DNS answer cannot redirect it; loopback, link-local, private, unique-local, CGNAT and metadata addresses are refused unless the host is in the allowed internal hosts of the system settings; redirects are not followed; 5 s connect timeout, 10 s overall, an SVG of at most 2 MB; the response is never returned to the caller. The component is shared by the later webhooks and the LanguageTool server, which are not implemented yet.
 
 ## Acceptance Criteria
 
@@ -95,3 +97,4 @@ Source: security review SEC-16, SEC-18 (proposal PR-22). Owner decision Q9: exte
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-16/SEC-18 (PR-22) |
+| 0.2.0 | 2026-12-05 | change us-078-plantuml-drawio | The controls are implemented for the PlantUML server (`OutboundHttp`); webhooks and LanguageTool follow with their changes |

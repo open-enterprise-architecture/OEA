@@ -55,18 +55,26 @@ describe('MarkdownView', () => {
   })
 
   it('draws every block of a chapter and none for another language', async () => {
-    const wrapper = await view(`${fence('mermaid', 'one')}\n\n${fence('plantuml', '@startuml\nA -> B\n@enduml')}\n\n${fence('mermaid', 'two')}`)
+    const wrapper = await view(`${fence('mermaid', 'one')}\n\n${fence('java', 'class A {}')}\n\n${fence('mermaid', 'two')}`)
     expect(wrapper.findAll('[data-testid="mermaid-block"]')).toHaveLength(2)
     expect(wrapper.findAll('[data-testid="mermaid-svg"]').map((block) => block.text())).toEqual(['one', 'two'])
-    expect(wrapper.find('pre code').text()).toContain('@startuml')
+    expect(wrapper.find('pre code').text()).toContain('class A {}')
   })
 
-  it.each(['plantuml', 'drawio'])('shows a %s block as code and sends no request', async (language) => {
+  it.each(['java', 'sql'])('shows a %s block as code and sends no request', async (language) => {
     const fetchFn = vi.fn() as unknown as typeof fetch
     const wrapper = await view(fence(language, 'content'), fetchFn)
     expect(wrapper.find('pre code').text()).toBe('content')
     expect(wrapper.find('[data-testid="mermaid-block"], [data-testid="oea-diagram-block"]').exists()).toBe(false)
     expect(fetchFn).not.toHaveBeenCalled()
+  })
+
+  it('mounts a block for plantuml and drawio fences', async () => {
+    const fetchFn = (async () => new Response(JSON.stringify({ plantuml: false, drawioEditorUrl: null }), { status: 200, headers: { 'Content-Type': 'application/json' } })) as typeof fetch
+    const wrapper = await view(`${fence('plantuml', '@startuml\nA -> B\n@enduml')}\n\n${fence('drawio', '<mxGraphModel/>')}`, fetchFn)
+    expect(wrapper.find('[data-testid="plantuml-block"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="drawio-block"]').exists()).toBe(true)
+    expect(wrapper.find('pre code').exists()).toBe(true)
   })
 
   it('renders an embedded OEA diagram read-only with its name and a link that opens it', async () => {

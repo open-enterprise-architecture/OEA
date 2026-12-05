@@ -11,14 +11,14 @@ License texts and notices: the backend jar contains the license and notice files
 | License | Components |
 |---|---|
 | MIT | 112 |
-| Apache-2.0 | 98 |
+| Apache-2.0 | 102 |
 | BSD-3-Clause | 15 |
 | BSD-2-Clause | 3 |
 | ISC | 13 |
 | 0BSD | 1 |
 | EPL-2.0 | 5 |
 
-## Backend Runtime Libraries (116)
+## Backend Runtime Libraries (119)
 
 | Component | Version | License | Alternatives | Project |
 |---|---|---|---|---|
@@ -50,6 +50,9 @@ License texts and notices: the backend jar contains the license and notice files
 | ASM based accessors helper used by json-smart (`net.minidev:accessors-smart`) | 2.6.1 | Apache-2.0 | – | <https://urielch.github.io/> |
 | JSON Small and Fast Parser (`net.minidev:json-smart`) | 2.6.1 | Apache-2.0 | – | <https://urielch.github.io/> |
 | ANTLR 4 Runtime (`org.antlr:antlr4-runtime`) | 4.13.2 | BSD-3-Clause | – | <https://www.antlr.org/antlr4-runtime/> |
+| Apache HttpClient (`org.apache.httpcomponents.client5:httpclient5`) | 5.6.5 | Apache-2.0 | – | <https://hc.apache.org/httpcomponents-client-5.6.x/5.6.5/httpclient5/> |
+| Apache HttpComponents Core HTTP/1.1 (`org.apache.httpcomponents.core5:httpcore5`) | 5.4.4 | Apache-2.0 | – | <https://hc.apache.org/httpcomponents-core-5.4.x/5.4.4/httpcore5/> |
+| Apache HttpComponents Core HTTP/2 (`org.apache.httpcomponents.core5:httpcore5-h2`) | 5.4.4 | Apache-2.0 | – | <https://hc.apache.org/httpcomponents-core-5.4.x/5.4.4/httpcore5-h2/> |
 | Apache Log4j API (`org.apache.logging.log4j:log4j-api`) | 2.26.1 | Apache-2.0 | – | <https://logging.apache.org/log4j/2.x/> |
 | Log4j API to SLF4J Adapter (`org.apache.logging.log4j:log4j-to-slf4j`) | 2.26.1 | Apache-2.0 | – | <https://logging.apache.org/log4j/2.x/> |
 | tomcat-embed-core (`org.apache.tomcat.embed:tomcat-embed-core`) | 11.0.27 | Apache-2.0 | – | <https://tomcat.apache.org/> |
@@ -139,7 +142,7 @@ License texts and notices: the backend jar contains the license and notice files
 | Jackson dataformat: CBOR (`tools.jackson.dataformat:jackson-dataformat-cbor`) | 3.1.7 | Apache-2.0 | – | <https://github.com/FasterXML/jackson-dataformats-binary> |
 | Jackson-dataformat-YAML (`tools.jackson.dataformat:jackson-dataformat-yaml`) | 3.1.7 | Apache-2.0 | – | <https://github.com/FasterXML/jackson-dataformats-text> |
 
-## Frontend Bundle (131)
+## Frontend Bundle (132)
 
 | Component | Version | License | Alternatives | Project |
 |---|---|---|---|---|
@@ -154,6 +157,7 @@ License texts and notices: the backend jar contains the license and notice files
 | @intlify/core-base (`@intlify/core-base`) | 11.4.24 | MIT | – | <https://github.com/intlify/vue-i18n> |
 | @intlify/message-compiler (`@intlify/message-compiler`) | 11.4.24 | MIT | – | <https://github.com/intlify/vue-i18n> |
 | @intlify/shared (`@intlify/shared`) | 11.4.24 | MIT | – | <https://github.com/intlify/vue-i18n> |
+| @maxgraph/core (`@maxgraph/core`) | 0.25.2 | Apache-2.0 | – | <https://github.com/maxGraph/maxGraph> |
 | @mermaid-js/parser (`@mermaid-js/parser`) | 1.2.1 | MIT | – | <https://github.com/mermaid-js/mermaid> |
 | @nuxt/ui (`@nuxt/ui`) | 4.13.1 | MIT | – | <https://github.com/nuxt/ui> |
 | @simplewebauthn/browser (`@simplewebauthn/browser`) | 14.0.0 | MIT | – | <https://github.com/MasterKale/SimpleWebAuthn> |
@@ -275,11 +279,13 @@ License texts and notices: the backend jar contains the license and notice files
 | w3c-keyname (`w3c-keyname`) | 2.2.8 | MIT | – | <https://github.com/marijnh/w3c-keyname> |
 | zrender (`zrender`) | 6.1.0 | BSD-3-Clause | – | <https://github.com/ecomfe/zrender> |
 
-## Runtime Environment (Container Base Images)
+## Runtime Environment (Container Images, for Information)
 
-The container images are built on these base images. OEA does not link against the operating system; the GPL-2.0 of the Java runtime carries the Classpath Exception. They are listed for information and are not subject to the library rule of ADR-043.
+The container images of OEA are built on the first image below, and OEA does not link against the operating system; the GPL-2.0 of the Java runtime carries the Classpath Exception. The other images are helper services that `compose.yaml` only references: OEA does not distribute them, the operator pulls and runs them and is responsible for complying with their licenses. All images are listed for information (name, image, main license) and are not subject to the library rule of ADR-043.
 
 | Image | Reference | Licenses |
 |---|---|---|
 | Eclipse Temurin JRE (OpenJDK) on Ubuntu | `docker.io/library/eclipse-temurin:25-jre-noble` | GPL-2.0-with-classpath-exception (JRE); operating system packages under their own licenses |
 | PostgreSQL on Alpine Linux | `docker.io/library/postgres:19-alpine` | PostgreSQL (database); operating system packages under their own licenses |
+| PlantUML server (service `plantuml`, diagram rendering) | `docker.io/plantuml/plantuml-server:jetty-v1.2026.10` | GPL-3.0 (PlantUML server); PlantUML under its own licenses; operating system packages under their own licenses |
+| Draw.io (service `drawio`, diagram editor) | `docker.io/jgraph/drawio:32.8.0` | Apache-2.0 (Draw.io); operating system packages under their own licenses |

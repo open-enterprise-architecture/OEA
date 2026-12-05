@@ -25,6 +25,7 @@ import MarkdownView from '../components/documentation/MarkdownView.vue'
 import VersionsPanel from '../components/documentation/VersionsPanel.vue'
 import { useEntityDetails } from '../entity-details/store'
 import { currentLanguage } from '../i18n'
+import { resetCapabilities } from '../rendering/capabilities'
 import { refreshSession, session } from '../session/store'
 
 // SCR-069 "Entity documentation" (US-071 AC3, US-129, US-130; design D8 of us-071-entity-documentation): the document of
@@ -112,6 +113,8 @@ async function select(id: string | undefined) {
 
 async function load() {
   state.value = 'loading'
+  // the rendering capabilities are read once per document load (design D4 of us-078-plantuml-drawio)
+  resetCapabilities()
   const [details] = await Promise.all([fetchEntityDetails(entityId.value, props.fetchFn), refreshSession(props.fetchFn)])
   entityName.value = details.ok ? details.value.name : `#${entityId.value}`
   if (details.ok === false && details.rejection.status === 404) {
