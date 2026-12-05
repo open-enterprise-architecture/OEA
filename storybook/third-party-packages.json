@@ -832,6 +832,14 @@
     "noticeFile": false
   },
   {
+    "name": "node-diff3",
+    "version": "4.0.0",
+    "license": "MIT",
+    "repository": "https://github.com/bhousel/node-diff3",
+    "licenseFile": true,
+    "noticeFile": false
+  },
+  {
     "name": "ohash",
     "version": "2.0.12",
     "license": "MIT",
