@@ -37,7 +37,7 @@ A service account holds only roles that are marked as assignable to service acco
 
 A role with an administrative permission is never assignable to a service account, so a leaked secret can never be used to administer OEA. A request with such a role is refused with `422` naming the role, and the attempt is recorded in the audit log. Custom roles can be marked as assignable if they contain no administrative permission (see [Roles and permissions](./roles-and-permissions)).
 
-To change the roles, choose **Edit roles** in the row of the service account. Every added and removed role is recorded in the audit log like any role assignment.
+To change the roles, choose **Edit roles** in the row of the service account. Every added and removed role is recorded in the audit log like any role assignment. If someone else changed the service account after you opened the dialog, the dialog says "Changed by someone else meanwhile" and offers *Reload*, which reads the list again.
 
 ## Expiry of the secret
 
@@ -74,8 +74,14 @@ curl "${auth[@]}" "$OEA/admin/service-accounts?active=true" | jq '.[] | {name, r
 # rotate; the answer contains the new secret once
 curl "${auth[@]}" -X POST -d '{}' "$OEA/admin/service-accounts/$CLIENT_ID/credentials/rotate" > ci-scanner.json
 
-# deactivate for good
-curl "${auth[@]}" -X DELETE "$OEA/admin/service-accounts/$CLIENT_ID"
+# change the roles: the version of the account is the one you read
+VERSION=$(curl "${auth[@]}" "$OEA/admin/service-accounts/$CLIENT_ID" | jq .version)
+curl "${auth[@]}" -X PUT -H "If-Match: \"$VERSION\"" -d '{"name": "ci-scanner", "roles": ["viewer"]}' \
+  "$OEA/admin/service-accounts/$CLIENT_ID"
+
+# deactivate for good; the change of the roles raised the version
+VERSION=$(curl "${auth[@]}" "$OEA/admin/service-accounts/$CLIENT_ID" | jq .version)
+curl "${auth[@]}" -X DELETE -H "If-Match: \"$VERSION\"" "$OEA/admin/service-accounts/$CLIENT_ID"
 ```
 
 ## Maximum secret validity {#maximum-secret-validity}

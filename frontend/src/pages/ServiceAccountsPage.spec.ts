@@ -135,6 +135,59 @@ describe('ServiceAccountsPage', () => {
     expect(scanner.find('[data-testid="service-account-rotate"]').exists()).toBe(false)
   })
 
+  // spec platform/optimistic-locking "Lowest version", "Conflict on the screen"
+  it('sends the version of the account as If-Match and the new one on the next change', async () => {
+    const { wrapper, api } = await open()
+    for (const role of ['viewer', 'integration-writer']) {
+      await row(wrapper, 'cmdb-importer').get('[data-testid="service-account-edit-roles"]').trigger('click')
+      await flushPromises()
+      await click(find(`service-account-role-${role}`))
+      await click(find('service-account-save'))
+    }
+    expect(api.ifMatches).toEqual(['"1"', '"2"'])
+  })
+
+  it('says that someone else changed the account, keeps the dialog, and reads the list again on "Reload"', async () => {
+    const { wrapper, api } = await open({ staleOnce: true })
+    await row(wrapper, 'cmdb-importer').get('[data-testid="service-account-edit-roles"]').trigger('click')
+    await flushPromises()
+    await click(find('service-account-role-viewer'))
+    await click(find('service-account-save'))
+    expect(find('stale-version-notice')?.textContent).toContain('Changed by someone else meanwhile')
+    expect(api.updates).toEqual([])
+    expect(find('service-account-dialog')).not.toBeNull()
+
+    await click(find('stale-version-reload'))
+    expect(find('stale-version-notice')).toBeNull()
+    expect(find('service-account-dialog')).toBeNull()
+    await row(wrapper, 'cmdb-importer').get('[data-testid="service-account-edit-roles"]').trigger('click')
+    await flushPromises()
+    await click(find('service-account-role-viewer'))
+    await click(find('service-account-save'))
+    expect(api.ifMatches).toEqual(['"1"', '"2"'])
+    expect(api.updates).toHaveLength(1)
+  })
+
+  it('says that someone else changed the account when it is deactivated, and does not deactivate it', async () => {
+    const { wrapper, api } = await open({ staleOnce: true })
+    await row(wrapper, 'ci-scanner').get('[data-testid="service-account-deactivate"]').trigger('click')
+    await flushPromises()
+    await click(find('service-account-confirm-ok'))
+    expect(find('stale-version-notice')).not.toBeNull()
+    expect(api.deactivations).toEqual([])
+    expect(row(wrapper, 'ci-scanner').get('[data-testid="service-account-status"]').text()).toBe('Active')
+  })
+
+  it('shows the generic error, not the notice, for a 428', async () => {
+    const { wrapper } = await open({ answer428: true })
+    await row(wrapper, 'cmdb-importer').get('[data-testid="service-account-edit-roles"]').trigger('click')
+    await flushPromises()
+    await click(find('service-account-role-viewer'))
+    await click(find('service-account-save'))
+    expect(find('stale-version-notice')).toBeNull()
+    expect(find('service-account-failure')).not.toBeNull()
+  })
+
   it('shows the new secret after a confirmed rotation', async () => {
     const { wrapper, api } = await open()
     await row(wrapper, 'cmdb-importer').get('[data-testid="service-account-rotate"]').trigger('click')

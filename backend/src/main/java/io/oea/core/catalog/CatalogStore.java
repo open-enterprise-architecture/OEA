@@ -24,7 +24,7 @@ public class CatalogStore {
 	private static final String SELECT = """
 			SELECT c.id, c.name, c.description, c.primary_metatype_id, m.name, c.default_join_mode, c.scope,
 			       c.created_by, p.name, c.created_at, c.last_modified_at, c.config -> 'columns',
-			       c.config -> 'joinDefinitions', c.config -> 'savedViews', c.config -> 'savedFilters'
+			       c.config -> 'joinDefinitions', c.config -> 'savedViews', c.config -> 'savedFilters', c.version
 			FROM catalogs c
 			JOIN metatypes m ON m.id = c.primary_metatype_id
 			JOIN persons p ON p.id = c.created_by""";
@@ -44,7 +44,7 @@ public class CatalogStore {
 	public record StoredCatalog(UUID id, String name, String description, UUID primaryMetatypeId,
 			String primaryMetatypeName, String defaultJoinMode, String scope, long createdById, String createdByName,
 			Instant createdAt, Instant lastModifiedAt, String columnsJson, String joinsJson, String savedViewsJson,
-			String savedFiltersJson) {
+			String savedFiltersJson, int version) {
 	}
 
 	/** Fields of a new catalog. */
@@ -113,7 +113,7 @@ public class CatalogStore {
 	public void updateColumns(UUID id, String columnsJson, long personId, Instant now) {
 		this.jdbc.update("""
 				UPDATE catalogs SET config = jsonb_set(config, '{columns}', ?::jsonb), last_modified_at = ?,
-				    last_modified_by = ? WHERE id = ?""", columnsJson, Timestamp.from(now), personId, id);
+				    last_modified_by = ?, version = version + 1 WHERE id = ?""", columnsJson, Timestamp.from(now), personId, id);
 	}
 
 	/**
@@ -125,7 +125,8 @@ public class CatalogStore {
 			Instant now) {
 		this.jdbc.update("""
 				UPDATE catalogs SET config = jsonb_set(jsonb_set(jsonb_set(config, '{joinDefinitions}', ?::jsonb),
-				    '{savedViews}', ?::jsonb), '{savedFilters}', ?::jsonb), last_modified_at = ?, last_modified_by = ?
+				    '{savedViews}', ?::jsonb), '{savedFilters}', ?::jsonb), last_modified_at = ?, last_modified_by = ?,
+				    version = version + 1
 				WHERE id = ?""", joinsJson, savedViewsJson, savedFiltersJson, Timestamp.from(now), personId, id);
 	}
 
@@ -133,14 +134,14 @@ public class CatalogStore {
 	public void updateSavedViews(UUID id, String savedViewsJson, long personId, Instant now) {
 		this.jdbc.update("""
 				UPDATE catalogs SET config = jsonb_set(config, '{savedViews}', ?::jsonb), last_modified_at = ?,
-				    last_modified_by = ? WHERE id = ?""", savedViewsJson, Timestamp.from(now), personId, id);
+				    last_modified_by = ?, version = version + 1 WHERE id = ?""", savedViewsJson, Timestamp.from(now), personId, id);
 	}
 
 	/** Replaces the saved filters (a JSON array) and records the change (US-052). */
 	public void updateSavedFilters(UUID id, String savedFiltersJson, long personId, Instant now) {
 		this.jdbc.update("""
 				UPDATE catalogs SET config = jsonb_set(config, '{savedFilters}', ?::jsonb), last_modified_at = ?,
-				    last_modified_by = ? WHERE id = ?""", savedFiltersJson, Timestamp.from(now), personId, id);
+				    last_modified_by = ?, version = version + 1 WHERE id = ?""", savedFiltersJson, Timestamp.from(now), personId, id);
 	}
 
 	/**
@@ -166,7 +167,7 @@ public class CatalogStore {
 		return new StoredCatalog(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
 				rs.getObject(4, UUID.class), rs.getString(5), rs.getString(6), rs.getString(7), rs.getLong(8),
 				rs.getString(9), rs.getTimestamp(10).toInstant(), rs.getTimestamp(11).toInstant(), rs.getString(12),
-				rs.getString(13), rs.getString(14), rs.getString(15));
+				rs.getString(13), rs.getString(14), rs.getString(15), rs.getInt(16));
 	}
 
 }

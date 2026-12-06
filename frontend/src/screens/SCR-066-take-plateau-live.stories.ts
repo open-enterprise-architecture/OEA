@@ -123,3 +123,16 @@ export const DocumentationConflicts: Story = {
     await expect(body.getByRole('button', { name: 'Confirm go-live' })).toBeDisabled()
   },
 }
+
+/** The plateau was changed meanwhile (ADR-052): the confirmation is rejected, the dialog offers "Reload", and the typed name stays. */
+export const StaleVersion: Story = {
+  ...screen(plateauApi({ staleOnce: true }).fetch, 'Target Cloud Migration 2027'),
+  play: async (context) => {
+    await screen(plateauApi({ staleOnce: true }).fetch, 'Target Cloud Migration 2027').play!(context)
+    const body = within(context.canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('button', { name: 'Confirm go-live' }))
+    await expect(await body.findByTestId('stale-version-notice')).toHaveTextContent('Changed by someone else meanwhile')
+    await expect(body.getByTestId('plateau-go-live-name')).toHaveValue('Target Cloud Migration 2027')
+    await expect(body.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
+  },
+}

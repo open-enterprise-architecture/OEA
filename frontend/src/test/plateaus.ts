@@ -45,6 +45,7 @@ export function plateau(overrides: Partial<Plateau> & Pick<Plateau, 'id' | 'name
     createdAt: '2026-11-01T09:00:00Z',
     createdBy: { id: 14, name: 'Kurt' },
     updatedAt: null,
+    version: 1,
     ...overrides,
   }
 }
@@ -79,6 +80,8 @@ export interface PlateauApi {
   posts: Record<string, unknown>[]
   puts: { id: string; body: Record<string, unknown> }[]
   goLives: { id: string; name: string }[]
+  /** the `If-Match` of every write of a plateau, in order (ADR-052) */
+  ifMatches: (string | null)[]
 }
 
 /** The solutions of Target Cloud Migration 2027 that go live with it (US-157). */
@@ -112,13 +115,41 @@ export function goLivePreview(options: { conflicts?: DeltaConflict[]; documentat
 const ORDER = { baseline: 0, transition: 1, target: 1, realized: 2 }
 
 export function plateauApi(
-  options: { me?: unknown; plateaus?: Plateau[]; status?: number; goLive?: PlateauGoLivePreview; conflictsOnce?: boolean } = {},
+  options: {
+    me?: unknown
+    plateaus?: Plateau[]
+    status?: number
+    goLive?: PlateauGoLivePreview
+    conflictsOnce?: boolean
+    /** someone else changes the plateau (description, version +1) before the next write of it: 412 (ADR-052) */
+    staleOnce?: boolean
+    /** every write is answered with 428, as if the client had sent no If-Match */
+    answer428?: boolean
+  } = {},
 ): PlateauApi {
   const plateaus = (options.plateaus ?? PLATEAUS).map((candidate) => ({ ...candidate }))
   const posts: Record<string, unknown>[] = []
   const puts: { id: string; body: Record<string, unknown> }[] = []
   const goLives: { id: string; name: string }[] = []
   let preview = options.goLive ?? goLivePreview()
+  let staleOnce = options.staleOnce
+  const ifMatches: (string | null)[] = []
+  /** 428 without If-Match, 412 for another version than the current one; undefined when the write may proceed. */
+  const precondition = (found: Plateau, init?: RequestInit): Response | undefined => {
+    const header = new Headers(init?.headers).get('If-Match')
+    ifMatches.push(header)
+    if (header === null || options.answer428) {
+      return json({ type: 'urn:oea:problem:precondition-required', title: 'If-Match required', status: 428 }, 428)
+    }
+    if (staleOnce) {
+      staleOnce = false
+      Object.assign(found, { description: 'Changed by Anna', version: found.version + 1 })
+    }
+    if (header !== `"${found.version}"`) {
+      return json({ type: 'urn:oea:problem:stale-version', title: 'Changed meanwhile', status: 412, currentVersion: found.version }, 412)
+    }
+    return undefined
+  }
   let next = 10
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), { status, headers: { 'Content-Type': status < 400 ? 'application/json' : 'application/problem+json' } })
@@ -176,8 +207,10 @@ export function plateauApi(
     if (goLive && method === 'POST') {
       const id = decodeURIComponent(goLive[1]!)
       const name = String((JSON.parse(String(init?.body)) as { name: string }).name)
-      goLives.push({ id, name })
       const found = plateaus.find((candidate) => candidate.id === id)!
+      const refused = precondition(found, init)
+      if (refused) return refused
+      goLives.push({ id, name })
       if (name !== found.name) return invalid('name', 'Enter the exact name of the plateau to confirm the go-live.')
       if (preview.solutions.some((solution) => solution.deletionConflicts.length > 0)) {
         return json({ type: 'urn:oea:problem:entity-deleted', title: 'Entity deleted', status: 409, deltaIds: [] }, 409)
@@ -186,8 +219,8 @@ export function plateauApi(
         return json({ type: 'urn:oea:problem:merge-required', title: 'Merge required', status: 409 }, 409)
       }
       const old = plateaus.find((candidate) => candidate.status === 'baseline')!
-      Object.assign(old, { status: 'realized', validTo: '2026-11-17' })
-      Object.assign(found, { status: 'baseline', validFrom: '2026-11-17', succeeds: null, basis: null })
+      Object.assign(old, { status: 'realized', validTo: '2026-11-17', version: old.version + 1 })
+      Object.assign(found, { status: 'baseline', validFrom: '2026-11-17', succeeds: null, basis: null, version: found.version + 1 })
       return json({ baseline: found, realized: old, solutions: [] })
     }
     // a resolution of the merge dialog clears the conflicts of the preview
@@ -202,6 +235,8 @@ export function plateauApi(
       puts.push({ id, body })
       const found = plateaus.find((candidate) => candidate.id === id)
       if (!found) return json({ type: 'urn:oea:problem:not-found', status: 404 }, 404)
+      const refused = precondition(found, init)
+      if (refused) return refused
       if (found.status === 'realized') return invalid(null, 'Realized plateau is read-only')
       const name = String(body.name ?? '')
       if (name.trim() === '') return invalid('name', 'The name must not be blank.')
@@ -219,6 +254,7 @@ export function plateauApi(
         basis: (body.basis as Plateau['basis']) ?? null,
         validFrom: (body.validFrom as string | undefined) ?? null,
         updatedAt: '2026-11-17T10:00:00Z',
+        version: found.version + 1,
       })
       return json(found)
     }
@@ -231,7 +267,7 @@ export function plateauApi(
     }
     throw new TypeError(`no fake route for ${method} ${url.pathname}`)
   }
-  return { fetch: fetchFn, posts, puts, goLives }
+  return { fetch: fetchFn, posts, puts, goLives, ifMatches }
 }
 
 /** A fetch that answers the plateaus from `plateaus` and everything else from `other`. */

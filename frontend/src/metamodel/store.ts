@@ -28,6 +28,8 @@ export const metamodel = reactive<{
   /** The architecture layers in their order (change s17-architecture-layers). */
   layers: ArchitectureLayer[]
   globalReimportSetting?: GlobalReimportSetting
+  /** The version of the global setting, the `If-Match` of its change (ADR-052). */
+  globalReimportVersion?: number
   /** The instance configuration with its edit mode (US-035). */
   instanceConfiguration?: MetamodelConfiguration
   loaded: boolean
@@ -54,9 +56,12 @@ export async function loadMetamodel(fetchFn: typeof fetch = fetch): Promise<void
     metamodel.failed = true
   }
   try {
-    metamodel.globalReimportSetting = await fetchGlobalReimportSetting(fetchFn)
+    const global = await fetchGlobalReimportSetting(fetchFn)
+    metamodel.globalReimportSetting = global.setting
+    metamodel.globalReimportVersion = global.version
   } catch {
     metamodel.globalReimportSetting = undefined
+    metamodel.globalReimportVersion = undefined
   }
   try {
     metamodel.instanceConfiguration = (await fetchConfigurations(fetchFn)).find(

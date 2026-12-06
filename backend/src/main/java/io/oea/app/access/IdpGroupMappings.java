@@ -5,6 +5,7 @@ import io.oea.app.security.PermissionDenials;
 import io.oea.app.security.Sessions;
 import io.oea.app.security.SetupPhase;
 import io.oea.app.shared.InvalidAccessRequestException;
+import io.oea.app.shared.Versions;
 import io.oea.audit.AuditEvent;
 import io.oea.audit.AuditWriter;
 import io.oea.core.access.IdpMappingStore;
@@ -16,6 +17,7 @@ import io.oea.core.domain.auth.AuthProvider;
 import io.oea.core.domain.auth.IdpGroupMapping;
 import io.oea.core.repository.AuthProviderRepository;
 import io.oea.core.repository.IdpGroupMappingRepository;
+import io.oea.core.shared.RowVersions;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -57,6 +59,8 @@ public class IdpGroupMappings {
 
 	private final PersonStore persons;
 
+	private final Versions versions;
+
 	private final RoleStore roles;
 
 	private final Clock clock;
@@ -72,7 +76,7 @@ public class IdpGroupMappings {
 	/** A mapping as shown to administrators; {@code warnings} only after create and update (US-018). */
 	public record Mapping(UUID id, UUID authProviderId, String issuer, String groupIdentifier, String roleId,
 			boolean active, Creator createdBy, Instant createdAt, Instant updatedAt, Instant lastMatchedAt,
-			List<String> warnings) {
+			List<String> warnings, int version) {
 	}
 
 	/** Warning code of a mapping to {@code system-admin} without evidence of members (design D4). */
@@ -81,7 +85,8 @@ public class IdpGroupMappings {
 	public IdpGroupMappings(IdpGroupMappingRepository mappings, AuthProviderRepository providers,
 			SetupPhase setupPhase, AuditWriter audit, IdpMappingStore mappingStore, SessionStore sessionStore,
 			SystemAdminAccountStore adminAccounts, PersonStore persons, RoleStore roles, Clock clock,
-			PermissionDenials denials, AdministrationPaths paths) {
+			PermissionDenials denials, AdministrationPaths paths, Versions versions) {
+		this.versions = versions;
 		this.mappings = mappings;
 		this.providers = providers;
 		this.setupPhase = setupPhase;
@@ -106,9 +111,13 @@ public class IdpGroupMappings {
 	}
 
 	private Mapping view(IdpGroupMapping mapping, Instant lastMatchedAt, List<String> warnings) {
+		return view(mapping, lastMatchedAt, warnings, mapping.getVersion());
+	}
+
+	private Mapping view(IdpGroupMapping mapping, Instant lastMatchedAt, List<String> warnings, int version) {
 		return new Mapping(mapping.getId(), mapping.getAuthProviderId(), mapping.getIssuer(),
 				mapping.getGroupIdentifier(), mapping.getRoleId(), mapping.isActive(), creator(mapping),
-				mapping.getCreatedAt(), mapping.getUpdatedAt(), lastMatchedAt, warnings);
+				mapping.getCreatedAt(), mapping.getUpdatedAt(), lastMatchedAt, warnings, version);
 	}
 
 	/**
@@ -116,6 +125,10 @@ public class IdpGroupMappings {
 	 * is in no current session of its provider grants access to nobody known. Never blocks.
 	 */
 	private Mapping viewWithWarnings(IdpGroupMapping mapping, Instant lastMatchedAt) {
+		return viewWithWarnings(mapping, lastMatchedAt, mapping.getVersion());
+	}
+
+	private Mapping viewWithWarnings(IdpGroupMapping mapping, Instant lastMatchedAt, int version) {
 		List<String> warnings = new ArrayList<>();
 		if (SYSTEM_ADMIN.equals(mapping.getRoleId()) && lastMatchedAt == null) {
 			if (!this.sessionStore.hasOpenSessionWithGroup(mapping.getAuthProviderId(), this.clock.instant(),
@@ -123,7 +136,7 @@ public class IdpGroupMappings {
 				warnings.add(GROUP_NOT_SEEN);
 			}
 		}
-		return view(mapping, lastMatchedAt, List.copyOf(warnings));
+		return view(mapping, lastMatchedAt, List.copyOf(warnings), version);
 	}
 
 	private Creator creator(IdpGroupMapping mapping) {
@@ -150,9 +163,11 @@ public class IdpGroupMappings {
 	}
 
 	@Transactional
-	public Mapping update(OeaPrincipal principal, UUID mappingId, UUID authProviderId, String groupIdentifier,
-			String roleId, boolean active) {
+	public Mapping update(OeaPrincipal principal, UUID mappingId, Long expectedVersion, UUID authProviderId,
+			String groupIdentifier, String roleId, boolean active) {
 		IdpGroupMapping mapping = live(mappingId);
+		int version = this.versions.checkAndRaise(RowVersions.Row.IDP_GROUP_MAPPING, mappingId, "group mapping",
+				expectedVersion);
 		AuthProvider provider = validate(authProviderId, groupIdentifier, roleId);
 		String identifier = groupIdentifier.strip();
 		rejectSelfAdministration(principal, provider, mapping.getGroupIdentifier(), "updateIdpGroupMapping");
@@ -174,12 +189,13 @@ public class IdpGroupMappings {
 		mapping.change(provider, identifier, roleId, active, principal.systemAdminAccountId(), principal.personId(),
 				this.clock.instant());
 		append(principal, "idp-mapping.changed", mapping);
-		return viewWithWarnings(mapping, lastMatchedAt);
+		return viewWithWarnings(mapping, lastMatchedAt, version);
 	}
 
 	@Transactional
-	public void delete(OeaPrincipal principal, UUID mappingId) {
+	public void delete(OeaPrincipal principal, UUID mappingId, Long expectedVersion) {
 		IdpGroupMapping mapping = live(mappingId);
+		this.versions.checkAndRaise(RowVersions.Row.IDP_GROUP_MAPPING, mappingId, "group mapping", expectedVersion);
 		if (this.paths.isUsableMapping(mappingId)) {
 			this.paths.requireRemainingPath(AdministrationPaths.Removal.mapping(mappingId));
 		}

@@ -17,6 +17,7 @@ const CATALOG: Catalog = {
   name: 'Application Inventory',
   primaryMetatypeId: '6f1c2d3e-0000-4000-8000-0000000000aa',
   primaryMetatypeName: 'Application Component',
+  version: 3,
   scope: 'instance',
   createdBy: { principalType: 'person', id: 7, displayName: 'Kurt' },
   createdAt: '2026-10-19T10:00:00Z',

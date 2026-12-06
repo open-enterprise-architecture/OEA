@@ -2,7 +2,7 @@
 identifier: metamodel-configuration
 name_de: Metamodell-Konfiguration
 name_en: Metamodel Configuration
-version: 1.16.0
+version: 1.17.0
 status: draft
 maturity: initial
 owner_role: Business Engineer
@@ -432,6 +432,8 @@ mandatoryConnectionConstraints:
 
 ## Notes
 
+Version 1.17.0 (change `api-2-if-match-shared-resources`, ADR-052): the visibility configuration of all property definitions is one resource with one version (`visibility_settings.property_visibility_version`), separate from the versions of the override roles, the person metatype and the history visibility; saving it does not raise the versions of the property definitions. The re-import policy of the instance counts as a change of the instance configuration and raises its version. The labels of one language have one version (`metamodel_label_versions`), raised by the update of the labels and by a package import that writes the language; every write of the metamodel needs `If-Match` (428 without).
+
 Version 1.3.0 implements ADR-034 DM-6: raw SQL analytics expose one wide view per metatype with one column per property. Deriving column names from `name` at query time would break analysts' queries on every rename, hence a separate, immutable `sqlColumnName` (column `property_definitions.sql_column_name` in `docs/data-model.puml`). Uniqueness is global because property definitions are a shared table that can be mapped to several metatypes. Naming rules for the per-metatype view names are still open (ADR-034 follow-up).
 
 Version 1.4.0 (change `us-033-import-metamodel`) replaces `isBuiltIn` by the three-valued `scope` of ADR-002 and records the origin package of imported content, because package imports must tell their own content apart from organization content and from other packages (REQ-114). Package imports are recorded per import (`metamodel_package_imports` in `docs/data-model.puml`) with the batch ID shared by their audit events.
@@ -482,3 +484,4 @@ Version 1.16.0 (change `us-065-lineage-model-and-query`, owner decisions 2026-11
 | 1.14.0 | 2026-11-18 | Change s17-architecture-layers | `ArchitectureLayerDefinition` as rows with UUID, `sortOrder`, `scope` and `version`; `architectureLayerId` references a layer; BR-15 and BR-18 aligned; `color` and `description` not implemented |
 | 1.15.0 | 2026-11-27 | Change us-075-lane-assignments | The organization model setting (six nullable parts, version) and the package section `organizationModel` that fills the unset parts |
 | 1.16.0 | 2026-11-28 | Change us-065-lineage-model-and-query | The lineage model setting (five nullable parts, version) and the package section `lineageModel` that fills the unset parts |
+| 1.17.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Versions of the property visibility, the override roles, the person metatype, the history visibility and the labels per language (V60); `If-Match` is required on all writes of the metamodel (ADR-052) |

@@ -1,6 +1,7 @@
 package io.oea.testsupport.containers;
 
 import io.oea.OeaBackendApplication;
+import io.oea.testsupport.ifmatch.CurrentVersionContextCustomizerFactory;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -73,6 +74,8 @@ public final class OeaApplications {
 		}
 		args.addAll(List.of(extra));
 		SpringApplicationBuilder builder = new SpringApplicationBuilder(OeaBackendApplication.class).web(webType);
+		// the writes of the tests carry the version of a client that has read it (ADR-052)
+		builder.initializers((ConfigurableApplicationContext context) -> CurrentVersionContextCustomizerFactory.register(context));
 		if (clock != null) {
 			builder.initializers((ConfigurableApplicationContext context) -> ((GenericApplicationContext) context)
 				.registerBean("testClock", Clock.class, () -> clock, (definition) -> definition.setPrimary(true)));

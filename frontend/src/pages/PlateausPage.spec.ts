@@ -125,6 +125,60 @@ describe('PlateausPage', () => {
     wrapper.unmount()
   })
 
+  // spec platform/optimistic-locking "Version after a change", "Conflict on the screen"
+  it('sends the version read as If-Match and the new version of the answer on the next edit', async () => {
+    const { wrapper, api } = await mountPage()
+    for (const name of ['Phase 1 – CRM', 'Phase 1 – ERP']) {
+      await wrapper.findAll('[data-testid="plateau-item"]')[0]!.find('[data-testid="plateau-edit"]').trigger('click')
+      await flushPromises()
+      await type(field('plateau-name'), name)
+      field('plateau-save').click()
+      await flushPromises()
+    }
+    expect(api.ifMatches).toEqual(['"1"', '"2"'])
+    wrapper.unmount()
+  })
+
+  it('says that someone else changed the plateau, keeps the input, and sends the current version after "Reload"', async () => {
+    const { wrapper, api } = await mountPage(plateauApi({ staleOnce: true }))
+    await wrapper.findAll('[data-testid="plateau-item"]')[0]!.find('[data-testid="plateau-edit"]').trigger('click')
+    await flushPromises()
+    await type(field('plateau-name'), 'Phase 1 – CRM')
+    field('plateau-save').click()
+    await flushPromises()
+    expect(document.querySelector('[data-testid="stale-version-notice"]')?.textContent).toContain('Changed by someone else meanwhile')
+    // the input stays until the person reloads
+    expect(field('plateau-name').value).toBe('Phase 1 – CRM')
+    expect(api.ifMatches).toEqual(['"1"'])
+    expect(wrapper.text()).not.toContain('Phase 1 – CRM')
+
+    ;(document.querySelector('[data-testid="stale-version-reload"]') as HTMLElement).click()
+    await flushPromises()
+    expect(document.querySelector('[data-testid="stale-version-notice"]')).toBeNull()
+    // the dialog shows the current values now
+    expect(field('plateau-name').value).toBe('Phase 1 – Salesforce introduction')
+    expect(field('plateau-description').value).toBe('Changed by Anna')
+
+    await type(field('plateau-name'), 'Phase 1 – CRM')
+    field('plateau-save').click()
+    await flushPromises()
+    expect(api.ifMatches).toEqual(['"1"', '"2"'])
+    expect(wrapper.text()).toContain('Phase 1 – CRM')
+    wrapper.unmount()
+  })
+
+  it('shows the generic error, not the notice, for a 428', async () => {
+    const { wrapper } = await mountPage(plateauApi({ answer428: true }))
+    await wrapper.findAll('[data-testid="plateau-item"]')[0]!.find('[data-testid="plateau-edit"]').trigger('click')
+    await flushPromises()
+    await type(field('plateau-name'), 'Phase 1 – CRM')
+    field('plateau-save').click()
+    await flushPromises()
+    expect(document.querySelector('[data-testid="stale-version-notice"]')).toBeNull()
+    expect(document.querySelector('[data-testid="plateau-failure"]')).not.toBeNull()
+    wrapper.unmount()
+  })
+
   it('offers no edit for a realized plateau', async () => {
     const { wrapper } = await mountPage()
     await wrapper.find('[data-testid="plateaus-realized"] button').trigger('click')

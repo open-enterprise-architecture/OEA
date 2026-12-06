@@ -35,7 +35,7 @@ async function submit(version = props.category?.version) {
   const body = { name, description: form.description, sortOrder: Number(form.sortOrder) || 0 }
   try {
     const outcome = props.category
-      ? await updateCategory(props.category.id, body, version, props.fetchFn)
+      ? await updateCategory(props.category.id, body, version ?? props.category.version, props.fetchFn)
       : await createCategory(body, props.fetchFn)
     if (outcome.ok) {
       stale.value = false

@@ -88,7 +88,7 @@ public class PersonStore {
 		this.links.changed();
 		this.jdbc.update("""
 				UPDATE persons SET status = ?, status_changed_at = ?, status_changed_by_person_id = ?,
-				       status_changed_by_admin_id = ?
+				       status_changed_by_admin_id = ?, version = version + 1
 				WHERE id = ?""", status, Timestamp.from(at), byPersonId, byAdminId, personId);
 	}
 
@@ -122,7 +122,7 @@ public class PersonStore {
 	/** Sets or, with {@code null}, removes the link of the person to an element. */
 	public void updateEntityLink(long personId, Integer entityId) {
 		this.links.changed();
-		this.jdbc.update("UPDATE persons SET entity_id = ? WHERE id = ?", entityId, personId);
+		this.jdbc.update("UPDATE persons SET entity_id = ?, version = version + 1 WHERE id = ?", entityId, personId);
 	}
 
 	/** The name of the linked element. */

@@ -25,6 +25,10 @@ public class Person {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
+	/** The version for optimistic locking; raised by the writes of the application layer (ADR-052), never by JPA. */
+	@Column(name = "version", insertable = false, updatable = false)
+	private int version = 1;
+
 	@Column(name = "person_type", nullable = false, updatable = false)
 	private String personType;
 
@@ -115,6 +119,10 @@ public class Person {
 
 	public Instant getCreatedAt() {
 		return this.createdAt;
+	}
+
+	public int getVersion() {
+		return this.version;
 	}
 
 }

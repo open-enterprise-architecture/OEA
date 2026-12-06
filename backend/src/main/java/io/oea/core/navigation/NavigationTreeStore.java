@@ -45,7 +45,7 @@ public class NavigationTreeStore {
 	 */
 	private static final String VISIBLE_ITEMS = """
 			SELECT i.id, i.tree_node_id, i.item_type, i.reference_id, i.entity_id, i.display_label, i.sort_order,
-			       coalesce(c.name, e.name, s.name, g.name), c.scope, e.deleted_at IS NOT NULL
+			       coalesce(c.name, e.name, s.name, g.name), c.scope, e.deleted_at IS NOT NULL, i.version
 			FROM tree_node_items i
 			LEFT JOIN catalogs c ON i.item_type = 'catalog' AND c.id = i.reference_id
 			LEFT JOIN entities e ON i.item_type = 'entity' AND e.id = i.entity_id
@@ -63,7 +63,7 @@ public class NavigationTreeStore {
 	}
 
 	/** A folder; {@code parentId} is {@code null} for the root. */
-	public record StoredNode(UUID id, String name, UUID parentId, int sortOrder) {
+	public record StoredNode(UUID id, String name, UUID parentId, int sortOrder, int version) {
 	}
 
 	/**
@@ -73,7 +73,7 @@ public class NavigationTreeStore {
 	 * {@code displayLabel} may be {@code null}.
 	 */
 	public record StoredVisibleItem(UUID id, UUID nodeId, String itemType, UUID referenceId, Integer entityId,
-			String displayLabel, int sortOrder, String name, String scope, boolean deleted) {
+			String displayLabel, int sortOrder, String name, String scope, boolean deleted, int version) {
 	}
 
 	/** An entry of any type, as stored. */
@@ -95,9 +95,9 @@ public class NavigationTreeStore {
 
 	/** All folders. */
 	public List<StoredNode> nodes() {
-		return this.jdbc.query("SELECT id, name, parent_id, sort_order FROM tree_nodes",
+		return this.jdbc.query("SELECT id, name, parent_id, sort_order, version FROM tree_nodes",
 				(rs, rowNum) -> new StoredNode(rs.getObject(1, UUID.class), rs.getString(2),
-						rs.getObject(3, UUID.class), rs.getInt(4)));
+						rs.getObject(3, UUID.class), rs.getInt(4), rs.getInt(5)));
 	}
 
 	/** The entries the person sees (see {@link #VISIBLE_ITEMS}), in their manual order per folder. */
@@ -132,7 +132,7 @@ public class NavigationTreeStore {
 
 	/** Renames the folder. */
 	public void renameNode(UUID id, String name) {
-		this.jdbc.update("UPDATE tree_nodes SET name = ? WHERE id = ?", name, id);
+		this.jdbc.update("UPDATE tree_nodes SET name = ?, version = version + 1 WHERE id = ?", name, id);
 	}
 
 	/**
@@ -165,8 +165,9 @@ public class NavigationTreeStore {
 				    SELECT ?::uuid, ?::bigint * 2 - 1),
 				ranked AS (
 				    SELECT id, row_number() OVER (ORDER BY sort_key) - 1 AS position FROM keyed)
-				UPDATE tree_nodes t SET parent_id = ?, sort_order = r.position
-				FROM ranked r WHERE t.id = r.id""", parentId, id, id, position, parentId);
+				UPDATE tree_nodes t SET parent_id = ?, sort_order = r.position,
+				    version = t.version + CASE WHEN t.id = ?::uuid THEN 1 ELSE 0 END
+				FROM ranked r WHERE t.id = r.id""", parentId, id, id, position, parentId, id);
 		if (!oldParentId.equals(parentId)) {
 			this.jdbc.update("""
 					WITH ranked AS (
@@ -245,8 +246,9 @@ public class NavigationTreeStore {
 				    SELECT ?::uuid, ?::bigint * 2 - 1),
 				ranked AS (
 				    SELECT id, row_number() OVER (ORDER BY sort_key) - 1 AS position FROM keyed)
-				UPDATE tree_node_items t SET tree_node_id = ?, sort_order = r.position
-				FROM ranked r WHERE t.id = r.id""", nodeId, itemId, itemId, position, nodeId);
+				UPDATE tree_node_items t SET tree_node_id = ?, sort_order = r.position,
+				    version = t.version + CASE WHEN t.id = ?::uuid THEN 1 ELSE 0 END
+				FROM ranked r WHERE t.id = r.id""", nodeId, itemId, itemId, position, nodeId, itemId);
 		if (!oldNodeId.equals(nodeId)) {
 			renumberItems(oldNodeId);
 		}
@@ -294,7 +296,7 @@ public class NavigationTreeStore {
 	private static StoredVisibleItem visibleItem(java.sql.ResultSet rs) throws java.sql.SQLException {
 		return new StoredVisibleItem(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3),
 				rs.getObject(4, UUID.class), (Integer) rs.getObject(5), rs.getString(6), rs.getInt(7), rs.getString(8),
-				rs.getString(9), rs.getBoolean(10));
+				rs.getString(9), rs.getBoolean(10), rs.getInt(11));
 	}
 
 }

@@ -116,7 +116,7 @@ public class DeltaValueStore {
 		if (metatypeIds.isEmpty()) {
 			return List.of();
 		}
-		return new ArrayList<>(this.jdbc.queryForList("""
+		List<UUID> touched = new ArrayList<>(this.jdbc.queryForList("""
 				DELETE FROM entity_delta_property_values v
 				USING entity_deltas d LEFT JOIN entities e ON e.id = d.entity_id
 				WHERE d.id = v.delta_id AND d.solution_id = ? AND v.property_def_id = ?
@@ -126,6 +126,9 @@ public class DeltaValueStore {
 			.stream()
 			.distinct()
 			.toList());
+		// a change of the values is a change of the delta (ADR-052)
+		this.jdbc.update("UPDATE entity_deltas SET version = version + 1 WHERE id = ANY (?::uuid[])", (Object) ids(touched));
+		return touched;
 	}
 
 	/** The deltas {@code modified} among these that have no field left. */

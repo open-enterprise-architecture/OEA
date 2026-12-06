@@ -137,6 +137,73 @@ describe('PropertyVisibilityPage', () => {
     expect(row(wrapper, 'Security Classification').find('[data-testid="visibility-restricted"]').exists()).toBe(true)
   })
 
+  // spec platform/optimistic-locking "Version after a change", "Conflict on the screen"
+  it('sends the version of the whole configuration, read as the ETag of the list, and the new one with the next save', async () => {
+    const { wrapper, api } = await open()
+    for (const name of ['Security Classification', 'Status']) {
+      await edit(wrapper, name)
+      await chooseMode('role-restricted')
+      await check('read-role-auditor')
+      await save()
+    }
+    expect(api.ifMatches).toEqual([
+      { resource: 'visibility', header: '"3"' },
+      { resource: 'visibility', header: '"4"' },
+    ])
+  })
+
+  it('shows the notice in the dialog for a configuration changed meanwhile, keeps the dialog, and reads the list again on "Reload"', async () => {
+    const { wrapper, api } = await open({ staleOn: 'visibility' })
+    await edit(wrapper, 'Security Classification')
+    await chooseMode('role-restricted')
+    await check('read-role-auditor')
+    await save()
+    expect(dialog().querySelector('[data-testid="stale-version-notice"]')?.textContent).toContain('Changed by someone else meanwhile')
+    expect(api.puts).toEqual([])
+    expect(row(wrapper, 'Security Classification').find('[data-testid="visibility-restricted"]').exists()).toBe(false)
+
+    ;(dialog().querySelector('[data-testid="stale-version-reload"]') as HTMLElement).click()
+    await flushPromises()
+    expect(dialog()).toBeNull()
+    // the next save sends the current version
+    await edit(wrapper, 'Security Classification')
+    await chooseMode('role-restricted')
+    await check('read-role-auditor')
+    await save()
+    expect(api.ifMatches.at(-1)).toEqual({ resource: 'visibility', header: '"4"' })
+    expect(api.puts).toHaveLength(1)
+  })
+
+  it('shows the generic error in the dialog for a 428', async () => {
+    const { wrapper } = await open({ answer428: true })
+    await edit(wrapper, 'Security Classification')
+    await chooseMode('role-restricted')
+    await check('read-role-auditor')
+    await save()
+    expect(dialog().querySelector('[data-testid="stale-version-notice"]')).toBeNull()
+    expect(dialog().querySelector('[data-testid="visibility-failure"]')).not.toBeNull()
+  })
+
+  it('shows the notice for a person metatype changed meanwhile, keeps the previous one and sends the current version after "Reload"', async () => {
+    const { wrapper, api } = await open({ staleOn: 'personMetatype' })
+    const page = wrapper.findComponent(PropertyVisibilityPage)
+    const state = (page.vm as unknown as {
+      $: { setupState: { personMetatype: string; choosePersonMetatype: (value: string) => Promise<void> } }
+    }).$.setupState
+    await state.choosePersonMetatype(VISIBILITY_IDS.actor)
+    await flushPromises()
+    expect(wrapper.find('[data-testid="stale-version-notice"]').exists()).toBe(true)
+    expect(state.personMetatype).toBe('none')
+    expect(api.personMetatypePuts).toEqual([])
+    await wrapper.get('[data-testid="stale-version-reload"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="stale-version-notice"]').exists()).toBe(false)
+    await state.choosePersonMetatype(VISIBILITY_IDS.actor)
+    await flushPromises()
+    expect(api.ifMatches.at(-1)).toEqual({ resource: 'personMetatype', header: '"5"' })
+    expect(api.personMetatypePuts).toEqual([VISIBILITY_IDS.actor])
+  })
+
   it('offers only connection metatypes for "Connection-based" and requires one', async () => {
     const { wrapper, api } = await open()
     await edit(wrapper, 'Security Classification')

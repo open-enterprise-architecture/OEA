@@ -4,12 +4,14 @@ import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.RecentAuthentication;
 import io.oea.app.security.Sessions;
 import io.oea.app.shared.InvalidAccessRequestException;
+import io.oea.app.shared.Versions;
 import io.oea.audit.AuditEvent;
 import io.oea.audit.AuditWriter;
 import io.oea.core.domain.auth.AuthProvider;
 import io.oea.core.repository.AuthProviderRepository;
 import io.oea.core.repository.IdpGroupMappingRepository;
 import io.oea.core.repository.PersonIdentityRepository;
+import io.oea.core.shared.RowVersions;
 import io.oea.infrastructure.guards.LoopbackAddresses;
 import io.oea.infrastructure.secrets.SecretCipher;
 import java.net.URI;
@@ -37,6 +39,8 @@ public class AuthProviders {
 
 	private static final Set<String> VENDORS = Set.of("entra-id", "authentik", "generic-oidc");
 
+	private final Versions versions;
+
 	private final AuthProviderRepository providers;
 
 	private final PersonIdentityRepository identities;
@@ -55,7 +59,8 @@ public class AuthProviders {
 
 	public AuthProviders(AuthProviderRepository providers, PersonIdentityRepository identities,
 			IdpGroupMappingRepository mappings, SecretCipher cipher, RecentAuthentication recentAuthentication,
-			AuditWriter audit, Environment environment, Clock clock) {
+			AuditWriter audit, Environment environment, Clock clock, Versions versions) {
+		this.versions = versions;
 		this.providers = providers;
 		this.identities = identities;
 		this.mappings = mappings;
@@ -78,11 +83,11 @@ public class AuthProviders {
 
 	/** A provider as shown to administrators; the client secret is never part of it. */
 	public record Provider(UUID id, String name, String vendor, String issuer, String clientId, String scopes,
-			boolean enabled, boolean clientSecretSet) {
+			boolean enabled, boolean clientSecretSet, int version) {
 
 		static Provider of(AuthProvider provider) {
 			return new Provider(provider.getId(), provider.getName(), provider.getProviderType(), provider.getIssuer(),
-					provider.getClientId(), provider.getScopes(), provider.isActive(), provider.hasClientSecret());
+					provider.getClientId(), provider.getScopes(), provider.isActive(), provider.hasClientSecret(), provider.getVersion());
 		}
 
 	}
@@ -117,8 +122,10 @@ public class AuthProviders {
 	}
 
 	@Transactional
-	public Provider update(OeaPrincipal principal, UUID id, Settings settings) {
+	public Provider update(OeaPrincipal principal, UUID id, Long expectedVersion, Settings settings) {
 		this.recentAuthentication.require(principal);
+		int version = this.versions.checkAndRaise(RowVersions.Row.AUTH_PROVIDER, id, "identity provider",
+				expectedVersion);
 		AuthProvider provider = find(id);
 		String issuer = validate(settings);
 		if (!issuer.equals(provider.getIssuer())) {
@@ -134,7 +141,8 @@ public class AuthProviders {
 		}
 		apply(provider, settings, issuer, this.clock.instant());
 		audit(principal, provider, "updated", settings.clientSecret() != null);
-		return Provider.of(provider);
+		return new Provider(provider.getId(), provider.getName(), provider.getProviderType(), provider.getIssuer(),
+				provider.getClientId(), provider.getScopes(), provider.isActive(), provider.hasClientSecret(), version);
 	}
 
 	private void apply(AuthProvider provider, Settings settings, String issuer, Instant now) {

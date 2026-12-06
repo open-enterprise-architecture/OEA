@@ -1,4 +1,5 @@
 import type { components } from './generated/schema'
+import { etagVersion, ifMatch } from './ifMatch'
 import { readRejection, type Rejection } from './problem'
 import { currentCsrfToken } from './session'
 
@@ -153,7 +154,7 @@ async function write<T>(
       ...JSON_HEADERS,
       ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}),
-      ...(version !== undefined ? { 'If-Match': `"${version}"` } : {}),
+      ...(version !== undefined ? { 'If-Match': ifMatch(version) } : {}),
     },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   })
@@ -188,14 +189,14 @@ export function createArchitectureLayer(body: ArchitectureLayerWrite, fetchFn: t
 export function updateArchitectureLayer(
   id: string,
   body: ArchitectureLayerWrite,
-  version: number | undefined,
+  version: number,
   fetchFn: typeof fetch = fetch,
 ) {
   return write<ArchitectureLayer>('PUT', `${METAMODEL}/architecture-layers/${at(id)}`, body, version, fetchFn)
 }
 
 /** DELETE /metamodel/architecture-layers/{id}: 409 `in-use` with the number of metatypes that have it. */
-export function deleteArchitectureLayer(id: string, version: number | undefined, fetchFn: typeof fetch = fetch) {
+export function deleteArchitectureLayer(id: string, version: number, fetchFn: typeof fetch = fetch) {
   return write<void>('DELETE', `${METAMODEL}/architecture-layers/${at(id)}`, undefined, version, fetchFn)
 }
 
@@ -221,19 +222,19 @@ export function createDocumentCollection(body: DocumentCollectionWrite, fetchFn:
 export function updateDocumentCollection(
   id: string,
   body: DocumentCollectionWrite,
-  version: number | undefined,
+  version: number,
   fetchFn: typeof fetch = fetch,
 ) {
   return write<DocumentCollection>('PUT', `${METAMODEL}/document-collections/${at(id)}`, body, version, fetchFn)
 }
 
 /** DELETE /metamodel/document-collections/{id}: 422 naming `documentedEntityCount` for a collection with documentation. */
-export function deleteDocumentCollection(id: string, version: number | undefined, fetchFn: typeof fetch = fetch) {
+export function deleteDocumentCollection(id: string, version: number, fetchFn: typeof fetch = fetch) {
   return write<void>('DELETE', `${METAMODEL}/document-collections/${at(id)}`, undefined, version, fetchFn)
 }
 
 /** POST /metamodel/document-collections/{id}/archive or `/unarchive`; 409 `conflict` when the state already is the requested one. */
-export function archiveDocumentCollection(id: string, archive: boolean, version: number | undefined, fetchFn: typeof fetch = fetch) {
+export function archiveDocumentCollection(id: string, archive: boolean, version: number, fetchFn: typeof fetch = fetch) {
   return write<DocumentCollection>('POST', `${METAMODEL}/document-collections/${at(id)}/${archive ? 'archive' : 'unarchive'}`, undefined, version, fetchFn)
 }
 
@@ -247,10 +248,16 @@ export function fetchMappingHistory(metatypeId: string, fetchFn: typeof fetch = 
   return read(`${METAMODEL}/metatypes/${at(metatypeId)}/property-mappings?includeHistory=true`, fetchFn)
 }
 
-/** GET /metamodel/settings/reimport-policy: the global re-import setting. */
-export async function fetchGlobalReimportSetting(fetchFn: typeof fetch = fetch): Promise<GlobalReimportSetting> {
-  return (await read<components['schemas']['ReimportPolicy']>(`${METAMODEL}/settings/reimport-policy`, fetchFn))
-    .organizationMappings
+/** The global re-import setting with its version. */
+export interface GlobalReimport {
+  setting: GlobalReimportSetting
+  version: number
+}
+
+/** GET /metamodel/settings/reimport-policy: the global re-import setting with the version for `If-Match`. */
+export async function fetchGlobalReimportSetting(fetchFn: typeof fetch = fetch): Promise<GlobalReimport> {
+  const policy = await read<components['schemas']['ReimportPolicy']>(`${METAMODEL}/settings/reimport-policy`, fetchFn)
+  return { setting: policy.organizationMappings, version: policy.version ?? 1 }
 }
 
 /** GET /metamodel/configurations: the instance configuration and the extensions (US-035, US-037). */
@@ -280,33 +287,53 @@ export function fetchChanges(
 export function updateConfiguration(
   id: string,
   body: components['schemas']['MetamodelConfigurationUpdate'],
-  version: number | undefined,
+  version: number,
   fetchFn: typeof fetch = fetch,
 ) {
   return write<MetamodelConfiguration>('PUT', `${METAMODEL}/configurations/${at(id)}`, body, version, fetchFn)
 }
 
-/** GET /metamodel/labels/{locale}: every label key with its texts (US-140). */
-export function fetchMetamodelLabels(locale: string, fetchFn: typeof fetch = fetch): Promise<MetamodelLabel[]> {
-  return read(`${METAMODEL}/labels/${at(locale)}`, fetchFn)
+/** The labels of a locale with its version, which the `ETag` carries. */
+export interface MetamodelLabels {
+  labels: MetamodelLabel[]
+  version: number
+}
+
+/** The version of an answer that carries it as `ETag`; a missing header is a defect of the server. */
+function requiredVersion(response: Response): number {
+  const version = etagVersion(response)
+  if (version === undefined) {
+    throw new Error('the answer carries no ETag')
+  }
+  return version
+}
+
+/** GET /metamodel/labels/{locale}: every label key with its texts (US-140) and the version of the locale. */
+export async function fetchMetamodelLabels(locale: string, fetchFn: typeof fetch = fetch): Promise<MetamodelLabels> {
+  const path = `${METAMODEL}/labels/${at(locale)}`
+  const response = await fetchFn(path, { credentials: 'same-origin', headers: JSON_HEADERS })
+  if (!response.ok) {
+    throw new Error(`${path} not readable (HTTP ${response.status})`)
+  }
+  return { labels: (await response.json()) as MetamodelLabel[], version: requiredVersion(response) }
 }
 
 export function createMetatype(body: MetatypeWrite, fetchFn: typeof fetch = fetch) {
   return write<MetatypeDetail>('POST', `${METAMODEL}/metatypes`, body, undefined, fetchFn)
 }
 
-export function updateMetatype(id: string, body: MetatypeWrite, version: number | undefined, fetchFn: typeof fetch = fetch) {
+export function updateMetatype(id: string, body: MetatypeWrite, version: number, fetchFn: typeof fetch = fetch) {
   return write<MetatypeDetail>('PUT', `${METAMODEL}/metatypes/${at(id)}`, body, version, fetchFn)
 }
 
-export function deleteMetatype(id: string, version: number | undefined, fetchFn: typeof fetch = fetch) {
+export function deleteMetatype(id: string, version: number, fetchFn: typeof fetch = fetch) {
   return write<void>('DELETE', `${METAMODEL}/metatypes/${at(id)}`, undefined, version, fetchFn)
 }
 
 export function createMapping(
   metatypeId: string,
   body: PropertyMappingWrite,
-  version: number | undefined,
+  version: number,
   fetchFn: typeof fetch = fetch,
 ) {
   return write<PropertyMapping>('POST', `${METAMODEL}/metatypes/${at(metatypeId)}/property-mappings`, body, version, fetchFn)
@@ -336,7 +363,7 @@ function decisionQuery(decisions: SolutionDecision[]): string {
 export function deleteMapping(
   metatypeId: string,
   mappingId: string,
-  version: number | undefined,
+  version: number,
   fetchFn: typeof fetch = fetch,
   decisions: SolutionDecision[] = [],
 ) {
@@ -352,7 +379,7 @@ export function deleteMapping(
 export function updateMetatypeReimportSetting(
   metatypeId: string,
   setting: ReimportSetting,
-  version: number | undefined,
+  version: number,
   fetchFn: typeof fetch = fetch,
 ) {
   return write<MetatypeDetail>(
@@ -368,18 +395,19 @@ export function updateMetatypeReimportSetting(
 export function updateMetatypeParallelChanges(
   metatypeId: string,
   showInBaseline: boolean,
-  version: number | undefined,
+  version: number,
   fetchFn: typeof fetch = fetch,
 ) {
   return write<MetatypeDetail>('PUT', `${METAMODEL}/metatypes/${at(metatypeId)}/parallel-changes`, { showInBaseline }, version, fetchFn)
 }
 
-export function updateGlobalReimportSetting(setting: GlobalReimportSetting, fetchFn: typeof fetch = fetch) {
+/** PUT /metamodel/settings/reimport-policy with `If-Match` of the global setting; 412 for a stale version. */
+export function updateGlobalReimportSetting(setting: GlobalReimportSetting, version: number, fetchFn: typeof fetch = fetch) {
   return write<components['schemas']['ReimportPolicy']>(
     'PUT',
     `${METAMODEL}/settings/reimport-policy`,
     { organizationMappings: setting },
-    undefined,
+    version,
     fetchFn,
   )
 }
@@ -391,17 +419,17 @@ export function createPropertyDefinition(body: PropertyDefinitionWrite, fetchFn:
 export function updatePropertyDefinition(
   id: string,
   body: PropertyDefinitionWrite,
-  version: number | undefined,
+  version: number,
   fetchFn: typeof fetch = fetch,
 ) {
   return write<PropertyDefinitionDetail>('PUT', `${METAMODEL}/property-definitions/${at(id)}`, body, version, fetchFn)
 }
 
-export function deletePropertyDefinition(id: string, version: number | undefined, fetchFn: typeof fetch = fetch) {
+export function deletePropertyDefinition(id: string, version: number, fetchFn: typeof fetch = fetch) {
   return write<void>('DELETE', `${METAMODEL}/property-definitions/${at(id)}`, undefined, version, fetchFn)
 }
 
-export function createEnumValue(propertyId: string, value: string, version: number | undefined, fetchFn: typeof fetch = fetch) {
+export function createEnumValue(propertyId: string, value: string, version: number, fetchFn: typeof fetch = fetch) {
   return write<components['schemas']['PropertyEnumValue']>(
     'POST',
     `${METAMODEL}/property-definitions/${at(propertyId)}/enum-values`,
@@ -415,7 +443,7 @@ export function createEnumValue(propertyId: string, value: string, version: numb
 export function deleteEnumValue(
   propertyId: string,
   valueId: string,
-  version: number | undefined,
+  version: number,
   fetchFn: typeof fetch = fetch,
   decisions: SolutionDecision[] = [],
 ) {
@@ -432,21 +460,40 @@ export function createCategory(body: PropertyCategoryWrite, fetchFn: typeof fetc
   return write<PropertyCategory>('POST', `${METAMODEL}/property-categories`, body, undefined, fetchFn)
 }
 
-export function updateCategory(id: string, body: PropertyCategoryWrite, version: number | undefined, fetchFn: typeof fetch = fetch) {
+export function updateCategory(id: string, body: PropertyCategoryWrite, version: number, fetchFn: typeof fetch = fetch) {
   return write<PropertyCategory>('PUT', `${METAMODEL}/property-categories/${at(id)}`, body, version, fetchFn)
 }
 
-export function deleteCategory(id: string, version: number | undefined, fetchFn: typeof fetch = fetch) {
+export function deleteCategory(id: string, version: number, fetchFn: typeof fetch = fetch) {
   return write<void>('DELETE', `${METAMODEL}/property-categories/${at(id)}`, undefined, version, fetchFn)
 }
 
-/** PUT /metamodel/labels/{locale}: sets the given keys; `null` removes a translation. */
-export function updateMetamodelLabels(
+/**
+ * PUT /metamodel/labels/{locale} with `If-Match` of the locale: sets the given keys; `null` removes a translation. The
+ * answer carries all labels and the new version, which the `ETag` carries.
+ */
+export async function updateMetamodelLabels(
   locale: string,
   labels: Record<string, string | null>,
+  version: number,
   fetchFn: typeof fetch = fetch,
-) {
-  return write<MetamodelLabel[]>('PUT', `${METAMODEL}/labels/${at(locale)}`, { labels }, undefined, fetchFn)
+): Promise<WriteOutcome<MetamodelLabels>> {
+  const csrfToken = currentCsrfToken()
+  const response = await fetchFn(`${METAMODEL}/labels/${at(locale)}`, {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: {
+      ...JSON_HEADERS,
+      'Content-Type': 'application/json',
+      'If-Match': ifMatch(version),
+      ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}),
+    },
+    body: JSON.stringify({ labels }),
+  })
+  if (!response.ok) {
+    return { ok: false, rejection: await readRejection(response) }
+  }
+  return { ok: true, value: { labels: (await response.json()) as MetamodelLabel[], version: requiredVersion(response) } }
 }
 
 /**
@@ -502,7 +549,7 @@ export function createViewpoint(viewpoint: ViewpointWrite, fetchFn: typeof fetch
 export function updateViewpoint(
   id: string,
   viewpoint: ViewpointWrite,
-  version: number | undefined,
+  version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<WriteOutcome<Viewpoint>> {
   return write('PUT', `${VIEWPOINTS}/${at(id)}`, viewpoint, version, fetchFn)
@@ -537,6 +584,6 @@ export function countAffectedDiagrams(
 }
 
 /** DELETE /admin/viewpoints/{id} with `If-Match`. */
-export function deleteViewpoint(id: string, version: number | undefined, fetchFn: typeof fetch = fetch): Promise<WriteOutcome<void>> {
+export function deleteViewpoint(id: string, version: number, fetchFn: typeof fetch = fetch): Promise<WriteOutcome<void>> {
   return write('DELETE', `${VIEWPOINTS}/${at(id)}`, undefined, version, fetchFn)
 }

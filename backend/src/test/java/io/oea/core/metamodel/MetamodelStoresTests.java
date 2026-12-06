@@ -410,9 +410,9 @@ class MetamodelStoresTests {
 		store.setOverrideRoles(List.of());
 		assertThat(store.overrideRoles()).isEmpty();
 
-		assertThat(store.personMetatype()).isEqualTo(new VisibilityStore.PersonMetatypeRow(null, null));
+		assertThat(store.personMetatype()).isEqualTo(new VisibilityStore.PersonMetatypeRow(null, null, 1));
 		store.setPersonMetatype(metatype);
-		assertThat(store.personMetatype()).isEqualTo(new VisibilityStore.PersonMetatypeRow(metatype, "Visible kind"));
+		assertThat(store.personMetatype()).isEqualTo(new VisibilityStore.PersonMetatypeRow(metatype, "Visible kind", 2));
 		assertThat(metatypes.usage(metatype).personMetatype()).isEqualTo(1);
 		store.setPersonMetatype(null);
 	}

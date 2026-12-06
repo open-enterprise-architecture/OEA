@@ -31,7 +31,7 @@ jq -n --arg s "$OEA_OIDC_CLIENT_SECRET" '{name: "Corporate IdP", type: "oidc", v
 PROVIDER=$(jq -r .id provider.json)
 ```
 
-`GET` und `PUT /admin/auth/providers/{id}` lesen und ändern einen Provider; `"enabled": false` deaktiviert ihn. Das Backend startet nicht, wenn ein aktivierter Provider einen Issuer ohne `https` oder auf einer Loopback-Adresse hat.
+`GET` und `PUT /admin/auth/providers/{id}` lesen und ändern einen Provider; `"enabled": false` deaktiviert ihn. `PUT` braucht den Header `If-Match` mit der `version` des Providers (siehe [der Versions-Roundtrip](../api/#versions)). Das Backend startet nicht, wenn ein aktivierter Provider einen Issuer ohne `https` oder auf einer Loopback-Adresse hat.
 
 Erreicht das Backend den Provider unter einer anderen Adresse als die Browser (Split-Horizon-Netz), ordne dem Issuer in der Konfiguration die interne Adresse zu; der Issuer im Discovery-Dokument und in den Tokens wird weiterhin gegen den gespeicherten Issuer geprüft:
 
@@ -56,16 +56,18 @@ curl "${auth[@]}" -d "{\"authProviderId\": \"$PROVIDER\", \"subject\": \"<subjec
 
 Verwende das unveränderliche Subject des Providers (Entra ID: die Objekt-ID `oid`). Die erste Bindung beendet die Setup-Phase und braucht eine mit einem zweiten Faktor bestätigte Sitzung (siehe [Erster Administrator](../setup/first-administrator#setup-phase)); ohne sie lautet die Antwort `403` mit `urn:oea:problem:second-factor-required`.
 
-Weitere Operationen: `GET /admin/persons`, `GET /admin/persons/{personId}`, `GET` und `DELETE /admin/persons/{personId}/identities[/{identityId}]`.
+Weitere Operationen: `GET /admin/persons`, `GET /admin/persons/{personId}`, `GET` und `DELETE /admin/persons/{personId}/identities[/{identityId}]`. Jede Person und jede Identität hat eine `version`; `DELETE` braucht die Version der Identität als `If-Match`.
 
 ## Konto mit einem Element verknüpfen {#link-an-account-to-an-element}
 
 Für verbindungsbasierte Sichtbarkeit (siehe [Sichtbarkeit von Eigenschaften](./property-visibility#person-metatype)) wird ein Personenkonto mit dem Element verknüpft, das die Person im Modell darstellt (du brauchst `person:manage`):
 
 ```bash
-curl "${auth[@]}" -X PUT -d '{"entityId": 4711}' "$OEA/admin/persons/$PERSON/entity-link"
-# Verknüpfung entfernen
-curl "${auth[@]}" -X PUT -d '{"entityId": null}' "$OEA/admin/persons/$PERSON/entity-link"
+# die Version des Kontos, mit ihm gelesen
+VERSION=$(curl "${auth[@]}" "$OEA/admin/persons/$PERSON" | jq .version)
+curl "${auth[@]}" -X PUT -H "If-Match: \"$VERSION\"" -d '{"entityId": 4711}' "$OEA/admin/persons/$PERSON/entity-link"
+# Verknüpfung entfernen; die Antwort enthält die neue Version
+curl "${auth[@]}" -X PUT -H "If-Match: \"$((VERSION + 1))\"" -d '{"entityId": null}' "$OEA/admin/persons/$PERSON/entity-link"
 ```
 
 - Das Element muss existieren und vom Entitätstyp von Personen oder einem seiner Untertypen sein; sonst, und solange kein Entitätstyp von Personen gesetzt ist, lautet die Antwort `422` mit `entityId` in `invalidFields`.
@@ -123,8 +125,8 @@ curl "${auth[@]}" -d '{"reason": "Telefon verloren"}' "$OEA/admin/persons/$PERSO
 Deine Organisation kann für jede Passwort-Anmeldung einer Person einen zweiten Faktor verlangen (du brauchst `settings:manage`):
 
 ```bash
-curl "${auth[@]}" "$OEA/admin/settings/second-factor-policy"
-curl "${auth[@]}" -X PUT -d '{"enforced": true, "exemptRoles": ["viewer"]}' \
+VERSION=$(curl "${auth[@]}" "$OEA/admin/settings/second-factor-policy" | jq .version)
+curl "${auth[@]}" -X PUT -H "If-Match: \"$VERSION\"" -d '{"enforced": true, "exemptRoles": ["viewer"]}' \
   "$OEA/admin/settings/second-factor-policy"
 ```
 
@@ -140,8 +142,8 @@ curl "${auth[@]}" -X PUT -d '{"enforced": true, "exemptRoles": ["viewer"]}' \
 Die Passwort-Richtlinie gilt für jedes neue lokale Passwort: Initialpasswörter, Zurücksetzen und eigene Änderungen (du brauchst `settings:manage`):
 
 ```bash
-curl "${auth[@]}" "$OEA/admin/settings/password-policy"
-curl "${auth[@]}" -X PUT -d '{"minLength": 16, "requireUppercase": true, "requireLowercase": true,
+VERSION=$(curl "${auth[@]}" "$OEA/admin/settings/password-policy" | jq .version)
+curl "${auth[@]}" -X PUT -H "If-Match: \"$VERSION\"" -d '{"minLength": 16, "requireUppercase": true, "requireLowercase": true,
   "requireDigits": true, "requireSpecialChars": true, "expiryDays": 90, "historyCount": 5,
   "personPasswordLogin": true}' "$OEA/admin/settings/password-policy"
 ```
@@ -163,8 +165,10 @@ curl "${auth[@]}" -X PUT -d '{"minLength": 16, "requireUppercase": true, "requir
 Eine Person ist bis zur ersten Anmeldung `invited`, danach `active`. Mit `person:manage` änderst du den Status:
 
 ```bash
-curl "${auth[@]}" -d '{"status": "inactive", "reason": "Elternzeit"}' "$OEA/admin/persons/$PERSON/status"
-curl "${auth[@]}" -d '{"status": "offboarded", "reason": "hat das Unternehmen verlassen"}' "$OEA/admin/persons/$PERSON/status"
+VERSION=$(curl "${auth[@]}" "$OEA/admin/persons/$PERSON" | jq .version)
+curl "${auth[@]}" -H "If-Match: \"$VERSION\"" -d '{"status": "inactive", "reason": "Elternzeit"}' "$OEA/admin/persons/$PERSON/status"
+# jede Änderung erhöht die Version, die nächste Änderung sendet die neue
+curl "${auth[@]}" -H "If-Match: \"$((VERSION + 1))\"" -d '{"status": "offboarded", "reason": "hat das Unternehmen verlassen"}' "$OEA/admin/persons/$PERSON/status"
 ```
 
 | Änderung | Wirkung |

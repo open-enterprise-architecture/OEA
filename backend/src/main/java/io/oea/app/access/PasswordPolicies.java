@@ -3,6 +3,7 @@ package io.oea.app.access;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.Sessions;
 import io.oea.app.shared.InvalidAccessRequestException;
+import io.oea.app.shared.Versions;
 import io.oea.audit.AuditEvent;
 import io.oea.audit.AuditWriter;
 import io.oea.core.access.CredentialStore;
@@ -10,6 +11,7 @@ import io.oea.core.access.IdentitySettingsStore;
 import io.oea.core.service.PasswordGenerator;
 import io.oea.core.service.PasswordHasher;
 import io.oea.core.service.PasswordPolicy;
+import io.oea.core.shared.RowVersions;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -40,12 +42,15 @@ public class PasswordPolicies {
 
 	private final PersonPasswordProperties personPasswords;
 
+	private final Versions versions;
+
 	private final AuditWriter audit;
 
 	private final Clock clock;
 
 	public PasswordPolicies(IdentitySettingsStore settings, CredentialStore credentials, PasswordHasher hasher, PasswordGenerator generator,
-			PasswordPolicyFloors floors, PersonPasswordProperties personPasswords, AuditWriter audit, Clock clock) {
+			PasswordPolicyFloors floors, PersonPasswordProperties personPasswords, AuditWriter audit, Clock clock, Versions versions) {
+		this.versions = versions;
 		this.settings = settings;
 		this.credentials = credentials;
 		this.hasher = hasher;
@@ -79,11 +84,13 @@ public class PasswordPolicies {
 	}
 
 	/** Stored values, operator floors and the operator permission of password login of persons. */
-	public record View(Settings settings, PasswordPolicyFloors floors, boolean personPasswordLoginPermitted) {
+	public record View(Settings settings, PasswordPolicyFloors floors, boolean personPasswordLoginPermitted,
+			int version) {
 	}
 
 	public View view() {
-		return new View(stored(), this.floors, this.personPasswords.enabled());
+		return new View(stored(), this.floors, this.personPasswords.enabled(),
+				this.versions.current(RowVersions.Row.PASSWORD_POLICY, RowVersions.SINGLETON, "password policy"));
 	}
 
 	/** The effective policy: the stricter of floor and stored value for every rule (D1). */
@@ -149,7 +156,8 @@ public class PasswordPolicies {
 	 * @throws InvalidAccessRequestException naming every field below a floor or inconsistent
 	 */
 	@Transactional
-	public View update(OeaPrincipal principal, Settings requested) {
+	public View update(OeaPrincipal principal, Settings requested, Long expectedVersion) {
+		this.versions.check(RowVersions.Row.PASSWORD_POLICY, RowVersions.SINGLETON, "password policy", expectedVersion);
 		Settings old = stored();
 		List<String> invalid = new ArrayList<>();
 		if (requested.minLength() < this.floors.minLength() || requested.minLength() > PasswordHasher.MAXIMUM_LENGTH

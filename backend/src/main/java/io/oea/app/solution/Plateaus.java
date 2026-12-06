@@ -4,7 +4,10 @@ import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.PermissionDeniedException;
 import io.oea.app.security.Sessions;
 import io.oea.audit.AuditEvent;
+import io.oea.app.shared.StaleVersionException;
+import io.oea.app.shared.Versions;
 import io.oea.audit.AuditWriter;
+import io.oea.core.shared.RowVersions;
 import io.oea.core.solution.PlateauStore;
 import io.oea.core.solution.PlateauStore.PlateauRow;
 import java.time.Clock;
@@ -40,12 +43,15 @@ public class Plateaus {
 
 	private final PlateauStore store;
 
+	private final Versions versions;
+
 	private final AuditWriter audit;
 
 	private final Clock clock;
 
-	Plateaus(PlateauStore store, AuditWriter audit, Clock clock) {
+	Plateaus(PlateauStore store, Versions versions, AuditWriter audit, Clock clock) {
 		this.store = store;
+		this.versions = versions;
 		this.audit = audit;
 		this.clock = clock;
 	}
@@ -53,12 +59,12 @@ public class Plateaus {
 	/** A plateau with its creator and the number of solutions that target it. */
 	public record Plateau(UUID id, String name, String description, String status, UUID succeeds, String basis,
 			LocalDate validFrom, LocalDate validTo, Instant createdAt, long createdById, String createdByName,
-			Instant updatedAt, int solutionCount) {
+			Instant updatedAt, int solutionCount, int version) {
 
 		static Plateau of(PlateauRow row) {
 			return new Plateau(row.id(), row.name(), row.description(), row.status(), row.succeeds(), row.basis(),
 					row.validFrom(), row.validTo(), row.createdAt(), row.createdById(), row.createdByName(),
-					row.updatedAt(), row.solutionCount());
+					row.updatedAt(), row.solutionCount(), row.version());
 		}
 
 	}
@@ -119,13 +125,15 @@ public class Plateaus {
 	 * Edits the plateau and audits {@code plateau.updated} with the changed fields.
 	 *
 	 * @throws NoSuchElementException for an unknown plateau (404)
+	 * @throws StaleVersionException for another version than {@code expectedVersion} (412)
 	 * @throws InvalidPlateauException for a rule the input violates, or a realized plateau
 	 * @throws PlateauInUseException for a new predecessor while solutions target the plateau
 	 */
 	@Transactional
-	public Plateau update(OeaPrincipal principal, UUID id, PlateauChange input) {
+	public Plateau update(OeaPrincipal principal, UUID id, Long expectedVersion, PlateauChange input) {
 		long person = person(principal);
 		PlateauRow current = this.store.lock(id, true).orElseThrow(() -> new NoSuchElementException("plateau " + id));
+		this.versions.check(RowVersions.Row.PLATEAU, id, "plateau", expectedVersion);
 		if (input.status() != null && !input.status().equals(current.status())) {
 			throw new InvalidPlateauException("status", "The status of a plateau changes only through its go-live.");
 		}

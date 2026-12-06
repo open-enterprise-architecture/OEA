@@ -162,6 +162,10 @@ export interface MetamodelApi {
   state: Stored
   /** Another administrator changes a metatype: new abbreviation, version + 1. */
   changeElsewhere(metatypeId: string, abbreviation: string): void
+  /** Someone else saves the labels of a language: its version rises (ADR-052). */
+  changeLabelsElsewhere(locale: string): void
+  /** Someone else changes the instance configuration, which holds the global re-import setting (ADR-052). */
+  changeConfigurationElsewhere(): void
   /** Another administrator switches the edit mode of the instance: version + 1. */
   switchElsewhere(editMode: Configuration['editMode']): void
 }
@@ -553,10 +557,15 @@ export function metamodelApi(options: MetamodelApiOptions = {}): MetamodelApi {
       ...state.layers.map((layer) => entry(`architecture-layer.${layer.id}.name`, 'architecture-layer', layer.name)),
     ]
   }
-  const stale = (element: { version?: number }, ifMatch: string | undefined): Response | undefined =>
-    ifMatch !== undefined && ifMatch !== '*' && ifMatch !== `"${element.version}"`
-      ? problem(412, 'stale-version', { currentVersion: element.version })
-      : undefined
+  // every write of an element needs the version read: 428 without If-Match, 412 for another version (ADR-052)
+  const stale = (element: { version?: number }, ifMatch: string | undefined): Response | undefined => {
+    if (ifMatch === undefined) {
+      return problem(428, 'precondition-required')
+    }
+    return ifMatch !== `"${element.version}"` ? problem(412, 'stale-version', { currentVersion: element.version }) : undefined
+  }
+  // the versions of the labels of a language (ETag of the list) and of the global re-import setting (the instance configuration)
+  const labelVersions: Record<string, number> = { de: 2, en: 1, fr: 1, it: 1 }
 
   const fetchFn: typeof fetch = async (input, init) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://oea.test')
@@ -1187,20 +1196,26 @@ export function metamodelApi(options: MetamodelApiOptions = {}): MetamodelApi {
 
     if (kind === 'settings') {
       if (method === 'PUT') {
+        const rejected = stale(state.configuration, ifMatch)
+        if (rejected) return rejected
         state.globalReimport = body?.organizationMappings as 'keep' | 'remove'
+        state.configuration.version += 1
       }
-      return json({ organizationMappings: state.globalReimport })
+      return json({ organizationMappings: state.globalReimport, version: state.configuration.version }, 200, state.configuration.version)
     }
 
     if (kind === 'labels') {
       const locale = id!
       if (method === 'PUT') {
+        const rejected = stale({ version: labelVersions[locale] }, ifMatch)
+        if (rejected) return rejected
         const own = (state.labels[locale] ??= {})
         for (const [key, text] of Object.entries((body?.labels ?? {}) as Record<string, string | null>)) {
           own[key] = { ...own[key], organizationText: text ?? undefined }
         }
+        labelVersions[locale] = (labelVersions[locale] ?? 1) + 1
       }
-      return json(labelList(locale))
+      return json(labelList(locale), 200, labelVersions[locale])
     }
     return problem(404, 'not-found')
   }
@@ -1209,6 +1224,12 @@ export function metamodelApi(options: MetamodelApiOptions = {}): MetamodelApi {
     fetch: fetchFn,
     requests,
     state,
+    changeLabelsElsewhere(locale) {
+      labelVersions[locale] = (labelVersions[locale] ?? 1) + 1
+    },
+    changeConfigurationElsewhere() {
+      state.configuration.version += 1
+    },
     changeElsewhere(metatypeId, abbreviation) {
       const stored = state.metatypes.find((metatype) => metatype.id === metatypeId)!
       stored.abbreviation = abbreviation

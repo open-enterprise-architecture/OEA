@@ -1,6 +1,7 @@
 package io.oea.api.solution;
 
 import io.oea.api.ContractViolationResponse;
+import io.oea.api.IfMatch;
 import io.oea.api.generated.SolutionsApi;
 import io.oea.api.generated.model.DeltaConflict;
 import io.oea.api.generated.model.DeltaConflictResolution;
@@ -153,9 +154,9 @@ public class SolutionController implements SolutionsApi {
 	}
 
 	@Override
-	public ResponseEntity<SolutionDelta> resolveSolutionDeltaConflicts(UUID id, UUID deltaId,
+	public ResponseEntity<SolutionDelta> resolveSolutionDeltaConflicts(UUID id, UUID deltaId, String ifMatch,
 			DeltaConflictResolution request) {
-		return ResponseEntity.ok(delta(this.goLive.resolve(principal(), id, deltaId, request.getFields()
+		return versioned(delta(this.goLive.resolve(principal(), id, deltaId, IfMatch.expectedVersion(ifMatch), request.getFields()
 			.stream()
 			.map((field) -> new SolutionGoLive.Choice(field.getField(), field.getChoice().getValue(), field.getValue()))
 			.toList())));
@@ -165,6 +166,7 @@ public class SolutionController implements SolutionsApi {
 	static DeltaConflict conflict(SolutionGoLive.Conflict conflict) {
 		return new DeltaConflict().kind(DeltaConflict.KindEnum.fromValue(conflict.kind()))
 			.deltaId(conflict.deltaId())
+			.deltaVersion(conflict.deltaVersion())
 			.solutionId(conflict.solutionId())
 			.entityId(conflict.entityId())
 			.entityName(conflict.entityName())
@@ -265,8 +267,9 @@ public class SolutionController implements SolutionsApi {
 
 	@Override
 	@ContractViolationResponse(status = 422, title = "Invalid delta", detail = "The delta is invalid.")
-	public ResponseEntity<SolutionDelta> updateSolutionDelta(UUID id, UUID deltaId, SolutionDeltaUpdate request) {
-		return ResponseEntity.ok(delta(this.deltas.update(principal(), id, deltaId,
+	public ResponseEntity<SolutionDelta> updateSolutionDelta(UUID id, UUID deltaId, String ifMatch,
+			SolutionDeltaUpdate request) {
+		return versioned(delta(this.deltas.update(principal(), id, deltaId, IfMatch.expectedVersion(ifMatch),
 				new SolutionDeltas.Modification(request.getName(), request.getDescription(),
 						properties(request.getProperties())))));
 	}
@@ -415,9 +418,13 @@ public class SolutionController implements SolutionsApi {
 	}
 
 	@Override
-	public ResponseEntity<Void> deleteSolutionDelta(UUID id, UUID deltaId) {
-		this.deltas.delete(principal(), id, deltaId);
+	public ResponseEntity<Void> deleteSolutionDelta(UUID id, UUID deltaId, String ifMatch) {
+		this.deltas.delete(principal(), id, deltaId, IfMatch.expectedVersion(ifMatch));
 		return ResponseEntity.noContent().build();
+	}
+
+	private static ResponseEntity<SolutionDelta> versioned(SolutionDelta delta) {
+		return ResponseEntity.ok().eTag(IfMatch.etag(delta.getVersion())).body(delta);
 	}
 
 	private static SolutionDelta delta(SolutionDeltas.Delta delta) {
@@ -434,7 +441,8 @@ public class SolutionController implements SolutionsApi {
 			.createdAt(delta.createdAt().atOffset(ZoneOffset.UTC))
 			.updatedAt((delta.updatedAt() != null) ? delta.updatedAt().atOffset(ZoneOffset.UTC) : null)
 			.entityDeleted(delta.entityDeleted())
-			.documentsInOtherSolutions(delta.documentsInOtherSolutions());
+			.documentsInOtherSolutions(delta.documentsInOtherSolutions())
+			.version(delta.version());
 	}
 
 	private static SolutionDeltaChange change(SolutionDeltas.Change change) {

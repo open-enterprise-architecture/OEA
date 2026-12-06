@@ -1,5 +1,6 @@
 package io.oea.api.diagram;
 
+import io.oea.api.IfMatch;
 import io.oea.api.ContractViolationResponse;
 import io.oea.api.generated.DiagramsApi;
 import io.oea.api.generated.model.DeletedDiagram;
@@ -48,8 +49,6 @@ import java.net.URI;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.RestController;
@@ -61,7 +60,6 @@ public class DiagramController implements DiagramsApi {
 	/** Path of the diagram collection. */
 	public static final String DIAGRAMS_PATH = "/api/v1/diagrams";
 
-	private static final Pattern STRONG_VERSION = Pattern.compile("\"(\\d{1,9})\"");
 
 	private final Diagrams diagrams;
 
@@ -109,14 +107,14 @@ public class DiagramController implements DiagramsApi {
 	@ContractViolationResponse(status = 422, title = "Invalid diagram", detail = "Some fields are invalid.")
 	public ResponseEntity<Diagram> updateDiagram(UUID id, String ifMatch, DiagramUpdate request) {
 		return versioned(diagram(this.diagrams.update(principal(), id, request.getName(), request.getDescription(),
-				expectedVersion(ifMatch))));
+				IfMatch.expectedVersion(ifMatch))));
 	}
 
 	@Override
 	public ResponseEntity<DiagramViewpointChanged> changeDiagramViewpoint(UUID id, String ifMatch,
 			DiagramViewpointWrite request) {
 		Diagrams.ViewpointChange changed = this.diagrams.changeViewpoint(principal(), id, request.getViewpointId(),
-				expectedVersion(ifMatch));
+				IfMatch.expectedVersion(ifMatch));
 		Diagram diagram = diagram(changed.diagram());
 		return ResponseEntity.ok()
 			.eTag(etag(diagram.getVersion()))
@@ -127,13 +125,13 @@ public class DiagramController implements DiagramsApi {
 
 	@Override
 	public ResponseEntity<Void> deleteDiagram(UUID id, String ifMatch) {
-		this.diagrams.delete(principal(), id, expectedVersion(ifMatch));
+		this.diagrams.delete(principal(), id, IfMatch.expectedVersion(ifMatch));
 		return ResponseEntity.noContent().build();
 	}
 
 	@Override
 	public ResponseEntity<Diagram> restoreDiagram(UUID id, String ifMatch) {
-		return versioned(diagram(this.diagrams.restore(principal(), id, expectedVersion(ifMatch))));
+		return versioned(diagram(this.diagrams.restore(principal(), id, IfMatch.expectedVersion(ifMatch))));
 	}
 
 	@Override
@@ -214,7 +212,7 @@ public class DiagramController implements DiagramsApi {
 		this.visibility.requireScopeAssignment(principal(),
 				newConnections.stream().map(DiagramViews.NewConnectionInput::metatypeId).toList());
 		this.views.requireRemoval(principal(), removed);
-		return view(this.views.save(principal(), id, expectedVersion(ifMatch), shapes, newEntities, updates, edges,
+		return view(this.views.save(principal(), id, IfMatch.expectedVersion(ifMatch), shapes, newEntities, updates, edges,
 				newConnections, lines, parentChanges, removed, new AuditEvent.Agent(EntityBatchController.informational(xAgentId),
 						EntityBatchController.informational(xAgentRun))));
 	}
@@ -391,14 +389,6 @@ public class DiagramController implements DiagramsApi {
 		return "\"" + version + "\"";
 	}
 
-	/** The version of a strong {@code If-Match} ETag; {@code null} for none, a weak or a malformed one (never matches). */
-	private static Long expectedVersion(String ifMatch) {
-		if (ifMatch == null) {
-			return null;
-		}
-		Matcher matcher = STRONG_VERSION.matcher(ifMatch.strip());
-		return matcher.matches() ? Long.valueOf(matcher.group(1)) : Long.valueOf(-1);
-	}
 
 	private static OeaPrincipal principal() {
 		return ((OeaAuthentication) SecurityContextHolder.getContext().getAuthentication()).getPrincipal();

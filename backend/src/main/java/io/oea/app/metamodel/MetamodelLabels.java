@@ -1,7 +1,9 @@
 package io.oea.app.metamodel;
 
 import io.oea.app.security.OeaPrincipal;
+import io.oea.app.shared.Versions;
 import io.oea.core.metamodel.MetamodelLabelStore;
+import io.oea.core.shared.RowVersions;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -11,6 +13,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -30,6 +33,8 @@ public class MetamodelLabels {
 	/** Maximum number of keys in one change. */
 	static final int MAXIMUM_KEYS = 5000;
 
+	private final Versions versions;
+
 	private final MetamodelLabelStore store;
 
 	private final MetamodelEffects effects;
@@ -39,11 +44,16 @@ public class MetamodelLabels {
 	private final MetamodelConfigurations configurations;
 
 	public MetamodelLabels(MetamodelLabelStore store, MetamodelEffects effects, MetamodelAudit audit,
-			MetamodelConfigurations configurations) {
+			MetamodelConfigurations configurations, Versions versions) {
+		this.versions = versions;
 		this.store = store;
 		this.effects = effects;
 		this.audit = audit;
 		this.configurations = configurations;
+	}
+
+	/** The labels of a locale with the version of the locale (ADR-052). */
+	public record Listing(List<Label> labels, int version) {
 	}
 
 	/** A label of an element in a locale. */
@@ -70,6 +80,12 @@ public class MetamodelLabels {
 			super("Unsupported locale " + locale);
 		}
 
+	}
+
+	@Transactional(readOnly = true)
+	public Listing listing(String locale) {
+		requireLocale(locale);
+		return new Listing(list(locale), this.versions.current(RowVersions.Row.LABELS, locale, "labels of " + locale));
 	}
 
 	@Transactional(readOnly = true)
@@ -110,8 +126,9 @@ public class MetamodelLabels {
 	 * @throws MetamodelChangeException with {@code INVALID} naming the unknown keys (nothing stored)
 	 */
 	@Transactional
-	public List<Label> update(OeaPrincipal principal, String locale, Map<String, String> labels) {
+	public Listing update(OeaPrincipal principal, String locale, Long expectedVersion, Map<String, String> labels) {
 		requireLocale(locale);
+		this.versions.check(RowVersions.Row.LABELS, locale, "labels of " + locale, expectedVersion);
 		if (labels.size() > MAXIMUM_KEYS) {
 			throw MetamodelChangeException.invalid("labels", "More than " + MAXIMUM_KEYS + " labels.");
 		}
@@ -151,12 +168,19 @@ public class MetamodelLabels {
 		this.audit.changed("metamodel.labels-changed", principal, "metamodel-configuration",
 				PackageImporter.INSTANCE_CONFIGURATION, Map.of("locale", locale, "labelsSet", set, "labelsRemoved",
 						removed));
-		return list(locale);
+		if (set + removed > 0) {
+			this.versions.raise(RowVersions.Row.LABELS, locale);
+		}
+		return listing(locale);
 	}
 
 	/** Replaces the package labels of a package; organization labels stay (design D5). */
 	int replacePackageLabels(String packageId, Map<String, Map<String, String>> bundles) {
+		Set<String> written = new LinkedHashSet<>(this.store.importedLocales(packageId));
+		written.addAll(bundles.keySet());
 		this.store.deleteImported(packageId);
+		// the labels of every locale the package had or has change with the package (ADR-052)
+		written.stream().filter(LabelKey.LOCALES::contains).forEach((locale) -> this.versions.raise(RowVersions.Row.LABELS, locale));
 		Instant now = this.effects.now();
 		int count = 0;
 		for (Map.Entry<String, Map<String, String>> bundle : bundles.entrySet()) {

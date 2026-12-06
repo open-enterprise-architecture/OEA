@@ -319,9 +319,11 @@ components:
           schema: { $ref: '#/components/schemas/Problem' }
     PreconditionFailed:
       description: |
-        `If-Match` does not name the current version of the element: someone else changed it
-        meanwhile (problem type `urn:oea:problem:stale-version`, extension `currentVersion`).
-        Nothing is changed.
+        `If-Match` does not name the current version of the element, or is not one strong `ETag`
+        `"<n>"` (`*`, a weak `ETag`, a list, `"0"`, `"03"` or a number above 2147483647): someone
+        else changed it meanwhile (problem type `urn:oea:problem:stale-version`, title "Changed
+        meanwhile", extension `currentVersion`). Nothing is changed. The current version is
+        returned only to a caller who may read the element.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -349,8 +351,9 @@ components:
                         reason:  { type: string, enum: [other-package, organization, built-in] }
     PreconditionRequired:
       description: |
-        The operation requires `If-Match` with the version the client has read (problem type
-        `urn:oea:problem:precondition-required`). Nothing is changed.
+        The operation requires `If-Match` with the version the client has read and the header is
+        missing or empty (problem type `urn:oea:problem:precondition-required`, title "If-Match
+        required"). Nothing is changed. The answer reveals nothing about the resource.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
@@ -459,22 +462,18 @@ components:
       required: true
       schema: { type: integer, minimum: 1 }
       description: Entity ID, 1 or more
-    IfMatchHeader:
-      name: If-Match
-      in: header
-      required: false
-      description: |
-        `ETag` of the version the client has read (`"<version>"`, or `*`). A different
-        version gives 412 `stale-version` and changes nothing; without the header the write
-        proceeds (optimistic locking, UC-04 A5).
-      schema: { type: string, example: '"3"' }
     IfMatchRequiredHeader:
       name: If-Match
       in: header
       required: true
       description: |
-        `ETag` of the version the client has read (`"<version>"`). A different version gives
-        412 `stale-version` and changes nothing; a missing header gives 428.
+        The version the client has read, as one strong `ETag` `"<n>"` with an integer from 1 to
+        2147483647 without a leading zero (ADR-052). Any other value, `*`, a weak `ETag` and a list
+        included, gives 412 `stale-version`, as does a different version; an absent or empty header
+        gives 428. Nothing changes and nothing is audited. Authentication (401) and the permission
+        check of the contract (403) come first, then the validation of the request (400) and
+        the existence of the resource (404) and conditional authorization (403), then the version
+        (412), then the checks of the domain (409, 422).
       schema: { type: string, example: '"3"' }
     UuidIdParam:
       name: id
@@ -569,8 +568,9 @@ components:
 
     CatalogSummary:
       type: object
-      required: [id, name, primaryMetatypeId, primaryMetatypeName, scope, createdBy, createdAt]
+      required: [id, name, primaryMetatypeId, primaryMetatypeName, scope, createdBy, createdAt, version]
       properties:
+        version: { type: integer, minimum: 1, description: "Grows with every change (`ETag`, `If-Match`)" }
         id:                  { type: string, format: uuid }
         name:                { type: string }
         primaryMetatypeId:   { type: string, format: uuid }
@@ -985,6 +985,7 @@ components:
       allOf:
         - $ref: '#/components/schemas/MetatypeSummary'
         - type: object
+          required: [version]
           properties:
             version:            { type: integer, minimum: 1, readOnly: true, description: "Grows with every change of the metatype, its mappings or its re-import setting (`ETag`, `If-Match`)" }
             configId:           { type: string, format: uuid, readOnly: true, description: "Configuration of the metatype: the instance or a solution extension (US-037)" }
@@ -1227,6 +1228,7 @@ components:
       required: [organizationMappings]
       description: Global re-import setting of the instance metamodel configuration
       properties:
+        version: { type: integer, minimum: 1, readOnly: true, description: "Grows with every change (`ETag`, `If-Match`)" }
         organizationMappings:
           type: string
           enum: [keep, remove]
@@ -1932,7 +1934,7 @@ components:
 
     PropertyCategory:
       type: object
-      required: [id, name, sortOrder]
+      required: [id, name, sortOrder, version]
       properties:
         id:          { type: string, format: uuid }
         name:        { type: string }
@@ -1965,7 +1967,7 @@ components:
 
     PropertyDefinitionDetail:
       type: object
-      required: [id, name, dataType]
+      required: [id, name, dataType, version]
       properties:
         id:             { type: string, format: uuid }
         name:           { type: string }
@@ -2175,8 +2177,9 @@ components:
         An entry of a folder (US-054, US-095, US-097, REQ-050, REQ-095; business object
         `tree-node`): a soft reference to a catalog, an element entity, a solution or a diagram. The entry
         never changes or protects its target.
-      required: [id, itemType, referenceId, entityId, displayLabel, sortOrder, name, scope, deleted]
+      required: [id, itemType, referenceId, entityId, displayLabel, sortOrder, name, scope, deleted, version]
       properties:
+        version: { type: integer, minimum: 1, description: "Grows with every change (`ETag`, `If-Match`)" }
         id:           { type: string, format: uuid }
         itemType:
           type: string
@@ -2199,8 +2202,9 @@ components:
         A folder of the navigation tree (US-054, REQ-094, REQ-096; business object `tree-node`),
         with its entries and subfolders in their manual order (`sortOrder`, then the name as a
         tie-breaker). The root is the folder "Repository" without a parent.
-      required: [id, name, parentId, sortOrder, items, children]
+      required: [id, name, parentId, sortOrder, items, children, version]
       properties:
+        version: { type: integer, minimum: 1, description: "Grows with every change (`ETag`, `If-Match`)" }
         id:        { type: string, format: uuid }
         name:      { type: string }
         parentId:  { type: [string, 'null'], format: uuid, description: "null for the root" }
@@ -4541,8 +4545,9 @@ components:
     # ── Service-Accounts (ADR-026) ────────────────────────────────────────────
     ServiceAccount:
       type: object
-      required: [id, personId, name, status, roles, createdAt, secretExpiresSoon]
+      required: [id, personId, name, status, roles, createdAt, secretExpiresSoon, version]
       properties:
+        version: { type: integer, minimum: 1, description: "Grows with every change (`ETag`, `If-Match`)" }
         id:          { type: string, format: uuid, description: "client_id; stable across rotations; = agent_id in the audit log" }
         personId:    { type: integer, description: "persons.id (person_type=service-account)" }
         name:        { type: string, maxLength: 100 }
@@ -5214,6 +5219,7 @@ components:
         Every change is audited (`visibility.override-changed`); a change that adds a
         role the acting principal holds is flagged as self-benefiting (SoD-6).
       properties:
+        version: { type: integer, minimum: 1, readOnly: true, description: "Grows with every change (`ETag`, `If-Match`)" }
         roles:
           type: array
           maxItems: 20
@@ -5237,12 +5243,13 @@ components:
 
     HistoryVisibility:
       type: object
-      required: [entries]
+      required: [entries, version]
       description: |
         The configured entries; a combination of role and metatype that is not listed is
         `show-restricted`. With several roles, a field is hidden only when every role of the
         reader is `hide` for the metatype. No inheritance along base types.
       properties:
+        version: { type: integer, minimum: 1, description: "Grows with every change (`ETag`, `If-Match`)" }
         entries:
           type: array
           items: { $ref: '#/components/schemas/HistoryVisibilityEntry' }
@@ -5322,9 +5329,10 @@ components:
 
     Plateau:
       type: object
-      required: [id, name, description, status, succeeds, basis, validFrom, validTo, solutionCount, createdAt, createdBy, updatedAt]
+      required: [id, name, description, status, succeeds, basis, validFrom, validTo, solutionCount, createdAt, createdBy, updatedAt, version]
       description: An architecture plateau (UC-11, US-084)
       properties:
+        version: { type: integer, minimum: 1, description: "Grows with every change (`ETag`, `If-Match`)" }
         id:            { type: string, format: uuid }
         name:          { type: string }
         description:   { type: [string, 'null'] }
@@ -5447,7 +5455,7 @@ components:
 
     DeltaConflict:
       type: object
-      required: [kind, deltaId, entityId, entityName, field, label, dataType, before, current, after, redacted]
+      required: [kind, deltaId, deltaVersion, entityId, entityName, field, label, dataType, before, current, after, redacted]
       description: |
         A conflict of a go-live. `field` (US-152 AC2): a field the delta `modified` changes has,
         in the entity, a value other than the before value the delta recorded; it must be
@@ -5458,6 +5466,7 @@ components:
       properties:
         kind:       { type: string, enum: [field, not-in-metamodel] }
         deltaId:    { type: string, format: uuid }
+        deltaVersion: { type: integer, minimum: 1, description: "Version of the delta, the `If-Match` of `resolveSolutionDeltaConflicts`" }
         solutionId:
           type: [string, 'null']
           format: uuid
@@ -5857,8 +5866,9 @@ components:
 
     SolutionDelta:
       type: object
-      required: [id, deltaType, entityId, name, metatypeId, metatypeName, description, properties, changes, conflicts, createdAt, updatedAt, entityDeleted, documentsInOtherSolutions]
+      required: [id, deltaType, entityId, name, metatypeId, metatypeName, description, properties, changes, conflicts, createdAt, updatedAt, entityDeleted, documentsInOtherSolutions, version]
       properties:
+        version: { type: integer, minimum: 1, description: "Grows with every change (`ETag`, `If-Match`)" }
         id:           { type: string, format: uuid }
         deltaType:    { $ref: '#/components/schemas/SolutionDeltaType' }
         entityId:     { type: [integer, 'null'], description: "The modified or retired entity; null for `new` until the go-live (S14)" }
@@ -6177,13 +6187,14 @@ components:
 
     IdpGroupMapping:
       type: object
-      required: [id, authProviderId, issuer, groupIdentifier, roleId, active, createdBy, createdAt]
+      required: [id, authProviderId, issuer, groupIdentifier, roleId, active, createdBy, createdAt, version]
       description: |
         Binds an immutable, provider-controlled group identifier of one issuer to an
         authorization role (ADR-032 §7, REQ-167). Group claims are re-evaluated at login
         and at every token refresh, at the latest every 15 minutes (owner decision Q16);
         a missing or truncated groups claim yields no IdP-derived roles.
       properties:
+        version: { type: integer, minimum: 1, description: "Grows with every change (`ETag`, `If-Match`)" }
         id:              { type: string, format: uuid }
         authProviderId:  { type: string, format: uuid }
         issuer:          { type: string, readOnly: true, description: "Issuer of the provider; claims of other issuers are ignored" }
@@ -6255,6 +6266,7 @@ components:
       required: [metatypeId]
       description: The person metatype of connection-scoped visibility (REQ-127); `null` for none
       properties:
+        version: { type: integer, minimum: 1, readOnly: true, description: "Grows with every change (`ETag`, `If-Match`)" }
         metatypeId:   { type: [string, 'null'], format: uuid }
         metatypeName: { type: [string, 'null'], readOnly: true }
 
@@ -6266,14 +6278,16 @@ components:
         metatype whose value, compared with the account attribute, links an account to an
         element. Both are null while no mapping is set.
       properties:
+        version: { type: integer, minimum: 1, readOnly: true, description: "Grows with every change (`ETag`, `If-Match`)" }
         propertyDefId:    { type: [string, 'null'], format: uuid }
         propertyName:     { type: [string, 'null'], readOnly: true, maxLength: 100 }
         accountAttribute: { type: [string, 'null'], enum: [email, idp-subject, null], description: "The account attribute that is compared: the e-mail address or a subject of an identity binding" }
 
     PersonEntityLinkResult:
       type: object
-      required: [personId, entityId]
+      required: [personId, entityId, version]
       properties:
+        version: { type: integer, minimum: 1, description: "Grows with every change (`ETag`, `If-Match`)" }
         personId:   { type: integer }
         entityId:   { type: [integer, 'null'] }
         entityName: { type: [string, 'null'] }
@@ -6449,6 +6463,7 @@ components:
       required: [minLength, requireUppercase, requireLowercase, requireDigits, requireSpecialChars,
         expiryDays, historyCount, personPasswordLogin]
       properties:
+        version: { type: integer, minimum: 1, readOnly: true, description: "Grows with every change (`ETag`, `If-Match`)" }
         minLength:           { type: integer, minimum: 12, maximum: 128, description: Must not be below the floor and not below the number of required character types }
         requireUppercase:    { type: boolean }
         requireLowercase:    { type: boolean }
@@ -6471,6 +6486,7 @@ components:
         REQ-029). IdP logins and the system admin account are not covered.
       required: [enforced, exemptRoles]
       properties:
+        version: { type: integer, minimum: 1, readOnly: true, description: "Grows with every change (`ETag`, `If-Match`)" }
         enforced:
           type: boolean
           description: |
@@ -6607,8 +6623,9 @@ components:
 
     Person:
       type: object
-      required: [id, personType, name, status, createdAt]
+      required: [id, personType, name, status, createdAt, version]
       properties:
+        version: { type: integer, minimum: 1, description: "Grows with every change (`ETag`, `If-Match`)" }
         id:         { type: integer }
         personType: { type: string, enum: [human, service-account] }
         name:       { type: string }
@@ -6660,8 +6677,9 @@ components:
 
     PersonIdentity:
       type: object
-      required: [id, authProviderId, issuer, subject, linkMethod, linkedAt]
+      required: [id, authProviderId, issuer, subject, linkMethod, linkedAt, version]
       properties:
+        version: { type: integer, minimum: 1, description: "Grows with every change (`ETag`, `If-Match`)" }
         id:             { type: string, format: uuid }
         authProviderId: { type: string, format: uuid }
         issuer:         { type: string }
@@ -6820,7 +6838,7 @@ components:
     # ── Admin – Auth-Provider ─────────────────────────────────────────────────
     AuthProvider:
       type: object
-      required: [id, name, type, enabled]
+      required: [id, name, type, enabled, version]
       description: |
         A stored identity provider. The stored, enabled providers are the only source of the
         OIDC login (owner decision 2026-10-15); outside the profile `dev` the issuer must use
@@ -6828,6 +6846,7 @@ components:
         (ADR-036 G2/G3). The redirect URI to register at the provider is
         `<public URL>/api/v1/auth/oidc/callback`.
       properties:
+        version: { type: integer, minimum: 1, description: "Grows with every change (`ETag`, `If-Match`)" }
         id:        { type: string, format: uuid }
         name:      { type: string }
         type:
@@ -8105,6 +8124,8 @@ paths:
       responses:
         '200':
           description: The plateau
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Plateau' }
@@ -8124,6 +8145,7 @@ paths:
       x-oea-authorization: {"access": "permission", "permissions": ["plateau:write"]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -8132,6 +8154,8 @@ paths:
       responses:
         '200':
           description: The changed plateau
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Plateau' }
@@ -8146,6 +8170,7 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422':
           description: |
@@ -8155,6 +8180,7 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /plateaus/{id}/go-live:
@@ -8204,6 +8230,7 @@ paths:
       x-oea-authorization: {"access": "permission", "permissions": ["plateau:go-live"]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -8230,6 +8257,7 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422':
           description: |
@@ -8238,6 +8266,7 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /solutions:
@@ -8594,6 +8623,7 @@ paths:
           in: path
           required: true
           schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -8602,6 +8632,8 @@ paths:
       responses:
         '200':
           description: The delta after the resolution
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SolutionDelta' }
@@ -8614,8 +8646,10 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /solutions/{id}/diff:
@@ -8747,6 +8781,7 @@ paths:
           in: path
           required: true
           schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -8755,6 +8790,8 @@ paths:
       responses:
         '200':
           description: Delta edited
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SolutionDelta' }
@@ -8767,6 +8804,7 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422':
           description: |
@@ -8776,6 +8814,7 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/SolutionValidationProblem' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
     delete:
       operationId: deleteSolutionDelta
@@ -8793,6 +8832,7 @@ paths:
           in: path
           required: true
           schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       responses:
         '204': { description: Delta removed }
         '400': { $ref: '#/components/responses/BadRequest' }
@@ -8804,6 +8844,8 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /catalogs:
@@ -8880,6 +8922,8 @@ paths:
       responses:
         '200':
           description: The catalog
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Catalog' }
@@ -8905,6 +8949,7 @@ paths:
       x-oea-authorization: {"access": "permission", "permissions": ["entity:read"], "conditions": [{"when": "the catalog has scope 'instance' (another person's personal catalog is never changeable)", "permissions": ["catalog:manage"]}]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -8913,18 +8958,22 @@ paths:
       responses:
         '200':
           description: The catalog with its new columns
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Catalog' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422':
           description: Invalid column list (problem type `urn:oea:problem:validation-failed`)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /catalogs/{id}/joins:
@@ -8940,6 +8989,7 @@ paths:
       x-oea-authorization: {"access": "permission", "permissions": ["entity:read"], "conditions": [{"when": "the catalog has scope 'instance' (another person's personal catalog is never changeable)", "permissions": ["catalog:manage"]}]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -8948,18 +8998,22 @@ paths:
       responses:
         '201':
           description: The catalog with the new join
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Catalog' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422':
           description: Invalid join (problem type `urn:oea:problem:validation-failed`)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /catalogs/{id}/joins/{joinId}:
@@ -8975,6 +9029,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
         - $ref: '#/components/parameters/JoinIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -8983,18 +9038,22 @@ paths:
       responses:
         '200':
           description: The catalog with the changed join
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Catalog' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422':
           description: Invalid join (problem type `urn:oea:problem:validation-failed`)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
     delete:
       operationId: removeCatalogJoin
@@ -9009,9 +9068,12 @@ paths:
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
         - $ref: '#/components/parameters/JoinIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       responses:
         '200':
           description: The catalog without the join
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Catalog' }
@@ -9019,6 +9081,8 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /catalogs/{id}/filters:
@@ -9037,6 +9101,7 @@ paths:
       x-oea-authorization: {"access": "permission", "permissions": ["entity:read"], "conditions": [{"when": "the catalog has scope 'instance' (another person's personal catalog is never changeable)", "permissions": ["catalog:manage"]}]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -9045,18 +9110,22 @@ paths:
       responses:
         '201':
           description: The catalog with the new saved filter
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Catalog' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422':
           description: Invalid saved filter (problem type `urn:oea:problem:validation-failed`)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /catalogs/{id}/filters/{filterId}:
@@ -9071,9 +9140,12 @@ paths:
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
         - $ref: '#/components/parameters/FilterIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       responses:
         '200':
           description: The catalog without the saved filter
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Catalog' }
@@ -9081,6 +9153,8 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /catalogs/{id}/views:
@@ -9099,6 +9173,7 @@ paths:
       x-oea-authorization: {"access": "permission", "permissions": ["entity:read"], "conditions": [{"when": "the catalog has scope 'instance' (another person's personal catalog is never changeable)", "permissions": ["catalog:manage"]}]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -9107,18 +9182,22 @@ paths:
       responses:
         '201':
           description: The catalog with the new view
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Catalog' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422':
           description: Invalid view (problem type `urn:oea:problem:validation-failed`)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /catalogs/{id}/views/{viewId}:
@@ -9133,6 +9212,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
         - $ref: '#/components/parameters/ViewIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -9141,18 +9221,22 @@ paths:
       responses:
         '200':
           description: The catalog with the changed view
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Catalog' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422':
           description: Invalid view (problem type `urn:oea:problem:validation-failed`)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
     delete:
       operationId: removeCatalogView
@@ -9166,9 +9250,12 @@ paths:
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
         - $ref: '#/components/parameters/ViewIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       responses:
         '200':
           description: The catalog without the view
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Catalog' }
@@ -9176,6 +9263,8 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /catalogs/{id}/query:
@@ -9475,6 +9564,7 @@ paths:
       x-oea-authorization: {"access": "permission", "permissions": ["viewpoint:manage", "entity:read"]}
       parameters:
         - $ref: '#/components/parameters/TreeNodeIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -9489,12 +9579,14 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422':
           description: Invalid folder (problem type `urn:oea:problem:validation-failed`)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
     delete:
       operationId: deleteTreeNode
@@ -9507,6 +9599,7 @@ paths:
       x-oea-authorization: {"access": "permission", "permissions": ["viewpoint:manage", "entity:read"]}
       parameters:
         - $ref: '#/components/parameters/TreeNodeIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       responses:
         '200':
           description: The tree without the folder
@@ -9517,11 +9610,13 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '422':
           description: The root folder cannot be deleted (problem type `urn:oea:problem:validation-failed`)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /tree-nodes/{nodeId}/items:
@@ -9577,6 +9672,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/TreeNodeIdParam'
         - $ref: '#/components/parameters/TreeNodeItemIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       responses:
         '200':
           description: The tree without the entry
@@ -9587,6 +9683,8 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /tree-nodes/{nodeId}/position:
@@ -9606,6 +9704,7 @@ paths:
       x-oea-authorization: {"access": "permission", "permissions": ["viewpoint:manage", "entity:read"]}
       parameters:
         - $ref: '#/components/parameters/TreeNodeIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -9621,12 +9720,14 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422':
           description: Invalid move (problem type `urn:oea:problem:validation-failed`); nothing changes
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /tree-nodes/{nodeId}/items/{itemId}/position:
@@ -9649,6 +9750,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/TreeNodeIdParam'
         - $ref: '#/components/parameters/TreeNodeItemIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -9664,12 +9766,14 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422':
           description: Invalid move (problem type `urn:oea:problem:validation-failed`); nothing changes
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /diagrams:
@@ -11376,7 +11480,7 @@ paths:
       x-oea-authorization: {"access": "permission", "anyOfPermissions": ["metamodel:write", "solution-metamodel:write"], "conditions": [{"when": "the configuration is the instance configuration", "permissions": ["metamodel:write"]}, {"when": "the configuration is a solution extension", "permissions": ["solution-metamodel:write"]}]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
-        - $ref: '#/components/parameters/IfMatchHeader'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -11398,6 +11502,7 @@ paths:
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
     delete:
       operationId: deleteMetamodelConfiguration
@@ -11409,7 +11514,7 @@ paths:
       x-oea-authorization: {"access": "permission", "permissions": ["solution-metamodel:write"]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
-        - $ref: '#/components/parameters/IfMatchHeader'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       responses:
         '204':
           description: Deleted
@@ -11419,6 +11524,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/MetamodelConflict' }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /metamodel/metatypes:
@@ -11524,7 +11630,7 @@ paths:
       x-oea-authorization: {"access": "permission", "anyOfPermissions": ["metamodel:write", "solution-metamodel:write"], "conditions": [{"when": "the metatype belongs to the instance configuration (MetatypeWrite.configId on creation)", "permissions": ["metamodel:write"]}, {"when": "the metatype belongs to a solution extension (MetatypeWrite.configId on creation)", "permissions": ["solution-metamodel:write"]}]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
-        - $ref: '#/components/parameters/IfMatchHeader'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -11550,6 +11656,7 @@ paths:
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
     delete:
       operationId: deleteMetatype
@@ -11564,7 +11671,7 @@ paths:
       x-oea-authorization: {"access": "permission", "anyOfPermissions": ["metamodel:write", "solution-metamodel:write"], "conditions": [{"when": "the metatype belongs to the instance configuration (MetatypeWrite.configId on creation)", "permissions": ["metamodel:write"]}, {"when": "the metatype belongs to a solution extension (MetatypeWrite.configId on creation)", "permissions": ["solution-metamodel:write"]}]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
-        - $ref: '#/components/parameters/IfMatchHeader'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       responses:
         '204':
           description: Deleted
@@ -11574,6 +11681,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/MetamodelConflict' }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /metamodel/metatypes/{id}/property-mappings:
@@ -11625,7 +11733,7 @@ paths:
       x-oea-authorization: {"access": "permission", "anyOfPermissions": ["metamodel:write", "solution-metamodel:write"], "conditions": [{"when": "the metatype belongs to the instance configuration (MetatypeWrite.configId on creation)", "permissions": ["metamodel:write"]}, {"when": "the metatype belongs to a solution extension (MetatypeWrite.configId on creation)", "permissions": ["solution-metamodel:write"]}]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
-        - $ref: '#/components/parameters/IfMatchHeader'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -11645,6 +11753,7 @@ paths:
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /metamodel/metatypes/{id}/property-mappings/{mappingId}:
@@ -11661,7 +11770,7 @@ paths:
       x-oea-authorization: {"access": "permission", "anyOfPermissions": ["metamodel:write", "solution-metamodel:write"], "conditions": [{"when": "the metatype belongs to the instance configuration (MetatypeWrite.configId on creation)", "permissions": ["metamodel:write"]}, {"when": "the metatype belongs to a solution extension (MetatypeWrite.configId on creation)", "permissions": ["solution-metamodel:write"]}]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
-        - $ref: '#/components/parameters/IfMatchHeader'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
         - name: decision
           in: query
           description: |
@@ -11692,6 +11801,7 @@ paths:
         '409': { $ref: '#/components/responses/MetamodelConflict' }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /metamodel/metatypes/{id}/reimport-policy:
@@ -11706,7 +11816,7 @@ paths:
       x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
-        - $ref: '#/components/parameters/IfMatchHeader'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -11727,6 +11837,7 @@ paths:
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /metamodel/metatypes/{id}/parallel-changes:
@@ -11741,7 +11852,7 @@ paths:
       x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
-        - $ref: '#/components/parameters/IfMatchHeader'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -11762,6 +11873,7 @@ paths:
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /metamodel/settings/reimport-policy:
@@ -11774,6 +11886,8 @@ paths:
       responses:
         '200':
           description: Global setting of the instance metamodel configuration
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ReimportPolicy' }
@@ -11787,6 +11901,8 @@ paths:
         Applies to every metatype whose own setting and those of its base types are `inherit`.
       tags: [Metamodel]
       x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
+      parameters:
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -11795,14 +11911,18 @@ paths:
       responses:
         '200':
           description: Changed
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ReimportPolicy' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /metamodel/labels/{locale}:
@@ -11820,6 +11940,8 @@ paths:
       responses:
         '200':
           description: Labels of the locale
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema:
@@ -11842,6 +11964,7 @@ paths:
       x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
       parameters:
         - $ref: '#/components/parameters/LocaleParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -11850,6 +11973,8 @@ paths:
       responses:
         '200':
           description: Labels of the locale after the change
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema:
@@ -11858,8 +11983,10 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/MetamodelForbidden' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /metamodel/organization-model:
@@ -13418,7 +13545,7 @@ paths:
       x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
-        - $ref: '#/components/parameters/IfMatchHeader'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -13444,6 +13571,7 @@ paths:
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
     delete:
       operationId: deletePropertyCategory
@@ -13453,7 +13581,7 @@ paths:
       x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
-        - $ref: '#/components/parameters/IfMatchHeader'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       responses:
         '204':
           description: Deleted
@@ -13463,6 +13591,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/MetamodelConflict' }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /metamodel/property-definitions:
@@ -13530,7 +13659,7 @@ paths:
       x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
-        - $ref: '#/components/parameters/IfMatchHeader'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -13556,6 +13685,7 @@ paths:
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
     delete:
       operationId: deletePropertyDefinition
@@ -13567,7 +13697,7 @@ paths:
       x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
-        - $ref: '#/components/parameters/IfMatchHeader'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       responses:
         '204':
           description: Deleted
@@ -13577,6 +13707,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/MetamodelConflict' }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /metamodel/property-definitions/{id}/enum-values:
@@ -13609,7 +13740,7 @@ paths:
       x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
-        - $ref: '#/components/parameters/IfMatchHeader'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -13634,6 +13765,7 @@ paths:
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /metamodel/property-definitions/{id}/enum-values/{valueId}:
@@ -13648,7 +13780,7 @@ paths:
       x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
-        - $ref: '#/components/parameters/IfMatchHeader'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
         - name: decision
           in: query
           description: |
@@ -13679,6 +13811,7 @@ paths:
         '409': { $ref: '#/components/responses/MetamodelConflict' }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   # ╔═════════════════════════════════════════════════════════════════════════╗
@@ -14109,6 +14242,8 @@ paths:
       responses:
         '200':
           description: Visibility matrix
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema:
@@ -14132,6 +14267,8 @@ paths:
         adds a role the acting person holds (SoD-6). The answer lists the changed entries.
       tags: [Admin]
       x-oea-authorization: {"access": "permission", "permissions": ["visibility:configure"]}
+      parameters:
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -14142,6 +14279,8 @@ paths:
       responses:
         '200':
           description: Updated
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema:
@@ -14150,8 +14289,10 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /admin/property-visibility/person-metatype:
@@ -14167,6 +14308,8 @@ paths:
       responses:
         '200':
           description: The person metatype
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PersonMetatype' }
@@ -14182,6 +14325,8 @@ paths:
         stay stored but grant no scope. Audited as `visibility.person-metatype-changed`.
       tags: [Admin]
       x-oea-authorization: {"access": "permission", "permissions": ["visibility:configure"]}
+      parameters:
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -14190,14 +14335,18 @@ paths:
       responses:
         '200':
           description: The person metatype
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PersonMetatype' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /admin/property-visibility/person-link-mapping:
@@ -14214,6 +14363,8 @@ paths:
       responses:
         '200':
           description: The mapping
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PersonLinkMapping' }
@@ -14234,6 +14385,8 @@ paths:
         would give the acting person's own account a new link is 403 (SoD-1).
       tags: [Admin]
       x-oea-authorization: {"access": "permission", "permissions": ["visibility:configure"]}
+      parameters:
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -14242,14 +14395,18 @@ paths:
       responses:
         '200':
           description: The mapping
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PersonLinkMapping' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /admin/trm:
@@ -14542,6 +14699,8 @@ paths:
       responses:
         '200':
           description: Provider
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AuthProvider' }
@@ -14562,6 +14721,7 @@ paths:
       x-oea-authorization: {"access": "permission", "permissions": ["auth-config:manage"]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -14570,6 +14730,8 @@ paths:
       responses:
         '200':
           description: Updated
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AuthProvider' }
@@ -14577,8 +14739,10 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
     delete:
       operationId: deleteAuthProvider
@@ -14750,6 +14914,8 @@ paths:
       responses:
         '200':
           description: Service account (without clientSecret)
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ServiceAccount' }
@@ -14774,6 +14940,7 @@ paths:
       x-oea-authorization: {"access": "permission", "permissions": ["service-account:manage"], "conditions": [{"when": "request body sets or changes roles", "permissions": ["role:assign"]}]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -14782,6 +14949,8 @@ paths:
       responses:
         '200':
           description: Updated
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ServiceAccount' }
@@ -14798,12 +14967,14 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422':
           description: Unknown or non-assignable role, or the name is already taken by a service account (ignoring case)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
     delete:
       operationId: deleteServiceAccount
@@ -14817,6 +14988,7 @@ paths:
       x-oea-authorization: {"access": "permission", "permissions": ["service-account:manage"]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       responses:
         '204':
           description: Deactivated
@@ -14835,6 +15007,8 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /admin/service-accounts/{id}/credentials/rotate:
@@ -14934,6 +15108,8 @@ paths:
       responses:
         '200':
           description: Second-factor policy
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SecondFactorPolicy' }
@@ -14950,6 +15126,8 @@ paths:
         `settings.second-factor-policy-changed` with the old and the new values.
       tags: [Admin]
       x-oea-authorization: {"access": "permission", "permissions": ["settings:manage"]}
+      parameters:
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -14958,14 +15136,18 @@ paths:
       responses:
         '200':
           description: Policy changed
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/SecondFactorPolicy' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /admin/settings/password-policy:
@@ -14978,6 +15160,8 @@ paths:
       responses:
         '200':
           description: Password policy
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PasswordPolicy' }
@@ -14996,6 +15180,8 @@ paths:
         `settings.password-policy-changed` with the old and the new values.
       tags: [Admin]
       x-oea-authorization: {"access": "permission", "permissions": ["settings:manage"]}
+      parameters:
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -15004,14 +15190,18 @@ paths:
       responses:
         '200':
           description: Policy changed
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PasswordPolicy' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /admin/audit/retention:
@@ -15295,6 +15485,8 @@ paths:
       responses:
         '200':
           description: Person
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Person' }
@@ -15459,6 +15651,7 @@ paths:
       x-oea-authorization: {"access": "permission", "permissions": ["person:manage"]}
       parameters:
         - $ref: '#/components/parameters/PersonIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -15467,6 +15660,8 @@ paths:
       responses:
         '200':
           description: Status changed
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Person' }
@@ -15479,12 +15674,14 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422':
           description: The person is a service account
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /admin/persons/{personId}/identities:
@@ -15553,12 +15750,15 @@ paths:
           in: path
           required: true
           schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       responses:
         '204': { description: Binding removed }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /admin/persons/{personId}/role-assignments:
@@ -15875,6 +16075,7 @@ paths:
           in: path
           required: true
           schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -15883,6 +16084,8 @@ paths:
       responses:
         '200':
           description: Updated
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/IdpGroupMapping' }
@@ -15896,12 +16099,14 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422':
           description: Unknown provider or role, or invalid group identifier format
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
     delete:
       operationId: deleteIdpGroupMapping
@@ -15917,6 +16122,7 @@ paths:
           in: path
           required: true
           schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       responses:
         '204':
           description: Deleted
@@ -15925,6 +16131,8 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /admin/persons/{personId}/entity-link:
@@ -15942,6 +16150,7 @@ paths:
       x-oea-authorization: {"access": "permission", "permissions": ["person:manage"]}
       parameters:
         - $ref: '#/components/parameters/PersonIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -15950,6 +16159,8 @@ paths:
       responses:
         '200':
           description: Link set or removed
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PersonEntityLinkResult' }
@@ -15958,6 +16169,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422':
           description: |
@@ -15966,6 +16178,7 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /admin/access-review:
@@ -16023,6 +16236,8 @@ paths:
       responses:
         '200':
           description: The configured entries
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/HistoryVisibility' }
@@ -16041,6 +16256,8 @@ paths:
         answer is the new configuration.
       tags: [Admin]
       x-oea-authorization: {"access": "permission", "permissions": ["visibility:configure"]}
+      parameters:
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -16049,14 +16266,18 @@ paths:
       responses:
         '200':
           description: Updated
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/HistoryVisibility' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /admin/property-visibility/override-roles:
@@ -16069,6 +16290,8 @@ paths:
       responses:
         '200':
           description: Override role list (empty by default)
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PropertyVisibilityOverride' }
@@ -16085,6 +16308,8 @@ paths:
         holds (SoD-6); the same list again writes no event.
       tags: [Admin]
       x-oea-authorization: {"access": "permission", "permissions": ["visibility:configure"]}
+      parameters:
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
       requestBody:
         required: true
         content:
@@ -16093,12 +16318,16 @@ paths:
       responses:
         '200':
           description: Updated
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PropertyVisibilityOverride' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422':

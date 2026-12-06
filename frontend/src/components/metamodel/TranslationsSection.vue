@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { fetchMetamodelLabels, updateMetamodelLabels, type MetamodelLabel } from '../../api/metamodel'
 import { currentLanguage, LANGUAGES, type Language } from '../../i18n'
 import { loadLabels } from '../../i18n/labels'
+import StaleVersionNotice from '../StaleVersionNotice.vue'
 import { rejectionMessage } from './messages'
 
 // Translated labels of the metamodel per language in SCR-030 (US-140, REQ-152; design D5 of
@@ -20,6 +21,9 @@ const failure = ref<string>()
 const notice = ref<string>()
 const saving = ref(false)
 const loading = ref(false)
+// the version of the language the save sends (ADR-052); `stale`: someone else changed the labels, the input stays until "Reload"
+const version = ref(1)
+const stale = ref(false)
 
 const languageItems = computed(() => LANGUAGES.map((value) => ({ label: t(`languages.${value}`), value })))
 const shown = computed(() => {
@@ -39,8 +43,11 @@ const changed = computed(() =>
 async function load() {
   loading.value = true
   failure.value = undefined
+  stale.value = false
   try {
-    entries.value = await fetchMetamodelLabels(locale.value, props.fetchFn)
+    const current = await fetchMetamodelLabels(locale.value, props.fetchFn)
+    entries.value = current.labels
+    version.value = current.version
     for (const key of Object.keys(texts)) {
       delete texts[key]
     }
@@ -70,9 +77,13 @@ async function save() {
   }
   saving.value = true
   try {
-    const outcome = await updateMetamodelLabels(locale.value, update, props.fetchFn)
+    const outcome = await updateMetamodelLabels(locale.value, update, version.value, props.fetchFn)
     if (!outcome.ok) {
-      failure.value = rejectionMessage(outcome.rejection)
+      if (outcome.rejection.status === 412) {
+        stale.value = true
+      } else {
+        failure.value = rejectionMessage(outcome.rejection)
+      }
       return
     }
     notice.value = t('metamodel.translation.saved', Object.keys(update).length)
@@ -107,6 +118,7 @@ async function save() {
         />
       </div>
     </div>
+    <StaleVersionNotice v-if="stale" @reload="load" />
     <UAlert v-if="failure" data-testid="translation-failure" color="error" variant="subtle" :description="failure" />
     <UAlert v-if="notice" data-testid="translation-notice" color="success" variant="subtle" :description="notice" />
     <div class="overflow-x-auto rounded-lg border border-default">

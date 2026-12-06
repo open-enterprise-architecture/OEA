@@ -1,4 +1,5 @@
 import type { components } from './generated/schema'
+import { ifMatch } from './ifMatch'
 import { readRejection, type Rejection } from './problem'
 import { currentCsrfToken } from './session'
 
@@ -65,17 +66,26 @@ export async function fetchPersonLinkMapping(fetchFn: typeof fetch = fetch): Pro
   return (await response.json()) as PersonLinkMapping
 }
 
-/** PUT /admin/property-visibility/person-link-mapping: sets the mapping or, with a null property, clears it (422 naming `propertyDefId`). */
+/**
+ * PUT /admin/property-visibility/person-link-mapping with `If-Match`: sets the mapping or, with a null property, clears it
+ * (412 for a stale version, 422 naming `propertyDefId`).
+ */
 export async function updatePersonLinkMapping(
   propertyDefId: string | null,
   accountAttribute: PersonLinkMapping['accountAttribute'],
+  version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<WriteOutcome<PersonLinkMapping>> {
   const csrfToken = currentCsrfToken()
   const response = await fetchFn(MAPPING, {
     method: 'PUT',
     credentials: 'same-origin',
-    headers: { ...JSON_HEADERS, 'Content-Type': 'application/json', ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}) },
+    headers: {
+      ...JSON_HEADERS,
+      'Content-Type': 'application/json',
+      'If-Match': ifMatch(version),
+      ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}),
+    },
     body: JSON.stringify({ propertyDefId, accountAttribute }),
   })
   if (!response.ok) {

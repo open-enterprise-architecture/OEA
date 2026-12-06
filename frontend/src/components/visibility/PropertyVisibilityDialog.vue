@@ -9,17 +9,21 @@ import {
   type VisibilityChange,
   type VisibilityMode,
 } from '../../api/visibility'
+import StaleVersionNotice from '../StaleVersionNotice.vue'
 
 // The edit dialog of SCR-032 (US-124 AC1–AC3, US-125 AC2, AC3; design D5 of
 // us-124-property-visibility): only the fields of the chosen mode, inline validation without a
 // request, and the fields named by a 422.
 const props = defineProps<{
   entry: PropertyVisibilityEntry
+  /** the version of the whole configuration the page read (`If-Match`, ADR-052) */
+  version: number
   roles: AuthorizationRole[]
   connectionTypes: { id: string; name: string }[]
   fetchFn?: typeof fetch
 }>()
-const emit = defineEmits<{ saved: [entries: PropertyVisibilityEntry[]]; cancel: [] }>()
+// `reload`: the configuration was changed by someone else (412); the page reads it again
+const emit = defineEmits<{ saved: [entries: PropertyVisibilityEntry[], version: number]; cancel: []; reload: [] }>()
 const { t } = useI18n()
 
 const mode = ref<VisibilityMode>(props.entry.visibilityMode ?? 'public')
@@ -29,6 +33,7 @@ const scopingType = ref<string | undefined>(props.entry.scopingConnectionType ??
 const invalid = ref<string[]>([])
 const failure = ref<string>()
 const saving = ref(false)
+const stale = ref(false)
 
 const modeItems = computed(() => [
   { value: 'public', label: t('visibility.mode.public'), description: t('visibility.mode.publicHint') },
@@ -61,14 +66,19 @@ async function save() {
   const request = change()
   invalid.value = invalidFields(request)
   failure.value = undefined
+  stale.value = false
   if (invalid.value.length > 0) {
     return
   }
   saving.value = true
   try {
-    const outcome = await updatePropertyVisibility([request], props.fetchFn)
+    const outcome = await updatePropertyVisibility([request], props.version, props.fetchFn)
     if (outcome.ok) {
-      emit('saved', outcome.value)
+      emit('saved', outcome.value, outcome.version)
+      return
+    }
+    if (outcome.rejection.status === 412) {
+      stale.value = true
       return
     }
     // a 422 names the fields as [0].readRoles
@@ -134,6 +144,7 @@ async function save() {
       <USelect v-model="scopingType" data-testid="visibility-scoping-select" :items="typeItems" class="w-72" />
     </UFormField>
 
+    <StaleVersionNotice v-if="stale" @reload="emit('reload')" />
     <UAlert v-if="failure" data-testid="visibility-failure" color="error" variant="subtle" :description="failure" />
 
     <div class="mt-auto flex justify-end gap-2">

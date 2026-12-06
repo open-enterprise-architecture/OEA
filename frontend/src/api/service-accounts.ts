@@ -1,4 +1,5 @@
 import type { components } from './generated/schema'
+import { ifMatch } from './ifMatch'
 import { readRejection, RequestRejected, type Rejection } from './problem'
 import { currentCsrfToken } from './session'
 import type { AuthorizationRole } from './roles'
@@ -25,7 +26,13 @@ async function read<T>(path: string, fetchFn: typeof fetch): Promise<T> {
   return (await response.json()) as T
 }
 
-async function write<T>(method: string, path: string, body: unknown, fetchFn: typeof fetch): Promise<Outcome<T>> {
+async function write<T>(
+  method: string,
+  path: string,
+  body: unknown,
+  version: number | undefined,
+  fetchFn: typeof fetch,
+): Promise<Outcome<T>> {
   const csrfToken = currentCsrfToken()
   const response = await fetchFn(path, {
     method,
@@ -33,6 +40,7 @@ async function write<T>(method: string, path: string, body: unknown, fetchFn: ty
     headers: {
       ...JSON_HEADERS,
       ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...(version !== undefined ? { 'If-Match': ifMatch(version) } : {}),
       ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}),
     },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
@@ -58,24 +66,25 @@ export function createServiceAccount(
   account: ServiceAccountWrite,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<ServiceAccountCreated>> {
-  return write('POST', BASE, account, fetchFn)
+  return write('POST', BASE, account, undefined, fetchFn)
 }
 
-/** PUT /admin/service-accounts/{id}: name, description and roles of an active account. */
+/** PUT /admin/service-accounts/{id} with `If-Match`: name, description and roles of an active account (412 for a stale version). */
 export function updateServiceAccount(
   id: string,
   account: ServiceAccountWrite,
+  version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<ServiceAccount>> {
-  return write('PUT', `${BASE}/${id}`, account, fetchFn)
+  return write('PUT', `${BASE}/${id}`, account, version, fetchFn)
 }
 
 /** POST /admin/service-accounts/{id}/credentials/rotate: a new secret, shown once; the old one is invalid. */
 export function rotateServiceAccountSecret(id: string, fetchFn: typeof fetch = fetch): Promise<Outcome<ServiceAccountCreated>> {
-  return write('POST', `${BASE}/${id}/credentials/rotate`, {}, fetchFn)
+  return write('POST', `${BASE}/${id}/credentials/rotate`, {}, undefined, fetchFn)
 }
 
-/** DELETE /admin/service-accounts/{id}: the final deactivation. */
-export function deactivateServiceAccount(id: string, fetchFn: typeof fetch = fetch): Promise<Outcome<void>> {
-  return write('DELETE', `${BASE}/${id}`, undefined, fetchFn)
+/** DELETE /admin/service-accounts/{id} with `If-Match`: the final deactivation (412 for a stale version). */
+export function deactivateServiceAccount(id: string, version: number, fetchFn: typeof fetch = fetch): Promise<Outcome<void>> {
+  return write('DELETE', `${BASE}/${id}`, undefined, version, fetchFn)
 }

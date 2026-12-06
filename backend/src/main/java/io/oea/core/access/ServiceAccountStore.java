@@ -31,7 +31,8 @@ public class ServiceAccountStore {
 	 * {@code secretExpiresAt} is null without an active secret.
 	 */
 	public record Account(UUID clientId, long personId, String name, String description, String status,
-			List<String> roles, Instant createdAt, Instant lastUsedAt, Instant rotatedAt, Instant secretExpiresAt) {
+			List<String> roles, Instant createdAt, Instant lastUsedAt, Instant rotatedAt, Instant secretExpiresAt,
+			int version) {
 
 		public boolean active() {
 			return "active".equals(this.status);
@@ -107,7 +108,7 @@ public class ServiceAccountStore {
 	 * name, ignoring case
 	 */
 	public void update(long personId, String name, String description) {
-		this.jdbc.update("UPDATE persons SET name = ?, description = ? WHERE id = ? AND person_type = 'service-account'",
+		this.jdbc.update("UPDATE persons SET name = ?, description = ?, version = version + 1 WHERE id = ? AND person_type = 'service-account'",
 				name, description, personId);
 	}
 
@@ -121,7 +122,7 @@ public class ServiceAccountStore {
 		endActive(clientId, "revoked", now, actor);
 		this.jdbc.update("""
 				UPDATE persons SET status = 'inactive', status_changed_at = ?, status_changed_by_person_id = ?,
-				       status_changed_by_admin_id = ?
+				       status_changed_by_admin_id = ?, version = version + 1
 				WHERE id = ? AND person_type = 'service-account'""", Timestamp.from(now), actor.personId(),
 				actor.adminId(), personId);
 	}
@@ -155,7 +156,7 @@ public class ServiceAccountStore {
 
 	private static final String SELECT = """
 			SELECT (SELECT c.client_id FROM machine_credentials c WHERE c.person_id = p.id LIMIT 1) AS client_id,
-			       p.id, p.name, p.description, p.status, p.created_at,
+			       p.id, p.name, p.description, p.status, p.created_at, p.version,
 			       ARRAY(SELECT a.role_id FROM role_assignments a
 			             WHERE a.person_id = p.id AND a.status = 'granted' AND a.valid_from <= ?
 			               AND (a.valid_to IS NULL OR a.valid_to > ?)
@@ -174,7 +175,7 @@ public class ServiceAccountStore {
 				rs.getString("description"), rs.getString("status"),
 				(roles != null) ? Arrays.asList((String[]) roles.getArray()) : List.of(),
 				rs.getTimestamp("created_at").toInstant(), instant(rs, "last_used_at"), instant(rs, "rotated_at"),
-				instant(rs, "expires_at"));
+				instant(rs, "expires_at"), rs.getInt("version"));
 	}
 
 	private static Instant instant(ResultSet rs, String column) throws SQLException {

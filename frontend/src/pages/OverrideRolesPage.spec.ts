@@ -71,6 +71,51 @@ describe('OverrideRolesPage', () => {
     expect(wrapper.get('[data-testid="override-failure"]').text()).toContain('could not be saved')
   })
 
+  // spec platform/optimistic-locking "Accepted If-Match values", "Version after a change"
+  it('sends the version it read and the new version on the next save', async () => {
+    const { wrapper, api } = await open()
+    await choose(wrapper, 'migration-support')
+    await save(wrapper)
+    await choose(wrapper, 'auditor')
+    await save(wrapper)
+    expect(api.ifMatches).toEqual([
+      { resource: 'override', header: '"2"' },
+      { resource: 'override', header: '"3"' },
+    ])
+    expect(api.overridePuts).toEqual([['migration-support'], ['migration-support', 'auditor']])
+  })
+
+  // spec platform/optimistic-locking "Conflict on the screen"
+  it('says that someone else changed the list, keeps the choice, and sends the current version after "Reload"', async () => {
+    const { wrapper, api } = await open({ staleOn: 'override' })
+    await choose(wrapper, 'migration-support')
+    await save(wrapper)
+    expect(wrapper.get('[data-testid="stale-version-notice"]').text()).toContain('Changed by someone else meanwhile')
+    expect(api.overridePuts).toEqual([])
+    // what was entered stays until the person reloads
+    expect(checked(wrapper, 'migration-support')).toBe(true)
+    expect(wrapper.find('[data-testid="override-failure"]').exists()).toBe(false)
+
+    await wrapper.get('[data-testid="stale-version-reload"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="stale-version-notice"]').exists()).toBe(false)
+    expect(checked(wrapper, 'migration-support')).toBe(false)
+
+    await choose(wrapper, 'migration-support')
+    await save(wrapper)
+    expect(api.ifMatches.at(-1)).toEqual({ resource: 'override', header: '"3"' })
+    expect(api.overridePuts).toEqual([['migration-support']])
+  })
+
+  // spec platform/optimistic-locking "If-Match required on writes": a 428 is a defect of the client
+  it('shows the generic error, not the notice, for a 428', async () => {
+    const { wrapper } = await open({ answer428: true })
+    await choose(wrapper, 'migration-support')
+    await save(wrapper)
+    expect(wrapper.find('[data-testid="stale-version-notice"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="override-failure"]').text()).toContain('could not be saved')
+  })
+
   it('shows the empty-list hint only while the list is empty', async () => {
     const empty = await open()
     expect(empty.wrapper.find('[data-testid="override-empty"]').exists()).toBe(true)

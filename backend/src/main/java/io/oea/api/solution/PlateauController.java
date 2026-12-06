@@ -1,5 +1,6 @@
 package io.oea.api.solution;
 
+import io.oea.api.IfMatch;
 import io.oea.api.generated.PlateausApi;
 import io.oea.api.generated.model.EntityHistoryActor;
 import io.oea.api.generated.model.Plateau;
@@ -67,8 +68,9 @@ public class PlateauController implements PlateausApi {
 	}
 
 	@Override
-	public ResponseEntity<PlateauGoLiveResult> goLivePlateau(UUID id, PlateauGoLiveRequest request) {
-		PlateauGoLive.Result result = this.goLive.goLive(principal(), id, request.getName());
+	public ResponseEntity<PlateauGoLiveResult> goLivePlateau(UUID id, String ifMatch, PlateauGoLiveRequest request) {
+		PlateauGoLive.Result result = this.goLive.goLive(principal(), id, IfMatch.expectedVersion(ifMatch),
+				request.getName());
 		return ResponseEntity.ok(new PlateauGoLiveResult().baseline(plateau(result.baseline()))
 			.realized(plateau(result.realized()))
 			.solutions(result.solutions().stream().map(SolutionController::result).toList()));
@@ -90,15 +92,19 @@ public class PlateauController implements PlateausApi {
 
 	@Override
 	public ResponseEntity<Plateau> getPlateau(UUID id) {
-		return ResponseEntity.ok(plateau(this.plateaus.get(id)));
+		return versioned(this.plateaus.get(id));
 	}
 
 	@Override
-	public ResponseEntity<Plateau> updatePlateau(UUID id, PlateauUpdate request) {
-		return ResponseEntity.ok(plateau(this.plateaus.update(principal(), id,
+	public ResponseEntity<Plateau> updatePlateau(UUID id, String ifMatch, PlateauUpdate request) {
+		return versioned(this.plateaus.update(principal(), id, IfMatch.expectedVersion(ifMatch),
 				new Plateaus.PlateauChange(request.getName(), request.getDescription(),
 						(request.getStatus() != null) ? request.getStatus().getValue() : null, request.getSucceeds(),
-						(request.getBasis() != null) ? request.getBasis().getValue() : null, request.getValidFrom()))));
+						(request.getBasis() != null) ? request.getBasis().getValue() : null, request.getValidFrom())));
+	}
+
+	private static ResponseEntity<Plateau> versioned(Plateaus.Plateau row) {
+		return ResponseEntity.ok().eTag(IfMatch.etag(row.version())).body(plateau(row));
 	}
 
 	static Plateau plateau(Plateaus.Plateau row) {
@@ -113,7 +119,8 @@ public class PlateauController implements PlateausApi {
 			.solutionCount(row.solutionCount())
 			.createdAt(row.createdAt().atOffset(ZoneOffset.UTC))
 			.createdBy(new EntityHistoryActor(row.createdById(), row.createdByName()))
-			.updatedAt((row.updatedAt() != null) ? row.updatedAt().atOffset(ZoneOffset.UTC) : null);
+			.updatedAt((row.updatedAt() != null) ? row.updatedAt().atOffset(ZoneOffset.UTC) : null)
+			.version(row.version());
 	}
 
 	private static OeaPrincipal principal() {

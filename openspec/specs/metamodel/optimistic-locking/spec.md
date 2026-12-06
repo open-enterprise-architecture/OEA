@@ -27,11 +27,11 @@ Trace: UC-04 A5, REQ-032 (trade-offs), owner decision 2026-11-04
 - **WHEN** an administrator adds an enum value to a property definition in version 1
 - **THEN** the property definition has version 2
 
-### Requirement: Rejecting a stale write
+### Requirement: Rejecting a stale or unversioned write
 
-A write on a metatype, property definition or category, or on its mappings, enum values or re-import setting, SHALL be rejected with 412 and problem type `stale-version` when its `If-Match` does not name the current version; nothing SHALL change. Without `If-Match` the write SHALL proceed as before.
+A write on a metatype, property definition or category, or on its mappings, enum values or re-import setting, SHALL be rejected with 412 `stale-version` when its `If-Match` does not name the current version, and with 428 without `If-Match`; nothing SHALL change.
 
-Trace: UC-04 A5, REQ-032 (trade-offs), owner decision 2026-11-04
+Trace: UC-04 A5, REQ-032 (trade-offs), ADR-052, owner decisions 2026-11-04 and 2026-12-06
 
 #### Scenario: Two administrators change the same metatype
 
@@ -47,4 +47,4 @@ Trace: UC-04 A5, REQ-032 (trade-offs), owner decision 2026-11-04
 #### Scenario: Write without If-Match
 
 - **WHEN** an API client changes a property category without `If-Match`
-- **THEN** the change succeeds and the version grows by one
+- **THEN** the request is rejected with 428, and the category and its version are unchanged

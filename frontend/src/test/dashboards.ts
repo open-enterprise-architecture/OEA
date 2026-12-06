@@ -68,7 +68,7 @@ const P2_ID = '10000000-0000-4000-8000-000000000002'
 const P3_ID = '10000000-0000-4000-8000-000000000003'
 
 function property(id: string, name: string, dataType: PropertyDefinitionDetail['dataType'], extra: Partial<PropertyDefinitionDetail> = {}): PropertyDefinitionDetail {
-  return { id, name, dataType, ...extra }
+  return { id, name, dataType, version: 1, ...extra }
 }
 
 const PROPERTIES: PropertyDefinitionDetail[] = [
@@ -92,6 +92,7 @@ export const METATYPES: MetatypeDetail[] = [
     name: 'Application Component',
     abbreviation: 'AC',
     isConnection: false,
+    version: 1,
     propertyMappings: PROPERTIES.map((propertyDefinition, index) => ({
       id: `20000000-0000-4000-8000-00000000000${index + 1}`,
       propertyDefinition,
@@ -100,8 +101,8 @@ export const METATYPES: MetatypeDetail[] = [
       sortOrder: index,
     })),
   },
-  { id: 'e0000000-0000-4000-8000-000000000002', name: 'Data Object', abbreviation: 'DO', isConnection: false, propertyMappings: [] },
-  { id: 'e0000000-0000-4000-8000-000000000003', name: 'Information Flow', abbreviation: 'IF', isConnection: true, propertyMappings: [] },
+  { id: 'e0000000-0000-4000-8000-000000000002', name: 'Data Object', abbreviation: 'DO', isConnection: false, version: 1, propertyMappings: [] },
+  { id: 'e0000000-0000-4000-8000-000000000003', name: 'Information Flow', abbreviation: 'IF', isConnection: true, version: 1, propertyMappings: [] },
 ]
 
 const AGGREGATION_SUM = { metatypeId: APPLICATION_ID, propertyDefId: INVESTMENT_ID, function: 'sum' as const }

@@ -46,7 +46,7 @@ Besides the manual link, an account can be linked to its person element **throug
 - **Responsibilities stay with the elements:** deactivating or offboarding an account, or unbinding its identity, only ends the link; the person element and its *Responsible* connections stay unchanged, and the link returns when the account is active again.
 - **The property must be write-restricted:** it needs the visibility mode *Role-based* (otherwise `422` naming `propertyDefId`), so that only the roles you chose can write values that link accounts. While it is the mapping property, its mode cannot leave *Role-based* (`422` naming `visibilityMode`). Deleting the property, or removing it from the entity type of persons, clears the mapping and its links.
 - **Separation of duties:** a request that would give **your own** account a new link – writing your own value, restoring an element, a go-live or binding an identity to your own account – is refused with `403`, recorded as `authz.denied` with the reason `self-administration`, and nothing changes. Together with the write restriction, a writer cannot link their own account to an element that carries scope. A service account with a write role writes values for others; choose the write roles with care.
-- The change of the mapping is audited as `visibility.person-link-mapping-changed`. `GET` and `PUT /admin/property-visibility/person-link-mapping` read (`visibility:configure` or `person:manage`) and set (`visibility:configure`) it: `{"propertyDefId": "<ID>", "accountAttribute": "idp-subject"}`, or `{"propertyDefId": null}` to clear it. `GET /admin/persons/{personId}` shows `mappedEntityId`, `linkSource` (`manual` or `mapping`) and `mappingConflict`; the link that counts for visibility is `entityId` if set, else `mappedEntityId`.
+- The change of the mapping is audited as `visibility.person-link-mapping-changed`. `GET` and `PUT /admin/property-visibility/person-link-mapping` read (`visibility:configure` or `person:manage`) and set (`visibility:configure`, with `If-Match`) it: `{"propertyDefId": "<ID>", "accountAttribute": "idp-subject"}`, or `{"propertyDefId": null}` to clear it. `GET /admin/persons/{personId}` shows `mappedEntityId`, `linkSource` (`manual` or `mapping`) and `mappingConflict`; the link that counts for visibility is `entityId` if set, else `mappedEntityId`.
 
 ## Override roles {#override-roles}
 
@@ -90,17 +90,19 @@ Without a setting, every role shows *Restricted*. A person with several roles se
 - `PUT /admin/property-visibility` changes the listed properties in one step, for example:
 
   ```bash
+  # the version of the whole configuration is the ETag of the list
+  ETAG=$(curl "${auth[@]}" -s -o /dev/null -D - "$OEA/admin/property-visibility" | tr -d '\r' | awk -F': ' 'tolower($1) == "etag" {print $2}')
   jq -n --arg id "$PROPERTY_ID" '[{propertyDefId: $id, visibilityMode: "role-restricted",
     readRoles: ["enterprise-architect", "auditor"], writeRoles: ["enterprise-architect"]}]' |
-    curl "${auth[@]}" -X PUT -d @- "$OEA/admin/property-visibility"
+    curl "${auth[@]}" -X PUT -H "If-Match: $ETAG" -d @- "$OEA/admin/property-visibility"
   ```
 
-  An invalid entry answers `422` with the field in `invalidFields`, such as `[0].readRoles`, and nothing changes.
+  The list is one resource with one version, carried only in the `ETag` of the answer; `PUT` needs it as `If-Match`. An invalid entry answers `422` with the field in `invalidFields`, such as `[0].readRoles`, and nothing changes.
 
-- `GET` and `PUT /admin/property-visibility/person-metatype` read and set the entity type of persons, for example `{"metatypeId": "<entity type ID>"}`, or `{"metatypeId": null}` for none. A connection type or an unknown entity type answers `422` with `metatypeId` in `invalidFields`.
+- `GET` and `PUT /admin/property-visibility/person-metatype` read and set the entity type of persons, for example `{"metatypeId": "<entity type ID>"}`, or `{"metatypeId": null}` for none. A connection type or an unknown entity type answers `422` with `metatypeId` in `invalidFields`. The setting has its own `version`, which `PUT` needs as `If-Match`.
 
-- `GET` and `PUT /admin/property-visibility/override-roles` read and replace the override roles, for example `{"roles": ["migration-support"]}`. An unknown role answers `422` with `roles` in `invalidFields`; more than 20 roles answer `400`.
+- `GET` and `PUT /admin/property-visibility/override-roles` read and replace the override roles, for example `{"roles": ["migration-support"]}`. An unknown role answers `422` with `roles` in `invalidFields`; more than 20 roles answer `400`. The list has its own `version` for `If-Match`.
 
-- `GET` and `PUT /admin/history-visibility` read and change the settings of the change history, for example `{"entries": [{"roleId": "viewer", "metatypeId": "<entity type ID>", "mode": "hide"}]}`. `show-restricted` removes an entry. A change holds 1 to 500 entries; an unknown role, entity type or mode answers `422` with the entry in `invalidFields`, such as `entries[0].roleId`, and nothing changes.
+- `GET` and `PUT /admin/history-visibility` read and change the settings of the change history, for example `{"entries": [{"roleId": "viewer", "metatypeId": "<entity type ID>", "mode": "hide"}]}`. `show-restricted` removes an entry. A change holds 1 to 500 entries; an unknown role, entity type or mode answers `422` with the entry in `invalidFields`, such as `entries[0].roleId`, and nothing changes. The settings have their own `version` for `If-Match`.
 
-All need `visibility:configure`.
+All need `visibility:configure`. Every `PUT` of this page needs the header `If-Match` with the version read (see [the version round trip](../api/#versions)); the account mapping, the override roles, the person metatype, the history settings and the list of properties each have their own, so that saving one does not invalidate the others. If someone else changed the setting after you opened the page, the page says "Changed by someone else meanwhile" and offers *Reload*; your input stays until you reload.

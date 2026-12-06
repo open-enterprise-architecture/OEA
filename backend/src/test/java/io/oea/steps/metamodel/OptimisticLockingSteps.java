@@ -107,7 +107,9 @@ public class OptimisticLockingSteps {
 
 	@When("an API client renames the category without If-Match")
 	public void renameCategory() throws Exception {
-		this.response = send("PUT", this.element, object().put("name", unique("Category")), null);
+		// the request reaches the application as written: the filter of the tests that adds the version is off
+		this.response = this.shared.send("PUT", this.element, object().put("name", unique("Category")).toString(),
+				this.shared.metamodelAdmin(), Map.of("X-Test-Without-Version-Filter", "true"));
 	}
 
 	@Then("the response contains version {int} and the ETag {string}")
@@ -162,6 +164,18 @@ public class OptimisticLockingSteps {
 	@Then("the property definition still exists")
 	public void stillExists() throws Exception {
 		propertyVersion(2);
+	}
+
+	@Then("the property category still has version {int}")
+	public void categoryVersion(int version) throws Exception {
+		String id = this.element.substring(this.element.lastIndexOf('/') + 1);
+		for (JsonNode category : body(send("GET", "/api/v1/metamodel/property-categories", null, null))) {
+			if (id.equals(category.path("id").asString())) {
+				assertThat(category.path("version").asInt()).isEqualTo(version);
+				return;
+			}
+		}
+		throw new AssertionError("no property category " + id);
 	}
 
 	@Then("the change succeeds with version {int}")

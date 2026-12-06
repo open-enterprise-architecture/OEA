@@ -35,12 +35,12 @@ function movesTree(): TreeNode {
 
 const mounted: VueWrapper[] = []
 
-async function tree(canManage: boolean, root: TreeNode = movesTree(), rejectMoves?: 404 | 422) {
+async function tree(canManage: boolean, root: TreeNode = movesTree(), rejectMoves?: 404 | 422, staleOnce?: boolean) {
   const recorded: TreeRequest[] = []
   const router = testRouter()
   await router.push('/')
   const wrapper = mount(NavigationTree, {
-    props: { canManage, fetchFn: navigationApi({ tree: root, recorded, rejectMoves }) },
+    props: { canManage, fetchFn: navigationApi({ tree: root, recorded, rejectMoves, staleOnce }) },
     global: { plugins: [ui, router] },
     attachTo: document.body,
   })
@@ -161,10 +161,11 @@ describe('NavigationTree entries and moves', () => {
         path: `/api/v1/tree-nodes/${FINANCE}/items/${WORKDAY}/position`,
         method: 'PUT',
         body: { nodeId: FINANCE, position: 3 },
+        ifMatch: '"1"',
       })
       expect(labels(FINANCE)).toEqual(['SAP ERP', 'Cloud Migration', 'Legacy CRM', 'Workday'])
     } else {
-      expect(moves(recorded).at(-1)).toEqual({ path: `/api/v1/tree-nodes/${FINANCE}/items/${WORKDAY}/position`, method: 'PUT', body })
+      expect(moves(recorded).at(-1)).toEqual({ path: `/api/v1/tree-nodes/${FINANCE}/items/${WORKDAY}/position`, method: 'PUT', body, ifMatch: '"1"' })
       expect(labels(folderId).length).toBeGreaterThan(0)
     }
     expect(outcome.marker).toBe('valid')
@@ -178,6 +179,7 @@ describe('NavigationTree entries and moves', () => {
       path: `/api/v1/tree-nodes/${EMPTY}/position`,
       method: 'PUT',
       body: { parentId: INITIATIVES, position: 1 },
+      ifMatch: '"1"',
     })
     expect([...folderEl(INITIATIVES).querySelectorAll('[data-testid="tree-folder-name"]')].map((el) => el.textContent?.trim())).toEqual([
       'Initiatives',
@@ -255,7 +257,7 @@ describe('NavigationTree entries and moves', () => {
   it('moves an entry up and down', async () => {
     const { recorded } = await tree(true)
     await choose(await itemMenu(WORKDAY), 'Move up')
-    expect(moves(recorded).at(-1)).toEqual({ path: `/api/v1/tree-nodes/${FINANCE}/items/${WORKDAY}/position`, method: 'PUT', body: { nodeId: FINANCE, position: 0 } })
+    expect(moves(recorded).at(-1)).toEqual({ path: `/api/v1/tree-nodes/${FINANCE}/items/${WORKDAY}/position`, method: 'PUT', body: { nodeId: FINANCE, position: 0 }, ifMatch: '"1"' })
     expect(labels(FINANCE)).toEqual(['Workday', 'SAP ERP', 'Cloud Migration', 'Legacy CRM'])
     await choose(await itemMenu(WORKDAY), 'Move down')
     expect(moves(recorded).at(-1)?.body).toEqual({ nodeId: FINANCE, position: 1 })
@@ -274,7 +276,7 @@ describe('NavigationTree entries and moves', () => {
   it('moves a folder up', async () => {
     const { recorded } = await tree(true)
     await choose(await folderMenu(EMPTY), 'Move up')
-    expect(moves(recorded).at(-1)).toEqual({ path: `/api/v1/tree-nodes/${EMPTY}/position`, method: 'PUT', body: { parentId: ROOT_ID, position: 1 } })
+    expect(moves(recorded).at(-1)).toEqual({ path: `/api/v1/tree-nodes/${EMPTY}/position`, method: 'PUT', body: { parentId: ROOT_ID, position: 1 }, ifMatch: '"1"' })
   })
 
   // "Move to…"
@@ -308,7 +310,7 @@ describe('NavigationTree entries and moves', () => {
     await flushPromises()
     document.querySelector<HTMLButtonElement>('[data-testid="tree-move-submit"]')!.click()
     await flushPromises()
-    expect(moves(recorded).at(-1)).toEqual({ path: `/api/v1/tree-nodes/${FINANCE}/items/${SAP}/position`, method: 'PUT', body: { nodeId: EMPTY, position: 0 } })
+    expect(moves(recorded).at(-1)).toEqual({ path: `/api/v1/tree-nodes/${FINANCE}/items/${SAP}/position`, method: 'PUT', body: { nodeId: EMPTY, position: 0 }, ifMatch: '"1"' })
     expect(document.querySelector('[data-testid="tree-move-form"]')).toBeNull()
     expect(labels(EMPTY)).toEqual(['SAP ERP'])
   })
@@ -329,6 +331,41 @@ describe('NavigationTree entries and moves', () => {
     expect(folderRow(ROOT_ID).getAttribute('draggable')).toBeNull()
     expect(folderRow(EMPTY).getAttribute('draggable')).toBe('true')
     expect(itemRow(SAP).getAttribute('draggable')).toBe('true')
+  })
+
+  // spec platform/optimistic-locking "Navigation tree", "Conflict on the screen"
+  it('sends the version of the moved folder or entry as If-Match', async () => {
+    const root = movesTree()
+    root.children[0]!.items[1]!.version = 4
+    root.children[2]!.version = 6
+    const { recorded } = await tree(true, root)
+    await choose(await itemMenu(WORKDAY), 'Move up')
+    await choose(await folderMenu(EMPTY), 'Move up')
+    expect(moves(recorded).map((request) => request.ifMatch)).toEqual(['"4"', '"6"'])
+  })
+
+  it('reads the tree again and shows the notice instead of the move message for a stale version', async () => {
+    const { recorded } = await tree(true, movesTree(), undefined, true)
+    await choose(await itemMenu(WORKDAY), 'Move up')
+    expect(moves(recorded)).toHaveLength(1)
+    expect(document.querySelector('[data-testid="stale-version-notice"]')?.textContent).toContain('Changed by someone else meanwhile')
+    expect(document.querySelector('[data-testid="tree-change-error"]')).toBeNull()
+    // the tree is read again at once
+    expect(recorded.filter((request) => request.method === 'GET' && request.path === '/api/v1/views/explorer')).toHaveLength(2)
+
+    // "Reload" reads it once more and removes the notice
+    ;(document.querySelector('[data-testid="stale-version-reload"]') as HTMLElement).click()
+    await flushPromises()
+    expect(document.querySelector('[data-testid="stale-version-notice"]')).toBeNull()
+    expect(recorded.filter((request) => request.method === 'GET' && request.path === '/api/v1/views/explorer')).toHaveLength(3)
+  })
+
+  it('says the same for a drag that is rejected as stale', async () => {
+    const { recorded } = await tree(true, movesTree(), undefined, true)
+    await drag(itemRow(WORKDAY), folderRow(EMPTY))
+    expect(moves(recorded)).toHaveLength(1)
+    expect(document.querySelector('[data-testid="stale-version-notice"]')).not.toBeNull()
+    expect(document.querySelector('[data-testid="tree-change-error"]')).toBeNull()
   })
 
   // a move the server rejects

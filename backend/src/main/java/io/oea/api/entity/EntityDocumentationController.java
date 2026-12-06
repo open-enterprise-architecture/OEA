@@ -1,5 +1,6 @@
 package io.oea.api.entity;
 
+import io.oea.api.IfMatch;
 import io.oea.api.generated.EntityDocumentationApi;
 import io.oea.api.generated.model.AvailableChapterTemplate;
 import io.oea.api.generated.model.DocumentChapter;
@@ -93,7 +94,7 @@ public class EntityDocumentationController implements EntityDocumentationApi {
 				this.documentation.create(principal(), id, collectionId,
 						new EntityDocumentation.NewChapter(request.getParentId(), request.getPosition(), request.getTitle(),
 								request.getAlias(), request.getTemplateId()),
-						locale(locale), EntityHistoryController.expectedVersion(ifMatch)));
+						locale(locale), IfMatch.expectedVersion(ifMatch)));
 	}
 
 	@Override
@@ -107,14 +108,14 @@ public class EntityDocumentationController implements EntityDocumentationApi {
 			String ifMatch, DocumentChapterWriteBody request, String locale) {
 		return chapter(this.documentation.update(principal(), id, collectionId, chapterId,
 				new EntityDocumentation.ChapterText(request.getTitle(), request.getAlias(), request.getContent()),
-				locale(locale), EntityHistoryController.expectedVersion(ifMatch)));
+				locale(locale), IfMatch.expectedVersion(ifMatch)));
 	}
 
 	@Override
 	public ResponseEntity<EntityDocument> deleteDocumentChapter(Integer id, UUID collectionId, UUID chapterId,
 			String ifMatch, String locale) {
 		return versioned(HttpStatus.OK, this.documentation.delete(principal(), id, collectionId, chapterId, locale(locale),
-				EntityHistoryController.expectedVersion(ifMatch)));
+				IfMatch.expectedVersion(ifMatch)));
 	}
 
 	@Override
@@ -122,7 +123,7 @@ public class EntityDocumentationController implements EntityDocumentationApi {
 			String ifMatch, DocumentChapterMove request, String locale) {
 		return versioned(HttpStatus.OK,
 				this.documentation.move(principal(), id, collectionId, chapterId, request.getParentId(),
-						request.getPosition(), locale(locale), EntityHistoryController.expectedVersion(ifMatch)));
+						request.getPosition(), locale(locale), IfMatch.expectedVersion(ifMatch)));
 	}
 
 	@Override
@@ -167,7 +168,7 @@ public class EntityDocumentationController implements EntityDocumentationApi {
 	public ResponseEntity<DocumentChapter> restoreDocumentChapter(Integer id, UUID collectionId, UUID chapterId,
 			String ifMatch, DocumentChapterRestore request, String locale) {
 		return chapter(this.documentation.restore(principal(), id, collectionId, chapterId, request.getVersion(),
-				locale(locale), EntityHistoryController.expectedVersion(ifMatch)));
+				locale(locale), IfMatch.expectedVersion(ifMatch)));
 	}
 
 	/** The locale of the request, which has to be one the contract names. */

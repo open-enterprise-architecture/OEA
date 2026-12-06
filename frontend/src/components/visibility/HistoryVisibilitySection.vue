@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { fetchHistoryVisibility, updateHistoryVisibility, type HistoryVisibilityEntry, type HistoryVisibilityMode } from '../../api/history'
 import { rateLimitMessage, RequestRejected } from '../../api/problem'
 import type { AuthorizationRole } from '../../api/visibility'
+import StaleVersionNotice from '../StaleVersionNotice.vue'
 
 // The section "Change history" of SCR-032 (US-098; design D5 of us-098-entity-history): per
 // metatype, whether a change to a field a role may not read appears as "Restricted" or is hidden
@@ -19,6 +20,9 @@ const errors = ref<Record<string, boolean>>({})
 const failure = ref<string>()
 const saved = ref(false)
 const saving = ref(false)
+// the version the save sends (ADR-052); `stale`: someone else changed the settings, the draft stays until "Reload"
+const version = ref(1)
+const stale = ref(false)
 
 const metatypeItems = computed(() => props.metatypes.map((type) => ({ value: type.id, label: type.name })))
 const modeItems = computed(() => [
@@ -41,14 +45,22 @@ function reset() {
   errors.value = {}
 }
 
-onMounted(async () => {
-  metatype.value = props.metatypes[0]?.id
+async function load() {
   try {
-    entries.value = await fetchHistoryVisibility(props.fetchFn)
+    const config = await fetchHistoryVisibility(props.fetchFn)
+    entries.value = config.entries
+    version.value = config.version
+    stale.value = false
+    failure.value = undefined
   } catch (error) {
     failure.value = rateLimitMessage(error instanceof RequestRejected ? error.rejection : undefined) ?? t('visibility.history.loadFailed')
   }
   reset()
+}
+
+onMounted(() => {
+  metatype.value = props.metatypes[0]?.id
+  return load()
 })
 
 watch(metatype, () => {
@@ -62,12 +74,16 @@ async function save() {
   saving.value = true
   failure.value = undefined
   saved.value = false
+  stale.value = false
   try {
-    const result = await updateHistoryVisibility(sent, props.fetchFn)
+    const result = await updateHistoryVisibility(sent, version.value, props.fetchFn)
     if (result.ok) {
-      entries.value = result.value
+      entries.value = result.value.entries
+      version.value = result.value.version
       reset()
       saved.value = true
+    } else if (result.rejection.status === 412) {
+      stale.value = true
     } else {
       const invalid: Record<string, boolean> = {}
       for (const field of result.rejection.invalidFields) {
@@ -99,6 +115,7 @@ async function save() {
         class="w-72"
       />
     </UFormField>
+    <StaleVersionNotice v-if="stale" @reload="load" />
     <UAlert v-if="failure" data-testid="history-visibility-failure" color="error" variant="subtle" :description="failure" />
     <UAlert v-if="saved" data-testid="history-visibility-saved" color="success" variant="subtle" :description="t('visibility.history.saved')" />
     <div v-if="metatype" class="overflow-x-auto rounded-lg border border-default">

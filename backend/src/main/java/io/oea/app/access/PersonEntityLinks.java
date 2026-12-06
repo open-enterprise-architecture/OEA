@@ -5,9 +5,11 @@ import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.PermissionDenials;
 import io.oea.app.security.Sessions;
 import io.oea.app.shared.InvalidAccessRequestException;
+import io.oea.app.shared.Versions;
 import io.oea.audit.AuditEvent;
 import io.oea.audit.AuditWriter;
 import io.oea.core.access.PersonStore;
+import io.oea.core.shared.RowVersions;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -25,6 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PersonEntityLinks implements PropertyAccess.PersonEntityLinksView {
 
+	private final Versions versions;
+
 	private final PersonStore persons;
 
 	private final AuditWriter audit;
@@ -33,7 +37,9 @@ public class PersonEntityLinks implements PropertyAccess.PersonEntityLinksView {
 
 	private final Clock clock;
 
-	public PersonEntityLinks(PersonStore persons, AuditWriter audit, PermissionDenials denials, Clock clock) {
+	public PersonEntityLinks(PersonStore persons, AuditWriter audit, PermissionDenials denials, Clock clock,
+			Versions versions) {
+		this.versions = versions;
 		this.persons = persons;
 		this.audit = audit;
 		this.denials = denials;
@@ -41,7 +47,7 @@ public class PersonEntityLinks implements PropertyAccess.PersonEntityLinksView {
 	}
 
 	/** The link of a person after a change, with the name of the element. */
-	public record Link(long personId, Integer entityId, String entityName, Instant linkedAt) {
+	public record Link(long personId, Integer entityId, String entityName, Instant linkedAt, int version) {
 	}
 
 	/**
@@ -54,7 +60,7 @@ public class PersonEntityLinks implements PropertyAccess.PersonEntityLinksView {
 	 * @throws AccessConflictException if another account links the element (409)
 	 */
 	@Transactional
-	public Link set(OeaPrincipal principal, long personId, Integer entityId) {
+	public Link set(OeaPrincipal principal, long personId, Long expectedVersion, Integer entityId) {
 		PersonStore.LockedPerson locked = this.persons.lockPerson(personId)
 			.orElseThrow(() -> new NoSuchElementException("no person " + personId));
 		if (principal.personId() != null && principal.personId() == personId) {
@@ -62,6 +68,7 @@ public class PersonEntityLinks implements PropertyAccess.PersonEntityLinksView {
 					PermissionDenials.SELF_ADMINISTRATION);
 			throw new SelfAdministrationException();
 		}
+		this.versions.check(RowVersions.Row.PERSON, personId, "person", expectedVersion);
 		if ("service-account".equals(locked.personType())) {
 			throw new InvalidAccessRequestException("personId", "A service account cannot be linked to an element.");
 		}
@@ -84,7 +91,8 @@ public class PersonEntityLinks implements PropertyAccess.PersonEntityLinksView {
 				AuditEvent.Severity.WARNING, AuditEvent.Outcome.SUCCESS, AuditEvent.Source.API, Sessions.actor(principal),
 				"person", Long.toString(personId), details));
 		String name = (entityId != null) ? this.persons.entityName(entityId) : null;
-		return new Link(personId, entityId, name, this.clock.instant());
+		return new Link(personId, entityId, name, this.clock.instant(),
+				this.versions.current(RowVersions.Row.PERSON, personId, "person"));
 	}
 
 	/**

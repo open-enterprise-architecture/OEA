@@ -48,7 +48,7 @@ function overviewApi(me: unknown, catalogs: unknown[]): typeof fetch {
 function catalog(
   applications: Application[],
   query: Record<string, string | string[]> = {},
-  options: { catalog?: { id: string; [key: string]: unknown }; metatypes?: unknown[]; me?: unknown } = {},
+  options: { catalog?: { id: string; [key: string]: unknown }; metatypes?: unknown[]; me?: unknown; staleOnce?: boolean } = {},
 ): Story {
   return {
     render: () => ({
@@ -136,6 +136,20 @@ export const ColumnConfiguration: Story = {
     await expect(await dialog.findByText('External ID')).toBeInTheDocument()
     await userEvent.click(dialog.getByRole('button', { name: 'Move Status up' }))
     await expect(dialog.getAllByTestId('column-name')[5]).toHaveTextContent('Status')
+  },
+}
+
+// A save of the columns for a catalog that someone else changed meanwhile (ADR-052): the dialog says so and offers "Reload".
+export const StaleVersion: Story = {
+  ...catalog(APPLICATIONS, {}, { staleOnce: true }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: 'Configure columns' }))
+    const dialog = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await dialog.findByRole('button', { name: 'Move Status up' }))
+    await userEvent.click(dialog.getByTestId('columns-save'))
+    await expect(await dialog.findByTestId('stale-version-notice')).toHaveTextContent('Changed by someone else meanwhile')
+    await expect(dialog.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
   },
 }
 

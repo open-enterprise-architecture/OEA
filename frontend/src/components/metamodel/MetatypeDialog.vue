@@ -114,7 +114,7 @@ async function submit(version = props.metatype?.version) {
   }
   try {
     const outcome = props.metatype
-      ? await updateMetatype(props.metatype.id, body, version, props.fetchFn)
+      ? await updateMetatype(props.metatype.id, body, version ?? props.metatype.version, props.fetchFn)
       : await createMetatype(body, props.fetchFn)
     if (outcome.ok) {
       stale.value = false

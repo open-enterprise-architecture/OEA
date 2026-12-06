@@ -90,6 +90,8 @@ With the permissions to change the tree, you arrange folders and entries in the 
 
 A move keeps the rules of the tree: at most 10 levels, at most 200 entries per folder, unique folder names, and an entry only once per folder. Reordering within a full folder is possible. Otherwise the sidebar says *It cannot be moved there. The tree may have changed meanwhile.* If a folder or entry no longer exists because someone else changed the tree meanwhile, the sidebar reads the current tree again.
 
+If someone else changed the tree after you read it, the sidebar reads the tree again and says "Changed by someone else meanwhile" with *Reload*; repeat your move.
+
 ## Remove an entry from the tree
 
 The button *×* next to an entry removes it from that folder. Only this entry is removed: the catalog, entity or solution itself and its entries in other folders stay.
@@ -109,7 +111,7 @@ Every change of the tree, moves included, is recorded in the audit trail.
 - `GET /views/browser` returns the top level of the browser: `currentState` with the counts `components`, `connections`, `catalogs` and `diagrams`, `plateaus` (each with its `solutions`) and `projects`; a solution has `id`, `name`, `status` and the number of its changes in `components`.
 - `GET /views/browser/items` returns one page of a category, ordered by name: `scope` (`current-state` or `solution`), `category` (`components`, `connections`, `catalogs` or `diagrams`; a solution has `components` only; an item of a diagram has the `notation` of its viewpoint), `solutionId` for a solution, and `page` and `pageSize` (1 to 200, default 50). A `pageSize` outside 1 to 200 is rejected with 400; a category that the scope does not have, or a `solutionId` that does not match the scope, with 422 naming `category` or `solutionId`; an unknown solution with 404.
 - `GET /views/explorer` returns the tree from the root as you see it, in its manual order: each folder with `id`, `name`, `parentId`, `sortOrder`, `items` and `children`; each entry with `itemType` (`catalog`, `entity`, `solution` or `diagram`), `referenceId` (catalog, solution or diagram ID) or `entityId`, `displayLabel`, `name`, `scope` and `deleted`.
-- `POST /tree-nodes` with `name` and `parentId` creates a folder; `PATCH /tree-nodes/{nodeId}` with `name` renames it; `DELETE /tree-nodes/{nodeId}` deletes it.
+- `POST /tree-nodes` with `name` and `parentId` creates a folder; `PATCH /tree-nodes/{nodeId}` with `name` renames it; `DELETE /tree-nodes/{nodeId}` deletes it. Every folder and every entry of the tree carries a `version`; renaming, deleting and moving a folder and removing or moving an entry need it as `If-Match` (see [the version round trip](../api/#versions)). Creating a folder or placing an entry needs none, and the renumbering of the siblings of a moved element does not change their versions.
 - `POST /tree-nodes/{nodeId}/items` with `itemType`, `referenceId` or `entityId` and an optional `displayLabel` places an entry; `DELETE /tree-nodes/{nodeId}/items/{itemId}` removes it.
 - `PUT /tree-nodes/{nodeId}/position` with `parentId` and `position` moves a folder; `PUT /tree-nodes/{nodeId}/items/{itemId}/position` with `nodeId` and `position` moves an entry. The position counts the entries you see, from 0.
 

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { createPlateau, updatePlateau, type Plateau, type PlateauBasis } from '../../api/plateaus'
+import { createPlateau, fetchPlateaus, updatePlateau, type Plateau, type PlateauBasis } from '../../api/plateaus'
 import { rateLimitMessage, type Rejection } from '../../api/problem'
+import StaleVersionNotice from '../StaleVersionNotice.vue'
 
 // The dialog "New plateau" and "Edit plateau" of SCR-065 (US-084, US-155; design D8 of
 // us-084-plateaus): name, description, planned date, and for a target or transition plateau the
@@ -16,7 +17,7 @@ const props = defineProps<{
   initial?: boolean
   fetchFn?: typeof fetch
 }>()
-const emit = defineEmits<{ saved: [plateau: Plateau]; cancel: [] }>()
+const emit = defineEmits<{ saved: [plateau: Plateau]; cancel: []; reloaded: [] }>()
 const { t } = useI18n()
 
 const NAME_MAX = 255
@@ -32,6 +33,9 @@ const basis = ref<PlateauBasis>(props.plateau?.basis ?? 'catalog')
 const failure = ref<string>()
 const errors = ref<Record<string, string>>({})
 const saving = ref(false)
+// the version the next save sends: the one read, or the current one after "Reload" (ADR-052)
+const version = ref(props.plateau?.version ?? 1)
+const stale = ref(false)
 
 const planned = computed(() => status.value === 'target' || status.value === 'transition')
 const statusItems = computed(() => [
@@ -57,6 +61,10 @@ const valid = computed(
 )
 
 function show(rejection: Rejection) {
+  if (rejection.status === 412) {
+    stale.value = true
+    return
+  }
   const field = rejection.invalidFields[0]
   if (rejection.status === 422 && field) {
     errors.value = { [field]: rejection.detail ?? t('plateaus.invalid') }
@@ -66,6 +74,34 @@ function show(rejection: Rejection) {
     failure.value = t('plateaus.forbidden')
   } else {
     failure.value = rateLimitMessage(rejection) ?? t('plateaus.saveFailed')
+  }
+}
+
+/** Loads the current plateau into the form; what was entered is replaced then. */
+async function reload() {
+  const id = props.plateau?.id
+  if (!id) {
+    return
+  }
+  try {
+    const current = (await fetchPlateaus(props.fetchFn)).find((candidate) => candidate.id === id)
+    if (!current) {
+      stale.value = false
+      failure.value = t('plateaus.saveFailed')
+      return
+    }
+    name.value = current.name
+    description.value = current.description ?? ''
+    validFrom.value = current.validFrom ?? ''
+    succeeds.value = current.succeeds ?? baseline.value?.id
+    basis.value = current.basis ?? 'catalog'
+    version.value = current.version
+    stale.value = false
+    failure.value = undefined
+    errors.value = {}
+    emit('reloaded')
+  } catch {
+    failure.value = t('common.backendUnreachable')
   }
 }
 
@@ -85,7 +121,7 @@ async function save() {
   saving.value = true
   try {
     const outcome = props.plateau
-      ? await updatePlateau(props.plateau.id, fields, props.fetchFn)
+      ? await updatePlateau(props.plateau.id, fields, version.value, props.fetchFn)
       : await createPlateau({ ...fields, status: status.value as 'baseline' | 'target' | 'transition' }, props.fetchFn)
     if (outcome.ok) {
       emit('saved', outcome.value)
@@ -137,6 +173,7 @@ async function save() {
       </UFormField>
     </template>
 
+    <StaleVersionNotice v-if="stale" @reload="reload" />
     <UAlert v-if="failure" data-testid="plateau-failure" color="error" variant="subtle" :description="failure" />
 
     <div class="flex justify-end gap-2">

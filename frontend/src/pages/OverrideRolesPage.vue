@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { rateLimitMessage, RequestRejected } from '../api/problem'
 import { fetchOverrideRoles, fetchRoles, updateOverrideRoles, type AuthorizationRole } from '../api/visibility'
+import StaleVersionNotice from '../components/StaleVersionNotice.vue'
 import { refreshSession, session } from '../session/store'
 
 // SCR-040 "Override roles" (UC-21, US-128, REQ-128; design D5 of us-128-override-role-list):
@@ -19,6 +20,9 @@ const failure = ref<string>()
 const saveFailure = ref<string>()
 const saving = ref(false)
 const saved = ref(false)
+// the version the save sends (ADR-052); `stale`: someone else changed the list, the choice stays until "Reload"
+const version = ref(1)
+const stale = ref(false)
 
 const canConfigure = computed(() =>
   (session.me?.permissions ?? []).some((entry) => entry.permission === 'visibility:configure'),
@@ -30,8 +34,10 @@ async function load() {
   try {
     const [allRoles, list] = await Promise.all([fetchRoles(props.fetchFn), fetchOverrideRoles(props.fetchFn)])
     roles.value = allRoles
-    stored.value = list
-    chosen.value = [...list]
+    stored.value = list.roles
+    chosen.value = [...list.roles]
+    version.value = list.version
+    stale.value = false
   } catch (error) {
     failure.value = rateLimitMessage(error instanceof RequestRejected ? error.rejection : undefined) ?? t('override.loadFailed')
   } finally {
@@ -60,13 +66,19 @@ function toggle(role: string, on: boolean) {
 
 async function save() {
   saveFailure.value = undefined
+  stale.value = false
   saving.value = true
   try {
-    const outcome = await updateOverrideRoles([...chosen.value], props.fetchFn)
+    const outcome = await updateOverrideRoles([...chosen.value], version.value, props.fetchFn)
     if (outcome.ok) {
-      stored.value = outcome.value
-      chosen.value = [...outcome.value]
+      stored.value = outcome.value.roles
+      chosen.value = [...outcome.value.roles]
+      version.value = outcome.value.version
       saved.value = true
+      return
+    }
+    if (outcome.rejection.status === 412) {
+      stale.value = true
       return
     }
     // a rejected change keeps the stored list
@@ -132,6 +144,7 @@ async function save() {
           />
         </div>
       </UFormField>
+      <StaleVersionNotice v-if="stale" @reload="load" />
       <UAlert v-if="saveFailure" data-testid="override-failure" color="error" variant="subtle" :description="saveFailure" />
       <p v-if="saved" data-testid="override-saved" class="text-sm text-success">{{ t('override.saved') }}</p>
       <div class="flex justify-end">

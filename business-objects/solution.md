@@ -2,7 +2,7 @@
 identifier: solution
 name_de: Lösung / Solution Architecture
 name_en: Solution
-version: 0.12.0
+version: 0.13.0
 status: draft
 maturity: initial
 owner_role: Business Engineer
@@ -129,6 +129,7 @@ Stored in `entity_deltas` and `entity_delta_property_values` (V26). A delta is r
 | createdBy | reference → person | The capturing person (`solution:write`) |
 | updatedAt | datetime, nullable | Last edit of a delta `modified` |
 | updatedBy | reference → person, nullable | The person of the last edit |
+| version | integer ≥ 1 | Version for optimistic locking (V60, ADR-052): raised by one by every change of the delta, its values included, also by a go-live or a metamodel decision that changes it; the `If-Match` of the edit, the removal and the resolution of its conflicts. A solution itself has no version |
 
 ## Business Rules
 
@@ -221,3 +222,4 @@ TOGAF reference (plateau mode): "Solution Architecture" in phase E/F. The `Entit
 | 0.10.0 | 2026-11-17 | Change us-153-open-issues | BR-08 open issues block their entities until resolved; BR-09 snapshots of metamodel changes in active solutions (V36) |
 | 0.11.0 | 2026-11-17 | Change us-084-plateaus | BR-02: the start is the predecessor of the target plateau, the baseline is its basis; BR-09 asked once per plateau (US-156); plateau foreign keys (V37) |
 | 0.12.0 | 2026-11-17 | Change us-086-plateau-go-live | BR-07: a plateau solution goes live with its plateau, in the order of the go-live |
+| 0.13.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Attribute `version` of the entity delta (V60, ADR-052) |

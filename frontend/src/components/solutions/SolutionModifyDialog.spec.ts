@@ -68,6 +68,35 @@ describe('SolutionModifyDialog', () => {
     expect(wrapper.emitted('saved')).toBeUndefined()
   })
 
+  // spec platform/optimistic-locking "Two architects edit the same delta", "Conflict on the screen"
+  it('sends the version of the delta as If-Match when it edits a delta', async () => {
+    const wrapper = await mountDialog({ delta: { ...MODIFIED_ERP, version: 2 } })
+    await input(wrapper, 'modify-property-Users').setValue('500')
+    await save(wrapper)
+    expect(wrapper.api.ifMatches).toEqual(['"2"'])
+    expect((wrapper.emitted('saved')![0]![0] as typeof MODIFIED_ERP).version).toBe(3)
+  })
+
+  it('shows the notice for a delta changed meanwhile, keeps the input and asks the page to read the deltas again', async () => {
+    const wrapper = await mountDialog({ delta: MODIFIED_ERP, api: { staleOnce: true } })
+    await input(wrapper, 'modify-property-Users').setValue('500')
+    await save(wrapper)
+    expect(wrapper.get('[data-testid="stale-version-notice"]').text()).toContain('Changed by someone else meanwhile')
+    expect((input(wrapper, 'modify-property-Users').element as HTMLInputElement).value).toBe('500')
+    expect(wrapper.api.deltaPuts).toEqual([])
+    expect(wrapper.emitted('saved')).toBeUndefined()
+    await wrapper.get('[data-testid="stale-version-reload"]').trigger('click')
+    expect(wrapper.emitted('reload')).toHaveLength(1)
+  })
+
+  it('shows the generic error, not the notice, for a 428', async () => {
+    const wrapper = await mountDialog({ delta: MODIFIED_ERP, api: { answer428: true } })
+    await input(wrapper, 'modify-property-Users').setValue('500')
+    await save(wrapper)
+    expect(wrapper.find('[data-testid="stale-version-notice"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="modify-failure"]').exists()).toBe(true)
+  })
+
   it('emits the saved modification', async () => {
     const wrapper = await mountDialog()
     await input(wrapper, 'modify-property-Users').setValue('400')

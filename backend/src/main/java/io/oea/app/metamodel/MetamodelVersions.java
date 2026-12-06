@@ -41,18 +41,28 @@ public class MetamodelVersions {
 	}
 
 	/**
-	 * Checks that the element exists and, if a version is expected, that it is the current one.
+	 * Checks that the element exists and that the version of {@code If-Match} is the current one (ADR-052).
 	 *
-	 * @param expected the version of {@code If-Match}, or {@code null} without the header
+	 * @param expected the version of {@code If-Match}
+	 * @throws MetamodelChangeException with {@code PRECONDITION_REQUIRED} without a version (428)
 	 * @throws NoSuchElementException if the element does not exist (404)
 	 * @throws MetamodelChangeException with {@code STALE_VERSION} if the version differs (412)
 	 */
 	public void check(Element element, UUID id, Long expected) {
+		if (expected == null) {
+			throw MetamodelChangeException.preconditionRequired(element.label);
+		}
 		Integer current = this.store.version(element.stored, id)
 			.orElseThrow(() -> new NoSuchElementException("no " + element.label + " " + id));
-		if (expected != null && expected != current.longValue()) {
+		if (expected != current.longValue()) {
 			throw MetamodelChangeException.staleVersion(element.label, current);
 		}
+	}
+
+	/** The current version of the element. */
+	public int version(Element element, UUID id) {
+		return this.store.version(element.stored, id)
+			.orElseThrow(() -> new NoSuchElementException("no " + element.label + " " + id));
 	}
 
 	/** Increments the version of the element after a change. */

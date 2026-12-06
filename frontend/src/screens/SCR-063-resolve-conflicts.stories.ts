@@ -113,3 +113,31 @@ export const SnapshotValue: Story = {
     await expect(body.getByRole('button', { name: 'Apply' })).toBeEnabled()
   },
 }
+
+/** A delta that someone else changed meanwhile (ADR-052): the dialog says so and offers "Reload"; nothing is resolved. */
+export const StaleVersion: Story = {
+  render: () => ({
+    components: { AppHeader, DeltaMergeDialog, UModal },
+    setup: () => {
+      session.me = ME_SOLUTION_ARCHITECT as unknown as Me
+      session.loaded = true
+      const api = solutionApi({ me: ME_SOLUTION_ARCHITECT, deltas: [...DELTAS, structuredClone(MODIFIED_ERP)], goLiveConflicts: CONFLICTS, staleOnce: true })
+      return { fetchFn: api.fetch, id: SOLUTIONS[0]!.id, conflicts: CONFLICTS }
+    },
+    template: `
+      <AppHeader :fetch-fn="fetchFn" />
+      <UModal :open="true" title="Resolve conflicts">
+        <template #body>
+          <DeltaMergeDialog :solution-id="id" :conflicts="conflicts" :fetch-fn="fetchFn" />
+        </template>
+      </UModal>`,
+  }),
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByTestId(`merge-choice-${CONFLICTS[0]!.field}`).then((group) => within(group).getAllByRole('radio')[0]!))
+    await userEvent.click(await body.findByTestId(`merge-choice-${CONFLICTS[1]!.field}`).then((group) => within(group).getAllByRole('radio')[0]!))
+    await userEvent.click(body.getByRole('button', { name: 'Apply' }))
+    await expect(await body.findByTestId('stale-version-notice')).toHaveTextContent('Changed by someone else meanwhile')
+    await expect(body.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
+  },
+}

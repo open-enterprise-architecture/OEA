@@ -184,6 +184,7 @@ Benutzerinnen und Benutzer sehen die Namen von Entitätstypen, Kategorien und Ei
 <Screenshot name="metamodel-translations" alt="Bereich Übersetzungen mit dem deutschen Namen Sicherheitszone für den Entitätstyp Security Zone" />
 
 - Du kannst jedes Element übersetzen, auch die eines Pakets. Deine Übersetzung gewinnt über die des Pakets; ohne beide sehen die Benutzer den Namen in deiner Unternehmenssprache. Ein geleertes Feld entfernt deine Übersetzung.
+- Die Übersetzungen einer Sprache haben eine gemeinsame Version. Hat jemand Übersetzungen derselben Sprache gespeichert, nachdem du den Bereich geöffnet hast, sagt er „Changed by someone else meanwhile“ und bietet *Reload* an; deine Eingabe bleibt stehen, bis du neu lädst. Auch der Import eines Pakets mit Labels in einer Sprache ändert ihre Version.
 - Texte haben höchstens 200 Zeichen.
 - Dein Portal zeigt die neuen Namen sofort; andere offene Portale übernehmen sie innerhalb von fünf Minuten, ohne neu zu laden.
 
@@ -290,14 +291,16 @@ curl "${auth[@]}" -X POST "$OEA/metamodel/metatypes" -H 'Content-Type: applicati
 curl "${auth[@]}" -X POST "$OEA/metamodel/property-definitions" -H 'Content-Type: application/json' \
   -d '{"name": "Trust Level", "dataType": "enum"}'
 curl "${auth[@]}" -X POST "$OEA/metamodel/property-definitions/$PROPERTY/enum-values" \
-  -H 'Content-Type: application/json' -d '{"value": "high"}'
-curl "${auth[@]}" -X POST "$OEA/metamodel/metatypes/$TYPE/property-mappings" -H 'Content-Type: application/json' \
+  -H 'Content-Type: application/json' -H 'If-Match: "1"' -d '{"value": "high"}'
+curl "${auth[@]}" -X POST "$OEA/metamodel/metatypes/$TYPE/property-mappings" -H 'Content-Type: application/json' -H 'If-Match: "1"' \
   -d '{"propertyDefId": "'"$PROPERTY"'", "necessity": "mandatory", "validFrom": "2027-01-01"}'
-curl "${auth[@]}" -X PUT "$OEA/metamodel/labels/de" -H 'Content-Type: application/json' \
+# die Version der Sprache ist das ETag der Beschriftungen
+ETAG=$(curl "${auth[@]}" -s -o /dev/null -D - "$OEA/metamodel/labels/de" | tr -d '\r' | awk -F': ' 'tolower($1) == "etag" {print $2}')
+curl "${auth[@]}" -X PUT "$OEA/metamodel/labels/de" -H 'Content-Type: application/json' -H "If-Match: $ETAG" \
   -d '{"labels": {"metatype.'"$TYPE"'.name": "Sicherheitszone"}}'
 ```
 
-- Entitätstypen, Eigenschaften und Kategorien tragen eine `version`, die auch als `ETag` zurückkommt. Schicke sie mit `If-Match: "<version>"` zurück, wenn du ein Element, eine Zuordnung, einen Wert oder eine Einstellung für den erneuten Import änderst oder löschst: Hat jemand das Element inzwischen geändert, wird die Anfrage mit `412` abgelehnt (`stale-version`, mit `currentVersion`), und nichts ändert sich. Ohne `If-Match` wird die Änderung trotzdem gemacht, deshalb sollten Skripte es mitschicken.
+- Entitätstypen, Eigenschaften und Kategorien tragen eine `version`, die auch als `ETag` zurückkommt. Schicke sie mit `If-Match: "<version>"` zurück, wenn du ein Element, eine Zuordnung, einen Wert oder eine Einstellung für den erneuten Import änderst oder löschst: Hat jemand das Element inzwischen geändert, wird die Anfrage mit `412` abgelehnt (`stale-version`, mit `currentVersion`), und nichts ändert sich. Ohne `If-Match` wird die Anfrage mit `428` (`precondition-required`) abgelehnt, auch bei den Einstellungen für den erneuten Import und den Beschriftungen: Die Version der Beschriftungen einer Sprache ist das `ETag` von `GET /metamodel/labels/{locale}`, die globale Einstellung für den erneuten Import hat die `version` der Instanzkonfiguration (siehe [der Versions-Roundtrip](../api/#versions)).
 - Ablehnungen nutzen die Problemtypen `name-taken`, `read-only-metatype`, `in-use` (mit der Anzahl der Entitäten in `count`), `conflict` und `validation-failed` (mit `invalidFields`).
 - Ein Label-Schlüssel nennt das Element über seine Kennung: `metatype.{id}.name`, `property-category.{id}.name`, `property-def.{id}.label`, `enum-value.{id}.label` oder `architecture-layer.{id}.name`; ein leerer Text entfernt dein Label, und ein unbekannter Schlüssel lehnt die ganze Änderung ab.
 - Verbindungstypen werden mit `"isConnection": true` und den Listen `allowedSourceMetatypeIds` und `allowedTargetMetatypeIds` angelegt; `GET /metamodel/allowed-connections?sourceMetatypeId=…&targetMetatypeId=…` beantwortet, welche Verbindungstypen zwei Entitätstypen in welcher Richtung verbinden dürfen.

@@ -11,6 +11,7 @@ import {
   type AuthorizationRole,
   type PropertyVisibilityEntry,
 } from '../api/visibility'
+import StaleVersionNotice from '../components/StaleVersionNotice.vue'
 import HistoryVisibilitySection from '../components/visibility/HistoryVisibilitySection.vue'
 import PersonLinkMappingSection from '../components/visibility/PersonLinkMappingSection.vue'
 import PropertyVisibilityDialog from '../components/visibility/PropertyVisibilityDialog.vue'
@@ -29,6 +30,10 @@ const NONE = 'none'
 const { t } = useI18n()
 
 const entries = ref<PropertyVisibilityEntry[]>([])
+// the versions the writes send: of the whole configuration (`ETag`) and of the person metatype (ADR-052)
+const visibilityVersion = ref(1)
+const personMetatypeVersion = ref(1)
+const personMetatypeStale = ref(false)
 const roles = ref<AuthorizationRole[]>([])
 const connectionTypes = ref<{ id: string; name: string }[]>([])
 const elementTypes = ref<{ id: string; name: string }[]>([])
@@ -90,7 +95,8 @@ async function load() {
       fetchMetatypes(props.fetchFn),
       fetchPersonMetatype(props.fetchFn),
     ])
-    entries.value = visibility
+    entries.value = visibility.entries
+    visibilityVersion.value = visibility.version
     roles.value = allRoles
     const named = (metatype: { id: string; name: string }) => ({
       id: metatype.id,
@@ -99,6 +105,8 @@ async function load() {
     connectionTypes.value = metatypes.filter((metatype) => metatype.isConnection).map(named)
     elementTypes.value = metatypes.filter((metatype) => !metatype.isConnection).map(named)
     personMetatype.value = person.metatypeId ?? NONE
+    personMetatypeVersion.value = person.version ?? personMetatypeVersion.value
+    personMetatypeStale.value = false
   } catch (error) {
     failure.value =
       rateLimitMessage(error instanceof RequestRejected ? error.rejection : undefined) ?? t('visibility.loadFailed')
@@ -120,11 +128,16 @@ async function choosePersonMetatype(value: string) {
   const previous = personMetatype.value
   personMetatype.value = value
   personMetatypeFailure.value = undefined
+  personMetatypeStale.value = false
   personMetatypeSaving.value = true
   try {
-    const result = await updatePersonMetatype(value === NONE ? null : value, props.fetchFn)
+    const result = await updatePersonMetatype(value === NONE ? null : value, personMetatypeVersion.value, props.fetchFn)
     if (result.ok) {
       personMetatype.value = result.value.metatypeId ?? NONE
+      personMetatypeVersion.value = result.value.version ?? personMetatypeVersion.value
+    } else if (result.rejection.status === 412) {
+      personMetatype.value = previous
+      personMetatypeStale.value = true
     } else {
       personMetatype.value = previous
       personMetatypeFailure.value = rateLimitMessage(result.rejection) ?? t('visibility.personMetatypeFailed')
@@ -134,7 +147,14 @@ async function choosePersonMetatype(value: string) {
   }
 }
 
-function saved(changed: PropertyVisibilityEntry[]) {
+/** "Reload" of the notice in the dialog: the configuration is read again and the dialog closes. */
+async function reloadAfterStale() {
+  editing.value = undefined
+  await load()
+}
+
+function saved(changed: PropertyVisibilityEntry[], version: number) {
+  visibilityVersion.value = version
   for (const entry of changed) {
     const index = entries.value.findIndex((candidate) => candidate.propertyDefId === entry.propertyDefId)
     if (index >= 0) {
@@ -188,6 +208,7 @@ function saved(changed: PropertyVisibilityEntry[]) {
           @update:model-value="(value: string) => choosePersonMetatype(value)"
         />
       </UFormField>
+      <StaleVersionNotice v-if="personMetatypeStale" @reload="load" />
       <UAlert
         v-if="personMetatypeMissing"
         data-testid="person-metatype-missing"
@@ -255,10 +276,12 @@ function saved(changed: PropertyVisibilityEntry[]) {
         <PropertyVisibilityDialog
           v-if="editing"
           :entry="editing"
+          :version="visibilityVersion"
           :roles="roles"
           :connection-types="connectionTypes"
           :fetch-fn="fetchFn"
           @saved="saved"
+          @reload="reloadAfterStale"
           @cancel="editing = undefined"
         />
       </template>

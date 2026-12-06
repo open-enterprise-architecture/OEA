@@ -182,7 +182,7 @@ class EntityDeltaSchemaTests {
 					columns.add(rs.getString(1));
 				}
 			}
-			assertThat(columns).containsExactly("entity_id", "updated_at", "updated_by");
+			assertThat(columns).containsExactly("entity_id", "updated_at", "updated_by", "version");
 		}
 	}
 

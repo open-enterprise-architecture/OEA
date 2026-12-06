@@ -8,6 +8,7 @@
 **Updated**: 2026-06-28 — NestJS references replaced by SpringDoc OpenAPI (Spring Boot 3) and Gradle workflow; ADR-012 chose Java 21 + Spring Boot 3, not NestJS
 **Updated**: 2026-10-04 — Switch from code-first to **spec-first**: `api/openapi.yaml` is the binding contract (ADR-027), backend interfaces and frontend types are generated from it; build with Maven instead of Gradle (ADR-027)
 **Partially superseded**: 2026-10-13 by [ADR-034](./ADR-034-secured-raw-analytics.md) — secured raw analytics (see ADR-034)
+**Updated**: 2026-12-06 — optimistic locking of writes over HTTP (required `If-Match`, `ETag`, 412 and 428) decided in [ADR-052](./ADR-052-optimistic-locking-shared-resources.md)
 
 ## Context and Problem
 
@@ -92,6 +93,6 @@ We choose **Option 1: REST + OpenAPI 3.x**.
 
 ## References
 
-**Related ADRs**: [ADR-012](./ADR-012-backend-stack.md) (Java 21 + Spring Boot 3), [ADR-006](./ADR-006-auth-stack-choice.md) (auth)
+**Related ADRs**: [ADR-012](./ADR-012-backend-stack.md) (Java 21 + Spring Boot 3), [ADR-006](./ADR-006-auth-stack-choice.md) (auth), [ADR-052](./ADR-052-optimistic-locking-shared-resources.md) (optimistic locking with `If-Match`)
 
 **Concept**: [§21 API Architecture](../concept/70-platform/21-api-architecture.md), [§22 Analyzability](../concept/70-platform/22-analyzability.md)

@@ -5,10 +5,12 @@ import io.oea.app.security.PermissionDenials;
 import io.oea.app.security.PermissionResolver;
 import io.oea.app.security.Sessions;
 import io.oea.app.shared.InvalidAccessRequestException;
+import io.oea.app.shared.Versions;
 import io.oea.audit.AuditEvent;
 import io.oea.audit.AuditWriter;
 import io.oea.core.access.PersonStore;
 import io.oea.core.access.SessionStore;
+import io.oea.core.shared.RowVersions;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -28,6 +30,8 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class PersonLifecycle {
+
+	private final Versions versions;
 
 	/** Allowed transitions (design D2); everything else is {@code invalid-status-transition}. */
 	private static final Map<String, Set<String>> TRANSITIONS = Map.of("invited", Set.of("offboarded"), "active",
@@ -49,8 +53,9 @@ public class PersonLifecycle {
 
 	private final Clock clock;
 
-	public PersonLifecycle(PersonStore persons, SessionStore sessionStore, AdministrationPaths paths, RoleAssignments assignments,
+	public PersonLifecycle(Versions versions, PersonStore persons, SessionStore sessionStore, AdministrationPaths paths, RoleAssignments assignments,
 			PermissionDenials denials, PermissionResolver permissions, AuditWriter audit, Clock clock) {
+		this.versions = versions;
 		this.persons = persons;
 		this.sessionStore = sessionStore;
 		this.paths = paths;
@@ -70,19 +75,20 @@ public class PersonLifecycle {
 	 * @throws LastAdminPathException if the person holds the last usable path to {@code system-admin}
 	 */
 	@Transactional
-	public void change(OeaPrincipal principal, long personId, String status, String reason) {
+	public void change(OeaPrincipal principal, long personId, Long expectedVersion, String status, String reason) {
 		PersonStore.LockedPerson locked = this.persons.lockPerson(personId)
 			.orElseThrow(() -> new NoSuchElementException("no person " + personId));
 		String from = locked.status();
-		if ("service-account".equals(locked.personType())) {
-			// SoD-4 area: service accounts change status with service-account:manage (US-142)
-			throw new InvalidAccessRequestException("personId",
-					"The status of a service account is changed with the service account management.");
-		}
 		if (principal.personId() != null && principal.personId() == personId) {
 			this.denials.record(principal, "changePersonStatus", "person", Long.toString(personId),
 					PermissionDenials.SELF_ADMINISTRATION);
 			throw new SelfAdministrationException();
+		}
+		this.versions.check(RowVersions.Row.PERSON, personId, "person", expectedVersion);
+		if ("service-account".equals(locked.personType())) {
+			// SoD-4 area: service accounts change status with service-account:manage (US-142)
+			throw new InvalidAccessRequestException("personId",
+					"The status of a service account is changed with the service account management.");
 		}
 		if (!TRANSITIONS.getOrDefault(from, Set.of()).contains(status)) {
 			throw new InvalidStatusTransitionException(from, status);

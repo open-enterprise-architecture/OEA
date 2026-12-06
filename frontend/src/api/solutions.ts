@@ -1,4 +1,5 @@
 import type { components } from './generated/schema'
+import { ifMatch } from './ifMatch'
 import { readRejection, RequestRejected, type Rejection } from './problem'
 import { currentCsrfToken } from './session'
 
@@ -166,19 +167,20 @@ export function fetchSolutionLandscapeEntity(
 }
 
 /**
- * PUT /solutions/{id}/deltas/{deltaId}: replaces the changes of a delta `modified` (US-041); the
- * rejections are those of a capture, and 422 naming `deltaType` for another type.
+ * PUT /solutions/{id}/deltas/{deltaId} with `If-Match` of the delta: replaces the changes of a delta `modified` (US-041);
+ * 412 for a stale version, the other rejections are those of a capture, and 422 naming `deltaType` for another type.
  */
 export async function updateSolutionDelta(
   id: string,
   deltaId: string,
   update: SolutionDeltaUpdate,
+  version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: true; value: SolutionDelta } | { ok: false; rejection: Rejection }> {
   const response = await fetchFn(`${SOLUTIONS}/${encodeURIComponent(id)}/deltas/${encodeURIComponent(deltaId)}`, {
     method: 'PUT',
     credentials: 'same-origin',
-    headers: writeHeaders(),
+    headers: { ...writeHeaders(), 'If-Match': ifMatch(version) },
     body: JSON.stringify(update),
   })
   if (!response.ok) {
@@ -187,16 +189,17 @@ export async function updateSolutionDelta(
   return { ok: true, value: (await response.json()) as SolutionDelta }
 }
 
-/** DELETE /solutions/{id}/deltas/{deltaId}: 409 for a completed solution. */
+/** DELETE /solutions/{id}/deltas/{deltaId} with `If-Match` of the delta: 412 for a stale version, 409 for a completed solution. */
 export async function deleteSolutionDelta(
   id: string,
   deltaId: string,
+  version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: true } | { ok: false; rejection: Rejection }> {
   const response = await fetchFn(`${SOLUTIONS}/${encodeURIComponent(id)}/deltas/${encodeURIComponent(deltaId)}`, {
     method: 'DELETE',
     credentials: 'same-origin',
-    headers: writeHeaders(),
+    headers: { ...writeHeaders(), 'If-Match': ifMatch(version) },
   })
   if (!response.ok) {
     return { ok: false, rejection: await readRejection(response) }
@@ -238,19 +241,20 @@ export async function goLiveSolution(
 }
 
 /**
- * POST /solutions/{id}/deltas/{deltaId}/resolution: resolves field conflicts of a delta with the
- * current value, the delta value or an own value; 422 naming a field without a conflict.
+ * POST /solutions/{id}/deltas/{deltaId}/resolution with `If-Match` of the delta: resolves field conflicts of a delta with
+ * the current value, the delta value or an own value; 412 for a stale version, 422 naming a field without a conflict.
  */
 export async function resolveDeltaConflicts(
   id: string,
   deltaId: string,
   fields: DeltaConflictChoice[],
+  version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: true; value: SolutionDelta } | { ok: false; rejection: Rejection }> {
   const response = await fetchFn(`${SOLUTIONS}/${encodeURIComponent(id)}/deltas/${encodeURIComponent(deltaId)}/resolution`, {
     method: 'POST',
     credentials: 'same-origin',
-    headers: writeHeaders(),
+    headers: { ...writeHeaders(), 'If-Match': ifMatch(version) },
     body: JSON.stringify({ fields }),
   })
   if (!response.ok) {

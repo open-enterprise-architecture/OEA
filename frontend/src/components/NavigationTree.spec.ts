@@ -165,8 +165,31 @@ describe('NavigationTree', () => {
     expect(recorded.some((request) => request.method === 'DELETE')).toBe(false)
     document.querySelector<HTMLButtonElement>('[data-testid="tree-delete-confirm"]')!.click()
     await flushPromises()
-    expect(recorded.at(-1)).toEqual({ path: `/api/v1/tree-nodes/${LANDSCAPE_ID}`, method: 'DELETE', body: undefined })
+    expect(recorded.at(-1)).toEqual({ path: `/api/v1/tree-nodes/${LANDSCAPE_ID}`, method: 'DELETE', body: undefined, ifMatch: '"1"' })
     expect(names()).toEqual(['Repository', 'Compliance'])
+  })
+
+  // spec platform/optimistic-locking "Navigation tree": two administrators rename the folder "IT Landscape"
+  it('shows the notice and keeps the name of the folder when a rename is rejected as stale', async () => {
+    const { recorded } = await tree(true, { staleOnce: true })
+    await choose(LANDSCAPE_ID, 'Rename')
+    await enterName('Application Landscape')
+    expect(recorded.filter((request) => request.method === 'PATCH')).toEqual([
+      { path: `/api/v1/tree-nodes/${LANDSCAPE_ID}`, method: 'PATCH', body: { name: 'Application Landscape' }, ifMatch: '"1"' },
+    ])
+    expect(document.querySelector('[data-testid="stale-version-notice"]')).not.toBeNull()
+    expect(document.querySelector('[data-testid="tree-name-form"]')).toBeNull()
+    expect(names()).toEqual(['Repository', 'Compliance', 'IT Landscape'])
+  })
+
+  it('shows the notice and deletes nothing when a deletion is rejected as stale', async () => {
+    const { recorded } = await tree(true, { staleOnce: true })
+    await choose(LANDSCAPE_ID, 'Delete')
+    document.querySelector<HTMLButtonElement>('[data-testid="tree-delete-confirm"]')!.click()
+    await flushPromises()
+    expect(recorded.filter((request) => request.method === 'DELETE')).toHaveLength(1)
+    expect(document.querySelector('[data-testid="stale-version-notice"]')).not.toBeNull()
+    expect(names()).toEqual(['Repository', 'Compliance', 'IT Landscape'])
   })
 
   it('offers no deletion of the root', async () => {

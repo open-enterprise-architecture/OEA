@@ -1,4 +1,5 @@
 import type { components } from './generated/schema'
+import { ifMatch } from './ifMatch'
 import { readRejection, RequestRejected } from './problem'
 import { currentCsrfToken, type Outcome } from './session'
 
@@ -131,8 +132,17 @@ export function browserItemRoute(item: BrowserItem): string | undefined {
   return item.solutionId ? `/solutions/${encodeURIComponent(item.solutionId)}` : undefined
 }
 
-/** A write of the tree with the CSRF token; every write answers with the whole tree. */
-async function write(method: 'POST' | 'PATCH' | 'PUT' | 'DELETE', path: string, body: unknown, fetchFn: typeof fetch): Promise<Outcome<TreeNode>> {
+/**
+ * A write of the tree with the CSRF token and, except for the creation of a folder and an entry, `If-Match` of the folder
+ * or entry written (ADR-052); every write answers with the whole tree.
+ */
+async function write(
+  method: 'POST' | 'PATCH' | 'PUT' | 'DELETE',
+  path: string,
+  body: unknown,
+  version: number | undefined,
+  fetchFn: typeof fetch,
+): Promise<Outcome<TreeNode>> {
   const csrfToken = currentCsrfToken()
   const response = await fetchFn(path, {
     method,
@@ -140,6 +150,7 @@ async function write(method: 'POST' | 'PATCH' | 'PUT' | 'DELETE', path: string, 
     headers: {
       ...JSON_HEADERS,
       ...(body ? { 'Content-Type': 'application/json' } : {}),
+      ...(version !== undefined ? { 'If-Match': ifMatch(version) } : {}),
       ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}),
     },
     ...(body ? { body: JSON.stringify(body) } : {}),
@@ -152,17 +163,17 @@ async function write(method: 'POST' | 'PATCH' | 'PUT' | 'DELETE', path: string, 
 
 /** POST /tree-nodes: a folder under the parent; a taken name is 422 naming `name` (REQ-094). */
 export function createFolder(parentId: string, name: string, fetchFn: typeof fetch = fetch): Promise<Outcome<TreeNode>> {
-  return write('POST', '/api/v1/tree-nodes', { name, parentId }, fetchFn)
+  return write('POST', '/api/v1/tree-nodes', { name, parentId }, undefined, fetchFn)
 }
 
-/** PATCH /tree-nodes/{nodeId}: renames the folder (REQ-094). */
-export function renameFolder(nodeId: string, name: string, fetchFn: typeof fetch = fetch): Promise<Outcome<TreeNode>> {
-  return write('PATCH', `/api/v1/tree-nodes/${encodeURIComponent(nodeId)}`, { name }, fetchFn)
+/** PATCH /tree-nodes/{nodeId} with `If-Match` of the folder: renames the folder (REQ-094); 412 for a stale version. */
+export function renameFolder(nodeId: string, name: string, version: number, fetchFn: typeof fetch = fetch): Promise<Outcome<TreeNode>> {
+  return write('PATCH', `/api/v1/tree-nodes/${encodeURIComponent(nodeId)}`, { name }, version, fetchFn)
 }
 
-/** DELETE /tree-nodes/{nodeId}: deletes the folder with its subfolders and entries, never a catalog (REQ-094). */
-export function deleteFolder(nodeId: string, fetchFn: typeof fetch = fetch): Promise<Outcome<TreeNode>> {
-  return write('DELETE', `/api/v1/tree-nodes/${encodeURIComponent(nodeId)}`, undefined, fetchFn)
+/** DELETE /tree-nodes/{nodeId} with `If-Match` of the folder: deletes the folder with its subfolders and entries, never a catalog (REQ-094). */
+export function deleteFolder(nodeId: string, version: number, fetchFn: typeof fetch = fetch): Promise<Outcome<TreeNode>> {
+  return write('DELETE', `/api/v1/tree-nodes/${encodeURIComponent(nodeId)}`, undefined, version, fetchFn)
 }
 
 /**
@@ -177,41 +188,49 @@ export function placeInTree(
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<TreeNode>> {
   const target = placement.itemType === 'entity' ? { entityId: placement.entityId } : { referenceId: placement.referenceId }
-  return write('POST', `/api/v1/tree-nodes/${encodeURIComponent(nodeId)}/items`, { itemType: placement.itemType, ...target, displayLabel }, fetchFn)
+  return write('POST', `/api/v1/tree-nodes/${encodeURIComponent(nodeId)}/items`, { itemType: placement.itemType, ...target, displayLabel }, undefined, fetchFn)
 }
 
 /**
- * PUT /tree-nodes/{nodeId}/position: moves the folder under `parentId` at the 0-based position
- * among the new siblings (US-096). A cycle, a taken name or a depth above the limit is 422 naming
- * `parentId`.
+ * PUT /tree-nodes/{nodeId}/position with `If-Match` of the folder: moves the folder under `parentId` at the 0-based
+ * position among the new siblings (US-096). A stale version is 412; a cycle, a taken name or a depth above the limit
+ * is 422 naming `parentId`.
  */
-export function moveTreeNode(nodeId: string, parentId: string, position: number, fetchFn: typeof fetch = fetch): Promise<Outcome<TreeNode>> {
-  return write('PUT', `/api/v1/tree-nodes/${encodeURIComponent(nodeId)}/position`, { parentId, position }, fetchFn)
+export function moveTreeNode(
+  nodeId: string,
+  parentId: string,
+  position: number,
+  version: number,
+  fetchFn: typeof fetch = fetch,
+): Promise<Outcome<TreeNode>> {
+  return write('PUT', `/api/v1/tree-nodes/${encodeURIComponent(nodeId)}/position`, { parentId, position }, version, fetchFn)
 }
 
 /**
- * PUT /tree-nodes/{nodeId}/items/{itemId}/position: moves the entry to the folder `targetNodeId` at
- * the 0-based position among the entries the caller sees (US-096). A target folder that holds the
- * entry's target already, or is full, is 422 naming `nodeId`.
+ * PUT /tree-nodes/{nodeId}/items/{itemId}/position with `If-Match` of the entry: moves the entry to the folder
+ * `targetNodeId` at the 0-based position among the entries the caller sees (US-096). A stale version is 412; a target
+ * folder that holds the entry's target already, or is full, is 422 naming `nodeId`.
  */
 export function moveTreeNodeItem(
   nodeId: string,
   itemId: string,
   targetNodeId: string,
   position: number,
+  version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<TreeNode>> {
   return write(
     'PUT',
     `/api/v1/tree-nodes/${encodeURIComponent(nodeId)}/items/${encodeURIComponent(itemId)}/position`,
     { nodeId: targetNodeId, position },
+    version,
     fetchFn,
   )
 }
 
-/** DELETE /tree-nodes/{nodeId}/items/{itemId}: removes only this entry (US-054 AC4). */
-export function removeTreeItem(nodeId: string, itemId: string, fetchFn: typeof fetch = fetch): Promise<Outcome<TreeNode>> {
-  return write('DELETE', `/api/v1/tree-nodes/${encodeURIComponent(nodeId)}/items/${encodeURIComponent(itemId)}`, undefined, fetchFn)
+/** DELETE /tree-nodes/{nodeId}/items/{itemId} with `If-Match` of the entry: removes only this entry (US-054 AC4). */
+export function removeTreeItem(nodeId: string, itemId: string, version: number, fetchFn: typeof fetch = fetch): Promise<Outcome<TreeNode>> {
+  return write('DELETE', `/api/v1/tree-nodes/${encodeURIComponent(nodeId)}/items/${encodeURIComponent(itemId)}`, undefined, version, fetchFn)
 }
 
 /** The text the tree shows for an entry: its display label, else the current name of its target. */

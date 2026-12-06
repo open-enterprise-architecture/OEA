@@ -8,12 +8,14 @@ import io.oea.app.security.RecentAuthentication;
 import io.oea.app.security.Sessions;
 import io.oea.app.security.SetupPhase;
 import io.oea.app.shared.InvalidAccessRequestException;
+import io.oea.app.shared.Versions;
 import io.oea.audit.AuditEvent;
 import io.oea.audit.AuditWriter;
 import io.oea.core.access.AccessTokenStore;
 import io.oea.core.access.ServiceAccountStore;
 import io.oea.core.access.ServiceAccountStore.Account;
 import io.oea.core.service.PasswordHasher;
+import io.oea.core.shared.RowVersions;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
@@ -42,6 +44,8 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class ServiceAccounts {
+
+	private final Versions versions;
 
 	/** Prefix of a client secret, recognized by secret scanners (design D2). */
 	public static final String SECRET_PREFIX = "oea_cs_";
@@ -100,7 +104,7 @@ public class ServiceAccounts {
 	 */
 	public record View(UUID clientId, long personId, String name, String description, String status,
 			List<String> roles, Instant createdAt, Instant lastUsedAt, Instant rotatedAt, Instant secretExpiresAt,
-			boolean secretExpiresSoon) {
+			boolean secretExpiresSoon, int version) {
 	}
 
 	/** A service account with its new plaintext secret, returned once on creation and rotation. */
@@ -114,7 +118,8 @@ public class ServiceAccounts {
 	public ServiceAccounts(ServiceAccountStore store, AccessTokenStore tokens, RoleAssignments assignments, AccessCatalog catalog,
 			PermissionResolver permissions, PermissionDenials denials, RecentAuthentication recentAuthentication,
 			SetupPhase setupPhase, PasswordHasher hasher, ServiceAccountProperties properties, AuditWriter audit,
-			Clock clock) {
+			Clock clock, Versions versions) {
+		this.versions = versions;
 		this.store = store;
 		this.tokens = tokens;
 		this.assignments = assignments;
@@ -201,8 +206,8 @@ public class ServiceAccounts {
 	 * @throws PermissionDeniedException for changed roles without {@code role:assign}
 	 */
 	@Transactional
-	public View update(OeaPrincipal principal, UUID clientId, Request request) {
-		long personId = lockActive(clientId);
+	public View update(OeaPrincipal principal, UUID clientId, Long expectedVersion, Request request) {
+		long personId = lockActive(clientId, expectedVersion);
 		String name = name(request.name());
 		String description = description(request.description());
 		Set<String> requested = roles((request.roles() != null) ? request.roles() : List.of(DEFAULT_ROLE));
@@ -274,9 +279,9 @@ public class ServiceAccounts {
 	 * @throws AccessConflictException for an inactive service account
 	 */
 	@Transactional
-	public void deactivate(OeaPrincipal principal, UUID clientId) {
+	public void deactivate(OeaPrincipal principal, UUID clientId, Long expectedVersion) {
 		this.recentAuthentication.require(principal);
-		long personId = lockActive(clientId);
+		long personId = lockActive(clientId, expectedVersion);
 		List<String> revokedRoles = new ArrayList<>();
 		for (RoleAssignments.Assignment assignment : this.assignments.list(personId, Set.of("active", "scheduled"))) {
 			this.assignments.revoke(principal, personId, assignment.id(), "service account deactivated");
@@ -300,9 +305,20 @@ public class ServiceAccounts {
 		}
 	}
 
+	private long lockActive(UUID clientId, Long expectedVersion) {
+		long personId = this.store.lock(clientId)
+			.orElseThrow(() -> new NoSuchElementException("no service account " + clientId));
+		this.versions.check(RowVersions.Row.PERSON, personId, "service account", expectedVersion);
+		return activeOrConflict(clientId, personId);
+	}
+
 	private long lockActive(UUID clientId) {
 		long personId = this.store.lock(clientId)
 			.orElseThrow(() -> new NoSuchElementException("no service account " + clientId));
+		return activeOrConflict(clientId, personId);
+	}
+
+	private long activeOrConflict(UUID clientId, long personId) {
 		if (!find(clientId, this.clock.instant()).active()) {
 			throw new AccessConflictException("The service account is inactive; a deactivation is final.");
 		}
@@ -319,7 +335,7 @@ public class ServiceAccounts {
 				&& !account.secretExpiresAt().isAfter(now.plus(EXPIRING_SOON));
 		return new View(account.clientId(), account.personId(), account.name(), account.description(),
 				account.status(), account.roles(), account.createdAt(), account.lastUsedAt(), account.rotatedAt(),
-				account.secretExpiresAt(), soon);
+				account.secretExpiresAt(), soon, account.version());
 	}
 
 	private static String name(String value) {

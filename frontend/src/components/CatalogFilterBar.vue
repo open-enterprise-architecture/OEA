@@ -16,6 +16,7 @@ import {
   type CatalogSavedFilter,
 } from '../api/catalogs'
 import { rateLimitMessage } from '../api/problem'
+import StaleVersionNotice from './StaleVersionNotice.vue'
 
 // The filter bar of SCR-020 (US-051, US-052; design D5 of us-051-catalog-filters): one chip per
 // filter, "Add filter" in three steps – column, operator by the column's type, value –, the AND/OR
@@ -33,6 +34,8 @@ export interface FilterColumn {
 
 const props = defineProps<{
   catalogId: string
+  /** the version of the catalog read: the `If-Match` of the write of a saved filter (ADR-052) */
+  catalogVersion: number
   columns: FilterColumn[]
   filters: CatalogFilter[]
   mode: CatalogFilterMode
@@ -46,6 +49,8 @@ const emit = defineEmits<{
   change: [filters: CatalogFilter[], mode: CatalogFilterMode]
   apply: [filter: CatalogSavedFilter]
   saved: [catalog: Catalog]
+  // the catalog was changed by someone else (412); the page reads it again and passes the new version
+  reload: []
 }>()
 const { t } = useI18n()
 
@@ -188,6 +193,12 @@ const saving = ref(false)
 const name = ref('')
 const description = ref('')
 const saveError = ref<string>()
+const stale = ref(false)
+
+function reload() {
+  stale.value = false
+  emit('reload')
+}
 const busy = ref(false)
 
 function openSave() {
@@ -213,11 +224,14 @@ async function save() {
         logicalOperator: props.mode,
         expressions: props.filters.map(expressionOf),
       },
+      props.catalogVersion,
       props.fetchFn,
     )
     if (outcome.ok) {
       saving.value = false
       emit('saved', outcome.value)
+    } else if (outcome.rejection.status === 412) {
+      stale.value = true
     } else if (outcome.rejection.status === 422 && outcome.rejection.invalidFields?.includes('name')) {
       saveError.value = t('catalog.filters.nameTaken')
     } else {
@@ -338,6 +352,7 @@ async function save() {
           <UFormField :label="t('catalog.filters.description')">
             <UTextarea v-model="description" data-testid="filter-save-description" maxlength="1000" class="w-full" />
           </UFormField>
+          <StaleVersionNotice v-if="stale" @reload="reload" />
           <div class="flex justify-end gap-2">
             <UButton color="neutral" variant="ghost" :label="t('catalog.filters.cancel')" @click="saving = false" />
             <UButton data-testid="filter-save-submit" type="submit" :loading="busy" :label="t('catalog.filters.saveSubmit')" />

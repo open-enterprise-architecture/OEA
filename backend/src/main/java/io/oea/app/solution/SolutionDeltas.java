@@ -1,7 +1,9 @@
 package io.oea.app.solution;
 
 import io.oea.app.entity.EntityBlocks;
+import io.oea.app.shared.Versions;
 import io.oea.core.documentation.SolutionDocumentStore;
+import io.oea.core.shared.RowVersions;
 import io.oea.core.solution.DeltaStore;
 import io.oea.core.solution.DeltaValueStore;
 import io.oea.core.solution.SnapshotStore;
@@ -99,10 +101,13 @@ public class SolutionDeltas {
 
 	private final SolutionDocumentStore documents;
 
+	private final Versions versions;
+
 	SolutionDeltas(DeltaStore deltaStore, DeltaValueStore deltaValues, SolutionStore solutionStore,
 			MetatypeRuleStore ruleStore, EntityStore store, PropertyWriteAccess writeAccess, PropertyAccess readAccess,
 			AuditWriter audit, Clock clock, CatalogCursors cursors, SolutionConflicts conflicts, EntityBlocks blocks,
-			SnapshotStore snapshots, SolutionLandscape landscape, SolutionDocumentStore documents) {
+			SnapshotStore snapshots, SolutionLandscape landscape, SolutionDocumentStore documents, Versions versions) {
+		this.versions = versions;
 		this.documents = documents;
 		this.landscape = landscape;
 		this.blocks = blocks;
@@ -225,7 +230,7 @@ public class SolutionDeltas {
 	public record Delta(UUID id, Type type, Integer entityId, String name, UUID metatypeId, String metatypeName,
 			String description, List<Value> properties, List<Change> changes,
 			List<SolutionConflicts.Conflict> conflicts, Instant createdAt, Instant updatedAt, boolean entityDeleted,
-			int documentsInOtherSolutions) {
+			int documentsInOtherSolutions, int version) {
 	}
 
 	/** A computed change before it is stored: a system field or a property, with typed values. */
@@ -301,17 +306,19 @@ public class SolutionDeltas {
 	 * (422)
 	 */
 	@Transactional
-	public Delta update(OeaPrincipal principal, UUID solutionId, UUID deltaId, Modification input) {
+	public Delta update(OeaPrincipal principal, UUID solutionId, UUID deltaId, Long expectedVersion,
+			Modification input) {
 		Optional<DeltaStore.Locked> locked = this.deltaStore.lock(deltaId, solutionId);
 		if (locked.isEmpty()) {
 			status(solutionId);
 			throw new NoSuchElementException("delta " + deltaId);
 		}
-		requireOpen(solutionId);
 		Long person = principal.personId();
 		if (person == null) {
 			throw new PermissionDeniedException();
 		}
+		this.versions.check(RowVersions.Row.DELTA, deltaId, "delta", expectedVersion);
+		requireOpen(solutionId);
 		if (!Type.MODIFIED.value().equals(locked.get().type())) {
 			throw new InvalidSolutionException(List.of(new Issue("deltaType", "NOT_SUPPORTED",
 					"Only a modified delta can be edited.")));
@@ -413,12 +420,14 @@ public class SolutionDeltas {
 	 * @throws SolutionCompletedException for an implemented or archived solution (409)
 	 */
 	@Transactional
-	public void delete(OeaPrincipal principal, UUID solutionId, UUID deltaId) {
-		requireOpen(solutionId);
+	public void delete(OeaPrincipal principal, UUID solutionId, UUID deltaId, Long expectedVersion) {
 		List<Delta> found = read(solutionId, deltaId, this.readAccess.of(principal));
 		if (found.isEmpty()) {
+			status(solutionId);
 			throw new NoSuchElementException("delta " + deltaId);
 		}
+		this.versions.check(RowVersions.Row.DELTA, deltaId, "delta", expectedVersion);
+		requireOpen(solutionId);
 		Delta delta = found.get(0);
 		int others = 0;
 		if (delta.type() == Type.NEW) {
@@ -617,7 +626,7 @@ public class SolutionDeltas {
 					changes.getOrDefault(delta.id(), List.of()),
 					(delta.entityId() != null) ? conflicts.getOrDefault(delta.entityId(), List.of()) : List.of(),
 					delta.createdAt(), delta.updatedAt(), delta.entityDeleted(),
-					orphaning.getOrDefault(delta.id(), 0)))
+					orphaning.getOrDefault(delta.id(), 0), delta.version()))
 			.toList();
 	}
 
@@ -659,7 +668,7 @@ public class SolutionDeltas {
 	private static Delta delta(DeltaStore.DeltaRow row) {
 		return new Delta(row.id(), Type.of(row.type()), row.entityId(), row.name(), row.metatypeId(),
 				row.metatypeName(), row.description(), List.of(), List.of(), List.of(), row.createdAt(),
-				row.updatedAt(), row.entityDeleted(), 0);
+				row.updatedAt(), row.entityDeleted(), 0, row.version());
 	}
 
 	/**

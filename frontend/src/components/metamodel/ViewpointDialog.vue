@@ -253,7 +253,7 @@ async function submit(version = props.viewpoint?.version) {
   }
   try {
     const outcome = props.viewpoint
-      ? await updateViewpoint(props.viewpoint.id, body, version, props.fetchFn)
+      ? await updateViewpoint(props.viewpoint.id, body, version ?? props.viewpoint.version, props.fetchFn)
       : await createViewpoint(body, props.fetchFn)
     if (outcome.ok) {
       stale.value = false

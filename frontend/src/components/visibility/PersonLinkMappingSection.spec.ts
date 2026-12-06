@@ -34,6 +34,35 @@ describe('Account mapping section', () => {
     expect(wrapper.get('[data-testid="person-link-mapping-notice"]').text()).toContain('saved')
   })
 
+  // spec platform/optimistic-locking "Conflict on the screen"
+  it('shows the notice for a 412, keeps the choice, and sends the current version after "Reload"', async () => {
+    const { wrapper, api } = await open({ staleOn: 'mapping' })
+    await wrapper.findAllComponents(USelect)[0]!.setValue(VISIBILITY_IDS.accountId)
+    await wrapper.get('[data-testid="person-link-mapping-save"]').trigger('click')
+    await flushPromises()
+    expect(api.ifMatches).toEqual([{ resource: 'mapping', header: '"5"' }])
+    expect(wrapper.find('[data-testid="stale-version-notice"]').exists()).toBe(true)
+    expect(api.mappingPuts).toEqual([])
+
+    await wrapper.get('[data-testid="stale-version-reload"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="stale-version-notice"]').exists()).toBe(false)
+    await wrapper.findAllComponents(USelect)[0]!.setValue(VISIBILITY_IDS.accountId)
+    await wrapper.get('[data-testid="person-link-mapping-save"]').trigger('click')
+    await flushPromises()
+    expect(api.ifMatches.at(-1)).toEqual({ resource: 'mapping', header: '"6"' })
+    expect(api.mappingPuts).toHaveLength(1)
+  })
+
+  it('shows the generic error for a 428', async () => {
+    const { wrapper } = await open({ answer428: true })
+    await wrapper.findAllComponents(USelect)[0]!.setValue(VISIBILITY_IDS.accountId)
+    await wrapper.get('[data-testid="person-link-mapping-save"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="stale-version-notice"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="person-link-mapping-failure"]').exists()).toBe(true)
+  })
+
   it('offers only the string properties', async () => {
     const { wrapper } = await open()
     const options = (wrapper.findAllComponents(USelect)[0]!.vm.$props as unknown as { items: { label: string }[] }).items.map((item) => item.label)

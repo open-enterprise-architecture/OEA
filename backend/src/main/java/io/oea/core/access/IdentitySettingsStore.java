@@ -52,7 +52,7 @@ public class IdentitySettingsStore {
 				UPDATE system_settings SET password_min_length = ?, password_require_uppercase = ?,
 				       password_require_lowercase = ?, password_require_digits = ?, password_require_special_chars = ?,
 				       password_expiry_days = ?, password_history_count = ?, person_password_login = ?, updated_at = ?,
-				       updated_by_person_id = ?, updated_by_admin_id = ?
+				       updated_by_person_id = ?, updated_by_admin_id = ?, password_policy_version = password_policy_version + 1
 				WHERE id = 1""", settings.minLength(), settings.requireUppercase(), settings.requireLowercase(),
 				settings.requireDigits(), settings.requireSpecialChars(), settings.expiryDays(),
 				settings.historyCount(), settings.personPasswordLogin(), Timestamp.from(at), byPersonId, byAdminId);
@@ -76,7 +76,8 @@ public class IdentitySettingsStore {
 			UUID byAdminId) {
 		return this.jdbc.update("""
 				UPDATE system_settings SET second_factor_enforced = ?, second_factor_exempt_roles = ?, updated_at = ?,
-				       updated_by_person_id = ?, updated_by_admin_id = ?
+				       updated_by_person_id = ?, updated_by_admin_id = ?,
+				       second_factor_policy_version = second_factor_policy_version + 1
 				WHERE id = 1""", enforced, exemptRoles.toArray(String[]::new), Timestamp.from(at), byPersonId,
 				byAdminId);
 	}

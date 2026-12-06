@@ -68,6 +68,7 @@ function accounts(): ServiceAccount[] {
       rotatedAt: null,
       secretExpiresAt: days(10),
       secretExpiresSoon: true,
+      version: 1,
     },
     {
       id: SERVICE_ACCOUNT_IDS.importer,
@@ -81,6 +82,7 @@ function accounts(): ServiceAccount[] {
       rotatedAt: days(-5),
       secretExpiresAt: days(30),
       secretExpiresSoon: false,
+      version: 1,
     },
     {
       id: SERVICE_ACCOUNT_IDS.retired,
@@ -94,6 +96,7 @@ function accounts(): ServiceAccount[] {
       rotatedAt: null,
       secretExpiresAt: null,
       secretExpiresSoon: false,
+      version: 1,
     },
   ]
 }
@@ -105,6 +108,8 @@ export interface ServiceAccountApi {
   updates: { id: string; body: ServiceAccountWrite }[]
   rotations: string[]
   deactivations: string[]
+  /** the `If-Match` of every update and deactivation, in order (ADR-052) */
+  ifMatches: (string | null)[]
 }
 
 export function serviceAccountApi(
@@ -116,6 +121,10 @@ export function serviceAccountApi(
     empty?: boolean
     /** answer every role change with 422 on `roles`, as if a role had become non-assignable */
     rejectRoleChanges?: boolean
+    /** someone else changes the account (version +1) before the next update or deactivation of it: 412 */
+    staleOnce?: boolean
+    /** every update and deactivation is answered with 428, as if the client had sent no If-Match */
+    answer428?: boolean
   } = {},
 ): ServiceAccountApi {
   const state = options.empty ? [] : accounts()
@@ -123,6 +132,8 @@ export function serviceAccountApi(
   const updates: { id: string; body: ServiceAccountWrite }[] = []
   const rotations: string[] = []
   const deactivations: string[] = []
+  const ifMatches: (string | null)[] = []
+  let staleOnce = options.staleOnce
   let secrets = 0
   const json = (body: unknown, status = 200) =>
     new Response(status === 204 ? null : JSON.stringify(body), {
@@ -169,6 +180,7 @@ export function serviceAccountApi(
         rotatedAt: null,
         secretExpiresAt: days(body!.secretValidityDays ?? 90),
         secretExpiresSoon: (body!.secretValidityDays ?? 90) <= 14,
+        version: 1,
       }
       state.push(created)
       secrets += 1
@@ -192,6 +204,23 @@ export function serviceAccountApi(
         secrets += 1
         return json({ ...account, clientSecret: `${SECRET}-${secrets}` })
       }
+      if (method === 'PUT' || method === 'DELETE') {
+        const header = new Headers(init?.headers).get('If-Match')
+        ifMatches.push(header)
+        if (header === null || options.answer428) {
+          return problem(428, 'precondition-required')
+        }
+        if (staleOnce) {
+          staleOnce = false
+          account.version += 1
+        }
+        if (header !== `"${account.version}"`) {
+          return new Response(
+            JSON.stringify({ type: 'urn:oea:problem:stale-version', title: 'Changed meanwhile', status: 412, currentVersion: account.version }),
+            { status: 412, headers: { 'Content-Type': 'application/problem+json' } },
+          )
+        }
+      }
       if (method === 'PUT') {
         updates.push({ id: account.id, body: body! })
         const rejected = options.rejectRoleChanges ? rejectRoles(['no-longer-assignable']) : rejectRoles(body!.roles)
@@ -199,6 +228,7 @@ export function serviceAccountApi(
         account.name = body!.name
         account.description = body!.description ?? null
         account.roles = [...(body!.roles ?? [])].sort()
+        account.version += 1
         return json(account)
       }
       if (method === 'DELETE') {
@@ -208,11 +238,12 @@ export function serviceAccountApi(
         account.roles = []
         account.secretExpiresAt = null
         account.secretExpiresSoon = false
+        account.version += 1
         return json(undefined, 204)
       }
       return json(account)
     }
     throw new TypeError(`no route for ${method} ${url.pathname}`)
   }
-  return { fetch: fetchFn, accounts: state, creates, updates, rotations, deactivations }
+  return { fetch: fetchFn, accounts: state, creates, updates, rotations, deactivations, ifMatches }
 }

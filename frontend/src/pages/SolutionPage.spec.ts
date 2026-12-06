@@ -191,11 +191,14 @@ describe('SolutionPage', () => {
         completeOnWrite?: boolean
         conflicts?: Record<number, SolutionDeltaConflict[]>
         parallelChangeMetatypes?: string[]
+        staleOnce?: boolean
+        answer428?: boolean
       } = {},
     ) {
       const router = testRouter()
       await router.push(`/solutions/${ERP}`)
-      const api = solutionApi({ me: ME_SOLUTION_ARCHITECT, deltas: DELTAS, ...options })
+      // copies: the fake changes the version of a delta
+      const api = solutionApi({ me: ME_SOLUTION_ARCHITECT, deltas: DELTAS.map((delta) => ({ ...delta })), ...options })
       const wrapper = mount(SolutionPage, {
         props: { id: ERP, fetchFn: api.fetch },
         global: { plugins: [ui, router] },
@@ -279,6 +282,46 @@ describe('SolutionPage', () => {
       document.querySelector<HTMLButtonElement>('[data-testid="delta-remove-confirm"]')!.click()
       await flushPromises()
       expect(wrapper.api.deltaDeletes).toEqual([DELTAS[1]!.id])
+      wrapper.unmount()
+    })
+
+    // spec platform/optimistic-locking "Deleting with a stale version", "Conflict on the screen"
+    it('sends the version of the delta as If-Match when it is removed', async () => {
+      const wrapper = await mountWith({ deltas: DELTAS.map((delta, index) => (index === 1 ? { ...delta, version: 5 } : delta)) })
+      await wrapper.findAll('[data-testid="delta-remove"]')[0]!.trigger('click')
+      await flushPromises()
+      document.querySelector<HTMLButtonElement>('[data-testid="delta-remove-confirm"]')!.click()
+      await flushPromises()
+      expect(wrapper.api.ifMatches).toEqual(['"5"'])
+      expect(wrapper.api.deltaDeletes).toEqual([DELTAS[1]!.id])
+      wrapper.unmount()
+    })
+
+    it('keeps the delta and shows the notice when it was changed meanwhile, and reads the list again on "Reload"', async () => {
+      const wrapper = await mountWith({ staleOnce: true })
+      await wrapper.findAll('[data-testid="delta-remove"]')[0]!.trigger('click')
+      await flushPromises()
+      document.querySelector<HTMLButtonElement>('[data-testid="delta-remove-confirm"]')!.click()
+      await flushPromises()
+      expect(document.querySelector('[data-testid="stale-version-notice"]')?.textContent).toContain('Changed by someone else meanwhile')
+      expect(wrapper.api.deltaDeletes).toEqual([])
+      expect(deltaRows(wrapper)).toHaveLength(3)
+      const listReads = wrapper.api.deltaQueries.length
+      ;(document.querySelector('[data-testid="stale-version-reload"]') as HTMLElement).click()
+      await flushPromises()
+      expect(document.querySelector('[data-testid="stale-version-notice"]')).toBeNull()
+      expect(wrapper.api.deltaQueries.length).toBeGreaterThan(listReads)
+      wrapper.unmount()
+    })
+
+    it('shows the generic error, not the notice, when the removal is answered with 428', async () => {
+      const wrapper = await mountWith({ answer428: true })
+      await wrapper.findAll('[data-testid="delta-remove"]')[0]!.trigger('click')
+      await flushPromises()
+      document.querySelector<HTMLButtonElement>('[data-testid="delta-remove-confirm"]')!.click()
+      await flushPromises()
+      expect(document.querySelector('[data-testid="stale-version-notice"]')).toBeNull()
+      expect(document.body.textContent).toContain('could not be removed')
       wrapper.unmount()
     })
 

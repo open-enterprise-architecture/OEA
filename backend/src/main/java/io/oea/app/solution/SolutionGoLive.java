@@ -14,6 +14,7 @@ import io.oea.app.metamodel.PropertyAccess;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.PermissionDeniedException;
 import io.oea.app.security.Sessions;
+import io.oea.app.shared.Versions;
 import io.oea.audit.AuditEvent;
 import io.oea.audit.AuditWriter;
 import io.oea.core.entity.EntityStore;
@@ -23,6 +24,7 @@ import io.oea.core.entity.EntityVersionStore;
 import io.oea.core.entity.MetatypeRuleStore;
 import io.oea.core.entity.PropertyValueStore;
 import io.oea.core.entity.TypedValue;
+import io.oea.core.shared.RowVersions;
 import io.oea.core.solution.GoLiveStore;
 import io.oea.core.solution.GoLiveStore.DeltaRow;
 import io.oea.core.solution.GoLiveStore.FieldRow;
@@ -76,6 +78,8 @@ public class SolutionGoLive {
 
 	private static final Map<String, String> SYSTEM_LABELS = Map.of("name", "Name", "description", "Description");
 
+	private final Versions rowVersions;
+
 	private final GoLiveStore store;
 
 	private final EntityStore entities;
@@ -118,7 +122,8 @@ public class SolutionGoLive {
 			MetatypeRuleStore ruleStore, EntityWriter writer, PropertyAccess access, MetamodelLabels labels,
 			LanguagePreferences languages, SolutionDeltas deltas, AuditWriter audit, Clock clock, OpenIssueStore issues,
 			OpenIssues openIssues, SnapshotStore snapshots, EntityBlocks blocks, PlateauStore plateaus,
-			EntityDeletion deletion, SolutionDocumentMerge documentation) {
+			EntityDeletion deletion, SolutionDocumentMerge documentation, Versions rowVersions) {
+		this.rowVersions = rowVersions;
 		this.documentation = documentation;
 		this.deletion = deletion;
 		this.plateaus = plateaus;
@@ -158,7 +163,7 @@ public class SolutionGoLive {
 	 * A conflict {@code field} or {@code not-in-metamodel}; the three values are text and
 	 * {@code null} when redacted; {@code entityId} and {@code current} are {@code null} for a delta new.
 	 */
-	public record Conflict(String kind, UUID deltaId, UUID solutionId, Integer entityId, String entityName,
+	public record Conflict(String kind, UUID deltaId, int deltaVersion, UUID solutionId, Integer entityId, String entityName,
 			String field, String label, String dataType, String before, String current, String after,
 			boolean redacted) {
 	}
@@ -374,7 +379,8 @@ public class SolutionGoLive {
 	 * @throws InvalidSolutionException naming a field without a conflict or an invalid own value (422)
 	 */
 	@Transactional
-	public SolutionDeltas.Delta resolve(OeaPrincipal principal, UUID solutionId, UUID deltaId, List<Choice> choices) {
+	public SolutionDeltas.Delta resolve(OeaPrincipal principal, UUID solutionId, UUID deltaId, Long expectedVersion,
+			List<Choice> choices) {
 		Long person = principal.personId();
 		if (person == null) {
 			throw new PermissionDeniedException();
@@ -388,6 +394,7 @@ public class SolutionGoLive {
 			.filter((candidate) -> candidate.id().equals(deltaId))
 			.findFirst()
 			.orElseThrow(() -> new NoSuchElementException("delta " + deltaId));
+		this.rowVersions.check(RowVersions.Row.DELTA, deltaId, "delta", expectedVersion);
 		Map<String, RawConflict> conflicts = new LinkedHashMap<>();
 		java.util.stream.Stream.concat(plan.conflicts().stream(), plan.snapshotValues().stream())
 			.filter((conflict) -> conflict.delta().id().equals(deltaId))
@@ -771,7 +778,7 @@ public class SolutionGoLive {
 			String dataType = (field.propertyDefId() == null) ? "system"
 					: (definitions.get(field.propertyDefId()) != null) ? definitions.get(field.propertyDefId()).dataType()
 							: "string";
-			conflicts.add(new Conflict(conflict.kind(), conflict.delta().id(), plan.solution().id(), entityId, entityName,
+			conflicts.add(new Conflict(conflict.kind(), conflict.delta().id(), conflict.delta().version(), plan.solution().id(), entityId, entityName,
 					field.key(),
 					label(field.key(), field.propertyDefId(), propertyLabels), dataType,
 					redacted ? null : shown(field.before(), names), redacted ? null : shown(conflict.current(), names),

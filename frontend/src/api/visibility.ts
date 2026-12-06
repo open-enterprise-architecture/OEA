@@ -1,4 +1,5 @@
 import type { components } from './generated/schema'
+import { etagVersion, ifMatch } from './ifMatch'
 import { readRejection, RequestRejected, type Rejection } from './problem'
 import { currentCsrfToken } from './session'
 
@@ -22,9 +23,31 @@ async function read<T>(path: string, fetchFn: typeof fetch): Promise<T> {
   return (await response.json()) as T
 }
 
-/** GET /admin/property-visibility: every property definition that is not retired, by name. */
-export function fetchPropertyVisibility(fetchFn: typeof fetch = fetch): Promise<PropertyVisibilityEntry[]> {
-  return read(VISIBILITY, fetchFn)
+/** The entries of the property visibility with the version of the whole configuration (the `ETag`). */
+export interface PropertyVisibilityList {
+  entries: PropertyVisibilityEntry[]
+  version: number
+}
+
+/** The version of an answer that carries it only as `ETag`; a missing header is a defect of the server. */
+function requiredVersion(response: Response): number {
+  const version = etagVersion(response)
+  if (version === undefined) {
+    throw new Error('the answer carries no ETag')
+  }
+  return version
+}
+
+/**
+ * GET /admin/property-visibility: every property definition that is not retired, by name, with the version of the
+ * configuration, which `updatePropertyVisibility` needs.
+ */
+export async function fetchPropertyVisibility(fetchFn: typeof fetch = fetch): Promise<PropertyVisibilityList> {
+  const response = await fetchFn(VISIBILITY, { credentials: 'same-origin', headers: JSON_HEADERS })
+  if (!response.ok) {
+    throw new RequestRejected(await readRejection(response))
+  }
+  return { entries: (await response.json()) as PropertyVisibilityEntry[], version: requiredVersion(response) }
 }
 
 /** GET /admin/roles: the authorization roles, offered as read and write roles. */
@@ -42,24 +65,31 @@ export interface VisibilityChange {
 }
 
 /**
- * PUT /admin/property-visibility: changes the listed properties. An invalid entry is
- * `validation-failed` (422) with `invalidFields` such as `[0].readRoles`; nothing changes then.
+ * PUT /admin/property-visibility with `If-Match` of the configuration: changes the listed properties. A version changed
+ * meanwhile is 412; an invalid entry is `validation-failed` (422) with `invalidFields` such as `[0].readRoles`; nothing
+ * changes then. The answer carries the changed entries and the new version of the configuration.
  */
 export async function updatePropertyVisibility(
   changes: VisibilityChange[],
+  version: number,
   fetchFn: typeof fetch = fetch,
-): Promise<{ ok: true; value: PropertyVisibilityEntry[] } | { ok: false; rejection: Rejection }> {
+): Promise<{ ok: true; value: PropertyVisibilityEntry[]; version: number } | { ok: false; rejection: Rejection }> {
   const csrfToken = currentCsrfToken()
   const response = await fetchFn(VISIBILITY, {
     method: 'PUT',
     credentials: 'same-origin',
-    headers: { ...JSON_HEADERS, 'Content-Type': 'application/json', ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}) },
+    headers: {
+      ...JSON_HEADERS,
+      'Content-Type': 'application/json',
+      'If-Match': ifMatch(version),
+      ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}),
+    },
     body: JSON.stringify(changes),
   })
   if (!response.ok) {
     return { ok: false, rejection: await readRejection(response) }
   }
-  return { ok: true, value: (await response.json()) as PropertyVisibilityEntry[] }
+  return { ok: true, value: (await response.json()) as PropertyVisibilityEntry[], version: requiredVersion(response) }
 }
 
 /** The fields of a change that the dialog rejects before sending it (design D2, D5). */
@@ -89,18 +119,24 @@ export function fetchPersonMetatype(fetchFn: typeof fetch = fetch): Promise<Pers
 }
 
 /**
- * PUT /admin/property-visibility/person-metatype: sets or, with `null`, unsets the person
- * metatype. A connection metatype or an unknown one is `validation-failed` (422) on `metatypeId`.
+ * PUT /admin/property-visibility/person-metatype with `If-Match`: sets or, with `null`, unsets the person metatype. A
+ * version changed meanwhile is 412; a connection metatype or an unknown one is `validation-failed` (422) on `metatypeId`.
  */
 export async function updatePersonMetatype(
   metatypeId: string | null,
+  version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: true; value: PersonMetatype } | { ok: false; rejection: Rejection }> {
   const csrfToken = currentCsrfToken()
   const response = await fetchFn(PERSON_METATYPE, {
     method: 'PUT',
     credentials: 'same-origin',
-    headers: { ...JSON_HEADERS, 'Content-Type': 'application/json', ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}) },
+    headers: {
+      ...JSON_HEADERS,
+      'Content-Type': 'application/json',
+      'If-Match': ifMatch(version),
+      ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}),
+    },
     body: JSON.stringify({ metatypeId }),
   })
   if (!response.ok) {
@@ -111,31 +147,45 @@ export async function updatePersonMetatype(
 
 const OVERRIDE = `${VISIBILITY}/override-roles`
 
-/**
- * GET /admin/property-visibility/override-roles: the roles whose holders read every property of
- * the objects they can read (SCR-040, REQ-128; design D1 of us-128-override-role-list).
- */
-export async function fetchOverrideRoles(fetchFn: typeof fetch = fetch): Promise<string[]> {
-  return (await read<{ roles: string[] }>(OVERRIDE, fetchFn)).roles
+/** The override roles with the version of the list. */
+export interface OverrideRoles {
+  roles: string[]
+  version: number
 }
 
 /**
- * PUT /admin/property-visibility/override-roles: replaces the list. An unknown role is
- * `validation-failed` (422) on `roles`; more than 20 roles are 400.
+ * GET /admin/property-visibility/override-roles: the roles whose holders read every property of
+ * the objects they can read (SCR-040, REQ-128; design D1 of us-128-override-role-list), with the version of the list.
+ */
+export async function fetchOverrideRoles(fetchFn: typeof fetch = fetch): Promise<OverrideRoles> {
+  const { roles, version } = await read<{ roles: string[]; version: number }>(OVERRIDE, fetchFn)
+  return { roles, version }
+}
+
+/**
+ * PUT /admin/property-visibility/override-roles with `If-Match`: replaces the list. A version changed meanwhile is 412,
+ * an unknown role is `validation-failed` (422) on `roles`; more than 20 roles are 400.
  */
 export async function updateOverrideRoles(
   roles: string[],
+  version: number,
   fetchFn: typeof fetch = fetch,
-): Promise<{ ok: true; value: string[] } | { ok: false; rejection: Rejection }> {
+): Promise<{ ok: true; value: OverrideRoles } | { ok: false; rejection: Rejection }> {
   const csrfToken = currentCsrfToken()
   const response = await fetchFn(OVERRIDE, {
     method: 'PUT',
     credentials: 'same-origin',
-    headers: { ...JSON_HEADERS, 'Content-Type': 'application/json', ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}) },
+    headers: {
+      ...JSON_HEADERS,
+      'Content-Type': 'application/json',
+      'If-Match': ifMatch(version),
+      ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}),
+    },
     body: JSON.stringify({ roles }),
   })
   if (!response.ok) {
     return { ok: false, rejection: await readRejection(response) }
   }
-  return { ok: true, value: ((await response.json()) as { roles: string[] }).roles }
+  const body = (await response.json()) as { roles: string[]; version: number }
+  return { ok: true, value: { roles: body.roles, version: body.version } }
 }

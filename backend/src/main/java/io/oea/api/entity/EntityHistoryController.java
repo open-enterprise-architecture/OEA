@@ -1,5 +1,6 @@
 package io.oea.api.entity;
 
+import io.oea.api.IfMatch;
 import io.oea.api.generated.model.EntityOpenIssue;
 import io.oea.app.entity.EntityBlocks;
 import io.oea.api.ContractViolationResponse;
@@ -34,8 +35,6 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.RestController;
@@ -52,7 +51,6 @@ public class EntityHistoryController implements EntitiesApi {
 
 	private final EntityHistory history;
 
-	private static final Pattern STRONG_VERSION = Pattern.compile("\"(\\d{1,9})\"");
 
 	private final EntityVersions versions;
 
@@ -199,7 +197,7 @@ public class EntityHistoryController implements EntitiesApi {
 	@ContractViolationResponse(title = "Invalid request", detail = "Some fields do not meet the contract.")
 	public ResponseEntity<RestoreResult> restoreEntity(Integer id, String ifMatch, RestoreRequest restoreRequest) {
 		EntityRestore.Result result = this.restore.restore(principal(), id, restoreRequest.getTargetVersion(),
-				expectedVersion(ifMatch), restoreRequest.getReason(), restoreRequest.getFields());
+				IfMatch.expectedVersion(ifMatch), restoreRequest.getReason(), restoreRequest.getFields());
 		return ResponseEntity.ok(new RestoreResult().entityId(result.entityId())
 			.version(result.version())
 			.restoredFromVersion(result.restoredFromVersion())
@@ -208,17 +206,6 @@ public class EntityHistoryController implements EntitiesApi {
 			.warnings(warnings(result.warnings())));
 	}
 
-	/**
-	 * The version named by {@code If-Match}: {@code null} without one (428); {@code -1} for a
-	 * value that is not a strong ETag of a version, which matches no version (412).
-	 */
-	public static Long expectedVersion(String ifMatch) {
-		if (ifMatch == null || ifMatch.isBlank()) {
-			return null;
-		}
-		Matcher matcher = STRONG_VERSION.matcher(ifMatch.strip());
-		return matcher.matches() ? Long.parseLong(matcher.group(1)) : -1L;
-	}
 
 	private static RestoreFieldRef fieldRef(EntityRestore.FieldRef field) {
 		return new RestoreFieldRef().field(field.field())

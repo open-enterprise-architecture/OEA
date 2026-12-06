@@ -2,7 +2,7 @@
 identifier: plateau
 name_de: Plateau
 name_en: Architecture Plateau
-version: 0.3.0
+version: 0.4.0
 status: draft
 maturity: initial
 owner_role: Business Engineer
@@ -57,6 +57,7 @@ The plateau concept originates from TOGAF and ArchiMate and forms the basis for 
 | basis | enum | optional | | `[catalog, predecessor]`; required for `target` and `transition`, absent for `baseline` | What the solutions of the plateau build on (US-155) |
 | createdAt | datetime | required | | ISO 8601, UTC | Time of creation |
 | createdBy | reference | required | | target: person | Creating person |
+| version | integer | required | 1 | >= 1; raised by every change by one (ADR-052) | Version for optimistic locking: the `If-Match` of every write, also the `ETag` (V60); a go-live also raises the realized baseline and the plateaus that follow |
 
 ## Relationships
 
@@ -105,3 +106,4 @@ TOGAF reference: "Plateau" in the migration layer (TOGAF 10, Part IV). ArchiMate
 | 0.1.0 | 2026-06-25 | Business Engineer | Initial draft |
 | 0.2.0 | 2026-11-17 | Change us-084-plateaus | Attribute `basis`; plateau mode starts with the first baseline; BR-04 predecessor chain, BR-05 status and permission (V37) |
 | 0.3.0 | 2026-11-17 | Change us-086-plateau-go-live | BR-02: the go-live of the next plateau with its solutions; `retired` is the soft deletion of the entity (V38) |
+| 0.4.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Attribute `version` (V60, ADR-052) |

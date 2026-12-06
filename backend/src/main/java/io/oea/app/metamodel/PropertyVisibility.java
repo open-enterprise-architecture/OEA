@@ -1,6 +1,7 @@
 package io.oea.app.metamodel;
 
 import io.oea.app.security.OeaPrincipal;
+import io.oea.app.shared.Versions;
 import io.oea.app.security.PermissionDeniedException;
 import io.oea.app.security.PermissionResolver;
 import io.oea.app.security.Sessions;
@@ -8,6 +9,7 @@ import io.oea.app.shared.InvalidAccessRequestException;
 import io.oea.audit.AuditEvent;
 import io.oea.audit.AuditWriter;
 import io.oea.core.metamodel.MetatypeStore;
+import io.oea.core.shared.RowVersions;
 import io.oea.core.metamodel.PropertyMappingStore;
 import io.oea.core.metamodel.VisibilityStore;
 import java.time.Clock;
@@ -51,6 +53,8 @@ public class PropertyVisibility {
 
 	private final PropertyMappingStore mappings;
 
+	private final Versions rowVersions;
+
 	private final MetamodelVersions versions;
 
 	private final PermissionResolver permissions;
@@ -63,7 +67,8 @@ public class PropertyVisibility {
 
 	public PropertyVisibility(VisibilityStore store, MetatypeStore metatypes, PropertyMappingStore mappings,
 			MetamodelVersions versions, PermissionResolver permissions,
-			AuditWriter audit, Clock clock, PersonLinkMappings personLinks) {
+			AuditWriter audit, Clock clock, PersonLinkMappings personLinks, Versions rowVersions) {
+		this.rowVersions = rowVersions;
 		this.personLinks = personLinks;
 		this.store = store;
 		this.metatypes = metatypes;
@@ -93,6 +98,17 @@ public class PropertyVisibility {
 	/** A requested change: the property and its new visibility as sent. */
 	public record Change(UUID propertyDefId, String mode, List<String> readRoles, List<String> writeRoles,
 			UUID scopingType) {
+	}
+
+	/** The entries with the version of the whole configuration. */
+	public record Listing(List<Entry> entries, int version) {
+	}
+
+	/** The visibility of every property definition that is not retired, with the version of the configuration. */
+	@Transactional(readOnly = true)
+	public Listing listing() {
+		return new Listing(list(), this.rowVersions.current(RowVersions.Row.PROPERTY_VISIBILITY,
+				RowVersions.SINGLETON, "property visibility"));
 	}
 
 	/** The visibility of every property definition that is not retired, ordered by name. */
@@ -135,7 +151,9 @@ public class PropertyVisibility {
 	 * @throws InvalidAccessRequestException naming the invalid fields, e.g. {@code [1].readRoles}
 	 */
 	@Transactional
-	public List<Entry> update(OeaPrincipal principal, List<Change> changes) {
+	public Listing update(OeaPrincipal principal, List<Change> changes, Long expectedVersion) {
+		this.rowVersions.check(RowVersions.Row.PROPERTY_VISIBILITY, RowVersions.SINGLETON, "property visibility",
+				expectedVersion);
 		Map<UUID, Visibility> current = all();
 		Set<UUID> retired = new HashSet<>(this.store.retiredPropertyIds());
 		Set<String> roles = new HashSet<>(this.store.activeRoleIds());
@@ -193,9 +211,13 @@ public class PropertyVisibility {
 			audit(principal, id, old, next, held);
 			changed.add(id);
 		}
+		if (!changed.isEmpty()) {
+			this.rowVersions.raise(RowVersions.Row.PROPERTY_VISIBILITY, RowVersions.SINGLETON);
+		}
 		Map<UUID, Entry> entries = new LinkedHashMap<>();
 		list().forEach((entry) -> entries.put(entry.propertyDefId(), entry));
-		return changed.stream().map(entries::get).toList();
+		return new Listing(changed.stream().map(entries::get).toList(), this.rowVersions
+			.current(RowVersions.Row.PROPERTY_VISIBILITY, RowVersions.SINGLETON, "property visibility"));
 	}
 
 	/**

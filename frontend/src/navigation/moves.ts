@@ -20,8 +20,8 @@ export type DropTarget = { kind: 'folder'; node: TreeNode } | { kind: 'item'; no
 
 /** A move request: `moveTreeNode` for a folder, `moveTreeNodeItem` for an entry. */
 export type Move =
-  | { kind: 'folder'; nodeId: string; parentId: string; position: number }
-  | { kind: 'item'; nodeId: string; itemId: string; targetNodeId: string; position: number }
+  | { kind: 'folder'; nodeId: string; parentId: string; position: number; version: number }
+  | { kind: 'item'; nodeId: string; itemId: string; targetNodeId: string; position: number; version: number }
 
 /** The drag state of one tree; the drop takes the dragged element from here, never from `dataTransfer` (D7). */
 export interface DragState {
@@ -95,7 +95,7 @@ export function planDrop(root: TreeNode, dragged: Subject, target: DropTarget): 
       return undefined
     }
     const siblings = target.node.children.filter((child) => child.id !== dragged.node.id)
-    return { kind: 'folder', nodeId: dragged.node.id, parentId: target.node.id, position: siblings.length }
+    return { kind: 'folder', nodeId: dragged.node.id, parentId: target.node.id, position: siblings.length, version: dragged.node.version }
   }
   if (!itemFits(dragged.item, dragged.node, target.node)) {
     return undefined
@@ -108,7 +108,7 @@ export function planDrop(root: TreeNode, dragged: Subject, target: DropTarget): 
     }
     position = others.findIndex((other) => other.id === target.item.id)
   }
-  return { kind: 'item', nodeId: dragged.node.id, itemId: dragged.item.id, targetNodeId: target.node.id, position }
+  return { kind: 'item', nodeId: dragged.node.id, itemId: dragged.item.id, targetNodeId: target.node.id, position, version: dragged.item.version }
 }
 
 /** "Move up" or "Move down" within the folder; undefined for the first or last element. */
@@ -122,13 +122,13 @@ export function planStep(root: TreeNode, subject: Subject, step: -1 | 1): Move |
     if (position < 0 || position >= parent.children.length) {
       return undefined
     }
-    return { kind: 'folder', nodeId: subject.node.id, parentId: parent.id, position }
+    return { kind: 'folder', nodeId: subject.node.id, parentId: parent.id, position, version: subject.node.version }
   }
   const position = subject.node.items.findIndex((item) => item.id === subject.item.id) + step
   if (position < 0 || position >= subject.node.items.length) {
     return undefined
   }
-  return { kind: 'item', nodeId: subject.node.id, itemId: subject.item.id, targetNodeId: subject.node.id, position }
+  return { kind: 'item', nodeId: subject.node.id, itemId: subject.item.id, targetNodeId: subject.node.id, position, version: subject.item.version }
 }
 
 /** The folders "Move to…" offers: every folder the element can move to, its current folder excluded. */

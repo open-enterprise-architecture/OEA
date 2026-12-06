@@ -1,12 +1,14 @@
 package io.oea.app.metamodel;
 
 import io.oea.app.security.OeaPrincipal;
+import io.oea.app.shared.Versions;
 import io.oea.app.security.Sessions;
 import io.oea.app.shared.InvalidAccessRequestException;
 import io.oea.audit.AuditEvent;
 import io.oea.audit.AuditWriter;
 import io.oea.core.access.PersonLinkTrigger;
 import io.oea.core.metamodel.MetatypeStore;
+import io.oea.core.shared.RowVersions;
 import io.oea.core.metamodel.VisibilityStore;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -25,6 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PersonMetatypes {
 
+	private final Versions versions;
+
 	private final VisibilityStore store;
 
 	private final MetatypeStore metatypes;
@@ -33,7 +37,9 @@ public class PersonMetatypes {
 
 	private final PersonLinkTrigger links;
 
-	public PersonMetatypes(VisibilityStore store, MetatypeStore metatypes, AuditWriter audit, PersonLinkTrigger links) {
+	public PersonMetatypes(VisibilityStore store, MetatypeStore metatypes, AuditWriter audit, PersonLinkTrigger links,
+			Versions versions) {
+		this.versions = versions;
 		this.links = links;
 		this.store = store;
 		this.metatypes = metatypes;
@@ -41,13 +47,13 @@ public class PersonMetatypes {
 	}
 
 	/** The person metatype with its name; both {@code null} while none is set. */
-	public record View(UUID metatypeId, String metatypeName) {
+	public record View(UUID metatypeId, String metatypeName, int version) {
 	}
 
 	@Transactional(readOnly = true)
 	public View get() {
 		VisibilityStore.PersonMetatypeRow row = this.store.personMetatype();
-		return new View(row.metatypeId(), row.metatypeName());
+		return new View(row.metatypeId(), row.metatypeName(), row.version());
 	}
 
 	/**
@@ -56,7 +62,8 @@ public class PersonMetatypes {
 	 * @throws InvalidAccessRequestException naming {@code metatypeId} for a connection or unknown metatype
 	 */
 	@Transactional
-	public View set(OeaPrincipal principal, UUID metatypeId) {
+	public View set(OeaPrincipal principal, UUID metatypeId, Long expectedVersion) {
+		this.versions.check(RowVersions.Row.PERSON_METATYPE, RowVersions.SINGLETON, "person metatype", expectedVersion);
 		View old = get();
 		if (metatypeId != null) {
 			Optional<Boolean> connection = this.metatypes.isConnection(metatypeId);

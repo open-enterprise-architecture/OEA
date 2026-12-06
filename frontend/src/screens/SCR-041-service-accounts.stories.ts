@@ -93,3 +93,18 @@ export const Deactivate: Story = {
     await expect(await body.findByText(/cannot be reactivated/)).toBeInTheDocument()
   },
 }
+
+// A change of an account that someone else changed meanwhile (ADR-052): the dialog says so and offers "Reload".
+export const StaleVersion: Story = {
+  ...screen(serviceAccountApi({ staleOnce: true }).fetch),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText('cmdb-importer')).toBeInTheDocument()
+    await userEvent.click(canvas.getAllByRole('button', { name: 'Edit roles' })[1]!)
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByTestId('service-account-role-viewer'))
+    await userEvent.click(body.getByTestId('service-account-save'))
+    await expect(await body.findByTestId('stale-version-notice')).toHaveTextContent('Changed by someone else meanwhile')
+    await expect(body.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
+  },
+}

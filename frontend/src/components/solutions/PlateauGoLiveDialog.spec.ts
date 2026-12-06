@@ -48,6 +48,51 @@ describe('Plateau go-live', () => {
     document.body.innerHTML = ''
   })
 
+  // spec platform/optimistic-locking "Go-live with a stale version", "Conflict on the screen"
+  it('sends the version of the plateau as If-Match', async () => {
+    const { wrapper, api } = await mountPage()
+    await openTarget(wrapper)
+    await type(TARGET_NAME)
+    el('plateau-go-live-confirm')!.click()
+    await flushPromises()
+    expect(api.ifMatches).toEqual(['"1"'])
+    expect(api.goLives).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('rejects the go-live of a plateau that was changed meanwhile, keeps the name and goes live after "Reload"', async () => {
+    const { wrapper, api } = await mountPage(plateauApi({ staleOnce: true }))
+    await openTarget(wrapper)
+    await type(TARGET_NAME)
+    el('plateau-go-live-confirm')!.click()
+    await flushPromises()
+    expect(el('stale-version-notice')?.textContent).toContain('Changed by someone else meanwhile')
+    expect(api.goLives).toEqual([])
+    expect(el<HTMLInputElement>('plateau-go-live-name')!.value).toBe(TARGET_NAME)
+
+    el('stale-version-reload')!.click()
+    await flushPromises()
+    expect(el('stale-version-notice')).toBeNull()
+    expect(el<HTMLInputElement>('plateau-go-live-name')!.value).toBe(TARGET_NAME)
+    el('plateau-go-live-confirm')!.click()
+    await flushPromises()
+    expect(api.ifMatches).toEqual(['"1"', '"2"'])
+    expect(api.goLives).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('shows the generic error for a 428', async () => {
+    const { wrapper, api } = await mountPage(plateauApi({ answer428: true }))
+    await openTarget(wrapper)
+    await type(TARGET_NAME)
+    el('plateau-go-live-confirm')!.click()
+    await flushPromises()
+    expect(el('stale-version-notice')).toBeNull()
+    expect(el('plateau-go-live-failure')).not.toBeNull()
+    expect(api.goLives).toEqual([])
+    wrapper.unmount()
+  })
+
   it('offers "Go live" only on the plateaus that succeed the baseline', async () => {
     const { wrapper } = await mountPage()
     const items = wrapper.findAll('[data-testid="plateau-item"]')

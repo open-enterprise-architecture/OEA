@@ -70,7 +70,7 @@ curl "${auth[@]}" -d "{\"authProviderId\": \"$PROVIDER\", \"groupIdentifier\": \
 
 - Die Gruppenkennung muss die unveränderliche UUID der Gruppe sein (die Gruppen-Objekt-ID von Entra ID, Authentik und Keycloak); Anzeigenamen werden mit `422` abgelehnt.
 - Eine Person kann keine Gruppe zuordnen, die in ihrem eigenen Groups-Claim enthalten ist (Funktionstrennung).
-- `GET /admin/idp-group-mappings` listet die Zuordnungen; `PUT` und `DELETE /admin/idp-group-mappings/{mappingId}` ändern und entfernen eine.
+- `GET /admin/idp-group-mappings` listet die Zuordnungen; `PUT` und `DELETE /admin/idp-group-mappings/{mappingId}` ändern und entfernen eine; beide brauchen den Header `If-Match` mit der `version` der Zuordnung.
 - Wie die erste Identitätsbindung beendet auch die erste Gruppenzuordnung die Setup-Phase.
 - Jede Zuordnung zeigt in `lastMatchedAt`, wann sie ihre Rolle zuletzt bei einer Anmeldung vergeben hat; `null` heißt: noch nie. Eine privilegierte Rolle zählt nur, wenn sich die Person mit zweitem Faktor angemeldet hat.
 - Ordnest du eine Gruppe `system-admin` zu und hat noch keine Anmeldung an dieser Instanz diese Gruppe gezeigt, speichert OEA die Zuordnung trotzdem und gibt in `warnings` die Warnung `group-not-seen` zurück: Die Zuordnung gibt niemandem Bekanntem die Systemadministration, bis sich ein Mitglied der Gruppe anmeldet. Prüfe die Gruppenkennung beim Provider. OEA sieht die Gruppenmitglieder nicht und kann nur melden, was Anmeldungen gezeigt haben.
