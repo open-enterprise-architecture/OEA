@@ -18,28 +18,19 @@ Dieses Handbuch beschreibt die Community Edition.
 
 ## Begriffe
 
-**Metamodell**
-: Die Arten von Dingen, die dein Repository enthält (*Entitätstypen*, zum Beispiel *Application Component* oder *Data Object*), und ihre Eigenschaften. Eine neue Instanz startet ohne Entitätstypen; du importierst ein Starterpaket oder ein eigenes Metamodell-Paket.
-
-**Entität**
-: Ein Element der Architektur, zum Beispiel die Anwendung *CRM System*. Jede Entität gehört zu einem Entitätstyp und trägt Werte für dessen Eigenschaften. Jede Änderung erzeugt eine neue Version.
-
-**Katalog**
-: Eine wiederverwendbare Tabellenansicht des Repositorys. Ein Katalog zeigt die Entitäten eines Entitätstyps als Zeilen; du sortierst und blätterst durch sie.
-
-**Rollen und Berechtigungen**
-: Was eine Person tun darf, hängt von den Berechtigungen ihrer Rollen ab. Rollen werden über die Gruppen deines Identity-Providers vergeben.
+OEA hält den aktuellen Stand deiner Architektur im **Repository**: **Entitäten** der Typen, die dein **Metamodell** festlegt, entweder Komponenten wie Anwendungen oder **Verbindungen** zwischen ihnen. **Kataloge**, **Diagramme**, **Dashboards** und das **Portal** zeigen das Repository. **Lösungen** planen Änderungen, allein oder auf ein **Plateau** hin, und übernehmen sie mit ihrem Go-live ins Repository. [Begriffe](./concepts) erklärt diese Begriffe und wie sie zusammenhängen.
 
 ## Was die aktuelle Version bietet
 
 Dieses Handbuch beschreibt den Entwicklungsstand von OEA. Es enthält die Funktionen, die implementiert sind:
 
-- eine Instanz installieren und ihren ersten Administrator einrichten
-- einen Identity-Provider (OpenID Connect) anbinden und Rollen über seine Gruppen vergeben
-- die Starterkonfiguration und Metamodell-Pakete importieren
-- dich über den Identity-Provider oder mit dem lokalen Systemadmin-Konto anmelden, mit zweitem Faktor
-- Kataloge anlegen und ihre Entitäten ansehen
-- Entitäten im Batch über die API schreiben
+- eine Instanz installieren, ihren ersten Administrator einrichten, einen Identity-Provider anbinden und Rollen über seine Gruppen vergeben
+- Metamodell-Pakete importieren und das Metamodell bearbeiten: Entitätstypen, Verbindungstypen, Eigenschaften, Schichten, Viewpoints und Dokumentensammlungen
+- Kataloge, den Navigationsbaum, Dashboards und das schreibgeschützte Portal
+- Diagramme in der Notation ihres Viewpoints, Details und Änderungshistorie von Entitäten, gelöschte Entitäten und Datenherkunft
+- die Dokumentation von Entitäten in Kapiteln, mit Mermaid-, PlantUML-, Draw.io- und OEA-Diagrammen
+- Lösungen und Plateaus: Änderungen planen, vergleichen, Konflikte auflösen und live nehmen
+- Entitäten im Batch schreiben und jede andere Funktion über die API
 
 ::: info Weboberfläche
 In diesem Entwicklungsstand läuft die Weboberfläche in der Entwicklungsumgebung des Repositorys (`scripts/dev.sh`, siehe den [Development Guide](https://github.com/open-enterprise-architecture/OEA/blob/main/docs/development.md)). Das Betreiber-Setup aus [Installation](../setup/installation) stellt die API bereit; alle Funktionen dieses Handbuchs stehen auch über die [API](../api/) zur Verfügung.

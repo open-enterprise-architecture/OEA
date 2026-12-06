@@ -18,28 +18,19 @@ This manual describes the Community Edition.
 
 ## Concepts
 
-**Metamodel**
-: The types of things your repository contains (*entity types*, for example *Application Component* or *Data Object*) and their properties. A new instance starts without entity types; you import a starter package or your own metamodel package.
-
-**Entity**
-: One element of the architecture, for example the application *CRM System*. Every entity belongs to an entity type and carries values for its properties. Every change creates a new version.
-
-**Catalog**
-: A reusable table view of the repository. A catalog shows the entities of one entity type as rows; you sort and page through them.
-
-**Roles and permissions**
-: What a person may do depends on the permissions of their roles. Roles are granted through the groups of your identity provider.
+OEA keeps the current state of your architecture in the **repository**: **entities** of the types your **metamodel** defines, either components such as applications or **connections** between them. **Catalogs**, **diagrams**, **dashboards** and the **portal** show the repository. **Solutions** plan changes, alone or toward a **plateau**, and take them into the repository when they go live. [Concepts](./concepts) explains these terms and how they relate.
 
 ## What the current version offers
 
 This manual describes the development state of OEA. It contains the functions that are implemented:
 
-- installing an instance and setting up its first administrator
-- connecting an identity provider (OpenID Connect) and granting roles through its groups
-- importing the starter configuration and metamodel packages
-- logging in with the identity provider or the local system admin account, with a second factor
-- creating catalogs and viewing their entities
-- writing entities in batch through the API
+- installing an instance, setting up its first administrator, connecting an identity provider and granting roles through its groups
+- importing metamodel packages and editing the metamodel: entity types, connection types, properties, layers, viewpoints and document collections
+- catalogs, the navigation tree, dashboards and the read-only portal
+- diagrams with the notations of their viewpoints, the details and the change history of entities, deleted entities and data lineage
+- the documentation of entities in chapters, with Mermaid, PlantUML, Draw.io and OEA diagrams
+- solutions and plateaus: planning changes, comparing them, resolving conflicts and taking them live
+- writing entities in batch and every other function through the API
 
 ::: info Web interface
 In this development state, the web interface runs in the development environment of the repository (`scripts/dev.sh`, see the [development guide](https://github.com/open-enterprise-architecture/OEA/blob/main/docs/development.md)). The operator setup of [Installation](../setup/installation) provides the API; all functions of this manual are also available through the [API](../api/).
