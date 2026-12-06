@@ -27,7 +27,7 @@ You need the permission `entity:read` (for example the role `viewer`) to see sol
 
 If the name is already taken, the dialog says so, for example "Name 'ERP Extension Logistics' is already taken"; choose another name. Without `solution:write`, you see the solutions but not *New solution*.
 
-When [plateaus](./plateaus) exist, the dialog also offers a **target plateau**. Without one, the solution is created in **project mode** and starts from the current catalog. With one, it works toward that plateau and starts from its predecessor, which the dialog shows; its baseline is then the [basis](./plateaus#basis) of the plateau. The plateaus of a solution cannot be changed later.
+When [plateaus](./plateaus) exist, the dialog also offers a **target plateau**. Without one, the solution is created in **project mode** and starts from the current repository. With one, it works toward that plateau and starts from its predecessor, which the dialog shows; its baseline is then the [basis](./plateaus#basis) of the plateau. The plateaus of a solution cannot be changed later.
 
 A new solution has the status *Draft*, and you are its owner. Its page names its mode, and in plateau mode its start and target plateau.
 
@@ -45,15 +45,15 @@ The name, the vision and the status of a solution cannot be changed yet.
 
 ## Baseline
 
-The area *Baseline* of a solution shows the current IT landscape the initiative builds on: every entity in the catalog today that is not deleted, with its name and metatype, ordered by name. Connections such as data flows are not listed. The baseline is read when you open the solution, so it always shows the catalog as it is now.
+The area *Baseline* of a solution shows the current IT landscape the initiative builds on: every entity in the repository today that is not deleted, with its name and metatype, ordered by name. Connections such as data flows are not listed. The baseline is read when you open the solution, so it always shows the repository as it is now.
 
 - **Search:** type a part of the name, up to 255 characters; upper and lower case do not matter.
 - **Filter:** choose a metatype to see only its entities.
 - **Pages:** the baseline shows 50 entities per page.
 
-If the catalog holds no entities yet, the area says "No entities in the current landscape – you can only create new entities". If only your search or filter matches nothing, it says so instead.
+If the repository holds no entities yet, the area says "No entities in the current landscape – you can only create new entities". If only your search or filter matches nothing, it says so instead.
 
-For a solution that works toward a plateau, the area names the basis of the plateau. With the basis "content of the predecessor", it marks entities that a solution of the predecessor retires (*Retiring by …*) or proposes (*Proposed by …*); a proposed entity offers no action. The comparison and the go-live of a single solution still compare with the catalog, so the changes of the predecessor appear there as changes made after the capture until the predecessor goes live.
+For a solution that works toward a plateau, the area names the basis of the plateau. With the basis "content of the predecessor", it marks entities that a solution of the predecessor retires (*Retiring by …*) or proposes (*Proposed by …*); a proposed entity offers no action. The comparison and the go-live of a single solution still compare with the repository, so the changes of the predecessor appear there as changes made after the capture until the predecessor goes live.
 
 ## Changes
 
@@ -62,7 +62,7 @@ The area *Changes* lists what the initiative changes in the landscape: new entit
 - **Modify an entity:** choose *Modify* in its row of the baseline. The dialog *Modify entity* shows each field with its current value and an input for the new one: the name, the description and the properties. Enter only what changes; clearing a property removes its value. The current values are recorded as the values before the change when you save, and they stay as recorded even if the catalog changes later. A field you enter with its current value is not a change, and a modification needs at least one change. The entity appears in *Changes* as *Modified*, and its baseline row shows *Modified*.
 - **Edit a modification:** choose *Edit* in its row of *Changes*. The dialog starts from the new values; what you save replaces them. A field that was already part of the modification keeps its recorded value before the change. A change of a restricted property you may not read stays as it is. If someone else saved the same change meanwhile, the dialog says "Changed by someone else meanwhile" and offers *Reload*; your input stays until you reload, then you open the change again.
 - **Retire an entity:** choose *Retire* in its row of the baseline. The entity appears in *Changes* as *Retiring*, and its baseline row shows *Retiring* instead of the action.
-- **Create a new entity:** choose *New entity* and fill in the dialog: the metatype, a name of up to 255 characters, an optional description of up to 2000 characters, and the properties of the metatype. Properties marked as required need a value. The new entity is not written to the catalog yet: it enters the catalog with the go-live of the solution, and until then it is not part of the baseline.
+- **Create a new entity:** choose *New entity* and fill in the dialog: the metatype, a name of up to 255 characters, an optional description of up to 2000 characters, and the properties of the metatype. Properties marked as required need a value. The new entity is not written to the repository yet: it enters the repository with the go-live of the solution, and until then it is not part of the baseline.
 - **Remove a change:** choose *Remove* in its row and confirm. A retired entity can then be retired again, for example after a mistake.
 
 The rules:
@@ -83,11 +83,11 @@ The area *Documentation* on the page of a solution lists the documents of entiti
 
 ## Go live {#go-live}
 
-When the initiative is done, *Go live* takes the solution into the catalog. It needs `solution:write` and is offered until the solution is implemented or archived. A solution that works toward a [plateau](./plateaus) has no *Go live* of its own: it goes live with its plateau, and its page links to it.
+When the initiative is done, *Go live* takes the solution into the repository. It needs `solution:write` and is offered until the solution is implemented or archived. A solution that works toward a [plateau](./plateaus) has no *Go live* of its own: it goes live with its plateau, and its page links to it.
 
-1. OEA checks whether a field the solution changes was changed in the catalog after you captured it. Only such a field is a conflict; a change of another field of the entity is kept. For each conflict, the dialog *Resolve conflicts* shows the value when captured and lets you keep the current value, take the value of the solution, or enter your own value. *Apply* records your choice in the change.
+1. OEA checks whether a field the solution changes was changed in the repository after you captured it. Only such a field is a conflict; a change of another field of the entity is kept. For each conflict, the dialog *Resolve conflicts* shows the value when captured and lets you keep the current value, take the value of the solution, or enter your own value. *Apply* records your choice in the change.
 2. A confirmation shows how many entities are created, changed and retired, how many connections of retired entities are retired with them, and how many documents are taken over into the repository documentation. If a document of the solution conflicts with a change of the repository, the confirmation names each [documentation conflict](./entity-documentation#in-a-solution) with *Resolve*, which opens the merge window; *Go live* is possible once none is left. The go-live cannot be undone.
-3. After *Go live*, new entities are in the catalog, modified entities have the new values, and retired entities and their connections are deleted from the catalog; their history stays. The solution is *Implemented* and can no longer be changed.
+3. After *Go live*, new entities are in the repository, modified entities have the new values, and retired entities and their connections are deleted from the repository; their history stays. The solution is *Implemented* and can no longer be changed.
 
 If an entity of a change was deleted from the repository, the change is marked *Entity deleted*, the confirmation names it, and the go-live is not possible: remove the change, or restore the entity (see [Delete from repository](./diagrams#the-canvas)). This applies to changes that modify and to changes that retire an entity.
 
@@ -97,7 +97,7 @@ If the solution kept a property as a snapshot after a [metamodel change](../admi
 
 ## Open issues {#open-issues}
 
-An open issue blocks its entity until it is resolved: nobody can change the entity in the catalog, restore an earlier version of it, or capture a modification or retirement of it in a solution, and no other solution that changes it can go live. The catalog marks the entity, and its [change history](./change-history) names the issue with a link to the solution.
+An open issue blocks its entity until it is resolved: nobody can change the entity in the repository, restore an earlier version of it, or capture a modification or retirement of it in a solution, and no other solution that changes it can go live. The catalog marks the entity, and its [change history](./change-history) names the issue with a link to the solution.
 
 The list *Open issues* shows each issue with its status. With `solution:write`, or with `entity:write` and the write roles of the values, choose *Resolve*:
 
@@ -109,21 +109,21 @@ The list *Open issues* shows each issue with its status. With `solution:write`, 
 
 ## Compare
 
-*Compare* in the area *Changes* opens the comparison of the solution. For each change, it shows the entity as it is in the catalog now, the *current state*, next to how it will be after the solution, the *target state*. Entities without a change do not appear. On a narrow screen, the two states are shown one below the other.
+*Compare* in the area *Changes* opens the comparison of the solution. For each change, it shows the entity as it is in the repository now, the *current state*, next to how it will be after the solution, the *target state*. Entities without a change do not appear. On a narrow screen, the two states are shown one below the other.
 
 <Screenshot name="solution-diff" alt="Comparison of a solution with new, modified and retiring entities" />
 
 - **New:** the current state says "Does not exist yet"; the target state shows the new entity with its values.
 - **Modified:** both states show every field with a value. The fields the solution changes are highlighted and marked as changing; the other fields are shown in a muted color and stay as they are.
 - **Retiring:** the target state says "Out of service" and shows the entity struck through.
-- **Changed in the catalog since capture:** a modification records the values before the change when you save it. If the catalog holds another value today, the current state shows today's value with this note. Check whether the modification still fits.
-- **No longer in the catalog:** the entity was deleted after the change was captured; the current state is empty.
+- **Changed in the repository since capture:** a modification records the values before the change when you save it. If the repository holds another value today, the current state shows today's value with this note. Check whether the modification still fits.
+- **No longer in the repository:** the entity was deleted after the change was captured; the current state is empty.
 
 Values you may not read appear as hidden. The comparison is computed each time you open it; *Refresh* loads it again, for example after someone else captured a change. It shows 50 changes at a time; *Load more* adds the next 50.
 
 ## Parallel changes {#parallel-changes}
 
-Several initiatives often run at the same time. When another active solution modifies or retires an entity that your solution modifies or retires too, OEA warns you, so that you can coordinate with its owner before the go-live. A solution is active until it is implemented or archived. New entities never conflict, because they do not exist in the catalog yet.
+Several initiatives often run at the same time. When another active solution modifies or retires an entity that your solution modifies or retires too, OEA warns you, so that you can coordinate with its owner before the go-live. A solution is active until it is implemented or archived. New entities never conflict, because they do not exist in the repository yet.
 
 - **On the change:** its row in *Changes* says "Also changed in '…' (owner: …)" for each other solution; the name opens that solution. The comparison shows the same note on the card of the entity.
 - **At the top of the solution:** a notice counts the changes that concern other active solutions.
@@ -164,6 +164,6 @@ curl "${auth[@]}" "$OEA/solutions/$SOLUTION/diff?pageSize=50"
 
 A modification is `{"deltaType": "modified", "entityId": …, "name": …, "description": …, "properties": […]}` with the new values only; the response carries `changes` with the recorded `before` and the new `after` value of each field. `PUT /solutions/{id}/deltas/{deltaId}` with `name`, `description` and `properties` replaces the changes of a modification and is recorded as `solution.delta-updated`. `GET /solutions/{id}/landscape/{entityId}` returns an entity of the baseline with its current values.
 
-`GET /solutions/{id}/deltas` and `GET /solutions/{id}/diff` answer one page, with `page` and `pageSize` (1 to 200, default 50), the number of changes per type in `counts` and, if a further page exists, a `nextCursor`, which you send as `cursor` together with `page` + 1. Each entry of the diff carries the `fields` of the entity with their `current` and `target` value, `changed` for a field the solution changes and `catalogChanged` for a field whose recorded value differs from the catalog; `inCatalog` is false for a new entity and for one deleted since.
+`GET /solutions/{id}/deltas` and `GET /solutions/{id}/diff` answer one page, with `page` and `pageSize` (1 to 200, default 50), the number of changes per type in `counts` and, if a further page exists, a `nextCursor`, which you send as `cursor` together with `page` + 1. Each entry of the diff carries the `fields` of the entity with their `current` and `target` value, `changed` for a field the solution changes and `catalogChanged` for a field whose recorded value differs from the repository; `inCatalog` is false for a new entity and for one deleted since.
 
 Every change and every entry of the comparison carries `conflicts`: the other active solutions that change the same entity, each with `solutionId`, `solutionName`, `status`, `ownerId`, `ownerName` and the `deltaType` of its change, ordered by name; the list is empty for a new entity. The responses of `POST` and `PUT` carry it as well. `conflicted` in the list of changes counts the changes with at least one conflict, over all pages. In the baseline, `parallelChanges` lists them for the entity types that show parallel changes, and is empty otherwise.

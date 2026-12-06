@@ -9,7 +9,7 @@ import { session } from '../session/store'
 import { DELTAS, goLiveConflict, ME_SOLUTION_ARCHITECT, MODIFIED_ERP, SOLUTIONS, solutionApi } from '../test/solutions'
 
 // SCR-063 Resolve conflicts (US-152 AC2; design D6 of us-152-solution-go-live): the merge dialog a
-// go-live opens when fields a solution changes were also changed in the catalog after the
+// go-live opens when fields a solution changes were also changed in the repository after the
 // capture. Per field: the value when captured, and the choice between the current value, the value
 // of the solution and an own value (docs/screens/SCREENS.md). The first story is the screen image.
 

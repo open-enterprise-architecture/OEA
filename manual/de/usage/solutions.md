@@ -27,7 +27,7 @@ Um Lösungen zu sehen, brauchst du die Berechtigung `entity:read` (zum Beispiel 
 
 Ist der Name schon vergeben, sagt der Dialog das, zum Beispiel „Der Name 'ERP Extension Logistics' ist bereits vergeben“; wähle einen anderen Namen. Ohne `solution:write` siehst du die Lösungen, aber nicht *Neue Lösung*.
 
-Gibt es [Plateaus](./plateaus), bietet der Dialog auch ein **Zielplateau** an. Ohne Zielplateau entsteht die Lösung im **Projektmodus** und geht vom aktuellen Katalog aus. Mit Zielplateau arbeitet sie auf dieses Plateau hin und startet von seinem Vorgänger, den der Dialog zeigt; ihre Ausgangslage ist dann die [Basis](./plateaus#basis) des Plateaus. Die Plateaus einer Lösung lassen sich später nicht ändern.
+Gibt es [Plateaus](./plateaus), bietet der Dialog auch ein **Zielplateau** an. Ohne Zielplateau entsteht die Lösung im **Projektmodus** und geht vom aktuellen Repository aus. Mit Zielplateau arbeitet sie auf dieses Plateau hin und startet von seinem Vorgänger, den der Dialog zeigt; ihre Ausgangslage ist dann die [Basis](./plateaus#basis) des Plateaus. Die Plateaus einer Lösung lassen sich später nicht ändern.
 
 Eine neue Lösung hat den Status *Entwurf*, und du bist verantwortlich für sie. Ihre Seite nennt ihren Modus und im Plateaumodus ihr Start- und Zielplateau.
 
@@ -45,15 +45,15 @@ Name, Vision und Status einer Lösung lassen sich noch nicht ändern.
 
 ## Ausgangslage
 
-Der Bereich *Ausgangslage* (Baseline) einer Lösung zeigt die aktuelle IT-Landschaft, auf der das Vorhaben aufbaut: jede Entität, die heute im Katalog steht und nicht gelöscht ist, mit Name und Metatyp, nach Name sortiert. Verbindungen wie Datenflüsse erscheinen nicht. Die Ausgangslage wird beim Öffnen der Lösung gelesen und zeigt deshalb immer den Katalog, wie er jetzt ist.
+Der Bereich *Ausgangslage* (Baseline) einer Lösung zeigt die aktuelle IT-Landschaft, auf der das Vorhaben aufbaut: jede Entität, die heute im Repository steht und nicht gelöscht ist, mit Name und Metatyp, nach Name sortiert. Verbindungen wie Datenflüsse erscheinen nicht. Die Ausgangslage wird beim Öffnen der Lösung gelesen und zeigt deshalb immer das Repository, wie es jetzt ist.
 
 - **Suche:** Gib einen Teil des Namens ein, bis 255 Zeichen; Gross- und Kleinschreibung spielen keine Rolle.
 - **Filter:** Wähle einen Metatyp, um nur seine Entitäten zu sehen.
 - **Seiten:** Die Ausgangslage zeigt 50 Entitäten pro Seite.
 
-Enthält der Katalog noch keine Entitäten, steht im Bereich „Keine Entitäten in der aktuellen Landschaft – du kannst nur neue Entitäten anlegen“. Findet nur deine Suche oder dein Filter nichts, steht stattdessen das.
+Enthält das Repository noch keine Entitäten, steht im Bereich „Keine Entitäten in der aktuellen Landschaft – du kannst nur neue Entitäten anlegen“. Findet nur deine Suche oder dein Filter nichts, steht stattdessen das.
 
-Bei einer Lösung, die auf ein Plateau hinarbeitet, nennt der Bereich die Basis des Plateaus. Mit der Basis „Inhalt des Vorgängers“ markiert er Entitäten, die eine Lösung des Vorgängers ausser Betrieb nimmt (*Wird abgelöst durch …*) oder vorschlägt (*Vorgeschlagen von …*); eine vorgeschlagene Entität bietet keine Aktion. Der Vergleich und das Go-live einer einzelnen Lösung vergleichen weiter mit dem Katalog; bis der Vorgänger live geht, erscheinen seine Änderungen dort deshalb als Änderungen nach der Erfassung.
+Bei einer Lösung, die auf ein Plateau hinarbeitet, nennt der Bereich die Basis des Plateaus. Mit der Basis „Inhalt des Vorgängers“ markiert er Entitäten, die eine Lösung des Vorgängers ausser Betrieb nimmt (*Wird abgelöst durch …*) oder vorschlägt (*Vorgeschlagen von …*); eine vorgeschlagene Entität bietet keine Aktion. Der Vergleich und das Go-live einer einzelnen Lösung vergleichen weiter mit dem Repository; bis der Vorgänger live geht, erscheinen seine Änderungen dort deshalb als Änderungen nach der Erfassung.
 
 ## Änderungen
 
@@ -62,7 +62,7 @@ Der Bereich *Änderungen* listet, was das Vorhaben an der Landschaft ändert: zu
 - **Entität ändern:** Wähle *Ändern* in ihrer Zeile der Ausgangslage. Der Dialog *Entität ändern* zeigt jedes Feld mit seinem aktuellen Wert und einem Eingabefeld für den neuen: den Namen, die Beschreibung und die Eigenschaften. Gib nur ein, was sich ändert; leerst du eine Eigenschaft, wird ihr Wert entfernt. Beim Speichern werden die aktuellen Werte als Werte vor der Änderung festgehalten, und sie bleiben so, auch wenn sich der Katalog später ändert. Ein Feld mit seinem aktuellen Wert ist keine Änderung, und eine Änderung braucht mindestens ein geändertes Feld. Die Entität erscheint unter *Änderungen* als *Geändert*, und ihre Zeile in der Ausgangslage zeigt *Geändert*.
 - **Änderung bearbeiten:** Wähle *Bearbeiten* in ihrer Zeile unter *Änderungen*. Der Dialog beginnt mit den neuen Werten; was du speicherst, ersetzt sie. Ein Feld, das schon Teil der Änderung war, behält seinen festgehaltenen Wert vor der Änderung. Die Änderung einer eingeschränkten Eigenschaft, die du nicht lesen darfst, bleibt, wie sie ist. Hat jemand dieselbe Änderung inzwischen gespeichert, sagt der Dialog „Changed by someone else meanwhile“ und bietet *Reload* an; deine Eingabe bleibt stehen, bis du neu lädst, dann öffnest du die Änderung erneut.
 - **Entität ausser Betrieb nehmen:** Wähle *Ausser Betrieb nehmen* in ihrer Zeile der Ausgangslage. Die Entität erscheint unter *Änderungen* als *Ausser Betrieb*, und ihre Zeile in der Ausgangslage zeigt *Ausser Betrieb* statt der Aktion.
-- **Neue Entität anlegen:** Wähle *Neue Entität* und fülle den Dialog aus: den Metatyp, einen Namen mit bis zu 255 Zeichen, optional eine Beschreibung mit bis zu 2000 Zeichen und die Eigenschaften des Metatyps. Als Pflicht markierte Eigenschaften brauchen einen Wert. Die neue Entität wird noch nicht in den Katalog geschrieben: Sie kommt mit dem Go-live der Lösung in den Katalog und ist bis dahin nicht Teil der Ausgangslage.
+- **Neue Entität anlegen:** Wähle *Neue Entität* und fülle den Dialog aus: den Metatyp, einen Namen mit bis zu 255 Zeichen, optional eine Beschreibung mit bis zu 2000 Zeichen und die Eigenschaften des Metatyps. Als Pflicht markierte Eigenschaften brauchen einen Wert. Die neue Entität wird noch nicht ins Repository geschrieben: Sie kommt mit dem Go-live der Lösung ins Repository und ist bis dahin nicht Teil der Ausgangslage.
 - **Änderung entfernen:** Wähle *Entfernen* in ihrer Zeile und bestätige. Eine Entität kann danach erneut ausser Betrieb genommen werden, etwa nach einem Versehen.
 
 Die Regeln:
@@ -83,11 +83,11 @@ Der Bereich *Dokumentation* auf der Seite einer Lösung listet die Dokumente der
 
 ## Live schalten {#go-live}
 
-Ist die Initiative umgesetzt, übernimmt *Live schalten* die Lösung in den Katalog. Das braucht `solution:write` und wird angeboten, bis die Lösung umgesetzt oder archiviert ist. Eine Lösung, die auf ein [Plateau](./plateaus) hinarbeitet, hat kein eigenes *Live schalten*: Sie geht mit ihrem Plateau live, und ihre Seite verlinkt es.
+Ist die Initiative umgesetzt, übernimmt *Live schalten* die Lösung ins Repository. Das braucht `solution:write` und wird angeboten, bis die Lösung umgesetzt oder archiviert ist. Eine Lösung, die auf ein [Plateau](./plateaus) hinarbeitet, hat kein eigenes *Live schalten*: Sie geht mit ihrem Plateau live, und ihre Seite verlinkt es.
 
-1. OEA prüft, ob ein Feld, das die Lösung ändert, nach dem Erfassen im Katalog geändert wurde. Nur ein solches Feld ist ein Konflikt; eine Änderung eines anderen Felds der Entität bleibt erhalten. Für jeden Konflikt zeigt der Dialog *Konflikte auflösen* den Wert beim Erfassen und lässt dich den aktuellen Wert behalten, den Wert der Lösung übernehmen oder einen eigenen Wert eingeben. *Übernehmen* speichert deine Wahl in der Änderung.
+1. OEA prüft, ob ein Feld, das die Lösung ändert, nach dem Erfassen im Repository geändert wurde. Nur ein solches Feld ist ein Konflikt; eine Änderung eines anderen Felds der Entität bleibt erhalten. Für jeden Konflikt zeigt der Dialog *Konflikte auflösen* den Wert beim Erfassen und lässt dich den aktuellen Wert behalten, den Wert der Lösung übernehmen oder einen eigenen Wert eingeben. *Übernehmen* speichert deine Wahl in der Änderung.
 2. Eine Bestätigung zeigt, wie viele Entitäten angelegt, geändert und stillgelegt werden, wie viele Verbindungen stillgelegter Entitäten mit stillgelegt werden und wie viele Dokumente in die Dokumentation im Repository übernommen werden. Steht ein Dokument der Lösung im Konflikt mit einer Änderung des Repository, nennt die Bestätigung jeden [Dokumentationskonflikt](./entity-documentation#in-einer-losung) mit *Auflösen*, das das Merge-Fenster öffnet; *Live schalten* ist möglich, sobald keiner mehr übrig ist. Das Live-Schalten kann nicht rückgängig gemacht werden.
-3. Nach *Live schalten* stehen neue Entitäten im Katalog, geänderte Entitäten haben die neuen Werte, und stillgelegte Entitäten samt ihren Verbindungen sind aus dem Katalog gelöscht; ihre Historie bleibt. Die Lösung ist *Umgesetzt* und kann nicht mehr geändert werden.
+3. Nach *Live schalten* stehen neue Entitäten im Repository, geänderte Entitäten haben die neuen Werte, und stillgelegte Entitäten samt ihren Verbindungen sind aus dem Repository gelöscht; ihre Historie bleibt. Die Lösung ist *Umgesetzt* und kann nicht mehr geändert werden.
 
 Wurde eine Entität einer Änderung aus dem Repository gelöscht, ist die Änderung mit *Entität gelöscht* markiert, die Bestätigung nennt sie, und das Live-Schalten ist nicht möglich: Entferne die Änderung oder stelle die Entität wieder her (siehe [Aus Repository löschen](./diagrams#the-canvas)). Das gilt für Änderungen, die eine Entität ändern, und für solche, die sie ausser Betrieb nehmen.
 
@@ -97,7 +97,7 @@ Hat die Lösung nach einer [Metamodell-Änderung](../administration/metamodel-ed
 
 ## Offene Punkte {#open-issues}
 
-Ein offener Punkt sperrt seine Entität, bis er aufgelöst ist: Niemand kann die Entität im Katalog ändern, eine frühere Version wiederherstellen oder in einer Lösung eine Änderung oder Stilllegung davon erfassen, und keine andere Lösung, die sie ändert, kann live gehen. Der Katalog markiert die Entität, und ihre [Änderungshistorie](./change-history) nennt den Punkt mit einem Link zur Lösung.
+Ein offener Punkt sperrt seine Entität, bis er aufgelöst ist: Niemand kann die Entität im Repository ändern, eine frühere Version wiederherstellen oder in einer Lösung eine Änderung oder Stilllegung davon erfassen, und keine andere Lösung, die sie ändert, kann live gehen. Der Katalog markiert die Entität, und ihre [Änderungshistorie](./change-history) nennt den Punkt mit einem Link zur Lösung.
 
 Die Liste *Offene Punkte* zeigt jeden Punkt mit seinem Status. Mit `solution:write` oder mit `entity:write` und den Schreibrollen der Werte wählst du *Auflösen*:
 
@@ -109,21 +109,21 @@ Die Liste *Offene Punkte* zeigt jeden Punkt mit seinem Status. Mit `solution:wri
 
 ## Vergleichen
 
-*Vergleichen* im Bereich *Änderungen* öffnet den Vergleich der Lösung. Für jede Änderung zeigt er die Entität, wie sie jetzt im Katalog steht, den *Ist-Stand*, neben ihrem Zustand nach der Lösung, dem *Soll-Stand*. Entitäten ohne Änderung erscheinen nicht. Auf einem schmalen Bildschirm stehen die beiden Stände untereinander.
+*Vergleichen* im Bereich *Änderungen* öffnet den Vergleich der Lösung. Für jede Änderung zeigt er die Entität, wie sie jetzt im Repository steht, den *Ist-Stand*, neben ihrem Zustand nach der Lösung, dem *Soll-Stand*. Entitäten ohne Änderung erscheinen nicht. Auf einem schmalen Bildschirm stehen die beiden Stände untereinander.
 
 <Screenshot name="solution-diff" alt="Vergleich einer Lösung mit neuen, geänderten und auslaufenden Entitäten" />
 
 - **Neu:** Der Ist-Stand sagt "Existiert noch nicht"; der Soll-Stand zeigt die neue Entität mit ihren Werten.
 - **Geändert:** Beide Stände zeigen jedes Feld mit einem Wert. Die Felder, die die Lösung ändert, sind hervorgehoben und als geändert markiert; die übrigen Felder erscheinen gedämpft und bleiben, wie sie sind.
 - **Ausser Betrieb:** Der Soll-Stand sagt "Ausser Betrieb" und zeigt die Entität durchgestrichen.
-- **Im Katalog seit dem Erfassen geändert:** Eine Änderung hält beim Speichern die Werte vor der Änderung fest. Steht heute ein anderer Wert im Katalog, zeigt der Ist-Stand den heutigen Wert mit diesem Hinweis. Prüfe, ob die Änderung noch passt.
-- **Nicht mehr im Katalog:** Die Entität wurde gelöscht, nachdem die Änderung erfasst wurde; der Ist-Stand ist leer.
+- **Im Repository seit dem Erfassen geändert:** Eine Änderung hält beim Speichern die Werte vor der Änderung fest. Steht heute ein anderer Wert im Repository, zeigt der Ist-Stand den heutigen Wert mit diesem Hinweis. Prüfe, ob die Änderung noch passt.
+- **Nicht mehr im Repository:** Die Entität wurde gelöscht, nachdem die Änderung erfasst wurde; der Ist-Stand ist leer.
 
 Werte, die du nicht lesen darfst, erscheinen als verborgen. Der Vergleich wird bei jedem Öffnen neu berechnet; *Aktualisieren* lädt ihn erneut, etwa wenn jemand anderes eine Änderung erfasst hat. Er zeigt jeweils 50 Änderungen; *Weitere laden* fügt die nächsten 50 hinzu.
 
 ## Parallele Änderungen {#parallel-changes}
 
-Oft laufen mehrere Vorhaben gleichzeitig. Ändert eine andere aktive Lösung eine Entität oder nimmt sie ausser Betrieb, die auch deine Lösung ändert oder ausser Betrieb nimmt, warnt dich OEA, damit du dich vor dem Go-live mit ihrer verantwortlichen Person abstimmen kannst. Eine Lösung ist aktiv, bis sie umgesetzt oder archiviert ist. Neue Entitäten kollidieren nie, weil sie noch nicht im Katalog stehen.
+Oft laufen mehrere Vorhaben gleichzeitig. Ändert eine andere aktive Lösung eine Entität oder nimmt sie ausser Betrieb, die auch deine Lösung ändert oder ausser Betrieb nimmt, warnt dich OEA, damit du dich vor dem Go-live mit ihrer verantwortlichen Person abstimmen kannst. Eine Lösung ist aktiv, bis sie umgesetzt oder archiviert ist. Neue Entitäten kollidieren nie, weil sie noch nicht im Repository stehen.
 
 - **An der Änderung:** Ihre Zeile unter *Änderungen* sagt für jede andere Lösung "Wird auch in '…' geändert (verantwortlich: …)"; der Name öffnet diese Lösung. Der Vergleich zeigt denselben Hinweis auf der Karte der Entität.
 - **Oben auf der Lösung:** Ein Hinweis zählt die Änderungen, die auch andere aktive Lösungen betreffen.
@@ -164,6 +164,6 @@ curl "${auth[@]}" "$OEA/solutions/$SOLUTION/diff?pageSize=50"
 
 Eine Änderung einer bestehenden Entität ist `{"deltaType": "modified", "entityId": …, "name": …, "description": …, "properties": […]}` mit nur den neuen Werten; die Antwort enthält `changes` mit dem festgehaltenen Wert `before` und dem neuen Wert `after` jedes Felds. `PUT /solutions/{id}/deltas/{deltaId}` mit `name`, `description` und `properties` ersetzt die Änderungen und wird als `solution.delta-updated` festgehalten. `GET /solutions/{id}/landscape/{entityId}` liefert eine Entität der Ausgangslage mit ihren aktuellen Werten.
 
-`GET /solutions/{id}/deltas` und `GET /solutions/{id}/diff` liefern eine Seite, mit `page` und `pageSize` (1 bis 200, Standard 50), der Zahl der Änderungen pro Typ in `counts` und, falls es eine weitere Seite gibt, einem `nextCursor`, den du als `cursor` zusammen mit `page` + 1 schickst. Jeder Eintrag des Vergleichs enthält die `fields` der Entität mit ihrem Wert `current` und `target`, `changed` für ein Feld, das die Lösung ändert, und `catalogChanged` für ein Feld, dessen festgehaltener Wert vom Katalog abweicht; `inCatalog` ist falsch für eine neue Entität und für eine inzwischen gelöschte.
+`GET /solutions/{id}/deltas` und `GET /solutions/{id}/diff` liefern eine Seite, mit `page` und `pageSize` (1 bis 200, Standard 50), der Zahl der Änderungen pro Typ in `counts` und, falls es eine weitere Seite gibt, einem `nextCursor`, den du als `cursor` zusammen mit `page` + 1 schickst. Jeder Eintrag des Vergleichs enthält die `fields` der Entität mit ihrem Wert `current` und `target`, `changed` für ein Feld, das die Lösung ändert, und `catalogChanged` für ein Feld, dessen festgehaltener Wert vom Repository abweicht; `inCatalog` ist falsch für eine neue Entität und für eine inzwischen gelöschte.
 
 Jede Änderung und jeder Eintrag des Vergleichs enthält `conflicts`: die anderen aktiven Lösungen, die dieselbe Entität ändern, jeweils mit `solutionId`, `solutionName`, `status`, `ownerId`, `ownerName` und dem `deltaType` ihrer Änderung, nach Name sortiert; für eine neue Entität ist die Liste leer. Auch die Antworten von `POST` und `PUT` enthalten sie. `conflicted` in der Liste der Änderungen zählt die Änderungen mit mindestens einem Konflikt, über alle Seiten. In der Ausgangslage listet `parallelChanges` sie für die Entitätstypen, die parallele Änderungen zeigen, und ist sonst leer.

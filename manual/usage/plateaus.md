@@ -45,7 +45,7 @@ Without a baseline, the page says "No baseline plateau exists yet". Choose *Crea
 
 The basis decides what a solution that works toward the plateau sees as its baseline:
 
-- **Current catalog:** the catalog as it is now.
+- **Current repository:** the repository as it is now.
 - **Content of the predecessor:** the predecessor plateau with the changes of its active solutions applied. An entity that a solution of the predecessor retires is marked *Retiring by …*, a new entity it proposes is marked *Proposed by …*, and changed names and values show their planned value. A proposed entity cannot be changed or retired yet, because it does not exist before its go-live. If the predecessor itself has the basis "content of the predecessor", its own predecessor counts as well.
 
 When two solutions of the same plateau change the same field, the change made last counts.
@@ -60,7 +60,7 @@ If someone else saved the plateau after you opened the dialog, or took another p
 
 ## Take a plateau live {#go-live}
 
-When the planned state is reached, the plateau goes live: it becomes the new baseline, the old baseline is realized, and the changes of its solutions reach the catalog. You need the permission `plateau:go-live` (for example the role `enterprise-architect`).
+When the planned state is reached, the plateau goes live: it becomes the new baseline, the old baseline is realized, and the changes of its solutions reach the repository. You need the permission `plateau:go-live` (for example the role `enterprise-architect`).
 
 Only the plateau that follows the baseline directly can go live; it shows *Go live*. The dialog *Take plateau live* shows:
 
@@ -71,12 +71,12 @@ Only the plateau that follows the baseline directly can go live; it shows *Go li
 
 Type the exact name of the plateau, then choose *Confirm go-live*. The go-live cannot be undone.
 
-All active solutions of the plateau go live in one step, in the order in which their changes were last edited, each as a single [solution goes live](./solutions#go-live). If a field a solution changes was changed meanwhile, in the catalog or by a solution that goes live before it, the dialog lists the conflict at that solution; *Resolve* opens *Resolve conflicts*. Until every conflict is resolved, nothing goes live. A change of an entity that was deleted from the repository stops the go-live as well: the dialog lists it at its solution, and the solution has to remove the change or the entity has to be restored first. The documentation of the solutions is applied in the same order, each document against the state the earlier solutions left. A chapter that two solutions of the plateau changed, or that a solution changed and the repository changed meanwhile, is a documentation conflict: the dialog lists it at its solution with its origin and *Resolve*, which opens the merge window against the other side (see [In a plateau solution](./entity-documentation#in-a-plateau-solution)). If anything fails during the go-live, nothing changes.
+All active solutions of the plateau go live in one step, in the order in which their changes were last edited, each as a single [solution goes live](./solutions#go-live). If a field a solution changes was changed meanwhile, in the repository or by a solution that goes live before it, the dialog lists the conflict at that solution; *Resolve* opens *Resolve conflicts*. Until every conflict is resolved, nothing goes live. A change of an entity that was deleted from the repository stops the go-live as well: the dialog lists it at its solution, and the solution has to remove the change or the entity has to be restored first. The documentation of the solutions is applied in the same order, each document against the state the earlier solutions left. A chapter that two solutions of the plateau changed, or that a solution changed and the repository changed meanwhile, is a documentation conflict: the dialog lists it at its solution with its origin and *Resolve*, which opens the merge window against the other side (see [In a plateau solution](./entity-documentation#in-a-plateau-solution)). If anything fails during the go-live, nothing changes.
 
 After the go-live:
 
 - the plateau is the baseline from today, and the old baseline is realized until today and read-only;
-- the solutions of the plateau are *Implemented*, and retired entities are deleted from the catalog;
+- the solutions of the plateau are *Implemented*, and retired entities are deleted from the repository;
 - plateaus that followed the old baseline now follow the new one, and their solutions start from it.
 
 ## Through the API

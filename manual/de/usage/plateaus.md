@@ -45,7 +45,7 @@ Ohne Baseline steht auf der Seite „Es gibt noch kein Baseline-Plateau“. Wäh
 
 Die Basis bestimmt, was eine Lösung, die auf das Plateau hinarbeitet, als ihre Ausgangslage sieht:
 
-- **Aktueller Katalog:** der Katalog, wie er jetzt ist.
+- **Aktuelles Repository:** das Repository, wie es jetzt ist.
 - **Inhalt des Vorgängers:** das Vorgängerplateau mit den Änderungen seiner aktiven Lösungen. Eine Entität, die eine Lösung des Vorgängers ausser Betrieb nimmt, ist mit *Wird abgelöst durch …* markiert, eine neue Entität, die sie vorschlägt, mit *Vorgeschlagen von …*, und geänderte Namen und Werte zeigen ihren geplanten Wert. Eine vorgeschlagene Entität kann noch nicht geändert oder ausser Betrieb genommen werden, weil sie vor ihrem Go-live nicht existiert. Hat der Vorgänger selbst die Basis „Inhalt des Vorgängers“, zählt auch dessen Vorgänger.
 
 Ändern zwei Lösungen desselben Plateaus dasselbe Feld, zählt die zuletzt gemachte Änderung.
@@ -60,7 +60,7 @@ Hat jemand das Plateau gespeichert, nachdem du den Dialog geöffnet hast, oder i
 
 ## Ein Plateau live schalten {#go-live}
 
-Ist der geplante Zustand erreicht, geht das Plateau live: Es wird die neue Baseline, die alte Baseline wird realisiert, und die Änderungen seiner Lösungen kommen in den Katalog. Du brauchst die Berechtigung `plateau:go-live` (zum Beispiel die Rolle `enterprise-architect`).
+Ist der geplante Zustand erreicht, geht das Plateau live: Es wird die neue Baseline, die alte Baseline wird realisiert, und die Änderungen seiner Lösungen kommen ins Repository. Du brauchst die Berechtigung `plateau:go-live` (zum Beispiel die Rolle `enterprise-architect`).
 
 Nur das Plateau, das direkt auf die Baseline folgt, kann live gehen; es zeigt *Live schalten*. Der Dialog *Plateau live schalten* zeigt:
 
@@ -71,12 +71,12 @@ Nur das Plateau, das direkt auf die Baseline folgt, kann live gehen; es zeigt *L
 
 Gib den genauen Namen des Plateaus ein und wähle *Go-live bestätigen*. Das Go-live kann nicht rückgängig gemacht werden.
 
-Alle aktiven Lösungen des Plateaus gehen in einem Schritt live, in der Reihenfolge, in der ihre Änderungen zuletzt bearbeitet wurden, jede so, wie eine einzelne [Lösung live geht](./solutions#go-live). Wurde ein Feld, das eine Lösung ändert, inzwischen geändert, im Katalog oder durch eine Lösung, die vor ihr live geht, listet der Dialog den Konflikt bei dieser Lösung; *Auflösen* öffnet *Konflikte auflösen*. Solange nicht jeder Konflikt aufgelöst ist, geht nichts live. Auch eine Änderung einer Entität, die aus dem Repository gelöscht wurde, hält das Go-live auf: Der Dialog listet sie bei ihrer Lösung, und die Lösung muss die Änderung entfernen oder die Entität muss zuerst wiederhergestellt werden. Die Dokumentation der Lösungen wird in derselben Reihenfolge angewendet, jedes Dokument gegen den Stand, den die früheren Lösungen hinterlassen haben. Ein Kapitel, das zwei Lösungen des Plateaus geändert haben oder das eine Lösung geändert hat und das Repository inzwischen auch, ist ein Dokumentationskonflikt: Der Dialog listet ihn bei seiner Lösung mit seiner Herkunft und *Auflösen*, das das Merge-Fenster gegen die andere Seite öffnet (siehe [In einer Plateau-Lösung](./entity-documentation#in-einer-plateau-losung)). Schlägt beim Go-live etwas fehl, ändert sich nichts.
+Alle aktiven Lösungen des Plateaus gehen in einem Schritt live, in der Reihenfolge, in der ihre Änderungen zuletzt bearbeitet wurden, jede so, wie eine einzelne [Lösung live geht](./solutions#go-live). Wurde ein Feld, das eine Lösung ändert, inzwischen geändert, im Repository oder durch eine Lösung, die vor ihr live geht, listet der Dialog den Konflikt bei dieser Lösung; *Auflösen* öffnet *Konflikte auflösen*. Solange nicht jeder Konflikt aufgelöst ist, geht nichts live. Auch eine Änderung einer Entität, die aus dem Repository gelöscht wurde, hält das Go-live auf: Der Dialog listet sie bei ihrer Lösung, und die Lösung muss die Änderung entfernen oder die Entität muss zuerst wiederhergestellt werden. Die Dokumentation der Lösungen wird in derselben Reihenfolge angewendet, jedes Dokument gegen den Stand, den die früheren Lösungen hinterlassen haben. Ein Kapitel, das zwei Lösungen des Plateaus geändert haben oder das eine Lösung geändert hat und das Repository inzwischen auch, ist ein Dokumentationskonflikt: Der Dialog listet ihn bei seiner Lösung mit seiner Herkunft und *Auflösen*, das das Merge-Fenster gegen die andere Seite öffnet (siehe [In einer Plateau-Lösung](./entity-documentation#in-einer-plateau-losung)). Schlägt beim Go-live etwas fehl, ändert sich nichts.
 
 Nach dem Go-live:
 
 - ist das Plateau ab heute die Baseline, und die alte Baseline ist bis heute realisiert und schreibgeschützt;
-- sind die Lösungen des Plateaus *Umgesetzt*, und abgelöste Entitäten sind aus dem Katalog gelöscht;
+- sind die Lösungen des Plateaus *Umgesetzt*, und abgelöste Entitäten sind aus dem Repository gelöscht;
 - folgen Plateaus, die auf die alte Baseline folgten, nun der neuen, und ihre Lösungen starten von ihr.
 
 ## Über die API
