@@ -1173,7 +1173,8 @@
       "shown": "{shown} von {total} Änderungen",
       "entityDeleted": "Entität gelöscht",
       "entityDeletedHint": "Die Entität dieser Änderung wurde im Repository gelöscht. Entferne die Änderung oder stelle die Entität vor dem Go-live wieder her.",
-      "deletionNotice": "Keine Änderung betrifft eine gelöschte Entität. | {n} Änderung betrifft eine gelöschte Entität. Entferne sie oder stelle die Entität vor dem Go-live wieder her. | {n} Änderungen betreffen gelöschte Entitäten. Entferne sie oder stelle die Entitäten vor dem Go-live wieder her."
+      "deletionNotice": "Keine Änderung betrifft eine gelöschte Entität. | {n} Änderung betrifft eine gelöschte Entität. Entferne sie oder stelle die Entität vor dem Go-live wieder her. | {n} Änderungen betreffen gelöschte Entitäten. Entferne sie oder stelle die Entitäten vor dem Go-live wieder her.",
+      "removeDocuments": "1 Dokument einer anderen Lösung bleibt als „Nicht mehr in der Baseline“ erhalten. | {n} Dokumente anderer Lösungen bleiben als „Nicht mehr in der Baseline“ erhalten."
     },
     "diff": {
       "open": "Vergleichen",
@@ -1302,7 +1303,10 @@
       "discardConfirm": "Änderungen verwerfen",
       "loadMore": "Mehr laden",
       "resolve": "Auflösen",
-      "readOnly": "schreibgeschützt"
+      "readOnly": "schreibgeschützt",
+      "orphaned": "Nicht mehr in der Baseline",
+      "assign": "Einer anderen Entität zuordnen",
+      "sourceChanged": "In der Quelle geändert: 1 Kapitel | In der Quelle geändert: {n} Kapitel"
     }
   },
   "history": {
@@ -1556,7 +1560,10 @@
       "loadFailed": "Die Vorschau des Go-lives konnte nicht geladen werden.",
       "deletionConflicts": "Eine Lösung hat Änderungen an gelöschten Entitäten ({names}). Entferne die Änderungen oder stelle die Entitäten zuerst wieder her.",
       "deletionCount": "eine gelöschte Entität | {n} gelöschte Entitäten",
-      "entityDeleted": "Eine Entität ihrer Lösungen ist gelöscht. Entferne die Änderung oder stelle die Entität zuerst wieder her."
+      "entityDeleted": "Eine Entität ihrer Lösungen ist gelöscht. Entferne die Änderung oder stelle die Entität zuerst wieder her.",
+      "documentationCount": "1 Dokumentationskonflikt | {n} Dokumentationskonflikte",
+      "resolveDocumentation": "Dokumentation auflösen",
+      "documentationConflict": "{chapter} von {subject} (gegen {origin})"
     }
   },
   "deletedEntities": {
@@ -2209,7 +2216,7 @@
       "not-assigned": "Schreibgeschützt: Die Sammlung ist diesem Typ nicht mehr zugeordnet",
       "retiring": "Schreibgeschützt: Die Lösung legt diese Entität still",
       "solution-completed": "Schreibgeschützt: Die Lösung ist abgeschlossen",
-      "plateau-mode": "Schreibgeschützt: Die Lösung ist im Plateau-Modus"
+      "not-in-baseline": "Schreibgeschützt: Der Eintrag ist nicht mehr in der Baseline"
     },
     "readerNote": "Du kannst diese Dokumentation lesen, aber nicht ändern.",
     "notDocumented": "Noch nicht dokumentiert",
@@ -2380,7 +2387,30 @@
       "startConfirm": "In dieser Lösung bearbeiten",
       "discardTitle": "Änderungen verwerfen",
       "discardBody": "Die Änderungen dieser Lösung am Dokument werden verworfen; das Repository-Dokument bleibt, wie es ist.",
-      "discardConfirm": "Änderungen verwerfen"
+      "discardConfirm": "Änderungen verwerfen",
+      "assign": "Einer anderen Entität zuordnen",
+      "orphaned": "Nicht mehr in der Baseline",
+      "orphanedBody": "Der Eintrag {name} hat die Baseline dieser Lösung verlassen. Das Dokument bleibt schreibgeschützt erhalten; ordne es einer anderen Entität zu oder verwirf die Änderungen.",
+      "sourceChanged": "Seit der Kopie geändert in {name}",
+      "startFrom": "Das Dokument von {source} in die Lösung {solution} kopieren. Das Repository bleibt bis zum Go-live unverändert.",
+      "startFromConfirm": "Von {source} kopieren",
+      "chooseSource": "Mehrere Lösungen des Vorgänger-Plateaus haben ein Dokument. Wähle das, das kopiert wird.",
+      "sourceDetail": "Letzte Änderung {when}, 1 Kapitel geändert | Letzte Änderung {when}, {changed} Kapitel geändert"
+    },
+    "assign": {
+      "title": "Einer anderen Entität zuordnen",
+      "intro": "Suche in den Einträgen der Lösung. Angeboten werden nur Einträge, die in dieser Sammlung dokumentiert werden können.",
+      "search": "Nach Name suchen",
+      "searchButton": "Suchen",
+      "choose": "Zuordnen",
+      "none": "Kein Eintrag kann dieses Dokument aufnehmen.",
+      "taken": "Der Eintrag hat in dieser Sammlung bereits ein Dokument.",
+      "notOrphaned": "Das Dokument hat einen Bezug in der Baseline.",
+      "notOffered": "Die Sammlung kann für diesen Eintrag nicht verwendet werden.",
+      "notFound": "Der Eintrag wurde in dieser Lösung nicht gefunden.",
+      "stale": "Das Dokument wurde inzwischen geändert. Schließe den Dialog und lade neu.",
+      "completed": "Die Lösung ist abgeschlossen.",
+      "failed": "Das Dokument konnte nicht zugeordnet werden."
     }
   },
   "systemSettings": {
@@ -2483,6 +2513,12 @@
     "readOnly": "Zum Auflösen von Konflikten brauchst du solution:write.",
     "generic": "Der Konflikt konnte nicht aufgelöst werden.",
     "repositoryVersion": "Version {version} des Repository",
-    "title_field": "Titel"
+    "title_field": "Titel",
+    "repository": "Repository",
+    "stateChanged": "Der Text wurde inzwischen geändert, im Repository oder in einer früheren Lösung. Der Konflikt wurde neu geladen; dein bisheriger Merge steht unten.",
+    "useOther": "{name} verwenden",
+    "acceptOther": "{name} übernehmen",
+    "origin": "Zusammengeführt gegen {name}",
+    "sides": "{solution} gegen {other}"
   }
 }

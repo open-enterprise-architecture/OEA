@@ -395,6 +395,13 @@ public class ApiExceptionHandler {
 		problem.setProperty("documentationConflicts", ex.getDocumentationConflicts().stream().map((conflict) -> {
 			Map<String, Object> entry = new java.util.LinkedHashMap<>();
 			entry.put("documentId", conflict.documentId().toString());
+			entry.put("solutionId", conflict.solutionId().toString());
+			Map<String, Object> origin = new java.util.LinkedHashMap<>();
+			origin.put("kind", (conflict.originSolutionId() != null) ? "solution" : "repository");
+			origin.put("solutionId", (conflict.originSolutionId() != null) ? conflict.originSolutionId().toString() : null);
+			origin.put("name", conflict.originName());
+			entry.put("origin", origin);
+			entry.put("stateToken", conflict.stateToken());
 			Map<String, Object> subject = new java.util.LinkedHashMap<>();
 			subject.put("entityId", conflict.entityId());
 			subject.put("deltaId", (conflict.deltaId() != null) ? conflict.deltaId().toString() : null);

@@ -345,6 +345,7 @@ public class SolutionGoLive {
 			this.issues.insert(solutionId, entityId, kept.field().key(), kept.field().propertyDefId(), NOT_IN_METAMODEL,
 					kept.field().after().asText(), now);
 		}
+		int bound = this.documentation.bind(solutionId, createdEntities);
 		this.documentation.apply(principal, solutionId, documents, createdEntities, now);
 		this.snapshots.deleteOf(solutionId);
 		this.store.setStatus(solutionId, "implemented");
@@ -358,6 +359,7 @@ public class SolutionGoLive {
 		details.put("notInMetamodel", plan.counts().notInMetamodel());
 		details.put("openIssues", issues.size());
 		details.put("documentsChanged", documents.documentsChanged());
+		details.put("documentsBound", bound);
 		this.audit.append(new AuditEvent("solution.went-live", AuditEvent.Category.CHANGE, AuditEvent.Severity.INFO,
 				AuditEvent.Outcome.SUCCESS, AuditEvent.Source.API, Sessions.actor(principal), "solution",
 				solutionId.toString(), details));

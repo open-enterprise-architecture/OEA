@@ -261,6 +261,27 @@ describe('SolutionPage', () => {
       wrapper.unmount()
     })
 
+    // spec solution/solution-documentation "Proposed entities of a predecessor" (US-159): the removal confirmation names the
+    // documents of other solutions that stay as orphaned documents
+    it.each([
+      [1, 'Remove the change for Scanner Gateway from this solution?', '1 document of another solution stays as "No longer in the baseline".'],
+      [3, 'Remove the change for Scanner Gateway from this solution?', '3 documents of other solutions stay as "No longer in the baseline".'],
+      [0, 'Remove the change for Scanner Gateway from this solution?', undefined],
+    ])('names %i documents of other solutions in the removal confirmation', async (count, confirmation, notice) => {
+      const wrapper = await mountWith({ deltas: DELTAS.map((delta, index) => (index === 1 ? { ...delta, documentsInOtherSolutions: count } : delta)) })
+      await wrapper.findAll('[data-testid="delta-remove"]')[0]!.trigger('click')
+      await flushPromises()
+      expect(document.body.textContent).toContain(confirmation)
+      const warning = document.querySelector('[data-testid="delta-remove-documents"]')
+      if (notice) expect(warning!.textContent).toContain(notice)
+      else expect(warning).toBeNull()
+      // the removal is not blocked
+      document.querySelector<HTMLButtonElement>('[data-testid="delta-remove-confirm"]')!.click()
+      await flushPromises()
+      expect(wrapper.api.deltaDeletes).toEqual([DELTAS[1]!.id])
+      wrapper.unmount()
+    })
+
     it('removes a delta only after the confirmation', async () => {
       const wrapper = await mountWith()
       await wrapper.findAll('[data-testid="delta-remove"]')[2]!.trigger('click')

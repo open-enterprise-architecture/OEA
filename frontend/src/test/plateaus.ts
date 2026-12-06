@@ -1,5 +1,6 @@
 import type { Plateau, PlateauGoLivePreview } from '../api/plateaus'
 import type { DeltaConflict } from '../api/solutions'
+import type { DocumentationConflictRef } from '../api/solutionDocumentation'
 
 // A fake backend for SCR-065 and the plateau field of SCR-060 (us-084-plateaus): the plateaus in
 // the order of the overview, creating one with the rules of REQ-084 (one baseline, a predecessor
@@ -87,7 +88,7 @@ export const GO_LIVE_SOLUTIONS = [
 ]
 
 /** The preview of the go-live of Target Cloud Migration 2027, with conflicts of a solution if given. */
-export function goLivePreview(options: { conflicts?: DeltaConflict[]; warnings?: boolean; deletions?: boolean } = {}): PlateauGoLivePreview {
+export function goLivePreview(options: { conflicts?: DeltaConflict[]; documentation?: DocumentationConflictRef[]; warnings?: boolean; deletions?: boolean } = {}): PlateauGoLivePreview {
   const counts = { created: 1, modified: 2, retired: 1, retiredConnections: 0, notInMetamodel: 0, documentsChanged: 0 }
   const warnings = options.warnings ?? true
   return {
@@ -99,6 +100,7 @@ export function goLivePreview(options: { conflicts?: DeltaConflict[]; warnings?:
       status: warnings ? solution.status : 'approved',
       counts,
       conflicts: index === 1 ? (options.conflicts ?? []) : [],
+      documentationConflicts: index === 1 ? (options.documentation ?? []) : [],
       deletionConflicts:
         index === 1 && options.deletions ? [{ deltaId: '5d000000-0000-4000-8000-0000000000d1', deltaType: 'modified' as const, entityId: 12, entityName: 'ERP-Core' }] : [],
     })),

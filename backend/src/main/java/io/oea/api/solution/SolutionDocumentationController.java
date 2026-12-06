@@ -20,17 +20,21 @@ import io.oea.api.generated.model.DocumentationConflictResolution;
 import io.oea.api.generated.model.DocumentationConflictText;
 import io.oea.api.generated.model.DocumentationDeletionResolution;
 import io.oea.api.generated.model.DocumentationMergedResolution;
-import io.oea.api.generated.model.OfferedDocumentCollection;
+import io.oea.api.generated.model.DocumentationConflictOrigin;
 import io.oea.api.generated.model.PageMeta;
 import io.oea.api.generated.model.SolutionDocument;
 import io.oea.api.generated.model.SolutionDocumentChapter;
 import io.oea.api.generated.model.SolutionDocumentChapterNode;
 import io.oea.api.generated.model.SolutionDocumentListItem;
 import io.oea.api.generated.model.SolutionDocumentPage;
+import io.oea.api.generated.model.SolutionDocumentReassign;
+import io.oea.api.generated.model.SolutionDocumentSource;
+import io.oea.api.generated.model.SolutionDocumentSourceChanges;
 import io.oea.api.generated.model.SolutionDocumentStart;
 import io.oea.api.generated.model.SolutionDocumentSubject;
 import io.oea.api.generated.model.SolutionDocumentSummary;
 import io.oea.api.generated.model.SolutionEntityDocumentList;
+import io.oea.api.generated.model.SolutionOfferedDocumentCollection;
 import io.oea.api.entity.EntityHistoryController;
 import io.oea.app.documentation.EntityDocumentation;
 import io.oea.app.documentation.SolutionDocumentMerge;
@@ -88,7 +92,8 @@ public class SolutionDocumentationController implements SolutionDocumentationApi
 	public ResponseEntity<SolutionDocument> startSolutionDocument(UUID id, SolutionDocumentStart request) {
 		return versioned(HttpStatus.CREATED,
 				this.documentation.start(principal(), id, request.getEntityId(), request.getDeltaId(),
-						request.getCollectionId(), (request.getLocale() != null) ? request.getLocale().getValue() : null));
+						request.getCollectionId(), request.getSourceDocumentId(),
+						(request.getLocale() != null) ? request.getLocale().getValue() : null));
 	}
 
 	@Override
@@ -110,14 +115,33 @@ public class SolutionDocumentationController implements SolutionDocumentationApi
 					.progress(progress(item.progress()))
 					.changedChapters(item.changedChapters())
 					.readOnly(item.readOnly())
-					.readOnlyReason(itemReason(item.readOnlyReason())))
+					.readOnlyReason(itemReason(item.readOnlyReason()))
+					.sources(sources(item.sources())))
 				.toList())
 			.offered(result.offered()
 				.stream()
-				.map((offered) -> new OfferedDocumentCollection().collectionId(offered.collectionId())
+				.map((offered) -> new SolutionOfferedDocumentCollection().sources(sources(offered.sources()))
+					.collectionId(offered.collectionId())
 					.name(offered.name())
 					.templateCount(offered.templateCount()))
 				.toList()));
+	}
+
+	private static List<SolutionDocumentSource> sources(List<SolutionDocumentation.SourceInfo> sources) {
+		return sources.stream()
+			.map((source) -> new SolutionDocumentSource()
+				.solution(new DocumentRevision().solutionId(source.solutionId()).name(source.solutionName()))
+				.documentId(source.documentId())
+				.lastChangedAt(source.lastChangedAt().atOffset(ZoneOffset.UTC))
+				.changedChapters(source.changedChapters()))
+			.toList();
+	}
+
+	@Override
+	public ResponseEntity<SolutionDocument> reassignSolutionDocument(UUID id, UUID documentId, String ifMatch,
+			SolutionDocumentReassign request) {
+		return versioned(HttpStatus.OK, this.documentation.reassign(principal(), id, documentId, request.getEntityId(),
+				request.getDeltaId(), null, EntityHistoryController.expectedVersion(ifMatch)));
 	}
 
 	@Override
@@ -221,21 +245,46 @@ public class SolutionDocumentationController implements SolutionDocumentationApi
 	public ResponseEntity<SolutionDocument> resolveDocumentationConflict(UUID id, UUID documentId, UUID chapterId,
 			String ifMatch, DocumentationConflictResolution request) {
 		SolutionDocumentation.Resolution resolution = switch (request) {
-			case DocumentationMergedResolution merged -> new SolutionDocumentation.Resolution("merged",
-					(long) merged.getRepositoryVersion(), merged.getTitle(), merged.getAlias(), merged.getContent());
+			case DocumentationMergedResolution merged -> {
+				requireOneOf(merged.getRepositoryVersion(), merged.getStateToken());
+				yield new SolutionDocumentation.Resolution("merged", version(merged.getRepositoryVersion()),
+						merged.getStateToken(), merged.getTitle(), merged.getAlias(), merged.getContent());
+			}
 			case DocumentationChapterResolution chapter ->
-				new SolutionDocumentation.Resolution(chapter.getResolution().getValue(), null, null, null, null);
-			case DocumentationDeletionResolution deletion -> new SolutionDocumentation.Resolution(
-					deletion.getResolution().getValue(), (long) deletion.getRepositoryVersion(), null, null, null);
+				new SolutionDocumentation.Resolution(chapter.getResolution().getValue(), null, null, null, null, null);
+			case DocumentationDeletionResolution deletion -> {
+				requireOneOf(deletion.getRepositoryVersion(), deletion.getStateToken());
+				yield new SolutionDocumentation.Resolution(deletion.getResolution().getValue(),
+						version(deletion.getRepositoryVersion()), deletion.getStateToken(), null, null, null);
+			}
 			default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The resolution is not supported.");
 		};
 		return versioned(HttpStatus.OK, this.documentation.resolve(principal(), id, documentId, chapterId, resolution, null,
 				EntityHistoryController.expectedVersion(ifMatch)));
 	}
 
+	/** Exactly one of the repository version and the state token is sent, else 400. */
+	private static void requireOneOf(Integer repositoryVersion, String stateToken) {
+		if ((repositoryVersion == null) == (stateToken == null)) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Exactly one of repositoryVersion and stateToken is needed.");
+		}
+	}
+
+	private static Long version(Integer version) {
+		return (version != null) ? version.longValue() : null;
+	}
+
 	/** A conflict without texts, for the preview and for {@code merge-required}. */
 	public static DocumentationConflictRef conflictRef(SolutionDocumentMerge.Conflict conflict) {
+		boolean solution = conflict.originSolutionId() != null;
 		return new DocumentationConflictRef().documentId(conflict.documentId())
+			.solutionId(conflict.solutionId())
+			.origin(new DocumentationConflictOrigin()
+				.kind(solution ? DocumentationConflictOrigin.KindEnum.SOLUTION : DocumentationConflictOrigin.KindEnum.REPOSITORY)
+				.solutionId(conflict.originSolutionId())
+				.name(conflict.originName()))
+			.stateToken(conflict.stateToken())
 			.subject(new SolutionDocumentSubject().entityId(conflict.entityId())
 				.deltaId(conflict.deltaId())
 				.name(conflict.subjectName()))
@@ -248,7 +297,14 @@ public class SolutionDocumentationController implements SolutionDocumentationApi
 
 	private static DocumentationConflict conflict(SolutionDocumentMerge.ConflictDetail detail) {
 		SolutionDocumentMerge.Conflict conflict = detail.conflict();
+		boolean solution = conflict.originSolutionId() != null;
 		return new DocumentationConflict().documentId(conflict.documentId())
+			.solutionId(conflict.solutionId())
+			.origin(new DocumentationConflictOrigin()
+				.kind(solution ? DocumentationConflictOrigin.KindEnum.SOLUTION : DocumentationConflictOrigin.KindEnum.REPOSITORY)
+				.solutionId(conflict.originSolutionId())
+				.name(conflict.originName()))
+			.stateToken(conflict.stateToken())
 			.subject(new SolutionDocumentSubject().entityId(conflict.entityId())
 				.deltaId(conflict.deltaId())
 				.name(conflict.subjectName()))
@@ -264,7 +320,7 @@ public class SolutionDocumentationController implements SolutionDocumentationApi
 
 	private static DocumentationConflictText text(SolutionDocumentMerge.Text text) {
 		return (text == null) ? null
-				: new DocumentationConflictText().version(Math.toIntExact(text.version()))
+				: new DocumentationConflictText().version((text.version() != null) ? Math.toIntExact(text.version()) : null)
 					.title(text.title())
 					.alias(text.alias())
 					.content(text.content());
@@ -279,7 +335,9 @@ public class SolutionDocumentationController implements SolutionDocumentationApi
 			.conflictCount(summary.conflictCount())
 			.warnings(revisions(summary.warnings()))
 			.readOnly(summary.readOnly())
-			.readOnlyReason(summaryReason(summary.readOnlyReason()));
+			.readOnlyReason(summaryReason(summary.readOnlyReason()))
+			.orphaned(summary.orphaned())
+			.sourceChangeCount(summary.sourceChangeCount());
 	}
 
 	private static SolutionDocumentSubject subject(SolutionDocumentation.Subject subject) {
@@ -344,7 +402,14 @@ public class SolutionDocumentationController implements SolutionDocumentationApi
 					.stream()
 					.map((template) -> new AvailableChapterTemplate(template.id(), template.title(), template.prompt()))
 					.toList())
-				.warnings(revisions(document.warnings())));
+				.warnings(revisions(document.warnings()))
+				.orphaned(document.orphaned())
+				.sourceChanges((document.sourceChanges() != null)
+						? new SolutionDocumentSourceChanges()
+							.solution(new DocumentRevision().solutionId(document.sourceChanges().solution().solutionId())
+								.name(document.sourceChanges().solution().name()))
+							.chapters(document.sourceChanges().chapters())
+						: null));
 	}
 
 	private static DocumentProgress progress(EntityDocumentation.Progress progress) {

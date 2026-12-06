@@ -1355,7 +1355,7 @@ components:
         readOnly:       { type: boolean }
         readOnlyReason:
           type: [string, 'null']
-          enum: [archived, not-assigned, retiring, solution-completed, plateau-mode, null]
+          enum: [archived, not-assigned, retiring, solution-completed, null]
           description: |
             Why the document is read-only: its collection is archived, or no longer assigned to the
             entity's metatype or one of its base types (`archived` wins when both apply); `null` while writable
@@ -1434,7 +1434,7 @@ components:
         readOnly:       { type: boolean }
         readOnlyReason:
           type: [string, 'null']
-          enum: [archived, not-assigned, retiring, solution-completed, plateau-mode, null]
+          enum: [archived, not-assigned, retiring, solution-completed, null]
           description: |
             Why the document is read-only: its collection is archived, or no longer assigned to the
             entity's metatype or one of its base types (`archived` wins when both apply); `null` while writable
@@ -1561,7 +1561,7 @@ components:
       description: The subject of a solution document, exactly one of `entityId` and `deltaId`
       properties:
         entityId: { type: [integer, 'null'], minimum: 1, description: "An entity of the content" }
-        deltaId:  { type: [string, 'null'], format: uuid, description: "A delta `new` of the solution" }
+        deltaId:  { type: [string, 'null'], format: uuid, description: "A delta `new` of the solution or of a solution of a predecessor plateau; both are `null` for an orphaned document (`name` is then the stored name)" }
         name:     { type: string, maxLength: 255, description: "The name of the entity, or of the proposed entity" }
 
     SolutionDocumentStart:
@@ -1572,6 +1572,10 @@ components:
         entityId:     { type: integer, minimum: 1 }
         deltaId:      { type: string, format: uuid }
         collectionId: { type: string, format: uuid }
+        sourceDocumentId:
+          type: string
+          format: uuid
+          description: The solution document of a predecessor-plateau solution to copy (`sources` of `listSolutionEntityDocuments`); required with two or more candidates, else 422 naming `sourceDocumentId`
         locale:
           allOf:
             - $ref: '#/components/schemas/DocumentLocale'
@@ -1579,7 +1583,7 @@ components:
 
     SolutionDocumentSummary:
       type: object
-      required: [documentId, subject, collectionId, collectionName, changedChapters, conflictCount, warnings, readOnly, readOnlyReason]
+      required: [documentId, subject, collectionId, collectionName, changedChapters, conflictCount, warnings, readOnly, readOnlyReason, orphaned, sourceChangeCount]
       properties:
         documentId:      { type: string, format: uuid }
         subject:         { $ref: '#/components/schemas/SolutionDocumentSubject' }
@@ -1595,7 +1599,15 @@ components:
         readOnly:        { type: boolean }
         readOnlyReason:
           type: [string, 'null']
-          enum: [archived, not-assigned, retiring, solution-completed, plateau-mode, null]
+          enum: [archived, not-assigned, retiring, solution-completed, not-in-baseline, null]
+        orphaned:
+          type: boolean
+          description: The subject is no longer in the baseline of the solution (`not-in-baseline`); the document is kept, read-only, and can be discarded or reassigned
+        sourceChangeCount:
+          type: integer
+          minimum: 0
+          maximum: 500
+          description: The chapters the source solution changed, added or deleted since the copy (the predecessor notice); 0 without a source
 
     SolutionDocumentPage:
       type: object
@@ -1623,7 +1635,34 @@ components:
         readOnly:        { type: boolean }
         readOnlyReason:
           type: [string, 'null']
-          enum: [archived, not-assigned, retiring, solution-completed, plateau-mode, null]
+          enum: [archived, not-assigned, retiring, solution-completed, not-in-baseline, null]
+        sources:
+          type: array
+          maxItems: 100
+          description: "`repository` only: the documents of active solutions of the nearest predecessor plateau that a start copies; empty in project mode and without a candidate"
+          items: { $ref: '#/components/schemas/SolutionDocumentSource' }
+
+    SolutionDocumentSource:
+      type: object
+      required: [solution, documentId, lastChangedAt, changedChapters]
+      description: A solution document of a predecessor-plateau solution that a start can copy
+      properties:
+        solution:        { $ref: '#/components/schemas/DocumentRevision' }
+        documentId:      { type: string, format: uuid, description: "To be sent as `sourceDocumentId` of `startSolutionDocument`" }
+        lastChangedAt:   { type: string, format: date-time }
+        changedChapters: { type: integer, minimum: 0, maximum: 500 }
+
+    SolutionOfferedDocumentCollection:
+      allOf:
+        - $ref: '#/components/schemas/OfferedDocumentCollection'
+        - type: object
+          required: [sources]
+          properties:
+            sources:
+              type: array
+              maxItems: 100
+              description: The documents of the nearest predecessor plateau that a start of this collection copies; empty without a candidate
+              items: { $ref: '#/components/schemas/SolutionDocumentSource' }
 
     SolutionEntityDocumentList:
       type: object
@@ -1634,7 +1673,7 @@ components:
         readOnly: { type: boolean, description: "The subject cannot be documented in the solution; no collection is offered" }
         readOnlyReason:
           type: [string, 'null']
-          enum: [retiring, solution-completed, plateau-mode, null]
+          enum: [retiring, solution-completed, not-in-baseline, null]
         documents:
           type: array
           maxItems: 100
@@ -1642,7 +1681,7 @@ components:
         offered:
           type: array
           maxItems: 50
-          items: { $ref: '#/components/schemas/OfferedDocumentCollection' }
+          items: { $ref: '#/components/schemas/SolutionOfferedDocumentCollection' }
 
     SolutionDocumentChapterNode:
       allOf:
@@ -1656,7 +1695,7 @@ components:
 
     SolutionDocument:
       type: object
-      required: [id, solutionId, subject, collectionId, collectionName, version, readOnly, readOnlyReason, progress, changedChapters, chapters, availableTemplates, warnings]
+      required: [id, solutionId, subject, collectionId, collectionName, version, readOnly, readOnlyReason, progress, changedChapters, chapters, availableTemplates, warnings, orphaned, sourceChanges]
       properties:
         id:             { type: string, format: uuid }
         solutionId:     { type: string, format: uuid }
@@ -1667,10 +1706,11 @@ components:
         readOnly:       { type: boolean }
         readOnlyReason:
           type: [string, 'null']
-          enum: [archived, not-assigned, retiring, solution-completed, plateau-mode, null]
+          enum: [archived, not-assigned, retiring, solution-completed, not-in-baseline, null]
           description: |
-            Why the document is read-only; `solution-completed` wins over `plateau-mode`, which wins
-            over `retiring`, `archived` and `not-assigned`; `null` while writable
+            Why the document is read-only; `solution-completed` wins over `not-in-baseline` (the
+            subject left the baseline, see `orphaned`), which wins over `retiring`, `archived` and
+            `not-assigned`; `null` while writable
         progress:        { $ref: '#/components/schemas/DocumentProgress' }
         changedChapters: { type: integer, minimum: 0, maximum: 500 }
         chapters:
@@ -1685,6 +1725,26 @@ components:
           type: array
           maxItems: 50
           items: { $ref: '#/components/schemas/DocumentRevision' }
+        orphaned:
+          type: boolean
+          description: The subject is no longer in the baseline; `subject.name` is the name stored at that time, `readOnlyReason` is `not-in-baseline`
+        sourceChanges:
+          oneOf:
+            - $ref: '#/components/schemas/SolutionDocumentSourceChanges'
+            - type: 'null'
+          description: The predecessor notice; `null` without a source or without a change since the copy
+
+    SolutionDocumentSourceChanges:
+      type: object
+      required: [solution, chapters]
+      description: What the source solution changed in the copied document since the copy
+      properties:
+        solution: { $ref: '#/components/schemas/DocumentRevision' }
+        chapters:
+          type: array
+          maxItems: 500
+          description: The titles of the chapters changed, added or deleted in the source
+          items: { type: string, maxLength: 200 }
 
     SolutionDocumentChapter:
       allOf:
@@ -1695,6 +1755,13 @@ components:
             changed:       { type: boolean }
             moved:         { type: boolean }
             baseChapterId: { type: [string, 'null'], format: uuid }
+
+    SolutionDocumentReassign:
+      type: object
+      description: The new subject; exactly one of `entityId` and `deltaId`, else 422 naming `entityId`
+      properties:
+        entityId: { type: integer, minimum: 1 }
+        deltaId:  { type: string, format: uuid }
 
     DocumentationConflictKind:
       type: string
@@ -1707,12 +1774,20 @@ components:
 
     DocumentationConflictRef:
       type: object
-      required: [documentId, subject, collectionId, collectionName, chapterId, chapterTitle, kind]
+      required: [documentId, solutionId, subject, collectionId, collectionName, chapterId, chapterTitle, kind, origin, stateToken]
       description: |
         A documentation conflict without texts. `chapterId` is the solution chapter, or for
-        `deleted-in-solution` the repository chapter the solution deleted.
+        `deleted-in-solution` the chapter the solution deleted: its `base_chapter_id`, else its
+        `source_chapter_id`.
       properties:
         documentId:     { type: string, format: uuid }
+        solutionId:     { type: string, format: uuid, description: "The solution with the conflict; a plateau go-live names several" }
+        origin:
+          $ref: '#/components/schemas/DocumentationConflictOrigin'
+        stateToken:
+          type: [string, 'null']
+          pattern: '^[0-9a-f]{64}$'
+          description: "Plateau solutions: the SHA-256 of the state at its turn (the `repository` text), to be sent with the resolution; `null` in project mode and for `alias-taken`"
         subject:        { $ref: '#/components/schemas/SolutionDocumentSubject' }
         collectionId:   { type: string, format: uuid }
         collectionName: { type: string, maxLength: 200 }
@@ -1720,11 +1795,20 @@ components:
         chapterTitle:   { type: string, maxLength: 200 }
         kind:           { $ref: '#/components/schemas/DocumentationConflictKind' }
 
+    DocumentationConflictOrigin:
+      type: object
+      required: [kind, solutionId, name]
+      description: Where the state at its turn comes from, the repository or the earlier solution of the plateau that last wrote the chapter
+      properties:
+        kind:       { type: string, enum: [repository, solution] }
+        solutionId: { type: [string, 'null'], format: uuid }
+        name:       { type: [string, 'null'], maxLength: 255 }
+
     DocumentationConflictText:
       type: object
       required: [version, title, alias, content]
       properties:
-        version: { type: integer, minimum: 1, description: "The version of the chapter this text belongs to" }
+        version: { type: [integer, 'null'], minimum: 1, description: "The version of the chapter this text belongs to; `null` for a state written by an earlier solution of the plateau and for a text copied from a solution" }
         title:   { type: string, minLength: 1, maxLength: 200 }
         alias:   { type: [string, 'null'], maxLength: 60 }
         content: { type: string, maxLength: 100000 }
@@ -1744,7 +1828,7 @@ components:
               oneOf:
                 - $ref: '#/components/schemas/DocumentationConflictText'
                 - type: 'null'
-              description: The current repository chapter; `null` when it is deleted
+              description: The current repository chapter, in a plateau solution the state at its turn; `null` when it is deleted
             solution:
               oneOf:
                 - $ref: '#/components/schemas/DocumentationConflictText'
@@ -1753,10 +1837,12 @@ components:
 
     DocumentationMergedResolution:
       type: object
-      required: [resolution, repositoryVersion, title, alias, content]
+      required: [resolution, title, alias, content]
+      description: Exactly one of `repositoryVersion` (project solutions) and `stateToken` (plateau solutions), else 400; the other kind gives 422 naming the field sent
       properties:
         resolution:        { type: string, enum: [merged] }
         repositoryVersion: { type: integer, minimum: 1, description: "The repository version merged against" }
+        stateToken:        { type: string, minLength: 64, maxLength: 64, pattern: '^[0-9a-f]{64}$', description: "The `stateToken` of the conflict merged against" }
         title:             { type: string, minLength: 1, maxLength: 200 }
         alias:             { type: [string, 'null'], minLength: 1, maxLength: 60, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }
         content:           { type: string, maxLength: 100000 }
@@ -1769,10 +1855,12 @@ components:
 
     DocumentationDeletionResolution:
       type: object
-      required: [resolution, repositoryVersion]
+      required: [resolution]
+      description: Exactly one of `repositoryVersion` (project solutions) and `stateToken` (plateau solutions), else 400
       properties:
         resolution:        { type: string, enum: [keep-deletion, withdraw-deletion] }
         repositoryVersion: { type: integer, minimum: 1, description: "The repository version the deletion is accepted against" }
+        stateToken:        { type: string, minLength: 64, maxLength: 64, pattern: '^[0-9a-f]{64}$', description: "The `stateToken` of the conflict the deletion is accepted against" }
 
     DocumentationConflictResolution:
       oneOf:
@@ -5355,7 +5443,7 @@ components:
         retired:            { type: integer, minimum: 0, description: "Entities soft-deleted by deltas `retiring`" }
         retiredConnections: { type: integer, minimum: 0, description: "Connections soft-deleted with an endpoint retired by the go-live" }
         notInMetamodel:     { type: integer, minimum: 0, description: "Snapshot values not discarded, which become open issues `not-in-metamodel` (US-154 AC4)" }
-        documentsChanged:   { type: integer, minimum: 0, description: "Solution documents that change or create a repository document; 0 for the solutions of a plateau, which have none" }
+        documentsChanged:   { type: integer, minimum: 0, description: "Solution documents that change or create a repository document; orphaned documents are not counted" }
 
     DeltaConflict:
       type: object
@@ -5478,7 +5566,7 @@ components:
 
     PlateauGoLiveSolution:
       type: object
-      required: [id, name, status, counts, conflicts, deletionConflicts]
+      required: [id, name, status, counts, conflicts, documentationConflicts, deletionConflicts]
       description: An active solution that goes live with its plateau, in the order of the go-live (US-157)
       properties:
         id:        { type: string, format: uuid }
@@ -5489,6 +5577,11 @@ components:
           type: array
           description: Field conflicts of its deltas at its turn; they must be resolved before the go-live
           items: { $ref: '#/components/schemas/DeltaConflict' }
+        documentationConflicts:
+          type: array
+          maxItems: 1000
+          description: Documentation conflicts of its documents against the state at its turn (the repository with the earlier solutions applied); they must be resolved before the go-live
+          items: { $ref: '#/components/schemas/DocumentationConflictRef' }
         deletionConflicts:
           type: array
           description: Deltas `modified` or `retiring` of entities deleted in the repository; the go-live is rejected (409 `entity-deleted`) until each delta is removed or its entity restored
@@ -5764,7 +5857,7 @@ components:
 
     SolutionDelta:
       type: object
-      required: [id, deltaType, entityId, name, metatypeId, metatypeName, description, properties, changes, conflicts, createdAt, updatedAt, entityDeleted]
+      required: [id, deltaType, entityId, name, metatypeId, metatypeName, description, properties, changes, conflicts, createdAt, updatedAt, entityDeleted, documentsInOtherSolutions]
       properties:
         id:           { type: string, format: uuid }
         deltaType:    { $ref: '#/components/schemas/SolutionDeltaType' }
@@ -5790,6 +5883,10 @@ components:
         entityDeleted:
           type: boolean
           description: "Whether the entity of a delta `modified` or `retiring` is deleted in the repository: a deletion conflict that stops the go-live; `false` for `new`"
+        documentsInOtherSolutions:
+          type: integer
+          minimum: 0
+          description: "`new` only: the solution documents of other solutions of the plateaus after this one that removing the delta keeps as orphaned documents; 0 for other types"
 
     SolutionDeltaCounts:
       type: object
@@ -8125,7 +8222,8 @@ paths:
         '409':
           description: |
             The plateau is not the next one (`plateau-not-next`); unresolved field conflicts
-            (`merge-required`, extension member `conflicts`, each with `solutionId`); a delta of
+            (`merge-required`, extension member `conflicts`, each with `solutionId`, and
+            `documentationConflicts`, each with `solutionId` and its origin); a delta of
             an entity with an open issue (`entity-blocked`); a delta `modified` or `retiring` whose
             entity is deleted, or a delta `modified` whose entity is retired by an earlier solution
             (`entity-deleted`, extension member `deltaIds`)
@@ -8683,8 +8781,10 @@ paths:
       operationId: deleteSolutionDelta
       summary: Remove an entity delta (REQ-040)
       description: |
-        Removes the delta with its property values. Writes the audit event
-        `solution.delta-removed`.
+        Removes the delta with its property values and discards its solution documents of this
+        solution. The documents of other solutions (`documentsInOtherSolutions` of the delta) stay
+        as orphaned documents and do not block the removal. Writes the audit event
+        `solution.delta-removed` with `documentsInOtherSolutions`.
       tags: [Solutions]
       x-oea-authorization: {"access": "permission", "permissions": ["solution:write"]}
       parameters:
@@ -12715,8 +12815,13 @@ paths:
         outside the content and a delta that is not a delta `new` of this solution answer 404. A
         solution in status `implemented` or `archived` gives 409 `solution-completed`; a solution
         in plateau mode, and a subject that the solution retires, give 409
-        `urn:oea:problem:conflict` naming `readOnlyReason` (`plateau-mode`, `retiring`). Audits
-        `documentation.document-started` with `solutionId`.
+        `urn:oea:problem:conflict` naming `readOnlyReason` (`not-in-baseline`, `retiring`). In a
+        solution that targets a plateau, the copy comes from the document of an active solution of
+        the nearest predecessor plateau that has one (`sourceDocumentId`, required with two or more
+        candidates, else 422 naming it; also 422 for a value that is not a candidate or one given
+        without a candidate), else from the repository, else from the templates. A delta `new` of a
+        solution of a predecessor plateau is a subject too. Audits `documentation.document-started`
+        with `solutionId`, `sourceKind` and, for `solution`, `sourceSolutionId` and `sourceDocumentId`.
       tags: [Solution Documentation]
       x-oea-authorization: {"access": "permission", "permissions": ["solution:write"]}
       parameters:
@@ -12751,9 +12856,10 @@ paths:
         For one subject, exactly one of `entityId` (1 or more) and `deltaId`, else 422 naming
         `entityId`: the solution documents (`origin: solution`), the repository documents without a
         solution document (`origin: repository`, read-only), and the collections offered for a new
-        solution document. In a solution in plateau mode the repository documents are listed
-        read-only with `plateau-mode` and no collection is offered; a retiring subject and a
-        solution in status `implemented` or `archived` are read-only and offer none. The names are
+        solution document. In a solution that targets a plateau, the items of origin `repository`
+        and the offered collections carry `sources`, the candidate documents of the predecessor
+        plateau; a delta `new` of a predecessor-plateau solution is a subject. A retiring subject
+        and a solution in status `implemented` or `archived` are read-only and offer none. The names are
         those of `locale`, else the base texts. A deleted entity, an entity outside the content, an
         unknown solution and a delta that is no delta `new` of this solution answer 404. Read only,
         not audited.
@@ -12818,7 +12924,8 @@ paths:
         Deletes the solution document with its chapters, versions and removed chapters; the
         repository document is unchanged. Needs `If-Match` with the document version. Removing a
         delta `new` discards its documents too. A solution in status `implemented` or `archived`
-        gives 409 `solution-completed`. Audits `documentation.document-discarded`.
+        gives 409 `solution-completed`. An orphaned document can be discarded too; the documents
+        of other solutions that copied this one are not touched. Audits `documentation.document-discarded`.
       tags: [Solution Documentation]
       x-oea-authorization: {"access": "permission", "permissions": ["solution:write"]}
       parameters:
@@ -12834,6 +12941,52 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /solutions/{id}/documents/{documentId}/subject:
+    post:
+      operationId: reassignSolutionDocument
+      summary: Assign an orphaned solution document to another subject (SCR-069, SCR-061)
+      description: |
+        Assigns a solution document whose subject left the baseline (`orphaned`, for example after
+        a predecessor removed the delta `new`) to another entity or delta `new` of the content of
+        the solution. Exactly one of `entityId` (1 or more) and `deltaId`, else 422 naming
+        `entityId`. The document keeps its chapters, base and origin texts and source, its version
+        grows, and it is no longer orphaned. A document that is not orphaned gives 409 naming
+        `orphaned`; a subject that already has a solution document of the collection gives 409
+        naming `collectionId`; a subject that is `retiring`, or for which the collection is not
+        offered (archived, not assigned), gives 422 naming `entityId` or `deltaId`; an unknown or
+        deleted entity, an entity outside the content and a delta of a solution outside the layers
+        give 404; a solution in status `implemented` or `archived` gives 409 `solution-completed`.
+        Needs `If-Match` with the document version. At the go-live, the chapters count as added to
+        the repository document of the new subject. Audits `documentation.document-reassigned`.
+      tags: [Solution Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["solution:write"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/SolutionDocumentIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SolutionDocumentReassign' }
+      responses:
+        '200':
+          description: The document assigned; the solution document with its new version
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SolutionDocument' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
@@ -13171,7 +13324,17 @@ paths:
         `urn:oea:problem:conflict` naming `repositoryVersion` and keeps the conflict; a chapter
         without a conflict, a resolution of another kind and `alias-taken` (resolved by saving
         another alias) give 422 naming `chapterId` or `resolution`. Audits
-        `documentation.conflict-resolved` with the kind and the resolution.
+        `documentation.conflict-resolved` with the kind, the resolution and, in a plateau
+        solution, the `origin` (`repository` or the ID of the earlier solution).
+
+        In a solution that targets a plateau, the conflict is against the state at its turn (the
+        repository with the earlier solutions of the plateau applied). `merged`,
+        `keep-deletion` and `withdraw-deletion` then name the `stateToken` of the conflict instead
+        of `repositoryVersion`: exactly one of the two, else 400; `repositoryVersion` in a plateau
+        solution and `stateToken` in a project solution give 422 naming the field. A token that no
+        longer matches the state (the repository or an earlier solution saved meanwhile) gives 409
+        `urn:oea:problem:conflict` naming `stateToken` and keeps the conflict. `merged` sets the
+        copied text to the state; `keep-deletion` accepts the deletion against it.
       tags: [Solution Documentation]
       x-oea-authorization: {"access": "permission", "permissions": ["solution:write"]}
       parameters:

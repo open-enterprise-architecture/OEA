@@ -137,10 +137,10 @@ describe('EntityDocumentationPage in the state of a solution', () => {
       expect(testId('documentation-repository-notice')).toBeNull()
     })
 
-    it('offers no "Edit in this solution" in plateau mode and names the reason', async () => {
-      await mountSolutionPage({ started: false, subjectReason: 'plateau-mode' })
+    it('offers no "Edit in this solution" for an entity the solution retires and names the reason', async () => {
+      await mountSolutionPage({ started: false, subjectReason: 'retiring' })
       expect(testId('documentation-edit-in-solution')).toBeNull()
-      expect(testId('documentation-repository-notice')!.textContent).toContain('plateau mode')
+      expect(testId('documentation-repository-notice')!.textContent).toContain('retires this entity')
       expect(testId('chapter-save')).toBeNull()
     })
 
@@ -157,7 +157,7 @@ describe('EntityDocumentationPage in the state of a solution', () => {
   describe.each([
     ['retiring', 'Read-only: the solution retires this entity'],
     ['solution-completed', 'Read-only: the solution is completed'],
-    ['plateau-mode', 'Read-only: the solution is in plateau mode'],
+    ['not-in-baseline', 'Read-only: the subject is no longer in the baseline'],
   ] as const)('with the reason %s', (reason, text) => {
     it('disables every action and names the reason', async () => {
       await mountSolutionPage({ subjectReason: reason })

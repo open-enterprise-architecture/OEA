@@ -24,7 +24,7 @@ import { clearTree } from '../navigation/store'
 import { showDetails } from '../test/showDetails'
 import { navigationApi } from '../test/navigation'
 import { plateauApi, TARGET_2027_ID, TARGET_2028_ID, withPlateaus } from '../test/plateaus'
-import { areaDocument, DELTA_ID, mergeConflict, OTHER_SOLUTION } from '../test/solutionDocumentation'
+import { areaDocument, conflictRef, DELTA_ID, mergeConflict, OTHER_SOLUTION } from '../test/solutionDocumentation'
 
 // SCR-061 Solution (UC-05, US-038, US-039): name, status, owner, creation time and the
 // architecture vision of one solution (design D4 of us-038-create-solution), and its baseline
@@ -355,7 +355,7 @@ export const Documentation: Story = {
             areaDocument({ documentId: '5a000000-0000-4000-8000-0000000000d2', subject: { entityId: null, deltaId: DELTA_ID, name: 'Salesforce' }, changedChapters: 3 }),
           ],
           documentationConflicts: [
-            { documentId: conflict.documentId, subject: conflict.subject, collectionId: conflict.collectionId, collectionName: conflict.collectionName, chapterId: conflict.chapterId, chapterTitle: conflict.chapterTitle, kind: conflict.kind },
+            conflictRef(conflict),
           ],
         }).fetch,
       })

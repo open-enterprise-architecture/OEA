@@ -433,7 +433,8 @@ public class SolutionController implements SolutionsApi {
 			.conflicts(conflicts(delta.conflicts()))
 			.createdAt(delta.createdAt().atOffset(ZoneOffset.UTC))
 			.updatedAt((delta.updatedAt() != null) ? delta.updatedAt().atOffset(ZoneOffset.UTC) : null)
-			.entityDeleted(delta.entityDeleted());
+			.entityDeleted(delta.entityDeleted())
+			.documentsInOtherSolutions(delta.documentsInOtherSolutions());
 	}
 
 	private static SolutionDeltaChange change(SolutionDeltas.Change change) {

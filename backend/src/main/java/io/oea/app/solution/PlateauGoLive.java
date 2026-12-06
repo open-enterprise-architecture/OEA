@@ -1,5 +1,6 @@
 package io.oea.app.solution;
 
+import io.oea.app.documentation.SolutionDocumentMerge;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.PermissionDeniedException;
 import io.oea.app.security.Sessions;
@@ -84,6 +85,7 @@ public class PlateauGoLive {
 		int retired = 0;
 		int connections = 0;
 		int kept = 0;
+		int documents = 0;
 		List<SolutionGoLive.Violation> violations = new ArrayList<>();
 		List<String> notApproved = new ArrayList<>();
 		for (SolutionPlan plan : plans) {
@@ -93,13 +95,14 @@ public class PlateauGoLive {
 			retired += counts.retired();
 			connections += counts.retiredConnections();
 			kept += counts.notInMetamodel();
+			documents += counts.documentsChanged();
 			violations.addAll(plan.preview().violations());
 			if (NOT_APPROVED.contains(plan.status())) {
 				notApproved.add(plan.name());
 			}
 		}
 		return new Preview(plateauId, baseline.id(),
-				new SolutionGoLive.Counts(created, modified, retired, connections, kept, 0), plans, violations,
+				new SolutionGoLive.Counts(created, modified, retired, connections, kept, documents), plans, violations,
 				notApproved, violations.size() + kept);
 	}
 
@@ -135,9 +138,13 @@ public class PlateauGoLive {
 		if (!deleted.isEmpty()) {
 			throw new EntityDeletedException(deleted);
 		}
-		plans.forEach((plan) -> conflicts.addAll(plan.preview().conflicts()));
-		if (!conflicts.isEmpty()) {
-			throw new MergeRequiredException(conflicts);
+		List<SolutionDocumentMerge.Conflict> documentationConflicts = new ArrayList<>();
+		plans.forEach((plan) -> {
+			conflicts.addAll(plan.preview().conflicts());
+			documentationConflicts.addAll(plan.preview().documentationConflicts());
+		});
+		if (!conflicts.isEmpty() || !documentationConflicts.isEmpty()) {
+			throw new MergeRequiredException(conflicts, documentationConflicts);
 		}
 		List<SolutionGoLive.Result> results = new ArrayList<>();
 		for (SolutionPlan plan : plans) {
@@ -155,6 +162,7 @@ public class PlateauGoLive {
 		details.put("modified", results.stream().mapToInt((result) -> result.counts().modified()).sum());
 		details.put("retired", results.stream().mapToInt((result) -> result.counts().retired()).sum());
 		details.put("openIssues", results.stream().mapToInt((result) -> result.openIssues().size()).sum());
+		details.put("documentsChanged", results.stream().mapToInt((result) -> result.counts().documentsChanged()).sum());
 		this.audit.append(new AuditEvent("plateau.went-live", AuditEvent.Category.CHANGE, AuditEvent.Severity.INFO,
 				AuditEvent.Outcome.SUCCESS, AuditEvent.Source.API, Sessions.actor(principal), "plateau",
 				plateauId.toString(), details));

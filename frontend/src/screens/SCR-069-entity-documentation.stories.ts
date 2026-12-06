@@ -15,7 +15,7 @@ import {
 } from '../test/documentation'
 import { diagram, diagramApi, ME_DIAGRAM_READER, shape } from '../test/diagrams'
 import { renderingApi, TWO_SHAPES, type RenderingApiOptions } from '../test/rendering'
-import { OTHER_SOLUTION, SOLUTION_ID, solutionDocumentationApi, type SolutionDocumentationApiOptions } from '../test/solutionDocumentation'
+import { OTHER_PREDECESSOR_DOCUMENT, OTHER_SOLUTION, SOLUTION_DOCUMENT, SOLUTION_ID, solutionDocumentationApi, source, type SolutionDocumentationApiOptions } from '../test/solutionDocumentation'
 
 // SCR-069 Entity documentation (US-071 AC3, US-129, US-130; design D8 of us-071-entity-documentation): the document of one
 // entity in one collection. The chapter tree is on the left, the chapter with its guiding question, the editor, "Save" and
@@ -271,13 +271,13 @@ export const InSolutionNotStarted: Story = {
   },
 }
 
-/** A solution in plateau mode documents nothing yet: the repository document is read-only with the reason and no "Edit in this solution". */
-export const InSolutionPlateauMode: Story = {
-  args: solutionArgs({ started: false, subjectReason: 'plateau-mode' }),
+/** An entity the solution retires cannot be documented in it: the repository document is read-only with the reason and no "Edit in this solution". */
+export const InSolutionRetiring: Story = {
+  args: solutionArgs({ started: false, subjectReason: 'retiring' }),
   play: async ({ canvasElement }) => {
     session.me = undefined
     const canvas = within(canvasElement)
-    await expect(await canvas.findByTestId('documentation-repository-notice')).toHaveTextContent('plateau mode')
+    await expect(await canvas.findByTestId('documentation-repository-notice')).toHaveTextContent('retires this entity')
     await expect(canvas.queryByTestId('documentation-edit-in-solution')).toBeNull()
   },
 }
@@ -296,5 +296,46 @@ export const RevisedInSolutions: Story = {
     const canvas = within(canvasElement)
     await expect(await canvas.findByTestId('documentation-revised')).toHaveTextContent('Being revised in solution')
     await expect(canvas.getAllByTestId('documentation-revised-link')).toHaveLength(2)
+  },
+}
+
+/** In a solution that targets a plateau, two solutions of the predecessor plateau have a document: "Edit in this solution" lists them and the choice is required (US-159). */
+export const InSolutionSourceChoice: Story = {
+  args: solutionArgs({
+    started: false,
+    sources: [source(), source({ solution: { solutionId: '5a000000-0000-4000-8000-000000000003', name: 'ERP Extension' }, documentId: OTHER_PREDECESSOR_DOCUMENT, changedChapters: 1 })],
+  }),
+  play: async ({ canvasElement }) => {
+    session.me = undefined
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByTestId('documentation-edit-in-solution'))
+    const dialog = await within(canvasElement.ownerDocument.body).findByTestId('start-solution-sources')
+    await expect(dialog).toHaveTextContent('CRM Replacement')
+    await expect(dialog).toHaveTextContent('ERP Extension')
+    await expect(within(canvasElement.ownerDocument.body).getByTestId('start-solution-confirm')).toBeDisabled()
+  },
+}
+
+/** The source solution changed the copied document after the copy: the notice names it and the chapters (US-159). */
+export const InSolutionSourceChanged: Story = {
+  args: solutionArgs({ sourceChanges: { solution: { solutionId: OTHER_SOLUTION, name: 'CRM Replacement' }, chapters: ['Risks', 'Quality Goals'] } }),
+  play: async ({ canvasElement }) => {
+    session.me = undefined
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('documentation-source-changes')).toHaveTextContent('Changed in CRM Replacement since the copy')
+    await expect(canvas.getByTestId('documentation-source-chapters')).toHaveTextContent('Risks, Quality Goals')
+  },
+}
+
+/** The delta the document belonged to was removed: "No longer in the baseline" with the stored name, "Assign to another entity" and "Discard changes" (US-159). */
+export const Orphaned: Story = {
+  args: { solutionId: SOLUTION_ID, documentId: SOLUTION_DOCUMENT, fetchFn: solutionDocumentationApi({ orphaned: true }).fetch },
+  play: async ({ canvasElement }) => {
+    session.me = undefined
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('documentation-orphaned')).toHaveTextContent('No longer in the baseline')
+    await expect(canvas.getByTestId('documentation-assign')).toBeInTheDocument()
+    await expect(canvas.getByTestId('documentation-discard')).toBeInTheDocument()
+    await expect(canvas.queryByTestId('chapter-save')).toBeNull()
   },
 }

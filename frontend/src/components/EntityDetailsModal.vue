@@ -19,6 +19,7 @@ import {
   startEntityDocument,
   type EntityDocumentList,
 } from '../api/entityDocumentation'
+import type { EntityDocumentSummary } from '../api/entityDocumentation'
 import { fetchSolutionEntityDocuments } from '../api/solutionDocumentation'
 import { detailsState, useEntityDetails } from '../entity-details/store'
 import { currentLanguage } from '../i18n'
@@ -119,7 +120,8 @@ async function loadDocumentation(current: number) {
           collectionName: document.collectionName,
           progress: document.progress,
           readOnly: document.readOnly,
-          readOnlyReason: document.readOnlyReason,
+          // a solution document adds the reason `not-in-baseline`, which the tab names like the others
+          readOnlyReason: document.readOnlyReason as EntityDocumentSummary['readOnlyReason'],
         })),
         offered: outcome.value.offered,
       }

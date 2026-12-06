@@ -5,7 +5,7 @@ import type { DocumentationConflict } from '../api/solutionDocumentation'
 import { session } from '../session/store'
 import { ME_DOC_WRITER } from '../test/documentation'
 import { testRouter } from '../test/router'
-import { mergeConflict, SOLUTION_DOCUMENT, SOLUTION_ID } from '../test/solutionDocumentation'
+import { mergeConflict, plateauConflict, SOLUTION_DOCUMENT, SOLUTION_ID } from '../test/solutionDocumentation'
 import DocumentationConflictsPage from './DocumentationConflictsPage.vue'
 
 // spec solution/solution-go-live "Merge window for documentation conflicts" and "Resolution of documentation conflicts"
@@ -221,5 +221,69 @@ describe('DocumentationConflictsPage', () => {
   it('says so when there is no conflict, and without solution:write', async () => {
     await mountPage(conflictsApi([]))
     expect(testId('conflicts-none')).not.toBeNull()
+  })
+})
+
+// spec solution/plateau-go-live "Resolution of plateau documentation conflicts" (design D5 and D7 of
+// us-071-plateau-documentation; US-159; SCR-070 against an earlier solution of the plateau)
+describe('DocumentationConflictsPage against an earlier solution of a plateau', () => {
+  const OVERLAPPING = plateauConflict({
+    base: { version: null, title: 'Risks', alias: null, content: 'One.\n\nTwo.' },
+    repository: { version: null, title: 'Risks', alias: null, content: 'One.\n\nTwo from CRM Replacement.' },
+    solution: { version: 2, title: 'Risks', alias: null, content: 'One.\n\nTwo from ERP Extension.' },
+  })
+
+  it('names the earlier solution in the marker, the header and the accept button instead of the repository', async () => {
+    await mountPage(conflictsApi([OVERLAPPING]))
+    expect(area().value).toContain('>>>>>>> CRM Replacement')
+    expect(area().value).not.toContain('>>>>>>> Repository')
+    expect(testId('conflict-sides')!.textContent).toContain('CRM Renewal against CRM Replacement')
+    expect(testId('accept-repository')!.textContent).toContain('Accept CRM Replacement')
+    expect(testId('conflict-origin')!.textContent).toContain('CRM Replacement')
+    expect(document.querySelector('[data-testid="conflict-detail"]')!.textContent).not.toContain('version')
+  })
+
+  it('accepts the other side by its name and sends the state token without a repository version', async () => {
+    const api = conflictsApi([OVERLAPPING])
+    await mountPage(api)
+    await click('accept-repository')
+    expect(area().value).toBe('One.\n\nTwo from CRM Replacement.')
+    await click('conflict-resolve')
+    expect(api.sent).toHaveLength(1)
+    expect(api.sent[0]!.body).toEqual({ resolution: 'merged', stateToken: 'a'.repeat(64), title: 'Risks', alias: null, content: 'One.\n\nTwo from CRM Replacement.' })
+    expect(api.sent[0]!.ifMatch).toBe('"2"')
+  })
+
+  it('reloads on a 409 naming the state token and keeps the previous merge', async () => {
+    const refreshed = plateauConflict({ ...OVERLAPPING, stateToken: 'b'.repeat(64), repository: { ...OVERLAPPING.repository!, content: 'One.\n\nTwo, saved again.' } })
+    const api = conflictsApi([OVERLAPPING], { rejectWith: { status: 409, fields: ['stateToken'], refresh: refreshed } })
+    await mountPage(api)
+    await click('accept-solution')
+    await click('conflict-resolve')
+    expect(testId('conflict-message')!.textContent).toContain('changed meanwhile')
+    expect(testId('conflict-previous')!.textContent).toContain('Two from ERP Extension.')
+    expect(area().value).toContain('Two, saved again.')
+    await click('accept-solution')
+    await click('conflict-resolve')
+    expect(api.sent[1]!.body).toMatchObject({ stateToken: 'b'.repeat(64) })
+  })
+
+  it.each(['keep-deletion', 'withdraw-deletion'] as const)('resolves a deletion %s against the state token', async (resolution) => {
+    const deleted = plateauConflict({ kind: 'deleted-in-solution', solution: null, base: null })
+    const api = conflictsApi([deleted])
+    await mountPage(api)
+    expect(testId('conflict-repository-text')).not.toBeNull()
+    await click(`conflict-${resolution}`)
+    expect(api.sent[0]!.body).toEqual({ resolution, stateToken: 'a'.repeat(64) })
+    expect(api.sent[0]!.ifMatch).toBe('"7"')
+  })
+
+  it('still sends the repository version in a project solution', async () => {
+    const api = conflictsApi([mergeConflict()])
+    await mountPage(api)
+    await click('conflict-resolve')
+    expect(api.sent[0]!.body).toMatchObject({ resolution: 'merged', repositoryVersion: 4 })
+    expect(api.sent[0]!.body).not.toHaveProperty('stateToken')
+    expect(testId('conflict-origin')).toBeNull()
   })
 })

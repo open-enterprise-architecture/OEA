@@ -195,7 +195,7 @@ describe('the tab "Documentation" of the details modal', () => {
     })
 
     it('names the reason of a subject that cannot be documented and offers no collection', async () => {
-      await openInSolution({ started: false, subjectReason: 'plateau-mode', offered: [{ collectionId: OFFERED_COLLECTION, name: 'Security Review', templateCount: 8 }] })
+      await openInSolution({ started: false, subjectReason: 'retiring', offered: [{ collectionId: OFFERED_COLLECTION, name: 'Security Review', templateCount: 8 }] })
       await openDocumentationTab()
       expect(testId('details-document')).not.toBeNull()
       expect(testId('details-offered')).toBeNull()

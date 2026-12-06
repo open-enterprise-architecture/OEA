@@ -4,7 +4,7 @@
 **Story Points**: 8
 **Status**: in-progress
 **Sprint**: S19
-**Implementation**: OpenSpec change `us-071-solution-documentation` – the solution document (copied from the repository document or seeded from the templates), its editing under the rules of the repository documentation, the revision notice and the warnings between solutions, the area "Documentation" of SCR-061, SCR-069 in the state of a solution, the go-live taking the documents over, and the merge window SCR-070 for documentation conflicts (AC1–AC6); the documentation in solutions in plateau mode follows with change `us-071-plateau-documentation`
+**Implementation**: OpenSpec change `us-071-solution-documentation` – the solution document (copied from the repository document or seeded from the templates), its editing under the rules of the repository documentation, the revision notice and the warnings between solutions, the area "Documentation" of SCR-061, SCR-069 in the state of a solution, the go-live taking the documents over, and the merge window SCR-070 for documentation conflicts (AC1–AC6); the documentation in solutions in plateau mode is [US-159](./US-159-document-within-a-plateau-solution.md)
 
 ## Story
 
@@ -26,9 +26,9 @@ As Michael – Solution Architect, I want to document an entity inside a solutio
 
 **AC2** (Read-only cases):
 
-- Given: the solution retires "CRM-Legacy", or is implemented, archived or in plateau mode
+- Given: the solution retires "CRM-Legacy", or is implemented or archived
 - When: Michael opens its documentation in the solution
-- Then: it is read-only and names the reason (retiring, solution completed, plateau mode)
+- Then: it is read-only and names the reason (retiring, solution completed)
 
 **AC3** (Notice and warning):
 
@@ -55,7 +55,7 @@ As Michael – Solution Architect, I want to document an entity inside a solutio
 
 ## Technical Notes
 
-- Owner decisions 2026-12-05: every entity in the state of a solution (baseline, `modified`, `new`) is documentable, the first edit copies the repository document, a retiring entity is read-only; the solution wins where the repository chapter did not change since the copy, otherwise a merge window like the conflict editor of GitHub; the repository names the revising solutions and warns between solutions without blocking; `solution:write` writes; the go-live takes over the documentation of an entity deleted in the repository or retired by the same solution; the plateau mode moves to change 5
+- Owner decisions 2026-12-05: every entity in the state of a solution (baseline, `modified`, `new`) is documentable, the first edit copies the repository document, a retiring entity is read-only; the solution wins where the repository chapter did not change since the copy, otherwise a merge window like the conflict editor of GitHub; the repository names the revising solutions and warns between solutions without blocking; `solution:write` writes; the go-live takes over the documentation of an entity deleted in the repository or retired by the same solution; the plateau mode is US-159 (change `us-071-plateau-documentation`)
 
 ## Definition of Done
 

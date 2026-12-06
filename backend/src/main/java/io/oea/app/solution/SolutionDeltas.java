@@ -1,6 +1,7 @@
 package io.oea.app.solution;
 
 import io.oea.app.entity.EntityBlocks;
+import io.oea.core.documentation.SolutionDocumentStore;
 import io.oea.core.solution.DeltaStore;
 import io.oea.core.solution.DeltaValueStore;
 import io.oea.core.solution.SnapshotStore;
@@ -96,10 +97,13 @@ public class SolutionDeltas {
 
 	private final SolutionLandscape landscape;
 
+	private final SolutionDocumentStore documents;
+
 	SolutionDeltas(DeltaStore deltaStore, DeltaValueStore deltaValues, SolutionStore solutionStore,
 			MetatypeRuleStore ruleStore, EntityStore store, PropertyWriteAccess writeAccess, PropertyAccess readAccess,
 			AuditWriter audit, Clock clock, CatalogCursors cursors, SolutionConflicts conflicts, EntityBlocks blocks,
-			SnapshotStore snapshots, SolutionLandscape landscape) {
+			SnapshotStore snapshots, SolutionLandscape landscape, SolutionDocumentStore documents) {
+		this.documents = documents;
 		this.landscape = landscape;
 		this.blocks = blocks;
 		this.snapshots = snapshots;
@@ -220,7 +224,8 @@ public class SolutionDeltas {
 	 */
 	public record Delta(UUID id, Type type, Integer entityId, String name, UUID metatypeId, String metatypeName,
 			String description, List<Value> properties, List<Change> changes,
-			List<SolutionConflicts.Conflict> conflicts, Instant createdAt, Instant updatedAt, boolean entityDeleted) {
+			List<SolutionConflicts.Conflict> conflicts, Instant createdAt, Instant updatedAt, boolean entityDeleted,
+			int documentsInOtherSolutions) {
 	}
 
 	/** A computed change before it is stored: a system field or a property, with typed values. */
@@ -414,8 +419,17 @@ public class SolutionDeltas {
 		if (found.isEmpty()) {
 			throw new NoSuchElementException("delta " + deltaId);
 		}
+		Delta delta = found.get(0);
+		int others = 0;
+		if (delta.type() == Type.NEW) {
+			// the documents of this solution go with the delta; those of other solutions stay as orphaned documents
+			this.documents.deleteDocumentsOfDelta(deltaId, solutionId);
+			others = this.documents.documentsOfOtherSolutions(deltaId, solutionId);
+			this.documents.keepSubject(deltaId, solutionId, delta.name(), delta.metatypeId());
+		}
 		this.deltaStore.delete(deltaId, solutionId);
-		this.audit.append(event("solution.delta-removed", principal, solutionId, found.get(0), List.of()));
+		this.audit.append(event("solution.delta-removed", principal, solutionId, delta, List.of(),
+				(delta.type() == Type.NEW) ? others : null));
 	}
 
 	/**
@@ -593,6 +607,8 @@ public class SolutionDeltas {
 				deltas.stream().map(Delta::entityId).filter(Objects::nonNull).toList());
 		boolean onlyRetiring = deltas.stream().allMatch((delta) -> delta.type() == Type.RETIRING);
 		List<UUID> ids = deltas.stream().map(Delta::id).toList();
+		Map<UUID, Integer> orphaning = this.documents.documentsOfOtherSolutions(
+				deltas.stream().filter((delta) -> delta.type() == Type.NEW).map(Delta::id).toList(), solutionId);
 		Map<UUID, List<Value>> values = onlyRetiring ? Map.of() : values(ids, access);
 		Map<UUID, List<Change>> changes = onlyRetiring ? Map.of() : changes(ids, access);
 		return deltas.stream()
@@ -600,7 +616,8 @@ public class SolutionDeltas {
 					delta.metatypeName(), delta.description(), values.getOrDefault(delta.id(), List.of()),
 					changes.getOrDefault(delta.id(), List.of()),
 					(delta.entityId() != null) ? conflicts.getOrDefault(delta.entityId(), List.of()) : List.of(),
-					delta.createdAt(), delta.updatedAt(), delta.entityDeleted()))
+					delta.createdAt(), delta.updatedAt(), delta.entityDeleted(),
+					orphaning.getOrDefault(delta.id(), 0)))
 			.toList();
 	}
 
@@ -642,7 +659,7 @@ public class SolutionDeltas {
 	private static Delta delta(DeltaStore.DeltaRow row) {
 		return new Delta(row.id(), Type.of(row.type()), row.entityId(), row.name(), row.metatypeId(),
 				row.metatypeName(), row.description(), List.of(), List.of(), List.of(), row.createdAt(),
-				row.updatedAt(), row.entityDeleted());
+				row.updatedAt(), row.entityDeleted(), 0);
 	}
 
 	/**
@@ -651,6 +668,11 @@ public class SolutionDeltas {
 	 */
 	private static AuditEvent event(String type, OeaPrincipal principal, UUID solutionId, Delta delta,
 			List<Computed> changes) {
+		return event(type, principal, solutionId, delta, changes, null);
+	}
+
+	private static AuditEvent event(String type, OeaPrincipal principal, UUID solutionId, Delta delta,
+			List<Computed> changes, Integer documentsInOtherSolutions) {
 		Map<String, Object> details = new LinkedHashMap<>();
 		details.put("solutionId", solutionId.toString());
 		details.put("deltaId", delta.id().toString());
@@ -664,6 +686,9 @@ public class SolutionDeltas {
 		}
 		if (delta.type() == Type.MODIFIED && !changes.isEmpty()) {
 			details.put("fields", changes.stream().map(Computed::label).toList());
+		}
+		if (documentsInOtherSolutions != null) {
+			details.put("documentsInOtherSolutions", documentsInOtherSolutions);
 		}
 		return new AuditEvent(type, AuditEvent.Category.CHANGE, AuditEvent.Severity.INFO, AuditEvent.Outcome.SUCCESS,
 				AuditEvent.Source.API, Sessions.actor(principal), "solution", solutionId.toString(), details);

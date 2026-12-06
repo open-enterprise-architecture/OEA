@@ -17,9 +17,12 @@ import io.oea.core.documentation.EntityDocumentStore.EntityHead;
 import io.oea.core.documentation.EntityDocumentStore.VersionContentRow;
 import io.oea.core.documentation.EntityDocumentStore.VersionRow;
 import io.oea.core.documentation.SolutionDocumentStore;
+import io.oea.core.documentation.SolutionDocumentStore.Candidate;
 import io.oea.core.documentation.SolutionDocumentStore.Chapter;
+import io.oea.core.documentation.SolutionDocumentStore.ChapterText;
 import io.oea.core.documentation.SolutionDocumentStore.DocumentRow;
 import io.oea.core.documentation.SolutionDocumentStore.NewDelta;
+import io.oea.core.documentation.SolutionDocumentStore.Removed;
 import io.oea.core.documentation.SolutionDocumentStore.RepositoryChapter;
 import io.oea.core.documentation.SolutionDocumentStore.SolutionRow;
 import io.oea.core.documentation.SolutionDocumentStore.SummaryRow;
@@ -36,6 +39,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -79,7 +83,11 @@ public class SolutionDocumentation {
 
 	private static final String COMPLETED = "solution-completed";
 
-	private static final String PLATEAU_MODE = "plateau-mode";
+	private static final String NOT_IN_BASELINE = "not-in-baseline";
+
+	private static final String SOURCE_DOCUMENT_ID = "sourceDocumentId";
+
+	private static final String STATE_TOKEN = "stateToken";
 
 	private static final String RETIRING = "retiring";
 
@@ -97,19 +105,22 @@ public class SolutionDocumentation {
 
 	private final SolutionDocumentMerge merge;
 
+	private final SolutionDocumentSources sources;
+
 	private final AuditWriter audit;
 
 	private final Clock clock;
 
 	SolutionDocumentation(SolutionDocumentStore store, EntityDocumentStore repository, DocumentCollectionStore collections,
-			MetatypeStore metatypes, PlateauContentStore plateauContent, SolutionDocumentMerge merge, AuditWriter audit,
-			Clock clock) {
+			MetatypeStore metatypes, PlateauContentStore plateauContent, SolutionDocumentMerge merge,
+			SolutionDocumentSources sources, AuditWriter audit, Clock clock) {
 		this.store = store;
 		this.repository = repository;
 		this.collections = collections;
 		this.metatypes = metatypes;
 		this.plateauContent = plateauContent;
 		this.merge = merge;
+		this.sources = sources;
 		this.audit = audit;
 		this.clock = clock;
 	}
@@ -120,7 +131,27 @@ public class SolutionDocumentation {
 
 	/** A solution document in the area "Documentation". */
 	public record Summary(UUID documentId, Subject subject, UUID collectionId, String collectionName, int changedChapters,
-			int conflictCount, List<Revision> warnings, boolean readOnly, String readOnlyReason) {
+			int conflictCount, List<Revision> warnings, boolean readOnly, String readOnlyReason, boolean orphaned,
+			int sourceChangeCount) {
+	}
+
+	/** A document of a predecessor-plateau solution that a start can copy. */
+	public record SourceInfo(UUID solutionId, String solutionName, UUID documentId, Instant lastChangedAt,
+			int changedChapters) {
+
+		static SourceInfo of(Candidate candidate) {
+			return new SourceInfo(candidate.solutionId(), candidate.solutionName(), candidate.documentId(),
+					candidate.lastChangedAt(), candidate.changedChapters());
+		}
+
+	}
+
+	/** What the source solution changed in the copied document since the copy. */
+	public record SourceChanges(Revision solution, List<String> chapters) {
+	}
+
+	/** A collection offered for a new solution document with its sources. */
+	public record SolutionOffered(UUID collectionId, String name, int templateCount, List<SourceInfo> sources) {
 	}
 
 	/** One page of solution documents; {@code nextCursor} is {@code null} on the last page. */
@@ -130,12 +161,12 @@ public class SolutionDocumentation {
 
 	/** A document of a subject in the state of a solution; the origin is {@code solution} or {@code repository}. */
 	public record ListItem(String origin, UUID documentId, UUID collectionId, String collectionName, Progress progress,
-			int changedChapters, boolean readOnly, String readOnlyReason) {
+			int changedChapters, boolean readOnly, String readOnlyReason, List<SourceInfo> sources) {
 	}
 
 	/** The documents of one subject and the collections offered for a new solution document. */
 	public record SubjectDocuments(Integer entityId, UUID deltaId, boolean readOnly, String readOnlyReason,
-			List<ListItem> documents, List<Offered> offered) {
+			List<ListItem> documents, List<SolutionOffered> offered) {
 	}
 
 	/** A chapter in the flat list of a solution document. */
@@ -145,7 +176,8 @@ public class SolutionDocumentation {
 	/** A solution document with its chapters in the order of the tree. */
 	public record Document(UUID id, UUID solutionId, Subject subject, UUID collectionId, String collectionName,
 			long version, boolean readOnly, String readOnlyReason, Progress progress, int changedChapters,
-			List<SolutionChapterNode> chapters, List<AvailableTemplate> availableTemplates, List<Revision> warnings) {
+			List<SolutionChapterNode> chapters, List<AvailableTemplate> availableTemplates, List<Revision> warnings,
+			boolean orphaned, SourceChanges sourceChanges) {
 	}
 
 	/** A chapter of a solution document with its content. */
@@ -156,12 +188,13 @@ public class SolutionDocumentation {
 	 * The resolution of a conflict: {@code merged}, {@code keep}, {@code drop}, {@code keep-deletion} or
 	 * {@code withdraw-deletion}; the repository version and the text only where the kind needs them.
 	 */
-	public record Resolution(String kind, Long repositoryVersion, String title, String alias, String content) {
+	public record Resolution(String kind, Long repositoryVersion, String stateToken, String title, String alias,
+			String content) {
 	}
 
 	/** The state a request is checked against. */
 	private record Context(SolutionRow solution, DocumentRow document, CollectionRow collection, UUID metatypeId,
-			String subjectName, String reason) {
+			String subjectName, String reason, boolean orphaned) {
 
 		boolean readOnly() {
 			return this.reason != null;
@@ -213,11 +246,7 @@ public class SolutionDocumentation {
 	@Transactional(readOnly = true)
 	public SubjectDocuments subjectDocuments(UUID solutionId, Integer entityId, UUID deltaId, String locale) {
 		SolutionRow solution = solution(solutionId);
-		Target target = target(solution, entityId, deltaId, true);
-		if (target == null) {
-			// a delta new of a solution of the predecessor plateau has no documentation here
-			return new SubjectDocuments(null, deltaId, true, PLATEAU_MODE, List.of(), List.of());
-		}
+		Target target = target(solution, entityId, deltaId);
 		String reason = subjectReason(solution, target);
 		List<UUID> chain = chain(target.metatypeId());
 		List<SummaryRow> own = this.store.documentsOf(solutionId, target.entityId(), target.deltaId());
@@ -242,26 +271,37 @@ public class SolutionDocumentation {
 			items.add(new ListItem("solution", row.document().id(),
 					row.document().collectionId(), EntityDocumentation.text(locale, row.baseLocale(), labels,
 							DocumentCollectionStore.COLLECTION_LABELS, row.document().collectionId(), "name", row.collectionName()),
-					new Progress(row.written(), row.total()), row.changed(), collectionReason != null, collectionReason));
+					new Progress(row.written(), row.total()), row.changed(), collectionReason != null, collectionReason,
+					List.of()));
 		}
 		for (DocumentSummaryRow row : repositoryRows) {
 			if (own.stream().noneMatch((candidate) -> candidate.document().collectionId().equals(row.collectionId()))) {
 				items.add(new ListItem("repository", null, row.collectionId(),
 						EntityDocumentation.text(locale, row.baseLocale(), labels, DocumentCollectionStore.COLLECTION_LABELS,
 								row.collectionId(), "name", row.collectionName()),
-						new Progress(row.written(), row.total()), 0, true, reason));
+						new Progress(row.written(), row.total()), 0, true, reason,
+						sourcesOf(solution, target, row.collectionId())));
 			}
 		}
 		items.sort(Comparator.comparing(ListItem::collectionName, String.CASE_INSENSITIVE_ORDER)
 			.thenComparing(ListItem::collectionId));
-		List<Offered> offered = (reason != null) ? List.of()
+		List<SolutionOffered> offered = (reason != null) ? List.of()
 				: offeredRows.stream()
-					.map((row) -> new Offered(row.id(), EntityDocumentation.text(locale, row.baseLocale(), labels,
+					.map((row) -> new SolutionOffered(row.id(), EntityDocumentation.text(locale, row.baseLocale(), labels,
 							DocumentCollectionStore.COLLECTION_LABELS, row.id(), "name", row.name()),
-							templates.getOrDefault(row.id(), List.of()).size()))
-					.sorted(Comparator.comparing(Offered::name, String.CASE_INSENSITIVE_ORDER).thenComparing(Offered::collectionId))
+							templates.getOrDefault(row.id(), List.of()).size(), sourcesOf(solution, target, row.id())))
+					.sorted(Comparator.comparing(SolutionOffered::name, String.CASE_INSENSITIVE_ORDER)
+						.thenComparing(SolutionOffered::collectionId))
 					.toList();
 		return new SubjectDocuments(target.entityId(), target.deltaId(), reason != null, reason, items, offered);
+	}
+
+	private List<SourceInfo> sourcesOf(SolutionRow solution, Target target, UUID collectionId) {
+		return this.sources
+			.candidates(solution.id(), solution.toPlateauId(), target.entityId(), target.deltaId(), collectionId)
+			.stream()
+			.map(SourceInfo::of)
+			.toList();
 	}
 
 	/**
@@ -300,10 +340,10 @@ public class SolutionDocumentation {
 	 */
 	@Transactional
 	public Document start(OeaPrincipal principal, UUID solutionId, Integer entityId, UUID deltaId, UUID collectionId,
-			String locale) {
+			UUID sourceDocumentId, String locale) {
 		SolutionRow solution = this.store.lockSolution(solutionId)
 			.orElseThrow(() -> new NoSuchElementException("solution " + solutionId));
-		Target target = target(solution, entityId, deltaId, false);
+		Target target = target(solution, entityId, deltaId);
 		requireOpen(solution);
 		String reason = subjectReason(solution, target);
 		if (reason != null) {
@@ -319,16 +359,47 @@ public class SolutionDocumentation {
 			throw EntityDocumentationException.invalid("collectionId",
 					"The collection is unknown, archived or not offered for the subject.");
 		}
+		List<Candidate> candidates = this.sources.candidates(solutionId, solution.toPlateauId(), target.entityId(),
+				target.deltaId(), collectionId);
+		Candidate chosen = null;
+		if (sourceDocumentId != null) {
+			chosen = candidates.stream()
+				.filter((candidate) -> candidate.documentId().equals(sourceDocumentId))
+				.findFirst()
+				.orElseThrow(() -> EntityDocumentationException.invalid(SOURCE_DOCUMENT_ID,
+						"The source is no solution document of the predecessor plateau that can be copied."));
+		}
+		else if (candidates.size() > 1) {
+			throw EntityDocumentationException.invalid(SOURCE_DOCUMENT_ID,
+					"Several solutions of the predecessor plateau have this document; choose the one to copy.");
+		}
+		else if (candidates.size() == 1) {
+			chosen = candidates.get(0);
+		}
+		DocumentRow sourceSolutionDocument = null;
+		if (chosen != null) {
+			if (!this.store.shareLock(chosen.documentId())) {
+				throw EntityDocumentationException.invalid(SOURCE_DOCUMENT_ID, "The source document no longer exists.");
+			}
+			sourceSolutionDocument = this.store.documentById(chosen.documentId()).orElseThrow();
+		}
 		long person = person(principal);
 		Instant now = this.clock.instant();
 		UUID documentId = UUID.randomUUID();
-		SolutionDocumentStore.RepositoryDocument source = (target.entityId() != null)
+		SolutionDocumentStore.RepositoryDocument source = (chosen == null && target.entityId() != null)
 				? this.store.repositoryDocument(target.entityId(), collectionId, "FOR SHARE").orElse(null) : null;
-		this.store.insertDocument(documentId, solutionId, collectionId, target.entityId(), target.deltaId(),
-				(source != null) ? source.id() : null, person, now);
+		String sourceKind = (chosen != null) ? "solution" : (source != null) ? "repository" : "templates";
+		UUID baseDocumentId = (chosen != null) ? sourceSolutionDocument.baseDocumentId()
+				: (source != null) ? source.id() : null;
+		this.store.insertDocument(documentId, solutionId, collectionId, target.entityId(), target.deltaId(), baseDocumentId,
+				sourceKind, (chosen != null) ? chosen.documentId() : null, (target.deltaId() != null) ? target.name() : null,
+				(target.deltaId() != null) ? target.metatypeId() : null, person, now);
 		this.store.lock(documentId);
 		int chapters;
-		if (source != null) {
+		if (chosen != null) {
+			chapters = copyFromSolution(sourceSolutionDocument, documentId, person, now);
+		}
+		else if (source != null) {
 			chapters = copy(source, documentId, person, now);
 		}
 		else {
@@ -336,7 +407,12 @@ public class SolutionDocumentation {
 		}
 		Map<String, Object> details = details(solutionId, target.entityId(), target.deltaId(), collectionId);
 		details.put("chapterCount", chapters);
-		details.put("copied", source != null);
+		details.put("copied", chosen != null || source != null);
+		details.put("sourceKind", sourceKind);
+		if (chosen != null) {
+			details.put("sourceSolutionId", chosen.solutionId().toString());
+			details.put(SOURCE_DOCUMENT_ID, chosen.documentId().toString());
+		}
 		details.put("locale", (locale != null) ? locale : collection.baseLocale());
 		audit("documentation.document-started", principal, documentId, details);
 		DocumentRow row = this.store.document(solutionId, documentId).orElseThrow();
@@ -363,6 +439,53 @@ public class SolutionDocumentation {
 		Map<String, Object> details = details(solutionId, document.entityId(), document.deltaId(), document.collectionId());
 		details.put("chapterCount", chapters);
 		audit("documentation.document-discarded", principal, documentId, details);
+	}
+
+	/**
+	 * Assigns an orphaned solution document to another entity or delta {@code new} in the content of the solution
+	 * (design D9 of us-071-plateau-documentation): the chapters, the base and origin texts, the removed chapters and
+	 * the source stay. Audits {@code documentation.document-reassigned}.
+	 *
+	 * @throws NoSuchElementException for an unknown solution or document, or an unknown or deleted entity, an entity
+	 *     outside the content or a delta that is no delta {@code new} of the solution or of its layers (404)
+	 * @throws EntityDocumentationException {@code SOLUTION_COMPLETED} for an {@code implemented} or {@code archived}
+	 *     solution (409), {@code CONFLICT} naming {@code orphaned} for a document with a subject and {@code collectionId}
+	 *     for a subject with a document of the collection (409), {@code INVALID} naming {@code entityId} for none or
+	 *     both subjects, or for a retiring subject or one the collection is not offered for (422), a missing version
+	 *     (428) or a stale one (412)
+	 */
+	@Transactional
+	public Document reassign(OeaPrincipal principal, UUID solutionId, UUID documentId, Integer entityId, UUID deltaId,
+			String locale, Long expectedVersion) {
+		SolutionRow solution = lockSolution(solutionId);
+		DocumentRow document = document(solutionId, documentId);
+		long version = this.store.lock(documentId);
+		requireOpen(solution);
+		checkDocumentVersion(version, expectedVersion);
+		Context context = context(solution, document);
+		if (!context.orphaned()) {
+			throw EntityDocumentationException.conflict("orphaned", "The document has a subject in the baseline.");
+		}
+		Target target = target(solution, entityId, deltaId);
+		String field = (entityId != null) ? "entityId" : "deltaId";
+		if (subjectReason(solution, target) != null) {
+			throw EntityDocumentationException.invalid(field, "The subject is read-only in the solution.");
+		}
+		CollectionRow collection = context.collection();
+		if (collection.archivedAt() != null || !assigned(collection.id(), chain(target.metatypeId()))) {
+			throw EntityDocumentationException.invalid(field, "The collection is not offered for the subject.");
+		}
+		if (this.store.documentOf(solutionId, target.entityId(), target.deltaId(), collection.id()).isPresent()) {
+			throw EntityDocumentationException.conflict("collectionId",
+					"The subject has a solution document in this collection already.");
+		}
+		this.store.reassign(documentId, target.entityId(), target.deltaId(), (target.deltaId() != null) ? target.name() : null,
+				(target.deltaId() != null) ? target.metatypeId() : null);
+		Map<String, Object> details = details(solutionId, target.entityId(), target.deltaId(), collection.id());
+		details.put("subjectName", (document.subjectName() != null) ? document.subjectName() : "");
+		audit("documentation.document-reassigned", principal, documentId, details);
+		DocumentRow row = this.store.document(solutionId, documentId).orElseThrow();
+		return view(context(solution, row), locale);
 	}
 
 	/**
@@ -623,18 +746,29 @@ public class SolutionDocumentation {
 	}
 
 	/**
-	 * Resolves the conflict of a chapter. Audits {@code documentation.conflict-resolved}.
+	 * Resolves the conflict of a chapter. Audits {@code documentation.conflict-resolved}. A plateau solution resolves
+	 * against the state at its turn, named by its {@code stateToken}; a project solution against the repository
+	 * version.
 	 *
 	 * @throws NoSuchElementException for an unknown solution, document or solution chapter (404)
-	 * @throws EntityDocumentationException for a missing version (428), a stale one (412), a repository version that
-	 *     changed again ({@code CONFLICT} naming {@code repositoryVersion}) or a chapter without a conflict of that
-	 *     kind ({@code INVALID}, 422)
+	 * @throws EntityDocumentationException for a missing version (428), a stale one (412), a repository version or state
+	 *     that changed again ({@code CONFLICT} naming {@code repositoryVersion} or {@code stateToken}), a chapter
+	 *     without a conflict of that kind or the field of the other kind of solution ({@code INVALID}, 422)
 	 */
 	@Transactional
 	public Document resolve(OeaPrincipal principal, UUID solutionId, UUID documentId, UUID chapterId,
 			Resolution resolution, String locale, Long expectedVersion) {
 		Context context = writeContext(solutionId, documentId);
+		boolean plateau = context.solution().toPlateauId() != null;
 		boolean deletion = "keep-deletion".equals(resolution.kind()) || "withdraw-deletion".equals(resolution.kind());
+		if (plateau && resolution.repositoryVersion() != null) {
+			throw EntityDocumentationException.invalid(REPOSITORY_VERSION,
+					"A solution of a plateau resolves against the state at its turn: send the stateToken.");
+		}
+		if (!plateau && resolution.stateToken() != null) {
+			throw EntityDocumentationException.invalid(STATE_TOKEN,
+					"A solution without a plateau resolves against the repository: send the repositoryVersion.");
+		}
 		long documentVersion = lock(context);
 		Chapter chapter = null;
 		if (deletion) {
@@ -661,42 +795,76 @@ public class SolutionDocumentation {
 		if (!expected.equals(kind)) {
 			throw EntityDocumentationException.invalid(RESOLUTION, "The resolution does not fit the conflict (" + kind + ").");
 		}
+		boolean needsState = "merged".equals(resolution.kind()) || deletion;
+		if (plateau && needsState && !SolutionDocumentMerge.token(found.state()).equals(resolution.stateToken())) {
+			throw EntityDocumentationException.conflict(STATE_TOKEN,
+					"The state of the chapter changed meanwhile; reload the conflict.");
+		}
 		long person = person(principal);
 		Instant now = this.clock.instant();
 		Map<String, Object> details = details(context);
 		details.put(CHAPTER_ID, chapterId.toString());
 		details.put("kind", kind);
 		details.put(RESOLUTION, resolution.kind());
+		if (plateau) {
+			details.put("origin", (found.writer() != null) ? found.writer().solutionId().toString() : "repository");
+		}
 		switch (resolution.kind()) {
 			case "merged" -> {
-				RepositoryChapter repo = this.merge.repositoryChapterOf(context.document(), chapter)
-					.orElseThrow(() -> EntityDocumentationException.invalid(CHAPTER_ID, "The chapter has no conflict to resolve."));
-				requireRepositoryVersion(resolution, repo.version());
+				RepositoryChapter repo = null;
+				ChapterText base;
+				if (plateau) {
+					base = found.state();
+				}
+				else {
+					repo = this.merge.repositoryChapterOf(context.document(), chapter)
+						.orElseThrow(() -> EntityDocumentationException.invalid(CHAPTER_ID,
+								"The chapter has no conflict to resolve."));
+					requireRepositoryVersion(resolution, repo.version());
+					base = new ChapterText(repo.title(), repo.alias(), repo.content());
+					details.put(REPOSITORY_VERSION, repo.version());
+				}
 				String title = EntityDocumentation.checkTitle((resolution.title() != null) ? resolution.title().strip() : "");
 				String alias = checkAlias(context, resolution.alias(), chapterId);
 				String content = (resolution.content() != null) ? resolution.content() : "";
-				boolean differs = differsFromBase(repo.title(), repo.alias(), repo.content(), title, alias, content);
+				boolean differs = differsFromBase(base.title(), base.alias(), base.content(), title, alias, content);
 				if (!title.equals(chapter.title()) || !Objects.equals(alias, chapter.alias())
 						|| !content.equals(chapter.content())) {
 					this.store.updateChapter(chapterId, title, alias, content, differs, person, now);
 					this.store.insertVersion(chapterId, chapter.version() + 1, title, alias, content, person, now);
 				}
-				this.store.rebase(chapterId, repo.id(), repo.version(), repo.title(), repo.alias(), repo.content(), differs);
-				details.put(REPOSITORY_VERSION, repo.version());
+				if (plateau) {
+					this.store.rebaseOnState(chapterId, base.title(), base.alias(), base.content(), differs);
+				}
+				else {
+					this.store.rebase(chapterId, repo.id(), repo.version(), base.title(), base.alias(), base.content(),
+							differs);
+				}
 			}
 			case "keep" -> this.store.detach(chapterId);
 			case "drop" -> remove(context, chapter);
 			case "keep-deletion" -> {
-				RepositoryChapter repo = this.store.repositoryChapter(chapterId).orElseThrow();
-				requireRepositoryVersion(resolution, repo.version());
-				this.store.updateRemoved(context.document().id(), chapterId, repo.version());
-				details.put(REPOSITORY_VERSION, repo.version());
+				if (plateau) {
+					this.store.updateRemovedText(removedOf(context, chapterId).id(), found.state());
+				}
+				else {
+					RepositoryChapter repo = this.store.repositoryChapter(chapterId).orElseThrow();
+					requireRepositoryVersion(resolution, repo.version());
+					this.store.updateRemoved(context.document().id(), chapterId, repo.version());
+					details.put(REPOSITORY_VERSION, repo.version());
+				}
 			}
 			default -> {
-				RepositoryChapter repo = this.store.repositoryChapter(chapterId).orElseThrow();
-				requireRepositoryVersion(resolution, repo.version());
-				withdraw(context, repo, person, now);
-				details.put(REPOSITORY_VERSION, repo.version());
+				if (plateau) {
+					Removed removed = removedOf(context, chapterId);
+					withdrawState(context, removed, found.stateChapter(), person, now);
+				}
+				else {
+					RepositoryChapter repo = this.store.repositoryChapter(chapterId).orElseThrow();
+					requireRepositoryVersion(resolution, repo.version());
+					withdraw(context, repo, person, now);
+					details.put(REPOSITORY_VERSION, repo.version());
+				}
 			}
 		}
 		if (!"drop".equals(resolution.kind())) {
@@ -704,6 +872,50 @@ public class SolutionDocumentation {
 		}
 		audit("documentation.conflict-resolved", principal, context.document().id(), details);
 		return view(context(context, this.store.lock(context.document().id())), locale);
+	}
+
+	/** The removed chapter of a conflict: its key is the repository chapter, else the source chapter. */
+	private Removed removedOf(Context context, UUID chapterId) {
+		return this.store.removed(context.document().id())
+			.stream()
+			.filter((removed) -> chapterId.equals(removed.baseChapterId()) || chapterId.equals(removed.sourceChapterId()))
+			.findFirst()
+			.orElseThrow(() -> EntityDocumentationException.invalid(CHAPTER_ID, "The chapter has no conflict to resolve."));
+	}
+
+	/** Adds the chapter of the state at its turn back to the solution document unchanged and drops its removal. */
+	private void withdrawState(Context context, Removed removed, RepositoryChapter state, long person, Instant now) {
+		UUID documentId = context.document().id();
+		List<Chapter> all = this.store.chapters(documentId, false);
+		if (all.size() >= EntityDocumentation.MAXIMUM_CHAPTERS) {
+			throw EntityDocumentationException.invalid("chapters",
+					"A document has at most " + EntityDocumentation.MAXIMUM_CHAPTERS + " chapters.");
+		}
+		UUID parent = null;
+		if (state.parentId() != null) {
+			parent = all.stream()
+				.filter((chapter) -> state.parentId().equals(chapter.baseChapterId()))
+				.map(Chapter::id)
+				.findFirst()
+				.orElse(null);
+		}
+		List<EntityDocumentStore.ChapterRow> rows = rows(all);
+		int depth = (parent != null) ? EntityDocumentation.depth(parent, EntityDocumentation.index(rows)) : 0;
+		if (depth + 1 > EntityDocumentation.MAXIMUM_DEPTH) {
+			parent = null;
+		}
+		if (state.alias() != null && this.store.aliasTaken(documentId, state.alias(), null)) {
+			throw EntityDocumentationException.conflict(ALIAS, "Another chapter of the document has this alias.");
+		}
+		boolean templateTaken = state.templateId() != null
+				&& all.stream().anyMatch((chapter) -> state.templateId().equals(chapter.templateId()));
+		int position = EntityDocumentation.siblings(rows, parent, null).size();
+		UUID id = UUID.randomUUID();
+		this.store.insertCopiedChapter(id, documentId, parent, templateTaken ? null : state.templateId(), state.title(),
+				state.alias(), state.content(), position, person, now, removed.baseChapterId(), removed.sourceChapterId(),
+				null);
+		this.store.insertVersion(id, 1, state.title(), state.alias(), state.content(), person, now);
+		this.store.deleteRemovedById(removed.id());
 	}
 
 	/** Adds the repository chapter back to the solution document unchanged and drops its removal. */
@@ -774,6 +986,43 @@ public class SolutionDocumentation {
 		}
 	}
 
+	/**
+	 * Copies the chapters of a solution document of a predecessor-plateau solution, parents first, with version 1: the
+	 * text, the repository chapter, the source chapter, the source's current text as base text and the repository text
+	 * the chain started from as origin text. The removed chapters with a repository chapter are copied as inherited.
+	 */
+	private int copyFromSolution(DocumentRow sourceDocument, UUID documentId, long person, Instant now) {
+		List<Chapter> chapters = this.store.chapters(sourceDocument.id(), true);
+		Map<UUID, UUID> ids = new HashMap<>();
+		chapters.forEach((chapter) -> ids.put(chapter.id(), UUID.randomUUID()));
+		Map<UUID, List<Chapter>> children = new HashMap<>();
+		chapters.forEach((chapter) -> children.computeIfAbsent(chapter.parentId(), (key) -> new ArrayList<>()).add(chapter));
+		copyLevelFromSolution(null, children, ids, documentId, person, now);
+		for (Removed removed : this.store.removed(sourceDocument.id())) {
+			if (removed.baseChapterId() != null && removed.baseTitle() != null) {
+				this.store.insertRemoved(documentId, removed.baseChapterId(), null,
+						new ChapterText(removed.baseTitle(), removed.baseAlias(), removed.baseContent()), true);
+			}
+		}
+		return chapters.size();
+	}
+
+	private void copyLevelFromSolution(UUID parent, Map<UUID, List<Chapter>> children, Map<UUID, UUID> ids, UUID documentId, long person,
+			Instant now) {
+		for (Chapter chapter : children.getOrDefault(parent, List.of())) {
+			UUID id = ids.get(chapter.id());
+			ChapterText origin = chapter.hasOrigin()
+					? new ChapterText(chapter.originTitle(), chapter.originAlias(), chapter.originContent())
+					: (chapter.baseChapterId() != null)
+							? new ChapterText(chapter.baseTitle(), chapter.baseAlias(), chapter.baseContent()) : null;
+			this.store.insertCopiedChapter(id, documentId, (parent != null) ? ids.get(parent) : null, chapter.templateId(),
+					chapter.title(), chapter.alias(), chapter.content(), chapter.position(), person, now,
+					chapter.baseChapterId(), chapter.id(), origin);
+			this.store.insertVersion(id, 1, chapter.title(), chapter.alias(), chapter.content(), person, now);
+			copyLevelFromSolution(chapter.id(), children, ids, documentId, person, now);
+		}
+	}
+
 	/** Seeds one root chapter per template; the seeded text is the base, so that an untouched chapter is not changed. */
 	private int seed(CollectionRow collection, UUID documentId, String locale, long person, Instant now) {
 		List<TemplateRow> templates = this.collections.templates(List.of(collection.id()))
@@ -802,8 +1051,18 @@ public class SolutionDocumentation {
 		Set<UUID> subchapters = EntityDocumentation.descendants(chapter.id(), rows);
 		Set<UUID> deleted = new HashSet<>(subchapters);
 		deleted.add(chapter.id());
-		for (Chapter candidate : all) {
-			if (deleted.contains(candidate.id()) && candidate.baseChapterId() != null) {
+		boolean plateau = context.solution().toPlateauId() != null;
+		for (Chapter candidate : (plateau) ? this.store.chapters(documentId, true) : all) {
+			if (!deleted.contains(candidate.id())) {
+				continue;
+			}
+			if (plateau) {
+				if ((candidate.baseChapterId() != null || candidate.sourceChapterId() != null) && candidate.hasBase()) {
+					this.store.insertRemoved(documentId, candidate.baseChapterId(), candidate.sourceChapterId(),
+							new ChapterText(candidate.baseTitle(), candidate.baseAlias(), candidate.baseContent()), false);
+				}
+			}
+			else if (candidate.baseChapterId() != null) {
 				this.store.insertRemoved(documentId, candidate.baseChapterId(), candidate.baseVersion());
 			}
 		}
@@ -866,9 +1125,10 @@ public class SolutionDocumentation {
 	}
 
 	/**
-	 * The target of a request. For a read of a plateau solution, a delta {@code new} of a layer yields {@code null}.
+	 * The target of a request: an entity, or a delta {@code new} of the solution or, in a solution that targets a
+	 * plateau, of an active solution of a predecessor plateau.
 	 */
-	private Target target(SolutionRow solution, Integer entityId, UUID deltaId, boolean read) {
+	private Target target(SolutionRow solution, Integer entityId, UUID deltaId) {
 		if ((entityId == null) == (deltaId == null)) {
 			throw EntityDocumentationException.invalid("entityId", "Exactly one of entityId and deltaId is needed.");
 		}
@@ -879,15 +1139,27 @@ public class SolutionDocumentation {
 			return new Target(entityId, null, name, head.metatypeId());
 		}
 		NewDelta delta = this.store.newDelta(solution.id(), deltaId).orElse(null);
+		if (delta == null && layerProposed(solution, deltaId)) {
+			delta = this.store.anyNewDelta(deltaId).orElse(null);
+		}
 		if (delta == null) {
-			if (read && solution.toPlateauId() != null
-					&& this.plateauContent.proposedBy(this.plateauContent.layers(solution.id()), solution.id(), deltaId)
-						.isPresent()) {
-				return null;
-			}
 			throw new NoSuchElementException("delta " + deltaId);
 		}
 		return new Target(null, deltaId, delta.name(), delta.metatypeId());
+	}
+
+	/** Whether the delta {@code new} is proposed by an active solution of a layer of the solution's plateau. */
+	private boolean layerProposed(SolutionRow solution, UUID deltaId) {
+		return solution.toPlateauId() != null && this.plateauContent
+			.proposedBy(this.plateauContent.layers(solution.id()), solution.id(), deltaId)
+			.isPresent();
+	}
+
+	/** Whether the document has no subject in the baseline: its delta is neither the solution's nor proposed by a layer. */
+	private boolean orphaned(SolutionRow solution, DocumentRow document) {
+		return document.entityId() == null && (document.deltaId() == null
+				|| (this.store.newDelta(solution.id(), document.deltaId()).isEmpty()
+						&& !layerProposed(solution, document.deltaId())));
 	}
 
 	private Context context(SolutionRow solution, DocumentRow document) {
@@ -895,22 +1167,28 @@ public class SolutionDocumentation {
 			.orElseThrow(() -> new NoSuchElementException("collection " + document.collectionId()));
 		UUID metatypeId;
 		String name;
+		boolean orphaned = orphaned(solution, document);
 		if (document.entityId() != null) {
 			SolutionDocumentStore.SubjectName entity = this.store.entityName(document.entityId()).orElseThrow();
 			metatypeId = entity.metatypeId();
 			name = entity.name();
 		}
-		else {
-			metatypeId = this.store.newDelta(solution.id(), document.deltaId()).map(NewDelta::metatypeId).orElse(null);
-			name = this.store.deltaName(document.deltaId()).orElse("");
+		else if (orphaned) {
+			metatypeId = document.subjectMetatypeId();
+			name = (document.subjectName() != null) ? document.subjectName() : "";
 		}
-		String reason = subjectReason(solution, document.entityId());
+		else {
+			NewDelta delta = this.store.anyNewDelta(document.deltaId()).orElseThrow();
+			metatypeId = delta.metatypeId();
+			name = delta.name();
+		}
+		String reason = subjectReason(solution, document.entityId(), orphaned);
 		if (reason == null) {
 			reason = collectionReason(collection.archivedAt() != null,
 					this.collections.assignments(List.of(collection.id())).getOrDefault(collection.id(), List.of()),
 					chain(metatypeId));
 		}
-		return new Context(solution, document, collection, metatypeId, name, reason);
+		return new Context(solution, document, collection, metatypeId, name, reason, orphaned);
 	}
 
 	/** The context with the document at the version it has after a structure change. */
@@ -918,25 +1196,38 @@ public class SolutionDocumentation {
 		DocumentRow document = context.document();
 		return new Context(context.solution(), new DocumentRow(document.id(), document.solutionId(),
 				document.collectionId(), document.entityId(), document.deltaId(), document.baseDocumentId(), documentVersion,
-				document.createdBy()), context.collection(), context.metatypeId(), context.subjectName(), context.reason());
+				document.createdBy(), document.sourceKind(), document.sourceDocumentId(), document.subjectName(),
+				document.subjectMetatypeId()), context.collection(), context.metatypeId(), context.subjectName(),
+				context.reason(), context.orphaned());
 	}
 
-	/** The reason the subject cannot be documented in the solution: it is completed, in plateau mode or retiring. */
+	/** The reason the subject cannot be documented in the solution: it is completed, not in the baseline or retiring. */
 	private String subjectReason(SolutionRow solution, Target target) {
-		return subjectReason(solution, target.entityId());
+		return subjectReason(solution, target.entityId(), false);
 	}
 
-	private String subjectReason(SolutionRow solution, Integer entityId) {
+	private String subjectReason(SolutionRow solution, Integer entityId, boolean orphaned) {
 		if (FINISHED.contains(solution.status())) {
 			return COMPLETED;
 		}
-		if (solution.toPlateauId() != null) {
-			return PLATEAU_MODE;
+		if (orphaned) {
+			return NOT_IN_BASELINE;
 		}
-		if (entityId != null && "retiring".equals(this.store.deltaTypeOn(solution.id(), entityId).orElse(null))) {
+		if (entityId != null && retiring(solution, entityId)) {
 			return RETIRING;
 		}
 		return null;
+	}
+
+	/** Whether the solution or a layer of its plateau retires the entity. */
+	private boolean retiring(SolutionRow solution, int entityId) {
+		if ("retiring".equals(this.store.deltaTypeOn(solution.id(), entityId).orElse(null))) {
+			return true;
+		}
+		return solution.toPlateauId() != null
+				&& this.plateauContent.entity(this.plateauContent.layers(solution.id()), solution.id(), entityId)
+					.map((row) -> "retiring".equals(row.lifecycle()))
+					.orElse(false);
 	}
 
 	private static String collectionReason(boolean archived, List<MetatypeRef> assignment, List<UUID> chain) {
@@ -1046,11 +1337,13 @@ public class SolutionDocumentation {
 		DocumentRow document = row.document();
 		Integer entityId = document.entityId();
 		Context context = context(solution, document);
-		int conflicts = FINISHED.contains(solution.status()) ? 0
+		int conflicts = (FINISHED.contains(solution.status()) || context.orphaned()) ? 0
 				: this.merge.planOf(document, false).merged().conflicts().size();
 		List<Revision> warnings = warnings(document, solution.id());
+		SourceChanges notice = sourceChanges(document);
 		return new Summary(document.id(), context.subject(), document.collectionId(), row.collectionName(), row.changed(),
-				conflicts, warnings, context.readOnly(), context.reason());
+				conflicts, warnings, context.readOnly(), context.reason(), context.orphaned(),
+				(notice != null) ? notice.chapters().size() : 0);
 	}
 
 	private List<Revision> warnings(DocumentRow document, UUID solutionId) {
@@ -1094,7 +1387,52 @@ public class SolutionDocumentation {
 				context.collection().id(), "name", context.collection().name());
 		return new Document(document.id(), context.solution().id(), context.subject(), context.collection().id(), name,
 				document.version(), context.readOnly(), context.reason(), new Progress(written, all.size()), changed, chapters,
-				available, warnings(document, context.solution().id()));
+				available, warnings(document, context.solution().id()), context.orphaned(), sourceChanges(document));
+	}
+
+	/**
+	 * What the source solution changed since the copy (design D6 of us-071-plateau-documentation): the chapters whose
+	 * text differs from the text copied, the chapters it added and those it deleted, by title, at most 500; {@code null}
+	 * without a source or a change.
+	 */
+	private SourceChanges sourceChanges(DocumentRow document) {
+		if (document.sourceDocumentId() == null) {
+			return null;
+		}
+		DocumentRow source = this.store.documentById(document.sourceDocumentId()).orElse(null);
+		if (source == null) {
+			return null;
+		}
+		List<Chapter> own = this.store.chapters(document.id(), true);
+		Map<UUID, Chapter> theirs = new LinkedHashMap<>();
+		this.store.chapters(source.id(), true).forEach((chapter) -> theirs.put(chapter.id(), chapter));
+		Set<UUID> known = new HashSet<>();
+		Set<String> titles = new LinkedHashSet<>();
+		for (Chapter chapter : own) {
+			if (chapter.sourceChapterId() == null) {
+				continue;
+			}
+			known.add(chapter.sourceChapterId());
+			Chapter their = theirs.get(chapter.sourceChapterId());
+			if (their == null) {
+				titles.add(chapter.title());
+			}
+			else if (!their.title().equals(chapter.baseTitle()) || !Objects.equals(their.alias(), chapter.baseAlias())
+					|| !their.content().equals(chapter.baseContent())) {
+				titles.add(their.title());
+			}
+		}
+		this.store.removed(document.id()).forEach((removed) -> {
+			if (removed.sourceChapterId() != null) {
+				known.add(removed.sourceChapterId());
+			}
+		});
+		theirs.values().stream().filter((chapter) -> !known.contains(chapter.id())).forEach((chapter) -> titles.add(chapter.title()));
+		if (titles.isEmpty()) {
+			return null;
+		}
+		String name = this.store.solutionName(source.solutionId()).orElse("");
+		return new SourceChanges(new Revision(source.solutionId(), name), titles.stream().limit(500).toList());
 	}
 
 	private SolutionChapter chapterView(Context context, Chapter chapter, String locale) {

@@ -125,6 +125,108 @@ final class SolutionDocumentationSupport {
 				name + " " + UUID.randomUUID().toString().substring(0, 8), this.michaelId, this.michaelId, baselineId, target);
 	}
 
+	// plateaus (change us-071-plateau-documentation)
+
+	/** The current baseline, created when the instance has none. */
+	String baselineId() {
+		this.jdbc.update("""
+				INSERT INTO plateaus (id, name, status, created_by) VALUES (gen_random_uuid(), 'Baseline sdtest', 'baseline', ?)
+				ON CONFLICT DO NOTHING""", this.michaelId);
+		return this.jdbc.queryForObject("SELECT id::text FROM plateaus WHERE status = 'baseline'", String.class);
+	}
+
+	/** A target plateau after the given one with the basis {@code catalog} or {@code predecessor}. */
+	String plateau(String name, String succeeds, String basis) {
+		return this.jdbc.queryForObject("""
+				INSERT INTO plateaus (id, name, status, succeeds, basis, created_by)
+				VALUES (gen_random_uuid(), ?, 'target', ?::uuid, ?, ?) RETURNING id::text""", String.class,
+				name + " " + UUID.randomUUID().toString().substring(0, 8), succeeds, basis, this.michaelId);
+	}
+
+	String plateauName(String plateauId) {
+		return this.jdbc.queryForObject("SELECT name FROM plateaus WHERE id = ?::uuid", String.class, plateauId);
+	}
+
+	/** An active solution that targets the plateau. */
+	String solutionIn(String plateauId, String name) {
+		return this.jdbc.queryForObject("""
+				INSERT INTO solutions (id, name, owner_id, created_by, from_plateau_id, to_plateau_id)
+				VALUES (gen_random_uuid(), ?, ?, ?, (SELECT succeeds FROM plateaus WHERE id = ?::uuid), ?::uuid)
+				RETURNING id::text""", String.class, name + " " + UUID.randomUUID().toString().substring(0, 8), this.michaelId,
+				this.michaelId, plateauId, plateauId);
+	}
+
+	String solutionName(String solutionId) {
+		return this.jdbc.queryForObject("SELECT name FROM solutions WHERE id = ?::uuid", String.class, solutionId);
+	}
+
+	void setStatus(String solutionId, String status) {
+		this.jdbc.update("UPDATE solutions SET status = ? WHERE id = ?::uuid", status, solutionId);
+	}
+
+	MvcTestResult plateauGoLive(String plateauId) {
+		return call(HttpMethod.POST, "/plateaus/" + plateauId + "/go-live", json().put("name", plateauName(plateauId)),
+				this.anna, null);
+	}
+
+	MvcTestResult plateauPreview(String plateauId) {
+		return call(HttpMethod.GET, "/plateaus/" + plateauId + "/go-live", null, this.anna, null);
+	}
+
+	/** The list of an entity's documents in the solution, with sources. */
+	JsonNode entityDocuments(String solutionId, int entityId) {
+		MvcTestResult result = call(HttpMethod.GET, "/solutions/" + solutionId + "/entity-documentation?entityId=" + entityId, null,
+				this.viewer, null);
+		assertThat(result).as(() -> content(result)).hasStatus(HttpStatus.OK);
+		return body(result);
+	}
+
+	MvcTestResult startFrom(String solutionId, int entityId, UUID collectionId, String sourceDocumentId) {
+		ObjectNode body = startBody(entityId, null, collectionId);
+		if (sourceDocumentId != null) {
+			body.put("sourceDocumentId", sourceDocumentId);
+		}
+		return startCall(solutionId, body, this.michael);
+	}
+
+	JsonNode startFromOk(String solutionId, int entityId, UUID collectionId, String sourceDocumentId) {
+		MvcTestResult result = startFrom(solutionId, entityId, collectionId, sourceDocumentId);
+		assertThat(result).as(() -> content(result)).hasStatus(HttpStatus.CREATED);
+		return body(result);
+	}
+
+	MvcTestResult resolvePlateau(JsonNode document, String chapterId, ObjectNode body) {
+		return resolve(document, chapterId, body, null);
+	}
+
+	/** The documentation conflicts of the plateau solution. */
+	JsonNode conflict(String solutionId, String title) {
+		for (JsonNode conflict : conflicts(solutionId)) {
+			if (title.equals(conflict.path("chapterTitle").asString())) {
+				return conflict;
+			}
+		}
+		throw new AssertionError("no conflict for " + title + " in " + conflicts(solutionId));
+	}
+
+	/** Deletes the solution document without the API, as the discard of the source would. */
+	void jdbcDiscard(String documentId) {
+		this.jdbc.update("DELETE FROM solution_documents WHERE id = ?::uuid", documentId);
+	}
+
+	MvcTestResult collectionDeletion(UUID collectionId) {
+		MvcTestResult current = call(HttpMethod.GET, COLLECTIONS + "/" + collectionId, null, this.admin, null);
+		String version = current.getResponse().getHeader(HttpHeaders.ETAG);
+		return call(HttpMethod.DELETE, COLLECTIONS + "/" + collectionId, null, this.admin, version);
+	}
+
+	/** The audit events of the type of this test, oldest first. */
+	List<Event> jdbcEvents(String type) {
+		return this.jdbc.query("SELECT event_type, target_type, details::text FROM audit.events WHERE id > ? AND event_type = ? ORDER BY id",
+				(rs, n) -> new Event(rs.getString(1), rs.getString(2), JsonMapper.shared().readTree(rs.getString(3))),
+				this.baseline, type);
+	}
+
 	/** A collection assigned to the metatype with templates of the given titles, whose prompts are "Prompt of {title}". */
 	UUID collection(String name, UUID metatype, String... titles) {
 		ObjectNode write = json().put("name", name).put("description", "");
@@ -363,7 +465,7 @@ final class SolutionDocumentationSupport {
 	List<Event> events() {
 		return this.jdbc.query("""
 				SELECT event_type, target_type, details::text FROM audit.events
-				WHERE id > ? AND (event_type LIKE 'documentation.%' OR event_type = 'solution.went-live') ORDER BY id""",
+				WHERE id > ? AND (event_type LIKE 'documentation.%' OR event_type = 'solution.went-live' OR event_type = 'solution.delta-removed') ORDER BY id""",
 				(rs, n) -> new Event(rs.getString(1), rs.getString(2), JsonMapper.shared().readTree(rs.getString(3))),
 				this.baseline);
 	}

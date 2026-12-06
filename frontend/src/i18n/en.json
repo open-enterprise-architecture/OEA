@@ -1173,7 +1173,8 @@
       "shown": "{shown} of {total} changes",
       "entityDeleted": "Entity deleted",
       "entityDeletedHint": "The entity of this change was deleted in the repository. Remove the change or restore the entity before the go-live.",
-      "deletionNotice": "No change concerns a deleted entity. | {n} change concerns a deleted entity. Remove it or restore the entity before the go-live. | {n} changes concern deleted entities. Remove them or restore the entities before the go-live."
+      "deletionNotice": "No change concerns a deleted entity. | {n} change concerns a deleted entity. Remove it or restore the entity before the go-live. | {n} changes concern deleted entities. Remove them or restore the entities before the go-live.",
+      "removeDocuments": "1 document of another solution stays as \"No longer in the baseline\". | {n} documents of other solutions stay as \"No longer in the baseline\"."
     },
     "diff": {
       "open": "Compare",
@@ -1302,7 +1303,10 @@
       "discardConfirm": "Discard changes",
       "loadMore": "Load more",
       "resolve": "Resolve",
-      "readOnly": "read-only"
+      "readOnly": "read-only",
+      "orphaned": "No longer in the baseline",
+      "assign": "Assign to another entity",
+      "sourceChanged": "Changed in the source: 1 chapter | Changed in the source: {n} chapters"
     }
   },
   "history": {
@@ -1556,7 +1560,10 @@
       "loadFailed": "The go-live preview could not be loaded.",
       "deletionConflicts": "A solution has changes of deleted entities ({names}). Remove the changes or restore the entities first.",
       "deletionCount": "one deleted entity | {n} deleted entities",
-      "entityDeleted": "An entity of its solutions is deleted. Remove the change or restore the entity first."
+      "entityDeleted": "An entity of its solutions is deleted. Remove the change or restore the entity first.",
+      "documentationCount": "1 documentation conflict | {n} documentation conflicts",
+      "resolveDocumentation": "Resolve documentation",
+      "documentationConflict": "{chapter} of {subject} (against {origin})"
     }
   },
   "deletedEntities": {
@@ -2209,7 +2216,7 @@
       "not-assigned": "Read-only: the collection is no longer assigned to this type",
       "retiring": "Read-only: the solution retires this entity",
       "solution-completed": "Read-only: the solution is completed",
-      "plateau-mode": "Read-only: the solution is in plateau mode"
+      "not-in-baseline": "Read-only: the subject is no longer in the baseline"
     },
     "readerNote": "You can read this documentation but not change it.",
     "notDocumented": "Not documented yet",
@@ -2380,7 +2387,30 @@
       "startConfirm": "Edit in this solution",
       "discardTitle": "Discard changes",
       "discardBody": "The changes of this solution to the document are discarded; the repository document stays as it is.",
-      "discardConfirm": "Discard changes"
+      "discardConfirm": "Discard changes",
+      "assign": "Assign to another entity",
+      "orphaned": "No longer in the baseline",
+      "orphanedBody": "The entry {name} left the baseline of this solution. The document is kept read-only; assign it to another entity or discard the changes.",
+      "sourceChanged": "Changed in {name} since the copy",
+      "startFrom": "Copy the document of {source} into the solution {solution}. The repository stays unchanged until the go-live.",
+      "startFromConfirm": "Copy from {source}",
+      "chooseSource": "Several solutions of the predecessor plateau have a document. Choose the one to copy.",
+      "sourceDetail": "Last change {when}, 1 chapter changed | Last change {when}, {changed} chapters changed"
+    },
+    "assign": {
+      "title": "Assign to another entity",
+      "intro": "Search the entries of the solution. Only entries that can be documented in this collection are offered.",
+      "search": "Search by name",
+      "searchButton": "Search",
+      "choose": "Assign",
+      "none": "No entry can take this document.",
+      "taken": "The entry has a document in this collection already.",
+      "notOrphaned": "The document has a subject in the baseline.",
+      "notOffered": "The collection cannot be used for this entry.",
+      "notFound": "The entry was not found in this solution.",
+      "stale": "The document changed meanwhile. Close the dialog and reload.",
+      "completed": "The solution is completed.",
+      "failed": "The document could not be assigned."
     }
   },
   "systemSettings": {
@@ -2483,6 +2513,12 @@
     "readOnly": "You need solution:write to resolve conflicts.",
     "generic": "The conflict could not be resolved.",
     "repositoryVersion": "Repository version {version}",
-    "title_field": "Title"
+    "title_field": "Title",
+    "repository": "Repository",
+    "stateChanged": "The text changed meanwhile, in the repository or in an earlier solution. The conflict was loaded again; your previous merge is shown below.",
+    "useOther": "Use {name}",
+    "acceptOther": "Accept {name}",
+    "origin": "Merged against {name}",
+    "sides": "{solution} against {other}"
   }
 }

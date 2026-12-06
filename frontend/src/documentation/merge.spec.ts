@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { acceptBlock, conflictBlocks, hasMarkers, mergeTexts, MARKER_REPOSITORY, MARKER_SEPARATOR, MARKER_SOLUTION } from './merge'
+import { acceptBlock, conflictBlocks, hasMarkers, markerEnd, mergeTexts, MARKER_REPOSITORY, MARKER_SEPARATOR, MARKER_SOLUTION } from './merge'
 
 // spec solution/solution-go-live "Merge window for documentation conflicts" (design D6 of us-071-solution-documentation)
 const BASE = 'First paragraph.\n\nSecond paragraph.\n\nThird paragraph.'
@@ -68,5 +68,25 @@ describe('hasMarkers', () => {
 
   it('finds no block in an unfinished marker', () => {
     expect(conflictBlocks(`${MARKER_SOLUTION}\nonly one side`)).toEqual([])
+  })
+})
+
+describe('a merge against an earlier solution of a plateau', () => {
+  const merged = mergeTexts(BASE, 'First paragraph.\n\nSecond, earlier solution.\n\nThird paragraph.', 'First paragraph.\n\nSecond, solution.\n\nThird paragraph.', 'CRM Replacement')
+
+  it('closes the block with the name of the earlier solution', () => {
+    expect(merged).toContain('>>>>>>> CRM Replacement')
+    expect(merged).not.toContain(MARKER_REPOSITORY)
+    expect(markerEnd('CRM Replacement')).toBe('>>>>>>> CRM Replacement')
+  })
+
+  it('finds, accepts and counts the markers by that name only', () => {
+    expect(conflictBlocks(merged, 'CRM Replacement')).toHaveLength(1)
+    expect(conflictBlocks(merged)).toEqual([])
+    expect(hasMarkers(merged, 'CRM Replacement')).toBe(true)
+    expect(hasMarkers(merged)).toBe(true)
+    const accepted = acceptBlock(merged, 0, 'repository', 'CRM Replacement')
+    expect(accepted).toBe('First paragraph.\n\nSecond, earlier solution.\n\nThird paragraph.')
+    expect(hasMarkers(accepted, 'CRM Replacement')).toBe(false)
   })
 })

@@ -6,6 +6,7 @@ import PlateausPage from '../pages/PlateausPage.vue'
 import { session } from '../session/store'
 import { goLivePreview, ME_ENTERPRISE_ARCHITECT, plateauApi } from '../test/plateaus'
 import { goLiveConflict } from '../test/solutions'
+import { conflictRef, plateauConflict } from '../test/solutionDocumentation'
 
 // SCR-066 Take plateau live (UC-11, US-086, US-087, US-088, US-157; design D7 of
 // us-086-plateau-go-live): opened by "Go live" on SCR-065 for the plateau that succeeds the
@@ -106,6 +107,19 @@ export const DeletionConflict: Story = {
     const body = within(context.canvasElement.ownerDocument.body)
     await expect(await body.findByText('one deleted entity')).toBeInTheDocument()
     await expect(body.getByTestId('plateau-go-live-deletion-conflicts')).toBeInTheDocument()
+    await expect(body.getByRole('button', { name: 'Confirm go-live' })).toBeDisabled()
+  },
+}
+
+/** Documentation conflicts of a solution against the text of an earlier solution of the plateau: listed per solution with "Resolve", which opens SCR-070 (US-159). */
+export const DocumentationConflicts: Story = {
+  ...screen(plateauApi({ goLive: goLivePreview({ documentation: [conflictRef(plateauConflict())] }) }).fetch),
+  play: async (context) => {
+    await screen(plateauApi({ goLive: goLivePreview({ documentation: [conflictRef(plateauConflict())] }) }).fetch, 'Target Cloud Migration 2027').play!(context)
+    const body = within(context.canvasElement.ownerDocument.body)
+    await expect(await body.findByText('1 documentation conflict')).toBeInTheDocument()
+    await expect(body.getByTestId('plateau-go-live-documentation-conflicts')).toHaveTextContent('Quality Goals of CRM (against CRM Replacement)')
+    await expect(body.getByTestId('plateau-go-live-resolve-documentation')).toBeInTheDocument()
     await expect(body.getByRole('button', { name: 'Confirm go-live' })).toBeDisabled()
   },
 }

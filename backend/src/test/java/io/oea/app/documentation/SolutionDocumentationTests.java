@@ -609,23 +609,6 @@ class SolutionDocumentationTests {
 		assertThat(this.s.chapter(document, "Introduction").path("content").asString()).isEmpty();
 	}
 
-	@Test
-	void aSolutionInPlateauModeIsReadOnlyAndOffersNoCollection() {
-		String plateau = this.s.plateauSolution("ERP Extension");
-		this.s.repositoryStart(this.s.entity, this.s.collection);
-		MvcTestResult start = this.s.startCall(plateau, this.s.startBody(this.s.entity, null, this.s.collection), this.s.michael);
-		assertThat(start).as(() -> content(start)).hasStatus(HttpStatus.CONFLICT);
-		assertThat(invalidFields(start)).containsExactly("readOnlyReason");
-		assertThat(this.s.count("SELECT count(*) FROM solution_documents")).isZero();
-		JsonNode list = body(this.s.call(HttpMethod.GET, "/solutions/" + plateau + "/entity-documentation?entityId=" + this.s.entity,
-				null, this.s.viewer, null));
-		assertThat(list.path("readOnlyReason").asString()).isEqualTo("plateau-mode");
-		assertThat(list.path("offered")).isEmpty();
-		assertThat(list.path("documents")).hasSize(1);
-		assertThat(list.path("documents").get(0).path("origin").asString()).isEqualTo("repository");
-		assertThat(list.path("documents").get(0).path("readOnlyReason").asString()).isEqualTo("plateau-mode");
-	}
-
 	private void assertReadOnly(JsonNode document, String reason) {
 		int events = this.s.events().size();
 		JsonNode current = this.s.get(document);
@@ -702,8 +685,8 @@ class SolutionDocumentationTests {
 		for (int i = 0; i < 51; i++) {
 			int entity = this.s.entity(this.s.type, String.format("Entity %02d %s", i, UUID.randomUUID()));
 			this.jdbc.update("""
-					INSERT INTO solution_documents (solution_id, collection_id, entity_id, created_by)
-					VALUES (?::uuid, ?, ?, ?)""", this.s.solution, this.s.collection, entity, this.s.michaelId);
+					INSERT INTO solution_documents (source_kind, solution_id, collection_id, entity_id, created_by)
+					VALUES ('templates', ?::uuid, ?, ?, ?)""", this.s.solution, this.s.collection, entity, this.s.michaelId);
 		}
 		JsonNode first = body(this.s.call(HttpMethod.GET, this.s.documents(this.s.solution), null, this.s.viewer, null));
 		assertThat(first.path("items")).hasSize(50);

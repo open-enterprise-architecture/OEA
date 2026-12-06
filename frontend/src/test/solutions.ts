@@ -218,6 +218,7 @@ function newDelta(id: string, name: string, metatypeId: string, description: str
     createdAt: '2026-11-12T10:00:00Z',
     updatedAt: null,
     entityDeleted: false,
+    documentsInOtherSolutions: 0,
   }
 }
 
@@ -236,6 +237,7 @@ function retiringDelta(id: string, entity: SolutionLandscapeEntry): SolutionDelt
     createdAt: '2026-11-12T10:00:00Z',
     updatedAt: null,
     entityDeleted: false,
+    documentsInOtherSolutions: 0,
   }
 }
 
@@ -534,6 +536,7 @@ export function solutionApi(
     ...delta,
     conflicts: delta.entityId !== null ? (conflicts[delta.entityId] ?? []) : [],
     entityDeleted: delta.entityId !== null && deletedEntities.includes(delta.entityId),
+    documentsInOtherSolutions: delta.documentsInOtherSolutions ?? 0,
   })
   // one page of a list in the order of the delta list, with the counts, by page number or cursor
   const paged = <T>(all: T[], params: URLSearchParams, key: 'items' | 'entries') => {

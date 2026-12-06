@@ -9,7 +9,9 @@ import DeltaMergeDialog from './DeltaMergeDialog.vue'
 // us-086-plateau-go-live): the summary of the transition, the solutions that go live with the
 // plateau, the warnings that do not block it, and the confirmation by the exact name of the
 // plateau. Field conflicts of a solution stop the go-live; "Resolve" opens SCR-063 for that
-// solution, and the preview is read again afterwards.
+// solution, and the preview is read again afterwards. Documentation conflicts (US-159; design D4 of
+// us-071-plateau-documentation) are listed per solution with their origin, the repository or an earlier solution of the
+// plateau; "Resolve" opens SCR-070 for that solution. They stop the go-live like field conflicts.
 const props = defineProps<{ plateau: Plateau; baseline: Plateau; fetchFn?: typeof fetch }>()
 const emit = defineEmits<{ done: []; cancel: [] }>()
 const { t } = useI18n()
@@ -21,6 +23,7 @@ const busy = ref(false)
 const merging = ref<string>()
 
 const conflicted = computed(() => (preview.value?.solutions ?? []).filter((solution) => solution.conflicts.length > 0))
+const documented = computed(() => (preview.value?.solutions ?? []).filter((solution) => solution.documentationConflicts.length > 0))
 const deleted = computed(() => (preview.value?.solutions ?? []).filter((solution) => solution.deletionConflicts.length > 0))
 const warned = computed(
   () => (preview.value?.warnings.notApproved.length ?? 0) > 0 || (preview.value?.warnings.openIssues ?? 0) > 0,
@@ -116,6 +119,24 @@ async function onMerged() {
                   @click="merging = solution.id"
                 />
               </template>
+              <template v-if="solution.documentationConflicts.length > 0">
+                <UBadge
+                  color="error"
+                  variant="subtle"
+                  size="sm"
+                  icon="i-lucide-git-merge"
+                  :label="t('plateaus.goLive.documentationCount', { n: solution.documentationConflicts.length }, solution.documentationConflicts.length)"
+                  data-testid="plateau-go-live-documentation-count"
+                />
+                <UButton
+                  data-testid="plateau-go-live-resolve-documentation"
+                  size="xs"
+                  color="neutral"
+                  variant="outline"
+                  :to="`/solutions/${encodeURIComponent(solution.id)}/documentation-conflicts`"
+                  :label="t('plateaus.goLive.resolveDocumentation')"
+                />
+              </template>
               <UBadge
                 v-if="solution.deletionConflicts.length > 0"
                 data-testid="plateau-go-live-deleted"
@@ -128,6 +149,24 @@ async function onMerged() {
             </li>
           </ul>
         </section>
+        <UAlert
+          v-if="documented.length > 0"
+          data-testid="plateau-go-live-documentation-conflicts"
+          color="error"
+          variant="subtle"
+          icon="i-lucide-git-merge"
+        >
+          <template #description>
+            <ul class="list-disc ps-4">
+              <li v-for="solution in documented" :key="solution.id">
+                {{ solution.name }}:
+                <span v-for="(conflict, index) in solution.documentationConflicts" :key="`${conflict.documentId}:${conflict.chapterId}`" data-testid="plateau-go-live-documentation-conflict">
+                  {{ index > 0 ? ', ' : '' }}{{ t('plateaus.goLive.documentationConflict', { chapter: conflict.chapterTitle, subject: conflict.subject.name, origin: conflict.origin.kind === 'solution' ? (conflict.origin.name ?? '') : t('documentationConflicts.repository') }) }}
+                </span>
+              </li>
+            </ul>
+          </template>
+        </UAlert>
         <UAlert
           v-if="deleted.length > 0"
           data-testid="plateau-go-live-deletion-conflicts"
@@ -172,7 +211,7 @@ async function onMerged() {
           data-testid="plateau-go-live-confirm"
           color="error"
           icon="i-lucide-rocket"
-          :disabled="!preview || !confirmed || conflicted.length > 0 || deleted.length > 0"
+          :disabled="!preview || !confirmed || conflicted.length > 0 || documented.length > 0 || deleted.length > 0"
           :loading="busy"
           :label="t('plateaus.goLive.confirm')"
           @click="confirm"

@@ -16,6 +16,10 @@ export type SolutionDocumentSubject = components['schemas']['SolutionDocumentSub
 export type SolutionEntityDocumentList = components['schemas']['SolutionEntityDocumentList']
 export type SolutionDocumentListItem = components['schemas']['SolutionDocumentListItem']
 export type DocumentRevision = components['schemas']['DocumentRevision']
+export type SolutionDocumentSource = components['schemas']['SolutionDocumentSource']
+export type SolutionDocumentSourceChanges = components['schemas']['SolutionDocumentSourceChanges']
+export type SolutionOfferedCollection = components['schemas']['SolutionOfferedDocumentCollection']
+export type DocumentationConflictOrigin = components['schemas']['DocumentationConflictOrigin']
 export type DocumentationConflict = components['schemas']['DocumentationConflict']
 export type DocumentationConflictRef = components['schemas']['DocumentationConflictRef']
 export type DocumentationConflictText = components['schemas']['DocumentationConflictText']
@@ -24,11 +28,17 @@ export type DocumentChapterVersionPage = components['schemas']['DocumentChapterV
 export type DocumentChapterVersion = components['schemas']['DocumentChapterVersion']
 export type NewSolutionChapter = components['schemas']['DocumentChapterCreate']
 
+/**
+ * What a resolution merges against: the repository version in a project solution, the state token of the conflict in a
+ * solution of a plateau (design D5 of us-071-plateau-documentation); exactly one of the two.
+ */
+export type ResolutionTarget = { repositoryVersion: number; stateToken?: undefined } | { stateToken: string; repositoryVersion?: undefined }
+
 /** The resolution of a documentation conflict, by `resolution` (design D2 of us-071-solution-documentation). */
 export type ConflictResolution =
-  | { resolution: 'merged'; repositoryVersion: number; title: string; alias: string | null; content: string }
+  | ({ resolution: 'merged'; title: string; alias: string | null; content: string } & ResolutionTarget)
   | { resolution: 'keep' | 'drop' }
-  | { resolution: 'keep-deletion' | 'withdraw-deletion'; repositoryVersion: number }
+  | ({ resolution: 'keep-deletion' | 'withdraw-deletion' } & ResolutionTarget)
 
 /** The page size of the area "Documentation" (1 to 200, default 50). */
 export const AREA_PAGE_SIZE = 50
@@ -106,15 +116,34 @@ export function fetchSolutionEntityDocuments(
   return read(`${solutionBase(solutionId)}/entity-documentation?${query.toString()}`, fetchFn)
 }
 
-/** POST /solutions/{id}/documents: starts the solution document (a copy, or the templates); 409 for an existing one. */
+/**
+ * POST /solutions/{id}/documents: starts the solution document (a copy, or the templates); 409 for an existing one.
+ * `sourceDocumentId` names the predecessor-plateau document to copy; with two or more candidates it is required (422).
+ */
 export function startSolutionDocument(
   solutionId: string,
   subject: SolutionSubject,
   collectionId: string,
   locale?: string,
   fetchFn: typeof fetch = fetch,
+  sourceDocumentId?: string,
 ): Promise<Outcome<SolutionDocument>> {
-  return write('POST', `${solutionBase(solutionId)}/documents`, { ...subject, collectionId, ...(locale ? { locale } : {}) }, undefined, fetchFn, 201)
+  const body = { ...subject, collectionId, ...(locale ? { locale } : {}), ...(sourceDocumentId ? { sourceDocumentId } : {}) }
+  return write('POST', `${solutionBase(solutionId)}/documents`, body, undefined, fetchFn, 201)
+}
+
+/**
+ * POST …/documents/{documentId}/subject with `If-Match` of the document version: assigns an orphaned document to another
+ * entity or delta `new`; 409 names `orphaned` or `collectionId`, 422 the subject, 404 an unknown one.
+ */
+export function reassignSolutionDocument(
+  solutionId: string,
+  documentId: string,
+  subject: SolutionSubject,
+  documentVersion: number,
+  fetchFn: typeof fetch = fetch,
+): Promise<Outcome<SolutionDocument>> {
+  return write('POST', `${documentPath(solutionId, documentId)}/subject`, subject, documentVersion, fetchFn, 200)
 }
 
 /** GET …/documents/{documentId}: the solution document with its chapters. */

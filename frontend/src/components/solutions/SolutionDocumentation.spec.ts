@@ -113,4 +113,37 @@ describe('SolutionDocumentation', () => {
     expect(testId('solution-document-discard')).toBeNull()
     readOnly.unmount()
   })
+
+  // spec solution/solution-documentation "Predecessor notice" and "Reassigning an orphaned document" (US-159)
+  it('marks the documents the source solution changed, with the number of chapters', async () => {
+    const wrapper = await mountArea([areaDocument({ sourceChangeCount: 3 }), areaDocument({ documentId: '5a000000-0000-4000-8000-0000000000d2', sourceChangeCount: 1 }), areaDocument({ documentId: '5a000000-0000-4000-8000-0000000000d3' })])
+    const marks = [...document.querySelectorAll('[data-testid="solution-document-source-changes"]')].map((mark) => mark.textContent)
+    expect(marks).toEqual([expect.stringContaining('3 chapters'), expect.stringContaining('1 chapter')])
+    wrapper.unmount()
+  })
+
+  describe('an orphaned document', () => {
+    const orphan = () =>
+      areaDocument({ subject: { entityId: null, deltaId: null, name: 'Salesforce' }, orphaned: true, readOnly: true, readOnlyReason: 'not-in-baseline' })
+
+    it('is marked "No longer in the baseline", opens by its ID and offers "Assign to another entity" and "Discard changes"', async () => {
+      const wrapper = await mountArea([orphan()])
+      expect(testId('solution-document-orphaned')!.textContent).toContain('No longer in the baseline')
+      expect(testId('solution-document-open')!.getAttribute('href')).toMatch(new RegExp(`^/solutions/${SOLUTION}/documents/5a000000-0000-4000-8000-0000000000d1$`))
+      expect(testId('solution-document-assign')).not.toBeNull()
+      expect(testId('solution-document-discard')).not.toBeNull()
+      wrapper.unmount()
+    })
+
+    it('offers neither action without solution:write and no assignment for another read-only document', async () => {
+      const reader = await mountArea([orphan()], false)
+      expect(testId('solution-document-assign')).toBeNull()
+      expect(testId('solution-document-discard')).toBeNull()
+      reader.unmount()
+      const completed = await mountArea([areaDocument({ readOnly: true, readOnlyReason: 'solution-completed' })])
+      expect(testId('solution-document-assign')).toBeNull()
+      expect(testId('solution-document-discard')).toBeNull()
+      completed.unmount()
+    })
+  })
 })
