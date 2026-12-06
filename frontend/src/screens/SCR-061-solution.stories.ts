@@ -194,7 +194,7 @@ export const NewEntityDialog: Story = {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByRole('button', { name: 'New entity' }))
     const body = within(canvasElement.ownerDocument.body)
-    await expect(await body.findByText('An entity this initiative introduces. It enters the catalog with the go-live.')).toBeInTheDocument()
+    await expect(await body.findByText('An entity this initiative introduces. It enters the repository with the go-live.')).toBeInTheDocument()
     await expect(body.getByRole('button', { name: 'Add to the solution' })).toBeDisabled()
   },
 }

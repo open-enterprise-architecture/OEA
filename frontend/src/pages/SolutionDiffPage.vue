@@ -18,7 +18,7 @@ import { label, labelKeys } from '../i18n/labels'
 import { refreshSession, session } from '../session/store'
 
 // SCR-062 "Solution comparison" (US-043, REQ-041; design D3 of us-043-diff-view): one card per
-// delta with the current state of the entity in the catalog next to its target state after the
+// delta with the current state of the entity in the repository next to its target state after the
 // solution, two columns, stacked on a narrow screen. New, modified and retiring entries, changed
 // fields and drift since capture carry a label or an icon, never color alone. The diff loads on
 // each visit; "Refresh" loads the first page again, "Load more" appends the next one. A card names

@@ -1112,7 +1112,7 @@
     },
     "baseline": {
       "title": "Baseline",
-      "intro": "The current IT landscape this solution builds on: the entities in the catalog today.",
+      "intro": "The current IT landscape this solution builds on: the entities in the repository today.",
       "search": "Search by name",
       "metatype": "Metatype",
       "allMetatypes": "All metatypes",
@@ -1132,7 +1132,7 @@
       "title": "Changes",
       "intro": "What this initiative changes in the landscape: new entities, modified entities and entities it retires.",
       "new": "New entity",
-      "newHint": "An entity this initiative introduces. It enters the catalog with the go-live.",
+      "newHint": "An entity this initiative introduces. It enters the repository with the go-live.",
       "empty": "No changes yet.",
       "type": "Change",
       "types": {
@@ -1160,7 +1160,7 @@
         "title": "Modify entity",
         "editTitle": "Edit modification",
         "description": "What this initiative changes about an existing entity.",
-        "hint": "Enter only what changes. The current values of the catalog are kept as the values before the change.",
+        "hint": "Enter only what changes. The current values of the repository are kept as the values before the change.",
         "current": "Current: {value}",
         "noValue": "no value",
         "hidden": "hidden",
@@ -1179,14 +1179,14 @@
     "diff": {
       "open": "Compare",
       "title": "Comparison",
-      "intro": "Each entity this solution changes: its current state in the catalog next to its target state after the solution.",
+      "intro": "Each entity this solution changes: its current state in the repository next to its target state after the solution.",
       "back": "Back to the solution",
       "current": "Current state",
       "target": "Target state",
       "notYet": "Does not exist yet",
       "outOfService": "Out of service",
-      "noLongerInCatalog": "No longer in the catalog",
-      "drift": "Changed in the catalog since capture",
+      "noLongerInCatalog": "No longer in the repository",
+      "drift": "Changed in the repository since capture",
       "changed": "changes",
       "hidden": "hidden",
       "noValue": "no value",
@@ -1220,7 +1220,7 @@
       "entityDeleted": "An entity of a change is deleted. Remove the change or restore the entity and go live again.",
       "merge": {
         "title": "Resolve conflicts",
-        "intro": "These fields were changed in the catalog after the solution captured them. Choose which value goes live.",
+        "intro": "These fields were changed in the repository after the solution captured them. Choose which value goes live.",
         "before": "When captured: {value}",
         "current": "Keep the current value: {value}",
         "delta": "Take the value of the solution: {value}",
@@ -1278,7 +1278,7 @@
     "plateaus": {
       "mode": "Plateau mode: from {from} to {to}",
       "modeOnly": "Plateau mode",
-      "basisCatalog": "Basis: current catalog",
+      "basisCatalog": "Basis: current repository",
       "basisPredecessor": "Basis: content of {name}",
       "none": "No plateau (project mode)",
       "target": "Target plateau",
@@ -1526,8 +1526,8 @@
     "succeedsLocked": "Solutions target this plateau, so its predecessor is fixed.",
     "basisLabel": "Basis",
     "basis": {
-      "catalog": "Current catalog",
-      "catalogHint": "Its solutions start from the catalog as it is now.",
+      "catalog": "Current repository",
+      "catalogHint": "Its solutions start from the repository as it is now.",
       "predecessor": "Content of the predecessor",
       "predecessorHint": "Its solutions start from the predecessor with the changes of its solutions applied."
     },

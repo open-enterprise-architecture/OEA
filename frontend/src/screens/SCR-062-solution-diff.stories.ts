@@ -8,7 +8,7 @@ import { session } from '../session/store'
 import { CONFLICT_KURT, CONFLICT_MARIA, DIFF_DELTAS, ME_SOLUTION_VIEWER, manyDeltas, solutionApi } from '../test/solutions'
 
 // SCR-062 Solution comparison (UC-05, US-043; design D3 of us-043-diff-view): per delta, the
-// current state of the entity in the catalog next to its target state after the solution, with
+// current state of the entity in the repository next to its target state after the solution, with
 // the markings of new, modified and retiring entries, changed fields and drift since capture;
 // "Refresh" and "Load more"; the conflicts with other active solutions on a card (design D4 of
 // us-044-conflict-warning) (docs/screens/SCREENS.md). The columns stack below the `md`
@@ -49,7 +49,7 @@ export const Comparison: Story = {
     await expect(await canvas.findByText('2 new · 2 modified · 1 retiring')).toBeInTheDocument()
     await expect(canvas.getAllByText('Does not exist yet')).toHaveLength(2)
     await expect(canvas.getByText('Out of service')).toBeInTheDocument()
-    await expect(canvas.getByText('Changed in the catalog since capture')).toBeInTheDocument()
+    await expect(canvas.getByText('Changed in the repository since capture')).toBeInTheDocument()
     await expect(canvas.getAllByRole('heading', { name: 'Current state' })).toHaveLength(5)
   },
 }
