@@ -23,7 +23,10 @@ const chapters: Chapter[] = [
   {
     dir: 'introduction',
     title: { en: 'Introduction', de: 'Einführung' },
-    pages: [{ path: '', title: { en: 'What OEA is', de: 'Was OEA ist' } }],
+    pages: [
+      { path: '', title: { en: 'What OEA is', de: 'Was OEA ist' } },
+      { path: 'concepts', title: { en: 'Concepts', de: 'Begriffe' } },
+    ],
   },
   {
     dir: 'setup',
