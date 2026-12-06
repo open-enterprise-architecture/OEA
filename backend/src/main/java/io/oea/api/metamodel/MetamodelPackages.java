@@ -1,4 +1,4 @@
-package io.oea.api.admin;
+package io.oea.api.metamodel;
 
 import io.oea.api.generated.model.ImportMetamodelPackageRequest;
 import io.oea.api.generated.model.ImportResult;

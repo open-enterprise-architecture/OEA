@@ -1,4 +1,4 @@
-package io.oea.api.admin;
+package io.oea.api.serviceaccount;
 
 import io.oea.api.generated.model.ServiceAccount;
 import io.oea.api.generated.model.ServiceAccountCreated;

@@ -1,4 +1,4 @@
-package io.oea.api.admin;
+package io.oea.api.metamodel;
 
 import io.oea.app.metamodel.NotationCatalog;
 import io.oea.app.metamodel.PackageValidator;
