@@ -184,6 +184,7 @@ Users see the names of entity types, categories and properties and the values of
 <Screenshot name="metamodel-translations" alt="Section Translations with the German name Sicherheitszone for the entity type Security Zone" />
 
 - You can translate every element, also those of a package. Your translation wins over the one of the package; without either, users see the name in your corporate language. Clearing a field removes your translation.
+- The translations of one language have one version. If someone else saved translations of the same language after you opened the section, it says "Changed by someone else meanwhile" and offers *Reload*; what you entered stays until you reload. Importing a package that has labels in a language also changes its version.
 - Texts have at most 200 characters.
 - Your portal shows the new names at once; other open portals pick them up within five minutes, without a reload.
 
@@ -290,14 +291,16 @@ curl "${auth[@]}" -X POST "$OEA/metamodel/metatypes" -H 'Content-Type: applicati
 curl "${auth[@]}" -X POST "$OEA/metamodel/property-definitions" -H 'Content-Type: application/json' \
   -d '{"name": "Trust Level", "dataType": "enum"}'
 curl "${auth[@]}" -X POST "$OEA/metamodel/property-definitions/$PROPERTY/enum-values" \
-  -H 'Content-Type: application/json' -d '{"value": "high"}'
-curl "${auth[@]}" -X POST "$OEA/metamodel/metatypes/$TYPE/property-mappings" -H 'Content-Type: application/json' \
+  -H 'Content-Type: application/json' -H 'If-Match: "1"' -d '{"value": "high"}'
+curl "${auth[@]}" -X POST "$OEA/metamodel/metatypes/$TYPE/property-mappings" -H 'Content-Type: application/json' -H 'If-Match: "1"' \
   -d '{"propertyDefId": "'"$PROPERTY"'", "necessity": "mandatory", "validFrom": "2027-01-01"}'
-curl "${auth[@]}" -X PUT "$OEA/metamodel/labels/de" -H 'Content-Type: application/json' \
+# the version of the language is the ETag of the labels
+ETAG=$(curl "${auth[@]}" -s -o /dev/null -D - "$OEA/metamodel/labels/de" | tr -d '\r' | awk -F': ' 'tolower($1) == "etag" {print $2}')
+curl "${auth[@]}" -X PUT "$OEA/metamodel/labels/de" -H 'Content-Type: application/json' -H "If-Match: $ETAG" \
   -d '{"labels": {"metatype.'"$TYPE"'.name": "Sicherheitszone"}}'
 ```
 
-- Entity types, properties and categories carry a `version`, also returned as `ETag`. Send it back with `If-Match: "<version>"` when you change or delete an element, an assignment, a value or a re-import setting: if someone changed the element meanwhile, the request is rejected with `412` (`stale-version`, with `currentVersion`) and nothing changes. Without `If-Match` the change is made anyway, so scripts should send it.
+- Entity types, properties and categories carry a `version`, also returned as `ETag`. Send it back with `If-Match: "<version>"` when you change or delete an element, an assignment, a value or a re-import setting: if someone changed the element meanwhile, the request is rejected with `412` (`stale-version`, with `currentVersion`) and nothing changes. Without `If-Match` the request is rejected with `428` (`precondition-required`), also for the re-import settings and the labels: the version of the labels of a language is the `ETag` of `GET /metamodel/labels/{locale}`, the global re-import setting has the `version` of the instance configuration (see [the version round trip](../api/#versions)).
 - Rejections use the problem types `name-taken`, `read-only-metatype`, `in-use` (with the number of entities in `count`), `conflict` and `validation-failed` (with `invalidFields`).
 - A label key names the element by its identifier: `metatype.{id}.name`, `property-category.{id}.name`, `property-def.{id}.label`, `enum-value.{id}.label` or `architecture-layer.{id}.name`; an empty text removes your label, and an unknown key rejects the whole change.
 - Connection types are created with `"isConnection": true` and the lists `allowedSourceMetatypeIds` and `allowedTargetMetatypeIds`; `GET /metamodel/allowed-connections?sourceMetatypeId=…&targetMetatypeId=…` answers which connection types may connect two entity types, in which direction.

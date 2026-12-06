@@ -86,6 +86,12 @@ public class MetamodelLabelStore {
 	}
 
 	/** Removes the package labels of a package. */
+	/** The locales that have imported labels of the package. */
+	public List<String> importedLocales(String packageId) {
+		return this.jdbc.queryForList("SELECT DISTINCT locale FROM i18n_entries WHERE scope = 'imported' AND package_id = ?",
+				String.class, packageId);
+	}
+
 	public void deleteImported(String packageId) {
 		this.jdbc.update("DELETE FROM i18n_entries WHERE scope = 'imported' AND package_id = ?", packageId);
 	}

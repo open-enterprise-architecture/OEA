@@ -37,7 +37,7 @@ Ein Service-Account hat nur Rollen, die als Service-Accounts zuweisbar markiert 
 
 Eine Rolle mit einer administrativen Berechtigung ist nie einem Service-Account zuweisbar. So lässt sich ein geleaktes Secret nie zur Administration von OEA nutzen. Eine Anfrage mit einer solchen Rolle wird mit `422` abgelehnt, die die Rolle nennt, und der Versuch steht im Audit-Log. Eigene Rollen können als zuweisbar markiert werden, wenn sie keine administrative Berechtigung enthalten (siehe [Rollen und Berechtigungen](./roles-and-permissions)).
 
-Um die Rollen zu ändern, wähle **Rollen bearbeiten** in der Zeile des Service-Accounts. Jede hinzugefügte und entfernte Rolle steht wie jede Rollenzuweisung im Audit-Log.
+Um die Rollen zu ändern, wähle **Rollen bearbeiten** in der Zeile des Service-Accounts. Jede hinzugefügte und entfernte Rolle steht wie jede Rollenzuweisung im Audit-Log. Hat jemand den Service-Account geändert, nachdem du den Dialog geöffnet hast, sagt der Dialog „Changed by someone else meanwhile“ und bietet *Reload* an, das die Liste neu liest.
 
 ## Ablauf des Secrets
 
@@ -74,8 +74,14 @@ curl "${auth[@]}" "$OEA/admin/service-accounts?active=true" | jq '.[] | {name, r
 # rotieren; die Antwort enthält das neue Secret einmal
 curl "${auth[@]}" -X POST -d '{}' "$OEA/admin/service-accounts/$CLIENT_ID/credentials/rotate" > ci-scanner.json
 
-# endgültig deaktivieren
-curl "${auth[@]}" -X DELETE "$OEA/admin/service-accounts/$CLIENT_ID"
+# Rollen ändern: die Version des Accounts ist die gelesene
+VERSION=$(curl "${auth[@]}" "$OEA/admin/service-accounts/$CLIENT_ID" | jq .version)
+curl "${auth[@]}" -X PUT -H "If-Match: \"$VERSION\"" -d '{"name": "ci-scanner", "roles": ["viewer"]}' \
+  "$OEA/admin/service-accounts/$CLIENT_ID"
+
+# endgültig deaktivieren; die Änderung der Rollen hat die Version erhöht
+VERSION=$(curl "${auth[@]}" "$OEA/admin/service-accounts/$CLIENT_ID" | jq .version)
+curl "${auth[@]}" -X DELETE -H "If-Match: \"$VERSION\"" "$OEA/admin/service-accounts/$CLIENT_ID"
 ```
 
 ## Maximale Gültigkeit des Secrets {#maximum-secret-validity}

@@ -46,7 +46,7 @@ Neben der manuellen Verknüpfung kann ein Konto **über eine Eigenschaft** mit s
 - **Verantwortlichkeiten bleiben bei den Elementen:** Ein Konto zu deaktivieren oder zu offboarden oder seine Identität zu lösen beendet nur die Verknüpfung; das Personenelement und seine *Responsible*-Verbindungen bleiben unverändert, und die Verknüpfung kehrt zurück, wenn das Konto wieder aktiv ist.
 - **Die Eigenschaft muss schreibgeschützt sein:** Sie braucht den Sichtbarkeitsmodus *Rollenbasiert* (sonst `422` mit `propertyDefId`), damit nur die gewählten Rollen Werte schreiben, die Konten verknüpfen. Solange sie die Zuordnungseigenschaft ist, kann ihr Modus *Rollenbasiert* nicht verlassen (`422` mit `visibilityMode`). Die Eigenschaft zu löschen oder vom Entitätstyp von Personen zu entfernen löscht die Zuordnung und ihre Verknüpfungen.
 - **Funktionstrennung:** Eine Anfrage, die **deinem eigenen** Konto eine neue Verknüpfung geben würde – deinen eigenen Wert schreiben, ein Element wiederherstellen, ein Go-live oder eine Identität an dein eigenes Konto binden –, wird mit `403` abgelehnt, als `authz.denied` mit dem Grund `self-administration` protokolliert, und nichts ändert sich. Zusammen mit dem Schreibschutz kann kein Schreibender sein eigenes Konto mit einem Element verknüpfen, das einen Geltungsbereich trägt. Ein Servicekonto mit Schreibrolle schreibt Werte für andere; wähle die Schreibrollen mit Sorgfalt.
-- Die Änderung der Zuordnung wird als `visibility.person-link-mapping-changed` protokolliert. `GET` und `PUT /admin/property-visibility/person-link-mapping` lesen (`visibility:configure` oder `person:manage`) und setzen (`visibility:configure`) sie: `{"propertyDefId": "<ID>", "accountAttribute": "idp-subject"}` oder `{"propertyDefId": null}` zum Löschen. `GET /admin/persons/{personId}` zeigt `mappedEntityId`, `linkSource` (`manual` oder `mapping`) und `mappingConflict`; die Verknüpfung, die für die Sichtbarkeit zählt, ist `entityId`, falls gesetzt, sonst `mappedEntityId`.
+- Die Änderung der Zuordnung wird als `visibility.person-link-mapping-changed` protokolliert. `GET` und `PUT /admin/property-visibility/person-link-mapping` lesen (`visibility:configure` oder `person:manage`) und setzen (`visibility:configure`, mit `If-Match`) sie: `{"propertyDefId": "<ID>", "accountAttribute": "idp-subject"}` oder `{"propertyDefId": null}` zum Löschen. `GET /admin/persons/{personId}` zeigt `mappedEntityId`, `linkSource` (`manual` oder `mapping`) und `mappingConflict`; die Verknüpfung, die für die Sichtbarkeit zählt, ist `entityId`, falls gesetzt, sonst `mappedEntityId`.
 
 ## Override-Rollen {#override-roles}
 
@@ -90,17 +90,19 @@ Ohne Einstellung zeigt jede Rolle *Eingeschränkt*. Eine Person mit mehreren Rol
 - `PUT /admin/property-visibility` ändert die aufgeführten Eigenschaften in einem Schritt, zum Beispiel:
 
   ```bash
+  # die Version der ganzen Konfiguration ist das ETag der Liste
+  ETAG=$(curl "${auth[@]}" -s -o /dev/null -D - "$OEA/admin/property-visibility" | tr -d '\r' | awk -F': ' 'tolower($1) == "etag" {print $2}')
   jq -n --arg id "$PROPERTY_ID" '[{propertyDefId: $id, visibilityMode: "role-restricted",
     readRoles: ["enterprise-architect", "auditor"], writeRoles: ["enterprise-architect"]}]' |
-    curl "${auth[@]}" -X PUT -d @- "$OEA/admin/property-visibility"
+    curl "${auth[@]}" -X PUT -H "If-Match: $ETAG" -d @- "$OEA/admin/property-visibility"
   ```
 
-  Ein ungültiger Eintrag antwortet mit `422` und dem Feld in `invalidFields`, etwa `[0].readRoles`, und nichts wird geändert.
+  Die Liste ist eine Ressource mit einer Version, die nur im `ETag` der Antwort steht; `PUT` braucht sie als `If-Match`. Ein ungültiger Eintrag antwortet mit `422` und dem Feld in `invalidFields`, etwa `[0].readRoles`, und nichts wird geändert.
 
-- `GET` und `PUT /admin/property-visibility/person-metatype` lesen und setzen den Entitätstyp von Personen, zum Beispiel `{"metatypeId": "<ID des Entitätstyps>"}`, oder `{"metatypeId": null}` für keinen. Ein Verbindungstyp oder ein unbekannter Entitätstyp antwortet mit `422` und `metatypeId` in `invalidFields`.
+- `GET` und `PUT /admin/property-visibility/person-metatype` lesen und setzen den Entitätstyp von Personen, zum Beispiel `{"metatypeId": "<ID des Entitätstyps>"}`, oder `{"metatypeId": null}` für keinen. Ein Verbindungstyp oder ein unbekannter Entitätstyp antwortet mit `422` und `metatypeId` in `invalidFields`. Die Einstellung hat eine eigene `version`, die `PUT` als `If-Match` braucht.
 
-- `GET` und `PUT /admin/property-visibility/override-roles` lesen und ersetzen die Override-Rollen, zum Beispiel `{"roles": ["migration-support"]}`. Eine unbekannte Rolle antwortet mit `422` und `roles` in `invalidFields`; mehr als 20 Rollen antworten mit `400`.
+- `GET` und `PUT /admin/property-visibility/override-roles` lesen und ersetzen die Override-Rollen, zum Beispiel `{"roles": ["migration-support"]}`. Eine unbekannte Rolle antwortet mit `422` und `roles` in `invalidFields`; mehr als 20 Rollen antworten mit `400`. Die Liste hat eine eigene `version` für `If-Match`.
 
 - `GET` und `PUT /admin/history-visibility` lesen und ändern die Einstellungen der Änderungshistorie, zum Beispiel `{"entries": [{"roleId": "viewer", "metatypeId": "<ID des Entitätstyps>", "mode": "hide"}]}`. `show-restricted` entfernt einen Eintrag. Eine Änderung enthält 1 bis 500 Einträge; eine unbekannte Rolle, ein unbekannter Entitätstyp oder Modus antwortet mit `422` und dem Eintrag in `invalidFields`, etwa `entries[0].roleId`, und nichts wird geändert.
 
-Alle brauchen `visibility:configure`.
+Alle brauchen `visibility:configure`. Jedes `PUT` dieser Seite braucht den Header `If-Match` mit der gelesenen Version (siehe [der Versions-Roundtrip](../api/#versions)); die Kontozuordnung, die Override-Rollen, der Entitätstyp von Personen, die Einstellungen der Änderungshistorie und die Liste der Eigenschaften haben je eine eigene, damit das Speichern des einen die anderen nicht ungültig macht. Hat jemand die Einstellung geändert, nachdem du die Seite geöffnet hast, sagt die Seite „Changed by someone else meanwhile“ und bietet *Reload* an; deine Eingabe bleibt stehen, bis du neu lädst.

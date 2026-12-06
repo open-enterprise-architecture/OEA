@@ -13,6 +13,7 @@ import {
   type SolutionLandscapeEntity,
 } from '../../api/solutions'
 import PropertyInput, { type ReferenceChoice } from '../PropertyInput.vue'
+import StaleVersionNotice from '../StaleVersionNotice.vue'
 
 // The dialog "Modify entity" of SCR-061 (US-041 AC1, AC2; design D6 of us-041-modified-delta):
 // per field the current value of the catalog, read-only, and an input for the new value. The
@@ -20,7 +21,8 @@ import PropertyInput, { type ReferenceChoice } from '../PropertyInput.vue'
 // property input removes the value. Opened with a delta, it edits that delta (updateSolutionDelta)
 // and starts from its after values.
 const props = defineProps<{ solutionId: string; entityId: number; delta?: SolutionDelta; fetchFn?: typeof fetch }>()
-const emit = defineEmits<{ saved: [delta: SolutionDelta]; completed: []; cancel: [] }>()
+// `reload`: the delta was changed by someone else (412); the page closes the dialog and reads the deltas again
+const emit = defineEmits<{ saved: [delta: SolutionDelta]; completed: []; cancel: []; reload: [] }>()
 const { t } = useI18n()
 
 const NAME_MAX = 255
@@ -46,6 +48,7 @@ const fieldErrors = ref<Record<string, string>>({})
 const failure = ref<string>()
 const saving = ref(false)
 const loaded = ref(false)
+const stale = ref(false)
 
 const canSave = computed(() => loaded.value && !saving.value)
 
@@ -95,6 +98,10 @@ function written(): { propertyDefId: string; value: string }[] {
 }
 
 function showRejection(rejection: Rejection, sent: { propertyDefId: string }[]) {
+  if (rejection.status === 412) {
+    stale.value = true
+    return
+  }
   if (rejection.status === 409) {
     emit('completed')
     failure.value = t('solutions.deltas.completed')
@@ -126,6 +133,7 @@ function showRejection(rejection: Rejection, sent: { propertyDefId: string }[]) 
 
 async function save() {
   failure.value = undefined
+  stale.value = false
   fieldErrors.value = {}
   if (!canSave.value) return
   saving.value = true
@@ -137,7 +145,7 @@ async function save() {
   }
   try {
     const outcome = props.delta
-      ? await updateSolutionDelta(props.solutionId, props.delta.id, changes, props.fetchFn)
+      ? await updateSolutionDelta(props.solutionId, props.delta.id, changes, props.delta.version, props.fetchFn)
       : await createSolutionDelta(props.solutionId, { deltaType: 'modified', entityId: props.entityId, ...changes }, props.fetchFn)
     if (outcome.ok) {
       emit('saved', outcome.value)
@@ -186,6 +194,7 @@ async function save() {
       </UFormField>
     </template>
 
+    <StaleVersionNotice v-if="stale" @reload="emit('reload')" />
     <UAlert v-if="failure" data-testid="modify-failure" color="error" variant="subtle" :description="failure" />
 
     <div class="flex justify-end gap-2">

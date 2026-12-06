@@ -62,3 +62,18 @@ export const Save: Story = {
     await expect(canvas.queryByTestId('override-empty')).toBeNull()
   },
 }
+
+// A save for a list that someone else changed meanwhile (ADR-052): the notice, the choice stays until "Reload".
+export const StaleVersion: Story = {
+  ...screen(visibilityApi({ customRoles: true, staleOn: 'override' }).fetch),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByTestId('override-role-migration-support'))
+    await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
+    await expect(await canvas.findByTestId('stale-version-notice')).toHaveTextContent('Changed by someone else meanwhile')
+    await expect(canvas.getByTestId('override-role-migration-support')).toBeChecked()
+    await userEvent.click(canvas.getByRole('button', { name: 'Reload' }))
+    await expect(canvas.queryByTestId('stale-version-notice')).toBeNull()
+    await expect(canvas.getByTestId('override-role-migration-support')).not.toBeChecked()
+  },
+}

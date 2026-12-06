@@ -32,11 +32,26 @@ def bundle(operations: dict | None = None, schemas: dict | None = None) -> dict:
     paths = {}
     for operation_id, (method, operation) in (operations or {}).items():
         paths[f"/{operation_id}"] = {method: {"operationId": operation_id, **operation}}
-    return {"paths": paths, "components": {"schemas": schemas or {}}}
+    parameters = {"IfMatchRequiredHeader": {"name": "If-Match", "in": "header", "required": True,
+                                            "schema": {"type": "string"}},
+                  "UuidIdParam": {"name": "id", "in": "path", "required": True, "schema": {"type": "string"}}}
+    return {"paths": paths, "components": {"schemas": schemas or {}, "parameters": parameters}}
 
 
 def run(data: dict, ids: dict | None = None, gaps: dict | None = None, envelopes: dict | None = None) -> list[str]:
     return check.check(data, ids or {}, gaps or {}, envelopes or {})
+
+
+def limits(errors: list[str]) -> list[str]:
+    """Only the violations of the string limit rule, so that an operation without If-Match does not count."""
+    return [error for error in errors if "maxLength" in error]
+
+
+IF_MATCH = {"$ref": "#/components/parameters/IfMatchRequiredHeader"}
+OPTIONAL_IF_MATCH = {"name": "If-Match", "in": "header", "required": False, "schema": {"type": "string"}}
+STALE = {"$ref": "#/components/responses/PreconditionFailed"}
+REQUIRED = {"$ref": "#/components/responses/PreconditionRequired"}
+GUARDED = {"parameters": [ID_REF, IF_MATCH], "responses": {"200": {}, "412": STALE, "428": REQUIRED}}
 
 
 def page(**members: dict) -> dict:
@@ -90,9 +105,9 @@ class StringLimitTests(unittest.TestCase):
     def test_methods_with_a_body_are_checked_and_others_are_not(self) -> None:
         schema = {"type": "object", "properties": {"name": {"type": "string"}}}
         for method in ("post", "put", "patch"):
-            self.assertEqual(len(self.one(schema, method)), 1, method)
+            self.assertEqual(len(limits(self.one(schema, method))), 1, method)
         self.assertEqual(self.one(schema, "get"), [])
-        self.assertEqual(self.one(schema, "delete"), [])
+        self.assertEqual(limits(self.one(schema, "delete")), [])
 
     def test_exempt_properties_are_accepted(self) -> None:
         for exempt in ({"enum": ["a"]}, {"const": "a"}, {"format": "uuid"}, {"format": "date"},
@@ -206,6 +221,72 @@ class EnvelopeTests(unittest.TestCase):
         errors = run(data, envelopes={"Old": "reason"})
         self.assertEqual(len(errors), 1)
         self.assertIn("stale allowlist entry", errors[0])
+
+
+class IfMatchTests(unittest.TestCase):
+    """The rule of ADR-052: a required If-Match with 412 and 428 on every write outside /me/."""
+
+    def test_guarded_write_is_accepted(self) -> None:
+        for method in ("put", "patch", "delete"):
+            self.assertEqual(run(bundle({"a": (method, GUARDED)}), ids={}), [], method)
+
+    def test_write_without_if_match_is_rejected(self) -> None:
+        for method in ("put", "patch", "delete"):
+            errors = run(bundle({"a": (method, {"parameters": [ID_REF]})}))
+            self.assertEqual(len(errors), 1, method)
+            self.assertIn(f"{method.upper()} /a (a)", errors[0])
+
+    def test_reads_and_creations_need_no_if_match(self) -> None:
+        for method in ("get", "post"):
+            self.assertEqual(run(bundle({"a": (method, {"parameters": [ID_REF]})})), [], method)
+
+    def test_if_match_without_the_precondition_responses_is_rejected(self) -> None:
+        for missing in ("412", "428"):
+            responses = {code: value for code, value in GUARDED["responses"].items() if code != missing}
+            errors = run(bundle({"a": ("put", {**GUARDED, "responses": responses})}))
+            self.assertEqual(len(errors), 1, missing)
+            self.assertIn(missing, errors[0])
+
+    def test_if_match_on_a_post_needs_the_responses_too(self) -> None:
+        operation = {**GUARDED, "responses": {"200": {}}}
+        self.assertEqual(len(run(bundle({"a": ("post", operation)}))), 1)
+        self.assertEqual(run(bundle({"a": ("post", GUARDED)})), [])
+
+    def test_optional_if_match_is_rejected(self) -> None:
+        for method in ("put", "post", "delete"):
+            operation = {"parameters": [ID_REF, OPTIONAL_IF_MATCH], "responses": GUARDED["responses"]}
+            errors = run(bundle({"a": (method, operation)}))
+            self.assertEqual(len(errors), 1, method)
+            self.assertIn("optional If-Match", errors[0])
+
+    def test_own_resource_under_me_needs_no_if_match(self) -> None:
+        data = {"paths": {"/me/preferences": {"put": {"operationId": "a"}}}, "components": {}}
+        self.assertEqual(run(data), [])
+
+    def test_path_next_to_me_is_not_exempt(self) -> None:
+        data = {"paths": {"/me": {"put": {"operationId": "a"}}, "/media/x": {"delete": {"operationId": "b"}}},
+                "components": {}}
+        self.assertEqual(len(run(data)), 2)
+
+    def test_planned_write_is_exempt(self) -> None:
+        self.assertEqual(run(bundle({"a": ("put", {"x-oea-status": "planned"})})), [])
+
+    def test_planned_write_with_an_optional_if_match_is_rejected(self) -> None:
+        operation = {"x-oea-status": "planned", "parameters": [OPTIONAL_IF_MATCH]}
+        self.assertEqual(len(run(bundle({"a": ("put", operation)}))), 1)
+
+    def test_if_match_at_path_level_counts(self) -> None:
+        data = bundle({"a": ("put", {"responses": GUARDED["responses"]})})
+        data["paths"]["/a"]["parameters"] = [IF_MATCH]
+        self.assertEqual(run(data), [])
+
+    def test_parameter_references_are_resolved(self) -> None:
+        data = bundle({"a": ("put", {"parameters": [{"$ref": "#/components/parameters/Opt"}],
+                                      "responses": GUARDED["responses"]})})
+        data["components"]["parameters"]["Opt"] = OPTIONAL_IF_MATCH
+        errors = run(data)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("optional", errors[0])
 
 
 class ContractTests(unittest.TestCase):

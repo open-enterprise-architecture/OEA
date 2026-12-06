@@ -520,6 +520,21 @@ async function loadRows() {
   }
 }
 
+/**
+ * After a write was rejected as stale (412): the configuration of the catalog is read again, so that the next write
+ * sends the current version (ADR-052). The rows of the table stay.
+ */
+async function reloadCatalog() {
+  try {
+    const current = await fetchCatalog(props.id, props.fetchFn)
+    if (current) {
+      catalog.value = current
+    }
+  } catch {
+    // the notice stays; the person can try "Reload" again
+  }
+}
+
 /** After saving the columns, the table shows them in the default order (design D6). */
 async function columnsSaved(saved: Catalog) {
   catalog.value = saved
@@ -625,6 +640,7 @@ watch(
       <div v-if="shown" class="flex flex-col gap-2">
         <CatalogViews
           :catalog-id="catalog.id"
+          :catalog-version="catalog.version"
           :views="catalog.savedViews"
           :state="{ viewId: view.viewId, filters: view.filters, filterMode: view.filterMode, modes: view.modes, sort: view.sort }"
           :columns="viewColumns"
@@ -633,9 +649,11 @@ watch(
           @apply="applyView"
           @leave="leaveView"
           @changed="viewsChanged"
+          @reload="reloadCatalog"
         />
         <CatalogFilterBar
           :catalog-id="catalog.id"
+          :catalog-version="catalog.version"
           :columns="filterColumns"
           :filters="view.filters"
           :mode="view.filterMode"
@@ -646,6 +664,7 @@ watch(
           @change="changeFilters"
           @apply="applySaved"
           @saved="filterSaved"
+          @reload="reloadCatalog"
         />
         <p v-if="filterHint" data-testid="filter-hint" class="text-sm text-muted">{{ filterHint }}</p>
         <USwitch
@@ -678,10 +697,12 @@ watch(
       <UModal v-model:open="configuring" :title="t('catalog.columns.title')" :ui="{ content: 'sm:max-w-3xl' }">
         <template #body>
           <CatalogColumnsDialog
+            :key="catalog.version"
             :catalog="catalog"
             :definitions="definitions"
             :fetch-fn="fetchFn"
             @saved="columnsSaved"
+            @reload="reloadCatalog"
             @cancel="configuring = false"
           />
         </template>
@@ -690,10 +711,12 @@ watch(
       <UModal v-model:open="joining" :title="t('catalog.joins.title')" :ui="{ content: 'sm:max-w-3xl' }">
         <template #body>
           <CatalogJoinsDialog
+            :key="catalog.version"
             :catalog="catalog"
             :definitions="definitions"
             :fetch-fn="fetchFn"
             @changed="joinsChanged"
+            @reload="reloadCatalog"
             @close="joining = false"
           />
         </template>

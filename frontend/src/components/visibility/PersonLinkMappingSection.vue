@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { fetchPropertyDefinitions } from '../../api/metamodel'
 import { ACCOUNT_ATTRIBUTES, fetchPersonLinkMapping, updatePersonLinkMapping, type PersonLinkMapping } from '../../api/organization'
 import { rateLimitMessage } from '../../api/problem'
+import StaleVersionNotice from '../StaleVersionNotice.vue'
 
 // The account mapping of SCR-032 next to the person metatype (REQ-127; design D5 of us-075-lane-assignments): the string
 // property of the person metatype and the account attribute (e-mail address or IdP subject) through which an account is
@@ -20,6 +21,8 @@ const attribute = ref<(typeof ACCOUNT_ATTRIBUTES)[number]>(ACCOUNT_ATTRIBUTES[0]
 const failure = ref<string>()
 const notice = ref<string>()
 const saving = ref(false)
+// someone else changed the mapping (412, ADR-052): the choice stays until "Reload" reads the mapping again
+const stale = ref(false)
 
 const propertyItems = computed(() => [
   { value: NONE, label: t('visibility.mapping.none') },
@@ -28,28 +31,39 @@ const propertyItems = computed(() => [
 const attributeItems = computed(() => ACCOUNT_ATTRIBUTES.map((value) => ({ value, label: t(`visibility.mapping.attribute.${value}`) })))
 const unchanged = computed(() => (mapping.value?.propertyDefId ?? NONE) === property.value && (property.value === NONE || mapping.value?.accountAttribute === attribute.value))
 
-onMounted(async () => {
+async function load() {
   try {
     mapping.value = await fetchPersonLinkMapping(props.fetchFn)
     property.value = mapping.value.propertyDefId ?? NONE
     attribute.value = mapping.value.accountAttribute ?? ACCOUNT_ATTRIBUTES[0]
+    stale.value = false
     properties.value = (await fetchPropertyDefinitions(props.fetchFn))
       .filter((entry) => entry.dataType === 'string')
       .map((entry) => ({ id: entry.id, name: entry.label ?? entry.name }))
   } catch {
     failure.value = mapping.value ? t('visibility.mapping.loadFailed') : undefined
   }
-})
+}
+
+onMounted(load)
 
 async function save() {
   failure.value = undefined
   notice.value = undefined
+  stale.value = false
   saving.value = true
   try {
-    const result = await updatePersonLinkMapping(property.value === NONE ? null : property.value, property.value === NONE ? null : attribute.value, props.fetchFn)
+    const result = await updatePersonLinkMapping(
+      property.value === NONE ? null : property.value,
+      property.value === NONE ? null : attribute.value,
+      mapping.value?.version ?? 1,
+      props.fetchFn,
+    )
     if (result.ok) {
       mapping.value = result.value
       notice.value = t('visibility.mapping.saved')
+    } else if (result.rejection.status === 412) {
+      stale.value = true
     } else if (result.rejection.invalidFields.includes('propertyDefId')) {
       failure.value = t('visibility.mapping.invalidProperty')
     } else if (result.rejection.status === 403) {
@@ -78,6 +92,7 @@ async function save() {
       </UFormField>
       <UButton :loading="saving" :disabled="unchanged" :label="t('visibility.mapping.save')" data-testid="person-link-mapping-save" @click="save" />
     </div>
+    <StaleVersionNotice v-if="stale" @reload="load" />
     <UAlert v-if="failure" data-testid="person-link-mapping-failure" color="error" variant="subtle" :description="failure" />
     <UAlert v-if="notice" data-testid="person-link-mapping-notice" color="success" variant="subtle" :description="notice" />
   </section>

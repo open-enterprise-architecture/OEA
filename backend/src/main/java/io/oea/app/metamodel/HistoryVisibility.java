@@ -1,12 +1,14 @@
 package io.oea.app.metamodel;
 
 import io.oea.app.security.OeaPrincipal;
+import io.oea.app.shared.Versions;
 import io.oea.app.security.PermissionResolver;
 import io.oea.app.security.Sessions;
 import io.oea.app.shared.InvalidAccessRequestException;
 import io.oea.audit.AuditEvent;
 import io.oea.audit.AuditWriter;
 import io.oea.core.metamodel.MetatypeStore;
+import io.oea.core.shared.RowVersions;
 import io.oea.core.metamodel.VisibilityStore;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -36,6 +38,8 @@ public class HistoryVisibility {
 
 	private static final Set<String> MODES = Set.of(SHOW_RESTRICTED, HIDE);
 
+	private final Versions versions;
+
 	private final VisibilityStore store;
 
 	private final MetatypeStore metatypeStore;
@@ -44,7 +48,9 @@ public class HistoryVisibility {
 
 	private final AuditWriter audit;
 
-	public HistoryVisibility(VisibilityStore store, MetatypeStore metatypeStore, PermissionResolver permissions, AuditWriter audit) {
+	public HistoryVisibility(VisibilityStore store, MetatypeStore metatypeStore, PermissionResolver permissions,
+			AuditWriter audit, Versions versions) {
+		this.versions = versions;
 		this.store = store;
 		this.metatypeStore = metatypeStore;
 		this.permissions = permissions;
@@ -53,6 +59,17 @@ public class HistoryVisibility {
 
 	/** One entry: the mode of a role for a metatype. */
 	public record Entry(String roleId, UUID metatypeId, String mode) {
+	}
+
+	/** The configured entries with the version of the settings. */
+	public record Config(List<Entry> entries, int version) {
+	}
+
+	/** The configuration with its version. */
+	@Transactional(readOnly = true)
+	public Config config() {
+		return new Config(list(),
+				this.versions.current(RowVersions.Row.HISTORY_VISIBILITY, RowVersions.SINGLETON, "history visibility"));
 	}
 
 	/** The configured entries ({@code hide} only) of roles that are not deleted, by role and metatype name. */
@@ -85,7 +102,9 @@ public class HistoryVisibility {
 	 * @throws InvalidAccessRequestException naming e.g. {@code entries[1].roleId}
 	 */
 	@Transactional
-	public List<Entry> update(OeaPrincipal principal, List<Entry> changes) {
+	public Config update(OeaPrincipal principal, List<Entry> changes, Long expectedVersion) {
+		this.versions.check(RowVersions.Row.HISTORY_VISIBILITY, RowVersions.SINGLETON, "history visibility",
+				expectedVersion);
 		Set<String> roles = new HashSet<>(this.store.lockActiveRoleIds());
 		Map<UUID, String> metatypes = this.metatypeStore.names();
 		List<String> invalid = new ArrayList<>();
@@ -113,6 +132,7 @@ public class HistoryVisibility {
 					"The history visibility is invalid (" + String.join(", ", invalid) + ").");
 		}
 		Set<String> held = new HashSet<>(this.permissions.roles(principal));
+		boolean changed = false;
 		for (Entry change : changes) {
 			String old = mode(change.roleId(), change.metatypeId());
 			if (old.equals(change.mode())) {
@@ -125,8 +145,12 @@ public class HistoryVisibility {
 				this.store.show(change.roleId(), change.metatypeId());
 			}
 			audit(principal, change, old, metatypes.get(change.metatypeId()), held);
+			changed = true;
 		}
-		return list();
+		if (changed) {
+			this.versions.raise(RowVersions.Row.HISTORY_VISIBILITY, RowVersions.SINGLETON);
+		}
+		return config();
 	}
 
 	private String mode(String roleId, UUID metatypeId) {

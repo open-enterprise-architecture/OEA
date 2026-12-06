@@ -1,5 +1,6 @@
 package io.oea.api.metamodel;
 
+import io.oea.api.IfMatch;
 import io.oea.api.ContractViolationResponse;
 import io.oea.api.generated.MetamodelApi;
 import io.oea.api.generated.model.SolutionDecision;
@@ -71,8 +72,6 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -85,7 +84,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class MetamodelController implements MetamodelApi {
 
-	private static final Pattern STRONG_VERSION = Pattern.compile("\"([1-9][0-9]{0,9})\"");
 
 	private final MetatypeCatalog catalog;
 
@@ -173,16 +171,16 @@ public class MetamodelController implements MetamodelApi {
 					{"name": "Probe", "editMode": "import-only"}""",
 			probePath = "/api/v1/metamodel/configurations/00000000-0000-0000-0000-000000000001")
 	public ResponseEntity<MetamodelConfiguration> updateMetamodelConfiguration(UUID id,
-			MetamodelConfigurationUpdate update, String ifMatch) {
+			String ifMatch, MetamodelConfigurationUpdate update) {
 		this.configurations.update(principal(), id, new MetamodelConfigurations.Change(update.getName(),
-				(update.getEditMode() != null) ? update.getEditMode().getValue() : null), expectedVersion(ifMatch));
+				(update.getEditMode() != null) ? update.getEditMode().getValue() : null), IfMatch.expectedVersion(ifMatch));
 		MetamodelConfiguration changed = configuration(this.configurations.get(id));
 		return ResponseEntity.ok().eTag(etag(changed.getVersion())).body(changed);
 	}
 
 	@Override
 	public ResponseEntity<Void> deleteMetamodelConfiguration(UUID id, String ifMatch) {
-		this.configurations.delete(principal(), id, expectedVersion(ifMatch));
+		this.configurations.delete(principal(), id, IfMatch.expectedVersion(ifMatch));
 		return ResponseEntity.noContent().build();
 	}
 
@@ -198,7 +196,7 @@ public class MetamodelController implements MetamodelApi {
 		return organizationModel(this.organizationModels.update(principal(),
 				new OrganizationModels.Parts(write.getOrgUnit(), write.getRole(), write.getPerson(),
 						write.getBelongsTo(), write.getPerformsRole(), write.getResponsible()),
-				expectedVersion(ifMatch)));
+				IfMatch.expectedVersion(ifMatch)));
 	}
 
 	private static ResponseEntity<io.oea.api.generated.model.OrganizationModel> organizationModel(
@@ -229,7 +227,7 @@ public class MetamodelController implements MetamodelApi {
 		return lineageModel(this.lineageModels.update(principal(),
 				new LineageModels.Parts(write.getDataObject(), write.getDataFlow(), write.getCarriesData(),
 						write.getDataInput(), write.getDataOutput()),
-				expectedVersion(ifMatch)));
+				IfMatch.expectedVersion(ifMatch)));
 	}
 
 	private static ResponseEntity<io.oea.api.generated.model.LineageModel> lineageModel(LineageModels.View view) {
@@ -265,13 +263,13 @@ public class MetamodelController implements MetamodelApi {
 	public ResponseEntity<ArchitectureLayer> updateArchitectureLayer(UUID id, String ifMatch,
 			ArchitectureLayerWrite write) {
 		ArchitectureLayer updated = layer(this.layers.update(principal(), id, write.getName(), write.getSortOrder(),
-				expectedVersion(ifMatch)));
+				IfMatch.expectedVersion(ifMatch)));
 		return ResponseEntity.ok().eTag(etag(updated.getVersion())).body(updated);
 	}
 
 	@Override
 	public ResponseEntity<Void> deleteArchitectureLayer(UUID id, String ifMatch) {
-		this.layers.delete(principal(), id, expectedVersion(ifMatch));
+		this.layers.delete(principal(), id, IfMatch.expectedVersion(ifMatch));
 		return ResponseEntity.noContent().build();
 	}
 
@@ -302,25 +300,25 @@ public class MetamodelController implements MetamodelApi {
 	public ResponseEntity<DocumentCollection> updateDocumentCollection(UUID id, String ifMatch,
 			DocumentCollectionWrite write) {
 		return versioned(documentCollection(
-				this.documentCollections.update(principal(), id, documentWrite(write), expectedVersion(ifMatch))));
+				this.documentCollections.update(principal(), id, documentWrite(write), IfMatch.expectedVersion(ifMatch))));
 	}
 
 	@Override
 	public ResponseEntity<Void> deleteDocumentCollection(UUID id, String ifMatch) {
-		this.documentCollections.delete(principal(), id, expectedVersion(ifMatch));
+		this.documentCollections.delete(principal(), id, IfMatch.expectedVersion(ifMatch));
 		return ResponseEntity.noContent().build();
 	}
 
 	@Override
 	public ResponseEntity<DocumentCollection> archiveDocumentCollection(UUID id, String ifMatch) {
 		return versioned(documentCollection(
-				this.documentCollections.archive(principal(), id, true, expectedVersion(ifMatch))));
+				this.documentCollections.archive(principal(), id, true, IfMatch.expectedVersion(ifMatch))));
 	}
 
 	@Override
 	public ResponseEntity<DocumentCollection> unarchiveDocumentCollection(UUID id, String ifMatch) {
 		return versioned(documentCollection(
-				this.documentCollections.archive(principal(), id, false, expectedVersion(ifMatch))));
+				this.documentCollections.archive(principal(), id, false, IfMatch.expectedVersion(ifMatch))));
 	}
 
 	@Override
@@ -367,8 +365,8 @@ public class MetamodelController implements MetamodelApi {
 			probeRole = "enterprise-architect", probeBody = """
 					{"name": "Probe", "configId": "00000000-0000-0000-0000-000000000001"}""",
 			probePath = "/api/v1/metamodel/metatypes/00000000-0000-0000-0000-000000000000")
-	public ResponseEntity<MetatypeDetail> updateMetatype(UUID id, MetatypeWrite metatypeWrite, String ifMatch) {
-		this.metatypes.update(principal(), id, metatypeInput(metatypeWrite), expectedVersion(ifMatch),
+	public ResponseEntity<MetatypeDetail> updateMetatype(UUID id, String ifMatch, MetatypeWrite metatypeWrite) {
+		this.metatypes.update(principal(), id, metatypeInput(metatypeWrite), IfMatch.expectedVersion(ifMatch),
 				bodyDecisions(metatypeWrite.getSolutionDecisions()));
 		return versioned(metatype(this.catalog.get(id)));
 	}
@@ -379,23 +377,23 @@ public class MetamodelController implements MetamodelApi {
 					{}""",
 			probePath = "/api/v1/metamodel/metatypes/00000000-0000-0000-0000-000000000000")
 	public ResponseEntity<Void> deleteMetatype(UUID id, String ifMatch) {
-		this.metatypes.delete(principal(), id, expectedVersion(ifMatch));
+		this.metatypes.delete(principal(), id, IfMatch.expectedVersion(ifMatch));
 		return ResponseEntity.noContent().build();
 	}
 
 	@Override
 	public ResponseEntity<MetatypeDetail> updateMetatypeReimportPolicy(UUID id,
-			MetatypeReimportPolicy metatypeReimportPolicy, String ifMatch) {
+			String ifMatch, MetatypeReimportPolicy metatypeReimportPolicy) {
 		this.policies.updateMetatype(principal(), id, metatypeReimportPolicy.getOrganizationMappings().getValue(),
-				expectedVersion(ifMatch));
+				IfMatch.expectedVersion(ifMatch));
 		return versioned(metatype(this.catalog.get(id)));
 	}
 
 	@Override
 	public ResponseEntity<MetatypeDetail> updateMetatypeParallelChanges(UUID id,
-			MetatypeParallelChanges metatypeParallelChanges, String ifMatch) {
+			String ifMatch, MetatypeParallelChanges metatypeParallelChanges) {
 		this.parallelChanges.update(principal(), id, metatypeParallelChanges.getShowInBaseline(),
-				expectedVersion(ifMatch));
+				IfMatch.expectedVersion(ifMatch));
 		return versioned(metatype(this.catalog.get(id)));
 	}
 
@@ -416,28 +414,36 @@ public class MetamodelController implements MetamodelApi {
 
 	@Override
 	public ResponseEntity<ReimportPolicy> getReimportPolicy() {
-		return ResponseEntity.ok(reimportPolicy(this.policies.global()));
+		int version = this.policies.globalVersion();
+		return ResponseEntity.ok().eTag(etag(version)).body(reimportPolicy(this.policies.global(), version));
 	}
 
 	@Override
-	public ResponseEntity<ReimportPolicy> updateReimportPolicy(ReimportPolicy reimportPolicy) {
-		this.policies.updateGlobal(principal(), reimportPolicy.getOrganizationMappings().getValue());
-		return ResponseEntity.ok(reimportPolicy(this.policies.global()));
+	public ResponseEntity<ReimportPolicy> updateReimportPolicy(String ifMatch, ReimportPolicy reimportPolicy) {
+		int version = this.policies.updateGlobal(principal(), reimportPolicy.getOrganizationMappings().getValue(),
+				IfMatch.expectedVersion(ifMatch));
+		return ResponseEntity.ok().eTag(etag(version)).body(reimportPolicy(this.policies.global(), version));
 	}
 
 	@Override
 	public ResponseEntity<List<MetamodelLabel>> getMetamodelLabels(String locale) {
-		return ResponseEntity.ok(this.labels.list(locale).stream().map(MetamodelController::label).toList());
+		return labelList(this.labels.listing(locale));
 	}
 
 	@Override
 	@ContractViolationResponse(status = 422, title = "Invalid labels", detail = "Some labels are invalid.")
-	public ResponseEntity<List<MetamodelLabel>> updateMetamodelLabels(String locale,
+	public ResponseEntity<List<MetamodelLabel>> updateMetamodelLabels(String locale, String ifMatch,
 			MetamodelLabelsUpdate metamodelLabelsUpdate) {
 		Map<String, String> labels = (metamodelLabelsUpdate.getLabels() != null) ? metamodelLabelsUpdate.getLabels()
 				: Map.of();
-		return ResponseEntity
-			.ok(this.labels.update(principal(), locale, labels).stream().map(MetamodelController::label).toList());
+		return labelList(this.labels.update(principal(), locale, IfMatch.expectedVersion(ifMatch), labels));
+	}
+
+	/** The labels as the body and the version of the locale as the {@code ETag}. */
+	private static ResponseEntity<List<MetamodelLabel>> labelList(MetamodelLabels.Listing listing) {
+		return ResponseEntity.ok()
+			.eTag(etag(listing.version()))
+			.body(listing.labels().stream().map(MetamodelController::label).toList());
 	}
 
 	private static MetamodelLabel label(MetamodelLabels.Label label) {
@@ -461,7 +467,7 @@ public class MetamodelController implements MetamodelApi {
 					{"propertyDefId": "00000000-0000-0000-0000-000000000000", "necessity": "optional"}""",
 			probePath = "/api/v1/metamodel/metatypes/00000000-0000-0000-0000-000000000000/property-mappings")
 	public ResponseEntity<MetatypePropertyMapping> createPropertyMapping(UUID id,
-			MetatypePropertyMappingWrite write, String ifMatch) {
+			String ifMatch, MetatypePropertyMappingWrite write) {
 		MetatypePropertyMappingWriteDefaultValue value = write.getDefaultValue();
 		PropertyMappings.DefaultValue defaultValue = (value != null)
 				? new PropertyMappings.DefaultValue(value.getValueText(),
@@ -471,7 +477,7 @@ public class MetamodelController implements MetamodelApi {
 		PropertyMappings.Created created = this.mappings.create(principal(), id,
 				new PropertyMappings.Input(write.getPropertyDefId(), write.getNecessity().getValue(),
 						write.getValidFrom(), Objects.requireNonNullElse(write.getSortOrder(), 0), defaultValue),
-				expectedVersion(ifMatch));
+				IfMatch.expectedVersion(ifMatch));
 		MetatypeCatalog.Mapping mapping = this.catalog.get(id, true)
 			.mappings()
 			.stream()
@@ -487,8 +493,8 @@ public class MetamodelController implements MetamodelApi {
 			probeRole = "enterprise-architect", probeBody = """
 					{}""",
 			probePath = "/api/v1/metamodel/metatypes/00000000-0000-0000-0000-000000000000/property-mappings/00000000-0000-0000-0000-000000000000")
-	public ResponseEntity<Void> deletePropertyMapping(UUID id, UUID mappingId, String ifMatch, List<String> decision) {
-		this.mappings.delete(principal(), id, mappingId, expectedVersion(ifMatch), decisions(decision));
+	public ResponseEntity<Void> deletePropertyMapping(UUID id, String ifMatch, UUID mappingId, List<String> decision) {
+		this.mappings.delete(principal(), id, mappingId, IfMatch.expectedVersion(ifMatch), decisions(decision));
 		return ResponseEntity.noContent().build();
 	}
 
@@ -510,16 +516,16 @@ public class MetamodelController implements MetamodelApi {
 	}
 
 	@Override
-	public ResponseEntity<PropertyDefinitionDetail> updatePropertyDefinition(UUID id, PropertyDefinitionWrite write,
-			String ifMatch) {
-		this.properties.update(principal(), id, propertyInput(write), expectedVersion(ifMatch));
+	public ResponseEntity<PropertyDefinitionDetail> updatePropertyDefinition(UUID id, String ifMatch,
+			PropertyDefinitionWrite write) {
+		this.properties.update(principal(), id, propertyInput(write), IfMatch.expectedVersion(ifMatch));
 		PropertyDefinitionDetail property = property(this.catalog.property(id));
 		return ResponseEntity.ok().eTag(etag(property.getVersion())).body(property);
 	}
 
 	@Override
 	public ResponseEntity<Void> deletePropertyDefinition(UUID id, String ifMatch) {
-		this.properties.delete(principal(), id, expectedVersion(ifMatch));
+		this.properties.delete(principal(), id, IfMatch.expectedVersion(ifMatch));
 		return ResponseEntity.noContent().build();
 	}
 
@@ -530,10 +536,10 @@ public class MetamodelController implements MetamodelApi {
 	}
 
 	@Override
-	public ResponseEntity<PropertyEnumValue> createEnumValue(UUID id, CreateEnumValueRequest request,
-			String ifMatch) {
+	public ResponseEntity<PropertyEnumValue> createEnumValue(UUID id, String ifMatch,
+			CreateEnumValueRequest request) {
 		UUID valueId = this.properties.createEnumValue(principal(), id, request.getValue(), request.getSortOrder(),
-				expectedVersion(ifMatch));
+				IfMatch.expectedVersion(ifMatch));
 		return ResponseEntity.status(HttpStatus.CREATED)
 			.body(this.catalog.property(id)
 				.enumValues()
@@ -545,8 +551,8 @@ public class MetamodelController implements MetamodelApi {
 	}
 
 	@Override
-	public ResponseEntity<Void> deleteEnumValue(UUID id, UUID valueId, String ifMatch, List<String> decision) {
-		this.properties.deleteEnumValue(principal(), id, valueId, expectedVersion(ifMatch), decisions(decision));
+	public ResponseEntity<Void> deleteEnumValue(UUID id, String ifMatch, UUID valueId, List<String> decision) {
+		this.properties.deleteEnumValue(principal(), id, valueId, IfMatch.expectedVersion(ifMatch), decisions(decision));
 		return ResponseEntity.noContent().build();
 	}
 
@@ -562,16 +568,16 @@ public class MetamodelController implements MetamodelApi {
 	}
 
 	@Override
-	public ResponseEntity<PropertyCategory> updatePropertyCategory(UUID id, PropertyCategoryWrite write,
-			String ifMatch) {
-		this.properties.updateCategory(principal(), id, categoryInput(write), expectedVersion(ifMatch));
+	public ResponseEntity<PropertyCategory> updatePropertyCategory(UUID id, String ifMatch,
+			PropertyCategoryWrite write) {
+		this.properties.updateCategory(principal(), id, categoryInput(write), IfMatch.expectedVersion(ifMatch));
 		PropertyCategory category = category(id);
 		return ResponseEntity.ok().eTag(etag(category.getVersion())).body(category);
 	}
 
 	@Override
 	public ResponseEntity<Void> deletePropertyCategory(UUID id, String ifMatch) {
-		this.properties.deleteCategory(principal(), id, expectedVersion(ifMatch));
+		this.properties.deleteCategory(principal(), id, IfMatch.expectedVersion(ifMatch));
 		return ResponseEntity.noContent().build();
 	}
 
@@ -584,26 +590,6 @@ public class MetamodelController implements MetamodelApi {
 			.orElseThrow(() -> new NoSuchElementException("no property category " + id));
 	}
 
-	/**
-	 * The version named by {@code If-Match} (design D2 of scr-030-metamodel-configuration):
-	 * {@code null} without the header or for {@code *}; {@code -1}, which never matches, for a
-	 * value that is not one quoted version (also a weak ETag, which If-Match never matches).
-	 */
-	public static Long expectedVersion(String ifMatch) {
-		if (ifMatch == null || ifMatch.isBlank() || "*".equals(ifMatch.strip())) {
-			return null;
-		}
-		Matcher matcher = STRONG_VERSION.matcher(ifMatch.strip());
-		if (!matcher.matches()) {
-			return -1L;
-		}
-		try {
-			return Long.parseLong(matcher.group(1));
-		}
-		catch (NumberFormatException ex) {
-			return -1L;
-		}
-	}
 
 	private static String etag(Integer version) {
 		return "\"" + version + "\"";
@@ -638,13 +624,14 @@ public class MetamodelController implements MetamodelApi {
 				: (number instanceof BigDecimal value) ? value : new BigDecimal(number.toString());
 	}
 
-	private static ReimportPolicy reimportPolicy(String value) {
-		return new ReimportPolicy().organizationMappings(ReimportPolicy.OrganizationMappingsEnum.fromValue(value));
+	private static ReimportPolicy reimportPolicy(String value, int version) {
+		return new ReimportPolicy().organizationMappings(ReimportPolicy.OrganizationMappingsEnum.fromValue(value))
+			.version(version);
 	}
 
 	private static MetatypeDetail metatype(MetatypeCatalog.Metatype metatype) {
 		return new MetatypeDetail(metatype.id(), metatype.name(),
-				(metatype.abbreviation() != null) ? metatype.abbreviation() : "")
+				(metatype.abbreviation() != null) ? metatype.abbreviation() : "", metatype.version())
 			.isConnection(metatype.connection())
 			.isComposition(metatype.composition())
 			.architectureLayerId(metatype.architectureLayerId())
@@ -664,7 +651,6 @@ public class MetamodelController implements MetamodelApi {
 					.allowedMetatype(new MetatypeSummary(constraint.allowed().id(), constraint.allowed().name(),
 							(constraint.allowed().abbreviation() != null) ? constraint.allowed().abbreviation() : "")))
 				.toList())
-			.version(metatype.version())
 			.configId(metatype.configId())
 			.showParallelChanges(metatype.showParallelChanges());
 	}
@@ -769,7 +755,7 @@ public class MetamodelController implements MetamodelApi {
 		}
 		PropertyCategory category = (property.category() != null) ? category(property.category()) : null;
 		return new PropertyDefinitionDetail(property.id(), property.name(),
-				PropertyDefinitionDetail.DataTypeEnum.fromValue(property.dataType()))
+				PropertyDefinitionDetail.DataTypeEnum.fromValue(property.dataType()), property.version())
 			.label(property.name())
 			.category(category)
 			.sqlColumnName(property.sqlColumnName())
@@ -794,10 +780,9 @@ public class MetamodelController implements MetamodelApi {
 	}
 
 	private static PropertyCategory category(MetatypeCatalog.Category category) {
-		return new PropertyCategory(category.id(), category.name(), category.sortOrder())
+		return new PropertyCategory(category.id(), category.name(), category.sortOrder(), category.version())
 			.description(category.description())
-			.scope(MetamodelScope.fromValue(category.scope()))
-			.version(category.version());
+			.scope(MetamodelScope.fromValue(category.scope()));
 	}
 
 	private static PropertyEnumValue enumValue(MetatypeCatalog.EnumValue value) {

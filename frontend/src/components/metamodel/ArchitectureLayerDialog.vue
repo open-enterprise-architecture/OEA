@@ -31,7 +31,7 @@ async function submit(version = props.layer?.version) {
   submitting.value = true
   try {
     const outcome = props.layer
-      ? await updateArchitectureLayer(props.layer.id, { name: stripped }, version, props.fetchFn)
+      ? await updateArchitectureLayer(props.layer.id, { name: stripped }, version ?? props.layer.version, props.fetchFn)
       : await createArchitectureLayer({ name: stripped }, props.fetchFn)
     if (outcome.ok) {
       stale.value = false

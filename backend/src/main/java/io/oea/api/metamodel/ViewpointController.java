@@ -1,5 +1,6 @@
 package io.oea.api.metamodel;
 
+import io.oea.api.IfMatch;
 import io.oea.api.generated.ViewpointsApi;
 import io.oea.api.generated.model.DiagramSettings;
 import io.oea.api.generated.model.DiagramSettingsWrite;
@@ -55,7 +56,7 @@ public class ViewpointController implements ViewpointsApi {
 	@Override
 	public ResponseEntity<DiagramSettings> updateDiagramSettings(String ifMatch, DiagramSettingsWrite request) {
 		return settings(this.settings.update(principal(), request.getAskNewParent(),
-				MetamodelController.expectedVersion(ifMatch)));
+				IfMatch.expectedVersion(ifMatch)));
 	}
 
 	private static ResponseEntity<DiagramSettings> settings(io.oea.app.metamodel.DiagramSettings.Values values) {
@@ -97,7 +98,7 @@ public class ViewpointController implements ViewpointsApi {
 	@Override
 	public ResponseEntity<ViewpointConfig> updateViewpoint(UUID id, String ifMatch, ViewpointWrite request) {
 		ViewpointConfig viewpoint = viewpoint(this.viewpoints.update(principal(), id, input(request),
-				MetamodelController.expectedVersion(ifMatch)));
+				IfMatch.expectedVersion(ifMatch)));
 		return ResponseEntity.ok().eTag(etag(viewpoint.getVersion())).body(viewpoint);
 	}
 
@@ -110,7 +111,7 @@ public class ViewpointController implements ViewpointsApi {
 
 	@Override
 	public ResponseEntity<Void> deleteViewpoint(UUID id, String ifMatch) {
-		this.viewpoints.delete(principal(), id, MetamodelController.expectedVersion(ifMatch));
+		this.viewpoints.delete(principal(), id, IfMatch.expectedVersion(ifMatch));
 		return ResponseEntity.noContent().build();
 	}
 

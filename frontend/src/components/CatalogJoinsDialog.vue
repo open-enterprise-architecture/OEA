@@ -15,6 +15,7 @@ import {
 } from '../api/catalogs'
 import { fetchMetatype, fetchMetatypes, type MetatypeDetail, type PropertyDefinitionDetail } from '../api/metamodel'
 import { rateLimitMessage } from '../api/problem'
+import StaleVersionNotice from './StaleVersionNotice.vue'
 import { label, labelKeys } from '../i18n/labels'
 
 // The dialog "Joins" of SCR-020 (US-048, REQ-045; design D5 of us-048-catalog-joins): the joins
@@ -22,7 +23,8 @@ import { label, labelKeys } from '../i18n/labels'
 // target metatype, columns and mode. The options follow the allowed endpoints of the connection
 // metatypes (US-036); the server checks them again.
 const props = defineProps<{ catalog: Catalog; definitions: PropertyDefinitionDetail[]; fetchFn?: typeof fetch }>()
-const emit = defineEmits<{ changed: [catalog: Catalog]; close: [] }>()
+// `reload`: the catalog was changed by someone else (412); the page reads it again and opens the dialog anew
+const emit = defineEmits<{ changed: [catalog: Catalog]; close: []; reload: [] }>()
 const { t } = useI18n()
 
 interface ColumnRow {
@@ -39,6 +41,7 @@ const CATALOG_DEFAULT = 'catalog'
 const metatypes = ref<MetatypeDetail[]>([])
 const loadFailed = ref(false)
 const failure = ref<string>()
+const stale = ref(false)
 const busy = ref(false)
 // the join being edited: undefined for the list, null for a new join
 const editing = ref<CatalogJoinDefinition | null>()
@@ -230,6 +233,7 @@ async function save() {
   }
   busy.value = true
   failure.value = undefined
+  stale.value = false
   const input = {
     name: name.value.trim(),
     connectionMetatypeId: connectionId.value!,
@@ -244,12 +248,14 @@ async function save() {
     defaultJoinMode: mode.value === CATALOG_DEFAULT ? null : (mode.value as JoinMode),
   }
   const outcome = editing.value
-    ? await updateCatalogJoin(props.catalog.id, editing.value.id, input, props.fetchFn)
-    : await addCatalogJoin(props.catalog.id, input, props.fetchFn)
+    ? await updateCatalogJoin(props.catalog.id, editing.value.id, input, props.catalog.version, props.fetchFn)
+    : await addCatalogJoin(props.catalog.id, input, props.catalog.version, props.fetchFn)
   busy.value = false
   if (outcome.ok) {
     editing.value = undefined
     emit('changed', outcome.value)
+  } else if (outcome.rejection.status === 412) {
+    stale.value = true
   } else {
     failure.value = rateLimitMessage(outcome.rejection) ?? t('catalog.joins.failed')
   }
@@ -258,10 +264,13 @@ async function save() {
 async function remove(join: CatalogJoinDefinition) {
   busy.value = true
   failure.value = undefined
-  const outcome = await removeCatalogJoin(props.catalog.id, join.id, props.fetchFn)
+  stale.value = false
+  const outcome = await removeCatalogJoin(props.catalog.id, join.id, props.catalog.version, props.fetchFn)
   busy.value = false
   if (outcome.ok) {
     emit('changed', outcome.value)
+  } else if (outcome.rejection.status === 412) {
+    stale.value = true
   } else {
     failure.value = rateLimitMessage(outcome.rejection) ?? t('catalog.joins.failed')
   }
@@ -279,6 +288,7 @@ function modeLabel(value: JoinMode | null | undefined): string {
 <template>
   <div class="flex flex-col gap-4">
     <UAlert v-if="loadFailed" data-testid="joins-load-failure" color="error" variant="subtle" :description="t('catalog.joins.loadFailed')" />
+    <StaleVersionNotice v-if="stale" @reload="emit('reload')" />
     <UAlert v-if="failure" data-testid="joins-failure" color="error" variant="subtle" :description="failure" />
 
     <template v-if="editing === undefined">

@@ -190,6 +190,54 @@ describe('MetamodelPage', () => {
     )
   })
 
+  // spec platform/optimistic-locking "Conflict on the screen": the labels of a language have one version
+  it('sends the version of the language with the translations and the next one with the following save', async () => {
+    const { wrapper, api } = await open('/metamodel/translations', { me: { ...ME_METAMODEL_ADMIN, uiLanguage: 'de' } })
+    for (const name of ['Netzwerkzone', 'Netzzone']) {
+      await wrapper.get('[data-testid="translation-input-Network Zone"] input, input[data-testid="translation-input-Network Zone"]').setValue(name)
+      await wrapper.get('[data-testid="translation-save"]').trigger('click')
+      await flushPromises()
+    }
+    expect(api.requests.filter((request) => request.method === 'PUT').map((request) => request.ifMatch)).toEqual(['"2"', '"3"'])
+  })
+
+  it('shows the notice for translations saved meanwhile, keeps the input, and loads the current ones on "Reload"', async () => {
+    const { wrapper, api } = await open('/metamodel/translations', { me: { ...ME_METAMODEL_ADMIN, uiLanguage: 'de' } })
+    api.changeLabelsElsewhere('de')
+    const input = () => wrapper.get('[data-testid="translation-input-Network Zone"] input, input[data-testid="translation-input-Network Zone"]')
+    await input().setValue('Netzwerkzone')
+    await wrapper.get('[data-testid="translation-save"]').trigger('click')
+    await flushPromises()
+    // the interface language of the administrator is German
+    expect(wrapper.get('[data-testid="stale-version-notice"]').text()).toContain('Zwischenzeitlich von jemand anderem geändert')
+    expect(wrapper.get('[data-testid="stale-version-reload"]').text()).toBe('Neu laden')
+    expect(wrapper.find('[data-testid="translation-failure"]').exists()).toBe(false)
+    expect((input().element as HTMLInputElement).value).toBe('Netzwerkzone')
+    expect(api.state.labels.de?.[`metatype.${IDS.zone}.name`]?.organizationText).toBeUndefined()
+
+    await wrapper.get('[data-testid="stale-version-reload"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="stale-version-notice"]').exists()).toBe(false)
+    await input().setValue('Netzwerkzone')
+    await wrapper.get('[data-testid="translation-save"]').trigger('click')
+    await flushPromises()
+    expect(api.requests.filter((request) => request.method === 'PUT').map((request) => request.ifMatch)).toEqual(['"2"', '"3"'])
+    expect(api.state.labels.de?.[`metatype.${IDS.zone}.name`]?.organizationText).toBe('Netzwerkzone')
+  })
+
+  it('shows the notice when the global re-import setting was changed meanwhile and sends the current version afterwards', async () => {
+    const { wrapper, api } = await open('/metamodel/settings')
+    api.changeConfigurationElsewhere()
+    await choose(wrapper, 'global-reimport', 'remove')
+    expect(wrapper.get('[data-testid="stale-version-notice"]').text()).toContain('Changed by someone else meanwhile')
+    expect(api.state.globalReimport).toBe('keep')
+    await wrapper.get('[data-testid="stale-version-reload"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="stale-version-notice"]').exists()).toBe(false)
+    await choose(wrapper, 'global-reimport', 'remove')
+    expect(api.state.globalReimport).toBe('remove')
+  })
+
   // spec metamodel/configuration-screen of us-037-solution-extensions-and-lock-mode
   describe('lock mode', () => {
     // "Locked metamodel"

@@ -4,6 +4,7 @@ import io.oea.app.security.ActingPrincipal;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.Sessions;
 import io.oea.app.shared.InvalidAccessRequestException;
+import io.oea.app.shared.Versions;
 import io.oea.audit.AuditEvent;
 import io.oea.audit.AuditWriter;
 import io.oea.core.access.PersonLinkMappingStore;
@@ -12,6 +13,7 @@ import io.oea.core.access.PersonLinkMappingStore.AccountValue;
 import io.oea.core.access.PersonLinkMappingStore.ElementValue;
 import io.oea.core.access.PersonLinkMappingStore.Mapping;
 import io.oea.core.access.PersonLinkTrigger;
+import io.oea.core.shared.RowVersions;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -44,23 +46,27 @@ public class PersonLinkMappings implements PersonLinkTrigger.Recompute {
 
 	private static final String EVENT_MAPPING = "visibility.person-link-mapping-changed";
 
+	private final Versions versions;
+
 	private final PersonLinkMappingStore store;
 
 	private final AuditWriter audit;
 
 	private final ActingPrincipal acting;
 
-	PersonLinkMappings(PersonLinkMappingStore store, AuditWriter audit, ActingPrincipal acting) {
+	PersonLinkMappings(PersonLinkMappingStore store, AuditWriter audit, ActingPrincipal acting, Versions versions) {
+		this.versions = versions;
 		this.store = store;
 		this.audit = audit;
 		this.acting = acting;
 	}
 
 	/** The mapping with the name of its property; all {@code null} while unset. */
-	public record View(UUID propertyDefId, String propertyName, String accountAttribute) {
+	public record View(UUID propertyDefId, String propertyName, String accountAttribute, int version) {
 
 		static View of(Mapping mapping) {
-			return new View(mapping.propertyDefId(), mapping.propertyName(), mapping.accountAttribute());
+			return new View(mapping.propertyDefId(), mapping.propertyName(), mapping.accountAttribute(),
+					mapping.version());
 		}
 
 	}
@@ -89,8 +95,10 @@ public class PersonLinkMappings implements PersonLinkTrigger.Recompute {
 	 * @throws SelfAdministrationException when the own account would get a link (403, SoD-1)
 	 */
 	@Transactional
-	public View set(OeaPrincipal principal, UUID propertyDefId, String accountAttribute) {
+	public View set(OeaPrincipal principal, UUID propertyDefId, String accountAttribute, Long expectedVersion) {
 		this.store.lock();
+		this.versions.check(RowVersions.Row.PERSON_LINK_MAPPING, RowVersions.SINGLETON, "person link mapping",
+				expectedVersion);
 		if (propertyDefId != null) {
 			if (!EMAIL.equals(accountAttribute) && !IDP_SUBJECT.equals(accountAttribute)) {
 				throw new InvalidAccessRequestException("accountAttribute",

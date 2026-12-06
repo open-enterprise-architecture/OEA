@@ -4,8 +4,10 @@ import io.oea.app.documentation.SolutionDocumentMerge;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.PermissionDeniedException;
 import io.oea.app.security.Sessions;
+import io.oea.app.shared.Versions;
 import io.oea.audit.AuditEvent;
 import io.oea.audit.AuditWriter;
+import io.oea.core.shared.RowVersions;
 import io.oea.core.solution.GoLiveStore;
 import io.oea.core.solution.PlateauStore;
 import io.oea.core.solution.PlateauStore.PlateauRow;
@@ -43,12 +45,16 @@ public class PlateauGoLive {
 
 	private final SolutionGoLive goLive;
 
+	private final Versions versions;
+
 	private final AuditWriter audit;
 
 	private final Clock clock;
 
-	PlateauGoLive(PlateauStore plateaus, GoLiveStore solutions, SolutionGoLive goLive, AuditWriter audit, Clock clock) {
+	PlateauGoLive(PlateauStore plateaus, GoLiveStore solutions, SolutionGoLive goLive, Versions versions,
+			AuditWriter audit, Clock clock) {
 		this.plateaus = plateaus;
+		this.versions = versions;
 		this.solutions = solutions;
 		this.goLive = goLive;
 		this.audit = audit;
@@ -110,19 +116,21 @@ public class PlateauGoLive {
 	 * Takes the plateau live in one transaction.
 	 *
 	 * @throws NoSuchElementException for an unknown plateau (404)
+	 * @throws io.oea.app.shared.StaleVersionException for another version of the plateau than {@code expectedVersion} (412)
 	 * @throws PlateauNotNextException for a plateau that does not succeed the baseline (409)
 	 * @throws InvalidPlateauException naming {@code name} for another name than the plateau's (422)
 	 * @throws MergeRequiredException for unresolved field conflicts of any of its solutions (409)
 	 * @throws EntityDeletedException for a delta {@code modified} or {@code retiring} of a deleted entity (409)
 	 */
 	@Transactional
-	public Result goLive(OeaPrincipal principal, UUID plateauId, String name) {
+	public Result goLive(OeaPrincipal principal, UUID plateauId, Long expectedVersion, String name) {
 		Long person = principal.personId();
 		if (person == null) {
 			throw new PermissionDeniedException();
 		}
 		PlateauRow plateau = this.plateaus.lock(plateauId, true)
 			.orElseThrow(() -> new NoSuchElementException("plateau " + plateauId));
+		this.versions.check(RowVersions.Row.PLATEAU, plateauId, "plateau", expectedVersion);
 		PlateauRow baseline = next(plateau);
 		this.plateaus.lock(baseline.id(), true);
 		if (!plateau.name().equals(name)) {

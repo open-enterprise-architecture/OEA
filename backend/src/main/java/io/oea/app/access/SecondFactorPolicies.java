@@ -3,11 +3,13 @@ package io.oea.app.access;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.Sessions;
 import io.oea.app.shared.InvalidAccessRequestException;
+import io.oea.app.shared.Versions;
 import io.oea.audit.AuditEvent;
 import io.oea.audit.AuditWriter;
 import io.oea.core.access.CredentialStore;
 import io.oea.core.access.IdentitySettingsStore;
 import io.oea.core.access.RoleStore;
+import io.oea.core.shared.RowVersions;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -36,12 +38,15 @@ public class SecondFactorPolicies {
 
 	private final SecondFactorProperties properties;
 
+	private final Versions versions;
+
 	private final AuditWriter audit;
 
 	private final Clock clock;
 
 	public SecondFactorPolicies(IdentitySettingsStore settings, CredentialStore credentials, RoleStore roles,
-			SecondFactorProperties properties, AuditWriter audit, Clock clock) {
+			SecondFactorProperties properties, AuditWriter audit, Clock clock, Versions versions) {
+		this.versions = versions;
 		this.settings = settings;
 		this.credentials = credentials;
 		this.roles = roles;
@@ -51,13 +56,14 @@ public class SecondFactorPolicies {
 	}
 
 	/** The stored policy and the operator floor. */
-	public record View(boolean enforced, List<String> exemptRoles, boolean enforcedByOperator) {
+	public record View(boolean enforced, List<String> exemptRoles, boolean enforcedByOperator, int version) {
 	}
 
 	public View view() {
 		Stored stored = stored();
 		return new View(stored.enforced() || this.properties.enforced(), stored.exemptRoles(),
-				this.properties.enforced());
+				this.properties.enforced(), this.versions.current(RowVersions.Row.SECOND_FACTOR_POLICY,
+						RowVersions.SINGLETON, "second-factor policy"));
 	}
 
 	/** Whether the enforcement is effective: forced by the operator or switched on (D1). */
@@ -70,7 +76,9 @@ public class SecondFactorPolicies {
 	 * @throws InvalidAccessRequestException naming {@code enforced} or {@code exemptRoles}
 	 */
 	@Transactional
-	public View update(OeaPrincipal principal, boolean enforced, List<String> exemptRoles) {
+	public View update(OeaPrincipal principal, boolean enforced, List<String> exemptRoles, Long expectedVersion) {
+		this.versions.check(RowVersions.Row.SECOND_FACTOR_POLICY, RowVersions.SINGLETON, "second-factor policy",
+				expectedVersion);
 		Stored old = stored();
 		List<String> roles = List.copyOf(new LinkedHashSet<>((exemptRoles != null) ? exemptRoles : List.of()));
 		List<String> invalid = new ArrayList<>();

@@ -59,6 +59,7 @@ export function goLiveConflict(deltaId: string, overrides: Partial<DeltaConflict
   return {
     kind: 'field',
     deltaId,
+    deltaVersion: 1,
     entityId: 1,
     entityName: 'ERP-Core',
     field: 'fd000000-0000-4000-8000-000000000002',
@@ -219,6 +220,7 @@ function newDelta(id: string, name: string, metatypeId: string, description: str
     updatedAt: null,
     entityDeleted: false,
     documentsInOtherSolutions: 0,
+    version: 1,
   }
 }
 
@@ -238,6 +240,7 @@ function retiringDelta(id: string, entity: SolutionLandscapeEntry): SolutionDelt
     updatedAt: null,
     entityDeleted: false,
     documentsInOtherSolutions: 0,
+    version: 1,
   }
 }
 
@@ -476,6 +479,8 @@ export interface SolutionApi {
   documentDiscards: string[]
   resolutions: { deltaId: string; fields: { field: string; choice: string; value?: string }[] }[]
   issueResolutions: { issueId: string; value?: string | null; remove?: boolean }[][]
+  /** the `If-Match` of every edit, removal and resolution of a delta, in order (ADR-052) */
+  ifMatches: (string | null)[]
 }
 
 export function solutionApi(
@@ -505,6 +510,10 @@ export function solutionApi(
     documents?: SolutionDocumentSummary[]
     /** the documentation conflicts the go-live finds (US-158) */
     documentationConflicts?: DocumentationConflictRef[]
+    /** someone else changes the delta (version +1) before the next edit, removal or resolution of it: 412 (ADR-052) */
+    staleOnce?: boolean
+    /** every edit, removal and resolution of a delta is answered with 428, as if the client had sent no If-Match */
+    answer428?: boolean
   } = {},
 ): SolutionApi {
   // copies: a go-live changes the status of its solution
@@ -518,6 +527,26 @@ export function solutionApi(
   const deltaDeletes: string[] = []
   const deltaPuts: Record<string, unknown>[] = []
   const deltas = [...(options.deltas ?? [])]
+  const ifMatches: (string | null)[] = []
+  let staleOnce = options.staleOnce
+  /** 428 without If-Match, 412 for another version than the current one; undefined when the write may proceed. */
+  const precondition = (deltaId: string, init?: RequestInit): Response | undefined => {
+    const header = new Headers(init?.headers).get('If-Match')
+    ifMatches.push(header)
+    if (header === null || options.answer428) {
+      return json({ type: 'urn:oea:problem:precondition-required', title: 'If-Match required', status: 428 }, 428)
+    }
+    const delta = deltas.find((candidate) => candidate.id === deltaId)
+    if (!delta) return undefined
+    if (staleOnce) {
+      staleOnce = false
+      delta.version += 1
+    }
+    if (header !== `"${delta.version}"`) {
+      return json({ type: 'urn:oea:problem:stale-version', title: 'Changed meanwhile', status: 412, currentVersion: delta.version }, 412)
+    }
+    return undefined
+  }
   const diffQueries: URLSearchParams[] = []
   const deltaQueries: URLSearchParams[] = []
   const conflicts: Record<number, SolutionDeltaConflict[]> = { ...(options.conflicts ?? {}) }
@@ -630,6 +659,7 @@ export function solutionApi(
     if (outcome.status === 422) return json(problem(422, [outcome.field], outcome.detail), 422)
     found.changes = outcome.changes
     found.updatedAt = '2026-11-12T11:00:00Z'
+    found.version += 1
     return json(withConflicts(found))
   }
   const createDelta = (solutionId: string, body: SolutionDeltaWriteBody) => {
@@ -731,6 +761,8 @@ export function solutionApi(
     }
     const deltaOne = /^\/api\/v1\/solutions\/([^/]+)\/deltas\/([^/]+)$/.exec(url.pathname)
     if (deltaOne && method === 'PUT') {
+      const refused = precondition(decodeURIComponent(deltaOne[2]!), init)
+      if (refused) return refused
       const body = JSON.parse(String(init?.body)) as SolutionDeltaWriteBody
       deltaPuts.push(body as unknown as Record<string, unknown>)
       return updateDelta(decodeURIComponent(deltaOne[1]!), decodeURIComponent(deltaOne[2]!), body)
@@ -741,6 +773,8 @@ export function solutionApi(
       return found ? json({ ...landscapeEntity(found), parallelChanges: parallelChanges(found) }) : json(problem(404), 404)
     }
     if (deltaOne && method === 'DELETE') {
+      const refused = precondition(decodeURIComponent(deltaOne[2]!), init)
+      if (refused) return refused
       deltaDeletes.push(decodeURIComponent(deltaOne[2]!))
       if (completedSolution(decodeURIComponent(deltaOne[1]!))) {
         return json(problem(409, [], 'This solution is completed and can no longer be changed'), 409)
@@ -860,6 +894,8 @@ export function solutionApi(
     const resolution = /^\/api\/v1\/solutions\/([^/]+)\/deltas\/([^/]+)\/resolution$/.exec(url.pathname)
     if (resolution && method === 'POST') {
       const deltaId = decodeURIComponent(resolution[2]!)
+      const refused = precondition(deltaId, init)
+      if (refused) return refused
       const body = JSON.parse(String(init?.body)) as { fields: { field: string; choice: string; value?: string }[] }
       resolutions.push({ deltaId, fields: body.fields })
       for (const field of body.fields) {
@@ -922,5 +958,6 @@ export function solutionApi(
     documentDiscards,
     resolutions,
     issueResolutions,
+    ifMatches,
   }
 }

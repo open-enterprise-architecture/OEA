@@ -49,8 +49,11 @@ function screen(
   me: unknown = ME_SOLUTION_ARCHITECT,
   conflicts: Record<number, SolutionDeltaConflict[]> = {},
   deletedEntities: number[] = [],
+  staleOnce = false,
 ): Story {
-  const fetchFn = navigationApi({ fallback: solutionApi({ landscape, deltas, me, conflicts, deletedEntities, parallelChangeMetatypes: [APPLICATION] }).fetch })
+  const fetchFn = navigationApi({
+    fallback: solutionApi({ landscape, deltas, me, conflicts, deletedEntities, parallelChangeMetatypes: [APPLICATION], staleOnce }).fetch,
+  })
   return {
     render: () => ({
       components: { AppHeader, SolutionPage },
@@ -376,5 +379,17 @@ export const Documentation: Story = {
     await expect(await body.findByTestId('go-live-documentation-conflicts')).toHaveTextContent('1 documentation conflict must be resolved')
     await expect(body.getByTestId('go-live-resolve-documentation')).toBeInTheDocument()
     await expect(body.getByTestId('go-live-confirm-button')).toBeDisabled()
+  },
+}
+
+/** A removal of a change that someone else changed meanwhile (ADR-052): the confirmation says so and offers "Reload". */
+export const StaleVersion: Story = {
+  ...screen('5d000000-0000-4000-8000-000000000002', undefined, DELTAS.map((delta) => ({ ...delta })), ME_SOLUTION_ARCHITECT, {}, [], true),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click((await canvas.findAllByRole('button', { name: 'Remove' }))[0]!)
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByTestId('delta-remove-confirm'))
+    await expect(await body.findByTestId('stale-version-notice')).toHaveTextContent('Changed by someone else meanwhile')
   },
 }

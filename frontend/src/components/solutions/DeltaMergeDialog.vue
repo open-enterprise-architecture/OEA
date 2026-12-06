@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { rateLimitMessage } from '../../api/problem'
 import { resolveDeltaConflicts, type DeltaConflict, type DeltaConflictChoice } from '../../api/solutions'
 import { fieldValue } from '../history/fields'
+import StaleVersionNotice from '../StaleVersionNotice.vue'
 
 // SCR-063 "Resolve conflicts" (US-152 AC2; design D6 of us-152-solution-go-live): the field
 // conflicts of a go-live, grouped by entity. A conflict is a field the delta changes that was also
@@ -13,7 +14,8 @@ import { fieldValue } from '../history/fields'
 // A value that only a snapshot of the solution keeps (`not-in-metamodel`, US-154 AC4) offers
 // "Discard value" or "Resolve later"; it needs no choice, and "Resolve later" sends nothing.
 const props = defineProps<{ solutionId: string; conflicts: DeltaConflict[]; fetchFn?: typeof fetch }>()
-const emit = defineEmits<{ resolved: []; cancel: [] }>()
+// `reload`: a delta was changed by someone else (412); the parent reads the preview again
+const emit = defineEmits<{ resolved: []; cancel: []; reload: [] }>()
 const { t } = useI18n()
 
 type Choice = DeltaConflictChoice['choice'] | 'later'
@@ -22,6 +24,7 @@ const choices = reactive<Record<string, Choice | undefined>>({})
 const values = reactive<Record<string, string>>({})
 const busy = ref(false)
 const failure = ref<string>()
+const stale = ref(false)
 
 const groups = computed(() => {
   const byEntity = new Map<string, { entityName: string; conflicts: DeltaConflict[] }>()
@@ -68,7 +71,9 @@ async function apply() {
   busy.value = true
   failure.value = undefined
   try {
+    stale.value = false
     const byDelta = new Map<string, DeltaConflictChoice[]>()
+    const versions = new Map<string, number>()
     for (const conflict of props.conflicts) {
       const choice = choices[key(conflict)]
       if (choice === undefined || choice === 'later') {
@@ -77,10 +82,15 @@ async function apply() {
       const entries = byDelta.get(conflict.deltaId) ?? []
       entries.push({ field: conflict.field, choice, ...(choice === 'value' ? { value: values[key(conflict)] ?? '' } : {}) })
       byDelta.set(conflict.deltaId, entries)
+      versions.set(conflict.deltaId, conflict.deltaVersion)
     }
     for (const [deltaId, fields] of byDelta) {
-      const outcome = await resolveDeltaConflicts(props.solutionId, deltaId, fields, props.fetchFn)
+      const outcome = await resolveDeltaConflicts(props.solutionId, deltaId, fields, versions.get(deltaId) ?? 1, props.fetchFn)
       if (!outcome.ok) {
+        if (outcome.rejection.status === 412) {
+          stale.value = true
+          return
+        }
         failure.value =
           rateLimitMessage(outcome.rejection) ??
           (outcome.rejection.status === 422 ? t('solutions.goLive.merge.invalid') : t('solutions.goLive.merge.failed'))
@@ -97,6 +107,7 @@ async function apply() {
 <template>
   <div class="flex flex-col gap-4" data-testid="merge-dialog">
     <p class="text-sm text-muted">{{ t('solutions.goLive.merge.intro') }}</p>
+    <StaleVersionNotice v-if="stale" @reload="emit('reload')" />
     <UAlert v-if="failure" data-testid="merge-failure" color="error" variant="subtle" :description="failure" />
     <section v-for="group in groups" :key="group.entityName" class="flex flex-col gap-3">
       <h3 class="font-semibold text-highlighted">{{ group.entityName }}</h3>

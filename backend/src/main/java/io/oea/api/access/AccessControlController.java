@@ -1,11 +1,12 @@
 package io.oea.api.access;
 
+import io.oea.api.IfMatch;
 import io.oea.api.generated.AccessControlApi;
 import io.oea.api.generated.model.AuthorizationRole;
 import io.oea.api.generated.model.AuthorizationRoleCreate;
+import io.oea.api.generated.model.GeneratedPassword;
 import io.oea.api.generated.model.IdpGroupMapping;
 import io.oea.api.generated.model.IdpGroupMappingWrite;
-import io.oea.api.generated.model.GeneratedPassword;
 import io.oea.api.generated.model.InitialPassword;
 import io.oea.api.generated.model.InitialPasswordResult;
 import io.oea.api.generated.model.MappingWarning;
@@ -21,10 +22,10 @@ import io.oea.api.generated.model.PersonWrite;
 import io.oea.api.generated.model.PrincipalRef;
 import io.oea.api.generated.model.RoleAssignment;
 import io.oea.api.generated.model.RoleAssignmentRevoke;
-import io.oea.api.generated.model.SecondFactorReset;
-import io.oea.api.generated.model.SecondFactorResetResult;
 import io.oea.api.generated.model.RoleAssignmentWrite;
 import io.oea.api.generated.model.RoleRef;
+import io.oea.api.generated.model.SecondFactorReset;
+import io.oea.api.generated.model.SecondFactorResetResult;
 import io.oea.app.access.AccessCatalog;
 import io.oea.app.access.AuthorizationRoles;
 import io.oea.app.access.IdpGroupMappings;
@@ -121,9 +122,10 @@ public class AccessControlController implements AccessControlApi {
 	}
 
 	@Override
-	public ResponseEntity<Person> changePersonStatus(Integer personId, PersonStatusChange request) {
-		this.lifecycle.change(principal(), personId, request.getStatus().getValue(), request.getReason());
-		return ResponseEntity.ok(person(this.persons.get(personId)));
+	public ResponseEntity<Person> changePersonStatus(Integer personId, String ifMatch, PersonStatusChange request) {
+		this.lifecycle.change(principal(), personId, IfMatch.expectedVersion(ifMatch), request.getStatus().getValue(),
+				request.getReason());
+		return versioned(person(this.persons.get(personId)));
 	}
 
 	@Override
@@ -194,16 +196,20 @@ public class AccessControlController implements AccessControlApi {
 	}
 
 	@Override
-	public ResponseEntity<PersonEntityLinkResult> setPersonEntityLink(Integer personId, PersonEntityLink link) {
-		PersonEntityLinks.Link result = this.links.set(principal(), personId, link.getEntityId());
-		return ResponseEntity.ok(new PersonEntityLinkResult(Math.toIntExact(result.personId()), result.entityId())
-			.entityName(result.entityName())
-			.linkedAt(time(result.linkedAt())));
+	public ResponseEntity<PersonEntityLinkResult> setPersonEntityLink(Integer personId, String ifMatch,
+			PersonEntityLink link) {
+		PersonEntityLinks.Link result = this.links.set(principal(), personId, IfMatch.expectedVersion(ifMatch),
+				link.getEntityId());
+		return ResponseEntity.ok()
+			.eTag(IfMatch.etag(result.version()))
+			.body(new PersonEntityLinkResult(result.version(), Math.toIntExact(result.personId()), result.entityId())
+				.entityName(result.entityName())
+				.linkedAt(time(result.linkedAt())));
 	}
 
 	@Override
 	public ResponseEntity<Person> getPerson(Integer personId) {
-		return ResponseEntity.ok(person(this.persons.get(personId)));
+		return versioned(person(this.persons.get(personId)));
 	}
 
 	@Override
@@ -219,8 +225,8 @@ public class AccessControlController implements AccessControlApi {
 	}
 
 	@Override
-	public ResponseEntity<Void> deletePersonIdentity(Integer personId, UUID identityId) {
-		this.persons.unbind(principal(), personId, identityId);
+	public ResponseEntity<Void> deletePersonIdentity(Integer personId, UUID identityId, String ifMatch) {
+		this.persons.unbind(principal(), personId, identityId, IfMatch.expectedVersion(ifMatch));
 		return ResponseEntity.noContent().build();
 	}
 
@@ -237,19 +243,26 @@ public class AccessControlController implements AccessControlApi {
 	}
 
 	@Override
-	public ResponseEntity<IdpGroupMapping> updateIdpGroupMapping(UUID mappingId, IdpGroupMappingWrite request) {
-		return ResponseEntity.ok(mapping(this.mappings.update(principal(), mappingId, request.getAuthProviderId(),
-				request.getGroupIdentifier(), request.getRoleId(), !Boolean.FALSE.equals(request.getActive()))));
+	public ResponseEntity<IdpGroupMapping> updateIdpGroupMapping(UUID mappingId, String ifMatch,
+			IdpGroupMappingWrite request) {
+		IdpGroupMapping updated = mapping(this.mappings.update(principal(), mappingId, IfMatch.expectedVersion(ifMatch),
+				request.getAuthProviderId(), request.getGroupIdentifier(), request.getRoleId(),
+				!Boolean.FALSE.equals(request.getActive())));
+		return ResponseEntity.ok().eTag(IfMatch.etag(updated.getVersion())).body(updated);
 	}
 
 	@Override
-	public ResponseEntity<Void> deleteIdpGroupMapping(UUID mappingId) {
-		this.mappings.delete(principal(), mappingId);
+	public ResponseEntity<Void> deleteIdpGroupMapping(UUID mappingId, String ifMatch) {
+		this.mappings.delete(principal(), mappingId, IfMatch.expectedVersion(ifMatch));
 		return ResponseEntity.noContent().build();
 	}
 
+	private static ResponseEntity<Person> versioned(Person person) {
+		return ResponseEntity.ok().eTag(IfMatch.etag(person.getVersion())).body(person);
+	}
+
 	private static Person person(Persons.PersonView person) {
-		return new Person(Math.toIntExact(person.id()), Person.PersonTypeEnum.fromValue(person.personType()),
+		return new Person(person.version(), Math.toIntExact(person.id()), Person.PersonTypeEnum.fromValue(person.personType()),
 				person.name(), Person.StatusEnum.fromValue(person.status()), time(person.createdAt()))
 			.email(person.email())
 			.entityId(person.entityId())
@@ -262,7 +275,7 @@ public class AccessControlController implements AccessControlApi {
 	}
 
 	private static PersonIdentity identity(Persons.IdentityView identity) {
-		return new PersonIdentity(identity.id(), identity.authProviderId(), identity.issuer(), identity.subject(),
+		return new PersonIdentity(identity.version(), identity.id(), identity.authProviderId(), identity.issuer(), identity.subject(),
 				PersonIdentity.LinkMethodEnum.fromValue(identity.linkMethod()), time(identity.linkedAt()))
 			.lastLoginAt(time(identity.lastLoginAt()));
 	}
@@ -273,7 +286,7 @@ public class AccessControlController implements AccessControlApi {
 				? PrincipalRef.PrincipalTypeEnum.SYSTEM_ADMIN_ACCOUNT : PrincipalRef.PrincipalTypeEnum.PERSON,
 				creator.displayName())
 			.id((creator.personId() != null) ? Math.toIntExact(creator.personId()) : null);
-		return new IdpGroupMapping(mapping.id(), mapping.authProviderId(), mapping.issuer(), mapping.groupIdentifier(),
+		return new IdpGroupMapping(mapping.version(), mapping.id(), mapping.authProviderId(), mapping.issuer(), mapping.groupIdentifier(),
 				mapping.roleId(), mapping.active(), createdBy, time(mapping.createdAt()))
 			.updatedAt(time(mapping.updatedAt()))
 			.lastMatchedAt(time(mapping.lastMatchedAt()))

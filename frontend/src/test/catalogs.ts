@@ -230,6 +230,8 @@ export interface CatalogRequest {
   filters?: string[]
   method?: string
   body?: unknown
+  /** The `If-Match` of a write of the configuration of the catalog (ADR-052). */
+  ifMatch?: string
 }
 
 /** A saved filter of the catalog (US-052). */
@@ -302,6 +304,10 @@ export function catalogApi(
     undeleteFails?: { status: number; type: string }
     /** What a restore answers besides the entity itself (s17-deleted-entities). */
     undeleteResult?: { movedToTopLevel?: number[]; notRestored?: { entityId: number; reason: string }[] }
+    /** Someone else changes the catalog (version +1) before the next write of its configuration: 412 `stale-version` (ADR-052). */
+    staleOnce?: boolean
+    /** Every write of the configuration is answered with 428, as if the client had sent no If-Match. */
+    answer428?: boolean
   } = {},
 ): typeof fetch {
   // the rows are state: restoring a deleted entity makes it an active row (s17-deleted-entities)
@@ -327,7 +333,10 @@ export function catalogApi(
     joinDefinitions: Join[]
     savedFilters: SavedFilter[]
     savedViews: SavedView[]
+    version: number
   }
+  catalog.version ??= 3
+  let staleOnce = options.staleOnce
   catalog.joinDefinitions ??= []
   catalog.savedFilters ??= []
   catalog.savedViews ??= []
@@ -381,7 +390,8 @@ export function catalogApi(
     const method = init?.method ?? 'GET'
     const body = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined
     const filters = url.searchParams.getAll('filter')
-    options.recorded?.push({ path: url.pathname, query, filters, method, body })
+    const ifMatch = new Headers(init?.headers).get('If-Match')
+    options.recorded?.push({ path: url.pathname, query, filters, method, body, ...(ifMatch ? { ifMatch } : {}) })
     const json = (body: unknown, status = 200) =>
       new Response(JSON.stringify(body), {
         status,
@@ -389,6 +399,20 @@ export function catalogApi(
       })
     if (url.pathname === '/api/v1/me') {
       return json(options.me ?? ME_ARCHITECT)
+    }
+    // a write of the columns, joins, saved filters and saved views needs the version read (428 without, 412 when stale)
+    const configuration = new RegExp(`^/api/v1/catalogs/${catalog.id}/(columns|joins|filters|views)(/.*)?$`).test(url.pathname)
+    if (configuration && ['PUT', 'POST', 'DELETE'].includes(method)) {
+      if (ifMatch === null || options.answer428) {
+        return json({ type: 'urn:oea:problem:precondition-required', title: 'If-Match required', status: 428 }, 428)
+      }
+      if (staleOnce) {
+        staleOnce = false
+        catalog.version += 1
+      }
+      if (ifMatch !== `"${catalog.version}"`) {
+        return json({ type: 'urn:oea:problem:stale-version', title: 'Changed meanwhile', status: 412, currentVersion: catalog.version }, 412)
+      }
     }
     if (url.pathname === '/api/v1/catalogs') {
       return json(CATALOGS)
@@ -424,6 +448,7 @@ export function catalogApi(
     if (url.pathname === `/api/v1/catalogs/${catalog.id}/joins` && method === 'POST') {
       joinCount += 1
       catalog.joinDefinitions.push({ ...(body as Join), id: `f0000000-0000-4000-8000-1000000000${String(joinCount).padStart(2, '0')}`, available: true } as Join)
+      catalog.version += 1
       return json(catalog, 201)
     }
     const joinPath = new RegExp(`^/api/v1/catalogs/${catalog.id}/joins/([0-9a-f-]+)$`).exec(url.pathname)
@@ -437,6 +462,7 @@ export function catalogApi(
       } else {
         catalog.joinDefinitions[index] = { ...(body as Join), id: joinPath[1]!, available: true } as Join
       }
+      catalog.version += 1
       return json(catalog)
     }
     if (url.pathname === `/api/v1/catalogs/${catalog.id}/filters` && method === 'POST') {
@@ -449,6 +475,7 @@ export function catalogApi(
       }
       filterCount += 1
       catalog.savedFilters.push({ ...saved, id: `f1000000-0000-4000-8000-1000000000${String(filterCount).padStart(2, '0')}`, available: true } as SavedFilter)
+      catalog.version += 1
       return json(catalog, 201)
     }
     if (url.pathname === `/api/v1/catalogs/${catalog.id}/views` && method === 'POST') {
@@ -461,6 +488,7 @@ export function catalogApi(
         catalog.savedViews.forEach((view) => (view.isDefault = false))
       }
       catalog.savedViews.push({ ...saved, id: `f2000000-0000-4000-8000-1000000000${String(viewCount).padStart(2, '0')}`, available: true })
+      catalog.version += 1
       return json(catalog, 201)
     }
     const viewPath = new RegExp(`^/api/v1/catalogs/${catalog.id}/views/([0-9a-f-]+)$`).exec(url.pathname)
@@ -478,11 +506,13 @@ export function catalogApi(
         }
         catalog.savedViews[index] = { ...changed, id: viewPath[1]!, available: true }
       }
+      catalog.version += 1
       return json(catalog)
     }
     const filterPath = new RegExp(`^/api/v1/catalogs/${catalog.id}/filters/([0-9a-f-]+)$`).exec(url.pathname)
     if (filterPath && method === 'DELETE') {
       catalog.savedFilters = catalog.savedFilters.filter((filter) => filter.id !== filterPath[1])
+      catalog.version += 1
       return json(catalog)
     }
     if (url.pathname === `/api/v1/metamodel/metatypes/${APPLICATION_COMPONENT.id}`) {
@@ -494,6 +524,7 @@ export function catalogApi(
         return json({ type: 'urn:oea:problem:validation-failed', title: 'Invalid catalog', status: 422, invalidFields: ['columns'] }, 422)
       }
       catalog.columns = columns.map((column) => ({ ...column, available: true }))
+      catalog.version += 1
       return json(catalog)
     }
     if (url.pathname === '/api/v1/i18n/de') {

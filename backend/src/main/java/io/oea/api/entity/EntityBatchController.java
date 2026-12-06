@@ -1,5 +1,6 @@
 package io.oea.api.entity;
 
+import io.oea.api.IfMatch;
 import io.oea.api.BatchValidationErrors;
 import io.oea.api.ContractViolationResponse;
 import io.oea.api.generated.EntitiesWriteApi;
@@ -138,7 +139,7 @@ public class EntityBatchController implements EntitiesWriteApi {
 			probePath = "/api/v1/entities/2000000001", probeBody = "{}")
 	public ResponseEntity<EntityDeletionResult> deleteEntity(Integer id, String ifMatch) {
 		return ResponseEntity.ok(new EntityDeletionResult()
-			.deleted(this.deletions.delete(principal(), id, EntityHistoryController.expectedVersion(ifMatch))));
+			.deleted(this.deletions.delete(principal(), id, IfMatch.expectedVersion(ifMatch))));
 	}
 
 	@Override
@@ -148,7 +149,7 @@ public class EntityBatchController implements EntitiesWriteApi {
 			probePath = "/api/v1/entities/2000000002/undelete", probeBody = "{}")
 	public ResponseEntity<EntityUndeleteResult> restoreDeletedEntity(Integer id, String ifMatch) {
 		EntityUndeletion.Result result = this.deletions.undelete(principal(), id,
-				EntityHistoryController.expectedVersion(ifMatch));
+				IfMatch.expectedVersion(ifMatch));
 		return ResponseEntity.ok(new EntityUndeleteResult().restored(result.restored())
 			.movedToTopLevel(result.movedToTopLevel())
 			.notRestored(result.notRestored()
@@ -163,7 +164,7 @@ public class EntityBatchController implements EntitiesWriteApi {
 	public ResponseEntity<EntityParentResult> setEntityParent(Integer id, String ifMatch,
 			EntityParentUpdate request) {
 		EntityHierarchy.ParentResult result = this.hierarchy.setParent(principal(), id, request.getParentEntityId(),
-				EntityHistoryController.expectedVersion(ifMatch));
+				IfMatch.expectedVersion(ifMatch));
 		EntityHierarchy.Composition composition = result.composition();
 		return ResponseEntity.ok(new EntityParentResult(result.entityId(), result.version(), result.parentEntityId(),
 				new EntityParentResultComposition(composition.created(), composition.connectionId(),
@@ -183,7 +184,7 @@ public class EntityBatchController implements EntitiesWriteApi {
 
 	@Override
 	public ResponseEntity<Void> deleteStructuringAid(Integer id, String ifMatch) {
-		this.hierarchy.deleteStructuringAid(principal(), id, EntityHistoryController.expectedVersion(ifMatch));
+		this.hierarchy.deleteStructuringAid(principal(), id, IfMatch.expectedVersion(ifMatch));
 		return ResponseEntity.noContent().build();
 	}
 

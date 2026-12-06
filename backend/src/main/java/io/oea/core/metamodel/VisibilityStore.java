@@ -38,7 +38,7 @@ public class VisibilityStore {
 	}
 
 	/** The person metatype with its name; both {@code null} while none is set. */
-	public record PersonMetatypeRow(UUID metatypeId, String metatypeName) {
+	public record PersonMetatypeRow(UUID metatypeId, String metatypeName, int version) {
 	}
 
 	/** The roles of the properties with their access, by role. */
@@ -161,13 +161,13 @@ public class VisibilityStore {
 
 	public PersonMetatypeRow personMetatype() {
 		return this.jdbc.queryForObject("""
-				SELECT s.person_metatype_id, m.name FROM visibility_settings s
+				SELECT s.person_metatype_id, m.name, s.person_metatype_version FROM visibility_settings s
 				LEFT JOIN metatypes m ON m.id = s.person_metatype_id WHERE s.id = 1""",
-				(rs, n) -> new PersonMetatypeRow(rs.getObject(1, UUID.class), rs.getString(2)));
+				(rs, n) -> new PersonMetatypeRow(rs.getObject(1, UUID.class), rs.getString(2), rs.getInt(3)));
 	}
 
 	public void setPersonMetatype(UUID metatypeId) {
-		this.jdbc.update("UPDATE visibility_settings SET person_metatype_id = ? WHERE id = 1", metatypeId);
+		this.jdbc.update("UPDATE visibility_settings SET person_metatype_id = ?, person_metatype_version = person_metatype_version + 1 WHERE id = 1", metatypeId);
 	}
 
 }

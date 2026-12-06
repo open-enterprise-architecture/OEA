@@ -47,7 +47,16 @@ async function open(
   location: string,
   applications: Application[] = APPLICATIONS,
   throttledFor?: number,
-  options: { me?: unknown; catalog?: unknown; metatypes?: unknown[]; rejectCursors?: boolean; queryFails?: 503 | 500; unreadable?: string[] } = {},
+  options: {
+    me?: unknown
+    catalog?: unknown
+    metatypes?: unknown[]
+    rejectCursors?: boolean
+    queryFails?: 503 | 500
+    unreadable?: string[]
+    staleOnce?: boolean
+    answer428?: boolean
+  } = {},
 ): Promise<Mounted> {
   const recorded: CatalogRequest[] = []
   const fetchFn = catalogApi(applications, { recorded, throttledFor, ...options })
@@ -361,6 +370,35 @@ describe('CatalogPage columns', () => {
     input.dispatchEvent(new Event('input'))
     await flushPromises()
   }
+
+  // spec platform/optimistic-locking "Two architects edit the same catalog"
+  it('saves the columns with the version of the catalog, and a stale save shows the notice and keeps the input', async () => {
+    const { wrapper, recorded } = await open(CATALOG_PATH, APPLICATIONS, undefined, { staleOnce: true })
+    await configure(wrapper)
+    await type('Status', 'Operational Status')
+    await press(document.body.querySelector('[data-testid="columns-save"]'))
+    expect(recorded.filter((request) => request.method === 'PUT').map((request) => request.ifMatch)).toEqual(['"3"'])
+    expect(document.body.querySelector('[data-testid="stale-version-notice"]')?.textContent).toContain('Changed by someone else meanwhile')
+    expect(row('Status').querySelector<HTMLInputElement>('[data-testid="column-label"] input, input[data-testid="column-label"]')?.value).toBe('Operational Status')
+
+    // "Reload" reads the catalog and opens the dialog anew with the current state
+    await press(document.body.querySelector('[data-testid="stale-version-reload"]'))
+    expect(document.body.querySelector('[data-testid="stale-version-notice"]')).toBeNull()
+    await type('Status', 'Operational Status')
+    await press(document.body.querySelector('[data-testid="columns-save"]'))
+    expect(recorded.filter((request) => request.method === 'PUT').map((request) => request.ifMatch)).toEqual(['"3"', '"4"'])
+    expect(headers(wrapper)).toContain('Operational Status')
+    wrapper.unmount()
+  })
+
+  it('shows the generic error, not the notice, for the columns answered with 428', async () => {
+    const { wrapper } = await open(CATALOG_PATH, APPLICATIONS, undefined, { answer428: true })
+    await configure(wrapper)
+    await press(document.body.querySelector('[data-testid="columns-save"]'))
+    expect(document.body.querySelector('[data-testid="stale-version-notice"]')).toBeNull()
+    expect(document.body.querySelector('[data-testid="columns-failure"]')).not.toBeNull()
+    wrapper.unmount()
+  })
 
   // "Built-in and custom attributes"
   it('offers every system field and every mapped property', async () => {
@@ -975,6 +1013,45 @@ describe('CatalogPage views', () => {
     expect(router.currentRoute.value.query.view).toBeUndefined()
     expect(router.currentRoute.value.query.sort).toBe('name:desc')
     expect(names(wrapper)).toEqual(['Intranet', 'ERP', 'CRM System'])
+    wrapper.unmount()
+  })
+
+  // spec platform/optimistic-locking "Adding a view to a changed catalog", "Conflict on the screen"
+  it('sends the version of the catalog with a new view and the new version with the next write', async () => {
+    const { wrapper, recorded } = await open(CATALOG_PATH)
+    for (const name of ['Compact view', 'Second view']) {
+      await click(wrapper, '[data-testid="view-save"]')
+      await type('view-save-name', name)
+      await press('view-save-submit')
+    }
+    expect(recorded.filter((request) => request.method === 'POST').map((request) => request.ifMatch)).toEqual(['"3"', '"4"'])
+    wrapper.unmount()
+  })
+
+  it('rejects a view for a catalog that was changed meanwhile, keeps the name, and saves it with the current version after "Reload"', async () => {
+    const { wrapper, recorded } = await open(CATALOG_PATH, APPLICATIONS, undefined, { staleOnce: true })
+    await click(wrapper, '[data-testid="view-save"]')
+    await type('view-save-name', 'Compact view')
+    await press('view-save-submit')
+    expect(document.body.querySelector('[data-testid="stale-version-notice"]')?.textContent).toContain('Changed by someone else meanwhile')
+    expect(document.body.querySelector<HTMLInputElement>('[data-testid="view-save-name"]')?.value ?? '').toBe('Compact view')
+    // no view was saved
+    expect(wrapper.findAllComponents({ name: 'Select' }).some((candidate) => candidate.vm.$attrs['data-testid'] === 'view-select')).toBe(false)
+    await press('stale-version-reload')
+    expect(document.body.querySelector('[data-testid="stale-version-notice"]')).toBeNull()
+    await press('view-save-submit')
+    expect(recorded.filter((request) => request.method === 'POST').map((request) => request.ifMatch)).toEqual(['"3"', '"4"'])
+    expect(itemLabels(wrapper, 'view-select')).toEqual(['All columns', 'Compact view'])
+    wrapper.unmount()
+  })
+
+  it('shows the generic error, not the notice, for a view answered with 428', async () => {
+    const { wrapper } = await open(CATALOG_PATH, APPLICATIONS, undefined, { answer428: true })
+    await click(wrapper, '[data-testid="view-save"]')
+    await type('view-save-name', 'Compact view')
+    await press('view-save-submit')
+    expect(document.body.querySelector('[data-testid="stale-version-notice"]')).toBeNull()
+    expect(document.body.querySelector('[data-testid="view-save-error"]')).not.toBeNull()
     wrapper.unmount()
   })
 

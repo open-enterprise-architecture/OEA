@@ -65,6 +65,7 @@ import io.oea.app.history.InvalidRestoreSelectionException;
 import io.oea.app.history.NothingToRestoreException;
 import io.oea.app.history.PreconditionRequiredException;
 import io.oea.app.history.StaleEntityVersionException;
+import io.oea.app.shared.StaleVersionException;
 import io.oea.app.solution.MergeRequiredException;
 import io.oea.app.solution.SolutionCompletedException;
 import io.oea.config.security.OeaAuthentication;
@@ -592,9 +593,21 @@ public class ApiExceptionHandler {
 
 	@ExceptionHandler(StaleEntityVersionException.class)
 	ResponseEntity<ProblemDetail> staleEntityVersion(StaleEntityVersionException ex) {
-		ProblemDetail problem = problem(HttpStatus.PRECONDITION_FAILED, "stale-version", "Changed meanwhile",
-				ex.getMessage());
-		problem.setProperty("currentVersion", ex.getCurrentVersion());
+		return staleVersion(ex.getMessage(), ex.getCurrentVersion());
+	}
+
+	/** A write of a shared mutable resource with another version than the current one (ADR-052). */
+	@ExceptionHandler(StaleVersionException.class)
+	ResponseEntity<ProblemDetail> staleVersion(StaleVersionException ex) {
+		return staleVersion(ex.getMessage(), ex.getCurrentVersion());
+	}
+
+	/** The one answer of a stale {@code If-Match}: 412 {@code stale-version} with the current version. */
+	private static ResponseEntity<ProblemDetail> staleVersion(String detail, Number currentVersion) {
+		ProblemDetail problem = problem(HttpStatus.PRECONDITION_FAILED, "stale-version", "Changed meanwhile", detail);
+		if (currentVersion != null) {
+			problem.setProperty("currentVersion", currentVersion);
+		}
 		return ResponseEntity.status(HttpStatus.PRECONDITION_FAILED).body(problem);
 	}
 
@@ -807,12 +820,7 @@ public class ApiExceptionHandler {
 					ex.getInvalidFields());
 			case NAME_TAKEN -> catalogProblem("diagram-name-taken", "Diagram name taken", ex.getMessage(),
 					ex.getInvalidFields());
-			case STALE_VERSION -> {
-				ProblemDetail problem = problem(HttpStatus.PRECONDITION_FAILED, "stale-version", "Changed meanwhile",
-						ex.getMessage());
-				problem.setProperty("currentVersion", ex.getCurrentVersion());
-				yield ResponseEntity.status(HttpStatus.PRECONDITION_FAILED).body(problem);
-			}
+			case STALE_VERSION -> staleVersion(ex.getMessage(), ex.getCurrentVersion());
 			case PRECONDITION_REQUIRED -> preconditionRequired(new PreconditionRequiredException(ex.getMessage()));
 			case NOT_DELETED -> ResponseEntity.status(HttpStatus.CONFLICT)
 				.body(problem(HttpStatus.CONFLICT, "diagram-not-deleted", "Diagram not deleted", ex.getMessage()));
@@ -961,12 +969,7 @@ public class ApiExceptionHandler {
 				problem.setProperty("invalidFields", ex.getInvalidFields());
 				yield ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
 			}
-			case STALE_VERSION -> {
-				ProblemDetail problem = problem(HttpStatus.PRECONDITION_FAILED, "stale-version", "Changed meanwhile",
-						ex.getMessage());
-				problem.setProperty("currentVersion", ex.getCurrentVersion());
-				yield ResponseEntity.status(HttpStatus.PRECONDITION_FAILED).body(problem);
-			}
+			case STALE_VERSION -> staleVersion(ex.getMessage(), ex.getCurrentVersion());
 			case PRECONDITION_REQUIRED -> preconditionRequired(new PreconditionRequiredException(ex.getMessage()));
 			case SOLUTION_COMPLETED -> ResponseEntity.status(HttpStatus.CONFLICT)
 				.body(problem(HttpStatus.CONFLICT, "solution-completed", "Solution completed", ex.getMessage()));

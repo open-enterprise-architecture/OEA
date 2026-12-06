@@ -2,7 +2,7 @@
 identifier: catalog
 name_de: Katalog
 name_en: Catalog
-version: 0.7.0
+version: 0.8.0
 status: draft
 maturity: initial
 owner_role: Lead Enterprise Architect
@@ -113,6 +113,7 @@ As implemented (change us-053-saved-views, owner decisions 2026-11-06), a SavedV
 | scope | enum | required | `instance` | `[instance, personal]` | Visibility of the catalog |
 | createdBy | reference | required | | target: person | Creating person |
 | createdAt | datetime | required | | ISO 8601, UTC | Time of creation |
+| version | integer | required | 1 | >= 1; raised by every change by one (ADR-052) | Version for optimistic locking: the `If-Match` of every write, also the `ETag` (V60); one version for the columns, joins, saved filters and saved views together, shared and personal catalogs alike |
 | lastModifiedAt | datetime | required | | ISO 8601, UTC | Time of last modification |
 | lastModifiedBy | reference | required | | target: person | Person who made the last modification |
 
@@ -302,3 +303,4 @@ savedViews:
 | 0.5.0 | 2026-11-05 | Change us-080-connection-catalogs | Connection metatype as primary entity type; ColumnConfig `endpoint`; BR-11 |
 | 0.4.0 | 2026-11-05 | Change us-048-catalog-joins | JoinDefinition as implemented: metatype IDs, `aggregateLabel` dropped, limits; BR-02, BR-03 sharpened, BR-10 |
 | 0.3.0 | 2026-11-05 | Change us-047-configure-columns | ColumnConfig as implemented: `field` or `propertyDefId` instead of `attributeName`, list order instead of `sortOrder`; BR-07 to BR-09; stale columns |
+| 0.8.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Attribute `version` of the catalog (V60, ADR-052) |

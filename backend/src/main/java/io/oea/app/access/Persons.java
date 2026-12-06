@@ -5,6 +5,7 @@ import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.Sessions;
 import io.oea.app.security.SetupPhase;
 import io.oea.app.shared.InvalidAccessRequestException;
+import io.oea.app.shared.Versions;
 import io.oea.audit.AuditEvent;
 import io.oea.audit.AuditWriter;
 import io.oea.core.access.PersonLinkTrigger;
@@ -14,6 +15,7 @@ import io.oea.core.domain.person.PersonIdentity;
 import io.oea.core.repository.AuthProviderRepository;
 import io.oea.core.repository.PersonIdentityRepository;
 import io.oea.core.repository.PersonRepository;
+import io.oea.core.shared.RowVersions;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -30,6 +32,8 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class Persons {
+
+	private final Versions versions;
 
 	private final PersonRepository persons;
 
@@ -49,7 +53,8 @@ public class Persons {
 
 	public Persons(PersonRepository persons, PersonIdentityRepository identities, AuthProviderRepository providers,
 			SetupPhase setupPhase, AuditWriter audit, Clock clock, PersonLinkTrigger links,
-			PersonLinkMappings linkMappings) {
+			PersonLinkMappings linkMappings, Versions versions) {
+		this.versions = versions;
 		this.linkMappings = linkMappings;
 		this.links = links;
 		this.persons = persons;
@@ -62,12 +67,12 @@ public class Persons {
 
 	/** A person as shown to administrators. */
 	public record PersonView(long id, String personType, String name, String email, String status, Instant createdAt,
-			Integer entityId, Integer mappedEntityId, PersonLinkMappings.Conflict mappingConflict) {
+			Integer entityId, Integer mappedEntityId, PersonLinkMappings.Conflict mappingConflict, int version) {
 
 		static PersonView of(Person person, Map<Long, PersonLinkMappings.Conflict> conflicts) {
 			return new PersonView(person.getId(), person.getPersonType(), person.getName(), person.getEmail(),
 					person.getStatus().name().toLowerCase(Locale.ROOT), person.getCreatedAt(), person.getEntityId(),
-					person.getMappedEntityId(), conflicts.get(person.getId()));
+					person.getMappedEntityId(), conflicts.get(person.getId()), person.getVersion());
 		}
 
 		/** Where the effective link comes from: {@code manual}, {@code mapping} or {@code null}. */
@@ -79,11 +84,12 @@ public class Persons {
 
 	/** An identity binding as shown to administrators. */
 	public record IdentityView(UUID id, UUID authProviderId, String issuer, String subject, String linkMethod,
-			Instant linkedAt, Instant lastLoginAt) {
+			Instant linkedAt, Instant lastLoginAt, int version) {
 
 		static IdentityView of(PersonIdentity identity) {
 			return new IdentityView(identity.getId(), identity.getAuthProviderId(), identity.getIssuer(),
-					identity.getSubject(), identity.getLinkMethod(), identity.getLinkedAt(), identity.getLastLoginAt());
+					identity.getSubject(), identity.getLinkMethod(), identity.getLinkedAt(), identity.getLastLoginAt(),
+					identity.getVersion());
 		}
 
 	}
@@ -143,10 +149,11 @@ public class Persons {
 	}
 
 	@Transactional
-	public void unbind(OeaPrincipal principal, long personId, UUID identityId) {
+	public void unbind(OeaPrincipal principal, long personId, UUID identityId, Long expectedVersion) {
 		PersonIdentity identity = this.identities.findById(identityId)
 			.filter((candidate) -> candidate.getPersonId() == personId)
 			.orElseThrow(() -> new NoSuchElementException("no identity " + identityId));
+		this.versions.check(RowVersions.Row.PERSON_IDENTITY, identityId, "identity binding", expectedVersion);
 		this.identities.delete(identity);
 		this.identities.flush();
 		this.links.changed();

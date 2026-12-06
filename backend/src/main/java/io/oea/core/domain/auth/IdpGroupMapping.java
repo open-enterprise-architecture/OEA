@@ -19,6 +19,10 @@ public class IdpGroupMapping extends NewAwareEntity<UUID> {
 	@Id
 	private UUID id;
 
+	/** The version for optimistic locking; raised by the writes of the application layer (ADR-052), never by JPA. */
+	@Column(name = "version", insertable = false, updatable = false)
+	private int version = 1;
+
 	@Column(name = "auth_provider_id", nullable = false)
 	private UUID authProviderId;
 
@@ -148,6 +152,10 @@ public class IdpGroupMapping extends NewAwareEntity<UUID> {
 
 	public Instant getLastMatchedAt() {
 		return this.lastMatchedAt;
+	}
+
+	public int getVersion() {
+		return this.version;
 	}
 
 }

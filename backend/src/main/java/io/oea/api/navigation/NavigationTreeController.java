@@ -1,6 +1,7 @@
 package io.oea.api.navigation;
 
 import io.oea.api.ContractViolationResponse;
+import io.oea.api.IfMatch;
 import io.oea.api.generated.ViewsNavigationApi;
 import io.oea.api.generated.model.BrowserCurrentState;
 import io.oea.api.generated.model.BrowserItem;
@@ -101,13 +102,14 @@ public class NavigationTreeController implements ViewsNavigationApi {
 
 	@Override
 	@ContractViolationResponse(status = 422, title = "Invalid folder", detail = "Some fields are invalid.")
-	public ResponseEntity<TreeNode> renameTreeNode(UUID nodeId, TreeNodeRename request) {
-		return ResponseEntity.ok(node(this.tree.rename(principal(), nodeId, request.getName())));
+	public ResponseEntity<TreeNode> renameTreeNode(UUID nodeId, String ifMatch, TreeNodeRename request) {
+		return ResponseEntity.ok(node(this.tree.rename(principal(), nodeId, IfMatch.expectedVersion(ifMatch),
+				request.getName())));
 	}
 
 	@Override
-	public ResponseEntity<TreeNode> deleteTreeNode(UUID nodeId) {
-		return ResponseEntity.ok(node(this.tree.delete(principal(), nodeId)));
+	public ResponseEntity<TreeNode> deleteTreeNode(UUID nodeId, String ifMatch) {
+		return ResponseEntity.ok(node(this.tree.delete(principal(), nodeId, IfMatch.expectedVersion(ifMatch))));
 	}
 
 	@Override
@@ -120,32 +122,33 @@ public class NavigationTreeController implements ViewsNavigationApi {
 	}
 
 	@Override
-	public ResponseEntity<TreeNode> removeTreeNodeItem(UUID nodeId, UUID itemId) {
-		return ResponseEntity.ok(node(this.tree.removeItem(principal(), nodeId, itemId)));
+	public ResponseEntity<TreeNode> removeTreeNodeItem(UUID nodeId, UUID itemId, String ifMatch) {
+		return ResponseEntity.ok(node(this.tree.removeItem(principal(), nodeId, itemId,
+				IfMatch.expectedVersion(ifMatch))));
 	}
 
 	@Override
 	@ContractViolationResponse(status = 422, title = "Invalid move", detail = "Some fields are invalid.")
-	public ResponseEntity<TreeNode> moveTreeNode(UUID nodeId, TreeNodeMove request) {
-		return ResponseEntity.ok(node(this.tree.moveNode(principal(), nodeId, request.getParentId(),
-				request.getPosition())));
+	public ResponseEntity<TreeNode> moveTreeNode(UUID nodeId, String ifMatch, TreeNodeMove request) {
+		return ResponseEntity.ok(node(this.tree.moveNode(principal(), nodeId, IfMatch.expectedVersion(ifMatch),
+				request.getParentId(), request.getPosition())));
 	}
 
 	@Override
 	@ContractViolationResponse(status = 422, title = "Invalid move", detail = "Some fields are invalid.")
-	public ResponseEntity<TreeNode> moveTreeNodeItem(UUID nodeId, UUID itemId, TreeNodeItemMove request) {
-		return ResponseEntity.ok(node(this.tree.moveItem(principal(), nodeId, itemId, request.getNodeId(),
-				request.getPosition())));
+	public ResponseEntity<TreeNode> moveTreeNodeItem(UUID nodeId, UUID itemId, String ifMatch, TreeNodeItemMove request) {
+		return ResponseEntity.ok(node(this.tree.moveItem(principal(), nodeId, itemId, IfMatch.expectedVersion(ifMatch),
+				request.getNodeId(), request.getPosition())));
 	}
 
 	private static TreeNode node(NavigationTree.Folder folder) {
-		return new TreeNode(folder.id(), folder.name(), folder.parentId(), folder.sortOrder(),
+		return new TreeNode(folder.version(), folder.id(), folder.name(), folder.parentId(), folder.sortOrder(),
 				folder.items().stream().map(NavigationTreeController::item).toList(),
 				folder.children().stream().map(NavigationTreeController::node).toList());
 	}
 
 	private static TreeNodeItem item(NavigationTree.Entry entry) {
-		return new TreeNodeItem(entry.id(), TreeNodeItem.ItemTypeEnum.fromValue(entry.itemType()),
+		return new TreeNodeItem(entry.version(), entry.id(), TreeNodeItem.ItemTypeEnum.fromValue(entry.itemType()),
 				entry.referenceId(), entry.entityId(), entry.displayLabel(), entry.sortOrder(), entry.name(),
 				(entry.scope() != null) ? CatalogScope.fromValue(entry.scope()) : null, entry.deleted());
 	}

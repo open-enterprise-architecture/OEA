@@ -14,6 +14,9 @@ Fails (exit code 1) if
   declares no ``maxLength``; properties with ``enum`` or ``const`` and with a ``format`` of
   ``uuid``, ``date``, ``date-time``, ``uri``, ``email`` or ``binary`` are exempt,
 - a component schema with the paging member ``page`` (``PageMeta``) has no array property ``items``,
+- an implemented ``PUT``, ``PATCH`` or ``DELETE`` outside ``/me/`` has no required ``If-Match`` header,
+  an operation with a required ``If-Match`` lacks the responses 412 and 428, or an operation uses an
+  optional ``If-Match`` (ADR-052; planned operations are exempt from the first rule only),
 - an allowlist entry matches no violation any more (the element is gone or follows the rule now).
   The allowlists therefore can only shrink.
 
@@ -29,6 +32,7 @@ from pathlib import Path
 
 HTTP_METHODS = ("get", "put", "post", "delete", "patch")
 BODY_METHODS = ("post", "put", "patch")
+WRITE_METHODS = ("put", "patch", "delete")
 EXEMPT_FORMATS = {"uuid", "date", "date-time", "uri", "email", "binary"}
 
 # Rule 1: planned operations whose path parameter `id` is not a UUID. The shared parameter
@@ -229,6 +233,42 @@ def envelopes_without_items(bundle: dict) -> set[str]:
     return found
 
 
+def if_match(bundle: dict, path_item: dict, operation: dict) -> str | None:
+    """`required` or `optional` for an If-Match parameter of the operation (also at path level), else None."""
+    found = None
+    for parameter in path_item.get("parameters", []) + operation.get("parameters", []):
+        parameter = schema_node(bundle, parameter)
+        if parameter.get("in") == "header" and parameter.get("name", "").lower() == "if-match":
+            if not parameter.get("required", False):
+                return "optional"
+            found = "required"
+    return found
+
+
+def if_match_violations(bundle: dict) -> list[str]:
+    """Violations of the rule of ADR-052 on the operations of the contract."""
+    errors: list[str] = []
+    for path, item in bundle.get("paths", {}).items():
+        for method in HTTP_METHODS:
+            operation = item.get(method)
+            if operation is None:
+                continue
+            name = f"{method.upper()} {path} ({operation['operationId']})"
+            state = if_match(bundle, item, operation)
+            if state == "optional":
+                errors.append(f"optional If-Match, it must be required: {name}")
+            if state == "optional":
+                continue
+            if state == "required":
+                missing = [code for code in ("412", "428") if code not in operation.get("responses", {})]
+                if missing:
+                    errors.append(f"If-Match without the response {' and '.join(missing)}: {name}")
+            elif method in WRITE_METHODS and not path.startswith("/me/") \
+                    and operation.get("x-oea-status") != "planned":
+                errors.append(f"write of a shared resource without the required If-Match: {name}")
+    return errors
+
+
 def apply_allowlist(rule: str, found: set[str], allowlist: dict[str, str], errors: list[str]) -> None:
     for key in sorted(found - allowlist.keys()):
         errors.append(f"{rule}: {key}")
@@ -244,6 +284,7 @@ def check(bundle: dict, id_allowlist: dict[str, str], gap_allowlist: dict[str, s
     apply_allowlist("request string property without maxLength", string_gaps(bundle), gap_allowlist, errors)
     apply_allowlist("page envelope without an items array", envelopes_without_items(bundle), envelope_allowlist,
                     errors)
+    errors.extend(f"If-Match rule: {error}" for error in if_match_violations(bundle))
     return errors
 
 

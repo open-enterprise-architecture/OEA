@@ -88,3 +88,4 @@ In `.opencode/commands/`:
 | [ADR-049](./ADR-049-organization-extensions-of-packages.md) | Organization Extensions of Package Metamodel Content | accepted | 2026-10-31 | – (refines ADR-002) |
 | [ADR-050](./ADR-050-service-account-access-tokens.md) | Access Tokens of Service Accounts | accepted | 2026-11-14 | – |
 | [ADR-051](./ADR-051-backend-module-cut.md) | Backend Module Cut — Feature Packages, Access Between Features, SQL Only in Core | accepted | 2026-11-16 | ADR-027, ADR-028 (partially) |
+| [ADR-052](./ADR-052-optimistic-locking-shared-resources.md) | Optimistic Locking on Shared Mutable Resources | accepted | 2026-12-06 | – (refines ADR-016) |

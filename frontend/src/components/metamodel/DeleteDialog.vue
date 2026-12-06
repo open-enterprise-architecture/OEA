@@ -19,7 +19,7 @@ const props = defineProps<{
   /** The message of a 409 `in-use` with the count, where the generic one does not fit (a layer). */
   inUse?: (count: number | undefined) => string
   version?: number
-  run: (version: number | undefined, decisions: SolutionDecision[]) => Promise<WriteOutcome<void>>
+  run: (version: number, decisions: SolutionDecision[]) => Promise<WriteOutcome<void>>
 }>()
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ done: []; stale: [] }>()
@@ -46,6 +46,9 @@ function chosen(): SolutionDecision[] {
 }
 
 async function confirm(version: number | undefined) {
+  if (version === undefined) {
+    return
+  }
   failure.value = undefined
   submitting.value = true
   try {

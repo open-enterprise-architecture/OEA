@@ -24,7 +24,7 @@ describe('DeleteDialog', () => {
       title: 'Delete',
       description: 'Delete it?',
       version: 3,
-      run: (version: number | undefined) => deleteMetatype(IDS.zone, version, api.fetch),
+      run: (version: number) => deleteMetatype(IDS.zone, version, api.fetch),
     })
     void wrapper
     confirmButton().click()
@@ -42,7 +42,7 @@ describe('DeleteDialog', () => {
       title: 'Delete',
       description: 'Delete it?',
       version: 1,
-      run: (version: number | undefined) => deletePropertyDefinition(IDS.owner, version, api.fetch),
+      run: (version: number) => deletePropertyDefinition(IDS.owner, version, api.fetch),
     })
     confirmButton().click()
     await flushPromises()
@@ -56,7 +56,7 @@ describe('DeleteDialog', () => {
       title: 'Delete',
       description: 'Delete it?',
       version: 1,
-      run: (version: number | undefined) => deleteMetatype(IDS.cloudZone, version, api.fetch),
+      run: (version: number) => deleteMetatype(IDS.cloudZone, version, api.fetch),
     })
     api.changeElsewhere(IDS.cloudZone, 'CL')
     confirmButton().click()

@@ -3,6 +3,7 @@ package io.oea.app.catalog;
 import io.oea.app.metamodel.AllowedConnections;
 import io.oea.app.metamodel.PackageImporter;
 import io.oea.app.security.OeaPrincipal;
+import io.oea.app.shared.StaleVersionException;
 import io.oea.app.security.PermissionDeniedException;
 import io.oea.app.security.PermissionResolver;
 import io.oea.app.security.Sessions;
@@ -123,7 +124,7 @@ public class Catalogs {
 	public record Catalog(UUID id, String name, String description, UUID primaryMetatypeId, String primaryMetatypeName,
 			String defaultJoinMode, String scope, long createdById, String createdByName, Instant createdAt,
 			Instant lastModifiedAt, List<Column> columns, List<Join> joins, List<SavedFilter> savedFilters,
-			List<SavedView> savedViews) {
+			List<SavedView> savedViews, int version) {
 	}
 
 	/**
@@ -357,9 +358,9 @@ public class Catalogs {
 	 * another person's personal catalog are answered with 404.
 	 */
 	@Transactional
-	public Catalog updateColumns(OeaPrincipal principal, UUID id, List<Column> columns) {
+	public Catalog updateColumns(OeaPrincipal principal, UUID id, Long expectedVersion, List<Column> columns) {
 		long personId = person(principal);
-		StoredCatalog stored = writable(principal, id);
+		StoredCatalog stored = writable(principal, id, expectedVersion);
 		List<Column> checked = validate(stored.primaryMetatypeId(), (columns != null) ? columns : List.of(), "columns",
 				MAX_COLUMNS, true, this.store.isConnection(stored.primaryMetatypeId(),
 						PackageImporter.INSTANCE_CONFIGURATION).orElse(false));
@@ -377,9 +378,9 @@ public class Catalogs {
 	 * Adds a join (design D2 of us-048-catalog-joins); permissions as for {@link #updateColumns}.
 	 */
 	@Transactional
-	public Catalog addJoin(OeaPrincipal principal, UUID id, JoinInput input) {
+	public Catalog addJoin(OeaPrincipal principal, UUID id, Long expectedVersion, JoinInput input) {
 		long personId = person(principal);
-		StoredCatalog stored = writable(principal, id);
+		StoredCatalog stored = writable(principal, id, expectedVersion);
 		ArrayNode joins = array(stored.joinsJson());
 		Join checked = validate(stored, input, UUID.randomUUID());
 		if (joins.size() >= MAX_JOINS) {
@@ -394,9 +395,9 @@ public class Catalogs {
 
 	/** Replaces the definition of a join and keeps its ID; 404 for an unknown join. */
 	@Transactional
-	public Catalog updateJoin(OeaPrincipal principal, UUID id, UUID joinId, JoinInput input) {
+	public Catalog updateJoin(OeaPrincipal principal, UUID id, UUID joinId, Long expectedVersion, JoinInput input) {
 		long personId = person(principal);
-		StoredCatalog stored = writable(principal, id);
+		StoredCatalog stored = writable(principal, id, expectedVersion);
 		ArrayNode joins = array(stored.joinsJson());
 		int index = indexOfJoin(joins, joinId);
 		Join checked = validate(stored, input, joinId);
@@ -414,9 +415,9 @@ public class Catalogs {
 	 * us-051-catalog-filters). 404 for an unknown join.
 	 */
 	@Transactional
-	public Catalog removeJoin(OeaPrincipal principal, UUID id, UUID joinId) {
+	public Catalog removeJoin(OeaPrincipal principal, UUID id, UUID joinId, Long expectedVersion) {
 		long personId = person(principal);
-		StoredCatalog stored = writable(principal, id);
+		StoredCatalog stored = writable(principal, id, expectedVersion);
 		ArrayNode joins = array(stored.joinsJson());
 		int index = indexOfJoin(joins, joinId);
 		String name = joins.get(index).path("name").asString("");
@@ -473,9 +474,9 @@ public class Catalogs {
 	 * {@value #MAX_SAVED_FILTERS} filters.
 	 */
 	@Transactional
-	public Catalog addFilter(OeaPrincipal principal, UUID id, SavedFilterInput input) {
+	public Catalog addFilter(OeaPrincipal principal, UUID id, Long expectedVersion, SavedFilterInput input) {
 		long personId = person(principal);
-		StoredCatalog stored = writable(principal, id);
+		StoredCatalog stored = writable(principal, id, expectedVersion);
 		String name = (input.name() != null) ? input.name().strip() : "";
 		if (name.isEmpty() || name.length() > FILTER_NAME_MAX_LENGTH
 				|| name.chars().anyMatch(Character::isISOControl)) {
@@ -533,9 +534,9 @@ public class Catalogs {
 
 	/** Removes a saved filter; permissions as for {@link #addFilter}, 404 for an unknown filter. */
 	@Transactional
-	public Catalog removeFilter(OeaPrincipal principal, UUID id, UUID filterId) {
+	public Catalog removeFilter(OeaPrincipal principal, UUID id, UUID filterId, Long expectedVersion) {
 		long personId = person(principal);
-		StoredCatalog stored = writable(principal, id);
+		StoredCatalog stored = writable(principal, id, expectedVersion);
 		ArrayNode filters = array(stored.savedFiltersJson());
 		int index = -1;
 		for (int i = 0; i < filters.size(); i++) {
@@ -615,9 +616,9 @@ public class Catalogs {
 	 * {@link #updateColumns}. With {@code isDefault}, every other view loses its default (BR-06).
 	 */
 	@Transactional
-	public Catalog addView(OeaPrincipal principal, UUID id, SavedViewInput input) {
+	public Catalog addView(OeaPrincipal principal, UUID id, Long expectedVersion, SavedViewInput input) {
 		long personId = person(principal);
-		StoredCatalog stored = writable(principal, id);
+		StoredCatalog stored = writable(principal, id, expectedVersion);
 		ArrayNode views = array(stored.savedViewsJson());
 		UUID viewId = UUID.randomUUID();
 		SavedViewInput checked = checkView(stored, views, input, null);
@@ -631,9 +632,9 @@ public class Catalogs {
 
 	/** Replaces a view and keeps its ID; validation as for {@link #addView}, 404 for an unknown view. */
 	@Transactional
-	public Catalog updateView(OeaPrincipal principal, UUID id, UUID viewId, SavedViewInput input) {
+	public Catalog updateView(OeaPrincipal principal, UUID id, UUID viewId, Long expectedVersion, SavedViewInput input) {
 		long personId = person(principal);
-		StoredCatalog stored = writable(principal, id);
+		StoredCatalog stored = writable(principal, id, expectedVersion);
 		ArrayNode views = array(stored.savedViewsJson());
 		int index = indexOfView(views, viewId);
 		SavedViewInput checked = checkView(stored, views, input, viewId);
@@ -644,9 +645,9 @@ public class Catalogs {
 
 	/** Removes a view; the catalog then has no default if it was the default. 404 for an unknown view. */
 	@Transactional
-	public Catalog removeView(OeaPrincipal principal, UUID id, UUID viewId) {
+	public Catalog removeView(OeaPrincipal principal, UUID id, UUID viewId, Long expectedVersion) {
 		long personId = person(principal);
-		StoredCatalog stored = writable(principal, id);
+		StoredCatalog stored = writable(principal, id, expectedVersion);
 		ArrayNode views = array(stored.savedViewsJson());
 		int index = indexOfView(views, viewId);
 		String name = views.get(index).path("name").asString("");
@@ -822,7 +823,7 @@ public class Catalogs {
 	 * another person's personal catalog are answered with 404. The catalog stays locked until the
 	 * transaction ends, so that concurrent changes of the configuration do not overwrite each other.
 	 */
-	private StoredCatalog writable(OeaPrincipal principal, UUID id) {
+	private StoredCatalog writable(OeaPrincipal principal, UUID id, Long expectedVersion) {
 		long personId = person(principal);
 		boolean manager = this.permissions.permissions(principal).contains(MANAGE_PERMISSION);
 		StoredCatalog stored = this.store.findForUpdate(id).orElse(null);
@@ -833,6 +834,9 @@ public class Catalogs {
 		}
 		if (!visible) {
 			throw new NoSuchElementException("catalog " + id);
+		}
+		if (stored.version() != expectedVersion) {
+			throw new StaleVersionException("catalog", stored.version());
 		}
 		return stored;
 	}
@@ -1072,7 +1076,7 @@ public class Catalogs {
 		return new Catalog(stored.id(), stored.name(), stored.description(), stored.primaryMetatypeId(),
 				stored.primaryMetatypeName(), stored.defaultJoinMode(), stored.scope(), stored.createdById(),
 				stored.createdByName(), stored.createdAt(), stored.lastModifiedAt(), List.copyOf(columns),
-				List.copyOf(joins), List.copyOf(savedFilters), List.copyOf(savedViews));
+				List.copyOf(joins), List.copyOf(savedFilters), List.copyOf(savedViews), stored.version());
 	}
 
 	/** A stored view without ID and availability. */

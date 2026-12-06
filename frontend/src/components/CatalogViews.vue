@@ -16,6 +16,7 @@ import {
   type JoinMode,
 } from '../api/catalogs'
 import { rateLimitMessage } from '../api/problem'
+import StaleVersionNotice from './StaleVersionNotice.vue'
 
 // The views of SCR-020 (US-053; design D5 of us-053-saved-views): the selection of a saved view,
 // "Save view" with the columns of the current table, and the dialog "Views" with "Make default"
@@ -32,6 +33,8 @@ export interface ViewState {
 
 const props = defineProps<{
   catalogId: string
+  /** the version of the catalog read: the `If-Match` of every write of a view (ADR-052) */
+  catalogVersion: number
   views: CatalogSavedView[]
   state: ViewState
   /** The primary columns of the current table, with their shown headers. */
@@ -39,7 +42,8 @@ const props = defineProps<{
   canConfigure: boolean
   fetchFn?: typeof fetch
 }>()
-const emit = defineEmits<{ apply: [view: CatalogSavedView]; leave: []; changed: [catalog: Catalog] }>()
+// `reload`: the catalog was changed by someone else (412); the page reads it again and passes the new version
+const emit = defineEmits<{ apply: [view: CatalogSavedView]; leave: []; changed: [catalog: Catalog]; reload: [] }>()
 const { t } = useI18n()
 
 const ALL = '__all__'
@@ -123,6 +127,12 @@ const description = ref('')
 const makeDefault = ref(false)
 const rows = ref<ColumnRow[]>([])
 const saveError = ref<string>()
+const stale = ref(false)
+
+function reload() {
+  stale.value = false
+  emit('reload')
+}
 const busy = ref(false)
 
 function openSave() {
@@ -169,11 +179,14 @@ async function save() {
         sort: props.state.sort && onShown(props.state.sort.column) ? props.state.sort : null,
         isDefault: makeDefault.value,
       },
+      props.catalogVersion,
       props.fetchFn,
     )
     if (outcome.ok) {
       saving.value = false
       emit('changed', outcome.value)
+    } else if (outcome.rejection.status === 412) {
+      stale.value = true
     } else if (outcome.rejection.status === 422 && outcome.rejection.invalidFields?.includes('name')) {
       saveError.value = t('catalog.views.nameTaken')
     } else {
@@ -196,6 +209,8 @@ async function changeView(action: () => ReturnType<typeof removeCatalogView>) {
     const outcome = await action()
     if (outcome.ok) {
       emit('changed', outcome.value)
+    } else if (outcome.rejection.status === 412) {
+      stale.value = true
     } else {
       manageError.value = rateLimitMessage(outcome.rejection) ?? t('catalog.views.changeFailed')
     }
@@ -205,11 +220,11 @@ async function changeView(action: () => ReturnType<typeof removeCatalogView>) {
 }
 
 function makeDefaultView(view: CatalogSavedView) {
-  return changeView(() => updateCatalogView(props.catalogId, view.id, inputOf(view, true), props.fetchFn))
+  return changeView(() => updateCatalogView(props.catalogId, view.id, inputOf(view, true), props.catalogVersion, props.fetchFn))
 }
 
 function remove(view: CatalogSavedView) {
-  return changeView(() => removeCatalogView(props.catalogId, view.id, props.fetchFn))
+  return changeView(() => removeCatalogView(props.catalogId, view.id, props.catalogVersion, props.fetchFn))
 }
 </script>
 
@@ -282,6 +297,7 @@ function remove(view: CatalogSavedView) {
           </fieldset>
           <p class="text-sm text-muted">{{ t('catalog.views.snapshotHint') }}</p>
           <UCheckbox v-model="makeDefault" data-testid="view-save-default" :label="t('catalog.views.useAsDefault')" />
+          <StaleVersionNotice v-if="stale" @reload="reload" />
           <p v-if="saveError" data-testid="view-save-error" class="text-sm text-error">{{ saveError }}</p>
           <div class="flex justify-end gap-2">
             <UButton color="neutral" variant="ghost" :label="t('catalog.views.cancel')" @click="saving = false" />
@@ -318,6 +334,7 @@ function remove(view: CatalogSavedView) {
             />
           </li>
         </ul>
+        <StaleVersionNotice v-if="stale" class="mt-2" @reload="reload" />
         <p v-if="manageError" class="mt-2 text-sm text-error">{{ manageError }}</p>
       </template>
     </UModal>

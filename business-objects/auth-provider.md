@@ -2,7 +2,7 @@
 identifier: auth-provider
 name_de: Authentifizierungs-Provider
 name_en: Authentication Provider
-version: 0.1.0
+version: 0.3.0
 status: draft
 maturity: initial
 owner_role: Business Engineer
@@ -39,6 +39,7 @@ Persons are bound to a provider through the immutable pair (`issuer`, `subject`)
 | scopes | string | required | `openid profile email` | must contain `openid` | Requested scopes |
 | active | boolean | required | true | | Inactive providers accept no logins |
 | createdAt / updatedAt | datetime | required / optional | | | Change tracking |
+| version | integer | required | 1 | >= 1; raised by one by every change (ADR-052) | Version for optimistic locking: the `If-Match` of the update (V60) |
 
 ## Relationships
 
@@ -104,3 +105,4 @@ With change `us-001-oidc-login` the stored providers are the only source for the
 |---|---|---|---|
 | 0.1.0 | 2026-10-15 | Business Engineer | Initial draft for change `us-013-system-admin-login` (providers via admin API, owner decision 2026-10-15) |
 | 0.2.0 | 2026-10-15 | Business Engineer | Only source for the OIDC login; running logins (change `us-001-oidc-login`) |
+| 0.3.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Attribute `version` (V60, ADR-052) |

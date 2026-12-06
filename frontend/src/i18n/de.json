@@ -166,6 +166,11 @@
     "backendUnreachable": "Das Backend ist nicht erreichbar.",
     "cancel": "Abbrechen",
     "logOut": "Abmelden",
+    "stale": {
+      "description": "Jemand hat dies gespeichert, nachdem du es geöffnet hast. Deine Eingaben bleiben hier stehen, bis du neu lädst; speichere danach erneut.",
+      "reload": "Neu laden",
+      "title": "Zwischenzeitlich von jemand anderem geändert"
+    },
     "tooManyRequests": "Zu viele Anfragen. Versuche es in {seconds} Sekunden noch einmal."
   },
   "createCatalog": {

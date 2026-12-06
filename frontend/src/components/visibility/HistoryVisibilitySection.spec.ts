@@ -41,6 +41,36 @@ describe('HistoryVisibilitySection', () => {
     mounted.splice(0).forEach((wrapper) => wrapper.unmount())
   })
 
+  // spec platform/optimistic-locking "Version after a change", "Conflict on the screen"
+  it('sends the version read, shows the notice for a 412, keeps the draft and sends the current version after "Reload"', async () => {
+    const { wrapper, api } = await mountSection({ staleOn: 'history' })
+    await choose(wrapper, ROLES[0]!.id, 'hide')
+    await wrapper.get('[data-testid="history-visibility-save"]').trigger('click')
+    await flushPromises()
+    expect(api.ifMatches).toEqual([{ resource: 'history', header: '"6"' }])
+    expect(wrapper.find('[data-testid="stale-version-notice"]').exists()).toBe(true)
+    expect(api.historyPuts).toEqual([])
+    expect(mode(wrapper, ROLES[0]!.id)).toBe('hide')
+
+    await wrapper.get('[data-testid="stale-version-reload"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="stale-version-notice"]').exists()).toBe(false)
+    await choose(wrapper, ROLES[0]!.id, 'hide')
+    await wrapper.get('[data-testid="history-visibility-save"]').trigger('click')
+    await flushPromises()
+    expect(api.ifMatches.at(-1)).toEqual({ resource: 'history', header: '"7"' })
+    expect(api.historyPuts).toHaveLength(1)
+  })
+
+  it('shows the generic error for a 428', async () => {
+    const { wrapper } = await mountSection({ answer428: true })
+    await choose(wrapper, ROLES[0]!.id, 'hide')
+    await wrapper.get('[data-testid="history-visibility-save"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="stale-version-notice"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="history-visibility-failure"]').exists()).toBe(true)
+  })
+
   it('shows every role as "Restricted" for a metatype without entries', async () => {
     const { wrapper } = await mountSection()
     for (const role of ROLES) {

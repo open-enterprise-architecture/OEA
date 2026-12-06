@@ -22,7 +22,7 @@ public class PlateauStore {
 	private static final String SELECT = """
 			SELECT p.id, p.name, p.description, p.status, p.succeeds, p.basis, p.valid_from, p.valid_to, p.created_at,
 			       p.created_by, c.name, p.updated_at,
-			       (SELECT count(*) FROM solutions s WHERE s.to_plateau_id = p.id)
+			       (SELECT count(*) FROM solutions s WHERE s.to_plateau_id = p.id), p.version
 			FROM plateaus p JOIN persons c ON c.id = p.created_by
 			""";
 
@@ -44,7 +44,7 @@ public class PlateauStore {
 	/** A plateau with its creator and the number of solutions that target it. */
 	public record PlateauRow(UUID id, String name, String description, String status, UUID succeeds, String basis,
 			LocalDate validFrom, LocalDate validTo, Instant createdAt, long createdById, String createdByName,
-			Instant updatedAt, int solutionCount) {
+			Instant updatedAt, int solutionCount, int version) {
 	}
 
 	/** The fields a write sets. */
@@ -64,7 +64,7 @@ public class PlateauStore {
 	public void update(UUID id, Fields fields, long personId, Instant now) {
 		this.jdbc.update("""
 				UPDATE plateaus SET name = ?, description = ?, succeeds = ?, basis = ?, valid_from = ?, updated_at = ?,
-				                    updated_by = ?
+				                    updated_by = ?, version = version + 1
 				WHERE id = ?""", fields.name(), fields.description(), fields.succeeds(), fields.basis(),
 				date(fields.validFrom()), Timestamp.from(now), personId, id);
 	}
@@ -123,15 +123,15 @@ public class PlateauStore {
 	 * the new one, and their solutions start from it. Returns the IDs of those plateaus.
 	 */
 	public List<UUID> transition(UUID plateauId, UUID oldBaselineId, LocalDate day, long personId, Instant now) {
-		this.jdbc.update("UPDATE plateaus SET status = 'realized', valid_to = ? WHERE id = ?", Date.valueOf(day),
+		this.jdbc.update("UPDATE plateaus SET status = 'realized', valid_to = ?, version = version + 1 WHERE id = ?", Date.valueOf(day),
 				oldBaselineId);
 		this.jdbc.update("""
 				UPDATE plateaus SET status = 'baseline', valid_from = ?, succeeds = NULL, basis = NULL, updated_at = ?,
-				                    updated_by = ?
+				                    updated_by = ?, version = version + 1
 				WHERE id = ?""",
 				Date.valueOf(day), Timestamp.from(now), personId, plateauId);
 		List<UUID> followers = this.jdbc.queryForList("""
-				UPDATE plateaus SET succeeds = ?, updated_at = ?, updated_by = ?
+				UPDATE plateaus SET succeeds = ?, updated_at = ?, updated_by = ?, version = version + 1
 				WHERE succeeds = ? AND id <> ? RETURNING id""", UUID.class, plateauId, Timestamp.from(now), personId,
 				oldBaselineId, plateauId);
 		this.jdbc.update("UPDATE solutions SET from_plateau_id = ? WHERE from_plateau_id = ? AND to_plateau_id <> ?",
@@ -173,7 +173,7 @@ public class PlateauStore {
 		return new PlateauRow(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4),
 				rs.getObject(5, UUID.class), rs.getString(6), (from != null) ? from.toLocalDate() : null,
 				(to != null) ? to.toLocalDate() : null, rs.getTimestamp(9).toInstant(), rs.getLong(10),
-				rs.getString(11), (updated != null) ? updated.toInstant() : null, rs.getInt(13));
+				rs.getString(11), (updated != null) ? updated.toInstant() : null, rs.getInt(13), rs.getInt(14));
 	}
 
 }

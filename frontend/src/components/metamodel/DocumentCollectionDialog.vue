@@ -157,7 +157,7 @@ async function submit(version = props.collection?.version) {
   submitting.value = true
   try {
     const outcome = props.collection
-      ? await updateDocumentCollection(props.collection.id, payload(), version, props.fetchFn)
+      ? await updateDocumentCollection(props.collection.id, payload(), version ?? props.collection.version, props.fetchFn)
       : await createDocumentCollection(payload(), props.fetchFn)
     if (outcome.ok) {
       stale.value = undefined

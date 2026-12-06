@@ -1,5 +1,6 @@
 package io.oea.api.rendering;
 
+import io.oea.api.IfMatch;
 import io.oea.api.generated.RenderingApi;
 import io.oea.api.generated.model.DiagramRenderingSettings;
 import io.oea.api.generated.model.PlantumlServerTest;
@@ -41,7 +42,7 @@ public class RenderingController implements RenderingApi {
 	public ResponseEntity<DiagramRenderingSettings> updateDiagramRenderingSettings(String ifMatch,
 			DiagramRenderingSettings request) {
 		return settings(this.rendering.update(principal(), request.getPlantumlServerUrl(), request.getAllowedHosts(),
-				request.getDrawioEditorUrl(), MetamodelController.expectedVersion(ifMatch)));
+				request.getDrawioEditorUrl(), IfMatch.expectedVersion(ifMatch)));
 	}
 
 	@Override

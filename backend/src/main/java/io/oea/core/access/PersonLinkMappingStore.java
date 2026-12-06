@@ -32,7 +32,7 @@ public class PersonLinkMappingStore {
 	}
 
 	/** The mapping with the name of its property; all {@code null} while unset. */
-	public record Mapping(UUID propertyDefId, String propertyName, String accountAttribute) {
+	public record Mapping(UUID propertyDefId, String propertyName, String accountAttribute, int version) {
 	}
 
 	/** An account that takes part: a human in status invited or active. */
@@ -50,15 +50,15 @@ public class PersonLinkMappingStore {
 	/** The mapping. */
 	public Mapping mapping() {
 		return this.jdbc.queryForObject("""
-				SELECT m.property_def_id, p.name, m.account_attribute
+				SELECT m.property_def_id, p.name, m.account_attribute, m.version
 				FROM person_link_mapping m LEFT JOIN property_definitions p ON p.id = m.property_def_id
 				WHERE m.id = 1""", (rs, n) -> new Mapping(rs.getObject(1, UUID.class), rs.getString(2),
-				(rs.getObject(1) != null) ? rs.getString(3) : null));
+				(rs.getObject(1) != null) ? rs.getString(3) : null, rs.getInt(4)));
 	}
 
 	/** Sets or, with {@code null}, clears the mapping. */
 	public void setMapping(UUID propertyDefId, String accountAttribute) {
-		this.jdbc.update("UPDATE person_link_mapping SET property_def_id = ?, account_attribute = ? WHERE id = 1",
+		this.jdbc.update("UPDATE person_link_mapping SET property_def_id = ?, account_attribute = ?, version = version + 1 WHERE id = 1",
 				propertyDefId, (propertyDefId != null) ? accountAttribute : null);
 	}
 
@@ -127,7 +127,9 @@ public class PersonLinkMappingStore {
 
 	/** Sets or, with {@code null}, removes the derived link of the account. */
 	public void setMappedEntity(long personId, Integer entityId) {
-		this.jdbc.update("UPDATE persons SET mapped_entity_id = ? WHERE id = ?", entityId, personId);
+		this.jdbc.update(
+				"UPDATE persons SET mapped_entity_id = ?, version = version + 1 WHERE id = ? AND mapped_entity_id IS DISTINCT FROM ?",
+				entityId, personId, entityId);
 	}
 
 	/** The derived links of all accounts that have one. */

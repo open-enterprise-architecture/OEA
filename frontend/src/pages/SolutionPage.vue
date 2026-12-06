@@ -113,6 +113,12 @@ const modifyOpen = computed({
   },
 })
 
+/** "Reload" of the stale-version notice of the dialog: it closes and the deltas are read again (ADR-052). */
+async function onModifyReload() {
+  modifying.value = undefined
+  await onChanged()
+}
+
 async function onModified(delta: SolutionDelta) {
   modifying.value = undefined
   deltasFailure.value = undefined
@@ -501,6 +507,7 @@ const createdAt = computed(() =>
             :conflicts="preview.conflicts"
             :fetch-fn="props.fetchFn"
             @resolved="onMerged"
+            @reload="onMerged"
             @cancel="merging = false"
           />
         </template>
@@ -589,6 +596,7 @@ const createdAt = computed(() =>
             :delta="modifying.delta"
             :fetch-fn="props.fetchFn"
             @saved="onModified"
+            @reload="onModifyReload"
             @completed="
               () => {
                 modifying = undefined

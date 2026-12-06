@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { fetchPlateauGoLivePreview, goLivePlateau, type Plateau, type PlateauGoLivePreview } from '../../api/plateaus'
+import { fetchPlateaus, fetchPlateauGoLivePreview, goLivePlateau, type Plateau, type PlateauGoLivePreview } from '../../api/plateaus'
 import { rateLimitMessage } from '../../api/problem'
+import StaleVersionNotice from '../StaleVersionNotice.vue'
 import DeltaMergeDialog from './DeltaMergeDialog.vue'
 
 // SCR-066 "Take plateau live" (US-086, US-087, US-088, US-157; design D7 of
@@ -21,6 +22,9 @@ const failure = ref<string>()
 const name = ref('')
 const busy = ref(false)
 const merging = ref<string>()
+// the version of the plateau the confirmation sends: the one read, or the current one after "Reload" (ADR-052)
+const version = ref(props.plateau.version)
+const stale = ref(false)
 
 const conflicted = computed(() => (preview.value?.solutions ?? []).filter((solution) => solution.conflicts.length > 0))
 const documented = computed(() => (preview.value?.solutions ?? []).filter((solution) => solution.documentationConflicts.length > 0))
@@ -41,19 +45,36 @@ async function load() {
   }
 }
 
+/** Takes the current version of the plateau and reads the preview again; the typed name stays. */
+async function reload() {
+  failure.value = undefined
+  try {
+    const current = (await fetchPlateaus(props.fetchFn)).find((candidate) => candidate.id === props.plateau.id)
+    if (current) {
+      version.value = current.version
+    }
+    stale.value = false
+    await load()
+  } catch {
+    failure.value = t('common.backendUnreachable')
+  }
+}
+
 onMounted(() => void load().catch(() => (failure.value = t('common.backendUnreachable'))))
 
 async function confirm() {
   failure.value = undefined
   busy.value = true
   try {
-    const outcome = await goLivePlateau(props.plateau.id, name.value, props.fetchFn)
+    const outcome = await goLivePlateau(props.plateau.id, name.value, version.value, props.fetchFn)
     if (outcome.ok) {
       emit('done')
       return
     }
     const rejection = outcome.rejection
-    if (rejection.problemType === 'merge-required') {
+    if (rejection.status === 412) {
+      stale.value = true
+    } else if (rejection.problemType === 'merge-required') {
       // the conflicts are listed per solution in the preview
       await load()
       failure.value = t('plateaus.goLive.conflicts')
@@ -85,12 +106,13 @@ async function onMerged() {
 <template>
   <div class="flex flex-col gap-4" data-testid="plateau-go-live-dialog">
     <template v-if="merging">
-      <DeltaMergeDialog :solution-id="merging" :conflicts="mergingConflicts" :fetch-fn="props.fetchFn" @resolved="onMerged" @cancel="merging = undefined" />
+      <DeltaMergeDialog :solution-id="merging" :conflicts="mergingConflicts" :fetch-fn="props.fetchFn" @resolved="onMerged" @reload="onMerged" @cancel="merging = undefined" />
     </template>
     <template v-else>
       <p data-testid="plateau-go-live-summary" class="text-sm">
         {{ t('plateaus.goLive.summary', { plateau: props.plateau.name, baseline: props.baseline.name }) }}
       </p>
+      <StaleVersionNotice v-if="stale" @reload="reload" />
       <UAlert v-if="failure" data-testid="plateau-go-live-failure" color="error" variant="subtle" :description="failure" />
       <template v-if="preview">
         <p data-testid="plateau-go-live-counts" class="text-sm text-muted">

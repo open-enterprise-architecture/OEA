@@ -56,6 +56,8 @@ Wähle *Bearbeiten* neben einem Plateau, um Name, Beschreibung, Datum, Vorgänge
 
 Ein realisiertes Plateau ist schreibgeschützt: Es hat kein *Bearbeiten*, und die API antwortet „Realized plateau is read-only“.
 
+Hat jemand das Plateau gespeichert, nachdem du den Dialog geöffnet hast, oder inzwischen ein anderes Plateau live geschaltet, sagt der Dialog „Changed by someone else meanwhile“ und bietet *Reload* an. Deine Eingabe bleibt stehen, bis du neu lädst; dann zeigt der Dialog die aktuellen Werte, und du speicherst erneut. Der Dialog *Take plateau live* verhält sich genauso: *Reload* liest das Plateau und die Zusammenfassung neu, der eingetippte Name bleibt.
+
 ## Ein Plateau live schalten {#go-live}
 
 Ist der geplante Zustand erreicht, geht das Plateau live: Es wird die neue Baseline, die alte Baseline wird realisiert, und die Änderungen seiner Lösungen kommen ins Repository. Du brauchst die Berechtigung `plateau:go-live` (zum Beispiel die Rolle `enterprise-architect`).
@@ -79,4 +81,4 @@ Nach dem Go-live:
 
 ## Über die API
 
-`GET /api/v1/plateaus` listet die Plateaus, `POST /api/v1/plateaus` legt eines an, und `GET` und `PUT /api/v1/plateaus/{id}` lesen und bearbeiten eines. `GET /api/v1/plateaus/{id}/go-live` zeigt, was das Go-live tun würde, und `POST` mit dem Namen des Plateaus schaltet es live. Anlegen, Bearbeiten und Go-live werden als `plateau.created`, `plateau.updated` und `plateau.went-live` protokolliert.
+`GET /api/v1/plateaus` listet die Plateaus, `POST /api/v1/plateaus` legt eines an, und `GET` und `PUT /api/v1/plateaus/{id}` lesen und bearbeiten eines. Jedes Plateau hat eine `version` (auch das `ETag`); `PUT` und das Go-live brauchen sie als `If-Match` (siehe [der Versions-Roundtrip](../api/#versions)). Ein Plateau ändert seine Version, wenn es bearbeitet oder realisiert wird, zur Baseline wird oder nach einem Go-live einem anderen Plateau folgt. `GET /api/v1/plateaus/{id}/go-live` zeigt, was das Go-live tun würde, und `POST` mit dem Namen des Plateaus schaltet es live. Anlegen, Bearbeiten und Go-live werden als `plateau.created`, `plateau.updated` und `plateau.went-live` protokolliert.

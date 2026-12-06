@@ -1,5 +1,6 @@
 package io.oea.api.solution;
 
+import io.oea.api.IfMatch;
 import io.oea.api.generated.SolutionDocumentationApi;
 import io.oea.api.generated.model.AvailableChapterTemplate;
 import io.oea.api.generated.model.DocumentChapterAuthor;
@@ -141,7 +142,7 @@ public class SolutionDocumentationController implements SolutionDocumentationApi
 	public ResponseEntity<SolutionDocument> reassignSolutionDocument(UUID id, UUID documentId, String ifMatch,
 			SolutionDocumentReassign request) {
 		return versioned(HttpStatus.OK, this.documentation.reassign(principal(), id, documentId, request.getEntityId(),
-				request.getDeltaId(), null, EntityHistoryController.expectedVersion(ifMatch)));
+				request.getDeltaId(), null, IfMatch.expectedVersion(ifMatch)));
 	}
 
 	@Override
@@ -151,7 +152,7 @@ public class SolutionDocumentationController implements SolutionDocumentationApi
 
 	@Override
 	public ResponseEntity<Void> discardSolutionDocument(UUID id, UUID documentId, String ifMatch) {
-		this.documentation.discard(principal(), id, documentId, EntityHistoryController.expectedVersion(ifMatch));
+		this.documentation.discard(principal(), id, documentId, IfMatch.expectedVersion(ifMatch));
 		return ResponseEntity.noContent().build();
 	}
 
@@ -162,7 +163,7 @@ public class SolutionDocumentationController implements SolutionDocumentationApi
 				this.documentation.create(principal(), id, documentId,
 						new EntityDocumentation.NewChapter(request.getParentId(), request.getPosition(), request.getTitle(),
 								request.getAlias(), request.getTemplateId()),
-						locale(locale), EntityHistoryController.expectedVersion(ifMatch)));
+						locale(locale), IfMatch.expectedVersion(ifMatch)));
 	}
 
 	@Override
@@ -176,14 +177,14 @@ public class SolutionDocumentationController implements SolutionDocumentationApi
 			String ifMatch, DocumentChapterWriteBody request, String locale) {
 		return chapter(this.documentation.update(principal(), id, documentId, chapterId,
 				new EntityDocumentation.ChapterText(request.getTitle(), request.getAlias(), request.getContent()),
-				locale(locale), EntityHistoryController.expectedVersion(ifMatch)));
+				locale(locale), IfMatch.expectedVersion(ifMatch)));
 	}
 
 	@Override
 	public ResponseEntity<SolutionDocument> deleteSolutionDocumentChapter(UUID id, UUID documentId, UUID chapterId,
 			String ifMatch, String locale) {
 		return versioned(HttpStatus.OK, this.documentation.delete(principal(), id, documentId, chapterId, locale(locale),
-				EntityHistoryController.expectedVersion(ifMatch)));
+				IfMatch.expectedVersion(ifMatch)));
 	}
 
 	@Override
@@ -191,7 +192,7 @@ public class SolutionDocumentationController implements SolutionDocumentationApi
 			String ifMatch, DocumentChapterMove request, String locale) {
 		return versioned(HttpStatus.OK,
 				this.documentation.move(principal(), id, documentId, chapterId, request.getParentId(), request.getPosition(),
-						locale(locale), EntityHistoryController.expectedVersion(ifMatch)));
+						locale(locale), IfMatch.expectedVersion(ifMatch)));
 	}
 
 	@Override
@@ -233,7 +234,7 @@ public class SolutionDocumentationController implements SolutionDocumentationApi
 	public ResponseEntity<SolutionDocumentChapter> restoreSolutionDocumentChapter(UUID id, UUID documentId, UUID chapterId,
 			String ifMatch, DocumentChapterRestore request, String locale) {
 		return chapter(this.documentation.restore(principal(), id, documentId, chapterId, request.getVersion(),
-				locale(locale), EntityHistoryController.expectedVersion(ifMatch)));
+				locale(locale), IfMatch.expectedVersion(ifMatch)));
 	}
 
 	@Override
@@ -260,7 +261,7 @@ public class SolutionDocumentationController implements SolutionDocumentationApi
 			default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The resolution is not supported.");
 		};
 		return versioned(HttpStatus.OK, this.documentation.resolve(principal(), id, documentId, chapterId, resolution, null,
-				EntityHistoryController.expectedVersion(ifMatch)));
+				IfMatch.expectedVersion(ifMatch)));
 	}
 
 	/** Exactly one of the repository version and the state token is sent, else 400. */

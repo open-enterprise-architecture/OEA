@@ -80,7 +80,21 @@ describe('the entries of a target folder', () => {
       itemId: last.id,
       targetNodeId: full.id,
       position: 0,
+      version: last.version,
     })
+  })
+})
+
+describe('the version of a move', () => {
+  // spec platform/optimistic-locking "Navigation tree": a move sends the version of the folder or entry it moves
+  it('is the version of the moved entry, and of the moved folder', () => {
+    const entry = { ...entity(1), version: 7 }
+    const moving = { ...folder(id('moving'), 'Moving', ROOT_ID), version: 4 }
+    const target = folder(id('target'), 'Target', ROOT_ID, [entity(2)])
+    const root = folder(ROOT_ID, 'Repository', null, [], [moving, target])
+    expect(planDrop(root, { kind: 'item', node: target, item: entry }, { kind: 'folder', node: moving })).toMatchObject({ version: 7 })
+    expect(planDrop(root, { kind: 'folder', node: moving }, { kind: 'folder', node: target })).toMatchObject({ version: 4 })
+    expect(planStep(root, { kind: 'folder', node: moving }, 1)).toMatchObject({ version: 4 })
   })
 })
 

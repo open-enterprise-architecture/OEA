@@ -17,6 +17,7 @@ import { rateLimitMessage, type Rejection } from '../api/problem'
 import { DRAG_STATE, moveTargets, planMoveTo, type DragState, type Move, type Subject } from '../navigation/moves'
 import { loadTree, navigation, showTree } from '../navigation/store'
 import NavigationFolder, { type FolderAction } from './NavigationFolder.vue'
+import StaleVersionNotice from './StaleVersionNotice.vue'
 
 // The navigation tree of SCR-055 (US-054, US-095, US-096; design D4 of
 // us-054-catalog-navigation-tree, D5 of us-095-navigation-tree-items): folders to expand, catalog,
@@ -74,20 +75,33 @@ onMounted(() => {
 })
 
 const changeError = ref<string>()
+// someone else changed the tree (412): it is read again and the notice says so (ADR-052)
+const stale = ref(false)
 
 /** Applies the tree of a write; returns the rejection, if any. */
 async function change(write: () => Promise<Outcome<TreeNode>>) {
   changeError.value = undefined
+  stale.value = false
   try {
     const outcome = await write()
     if (outcome.ok) {
       showTree(outcome.value)
       return undefined
     }
+    if (outcome.rejection.status === 412) {
+      stale.value = true
+      void loadTree(props.fetchFn, true)
+    }
     return outcome.rejection
   } catch {
     return { status: 0, problemType: 'unknown', invalidFields: [] }
   }
+}
+
+/** "Reload" of the notice: the tree is read again. */
+async function reloadTree() {
+  stale.value = false
+  await loadTree(props.fetchFn, true)
 }
 
 // the dialog of "New folder" and "Rename"
@@ -116,7 +130,7 @@ async function submitName() {
   nameDialog.busy = true
   nameDialog.error = undefined
   const rejection = await change(() =>
-    nameDialog.mode === 'new-folder' ? createFolder(node.id, name, props.fetchFn) : renameFolder(node.id, name, props.fetchFn),
+    nameDialog.mode === 'new-folder' ? createFolder(node.id, name, props.fetchFn) : renameFolder(node.id, name, node.version, props.fetchFn),
   )
   nameDialog.busy = false
   if (!rejection) {
@@ -124,6 +138,8 @@ async function submitName() {
     if (nameDialog.mode === 'new-folder' && !expanded.has(node.id)) {
       toggle(node.id)
     }
+  } else if (rejection.status === 412) {
+    nameDialog.open = false
   } else if (rejection.status === 422 && rejection.invalidFields.includes('name')) {
     nameDialog.error = t('navigation.nameTaken')
   } else {
@@ -142,9 +158,9 @@ async function confirmDelete() {
   }
   deleteDialog.busy = true
   deleteDialog.error = undefined
-  const rejection = await change(() => deleteFolder(node.id, props.fetchFn))
+  const rejection = await change(() => deleteFolder(node.id, node.version, props.fetchFn))
   deleteDialog.busy = false
-  if (!rejection) {
+  if (!rejection || rejection.status === 412) {
     deleteDialog.open = false
   } else {
     deleteDialog.error =
@@ -156,6 +172,8 @@ async function confirmDelete() {
 function moveFailure(rejection: Rejection): string {
   const limited = rateLimitMessage(rejection)
   if (limited) return limited
+  // a stale version shows the notice of the tree instead (ADR-052)
+  if (rejection.status === 412) return ''
   if (rejection.status === 422) return t('navigation.moveRejected')
   return t('navigation.changeFailed')
 }
@@ -164,8 +182,8 @@ function moveFailure(rejection: Rejection): string {
 async function move(request: Move): Promise<Rejection | undefined> {
   const rejection = await change(() =>
     request.kind === 'folder'
-      ? moveTreeNode(request.nodeId, request.parentId, request.position, props.fetchFn)
-      : moveTreeNodeItem(request.nodeId, request.itemId, request.targetNodeId, request.position, props.fetchFn),
+      ? moveTreeNode(request.nodeId, request.parentId, request.position, request.version, props.fetchFn)
+      : moveTreeNodeItem(request.nodeId, request.itemId, request.targetNodeId, request.position, request.version, props.fetchFn),
   )
   if (rejection?.status === 404) {
     void loadTree(props.fetchFn, true)
@@ -201,7 +219,9 @@ async function submitMoveTo() {
   moveDialog.error = undefined
   const rejection = await move(request)
   moveDialog.busy = false
-  if (!rejection) {
+  if (rejection?.status === 412) {
+    moveDialog.open = false
+  } else if (!rejection) {
     moveDialog.open = false
     if (!expanded.has(moveDialog.targetId)) {
       toggle(moveDialog.targetId)
@@ -235,7 +255,7 @@ async function act(action: FolderAction) {
     Object.assign(deleteDialog, { open: true, node: action.node, error: undefined })
   } else {
     const { node, item } = action
-    const rejection = await change(() => removeTreeItem(node.id, item.id, props.fetchFn))
+    const rejection = await change(() => removeTreeItem(node.id, item.id, item.version, props.fetchFn))
     if (rejection) {
       changeError.value = rateLimitMessage(rejection) ?? t('navigation.changeFailed')
     }
@@ -268,6 +288,7 @@ async function act(action: FolderAction) {
     >
       {{ t('navigation.empty') }}
     </p>
+    <StaleVersionNotice v-if="stale" @reload="reloadTree" />
     <p v-if="changeError" data-testid="tree-change-error" class="px-2 text-sm text-error">{{ changeError }}</p>
 
     <UModal v-model:open="nameDialog.open" :title="nameTitle">

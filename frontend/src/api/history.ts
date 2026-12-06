@@ -1,4 +1,5 @@
 import type { components } from './generated/schema'
+import { ifMatch } from './ifMatch'
 import { readRejection, RequestRejected, type Rejection } from './problem'
 import { currentCsrfToken } from './session'
 
@@ -134,33 +135,47 @@ export async function restoreEntity(
   return { ok: true, value: (await response.json()) as RestoreResult }
 }
 
+/** The configured entries of the history visibility with the version of the settings. */
+export interface HistoryVisibilityConfig {
+  entries: HistoryVisibilityEntry[]
+  version: number
+}
+
 /** GET /admin/history-visibility: the configured entries; a pair that is not listed is `show-restricted`. */
-export async function fetchHistoryVisibility(fetchFn: typeof fetch = fetch): Promise<HistoryVisibilityEntry[]> {
+export async function fetchHistoryVisibility(fetchFn: typeof fetch = fetch): Promise<HistoryVisibilityConfig> {
   const response = await fetchFn(HISTORY_VISIBILITY, { credentials: 'same-origin', headers: JSON_HEADERS })
   if (!response.ok) {
     throw new RequestRejected(await readRejection(response))
   }
-  return ((await response.json()) as { entries: HistoryVisibilityEntry[] }).entries
+  const body = (await response.json()) as { entries: HistoryVisibilityEntry[]; version: number }
+  return { entries: body.entries, version: body.version }
 }
 
 /**
- * PUT /admin/history-visibility: sets the listed entries (1 to 500). An unknown role or
- * metatype is `validation-failed` (422) with `invalidFields` such as `entries[0].roleId`; nothing
+ * PUT /admin/history-visibility with `If-Match`: sets the listed entries (1 to 500). A version changed meanwhile is 412,
+ * an unknown role or metatype is `validation-failed` (422) with `invalidFields` such as `entries[0].roleId`; nothing
  * changes then.
  */
 export async function updateHistoryVisibility(
   entries: HistoryVisibilityEntry[],
+  version: number,
   fetchFn: typeof fetch = fetch,
-): Promise<{ ok: true; value: HistoryVisibilityEntry[] } | { ok: false; rejection: Rejection }> {
+): Promise<{ ok: true; value: HistoryVisibilityConfig } | { ok: false; rejection: Rejection }> {
   const csrfToken = currentCsrfToken()
   const response = await fetchFn(HISTORY_VISIBILITY, {
     method: 'PUT',
     credentials: 'same-origin',
-    headers: { ...JSON_HEADERS, 'Content-Type': 'application/json', ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}) },
+    headers: {
+      ...JSON_HEADERS,
+      'Content-Type': 'application/json',
+      'If-Match': ifMatch(version),
+      ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}),
+    },
     body: JSON.stringify({ entries }),
   })
   if (!response.ok) {
     return { ok: false, rejection: await readRejection(response) }
   }
-  return { ok: true, value: ((await response.json()) as { entries: HistoryVisibilityEntry[] }).entries }
+  const body = (await response.json()) as { entries: HistoryVisibilityEntry[]; version: number }
+  return { ok: true, value: { entries: body.entries, version: body.version } }
 }

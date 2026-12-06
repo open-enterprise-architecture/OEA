@@ -21,7 +21,7 @@ final class ServiceAccountViews {
 	}
 
 	static ServiceAccount account(ServiceAccounts.View account) {
-		return new ServiceAccount(account.clientId(), Math.toIntExact(account.personId()), account.name(),
+		return new ServiceAccount(account.version(), account.clientId(), Math.toIntExact(account.personId()), account.name(),
 				account.roles(), ServiceAccount.StatusEnum.fromValue(account.status()), time(account.createdAt()),
 				account.secretExpiresSoon())
 			.description(account.description())
@@ -32,7 +32,7 @@ final class ServiceAccountViews {
 
 	static ServiceAccountCreated created(ServiceAccounts.WithSecret created) {
 		ServiceAccounts.View account = created.view();
-		return new ServiceAccountCreated(account.clientId(), Math.toIntExact(account.personId()), account.name(),
+		return new ServiceAccountCreated(account.version(), account.clientId(), Math.toIntExact(account.personId()), account.name(),
 				account.roles(), ServiceAccountCreated.StatusEnum.fromValue(account.status()),
 				time(account.createdAt()), account.secretExpiresSoon(), created.clientSecret())
 			.description(account.description())

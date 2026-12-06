@@ -68,7 +68,7 @@ class PlateauSchemaTests {
 					SELECT column_name FROM information_schema.column_privileges
 					WHERE table_name = 'plateaus' AND grantee = 'oea_app' AND privilege_type = 'UPDATE'
 					ORDER BY column_name""")).containsExactly("basis", "description", "name", "status", "succeeds",
-					"updated_at", "updated_by", "valid_from", "valid_to");
+					"updated_at", "updated_by", "valid_from", "valid_to", "version");
 			assertThat(strings(statement, """
 					SELECT column_name FROM information_schema.column_privileges
 					WHERE table_name = 'solutions' AND grantee = 'oea_app' AND privilege_type = 'UPDATE'

@@ -1,4 +1,5 @@
 import type { components } from './generated/schema'
+import { ifMatch } from './ifMatch'
 import { readRejection, RequestRejected, type Rejection } from './problem'
 import { currentCsrfToken, type Outcome } from './session'
 
@@ -165,12 +166,14 @@ export async function createCatalog(request: CatalogCreate, fetchFn: typeof fetc
 }
 
 /**
- * PUT /catalogs/{id}/columns with the CSRF token (US-047): the complete column list in display
- * order. Invalid columns are the rejection `validation-failed` (422) with `invalidFields`.
+ * PUT /catalogs/{id}/columns with the CSRF token and `If-Match` of the catalog (US-047): the complete column list in
+ * display order. Invalid columns are the rejection `validation-failed` (422) with `invalidFields`, a version changed
+ * meanwhile 412.
  */
 export async function updateCatalogColumns(
   id: string,
   columns: CatalogColumnConfig[],
+  version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<Catalog>> {
   const csrfToken = currentCsrfToken()
@@ -180,6 +183,7 @@ export async function updateCatalogColumns(
     headers: {
       ...JSON_HEADERS,
       'Content-Type': 'application/json',
+      'If-Match': ifMatch(version),
       ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}),
     },
     body: JSON.stringify({ columns }),
@@ -191,13 +195,14 @@ export async function updateCatalogColumns(
 }
 
 /**
- * A write of the joins or saved filters with the CSRF token (US-048, US-052); invalid input is
- * `validation-failed` (422).
+ * A write of the joins, saved filters or saved views with the CSRF token and `If-Match` of the catalog (US-048,
+ * US-052); invalid input is `validation-failed` (422), a version changed meanwhile 412.
  */
 async function write(
   method: 'POST' | 'PUT' | 'DELETE',
   path: string,
   join: CatalogJoinInput | CatalogSavedFilterInput | CatalogSavedViewInput | undefined,
+  version: number,
   fetchFn: typeof fetch,
 ): Promise<Outcome<Catalog>> {
   const csrfToken = currentCsrfToken()
@@ -207,6 +212,7 @@ async function write(
     headers: {
       ...JSON_HEADERS,
       ...(join ? { 'Content-Type': 'application/json' } : {}),
+      'If-Match': ifMatch(version),
       ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}),
     },
     ...(join ? { body: JSON.stringify(join) } : {}),
@@ -218,8 +224,8 @@ async function write(
 }
 
 /** POST /catalogs/{id}/joins: appends a join with a new ID (US-048). */
-export function addCatalogJoin(id: string, join: CatalogJoinInput, fetchFn: typeof fetch = fetch): Promise<Outcome<Catalog>> {
-  return write('POST', `/api/v1/catalogs/${encodeURIComponent(id)}/joins`, join, fetchFn)
+export function addCatalogJoin(id: string, join: CatalogJoinInput, version: number, fetchFn: typeof fetch = fetch): Promise<Outcome<Catalog>> {
+  return write('POST', `/api/v1/catalogs/${encodeURIComponent(id)}/joins`, join, version, fetchFn)
 }
 
 /** PUT /catalogs/{id}/joins/{joinId}: replaces the join and keeps its ID (US-048). */
@@ -227,9 +233,10 @@ export function updateCatalogJoin(
   id: string,
   joinId: string,
   join: CatalogJoinInput,
+  version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<Catalog>> {
-  return write('PUT', `/api/v1/catalogs/${encodeURIComponent(id)}/joins/${encodeURIComponent(joinId)}`, join, fetchFn)
+  return write('PUT', `/api/v1/catalogs/${encodeURIComponent(id)}/joins/${encodeURIComponent(joinId)}`, join, version, fetchFn)
 }
 
 /**
@@ -239,17 +246,18 @@ export function updateCatalogJoin(
 export function addCatalogFilter(
   id: string,
   filter: CatalogSavedFilterInput,
+  version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<Catalog>> {
-  return write('POST', `/api/v1/catalogs/${encodeURIComponent(id)}/filters`, filter, fetchFn)
+  return write('POST', `/api/v1/catalogs/${encodeURIComponent(id)}/filters`, filter, version, fetchFn)
 }
 
 /**
  * POST /catalogs/{id}/views: saves a view (US-053). A taken name or an invalid column, filter or
  * sort is `validation-failed` (422) with `invalidFields`, missing rights 403.
  */
-export function addCatalogView(id: string, view: CatalogSavedViewInput, fetchFn: typeof fetch = fetch): Promise<Outcome<Catalog>> {
-  return write('POST', `/api/v1/catalogs/${encodeURIComponent(id)}/views`, view, fetchFn)
+export function addCatalogView(id: string, view: CatalogSavedViewInput, version: number, fetchFn: typeof fetch = fetch): Promise<Outcome<Catalog>> {
+  return write('POST', `/api/v1/catalogs/${encodeURIComponent(id)}/views`, view, version, fetchFn)
 }
 
 /** PUT /catalogs/{id}/views/{viewId}: replaces a view and keeps its ID (US-053). */
@@ -257,24 +265,25 @@ export function updateCatalogView(
   id: string,
   viewId: string,
   view: CatalogSavedViewInput,
+  version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<Catalog>> {
-  return write('PUT', `/api/v1/catalogs/${encodeURIComponent(id)}/views/${encodeURIComponent(viewId)}`, view, fetchFn)
+  return write('PUT', `/api/v1/catalogs/${encodeURIComponent(id)}/views/${encodeURIComponent(viewId)}`, view, version, fetchFn)
 }
 
 /** DELETE /catalogs/{id}/views/{viewId}: removes a view (US-053). */
-export function removeCatalogView(id: string, viewId: string, fetchFn: typeof fetch = fetch): Promise<Outcome<Catalog>> {
-  return write('DELETE', `/api/v1/catalogs/${encodeURIComponent(id)}/views/${encodeURIComponent(viewId)}`, undefined, fetchFn)
+export function removeCatalogView(id: string, viewId: string, version: number, fetchFn: typeof fetch = fetch): Promise<Outcome<Catalog>> {
+  return write('DELETE', `/api/v1/catalogs/${encodeURIComponent(id)}/views/${encodeURIComponent(viewId)}`, undefined, version, fetchFn)
 }
 
 /** DELETE /catalogs/{id}/filters/{filterId}: removes a saved filter (US-052). */
-export function removeCatalogFilter(id: string, filterId: string, fetchFn: typeof fetch = fetch): Promise<Outcome<Catalog>> {
-  return write('DELETE', `/api/v1/catalogs/${encodeURIComponent(id)}/filters/${encodeURIComponent(filterId)}`, undefined, fetchFn)
+export function removeCatalogFilter(id: string, filterId: string, version: number, fetchFn: typeof fetch = fetch): Promise<Outcome<Catalog>> {
+  return write('DELETE', `/api/v1/catalogs/${encodeURIComponent(id)}/filters/${encodeURIComponent(filterId)}`, undefined, version, fetchFn)
 }
 
 /** DELETE /catalogs/{id}/joins/{joinId}: removes the join (US-048). */
-export function removeCatalogJoin(id: string, joinId: string, fetchFn: typeof fetch = fetch): Promise<Outcome<Catalog>> {
-  return write('DELETE', `/api/v1/catalogs/${encodeURIComponent(id)}/joins/${encodeURIComponent(joinId)}`, undefined, fetchFn)
+export function removeCatalogJoin(id: string, joinId: string, version: number, fetchFn: typeof fetch = fetch): Promise<Outcome<Catalog>> {
+  return write('DELETE', `/api/v1/catalogs/${encodeURIComponent(id)}/joins/${encodeURIComponent(joinId)}`, undefined, version, fetchFn)
 }
 
 /**

@@ -51,15 +51,25 @@ public class ReimportPolicies {
 	}
 
 	@Transactional
-	public void updateGlobal(OeaPrincipal principal, String policy) {
+	public int updateGlobal(OeaPrincipal principal, String policy, Long expectedVersion) {
+		this.effects.lock();
+		this.versions.check(MetamodelVersions.Element.CONFIGURATION, PackageImporter.INSTANCE_CONFIGURATION,
+				expectedVersion);
 		if (!GLOBAL.contains(policy)) {
 			throw MetamodelChangeException.invalid("organizationMappings", "Unknown setting.");
 		}
-		this.effects.lock();
 		String before = this.catalog.globalReimportPolicy();
 		this.configurationStore.setReimportPolicy(PackageImporter.INSTANCE_CONFIGURATION, policy);
+		this.versions.increment(MetamodelVersions.Element.CONFIGURATION, PackageImporter.INSTANCE_CONFIGURATION);
 		this.audit.changed("metamodel.reimport-policy-changed", principal, "metamodel-configuration",
 				PackageImporter.INSTANCE_CONFIGURATION, details(before, policy));
+		return this.versions.version(MetamodelVersions.Element.CONFIGURATION, PackageImporter.INSTANCE_CONFIGURATION);
+	}
+
+	/** The version of the instance configuration, which holds the global setting. */
+	@Transactional(readOnly = true)
+	public int globalVersion() {
+		return this.versions.version(MetamodelVersions.Element.CONFIGURATION, PackageImporter.INSTANCE_CONFIGURATION);
 	}
 
 	@Transactional

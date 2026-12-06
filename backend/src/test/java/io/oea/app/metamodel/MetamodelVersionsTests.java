@@ -14,6 +14,7 @@ import io.oea.testsupport.containers.OeaDatabases;
 import io.oea.testsupport.containers.OeaPostgres;
 import io.oea.testsupport.containers.OeaTestKeys;
 import io.oea.testsupport.metamodel.TestPackages;
+import io.oea.testsupport.ifmatch.CurrentVersionFilter;
 import jakarta.servlet.http.Cookie;
 import java.nio.file.Files;
 import java.util.UUID;
@@ -173,9 +174,9 @@ class MetamodelVersionsTests {
 		UUID zone = id(created(call(HttpMethod.POST, "/metamodel/metatypes", metatype("Zone"), null)));
 		UUID trust = property("Trust", "enum");
 		UUID high = id(created(call(HttpMethod.POST, "/metamodel/property-definitions/" + trust + "/enum-values",
-				object().put("value", "high"), null)));
+				object().put("value", "high"), "\"1\"")));
 		UUID mapping = id(created(call(HttpMethod.POST, "/metamodel/metatypes/" + zone + "/property-mappings",
-				object().put("propertyDefId", trust.toString()).put("necessity", "optional"), null)));
+				object().put("propertyDefId", trust.toString()).put("necessity", "optional"), "\"1\"")));
 		UUID category = id(created(call(HttpMethod.POST, "/metamodel/property-categories",
 				object().put("name", unique("Category")), null)));
 		String old = "\"99\"";
@@ -203,23 +204,36 @@ class MetamodelVersionsTests {
 		assertThat(version("property_categories", category)).isOne();
 	}
 
+	// spec metamodel/optimistic-locking "Write without If-Match" (owner decision 2026-12-06: 428, as every shared resource)
 	@Test
-	void withoutIfMatchOrWithAnyTheWriteProceeds() {
+	void withoutIfMatchTheWriteIsRejectedWith428AndNothingChanges() {
 		UUID category = id(created(call(HttpMethod.POST, "/metamodel/property-categories",
 				object().put("name", unique("Category")), null)));
 		MvcTestResult without = call(HttpMethod.PUT, "/metamodel/property-categories/" + category,
 				object().put("name", unique("Category")), null);
-		assertThat(without).as(() -> content(without)).hasStatus(HttpStatus.OK);
-		assertThat(body(without).path("version").asInt()).isEqualTo(2);
-		assertThat(without.getResponse().getHeader(HttpHeaders.ETAG)).isEqualTo("\"2\"");
-		assertThat(call(HttpMethod.PUT, "/metamodel/property-categories/" + category,
-				object().put("name", unique("Category")), "*")).hasStatus(HttpStatus.OK);
-		assertThat(version("property_categories", category)).isEqualTo(3);
-		// a weak or malformed value never matches
-		assertThat(stale(call(HttpMethod.PUT, "/metamodel/property-categories/" + category,
-				object().put("name", unique("Category")), "W/\"3\""))).isEqualTo(3);
-		assertThat(stale(call(HttpMethod.PUT, "/metamodel/property-categories/" + category,
-				object().put("name", unique("Category")), "3"))).isEqualTo(3);
+		assertThat(without).as(() -> content(without)).hasStatus(HttpStatus.PRECONDITION_REQUIRED);
+		assertThat(body(without).path("type").asString()).isEqualTo("urn:oea:problem:precondition-required");
+		assertThat(version("property_categories", category)).isOne();
+		MvcTestResult deleted = call(HttpMethod.DELETE, "/metamodel/property-categories/" + category, null, null);
+		assertThat(deleted).hasStatus(HttpStatus.PRECONDITION_REQUIRED);
+		assertThat(count("SELECT count(*) FROM property_categories WHERE id = '" + category + "'")).isOne();
+		MvcTestResult written = call(HttpMethod.PUT, "/metamodel/property-categories/" + category,
+				object().put("name", unique("Category")), "\"1\"");
+		assertThat(written).as(() -> content(written)).hasStatus(HttpStatus.OK);
+		assertThat(body(written).path("version").asInt()).isEqualTo(2);
+		assertThat(written.getResponse().getHeader(HttpHeaders.ETAG)).isEqualTo("\"2\"");
+	}
+
+	// design D3: `*`, weak and malformed values do not match any version
+	@Test
+	void anyOtherFormThanOneStrongEtagIsStale() {
+		UUID category = id(created(call(HttpMethod.POST, "/metamodel/property-categories",
+				object().put("name", unique("Category")), null)));
+		for (String form : new String[] { "*", "W/\"1\"", "\"1\", \"2\"", "1", "\"0\"", "\"01\"", "\"2147483648\"" }) {
+			assertThat(stale(call(HttpMethod.PUT, "/metamodel/property-categories/" + category,
+					object().put("name", unique("Category")), form))).as(form).isOne();
+		}
+		assertThat(version("property_categories", category)).isOne();
 	}
 
 	@Test
@@ -282,7 +296,8 @@ class MetamodelVersionsTests {
 		var request = this.mvc.method(method)
 			.uri("/api/v1" + path)
 			.cookie(new Cookie(SessionCookie.NAME, this.admin.token()))
-			.header(CsrfOriginFilter.HEADER, this.admin.csrfToken());
+			.header(CsrfOriginFilter.HEADER, this.admin.csrfToken())
+			.header(CurrentVersionFilter.WITHOUT_FILTER, "true");
 		if (ifMatch != null) {
 			request = request.header(HttpHeaders.IF_MATCH, ifMatch);
 		}

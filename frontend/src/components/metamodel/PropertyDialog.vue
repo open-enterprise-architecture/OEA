@@ -112,7 +112,7 @@ async function submit(version = props.property?.version) {
   submitting.value = true
   try {
     const outcome = props.property
-      ? await updatePropertyDefinition(props.property.id, body(), version, props.fetchFn)
+      ? await updatePropertyDefinition(props.property.id, body(), version ?? props.property.version, props.fetchFn)
       : await createPropertyDefinition(body(), props.fetchFn)
     if (!outcome.ok) {
       const rejection = outcome.rejection
@@ -186,14 +186,14 @@ async function addValue() {
     return
   }
   valueInput.value = ''
-  await changeValue(() => createEnumValue(props.property!.id, value, current.value?.version, props.fetchFn))
+  await changeValue(() => createEnumValue(props.property!.id, value, current.value?.version ?? props.property!.version, props.fetchFn))
 }
 
 async function removeValue(valueId: string, chosen: SolutionDecision[] = []) {
   pendingDelete.value = undefined
   deciding.value = undefined
   await changeValue(async () => {
-    const outcome = await deleteEnumValue(props.property!.id, valueId, current.value?.version, props.fetchFn, chosen)
+    const outcome = await deleteEnumValue(props.property!.id, valueId, current.value?.version ?? props.property!.version, props.fetchFn, chosen)
     if (!outcome.ok && outcome.rejection.problemType === 'solution-decision-required') {
       decisions.value = {}
       deciding.value = { valueId, solutions: outcome.rejection.solutions ?? [] }

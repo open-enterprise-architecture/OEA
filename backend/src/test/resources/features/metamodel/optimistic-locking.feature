@@ -6,8 +6,9 @@ Feature: Optimistic locking of metamodel elements
 
   Metatypes, property definitions and property categories carry a version that
   grows with every change. A write names the version it is based on with
-  If-Match; a write on an older version is rejected with 412, so two
-  administrators do not overwrite each other unnoticed.
+  If-Match; a write on an older version is rejected with 412, and a write
+  without it with 428, so two administrators do not overwrite each other
+  unnoticed.
 
   Background:
     Given a running repository instance for optimistic locking
@@ -47,4 +48,5 @@ Feature: Optimistic locking of metamodel elements
   Scenario: Write without If-Match
     Given an organization property category in version 1
     When an API client renames the category without If-Match
-    Then the change succeeds with version 2
+    Then the write is rejected with 428 "precondition-required"
+    And the property category still has version 1

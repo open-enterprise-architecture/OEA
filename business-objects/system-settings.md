@@ -2,7 +2,7 @@
 identifier: system-settings
 name_de: Instanz-Einstellungen
 name_en: System Settings
-version: 0.5.0
+version: 0.6.0
 status: draft
 maturity: initial
 owner_role: Business Engineer
@@ -59,6 +59,7 @@ Settings that need protection against the administrators who manage them are del
 | diagramRendering.drawioEditorUrl | string | optional | `null` | 1–2000 characters; an origin: `https`, or `http` with a loopback host; no path, query, fragment or user info | Origin of the Draw.io editor, which the browser frames; `null` = no editor. The content security policy of the portal follows it |
 | updatedAt | datetime | required | | | Time of the last change |
 | updatedBy | principal | optional | | person or system admin account | Actor of the last change |
+| passwordPolicy.version, secondFactorPolicy.version | integer | required | 1 | >= 1; each raised by one by the change of its policy (ADR-052) | Versions for optimistic locking: the `If-Match` of the update of the password policy and of the second-factor policy (V60); separate, so that the two forms do not invalidate each other |
 
 Per-request analytics values (`maxRows`, `timeoutSeconds`) may only lower these limits.
 
@@ -130,3 +131,4 @@ Resolved (change `us-013-local-bootstrapping`): the audit checkpoint interval (A
 | 0.3.0 | 2026-10-15 | Business Engineer | Setup phase attributes (ADR-042) |
 | 0.4.0 | 2026-10-30 | Business Engineer | Password policy and `personPasswordLogin` (change `us-027-password-administration`, REQ-028, US-027) |
 | 0.5.0 | 2026-10-30 | Business Engineer | Second-factor policy (change `us-031-second-factor-enforcement`, REQ-020, REQ-029) |
+| 0.6.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Versions of the password policy and the second-factor policy (V60, ADR-052) |

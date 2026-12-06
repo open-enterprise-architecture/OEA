@@ -119,3 +119,15 @@ export const AccountMapping: Story = {
     await expect(await canvas.findByText('The account mapping is saved.')).toBeInTheDocument()
   },
 }
+
+/** A save of the visibility of a property while someone else changed the configuration (ADR-052): the dialog says so and offers "Reload". */
+export const StaleVersion: Story = {
+  ...screen(visibilityApi({ staleOn: 'visibility' }).fetch),
+  play: async ({ canvasElement }) => {
+    const body = await openDialog(canvasElement, 'Security Classification', /Role-based/)
+    await userEvent.click(await body.findByTestId('read-role-auditor'))
+    await userEvent.click(await body.findByRole('button', { name: 'Save' }))
+    await expect(await body.findByTestId('stale-version-notice')).toHaveTextContent('Changed by someone else meanwhile')
+    await expect(body.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
+  },
+}

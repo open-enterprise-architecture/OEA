@@ -41,7 +41,7 @@ export const SOLUTIONS = [
   { id: 'd0000000-0000-4000-8000-000000000002', name: 'ERP Consolidation' },
 ]
 
-const NO_TARGET = { referenceId: null, entityId: null, displayLabel: null, sortOrder: 0, scope: null, deleted: false }
+const NO_TARGET = { referenceId: null, entityId: null, displayLabel: null, sortOrder: 0, scope: null, deleted: false, version: 1 }
 
 function item(id: string, catalog: (typeof CATALOGS)[number], displayLabel: string | null = null): TreeNodeItem {
   return { ...NO_TARGET, id, itemType: 'catalog', referenceId: catalog.id, displayLabel, name: catalog.name, scope: catalog.scope }
@@ -62,7 +62,7 @@ export function diagramItem(id: string, diagramId: string, name: string, display
 }
 
 export function folder(id: string, name: string, parentId: string | null, items: TreeNodeItem[] = [], children: TreeNode[] = []): TreeNode {
-  return { id, name, parentId, sortOrder: 0, items, children }
+  return { id, name, parentId, sortOrder: 0, items, children, version: 1 }
 }
 
 /** "Repository" with "IT Landscape" (the application inventory, a subfolder) and "Compliance". */
@@ -207,6 +207,8 @@ export function navigationApi(
     fallback?: typeof fetch
     failing?: boolean
     rejectMoves?: 404 | 422
+    /** someone else changes the tree before the next write of a folder or an entry: 412 `stale-version` (ADR-052) */
+    staleOnce?: boolean
     /** the top level of the browser, default BROWSER */
     browser?: Browser
     /** the objects of the categories, default BROWSER_ITEMS */
@@ -220,6 +222,7 @@ export function navigationApi(
   } = {},
 ): typeof fetch {
   const tree = structuredClone(options.tree ?? TREE)
+  let staleOnce = options.staleOnce
   let count = 0
   const nodes = () => {
     const all: TreeNode[] = []
@@ -395,7 +398,17 @@ export function navigationApi(
       })
     }
     if (path === '/api/v1/views/explorer' || path.startsWith('/api/v1/tree-nodes')) {
-      options.recorded?.push({ path, method, body })
+      options.recorded?.push({ path, method, body, ...(ifMatch ? { ifMatch } : {}) })
+    }
+    // a write of an existing folder or entry needs the version read (428 without), and fails once as stale on request
+    if (path.startsWith('/api/v1/tree-nodes') && ['PUT', 'PATCH', 'DELETE'].includes(method)) {
+      if (ifMatch === null) {
+        return json({ type: 'urn:oea:problem:precondition-required', title: 'If-Match required', status: 428 }, 428)
+      }
+      if (staleOnce) {
+        staleOnce = false
+        return json({ type: 'urn:oea:problem:stale-version', title: 'Changed meanwhile', status: 412, currentVersion: 2 }, 412)
+      }
     }
     if (path === '/api/v1/views/explorer' && method === 'GET') {
       return options.failing ? json({ type: 'urn:oea:problem:internal', status: 500 }, 500) : json(tree)

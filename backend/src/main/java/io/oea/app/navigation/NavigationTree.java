@@ -4,6 +4,7 @@ import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.PermissionDeniedException;
 import io.oea.app.security.PermissionResolver;
 import io.oea.app.security.Sessions;
+import io.oea.app.shared.StaleVersionException;
 import io.oea.audit.AuditEvent;
 import io.oea.audit.AuditWriter;
 import io.oea.core.catalog.CatalogStore;
@@ -88,7 +89,8 @@ public class NavigationTree {
 	}
 
 	/** A folder with its entries and subfolders; {@code parentId} is {@code null} for the root. */
-	public record Folder(UUID id, String name, UUID parentId, int sortOrder, List<Entry> items, List<Folder> children) {
+	public record Folder(UUID id, String name, UUID parentId, int sortOrder, int version, List<Entry> items,
+			List<Folder> children) {
 	}
 
 	/**
@@ -98,7 +100,7 @@ public class NavigationTree {
 	 * true for an entry of a deleted entity. {@code displayLabel} may be {@code null}.
 	 */
 	public record Entry(UUID id, String itemType, UUID referenceId, Integer entityId, String displayLabel,
-			int sortOrder, String name, String scope, boolean deleted) {
+			int sortOrder, String name, String scope, boolean deleted, int version) {
 
 		/** The text the tree shows. */
 		public String shownLabel() {
@@ -155,10 +157,11 @@ public class NavigationTree {
 
 	/** Renames a folder, the root included, under the rules of a new folder's name. */
 	@Transactional
-	public Folder rename(OeaPrincipal principal, UUID id, String rawName) {
+	public Folder rename(OeaPrincipal principal, UUID id, Long expectedVersion, String rawName) {
 		long personId = manager(principal);
 		this.store.lock();
 		StoredNode node = existing(id);
+		checkVersion(node, expectedVersion);
 		String name = name(rawName);
 		if (!name.equals(node.name())) {
 			try {
@@ -180,10 +183,11 @@ public class NavigationTree {
 	 * AC3, AC4; BR-02, BR-05).
 	 */
 	@Transactional
-	public Folder delete(OeaPrincipal principal, UUID id) {
+	public Folder delete(OeaPrincipal principal, UUID id, Long expectedVersion) {
 		long personId = manager(principal);
 		this.store.lock();
 		StoredNode node = existing(id);
+		checkVersion(node, expectedVersion);
 		if (node.parentId() == null) {
 			throw InvalidTreeException.rootProtected();
 		}
@@ -276,11 +280,12 @@ public class NavigationTree {
 	 * REQ-095). An entry the person cannot see is answered like an unknown one.
 	 */
 	@Transactional
-	public Folder removeItem(OeaPrincipal principal, UUID nodeId, UUID itemId) {
+	public Folder removeItem(OeaPrincipal principal, UUID nodeId, UUID itemId, Long expectedVersion) {
 		long personId = manager(principal);
 		this.store.lock();
 		existing(nodeId);
 		StoredVisibleItem item = visibleItem(nodeId, itemId, personId);
+		checkVersion(item, expectedVersion);
 		this.store.removeItem(nodeId, itemId);
 		Map<String, Object> details = new LinkedHashMap<>();
 		details.put("itemId", itemId.toString());
@@ -296,7 +301,7 @@ public class NavigationTree {
 	 * {@link #MAX_DEPTH}. A move to the same place changes and audits nothing.
 	 */
 	@Transactional
-	public Folder moveNode(OeaPrincipal principal, UUID id, UUID parentId, int position) {
+	public Folder moveNode(OeaPrincipal principal, UUID id, Long expectedVersion, UUID parentId, int position) {
 		long personId = manager(principal);
 		this.store.lock();
 		List<StoredNode> nodes = this.store.nodes();
@@ -305,6 +310,7 @@ public class NavigationTree {
 		if (node == null) {
 			throw new NoSuchElementException("tree node " + id);
 		}
+		checkVersion(node, expectedVersion);
 		if (node.parentId() == null) {
 			throw InvalidTreeException.rootNotMovable();
 		}
@@ -359,11 +365,13 @@ public class NavigationTree {
 	 * move to the same place changes and audits nothing.
 	 */
 	@Transactional
-	public Folder moveItem(OeaPrincipal principal, UUID nodeId, UUID itemId, UUID targetNodeId, int position) {
+	public Folder moveItem(OeaPrincipal principal, UUID nodeId, UUID itemId, Long expectedVersion, UUID targetNodeId,
+			int position) {
 		long personId = manager(principal);
 		this.store.lock();
 		existing(nodeId);
 		StoredVisibleItem item = visibleItem(nodeId, itemId, personId);
+		checkVersion(item, expectedVersion);
 		if (targetNodeId == null || this.store.nodes().stream().noneMatch((node) -> node.id().equals(targetNodeId))) {
 			throw InvalidTreeException.invalid("nodeId", "The target folder does not exist.");
 		}
@@ -415,6 +423,19 @@ public class NavigationTree {
 		return tree(personId);
 	}
 
+	/** The write runs under the lock of the tree, so the stored version is the current one (ADR-052). */
+	private static void checkVersion(StoredNode node, Long expectedVersion) {
+		if (node.version() != expectedVersion) {
+			throw new StaleVersionException("folder", node.version());
+		}
+	}
+
+	private static void checkVersion(StoredVisibleItem item, Long expectedVersion) {
+		if (item.version() != expectedVersion) {
+			throw new StaleVersionException("entry", item.version());
+		}
+	}
+
 	private StoredVisibleItem visibleItem(UUID nodeId, UUID itemId, long personId) {
 		return this.store.findVisibleItem(nodeId, itemId, personId)
 			.orElseThrow(() -> new NoSuchElementException("tree node item " + itemId));
@@ -456,7 +477,7 @@ public class NavigationTree {
 		for (StoredVisibleItem item : this.store.items(personId)) {
 			items.computeIfAbsent(item.nodeId(), (key) -> new ArrayList<>())
 				.add(new Entry(item.id(), item.itemType(), item.referenceId(), item.entityId(), item.displayLabel(),
-						item.sortOrder(), item.name(), item.scope(), item.deleted()));
+						item.sortOrder(), item.name(), item.scope(), item.deleted(), item.version()));
 		}
 		return folder(root, children, items);
 	}
@@ -470,8 +491,8 @@ public class NavigationTree {
 			.sorted(NODE_ORDER)
 			.map((child) -> folder(child, children, items))
 			.toList();
-		return new Folder(node.id(), node.name(), node.parentId(), node.sortOrder(), List.copyOf(entries),
-				subfolders);
+		return new Folder(node.id(), node.name(), node.parentId(), node.sortOrder(), node.version(),
+				List.copyOf(entries), subfolders);
 	}
 
 	private StoredNode existing(UUID id) {

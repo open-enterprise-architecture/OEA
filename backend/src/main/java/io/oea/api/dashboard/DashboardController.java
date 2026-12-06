@@ -1,5 +1,6 @@
 package io.oea.api.dashboard;
 
+import io.oea.api.IfMatch;
 import io.oea.api.ContractViolationResponse;
 import io.oea.api.generated.DashboardsApi;
 import io.oea.api.generated.ViewsEditorsApi;
@@ -26,8 +27,6 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.RestController;
@@ -44,7 +43,6 @@ public class DashboardController implements DashboardsApi, ViewsEditorsApi {
 	/** Path of the dashboard collection. */
 	public static final String DASHBOARDS_PATH = "/api/v1/dashboards";
 
-	private static final Pattern STRONG_VERSION = Pattern.compile("\"(\\d{1,9})\"");
 
 	/** A widget body the probe of the handler-enforced condition sends. */
 	private static final String PROBE_WIDGET = """
@@ -99,7 +97,7 @@ public class DashboardController implements DashboardsApi, ViewsEditorsApi {
 			probeBody = """
 					{"name": "Probe", "scope": "instance"}""", probePath = PROBE_DASHBOARD)
 	public ResponseEntity<DashboardConfig> updateDashboard(UUID id, String ifMatch, DashboardUpdate request) {
-		return versioned(this.dashboards.update(principal(), id, expectedVersion(ifMatch), request.getName(),
+		return versioned(this.dashboards.update(principal(), id, IfMatch.expectedVersion(ifMatch), request.getName(),
 				request.getDescription(), Dashboards.Scope.valueOf(request.getScope().name())));
 	}
 
@@ -108,7 +106,7 @@ public class DashboardController implements DashboardsApi, ViewsEditorsApi {
 			+ "a personal dashboard is deleted by its owner only", probeRole = "viewer", probeBody = "{}",
 			probePath = PROBE_DASHBOARD)
 	public ResponseEntity<Void> deleteDashboard(UUID id, String ifMatch) {
-		this.dashboards.delete(principal(), id, expectedVersion(ifMatch));
+		this.dashboards.delete(principal(), id, IfMatch.expectedVersion(ifMatch));
 		return ResponseEntity.noContent().build();
 	}
 
@@ -118,7 +116,7 @@ public class DashboardController implements DashboardsApi, ViewsEditorsApi {
 			+ "a personal dashboard is changed by its owner only", probeRole = "viewer", probeBody = PROBE_WIDGET,
 			probePath = PROBE_DASHBOARD + "/widgets")
 	public ResponseEntity<DashboardConfig> addDashboardWidget(UUID id, String ifMatch, WidgetWrite request) {
-		return versioned(this.dashboards.addWidget(principal(), id, expectedVersion(ifMatch), widget(request)));
+		return versioned(this.dashboards.addWidget(principal(), id, IfMatch.expectedVersion(ifMatch), widget(request)));
 	}
 
 	@Override
@@ -130,7 +128,7 @@ public class DashboardController implements DashboardsApi, ViewsEditorsApi {
 	public ResponseEntity<DashboardConfig> updateDashboardWidget(UUID id, UUID widgetId, String ifMatch,
 			WidgetWrite request) {
 		return versioned(
-				this.dashboards.updateWidget(principal(), id, widgetId, expectedVersion(ifMatch), widget(request)));
+				this.dashboards.updateWidget(principal(), id, widgetId, IfMatch.expectedVersion(ifMatch), widget(request)));
 	}
 
 	@Override
@@ -138,7 +136,7 @@ public class DashboardController implements DashboardsApi, ViewsEditorsApi {
 			+ "dashboard; a personal dashboard is changed by its owner only", probeRole = "viewer",
 			probeBody = "{}", probePath = PROBE_DASHBOARD + "/widgets/00000000-0000-4000-8000-0000000d0002")
 	public ResponseEntity<DashboardConfig> removeDashboardWidget(UUID id, UUID widgetId, String ifMatch) {
-		return versioned(this.dashboards.removeWidget(principal(), id, widgetId, expectedVersion(ifMatch)));
+		return versioned(this.dashboards.removeWidget(principal(), id, widgetId, IfMatch.expectedVersion(ifMatch)));
 	}
 
 	@Override
@@ -148,7 +146,7 @@ public class DashboardController implements DashboardsApi, ViewsEditorsApi {
 					{"positions": [{"widgetId": "00000000-0000-4000-8000-0000000d0002", "col": 1, "row": 1,
 					 "width": 3, "height": 1}]}""", probePath = PROBE_DASHBOARD + "/layout")
 	public ResponseEntity<DashboardConfig> updateDashboardLayout(UUID id, String ifMatch, LayoutUpdate request) {
-		return versioned(this.dashboards.updateLayout(principal(), id, expectedVersion(ifMatch),
+		return versioned(this.dashboards.updateLayout(principal(), id, IfMatch.expectedVersion(ifMatch),
 				request.getPositions()
 					.stream()
 					.map((position) -> new Dashboards.WidgetPosition(position.getWidgetId(), position.getCol(),
@@ -209,17 +207,6 @@ public class DashboardController implements DashboardsApi, ViewsEditorsApi {
 		return "\"" + version + "\"";
 	}
 
-	/**
-	 * The version named by {@code If-Match}: {@code null} without one (428); {@code -1} for a
-	 * value that is not a strong ETag of a version, which matches no version (412).
-	 */
-	static Long expectedVersion(String ifMatch) {
-		if (ifMatch == null || ifMatch.isBlank()) {
-			return null;
-		}
-		Matcher matcher = STRONG_VERSION.matcher(ifMatch.strip());
-		return matcher.matches() ? Long.parseLong(matcher.group(1)) : -1L;
-	}
 
 	private static OeaPrincipal principal() {
 		return ((OeaAuthentication) SecurityContextHolder.getContext().getAuthentication()).getPrincipal();

@@ -67,9 +67,14 @@ public final class CatalogQueryMapping {
 
 	/** A catalog as the contract's {@code CatalogSummary}. */
 	public static CatalogSummary summary(Catalogs.Catalog catalog) {
-		return new CatalogSummary(catalog.id(), catalog.name(), catalog.primaryMetatypeId(),
-				catalog.primaryMetatypeName(), CatalogScope.fromValue(catalog.scope()), creator(catalog),
-				catalog.createdAt().atOffset(ZoneOffset.UTC));
+		return new CatalogSummary().id(catalog.id())
+			.name(catalog.name())
+			.primaryMetatypeId(catalog.primaryMetatypeId())
+			.primaryMetatypeName(catalog.primaryMetatypeName())
+			.scope(CatalogScope.fromValue(catalog.scope()))
+			.createdBy(creator(catalog))
+			.createdAt(catalog.createdAt().atOffset(ZoneOffset.UTC))
+			.version(catalog.version());
 	}
 
 	static PrincipalRef creator(Catalogs.Catalog catalog) {

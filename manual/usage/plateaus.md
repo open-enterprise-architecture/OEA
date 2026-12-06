@@ -56,6 +56,8 @@ Choose *Edit* next to a plateau to change its name, description, date, predecess
 
 A realized plateau is read-only: it has no *Edit*, and the API answers "Realized plateau is read-only".
 
+If someone else saved the plateau after you opened the dialog, or took another plateau live meanwhile, the dialog says "Changed by someone else meanwhile" and offers *Reload*. What you entered stays until you reload; then the dialog shows the current values and you save again. The dialog *Take plateau live* does the same: *Reload* reads the plateau and the summary again, and the name you typed stays.
+
 ## Take a plateau live {#go-live}
 
 When the planned state is reached, the plateau goes live: it becomes the new baseline, the old baseline is realized, and the changes of its solutions reach the repository. You need the permission `plateau:go-live` (for example the role `enterprise-architect`).
@@ -79,4 +81,4 @@ After the go-live:
 
 ## Through the API
 
-`GET /api/v1/plateaus` lists the plateaus, `POST /api/v1/plateaus` creates one, and `GET` and `PUT /api/v1/plateaus/{id}` read and edit one. `GET /api/v1/plateaus/{id}/go-live` shows what the go-live would do, and `POST` with the name of the plateau takes it live. Creating, editing and the go-live are audited as `plateau.created`, `plateau.updated` and `plateau.went-live`.
+`GET /api/v1/plateaus` lists the plateaus, `POST /api/v1/plateaus` creates one, and `GET` and `PUT /api/v1/plateaus/{id}` read and edit one. Every plateau has a `version` (also the `ETag`); `PUT` and the go-live need it as `If-Match` (see [the version round trip](../api/#versions)). A plateau changes its version when it is edited, realized, becomes the baseline, or follows another plateau after a go-live. `GET /api/v1/plateaus/{id}/go-live` shows what the go-live would do, and `POST` with the name of the plateau takes it live. Creating, editing and the go-live are audited as `plateau.created`, `plateau.updated` and `plateau.went-live`.

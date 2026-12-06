@@ -27,10 +27,10 @@ describe('metamodel writes', () => {
     expect(api.state.metatypes.some((metatype) => metatype.id === IDS.cloudZone)).toBe(true)
   })
 
-  it('send no If-Match without a version', async () => {
+  it('send the version read as If-Match of every write of an existing element', async () => {
     const api = metamodelApi()
     api.state.properties[1]!.dataType = 'enum'
-    await createEnumValue(IDS.owner, 'high', undefined, api.fetch)
-    expect(api.requests.at(-1)?.ifMatch).toBeUndefined()
+    await createEnumValue(IDS.owner, 'high', 3, api.fetch)
+    expect(api.requests.at(-1)?.ifMatch).toBe('"3"')
   })
 })

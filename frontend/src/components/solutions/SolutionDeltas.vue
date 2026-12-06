@@ -5,6 +5,7 @@ import { rateLimitMessage } from '../../api/problem'
 import { deleteSolutionDelta, type SolutionDelta } from '../../api/solutions'
 import { label, labelKeys } from '../../i18n/labels'
 import EntityName from '../EntityName.vue'
+import StaleVersionNotice from '../StaleVersionNotice.vue'
 import SolutionConflicts from './SolutionConflicts.vue'
 import SolutionDeltaDialog from './SolutionDeltaDialog.vue'
 
@@ -35,12 +36,16 @@ const { t } = useI18n()
 const creating = ref(false)
 const removing = ref<SolutionDelta>()
 const removalFailure = ref<string>()
+const removalStale = ref(false)
 const submitting = ref(false)
 
 const confirmOpen = computed({
   get: () => removing.value !== undefined,
   set: (open: boolean) => {
-    if (!open) removing.value = undefined
+    if (!open) {
+      removing.value = undefined
+      removalStale.value = false
+    }
   },
 })
 
@@ -60,15 +65,24 @@ function onCreated(delta: SolutionDelta) {
   emit('changed', delta)
 }
 
+/** "Reload" of the notice: the list of deltas is read again and the confirmation closes. */
+function reloadAfterStale() {
+  removing.value = undefined
+  removalStale.value = false
+  emit('changed')
+}
+
 async function confirmRemoval() {
   if (!removing.value) return
   submitting.value = true
   removalFailure.value = undefined
   try {
-    const outcome = await deleteSolutionDelta(props.solutionId, removing.value.id, props.fetchFn)
+    const outcome = await deleteSolutionDelta(props.solutionId, removing.value.id, removing.value.version, props.fetchFn)
     if (outcome.ok) {
       removing.value = undefined
       emit('changed')
+    } else if (outcome.rejection.status === 412) {
+      removalStale.value = true
     } else if (outcome.rejection.status === 409) {
       removing.value = undefined
       emit('completed')
@@ -209,6 +223,7 @@ async function confirmRemoval() {
             data-testid="delta-remove-documents"
             :description="t('solutions.deltas.removeDocuments', { n: removing?.documentsInOtherSolutions ?? 0 }, removing?.documentsInOtherSolutions ?? 0)"
           />
+          <StaleVersionNotice v-if="removalStale" @reload="reloadAfterStale" />
           <UAlert v-if="removalFailure" color="error" variant="subtle" :description="removalFailure" />
           <div class="flex justify-end gap-2">
             <UButton data-testid="delta-remove-cancel" color="neutral" variant="ghost" :label="t('common.cancel')" @click="removing = undefined" />

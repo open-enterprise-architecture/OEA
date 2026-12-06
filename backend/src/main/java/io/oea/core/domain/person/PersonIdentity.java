@@ -19,6 +19,10 @@ public class PersonIdentity extends NewAwareEntity<UUID> {
 	@Id
 	private UUID id;
 
+	/** The version for optimistic locking; raised by the writes of the application layer (ADR-052), never by JPA. */
+	@Column(name = "version", insertable = false, updatable = false)
+	private int version = 1;
+
 	@Column(name = "person_id", nullable = false, updatable = false)
 	private Long personId;
 
@@ -104,6 +108,10 @@ public class PersonIdentity extends NewAwareEntity<UUID> {
 
 	public Instant getLastLoginAt() {
 		return this.lastLoginAt;
+	}
+
+	public int getVersion() {
+		return this.version;
 	}
 
 }

@@ -10,6 +10,7 @@ import {
 } from '../api/catalogs'
 import { fetchMetatype, fetchMetatypes, type MetatypeDetail, type PropertyDefinitionDetail } from '../api/metamodel'
 import { rateLimitMessage } from '../api/problem'
+import StaleVersionNotice from './StaleVersionNotice.vue'
 import { label, labelKeys } from '../i18n/labels'
 
 // The dialog "Configure columns" of SCR-020 (US-047, REQ-044; design D6 of
@@ -18,7 +19,8 @@ import { label, labelKeys } from '../i18n/labels'
 // connection catalog also offers the attributes of the source and the target (US-080; design D5
 // of us-080-connection-catalogs).
 const props = defineProps<{ catalog: Catalog; definitions: PropertyDefinitionDetail[]; fetchFn?: typeof fetch }>()
-const emit = defineEmits<{ saved: [catalog: Catalog]; cancel: [] }>()
+// `reload`: the catalog was changed by someone else (412); the page reads it again and opens the dialog anew
+const emit = defineEmits<{ saved: [catalog: Catalog]; cancel: []; reload: [] }>()
 const { t } = useI18n()
 
 type Endpoint = 'source' | 'target'
@@ -42,6 +44,7 @@ const loading = ref(true)
 const loadFailed = ref(false)
 const saving = ref(false)
 const failure = ref<string>()
+const stale = ref(false)
 const dragged = ref<number>()
 
 const noneVisible = computed(() => !rows.value.some((row) => row.visible))
@@ -215,10 +218,13 @@ async function save() {
       sortable: row.sortable,
       defaultSortDirection: row.key === sortKey ? (direction as 'asc' | 'desc') : null,
     }))
-  const outcome = await updateCatalogColumns(props.catalog.id, columns, props.fetchFn)
+  stale.value = false
+  const outcome = await updateCatalogColumns(props.catalog.id, columns, props.catalog.version, props.fetchFn)
   saving.value = false
   if (outcome.ok) {
     emit('saved', outcome.value)
+  } else if (outcome.rejection.status === 412) {
+    stale.value = true
   } else {
     failure.value = rateLimitMessage(outcome.rejection) ?? t('catalog.columns.failed')
   }
@@ -229,6 +235,7 @@ async function save() {
   <div class="flex flex-col gap-4">
     <p class="text-sm text-muted">{{ t('catalog.columns.hint') }}</p>
     <UAlert v-if="loadFailed" data-testid="columns-load-failure" color="error" variant="subtle" :description="t('catalog.columns.loadFailed')" />
+    <StaleVersionNotice v-if="stale" @reload="emit('reload')" />
     <UAlert v-if="failure" data-testid="columns-failure" color="error" variant="subtle" :description="failure" />
 
     <ol v-if="!loading" data-testid="column-rows" class="flex flex-col gap-2">

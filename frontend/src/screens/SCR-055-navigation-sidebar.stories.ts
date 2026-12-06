@@ -40,7 +40,7 @@ function shell(
   me: unknown,
   expanded: string[] = [ROOT_ID, LANDSCAPE_ID],
   tree = undefined as typeof TREE_WITH_ENTITIES | undefined,
-  extra: { tab?: SidebarTab; browser?: typeof BROWSER; browserItems?: typeof BROWSER_ITEMS; components?: typeof HIERARCHY } = {},
+  extra: { tab?: SidebarTab; browser?: typeof BROWSER; browserItems?: typeof BROWSER_ITEMS; components?: typeof HIERARCHY; staleOnce?: boolean } = {},
 ): Story {
   return {
     render: () => ({
@@ -52,7 +52,7 @@ function shell(
         sidebarTab.value = extra.tab ?? 'tree'
         sessionStorage.setItem('oea.navigation.expanded', JSON.stringify(expanded))
         return {
-          fetchFn: navigationApi({ tree, browser: extra.browser, browserItems: extra.browserItems, components: extra.components, fallback: catalogApi(APPLICATIONS, { me }) }),
+          fetchFn: navigationApi({ tree, browser: extra.browser, browserItems: extra.browserItems, components: extra.components, staleOnce: extra.staleOnce, fallback: catalogApi(APPLICATIONS, { me }) }),
           id: CATALOG.id,
         }
       },
@@ -289,6 +289,23 @@ export const DeleteFolder: Story = {
     await expect(await body.findByText('This deletes the folder with 1 subfolders and 2 entries. No catalog is deleted.')).toBeInTheDocument()
     await userEvent.click(body.getByTestId('tree-delete-confirm'))
     await waitFor(() => expect(canvas.queryByText('IT Landscape')).toBeNull())
+  },
+}
+
+/** A rename of a folder that someone else changed meanwhile (ADR-052): the tree is read again and the sidebar says so. */
+export const StaleVersion: Story = {
+  ...shell(ME_TREE_MANAGER, undefined, undefined, { staleOnce: true }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: 'Actions for IT Landscape' }))
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('menuitem', { name: 'Rename' }))
+    const input = await body.findByTestId('tree-name-input')
+    await userEvent.clear(input)
+    await userEvent.type(input, 'Application Landscape')
+    await userEvent.click(body.getByTestId('tree-name-submit'))
+    await expect(await canvas.findByTestId('stale-version-notice')).toHaveTextContent('Changed by someone else meanwhile')
+    await expect(canvas.getByText('IT Landscape')).toBeInTheDocument()
   },
 }
 

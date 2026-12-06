@@ -2,7 +2,7 @@
 identifier: tree-node
 name_de: Navigationsbaum-Knoten
 name_en: Tree Node
-version: 0.3.0
+version: 0.4.0
 status: draft
 maturity: initial
 owner_role: Lead Enterprise Architect
@@ -132,6 +132,7 @@ All three views show the same data set; they are complementary, not competing.
 | instanceId | reference | required | | target: OEA instance | Associated OEA instance |
 | createdBy | reference | required | | target: person; none for the root | Creating person |
 | createdAt | datetime | required | | ISO 8601, UTC | Time of creation |
+| version | integer | required | 1 | >= 1; raised by one by a rename, a move and by the move of the folder only, not by the renumbering of its siblings or the creation or removal of its entries (ADR-052) | Version for optimistic locking: the `If-Match` of the writes of the folder (V60) |
 
 ### TreeNodeItem (reference to repository content)
 
@@ -146,6 +147,7 @@ All three views show the same data set; they are complementary, not competing.
 | sortOrder | integer | required | 0 | >= 0; dense (0 … n-1) within the folder after every move; a new entry gets `max + 1` | Manual order within the parent TreeNode (REQ-096) |
 | createdBy | reference | required | | target: person | Person who placed the object |
 | createdAt | datetime | required | | ISO 8601, UTC | Time of placement |
+| version | integer | required | 1 | >= 1; raised by one by the move of the entry only (ADR-052) | Version for optimistic locking: the `If-Match` of the writes of the entry (V60) |
 
 ## Relationships
 
@@ -236,3 +238,4 @@ Root: "Architecture Repository Sample Company AG"
 | 0.1.0 | 2026-06-26 | Business Engineer | Initial draft; soft-reference principle, root node, four item types (entity/diagram/catalog/tree-node) |
 | 0.2.0 | 2026-11-07 | Solution Architect | US-054: names unique regardless of case, root "Repository" created by the migration, visibility of personal catalogs, limits, one entry per target and folder, `catalog` implemented |
 | 0.3.0 | 2026-11-17 | Change us-095-navigation-tree-items | Item types `entity` (via `entityId`) and `solution` implemented, `referenceId` nullable, marker of deleted entities, manual order, moving folders and entries; BR-03 extended to moves, BR-07 to BR-11 added (V40) |
+| 0.4.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Attribute `version` of the folder and of the entry (V60, ADR-052) |

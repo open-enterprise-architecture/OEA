@@ -12,7 +12,7 @@ const USERS = goLiveConflict(MODIFIED_ERP.id)
 const OWNER = goLiveConflict(MODIFIED_ERP.id, { field: 'fd000000-0000-4000-8000-000000000001', label: 'Owner', dataType: 'string', before: 'IT', current: 'Finance', after: 'Sales' })
 
 async function mountDialog(conflicts = [USERS]) {
-  const api = solutionApi({ deltas: [MODIFIED_ERP], goLiveConflicts: conflicts })
+  const api = solutionApi({ deltas: [structuredClone(MODIFIED_ERP)], goLiveConflicts: conflicts })
   const wrapper = mount(DeltaMergeDialog, { props: { solutionId: SOLUTION, conflicts, fetchFn: api.fetch }, global: { plugins: [ui] } })
   await flushPromises()
   return { wrapper, api }
@@ -31,6 +31,44 @@ describe('DeltaMergeDialog', () => {
     expect(wrapper.get(`[data-testid="merge-conflict-${USERS.field}"]`).text()).toContain('When captured: 10')
     expect(wrapper.get(`[data-testid="merge-conflict-${USERS.field}"]`).text()).toContain('Keep the current value: 15')
     expect(wrapper.get(`[data-testid="merge-conflict-${USERS.field}"]`).text()).toContain('Take the value of the solution: 20')
+  })
+
+  // spec platform/optimistic-locking "Two architects edit the same delta"
+  it('sends the version of the delta of the conflict as If-Match', async () => {
+    const conflict = goLiveConflict(MODIFIED_ERP.id, { deltaVersion: 4 })
+    const api = solutionApi({ deltas: [{ ...structuredClone(MODIFIED_ERP), version: 4 }], goLiveConflicts: [conflict] })
+    const wrapper = mount(DeltaMergeDialog, { props: { solutionId: SOLUTION, conflicts: [conflict], fetchFn: api.fetch }, global: { plugins: [ui] } })
+    await flushPromises()
+    await choose(wrapper, conflict.field, 'delta')
+    await wrapper.get('[data-testid="merge-apply"]').trigger('click')
+    await flushPromises()
+    expect(api.ifMatches).toEqual(['"4"'])
+    expect(api.resolutions).toHaveLength(1)
+  })
+
+  it('shows the notice for a delta changed meanwhile and asks the parent to read the preview again', async () => {
+    const api = solutionApi({ deltas: [structuredClone(MODIFIED_ERP)], goLiveConflicts: [USERS], staleOnce: true })
+    const wrapper = mount(DeltaMergeDialog, { props: { solutionId: SOLUTION, conflicts: [USERS], fetchFn: api.fetch }, global: { plugins: [ui] } })
+    await flushPromises()
+    await choose(wrapper, USERS.field, 'delta')
+    await wrapper.get('[data-testid="merge-apply"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="stale-version-notice"]').text()).toContain('Changed by someone else meanwhile')
+    expect(api.resolutions).toEqual([])
+    expect(wrapper.emitted('resolved')).toBeUndefined()
+    await wrapper.get('[data-testid="stale-version-reload"]').trigger('click')
+    expect(wrapper.emitted('reload')).toHaveLength(1)
+  })
+
+  it('shows the generic error for a 428', async () => {
+    const api = solutionApi({ deltas: [structuredClone(MODIFIED_ERP)], goLiveConflicts: [USERS], answer428: true })
+    const wrapper = mount(DeltaMergeDialog, { props: { solutionId: SOLUTION, conflicts: [USERS], fetchFn: api.fetch }, global: { plugins: [ui] } })
+    await flushPromises()
+    await choose(wrapper, USERS.field, 'delta')
+    await wrapper.get('[data-testid="merge-apply"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="stale-version-notice"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="merge-failure"]').exists()).toBe(true)
   })
 
   it('enables "Apply" only when every conflict has a choice', async () => {

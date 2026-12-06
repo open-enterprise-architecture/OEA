@@ -92,7 +92,7 @@ async function submit(version = props.metatype.version) {
     const outcome = await createMapping(
       props.metatype.id,
       { propertyDefId: form.propertyDefId, necessity: form.necessity, validFrom: form.validFrom, sortOrder: 0, defaultValue: defaultValue() },
-      version,
+      version ?? props.metatype.version,
       props.fetchFn,
     )
     if (outcome.ok) {

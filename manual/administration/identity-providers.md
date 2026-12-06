@@ -31,7 +31,7 @@ jq -n --arg s "$OEA_OIDC_CLIENT_SECRET" '{name: "Corporate IdP", type: "oidc", v
 PROVIDER=$(jq -r .id provider.json)
 ```
 
-`GET` and `PUT /admin/auth/providers/{id}` read and change a provider; `"enabled": false` deactivates it. The backend refuses to start if an enabled provider has an issuer without `https` or on a loopback address.
+`GET` and `PUT /admin/auth/providers/{id}` read and change a provider; `"enabled": false` deactivates it. `PUT` needs the header `If-Match` with the `version` of the provider (see [the version round trip](../api/#versions)). The backend refuses to start if an enabled provider has an issuer without `https` or on a loopback address.
 
 If the backend reaches the provider under another address than the browsers (split-horizon network), map the issuer to the internal address in the configuration; the issuer in the discovery document and in the tokens is still checked against the stored issuer:
 
@@ -56,16 +56,18 @@ curl "${auth[@]}" -d "{\"authProviderId\": \"$PROVIDER\", \"subject\": \"<subjec
 
 Use the immutable subject of the provider (Entra ID: the object ID `oid`). The first binding ends the setup phase and needs a session confirmed with a second factor (see [First administrator](../setup/first-administrator#the-setup-phase)); without it, the answer is `403` with `urn:oea:problem:second-factor-required`.
 
-Further operations: `GET /admin/persons`, `GET /admin/persons/{personId}`, `GET` and `DELETE /admin/persons/{personId}/identities[/{identityId}]`.
+Further operations: `GET /admin/persons`, `GET /admin/persons/{personId}`, `GET` and `DELETE /admin/persons/{personId}/identities[/{identityId}]`. Every person and every identity has a `version`; `DELETE` needs the version of the identity as `If-Match`.
 
 ## Link an account to an element {#link-an-account-to-an-element}
 
 For connection-based visibility (see [Property visibility](./property-visibility#person-metatype)), a person account is linked to the element that represents the person in the model (you need `person:manage`):
 
 ```bash
-curl "${auth[@]}" -X PUT -d '{"entityId": 4711}' "$OEA/admin/persons/$PERSON/entity-link"
-# remove the link
-curl "${auth[@]}" -X PUT -d '{"entityId": null}' "$OEA/admin/persons/$PERSON/entity-link"
+# the version of the account, read with it
+VERSION=$(curl "${auth[@]}" "$OEA/admin/persons/$PERSON" | jq .version)
+curl "${auth[@]}" -X PUT -H "If-Match: \"$VERSION\"" -d '{"entityId": 4711}' "$OEA/admin/persons/$PERSON/entity-link"
+# remove the link; the answer carries the new version
+curl "${auth[@]}" -X PUT -H "If-Match: \"$((VERSION + 1))\"" -d '{"entityId": null}' "$OEA/admin/persons/$PERSON/entity-link"
 ```
 
 - The element must exist and be of the entity type of persons or one of its subtypes; otherwise, and while no entity type of persons is set, the answer is `422` with `entityId` in `invalidFields`.
@@ -123,8 +125,8 @@ curl "${auth[@]}" -d '{"reason": "phone lost"}' "$OEA/admin/persons/$PERSON/seco
 Your organization can require a second factor for every password login of a person (you need `settings:manage`):
 
 ```bash
-curl "${auth[@]}" "$OEA/admin/settings/second-factor-policy"
-curl "${auth[@]}" -X PUT -d '{"enforced": true, "exemptRoles": ["viewer"]}' \
+VERSION=$(curl "${auth[@]}" "$OEA/admin/settings/second-factor-policy" | jq .version)
+curl "${auth[@]}" -X PUT -H "If-Match: \"$VERSION\"" -d '{"enforced": true, "exemptRoles": ["viewer"]}' \
   "$OEA/admin/settings/second-factor-policy"
 ```
 
@@ -140,8 +142,8 @@ curl "${auth[@]}" -X PUT -d '{"enforced": true, "exemptRoles": ["viewer"]}' \
 The password policy applies to every new local password: initial passwords, resets and own changes (you need `settings:manage`):
 
 ```bash
-curl "${auth[@]}" "$OEA/admin/settings/password-policy"
-curl "${auth[@]}" -X PUT -d '{"minLength": 16, "requireUppercase": true, "requireLowercase": true,
+VERSION=$(curl "${auth[@]}" "$OEA/admin/settings/password-policy" | jq .version)
+curl "${auth[@]}" -X PUT -H "If-Match: \"$VERSION\"" -d '{"minLength": 16, "requireUppercase": true, "requireLowercase": true,
   "requireDigits": true, "requireSpecialChars": true, "expiryDays": 90, "historyCount": 5,
   "personPasswordLogin": true}' "$OEA/admin/settings/password-policy"
 ```
@@ -163,8 +165,10 @@ curl "${auth[@]}" -X PUT -d '{"minLength": 16, "requireUppercase": true, "requir
 A person is `invited` until the first login, then `active`. With `person:manage` you change the status:
 
 ```bash
-curl "${auth[@]}" -d '{"status": "inactive", "reason": "parental leave"}' "$OEA/admin/persons/$PERSON/status"
-curl "${auth[@]}" -d '{"status": "offboarded", "reason": "left the company"}' "$OEA/admin/persons/$PERSON/status"
+VERSION=$(curl "${auth[@]}" "$OEA/admin/persons/$PERSON" | jq .version)
+curl "${auth[@]}" -H "If-Match: \"$VERSION\"" -d '{"status": "inactive", "reason": "parental leave"}' "$OEA/admin/persons/$PERSON/status"
+# every change raises the version, so the next change sends the new one
+curl "${auth[@]}" -H "If-Match: \"$((VERSION + 1))\"" -d '{"status": "offboarded", "reason": "left the company"}' "$OEA/admin/persons/$PERSON/status"
 ```
 
 | Change | Effect |

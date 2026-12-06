@@ -37,7 +37,7 @@ public class DeltaStore {
 
 	/** A delta with the current name and metatype of its entity, without values and conflicts. */
 	public record DeltaRow(UUID id, String type, Integer entityId, String name, UUID metatypeId, String metatypeName,
-			String description, Instant createdAt, Instant updatedAt, boolean entityDeleted) {
+			String description, Instant createdAt, Instant updatedAt, boolean entityDeleted, int version) {
 	}
 
 	/** Another active solution that holds a delta for the same entity, with its owner. */
@@ -83,7 +83,7 @@ public class DeltaStore {
 
 	/** Records the edit of the delta. */
 	public void touch(UUID deltaId, long personId) {
-		this.jdbc.update("UPDATE entity_deltas SET updated_at = now(), updated_by = ? WHERE id = ?", personId,
+		this.jdbc.update("UPDATE entity_deltas SET updated_at = now(), updated_by = ?, version = version + 1 WHERE id = ?", personId,
 				deltaId);
 	}
 
@@ -131,7 +131,7 @@ public class DeltaStore {
 		return this.jdbc.query("""
 				SELECT d.id, d.delta_type, d.entity_id, coalesce(d.name, e.name), m.id, m.name, d.description, d.created_at,
 				       d.updated_at, coalesce(e.deleted_at IS NOT NULL AND d.delta_type <> 'new'
-				                AND sol.status NOT IN ('implemented', 'archived'), false)
+				                AND sol.status NOT IN ('implemented', 'archived'), false), d.version
 				FROM entity_deltas d
 				JOIN solutions sol ON sol.id = d.solution_id
 				LEFT JOIN entities e ON e.id = d.entity_id
@@ -142,7 +142,7 @@ public class DeltaStore {
 					return new DeltaRow(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, Integer.class),
 							rs.getString(4), rs.getObject(5, UUID.class), rs.getString(6), rs.getString(7),
 							rs.getTimestamp(8).toInstant(), (updated != null) ? updated.toInstant() : null,
-							rs.getBoolean(10));
+							rs.getBoolean(10), rs.getInt(11));
 				}, arguments.toArray());
 	}
 

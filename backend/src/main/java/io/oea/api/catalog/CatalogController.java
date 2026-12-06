@@ -1,6 +1,7 @@
 package io.oea.api.catalog;
 
 import io.oea.api.ContractViolationResponse;
+import io.oea.api.IfMatch;
 import io.oea.api.generated.CatalogsApi;
 import io.oea.api.generated.model.Catalog;
 import io.oea.api.generated.model.CatalogColumn;
@@ -102,9 +103,9 @@ public class CatalogController implements CatalogsApi {
 			+ "without it only one's own personal catalog", probeRole = "viewer", probeBody = """
 					{"columns": [{"field": "name"}]}""",
 			probePath = "/api/v1/catalogs/00000000-0000-0000-0000-000000000000/columns")
-	public ResponseEntity<Catalog> updateCatalogColumns(UUID id, CatalogColumnsUpdate update) {
-		return ResponseEntity.ok(catalog(this.catalogs.updateColumns(principal(), id,
-				update.getColumns().stream().map(CatalogController::column).toList())));
+	public ResponseEntity<Catalog> updateCatalogColumns(UUID id, String ifMatch, CatalogColumnsUpdate update) {
+		return versioned(this.catalogs.updateColumns(principal(), id, IfMatch.expectedVersion(ifMatch),
+				update.getColumns().stream().map(CatalogController::column).toList()));
 	}
 
 	@Override
@@ -112,9 +113,8 @@ public class CatalogController implements CatalogsApi {
 	@ConditionsEnforcedByHandler(value = "Catalogs.addJoin requires catalog:manage for scope=instance; "
 			+ "without it only one's own personal catalog", probeRole = "viewer", probeBody = PROBE_JOIN,
 			probePath = "/api/v1/catalogs/00000000-0000-0000-0000-000000000000/joins")
-	public ResponseEntity<Catalog> addCatalogJoin(UUID id, CatalogJoinInput input) {
-		Catalogs.Catalog changed = this.catalogs.addJoin(principal(), id, join(input));
-		return ResponseEntity.created(URI.create(CATALOGS_PATH + "/" + id)).body(catalog(changed));
+	public ResponseEntity<Catalog> addCatalogJoin(UUID id, String ifMatch, CatalogJoinInput input) {
+		return created(id, this.catalogs.addJoin(principal(), id, IfMatch.expectedVersion(ifMatch), join(input)));
 	}
 
 	@Override
@@ -123,8 +123,8 @@ public class CatalogController implements CatalogsApi {
 			+ "without it only one's own personal catalog", probeRole = "viewer", probeBody = PROBE_JOIN,
 			probePath = "/api/v1/catalogs/00000000-0000-0000-0000-000000000000/joins/"
 					+ "00000000-0000-0000-0000-000000000000")
-	public ResponseEntity<Catalog> updateCatalogJoin(UUID id, UUID joinId, CatalogJoinInput input) {
-		return ResponseEntity.ok(catalog(this.catalogs.updateJoin(principal(), id, joinId, join(input))));
+	public ResponseEntity<Catalog> updateCatalogJoin(UUID id, UUID joinId, String ifMatch, CatalogJoinInput input) {
+		return versioned(this.catalogs.updateJoin(principal(), id, joinId, IfMatch.expectedVersion(ifMatch), join(input)));
 	}
 
 	@Override
@@ -132,8 +132,8 @@ public class CatalogController implements CatalogsApi {
 			+ "without it only one's own personal catalog", probeRole = "viewer", probeBody = "{}",
 			probePath = "/api/v1/catalogs/00000000-0000-0000-0000-000000000000/joins/"
 					+ "00000000-0000-0000-0000-000000000000")
-	public ResponseEntity<Catalog> removeCatalogJoin(UUID id, UUID joinId) {
-		return ResponseEntity.ok(catalog(this.catalogs.removeJoin(principal(), id, joinId)));
+	public ResponseEntity<Catalog> removeCatalogJoin(UUID id, UUID joinId, String ifMatch) {
+		return versioned(this.catalogs.removeJoin(principal(), id, joinId, IfMatch.expectedVersion(ifMatch)));
 	}
 
 	@Override
@@ -143,8 +143,8 @@ public class CatalogController implements CatalogsApi {
 					{"name": "Probe", "logicalOperator": "and",
 					 "expressions": [{"attributePath": "name", "operator": "isNotNull"}]}""",
 			probePath = "/api/v1/catalogs/00000000-0000-0000-0000-000000000000/filters")
-	public ResponseEntity<Catalog> addCatalogFilter(UUID id, CatalogSavedFilterInput input) {
-		Catalogs.Catalog changed = this.catalogs.addFilter(principal(), id,
+	public ResponseEntity<Catalog> addCatalogFilter(UUID id, String ifMatch, CatalogSavedFilterInput input) {
+		Catalogs.Catalog changed = this.catalogs.addFilter(principal(), id, IfMatch.expectedVersion(ifMatch),
 				new Catalogs.SavedFilterInput(input.getName(), input.getDescription(),
 						(input.getLogicalOperator() != null) ? input.getLogicalOperator().getValue() : null,
 						(input.getExpressions() != null) ? input.getExpressions()
@@ -153,7 +153,7 @@ public class CatalogController implements CatalogsApi {
 									(expression.getOperator() != null) ? expression.getOperator().getValue() : null,
 									expression.getValue()))
 							.toList() : List.of()));
-		return ResponseEntity.created(URI.create(CATALOGS_PATH + "/" + id)).body(catalog(changed));
+		return created(id, changed);
 	}
 
 	@Override
@@ -161,8 +161,8 @@ public class CatalogController implements CatalogsApi {
 			+ "without it only one's own personal catalog", probeRole = "viewer", probeBody = "{}",
 			probePath = "/api/v1/catalogs/00000000-0000-0000-0000-000000000000/filters/"
 					+ "00000000-0000-0000-0000-000000000000")
-	public ResponseEntity<Catalog> removeCatalogFilter(UUID id, UUID filterId) {
-		return ResponseEntity.ok(catalog(this.catalogs.removeFilter(principal(), id, filterId)));
+	public ResponseEntity<Catalog> removeCatalogFilter(UUID id, UUID filterId, String ifMatch) {
+		return versioned(this.catalogs.removeFilter(principal(), id, filterId, IfMatch.expectedVersion(ifMatch)));
 	}
 
 	@Override
@@ -170,9 +170,8 @@ public class CatalogController implements CatalogsApi {
 	@ConditionsEnforcedByHandler(value = "Catalogs.addView requires catalog:manage for scope=instance; "
 			+ "without it only one's own personal catalog", probeRole = "viewer", probeBody = PROBE_VIEW,
 			probePath = "/api/v1/catalogs/00000000-0000-0000-0000-000000000000/views")
-	public ResponseEntity<Catalog> addCatalogView(UUID id, CatalogSavedViewInput input) {
-		Catalogs.Catalog changed = this.catalogs.addView(principal(), id, view(input));
-		return ResponseEntity.created(URI.create(CATALOGS_PATH + "/" + id)).body(catalog(changed));
+	public ResponseEntity<Catalog> addCatalogView(UUID id, String ifMatch, CatalogSavedViewInput input) {
+		return created(id, this.catalogs.addView(principal(), id, IfMatch.expectedVersion(ifMatch), view(input)));
 	}
 
 	@Override
@@ -181,8 +180,8 @@ public class CatalogController implements CatalogsApi {
 			+ "without it only one's own personal catalog", probeRole = "viewer", probeBody = PROBE_VIEW,
 			probePath = "/api/v1/catalogs/00000000-0000-0000-0000-000000000000/views/"
 					+ "00000000-0000-0000-0000-000000000000")
-	public ResponseEntity<Catalog> updateCatalogView(UUID id, UUID viewId, CatalogSavedViewInput input) {
-		return ResponseEntity.ok(catalog(this.catalogs.updateView(principal(), id, viewId, view(input))));
+	public ResponseEntity<Catalog> updateCatalogView(UUID id, UUID viewId, String ifMatch, CatalogSavedViewInput input) {
+		return versioned(this.catalogs.updateView(principal(), id, viewId, IfMatch.expectedVersion(ifMatch), view(input)));
 	}
 
 	@Override
@@ -190,8 +189,8 @@ public class CatalogController implements CatalogsApi {
 			+ "without it only one's own personal catalog", probeRole = "viewer", probeBody = "{}",
 			probePath = "/api/v1/catalogs/00000000-0000-0000-0000-000000000000/views/"
 					+ "00000000-0000-0000-0000-000000000000")
-	public ResponseEntity<Catalog> removeCatalogView(UUID id, UUID viewId) {
-		return ResponseEntity.ok(catalog(this.catalogs.removeView(principal(), id, viewId)));
+	public ResponseEntity<Catalog> removeCatalogView(UUID id, UUID viewId, String ifMatch) {
+		return versioned(this.catalogs.removeView(principal(), id, viewId, IfMatch.expectedVersion(ifMatch)));
 	}
 
 	@Override
@@ -202,7 +201,7 @@ public class CatalogController implements CatalogsApi {
 
 	@Override
 	public ResponseEntity<Catalog> getCatalog(UUID id) {
-		return ResponseEntity.ok(catalog(this.catalogs.get(principal(), id)));
+		return versioned(this.catalogs.get(principal(), id));
 	}
 
 	@Override
@@ -330,13 +329,31 @@ public class CatalogController implements CatalogsApi {
 	}
 
 	private static Catalog catalog(Catalogs.Catalog catalog) {
-		return new Catalog(catalog.id(), catalog.name(), catalog.primaryMetatypeId(), catalog.primaryMetatypeName(),
-				CatalogScope.fromValue(catalog.scope()), CatalogQueryMapping.creator(catalog), time(catalog.createdAt()),
-				catalog.description(), JoinMode.fromValue(catalog.defaultJoinMode()), time(catalog.lastModifiedAt()),
-				catalog.columns().stream().map(CatalogController::column).toList(),
-				catalog.joins().stream().map(CatalogController::join).toList(),
-				catalog.savedFilters().stream().map(CatalogController::savedFilter).toList(),
-				catalog.savedViews().stream().map(CatalogController::savedView).toList());
+		return new Catalog().id(catalog.id())
+			.name(catalog.name())
+			.primaryMetatypeId(catalog.primaryMetatypeId())
+			.primaryMetatypeName(catalog.primaryMetatypeName())
+			.scope(CatalogScope.fromValue(catalog.scope()))
+			.createdBy(CatalogQueryMapping.creator(catalog))
+			.createdAt(time(catalog.createdAt()))
+			.version(catalog.version())
+			.description(catalog.description())
+			.defaultJoinMode(JoinMode.fromValue(catalog.defaultJoinMode()))
+			.lastModifiedAt(time(catalog.lastModifiedAt()))
+			.columns(catalog.columns().stream().map(CatalogController::column).toList())
+			.joinDefinitions(catalog.joins().stream().map(CatalogController::join).toList())
+			.savedFilters(catalog.savedFilters().stream().map(CatalogController::savedFilter).toList())
+			.savedViews(catalog.savedViews().stream().map(CatalogController::savedView).toList());
+	}
+
+	private static ResponseEntity<Catalog> versioned(Catalogs.Catalog catalog) {
+		return ResponseEntity.ok().eTag(IfMatch.etag(catalog.version())).body(catalog(catalog));
+	}
+
+	private static ResponseEntity<Catalog> created(UUID id, Catalogs.Catalog catalog) {
+		return ResponseEntity.created(URI.create(CATALOGS_PATH + "/" + id))
+			.eTag(IfMatch.etag(catalog.version()))
+			.body(catalog(catalog));
 	}
 
 	private static CatalogColumnConfig column(Catalogs.Column column) {

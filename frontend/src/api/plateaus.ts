@@ -1,4 +1,5 @@
 import type { components } from './generated/schema'
+import { ifMatch } from './ifMatch'
 import { readRejection, RequestRejected, type Rejection } from './problem'
 import { currentCsrfToken } from './session'
 
@@ -30,8 +31,15 @@ export async function fetchPlateaus(fetchFn: typeof fetch = fetch): Promise<Plat
   return (await response.json()) as Plateau[]
 }
 
-async function write(path: string, method: 'POST' | 'PUT', body: unknown, fetchFn: typeof fetch): Promise<PlateauOutcome> {
-  const response = await fetchFn(path, { method, credentials: 'same-origin', headers: writeHeaders(), body: JSON.stringify(body) })
+async function write(
+  path: string,
+  method: 'POST' | 'PUT',
+  body: unknown,
+  version: number | undefined,
+  fetchFn: typeof fetch,
+): Promise<PlateauOutcome> {
+  const headers = version !== undefined ? { ...writeHeaders(), 'If-Match': ifMatch(version) } : writeHeaders()
+  const response = await fetchFn(path, { method, credentials: 'same-origin', headers, body: JSON.stringify(body) })
   if (!response.ok) {
     return { ok: false, rejection: await readRejection(response) }
   }
@@ -40,12 +48,20 @@ async function write(path: string, method: 'POST' | 'PUT', body: unknown, fetchF
 
 /** POST /plateaus: 422 names the field, or carries the detail of a rule ("A baseline plateau already exists"). */
 export function createPlateau(plateau: PlateauCreate, fetchFn: typeof fetch = fetch): Promise<PlateauOutcome> {
-  return write(PLATEAUS, 'POST', plateau, fetchFn)
+  return write(PLATEAUS, 'POST', plateau, undefined, fetchFn)
 }
 
-/** PUT /plateaus/{id}: 422 for a realized plateau or a broken rule, 409 `plateau-in-use` for a new predecessor. */
-export function updatePlateau(id: string, plateau: PlateauUpdate, fetchFn: typeof fetch = fetch): Promise<PlateauOutcome> {
-  return write(`${PLATEAUS}/${encodeURIComponent(id)}`, 'PUT', plateau, fetchFn)
+/**
+ * PUT /plateaus/{id} with `If-Match` of the version read: 412 for a stale version, 422 for a realized plateau or a broken
+ * rule, 409 `plateau-in-use` for a new predecessor.
+ */
+export function updatePlateau(
+  id: string,
+  plateau: PlateauUpdate,
+  version: number,
+  fetchFn: typeof fetch = fetch,
+): Promise<PlateauOutcome> {
+  return write(`${PLATEAUS}/${encodeURIComponent(id)}`, 'PUT', plateau, version, fetchFn)
 }
 
 /** The plateaus a solution may target: target and transition plateaus that are not realized. */
@@ -72,18 +88,19 @@ export async function fetchPlateauGoLivePreview(
 }
 
 /**
- * POST /plateaus/{id}/go-live with the exact name of the plateau (US-086, US-088): 422 naming
- * `name` for another name, 409 `merge-required` with the conflicts of its solutions.
+ * POST /plateaus/{id}/go-live with the exact name of the plateau (US-086, US-088) and `If-Match` of the plateau: 412
+ * for a stale version, 422 naming `name` for another name, 409 `merge-required` with the conflicts of its solutions.
  */
 export async function goLivePlateau(
   id: string,
   name: string,
+  version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: true; value: PlateauGoLiveResult } | { ok: false; rejection: Rejection }> {
   const response = await fetchFn(`${PLATEAUS}/${encodeURIComponent(id)}/go-live`, {
     method: 'POST',
     credentials: 'same-origin',
-    headers: writeHeaders(),
+    headers: { ...writeHeaders(), 'If-Match': ifMatch(version) },
     body: JSON.stringify({ name }),
   })
   if (!response.ok) {

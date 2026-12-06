@@ -16,6 +16,10 @@ public class AuthProvider extends NewAwareEntity<UUID> {
 	@Id
 	private UUID id;
 
+	/** The version for optimistic locking; raised by the writes of the application layer (ADR-052), never by JPA. */
+	@Column(name = "version", insertable = false, updatable = false)
+	private int version = 1;
+
 	@Column(name = "provider_type", nullable = false)
 	private String providerType;
 
@@ -116,6 +120,10 @@ public class AuthProvider extends NewAwareEntity<UUID> {
 
 	public boolean hasClientSecret() {
 		return this.clientSecretEncrypted != null;
+	}
+
+	public int getVersion() {
+		return this.version;
 	}
 
 }

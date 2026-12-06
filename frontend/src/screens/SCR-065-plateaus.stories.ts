@@ -85,3 +85,20 @@ export const ReadOnly: Story = {
     await expect(canvas.queryByRole('button', { name: 'Edit' })).toBeNull()
   },
 }
+
+// A save of a plateau that someone else changed meanwhile (ADR-052): the dialog says so, the input stays until "Reload".
+export const StaleVersion: Story = {
+  ...screen(plateauApi({ staleOnce: true }).fetch),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click((await canvas.findAllByRole('button', { name: 'Edit' }))[0]!)
+    const body = within(canvasElement.ownerDocument.body)
+    const name = await body.findByTestId('plateau-name')
+    await userEvent.clear(name)
+    await userEvent.type(name, 'Phase 1 – CRM')
+    await userEvent.click(body.getByTestId('plateau-save'))
+    await expect(await body.findByTestId('stale-version-notice')).toHaveTextContent('Changed by someone else meanwhile')
+    await expect(body.getByTestId('plateau-name')).toHaveValue('Phase 1 – CRM')
+    await expect(body.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
+  },
+}

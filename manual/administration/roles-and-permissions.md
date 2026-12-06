@@ -70,7 +70,7 @@ curl "${auth[@]}" -d "{\"authProviderId\": \"$PROVIDER\", \"groupIdentifier\": \
 
 - The group identifier must be the immutable UUID of the group (the group object ID of Entra ID, Authentik and Keycloak); display names are rejected with `422`.
 - A person cannot map a group that is contained in their own groups claim (separation of duties).
-- `GET /admin/idp-group-mappings` lists the mappings; `PUT` and `DELETE /admin/idp-group-mappings/{mappingId}` change and remove one.
+- `GET /admin/idp-group-mappings` lists the mappings; `PUT` and `DELETE /admin/idp-group-mappings/{mappingId}` change and remove one; both need the header `If-Match` with the `version` of the mapping.
 - Like the first identity binding, the first group mapping ends the setup phase.
 - Every mapping shows in `lastMatchedAt` when it last granted its role in a login; `null` means it never has. A privileged role counts only if the person logged in with a second factor.
 - If you map a group to `system-admin` and no login at this instance has shown that group yet, OEA saves the mapping anyway and returns the warning `group-not-seen` in `warnings`: the mapping grants system administration to nobody known until a member of the group logs in. Check the group identifier at the provider. OEA cannot see the group members, so it can only report what logins have shown.

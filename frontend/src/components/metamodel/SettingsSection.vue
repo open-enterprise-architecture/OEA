@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { updateConfiguration, updateGlobalReimportSetting, type GlobalReimportSetting } from '../../api/metamodel'
 import { metamodel, metamodelLocked, reloadMetamodel } from '../../metamodel/store'
+import StaleVersionNotice from '../StaleVersionNotice.vue'
 import { rejectionMessage } from './messages'
 
 // Settings of SCR-030: the lock mode of the instance metamodel (US-035; design D6 of
@@ -17,6 +18,7 @@ const notice = ref<string>()
 const lockFailure = ref<string>()
 const lockNotice = ref<string>()
 const saving = ref(false)
+const stale = ref(false)
 const setting = computed({
   get: () => metamodel.globalReimportSetting,
   set: (value) => void change(value as GlobalReimportSetting),
@@ -27,12 +29,21 @@ const locked = computed({
   set: (value) => void lock(value),
 })
 
+/** "Reload" of the stale-version notice: the setting is read again. */
+async function reloadStale() {
+  stale.value = false
+  await reloadMetamodel(props.fetchFn)
+}
+
 async function change(value: GlobalReimportSetting) {
   failure.value = undefined
   notice.value = undefined
-  const outcome = await updateGlobalReimportSetting(value, props.fetchFn)
+  stale.value = false
+  const outcome = await updateGlobalReimportSetting(value, metamodel.globalReimportVersion ?? 1, props.fetchFn)
   if (outcome.ok) {
     notice.value = t('metamodel.reimport.saved')
+  } else if (outcome.rejection.status === 412) {
+    stale.value = true
   } else {
     failure.value = rejectionMessage(outcome.rejection)
   }
@@ -84,6 +95,7 @@ async function lock(value: boolean) {
     <section class="flex flex-col gap-3">
       <h2 class="font-semibold text-highlighted">{{ t('metamodel.reimport.title') }}</h2>
       <p class="text-sm text-muted">{{ t('metamodel.reimport.globalHint') }}</p>
+      <StaleVersionNotice v-if="stale" @reload="reloadStale" />
       <UAlert v-if="failure" data-testid="settings-failure" color="error" variant="subtle" :description="failure" />
       <UAlert v-if="notice" data-testid="settings-notice" color="success" variant="subtle" :description="notice" />
       <USelect v-if="canWrite && setting" v-model="setting" data-testid="global-reimport" :aria-label="t('metamodel.reimport.title')" :items="items" class="w-56" />

@@ -112,6 +112,8 @@ package "Auth" #FFF8E1 {
     + ui_theme            : TEXT          {NN} DEFAULT 'system'
     .. enum: light | dark | system ..
     + created_at          : TIMESTAMPTZ   {NN} DEFAULT NOW()
+    + version     : INTEGER               {NN} DEFAULT 1
+    .. CHECK (version >= 1); raised by every change, also by a side effect (V60, ADR-052); the If-Match of every write ..
   }
 
   note right of persons
@@ -145,6 +147,8 @@ package "Auth" #FFF8E1 {
     + active           : BOOLEAN          {NN} DEFAULT true
     + created_at       : TIMESTAMPTZ      {NN} DEFAULT NOW()
     + updated_at       : TIMESTAMPTZ
+    + version     : INTEGER               {NN} DEFAULT 1
+    .. CHECK (version >= 1); raised by every change, also by a side effect (V60, ADR-052); the If-Match of every write ..
   }
 
   note right of auth_providers
@@ -176,6 +180,8 @@ package "Auth" #FFF8E1 {
     + confirmed_by_person_id : BIGINT     {FK→persons.id}
     + confirmed_by_admin_id  : UUID       {FK→system_admin_accounts.id}
     + last_login_at     : TIMESTAMPTZ
+    + version     : INTEGER               {NN} DEFAULT 1
+    .. CHECK (version >= 1); raised by every change, also by a side effect (V60, ADR-052); the If-Match of every write ..
   }
 
   class system_admin_accounts <<Table>> #FFECB3 {
@@ -574,6 +580,8 @@ package "Authorization" #FFFDE7 {
     + deleted_by_admin_id  : UUID         {FK→system_admin_accounts.id}
     .. UNIQUE(auth_provider_id, claim_type, group_identifier, role_id) ..
     .. WHERE deleted_at IS NULL ..
+    + version     : INTEGER               {NN} DEFAULT 1
+    .. CHECK (version >= 1); raised by every change, also by a side effect (V60, ADR-052); the If-Match of every write ..
   }
 
   permissions         "1" --o{ "0..*" role_permissions   : granted by
@@ -1323,6 +1331,8 @@ package "Architecture Planning" #E3F2FD {
     + created_by  : BIGINT                {NN} {FK→persons.id}
     + updated_at  : TIMESTAMPTZ
     + updated_by  : BIGINT                {FK→persons.id}
+    + version     : INTEGER               {NN} DEFAULT 1
+    .. CHECK (version >= 1); raised by every change, also by a side effect (V60, ADR-052); the If-Match of every write ..
   }
 
   class solutions <<Table>> #BBDEFB {
@@ -1423,6 +1433,8 @@ package "Architecture Planning" #E3F2FD {
     .. any number per solution; the list and the diff are paged (us-043-diff-view) ..
     .. INDEX (entity_id) WHERE entity_id IS NOT NULL: the conflicts with other active ..
     .. solutions are read by entity and computed, never stored (V28, us-044-conflict-warning) ..
+    + version     : INTEGER               {NN} DEFAULT 1
+    .. CHECK (version >= 1); raised by every change, also by a side effect (V60, ADR-052); the If-Match of every write ..
   }
 
   class entity_delta_property_values <<Table>> #BBDEFB {
@@ -2050,6 +2062,9 @@ package "Settings" #F1F8E9 {
     + updated_at             : TIMESTAMPTZ {NN} DEFAULT NOW()
     + updated_by_person_id   : BIGINT     {FK→persons.id}
     + updated_by_admin_id    : UUID       {FK→system_admin_accounts.id}
+    + password_policy_version       : INTEGER {NN} DEFAULT 1
+    + second_factor_policy_version  : INTEGER {NN} DEFAULT 1
+    .. the versions of the two policies (V60, ADR-052); each CHECK (>= 1), raised by the update of the policy ..
   }
 
   class visibility_settings <<Table>> #DCEDC8 {
@@ -2060,6 +2075,22 @@ package "Settings" #F1F8E9 {
     .. the person metatype of connection-scoped visibility (REQ-127); NULL = none ..
     .. an element metatype (is_connection = false); set only with visibility:configure; ..
     .. audited visibility.person-metatype-changed; a metatype referenced here cannot be deleted ..
+    + property_visibility_version : INTEGER {NN} DEFAULT 1
+    + override_roles_version      : INTEGER {NN} DEFAULT 1
+    + person_metatype_version     : INTEGER {NN} DEFAULT 1
+    + history_visibility_version  : INTEGER {NN} DEFAULT 1
+    .. one version per independent part (V60, ADR-052): the property visibility (modes and roles of all properties), ..
+    .. the override roles, the person metatype and the history visibility; each CHECK (>= 1) ..
+  }
+
+  ' The versions of the labels of one language (V60, change api-2-if-match-shared-resources D2, ADR-052).
+  class metamodel_label_versions <<Table>> #DCEDC8 {
+    + locale  : TEXT     {PK}
+    .. CHECK locale IN ('de', 'en', 'fr', 'it'): one row per language, inserted by the migration ..
+    --
+    + version : INTEGER  {NN} DEFAULT 1
+    .. CHECK (version >= 1); raised by the update of the labels of the language and by a package import that writes it; ..
+    .. the labels themselves are rows of i18n_entries; the runtime role may only read and update ..
   }
 
   ' The organization model (V53, change us-075-lane-assignments D2): which metatypes play the parts of assignments; one row.
@@ -2108,6 +2139,8 @@ package "Settings" #F1F8E9 {
     .. a string property mapped to the person metatype of visibility_settings, role-restricted; NULL = no mapping ..
     + account_attribute : TEXT
     .. CHECK IN ('email', 'idp-subject'); NULL while property_def_id is NULL; audited visibility.person-link-mapping-changed ..
+    + version     : INTEGER               {NN} DEFAULT 1
+    .. CHECK (version >= 1); raised by every change, also by a side effect (V60, ADR-052); the If-Match of every write ..
   }
 
   note right of system_settings
@@ -2168,6 +2201,8 @@ package "Navigation & Presentation" #EDE7F6 {
     .. savedViews[] (max. 20, creation order): {id, name, description, columnOrder[] (column keys), ..
     .. filters[] (max. 20), filterMode, joinModeOverrides[{joinDefinitionId, joinMode}], sort?, isDefault} ..
     .. at most one isDefault (US-053, us-053-saved-views, catalog BR-05, BR-06) ..
+    + version     : INTEGER               {NN} DEFAULT 1
+    .. CHECK (version >= 1); raised by every change, also by a side effect (V60, ADR-052); the If-Match of every write ..
   }
 
   class dashboards <<Table>> #D1C4E9 {
@@ -2238,6 +2273,8 @@ package "Navigation & Presentation" #EDE7F6 {
     + created_by  : BIGINT                {FK→persons.id}
     .. NULL only for the root ..
     + created_at  : TIMESTAMPTZ           {NN} DEFAULT NOW()
+    + version     : INTEGER               {NN} DEFAULT 1
+    .. CHECK (version >= 1); raised by every change, also by a side effect (V60, ADR-052); the If-Match of every write ..
   }
 
   class tree_node_items <<Table>> #D1C4E9 {
@@ -2264,6 +2301,8 @@ package "Navigation & Presentation" #EDE7F6 {
     .. at most 200 entries of all types per folder (service) ..
     + created_by    : BIGINT              {NN} {FK→persons.id}
     + created_at    : TIMESTAMPTZ         {NN} DEFAULT NOW()
+    + version     : INTEGER               {NN} DEFAULT 1
+    .. CHECK (version >= 1); raised by every change, also by a side effect (V60, ADR-052); the If-Match of every write ..
   }
 
   class viewpoints <<Table>> #D1C4E9 {

@@ -7,6 +7,7 @@
 **Informed**: ADR-012 (backend), ADR-015 (migration)
 **Supersedes**: –
 **Updated**: 2026-06-28 — Context corrected: ADR-012 did not choose Drizzle ORM + `pg`, but Java 21 + Spring Boot 3 + Hibernate; Option 1 pros adjusted accordingly
+**Updated**: 2026-12-06 — the section "Optimistic Locking" is refined for writes of single resources over the API by [ADR-052](./ADR-052-optimistic-locking-shared-resources.md): required `If-Match` and 412 instead of the version in the body and 409
 
 ## Context and Problem
 

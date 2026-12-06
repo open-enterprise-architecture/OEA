@@ -51,7 +51,7 @@ public class GoLiveStore {
 
 	/** A delta with its fields; {@code entityId} is {@code null} for a delta {@code new} before the go-live. */
 	public record DeltaRow(UUID id, String type, Integer entityId, UUID metatypeId, String name, String description,
-			List<FieldRow> fields) {
+			List<FieldRow> fields, int version) {
 	}
 
 	/** An open issue with the name of its entity. */
@@ -96,11 +96,11 @@ public class GoLiveStore {
 	public List<DeltaRow> deltas(UUID solutionId) {
 		Map<UUID, DeltaRow> deltas = new LinkedHashMap<>();
 		this.jdbc.query("""
-				SELECT id, delta_type, entity_id, metatype_id, name, description FROM entity_deltas
+				SELECT id, delta_type, entity_id, metatype_id, name, description, version FROM entity_deltas
 				WHERE solution_id = ? ORDER BY created_at, id""", (rs) -> {
 			UUID id = rs.getObject(1, UUID.class);
 			deltas.put(id, new DeltaRow(id, rs.getString(2), rs.getObject(3, Integer.class), rs.getObject(4, UUID.class),
-					rs.getString(5), rs.getString(6), new ArrayList<>()));
+					rs.getString(5), rs.getString(6), new ArrayList<>(), rs.getInt(7)));
 		}, solutionId);
 		if (deltas.isEmpty()) {
 			return List.of();
@@ -130,7 +130,7 @@ public class GoLiveStore {
 	}
 
 	public void setDeltaEntity(UUID deltaId, int entityId) {
-		this.jdbc.update("UPDATE entity_deltas SET entity_id = ? WHERE id = ?", entityId, deltaId);
+		this.jdbc.update("UPDATE entity_deltas SET entity_id = ?, version = version + 1 WHERE id = ?", entityId, deltaId);
 	}
 
 	/** Sets the status of the solution. */
@@ -171,7 +171,7 @@ public class GoLiveStore {
 
 	/** Records who changed the delta last. */
 	public void touch(UUID deltaId, long personId, Instant now) {
-		this.jdbc.update("UPDATE entity_deltas SET updated_at = ?, updated_by = ? WHERE id = ?", Timestamp.from(now),
+		this.jdbc.update("UPDATE entity_deltas SET updated_at = ?, updated_by = ?, version = version + 1 WHERE id = ?", Timestamp.from(now),
 				personId, deltaId);
 	}
 

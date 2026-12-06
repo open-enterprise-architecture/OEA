@@ -8,13 +8,15 @@ import {
   type ServiceAccount,
   type ServiceAccountCreated,
 } from '../../api/service-accounts'
+import StaleVersionNotice from '../StaleVersionNotice.vue'
 import { rejectionMessage } from './messages'
 
 // The dialogs "New service account" and "Edit roles" of SCR-041 (US-142 AC1, US-149 AC1, AC3;
 // design D8 of us-142-service-accounts). Only roles assignable to service accounts are offered.
 // A rejection keeps the dialog open and says why.
 const props = defineProps<{ roles: AuthorizationRole[]; account?: ServiceAccount; fetchFn?: typeof fetch }>()
-const emit = defineEmits<{ created: [account: ServiceAccountCreated]; updated: [account: ServiceAccount]; cancel: [] }>()
+// `reload`: the account was changed by someone else (412); the page reads the list again and closes the dialog
+const emit = defineEmits<{ created: [account: ServiceAccountCreated]; updated: [account: ServiceAccount]; cancel: []; reload: [] }>()
 const { t } = useI18n()
 
 const NAME_LENGTH = 100
@@ -26,6 +28,7 @@ const description = ref(props.account?.description ?? '')
 const validity = ref<number>(DEFAULT_VALIDITY)
 const chosen = ref<string[]>(props.account ? [...props.account.roles] : ['integration-writer'])
 const failure = ref<string>()
+const stale = ref(false)
 const saving = ref(false)
 
 const nameValid = computed(() => name.value.trim().length > 0 && name.value.trim().length <= NAME_LENGTH)
@@ -43,6 +46,7 @@ function toggle(role: string, on: boolean) {
 
 async function save() {
   failure.value = undefined
+  stale.value = false
   if (!valid.value) {
     return
   }
@@ -54,9 +58,13 @@ async function save() {
       roles: [...chosen.value],
     }
     if (props.account) {
-      const outcome = await updateServiceAccount(props.account.id, body, props.fetchFn)
+      const outcome = await updateServiceAccount(props.account.id, body, props.account.version, props.fetchFn)
       if (outcome.ok) {
         emit('updated', outcome.value)
+        return
+      }
+      if (outcome.rejection.status === 412) {
+        stale.value = true
         return
       }
       failure.value = rejectionMessage(outcome.rejection)
@@ -112,6 +120,7 @@ async function save() {
       </div>
     </UFormField>
 
+    <StaleVersionNotice v-if="stale" @reload="emit('reload')" />
     <UAlert v-if="failure" data-testid="service-account-failure" color="error" variant="subtle" :description="failure" />
 
     <div class="flex justify-end gap-2">

@@ -11,6 +11,7 @@ import {
   type ServiceAccount,
   type ServiceAccountCreated,
 } from '../api/service-accounts'
+import StaleVersionNotice from '../components/StaleVersionNotice.vue'
 import ServiceAccountDialog from '../components/service-accounts/ServiceAccountDialog.vue'
 import { rejectionMessage } from '../components/service-accounts/messages'
 import { currentLanguage } from '../i18n'
@@ -33,6 +34,7 @@ const creating = ref(false)
 const editing = ref<ServiceAccount>()
 const confirming = ref<Confirmation>()
 const confirmFailure = ref<string>()
+const confirmStale = ref(false)
 const working = ref(false)
 // the plaintext secret lives only here and is forgotten when its dialog closes
 const secret = ref<{ name: string; value: string }>()
@@ -77,6 +79,13 @@ async function created(account: ServiceAccountCreated) {
   await load()
 }
 
+/** "Reload" of the stale-version notice: the list is read again and the dialog closes (ADR-052). */
+async function reloadAfterStale() {
+  editing.value = undefined
+  closeConfirmation()
+  await load()
+}
+
 async function updated() {
   editing.value = undefined
   await load()
@@ -88,6 +97,7 @@ async function confirm() {
     return
   }
   confirmFailure.value = undefined
+  confirmStale.value = false
   working.value = true
   try {
     if (current.kind === 'rotate') {
@@ -99,8 +109,12 @@ async function confirm() {
       confirming.value = undefined
       show(outcome.value)
     } else {
-      const outcome = await deactivateServiceAccount(current.account.id, props.fetchFn)
+      const outcome = await deactivateServiceAccount(current.account.id, current.account.version, props.fetchFn)
       if (!outcome.ok) {
+        if (outcome.rejection.status === 412) {
+          confirmStale.value = true
+          return
+        }
         confirmFailure.value = rejectionMessage(outcome.rejection)
         return
       }
@@ -117,6 +131,7 @@ async function confirm() {
 function closeConfirmation() {
   confirming.value = undefined
   confirmFailure.value = undefined
+  confirmStale.value = false
 }
 
 function closeSecret() {
@@ -285,6 +300,7 @@ function time(value: string | null | undefined): string {
           :account="editing"
           :fetch-fn="fetchFn"
           @updated="updated"
+          @reload="reloadAfterStale"
           @cancel="editing = undefined"
         />
       </template>
@@ -304,6 +320,7 @@ function time(value: string | null | undefined): string {
                 : t('serviceAccounts.deactivateConfirm', { name: confirming.account.name })
             }}
           </p>
+          <StaleVersionNotice v-if="confirmStale" @reload="reloadAfterStale" />
           <UAlert v-if="confirmFailure" data-testid="service-account-confirm-failure" color="error" variant="subtle" :description="confirmFailure" />
           <div class="flex justify-end gap-2">
             <UButton data-testid="service-account-confirm-cancel" color="neutral" variant="ghost" :label="t('common.cancel')" @click="closeConfirmation" />
