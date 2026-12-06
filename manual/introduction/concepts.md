@@ -15,7 +15,6 @@ The **repository** is the current state of your architecture: every entity, ever
 
 - Catalogs, diagrams, dashboards and the portal show the repository.
 - Solutions and plateaus plan changes; the repository changes only when a solution goes live.
-- Some screens still say *catalog* where they mean the repository, for example the basis *Current catalog* of a plateau or *Changed in the catalog since capture* in the comparison of a solution.
 
 ## The metamodel
 
@@ -107,7 +106,7 @@ How they relate:
 
 - A solution works either without a plateau, in **project mode**, or toward one target plateau, in **plateau mode**. This is chosen when the solution is created and cannot change.
 - In project mode, the solution starts from the repository and goes live on its own.
-- In plateau mode, the solution starts from what its plateau's **basis** says: the repository as it is (*Current catalog*), or the predecessor plateau with the changes of its active solutions applied (*Content of the predecessor*), along the chain of predecessors.
+- In plateau mode, the solution starts from what its plateau's **basis** says: the repository as it is (*Current repository*), or the predecessor plateau with the changes of its active solutions applied (*Content of the predecessor*), along the chain of predecessors.
 - A plateau-mode solution has no go-live of its own: all active solutions of a plateau go live together when the plateau goes live, in a fixed order. Only the plateau that directly follows the baseline can go live.
 - When a field or a documentation chapter was changed meanwhile, in the repository or by an earlier solution, the go-live stops with a **conflict** that is resolved before anything changes.
 

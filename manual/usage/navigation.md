@@ -42,7 +42,7 @@ Arrange the folders of the tree in the tab *Navigation tree*. Functional and sol
 
 ## Arrange components {#arrange-components}
 
-Real architectures are hierarchical: the module *Finance module* belongs to the system *SAP S/4HANA*. In *Current state > Components* you place a component under another one. This changes the entity itself in the catalog, not only the sidebar: it writes a new version of the child with the field *Parent* in its [change history](./change-history), and it needs the permission `entity:write` (roles `enterprise-architect`, `solution-architect`). Everybody else sees the hierarchy but cannot change it.
+Real architectures are hierarchical: the module *Finance module* belongs to the system *SAP S/4HANA*. In *Current state > Components* you place a component under another one. This changes the entity itself in the repository, not only the sidebar: it writes a new version of the child with the field *Parent* in its [change history](./change-history), and it needs the permission `entity:write` (roles `enterprise-architect`, `solution-architect`). Everybody else sees the hierarchy but cannot change it.
 
 - **Drag and drop:** drag a component onto another component, or onto *Components* to place it at the root level. A target that cannot take it (the component itself, one of its children shown in the sidebar) shows *Cannot be dropped here*, and nothing is sent.
 - **Without a mouse:** the button *…* next to a component offers *Move to…*. The dialog lists the components level by level; use the arrow to see the children of a component, the filter to narrow the loaded names, *Root level* for the root level, and *Move here* to choose the target.

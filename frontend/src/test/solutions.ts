@@ -54,7 +54,7 @@ function solution(id: string, name: string, status: Solution['status'], ownerNam
   }
 }
 
-/** A field conflict of a go-live: Users of ERP-Core, changed in the catalog after the capture (US-152 AC2). */
+/** A field conflict of a go-live: Users of ERP-Core, changed in the repository after the capture (US-152 AC2). */
 export function goLiveConflict(deltaId: string, overrides: Partial<DeltaConflict> = {}): DeltaConflict {
   return {
     kind: 'field',

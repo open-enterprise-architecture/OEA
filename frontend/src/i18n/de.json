@@ -1112,7 +1112,7 @@
     },
     "baseline": {
       "title": "Ausgangslage",
-      "intro": "Die aktuelle IT-Landschaft, auf der diese Lösung aufbaut: die Entitäten, die heute im Katalog stehen.",
+      "intro": "Die aktuelle IT-Landschaft, auf der diese Lösung aufbaut: die Entitäten, die heute im Repository stehen.",
       "search": "Nach Name suchen",
       "metatype": "Metatyp",
       "allMetatypes": "Alle Metatypen",
@@ -1132,7 +1132,7 @@
       "title": "Änderungen",
       "intro": "Was diese Initiative an der Landschaft ändert: neue Entitäten, geänderte Entitäten und Entitäten, die sie ausser Betrieb nimmt.",
       "new": "Neue Entität",
-      "newHint": "Eine Entität, die diese Initiative einführt. Sie kommt mit dem Go-live in den Katalog.",
+      "newHint": "Eine Entität, die diese Initiative einführt. Sie kommt mit dem Go-live ins Repository.",
       "empty": "Noch keine Änderungen.",
       "type": "Änderung",
       "types": {
@@ -1160,7 +1160,7 @@
         "title": "Entität ändern",
         "editTitle": "Änderung bearbeiten",
         "description": "Was diese Initiative an einer bestehenden Entität ändert.",
-        "hint": "Gib nur ein, was sich ändert. Die aktuellen Werte des Katalogs werden als Werte vor der Änderung festgehalten.",
+        "hint": "Gib nur ein, was sich ändert. Die aktuellen Werte des Repositorys werden als Werte vor der Änderung festgehalten.",
         "current": "Aktuell: {value}",
         "noValue": "kein Wert",
         "hidden": "verborgen",
@@ -1179,14 +1179,14 @@
     "diff": {
       "open": "Vergleichen",
       "title": "Vergleich",
-      "intro": "Jede Entität, die diese Lösung ändert: ihr Ist-Stand im Katalog neben ihrem Soll-Stand nach der Lösung.",
+      "intro": "Jede Entität, die diese Lösung ändert: ihr Ist-Stand im Repository neben ihrem Soll-Stand nach der Lösung.",
       "back": "Zurück zur Lösung",
       "current": "Ist-Stand",
       "target": "Soll-Stand",
       "notYet": "Existiert noch nicht",
       "outOfService": "Ausser Betrieb",
-      "noLongerInCatalog": "Nicht mehr im Katalog",
-      "drift": "Im Katalog seit dem Erfassen geändert",
+      "noLongerInCatalog": "Nicht mehr im Repository",
+      "drift": "Im Repository seit dem Erfassen geändert",
       "changed": "ändert sich",
       "hidden": "verborgen",
       "noValue": "kein Wert",
@@ -1220,7 +1220,7 @@
       "entityDeleted": "Eine Entität einer Änderung ist gelöscht. Entferne die Änderung oder stelle die Entität wieder her und schalte erneut live.",
       "merge": {
         "title": "Konflikte auflösen",
-        "intro": "Diese Felder wurden im Katalog geändert, nachdem die Solution sie erfasst hat. Wähle, welcher Wert live geht.",
+        "intro": "Diese Felder wurden im Repository geändert, nachdem die Lösung sie erfasst hat. Wähle, welcher Wert live geht.",
         "before": "Beim Erfassen: {value}",
         "current": "Aktuellen Wert behalten: {value}",
         "delta": "Wert der Solution übernehmen: {value}",
@@ -1278,7 +1278,7 @@
     "plateaus": {
       "mode": "Plateau-Modus: von {from} nach {to}",
       "modeOnly": "Plateau-Modus",
-      "basisCatalog": "Basis: aktueller Katalog",
+      "basisCatalog": "Basis: aktuelles Repository",
       "basisPredecessor": "Basis: Inhalt von {name}",
       "none": "Kein Plateau (Projektmodus)",
       "target": "Zielplateau",
@@ -1526,8 +1526,8 @@
     "succeedsLocked": "Lösungen arbeiten auf dieses Plateau hin, darum ist sein Vorgänger fest.",
     "basisLabel": "Basis",
     "basis": {
-      "catalog": "Aktueller Katalog",
-      "catalogHint": "Seine Lösungen starten vom Katalog, wie er jetzt ist.",
+      "catalog": "Aktuelles Repository",
+      "catalogHint": "Seine Lösungen starten vom Repository, wie es jetzt ist.",
       "predecessor": "Inhalt des Vorgängers",
       "predecessorHint": "Seine Lösungen starten vom Vorgänger mit den Änderungen seiner Lösungen."
     },

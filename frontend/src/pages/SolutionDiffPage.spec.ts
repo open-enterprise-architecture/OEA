@@ -117,15 +117,15 @@ describe('SolutionDiffPage', () => {
     // Warehouse Management: recorded Users 25, the catalog holds 40 now
     const users = field(wrapper, 'Warehouse Management', 'current', 'Users')
     expect(users.text()).toContain('40')
-    expect(users.get('[data-testid="diff-drift"]').text()).toBe('Changed in the catalog since capture')
-    // ERP-Core: recorded Users 250, unchanged in the catalog
+    expect(users.get('[data-testid="diff-drift"]').text()).toBe('Changed in the repository since capture')
+    // ERP-Core: recorded Users 250, unchanged in the repository
     expect(field(wrapper, 'ERP-Core', 'current', 'Users').find('[data-testid="diff-drift"]').exists()).toBe(false)
   })
 
   it('says that an entity is no longer in the catalog', async () => {
     const wrapper = await mountPage({ deltas: [MODIFIED_ERP], landscape: LANDSCAPE.filter((entry) => entry.name !== 'ERP-Core') })
     expect(card(wrapper, 'ERP-Core').get('[data-testid="diff-current"] [data-testid="diff-no-state"]').text()).toBe(
-      'No longer in the catalog',
+      'No longer in the repository',
     )
     expect(field(wrapper, 'ERP-Core', 'target', 'Users').text()).toContain('400')
   })
