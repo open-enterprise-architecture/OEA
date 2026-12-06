@@ -15,7 +15,6 @@ Das **Repository** ist der aktuelle Stand deiner Architektur: jede Entität, jed
 
 - Kataloge, Diagramme, Dashboards und das Portal zeigen das Repository.
 - Lösungen und Plateaus planen Änderungen; das Repository ändert sich erst, wenn eine Lösung live geht.
-- Manche Masken sagen noch *Katalog*, wo sie das Repository meinen, zum Beispiel die Basis *Aktueller Katalog* eines Plateaus oder *Im Katalog seit dem Erfassen geändert* im Vergleich einer Lösung.
 
 ## Das Metamodell
 
@@ -107,7 +106,7 @@ Wie sie zusammenhängen:
 
 - Eine Lösung arbeitet entweder ohne Plateau, im **Projektmodus**, oder auf ein Zielplateau hin, im **Plateaumodus**. Das wird beim Anlegen der Lösung gewählt und lässt sich nicht ändern.
 - Im Projektmodus geht die Lösung vom Repository aus und geht allein live.
-- Im Plateaumodus geht die Lösung von dem aus, was die **Basis** ihres Plateaus sagt: vom Repository, wie es ist (*Aktueller Katalog*), oder vom Vorgängerplateau mit den Änderungen seiner aktiven Lösungen (*Inhalt des Vorgängers*), entlang der Kette der Vorgänger.
+- Im Plateaumodus geht die Lösung von dem aus, was die **Basis** ihres Plateaus sagt: vom Repository, wie es ist (*Aktuelles Repository*), oder vom Vorgängerplateau mit den Änderungen seiner aktiven Lösungen (*Inhalt des Vorgängers*), entlang der Kette der Vorgänger.
 - Eine Lösung im Plateaumodus hat kein eigenes Go-live: Alle aktiven Lösungen eines Plateaus gehen gemeinsam live, wenn das Plateau live geht, in einer festen Reihenfolge. Nur das Plateau, das direkt auf die Baseline folgt, kann live gehen.
 - Wurde ein Feld oder ein Dokumentationskapitel inzwischen geändert, im Repository oder von einer früheren Lösung, hält das Go-live mit einem **Konflikt** an, der aufgelöst wird, bevor sich etwas ändert.
 

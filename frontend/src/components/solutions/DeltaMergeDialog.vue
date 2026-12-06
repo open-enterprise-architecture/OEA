@@ -7,7 +7,7 @@ import { fieldValue } from '../history/fields'
 
 // SCR-063 "Resolve conflicts" (US-152 AC2; design D6 of us-152-solution-go-live): the field
 // conflicts of a go-live, grouped by entity. A conflict is a field the delta changes that was also
-// changed in the catalog after the capture. Per field, the architect takes the current value, the
+// changed in the repository after the capture. Per field, the architect takes the current value, the
 // delta value or an own value; "Apply" sends one resolution per delta and is enabled once every
 // conflict has a choice. Redacted values show "Restricted" and offer only current and delta.
 // A value that only a snapshot of the solution keeps (`not-in-metamodel`, US-154 AC4) offers
