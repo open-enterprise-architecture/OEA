@@ -86,6 +86,13 @@ export const router = createRouter({
       component: EntityDocumentationPage,
       props: true,
     },
+    // a solution document by its ID, for a document without a subject in the baseline (SCR-069, us-071-plateau-documentation)
+    {
+      path: '/solutions/:solutionId/documents/:documentId',
+      name: 'solution-document',
+      component: EntityDocumentationPage,
+      props: true,
+    },
     // the merge window for the documentation conflicts of a go-live (SCR-070, us-071-solution-documentation)
     { path: '/solutions/:id/documentation-conflicts', name: 'documentation-conflicts', component: DocumentationConflictsPage, props: true },
     // the data lineage of a data object or a system (SCR-023, us-066-lineage-view)

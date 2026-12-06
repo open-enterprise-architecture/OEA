@@ -201,6 +201,14 @@ async function confirmRemoval() {
     >
       <template #body>
         <div class="flex flex-col gap-4" data-testid="delta-remove-dialog">
+          <UAlert
+            v-if="(removing?.documentsInOtherSolutions ?? 0) > 0"
+            color="warning"
+            variant="subtle"
+            icon="i-lucide-unlink"
+            data-testid="delta-remove-documents"
+            :description="t('solutions.deltas.removeDocuments', { n: removing?.documentsInOtherSolutions ?? 0 }, removing?.documentsInOtherSolutions ?? 0)"
+          />
           <UAlert v-if="removalFailure" color="error" variant="subtle" :description="removalFailure" />
           <div class="flex justify-end gap-2">
             <UButton data-testid="delta-remove-cancel" color="neutral" variant="ghost" :label="t('common.cancel')" @click="removing = undefined" />

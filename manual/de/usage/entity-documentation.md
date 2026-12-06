@@ -2,7 +2,7 @@
 title: Entitäten dokumentieren
 covers:
   screens: [SCR-069, SCR-070]
-  stories: [US-071, US-072, US-077, US-129, US-130, US-158]
+  stories: [US-071, US-072, US-077, US-129, US-130, US-158, US-159]
 ---
 
 # Entitäten dokumentieren
@@ -85,7 +85,7 @@ Eine Lösung kann die Dokumentation ihrer Entitäten überarbeiten, bevor die Ä
 
 **Änderungen verwerfen.** *Änderungen verwerfen* löscht das Dokument der Lösung nach einer Bestätigung. Das Repository-Dokument bleibt, wie es ist, und die Seite zeigt es wieder.
 
-**Schreibgeschützt.** Die Dokumentation einer Entität, die die Lösung stilllegt, ist schreibgeschützt, ebenso die Dokumentation einer umgesetzten oder archivierten Lösung. Eine Lösung im Plateau-Modus kann noch nicht dokumentieren: Ihre Seite zeigt das Repository-Dokument schreibgeschützt mit dem Grund *Plateau-Modus*. Die Kopfzeile nennt immer den Grund.
+**Schreibgeschützt.** Die Dokumentation einer Entität, die die Lösung stilllegt, ist schreibgeschützt, ebenso die Dokumentation einer umgesetzten oder archivierten Lösung. Ebenso die Dokumentation eines Eintrags, der nicht mehr in der Baseline der Lösung ist (siehe [In einer Plateau-Lösung](#in-einer-plateau-losung)). Die Kopfzeile nennt immer den Grund.
 
 **Wer sonst überarbeitet.** Die Seite des Dokuments im Repository zeigt *Wird überarbeitet in der Lösung* mit einem Link auf jede aktive Lösung, die ein Dokument dieser Entität in dieser Sammlung hat. Überarbeiten zwei aktive Lösungen dieselbe Dokumentation, zeigt jede eine Warnung, die die andere nennt, auf der Seite und im Bereich *Dokumentation*. Eine Warnung blockiert nie ein Speichern oder ein Live-Schalten.
 
@@ -100,6 +100,28 @@ Eine Lösung kann die Dokumentation ihrer Entitäten überarbeiten, bevor die Ä
 
 Die Bestätigung des Live-Schaltens nennt die Konflikte, jeweils mit *Auflösen*, das das **Merge-Fenster** (*Dokumentationskonflikte auflösen*) öffnet. Für ein in beiden geändertes Kapitel zeigt es den Text mit den zusammengeführten Änderungen beider Seiten: Getrennte Änderungen brauchen keine Entscheidung, eine überlappende Änderung erscheint zwischen den Markierungen `<<<<<<< Solution`, `=======` und `>>>>>>> Repository`. *Lösung übernehmen*, *Repository übernehmen* und *Beide übernehmen* lösen je einen Konflikt, und du kannst den Text frei bearbeiten. *Als aufgelöst markieren* ist möglich, sobald keine Markierung übrig ist; es hält die Version des Repository fest, gegen die du zusammengeführt hast. Hat das Repository das Kapitel inzwischen erneut geändert, wirst du informiert, und der Konflikt erscheint mit seinem aktuellen Stand; deine bisherige Zusammenführung bleibt in einem Feld. Für ein Kapitel, das das Repository gelöscht hat, wähle *Behalten* oder *Verwerfen*; für ein Kapitel, das die Lösung gelöscht und das Repository geändert hat, wähle *Löschung beibehalten* oder *Änderungen des Repository übernehmen*; für einen vergebenen Alias gib einen anderen ein. Das Live-Schalten geht weiter, sobald kein Konflikt mehr übrig ist. Jede Auflösung wird im Audit festgehalten.
 
+## In einer Plateau-Lösung {#in-einer-plateau-losung}
+
+Eine Lösung, die auf ein Plateau hinarbeitet, dokumentiert wie eine Projekt-Lösung, mit denselben Operationen, Grenzen und Berechtigungen. Sie baut auf dem Stand auf, den das Plateau davor hinterlässt; Kopie und Go-live unterscheiden sich deshalb in den folgenden Punkten.
+
+**Woher die Kopie kommt.** *In dieser Lösung bearbeiten* kopiert in dieser Reihenfolge:
+
+1. das Dokument einer aktiven Lösung des nächsten Vorgänger-Plateaus, das eines hat, auch weiter zurück entlang einer Kette von Plateaus mit der Basis *Vorgänger*; umgesetzte oder archivierte Lösungen zählen nicht;
+2. sonst das Repository-Dokument;
+3. sonst, für eine Entität, die eine Vorgänger-Lösung vorschlägt und die niemand dokumentiert hat, die Vorlagen der Sammlung.
+
+Bei mehreren Kandidaten listet ein Dialog sie mit der Lösung, dem Zeitpunkt der letzten Änderung und der Zahl der geänderten Kapitel, und du wählst eines; ohne Auswahl wird der Start abgelehnt. Bei einem Kandidaten nennt die Bestätigung ihn (*Von &lt;Lösung&gt; kopieren*). Das gewählte Dokument wird nicht geändert.
+
+**Entitäten, die ein Vorgänger vorschlägt.** Eine Entität, die eine Lösung des Vorgänger-Plateaus vorschlägt, kannst du in deiner Lösung über den Vorschlag dokumentieren. Geht dieses Plateau live und wird die Entität angelegt, gehört dein Dokument zur neuen Entität. Eine Entität, die eine Vorgänger-Lösung stilllegt, ist schreibgeschützt (*die Lösung legt diese Entität still*), wie bei deiner eigenen Lösung.
+
+**Nicht mehr in der Baseline.** Verlässt der Eintrag die Baseline, weil die Vorgänger-Lösung archiviert wird oder ihren Vorschlag entfernt, bleibt dein Dokument erhalten. Es zeigt *Nicht mehr in der Baseline* mit dem Namen, den es hatte, ist schreibgeschützt und wird beim Go-live nicht angewendet. Du kannst *Änderungen verwerfen* oder *Einer anderen Entität zuordnen*: Ein Dialog durchsucht die Einträge deiner Lösung und bietet nur die an, für die die Sammlung verwendet werden kann; das Dokument behält seine Kapitel und fügt sie beim Go-live dem Repository-Dokument dieser Entität hinzu. Einen Vorschlag zu entfernen, den andere Lösungen dokumentiert haben, wird nicht blockiert; die Bestätigung nennt, wie viele Dokumente als *Nicht mehr in der Baseline* erhalten bleiben.
+
+**Hinweis.** Ändert die Lösung, aus der du kopiert hast, das Dokument nachträglich, zeigen deine Seite und der Bereich *Dokumentation* *Seit der Kopie geändert in &lt;Lösung&gt;* und nennen die Kapitel, die sie geändert, hinzugefügt oder gelöscht hat. Der Hinweis blockiert nichts; die Unterschiede werden beim Go-live zusammengeführt.
+
+**Beim Go-live des Plateaus.** Die Dokumente aller Lösungen des Plateaus werden in der Reihenfolge des Go-live angewendet, jedes gegen den Stand, den die früheren hinterlassen haben. Ein Kapitel, das du geändert hast, steht im Konflikt, wenn sein Stand vom kopierten Text abweicht: durch eine Änderung im Repository, in einer früheren Lösung des Plateaus oder in der Lösung, aus der du kopiert hast; auch eine Löschung auf der einen und eine Änderung auf der anderen Seite stehen im Konflikt. Kapitel, die du nicht geändert hast, behalten den Stand; Kapitel, die nur die Lösung geändert hat, aus der du kopiert hast, werden übernommen. Geht diese Lösung nie live, etwa weil sie archiviert ist, wird alles übernommen, was sie in der Kopie geändert hat, und nur eine Änderung des Repository seit ihrer Kopie steht im Konflikt.
+
+**Einen Konflikt gegen eine andere Lösung auflösen.** Der Dialog *Plateau live schalten* listet die Dokumentationskonflikte je Lösung mit *Auflösen*, das das Merge-Fenster für diese Lösung öffnet. Es arbeitet wie oben beschrieben, die andere Seite ist aber der Stand an der Reihe deiner Lösung, und die Markierung und die Schaltflächen nennen ihn: `>>>>>>> CRM Replacement` und *CRM Replacement übernehmen* statt *Repository*. Speichert diese Lösung oder das Repository das Kapitel erneut, während du zusammenführst, wird die Auflösung abgelehnt, der Konflikt erscheint mit seinem neuen Stand, und deine bisherige Zusammenführung bleibt in einem Feld. Löse die Lösungen in der Reihenfolge des Go-live auf, um das zu vermeiden.
+
 ## Über die API
 
-Die Operationen liegen unter `/entities/{id}/documentation`; jede Schreiboperation braucht `If-Match` mit der Version, die du gelesen hast (die Version des Kapitels für Speichern und Wiederherstellen, die Version des Dokuments für ein neues Kapitel, Verschieben und Löschen), und jede Änderung wird als `documentation.*` ohne den Text im Audit festgehalten. Die Dokumentation in einer Lösung liegt unter `/solutions/{id}/documents`, `/solutions/{id}/entity-documentation` und `/solutions/{id}/documentation-conflicts`, mit denselben Regeln; die Audit-Ereignisse nennen die Lösung. Siehe die [API-Referenz](../api/).
+Die Operationen liegen unter `/entities/{id}/documentation`; jede Schreiboperation braucht `If-Match` mit der Version, die du gelesen hast (die Version des Kapitels für Speichern und Wiederherstellen, die Version des Dokuments für ein neues Kapitel, Verschieben und Löschen), und jede Änderung wird als `documentation.*` ohne den Text im Audit festgehalten. Die Dokumentation in einer Lösung liegt unter `/solutions/{id}/documents`, `/solutions/{id}/entity-documentation` und `/solutions/{id}/documentation-conflicts`, mit denselben Regeln; die Audit-Ereignisse nennen die Lösung. In einer Plateau-Lösung nimmt der Start das optionale `sourceDocumentId`, eine Auflösung nennt das `stateToken` des Konflikts statt der Version des Repository, und `POST /solutions/{id}/documents/{documentId}/subject` ordnet ein Dokument zu, das nicht mehr in der Baseline ist. Siehe die [API-Referenz](../api/).

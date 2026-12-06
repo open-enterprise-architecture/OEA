@@ -2,7 +2,7 @@ import ui from '@nuxt/ui/vue-plugin'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { session } from '../session/store'
-import { areaDocument, mergeConflict } from '../test/solutionDocumentation'
+import { areaDocument, conflictRef, mergeConflict } from '../test/solutionDocumentation'
 import { testRouter } from '../test/router'
 import { ME_SOLUTION_ARCHITECT, ME_SOLUTION_VIEWER, MODIFIED_ERP, SOLUTIONS, solutionApi } from '../test/solutions'
 import SolutionPage from './SolutionPage.vue'
@@ -58,7 +58,7 @@ describe('SolutionPage documentation', () => {
     const conflict = mergeConflict()
     const wrapper = await mountPage({
       documents: [areaDocument({ conflictCount: 1 })],
-      documentationConflicts: [{ documentId: conflict.documentId, subject: conflict.subject, collectionId: conflict.collectionId, collectionName: conflict.collectionName, chapterId: conflict.chapterId, chapterTitle: conflict.chapterTitle, kind: conflict.kind }],
+      documentationConflicts: [conflictRef(conflict)],
     })
     await wrapper.get('[data-testid="solution-go-live"]').trigger('click')
     await flushPromises()

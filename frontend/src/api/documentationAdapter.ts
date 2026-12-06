@@ -38,16 +38,22 @@ import type { Outcome } from './session'
 export type PageChapterNode = DocumentChapterNode & { changed?: boolean; moved?: boolean; baseChapterId?: string | null }
 
 /** What the page needs of a document, from the repository or from a solution. */
-export type PageDocument = Pick<
-  EntityDocument,
-  'collectionName' | 'version' | 'readOnly' | 'readOnlyReason' | 'progress' | 'availableTemplates'
-> & {
+export type PageDocument = Pick<EntityDocument, 'collectionName' | 'version' | 'readOnly' | 'progress' | 'availableTemplates'> & {
+  /** the reason the document is read-only; a solution document adds `not-in-baseline` */
+  readOnlyReason: string | null
   chapters: PageChapterNode[]
   /** the solution documents revising the repository document (repository only) */
   revisedIn?: DocumentRevision[]
   /** the other active solutions revising the same entity and collection (solution only) */
   warnings?: DocumentRevision[]
   changedChapters?: number
+  /** the collection and the subject of a solution document, for the page opened by the document */
+  collectionId?: string
+  subject?: { entityId: number | null; deltaId: string | null; name: string }
+  /** the subject left the baseline (solution only) */
+  orphaned?: boolean
+  /** the predecessor notice (solution only) */
+  sourceChanges?: { solution: DocumentRevision; chapters: string[] } | null
 }
 
 export type PageChapter = DocumentChapter & { changed?: boolean; moved?: boolean }

@@ -4,7 +4,7 @@ import type { Me } from '../api/session'
 import DocumentationConflictsPage from '../pages/DocumentationConflictsPage.vue'
 import { session } from '../session/store'
 import { ME_DOC_WRITER } from '../test/documentation'
-import { mergeConflict, SOLUTION_DOCUMENT, SOLUTION_ID } from '../test/solutionDocumentation'
+import { mergeConflict, plateauConflict, SOLUTION_DOCUMENT, SOLUTION_ID } from '../test/solutionDocumentation'
 import type { DocumentationConflict } from '../api/solutionDocumentation'
 
 // SCR-070 Resolve documentation conflicts (US-158; design D6 of us-071-solution-documentation): the merge window of the go-live,
@@ -98,5 +98,27 @@ export const DeletedInRepository: Story = {
     const canvas = within(canvasElement)
     await expect(await canvas.findByTestId('conflict-keep')).toBeInTheDocument()
     await expect(canvas.getByTestId('conflict-drop')).toBeInTheDocument()
+  },
+}
+
+/** A conflict against the text of an earlier solution of the plateau: the marker, the header and the buttons name "CRM Replacement" instead of the repository (US-159). */
+export const AgainstASolution: Story = {
+  ...screen([
+    plateauConflict({
+      chapterId: 'c1000000-0000-4000-8000-000000000002',
+      chapterTitle: 'Risks',
+      base: { version: null, title: 'Risks', alias: null, content: 'The data volume is unknown.\n\nThe vendor may raise prices.' },
+      repository: { version: null, title: 'Risks', alias: null, content: 'The data volume is unknown.\n\nThe vendor raised prices by 10 percent.' },
+      solution: { version: 2, title: 'Risks', alias: null, content: 'The data volume is unknown.\n\nThe vendor may raise prices; a second vendor is evaluated.' },
+    }),
+  ]),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('conflict-detail')).toBeInTheDocument()
+    await expect((canvas.getByTestId('conflict-content') as HTMLTextAreaElement).value).toContain('>>>>>>> CRM Replacement')
+    await expect(canvas.getByTestId('conflict-sides')).toHaveTextContent('CRM Renewal against CRM Replacement')
+    await expect(canvas.getByTestId('accept-repository')).toHaveTextContent('Accept CRM Replacement')
+    await userEvent.click(canvas.getByTestId('accept-both'))
+    await expect(canvas.getByTestId('conflict-resolve')).toBeEnabled()
   },
 }

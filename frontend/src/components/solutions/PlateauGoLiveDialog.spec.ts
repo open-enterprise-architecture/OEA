@@ -5,6 +5,7 @@ import { session } from '../../session/store'
 import { goLivePreview, ME_ENTERPRISE_ARCHITECT, ME_PLATEAU_READER, plateauApi, PLATEAUS, TARGET_2027_ID } from '../../test/plateaus'
 import { testRouter } from '../../test/router'
 import { goLiveConflict } from '../../test/solutions'
+import { conflictRef, mergeConflict, plateauConflict } from '../../test/solutionDocumentation'
 import PlateausPage from '../../pages/PlateausPage.vue'
 
 // spec solution/plateau-go-live "Dialog \"Take plateau live\"" and solution/plateaus "Action \"Go
@@ -30,6 +31,11 @@ async function type(value: string) {
 
 async function openDialog(wrapper: Awaited<ReturnType<typeof mountPage>>['wrapper']) {
   await wrapper.find('[data-testid="plateau-go-live"]').trigger('click')
+  await flushPromises()
+}
+
+async function openTarget(wrapper: Awaited<ReturnType<typeof mountPage>>['wrapper']) {
+  await wrapper.findAll('[data-testid="plateau-item"]')[1]!.find('[data-testid="plateau-go-live"]').trigger('click')
   await flushPromises()
 }
 
@@ -122,5 +128,33 @@ describe('Plateau go-live', () => {
     expect(el('plateau-go-live-deleted')).toBeNull()
     expect(el('plateau-go-live-deletion-conflicts')).toBeNull()
     wrapper.unmount()
+  })
+
+  // spec solution/plateau-go-live "Documentation conflicts stop a plateau go-live" (US-159; SCR-066)
+  describe('documentation conflicts', () => {
+    it('lists them per solution with their origin, opens SCR-070 for that solution and blocks the confirmation', async () => {
+      const documentation = [conflictRef(plateauConflict()), conflictRef(mergeConflict({ chapterId: 'c1000000-0000-4000-8000-000000000002', chapterTitle: 'Risks' }))]
+      const { wrapper } = await mountPage(plateauApi({ me: ME_ENTERPRISE_ARCHITECT, goLive: goLivePreview({ documentation }) }))
+      await openTarget(wrapper)
+      expect(el('plateau-go-live-documentation-count')!.textContent).toContain('2 documentation conflicts')
+      const list = el('plateau-go-live-documentation-conflicts')!
+      expect(list.textContent).toContain('ERP Extension')
+      expect(list.textContent).toContain('Quality Goals of CRM (against CRM Replacement)')
+      expect(list.textContent).toContain('Risks of CRM (against Repository)')
+      expect(el('plateau-go-live-resolve-documentation')!.getAttribute('href')).toMatch(/^\/solutions\/[^/]+\/documentation-conflicts$/)
+      await type(TARGET_NAME)
+      expect(el<HTMLButtonElement>('plateau-go-live-confirm')!.disabled).toBe(true)
+      wrapper.unmount()
+    })
+
+    it('shows no documentation conflict and confirms with the name without one', async () => {
+      const { wrapper } = await mountPage(plateauApi({ me: ME_ENTERPRISE_ARCHITECT }))
+      await openTarget(wrapper)
+      expect(el('plateau-go-live-documentation-count')).toBeNull()
+      expect(el('plateau-go-live-documentation-conflicts')).toBeNull()
+      await type(TARGET_NAME)
+      expect(el<HTMLButtonElement>('plateau-go-live-confirm')!.disabled).toBe(false)
+      wrapper.unmount()
+    })
   })
 })

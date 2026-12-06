@@ -11,6 +11,7 @@ import {
   updateSolutionChapter,
   type ConflictResolution,
   type DocumentationConflict,
+  type ResolutionTarget,
 } from '../api/solutionDocumentation'
 import { fetchSolution, type Solution } from '../api/solutions'
 import { acceptBlock, conflictBlocks, hasMarkers, mergeTexts } from '../documentation/merge'
@@ -21,6 +22,11 @@ import { refreshSession } from '../session/store'
 // markers for overlapping changes ("Accept solution", "Accept repository", "Accept both" per conflict, free editing);
 // "Mark as resolved" is enabled once no marker is left and records the repository version merged against. A deletion is
 // resolved by "Keep" and "Drop", or "Keep deletion" and "Take repository changes"; an alias taken is saved anew.
+//
+// In a solution of a plateau (US-159; design D5 of us-071-plateau-documentation) the other side is the state at its turn:
+// the repository, or the earlier solution of the plateau named by the origin of the conflict. The column header, the
+// marker line and the accept buttons name that origin, and the resolution sends the state token of the conflict; when it
+// is stale (409 naming `stateToken`) the conflict loads again and the previous merge stays visible.
 const props = defineProps<{ id: string; fetchFn?: typeof fetch }>()
 const { t } = useI18n()
 const router = useRouter()
@@ -37,8 +43,14 @@ const draft = ref({ title: '', alias: '', content: '' })
 
 const keyOf = (conflict: DocumentationConflict) => `${conflict.documentId}:${conflict.chapterId}`
 const selected = computed(() => conflicts.value.find((conflict) => keyOf(conflict) === selectedKey.value))
-const blocks = computed(() => conflictBlocks(draft.value.content))
-const markersLeft = computed(() => hasMarkers(draft.value.content))
+/** The name of the other side: the earlier solution that wrote the state, else `Repository`. */
+const originLabel = computed(() => {
+  const origin = selected.value?.origin
+  return origin?.kind === 'solution' && origin.name ? origin.name : 'Repository'
+})
+const otherSide = computed(() => (originLabel.value === 'Repository' ? t('documentationConflicts.repository') : originLabel.value))
+const blocks = computed(() => conflictBlocks(draft.value.content, originLabel.value))
+const markersLeft = computed(() => hasMarkers(draft.value.content, originLabel.value))
 const tooLong = computed(() => draft.value.content.length > DOCUMENTATION_LIMITS.content)
 const titleInvalid = computed(() => draft.value.title.trim() === '' || draft.value.title.length > DOCUMENTATION_LIMITS.title)
 const aliasInvalid = computed(() => draft.value.alias !== '' && (draft.value.alias.length > DOCUMENTATION_LIMITS.alias || !ALIAS_PATTERN.test(draft.value.alias)))
@@ -55,7 +67,7 @@ function prepare(conflict: DocumentationConflict | undefined) {
     draft.value = {
       title: solutionText.title !== base.title ? solutionText.title : repository.title,
       alias: (solutionText.alias !== base.alias ? solutionText.alias : repository.alias) ?? '',
-      content: mergeTexts(base.content, repository.content, solutionText.content),
+      content: mergeTexts(base.content, repository.content, solutionText.content, conflict.origin.kind === 'solution' && conflict.origin.name ? conflict.origin.name : 'Repository'),
     }
   } else if (conflict.kind === 'alias-taken' && solutionText) {
     draft.value = { title: solutionText.title, alias: solutionText.alias ?? '', content: solutionText.content }
@@ -94,8 +106,8 @@ watch(selectedKey, (key, before) => {
 function fail(rejection: Rejection) {
   if (rejection.status === 412) {
     message.value = t('documentationConflicts.stale')
-  } else if (rejection.status === 409 && rejection.invalidFields.includes('repositoryVersion')) {
-    message.value = t('documentationConflicts.repositoryChanged')
+  } else if (rejection.status === 409 && (rejection.invalidFields.includes('repositoryVersion') || rejection.invalidFields.includes('stateToken'))) {
+    message.value = t(rejection.invalidFields.includes('stateToken') ? 'documentationConflicts.stateChanged' : 'documentationConflicts.repositoryChanged')
   } else if (rejection.status === 409 && rejection.invalidFields.includes('alias')) {
     message.value = t('documentationConflicts.aliasTaken')
   } else {
@@ -115,7 +127,7 @@ async function resolve(conflict: DocumentationConflict, resolution: ConflictReso
     await load()
     return
   }
-  if (outcome.rejection.status === 409 && outcome.rejection.invalidFields.includes('repositoryVersion')) {
+  if (outcome.rejection.status === 409 && (outcome.rejection.invalidFields.includes('repositoryVersion') || outcome.rejection.invalidFields.includes('stateToken'))) {
     // the repository changed again: the conflict loads with its current state and the previous merge stays visible
     const merge = draft.value.content
     await load(keyOf(conflict))
@@ -126,6 +138,11 @@ async function resolve(conflict: DocumentationConflict, resolution: ConflictReso
   fail(outcome.rejection)
 }
 
+/** What the resolution merges against: the state token of a plateau solution, else the repository version. */
+function against(conflict: DocumentationConflict): ResolutionTarget {
+  return conflict.stateToken ? { stateToken: conflict.stateToken } : { repositoryVersion: conflict.repository?.version ?? 0 }
+}
+
 function markResolved() {
   const conflict = selected.value
   if (!conflict || !conflict.repository || !conflict.solution || !canResolve.value) return
@@ -133,30 +150,30 @@ function markResolved() {
     conflict,
     {
       resolution: 'merged',
-      repositoryVersion: conflict.repository.version,
+      ...against(conflict),
       title: draft.value.title.trim(),
       alias: draft.value.alias === '' ? null : draft.value.alias,
       content: draft.value.content,
     },
-    conflict.solution.version,
+    conflict.solution.version ?? 0,
   )
 }
 
 function chooseChapter(resolution: 'keep' | 'drop') {
   const conflict = selected.value
-  if (conflict?.solution) void resolve(conflict, { resolution }, conflict.solution.version)
+  if (conflict?.solution) void resolve(conflict, { resolution }, conflict.solution.version ?? 0)
 }
 
 /** A deletion in the solution is resolved against the document version and the repository version shown. */
 async function chooseDeletion(resolution: 'keep-deletion' | 'withdraw-deletion') {
   const conflict = selected.value
-  if (!conflict?.repository) return
+  if (!conflict?.repository && !conflict?.stateToken) return
   const document = await fetchSolutionDocument(props.id, conflict.documentId, undefined, props.fetchFn)
   if (!document.ok) {
     fail(document.rejection)
     return
   }
-  await resolve(conflict, { resolution, repositoryVersion: conflict.repository.version }, document.value.version)
+  await resolve(conflict, { resolution, ...against(conflict) }, document.value.version)
 }
 
 async function saveAlias() {
@@ -169,7 +186,7 @@ async function saveAlias() {
     conflict.documentId,
     conflict.chapterId,
     { title: conflict.solution.title, alias: draft.value.alias, content: conflict.solution.content },
-    conflict.solution.version,
+    conflict.solution.version ?? 0,
     undefined,
     props.fetchFn,
   )
@@ -183,7 +200,7 @@ async function saveAlias() {
 }
 
 function accept(index: number, side: 'solution' | 'repository' | 'both') {
-  draft.value.content = acceptBlock(draft.value.content, index, side)
+  draft.value.content = acceptBlock(draft.value.content, index, side, originLabel.value)
 }
 
 const hasConflicts = computed(() => conflicts.value.length > 0)
@@ -223,6 +240,9 @@ const hasConflicts = computed(() => conflicts.value.length > 0)
         <section v-if="selected" class="flex min-w-0 flex-col gap-3" data-testid="conflict-detail">
           <h2 class="text-lg font-semibold">{{ t('documentationConflicts.chapterOf', { chapter: selected.chapterTitle, subject: selected.subject.name, collection: selected.collectionName }) }}</h2>
           <p class="text-sm text-muted">{{ t(`documentationConflicts.hint.${selected.kind}`) }}</p>
+          <p v-if="selected.kind === 'changed-in-both'" class="text-xs font-medium text-toned" data-testid="conflict-sides">
+            {{ t('documentationConflicts.sides', { solution: solution?.name ?? '', other: otherSide }) }}
+          </p>
           <UAlert v-if="message" color="warning" variant="subtle" :description="message" data-testid="conflict-message" />
 
           <!-- both sides changed: the three-way merge -->
@@ -233,7 +253,7 @@ const hasConflicts = computed(() => conflicts.value.length > 0)
                   <UInput v-model="draft.title" class="w-full" :maxlength="DOCUMENTATION_LIMITS.title" data-testid="conflict-title" />
                   <div v-if="selected.solution && selected.repository && selected.solution.title !== selected.repository.title" class="flex flex-wrap gap-1">
                     <UButton size="xs" color="neutral" variant="outline" :label="t('documentationConflicts.useSolution')" data-testid="title-solution" @click="draft.title = selected.solution!.title" />
-                    <UButton size="xs" color="neutral" variant="outline" :label="t('documentationConflicts.useRepository')" data-testid="title-repository" @click="draft.title = selected.repository!.title" />
+                    <UButton size="xs" color="neutral" variant="outline" :label="t('documentationConflicts.useOther', { name: otherSide })" data-testid="title-repository" @click="draft.title = selected.repository!.title" />
                   </div>
                 </div>
               </UFormField>
@@ -242,7 +262,7 @@ const hasConflicts = computed(() => conflicts.value.length > 0)
                   <UInput v-model="draft.alias" class="w-full" :maxlength="DOCUMENTATION_LIMITS.alias" data-testid="conflict-alias" />
                   <div v-if="selected.solution && selected.repository && selected.solution.alias !== selected.repository.alias" class="flex flex-wrap gap-1">
                     <UButton size="xs" color="neutral" variant="outline" :label="t('documentationConflicts.useSolution')" @click="draft.alias = selected.solution!.alias ?? ''" />
-                    <UButton size="xs" color="neutral" variant="outline" :label="t('documentationConflicts.useRepository')" @click="draft.alias = selected.repository!.alias ?? ''" />
+                    <UButton size="xs" color="neutral" variant="outline" :label="t('documentationConflicts.useOther', { name: otherSide })" @click="draft.alias = selected.repository!.alias ?? ''" />
                   </div>
                 </div>
               </UFormField>
@@ -251,7 +271,7 @@ const hasConflicts = computed(() => conflicts.value.length > 0)
             <div v-for="(block, index) in blocks" :key="block.start" class="flex flex-wrap items-center gap-2 rounded-md bg-elevated px-3 py-2" :data-testid="`conflict-block-${index}`">
               <span class="text-sm font-medium">{{ t('documentationConflicts.block', { n: index + 1, total: blocks.length }) }}</span>
               <UButton size="xs" color="neutral" variant="outline" :label="t('documentationConflicts.acceptSolution')" data-testid="accept-solution" @click="accept(index, 'solution')" />
-              <UButton size="xs" color="neutral" variant="outline" :label="t('documentationConflicts.acceptRepository')" data-testid="accept-repository" @click="accept(index, 'repository')" />
+              <UButton size="xs" color="neutral" variant="outline" :label="t('documentationConflicts.acceptOther', { name: otherSide })" data-testid="accept-repository" @click="accept(index, 'repository')" />
               <UButton size="xs" color="neutral" variant="outline" :label="t('documentationConflicts.acceptBoth')" data-testid="accept-both" @click="accept(index, 'both')" />
             </div>
 
@@ -268,7 +288,8 @@ const hasConflicts = computed(() => conflicts.value.length > 0)
             <p v-else-if="markersLeft" class="text-sm text-muted" data-testid="conflict-markers-left">{{ t('documentationConflicts.markersLeft') }}</p>
             <div class="flex flex-wrap items-center gap-2">
               <UButton :disabled="!canResolve" :loading="busy" icon="i-lucide-check" :label="t('documentationConflicts.resolved')" data-testid="conflict-resolve" @click="markResolved" />
-              <span v-if="selected.repository" class="text-xs text-muted">{{ t('documentationConflicts.repositoryVersion', { version: selected.repository.version }) }}</span>
+              <span v-if="selected.repository?.version" class="text-xs text-muted">{{ t('documentationConflicts.repositoryVersion', { version: selected.repository.version }) }}</span>
+              <span v-else-if="selected.origin.kind === 'solution'" class="text-xs text-muted" data-testid="conflict-origin">{{ t('documentationConflicts.origin', { name: otherSide }) }}</span>
             </div>
             <details v-if="previousMerge !== undefined" open class="rounded-md border border-default p-2" data-testid="conflict-previous">
               <summary class="cursor-pointer text-sm font-medium">{{ t('documentationConflicts.previousMerge') }}</summary>
@@ -284,7 +305,7 @@ const hasConflicts = computed(() => conflicts.value.length > 0)
                 <pre class="whitespace-pre-wrap rounded-md bg-elevated p-2 font-mono text-xs" data-testid="conflict-solution-text">{{ selected.solution?.content }}</pre>
               </section>
               <section>
-                <h3 class="text-sm font-medium">{{ t('documentationConflicts.repositoryText') }}</h3>
+                <h3 class="text-sm font-medium">{{ selected.origin.kind === 'solution' ? otherSide : t('documentationConflicts.repositoryText') }}</h3>
                 <p class="text-sm text-muted">{{ t('documentationConflicts.deleted') }}</p>
               </section>
             </div>
@@ -302,7 +323,10 @@ const hasConflicts = computed(() => conflicts.value.length > 0)
                 <p class="text-sm text-muted">{{ t('documentationConflicts.deleted') }}</p>
               </section>
               <section>
-                <h3 class="text-sm font-medium">{{ t('documentationConflicts.repositoryText') }} · {{ t('documentationConflicts.repositoryVersion', { version: selected.repository?.version ?? 0 }) }}</h3>
+                <h3 class="text-sm font-medium">
+                  {{ selected.origin.kind === 'solution' ? otherSide : t('documentationConflicts.repositoryText') }}
+                  <template v-if="selected.repository?.version"> · {{ t('documentationConflicts.repositoryVersion', { version: selected.repository.version }) }}</template>
+                </h3>
                 <pre class="whitespace-pre-wrap rounded-md bg-elevated p-2 font-mono text-xs" data-testid="conflict-repository-text">{{ selected.repository?.content }}</pre>
               </section>
             </div>

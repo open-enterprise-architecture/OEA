@@ -1017,15 +1017,26 @@ package "Metamodel" #E8F5E9 {
     + collection_id    : UUID        {NN} {FK→document_collections.id ON DELETE RESTRICT}
     .. a collection with a solution document cannot be deleted; counts as a documented entity ..
     + entity_id        : INTEGER     {FK→entities.id ON DELETE CASCADE}
-    + delta_id         : UUID        {FK→entity_deltas.id ON DELETE CASCADE}
-    .. exactly one of entity_id and delta_id (CHECK); the documents of a delta new go with the delta ..
+    + delta_id         : UUID        {FK→entity_deltas.id ON DELETE SET NULL}
+    .. at most one of entity_id and delta_id (CHECK solution_documents_subject); V59: both NULL = an orphaned ..
+    .. document (its delta was removed): kept read-only, discardable, reassignable, not applied at the go-live ..
     .. UNIQUE(solution_id, entity_id, collection_id) and UNIQUE(solution_id, delta_id, collection_id) ..
     + base_document_id : UUID
-    .. the repository document copied; NULL when seeded from the templates; no foreign key ..
+    .. the repository document copied (for a copy of a solution document its base_document_id); NULL when seeded ..
+    .. from the templates; no foreign key; V59: a reassigned document without one takes its own ID ..
+    + source_kind      : TEXT        {NN}
+    .. V59: repository, solution or templates (CHECK solution_documents_source_kind) ..
+    + source_document_id : UUID      {FK→solution_documents.id ON DELETE SET NULL}
+    .. V59: the solution document of a predecessor-plateau solution copied; only with source_kind solution ..
+    + subject_name     : TEXT
+    + subject_metatype_id : UUID     {FK→metatypes.id ON DELETE SET NULL}
+    .. V59: the name (1–255) and metatype of the delta, kept for an orphaned document ..
     + version          : BIGINT      {NN} DEFAULT 1
     + created_at       : TIMESTAMPTZ {NN} DEFAULT NOW()
     + created_by       : BIGINT      {NN} {FK→persons.id}
-    .. a solution in plateau mode has no solution document (read-only, plateau-mode); read-only is computed ..
+    .. read-only is computed (not-in-baseline, solution-completed, retiring, archived, not-assigned) ..
+    .. V59: a solution in plateau mode documents like a project solution ..
+
   }
 
   class solution_document_chapters <<Table>> #C8E6C9 {
@@ -1054,6 +1065,15 @@ package "Metamodel" #E8F5E9 {
     .. title, alias or content differ from the base text; always true for a chapter added in the solution ..
     + moved           : BOOLEAN     {NN} DEFAULT FALSE
     .. the chapter itself was moved in the solution ..
+    + source_chapter_id : UUID
+    .. V59: the chapter of the source solution document copied; no foreign key ..
+    + live_chapter_id : UUID
+    .. V59: the repository chapter this chapter updated, created or matched at its go-live; no foreign key ..
+    + origin_title    : TEXT
+    + origin_alias    : TEXT
+    + origin_content  : TEXT
+    .. V59: the repository text a chain of copies started from (CHECK origin_shape: set together, with a source chapter); ..
+    .. used when the source never goes live; base_version may be NULL with a base text (CHECK base_shape) ..
   }
 
   class solution_document_chapter_versions <<Table>> #C8E6C9 {
@@ -1069,12 +1089,20 @@ package "Metamodel" #E8F5E9 {
   }
 
   class solution_document_removed_chapters <<Table>> #C8E6C9 {
-    + document_id     : UUID   {PK} {FK→solution_documents.id ON DELETE CASCADE}
-    + base_chapter_id : UUID   {PK}
+    + id              : UUID   {PK} DEFAULT gen_random_uuid()
+    + document_id     : UUID   {NN} {FK→solution_documents.id ON DELETE CASCADE}
+    + base_chapter_id : UUID
+    + source_chapter_id : UUID
+    .. CHECK: at least one of base_chapter_id and source_chapter_id; UNIQUE per document for each where set (V59) ..
     --
-    + base_version    : BIGINT {NN}
+    + base_version    : BIGINT
+    + base_title      : TEXT
+    + base_alias      : TEXT
+    + base_content    : TEXT
+    + inherited       : BOOLEAN {NN} DEFAULT FALSE
     .. the copied chapters the solution deleted, also those deleted with their parent; the go-live deletes them in the ..
-    .. repository where the repository chapter is still at base_version, otherwise a conflict deleted-in-solution ..
+    .. repository where the repository chapter is still at base_version (project solution) or has the base text ..
+    .. (plateau solution), otherwise a conflict deleted-in-solution; inherited = copied from the source's removals ..
   }
 
   class metamodel_package_imports <<Table>> #C8E6C9 {
@@ -1114,6 +1142,8 @@ package "Metamodel" #E8F5E9 {
   solution_document_chapters "1"  --o{ "1..*" solution_document_chapter_versions : versions (V58)
   solution_documents       "1"    --o{ "0..*" solution_document_removed_chapters : removed (V58)
   solutions                "0..1" --o{ "0..*" entity_document_chapter_versions : written by a go-live (V58)
+  solution_documents       "0..1" --o{ "0..*" solution_documents              : copied from (V59)
+  metatypes                "0..1" --o{ "0..*" solution_documents              : subject type kept (V59)
   metatypes                "1"    --o{ "0..*" metatype_connection_constraints : constrains
   metatypes                "1"    --o{ "0..*" metatype_connection_constraints : allowed endpoint
 
@@ -2884,6 +2914,13 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   solution document chapter by chapter; a chapter changed on both sides is a documentation conflict. The
 '   documents count as documented entities of the collection. Reason: US-071, US-158, REQ-069, REQ-206, UC-09;
 '   owner decisions 2026-12-05.
+' 2026-12-06 (us-071-plateau-documentation):
+'   V59: solution_documents gets source_kind and source_document_id (the predecessor-plateau document copied),
+'   subject_name and subject_metatype_id, and delta_id becomes ON DELETE SET NULL: a document whose delta is removed
+'   stays as an orphaned document. solution_document_chapters gets source_chapter_id, live_chapter_id and the origin
+'   text; base_version may be NULL with a base text. solution_document_removed_chapters gets a key, the base text
+'   and inherited. A plateau go-live applies the documents in order against the state at their turn, by text.
+'   Reason: US-071, US-159, REQ-206, UC-09; owner decisions 2026-12-05 and 2026-12-06.
 ' ─────────────────────────────────────────────────────
 
 @enduml

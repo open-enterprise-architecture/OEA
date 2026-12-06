@@ -2,7 +2,7 @@
 title: Documenting entities
 covers:
   screens: [SCR-069, SCR-070]
-  stories: [US-071, US-072, US-077, US-129, US-130, US-158]
+  stories: [US-071, US-072, US-077, US-129, US-130, US-158, US-159]
 ---
 
 # Documenting entities
@@ -85,7 +85,7 @@ A solution can revise the documentation of its entities before the change goes l
 
 **Discard changes.** *Discard changes* deletes the document of the solution after a confirmation. The repository document stays as it is, and the page shows it again.
 
-**Read-only.** The documentation of an entity that the solution retires is read-only, and so is the documentation of a solution that is implemented or archived. A solution in plateau mode cannot document yet: its page shows the repository document read-only with the reason *plateau mode*. The header always names the reason.
+**Read-only.** The documentation of an entity that the solution retires is read-only, and so is the documentation of a solution that is implemented or archived. So is the documentation of an entry that is no longer in the baseline of the solution (see [In a plateau solution](#in-a-plateau-solution)). The header always names the reason.
 
 **Who else is revising.** The page of the document in the repository shows *Being revised in solution* with a link to each active solution that has a document of that entity in that collection. When two active solutions revise the same documentation, each shows a warning naming the other one, on the page and in the area *Documentation*. A warning never blocks a save or a go-live.
 
@@ -100,6 +100,28 @@ A solution can revise the documentation of its entities before the change goes l
 
 The confirmation of the go-live names the conflicts, each with *Resolve*, which opens the **merge window** (*Resolve documentation conflicts*). For a chapter changed in both, it shows the text with the changes of both sides merged: separate changes need no decision, and an overlapping change appears between the markers `<<<<<<< Solution`, `=======` and `>>>>>>> Repository`. *Accept solution*, *Accept repository* and *Accept both* resolve one conflict each, and you can edit the text freely. *Mark as resolved* is enabled once no marker is left; it records the repository version you merged against. If the repository changed the chapter again meanwhile, you are told and the conflict is shown with its current state; your previous merge stays in a panel. For a chapter the repository deleted, choose *Keep* or *Drop*; for a chapter the solution deleted and the repository changed, choose *Keep deletion* or *Take repository changes*; for an alias that is taken, enter another alias. The go-live continues once no conflict is left. Every resolution is audited.
 
+## In a plateau solution {#in-a-plateau-solution}
+
+A solution that works toward a plateau documents like a project solution, with the same operations, limits and permissions. It builds on the state the plateau before it leaves behind, so the copy and the go-live differ in the points below.
+
+**Where the copy comes from.** *Edit in this solution* copies, in this order:
+
+1. the document of an active solution of the nearest predecessor plateau that has one, also further back along a chain of plateaus with the basis *Predecessor*; solutions that are implemented or archived do not count;
+2. otherwise the repository document;
+3. otherwise, for an entity that a predecessor solution proposes and nobody has documented, the templates of the collection.
+
+With several candidates, a dialog lists them with the solution, the time of the last change and the number of changed chapters, and you choose one; the start is refused without a choice. With one candidate, the confirmation names it (*Copy from &lt;solution&gt;*). The chosen document is not changed.
+
+**Entities a predecessor proposes.** An entity that a solution of the predecessor plateau proposes can be documented in your solution by its proposal. When that plateau goes live and the entity is created, your document belongs to the new entity. An entity that a predecessor solution retires is read-only (*the solution retires this entity*), as for your own solution.
+
+**No longer in the baseline.** When the entry leaves the baseline, because the predecessor solution is archived or removes its proposal, your document is kept. It shows *No longer in the baseline* with the name it had, and it is read-only and not applied at the go-live. You can *Discard changes*, or *Assign to another entity*: a dialog searches the entries of your solution and offers only those the collection can be used for; the document keeps its chapters and, at the go-live, adds them to the repository document of that entity. Removing a proposal that other solutions have documented is not blocked; the confirmation says how many documents stay as *No longer in the baseline*.
+
+**Notice.** When the solution you copied from changes the document afterwards, your page and the area *Documentation* show *Changed in &lt;solution&gt; since the copy* and name the chapters it changed, added or deleted. The notice never blocks anything; the differences are merged at the go-live.
+
+**At the go-live of the plateau.** The documents of all solutions of the plateau are applied in the order of the go-live, each against the state the earlier ones left. A chapter you changed conflicts when its state differs from the text you copied: because of a change in the repository, an earlier solution of the plateau, or the solution you copied from; a deletion on one side and a change on the other conflict as well. Chapters you did not change keep the state; chapters that only the solution you copied from changed are taken over. If that solution never goes live, for example because it is archived, everything it changed in the copy is taken over, and only a change of the repository since its copy conflicts.
+
+**Resolving a conflict against another solution.** The dialog *Take plateau live* lists the documentation conflicts per solution with *Resolve*, which opens the merge window for that solution. It works as described above, but the other side is the state at the turn of your solution, and the marker and the buttons name it: `>>>>>>> CRM Replacement` and *Accept CRM Replacement* instead of *Repository*. If that solution or the repository saves the chapter again while you merge, the resolution is refused, the conflict is shown with its new state and your previous merge stays in a panel. Resolve the solutions in the order of the go-live to avoid it.
+
 ## Through the API
 
-The operations are under `/entities/{id}/documentation`; every write needs `If-Match` with the version you read (the chapter's version for a save and a restore, the document's version for a new chapter, a move and a delete), and every change is audited as `documentation.*` without the text. The documentation in a solution is under `/solutions/{id}/documents`, `/solutions/{id}/entity-documentation` and `/solutions/{id}/documentation-conflicts`, with the same rules; the audit events carry the solution. See the [API reference](../api/).
+The operations are under `/entities/{id}/documentation`; every write needs `If-Match` with the version you read (the chapter's version for a save and a restore, the document's version for a new chapter, a move and a delete), and every change is audited as `documentation.*` without the text. The documentation in a solution is under `/solutions/{id}/documents`, `/solutions/{id}/entity-documentation` and `/solutions/{id}/documentation-conflicts`, with the same rules; the audit events carry the solution. In a plateau solution the start takes the optional `sourceDocumentId`, a resolution names the `stateToken` of the conflict instead of the repository version, and `POST /solutions/{id}/documents/{documentId}/subject` assigns a document that is no longer in the baseline. See the [API reference](../api/).

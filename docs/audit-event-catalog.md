@@ -980,7 +980,7 @@ A plateau went live ([US-088](../requirements/user-stories/US-088-go-live-atomic
 | Category / severity / outcome | `change` / `info` / `success` |
 | Actor | the person with `plateau:go-live` |
 | Target | `plateau`, ID of the new baseline |
-| Details | `name`, `realizedId` and `realizedName` (the old baseline), `solutionIds` (in the order of the go-live), and the sums `created`, `modified`, `retired` and `openIssues` |
+| Details | `name`, `realizedId` and `realizedName` (the old baseline), `solutionIds` (in the order of the go-live), and the sums `created`, `modified`, `retired`, `openIssues` and `documentsChanged` (the solution documents the go-live applied, change us-071-plateau-documentation) |
 
 ### `solution.created`
 
@@ -1024,7 +1024,7 @@ An entity delta was removed from a solution, with its property values ([REQ-040]
 | Category / severity / outcome | `change` / `info` / `success` |
 | Actor | the removing person (`solution:write`) |
 | Target | `solution`, ID of the solution |
-| Details | the details of `solution.delta-added` for the removed delta; a modification left without a change by the decision `apply` of a metamodel change is removed with `deltaId`, `deltaType`, `entityId` and `reason` = `metamodel-change` (US-154) |
+| Details | the details of `solution.delta-added` for the removed delta; a modification left without a change by the decision `apply` of a metamodel change is removed with `deltaId`, `deltaType`, `entityId` and `reason` = `metamodel-change` (US-154); for a delta `new`, `documentsInOtherSolutions` (the solution documents of other solutions that stay as orphaned documents, change us-071-plateau-documentation) |
 
 ### `solution.went-live`
 
@@ -1035,7 +1035,7 @@ A solution went live in project mode ([US-152](../requirements/user-stories/US-1
 | Category / severity / outcome | `change` / `info` / `success` |
 | Actor | the person who took the solution live (`solution:write`) |
 | Target | `solution`, ID of the solution |
-| Details | `name`, `created`, `modified`, `retired`, `retiredConnections`, `notInMetamodel`, `openIssues` (the metamodel violations taken live), `documentsChanged` (the solution documents that changed or created a repository document, change us-071-solution-documentation) |
+| Details | `name`, `created`, `modified`, `retired`, `retiredConnections`, `notInMetamodel`, `openIssues` (the metamodel violations taken live), `documentsChanged` (the solution documents that changed or created a repository document, change us-071-solution-documentation), `documentsBound` (the documents of other solutions that were bound to the entities the go-live created from deltas `new`, change us-071-plateau-documentation) |
 
 The resolution of field conflicts before a go-live writes `solution.delta-updated` with `resolvedFields` (the keys of the resolved fields).
 
@@ -1106,14 +1106,15 @@ The documentation of an entity in a document collection was started, or one of i
 | Target | `entity-document`, ID of the document; the common fields `entity_id` and `entity_name` stay reserved for `entity.*` events |
 | Details | always `entityId` and `collectionId`; started also `chapterCount` and `locale`; created also `chapterId`, `title`, and `parentId` and `templateId` where there are some; updated also `chapterId`, `changedFields` (`title`, `alias`, `content`) and the new `version`; moved also `chapterId`, `oldParentId` and `newParentId` (absent at the root) and `oldPosition` and `newPosition`; deleted also `chapterId`, `title` and `deletedSubchapters` (the number of deleted subchapters); restored also `chapterId`, `restoredVersion` and the new `version` |
 
-### Documentation in a solution (`solutionId` on `documentation.*`, `documentation.document-discarded`, `documentation.conflict-resolved`, `documentation.taken-live`)
+### Documentation in a solution (`solutionId` on `documentation.*`, `documentation.document-discarded`, `documentation.conflict-resolved`, `documentation.document-reassigned`, `documentation.taken-live`)
 
-The documentation of an entity within a solution ([US-071](../requirements/user-stories/US-071-answer-arc42-question.md), [US-158](../requirements/user-stories/US-158-document-within-a-solution.md), [REQ-206](../requirements/req/REQ-206-documentation-in-solutions.md), UC-09; change us-071-solution-documentation D3). Every accepted write of a solution document writes the events of the repository documentation above, with the target `solution-document` (ID of the solution document) and the details `solutionId` and, for a document of an entity, `entityId`, for a document of a delta `new` `deltaId`, always `collectionId`; `documentation.document-started` also has `copied` (whether the repository document was copied). Rejected writes (a limit, a read-only document, a completed solution, a stale or missing version, a missing permission) and reads are not audited. The content of a chapter never reaches the audit trail.
+The documentation of an entity within a solution ([US-071](../requirements/user-stories/US-071-answer-arc42-question.md), [US-158](../requirements/user-stories/US-158-document-within-a-solution.md), [REQ-206](../requirements/req/REQ-206-documentation-in-solutions.md), UC-09; change us-071-solution-documentation D3). Every accepted write of a solution document writes the events of the repository documentation above, with the target `solution-document` (ID of the solution document) and the details `solutionId` and, for a document of an entity, `entityId`, for a document of a delta `new` `deltaId`, always `collectionId`; `documentation.document-started` also has `copied` (whether a document was copied) and `sourceKind` (`repository`, `solution` or `templates`) and, for `solution`, `sourceSolutionId` and `sourceDocumentId` (change us-071-plateau-documentation). Rejected writes (a limit, a read-only document, a completed solution, a stale or missing version, a missing permission) and reads are not audited. The content of a chapter never reaches the audit trail.
 
 | Event | When | Details besides the common ones |
 |---|---|---|
 | `documentation.document-discarded` | the solution document was discarded with its chapters, versions and removed chapters (`solution:write`) | `chapterCount` |
-| `documentation.conflict-resolved` | a documentation conflict was resolved (`solution:write`) | `chapterId`, `kind` (`changed-in-both`, `deleted-in-repository`, `deleted-in-solution`), `resolution` (`merged`, `keep`, `drop`, `keep-deletion`, `withdraw-deletion`), `repositoryVersion` where one was merged against |
+| `documentation.conflict-resolved` | a documentation conflict was resolved (`solution:write`) | `chapterId`, `kind` (`changed-in-both`, `deleted-in-repository`, `deleted-in-solution`), `resolution` (`merged`, `keep`, `drop`, `keep-deletion`, `withdraw-deletion`), `repositoryVersion` where one was merged against, in a solution of a plateau `origin` (`repository` or the ID of the earlier solution whose state was merged against) |
+| `documentation.document-reassigned` | an orphaned solution document was assigned to another entity or delta `new` (`solution:write`; change us-071-plateau-documentation); target `solution-document` | `entityId` or `deltaId` (the new subject), `subjectName` (the name stored before), `collectionId` |
 | `documentation.taken-live` | the go-live applied a solution document to the repository document, one event per document in the transaction of the go-live; target `entity-document`, ID of the repository document; the actor is the person who took the solution live | `solutionId`, `documentId` (the solution document), `entityId`, `collectionId`, `createdDocument`, `changedChapters`, `createdChapters`, `movedChapters`, `deletedChapters` |
 
 | Field | Value |

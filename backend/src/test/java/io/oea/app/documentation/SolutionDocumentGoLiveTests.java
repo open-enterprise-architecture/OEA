@@ -680,17 +680,6 @@ class SolutionDocumentGoLiveTests {
 		}
 	}
 
-	// the plateau go-live is unaffected
-
-	@Test
-	void aSolutionInPlateauModeNeverGetsDocumentsSoItsCountsAreZero() {
-		String plateau = this.s.plateauSolution("ERP Extension");
-		this.s.repositoryStart(this.s.entity, this.s.collection);
-		assertThat(this.s.startCall(plateau, this.s.startBody(this.s.entity, null, this.s.collection), this.s.michael))
-			.hasStatus(HttpStatus.CONFLICT);
-		assertThat(this.s.count("SELECT count(*) FROM solution_documents")).isZero();
-	}
-
 	private static tools.jackson.databind.node.ObjectNode merged(int repositoryVersion, String title, String alias, String content) {
 		var body = json().put("resolution", "merged").put("repositoryVersion", repositoryVersion).put("title", title)
 			.put("content", content);

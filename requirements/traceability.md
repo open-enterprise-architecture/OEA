@@ -5,7 +5,7 @@
 Traceability from use cases through requirements to user stories, derived from the
 frontmatter and reference sections of the artifacts.
 
-**Total UCs**: 24 | **Total REQs**: 206 | **Total USs**: 158
+**Total UCs**: 24 | **Total REQs**: 206 | **Total USs**: 159
 
 ---
 
@@ -168,7 +168,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-146](req/REQ-146-diagram-delete-vs-entity-delete.md) | Remove from Diagram (DEL) vs. Delete from Repository (Ctrl+DEL) via Context Menu | functional | must | – |
 | [REQ-147](req/REQ-147-api-completeness-automation.md) | API Completeness and Automation Suitability (API-First) | interface | must | – |
 | [REQ-181](req/REQ-181-electron-hardening-local-data.md) | Electron runtime hardening and local data protection | constraint | must | – |
-| [REQ-206](req/REQ-206-documentation-in-solutions.md) | Documentation in solutions | functional | should | [US-158](user-stories/US-158-document-within-a-solution.md) |
+| [REQ-206](req/REQ-206-documentation-in-solutions.md) | Documentation in solutions | functional | should | [US-158](user-stories/US-158-document-within-a-solution.md), [US-159](user-stories/US-159-document-within-a-plateau-solution.md) |
 
 ### [UC-06](use-cases/UC-06-create-and-use-catalog.md): Create, Configure and Use an Architecture Catalog
 
@@ -248,7 +248,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-134](req/REQ-134-document-item-cross-reference.md) | DocumentItem Cross-Reference via {{ in the WYSIWYG Editor | functional | must | [US-131](user-stories/US-131-document-item-cross-reference.md) |
 | [REQ-178](req/REQ-178-outbound-request-controls.md) | Controls for server-side outbound requests | constraint | must | [US-072](user-stories/US-072-arc42-mermaid-plantuml.md) |
 | [REQ-180](req/REQ-180-safe-rendering-user-content.md) | Safe rendering of user-supplied content | constraint | must | [US-072](user-stories/US-072-arc42-mermaid-plantuml.md) |
-| [REQ-206](req/REQ-206-documentation-in-solutions.md) | Documentation in solutions | functional | should | [US-158](user-stories/US-158-document-within-a-solution.md) |
+| [REQ-206](req/REQ-206-documentation-in-solutions.md) | Documentation in solutions | functional | should | [US-158](user-stories/US-158-document-within-a-solution.md), [US-159](user-stories/US-159-document-within-a-plateau-solution.md) |
 
 ### [UC-10](use-cases/UC-10-model-business-processes.md): Model Business Processes According to BPMN 2.0
 
@@ -271,7 +271,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-085](req/REQ-085-plateau-overview.md) | Plateau overview grouped by status | functional | must | [US-085](user-stories/US-085-plateau-overview.md) |
 | [REQ-086](req/REQ-086-go-live-two-step-confirmation.md) | Go-live two-step confirmation | functional | must | [US-086](user-stories/US-086-go-live-confirmation.md) |
 | [REQ-087](req/REQ-087-go-live-no-enforcement.md) | Go-live without enforcement through warnings | functional | must | [US-087](user-stories/US-087-go-live-no-enforcement.md) |
-| [REQ-088](req/REQ-088-go-live-atomic-transition.md) | Go-live as an atomic DB transaction | functional | must | [US-088](user-stories/US-088-go-live-atomic-transition.md), [US-157](user-stories/US-157-plateau-solutions-go-live.md) |
+| [REQ-088](req/REQ-088-go-live-atomic-transition.md) | Go-live as an atomic DB transaction | functional | must | [US-088](user-stories/US-088-go-live-atomic-transition.md), [US-157](user-stories/US-157-plateau-solutions-go-live.md), [US-159](user-stories/US-159-document-within-a-plateau-solution.md) |
 | [REQ-089](req/REQ-089-plateau-realized-read-only.md) | Realized plateau read-only | functional | must | [US-089](user-stories/US-089-plateau-realized-readonly.md) |
 | [REQ-140](req/REQ-140-plateau-free-solutions-current-state.md) | Plateau-Free Solutions Visible Only in the Current State Node | functional | must | [US-134](user-stories/US-134-current-state-node.md) |
 | [REQ-147](req/REQ-147-api-completeness-automation.md) | API Completeness and Automation Suitability (API-First) | interface | must | – |
@@ -510,9 +510,9 @@ frontmatter and reference sections of the artifacts.
 | UC-06 | 12 | 47 |
 | UC-07 | 8 | 31 |
 | UC-08 | 6 | 24 |
-| UC-09 | 10 | 54 |
+| UC-09 | 11 | 62 |
 | UC-10 | 4 | 24 |
-| UC-11 | 11 | 53 |
+| UC-11 | 12 | 61 |
 | UC-12 | 4 | 15 |
 | UC-13 | 8 | 34 |
 | UC-14 | 3 | 13 |
@@ -526,7 +526,7 @@ frontmatter and reference sections of the artifacts.
 | UC-22 | 1 | 5 |
 | UC-23 | 9 | 35 |
 | UC-24 | 0 | 0 |
-| **Total** | | **697** |
+| **Total** | | **713** |
 
 ## 5. Coverage Gaps
 

@@ -4,9 +4,9 @@ title: Documentation in solutions
 type: functional
 priority: should
 status: accepted
-version: 0.1.0
+version: 0.2.0
 created: 2026-12-05
-last_updated: 2026-12-05
+last_updated: 2026-12-06
 author: requirements-engineer
 references:
   use_cases:
@@ -33,7 +33,7 @@ superseded_by: []
 
 ## Statement
 
-The system MUST let holders of `solution:write` document the entities of a solution in project mode inside the solution: the documentation of every entity in the state of the solution (baseline, delta `modified`, delta `new`) is copied from the repository document, or seeded from the templates of the collection, on the first edit; its chapters are edited, nested, moved, deleted, versioned and restored as in the repository with the same limits (REQ-132, REQ-133), and the repository stays unchanged until the go-live. The documentation of a retiring entity, of a solution that is implemented or archived or in plateau mode, and of an archived or unassigned collection MUST be read-only and name the reason. The go-live MUST apply every solution document to the repository document chapter by chapter, with a new repository version that names the solution, and MUST stop with 409 `merge-required` while a documentation conflict exists. The repository page MUST name the active solutions revising a document, and two active solutions revising the same documentation MUST warn each other without blocking.
+The system MUST let holders of `solution:write` document the entities of a solution, in project mode and in plateau mode, inside the solution: the documentation of every entity in the state of the solution (baseline, delta `modified`, delta `new`) is copied from the repository document, or seeded from the templates of the collection, on the first edit; its chapters are edited, nested, moved, deleted, versioned and restored as in the repository with the same limits (REQ-132, REQ-133), and the repository stays unchanged until the go-live. The documentation of a retiring entity (also one a predecessor-plateau solution retires), of a subject no longer in the baseline, of a solution that is implemented or archived, and of an archived or unassigned collection MUST be read-only and name the reason. The go-live MUST apply every solution document to the repository document chapter by chapter, with a new repository version that names the solution, and MUST stop with 409 `merge-required` while a documentation conflict exists. The repository page MUST name the active solutions revising a document, and two active solutions revising the same documentation MUST warn each other without blocking. In plateau mode the first edit MUST copy the document of an active solution of the nearest predecessor plateau (the author chooses one where several qualify), else the repository document; an entity a predecessor-plateau solution proposes MUST be documentable and its document bound to the entity at that go-live; a document whose subject leaves the baseline MUST be kept read-only and be discardable and assignable to another entity; the plateau go-live MUST apply the documents in order against the state at their turn and stop with 409 `merge-required`, naming the solution and the origin of each conflict, while one exists.
 
 ## Rationale
 
@@ -41,17 +41,17 @@ A solution architect who plans a change needs to document the planned state in t
 
 ## Context
 
-Owner decisions 2026-12-05 (change `us-071-solution-documentation`, tables V58). The documentation in solutions in plateau mode (a chain of solutions on solutions) follows with change 5 `us-071-plateau-documentation`; until then it is read-only with the reason `plateau-mode`.
+Owner decisions 2026-12-05 (change `us-071-solution-documentation`, tables V58) and 2026-12-05 and 2026-12-06 (change `us-071-plateau-documentation`, V59): an entity a predecessor-plateau solution proposes is documentable; a conflict between two solutions of one plateau is resolved in the merge window, solution against solution; a plateau solution copies from the predecessor state, the author chooses between several predecessor versions, and a notice names the chapters the source changed after the copy; chapters copied from a source that never goes live are taken over at the go-live; removing a predecessor's delta `new` keeps the documents of later solutions as orphaned documents, which can be reassigned.
 
 ## Type-Specific Fields
 
 ### Operations
 
-Under `/solutions/{id}` (contract tag "Solution Documentation"): `listSolutionDocuments`, `startSolutionDocument`, `listSolutionEntityDocuments`, `getSolutionDocument`, `discardSolutionDocument`, the chapter operations under `/documents/{documentId}/chapters`, `listDocumentationConflicts` and `resolveDocumentationConflict`. Reads need `entity:read`, writes and the conflicts `solution:write`.
+Under `/solutions/{id}` (contract tag "Solution Documentation"): `listSolutionDocuments`, `startSolutionDocument`, `listSolutionEntityDocuments`, `getSolutionDocument`, `discardSolutionDocument`, the chapter operations under `/documents/{documentId}/chapters`, `listDocumentationConflicts`, `resolveDocumentationConflict` and `reassignSolutionDocument`. Reads need `entity:read`, writes and the conflicts `solution:write`.
 
 ### Documentation conflicts
 
-`changed-in-both`, `deleted-in-repository`, `deleted-in-solution` and `alias-taken`; each blocks the go-live and is resolved in SCR-070 against the current repository version.
+`changed-in-both`, `deleted-in-repository`, `deleted-in-solution` and `alias-taken`; each blocks the go-live and is resolved in SCR-070 against the current repository version, in a plateau solution against the state at its turn (the repository with the earlier solutions of the plateau applied), named by a state token.
 
 ## Acceptance Criteria
 
@@ -67,7 +67,7 @@ Under `/solutions/{id}` (contract tag "Solution Documentation"): `listSolutionDo
 
 **AC3** (Read-only):
 
-- When: the solution retires the entity, or is completed or in plateau mode
+- When: the solution retires the entity, or is completed, or the subject is no longer in the baseline
 - Then: every write is rejected with 409 and nothing is audited; the read names the reason
 
 **AC4** (Go-live):
@@ -90,13 +90,29 @@ Under `/solutions/{id}` (contract tag "Solution Documentation"): `listSolutionDo
 - When: two active solutions have a solution document of the same entity and collection
 - Then: the repository page names both, each solution warns of the other, and nothing is blocked
 
+**AC8** (Plateau mode, US-159):
+
+- When: Michael starts the documentation of "CRM" in "Analytics Platform" of "Target 2028", and "CRM Replacement" and "ERP Extension" of "Target 2027" both have a document
+- Then: he chooses one of the two, and the copy is that document; with one candidate it is copied without a choice, with none the repository document
+
+**AC9** (Plateau go-live, US-159):
+
+- When: two solutions of a plateau changed the same chapter and Kurt takes the plateau live
+- Then: the go-live answers 409 `merge-required` naming the later solution, the chapter and the earlier solution as origin, and nothing changes; after the resolution in SCR-070 the go-live applies the merged text
+
+**AC10** (Orphaned document, US-159):
+
+- When: a predecessor removes the delta `new` of a documented proposal
+- Then: the later document is kept read-only as "No longer in the baseline", can be discarded or assigned to another entity, and is not applied at the go-live
+
 ## Dependencies
 
 - **Prerequisites**: REQ-069, REQ-132, REQ-133, REQ-152 (go-live)
-- **Downstream effects**: the plateau go-live applies the documents in order (change 5)
+- **Downstream effects**: none; the plateau go-live applies the documents in order (change `us-071-plateau-documentation`)
 
 ## Change History
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-12-05 | change us-071-solution-documentation | Initial version |
+| 0.2.0 | 2026-12-06 | change us-071-plateau-documentation | The plateau mode: sources, proposed entities, orphaned documents, the plateau go-live and the state token (AC8–AC10) |

@@ -54,32 +54,32 @@ class SolutionDocumentationMigrationTests {
 	}
 
 	@Test
-	void aDocumentHasExactlyOneOfEntityAndDelta() throws SQLException {
+	void aDocumentHasAtMostOneOfEntityAndDeltaAndNoneWhenItIsOrphaned() throws SQLException {
 		String collection = collection();
-		insertOrReject("INSERT INTO solution_documents (solution_id, collection_id, entity_id, created_by) VALUES ('" + solution
+		insertOrReject("INSERT INTO solution_documents (source_kind, solution_id, collection_id, entity_id, created_by) VALUES ('templates', '" + solution
 				+ "', '" + collection + "', " + entity + ", " + person + ")", true, null);
-		insertOrReject("INSERT INTO solution_documents (solution_id, collection_id, delta_id, created_by) VALUES ('" + solution
+		insertOrReject("INSERT INTO solution_documents (source_kind, solution_id, collection_id, delta_id, created_by) VALUES ('templates', '" + solution
 				+ "', '" + collection + "', '" + delta + "', " + person + ")", true, null);
-		insertOrReject("INSERT INTO solution_documents (solution_id, collection_id, entity_id, delta_id, created_by) VALUES ('"
+		insertOrReject("INSERT INTO solution_documents (source_kind, solution_id, collection_id, entity_id, delta_id, created_by) VALUES ('templates', '"
 				+ solution + "', '" + collection() + "', " + entity + ", '" + delta + "', " + person + ")", false,
 				"solution_documents_subject");
-		insertOrReject("INSERT INTO solution_documents (solution_id, collection_id, created_by) VALUES ('" + solution + "', '"
-				+ collection() + "', " + person + ")", false, "solution_documents_subject");
+		insertOrReject("INSERT INTO solution_documents (source_kind, solution_id, collection_id, created_by) VALUES ('templates', '" + solution + "', '"
+				+ collection() + "', " + person + ")", true, null);
 	}
 
 	@Test
 	void aSubjectHasOneDocumentPerSolutionAndCollection() throws SQLException {
 		String collection = collection();
 		String other = newSolution();
-		insertOrReject("INSERT INTO solution_documents (solution_id, collection_id, entity_id, created_by) VALUES ('" + solution
+		insertOrReject("INSERT INTO solution_documents (source_kind, solution_id, collection_id, entity_id, created_by) VALUES ('templates', '" + solution
 				+ "', '" + collection + "', " + entity + ", " + person + ")", true, null);
-		insertOrReject("INSERT INTO solution_documents (solution_id, collection_id, entity_id, created_by) VALUES ('" + solution
+		insertOrReject("INSERT INTO solution_documents (source_kind, solution_id, collection_id, entity_id, created_by) VALUES ('templates', '" + solution
 				+ "', '" + collection + "', " + entity + ", " + person + ")", false, "solution_documents_entity_unique");
-		insertOrReject("INSERT INTO solution_documents (solution_id, collection_id, entity_id, created_by) VALUES ('" + other
+		insertOrReject("INSERT INTO solution_documents (source_kind, solution_id, collection_id, entity_id, created_by) VALUES ('templates', '" + other
 				+ "', '" + collection + "', " + entity + ", " + person + ")", true, null);
-		insertOrReject("INSERT INTO solution_documents (solution_id, collection_id, delta_id, created_by) VALUES ('" + solution
+		insertOrReject("INSERT INTO solution_documents (source_kind, solution_id, collection_id, delta_id, created_by) VALUES ('templates', '" + solution
 				+ "', '" + collection + "', '" + delta + "', " + person + ")", true, null);
-		insertOrReject("INSERT INTO solution_documents (solution_id, collection_id, delta_id, created_by) VALUES ('" + solution
+		insertOrReject("INSERT INTO solution_documents (source_kind, solution_id, collection_id, delta_id, created_by) VALUES ('templates', '" + solution
 				+ "', '" + collection + "', '" + delta + "', " + person + ")", false, "solution_documents_delta_unique");
 	}
 
@@ -169,9 +169,9 @@ class SolutionDocumentationMigrationTests {
 		String doomedDelta = single("INSERT INTO entity_deltas (id, solution_id, delta_type, metatype_id, name, created_by) VALUES "
 				+ "(gen_random_uuid(), '" + doomed + "', 'new', (SELECT metatype_id FROM entities WHERE id = " + entity
 				+ "), 'Gone', " + person + ") RETURNING id");
-		String bySolution = single("INSERT INTO solution_documents (solution_id, collection_id, entity_id, created_by) VALUES ('"
+		String bySolution = single("INSERT INTO solution_documents (source_kind, solution_id, collection_id, entity_id, created_by) VALUES ('templates', '"
 				+ doomed + "', '" + collection() + "', " + entity + ", " + person + ") RETURNING id");
-		String byDelta = single("INSERT INTO solution_documents (solution_id, collection_id, delta_id, created_by) VALUES ('" + doomed
+		String byDelta = single("INSERT INTO solution_documents (source_kind, solution_id, collection_id, delta_id, created_by) VALUES ('templates', '" + doomed
 				+ "', '" + collection() + "', '" + doomedDelta + "', " + person + ") RETURNING id");
 		String chapter = single("INSERT INTO solution_document_chapters (document_id, title, position, updated_by) VALUES ('"
 				+ bySolution + "', 'T', 0, " + person + ") RETURNING id");
@@ -187,7 +187,8 @@ class SolutionDocumentationMigrationTests {
 			statement.executeUpdate("INSERT INTO entity_document_chapter_versions (chapter_id, version, title, content, saved_by, "
 					+ "solution_id) VALUES ('" + repositoryChapter + "', 1, 'T', '', " + person + ", '" + doomed + "')");
 			statement.executeUpdate("DELETE FROM entity_deltas WHERE id = '" + doomedDelta + "'");
-			assertThat(single("SELECT count(*) FROM solution_documents WHERE id = '" + byDelta + "'")).isEqualTo("0");
+			assertThat(single("SELECT count(*) FROM solution_documents WHERE id = '" + byDelta + "'")).isEqualTo("1");
+			assertThat(single("SELECT delta_id IS NULL FROM solution_documents WHERE id = '" + byDelta + "'")).isEqualTo("t");
 			assertThat(single("SELECT count(*) FROM solution_documents WHERE id = '" + bySolution + "'")).isEqualTo("1");
 			statement.executeUpdate("DELETE FROM solutions WHERE id = '" + doomed + "'");
 			assertThat(single("SELECT count(*) FROM solution_documents WHERE id = '" + bySolution + "'")).isEqualTo("0");
@@ -205,7 +206,7 @@ class SolutionDocumentationMigrationTests {
 	@Test
 	void aCollectionWithASolutionDocumentCannotBeDeleted() throws SQLException {
 		String used = collection();
-		insertOrReject("INSERT INTO solution_documents (solution_id, collection_id, entity_id, created_by) VALUES ('" + solution
+		insertOrReject("INSERT INTO solution_documents (source_kind, solution_id, collection_id, entity_id, created_by) VALUES ('templates', '" + solution
 				+ "', '" + used + "', " + entity + ", " + person + ")", true, null);
 		try (Connection owner = OeaDatabases.asSuperuser(postgres); Statement statement = owner.createStatement()) {
 			assertThatExceptionOfType(SQLException.class)
@@ -261,7 +262,7 @@ class SolutionDocumentationMigrationTests {
 
 	/** A new solution document of the entity in a new collection. */
 	private static String document() throws SQLException {
-		return single("INSERT INTO solution_documents (solution_id, collection_id, entity_id, created_by) VALUES ('" + solution
+		return single("INSERT INTO solution_documents (source_kind, solution_id, collection_id, entity_id, created_by) VALUES ('templates', '" + solution
 				+ "', '" + collection() + "', " + entity + ", " + person + ") RETURNING id");
 	}
 
