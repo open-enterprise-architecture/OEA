@@ -1,5 +1,5 @@
 /** Test and story data for the navigation tree (US-054, SCR-055, SCR-020). */
-import type { Browser, BrowserItem, TreeNode, TreeNodeItem } from '../api/navigation'
+import type { Browser, BrowserItem, TreeNode, TreeNodeItem } from '../shared/api/navigation'
 import { CATALOGS } from './catalogs'
 
 function me(displayName: string, permissions: string[]) {

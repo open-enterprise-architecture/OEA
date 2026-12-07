@@ -1,11 +1,11 @@
 import UModal from '@nuxt/ui/components/Modal.vue'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import type { Me } from '../api/session'
-import AppHeader from '../components/AppHeader.vue'
-import DeltaMergeDialog from '../components/solutions/DeltaMergeDialog.vue'
-import SolutionPage from '../pages/SolutionPage.vue'
-import { session } from '../session/store'
+import type { Me } from '../shared/api/session'
+import AppHeader from '../app/AppHeader.vue'
+import DeltaMergeDialog from '../features/solution/components/DeltaMergeDialog.vue'
+import SolutionPage from '../features/solution/pages/SolutionPage.vue'
+import { session } from '../shared/state/session'
 import { DELTAS, goLiveConflict, ME_SOLUTION_ARCHITECT, MODIFIED_ERP, SOLUTIONS, solutionApi } from '../test/solutions'
 
 // SCR-063 Resolve conflicts (US-152 AC2; design D6 of us-152-solution-go-live): the merge dialog a

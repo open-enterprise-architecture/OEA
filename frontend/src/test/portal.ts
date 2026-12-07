@@ -1,5 +1,5 @@
 /** Test and story data for the portal pages (SCR-050, SCR-053; s9-portal-catalogs, us-061-portal-dashboards). */
-import type { DashboardConfig } from '../api/dashboards'
+import type { DashboardConfig } from '../features/dashboard/api/dashboards'
 import { APPLICATIONS, CATALOGS, ME_ARCHITECT, type Application } from './catalogs'
 import { BAR_WIDGET, BROKEN_WIDGET, dashboard, FILLED_DASHBOARD, INVALID_WIDGET, KPI_AND_CHARTS_DASHBOARD, KPI_WIDGET, PERSONAL_DASHBOARD, PIE_WIDGET, position, TABLE_WIDGET, widgetData } from './dashboards'
 

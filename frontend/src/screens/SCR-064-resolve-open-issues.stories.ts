@@ -1,11 +1,11 @@
 import UModal from '@nuxt/ui/components/Modal.vue'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import type { Me } from '../api/session'
-import AppHeader from '../components/AppHeader.vue'
-import OpenIssuesDialog from '../components/solutions/OpenIssuesDialog.vue'
-import SolutionPage from '../pages/SolutionPage.vue'
-import { session } from '../session/store'
+import type { Me } from '../shared/api/session'
+import AppHeader from '../app/AppHeader.vue'
+import OpenIssuesDialog from '../features/solution/components/OpenIssuesDialog.vue'
+import SolutionPage from '../features/solution/pages/SolutionPage.vue'
+import { session } from '../shared/state/session'
 import { ME_SOLUTION_ARCHITECT, OPEN_ISSUES, openIssue, SOLUTIONS, solutionApi } from '../test/solutions'
 
 // SCR-064 Resolve open issues (US-153 AC2, AC3, US-154 AC4; design D7 of us-153-open-issues): the

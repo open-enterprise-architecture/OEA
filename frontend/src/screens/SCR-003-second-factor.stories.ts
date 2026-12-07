@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
 import { onBeforeMount } from 'vue'
 import { useRouter } from 'vue-router'
-import SecondFactorPage from '../pages/SecondFactorPage.vue'
-import { session } from '../session/store'
+import SecondFactorPage from '../features/identity/pages/SecondFactorPage.vue'
+import { session } from '../shared/state/session'
 import { routedFetch } from '../test/fetch'
 
 // SCR-003 Set up auth method (UC-03, US-021, US-022, US-025, US-029): the choice between a passkey

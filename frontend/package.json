@@ -9,7 +9,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "generate:api": "openapi-typescript ../api/openapi.yaml -o src/api/generated/schema.d.ts",
+    "generate:api": "openapi-typescript ../api/openapi.yaml -o src/shared/api/generated/schema.d.ts",
     "predev": "npm run generate:api",
     "dev": "vite",
     "pretype-check": "npm run generate:api",

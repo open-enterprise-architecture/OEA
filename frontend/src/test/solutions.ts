@@ -10,8 +10,8 @@ import type {
   SolutionLandscapeEntity,
   SolutionLandscapeEntry,
   SolutionOpenIssue,
-} from '../api/solutions'
-import type { DocumentationConflictRef, SolutionDocumentSummary } from '../api/solutionDocumentation'
+} from '../features/solution/api/solutions'
+import type { DocumentationConflictRef, SolutionDocumentSummary } from '../features/documentation/api/solutionDocumentation'
 
 // A fake backend for SCR-060 and SCR-061 (us-038-create-solution, us-039-solution-baseline,
 // us-040-entity-deltas): the solutions, creating one with the server-side name rule of REQ-038,

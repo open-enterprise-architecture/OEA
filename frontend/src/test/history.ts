@@ -9,8 +9,8 @@ import type {
   RestoreConnection,
   RestoredField,
   RestoreField,
-} from '../api/history'
-import type { components } from '../api/generated/schema'
+} from '../features/entity/api/history'
+import type { components } from '../shared/api/generated/schema'
 
 // A fake backend for SCR-026 (us-098-entity-history, us-099-version-diff): the history of an
 // entity with the period and person filters, paging by cursor, 404 for an unknown entity, the

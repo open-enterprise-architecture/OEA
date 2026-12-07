@@ -24,7 +24,7 @@ dist-ssr
 *.sw?
 
 # Generated (openapi-typescript, Nuxt UI)
-src/api/generated/
+src/shared/api/generated/
 .nuxt-ui/
 auto-imports.d.ts
 components.d.ts

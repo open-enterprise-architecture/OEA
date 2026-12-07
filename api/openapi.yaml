@@ -5212,14 +5212,26 @@ components:
 
     PropertyVisibilityOverride:
       type: object
-      required: [roles]
+      required: [roles, version]
       description: |
         Roles whose holders read all properties of objects they can already read,
         regardless of `visibilityMode` (REQ-128). Empty by default (owner decision Q14).
         Every change is audited (`visibility.override-changed`); a change that adds a
         role the acting principal holds is flagged as self-benefiting (SoD-6).
       properties:
-        version: { type: integer, minimum: 1, readOnly: true, description: "Grows with every change (`ETag`, `If-Match`)" }
+        version: { type: integer, minimum: 1, description: "Grows with every change (`ETag`, `If-Match`)" }
+        roles:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/RoleId' }
+          default: []
+
+    PropertyVisibilityOverrideUpdate:
+      type: object
+      required: [roles]
+      description: The new override role list; the version to change comes from the `If-Match` header.
+      properties:
         roles:
           type: array
           maxItems: 20
@@ -15316,7 +15328,7 @@ paths:
         `metamodel:write` combined with `visibility:configure` or `visibility-scope:assign`
         (SoD-2) answer 422 naming `permissions`; an admin-class permission in a role assignable
         to service accounts (SoD-4) answers 422 naming `assignableToServiceAccounts`. Audited as `role.created`, with severity `high` for a privileged role. Four-eyes
-        approval (`202`) follows with US-150; until then the role is created at once.
+        approval follows with US-150, which adds a `202` response; until then the role is created at once.
       tags: [Access Control]
       x-oea-authorization: {"access": "permission", "permissions": ["role:assign"]}
       requestBody:
@@ -15330,11 +15342,6 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AuthorizationRole' }
-        '202':
-          description: Accepted – change needs four-eyes approval (`privilegedAssignmentApproval`, Q18); the change takes effect after approval
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ApprovalRequest' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -15803,8 +15810,9 @@ paths:
           admin account → `403` (SoD-1)
         - Service account target and role not flagged `assignableToServiceAccounts` → `422` (SoD-4)
         - SoD-3 combination without `acknowledgeSodConflict: true` → `409`
-        - Privileged role while `privilegedAssignmentApproval` is enabled → `202` with a
-          pending request; the assignment is created only after approval (Q15)
+
+        Four-eyes approval of privileged assignments (Q15) follows with US-150, which adds a
+        `202` response; until then the assignment is created at once.
       tags: [Access Control]
       x-oea-authorization: {"access": "permission", "permissions": ["role:assign"]}
       parameters:
@@ -15820,15 +15828,6 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/RoleAssignment' }
-        '202':
-          description: Privileged role; four-eyes approval pending
-          headers:
-            Location:
-              schema: { type: string }
-              description: URL of the pending request
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ApprovalRequest' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -16027,7 +16026,9 @@ paths:
     post:
       operationId: createIdpGroupMapping
       summary: Map an IdP group to a role
-      description: Audited as `idp-mapping.created`; mappings to privileged roles with high severity.
+      description: |
+        Audited as `idp-mapping.created`; mappings to privileged roles with high severity.
+        Four-eyes approval follows with US-150, which adds a `202` response; until then the mapping is created at once.
       tags: [Access Control]
       x-oea-authorization: {"access": "permission", "permissions": ["role:assign"]}
       requestBody:
@@ -16041,11 +16042,6 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/IdpGroupMapping' }
-        '202':
-          description: Accepted – change needs four-eyes approval (`privilegedAssignmentApproval`, Q18); the change takes effect after approval
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ApprovalRequest' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -16069,7 +16065,8 @@ paths:
       description: |
         Audited as `idp-mapping.changed`. Deactivating or changing the last usable
         administration path to `system-admin` → `409` with problem type
-        `urn:oea:problem:last-admin-path` (SoD-7).
+        `urn:oea:problem:last-admin-path` (SoD-7). Four-eyes approval follows with US-150,
+        which adds a `202` response; until then the change takes effect at once.
       tags: [Access Control]
       x-oea-authorization: {"access": "permission", "permissions": ["role:assign"]}
       parameters:
@@ -16091,11 +16088,6 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/IdpGroupMapping' }
-        '202':
-          description: Accepted – change needs four-eyes approval (`privilegedAssignmentApproval`, Q18); the change takes effect after approval
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/ApprovalRequest' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -16316,7 +16308,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/PropertyVisibilityOverride' }
+            schema: { $ref: '#/components/schemas/PropertyVisibilityOverrideUpdate' }
       responses:
         '200':
           description: Updated

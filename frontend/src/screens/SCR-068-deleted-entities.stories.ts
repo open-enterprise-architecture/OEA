@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import DeletedEntitiesPage from '../pages/DeletedEntitiesPage.vue'
+import DeletedEntitiesPage from '../features/entity/pages/DeletedEntitiesPage.vue'
 import { deletedEntitiesApi, ME_DELETED_RESTORER, ME_DELETED_WRITER } from '../test/deletedEntities'
 import { showDetails } from '../test/showDetails'
 

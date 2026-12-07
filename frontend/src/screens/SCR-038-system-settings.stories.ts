@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
-import type { Me } from '../api/session'
-import AppHeader from '../components/AppHeader.vue'
-import SystemSettingsPage from '../pages/SystemSettingsPage.vue'
-import { session } from '../session/store'
+import type { Me } from '../shared/api/session'
+import AppHeader from '../app/AppHeader.vue'
+import SystemSettingsPage from '../features/system/pages/SystemSettingsPage.vue'
+import { session } from '../shared/state/session'
 import { backend, me, problem } from '../test/systemSettings'
 
 // SCR-038 System settings (UC-02; design D9 of us-078-plantuml-drawio): in this change the page holds the section

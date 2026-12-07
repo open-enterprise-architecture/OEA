@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import DashboardPage from '../pages/DashboardPage.vue'
+import DashboardPage from '../features/dashboard/pages/DashboardPage.vue'
 import { showDetails } from '../test/showDetails'
 import {
   BAR_WIDGET,
@@ -30,7 +30,7 @@ import {
   TEXT_WIDGET,
   TREEMAP_WIDGET,
 } from '../test/dashboards'
-import type { DashboardConfig, WidgetConfig } from '../api/dashboards'
+import type { DashboardConfig, WidgetConfig } from '../features/dashboard/api/dashboards'
 
 // SCR-024 Dashboard editor (UC-07, US-055, US-056, US-057, US-058 to US-060): a dashboard with its
 // widgets in the 12-column grid; the editor of a holder of `dashboard:manage` moves and resizes

@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import type { Me } from '../api/session'
-import AppHeader from '../components/AppHeader.vue'
-import ServiceAccountsPage from '../pages/ServiceAccountsPage.vue'
-import { session } from '../session/store'
+import type { Me } from '../shared/api/session'
+import AppHeader from '../app/AppHeader.vue'
+import ServiceAccountsPage from '../features/access/pages/ServiceAccountsPage.vue'
+import { session } from '../shared/state/session'
 import { ME_SYSTEM_ADMIN, serviceAccountApi } from '../test/service-accounts'
 
 // SCR-041 Service accounts (UC-02, UC-23, US-142, US-149; design D8 of us-142-service-accounts):

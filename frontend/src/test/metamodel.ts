@@ -3,7 +3,7 @@
  * a stateful fake of the metamodel API with versions, `If-Match` and the problem types of the
  * contract, seeded with a part of the starter package and one organization metatype.
  */
-import type { components } from '../api/generated/schema'
+import type { components } from '../shared/api/generated/schema'
 
 // the fake changes the read-only fields of the contract (versions, re-import setting)
 type Mutable<T> = { -readonly [K in keyof T]: T[K] }

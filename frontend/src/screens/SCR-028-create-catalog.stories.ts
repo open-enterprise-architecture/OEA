@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import UCard from '@nuxt/ui/components/Card.vue'
 import { expect, userEvent, within } from 'storybook/test'
-import CreateCatalogForm from '../components/CreateCatalogForm.vue'
+import CreateCatalogForm from '../features/catalog/components/CreateCatalogForm.vue'
 import { CATALOG, METATYPES, NAME_TAKEN } from '../test/catalogs'
 import { routedFetch } from '../test/fetch'
 

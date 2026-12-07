@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import type { Me } from '../api/session'
-import AppHeader from '../components/AppHeader.vue'
-import SolutionsPage from '../pages/SolutionsPage.vue'
-import { session } from '../session/store'
+import type { Me } from '../shared/api/session'
+import AppHeader from '../app/AppHeader.vue'
+import SolutionsPage from '../features/solution/pages/SolutionsPage.vue'
+import { session } from '../shared/state/session'
 import { plateauApi, withPlateaus } from '../test/plateaus'
 import { ME_SOLUTION_ARCHITECT, ME_SOLUTION_VIEWER, solutionApi } from '../test/solutions'
 

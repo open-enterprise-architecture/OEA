@@ -1,4 +1,4 @@
-import type { DeletedEntity } from '../api/deletedEntities'
+import type { DeletedEntity } from '../features/entity/api/deletedEntities'
 import { METATYPES } from './catalogs'
 import type { RecordedRequest } from './fetch'
 

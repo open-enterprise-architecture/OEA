@@ -141,9 +141,7 @@ Vite and Vue 3 support all three. npm is chosen because:
 | `backend/src/main/java/io/oea/` | Java source code |
 | `backend/src/main/resources/` | `application.yml`, Flyway migrations (`db/migration/`) |
 | `backend/src/test/java/io/oea/` | Unit and integration tests |
-| `frontend/src/components/` | Vue components (shared) |
-| `frontend/src/stores/` | Pinia stores |
-| `frontend/src/api/` | Generated OpenAPI client (do not edit manually) |
+| `frontend/src/` | Frontend source; the structure is described in [Frontend Folder Structure](../docs/development.md#frontend-folder-structure) (amendment 2026-12-07, change `fe-feature-folders`: it replaces the former rows `frontend/src/components/`, `frontend/src/stores/` and `frontend/src/api/`) |
 | `frontend/electron/main.ts` | Electron main process |
 | `frontend/portal/main.ts` | Web portal entry point |
 

@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import type { Me } from '../api/session'
-import DocumentationConflictsPage from '../pages/DocumentationConflictsPage.vue'
-import { session } from '../session/store'
+import type { Me } from '../shared/api/session'
+import DocumentationConflictsPage from '../features/documentation/pages/DocumentationConflictsPage.vue'
+import { session } from '../shared/state/session'
 import { ME_DOC_WRITER } from '../test/documentation'
 import { mergeConflict, plateauConflict, SOLUTION_DOCUMENT, SOLUTION_ID } from '../test/solutionDocumentation'
-import type { DocumentationConflict } from '../api/solutionDocumentation'
+import type { DocumentationConflict } from '../features/documentation/api/solutionDocumentation'
 
 // SCR-070 Resolve documentation conflicts (US-158; design D6 of us-071-solution-documentation): the merge window of the go-live,
 // like the conflict editor of GitHub. The text of the chapter with the merged changes and conflict markers for overlapping

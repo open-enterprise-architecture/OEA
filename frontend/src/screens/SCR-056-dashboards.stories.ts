@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import DashboardsPage from '../pages/DashboardsPage.vue'
+import DashboardsPage from '../features/dashboard/pages/DashboardsPage.vue'
 import { dashboard, dashboardApi, FILLED_DASHBOARD, ME_ADMIN, ME_MANAGER, ME_READER, PERSONAL_DASHBOARD } from '../test/dashboards'
 
 // SCR-056 Dashboards (UC-07, US-055, US-062): the shared dashboards and the own personal ones, and

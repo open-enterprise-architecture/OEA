@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
-import EntityDocumentationPage from '../pages/EntityDocumentationPage.vue'
-import { session } from '../session/store'
+import EntityDocumentationPage from '../features/documentation/pages/EntityDocumentationPage.vue'
+import { session } from '../shared/state/session'
 import {
   chapterId,
   crmChapters,

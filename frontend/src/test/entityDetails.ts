@@ -4,8 +4,8 @@ import type {
   EntityDetails,
   EntityDiagramUsage,
   SolutionEntityDetails,
-} from '../api/entityDetails'
-import type { LineageEdge, LineageNode, LineageResult } from '../api/lineage'
+} from '../shared/api/entityDetails'
+import type { LineageEdge, LineageNode, LineageResult } from '../features/lineage/api/lineage'
 import type { RecordedRequest } from './fetch'
 
 /** Test and story data and a fake backend for the details modal (SCR-012), the lineage page (SCR-023) and the entity search (us-066-lineage-view). */

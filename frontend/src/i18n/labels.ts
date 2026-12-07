@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
-import { fetchLabels, type LabelBundle } from '../api/labels'
+import type { ContractLocale } from '../shared/api/client'
+import { fetchLabels, type LabelBundle } from '../shared/api/labels'
 
 /** How often the portal checks the bundle again (US-140 AC2, `Cache-Control: max-age=300`). */
 export const REFRESH_INTERVAL_MS = 5 * 60 * 1000
@@ -15,7 +16,7 @@ let timer: ReturnType<typeof setInterval> | undefined
 let timerLocale: string | undefined
 
 /** Loads the bundle of the locale; on 304 the known bundle stays. Failures keep the shown labels. */
-export async function loadLabels(locale: string, fetchFn: typeof fetch = fetch): Promise<void> {
+export async function loadLabels(locale: ContractLocale, fetchFn: typeof fetch = fetch): Promise<void> {
   const etag = labels.locale === locale ? labels.etag : undefined
   try {
     const result = await fetchLabels(locale, etag, fetchFn)
@@ -30,7 +31,7 @@ export async function loadLabels(locale: string, fetchFn: typeof fetch = fetch):
 }
 
 /** Loads the bundle now and checks it again every five minutes until {@link stopLabels}. */
-export async function startLabels(locale: string, fetchFn: typeof fetch = fetch): Promise<void> {
+export async function startLabels(locale: ContractLocale, fetchFn: typeof fetch = fetch): Promise<void> {
   if (timer === undefined || timerLocale !== locale) {
     stopLabels()
     timerLocale = locale

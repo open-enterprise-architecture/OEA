@@ -1,4 +1,4 @@
-import type { DeletedDiagram, Diagram } from '../api/diagrams'
+import type { DeletedDiagram, Diagram } from '../features/diagram/api/diagrams'
 import type {
   AllowedConnectionResult,
   DiagramConnectionOffer,
@@ -10,9 +10,9 @@ import type {
   DiagramShape,
   DiagramView,
   DiagramViewWrite,
-} from '../api/diagramView'
-import type { Viewpoint } from '../api/metamodel'
-import { AFFECTED_ATTRIBUTES_ID, COLLECTION_ID, REALIZED_BY_ID } from '../components/diagram/dataObjects'
+} from '../features/diagram/api/diagramView'
+import type { Viewpoint } from '../features/metamodel/api/metamodel'
+import { AFFECTED_ATTRIBUTES_ID, COLLECTION_ID, REALIZED_BY_ID } from '../features/diagram/state/dataObjects'
 import type { RecordedRequest } from './fetch'
 
 /** Test and story data and a fake backend for the diagram screens (US-074, SCR-067, SCR-021). */

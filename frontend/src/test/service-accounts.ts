@@ -1,4 +1,4 @@
-import type { ServiceAccount, ServiceAccountWrite } from '../api/service-accounts'
+import type { ServiceAccount, ServiceAccountWrite } from '../features/access/api/service-accounts'
 
 // A fake backend for SCR-041 "Service accounts" (us-142-service-accounts): the list, the roles
 // assignable to service accounts, creating with a secret shown once, changing the roles, rotating

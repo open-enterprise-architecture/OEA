@@ -8,6 +8,7 @@ import io.oea.api.generated.model.HistoryVisibilityUpdate;
 import io.oea.api.generated.model.PersonMetatype;
 import io.oea.api.generated.model.PropertyVisibilityEntry;
 import io.oea.api.generated.model.PropertyVisibilityOverride;
+import io.oea.api.generated.model.PropertyVisibilityOverrideUpdate;
 import io.oea.app.metamodel.HistoryVisibility.Entry;
 import io.oea.app.metamodel.PersonMetatypes;
 import io.oea.app.metamodel.PropertyVisibility;
@@ -71,7 +72,7 @@ public class VisibilityController implements VisibilityApi {
 
 	@Override
 	public ResponseEntity<PropertyVisibilityOverride> updatePropertyVisibilityOverride(String ifMatch,
-			PropertyVisibilityOverride request) {
+			PropertyVisibilityOverrideUpdate request) {
 		return versioned(override(this.override.set(principal(),
 				(request.getRoles() != null) ? request.getRoles() : java.util.Set.of(),
 				IfMatch.expectedVersion(ifMatch))));

@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import type { Me } from '../api/session'
-import MetamodelPage from '../pages/MetamodelPage.vue'
-import { session } from '../session/store'
+import type { Me } from '../shared/api/session'
+import MetamodelPage from '../features/metamodel/pages/MetamodelPage.vue'
+import { session } from '../shared/state/session'
 import { ME_ARCHITECT, ME_READER, metamodelApi, type MetamodelApiOptions } from '../test/metamodel'
 
 // SCR-031 Viewpoints (UC-12, US-090 to US-093; design D4 of us-090-viewpoints, D6 of

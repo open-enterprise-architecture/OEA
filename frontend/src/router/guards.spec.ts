@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Me } from '../api/session'
+import type { Me } from '../shared/api/session'
 import { passwordChangeTarget, portalTarget } from './guards'
 
 const ME: Me = {

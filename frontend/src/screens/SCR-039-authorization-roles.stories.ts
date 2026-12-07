@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import type { Me } from '../api/session'
-import AppHeader from '../components/AppHeader.vue'
-import AuthorizationRolesPage from '../pages/AuthorizationRolesPage.vue'
-import { session } from '../session/store'
+import type { Me } from '../shared/api/session'
+import AppHeader from '../app/AppHeader.vue'
+import AuthorizationRolesPage from '../features/access/pages/AuthorizationRolesPage.vue'
+import { session } from '../shared/state/session'
 import { ME_SECURITY_ADMIN, visibilityApi } from '../test/visibility'
 
 // SCR-039 Authorization roles (UC-23 A5, US-151; design D5 of us-128-override-role-list): the

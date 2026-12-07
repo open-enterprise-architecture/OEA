@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, within } from 'storybook/test'
-import type { Me } from '../api/session'
-import AppHeader from '../components/AppHeader.vue'
-import PortalCatalogPage from '../pages/PortalCatalogPage.vue'
-import PortalPage from '../pages/PortalPage.vue'
-import { session } from '../session/store'
+import type { Me } from '../shared/api/session'
+import AppHeader from '../app/AppHeader.vue'
+import PortalCatalogPage from '../features/portal/pages/PortalCatalogPage.vue'
+import PortalPage from '../features/portal/pages/PortalPage.vue'
+import { session } from '../shared/state/session'
 import { ME_PORTAL_READER, INVENTORY_ID, portalApi, portalDashboardApi } from '../test/portal'
 
 // SCR-050 Portal home page (UC-06, UC-07; s9-portal-catalogs, us-061-portal-dashboards): the shared

@@ -1,5 +1,5 @@
 import { expect, userEvent, within } from 'storybook/test'
-import { detailsState } from '../entity-details/store'
+import { detailsState } from '../shared/state/entityDetails'
 import { sapDetails, solutionDetails } from './entityDetails'
 
 // The play step of the lists (us-066-lineage-view D2): a real right click on an entity name opens the menu, "Show details"

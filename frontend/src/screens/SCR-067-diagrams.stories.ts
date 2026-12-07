@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import DiagramsPage from '../pages/DiagramsPage.vue'
+import DiagramsPage from '../features/diagram/pages/DiagramsPage.vue'
 import { deletedDiagram, diagramApi, ME_DIAGRAM_READER, ME_DIAGRAM_RESTORER, ME_DIAGRAM_WRITER } from '../test/diagrams'
 
 // SCR-067 Diagrams (UC-10, US-074; design D6 and D8 of us-074-diagrams): the diagrams with their
