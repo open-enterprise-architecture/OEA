@@ -28,6 +28,10 @@ public class PersonStore {
 	public record LockedPerson(String personType, String status, Integer entityId) {
 	}
 
+	/** The name and e-mail address of a person. */
+	public record Contact(String name, String email) {
+	}
+
 	private final JdbcTemplate jdbc;
 
 	private final PersonLinkTrigger links;
@@ -61,6 +65,15 @@ public class PersonStore {
 	/** The name of the person. */
 	public String name(long personId) {
 		return this.jdbc.queryForObject("SELECT name FROM persons WHERE id = ?", String.class, personId);
+	}
+
+	/** The name and e-mail address of the person; empty for an unknown person. */
+	public Optional<Contact> contact(long personId) {
+		return this.jdbc
+			.query("SELECT name, email FROM persons WHERE id = ?",
+					(rs, n) -> new Contact(rs.getString(1), rs.getString(2)), personId)
+			.stream()
+			.findFirst();
 	}
 
 	/** Whether the person is a human in status invited or active (REQ-004). */

@@ -8,7 +8,6 @@ import io.oea.core.solution.DeltaStore;
 import io.oea.core.solution.DeltaValueStore;
 import io.oea.core.solution.SnapshotStore;
 import io.oea.core.solution.SolutionStore;
-import io.oea.app.catalog.CatalogCursors;
 import io.oea.app.entity.EntityInput;
 import io.oea.app.entity.EntityValidator;
 import io.oea.app.entity.Issue;
@@ -20,7 +19,6 @@ import io.oea.app.security.PermissionDeniedException;
 import io.oea.app.security.Sessions;
 import io.oea.audit.AuditEvent;
 import io.oea.audit.AuditWriter;
-import io.oea.core.catalog.CatalogQueryStore.KeyType;
 import io.oea.core.entity.EntityStore;
 import io.oea.core.entity.EntityStore.StoredEntity;
 import io.oea.core.entity.LabeledValue;
@@ -57,8 +55,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class SolutionDeltas {
 
-	private static final List<KeyType> KEY_TYPES = List.of(KeyType.INTEGER, KeyType.TEXT, KeyType.TEXT);
-
 	static final String DUPLICATE = "A delta already exists for this entity in this solution";
 
 	static final String NOT_IN_LANDSCAPE = "Entity not found in the current landscape";
@@ -89,10 +85,6 @@ public class SolutionDeltas {
 
 	private final Clock clock;
 
-	private final CatalogCursors cursors;
-
-	private final SolutionConflicts conflicts;
-
 	private final EntityBlocks blocks;
 
 	private final SnapshotStore snapshots;
@@ -103,10 +95,14 @@ public class SolutionDeltas {
 
 	private final Versions versions;
 
+	private final SolutionDeltaReads reads;
+
 	SolutionDeltas(DeltaStore deltaStore, DeltaValueStore deltaValues, SolutionStore solutionStore,
 			MetatypeRuleStore ruleStore, EntityStore store, PropertyWriteAccess writeAccess, PropertyAccess readAccess,
-			AuditWriter audit, Clock clock, CatalogCursors cursors, SolutionConflicts conflicts, EntityBlocks blocks,
-			SnapshotStore snapshots, SolutionLandscape landscape, SolutionDocumentStore documents, Versions versions) {
+			AuditWriter audit, Clock clock, EntityBlocks blocks,
+			SnapshotStore snapshots, SolutionLandscape landscape, SolutionDocumentStore documents, Versions versions,
+			SolutionDeltaReads reads) {
+		this.reads = reads;
 		this.versions = versions;
 		this.documents = documents;
 		this.landscape = landscape;
@@ -116,8 +112,6 @@ public class SolutionDeltas {
 		this.deltaValues = deltaValues;
 		this.solutionStore = solutionStore;
 		this.ruleStore = ruleStore;
-		this.cursors = cursors;
-		this.conflicts = conflicts;
 		this.store = store;
 		this.writeAccess = writeAccess;
 		this.readAccess = readAccess;
@@ -290,7 +284,7 @@ public class SolutionDeltas {
 		values.forEach((definition, value) -> this.deltaValues.insertValue(id, null, definition, null, value));
 		changes.forEach((change) -> this.deltaValues.insertValue(id, change.systemField(), change.propertyDefId(), change.before(),
 				change.after()));
-		Delta delta = read(solutionId, id, this.readAccess.of(principal)).get(0);
+		Delta delta = this.reads.read(solutionId, id, this.readAccess.of(principal)).get(0);
 		this.audit.append(event("solution.delta-added", principal, solutionId, delta, changes));
 		return delta;
 	}
@@ -345,72 +339,9 @@ public class SolutionDeltas {
 		changes.forEach((change) -> this.deltaValues.insertValue(deltaId, change.systemField(), change.propertyDefId(),
 				change.before(), change.after()));
 		this.deltaStore.touch(deltaId, person);
-		Delta delta = read(solutionId, deltaId, this.readAccess.of(principal)).get(0);
+		Delta delta = this.reads.read(solutionId, deltaId, this.readAccess.of(principal)).get(0);
 		this.audit.append(event("solution.delta-updated", principal, solutionId, delta, changes));
 		return delta;
-	}
-
-	/** A page of the deltas; the contract checks the limits. */
-	public record PageQuery(int page, int pageSize, String cursor) {
-	}
-
-	/** The number of deltas per type over all pages. */
-	public record Counts(long newCount, long modified, long retiring) {
-
-		public long total() {
-			return this.newCount + this.modified + this.retiring;
-		}
-
-	}
-
-	/**
-	 * One page of the deltas; {@code conflicted} counts the deltas with a conflict over all pages,
-	 * {@code nextCursor} is {@code null} on the last page.
-	 */
-	public record Page(List<Delta> items, int page, int pageSize, Counts counts, long conflicted, int totalPages,
-			String nextCursor) {
-	}
-
-	/**
-	 * One page of the deltas of a solution, {@code new}, then {@code modified}, then
-	 * {@code retiring}, each by name, then by ID (design D0 of us-043-diff-view), with the counts
-	 * per type.
-	 *
-	 * @throws NoSuchElementException for an unknown solution (404)
-	 * @throws InvalidSolutionQueryException naming {@code cursor} for a cursor of another query
-	 */
-	@Transactional(readOnly = true)
-	public Page list(OeaPrincipal principal, UUID solutionId, PageQuery query) {
-		return list(this.readAccess.of(principal), solutionId, query);
-	}
-
-	/** {@link #list(OeaPrincipal, UUID, PageQuery)} with the reader's snapshot. */
-	Page list(PropertyAccess.Snapshot access, UUID solutionId, PageQuery query) {
-		status(solutionId);
-		Map<String, Long> byType = this.deltaStore.countsByType(solutionId);
-		Counts counts = new Counts(byType.getOrDefault("new", 0L), byType.getOrDefault("modified", 0L),
-				byType.getOrDefault("retiring", 0L));
-		long total = counts.total();
-
-		String fingerprint = CatalogCursors.fingerprint(
-				List.of("solution-deltas", solutionId.toString(), Integer.toString(query.pageSize())));
-		List<Object> after = null;
-		if (query.cursor() != null && !query.cursor().isEmpty()) {
-			after = this.cursors.decode(query.cursor(), fingerprint, query.page(), KEY_TYPES)
-				.orElseThrow(() -> new InvalidSolutionQueryException("cursor"));
-		}
-		List<Delta> items = read(solutionId, null, after, query.pageSize(), (long) query.page() * query.pageSize(),
-				access);
-
-		String nextCursor = null;
-		if (!items.isEmpty() && (long) (query.page() + 1) * query.pageSize() < total) {
-			Delta last = items.get(items.size() - 1);
-			nextCursor = this.cursors.encode(fingerprint, query.page() + 1,
-					List.of(last.type().ordinal(), last.name(), last.id().toString()));
-		}
-		int totalPages = Math.toIntExact((total + query.pageSize() - 1) / query.pageSize());
-		return new Page(items, query.page(), query.pageSize(), counts, this.conflicts.conflicted(solutionId),
-				totalPages, nextCursor);
 	}
 
 	/**
@@ -421,7 +352,7 @@ public class SolutionDeltas {
 	 */
 	@Transactional
 	public void delete(OeaPrincipal principal, UUID solutionId, UUID deltaId, Long expectedVersion) {
-		List<Delta> found = read(solutionId, deltaId, this.readAccess.of(principal));
+		List<Delta> found = this.reads.read(solutionId, deltaId, this.readAccess.of(principal));
 		if (found.isEmpty()) {
 			status(solutionId);
 			throw new NoSuchElementException("delta " + deltaId);
@@ -441,16 +372,10 @@ public class SolutionDeltas {
 				(delta.type() == Type.NEW) ? others : null));
 	}
 
-	/**
-	 * One delta of the solution for the reader (us-152-solution-go-live D3).
-	 *
-	 * @throws NoSuchElementException for an unknown solution or a delta of another solution (404)
-	 */
-	@Transactional(readOnly = true)
-	public Delta get(OeaPrincipal principal, UUID solutionId, UUID deltaId) {
-		return read(solutionId, deltaId, this.readAccess.of(principal)).stream()
-			.findFirst()
-			.orElseThrow(() -> new NoSuchElementException("delta " + deltaId));
+
+	private String status(UUID solutionId) {
+		return this.solutionStore.status(solutionId)
+			.orElseThrow(() -> new NoSuchElementException("solution " + solutionId));
 	}
 
 	private void requireOpen(UUID solutionId) {
@@ -459,10 +384,6 @@ public class SolutionDeltas {
 		}
 	}
 
-	private String status(UUID solutionId) {
-		return this.solutionStore.status(solutionId)
-			.orElseThrow(() -> new NoSuchElementException("solution " + solutionId));
-	}
 
 	/**
 	 * The rules of today with the snapshots of the solution (design D10 of us-153-open-issues): its
@@ -593,83 +514,6 @@ public class SolutionDeltas {
 		}
 	}
 
-	/** The delta with {@code deltaId}, if it belongs to the solution. */
-	private List<Delta> read(UUID solutionId, UUID deltaId, PropertyAccess.Snapshot access) {
-		return read(solutionId, deltaId, null, 0, 0, access);
-	}
-
-	/**
-	 * The deltas of the solution in the order of the list (design D5, D4 of us-041, D0 of us-043):
-	 * one delta if {@code deltaId} is set, else a page after the keyset {@code after} or at the
-	 * offset; with their values, changes and conflicts (D1 of us-044).
-	 */
-	private List<Delta> read(UUID solutionId, UUID deltaId, List<Object> after, int limit, long offset,
-			PropertyAccess.Snapshot access) {
-		List<Delta> deltas = this.deltaStore.page(solutionId, deltaId, after, limit, offset)
-			.stream()
-			.map(SolutionDeltas::delta)
-			.toList();
-		if (deltas.isEmpty()) {
-			return deltas;
-		}
-		Map<Integer, List<SolutionConflicts.Conflict>> conflicts = this.conflicts.of(solutionId,
-				deltas.stream().map(Delta::entityId).filter(Objects::nonNull).toList());
-		boolean onlyRetiring = deltas.stream().allMatch((delta) -> delta.type() == Type.RETIRING);
-		List<UUID> ids = deltas.stream().map(Delta::id).toList();
-		Map<UUID, Integer> orphaning = this.documents.documentsOfOtherSolutions(
-				deltas.stream().filter((delta) -> delta.type() == Type.NEW).map(Delta::id).toList(), solutionId);
-		Map<UUID, List<Value>> values = onlyRetiring ? Map.of() : values(ids, access);
-		Map<UUID, List<Change>> changes = onlyRetiring ? Map.of() : changes(ids, access);
-		return deltas.stream()
-			.map((delta) -> new Delta(delta.id(), delta.type(), delta.entityId(), delta.name(), delta.metatypeId(),
-					delta.metatypeName(), delta.description(), values.getOrDefault(delta.id(), List.of()),
-					changes.getOrDefault(delta.id(), List.of()),
-					(delta.entityId() != null) ? conflicts.getOrDefault(delta.entityId(), List.of()) : List.of(),
-					delta.createdAt(), delta.updatedAt(), delta.entityDeleted(),
-					orphaning.getOrDefault(delta.id(), 0), delta.version()))
-			.toList();
-	}
-
-	private Map<UUID, List<Value>> values(List<UUID> ids, PropertyAccess.Snapshot access) {
-		Map<UUID, List<Value>> values = new HashMap<>();
-		this.deltaValues.newValues(ids).forEach((deltaId, stored) -> {
-			List<Value> shown = new ArrayList<>();
-			for (PropertyValueStore.NamedValue named : stored) {
-				Value value = Value.of(named);
-				// a delta new has no entity yet: connection-scoped only through the override (#256)
-				shown.add(access.readableWithoutEntity(named.propertyDefId()) ? value : value.redact());
-			}
-			values.put(deltaId, shown);
-		});
-		return values;
-	}
-
-	/** The changes of the deltas {@code modified}: name, description, then properties by name. */
-	private Map<UUID, List<Change>> changes(List<UUID> ids, PropertyAccess.Snapshot access) {
-		Map<UUID, List<Change>> changes = new HashMap<>();
-		this.deltaValues.changes(ids).forEach((deltaId, stored) -> {
-			List<Change> shown = new ArrayList<>();
-			for (DeltaValueStore.ChangeRow row : stored) {
-				if (row.systemField() != null) {
-					shown.add(new Change(row.systemField(), null, null, null, false, Typed.of(row.before()),
-							Typed.of(row.after())));
-				}
-				else {
-					boolean readable = access.readableFor(row.propertyDefId(), row.entityId());
-					shown.add(new Change("property", row.propertyDefId(), row.propertyName(), row.dataType(), !readable,
-							readable ? Typed.of(row.before()) : null, readable ? Typed.of(row.after()) : null));
-				}
-			}
-			changes.put(deltaId, shown);
-		});
-		return changes;
-	}
-
-	private static Delta delta(DeltaStore.DeltaRow row) {
-		return new Delta(row.id(), Type.of(row.type()), row.entityId(), row.name(), row.metatypeId(),
-				row.metatypeName(), row.description(), List.of(), List.of(), List.of(), row.createdAt(),
-				row.updatedAt(), row.entityDeleted(), 0, row.version());
-	}
 
 	/**
 	 * The audit event of a delta, without values (design D8 of us-040-entity-deltas, D5 of

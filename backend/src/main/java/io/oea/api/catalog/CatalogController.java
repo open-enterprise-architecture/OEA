@@ -29,9 +29,13 @@ import io.oea.api.generated.model.CatalogSummary;
 import io.oea.api.generated.model.JoinMode;
 import io.oea.api.generated.model.PageMeta;
 import io.oea.api.generated.model.PrincipalRef;
+import io.oea.app.catalog.CatalogColumnSettings;
+import io.oea.app.catalog.CatalogFilters;
+import io.oea.app.catalog.CatalogJoins;
 import io.oea.app.catalog.CatalogQueries;
-import io.oea.app.entity.EntityBlocks;
+import io.oea.app.catalog.CatalogViews;
 import io.oea.app.catalog.Catalogs;
+import io.oea.app.entity.EntityBlocks;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.config.security.ConditionsEnforcedByHandler;
 import io.oea.config.security.OeaAuthentication;
@@ -73,13 +77,26 @@ public class CatalogController implements CatalogsApi {
 
 	private final Catalogs catalogs;
 
+	private final CatalogColumnSettings columnSettings;
+
+	private final CatalogJoins joins;
+
+	private final CatalogFilters filters;
+
+	private final CatalogViews views;
+
 	private final CatalogQueries queries;
 
 	private final EntityBlocks blocks;
 
-	public CatalogController(Catalogs catalogs, CatalogQueries queries, EntityBlocks blocks) {
+	public CatalogController(Catalogs catalogs, CatalogColumnSettings columnSettings, CatalogJoins joins,
+			CatalogFilters filters, CatalogViews views, CatalogQueries queries, EntityBlocks blocks) {
 		this.blocks = blocks;
 		this.catalogs = catalogs;
+		this.columnSettings = columnSettings;
+		this.joins = joins;
+		this.filters = filters;
+		this.views = views;
 		this.queries = queries;
 	}
 
@@ -99,52 +116,52 @@ public class CatalogController implements CatalogsApi {
 
 	@Override
 	@ContractViolationResponse(status = 422, title = "Invalid catalog", detail = "Some fields are invalid.")
-	@ConditionsEnforcedByHandler(value = "Catalogs.updateColumns requires catalog:manage for scope=instance; "
+	@ConditionsEnforcedByHandler(value = "CatalogColumnSettings.updateColumns requires catalog:manage for scope=instance; "
 			+ "without it only one's own personal catalog", probeRole = "viewer", probeBody = """
 					{"columns": [{"field": "name"}]}""",
 			probePath = "/api/v1/catalogs/00000000-0000-0000-0000-000000000000/columns")
 	public ResponseEntity<Catalog> updateCatalogColumns(UUID id, String ifMatch, CatalogColumnsUpdate update) {
-		return versioned(this.catalogs.updateColumns(principal(), id, IfMatch.expectedVersion(ifMatch),
+		return versioned(this.columnSettings.updateColumns(principal(), id, IfMatch.expectedVersion(ifMatch),
 				update.getColumns().stream().map(CatalogController::column).toList()));
 	}
 
 	@Override
 	@ContractViolationResponse(status = 422, title = "Invalid catalog", detail = "Some fields are invalid.")
-	@ConditionsEnforcedByHandler(value = "Catalogs.addJoin requires catalog:manage for scope=instance; "
+	@ConditionsEnforcedByHandler(value = "CatalogJoins.addJoin requires catalog:manage for scope=instance; "
 			+ "without it only one's own personal catalog", probeRole = "viewer", probeBody = PROBE_JOIN,
 			probePath = "/api/v1/catalogs/00000000-0000-0000-0000-000000000000/joins")
 	public ResponseEntity<Catalog> addCatalogJoin(UUID id, String ifMatch, CatalogJoinInput input) {
-		return created(id, this.catalogs.addJoin(principal(), id, IfMatch.expectedVersion(ifMatch), join(input)));
+		return created(id, this.joins.addJoin(principal(), id, IfMatch.expectedVersion(ifMatch), join(input)));
 	}
 
 	@Override
 	@ContractViolationResponse(status = 422, title = "Invalid catalog", detail = "Some fields are invalid.")
-	@ConditionsEnforcedByHandler(value = "Catalogs.updateJoin requires catalog:manage for scope=instance; "
+	@ConditionsEnforcedByHandler(value = "CatalogJoins.updateJoin requires catalog:manage for scope=instance; "
 			+ "without it only one's own personal catalog", probeRole = "viewer", probeBody = PROBE_JOIN,
 			probePath = "/api/v1/catalogs/00000000-0000-0000-0000-000000000000/joins/"
 					+ "00000000-0000-0000-0000-000000000000")
 	public ResponseEntity<Catalog> updateCatalogJoin(UUID id, UUID joinId, String ifMatch, CatalogJoinInput input) {
-		return versioned(this.catalogs.updateJoin(principal(), id, joinId, IfMatch.expectedVersion(ifMatch), join(input)));
+		return versioned(this.joins.updateJoin(principal(), id, joinId, IfMatch.expectedVersion(ifMatch), join(input)));
 	}
 
 	@Override
-	@ConditionsEnforcedByHandler(value = "Catalogs.removeJoin requires catalog:manage for scope=instance; "
+	@ConditionsEnforcedByHandler(value = "CatalogJoins.removeJoin requires catalog:manage for scope=instance; "
 			+ "without it only one's own personal catalog", probeRole = "viewer", probeBody = "{}",
 			probePath = "/api/v1/catalogs/00000000-0000-0000-0000-000000000000/joins/"
 					+ "00000000-0000-0000-0000-000000000000")
 	public ResponseEntity<Catalog> removeCatalogJoin(UUID id, UUID joinId, String ifMatch) {
-		return versioned(this.catalogs.removeJoin(principal(), id, joinId, IfMatch.expectedVersion(ifMatch)));
+		return versioned(this.joins.removeJoin(principal(), id, joinId, IfMatch.expectedVersion(ifMatch)));
 	}
 
 	@Override
 	@ContractViolationResponse(status = 422, title = "Invalid catalog", detail = "Some fields are invalid.")
-	@ConditionsEnforcedByHandler(value = "Catalogs.addFilter requires catalog:manage for scope=instance; "
+	@ConditionsEnforcedByHandler(value = "CatalogFilters.addFilter requires catalog:manage for scope=instance; "
 			+ "without it only one's own personal catalog", probeRole = "viewer", probeBody = """
 					{"name": "Probe", "logicalOperator": "and",
 					 "expressions": [{"attributePath": "name", "operator": "isNotNull"}]}""",
 			probePath = "/api/v1/catalogs/00000000-0000-0000-0000-000000000000/filters")
 	public ResponseEntity<Catalog> addCatalogFilter(UUID id, String ifMatch, CatalogSavedFilterInput input) {
-		Catalogs.Catalog changed = this.catalogs.addFilter(principal(), id, IfMatch.expectedVersion(ifMatch),
+		Catalogs.Catalog changed = this.filters.addFilter(principal(), id, IfMatch.expectedVersion(ifMatch),
 				new Catalogs.SavedFilterInput(input.getName(), input.getDescription(),
 						(input.getLogicalOperator() != null) ? input.getLogicalOperator().getValue() : null,
 						(input.getExpressions() != null) ? input.getExpressions()
@@ -157,40 +174,40 @@ public class CatalogController implements CatalogsApi {
 	}
 
 	@Override
-	@ConditionsEnforcedByHandler(value = "Catalogs.removeFilter requires catalog:manage for scope=instance; "
+	@ConditionsEnforcedByHandler(value = "CatalogFilters.removeFilter requires catalog:manage for scope=instance; "
 			+ "without it only one's own personal catalog", probeRole = "viewer", probeBody = "{}",
 			probePath = "/api/v1/catalogs/00000000-0000-0000-0000-000000000000/filters/"
 					+ "00000000-0000-0000-0000-000000000000")
 	public ResponseEntity<Catalog> removeCatalogFilter(UUID id, UUID filterId, String ifMatch) {
-		return versioned(this.catalogs.removeFilter(principal(), id, filterId, IfMatch.expectedVersion(ifMatch)));
+		return versioned(this.filters.removeFilter(principal(), id, filterId, IfMatch.expectedVersion(ifMatch)));
 	}
 
 	@Override
 	@ContractViolationResponse(status = 422, title = "Invalid catalog", detail = "Some fields are invalid.")
-	@ConditionsEnforcedByHandler(value = "Catalogs.addView requires catalog:manage for scope=instance; "
+	@ConditionsEnforcedByHandler(value = "CatalogViews.addView requires catalog:manage for scope=instance; "
 			+ "without it only one's own personal catalog", probeRole = "viewer", probeBody = PROBE_VIEW,
 			probePath = "/api/v1/catalogs/00000000-0000-0000-0000-000000000000/views")
 	public ResponseEntity<Catalog> addCatalogView(UUID id, String ifMatch, CatalogSavedViewInput input) {
-		return created(id, this.catalogs.addView(principal(), id, IfMatch.expectedVersion(ifMatch), view(input)));
+		return created(id, this.views.addView(principal(), id, IfMatch.expectedVersion(ifMatch), view(input)));
 	}
 
 	@Override
 	@ContractViolationResponse(status = 422, title = "Invalid catalog", detail = "Some fields are invalid.")
-	@ConditionsEnforcedByHandler(value = "Catalogs.updateView requires catalog:manage for scope=instance; "
+	@ConditionsEnforcedByHandler(value = "CatalogViews.updateView requires catalog:manage for scope=instance; "
 			+ "without it only one's own personal catalog", probeRole = "viewer", probeBody = PROBE_VIEW,
 			probePath = "/api/v1/catalogs/00000000-0000-0000-0000-000000000000/views/"
 					+ "00000000-0000-0000-0000-000000000000")
 	public ResponseEntity<Catalog> updateCatalogView(UUID id, UUID viewId, String ifMatch, CatalogSavedViewInput input) {
-		return versioned(this.catalogs.updateView(principal(), id, viewId, IfMatch.expectedVersion(ifMatch), view(input)));
+		return versioned(this.views.updateView(principal(), id, viewId, IfMatch.expectedVersion(ifMatch), view(input)));
 	}
 
 	@Override
-	@ConditionsEnforcedByHandler(value = "Catalogs.removeView requires catalog:manage for scope=instance; "
+	@ConditionsEnforcedByHandler(value = "CatalogViews.removeView requires catalog:manage for scope=instance; "
 			+ "without it only one's own personal catalog", probeRole = "viewer", probeBody = "{}",
 			probePath = "/api/v1/catalogs/00000000-0000-0000-0000-000000000000/views/"
 					+ "00000000-0000-0000-0000-000000000000")
 	public ResponseEntity<Catalog> removeCatalogView(UUID id, UUID viewId, String ifMatch) {
-		return versioned(this.catalogs.removeView(principal(), id, viewId, IfMatch.expectedVersion(ifMatch)));
+		return versioned(this.views.removeView(principal(), id, viewId, IfMatch.expectedVersion(ifMatch)));
 	}
 
 	@Override

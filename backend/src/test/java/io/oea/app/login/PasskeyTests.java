@@ -119,6 +119,8 @@ class PasskeyTests {
 		assertThat(options.path("authenticatorSelection").path("residentKey").asString()).isEqualTo("required");
 		assertThat(options.path("attestation").asString()).isEqualTo("none");
 		assertThat(options.path("user").path("id").asString()).doesNotContain("anna");
+		assertThat(options.path("user").path("name").asString()).isEqualTo("anna@example.org");
+		assertThat(options.path("user").path("displayName").asString()).isEqualTo("anna");
 		MvcTestResult confirmed = post("/api/v1/me/second-factors/passkey/" + started.path("registrationId").asString()
 				+ "/confirm", session, laptop.register(options, true));
 		assertThat(confirmed).hasStatus(HttpStatus.OK);

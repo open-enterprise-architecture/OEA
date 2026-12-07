@@ -43,13 +43,13 @@ public class SolutionDiff {
 
 	private final PropertyValueStore valueStore;
 
-	private final SolutionDeltas deltas;
+	private final SolutionDeltaReads deltas;
 
 	private final PropertyAccess access;
 
 	private final SolutionLandscape landscape;
 
-	SolutionDiff(EntityStore entities, PropertyValueStore valueStore, SolutionDeltas deltas, PropertyAccess access, SolutionLandscape landscape) {
+	SolutionDiff(EntityStore entities, PropertyValueStore valueStore, SolutionDeltaReads deltas, PropertyAccess access, SolutionLandscape landscape) {
 		this.entities = entities;
 		this.valueStore = valueStore;
 		this.deltas = deltas;
@@ -71,7 +71,7 @@ public class SolutionDiff {
 	}
 
 	/** One page of the diff, with the paging and counts of the delta list. */
-	public record Page(List<Entry> entries, SolutionDeltas.Page deltas) {
+	public record Page(List<Entry> entries, SolutionDeltaReads.Page deltas) {
 	}
 
 	/** An entity of the baseline with its values, keyed by property. */
@@ -85,9 +85,9 @@ public class SolutionDiff {
 	 * @throws InvalidSolutionQueryException naming {@code cursor} for a cursor of another query
 	 */
 	@Transactional(readOnly = true)
-	public Page read(OeaPrincipal principal, UUID solutionId, SolutionDeltas.PageQuery query) {
+	public Page read(OeaPrincipal principal, UUID solutionId, SolutionDeltaReads.PageQuery query) {
 		PropertyAccess.Snapshot snapshot = this.access.of(principal);
-		SolutionDeltas.Page page = this.deltas.list(snapshot, solutionId, query);
+		SolutionDeltaReads.Page page = this.deltas.list(snapshot, solutionId, query);
 		Integer[] ids = page.items()
 			.stream()
 			.map(Delta::entityId)

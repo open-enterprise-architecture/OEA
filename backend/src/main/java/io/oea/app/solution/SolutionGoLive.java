@@ -98,7 +98,7 @@ public class SolutionGoLive {
 
 	private final LanguagePreferences languages;
 
-	private final SolutionDeltas deltas;
+	private final SolutionDeltaReads deltas;
 
 	private final AuditWriter audit;
 
@@ -120,7 +120,7 @@ public class SolutionGoLive {
 
 	SolutionGoLive(GoLiveStore store, EntityStore entities, EntityVersionStore versions, PropertyValueStore values,
 			MetatypeRuleStore ruleStore, EntityWriter writer, PropertyAccess access, MetamodelLabels labels,
-			LanguagePreferences languages, SolutionDeltas deltas, AuditWriter audit, Clock clock, OpenIssueStore issues,
+			LanguagePreferences languages, SolutionDeltaReads deltas, AuditWriter audit, Clock clock, OpenIssueStore issues,
 			OpenIssues openIssues, SnapshotStore snapshots, EntityBlocks blocks, PlateauStore plateaus,
 			EntityDeletion deletion, SolutionDocumentMerge documentation, Versions rowVersions) {
 		this.rowVersions = rowVersions;

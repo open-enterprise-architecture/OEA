@@ -8,8 +8,6 @@ import io.oea.audit.AuditWriter;
 import io.oea.core.access.CredentialStore;
 import io.oea.core.access.PasskeyStore;
 import io.oea.core.access.PersonStore;
-import io.oea.core.domain.person.Person;
-import io.oea.core.repository.PersonRepository;
 import io.oea.infrastructure.webauthn.PasskeyRejectedException;
 import io.oea.infrastructure.webauthn.WebAuthnVerifier;
 import java.security.SecureRandom;
@@ -44,8 +42,6 @@ public class PasskeyRegistration {
 
 	private final WebAuthnVerifier verifier;
 
-	private final PersonRepository persons;
-
 	private final RecentAuthentication recentAuthentication;
 
 	private final Sessions sessions;
@@ -55,14 +51,13 @@ public class PasskeyRegistration {
 	private final Clock clock;
 
 	public PasskeyRegistration(PersonStore personStore, CredentialStore credentials, PasskeyStore passkeyStore,
-			Passkeys passkeys, WebAuthnVerifier verifier, PersonRepository persons,
+			Passkeys passkeys, WebAuthnVerifier verifier,
 			RecentAuthentication recentAuthentication, Sessions sessions, AuditWriter audit, Clock clock) {
 		this.personStore = personStore;
 		this.credentials = credentials;
 		this.passkeyStore = passkeyStore;
 		this.passkeys = passkeys;
 		this.verifier = verifier;
-		this.persons = persons;
 		this.recentAuthentication = recentAuthentication;
 		this.sessions = sessions;
 		this.audit = audit;
@@ -88,14 +83,14 @@ public class PasskeyRegistration {
 		long personId = requirePersonWithPassword(principal);
 		WebAuthnVerifier.RelyingParty rp = this.passkeys.relyingParty();
 		this.recentAuthentication.require(principal);
-		Person person = this.persons.findById(personId).orElseThrow();
+		PersonStore.Contact person = this.personStore.contact(personId).orElseThrow();
 		byte[] userHandle = userHandle(personId);
 		Passkeys.Challenge challenge = this.passkeys.newChallenge("registration", personId, null,
 				(label != null && !label.isBlank()) ? label.strip() : null, Passkeys.REGISTRATION_VALIDITY);
 		Map<String, Object> options = new LinkedHashMap<>();
 		options.put("rp", Map.of("id", rp.id(), "name", rp.name()));
-		options.put("user", Map.of("id", Passkeys.base64url(userHandle), "name", person.getEmail(), "displayName",
-				person.getName()));
+		options.put("user", Map.of("id", Passkeys.base64url(userHandle), "name", person.email(), "displayName",
+				person.name()));
 		options.put("challenge", Passkeys.base64url(challenge.value()));
 		options.put("pubKeyCredParams", List.of(Map.of("type", "public-key", "alg", -7),
 				Map.of("type", "public-key", "alg", -257)));

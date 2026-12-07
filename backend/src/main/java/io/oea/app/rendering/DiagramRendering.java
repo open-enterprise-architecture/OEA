@@ -3,6 +3,7 @@ package io.oea.app.rendering;
 import io.oea.app.metamodel.MetamodelChangeException;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.Sessions;
+import io.oea.app.shared.ConflictException;
 import io.oea.app.shared.InvalidAccessRequestException;
 import io.oea.audit.AuditEvent;
 import io.oea.audit.AuditWriter;
@@ -73,10 +74,20 @@ public class DiagramRendering {
 	}
 
 	/** The PlantUML server is not configured (409 {@code rendering-not-configured}). */
-	public static class NotConfiguredException extends RuntimeException {
+	public static class NotConfiguredException extends ConflictException {
 
 		public NotConfiguredException() {
 			super("No PlantUML server is configured.");
+		}
+
+		@Override
+		public String type() {
+			return "rendering-not-configured";
+		}
+
+		@Override
+		public String title() {
+			return "Rendering not configured";
 		}
 
 	}

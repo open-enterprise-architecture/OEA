@@ -3,7 +3,7 @@ package io.oea.app.shared;
 import java.util.List;
 
 /** The request violates a rule of access administration (422); names the offending fields. */
-public class InvalidAccessRequestException extends RuntimeException {
+public class InvalidAccessRequestException extends InvalidInputException {
 
 	private final List<String> fields;
 
@@ -18,6 +18,21 @@ public class InvalidAccessRequestException extends RuntimeException {
 
 	public List<String> getFields() {
 		return this.fields;
+	}
+
+	@Override
+	public Kind kind() {
+		return Kind.CONTENT;
+	}
+
+	@Override
+	public String title() {
+		return "Invalid request";
+	}
+
+	@Override
+	public List<String> invalidFields() {
+		return getFields();
 	}
 
 }
