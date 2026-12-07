@@ -2,7 +2,7 @@
 title: Entitäten dokumentieren
 covers:
   screens: [SCR-069, SCR-070]
-  stories: [US-071, US-072, US-077, US-129, US-130, US-158, US-159]
+  stories: [US-071, US-072, US-077, US-129, US-130, US-131, US-158, US-159]
 ---
 
 # Entitäten dokumentieren
@@ -66,6 +66,18 @@ Die Schaltfläche *Mermaid* fügt einen solchen Block ein. *Vorschau* zeigt das 
 - Wähle in der Werkzeugleiste **Draw.io-Diagramm einfügen**, um am Cursor einen leeren Block einzufügen und den Editor mit leerer Zeichenfläche zu öffnen.
 
 Du brauchst für beides `entity:write` und ein schreibbares Dokument; ohne Editor-URL zeigt ein Draw.io-Block nur seine Vorschau. Draw.io kann eine Datei mit komprimiertem Diagramm speichern; OEA kann das nicht verwenden und bittet dich, die Komprimierung in den Dateieigenschaften von Draw.io auszuschalten. Würde das Diagramm das Kapitel über 100.000 Zeichen verlängern, bleibt der Editor mit einer Meldung offen.
+
+### Auf ein anderes Kapitel verweisen
+
+::: v-pre
+
+Tippe `{{` in einem Kapitel, um auf ein anderes Kapitel desselben Dokuments zu verweisen. Unter dem Cursor öffnet sich eine Liste mit bis zu 20 Kapiteln, durchsuchbar nach Titel und Alias (das erste ist ausgewählt); die Pfeiltasten bewegen die Auswahl, Enter oder ein Klick fügt den Verweis ein, Escape schließt die Liste und lässt das Getippte stehen. Im Editor wird der Verweis mit dem aktuellen Titel des Kapitels gezeigt, und der Text speichert `{{Kapitelname#chapter:<ID>}}`; der Name im Text ist nur ein Ersatz für das rohe Markdown.
+
+:::
+
+Leserinnen und Leser sehen den Verweis als Link mit dem **aktuellen** Titel des Kapitels. Benennst du das Kapitel um, zeigt jeder Verweis den neuen Titel, ohne dass sich der Text ändert. Der Link wählt das Kapitel aus; bei ungespeicherten Änderungen wirst du vorher gefragt. Ein Verweis auf ein gelöschtes Kapitel oder auf eine ID, die zu einem anderen Dokument gehört, zeigt *[gelöschtes Kapitel]* in Rot ohne Link. Ein Verweis funktioniert in Text, Listen und Tabellenzellen, auch im Versionen-Panel und in der Vorschau. In einem Codeblock (zum Beispiel einem Mermaid-Diagramm) oder in Inline-Code fügt die Auswahl eines Kapitels nur seinen Titel als einfachen Text ein, ohne Link.
+
+Verweise funktionieren auch in Lösungen: Die Kopie eines Dokuments in einer Lösung verweist auf ihre eigenen Kapitel, auf ein Kapitel, das du in einer Lösung hinzufügst, kann verwiesen werden, und beim Go-live zeigt der Verweis auf das Kapitel im Repository. Ein Verweis allein verursacht nie einen Dokumentationskonflikt.
 
 ### Versionen
 

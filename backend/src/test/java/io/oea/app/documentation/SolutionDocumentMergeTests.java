@@ -9,6 +9,7 @@ import io.oea.core.documentation.SolutionDocumentStore.Removed;
 import io.oea.core.documentation.SolutionDocumentStore.RepositoryChapter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -231,6 +232,90 @@ class SolutionDocumentMergeTests {
 		assertThat(merged.nodes()).hasSize(2);
 		assertThat(merged.nodes()).allMatch((node) -> node.parentId() == null);
 		assertThat(SolutionDocumentMerge.ids(merged)).containsExactlyInAnyOrder(a.id(), b.id());
+	}
+
+
+	// chapter references (change us-131-chapter-cross-references D4)
+
+	@Test
+	void aCreatedChapterTakesItsReferenceIdAsRepositoryIdWhereItIsFree() {
+		UUID reference = UUID.randomUUID();
+		Chapter added = new Chapter(UUID.randomUUID(), null, null, "Risks", null, 0, 1, false, null, null, null, null, null, true,
+				false, 7L, null, null, null, null, null, null, reference);
+		RepositoryChapter other = repo("Other", null, 0, 1);
+
+		assertThat(SolutionDocumentMerge.ids(SolutionDocumentMerge.merge(false, List.of(added), List.of(), List.of(other), (id) -> false)))
+			.contains(reference);
+		assertThat(SolutionDocumentMerge.ids(SolutionDocumentMerge.merge(false, List.of(added), List.of(), null, (id) -> false))).containsExactly(reference);
+	}
+
+	@Test
+	void aCreatedChapterWhoseReferenceIdIsTakenGetsANewId() {
+		UUID reference = UUID.randomUUID();
+		Chapter added = new Chapter(UUID.randomUUID(), null, null, "Risks", null, 0, 1, false, null, null, null, null, null, true,
+				false, 7L, null, null, null, null, null, null, reference);
+		RepositoryChapter sameId = new RepositoryChapter(reference, null, null, "Same", null, 0, 1, null);
+
+		assertThat(createdIds(SolutionDocumentMerge.merge(false, List.of(added), List.of(), List.of(sameId), (id) -> false)))
+			.hasSize(1)
+			.doesNotContain(reference);
+		assertThat(createdIds(SolutionDocumentMerge.merge(false, List.of(added), List.of(), List.of(repo("Other", null, 0, 1)),
+				reference::equals)))
+			.hasSize(1)
+			.doesNotContain(reference);
+		assertThat(createdIds(SolutionDocumentMerge.merge(false, List.of(added), List.of(), null, reference::equals)))
+			.hasSize(1)
+			.doesNotContain(reference);
+	}
+
+	private static List<UUID> createdIds(Merged merged) {
+		return merged.nodes().stream().filter(Node::created).map(Node::id).toList();
+	}
+
+	@Test
+	void aSeededChapterMatchedByTemplateIsRemappedFromItsReferenceIdToTheRepositoryId() {
+		UUID template = UUID.randomUUID();
+		RepositoryChapter linked = new RepositoryChapter(UUID.randomUUID(), null, template, "Intro", null, 0, 1, null);
+		Chapter seeded = new Chapter(UUID.randomUUID(), null, template, "Intro", null, 0, 1, false, null, 1L, "Intro", null, null,
+				true, false, 7L, null);
+
+		Map<UUID, UUID> remap = SolutionDocumentMerge.remapped(SolutionDocumentMerge.merge(true, List.of(seeded), List.of(),
+				List.of(linked)));
+
+		assertThat(remap).containsExactly(Map.entry(seeded.referenceId(), linked.id()));
+	}
+
+	@Test
+	void aCopiedChapterIsNotRemappedBecauseItsReferenceIdIsTheRepositoryId() {
+		RepositoryChapter repo = repo("Intro", null, 0, 1);
+		Chapter copy = new Chapter(UUID.randomUUID(), null, null, "Intro", null, 0, 1, false, repo.id(), 1L, "Intro", null, null,
+				false, false, 7L, null, null, null, null, null, null, repo.id());
+
+		assertThat(SolutionDocumentMerge.remapped(SolutionDocumentMerge.merge(false, List.of(copy), List.of(), List.of(repo))))
+			.isEmpty();
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = {
+			"{{A#chapter:11111111-1111-1111-1111-111111111111}}|{{A#chapter:22222222-2222-2222-2222-222222222222}}",
+			"{{A#chapter:11111111-1111-1111-1111-111111111111}} {{B#chapter:11111111-1111-1111-1111-111111111111}}|{{A#chapter:22222222-2222-2222-2222-222222222222}} {{B#chapter:22222222-2222-2222-2222-222222222222}}",
+			"{{A#chapter:AAAAAAAA-1111-1111-1111-111111111111}}|{{A#chapter:33333333-3333-3333-3333-333333333333}}",
+			"{{A#chapter:44444444-4444-4444-4444-444444444444}}|{{A#chapter:44444444-4444-4444-4444-444444444444}}",
+			"{{A#chapter:1111111-1111-1111-1111-111111111111}}|{{A#chapter:1111111-1111-1111-1111-111111111111}}",
+			"{{A#chapter:not-a-uuid}}|{{A#chapter:not-a-uuid}}",
+			"no reference|no reference" })
+	void referencesToARemappedReferenceIdAreRewrittenAndOthersStay(String content, String expected) {
+		Map<UUID, UUID> remap = Map.of(UUID.fromString("11111111-1111-1111-1111-111111111111"),
+				UUID.fromString("22222222-2222-2222-2222-222222222222"), UUID.fromString("aaaaaaaa-1111-1111-1111-111111111111"),
+				UUID.fromString("33333333-3333-3333-3333-333333333333"));
+
+		assertThat(SolutionDocumentMerge.rewriteReferences(content, remap)).isEqualTo(expected);
+	}
+
+	@Test
+	void anEmptyRemapLeavesTheTextAsItIs() {
+		assertThat(SolutionDocumentMerge.rewriteReferences("{{A#chapter:11111111-1111-1111-1111-111111111111}}", Map.of()))
+			.isEqualTo("{{A#chapter:11111111-1111-1111-1111-111111111111}}");
 	}
 
 }

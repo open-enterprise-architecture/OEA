@@ -5,6 +5,7 @@ import { rejectsCursor } from '../../../shared/api/cursors'
 import type { DocumentationAdapter, PageChapter } from '../api/documentationAdapter'
 import type { DocumentChapterVersion, DocumentChapterVersionSummary } from '../api/entityDocumentation'
 import { currentLanguage } from '../../../i18n'
+import type { ChapterReferenceTarget } from '../../../shared/state/chapterReference'
 import MarkdownView from './MarkdownView.vue'
 
 // "Versions" of a chapter, a side panel of SCR-069 (design D8 of us-071-entity-documentation; owner decision 2026-12-05):
@@ -18,9 +19,11 @@ const props = defineProps<{
   chapterVersion: number
   writable: boolean
   fetchFn?: typeof fetch
+  /** the chapters of the shown document, to resolve the chapter references of a version */
+  chapters?: ChapterReferenceTarget[]
 }>()
 const open = defineModel<boolean>('open', { required: true })
-const emit = defineEmits<{ restored: [chapter: PageChapter]; stale: [] }>()
+const emit = defineEmits<{ restored: [chapter: PageChapter]; stale: []; navigate: [chapterId: string] }>()
 const { t } = useI18n()
 
 const items = ref<DocumentChapterVersionSummary[]>([])
@@ -109,7 +112,7 @@ watch(() => props.chapterId, () => (shown.value = undefined))
         <section v-if="shown" class="flex flex-col gap-2 border-t border-default pt-3" data-testid="version-shown">
           <h3 class="font-medium" data-testid="version-shown-title">{{ shown.title }}</h3>
           <p v-if="shown.alias" class="text-xs text-muted">{{ t('documentation.chapter.alias') }}: {{ shown.alias }}</p>
-          <MarkdownView :source="shown.content" :fetch-fn="fetchFn" />
+          <MarkdownView :source="shown.content" :chapters="chapters" :fetch-fn="fetchFn" @navigate="(id) => { open = false; emit('navigate', id) }" />
           <UButton
             v-if="writable && shown.version !== chapterVersion"
             class="self-start"

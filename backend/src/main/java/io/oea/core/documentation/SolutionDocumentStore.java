@@ -26,7 +26,7 @@ public class SolutionDocumentStore {
 
 	private static final String CHAPTER_COLUMNS = "id, parent_id, template_id, title, alias, position, version, "
 			+ WRITTEN + ", base_chapter_id, base_version, base_title, base_alias, changed, moved, updated_by, "
-			+ "source_chapter_id, live_chapter_id, origin_title, origin_alias";
+			+ "source_chapter_id, live_chapter_id, origin_title, origin_alias, reference_id";
 
 	private final JdbcTemplate jdbc;
 
@@ -83,13 +83,22 @@ public class SolutionDocumentStore {
 	public record Chapter(UUID id, UUID parentId, UUID templateId, String title, String alias, int position, long version,
 			boolean written, UUID baseChapterId, Long baseVersion, String baseTitle, String baseAlias, String baseContent,
 			boolean changed, boolean moved, long updatedBy, String content, UUID sourceChapterId, UUID liveChapterId,
-			String originTitle, String originAlias, String originContent) {
+			String originTitle, String originAlias, String originContent, UUID referenceId) {
 
 		public Chapter(UUID id, UUID parentId, UUID templateId, String title, String alias, int position, long version,
 				boolean written, UUID baseChapterId, Long baseVersion, String baseTitle, String baseAlias,
 				String baseContent, boolean changed, boolean moved, long updatedBy, String content) {
 			this(id, parentId, templateId, title, alias, position, version, written, baseChapterId, baseVersion, baseTitle,
-					baseAlias, baseContent, changed, moved, updatedBy, content, null, null, null, null, null);
+					baseAlias, baseContent, changed, moved, updatedBy, content, null, null, null, null, null, id);
+		}
+
+		public Chapter(UUID id, UUID parentId, UUID templateId, String title, String alias, int position, long version,
+				boolean written, UUID baseChapterId, Long baseVersion, String baseTitle, String baseAlias,
+				String baseContent, boolean changed, boolean moved, long updatedBy, String content, UUID sourceChapterId,
+				UUID liveChapterId, String originTitle, String originAlias, String originContent) {
+			this(id, parentId, templateId, title, alias, position, version, written, baseChapterId, baseVersion, baseTitle,
+					baseAlias, baseContent, changed, moved, updatedBy, content, sourceChapterId, liveChapterId, originTitle,
+					originAlias, originContent, id);
 		}
 
 		/** The chapter as the row of the repository helpers. */
@@ -465,30 +474,34 @@ public class SolutionDocumentStore {
 				    AND id IS DISTINCT FROM ?::uuid)""", Boolean.class, documentId, alias, except));
 	}
 
-	/** Inserts a chapter; the base is empty for a chapter added in the solution. */
+	/**
+	 * Inserts a chapter; the base is empty for a chapter added in the solution. {@code referenceId} is the ID chapter
+	 * references point to (design D4 of us-131-chapter-cross-references).
+	 */
 	public void insertChapter(UUID id, UUID documentId, UUID parentId, UUID templateId, String title, String alias,
 			String content, int position, long personId, Instant now, UUID baseChapterId, Long baseVersion,
-			String baseTitle, String baseAlias, String baseContent, boolean changed) {
+			String baseTitle, String baseAlias, String baseContent, boolean changed, UUID referenceId) {
 		this.jdbc.update("""
 				INSERT INTO solution_document_chapters (id, document_id, parent_id, template_id, title, alias, content,
 				    position, updated_at, updated_by, base_chapter_id, base_version, base_title, base_alias, base_content,
-				    changed)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", id, documentId, parentId, templateId, title,
+				    changed, reference_id)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", id, documentId, parentId, templateId, title,
 				alias, content, position, Timestamp.from(now), personId, baseChapterId, baseVersion, baseTitle, baseAlias,
-				baseContent, changed);
+				baseContent, changed, referenceId);
 	}
 
 	/** Inserts a chapter copied from a chapter of a source solution document, with its origin text. */
 	public void insertCopiedChapter(UUID id, UUID documentId, UUID parentId, UUID templateId, String title, String alias,
-			String content, int position, long personId, Instant now, UUID baseChapterId, UUID sourceChapterId, ChapterText origin) {
+			String content, int position, long personId, Instant now, UUID baseChapterId, UUID sourceChapterId, ChapterText origin,
+			UUID referenceId) {
 		this.jdbc.update("""
 				INSERT INTO solution_document_chapters (id, document_id, parent_id, template_id, title, alias, content,
 				    position, updated_at, updated_by, base_chapter_id, base_title, base_alias, base_content, changed,
-				    source_chapter_id, origin_title, origin_alias, origin_content)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, FALSE, ?, ?, ?, ?)""", id, documentId, parentId, templateId,
+				    source_chapter_id, origin_title, origin_alias, origin_content, reference_id)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, FALSE, ?, ?, ?, ?, ?)""", id, documentId, parentId, templateId,
 				title, alias, content, position, Timestamp.from(now), personId, baseChapterId, title, alias, content,
 				sourceChapterId, (origin != null) ? origin.title() : null, (origin != null) ? origin.alias() : null,
-				(origin != null) ? origin.content() : null);
+				(origin != null) ? origin.content() : null, referenceId);
 	}
 
 	/**
@@ -700,10 +713,10 @@ public class SolutionDocumentStore {
 	private static Chapter chapter(ResultSet rs, boolean texts) throws SQLException {
 		return new Chapter(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getObject(3, UUID.class),
 				rs.getString(4), rs.getString(5), rs.getInt(6), rs.getLong(7), rs.getBoolean(8), rs.getObject(9, UUID.class),
-				rs.getObject(10, Long.class), rs.getString(11), rs.getString(12), texts ? rs.getString(21) : null,
-				rs.getBoolean(13), rs.getBoolean(14), rs.getLong(15), texts ? rs.getString(20) : null,
+				rs.getObject(10, Long.class), rs.getString(11), rs.getString(12), texts ? rs.getString(22) : null,
+				rs.getBoolean(13), rs.getBoolean(14), rs.getLong(15), texts ? rs.getString(21) : null,
 				rs.getObject(16, UUID.class), rs.getObject(17, UUID.class), rs.getString(18), rs.getString(19),
-				texts ? rs.getString(22) : null);
+				texts ? rs.getString(23) : null, rs.getObject(20, UUID.class));
 	}
 
 }

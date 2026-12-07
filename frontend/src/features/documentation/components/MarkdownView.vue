@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { targetsByReference, type ChapterReferenceTarget } from '../../../shared/state/chapterReference'
 import { renderDocument } from '../../../shared/state/markdown'
 import { PLANTUML_DEBOUNCE_MS } from '../state/plantuml'
+import ChapterReference from './ChapterReference.vue'
 import DrawioBlock from './DrawioBlock.vue'
 import MermaidBlock from './MermaidBlock.vue'
 import OeaDiagramBlock from './OeaDiagramBlock.vue'
@@ -11,7 +13,9 @@ import PlantumlBlock from './PlantumlBlock.vue'
 // us-078-plantuml-drawio): the sanitized HTML of the Markdown, with a component mounted into the placeholder of every
 // `mermaid`, `oea-diagram`, `plantuml` and `drawio` block. The source of a block stays in the renderer; only its index is
 // in the DOM. In the editor preview (`editable`) a `drawio` block can be edited: it reports the new XML as `replace` with
-// the index of the block.
+// the index of the block. A chapter cross-reference `{{name#chapter:<id>}}` shows the current title of its chapter among the
+// `chapters` of the document, as a link that reports `navigate` with the chapter ID, or "[deleted chapter]" when it
+// finds none (design D3 of us-131-chapter-cross-references).
 const props = defineProps<{
   source: string
   fetchFn?: typeof fetch
@@ -19,10 +23,14 @@ const props = defineProps<{
   editable?: boolean
   /** whether the chapter can hold the XML a block would get; by the index of the block */
   accept?: (index: number, xml: string) => boolean
+  /** the chapters of the shown document, to resolve the chapter references; without them every reference is "[deleted chapter]" */
+  chapters?: ChapterReferenceTarget[]
 }>()
-const emit = defineEmits<{ replace: [index: number, xml: string] }>()
+const emit = defineEmits<{ replace: [index: number, xml: string]; navigate: [chapterId: string] }>()
 const root = ref<HTMLElement>()
 const targets = ref<(HTMLElement | undefined)[]>([])
+const references = ref<{ element: HTMLElement; referenceId: string }[]>([])
+const resolved = computed(() => targetsByReference(props.chapters ?? []))
 const rendered = computed(() => renderDocument(props.source))
 
 async function collect() {
@@ -32,10 +40,21 @@ async function collect() {
     elements[Number(element.dataset.oeaBlock)] = element
   })
   targets.value = elements
+  references.value = [...(root.value?.querySelectorAll<HTMLElement>('[data-oea-chapter]') ?? [])].map((element) => ({
+    element,
+    referenceId: element.dataset.oeaChapter ?? '',
+  }))
 }
 
 // the placeholders are replaced by the new HTML: let go of them before, find the new ones after
-watch(() => rendered.value.html, () => (targets.value = []), { flush: 'pre' })
+watch(
+  () => rendered.value.html,
+  () => {
+    targets.value = []
+    references.value = []
+  },
+  { flush: 'pre' },
+)
 watch(() => rendered.value.html, collect, { flush: 'post' })
 onMounted(collect)
 </script>
@@ -51,6 +70,9 @@ onMounted(collect)
         <OeaDiagramBlock v-else :source="block.source" :fetch-fn="fetchFn" />
       </Teleport>
     </template>
+    <Teleport v-for="(reference, index) in references" :key="`${index}-${reference.referenceId}`" :to="reference.element">
+      <ChapterReference :target="resolved.get(reference.referenceId.toLowerCase())" @navigate="emit('navigate', $event)" />
+    </Teleport>
   </div>
 </template>
 

@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import type { Editor } from '@tiptap/core'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Diagram } from '../../diagram/api/diagrams'
 import { DOCUMENTATION_LIMITS } from '../api/entityDocumentation'
 import { isAllowedLink, markdownOptions, starterKitOptions, tableExtensions } from '../state/editor'
 import { renderDocument, replaceBlockSource } from '../../../shared/state/markdown'
+import type { ChapterReferenceTarget } from '../../../shared/state/chapterReference'
+import { chapterReferenceExtensions, type ChapterSuggestionState } from '../state/chapterReference'
 import { capabilities, ensureCapabilities } from '../state/rendering/capabilities'
 import { session } from '../../../shared/state/session'
 import DrawioEditorModal from './DrawioEditorModal.vue'
@@ -17,9 +19,11 @@ import MarkdownView from './MarkdownView.vue'
 // a language. "Preview" shows the chapter as the read view does, with the rendered Mermaid and OEA diagram blocks.
 // "Insert diagram" searches the diagrams and inserts an `oea-diagram` block. With a Draw.io editor configured,
 // "Insert Draw.io diagram" inserts an empty `drawio` block and opens the editor; a block of the preview is edited in place
-// (design D6 of us-078-plantuml-drawio). XML that would push the content over the limit is refused.
-const props = defineProps<{ editable: boolean; fetchFn?: typeof fetch }>()
+// (design D6 of us-078-plantuml-drawio). XML that would push the content over the limit is refused. Typing `{{` offers the
+// chapters of the document (`chapters`) and inserts a reference to the chosen one (design D2 of us-131-chapter-cross-references).
+const props = withDefaults(defineProps<{ editable: boolean; fetchFn?: typeof fetch; chapters?: ChapterReferenceTarget[] }>(), { chapters: () => [] })
 const content = defineModel<string>({ required: true })
+const emit = defineEmits<{ navigate: [chapterId: string] }>()
 const { t } = useI18n()
 
 const editorRef = ref<{ editor?: Editor }>()
@@ -37,7 +41,15 @@ const canInsertDrawio = computed(
   () => props.editable && capabilities.drawioEditorUrl !== null && (session.me?.permissions ?? []).some((entry) => entry.permission === 'entity:write'),
 )
 
-const extensions = tableExtensions()
+const suggestion = ref<ChapterSuggestionState>()
+const reference = chapterReferenceExtensions(
+  { targets: () => props.chapters, deleted: () => t('documentation.reference.deleted') },
+  (state) => (suggestion.value = state),
+)
+const extensions = [...tableExtensions(), ...reference.extensions]
+const markdown = markdownOptions()
+// a renamed or deleted chapter changes what the nodes show, not the text
+watch(() => props.chapters, () => reference.handle.refresh(), { deep: true })
 
 function editor(): Editor | undefined {
   return editorRef.value?.editor
@@ -187,7 +199,7 @@ defineExpose({ editor })
       <UInput id="code-language" :model-value="active.language" size="xs" :maxlength="30" :placeholder="t('documentation.editor.languageHint')" @update:model-value="setLanguage($event as string)" />
     </div>
 
-    <MarkdownView v-if="preview" class="rounded-md border border-default p-3" :source="content" :fetch-fn="fetchFn" :editable="editable" :accept="accepts" @replace="replaceBlock" />
+    <MarkdownView v-if="preview" class="rounded-md border border-default p-3" :source="content" :fetch-fn="fetchFn" :editable="editable" :accept="accepts" :chapters="chapters" @replace="replaceBlock" @navigate="emit('navigate', $event)" />
     <UEditor
       v-else
       :key="editorKey"
@@ -195,7 +207,7 @@ defineExpose({ editor })
       v-model="content"
       content-type="markdown"
       :editable="editable"
-      :markdown="markdownOptions"
+      :markdown="markdown"
       :starter-kit="starterKitOptions"
       :extensions="extensions"
       :image="false"
@@ -205,6 +217,28 @@ defineExpose({ editor })
       class="min-h-48 rounded-md border border-default p-3"
       data-testid="editor-content"
     />
+    <ul
+      v-if="suggestion && !preview"
+      class="fixed z-50 max-h-64 w-80 overflow-y-auto rounded-md border border-default bg-default p-1 shadow-lg"
+      role="listbox"
+      :aria-label="t('documentation.reference.list')"
+      :style="{ left: `${suggestion.rect?.left ?? 0}px`, top: `${(suggestion.rect?.bottom ?? 0) + 4}px` }"
+      data-testid="chapter-suggestions"
+      @mousedown.prevent
+    >
+      <li
+        v-for="(item, index) in suggestion.items"
+        :key="item.referenceId"
+        role="option"
+        :aria-selected="index === suggestion.selected"
+        class="cursor-pointer rounded px-2 py-1 text-sm"
+        :class="index === suggestion.selected ? 'bg-elevated font-medium' : ''"
+        data-testid="chapter-suggestion"
+        @mousedown.prevent="suggestion.choose(item)"
+      >
+        {{ item.title }}<span v-if="item.alias" class="ms-2 text-xs text-muted">{{ item.alias }}</span>
+      </li>
+    </ul>
     <InsertDiagramDialog v-model:open="diagramOpen" :fetch-fn="fetchFn" @pick="insertDiagram" />
     <DrawioEditorModal v-if="canInsertDrawio && capabilities.drawioEditorUrl" v-model:open="drawioOpen" :editor-url="capabilities.drawioEditorUrl" xml="" :accept="acceptInserted" @save="saveInserted" />
   </div>

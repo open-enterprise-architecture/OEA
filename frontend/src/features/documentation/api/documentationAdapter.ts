@@ -35,8 +35,12 @@ import type { Outcome } from '../../../shared/api/session'
 // us-071-solution-documentation: "an API adapter chosen by the route, so the page component, tree and editor stay one
 // implementation").
 
-/** A chapter in the tree; the markers come from a solution document. */
-export type PageChapterNode = DocumentChapterNode & { changed?: boolean; moved?: boolean; baseChapterId?: string | null }
+/**
+ * A chapter in the tree; the markers come from a solution document. `referenceId` is the ID the chapter references of the
+ * text point to: the chapter's own ID in the repository, the reference ID every copy keeps in a solution document
+ * (design D4 of us-131-chapter-cross-references).
+ */
+export type PageChapterNode = DocumentChapterNode & { referenceId: string; changed?: boolean; moved?: boolean; baseChapterId?: string | null }
 
 /** What the page needs of a document, from the repository or from a solution. */
 export type PageDocument = Pick<EntityDocument, 'collectionName' | 'version' | 'readOnly' | 'progress' | 'availableTemplates'> & {
@@ -72,16 +76,23 @@ export interface DocumentationAdapter {
   restoreChapter(chapterId: string, version: number, chapterVersion: number, locale?: ContractLocale): Promise<Outcome<PageChapter>>
 }
 
+/** The repository document with the reference ID of every chapter: its own ID, as no copy of it exists. */
+function withReferences(outcome: Outcome<EntityDocument>): Outcome<PageDocument> {
+  return outcome.ok
+    ? { ...outcome, value: { ...outcome.value, chapters: outcome.value.chapters.map((chapter) => ({ ...chapter, referenceId: chapter.id })) } }
+    : outcome
+}
+
 /** The adapter of the repository document of an entity in a collection. */
 export function repositoryAdapter(entityId: number, collectionId: string, fetchFn: typeof fetch = fetch): DocumentationAdapter {
   return {
     kind: 'repository',
-    fetchDocument: (locale) => fetchEntityDocument(entityId, collectionId, locale, fetchFn),
+    fetchDocument: async (locale) => withReferences(await fetchEntityDocument(entityId, collectionId, locale, fetchFn)),
     fetchChapter: (chapterId, locale) => fetchDocumentChapter(entityId, collectionId, chapterId, locale, fetchFn),
-    createChapter: (chapter, version, locale) => createDocumentChapter(entityId, collectionId, chapter, version, locale, fetchFn),
+    createChapter: async (chapter, version, locale) => withReferences(await createDocumentChapter(entityId, collectionId, chapter, version, locale, fetchFn)),
     updateChapter: (chapterId, text, version, locale) => updateDocumentChapter(entityId, collectionId, chapterId, text, version, locale, fetchFn),
-    moveChapter: (chapterId, target, version, locale) => moveDocumentChapter(entityId, collectionId, chapterId, target, version, locale, fetchFn),
-    deleteChapter: (chapterId, version, locale) => deleteDocumentChapter(entityId, collectionId, chapterId, version, locale, fetchFn),
+    moveChapter: async (chapterId, target, version, locale) => withReferences(await moveDocumentChapter(entityId, collectionId, chapterId, target, version, locale, fetchFn)),
+    deleteChapter: async (chapterId, version, locale) => withReferences(await deleteDocumentChapter(entityId, collectionId, chapterId, version, locale, fetchFn)),
     fetchVersions: (chapterId, options) => fetchChapterVersions(entityId, collectionId, chapterId, options, fetchFn),
     fetchVersion: (chapterId, version) => fetchChapterVersion(entityId, collectionId, chapterId, version, fetchFn),
     restoreChapter: (chapterId, version, chapterVersion, locale) => restoreDocumentChapter(entityId, collectionId, chapterId, version, chapterVersion, locale, fetchFn),

@@ -2,7 +2,7 @@
 title: Documenting entities
 covers:
   screens: [SCR-069, SCR-070]
-  stories: [US-071, US-072, US-077, US-129, US-130, US-158, US-159]
+  stories: [US-071, US-072, US-077, US-129, US-130, US-131, US-158, US-159]
 ---
 
 # Documenting entities
@@ -66,6 +66,18 @@ The *Mermaid* button inserts such a block. *Preview* shows the chapter as reader
 - Choose **Insert Draw.io diagram** in the toolbar to insert an empty block at the cursor and open the editor with an empty canvas.
 
 You need `entity:write` and a writable document for both; without an editor URL, a Draw.io block shows only its preview. Draw.io may save a file with a compressed diagram; OEA cannot use that and asks you to turn the compression off in the file properties of Draw.io. If the diagram would make the chapter longer than 100,000 characters, the editor stays open with a message.
+
+### Refer to another chapter
+
+::: v-pre
+
+Type `{{` in a chapter to refer to another chapter of the same document. A list opens under the cursor with up to 20 chapters, searchable by title and alias (the first one is selected); the Arrow keys move, Enter or a click inserts the reference, Escape closes the list and leaves what you typed. In the editor the reference is shown with the current title of the chapter, and the text stores `{{Chapter name#chapter:<id>}}`; the name in the text is only a fallback for the raw Markdown.
+
+:::
+
+Readers see the reference as a link with the **current** title of the chapter. If you rename the chapter, every reference shows the new title without a change of the text. Choosing the link selects the chapter; with unsaved changes you are asked first. A reference to a chapter that was deleted, or whose ID belongs to another document, shows *[deleted chapter]* in red without a link. A reference works in text, lists and table cells, also in the versions panel and in the preview. Inside a code block (for example a Mermaid diagram) or in inline code, choosing a chapter inserts only its title as plain text, without a link.
+
+References keep working in solutions: the copy of a document in a solution refers to its own chapters, a chapter you add in a solution can be referred to, and at the go-live the reference points to the chapter in the repository. A reference never causes a documentation conflict by itself.
 
 ### Versions
 

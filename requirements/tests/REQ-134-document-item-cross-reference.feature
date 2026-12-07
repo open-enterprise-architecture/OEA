@@ -23,7 +23,7 @@ Feature: REQ-134 – DocumentItem cross-reference via {{ in the WYSIWYG editor
   Scenario: AC2 – Insert – user selects a DocumentItem from the dropdown
     Given the precondition according to the requirement is met
     When  user selects a DocumentItem from the dropdown
-    Then  `{{Chapter name|item:uuid}}` is inserted at the cursor position; dropdown closes
+    Then  `{{Chapter name#chapter:uuid}}` is inserted at the cursor position; dropdown closes
 
   @AC3
   Scenario: AC3 – Rendering — existing name – DocumentItem with cross-reference is rendered and the target exists
@@ -41,10 +41,10 @@ Feature: REQ-134 – DocumentItem cross-reference via {{ in the WYSIWYG editor
   Scenario: AC5 – Rendering — deleted target – target item is deleted
     Given the precondition according to the requirement is met
     When  target item is deleted
-    Then  reference shows `[deleted chapter|item:uuid]` in red font; no navigation possible
+    Then  reference shows `[deleted chapter]` in red font; no navigation possible
 
   @AC6
   Scenario: AC6 – Code block – user types `{{` in a Mermaid or PlantUML block and selects
     Given the precondition according to the requirement is met
     When  user types `{{` in a Mermaid or PlantUML block and selects
-    Then  plain `name` text is saved (no `|item:uuid`); no link in the rendering
+    Then  plain `name` text is saved (no `#chapter:uuid`); no link in the rendering

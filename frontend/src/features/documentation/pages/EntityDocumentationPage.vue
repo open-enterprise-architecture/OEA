@@ -21,6 +21,7 @@ import {
   type SolutionSubject,
 } from '../api/solutionDocumentation'
 import { fetchSolution } from '../../solution/api/solutions'
+import type { ChapterReferenceTarget } from '../../../shared/state/chapterReference'
 import ChapterEditor from '../components/ChapterEditor.vue'
 import ChapterTree from '../components/ChapterTree.vue'
 import AssignSubjectDialog from '../components/AssignSubjectDialog.vue'
@@ -106,6 +107,10 @@ const canStartInSolution = computed(
 )
 const tree = computed(() => treeOf(doc.value?.chapters ?? []))
 const selected = computed(() => tree.value.find((node) => node.id === selectedId.value))
+/** the chapters of the shown document in the order of the tree: what chapter references resolve against and the `{{` list offers */
+const referenceTargets = computed<ChapterReferenceTarget[]>(() =>
+  tree.value.map((node) => ({ referenceId: node.referenceId, id: node.id, title: node.title, alias: node.alias ?? null })),
+)
 const dirty = computed(
   () =>
     chapter.value !== undefined &&
@@ -592,8 +597,8 @@ const subjectReason = computed(() =>
               <span class="font-medium">{{ t('documentation.chapter.guiding') }}:</span> {{ chapter.prompt }}
             </p>
 
-            <ChapterEditor v-if="writable" :key="editorKey" v-model="draft.content" :editable="true" :fetch-fn="fetchFn" />
-            <MarkdownView v-else :source="chapter.content" :fetch-fn="fetchFn" />
+            <ChapterEditor v-if="writable" :key="editorKey" v-model="draft.content" :editable="true" :chapters="referenceTargets" :fetch-fn="fetchFn" @navigate="select" />
+            <MarkdownView v-else :source="chapter.content" :chapters="referenceTargets" :fetch-fn="fetchFn" @navigate="select" />
 
             <div class="flex flex-wrap items-center gap-2">
               <template v-if="writable">
@@ -617,7 +622,9 @@ const subjectReason = computed(() =>
       :chapter-title="chapter.title"
       :chapter-version="chapter.version"
       :writable="writable"
+      :chapters="referenceTargets"
       :fetch-fn="fetchFn"
+      @navigate="select"
       @restored="restored"
       @stale="stale = true"
     />

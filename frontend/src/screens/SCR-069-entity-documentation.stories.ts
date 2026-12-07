@@ -339,3 +339,45 @@ export const Orphaned: Story = {
     await expect(canvas.queryByTestId('chapter-save')).toBeNull()
   },
 }
+
+function withReferences() {
+  const chapters = crmChapters()
+  chapters[0]!.content = [
+    'The solution is described in the {{Building Block View#chapter:' + chapterId(4) + '}} and its parts in the {{Whitebox#chapter:' + chapterId(5) + '}}.',
+    '',
+    'An earlier version named the {{Deployment View#chapter:0b9f1a52-6d2e-4c1e-9a53-5b6f3c2d7e81}}, which was deleted.',
+  ].join('\n')
+  return chapters
+}
+
+/** Chapter references (US-131): a link with the current title of the chapter, and "[deleted chapter]" in red without a link. */
+export const ChapterReferences: Story = {
+  args: { ...args({ me: ME_DOC_READER, chapters: withReferences() }) },
+  play: async ({ canvasElement }) => {
+    session.me = undefined
+    const canvas = within(canvasElement)
+    const view = await canvas.findByTestId('markdown-view')
+    await waitFor(() => expect(within(view).getAllByTestId('chapter-reference')).toHaveLength(2))
+    await expect(within(view).getAllByTestId('chapter-reference').map((link) => link.textContent)).toEqual(['Building Block View', 'Whitebox Overall System'])
+    await expect(within(view).getByTestId('chapter-reference-deleted')).toHaveTextContent('[deleted chapter]')
+    await userEvent.click(within(view).getAllByTestId('chapter-reference')[0]!)
+    await expect(await canvas.findByTestId('chapter-heading')).toHaveTextContent('Building Block View')
+  },
+}
+
+/** Typing `{{` in a chapter opens the list of the chapters of the document, the first one selected. */
+export const ChapterReferenceSuggestion: Story = {
+  args: { ...args({ me: ME_DOC_WRITER, chapters: withReferences() }) },
+  play: async ({ canvasElement }) => {
+    session.me = undefined
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('guiding-question')).toBeInTheDocument()
+    const editor = canvasElement.querySelector<HTMLElement>('.ProseMirror')!
+    await waitFor(() => expect(within(editor).getAllByTestId('chapter-reference')).toHaveLength(3))
+    await userEvent.click(editor)
+    await userEvent.keyboard(' See {{{{Build')
+    const list = await within(document.body).findByTestId('chapter-suggestions')
+    await expect(within(list).getAllByTestId('chapter-suggestion')[0]).toHaveTextContent('Building Block View')
+    await expect(within(list).getAllByTestId('chapter-suggestion')[0]).toHaveAttribute('aria-selected', 'true')
+  },
+}

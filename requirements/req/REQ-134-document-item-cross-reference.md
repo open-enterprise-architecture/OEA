@@ -3,10 +3,10 @@ id: REQ-134
 title: DocumentItem Cross-Reference via {{ in the WYSIWYG Editor
 type: functional
 priority: must
-status: proposed
-version: 0.1.0
+status: accepted
+version: 0.2.0
 created: 2026-06-28
-last_updated: 2026-06-28
+last_updated: 2026-12-07
 author: requirements-engineer
 references:
   use_cases:
@@ -25,15 +25,15 @@ superseded_by: []
 
 ## Statement
 
-In the WYSIWYG editor of DocumentItems, the system MUST recognize typing `{{` as the trigger for an autocomplete dropdown that searches DocumentItems of the **current DocumentCollection**. The search covers both `alias` and `name`. After selection, an ID-stable cross-reference is inserted.
+In the WYSIWYG editor of a chapter, the system MUST recognize typing `{{` as the trigger for a list of the chapters of the **same document**, searchable by `title` and `alias` (at most 20 entries, the first preselected). After selection, an ID-stable cross-reference is inserted.
 
-**Storage format (free text):** `{{Chapter name|item:uuid}}`
+**Storage format (free text):** `{{Chapter name#chapter:uuid}}`. The separator is `#`, not `|`, so that a reference works in a table cell. The name is the title at the time of the insertion (with `{`, `}`, `|` and line breaks replaced by a space), has 1 to 200 characters and is only a fallback for readers of the raw text. The `uuid` is the **reference ID** of the chapter: the ID of the repository chapter, kept by every copy of the chapter into a solution document (a chapter created in a solution gets its own ID, which the go-live keeps as repository ID where it is free).
 
-**Rendering:** When rendering, the system resolves the current `name` of the referenced DocumentItem via UUID and displays it as a clickable inline link. If the target item is renamed, the display updates automatically. If the target item is deleted, the reference shows `[deleted chapter|item:uuid]` in red text.
+**Rendering:** When rendering, the system resolves the current `title` of the referenced chapter via the reference ID and displays it as a link that selects the chapter. If the target chapter is renamed, the display updates automatically. If the target chapter is deleted, or belongs to another document, the reference shows `[deleted chapter]` in red text without a link.
 
-**Scope:** Cross-references are limited to items of the same `DocumentCollection` (BR-15). Cross-collection references are not supported.
+**Scope:** Cross-references are limited to chapters of the same document (BR-15). Cross-document references are not supported.
 
-**In code blocks** (Mermaid, PlantUML, Draw.io): `{{` also triggers autocomplete; the plain `name` text is stored without ID bracketing; no automatic resolution on renaming.
+**In code blocks** (Mermaid, PlantUML, Draw.io) and inline code: `{{` also opens the list; the plain `title` is stored without ID bracketing; no automatic resolution on renaming.
 
 ## Rationale
 
@@ -44,32 +44,32 @@ Without cross-references, authors have to type chapter names manually — renami
 **AC1** (Autocomplete trigger):
 
 - When: the user types `{{` in the free-text area
-- Then: a dropdown opens with all DocumentItems of the current collection; search via `alias` and `name`; first result preselected
+- Then: a list opens with up to 20 chapters of the current document; search via `alias` and `title`; first result preselected
 
 **AC2** (Insert):
 
 - When: the user selects a DocumentItem from the dropdown
-- Then: `{{Chapter name|item:uuid}}` is inserted at the cursor position; the dropdown closes
+- Then: `{{Chapter name#chapter:uuid}}` is inserted at the cursor position; the list closes
 
 **AC3** (Rendering — existing name):
 
-- When: a DocumentItem with a cross-reference is rendered and the target exists
-- Then: a clickable inline link with the current `name` of the target item is displayed; clicking navigates to the target chapter
+- When: a chapter with a cross-reference is rendered and the target exists
+- Then: a link with the current `title` of the target chapter is displayed; clicking selects the target chapter (after asking when the open chapter has unsaved changes)
 
 **AC4** (Rendering — renamed target):
 
-- When: the target item is renamed
-- Then: all cross-references to this item automatically show the new name (ID resolution)
+- When: the target chapter is renamed
+- Then: all cross-references to this chapter automatically show the new title (ID resolution); the text of the referencing chapter does not change
 
 **AC5** (Rendering — deleted target):
 
-- When: the target item is deleted
-- Then: the reference shows `[deleted chapter|item:uuid]` in red text; no navigation possible
+- When: the target chapter is deleted, or the reference ID belongs to another document
+- Then: the reference shows `[deleted chapter]` in red text; no navigation possible
 
 **AC6** (Code block):
 
-- When: the user types `{{` in a Mermaid or PlantUML block and makes a selection
-- Then: plain `name` text is stored (no `|item:uuid`); no link in the rendering
+- When: the user types `{{` in a Mermaid or PlantUML block (or in inline code) and makes a selection
+- Then: plain `title` text is stored (no `#chapter:uuid`); no link in the rendering
 
 ## Dependencies
 
@@ -78,12 +78,13 @@ Without cross-references, authors have to type chapter names manually — renami
 
 ## Implementation Notes
 
-- Implementation analogous to REQ-070 (`[[` trigger for entities): same editor extension mechanism (Tiptap/ProseMirror), different trigger character and different data source
-- Autocomplete source: `GET /api/v1/collections/{collectionId}/items?search=<query>` — returns `id`, `name`, `alias`
-- Rendering: custom node in Tiptap; `name` is resolved via the API on every render (cached, TTL 60 s)
+- Implemented by change `us-131-chapter-cross-references` (S20): a TipTap node and the `{{` suggestion (`@tiptap/suggestion`) in the chapter editor, a markdown-it rule and a sanitizer rule in the read view
+- No search operation: the editor lists the chapters of the open document, which the page has loaded
+- The reference ID of a chapter of a solution document is `solution_document_chapters.reference_id` (V62, contract `referenceId`)
 
 ## Change History
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-07 | change us-131-chapter-cross-references | Realigned to the implementation: format `{{name#chapter:uuid}}`, `[deleted chapter]` without ID, reference ID, inline code, no search operation |

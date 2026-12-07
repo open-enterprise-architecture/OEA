@@ -368,7 +368,8 @@ public class SolutionDocumentationController implements SolutionDocumentationApi
 				.prompt(chapter.prompt())
 				.changed(result.changed())
 				.moved(result.moved())
-				.baseChapterId(result.baseChapterId()));
+				.baseChapterId(result.baseChapterId())
+				.referenceId(result.referenceId()));
 	}
 
 	private static ResponseEntity<SolutionDocument> versioned(HttpStatus status, SolutionDocumentation.Document document) {
@@ -397,7 +398,8 @@ public class SolutionDocumentationController implements SolutionDocumentationApi
 						.prompt(node.node().prompt())
 						.changed(node.changed())
 						.moved(node.moved())
-						.baseChapterId(node.baseChapterId()))
+						.baseChapterId(node.baseChapterId())
+						.referenceId(node.referenceId()))
 					.toList())
 				.availableTemplates(document.availableTemplates()
 					.stream()

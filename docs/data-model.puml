@@ -1075,6 +1075,10 @@ package "Metamodel" #E8F5E9 {
     .. title, alias or content differ from the base text; always true for a chapter added in the solution ..
     + moved           : BOOLEAN     {NN} DEFAULT FALSE
     .. the chapter itself was moved in the solution ..
+    + reference_id    : UUID        {NN}
+    .. V62: the ID chapter references (name#chapter:id in the text) point to; every copy keeps it (the repository chapter's ID, ..
+    .. or the ID of the chapter first created in a solution); UNIQUE per document; the go-live gives a created chapter ..
+    .. its reference ID as repository ID where that is free; a trigger sets it to the chapter's own ID when an insert gives none ..
     + source_chapter_id : UUID
     .. V59: the chapter of the source solution document copied; no foreign key ..
     + live_chapter_id : UUID

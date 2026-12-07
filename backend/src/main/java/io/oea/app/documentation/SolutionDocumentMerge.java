@@ -33,6 +33,9 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 
 /**
@@ -216,7 +219,7 @@ public class SolutionDocumentMerge {
 		List<RepositoryChapter> repositoryChapters = (repository != null)
 				? this.store.repositoryChapters(repository.id(), false) : null;
 		return new DocumentPlan(summary, repository,
-				merge(document.baseDocumentId() == null, chapters, removed, repositoryChapters));
+				merge(document.baseDocumentId() == null, chapters, removed, repositoryChapters, this::repositoryChapterTaken));
 	}
 
 	/** The conflicts of the solution with the copied, repository and solution text of each. */
@@ -333,12 +336,14 @@ public class SolutionDocumentMerge {
 			}
 			Map<UUID, Chapter> sources = new HashMap<>();
 			this.store.chapters(document.id(), true).forEach((chapter) -> sources.put(chapter.id(), chapter));
+			Map<UUID, UUID> remap = remapped(merged);
 			for (Node node : merged.nodes()) {
 				Chapter source = (node.source() != null) ? sources.get(node.source().id()) : null;
 				if (node.created()) {
+					String content = rewriteReferences(source.content(), remap);
 					this.store.insertRepositoryChapter(node.id(), repositoryId, node.parentId(), node.templateId(),
-							source.title(), source.alias(), source.content(), node.position(), source.updatedBy(), now);
-					this.store.insertRepositoryVersion(node.id(), 1, source.title(), source.alias(), source.content(),
+							source.title(), source.alias(), content, node.position(), source.updatedBy(), now);
+					this.store.insertRepositoryVersion(node.id(), 1, source.title(), source.alias(), content,
 							source.updatedBy(), solutionId, now);
 				}
 			}
@@ -349,10 +354,11 @@ public class SolutionDocumentMerge {
 				RepositoryChapter repo = node.repo();
 				if (node.takeText()) {
 					Chapter source = sources.get(node.source().id());
-					this.repository.updateChapter(repo.id(), source.title(), source.alias(), source.content(),
+					String content = rewriteReferences(source.content(), remap);
+					this.repository.updateChapter(repo.id(), source.title(), source.alias(), content,
 							source.updatedBy(), now);
 					this.store.insertRepositoryVersion(repo.id(), repo.version() + 1, source.title(), source.alias(),
-							source.content(), source.updatedBy(), solutionId, now);
+							content, source.updatedBy(), solutionId, now);
 				}
 				if (!Objects.equals(repo.parentId(), node.parentId()) || repo.position() != node.position()) {
 					this.repository.place(repo.id(), node.parentId(), node.position());
@@ -448,7 +454,12 @@ public class SolutionDocumentMerge {
 		boolean foreign = document.baseDocumentId() != null
 				&& (repository == null || !document.baseDocumentId().equals(repository.id()));
 		return mergePlateau(document.baseDocumentId() == null, foreign, source(document), chapters,
-				this.store.removed(document.id()), state, this.store::liveChaptersOf);
+				this.store.removed(document.id()), state, this.store::liveChaptersOf, this::repositoryChapterTaken);
+	}
+
+	/** Whether a chapter of any repository document has the ID; a chapter ID is unique across all documents. */
+	private boolean repositoryChapterTaken(UUID id) {
+		return this.store.repositoryChapter(id).isPresent();
 	}
 
 	private static boolean same(RepositoryChapter chapter, ChapterText text) {
@@ -475,8 +486,17 @@ public class SolutionDocumentMerge {
 	 */
 	static Merged mergePlateau(boolean seeded, boolean foreign, Source source, List<Chapter> sol, List<Removed> removed,
 			State state, Function<UUID, List<UUID>> liveOf) {
+		return mergePlateau(seeded, foreign, source, sol, removed, state, liveOf, (id) -> false);
+	}
+
+	/**
+	 * As above; {@code taken} tells whether a chapter of any repository document has an ID, so that a created chapter
+	 * takes its reference ID as ID only where it is free (design D4 of us-131-chapter-cross-references).
+	 */
+	static Merged mergePlateau(boolean seeded, boolean foreign, Source source, List<Chapter> sol, List<Removed> removed,
+			State state, Function<UUID, List<UUID>> liveOf, Predicate<UUID> taken) {
 		if (state == null) {
-			return created(sol);
+			return created(sol, taken);
 		}
 		List<RepositoryChapter> repo = state.chapters();
 		Map<UUID, RepositoryChapter> repoById = new LinkedHashMap<>();
@@ -526,7 +546,7 @@ public class SolutionDocumentMerge {
 			}
 			if (!expected || (match != null && byRepo.containsKey(match.id()))) {
 				Draft draft = new Draft();
-				draft.id = UUID.randomUUID();
+				draft.id = createdId(chapter, repoById, taken);
 				draft.created = true;
 				draft.source = chapter;
 				draft.takeText = true;
@@ -547,7 +567,7 @@ public class SolutionDocumentMerge {
 				if (changed) {
 					conflicts.add(new Found(DELETED_IN_REPOSITORY, chapter.id(), chapter.title(), null, true, null));
 					Draft draft = new Draft();
-					draft.id = UUID.randomUUID();
+					draft.id = createdId(chapter, repoById, taken);
 					draft.created = true;
 					draft.source = chapter;
 					draft.takeText = true;
@@ -602,6 +622,51 @@ public class SolutionDocumentMerge {
 		return assemble(repo, repoById, conflicts, byRepo, bySolution, deleted);
 	}
 
+	/**
+	 * The repository ID of a chapter created by the go-live: its reference ID, so that references to it resolve in the
+	 * repository, unless a chapter of a repository document has that ID already (a new ID then).
+	 */
+	private static UUID createdId(Chapter chapter, Map<UUID, RepositoryChapter> repoById, Predicate<UUID> taken) {
+		UUID reference = chapter.referenceId();
+		return (repoById.containsKey(reference) || taken.test(reference)) ? UUID.randomUUID() : reference;
+	}
+
+	private static final Pattern REFERENCE = Pattern
+		.compile("#chapter:([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\\}\\}");
+
+	/**
+	 * The chapters of the merged document whose repository ID differs from their reference ID, by reference ID: a chapter
+	 * created with a new ID because its reference ID was taken, and a seeded chapter matched to a repository chapter.
+	 */
+	static Map<UUID, UUID> remapped(Merged merged) {
+		Map<UUID, UUID> remap = new HashMap<>();
+		for (Node node : merged.nodes()) {
+			if (node.source() != null && !node.source().referenceId().equals(node.id())) {
+				remap.put(node.source().referenceId(), node.id());
+			}
+		}
+		return remap;
+	}
+
+	/**
+	 * Rewrites the chapter references of a text that point to a reference ID of {@code remap} to the repository ID. The
+	 * text is not parsed as Markdown; only the shape {@code #chapter:<uuid>}} is replaced.
+	 */
+	static String rewriteReferences(String content, Map<UUID, UUID> remap) {
+		if (remap.isEmpty() || content == null || !content.contains("#chapter:")) {
+			return content;
+		}
+		Matcher matcher = REFERENCE.matcher(content);
+		StringBuilder out = new StringBuilder();
+		while (matcher.find()) {
+			UUID target = remap.get(UUID.fromString(matcher.group(1).toLowerCase(java.util.Locale.ROOT)));
+			matcher.appendReplacement(out,
+					Matcher.quoteReplacement((target != null) ? "#chapter:" + target + "}}" : matcher.group()));
+		}
+		matcher.appendTail(out);
+		return out.toString();
+	}
+
 	/** The state after an earlier solution of the plateau is applied to it, each chapter with the solution that wrote it. */
 	static State applyInMemory(State state, Merged merged, List<Chapter> sol, Writer writer) {
 		Map<UUID, Chapter> solById = new HashMap<>();
@@ -613,11 +678,12 @@ public class SolutionDocumentMerge {
 			createdFrom.putAll(state.createdFrom());
 		}
 		List<RepositoryChapter> next = new ArrayList<>();
+		Map<UUID, UUID> remap = remapped(merged);
 		for (Node node : merged.nodes()) {
 			if (node.created()) {
 				Chapter source = solById.get(node.source().id());
 				next.add(new RepositoryChapter(node.id(), node.parentId(), node.templateId(), source.title(), source.alias(),
-						node.position(), 1, source.content()));
+						node.position(), 1, rewriteReferences(source.content(), remap)));
 				writers.put(node.id(), writer);
 				createdFrom.put(node.id(),
 						(source.sourceChapterId() != null) ? source.sourceChapterId() : source.id());
@@ -627,7 +693,7 @@ public class SolutionDocumentMerge {
 				Chapter source = node.takeText() ? solById.get(node.source().id()) : null;
 				next.add(new RepositoryChapter(repo.id(), node.parentId(), repo.templateId(),
 						(source != null) ? source.title() : repo.title(), (source != null) ? source.alias() : repo.alias(),
-						node.position(), repo.version(), (source != null) ? source.content() : repo.content()));
+						node.position(), repo.version(), (source != null) ? rewriteReferences(source.content(), remap) : repo.content()));
 				if (source != null) {
 					writers.put(repo.id(), writer);
 				}
@@ -710,8 +776,14 @@ public class SolutionDocumentMerge {
 	 * @param repo the chapters of the repository document, {@code null} without one (the document is created)
 	 */
 	static Merged merge(boolean seeded, List<Chapter> sol, List<Removed> removed, List<RepositoryChapter> repo) {
+		return merge(seeded, sol, removed, repo, (id) -> false);
+	}
+
+	/** As above; {@code taken} tells whether a chapter of any repository document has an ID (see {@link #createdId}). */
+	static Merged merge(boolean seeded, List<Chapter> sol, List<Removed> removed, List<RepositoryChapter> repo,
+			Predicate<UUID> taken) {
 		if (repo == null) {
-			return created(sol);
+			return created(sol, taken);
 		}
 		Map<UUID, RepositoryChapter> repoById = new LinkedHashMap<>();
 		Map<UUID, RepositoryChapter> repoByTemplate = new HashMap<>();
@@ -742,7 +814,7 @@ public class SolutionDocumentMerge {
 			}
 			if (!hasBase) {
 				Draft draft = new Draft();
-				draft.id = UUID.randomUUID();
+				draft.id = createdId(chapter, repoById, taken);
 				draft.created = true;
 				draft.source = chapter;
 				draft.takeText = true;
@@ -834,11 +906,11 @@ public class SolutionDocumentMerge {
 	}
 
 	/** Every chapter of a solution document creates a chapter of a repository document that does not exist yet. */
-	private static Merged created(List<Chapter> sol) {
+	private static Merged created(List<Chapter> sol, Predicate<UUID> taken) {
 		Map<UUID, Draft> drafts = new LinkedHashMap<>();
 		for (Chapter chapter : sol) {
 			Draft draft = new Draft();
-			draft.id = UUID.randomUUID();
+			draft.id = createdId(chapter, Map.of(), taken);
 			draft.created = true;
 			draft.source = chapter;
 			draft.takeText = true;

@@ -149,3 +149,84 @@ describe('replaceBlockSource', () => {
     expect(replaceBlockSource(original, renderDocument(original).blocks[0]!, 'a\n```\nb')).toBeUndefined()
   })
 })
+
+// spec repository/documentation-rendering "Chapter cross-references" (design D1 and D3 of us-131-chapter-cross-references)
+describe('chapter references', () => {
+  const ID = '0b9f1a52-6d2e-4c1e-9a53-5b6f3c2d7e81'
+  const ref = (name: string, id = ID) => `{{${name}#chapter:${id}}}`
+  const placeholders = (source: string) => [...dom(renderDocument(source).html).querySelectorAll('[data-oea-chapter]')]
+
+  it('renders a reference as a placeholder that holds the reference ID and never the name', () => {
+    const { html } = renderDocument(`See ${ref('Building block view')} for details.`)
+    expect(html).toContain(`<span data-oea-chapter="${ID}"></span>`)
+    expect(html).not.toContain('Building block view')
+  })
+
+  it.each([
+    ['a name of 1 character', 'A', 1],
+    ['a name of 200 characters', 'n'.repeat(200), 1],
+    ['a name of 201 characters', 'n'.repeat(201), 0],
+    ['a name with a #', 'Part #2', 1],
+    ['a name with |', 'a|b', 0],
+    ['a name with {', 'a{b', 0],
+    ['a name with }', 'a}b', 0],
+    ['a name with a line break', 'a\nb', 0],
+  ])('%s: %i placeholder(s)', (_label, name, count) => {
+    expect(placeholders(ref(name))).toHaveLength(count)
+  })
+
+  it.each([
+    ['an upper-case UUID', ID.toUpperCase(), 1],
+    ['an ID of 35 characters', ID.slice(0, -1), 0],
+    ['an ID that is not hexadecimal', ID.replace('0b9f', '0bzf'), 0],
+  ])('%s: %i placeholder(s)', (_label, id, count) => {
+    expect(placeholders(ref('A', id))).toHaveLength(count)
+  })
+
+  it('writes the reference ID in lower case', () => {
+    expect(placeholders(ref('A', ID.toUpperCase()))[0]!.getAttribute('data-oea-chapter')).toBe(ID)
+  })
+
+  it('renders two references in one line', () => {
+    const other = '11111111-2222-4333-8444-555555555555'
+    expect(placeholders(`${ref('A')} and ${ref('B', other)}`).map((node) => node.getAttribute('data-oea-chapter'))).toEqual([ID, other])
+  })
+
+  it('renders a reference in a table cell', () => {
+    const element = dom(renderDocument(`| h | i |\n|---|---|\n| ${ref('A')} | 2 |`).html)
+    expect(element.querySelector('td [data-oea-chapter]')).not.toBeNull()
+  })
+
+  it.each([
+    ['inline code', `\`${ref('A')}\``],
+    ['a code block', `\`\`\`\n${ref('A')}\n\`\`\``],
+    ['a mermaid block', `\`\`\`mermaid\ngraph LR; A[${ref('A')}]\n\`\`\``],
+    ['a link label', `[${ref('A')}](https://example.org)`],
+    ['an escaped brace', `\\${ref('A')}`],
+  ])('keeps a reference in %s as text', (_label, source) => {
+    expect(placeholders(source)).toHaveLength(0)
+  })
+
+  it('leaves a reference as text in the text widget', () => {
+    const html = renderMarkdown(`See ${ref('A')}`)
+    expect(html).not.toContain('data-oea-chapter')
+    expect(dom(html).textContent).toContain(ref('A'))
+  })
+
+  it.each([
+    ['a non-UUID value', '<span data-oea-chapter="x"></span>'],
+    ['another element', `<div data-oea-chapter="${ID}"></div>`],
+    ['a UUID with a quote', `<span data-oea-chapter='${ID}" onclick="x'></span>`],
+  ])('drops data-oea-chapter with %s from the sanitized HTML', (_label, html) => {
+    expect(sanitize(html, true)).not.toContain('data-oea-chapter')
+  })
+
+  it('keeps data-oea-chapter on a span with a UUID', () => {
+    expect(sanitize(`<span data-oea-chapter="${ID}"></span>`, true)).toContain('data-oea-chapter')
+  })
+
+  it('shows markup of the name as text only where the name is no part of the HTML', () => {
+    const { html } = renderDocument(ref('<script>x</script>'))
+    expect(html).not.toContain('script')
+  })
+})

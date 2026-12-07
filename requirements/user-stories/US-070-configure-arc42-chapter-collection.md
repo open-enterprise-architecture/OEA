@@ -2,7 +2,7 @@
 
 **ID**: US-070
 **Story Points**: 5
-**Status**: in-progress
+**Status**: done
 **Sprint**: S19
 
 ## Story
