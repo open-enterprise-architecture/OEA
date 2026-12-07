@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-sJBDdmOt.js";import{dt as t,ft as n,pt as r,ut as i}from"./chunk-DU6HZSFF-CsoM_5bE.js";var a;function o(){return(o=e((()=>{r(),t(),a=(e,t)=>n.lang.round(i.parse(e)[t])})))()}export{o as n,a as t};
