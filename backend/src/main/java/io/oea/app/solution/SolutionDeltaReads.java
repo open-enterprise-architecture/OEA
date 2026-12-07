@@ -165,6 +165,7 @@ public class SolutionDeltaReads {
 		List<UUID> ids = deltas.stream().map(Delta::id).toList();
 		Map<UUID, Integer> orphaning = this.documents.documentsOfOtherSolutions(
 				deltas.stream().filter((delta) -> delta.type() == Type.NEW).map(Delta::id).toList(), solutionId);
+		access.prefetch(deltas.stream().map(Delta::entityId).filter(Objects::nonNull).distinct().toList());
 		Map<UUID, List<Value>> values = onlyRetiring ? Map.of() : values(ids, access);
 		Map<UUID, List<Change>> changes = onlyRetiring ? Map.of() : changes(ids, access);
 		return deltas.stream()

@@ -75,12 +75,16 @@ public class SolutionLandscape {
 	 */
 	@Transactional(readOnly = true)
 	public EntityEntry entry(OeaPrincipal principal, UUID solutionId, int entityId) {
+		return entry(this.access.of(principal), solutionId, entityId);
+	}
+
+	/** {@link #entry(OeaPrincipal, UUID, int)} with the reader's snapshot, so that a page shares its scope answers. */
+	EntityEntry entry(PropertyAccess.Snapshot snapshot, UUID solutionId, int entityId) {
 		this.solutions.get(solutionId);
 		List<UUID> layers = this.content.layers(solutionId);
 		Entry entry = parallelChanges(solutionId, List.of(entry(this.content.entity(layers, solutionId, entityId)
 			.orElseThrow(() -> new NoSuchElementException("entity " + entityId))))).get(0);
 		String description = this.content.description(entityId);
-		PropertyAccess.Snapshot snapshot = this.access.of(principal);
 		Map<UUID, SolutionDeltas.Value> values = new LinkedHashMap<>();
 		for (PropertyValueStore.NamedValue named : this.valueStore.labeledValues(List.of(entityId))
 			.getOrDefault(entityId, List.of())) {

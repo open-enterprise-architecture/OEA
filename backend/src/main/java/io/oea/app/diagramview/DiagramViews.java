@@ -1814,7 +1814,9 @@ public class DiagramViews {
 		}
 		PropertyAccess.Snapshot snapshot = this.access.of(principal);
 		List<Integer> overridden = new ArrayList<>();
-		for (int entityId : this.shapes.withTrueValue(candidates, COLLECTION)) {
+		Set<Integer> withValue = this.shapes.withTrueValue(candidates, COLLECTION);
+		snapshot.prefetch(withValue);
+		for (int entityId : withValue) {
 			if (snapshot.readableFor(COLLECTION, entityId)) {
 				collections.add(entityId);
 				if (snapshot.throughOverrideFor(COLLECTION, entityId)) {
