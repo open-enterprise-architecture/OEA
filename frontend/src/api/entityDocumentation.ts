@@ -1,6 +1,5 @@
 import type { components } from './generated/schema'
-import { readRejection } from './problem'
-import { currentCsrfToken, type Outcome } from './session'
+import { api, type ContractLocale, type Outcome } from './client'
 
 // The documentation of an entity (UC-09, US-071, US-129, US-130; change us-071-entity-documentation): the documents
 // and the offered collections of an entity (SCR-012), and the chapters of one document with their versions (SCR-069).
@@ -58,65 +57,9 @@ export function treeOf<T extends DocumentChapterNode>(chapters: T[]): TreeNode<T
   return nodes
 }
 
-const JSON_HEADERS = { Accept: 'application/json, application/problem+json' }
-
-function headers(options: { version?: number; body?: boolean } = {}): Record<string, string> {
-  const csrfToken = currentCsrfToken()
-  return {
-    ...JSON_HEADERS,
-    ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-    ...(options.version !== undefined ? { 'If-Match': `"${options.version}"` } : {}),
-    ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}),
-  }
-}
-
-function base(entityId: number): string {
-  return `/api/v1/entities/${entityId}/documentation`
-}
-
-function documentPath(entityId: number, collectionId: string): string {
-  return `${base(entityId)}/${encodeURIComponent(collectionId)}`
-}
-
-function chapterPath(entityId: number, collectionId: string, chapterId: string): string {
-  return `${documentPath(entityId, collectionId)}/chapters/${encodeURIComponent(chapterId)}`
-}
-
-function localeQuery(locale: string | undefined): string {
-  return locale ? `?locale=${encodeURIComponent(locale)}` : ''
-}
-
-async function outcome<T>(response: Response, ...statuses: number[]): Promise<Outcome<T>> {
-  if (statuses.includes(response.status)) {
-    return { ok: true, value: (await response.json()) as T }
-  }
-  return { ok: false, rejection: await readRejection(response) }
-}
-
-async function read<T>(path: string, fetchFn: typeof fetch): Promise<Outcome<T>> {
-  return outcome<T>(await fetchFn(path, { credentials: 'same-origin', headers: JSON_HEADERS }), 200)
-}
-
-async function write<T>(
-  method: string,
-  path: string,
-  body: unknown,
-  version: number | undefined,
-  fetchFn: typeof fetch,
-  ...statuses: number[]
-): Promise<Outcome<T>> {
-  const response = await fetchFn(path, {
-    method,
-    credentials: 'same-origin',
-    headers: headers({ version, body: body !== undefined }),
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-  })
-  return outcome<T>(response, ...statuses)
-}
-
 /** GET /entities/{id}/documentation: the documents and the offered collections; 404 for an unknown or deleted entity. */
 export function fetchEntityDocuments(entityId: number, locale?: string, fetchFn: typeof fetch = fetch): Promise<Outcome<EntityDocumentList>> {
-  return read(`${base(entityId)}${localeQuery(locale)}`, fetchFn)
+  return api(fetchFn).get('/entities/{id}/documentation', { path: { id: entityId }, query: { locale: locale as ContractLocale | undefined } })
 }
 
 /** POST /entities/{id}/documentation: starts the document; 409 for an existing one, 422 naming `collectionId`. */
@@ -126,7 +69,10 @@ export function startEntityDocument(
   locale?: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<EntityDocument>> {
-  return write('POST', base(entityId), { collectionId, ...(locale ? { locale } : {}) }, undefined, fetchFn, 201)
+  return api(fetchFn).post('/entities/{id}/documentation', {
+    path: { id: entityId },
+    body: { collectionId, ...(locale ? { locale: locale as ContractLocale } : {}) },
+  })
 }
 
 /** GET …/{collectionId}: the document with its chapters as a flat list; 404 without a document. */
@@ -136,7 +82,10 @@ export function fetchEntityDocument(
   locale?: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<EntityDocument>> {
-  return read(`${documentPath(entityId, collectionId)}${localeQuery(locale)}`, fetchFn)
+  return api(fetchFn).get('/entities/{id}/documentation/{collectionId}', {
+    path: { id: entityId, collectionId },
+    query: { locale: locale as ContractLocale | undefined },
+  })
 }
 
 /** GET …/chapters/{chapterId}: the chapter with its content. */
@@ -147,7 +96,10 @@ export function fetchDocumentChapter(
   locale?: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<DocumentChapter>> {
-  return read(`${chapterPath(entityId, collectionId, chapterId)}${localeQuery(locale)}`, fetchFn)
+  return api(fetchFn).get('/entities/{id}/documentation/{collectionId}/chapters/{chapterId}', {
+    path: { id: entityId, collectionId, chapterId },
+    query: { locale: locale as ContractLocale | undefined },
+  })
 }
 
 /** What a new chapter holds; a missing position means the end. */
@@ -168,7 +120,12 @@ export function createDocumentChapter(
   locale?: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<EntityDocument>> {
-  return write('POST', `${documentPath(entityId, collectionId)}/chapters${localeQuery(locale)}`, chapter, documentVersion, fetchFn, 201)
+  return api(fetchFn).post('/entities/{id}/documentation/{collectionId}/chapters', {
+    path: { id: entityId, collectionId },
+    query: { locale: locale as ContractLocale | undefined },
+    body: chapter,
+    version: documentVersion,
+  })
 }
 
 /** PUT …/chapters/{chapterId} with `If-Match` of the chapter version. 409 names `alias` or `readOnlyReason`, 422 `title`. */
@@ -181,7 +138,12 @@ export function updateDocumentChapter(
   locale?: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<DocumentChapter>> {
-  return write('PUT', `${chapterPath(entityId, collectionId, chapterId)}${localeQuery(locale)}`, text, chapterVersion, fetchFn, 200)
+  return api(fetchFn).put('/entities/{id}/documentation/{collectionId}/chapters/{chapterId}', {
+    path: { id: entityId, collectionId, chapterId },
+    query: { locale: locale as ContractLocale | undefined },
+    body: text,
+    version: chapterVersion,
+  })
 }
 
 /** POST …/move with `If-Match` of the document version: answers with the document. 422 names `parentId` or `position`. */
@@ -194,7 +156,12 @@ export function moveDocumentChapter(
   locale?: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<EntityDocument>> {
-  return write('POST', `${chapterPath(entityId, collectionId, chapterId)}/move${localeQuery(locale)}`, target, documentVersion, fetchFn, 200)
+  return api(fetchFn).post('/entities/{id}/documentation/{collectionId}/chapters/{chapterId}/move', {
+    path: { id: entityId, collectionId, chapterId },
+    query: { locale: locale as ContractLocale | undefined },
+    body: target,
+    version: documentVersion,
+  })
 }
 
 /** DELETE …/chapters/{chapterId} with `If-Match` of the document version: deletes the subchapters too, answers with the document. */
@@ -206,7 +173,11 @@ export function deleteDocumentChapter(
   locale?: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<EntityDocument>> {
-  return write('DELETE', `${chapterPath(entityId, collectionId, chapterId)}${localeQuery(locale)}`, undefined, documentVersion, fetchFn, 200)
+  return api(fetchFn).delete('/entities/{id}/documentation/{collectionId}/chapters/{chapterId}', {
+    path: { id: entityId, collectionId, chapterId },
+    query: { locale: locale as ContractLocale | undefined },
+    version: documentVersion,
+  })
 }
 
 /** GET …/versions: one page of the versions newest first. */
@@ -217,10 +188,10 @@ export function fetchChapterVersions(
   options: { page?: number; pageSize?: number; cursor?: string | null } = {},
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<DocumentChapterVersionPage>> {
-  const query = new URLSearchParams({ pageSize: String(options.pageSize ?? DOCUMENTATION_LIMITS.pageSize) })
-  if (options.page) query.set('page', String(options.page))
-  if (options.cursor) query.set('cursor', options.cursor)
-  return read(`${chapterPath(entityId, collectionId, chapterId)}/versions?${query.toString()}`, fetchFn)
+  return api(fetchFn).get('/entities/{id}/documentation/{collectionId}/chapters/{chapterId}/versions', {
+    path: { id: entityId, collectionId, chapterId },
+    query: { pageSize: options.pageSize ?? DOCUMENTATION_LIMITS.pageSize, page: options.page || undefined, cursor: options.cursor || undefined },
+  })
 }
 
 /** GET …/versions/{version}: the title, alias and content of that version. */
@@ -231,7 +202,9 @@ export function fetchChapterVersion(
   version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<DocumentChapterVersion>> {
-  return read(`${chapterPath(entityId, collectionId, chapterId)}/versions/${version}`, fetchFn)
+  return api(fetchFn).get('/entities/{id}/documentation/{collectionId}/chapters/{chapterId}/versions/{version}', {
+    path: { id: entityId, collectionId, chapterId, version },
+  })
 }
 
 /** POST …/restore with `If-Match` of the chapter version: writes a new version with the old text. 409 names `alias`. */
@@ -244,5 +217,10 @@ export function restoreDocumentChapter(
   locale?: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<DocumentChapter>> {
-  return write('POST', `${chapterPath(entityId, collectionId, chapterId)}/restore${localeQuery(locale)}`, { version }, chapterVersion, fetchFn, 200)
+  return api(fetchFn).post('/entities/{id}/documentation/{collectionId}/chapters/{chapterId}/restore', {
+    path: { id: entityId, collectionId, chapterId },
+    query: { locale: locale as ContractLocale | undefined },
+    body: { version },
+    version: chapterVersion,
+  })
 }

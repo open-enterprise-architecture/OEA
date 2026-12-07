@@ -1,7 +1,6 @@
+import { api, orThrow } from './client'
 import type { components } from './generated/schema'
-import { ifMatch } from './ifMatch'
-import { readRejection, RequestRejected, type Rejection } from './problem'
-import { currentCsrfToken } from './session'
+import type { Rejection } from './problem'
 
 // Solutions (UC-05, US-038; design D4 of us-038-create-solution): the overview (SCR-060), one
 // solution (SCR-061) with its baseline (US-039) and its entity deltas (US-040, US-042), and creating
@@ -34,74 +33,43 @@ export interface LandscapeQuery {
   cursor?: string
 }
 
-const JSON_HEADERS = { Accept: 'application/json, application/problem+json' }
-const SOLUTIONS = '/api/v1/solutions'
-
-async function read<T>(path: string, fetchFn: typeof fetch): Promise<T> {
-  const response = await fetchFn(path, { credentials: 'same-origin', headers: JSON_HEADERS })
-  if (!response.ok) {
-    throw new RequestRejected(await readRejection(response))
-  }
-  return (await response.json()) as T
-}
-
 /** GET /solutions: all solutions, ordered by name. */
-export function fetchSolutions(fetchFn: typeof fetch = fetch): Promise<SolutionSummary[]> {
-  return read(SOLUTIONS, fetchFn)
+export async function fetchSolutions(fetchFn: typeof fetch = fetch): Promise<SolutionSummary[]> {
+  return orThrow(await api(fetchFn).get('/solutions'))
 }
 
 /** GET /solutions/{id}: one solution with its architecture vision; 404 for an unknown ID. */
-export function fetchSolution(id: string, fetchFn: typeof fetch = fetch): Promise<Solution> {
-  return read(`${SOLUTIONS}/${encodeURIComponent(id)}`, fetchFn)
+export async function fetchSolution(id: string, fetchFn: typeof fetch = fetch): Promise<Solution> {
+  return orThrow(await api(fetchFn).get('/solutions/{id}', { path: { id } }))
 }
 
 /**
  * GET /solutions/{id}/landscape: one page of the baseline, the current catalog (US-039). A cursor
  * of another query is rejected with 400 naming `cursor`; the caller then repeats without it.
  */
-export async function fetchSolutionLandscape(
+export function fetchSolutionLandscape(
   id: string,
   query: LandscapeQuery,
   fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: true; value: SolutionLandscapePage } | { ok: false; rejection: Rejection }> {
-  const params = new URLSearchParams()
-  if (query.q && query.q.trim().length > 0) params.set('q', query.q)
-  if (query.metatypeId) params.set('metatypeId', query.metatypeId)
-  if (query.page) params.set('page', String(query.page))
-  if (query.pageSize) params.set('pageSize', String(query.pageSize))
-  if (query.cursor) params.set('cursor', query.cursor)
-  const search = params.toString()
-  const response = await fetchFn(`${SOLUTIONS}/${encodeURIComponent(id)}/landscape${search ? `?${search}` : ''}`, {
-    credentials: 'same-origin',
-    headers: JSON_HEADERS,
+  return api(fetchFn).get('/solutions/{id}/landscape', {
+    path: { id },
+    query: {
+      q: query.q && query.q.trim().length > 0 ? query.q : undefined,
+      metatypeId: query.metatypeId || undefined,
+      page: query.page || undefined,
+      pageSize: query.pageSize || undefined,
+      cursor: query.cursor || undefined,
+    },
   })
-  if (!response.ok) {
-    return { ok: false, rejection: await readRejection(response) }
-  }
-  return { ok: true, value: (await response.json()) as SolutionLandscapePage }
 }
 
 /** POST /solutions: a taken or blank name is `validation-failed` (422) on `name`. */
-export async function createSolution(
+export function createSolution(
   solution: SolutionCreate,
   fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: true; value: Solution } | { ok: false; rejection: Rejection }> {
-  const csrfToken = currentCsrfToken()
-  const response = await fetchFn(SOLUTIONS, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: { ...JSON_HEADERS, 'Content-Type': 'application/json', ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}) },
-    body: JSON.stringify(solution),
-  })
-  if (!response.ok) {
-    return { ok: false, rejection: await readRejection(response) }
-  }
-  return { ok: true, value: (await response.json()) as Solution }
-}
-
-function writeHeaders(): Record<string, string> {
-  const csrfToken = currentCsrfToken()
-  return { ...JSON_HEADERS, 'Content-Type': 'application/json', ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}) }
+  return api(fetchFn).post('/solutions', { body: solution })
 }
 
 /** The paging of the delta list and the diff (design D0 of us-043-diff-view). */
@@ -111,82 +79,59 @@ export interface DeltaPageQuery {
   cursor?: string
 }
 
-function pageSearch(query: DeltaPageQuery): string {
-  const params = new URLSearchParams()
-  if (query.page) params.set('page', String(query.page))
-  if (query.pageSize) params.set('pageSize', String(query.pageSize))
-  if (query.cursor) params.set('cursor', query.cursor)
-  const search = params.toString()
-  return search ? `?${search}` : ''
+function pageQuery(query: DeltaPageQuery) {
+  return { page: query.page || undefined, pageSize: query.pageSize || undefined, cursor: query.cursor || undefined }
 }
 
 /**
  * GET /solutions/{id}/deltas: one page of the deltas, `new`, `modified`, then `retiring`, each by
  * name, with the counts per type over all pages. A rejected cursor is 400 naming `cursor`.
  */
-export function fetchSolutionDeltas(id: string, query: DeltaPageQuery = {}, fetchFn: typeof fetch = fetch): Promise<SolutionDeltaList> {
-  return read(`${SOLUTIONS}/${encodeURIComponent(id)}/deltas${pageSearch(query)}`, fetchFn)
+export async function fetchSolutionDeltas(id: string, query: DeltaPageQuery = {}, fetchFn: typeof fetch = fetch): Promise<SolutionDeltaList> {
+  return orThrow(await api(fetchFn).get('/solutions/{id}/deltas', { path: { id }, query: pageQuery(query) }))
 }
 
 /** GET /solutions/{id}/diff: one page of the diff, current and target state per delta (US-043). */
-export function fetchSolutionDiff(id: string, query: DeltaPageQuery = {}, fetchFn: typeof fetch = fetch): Promise<SolutionDiff> {
-  return read(`${SOLUTIONS}/${encodeURIComponent(id)}/diff${pageSearch(query)}`, fetchFn)
+export async function fetchSolutionDiff(id: string, query: DeltaPageQuery = {}, fetchFn: typeof fetch = fetch): Promise<SolutionDiff> {
+  return orThrow(await api(fetchFn).get('/solutions/{id}/diff', { path: { id }, query: pageQuery(query) }))
 }
 
 /**
  * POST /solutions/{id}/deltas: a rule violation is `validation-failed` (422) with a message per
  * field, a restricted value without write access 403, and a completed solution 409.
  */
-export async function createSolutionDelta(
+export function createSolutionDelta(
   id: string,
   delta: SolutionDeltaWrite,
   fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: true; value: SolutionDelta } | { ok: false; rejection: Rejection }> {
-  const response = await fetchFn(`${SOLUTIONS}/${encodeURIComponent(id)}/deltas`, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: writeHeaders(),
-    body: JSON.stringify(delta),
-  })
-  if (!response.ok) {
-    return { ok: false, rejection: await readRejection(response) }
-  }
-  return { ok: true, value: (await response.json()) as SolutionDelta }
+  return api(fetchFn).post('/solutions/{id}/deltas', { path: { id }, body: delta })
 }
 
 /**
  * GET /solutions/{id}/landscape/{entityId}: one entity of the baseline with its values, redacted
  * where the caller may not read them (US-041 AC2); 404 for an entity outside the baseline.
  */
-export function fetchSolutionLandscapeEntity(
+export async function fetchSolutionLandscapeEntity(
   id: string,
   entityId: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<SolutionLandscapeEntity> {
-  return read(`${SOLUTIONS}/${encodeURIComponent(id)}/landscape/${entityId}`, fetchFn)
+  return orThrow(await api(fetchFn).get('/solutions/{id}/landscape/{entityId}', { path: { id, entityId } }))
 }
 
 /**
  * PUT /solutions/{id}/deltas/{deltaId} with `If-Match` of the delta: replaces the changes of a delta `modified` (US-041);
  * 412 for a stale version, the other rejections are those of a capture, and 422 naming `deltaType` for another type.
  */
-export async function updateSolutionDelta(
+export function updateSolutionDelta(
   id: string,
   deltaId: string,
   update: SolutionDeltaUpdate,
   version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: true; value: SolutionDelta } | { ok: false; rejection: Rejection }> {
-  const response = await fetchFn(`${SOLUTIONS}/${encodeURIComponent(id)}/deltas/${encodeURIComponent(deltaId)}`, {
-    method: 'PUT',
-    credentials: 'same-origin',
-    headers: { ...writeHeaders(), 'If-Match': ifMatch(version) },
-    body: JSON.stringify(update),
-  })
-  if (!response.ok) {
-    return { ok: false, rejection: await readRejection(response) }
-  }
-  return { ok: true, value: (await response.json()) as SolutionDelta }
+  return api(fetchFn).put('/solutions/{id}/deltas/{deltaId}', { path: { id, deltaId }, body: update, version })
 }
 
 /** DELETE /solutions/{id}/deltas/{deltaId} with `If-Match` of the delta: 412 for a stale version, 409 for a completed solution. */
@@ -196,15 +141,8 @@ export async function deleteSolutionDelta(
   version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: true } | { ok: false; rejection: Rejection }> {
-  const response = await fetchFn(`${SOLUTIONS}/${encodeURIComponent(id)}/deltas/${encodeURIComponent(deltaId)}`, {
-    method: 'DELETE',
-    credentials: 'same-origin',
-    headers: { ...writeHeaders(), 'If-Match': ifMatch(version) },
-  })
-  if (!response.ok) {
-    return { ok: false, rejection: await readRejection(response) }
-  }
-  return { ok: true }
+  const outcome = await api(fetchFn).delete('/solutions/{id}/deltas/{deltaId}', { path: { id, deltaId }, version })
+  return outcome.ok ? { ok: true } : outcome
 }
 
 export type SolutionGoLivePreview = components['schemas']['SolutionGoLivePreview']
@@ -217,55 +155,38 @@ export type DeltaConflictChoice = components['schemas']['DeltaConflictResolution
  * GET /solutions/{id}/go-live: what the go-live would do (US-152): counts, field conflicts and
  * the metamodel violations that become open issues; 409 for a completed solution.
  */
-export function fetchGoLivePreview(id: string, fetchFn: typeof fetch = fetch): Promise<SolutionGoLivePreview> {
-  return read(`${SOLUTIONS}/${encodeURIComponent(id)}/go-live`, fetchFn)
+export async function fetchGoLivePreview(id: string, fetchFn: typeof fetch = fetch): Promise<SolutionGoLivePreview> {
+  return orThrow(await api(fetchFn).get('/solutions/{id}/go-live', { path: { id } }))
 }
 
 /**
  * POST /solutions/{id}/go-live: takes the solution live. 409 `merge-required` with `conflicts`
  * for unresolved field conflicts, 409 `solution-completed`, 409 `entity-deleted`.
  */
-export async function goLiveSolution(
+export function goLiveSolution(
   id: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: true; value: SolutionGoLiveResult } | { ok: false; rejection: Rejection }> {
-  const response = await fetchFn(`${SOLUTIONS}/${encodeURIComponent(id)}/go-live`, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: writeHeaders(),
-  })
-  if (!response.ok) {
-    return { ok: false, rejection: await readRejection(response) }
-  }
-  return { ok: true, value: (await response.json()) as SolutionGoLiveResult }
+  return api(fetchFn).post('/solutions/{id}/go-live', { path: { id } })
 }
 
 /**
  * POST /solutions/{id}/deltas/{deltaId}/resolution with `If-Match` of the delta: resolves field conflicts of a delta with
  * the current value, the delta value or an own value; 412 for a stale version, 422 naming a field without a conflict.
  */
-export async function resolveDeltaConflicts(
+export function resolveDeltaConflicts(
   id: string,
   deltaId: string,
   fields: DeltaConflictChoice[],
   version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: true; value: SolutionDelta } | { ok: false; rejection: Rejection }> {
-  const response = await fetchFn(`${SOLUTIONS}/${encodeURIComponent(id)}/deltas/${encodeURIComponent(deltaId)}/resolution`, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: { ...writeHeaders(), 'If-Match': ifMatch(version) },
-    body: JSON.stringify({ fields }),
-  })
-  if (!response.ok) {
-    return { ok: false, rejection: await readRejection(response) }
-  }
-  return { ok: true, value: (await response.json()) as SolutionDelta }
+  return api(fetchFn).post('/solutions/{id}/deltas/{deltaId}/resolution', { path: { id, deltaId }, body: { fields }, version })
 }
 
 /** GET /solutions/{id}/open-issues: the metamodel violations taken live by the go-live, each with its status (US-153). */
-export function fetchSolutionOpenIssues(id: string, fetchFn: typeof fetch = fetch): Promise<SolutionOpenIssue[]> {
-  return read(`${SOLUTIONS}/${encodeURIComponent(id)}/open-issues`, fetchFn)
+export async function fetchSolutionOpenIssues(id: string, fetchFn: typeof fetch = fetch): Promise<SolutionOpenIssue[]> {
+  return orThrow(await api(fetchFn).get('/solutions/{id}/open-issues', { path: { id } }))
 }
 
 export type OpenIssueResolution = components['schemas']['SolutionOpenIssueResolution']['resolutions'][number]
@@ -275,19 +196,10 @@ export type OpenIssueResolution = components['schemas']['SolutionOpenIssueResolu
  * (US-153); answers every issue of the solution. 422 names the issues in `invalidFields`, 403
  * without `solution:write` or `entity:write` or for a value the person may not write.
  */
-export async function resolveOpenIssues(
+export function resolveOpenIssues(
   id: string,
   resolutions: OpenIssueResolution[],
   fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: true; value: SolutionOpenIssue[] } | { ok: false; rejection: Rejection }> {
-  const response = await fetchFn(`${SOLUTIONS}/${encodeURIComponent(id)}/open-issues/resolution`, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: writeHeaders(),
-    body: JSON.stringify({ resolutions }),
-  })
-  if (!response.ok) {
-    return { ok: false, rejection: await readRejection(response) }
-  }
-  return { ok: true, value: (await response.json()) as SolutionOpenIssue[] }
+  return api(fetchFn).post('/solutions/{id}/open-issues/resolution', { path: { id }, body: { resolutions } })
 }

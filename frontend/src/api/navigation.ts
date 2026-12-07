@@ -1,7 +1,5 @@
+import { api, orThrow, type Outcome } from './client'
 import type { components } from './generated/schema'
-import { ifMatch } from './ifMatch'
-import { readRejection, RequestRejected } from './problem'
-import { currentCsrfToken, type Outcome } from './session'
 
 export type TreeNode = components['schemas']['TreeNode']
 export type TreeNodeItem = components['schemas']['TreeNodeItem']
@@ -29,24 +27,14 @@ export interface FolderPath {
   depth: number
 }
 
-const JSON_HEADERS = { Accept: 'application/json, application/problem+json' }
-
 /** GET /views/explorer: the navigation tree from the root as the caller sees it (US-054). */
 export async function fetchTree(fetchFn: typeof fetch = fetch): Promise<TreeNode> {
-  const response = await fetchFn('/api/v1/views/explorer', { credentials: 'same-origin', headers: JSON_HEADERS })
-  if (!response.ok) {
-    throw new RequestRejected(await readRejection(response))
-  }
-  return (await response.json()) as TreeNode
+  return orThrow(await api(fetchFn).get('/views/explorer'))
 }
 
 /** GET /views/browser: the top level of the solution browser with all counts (US-132, REQ-138). */
 export async function fetchBrowser(fetchFn: typeof fetch = fetch): Promise<Browser> {
-  const response = await fetchFn('/api/v1/views/browser', { credentials: 'same-origin', headers: JSON_HEADERS })
-  if (!response.ok) {
-    throw new RequestRejected(await readRejection(response))
-  }
-  return (await response.json()) as Browser
+  return orThrow(await api(fetchFn).get('/views/browser'))
 }
 
 /** What a category of the browser lists: the current state or one solution, and a page of it. */
@@ -62,38 +50,18 @@ export interface BrowserItemsQuery {
 
 /** GET /views/browser/items: one page of one category of the current state or of a solution (US-133). */
 export async function fetchBrowserItems(query: BrowserItemsQuery, fetchFn: typeof fetch = fetch): Promise<BrowserItemPage> {
-  const params = new URLSearchParams({ scope: query.scope, category: query.category, page: String(query.page ?? 0), pageSize: String(query.pageSize ?? 50) })
-  if (query.solutionId) {
-    params.set('solutionId', query.solutionId)
-  }
-  if (query.parentEntityId !== undefined) {
-    params.set('parentEntityId', String(query.parentEntityId))
-  }
-  const response = await fetchFn(`/api/v1/views/browser/items?${params}`, { credentials: 'same-origin', headers: JSON_HEADERS })
-  if (!response.ok) {
-    throw new RequestRejected(await readRejection(response))
-  }
-  return (await response.json()) as BrowserItemPage
-}
-
-/** A write of the hierarchy with the CSRF token and, where the contract requires it, `If-Match` with the version read. */
-async function send<T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body: unknown, version: number | undefined, fetchFn: typeof fetch): Promise<Outcome<T>> {
-  const csrfToken = currentCsrfToken()
-  const response = await fetchFn(path, {
-    method,
-    credentials: 'same-origin',
-    headers: {
-      ...JSON_HEADERS,
-      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      ...(version !== undefined ? { 'If-Match': `"${version}"` } : {}),
-      ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}),
-    },
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-  })
-  if (response.ok) {
-    return { ok: true, value: (response.status === 204 ? undefined : await response.json()) as T }
-  }
-  return { ok: false, rejection: await readRejection(response) }
+  return orThrow(
+    await api(fetchFn).get('/views/browser/items', {
+      query: {
+        scope: query.scope,
+        category: query.category,
+        page: query.page ?? 0,
+        pageSize: query.pageSize ?? 50,
+        solutionId: query.solutionId || undefined,
+        parentEntityId: query.parentEntityId,
+      },
+    }),
+  )
 }
 
 /**
@@ -102,7 +70,7 @@ async function send<T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body: un
  * naming `parentEntityId`, an entity with open issues is 409.
  */
 export function setEntityParent(entityId: number, version: number, parentEntityId: number | null, fetchFn: typeof fetch = fetch): Promise<Outcome<EntityParentResult>> {
-  return send('PUT', `/api/v1/entities/${entityId}/parent`, { parentEntityId }, version, fetchFn)
+  return api(fetchFn).put('/entities/{id}/parent', { path: { id: entityId }, body: { parentEntityId }, version })
 }
 
 /** POST /structuring-aids: a structuring aid at the root level or under an element entity (US-136). */
@@ -110,12 +78,12 @@ export function createStructuringAid(
   input: { name: string; description?: string; parentEntityId?: number | null },
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<StructuringAid>> {
-  return send('POST', '/api/v1/structuring-aids', input, undefined, fetchFn)
+  return api(fetchFn).post('/structuring-aids', { body: input })
 }
 
 /** DELETE /structuring-aids/{id}: deletes the aid; its children move to the root level (US-136 AC3). */
 export function deleteStructuringAid(id: number, version: number, fetchFn: typeof fetch = fetch): Promise<Outcome<void>> {
-  return send('DELETE', `/api/v1/structuring-aids/${id}`, undefined, version, fetchFn)
+  return api(fetchFn).delete('/structuring-aids/{id}', { path: { id }, version })
 }
 
 /** The route of a browser object, built only from its kind and IDs: entity history, catalog page or the solution of a delta. */
@@ -132,48 +100,19 @@ export function browserItemRoute(item: BrowserItem): string | undefined {
   return item.solutionId ? `/solutions/${encodeURIComponent(item.solutionId)}` : undefined
 }
 
-/**
- * A write of the tree with the CSRF token and, except for the creation of a folder and an entry, `If-Match` of the folder
- * or entry written (ADR-052); every write answers with the whole tree.
- */
-async function write(
-  method: 'POST' | 'PATCH' | 'PUT' | 'DELETE',
-  path: string,
-  body: unknown,
-  version: number | undefined,
-  fetchFn: typeof fetch,
-): Promise<Outcome<TreeNode>> {
-  const csrfToken = currentCsrfToken()
-  const response = await fetchFn(path, {
-    method,
-    credentials: 'same-origin',
-    headers: {
-      ...JSON_HEADERS,
-      ...(body ? { 'Content-Type': 'application/json' } : {}),
-      ...(version !== undefined ? { 'If-Match': ifMatch(version) } : {}),
-      ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}),
-    },
-    ...(body ? { body: JSON.stringify(body) } : {}),
-  })
-  if (response.ok) {
-    return { ok: true, value: (await response.json()) as TreeNode }
-  }
-  return { ok: false, rejection: await readRejection(response) }
-}
-
 /** POST /tree-nodes: a folder under the parent; a taken name is 422 naming `name` (REQ-094). */
 export function createFolder(parentId: string, name: string, fetchFn: typeof fetch = fetch): Promise<Outcome<TreeNode>> {
-  return write('POST', '/api/v1/tree-nodes', { name, parentId }, undefined, fetchFn)
+  return api(fetchFn).post('/tree-nodes', { body: { name, parentId } })
 }
 
 /** PATCH /tree-nodes/{nodeId} with `If-Match` of the folder: renames the folder (REQ-094); 412 for a stale version. */
 export function renameFolder(nodeId: string, name: string, version: number, fetchFn: typeof fetch = fetch): Promise<Outcome<TreeNode>> {
-  return write('PATCH', `/api/v1/tree-nodes/${encodeURIComponent(nodeId)}`, { name }, version, fetchFn)
+  return api(fetchFn).patch('/tree-nodes/{nodeId}', { path: { nodeId }, body: { name }, version })
 }
 
 /** DELETE /tree-nodes/{nodeId} with `If-Match` of the folder: deletes the folder with its subfolders and entries, never a catalog (REQ-094). */
 export function deleteFolder(nodeId: string, version: number, fetchFn: typeof fetch = fetch): Promise<Outcome<TreeNode>> {
-  return write('DELETE', `/api/v1/tree-nodes/${encodeURIComponent(nodeId)}`, undefined, version, fetchFn)
+  return api(fetchFn).delete('/tree-nodes/{nodeId}', { path: { nodeId }, version })
 }
 
 /**
@@ -188,7 +127,7 @@ export function placeInTree(
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<TreeNode>> {
   const target = placement.itemType === 'entity' ? { entityId: placement.entityId } : { referenceId: placement.referenceId }
-  return write('POST', `/api/v1/tree-nodes/${encodeURIComponent(nodeId)}/items`, { itemType: placement.itemType, ...target, displayLabel }, undefined, fetchFn)
+  return api(fetchFn).post('/tree-nodes/{nodeId}/items', { path: { nodeId }, body: { itemType: placement.itemType, ...target, displayLabel } })
 }
 
 /**
@@ -203,7 +142,7 @@ export function moveTreeNode(
   version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<TreeNode>> {
-  return write('PUT', `/api/v1/tree-nodes/${encodeURIComponent(nodeId)}/position`, { parentId, position }, version, fetchFn)
+  return api(fetchFn).put('/tree-nodes/{nodeId}/position', { path: { nodeId }, body: { parentId, position }, version })
 }
 
 /**
@@ -219,18 +158,16 @@ export function moveTreeNodeItem(
   version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<TreeNode>> {
-  return write(
-    'PUT',
-    `/api/v1/tree-nodes/${encodeURIComponent(nodeId)}/items/${encodeURIComponent(itemId)}/position`,
-    { nodeId: targetNodeId, position },
+  return api(fetchFn).put('/tree-nodes/{nodeId}/items/{itemId}/position', {
+    path: { nodeId, itemId },
+    body: { nodeId: targetNodeId, position },
     version,
-    fetchFn,
-  )
+  })
 }
 
 /** DELETE /tree-nodes/{nodeId}/items/{itemId} with `If-Match` of the entry: removes only this entry (US-054 AC4). */
 export function removeTreeItem(nodeId: string, itemId: string, version: number, fetchFn: typeof fetch = fetch): Promise<Outcome<TreeNode>> {
-  return write('DELETE', `/api/v1/tree-nodes/${encodeURIComponent(nodeId)}/items/${encodeURIComponent(itemId)}`, undefined, version, fetchFn)
+  return api(fetchFn).delete('/tree-nodes/{nodeId}/items/{itemId}', { path: { nodeId, itemId }, version })
 }
 
 /** The text the tree shows for an entry: its display label, else the current name of its target. */

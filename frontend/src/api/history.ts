@@ -1,7 +1,6 @@
 import type { components } from './generated/schema'
-import { ifMatch } from './ifMatch'
-import { readRejection, RequestRejected, type Rejection } from './problem'
-import { currentCsrfToken } from './session'
+import { api, orThrow } from './client'
+import type { Rejection } from './problem'
 
 // The change history of an entity (SCR-026, US-098; design D4, D5 of us-098-entity-history): the
 // versions newest first with the fields they changed, without values, and the history visibility
@@ -39,39 +38,29 @@ export interface HistoryQuery {
   cursor?: string
 }
 
-const JSON_HEADERS = { Accept: 'application/json, application/problem+json' }
-const HISTORY_VISIBILITY = '/api/v1/admin/history-visibility'
-
 /**
  * GET /entities/{id}/history: one page of the versions. A reversed period is 400 naming `from`,
  * a cursor of another query 400 naming `cursor`, an unknown entity 404.
  */
 export async function fetchEntityHistory(id: number, query: HistoryQuery = {}, fetchFn: typeof fetch = fetch): Promise<EntityHistory> {
-  const params = new URLSearchParams()
-  if (query.from) params.set('from', query.from)
-  if (query.to) params.set('to', query.to)
-  if (query.actorId !== undefined) params.set('actorId', String(query.actorId))
-  if (query.page) params.set('page', String(query.page))
-  if (query.pageSize) params.set('pageSize', String(query.pageSize))
-  if (query.cursor) params.set('cursor', query.cursor)
-  const search = params.toString()
-  const response = await fetchFn(`/api/v1/entities/${id}/history${search ? `?${search}` : ''}`, {
-    credentials: 'same-origin',
-    headers: JSON_HEADERS,
-  })
-  if (!response.ok) {
-    throw new RequestRejected(await readRejection(response))
-  }
-  return (await response.json()) as EntityHistory
+  return orThrow(
+    await api(fetchFn).get('/entities/{id}/history', {
+      path: { id },
+      query: {
+        from: query.from || undefined,
+        to: query.to || undefined,
+        actorId: query.actorId,
+        page: query.page || undefined,
+        pageSize: query.pageSize || undefined,
+        cursor: query.cursor || undefined,
+      },
+    }),
+  )
 }
 
 /** GET /entities/{id}/versions/{version}: the complete state of a version; an unknown entity or version is 404. */
 export async function fetchEntityVersion(id: number, version: number, fetchFn: typeof fetch = fetch): Promise<EntityVersionState> {
-  const response = await fetchFn(`/api/v1/entities/${id}/versions/${version}`, { credentials: 'same-origin', headers: JSON_HEADERS })
-  if (!response.ok) {
-    throw new RequestRejected(await readRejection(response))
-  }
-  return (await response.json()) as EntityVersionState
+  return orThrow(await api(fetchFn).get('/entities/{id}/versions/{version}', { path: { id, version } }))
 }
 
 /**
@@ -79,11 +68,7 @@ export async function fetchEntityVersion(id: number, version: number, fetchFn: t
  * (net diff). `from` below 1 or not before `to` is 400 naming `from`, an unknown version 404.
  */
 export async function compareEntityVersions(id: number, from: number, to: number, fetchFn: typeof fetch = fetch): Promise<EntityVersionDiff> {
-  const response = await fetchFn(`/api/v1/entities/${id}/diff?from=${from}&to=${to}`, { credentials: 'same-origin', headers: JSON_HEADERS })
-  if (!response.ok) {
-    throw new RequestRejected(await readRejection(response))
-  }
-  return (await response.json()) as EntityVersionDiff
+  return orThrow(await api(fetchFn).get('/entities/{id}/diff', { path: { id }, query: { from, to } }))
 }
 
 /**
@@ -91,14 +76,7 @@ export async function compareEntityVersions(id: number, from: number, to: number
  * before the current version is 400 naming `targetVersion`, a later one or an unknown entity 404.
  */
 export async function fetchRestorePreview(id: number, targetVersion: number, fetchFn: typeof fetch = fetch): Promise<RestorePreview> {
-  const response = await fetchFn(`/api/v1/entities/${id}/restore?targetVersion=${targetVersion}`, {
-    credentials: 'same-origin',
-    headers: JSON_HEADERS,
-  })
-  if (!response.ok) {
-    throw new RequestRejected(await readRejection(response))
-  }
-  return (await response.json()) as RestorePreview
+  return orThrow(await api(fetchFn).get('/entities/{id}/restore', { path: { id }, query: { targetVersion } }))
 }
 
 /**
@@ -107,32 +85,21 @@ export async function fetchRestorePreview(id: number, targetVersion: number, fet
  * `stale-version` with `currentVersion`, nothing to restore 422 `nothing-to-restore`, an empty or
  * unknown selection 422 `validation-failed` naming `fields`.
  */
-export async function restoreEntity(
+export function restoreEntity(
   id: number,
   request: { targetVersion: number; currentVersion: number; reason?: string; fields?: string[] },
   fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: true; value: RestoreResult } | { ok: false; rejection: Rejection }> {
-  const csrfToken = currentCsrfToken()
   const reason = request.reason?.trim()
-  const response = await fetchFn(`/api/v1/entities/${id}/restore`, {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: {
-      ...JSON_HEADERS,
-      'Content-Type': 'application/json',
-      'If-Match': `"${request.currentVersion}"`,
-      ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}),
-    },
-    body: JSON.stringify({
+  return api(fetchFn).post('/entities/{id}/restore', {
+    path: { id },
+    body: {
       targetVersion: request.targetVersion,
       ...(reason ? { reason } : {}),
       ...(request.fields ? { fields: request.fields } : {}),
-    }),
+    },
+    version: request.currentVersion,
   })
-  if (!response.ok) {
-    return { ok: false, rejection: await readRejection(response) }
-  }
-  return { ok: true, value: (await response.json()) as RestoreResult }
 }
 
 /** The configured entries of the history visibility with the version of the settings. */
@@ -143,11 +110,7 @@ export interface HistoryVisibilityConfig {
 
 /** GET /admin/history-visibility: the configured entries; a pair that is not listed is `show-restricted`. */
 export async function fetchHistoryVisibility(fetchFn: typeof fetch = fetch): Promise<HistoryVisibilityConfig> {
-  const response = await fetchFn(HISTORY_VISIBILITY, { credentials: 'same-origin', headers: JSON_HEADERS })
-  if (!response.ok) {
-    throw new RequestRejected(await readRejection(response))
-  }
-  const body = (await response.json()) as { entries: HistoryVisibilityEntry[]; version: number }
+  const body = orThrow(await api(fetchFn).get('/admin/history-visibility'))
   return { entries: body.entries, version: body.version }
 }
 
@@ -161,21 +124,6 @@ export async function updateHistoryVisibility(
   version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: true; value: HistoryVisibilityConfig } | { ok: false; rejection: Rejection }> {
-  const csrfToken = currentCsrfToken()
-  const response = await fetchFn(HISTORY_VISIBILITY, {
-    method: 'PUT',
-    credentials: 'same-origin',
-    headers: {
-      ...JSON_HEADERS,
-      'Content-Type': 'application/json',
-      'If-Match': ifMatch(version),
-      ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}),
-    },
-    body: JSON.stringify({ entries }),
-  })
-  if (!response.ok) {
-    return { ok: false, rejection: await readRejection(response) }
-  }
-  const body = (await response.json()) as { entries: HistoryVisibilityEntry[]; version: number }
-  return { ok: true, value: { entries: body.entries, version: body.version } }
+  const outcome = await api(fetchFn).put('/admin/history-visibility', { body: { entries }, version })
+  return outcome.ok ? { ok: true, value: { entries: outcome.value.entries, version: outcome.value.version } } : outcome
 }

@@ -1,6 +1,5 @@
 import type { components } from './generated/schema'
-import { readRejection } from './problem'
-import type { Outcome } from './session'
+import { api, type Outcome } from './client'
 
 // The details of one entity (SCR-012; change us-066-lineage-view): its values and counts, its connections of one
 // type and direction, its diagram usages, the details in the state of a solution, and the entity search.
@@ -27,19 +26,9 @@ export interface EntitySubject {
   connection?: boolean
 }
 
-const JSON_HEADERS = { Accept: 'application/json, application/problem+json' }
-
-async function read<T>(path: string, fetchFn: typeof fetch): Promise<Outcome<T>> {
-  const response = await fetchFn(path, { credentials: 'same-origin', headers: JSON_HEADERS })
-  if (response.ok) {
-    return { ok: true, value: (await response.json()) as T }
-  }
-  return { ok: false, rejection: await readRejection(response) }
-}
-
 /** GET /entities/{id}/details: 404 for an unknown entity and for a deleted one without `entity:restore`. */
 export function fetchEntityDetails(id: number, fetchFn: typeof fetch = fetch): Promise<Outcome<EntityDetails>> {
-  return read<EntityDetails>(`/api/v1/entities/${id}/details`, fetchFn)
+  return api(fetchFn).get('/entities/{id}/details', { path: { id } })
 }
 
 /** GET /solutions/{id}/entity-details: the entity, or a proposed one by its delta, in the state of the solution. */
@@ -48,8 +37,10 @@ export function fetchSolutionEntityDetails(
   subject: Pick<EntitySubject, 'entityId' | 'deltaId'>,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<SolutionEntityDetails>> {
-  const query = subject.deltaId ? `deltaId=${encodeURIComponent(subject.deltaId)}` : `entityId=${subject.entityId}`
-  return read<SolutionEntityDetails>(`/api/v1/solutions/${encodeURIComponent(solutionId)}/entity-details?${query}`, fetchFn)
+  return api(fetchFn).get('/solutions/{id}/entity-details', {
+    path: { id: solutionId },
+    query: subject.deltaId ? { deltaId: subject.deltaId } : { entityId: subject.entityId },
+  })
 }
 
 /** GET /entities/{id}/connections: one page of the connections of a type and direction, in a solution with its state. */
@@ -60,11 +51,17 @@ export function listEntityConnections(
   options: { page?: number; pageSize?: number; cursor?: string | null; solutionId?: string } = {},
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<EntityConnectionPage>> {
-  const query = new URLSearchParams({ metatypeId, direction, pageSize: String(options.pageSize ?? ENTITY_VIEW_LIMITS.pageSize) })
-  if (options.solutionId) query.set('solutionId', options.solutionId)
-  if (options.page) query.set('page', String(options.page))
-  if (options.cursor) query.set('cursor', options.cursor)
-  return read<EntityConnectionPage>(`/api/v1/entities/${id}/connections?${query.toString()}`, fetchFn)
+  return api(fetchFn).get('/entities/{id}/connections', {
+    path: { id },
+    query: {
+      metatypeId,
+      direction,
+      pageSize: options.pageSize ?? ENTITY_VIEW_LIMITS.pageSize,
+      solutionId: options.solutionId || undefined,
+      page: options.page || undefined,
+      cursor: options.cursor || undefined,
+    },
+  })
 }
 
 /** GET /entities/{id}/diagram-usages: one page of the diagrams that show the entity. */
@@ -73,10 +70,10 @@ export function listEntityDiagramUsages(
   options: { page?: number; pageSize?: number; cursor?: string | null } = {},
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<EntityDiagramUsagePage>> {
-  const query = new URLSearchParams({ pageSize: String(options.pageSize ?? ENTITY_VIEW_LIMITS.pageSize) })
-  if (options.page) query.set('page', String(options.page))
-  if (options.cursor) query.set('cursor', options.cursor)
-  return read<EntityDiagramUsagePage>(`/api/v1/entities/${id}/diagram-usages?${query.toString()}`, fetchFn)
+  return api(fetchFn).get('/entities/{id}/diagram-usages', {
+    path: { id },
+    query: { pageSize: options.pageSize ?? ENTITY_VIEW_LIMITS.pageSize, page: options.page || undefined, cursor: options.cursor || undefined },
+  })
 }
 
 /** GET /views/entities: the active element entities whose name contains the term, for the start of a lineage. */
@@ -85,8 +82,11 @@ export function searchEntities(
   options: { metatypeId?: string; pageSize?: number } = {},
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<EntitySearchPage>> {
-  const query = new URLSearchParams({ pageSize: String(options.pageSize ?? ENTITY_VIEW_LIMITS.searchPageSize) })
-  if (term.trim().length > 0) query.set('q', term.trim())
-  if (options.metatypeId) query.set('metatypeId', options.metatypeId)
-  return read<EntitySearchPage>(`/api/v1/views/entities?${query.toString()}`, fetchFn)
+  return api(fetchFn).get('/views/entities', {
+    query: {
+      pageSize: options.pageSize ?? ENTITY_VIEW_LIMITS.searchPageSize,
+      q: term.trim().length > 0 ? term.trim() : undefined,
+      metatypeId: options.metatypeId || undefined,
+    },
+  })
 }
