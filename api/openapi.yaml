@@ -14237,7 +14237,7 @@ paths:
         The visibility of every property definition that is not retired, ordered by name,
         with its translated label and the metatypes that map it today (US-124, REQ-124).
         Only security administration reads it (`visibility:configure`, REQ-161).
-      tags: [Admin]
+      tags: [Visibility]
       x-oea-authorization: {"access": "permission", "permissions": ["visibility:configure"]}
       responses:
         '200':
@@ -14265,7 +14265,7 @@ paths:
         retired or repeated property is `[i].propertyDefId`. A changed property gets a new
         `version` and the audit event `visibility.changed`, flagged as self-benefiting when it
         adds a role the acting person holds (SoD-6). The answer lists the changed entries.
-      tags: [Admin]
+      tags: [Visibility]
       x-oea-authorization: {"access": "permission", "permissions": ["visibility:configure"]}
       parameters:
         - $ref: '#/components/parameters/IfMatchRequiredHeader'
@@ -14303,7 +14303,7 @@ paths:
         The entity type whose elements represent persons (us-127-connection-scoped-visibility
         D2): a person account is linked to such an element (`setPersonEntityLink`), and
         connection-scoped visibility starts from it. `null` while none is set.
-      tags: [Admin]
+      tags: [Visibility]
       x-oea-authorization: {"access": "permission", "permissions": ["visibility:configure"]}
       responses:
         '200':
@@ -14323,7 +14323,7 @@ paths:
         Sets or unsets the person metatype; only an element metatype (a connection metatype or
         an unknown one → `422` naming `metatypeId`). Links to elements of another entity type
         stay stored but grant no scope. Audited as `visibility.person-metatype-changed`.
-      tags: [Admin]
+      tags: [Visibility]
       x-oea-authorization: {"access": "permission", "permissions": ["visibility:configure"]}
       parameters:
         - $ref: '#/components/parameters/IfMatchRequiredHeader'
@@ -14358,7 +14358,7 @@ paths:
         `idp-subject`) through which an account is linked to a person element (change
         us-075-lane-assignments, REQ-127). Both are null while no mapping is set. Read only, not
         audited.
-      tags: [Admin]
+      tags: [Visibility]
       x-oea-authorization: {"access": "permission", "anyOfPermissions": ["visibility:configure", "person:manage"]}
       responses:
         '200':
@@ -14383,7 +14383,7 @@ paths:
         `role-restricted` with 422 naming `mode`. Every change recomputes the links through the
         mapping and is audited as `visibility.person-link-mapping-changed`; a request that
         would give the acting person's own account a new link is 403 (SoD-1).
-      tags: [Admin]
+      tags: [Visibility]
       x-oea-authorization: {"access": "permission", "permissions": ["visibility:configure"]}
       parameters:
         - $ref: '#/components/parameters/IfMatchRequiredHeader'
@@ -14414,7 +14414,7 @@ paths:
       operationId: listTRMEntries
       summary: Technology Reference Model (SCR-033)
       description: 'Lists the entries of the Technology Reference Model. Not implemented yet. Requires entity:read.'
-      tags: [Admin]
+      tags: [Enterprise Continuum]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
       x-oea-status: planned
       parameters:
@@ -14446,7 +14446,7 @@ paths:
       operationId: createTRMEntry
       summary: Create TRM entry (SCR-033)
       description: 'Creates an entry of the Technology Reference Model. Not implemented yet. Requires entity:write.'
-      tags: [Admin]
+      tags: [Enterprise Continuum]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
       x-oea-status: planned
       requestBody:
@@ -14472,7 +14472,7 @@ paths:
       operationId: updateTRMEntry
       summary: Update TRM entry (SCR-033)
       description: 'Updates one entry of the Technology Reference Model. Not implemented yet. Requires entity:write.'
-      tags: [Admin]
+      tags: [Enterprise Continuum]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
       x-oea-status: planned
       parameters:
@@ -14502,7 +14502,7 @@ paths:
       operationId: deleteTRMEntry
       summary: Delete TRM entry (SCR-033)
       description: 'Deletes one entry of the Technology Reference Model. Not implemented yet. Requires entity:write.'
-      tags: [Admin]
+      tags: [Enterprise Continuum]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
       x-oea-status: planned
       parameters:
@@ -14521,7 +14521,7 @@ paths:
       operationId: getContinuumConfig
       summary: Continuum configuration (SCR-034)
       description: 'Returns the configuration of the Architecture Continuum. Not implemented yet. Requires entity:read or metamodel:write.'
-      tags: [Admin]
+      tags: [Enterprise Continuum]
       x-oea-authorization: {"access": "permission", "anyOfPermissions": ["entity:read", "metamodel:write"]}
       x-oea-status: planned
       responses:
@@ -14548,7 +14548,7 @@ paths:
       operationId: updateContinuumConfig
       summary: Update continuum configuration (SCR-034)
       description: 'Replaces the configuration of the Architecture Continuum. Not implemented yet. Requires metamodel:write.'
-      tags: [Admin]
+      tags: [Enterprise Continuum]
       x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
       x-oea-status: planned
       requestBody:
@@ -14582,7 +14582,7 @@ paths:
       operationId: importContinuumPackage
       summary: Import continuum package (SCR-035)
       description: 'Imports a continuum package. Not implemented yet. Requires metamodel:write.'
-      tags: [Admin]
+      tags: [Enterprise Continuum]
       x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
       x-oea-status: planned
       requestBody:
@@ -14622,7 +14622,7 @@ paths:
       operationId: getConformanceResult
       summary: Conformance analysis (SCR-036)
       description: Checks all active entities against current metamodel rules.
-      tags: [Admin]
+      tags: [Enterprise Continuum]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
       x-oea-status: planned
       parameters:
@@ -14650,7 +14650,7 @@ paths:
       operationId: listAuthProviders
       summary: List auth providers (SCR-037)
       description: 'Lists the configured authentication providers. Secrets are never returned. Requires auth-config:manage.'
-      tags: [Admin]
+      tags: [Authentication]
       x-oea-authorization: {"access": "permission", "permissions": ["auth-config:manage"]}
       responses:
         '200':
@@ -14667,7 +14667,7 @@ paths:
       operationId: createAuthProvider
       summary: Create auth provider (SCR-037)
       description: 'Creates an authentication provider. Requires auth-config:manage. Answers 400 or 422 if the request is invalid.'
-      tags: [Admin]
+      tags: [Authentication]
       x-oea-authorization: {"access": "permission", "permissions": ["auth-config:manage"]}
       requestBody:
         required: true
@@ -14692,7 +14692,7 @@ paths:
       operationId: getAuthProvider
       summary: Auth provider detail (SCR-037)
       description: 'Returns one authentication provider. Secrets are never returned. Requires auth-config:manage. Answers 404 if the provider does not exist.'
-      tags: [Admin]
+      tags: [Authentication]
       x-oea-authorization: {"access": "permission", "permissions": ["auth-config:manage"]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
@@ -14717,7 +14717,7 @@ paths:
       operationId: updateAuthProvider
       summary: Update auth provider (SCR-037)
       description: 'Updates one authentication provider. Requires auth-config:manage. Answers 404 if the provider does not exist and 400 if the request is invalid.'
-      tags: [Admin]
+      tags: [Authentication]
       x-oea-authorization: {"access": "permission", "permissions": ["auth-config:manage"]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
@@ -14748,7 +14748,7 @@ paths:
       operationId: deleteAuthProvider
       summary: Delete auth provider (SCR-037)
       description: 'Deletes one authentication provider. Not implemented yet. Requires auth-config:manage.'
-      tags: [Admin]
+      tags: [Authentication]
       x-oea-authorization: {"access": "permission", "permissions": ["auth-config:manage"]}
       x-oea-status: planned
       parameters:
@@ -14771,7 +14771,7 @@ paths:
       operationId: testAuthProvider
       summary: Test auth provider connection (SCR-037)
       description: 'Tests the connection to one authentication provider without changing it. Not implemented yet. Requires auth-config:manage.'
-      tags: [Admin]
+      tags: [Authentication]
       x-oea-authorization: {"access": "permission", "permissions": ["auth-config:manage"]}
       x-oea-status: planned
       parameters:
@@ -14796,7 +14796,7 @@ paths:
       description: |
         The local account created by the bootstrapping (UC-02). It is reactivated only by the
         break-glass command `admin recover` inside the backend container.
-      tags: [Admin]
+      tags: [Authentication]
       x-oea-authorization: {"access": "permission", "permissions": ["auth-config:manage"]}
       responses:
         '200':
@@ -14820,7 +14820,7 @@ paths:
         least once (`lastMatchedAt`). An already deactivated account is answered with `200`
         unchanged. Audited as `system-admin-account.deactivated` (outcome `success` or
         `denied`).
-      tags: [Admin]
+      tags: [Authentication]
       x-oea-authorization: {"access": "permission", "permissions": ["auth-config:manage"]}
       responses:
         '200':
@@ -14842,7 +14842,7 @@ paths:
       operationId: listServiceAccounts
       summary: List service accounts
       description: All service accounts of the instance (person_type=service-account).
-      tags: [Admin]
+      tags: [Service Accounts]
       x-oea-authorization: {"access": "permission", "permissions": ["service-account:manage"]}
       parameters:
         - name: active
@@ -14872,7 +14872,7 @@ paths:
         flagged `assignableToServiceAccounts` (SoD-4); otherwise `422` naming the role,
         nothing is created and the denial is audited as `authz.denied`.
         Audited as `service-account.created`.
-      tags: [Admin]
+      tags: [Service Accounts]
       x-oea-authorization: {"access": "permission", "permissions": ["service-account:manage"], "conditions": [{"when": "request body sets or changes roles", "permissions": ["role:assign"]}]}
       requestBody:
         required: true
@@ -14907,7 +14907,7 @@ paths:
       operationId: getServiceAccount
       summary: Service account detail
       description: 'Returns one service account. Credentials are never returned. Requires service-account:manage. Answers 404 if the service account does not exist.'
-      tags: [Admin]
+      tags: [Service Accounts]
       x-oea-authorization: {"access": "permission", "permissions": ["service-account:manage"]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
@@ -14936,7 +14936,7 @@ paths:
         become local role assignments (`role.assigned`), removed roles revoke their
         assignment (`role.revoked`). `secretValidityDays` is ignored. Audited as
         `service-account.updated`.
-      tags: [Admin]
+      tags: [Service Accounts]
       x-oea-authorization: {"access": "permission", "permissions": ["service-account:manage"], "conditions": [{"when": "request body sets or changes roles", "permissions": ["role:assign"]}]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
@@ -14984,7 +14984,7 @@ paths:
         every granted role assignment is revoked. There is no reactivation. Needs an
         authentication within the last 5 minutes (REQ-172). Audited as
         `service-account.deactivated`.
-      tags: [Admin]
+      tags: [Service Accounts]
       x-oea-authorization: {"access": "permission", "permissions": ["service-account:manage"]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
@@ -15020,7 +15020,7 @@ paths:
         marked `rotated` and is invalid immediately. The new secret is returned once in
         plaintext and expires after `secretValidityDays`. Needs an authentication within
         the last 5 minutes (REQ-172). Audited as `service-account.secret-rotated`.
-      tags: [Admin]
+      tags: [Service Accounts]
       x-oea-authorization: {"access": "permission", "permissions": ["service-account:manage"]}
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
@@ -15061,7 +15061,7 @@ paths:
       operationId: getSystemSettings
       summary: System settings (SCR-038)
       description: 'Returns the system settings of the instance. Not implemented yet. Requires settings:manage.'
-      tags: [Admin]
+      tags: [System Settings]
       x-oea-authorization: {"access": "permission", "permissions": ["settings:manage"]}
       x-oea-status: planned
       responses:
@@ -15077,7 +15077,7 @@ paths:
       operationId: updateSystemSettings
       summary: Update system settings (SCR-038)
       description: 'Replaces the system settings of the instance. Not implemented yet. Requires settings:manage.'
-      tags: [Admin]
+      tags: [System Settings]
       x-oea-authorization: {"access": "permission", "permissions": ["settings:manage"]}
       x-oea-status: planned
       requestBody:
@@ -15103,7 +15103,7 @@ paths:
       operationId: getSecondFactorPolicy
       summary: Enforcement of a second factor and exempt roles (US-031, US-028)
       description: 'Returns whether a second factor is enforced and which roles are exempt. Requires settings:manage.'
-      tags: [Admin]
+      tags: [Authentication]
       x-oea-authorization: {"access": "permission", "permissions": ["settings:manage"]}
       responses:
         '200':
@@ -15124,7 +15124,7 @@ paths:
         `enforced` is `false` while the operator forces it, or if `exemptRoles` contains an
         unknown role or a role with an admin-class permission (REQ-029 AC4, AC6). Audited as
         `settings.second-factor-policy-changed` with the old and the new values.
-      tags: [Admin]
+      tags: [Authentication]
       x-oea-authorization: {"access": "permission", "permissions": ["settings:manage"]}
       parameters:
         - $ref: '#/components/parameters/IfMatchRequiredHeader'
@@ -15155,7 +15155,7 @@ paths:
       operationId: getPasswordPolicy
       summary: Password policy, operator floors and the switch of password login of persons (US-027)
       description: 'Returns the password policy, the operator floors it must respect and the switch for password login of persons. Requires settings:manage.'
-      tags: [Admin]
+      tags: [Authentication]
       x-oea-authorization: {"access": "permission", "permissions": ["settings:manage"]}
       responses:
         '200':
@@ -15178,7 +15178,7 @@ paths:
         minimum length is shorter than the number of required character types (REQ-028 AC4),
         or `personPasswordLogin` is `true` while the operator does not permit it. Audited as
         `settings.password-policy-changed` with the old and the new values.
-      tags: [Admin]
+      tags: [Authentication]
       x-oea-authorization: {"access": "permission", "permissions": ["settings:manage"]}
       parameters:
         - $ref: '#/components/parameters/IfMatchRequiredHeader'
@@ -16231,7 +16231,7 @@ paths:
       description: |
         The configured entries of the history visibility (US-098, REQ-098), ordered by role and
         metatype. Only security administration reads it (`visibility:configure`, REQ-161).
-      tags: [Admin]
+      tags: [Visibility]
       x-oea-authorization: {"access": "permission", "permissions": ["visibility:configure"]}
       responses:
         '200':
@@ -16254,7 +16254,7 @@ paths:
         entry whose mode changes is audited as `visibility.history-changed`, flagged as
         self-benefiting when it sets a role the caller holds to `show-restricted` (SoD-6). The
         answer is the new configuration.
-      tags: [Admin]
+      tags: [Visibility]
       x-oea-authorization: {"access": "permission", "permissions": ["visibility:configure"]}
       parameters:
         - $ref: '#/components/parameters/IfMatchRequiredHeader'
@@ -16285,7 +16285,7 @@ paths:
       operationId: getPropertyVisibilityOverride
       summary: Property visibility override role list (REQ-128)
       description: 'Returns the roles that may read properties regardless of the visibility restriction. The list is empty by default. Requires visibility:configure.'
-      tags: [Admin]
+      tags: [Visibility]
       x-oea-authorization: {"access": "permission", "permissions": ["visibility:configure"]}
       responses:
         '200':
@@ -16306,7 +16306,7 @@ paths:
         counts once. Takes effect at once. A change is audited as `visibility.override-changed`
         with the old and new list, flagged `selfBenefiting` when it adds a role the caller
         holds (SoD-6); the same list again writes no event.
-      tags: [Admin]
+      tags: [Visibility]
       x-oea-authorization: {"access": "permission", "permissions": ["visibility:configure"]}
       parameters:
         - $ref: '#/components/parameters/IfMatchRequiredHeader'
@@ -17331,7 +17331,7 @@ paths:
         metatypes, property definitions, viewpoints, shape assignments, i18n labels.
         Serves as the basis for metamodel libraries and the upsert workflow
         of external systems (externalId namespace, metatype IDs).
-      tags: [Admin]
+      tags: [Metamodel Packages]
       x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
       x-oea-status: planned
       parameters:
@@ -17376,7 +17376,7 @@ paths:
         `viewpointsCreated`, `viewpointsUpdated` and `viewpointsDeleted` (the IDs) and
         `diagramsDeleted`.
         `shapeAssignments` are not supported (422).
-      tags: [Admin]
+      tags: [Metamodel Packages]
       x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
       requestBody:
         required: true
@@ -17422,7 +17422,7 @@ paths:
         definitions, imported on its own or next to the other package, US-074, REQ-076) and
         `oea-starter-togaf-classic` (eight metatypes). The position of a package in the list is not
         stable; clients look a package up by its identifier.
-      tags: [Admin]
+      tags: [Metamodel Packages]
       x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
       responses:
         '200':
@@ -17445,7 +17445,7 @@ paths:
         Packages can be imported in any order and next to each other, also into an instance that has
         metatypes already; a name that another package or the organization uses gives 409 and imports
         nothing.
-      tags: [Admin]
+      tags: [Metamodel Packages]
       x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
       parameters:
         - name: packageId
@@ -17478,7 +17478,7 @@ paths:
         Which shape/icon does which metatype get in this viewpoint?
         Writing systems and the diagram editor load this palette to
         display entities correctly without hard-coding shape knowledge.
-      tags: [Admin]
+      tags: [Viewpoints]
       x-oea-authorization: {"access": "permission", "anyOfPermissions": ["entity:read", "viewpoint:manage"]}
       x-oea-status: planned
       parameters:
@@ -17508,7 +17508,7 @@ paths:
       operationId: updateShapePalette
       summary: Update shape palette
       description: 'Replaces the shape palette of one viewpoint. Not implemented yet. Requires viewpoint:manage.'
-      tags: [Admin]
+      tags: [Viewpoints]
       x-oea-authorization: {"access": "permission", "permissions": ["viewpoint:manage"]}
       x-oea-status: planned
       parameters:
@@ -17902,8 +17902,18 @@ tags:
       (REQ-162). `?dryRun=true` available on batch and validate endpoints.
   - name: Metamodel
     description: Metatypes, property definitions and mappings (SCR-030)
-  - name: Admin
-    description: Administration screens (SCR-031–038)
+  - name: Visibility
+    description: Who sees and writes property values and the change history - property visibility, override roles, person metatype and link mapping, history visibility (US-098, SCR-032, SCR-040)
+  - name: Authentication
+    description: Identity providers, the local system administrator account and the password and second-factor policies (US-013, US-027, US-031, SCR-037)
+  - name: Service Accounts
+    description: Service accounts for external systems and their credentials (US-142, SCR-041)
+  - name: Metamodel Packages
+    description: Starter packages and the import and export of metamodel packages (US-033, SCR-030)
+  - name: Enterprise Continuum
+    description: Technical reference model, continuum configuration and conformance (planned)
+  - name: System Settings
+    description: Instance-wide system settings (planned, SCR-038)
   - name: Audit
     description: Compliance audit log, SIEM export, integrity status and retention (ADR-024, ADR-033, SCR-054)
   - name: Portal

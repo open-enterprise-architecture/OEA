@@ -27,15 +27,24 @@ def body(schema: dict) -> dict:
     return {"requestBody": {"content": {"application/json": {"schema": schema}}}}
 
 
-def bundle(operations: dict | None = None, schemas: dict | None = None) -> dict:
-    """A bundle with one path per operation id: {operationId: (method, operation)}."""
+def bundle(operations: dict | None = None, schemas: dict | None = None, tags: list[str] | None = None) -> dict:
+    """A bundle with one path per operation id: {operationId: (method, operation)}.
+
+    An operation without `tags` carries the tag `T`; the tag list declares the tags the operations carry,
+    or `tags` if given.
+    """
     paths = {}
+    used: list[str] = []
     for operation_id, (method, operation) in (operations or {}).items():
+        operation = {"tags": ["T"], **operation}
+        used.extend(t for t in operation["tags"] if t not in used)
         paths[f"/{operation_id}"] = {method: {"operationId": operation_id, **operation}}
     parameters = {"IfMatchRequiredHeader": {"name": "If-Match", "in": "header", "required": True,
                                             "schema": {"type": "string"}},
                   "UuidIdParam": {"name": "id", "in": "path", "required": True, "schema": {"type": "string"}}}
-    return {"paths": paths, "components": {"schemas": schemas or {}, "parameters": parameters}}
+    declared = used if tags is None else tags
+    return {"paths": paths, "tags": [{"name": name} for name in declared],
+            "components": {"schemas": schemas or {}, "parameters": parameters}}
 
 
 def run(data: dict, ids: dict | None = None, gaps: dict | None = None, envelopes: dict | None = None) -> list[str]:
@@ -260,12 +269,14 @@ class IfMatchTests(unittest.TestCase):
             self.assertIn("optional If-Match", errors[0])
 
     def test_own_resource_under_me_needs_no_if_match(self) -> None:
-        data = {"paths": {"/me/preferences": {"put": {"operationId": "a"}}}, "components": {}}
+        data = {"paths": {"/me/preferences": {"put": {"operationId": "a", "tags": ["T"]}}},
+                "tags": [{"name": "T"}], "components": {}}
         self.assertEqual(run(data), [])
 
     def test_path_next_to_me_is_not_exempt(self) -> None:
-        data = {"paths": {"/me": {"put": {"operationId": "a"}}, "/media/x": {"delete": {"operationId": "b"}}},
-                "components": {}}
+        data = {"paths": {"/me": {"put": {"operationId": "a", "tags": ["T"]}},
+                          "/media/x": {"delete": {"operationId": "b", "tags": ["T"]}}},
+                "tags": [{"name": "T"}], "components": {}}
         self.assertEqual(len(run(data)), 2)
 
     def test_planned_write_is_exempt(self) -> None:
@@ -287,6 +298,42 @@ class IfMatchTests(unittest.TestCase):
         errors = run(data)
         self.assertEqual(len(errors), 1)
         self.assertIn("optional", errors[0])
+
+
+def tag_errors(data: dict) -> list[str]:
+    return [error for error in run(data) if error.startswith("tag rule")]
+
+
+class TagTests(unittest.TestCase):
+    @staticmethod
+    def one(tags: list[str], declared: list[str] | None = None) -> dict:
+        return bundle({"listThings": ("get", {"tags": tags})}, tags=declared)
+
+    def test_one_declared_tag_is_accepted(self) -> None:
+        self.assertEqual(tag_errors(self.one(["A"])), [])
+
+    def test_wrong_tag_count_is_rejected_and_names_the_operation(self) -> None:
+        for tags in ([], ["A", "B"]):
+            with self.subTest(tags=tags):
+                errors = tag_errors(self.one(tags, ["A", "B"]))
+                self.assertTrue(any("listThings" in error and f"{len(tags)} tags" in error for error in errors),
+                                errors)
+
+    def test_missing_tags_key_is_rejected(self) -> None:
+        data = self.one(["A"])
+        del data["paths"]["/listThings"]["get"]["tags"]
+        self.assertTrue(any("listThings" in error for error in tag_errors(data)))
+
+    def test_undeclared_tag_is_rejected_and_named(self) -> None:
+        errors = tag_errors(self.one(["A"], []))
+        self.assertEqual(len(errors), 1)
+        self.assertIn("tag A", errors[0])
+        self.assertIn("not declared", errors[0])
+
+    def test_declared_tag_without_operation_is_rejected_and_named(self) -> None:
+        errors = tag_errors(self.one(["A"], ["A", "Unused"]))
+        self.assertEqual(len(errors), 1)
+        self.assertIn("Unused", errors[0])
 
 
 class ContractTests(unittest.TestCase):

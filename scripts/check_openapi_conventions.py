@@ -17,6 +17,8 @@ Fails (exit code 1) if
 - an implemented ``PUT``, ``PATCH`` or ``DELETE`` outside ``/me/`` has no required ``If-Match`` header,
   an operation with a required ``If-Match`` lacks the responses 412 and 428, or an operation uses an
   optional ``If-Match`` (ADR-052; planned operations are exempt from the first rule only),
+- an operation does not carry exactly one tag, its tag is not declared in the top-level tag list, or a declared
+  tag has no operation (one domain tag per operation; with `useTags` every tag generates one Java interface),
 - an allowlist entry matches no violation any more (the element is gone or follows the rule now).
   The allowlists therefore can only shrink.
 
@@ -269,6 +271,29 @@ def if_match_violations(bundle: dict) -> list[str]:
     return errors
 
 
+def tag_violations(bundle: dict) -> list[str]:
+    """Violations of the rule: exactly one declared tag per operation, no declared tag without operation."""
+    errors: list[str] = []
+    declared = {tag["name"] for tag in bundle.get("tags", [])}
+    used: set[str] = set()
+    for path, item in bundle.get("paths", {}).items():
+        for method in HTTP_METHODS:
+            operation = item.get(method)
+            if operation is None:
+                continue
+            name = f"{method.upper()} {path} ({operation['operationId']})"
+            tags = operation.get("tags", [])
+            if len(tags) != 1:
+                errors.append(f"operation with {len(tags)} tags, it needs exactly one: {name}")
+                continue
+            used.add(tags[0])
+            if tags[0] not in declared:
+                errors.append(f"tag {tags[0]} of {name} is not declared in the tag list")
+    for tag in sorted(declared - used):
+        errors.append(f"tag {tag} is declared but no operation carries it")
+    return errors
+
+
 def apply_allowlist(rule: str, found: set[str], allowlist: dict[str, str], errors: list[str]) -> None:
     for key in sorted(found - allowlist.keys()):
         errors.append(f"{rule}: {key}")
@@ -285,6 +310,7 @@ def check(bundle: dict, id_allowlist: dict[str, str], gap_allowlist: dict[str, s
     apply_allowlist("page envelope without an items array", envelopes_without_items(bundle), envelope_allowlist,
                     errors)
     errors.extend(f"If-Match rule: {error}" for error in if_match_violations(bundle))
+    errors.extend(f"tag rule: {error}" for error in tag_violations(bundle))
     return errors
 
 
