@@ -1,9 +1,10 @@
 package io.oea.app.history;
 
+import io.oea.app.shared.InvalidInputException;
 import java.util.List;
 
 /** A history read with {@code from} after {@code to}, or with a cursor of another query (400). */
-public class InvalidHistoryQueryException extends RuntimeException {
+public class InvalidHistoryQueryException extends InvalidInputException {
 
 	private final List<String> fields;
 
@@ -15,6 +16,21 @@ public class InvalidHistoryQueryException extends RuntimeException {
 	/** The rejected parameters, for {@code invalidFields}. */
 	public List<String> getFields() {
 		return this.fields;
+	}
+
+	@Override
+	public Kind kind() {
+		return Kind.REQUEST;
+	}
+
+	@Override
+	public String title() {
+		return "Invalid query";
+	}
+
+	@Override
+	public List<String> invalidFields() {
+		return getFields();
 	}
 
 }

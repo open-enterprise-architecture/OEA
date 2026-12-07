@@ -1,12 +1,13 @@
 package io.oea.app.navigation;
 
+import io.oea.app.shared.InvalidInputException;
 import java.util.List;
 
 /**
  * A change of the navigation tree is invalid: a field such as {@code name}, {@code parentId} or
  * {@code referenceId}, or the deletion of the root (without field). Nothing was stored.
  */
-public class InvalidTreeException extends RuntimeException {
+public class InvalidTreeException extends InvalidInputException {
 
 	private final List<String> invalidFields;
 
@@ -29,6 +30,21 @@ public class InvalidTreeException extends RuntimeException {
 
 	public List<String> getInvalidFields() {
 		return this.invalidFields;
+	}
+
+	@Override
+	public Kind kind() {
+		return Kind.CONTENT;
+	}
+
+	@Override
+	public String title() {
+		return "Invalid navigation tree change";
+	}
+
+	@Override
+	public List<String> invalidFields() {
+		return getInvalidFields();
 	}
 
 }

@@ -41,7 +41,7 @@ public class SolutionEntityDetails {
 
 	private final SolutionDiff diff;
 
-	private final SolutionDeltas deltas;
+	private final SolutionDeltaReads deltas;
 
 	private final PlateauContentStore content;
 
@@ -59,7 +59,7 @@ public class SolutionEntityDetails {
 
 	private final MetatypeStore metatypes;
 
-	SolutionEntityDetails(Solutions solutions, SolutionLandscape landscape, SolutionDiff diff, SolutionDeltas deltas,
+	SolutionEntityDetails(Solutions solutions, SolutionLandscape landscape, SolutionDiff diff, SolutionDeltaReads deltas,
 			PlateauContentStore content, DeltaStore deltaStore, EntityViews views, EntityValueRead valueRead,
 			PropertyAccess access, EntityViewStore viewStore, EntityStore entities, MetatypeStore metatypes) {
 		this.solutions = solutions;

@@ -4,17 +4,9 @@ import io.oea.api.generated.model.ValidationError;
 import io.oea.api.identity.OAuthErrorResponse;
 import io.oea.api.identity.OAuthRequestException;
 import io.oea.app.login.AccessTokens;
-import io.oea.app.access.AccessConflictException;
-import io.oea.app.access.InvalidServiceAccountException;
-import io.oea.app.access.InvalidStatusTransitionException;
-import io.oea.app.access.LastAdminPathException;
-import io.oea.app.access.LastSecondFactorException;
-import io.oea.app.access.PasswordAlreadySetException;
-import io.oea.app.access.PasswordPolicyUnsatisfiableException;
 import io.oea.app.access.PasswordPolicyViolationException;
 import io.oea.app.access.PasswordResets;
 import io.oea.app.access.SelfAdministrationException;
-import io.oea.app.access.SodConflictException;
 import io.oea.app.catalog.CatalogQueryTimeoutException;
 import io.oea.app.catalog.InvalidCatalogException;
 import io.oea.app.catalog.InvalidCatalogQueryException;
@@ -25,11 +17,9 @@ import io.oea.app.diagramview.DiagramViewException;
 import io.oea.app.entity.AtomicBatchFailedException;
 import io.oea.app.entity.BatchRejectedException;
 import io.oea.app.entity.ConnectionRejectedException;
-import io.oea.app.hierarchy.InvalidHierarchyException;
 import io.oea.app.login.InvalidCredentialsException;
 import io.oea.app.login.InvalidPasskeyException;
 import io.oea.app.login.InvalidTotpCodeException;
-import io.oea.app.login.PasskeysUnavailableException;
 import io.oea.app.login.PasswordChange;
 import io.oea.app.login.SecondFactorRequiredException;
 import io.oea.app.metamodel.InvalidPackageException;
@@ -40,34 +30,22 @@ import io.oea.app.metamodel.PackageConflictException;
 import io.oea.app.metamodel.SolutionDecisionRequiredException;
 import io.oea.app.metamodel.PackageImporter;
 import io.oea.app.navigation.InvalidBrowserQueryException;
-import io.oea.app.navigation.InvalidTreeException;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.PermissionDenials;
 import io.oea.app.security.PermissionDeniedException;
 import io.oea.app.security.ReauthenticationRequiredException;
 import io.oea.app.security.SetupPhase;
-import io.oea.app.shared.InvalidAccessRequestException;
 import io.oea.app.solution.EntityDeletedException;
 import io.oea.app.entity.ConnectionNotRestorableException;
-import io.oea.app.entity.DeletedEntityException;
 import io.oea.app.entity.EntityBlockedException;
-import io.oea.app.entity.EntityNotDeletedException;
-import io.oea.app.entity.InvalidDeletionException;
 import io.oea.app.entity.EntityVersionConflictException;
-import io.oea.app.solution.InvalidPlateauException;
-import io.oea.app.solution.InvalidSolutionException;
-import io.oea.app.solution.PlateauInUseException;
-import io.oea.app.solution.PlateauNotNextException;
-import io.oea.app.solution.PlateauSolutionException;
-import io.oea.app.solution.InvalidSolutionQueryException;
-import io.oea.app.history.InvalidHistoryQueryException;
-import io.oea.app.history.InvalidRestoreSelectionException;
 import io.oea.app.history.NothingToRestoreException;
 import io.oea.app.history.PreconditionRequiredException;
 import io.oea.app.history.StaleEntityVersionException;
+import io.oea.app.shared.ConflictException;
+import io.oea.app.shared.InvalidInputException;
 import io.oea.app.shared.StaleVersionException;
 import io.oea.app.solution.MergeRequiredException;
-import io.oea.app.solution.SolutionCompletedException;
 import io.oea.config.security.OeaAuthentication;
 import io.oea.config.web.RequestSizeLimitFilter;
 import jakarta.servlet.http.HttpServletRequest;
@@ -210,37 +188,12 @@ public class ApiExceptionHandler {
 			.body(problem(HttpStatus.BAD_REQUEST, "invalid-totp-code", "Invalid code", "The code is not valid."));
 	}
 
-	@ExceptionHandler(AccessConflictException.class)
-	ResponseEntity<ProblemDetail> conflict(AccessConflictException ex) {
-		return ResponseEntity.status(HttpStatus.CONFLICT)
-			.body(problem(HttpStatus.CONFLICT, "conflict", "Conflict", ex.getMessage()));
-	}
-
-	@ExceptionHandler(InvalidStatusTransitionException.class)
-	ResponseEntity<ProblemDetail> invalidStatusTransition(InvalidStatusTransitionException ex) {
-		return ResponseEntity.status(HttpStatus.CONFLICT)
-			.body(problem(HttpStatus.CONFLICT, "invalid-status-transition", "Status change not allowed", ex.getMessage()));
-	}
-
-	@ExceptionHandler(PasswordAlreadySetException.class)
-	ResponseEntity<ProblemDetail> passwordAlreadySet(PasswordAlreadySetException ex) {
-		return ResponseEntity.status(HttpStatus.CONFLICT)
-			.body(problem(HttpStatus.CONFLICT, "password-already-set", "Password already set", ex.getMessage()));
-	}
-
 	@ExceptionHandler(PasswordPolicyViolationException.class)
 	ResponseEntity<ProblemDetail> passwordPolicyViolation(PasswordPolicyViolationException ex) {
 		ProblemDetail problem = problem(HttpStatus.UNPROCESSABLE_CONTENT, "password-policy-violation",
 				"Password policy not met", ex.getMessage());
 		problem.setProperty("invalidFields", ex.getRules());
 		return ResponseEntity.unprocessableContent().body(problem);
-	}
-
-	@ExceptionHandler(PasswordPolicyUnsatisfiableException.class)
-	ResponseEntity<ProblemDetail> passwordPolicyUnsatisfiable(PasswordPolicyUnsatisfiableException ex) {
-		return ResponseEntity.status(HttpStatus.CONFLICT)
-			.body(problem(HttpStatus.CONFLICT, "password-policy-unsatisfiable", "Password policy cannot be satisfied",
-					ex.getMessage()));
 	}
 
 	@ExceptionHandler(PasswordResets.AdminResetRestrictedException.class)
@@ -261,34 +214,10 @@ public class ApiExceptionHandler {
 			.body(problem(HttpStatus.FORBIDDEN, "invalid-credentials", "Password not changed", ex.getMessage()));
 	}
 
-	@ExceptionHandler(SodConflictException.class)
-	ResponseEntity<ProblemDetail> sodConflict(SodConflictException ex) {
-		return ResponseEntity.status(HttpStatus.CONFLICT)
-			.body(problem(HttpStatus.CONFLICT, "sod-conflict", "Separation of duties conflict", ex.getMessage()));
-	}
-
-	@ExceptionHandler(LastAdminPathException.class)
-	ResponseEntity<ProblemDetail> lastAdminPath(LastAdminPathException ex) {
-		return ResponseEntity.status(HttpStatus.CONFLICT)
-			.body(problem(HttpStatus.CONFLICT, "last-admin-path", "Last administration path", ex.getMessage()));
-	}
-
-	@ExceptionHandler(PasskeysUnavailableException.class)
-	ResponseEntity<ProblemDetail> passkeysUnavailable(PasskeysUnavailableException ex) {
-		return ResponseEntity.status(HttpStatus.CONFLICT)
-			.body(problem(HttpStatus.CONFLICT, "passkeys-unavailable", "Passkeys unavailable", ex.getMessage()));
-	}
-
 	@ExceptionHandler(InvalidPasskeyException.class)
 	ResponseEntity<ProblemDetail> invalidPasskey(InvalidPasskeyException ex) {
 		return ResponseEntity.badRequest()
 			.body(problem(HttpStatus.BAD_REQUEST, "invalid-passkey", "Invalid passkey", ex.getMessage()));
-	}
-
-	@ExceptionHandler(LastSecondFactorException.class)
-	ResponseEntity<ProblemDetail> lastSecondFactor(LastSecondFactorException ex) {
-		return ResponseEntity.status(HttpStatus.CONFLICT)
-			.body(problem(HttpStatus.CONFLICT, "last-second-factor", "Last second factor", ex.getMessage()));
 	}
 
 	/** The own account would get a link through the mapping: the request is rolled back, the denial audited here. */
@@ -311,12 +240,6 @@ public class ApiExceptionHandler {
 		return ResponseEntity.status(HttpStatus.FORBIDDEN).body(problem);
 	}
 
-	@ExceptionHandler(io.oea.app.rendering.DiagramRendering.NotConfiguredException.class)
-	ResponseEntity<ProblemDetail> renderingNotConfigured(io.oea.app.rendering.DiagramRendering.NotConfiguredException ex) {
-		return ResponseEntity.status(HttpStatus.CONFLICT)
-			.body(problem(HttpStatus.CONFLICT, "rendering-not-configured", "Rendering not configured", ex.getMessage()));
-	}
-
 	@ExceptionHandler(io.oea.app.rendering.DiagramRendering.RenderingFailedException.class)
 	ResponseEntity<ProblemDetail> renderingFailed(io.oea.app.rendering.DiagramRendering.RenderingFailedException ex) {
 		ProblemDetail problem = problem(HttpStatus.BAD_GATEWAY, "rendering-failed", "Rendering failed", ex.getMessage());
@@ -324,56 +247,10 @@ public class ApiExceptionHandler {
 		return ResponseEntity.status(HttpStatus.BAD_GATEWAY).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(problem);
 	}
 
-	@ExceptionHandler(InvalidAccessRequestException.class)
-	ResponseEntity<ProblemDetail> invalidAccessRequest(InvalidAccessRequestException ex) {
-		ProblemDetail problem = problem(HttpStatus.UNPROCESSABLE_CONTENT, "validation-failed", "Invalid request",
-				ex.getMessage());
-		problem.setProperty("invalidFields", ex.getFields());
-		return ResponseEntity.unprocessableContent().body(problem);
-	}
-
-	@ExceptionHandler(InvalidSolutionException.class)
-	ResponseEntity<ProblemDetail> invalidSolution(InvalidSolutionException ex) {
-		ProblemDetail problem = problem(HttpStatus.UNPROCESSABLE_CONTENT, "validation-failed", "Invalid solution",
-				ex.getMessage());
-		problem.setProperty("invalidFields", ex.getFields());
-		problem.setProperty("errors", ex.getErrors()
-			.stream()
-			.map((issue) -> Map.of("field", issue.field(), "code", issue.code(), "message", issue.message()))
-			.toList());
-		return ResponseEntity.unprocessableContent().body(problem);
-	}
-
 	/** A plateau or plateau reference that violates a rule (design D2, D3 of us-084-plateaus). */
-	@ExceptionHandler(InvalidPlateauException.class)
-	ResponseEntity<ProblemDetail> invalidPlateau(InvalidPlateauException ex) {
-		ProblemDetail problem = problem(HttpStatus.UNPROCESSABLE_CONTENT, "validation-failed", "Invalid plateau",
-				ex.getMessage());
-		problem.setProperty("invalidFields", ex.getFields());
-		return ResponseEntity.unprocessableContent().body(problem);
-	}
-
 	/** A new predecessor of a plateau that solutions target (design D2 of us-084-plateaus). */
-	@ExceptionHandler(PlateauInUseException.class)
-	ResponseEntity<ProblemDetail> plateauInUse(PlateauInUseException ex) {
-		return ResponseEntity.status(HttpStatus.CONFLICT)
-			.body(problem(HttpStatus.CONFLICT, "plateau-in-use", "Plateau in use", ex.getMessage()));
-	}
-
 	/** The go-live of a plateau that does not succeed the baseline (design D3 of us-086-plateau-go-live). */
-	@ExceptionHandler(PlateauNotNextException.class)
-	ResponseEntity<ProblemDetail> plateauNotNext(PlateauNotNextException ex) {
-		return ResponseEntity.status(HttpStatus.CONFLICT)
-			.body(problem(HttpStatus.CONFLICT, "plateau-not-next", "Plateau not next", ex.getMessage()));
-	}
-
 	/** The single go-live of a solution of a plateau (design D4 of us-086-plateau-go-live). */
-	@ExceptionHandler(PlateauSolutionException.class)
-	ResponseEntity<ProblemDetail> plateauSolution(PlateauSolutionException ex) {
-		return ResponseEntity.status(HttpStatus.CONFLICT)
-			.body(problem(HttpStatus.CONFLICT, "plateau-solution", "Plateau solution", ex.getMessage()));
-	}
-
 	/** A go-live with unresolved field conflicts (design D4 of us-152-solution-go-live). */
 	@ExceptionHandler(MergeRequiredException.class)
 	ResponseEntity<ProblemDetail> mergeRequired(MergeRequiredException ex) {
@@ -435,19 +312,7 @@ public class ApiExceptionHandler {
 	}
 
 	/** A write that needs an active entity addressed a deleted one (design D3 of s17-entity-delete). */
-	@ExceptionHandler(DeletedEntityException.class)
-	ResponseEntity<ProblemDetail> deletedEntity(DeletedEntityException ex) {
-		return ResponseEntity.status(HttpStatus.CONFLICT)
-			.body(problem(HttpStatus.CONFLICT, "entity-deleted", "Entity deleted", ex.getMessage()));
-	}
-
 	/** The undelete of an entity that is not deleted (design D3 of s17-entity-delete). */
-	@ExceptionHandler(EntityNotDeletedException.class)
-	ResponseEntity<ProblemDetail> entityNotDeleted(EntityNotDeletedException ex) {
-		return ResponseEntity.status(HttpStatus.CONFLICT)
-			.body(problem(HttpStatus.CONFLICT, "entity-not-deleted", "Entity not deleted", ex.getMessage()));
-	}
-
 	/** A connection restored directly whose endpoint is deleted or whose parent changed (design D3 of s17-entity-delete). */
 	@ExceptionHandler(ConnectionNotRestorableException.class)
 	ResponseEntity<ProblemDetail> connectionNotRestorable(ConnectionNotRestorableException ex) {
@@ -458,11 +323,6 @@ public class ApiExceptionHandler {
 	}
 
 	/** A deletion the operation does not offer (design D2 of s17-entity-delete). */
-	@ExceptionHandler(InvalidDeletionException.class)
-	ResponseEntity<ProblemDetail> invalidDeletion(InvalidDeletionException ex) {
-		return catalogProblem("validation-failed", "Invalid deletion", ex.getMessage(), ex.getInvalidFields());
-	}
-
 	/** A metamodel change without a decision per affected solution (design D9 of us-153-open-issues). */
 	@ExceptionHandler(SolutionDecisionRequiredException.class)
 	ResponseEntity<ProblemDetail> solutionDecisionRequired(SolutionDecisionRequiredException ex) {
@@ -538,39 +398,9 @@ public class ApiExceptionHandler {
 	}
 
 	/** A change to a completed solution (design D4 of us-040-entity-deltas). */
-	@ExceptionHandler(SolutionCompletedException.class)
-	ResponseEntity<ProblemDetail> solutionCompleted(SolutionCompletedException ex) {
-		return ResponseEntity.status(HttpStatus.CONFLICT)
-			.body(problem(HttpStatus.CONFLICT, "solution-completed", "Solution completed", ex.getMessage()));
-	}
-
 	/** A baseline query with a cursor of another query (design D3 of us-039-solution-baseline). */
-	@ExceptionHandler(InvalidSolutionQueryException.class)
-	ResponseEntity<ProblemDetail> invalidSolutionQuery(InvalidSolutionQueryException ex) {
-		ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "validation-failed", "Invalid query",
-				ex.getMessage());
-		problem.setProperty("invalidFields", ex.getFields());
-		return ResponseEntity.badRequest().body(problem);
-	}
-
 	/** A service account field outside its limits (design D3 of us-142-service-accounts). */
-	@ExceptionHandler(InvalidServiceAccountException.class)
-	ResponseEntity<ProblemDetail> invalidServiceAccount(InvalidServiceAccountException ex) {
-		ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "validation-failed", "Invalid request",
-				ex.getMessage());
-		problem.setProperty("invalidFields", List.of(ex.getField()));
-		return ResponseEntity.badRequest().body(problem);
-	}
-
 	/** A history read with a reversed period or a cursor of another query (design D2 of us-098-entity-history). */
-	@ExceptionHandler(InvalidHistoryQueryException.class)
-	ResponseEntity<ProblemDetail> invalidHistoryQuery(InvalidHistoryQueryException ex) {
-		ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "validation-failed", "Invalid query",
-				ex.getMessage());
-		problem.setProperty("invalidFields", ex.getFields());
-		return ResponseEntity.badRequest().body(problem);
-	}
-
 	/**
 	 * A required {@code If-Match} that is missing (428, design D4 of us-101-entity-restore); any
 	 * other missing header is an invalid request.
@@ -612,14 +442,6 @@ public class ApiExceptionHandler {
 	}
 
 	/** An empty or unknown selection of a partial restore (design D2 of us-104-partial-restore). */
-	@ExceptionHandler(InvalidRestoreSelectionException.class)
-	ResponseEntity<ProblemDetail> invalidRestoreSelection(InvalidRestoreSelectionException ex) {
-		ProblemDetail problem = problem(HttpStatus.UNPROCESSABLE_CONTENT, "validation-failed", "Invalid selection",
-				ex.getMessage());
-		problem.setProperty("invalidFields", List.of("fields"));
-		return ResponseEntity.unprocessableContent().body(problem);
-	}
-
 	/**
 	 * A package import rejected by conflicts (REQ-114; issue #262 API-3, design D3 of
 	 * s13-issue-fixes): 409 {@code package-conflict} with the conflicts in {@code conflictList}.
@@ -879,19 +701,7 @@ public class ApiExceptionHandler {
 		return ResponseEntity.status(status).body(problem);
 	}
 
-	@ExceptionHandler(InvalidTreeException.class)
-	ResponseEntity<ProblemDetail> invalidTree(InvalidTreeException ex) {
-		return catalogProblem("validation-failed", "Invalid navigation tree change", ex.getMessage(),
-				ex.getInvalidFields());
-	}
-
 	/** A parent change or a structuring aid that violates a rule of the hierarchy (US-135, US-136). */
-	@ExceptionHandler(InvalidHierarchyException.class)
-	ResponseEntity<ProblemDetail> invalidHierarchy(InvalidHierarchyException ex) {
-		return catalogProblem("validation-failed", "Invalid hierarchy change", ex.getMessage(),
-				ex.getInvalidFields());
-	}
-
 	@ExceptionHandler(InvalidBrowserQueryException.class)
 	ResponseEntity<ProblemDetail> invalidBrowserQuery(InvalidBrowserQueryException ex) {
 		return ex.getInvalidFields().isEmpty() ? invalidRequest()
@@ -994,6 +804,27 @@ public class ApiExceptionHandler {
 	ResponseEntity<ProblemDetail> notFound(NoSuchElementException ex) {
 		return ResponseEntity.status(HttpStatus.NOT_FOUND)
 			.body(problem(HttpStatus.NOT_FOUND, "not-found", "Not found", "The resource does not exist."));
+	}
+
+	@ExceptionHandler(InvalidInputException.class)
+	ResponseEntity<ProblemDetail> invalidInput(InvalidInputException ex) {
+		boolean request = ex.kind() == InvalidInputException.Kind.REQUEST;
+		ProblemDetail problem = problem(request ? HttpStatus.BAD_REQUEST : HttpStatus.UNPROCESSABLE_CONTENT,
+				"validation-failed", ex.title(), ex.getMessage());
+		problem.setProperty("invalidFields", ex.invalidFields());
+		if (ex.errors() != null) {
+			problem.setProperty("errors", ex.errors()
+				.stream()
+				.map((error) -> Map.of("field", error.field(), "code", error.code(), "message", error.message()))
+				.toList());
+		}
+		return (request ? ResponseEntity.badRequest() : ResponseEntity.unprocessableContent()).body(problem);
+	}
+
+	@ExceptionHandler(ConflictException.class)
+	ResponseEntity<ProblemDetail> conflict(ConflictException ex) {
+		return ResponseEntity.status(HttpStatus.CONFLICT)
+			.body(problem(HttpStatus.CONFLICT, ex.type(), ex.title(), ex.getMessage()));
 	}
 
 	private static ResponseEntity<ProblemDetail> catalogProblem(String type, String title, String detail,

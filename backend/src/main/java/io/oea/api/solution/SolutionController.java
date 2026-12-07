@@ -40,6 +40,7 @@ import io.oea.api.generated.model.SolutionSummary;
 import io.oea.app.entity.EntityInput;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.app.solution.SolutionConflicts;
+import io.oea.app.solution.SolutionDeltaReads;
 import io.oea.app.solution.SolutionDeltas;
 import io.oea.app.solution.SolutionDiff;
 import io.oea.app.solution.SolutionEntityDetails;
@@ -70,6 +71,8 @@ public class SolutionController implements SolutionsApi {
 
 	private final SolutionDeltas deltas;
 
+	private final SolutionDeltaReads reads;
+
 	private final SolutionDiff diff;
 
 	private final SolutionGoLive goLive;
@@ -79,12 +82,14 @@ public class SolutionController implements SolutionsApi {
 	private final SolutionEntityDetails entityDetails;
 
 	public SolutionController(Solutions solutions, SolutionLandscape landscape, SolutionDeltas deltas,
-			SolutionDiff diff, SolutionGoLive goLive, OpenIssues openIssues, SolutionEntityDetails entityDetails) {
+			SolutionDeltaReads reads, SolutionDiff diff, SolutionGoLive goLive, OpenIssues openIssues,
+			SolutionEntityDetails entityDetails) {
 		this.entityDetails = entityDetails;
 		this.openIssues = openIssues;
 		this.solutions = solutions;
 		this.landscape = landscape;
 		this.deltas = deltas;
+		this.reads = reads;
 		this.diff = diff;
 		this.goLive = goLive;
 	}
@@ -345,7 +350,7 @@ public class SolutionController implements SolutionsApi {
 
 	@Override
 	public ResponseEntity<SolutionDeltaList> listSolutionDeltas(UUID id, Integer page, Integer pageSize, String cursor) {
-		SolutionDeltas.Page result = this.deltas.list(principal(), id, pageQuery(page, pageSize, cursor));
+		SolutionDeltaReads.Page result = this.reads.list(principal(), id, pageQuery(page, pageSize, cursor));
 		return ResponseEntity.ok(new SolutionDeltaList()
 			.items(result.items().stream().map(SolutionController::delta).toList())
 			.page(pageMeta(result))
@@ -400,18 +405,18 @@ public class SolutionController implements SolutionsApi {
 			.catalogChanged(field.catalogChanged());
 	}
 
-	static SolutionDeltas.PageQuery pageQuery(Integer page, Integer pageSize, String cursor) {
-		return new SolutionDeltas.PageQuery((page != null) ? page : 0, (pageSize != null) ? pageSize : 50, cursor);
+	static SolutionDeltaReads.PageQuery pageQuery(Integer page, Integer pageSize, String cursor) {
+		return new SolutionDeltaReads.PageQuery((page != null) ? page : 0, (pageSize != null) ? pageSize : 50, cursor);
 	}
 
-	static PageMeta pageMeta(SolutionDeltas.Page page) {
+	static PageMeta pageMeta(SolutionDeltaReads.Page page) {
 		return new PageMeta().page(page.page())
 			.pageSize(page.pageSize())
 			.totalElements(Math.toIntExact(page.counts().total()))
 			.totalPages(page.totalPages());
 	}
 
-	static SolutionDeltaCounts counts(SolutionDeltas.Counts counts) {
+	static SolutionDeltaCounts counts(SolutionDeltaReads.Counts counts) {
 		return new SolutionDeltaCounts()._new(Math.toIntExact(counts.newCount()))
 			.modified(Math.toIntExact(counts.modified()))
 			.retiring(Math.toIntExact(counts.retiring()));

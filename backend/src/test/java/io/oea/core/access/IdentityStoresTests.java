@@ -195,6 +195,16 @@ class IdentityStoresTests {
 		assertThat(store.isUsableMapping(UUID.randomUUID())).isFalse();
 	}
 
+	@Test
+	void contactGivesNameAndEmailOfAPersonAndNothingForAnUnknownId() {
+		PersonStore store = new PersonStore(app);
+		Long id = app.queryForObject(
+				"INSERT INTO persons (name, email, status) VALUES ('Contact Anna', 'contact.anna@example.org', 'active') RETURNING id",
+				Long.class);
+		assertThat(store.contact(id)).contains(new PersonStore.Contact("Contact Anna", "contact.anna@example.org"));
+		assertThat(store.contact(Long.MAX_VALUE)).isEmpty();
+	}
+
 	private static long person(String name) {
 		return app.queryForObject("INSERT INTO persons (name, status) VALUES (?, 'active') RETURNING id", Long.class,
 				name);
