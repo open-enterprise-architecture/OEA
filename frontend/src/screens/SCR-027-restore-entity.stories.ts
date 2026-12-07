@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import type { Me } from '../api/session'
-import AppHeader from '../components/AppHeader.vue'
-import RestoreEntityModal from '../components/history/RestoreEntityModal.vue'
-import EntityHistoryPage from '../pages/EntityHistoryPage.vue'
-import { session } from '../session/store'
+import type { Me } from '../shared/api/session'
+import AppHeader from '../app/AppHeader.vue'
+import RestoreEntityModal from '../features/entity/components/RestoreEntityModal.vue'
+import EntityHistoryPage from '../features/entity/pages/EntityHistoryPage.vue'
+import { session } from '../shared/state/session'
 import { HISTORY_IDS, historyApi, ME_RESTORER, OWNER_MISSING, PREVIEW_NOTHING, PREVIEW_WITH_KEPT } from '../test/history'
 
 // SCR-027 Restore entity (UC-15, US-101, US-102, REQ-101; design D5 of us-101-entity-restore):

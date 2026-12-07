@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import type { Me } from '../api/session'
-import AppHeader from '../components/AppHeader.vue'
-import PropertyVisibilityPage from '../pages/PropertyVisibilityPage.vue'
-import { session } from '../session/store'
+import type { Me } from '../shared/api/session'
+import AppHeader from '../app/AppHeader.vue'
+import PropertyVisibilityPage from '../features/access/pages/PropertyVisibilityPage.vue'
+import { session } from '../shared/state/session'
 import { ME_SECURITY_ADMIN, VISIBILITY_IDS, visibilityApi } from '../test/visibility'
 
 // SCR-032 Property visibility (UC-21, US-124, US-125; design D5 of us-124-property-visibility):

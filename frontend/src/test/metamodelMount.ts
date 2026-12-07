@@ -1,8 +1,8 @@
 import ui from '@nuxt/ui/vue-plugin'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import type { Component } from 'vue'
-import { loadMetamodel } from '../metamodel/store'
-import { refreshSession, session } from '../session/store'
+import { loadMetamodel } from '../features/metamodel/state/store'
+import { refreshSession, session } from '../shared/state/session'
 import { metamodelApi, type MetamodelApiOptions } from './metamodel'
 import { testRouter } from './router'
 

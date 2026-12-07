@@ -1,4 +1,4 @@
-import type { Me } from '../api/session'
+import type { Me } from '../shared/api/session'
 
 /** Paths a session with a required password change may open (design D8 of us-011-local-password). */
 const ALLOWED_WHILE_CHANGING = new Set(['/me/password', '/login'])

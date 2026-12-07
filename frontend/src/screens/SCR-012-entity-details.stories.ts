@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { onBeforeMount } from 'vue'
-import EntityDetailsModal from '../components/EntityDetailsModal.vue'
-import EntityName from '../components/EntityName.vue'
+import EntityDetailsModal from '../features/entity/components/EntityDetailsModal.vue'
+import EntityName from '../shared/components/EntityName.vue'
 import { documentationApi, DOC_ENTITY, ME_DOC_WRITER, OFFERED_COLLECTION } from '../test/documentation'
-import { detailsState } from '../entity-details/store'
+import { detailsState } from '../shared/state/entityDetails'
 import {
   BILLING,
   CRM,

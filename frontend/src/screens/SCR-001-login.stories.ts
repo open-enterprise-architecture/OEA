@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import LoginPage from '../pages/LoginPage.vue'
+import LoginPage from '../features/identity/pages/LoginPage.vue'
 import { routedFetch } from '../test/fetch'
 
 // SCR-001 Login (UC-01, US-001, US-011, US-013, US-009): identity providers, the local login of the

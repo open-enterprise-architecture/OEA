@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import type { Me } from '../api/session'
-import AppHeader from '../components/AppHeader.vue'
-import PartialRestoreWizard from '../components/history/PartialRestoreWizard.vue'
-import EntityHistoryPage from '../pages/EntityHistoryPage.vue'
-import { session } from '../session/store'
+import type { Me } from '../shared/api/session'
+import AppHeader from '../app/AppHeader.vue'
+import PartialRestoreWizard from '../features/entity/components/PartialRestoreWizard.vue'
+import EntityHistoryPage from '../features/entity/pages/EntityHistoryPage.vue'
+import { session } from '../shared/state/session'
 import { CRM_CONNECTIONS, CRM_VERSIONS, HISTORY_IDS, historyApi, ME_RESTORER, OWNER_MISSING, PARTIAL_PREVIEW } from '../test/history'
 
 // SCR-029 Partially restore (UC-16, US-104 to US-106, REQ-104 to REQ-106; design D6 of

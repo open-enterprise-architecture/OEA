@@ -1,6 +1,6 @@
 import ui from '@nuxt/ui/vue-plugin'
 import { createApp } from 'vue'
-import App from './App.vue'
+import App from './app/App.vue'
 import { browserLanguage, i18n, setLanguage } from './i18n'
 import { router } from './router'
 import './style.css'

@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import type { Me } from '../api/session'
-import AppHeader from '../components/AppHeader.vue'
-import PlateausPage from '../pages/PlateausPage.vue'
-import { session } from '../session/store'
+import type { Me } from '../shared/api/session'
+import AppHeader from '../app/AppHeader.vue'
+import PlateausPage from '../features/solution/pages/PlateausPage.vue'
+import { session } from '../shared/state/session'
 import { ME_ENTERPRISE_ARCHITECT, ME_PLATEAU_READER, plateauApi, PLATEAUS } from '../test/plateaus'
 
 // SCR-065 Plateaus (UC-11, US-084, US-085, US-089, US-155; design D8 of us-084-plateaus): the

@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
 import { onBeforeMount } from 'vue'
 import { useRouter } from 'vue-router'
-import CatalogPage from '../pages/CatalogPage.vue'
-import CatalogsPage from '../pages/CatalogsPage.vue'
+import CatalogPage from '../features/catalog/pages/CatalogPage.vue'
+import CatalogsPage from '../features/catalog/pages/CatalogsPage.vue'
 import { setLanguage } from '../i18n'
 import { loadLabels } from '../i18n/labels'
 import {
@@ -30,7 +30,7 @@ import {
   type Application,
 } from '../test/catalogs'
 import { routedFetch } from '../test/fetch'
-import { clearTree } from '../navigation/store'
+import { clearTree } from '../shared/state/navigation'
 import { showDetails } from '../test/showDetails'
 import { navigationApi } from '../test/navigation'
 

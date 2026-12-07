@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
 import { onBeforeMount } from 'vue'
-import ChangePasswordPage from '../pages/ChangePasswordPage.vue'
-import { session } from '../session/store'
+import ChangePasswordPage from '../features/identity/pages/ChangePasswordPage.vue'
+import { session } from '../shared/state/session'
 import { routedFetch } from '../test/fetch'
 
 // SCR-004 Change password (UC-03, US-023, US-026, US-027, REQ-173 AC2): required after a login with

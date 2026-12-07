@@ -1,5 +1,5 @@
-import type { DashboardConfig, DashboardSummary, WidgetConfig, WidgetData, WidgetSeriesEntry, WidgetWrite } from '../api/dashboards'
-import type { MetatypeDetail, PropertyDefinitionDetail } from '../api/metamodel'
+import type { DashboardConfig, DashboardSummary, WidgetConfig, WidgetData, WidgetSeriesEntry, WidgetWrite } from '../features/dashboard/api/dashboards'
+import type { MetatypeDetail, PropertyDefinitionDetail } from '../features/metamodel/api/metamodel'
 import { CATALOG, CATALOGS, COMPACT_VIEW } from './catalogs'
 import type { RecordedRequest } from './fetch'
 

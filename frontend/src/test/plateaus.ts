@@ -1,6 +1,6 @@
-import type { Plateau, PlateauGoLivePreview } from '../api/plateaus'
-import type { DeltaConflict } from '../api/solutions'
-import type { DocumentationConflictRef } from '../api/solutionDocumentation'
+import type { Plateau, PlateauGoLivePreview } from '../features/solution/api/plateaus'
+import type { DeltaConflict } from '../features/solution/api/solutions'
+import type { DocumentationConflictRef } from '../features/documentation/api/solutionDocumentation'
 
 // A fake backend for SCR-065 and the plateau field of SCR-060 (us-084-plateaus): the plateaus in
 // the order of the overview, creating one with the rules of REQ-084 (one baseline, a predecessor

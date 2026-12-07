@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import type { Me } from '../api/session'
-import AppHeader from '../components/AppHeader.vue'
-import PortalDashboardPage from '../pages/PortalDashboardPage.vue'
-import { session } from '../session/store'
+import type { Me } from '../shared/api/session'
+import AppHeader from '../app/AppHeader.vue'
+import PortalDashboardPage from '../features/portal/pages/PortalDashboardPage.vue'
+import { session } from '../shared/state/session'
 import { PERSONAL_DASHBOARD } from '../test/dashboards'
 import { ME_PORTAL_READER, PORTAL_FAILING, PORTAL_OVERVIEW, portalDashboardApi } from '../test/portal'
 

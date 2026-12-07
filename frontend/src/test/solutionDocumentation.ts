@@ -1,4 +1,4 @@
-import type { DocumentationConflict, DocumentationConflictRef, SolutionDocumentSource, SolutionDocumentSourceChanges, SolutionDocumentSummary } from '../api/solutionDocumentation'
+import type { DocumentationConflict, DocumentationConflictRef, SolutionDocumentSource, SolutionDocumentSourceChanges, SolutionDocumentSummary } from '../features/documentation/api/solutionDocumentation'
 import { DOC_COLLECTION, DOC_ENTITY, documentationApi, ME_DOC_WRITER, type DocumentationApiOptions, type FakeChapter } from './documentation'
 import { sapDetails } from './entityDetails'
 import type { RecordedRequest } from './fetch'

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, within } from 'storybook/test'
-import ProfilePage from '../pages/ProfilePage.vue'
+import ProfilePage from '../features/identity/pages/ProfilePage.vue'
 import { routedFetch } from '../test/fetch'
 
 // SCR-005 Profile and security settings (UC-03, US-029 AC3): the principal, its roles and its

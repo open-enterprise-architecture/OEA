@@ -3,7 +3,7 @@
 **ID**: US-150
 **Story Points**: 5
 **Status**: backlog
-**Sprint**: unassigned
+**Sprint**: S21 ([#392](https://github.com/open-enterprise-architecture/OEA/issues/392))
 
 ## Story
 

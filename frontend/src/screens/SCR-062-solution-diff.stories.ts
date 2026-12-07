@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import type { Me } from '../api/session'
-import type { SolutionDelta, SolutionDeltaConflict } from '../api/solutions'
-import AppHeader from '../components/AppHeader.vue'
-import SolutionDiffPage from '../pages/SolutionDiffPage.vue'
-import { session } from '../session/store'
+import type { Me } from '../shared/api/session'
+import type { SolutionDelta, SolutionDeltaConflict } from '../features/solution/api/solutions'
+import AppHeader from '../app/AppHeader.vue'
+import SolutionDiffPage from '../features/solution/pages/SolutionDiffPage.vue'
+import { session } from '../shared/state/session'
 import { CONFLICT_KURT, CONFLICT_MARIA, DIFF_DELTAS, ME_SOLUTION_VIEWER, manyDeltas, solutionApi } from '../test/solutions'
 
 // SCR-062 Solution comparison (UC-05, US-043; design D3 of us-043-diff-view): per delta, the

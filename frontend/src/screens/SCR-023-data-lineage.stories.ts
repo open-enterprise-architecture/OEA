@@ -2,10 +2,10 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { defineComponent, h, onBeforeMount, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import LineagePage from '../pages/LineagePage.vue'
-import { session } from '../session/store'
+import LineagePage from '../features/lineage/pages/LineagePage.vue'
+import { session } from '../shared/state/session'
 import { DWH, entityViewApi, lineageChain, ME_DETAILS_ARCHITECT, SAP, TYPE_DATA_OBJECT, TYPE_SYSTEM, type EntityViewApiOptions } from '../test/entityDetails'
-import type { LineageEdge, LineageNode } from '../api/lineage'
+import type { LineageEdge, LineageNode } from '../features/lineage/api/lineage'
 
 // SCR-023 Data lineage (UC-08, US-065, REQ-062; design D3 of us-066-lineage-view): the start entity is searched by name,
 // the direction, the depth and a filter are chosen, and the lineage is drawn in layers from left to right: systems as boxes,

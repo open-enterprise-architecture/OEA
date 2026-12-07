@@ -109,6 +109,17 @@ class VisibilityOverrideTests {
 	}
 
 	@Test
+	void bodyVersionIsIgnored() {
+		// the request schema has no `version` (the version comes from If-Match); an unknown property is ignored
+		ObjectNode body = JsonMapper.shared().createObjectNode();
+		body.putArray("roles").add(this.migration);
+		body.put("version", 999);
+		JsonNode result = ok(call(HttpMethod.PUT, OVERRIDE, body, this.max));
+		assertThat(roles(result)).containsExactly(this.migration);
+		assertThat(result.path("version").asInt()).isNotEqualTo(999).isPositive();
+	}
+
+	@Test
 	void withoutVisibilityConfigure() {
 		ok(set(this.max, this.migration));
 		for (String role : new String[] { "metamodel-admin", "system-admin" }) {

@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
-import type { SolutionDelta, SolutionDeltaConflict, SolutionLandscapeEntry } from '../api/solutions'
-import type { Me } from '../api/session'
-import AppHeader from '../components/AppHeader.vue'
-import SolutionPage from '../pages/SolutionPage.vue'
-import { session } from '../session/store'
+import type { SolutionDelta, SolutionDeltaConflict, SolutionLandscapeEntry } from '../features/solution/api/solutions'
+import type { Me } from '../shared/api/session'
+import AppHeader from '../app/AppHeader.vue'
+import SolutionPage from '../features/solution/pages/SolutionPage.vue'
+import { session } from '../shared/state/session'
 import {
   APPLICATION,
   CONFLICT_KURT,
@@ -20,7 +20,7 @@ import {
   SOLUTIONS,
   solutionApi,
 } from '../test/solutions'
-import { clearTree } from '../navigation/store'
+import { clearTree } from '../shared/state/navigation'
 import { showDetails } from '../test/showDetails'
 import { navigationApi } from '../test/navigation'
 import { plateauApi, TARGET_2027_ID, TARGET_2028_ID, withPlateaus } from '../test/plateaus'

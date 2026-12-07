@@ -1,4 +1,4 @@
-import type { DocumentChapter, DocumentChapterNode, EntityDocument } from '../api/entityDocumentation'
+import type { DocumentChapter, DocumentChapterNode, EntityDocument } from '../features/documentation/api/entityDocumentation'
 import { sapDetails } from './entityDetails'
 import type { RecordedRequest } from './fetch'
 

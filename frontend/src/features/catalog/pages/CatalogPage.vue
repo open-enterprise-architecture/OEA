@@ -1,0 +1,522 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import {
+  fetchCatalog,
+  filterOf,
+  type Catalog,
+  type CatalogColumn,
+  type CatalogColumnConfig,
+  type CatalogFilter,
+  type CatalogFilterMode,
+  type CatalogQueryResult,
+  type CatalogRow,
+  type CatalogSavedFilter,
+  type CatalogSavedView,
+} from '../api/catalogs'
+import { rateLimitMessage, RequestRejected } from '../../../shared/api/problem'
+import { fetchPropertyDefinitions, type PropertyDefinitionDetail } from '../../metamodel/api/metamodel'
+import { summarize, type EntityUndeleteResult, type RestoreNoticeData, type RestoreTarget } from '../../entity/api/deletedEntities'
+import CatalogColumnsDialog from '../components/CatalogColumnsDialog.vue'
+import CatalogFilterBar, { type FilterColumn } from '../components/CatalogFilterBar.vue'
+import CatalogJoinsDialog from '../components/CatalogJoinsDialog.vue'
+import PlaceInNavigation from '../../../shared/components/PlaceInNavigation.vue'
+import type { Placement } from '../../../shared/api/navigation'
+import CatalogTable from '../components/CatalogTable.vue'
+import CatalogViews from '../components/CatalogViews.vue'
+import RestoreEntityDialog from '../../entity/components/RestoreEntityDialog.vue'
+import RestoreNotice from '../../entity/components/RestoreNotice.vue'
+import { useCatalogQuery } from '../state/useCatalogQuery'
+import { label, labelKeys } from '../../../i18n/labels'
+import { refreshSession, session } from '../../../shared/state/session'
+
+// A single catalog with its rows (UC-06, US-049, SCR-020). Sort and page are part of the URL
+// (ADR-044, design D8 of us-049-show-catalog-data), so back navigation and reload restore the view;
+// so is the mode of every join that differs from its default (design D5 of us-048-catalog-joins)
+// and so are the filters with their combination (design D5 of us-051-catalog-filters) and the
+// saved view whose columns the table shows (design D5 of us-053-saved-views). Holders of
+// entity:restore switch on "Show deleted" (`deleted=1` in the URL, not in saved views) and restore
+// deleted rows (design D3 of s17-deleted-entities).
+// Metatype names, column headers and enum values are shown in the language of the user (US-140).
+const props = defineProps<{ id: string; fetchFn?: typeof fetch }>()
+const { t, te } = useI18n()
+
+const catalog = ref<Catalog>()
+const state = ref<'loading' | 'loaded' | 'not-found' | 'failed'>('loading')
+const definitions = ref<PropertyDefinitionDetail[]>([])
+const configuring = ref(false)
+const joining = ref(false)
+// a saved filter was loaded without expressions on columns the result no longer has (US-052)
+const filterHint = ref<string>()
+// an instance catalog needs catalog:manage; a visible personal catalog is one's own (US-047)
+const canConfigure = computed(
+  () =>
+    catalog.value?.scope === 'personal' ||
+    (session.me?.permissions.some((entry) => entry.permission === 'catalog:manage') ?? false),
+)
+// placing the catalog or an entity in the navigation tree needs viewpoint:manage and entity:read, because
+// every change of the tree answers with the names of its entries (US-054, US-095; design D7 of us-095)
+const canPlace = computed(() => {
+  const granted = session.me?.permissions.map((entry) => entry.permission) ?? []
+  return granted.includes('viewpoint:manage') && granted.includes('entity:read')
+})
+// deleted rows are listed and restored with entity:restore (design D3 of s17-deleted-entities)
+const canRestore = computed(() => (session.me?.permissions ?? []).some((entry) => entry.permission === 'entity:restore'))
+// the URL state and the rows of the catalog (design D3 of fe-feature-folders)
+const {
+  view,
+  result,
+  querying,
+  failure,
+  failed,
+  missing,
+  showView,
+  switchMode,
+  changeFilters: writeFilters,
+  switchDeleted: writeDeleted,
+  applyView: writeView,
+  leaveView,
+  hasViewState,
+  defaultMode,
+  loadRows,
+  reset,
+} = useCatalogQuery({
+  catalogId: () => props.id,
+  catalog,
+  canRestore,
+  active: () => state.value === 'loaded',
+  fetchFn: props.fetchFn,
+})
+watch(missing, (value) => {
+  if (value) {
+    state.value = 'not-found'
+  }
+})
+watch(failed, (value) => {
+  if (value) {
+    state.value = 'failed'
+  }
+})
+// the names the notice uses, kept from the rows before the restore refreshes them
+watch(result, (rows) => {
+  for (const row of rows?.rows ?? []) {
+    if (row.values.name) {
+      names.set(row.entityId, row.values.name)
+    }
+  }
+})
+
+const restoring = ref<RestoreTarget>()
+const restoreOpen = ref(false)
+const notice = ref<RestoreNoticeData>()
+// the names the notice uses, kept from the rows before the restore refreshes them
+const names = new Map<number, string>()
+
+function askRestore(row: CatalogRow) {
+  restoring.value = { id: row.entityId, name: row.values.name ?? `#${row.entityId}`, version: row.version ?? 1 }
+  restoreOpen.value = true
+}
+
+async function restored(target: RestoreTarget, restoredResult: EntityUndeleteResult) {
+  notice.value = { kind: 'done', name: target.name, summary: summarize(restoredResult, names) }
+  await loadRows()
+}
+
+async function restoreConflict(target: RestoreTarget, reason: 'stale' | 'endpoint-deleted') {
+  notice.value = { kind: reason, name: target.name }
+  await loadRows()
+}
+
+/** The switch "Show deleted": the first page of the other mode, without a cursor. */
+async function switchDeleted(on: boolean) {
+  notice.value = undefined
+  await writeDeleted(on)
+}
+
+// the entity row "Place in navigation" was chosen on; its dialog is the one of the catalog, without a button
+const rowPlacement = ref<Placement>()
+const rowPlace = ref<{ start: () => Promise<void> }>()
+async function placeRow(entityId: number, name: string) {
+  rowPlacement.value = { itemType: 'entity', entityId, name }
+  await nextTick()
+  await rowPlace.value?.start()
+}
+// a catalog of connections lists no elements, and a connection cannot be placed (US-095)
+const placeableRows = computed(() => canPlace.value && !(shown.value?.columns ?? []).some((column) => /^(source|target)\./.test(column.key)))
+
+/** New filters show the first page; the sort stays (design D5 of us-051-catalog-filters). */
+async function changeFilters(filters: CatalogFilter[], filterMode: CatalogFilterMode) {
+  filterHint.value = undefined
+  await writeFilters(filters, filterMode)
+}
+
+/** A saved filter replaces the filters of the bar; expressions on columns the result lacks are left out. */
+async function applySaved(saved: CatalogSavedFilter) {
+  const known = new Set(filterColumns.value.map((column) => column.key))
+  const filters = saved.expressions.map(filterOf)
+  const kept = filters.filter((filter) => known.has(filter.key))
+  filterHint.value = kept.length < filters.length ? t('catalog.filters.partlyApplied', { name: saved.name }) : undefined
+  await showView(view.value.sort, 0, view.value.modes, kept, kept.length > 1 ? saved.logicalOperator : 'and')
+}
+
+/** The columns of the result a filter can name, with their translated headers (US-051). */
+const filterColumns = computed<FilterColumn[]>(() => {
+  if (!shown.value) {
+    return []
+  }
+  return [
+    // a column whose property the reader may not see cannot be filtered (us-126-role-restricted-enforcement D6)
+    ...shown.value.columns
+      .filter((column) => column.readable !== false)
+      .map((column) => ({ key: column.key, label: column.label, filterType: column.filterType, enumValues: column.enumValues })),
+    ...(shown.value.joins ?? []).flatMap((join) =>
+      join.columns.filter((column) => column.readable !== false).map((column) => ({
+        key: `${join.id}.${column.key}`,
+        label: column.label,
+        group: join.name,
+        filterType: column.filterType,
+        enumValues: column.enumValues,
+      })),
+    ),
+  ]
+})
+
+/** An enum value in the user's language, by the storage name of its property. */
+function valueLabel(key: string, value: string): string {
+  const property = key.replace(/^(?:source|target|[0-9a-f-]{36})\./, '')
+  const enumValue = byColumn.value.get(property)?.enumValues?.find((candidate) => candidate.value === value)
+  return enumValue ? label(labelKeys.enumValue(enumValue.id), value) : value
+}
+
+/** A view replaces columns, filters, join modes and sort; overrides equal to the default are left out. */
+async function applyView(saved: CatalogSavedView) {
+  filterHint.value = undefined
+  const modes = Object.fromEntries(
+    (saved.joinModeOverrides ?? [])
+      .filter((override) => override.joinMode !== defaultMode(override.joinDefinitionId))
+      .map((override) => [override.joinDefinitionId, override.joinMode]),
+  )
+  const filters = (saved.filters ?? []).map(filterOf)
+  await writeView(saved.sort ?? undefined, modes, filters, saved.filterMode, saved.id)
+}
+
+/** After a change of the views, the selection shows them. */
+function viewsChanged(changed: Catalog) {
+  catalog.value = changed
+}
+
+/** The primary columns of the table, for the column selection of a new view. */
+const viewColumns = computed(() => (shown.value?.columns ?? []).map((column) => ({ key: column.key, label: column.label })))
+
+/** After saving a filter, the quick selection offers it. */
+function filterSaved(saved: Catalog) {
+  catalog.value = saved
+}
+
+const byColumn = computed(() => new Map(definitions.value.map((definition) => [definition.sqlColumnName, definition])))
+
+/** Headers in the user's language; a configured header is shown as written (US-047, US-140). */
+function translatedColumns(columns: CatalogColumn[], configured: CatalogColumnConfig[]): CatalogColumn[] {
+  const ownLabels = new Set(
+    configured
+      .filter((column) => column.displayLabel)
+      .map((column) => {
+        const key = column.field ?? definitions.value.find((definition) => definition.id === column.propertyDefId)?.sqlColumnName
+        return column.endpoint ? `${column.endpoint}.${key}` : key
+      }),
+  )
+  return columns.map((column) => {
+    if (ownLabels.has(column.key)) {
+      return column
+    }
+    const endpoint = /^(source|target)\.(.+)$/.exec(column.key)
+    if (endpoint) {
+      // the source or target of a connection catalog (US-080): "Source", else "Source: <attribute>"
+      const side = t(`catalog.columns.endpoint.${endpoint[1]}`)
+      if (endpoint[2] === 'name') {
+        return { ...column, label: side }
+      }
+      const definition = byColumn.value.get(endpoint[2]!)
+      const attribute = definition
+        ? label(labelKeys.property(definition.id), definition.name)
+        : te(`catalog.columns.field.${endpoint[2]}`)
+          ? t(`catalog.columns.field.${endpoint[2]}`)
+          : column.label
+      return { ...column, label: t('catalog.columns.endpointAttribute', { side, name: attribute }) }
+    }
+    const definition = byColumn.value.get(column.key)
+    if (column.key === 'name') {
+      return { ...column, label: t('catalog.nameColumn') }
+    }
+    if (!definition && te(`catalog.columns.field.${column.key}`)) {
+      return { ...column, label: t(`catalog.columns.field.${column.key}`) }
+    }
+    return definition ? { ...column, label: label(labelKeys.property(definition.id), column.label) } : column
+  })
+}
+
+/** Values with enum values in the user's language. */
+function translatedValues(values: Record<string, string | null>): Record<string, string | null> {
+  return Object.fromEntries(
+    Object.entries(values).map(([key, value]) => {
+      const enumValue = byColumn.value.get(key.replace(/^(source|target)\./, ''))?.enumValues?.find((candidate) => candidate.value === value)
+      return [key, enumValue && value ? label(labelKeys.enumValue(enumValue.id), value) : value]
+    }),
+  )
+}
+
+/** The rows with translated column headers and enum values (design D7 of us-140-dynamic-labels). */
+const shown = computed<CatalogQueryResult | undefined>(() => {
+  if (!result.value) {
+    return undefined
+  }
+  return {
+    ...result.value,
+    columns: translatedColumns(result.value.columns, catalog.value?.columns ?? []),
+    joins: (result.value.joins ?? []).map((join) => ({
+      ...join,
+      columns: translatedColumns(join.columns, catalog.value?.joinDefinitions.find((definition) => definition.id === join.id)?.targetColumns ?? []),
+    })),
+    rows: result.value.rows.map((row) => ({
+      ...row,
+      values: translatedValues(row.values),
+      joinResults: Object.fromEntries(
+        Object.entries(row.joinResults ?? {}).map(([joinId, results]) =>
+          [joinId, results.map((joined) => ({ ...joined, values: translatedValues(joined.values) }))],
+        ),
+      ),
+    })),
+  }
+})
+
+const metatypeName = computed(() =>
+  catalog.value ? label(labelKeys.metatype(catalog.value.primaryMetatypeId), catalog.value.primaryMetatypeName) : '',
+)
+
+async function loadDefinitions() {
+  try {
+    definitions.value = await fetchPropertyDefinitions(props.fetchFn)
+  } catch {
+    // without definitions the headers and values stay in the corporate language
+    definitions.value = []
+  }
+}
+
+async function loadCatalog() {
+  await refreshSession(props.fetchFn)
+  state.value = 'loading'
+  reset()
+  try {
+    catalog.value = await fetchCatalog(props.id, props.fetchFn)
+    const preset = catalog.value?.savedViews.find((candidate) => candidate.isDefault && candidate.available)
+    if (preset && !hasViewState()) {
+      // the default view applies only without view state in the URL (design D5 of us-053-saved-views)
+      await applyView(preset)
+    }
+    state.value = catalog.value ? 'loaded' : 'not-found'
+  } catch (error) {
+    failure.value = rateLimitMessage(error instanceof RequestRejected ? error.rejection : undefined)
+    state.value = 'failed'
+  }
+  if (state.value === 'loaded') {
+    await loadDefinitions()
+    await loadRows()
+  }
+}
+
+/**
+ * After a write was rejected as stale (412): the configuration of the catalog is read again, so that the next write
+ * sends the current version (ADR-052). The rows of the table stay.
+ */
+async function reloadCatalog() {
+  try {
+    const current = await fetchCatalog(props.id, props.fetchFn)
+    if (current) {
+      catalog.value = current
+    }
+  } catch {
+    // the notice stays; the person can try "Reload" again
+  }
+}
+
+/** After saving the columns, the table shows them in the default order (design D6). */
+async function columnsSaved(saved: Catalog) {
+  catalog.value = saved
+  configuring.value = false
+  if (view.value.sort || view.value.page > 0) {
+    await showView(undefined, 0)
+  } else {
+    await loadRows()
+  }
+}
+
+/** After changing the joins, the table shows them with their default modes (design D5). */
+async function joinsChanged(changed: Catalog) {
+  catalog.value = changed
+  if (view.value.sort || view.value.page > 0 || Object.keys(view.value.modes).length > 0 || view.value.filters.length > 0) {
+    await showView(undefined, 0, {}, [], 'and', null)
+  } else {
+    await loadRows()
+  }
+}
+
+onMounted(loadCatalog)
+watch(() => props.id, loadCatalog)
+</script>
+
+<template>
+  <main class="mx-auto flex max-w-5xl flex-col gap-6 p-8">
+    <UButton
+      to="/catalogs"
+      data-testid="back-to-catalogs"
+      icon="i-lucide-arrow-left"
+      color="neutral"
+      variant="ghost"
+      :label="t('catalogs.title')"
+      class="self-start"
+    />
+
+    <UAlert
+      v-if="state === 'not-found'"
+      data-testid="catalog-not-found"
+      color="neutral"
+      variant="subtle"
+      :title="t('catalog.notFound')"
+      :description="t('catalog.notFoundHint')"
+    />
+    <UAlert
+      v-if="state === 'failed'"
+      data-testid="catalog-failure"
+      color="error"
+      variant="subtle"
+      :description="failure ?? t('catalog.loadFailed')"
+    />
+
+    <template v-if="state === 'loaded' && catalog">
+      <header class="flex flex-col gap-2">
+        <div class="flex flex-wrap items-center gap-3">
+          <h1 data-testid="catalog-title" class="text-2xl font-semibold text-highlighted">{{ catalog.name }}</h1>
+          <UBadge
+            data-testid="catalog-scope"
+            :color="catalog.scope === 'personal' ? 'neutral' : 'primary'"
+            variant="subtle"
+            :label="catalog.scope === 'personal' ? t('catalogs.personal') : t('catalogs.shared')"
+          />
+          <div v-if="canConfigure || canPlace" class="ms-auto flex flex-wrap gap-2">
+            <PlaceInNavigation
+              v-if="canPlace"
+              :placement="{ itemType: 'catalog', referenceId: catalog.id, name: catalog.name }"
+              :fetch-fn="fetchFn"
+            />
+            <PlaceInNavigation v-if="rowPlacement" ref="rowPlace" :placement="rowPlacement" :trigger="false" :fetch-fn="fetchFn" />
+            <UButton
+              v-if="canConfigure"
+              data-testid="configure-columns"
+              icon="i-lucide-columns-3"
+              color="neutral"
+              variant="outline"
+              :label="t('catalog.columns.configure')"
+              @click="configuring = true"
+            />
+            <UButton
+              v-if="canConfigure"
+              data-testid="configure-joins"
+              icon="i-lucide-git-merge"
+              color="neutral"
+              variant="outline"
+              :label="t('catalog.joins.title')"
+              @click="joining = true"
+            />
+          </div>
+        </div>
+        <p data-testid="catalog-type" class="text-muted">{{ metatypeName }}</p>
+        <p v-if="catalog.description" class="text-default">{{ catalog.description }}</p>
+      </header>
+
+      <div v-if="shown" class="flex flex-col gap-2">
+        <CatalogViews
+          :catalog-id="catalog.id"
+          :catalog-version="catalog.version"
+          :views="catalog.savedViews"
+          :state="{ viewId: view.viewId, filters: view.filters, filterMode: view.filterMode, modes: view.modes, sort: view.sort }"
+          :columns="viewColumns"
+          :can-configure="canConfigure"
+          :fetch-fn="fetchFn"
+          @apply="applyView"
+          @leave="leaveView"
+          @changed="viewsChanged"
+          @reload="reloadCatalog"
+        />
+        <CatalogFilterBar
+          :catalog-id="catalog.id"
+          :catalog-version="catalog.version"
+          :columns="filterColumns"
+          :filters="view.filters"
+          :mode="view.filterMode"
+          :saved-filters="catalog.savedFilters"
+          :can-save="canConfigure"
+          :value-label="valueLabel"
+          :fetch-fn="fetchFn"
+          @change="changeFilters"
+          @apply="applySaved"
+          @saved="filterSaved"
+          @reload="reloadCatalog"
+        />
+        <p v-if="filterHint" data-testid="filter-hint" class="text-sm text-muted">{{ filterHint }}</p>
+        <USwitch
+          v-if="canRestore"
+          data-testid="show-deleted"
+          class="self-start"
+          :model-value="view.deleted"
+          :label="t('catalog.showDeleted')"
+          @update:model-value="switchDeleted"
+        />
+        <RestoreNotice v-if="notice" :notice="notice" />
+      </div>
+
+      <CatalogTable
+        v-if="shown"
+        :result="shown"
+        :loading="querying"
+        :primary-label="metatypeName"
+        :placeable="placeableRows"
+        :restorable="canRestore"
+        @restore="askRestore"
+        @place="placeRow"
+        @sort="(sort) => showView(sort, 0)"
+        @page="(page) => showView(view.sort, page)"
+        @mode="switchMode"
+      />
+
+      <RestoreEntityDialog v-model:open="restoreOpen" :target="restoring" :fetch-fn="fetchFn" @restored="restored" @conflict="restoreConflict" />
+
+      <UModal v-model:open="configuring" :title="t('catalog.columns.title')" :ui="{ content: 'sm:max-w-3xl' }">
+        <template #body>
+          <CatalogColumnsDialog
+            :key="catalog.version"
+            :catalog="catalog"
+            :definitions="definitions"
+            :fetch-fn="fetchFn"
+            @saved="columnsSaved"
+            @reload="reloadCatalog"
+            @cancel="configuring = false"
+          />
+        </template>
+      </UModal>
+
+      <UModal v-model:open="joining" :title="t('catalog.joins.title')" :ui="{ content: 'sm:max-w-3xl' }">
+        <template #body>
+          <CatalogJoinsDialog
+            :key="catalog.version"
+            :catalog="catalog"
+            :definitions="definitions"
+            :fetch-fn="fetchFn"
+            @changed="joinsChanged"
+            @reload="reloadCatalog"
+            @close="joining = false"
+          />
+        </template>
+      </UModal>
+    </template>
+  </main>
+</template>

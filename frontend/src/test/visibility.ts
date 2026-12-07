@@ -1,5 +1,5 @@
-import type { HistoryVisibilityEntry } from '../api/history'
-import type { PropertyVisibilityEntry, VisibilityChange } from '../api/visibility'
+import type { HistoryVisibilityEntry } from '../features/entity/api/history'
+import type { PropertyVisibilityEntry, VisibilityChange } from '../features/access/api/visibility'
 import { ME_METAMODEL_ADMIN, ME_SECURITY_ADMIN } from './metamodel'
 
 // A fake backend for SCR-032 (us-124-property-visibility): the visibility list, the roles and the

@@ -2,10 +2,10 @@
  * Test and story data for BPMN diagrams (us-074-bpmn-process-diagrams): the types of the starter package
  * `oea-starter-bpmn` as a viewpoint of the notation `bpmn2` with its mappings and the shapes of a process.
  */
-import type { AllowedConnectionResult, DiagramAssignments, DiagramEdge, DiagramShape, DiagramView } from '../api/diagramView'
-import type { OrganizationModel } from '../api/organization'
-import type { Viewpoint } from '../api/metamodel'
-import { REALIZED_BY_ID } from '../components/diagram/dataObjects'
+import type { AllowedConnectionResult, DiagramAssignments, DiagramEdge, DiagramShape, DiagramView } from '../features/diagram/api/diagramView'
+import type { OrganizationModel } from '../features/metamodel/api/organization'
+import type { Viewpoint } from '../features/metamodel/api/metamodel'
+import { REALIZED_BY_ID } from '../features/diagram/state/dataObjects'
 import { diagramView, edge, shape, viewpointConfig } from './diagrams'
 
 export const BPMN_TYPES = {
