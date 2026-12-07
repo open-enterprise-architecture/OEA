@@ -1,7 +1,6 @@
 import type { components } from './generated/schema'
 import { DOCUMENTATION_LIMITS } from './entityDocumentation'
-import { readRejection } from './problem'
-import { currentCsrfToken, type Outcome } from './session'
+import { api, type ContractLocale, type Outcome } from './client'
 
 // The documentation of entities within a solution (UC-09, US-071, US-158; change us-071-solution-documentation): the
 // solution documents of a solution (SCR-061), the documents of one subject in the state of a solution (SCR-012), one
@@ -43,62 +42,16 @@ export type ConflictResolution =
 /** The page size of the area "Documentation" (1 to 200, default 50). */
 export const AREA_PAGE_SIZE = 50
 
-const JSON_HEADERS = { Accept: 'application/json, application/problem+json' }
-
-function headers(options: { version?: number; body?: boolean } = {}): Record<string, string> {
-  const csrfToken = currentCsrfToken()
-  return {
-    ...JSON_HEADERS,
-    ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-    ...(options.version !== undefined ? { 'If-Match': `"${options.version}"` } : {}),
-    ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}),
-  }
-}
-
-const solutionBase = (solutionId: string) => `/api/v1/solutions/${encodeURIComponent(solutionId)}`
-const documentPath = (solutionId: string, documentId: string) => `${solutionBase(solutionId)}/documents/${encodeURIComponent(documentId)}`
-const chapterPath = (solutionId: string, documentId: string, chapterId: string) =>
-  `${documentPath(solutionId, documentId)}/chapters/${encodeURIComponent(chapterId)}`
-const localeQuery = (locale: string | undefined) => (locale ? `?locale=${encodeURIComponent(locale)}` : '')
-
-async function outcome<T>(response: Response, ...statuses: number[]): Promise<Outcome<T>> {
-  if (statuses.includes(response.status)) {
-    return { ok: true, value: statuses.includes(204) ? (undefined as T) : ((await response.json()) as T) }
-  }
-  return { ok: false, rejection: await readRejection(response) }
-}
-
-async function read<T>(path: string, fetchFn: typeof fetch): Promise<Outcome<T>> {
-  return outcome<T>(await fetchFn(path, { credentials: 'same-origin', headers: JSON_HEADERS }), 200)
-}
-
-async function write<T>(
-  method: string,
-  path: string,
-  body: unknown,
-  version: number | undefined,
-  fetchFn: typeof fetch,
-  ...statuses: number[]
-): Promise<Outcome<T>> {
-  const response = await fetchFn(path, {
-    method,
-    credentials: 'same-origin',
-    headers: headers({ version, body: body !== undefined }),
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-  })
-  return outcome<T>(response, ...statuses)
-}
-
 /** GET /solutions/{id}/documents: one page of the area "Documentation". */
 export function fetchSolutionDocuments(
   solutionId: string,
   options: { page?: number; pageSize?: number; cursor?: string | null } = {},
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<SolutionDocumentPage>> {
-  const query = new URLSearchParams({ pageSize: String(options.pageSize ?? AREA_PAGE_SIZE) })
-  if (options.page) query.set('page', String(options.page))
-  if (options.cursor) query.set('cursor', options.cursor)
-  return read(`${solutionBase(solutionId)}/documents?${query.toString()}`, fetchFn)
+  return api(fetchFn).get('/solutions/{id}/documents', {
+    path: { id: solutionId },
+    query: { pageSize: options.pageSize ?? AREA_PAGE_SIZE, page: options.page || undefined, cursor: options.cursor || undefined },
+  })
 }
 
 /** The subject of a request: exactly one of an entity and a delta `new`. */
@@ -111,9 +64,13 @@ export function fetchSolutionEntityDocuments(
   locale?: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<SolutionEntityDocumentList>> {
-  const query = new URLSearchParams(subject.entityId !== undefined ? { entityId: String(subject.entityId) } : { deltaId: subject.deltaId })
-  if (locale) query.set('locale', locale)
-  return read(`${solutionBase(solutionId)}/entity-documentation?${query.toString()}`, fetchFn)
+  return api(fetchFn).get('/solutions/{id}/entity-documentation', {
+    path: { id: solutionId },
+    query: {
+      ...(subject.entityId !== undefined ? { entityId: subject.entityId } : { deltaId: subject.deltaId }),
+      locale: locale as ContractLocale | undefined,
+    },
+  })
 }
 
 /**
@@ -128,8 +85,8 @@ export function startSolutionDocument(
   fetchFn: typeof fetch = fetch,
   sourceDocumentId?: string,
 ): Promise<Outcome<SolutionDocument>> {
-  const body = { ...subject, collectionId, ...(locale ? { locale } : {}), ...(sourceDocumentId ? { sourceDocumentId } : {}) }
-  return write('POST', `${solutionBase(solutionId)}/documents`, body, undefined, fetchFn, 201)
+  const body = { ...subject, collectionId, ...(locale ? { locale: locale as ContractLocale } : {}), ...(sourceDocumentId ? { sourceDocumentId } : {}) }
+  return api(fetchFn).post('/solutions/{id}/documents', { path: { id: solutionId }, body })
 }
 
 /**
@@ -143,17 +100,17 @@ export function reassignSolutionDocument(
   documentVersion: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<SolutionDocument>> {
-  return write('POST', `${documentPath(solutionId, documentId)}/subject`, subject, documentVersion, fetchFn, 200)
+  return api(fetchFn).post('/solutions/{id}/documents/{documentId}/subject', { path: { id: solutionId, documentId }, body: subject, version: documentVersion })
 }
 
 /** GET …/documents/{documentId}: the solution document with its chapters. */
 export function fetchSolutionDocument(solutionId: string, documentId: string, locale?: string, fetchFn: typeof fetch = fetch): Promise<Outcome<SolutionDocument>> {
-  return read(`${documentPath(solutionId, documentId)}${localeQuery(locale)}`, fetchFn)
+  return api(fetchFn).get('/solutions/{id}/documents/{documentId}', { path: { id: solutionId, documentId }, query: { locale: locale as ContractLocale | undefined } })
 }
 
 /** DELETE …/documents/{documentId} with `If-Match` of the document version: discards the changes. */
 export function discardSolutionDocument(solutionId: string, documentId: string, documentVersion: number, fetchFn: typeof fetch = fetch): Promise<Outcome<void>> {
-  return write('DELETE', documentPath(solutionId, documentId), undefined, documentVersion, fetchFn, 204)
+  return api(fetchFn).delete('/solutions/{id}/documents/{documentId}', { path: { id: solutionId, documentId }, version: documentVersion })
 }
 
 /** GET …/chapters/{chapterId}: the chapter with its content. */
@@ -164,7 +121,10 @@ export function fetchSolutionChapter(
   locale?: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<SolutionDocumentChapter>> {
-  return read(`${chapterPath(solutionId, documentId, chapterId)}${localeQuery(locale)}`, fetchFn)
+  return api(fetchFn).get('/solutions/{id}/documents/{documentId}/chapters/{chapterId}', {
+    path: { id: solutionId, documentId, chapterId },
+    query: { locale: locale as ContractLocale | undefined },
+  })
 }
 
 export function createSolutionChapter(
@@ -175,7 +135,12 @@ export function createSolutionChapter(
   locale?: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<SolutionDocument>> {
-  return write('POST', `${documentPath(solutionId, documentId)}/chapters${localeQuery(locale)}`, chapter, documentVersion, fetchFn, 201)
+  return api(fetchFn).post('/solutions/{id}/documents/{documentId}/chapters', {
+    path: { id: solutionId, documentId },
+    query: { locale: locale as ContractLocale | undefined },
+    body: chapter,
+    version: documentVersion,
+  })
 }
 
 export function updateSolutionChapter(
@@ -187,7 +152,12 @@ export function updateSolutionChapter(
   locale?: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<SolutionDocumentChapter>> {
-  return write('PUT', `${chapterPath(solutionId, documentId, chapterId)}${localeQuery(locale)}`, text, chapterVersion, fetchFn, 200)
+  return api(fetchFn).put('/solutions/{id}/documents/{documentId}/chapters/{chapterId}', {
+    path: { id: solutionId, documentId, chapterId },
+    query: { locale: locale as ContractLocale | undefined },
+    body: text,
+    version: chapterVersion,
+  })
 }
 
 export function moveSolutionChapter(
@@ -199,7 +169,12 @@ export function moveSolutionChapter(
   locale?: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<SolutionDocument>> {
-  return write('POST', `${chapterPath(solutionId, documentId, chapterId)}/move${localeQuery(locale)}`, target, documentVersion, fetchFn, 200)
+  return api(fetchFn).post('/solutions/{id}/documents/{documentId}/chapters/{chapterId}/move', {
+    path: { id: solutionId, documentId, chapterId },
+    query: { locale: locale as ContractLocale | undefined },
+    body: target,
+    version: documentVersion,
+  })
 }
 
 export function deleteSolutionChapter(
@@ -210,7 +185,11 @@ export function deleteSolutionChapter(
   locale?: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<SolutionDocument>> {
-  return write('DELETE', `${chapterPath(solutionId, documentId, chapterId)}${localeQuery(locale)}`, undefined, documentVersion, fetchFn, 200)
+  return api(fetchFn).delete('/solutions/{id}/documents/{documentId}/chapters/{chapterId}', {
+    path: { id: solutionId, documentId, chapterId },
+    query: { locale: locale as ContractLocale | undefined },
+    version: documentVersion,
+  })
 }
 
 export function fetchSolutionChapterVersions(
@@ -220,10 +199,10 @@ export function fetchSolutionChapterVersions(
   options: { page?: number; pageSize?: number; cursor?: string | null } = {},
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<DocumentChapterVersionPage>> {
-  const query = new URLSearchParams({ pageSize: String(options.pageSize ?? DOCUMENTATION_LIMITS.pageSize) })
-  if (options.page) query.set('page', String(options.page))
-  if (options.cursor) query.set('cursor', options.cursor)
-  return read(`${chapterPath(solutionId, documentId, chapterId)}/versions?${query.toString()}`, fetchFn)
+  return api(fetchFn).get('/solutions/{id}/documents/{documentId}/chapters/{chapterId}/versions', {
+    path: { id: solutionId, documentId, chapterId },
+    query: { pageSize: options.pageSize ?? DOCUMENTATION_LIMITS.pageSize, page: options.page || undefined, cursor: options.cursor || undefined },
+  })
 }
 
 export function fetchSolutionChapterVersion(
@@ -233,7 +212,7 @@ export function fetchSolutionChapterVersion(
   version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<DocumentChapterVersion>> {
-  return read(`${chapterPath(solutionId, documentId, chapterId)}/versions/${version}`, fetchFn)
+  return api(fetchFn).get('/solutions/{id}/documents/{documentId}/chapters/{chapterId}/versions/{version}', { path: { id: solutionId, documentId, chapterId, version } })
 }
 
 export function restoreSolutionChapter(
@@ -245,12 +224,17 @@ export function restoreSolutionChapter(
   locale?: string,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<SolutionDocumentChapter>> {
-  return write('POST', `${chapterPath(solutionId, documentId, chapterId)}/restore${localeQuery(locale)}`, { version }, chapterVersion, fetchFn, 200)
+  return api(fetchFn).post('/solutions/{id}/documents/{documentId}/chapters/{chapterId}/restore', {
+    path: { id: solutionId, documentId, chapterId },
+    query: { locale: locale as ContractLocale | undefined },
+    body: { version },
+    version: chapterVersion,
+  })
 }
 
 /** GET /solutions/{id}/documentation-conflicts: the conflicts with the texts of each side. */
 export function fetchDocumentationConflicts(solutionId: string, fetchFn: typeof fetch = fetch): Promise<Outcome<DocumentationConflict[]>> {
-  return read(`${solutionBase(solutionId)}/documentation-conflicts`, fetchFn)
+  return api(fetchFn).get('/solutions/{id}/documentation-conflicts', { path: { id: solutionId } })
 }
 
 /**
@@ -265,5 +249,9 @@ export function resolveDocumentationConflict(
   version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<SolutionDocument>> {
-  return write('POST', `${documentPath(solutionId, documentId)}/conflicts/${encodeURIComponent(chapterId)}`, resolution, version, fetchFn, 200)
+  return api(fetchFn).post('/solutions/{id}/documents/{documentId}/conflicts/{chapterId}', {
+    path: { id: solutionId, documentId, chapterId },
+    body: resolution,
+    version,
+  })
 }

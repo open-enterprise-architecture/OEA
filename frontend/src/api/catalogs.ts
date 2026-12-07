@@ -1,7 +1,5 @@
 import type { components } from './generated/schema'
-import { ifMatch } from './ifMatch'
-import { readRejection, RequestRejected, type Rejection } from './problem'
-import { currentCsrfToken, type Outcome } from './session'
+import { api, orThrow, type Outcome } from './client'
 
 export type Catalog = components['schemas']['Catalog']
 export type CatalogSummary = components['schemas']['CatalogSummary']
@@ -116,53 +114,26 @@ export interface CatalogQuery {
   cursor?: string
 }
 
-const JSON_HEADERS = { Accept: 'application/json, application/problem+json' }
-
 /** GET /catalogs: instance catalogs and the caller's personal catalogs, ordered by name (US-046). */
 export async function fetchCatalogs(fetchFn: typeof fetch = fetch): Promise<CatalogSummary[]> {
-  const response = await fetchFn('/api/v1/catalogs', { credentials: 'same-origin', headers: JSON_HEADERS })
-  if (!response.ok) {
-    throw new RequestRejected(await readRejection(response))
-  }
-  return (await response.json()) as CatalogSummary[]
+  return orThrow(await api(fetchFn).get('/catalogs'))
 }
 
 /** GET /catalogs/{id}: `undefined` if the catalog does not exist or is another person's personal catalog. */
 export async function fetchCatalog(id: string, fetchFn: typeof fetch = fetch): Promise<Catalog | undefined> {
-  const response = await fetchFn(`/api/v1/catalogs/${encodeURIComponent(id)}`, {
-    credentials: 'same-origin',
-    headers: JSON_HEADERS,
-  })
-  if (response.status === 404) {
+  const outcome = await api(fetchFn).get('/catalogs/{id}', { path: { id } })
+  if (!outcome.ok && outcome.rejection.status === 404) {
     return undefined
   }
-  if (!response.ok) {
-    throw new RequestRejected(await readRejection(response))
-  }
-  return (await response.json()) as Catalog
+  return orThrow(outcome)
 }
 
 /**
  * POST /catalogs with the CSRF token of the session. A taken name is the rejection
  * `catalog-name-taken`, other invalid input `validation-failed`, both with `invalidFields`.
  */
-export async function createCatalog(request: CatalogCreate, fetchFn: typeof fetch = fetch): Promise<Outcome<Catalog>> {
-  const csrfToken = currentCsrfToken()
-  const response = await fetchFn('/api/v1/catalogs', {
-    method: 'POST',
-    credentials: 'same-origin',
-    headers: {
-      ...JSON_HEADERS,
-      'Content-Type': 'application/json',
-      ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}),
-    },
-    body: JSON.stringify(request),
-  })
-  if (response.status === 201) {
-    return { ok: true, value: (await response.json()) as Catalog }
-  }
-  const rejection: Rejection = await readRejection(response)
-  return { ok: false, rejection }
+export function createCatalog(request: CatalogCreate, fetchFn: typeof fetch = fetch): Promise<Outcome<Catalog>> {
+  return api(fetchFn).post('/catalogs', { body: request })
 }
 
 /**
@@ -170,62 +141,18 @@ export async function createCatalog(request: CatalogCreate, fetchFn: typeof fetc
  * display order. Invalid columns are the rejection `validation-failed` (422) with `invalidFields`, a version changed
  * meanwhile 412.
  */
-export async function updateCatalogColumns(
+export function updateCatalogColumns(
   id: string,
   columns: CatalogColumnConfig[],
   version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<Catalog>> {
-  const csrfToken = currentCsrfToken()
-  const response = await fetchFn(`/api/v1/catalogs/${encodeURIComponent(id)}/columns`, {
-    method: 'PUT',
-    credentials: 'same-origin',
-    headers: {
-      ...JSON_HEADERS,
-      'Content-Type': 'application/json',
-      'If-Match': ifMatch(version),
-      ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}),
-    },
-    body: JSON.stringify({ columns }),
-  })
-  if (response.ok) {
-    return { ok: true, value: (await response.json()) as Catalog }
-  }
-  return { ok: false, rejection: await readRejection(response) }
-}
-
-/**
- * A write of the joins, saved filters or saved views with the CSRF token and `If-Match` of the catalog (US-048,
- * US-052); invalid input is `validation-failed` (422), a version changed meanwhile 412.
- */
-async function write(
-  method: 'POST' | 'PUT' | 'DELETE',
-  path: string,
-  join: CatalogJoinInput | CatalogSavedFilterInput | CatalogSavedViewInput | undefined,
-  version: number,
-  fetchFn: typeof fetch,
-): Promise<Outcome<Catalog>> {
-  const csrfToken = currentCsrfToken()
-  const response = await fetchFn(path, {
-    method,
-    credentials: 'same-origin',
-    headers: {
-      ...JSON_HEADERS,
-      ...(join ? { 'Content-Type': 'application/json' } : {}),
-      'If-Match': ifMatch(version),
-      ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}),
-    },
-    ...(join ? { body: JSON.stringify(join) } : {}),
-  })
-  if (response.ok) {
-    return { ok: true, value: (await response.json()) as Catalog }
-  }
-  return { ok: false, rejection: await readRejection(response) }
+  return api(fetchFn).put('/catalogs/{id}/columns', { path: { id }, body: { columns }, version })
 }
 
 /** POST /catalogs/{id}/joins: appends a join with a new ID (US-048). */
 export function addCatalogJoin(id: string, join: CatalogJoinInput, version: number, fetchFn: typeof fetch = fetch): Promise<Outcome<Catalog>> {
-  return write('POST', `/api/v1/catalogs/${encodeURIComponent(id)}/joins`, join, version, fetchFn)
+  return api(fetchFn).post('/catalogs/{id}/joins', { path: { id }, body: join, version })
 }
 
 /** PUT /catalogs/{id}/joins/{joinId}: replaces the join and keeps its ID (US-048). */
@@ -236,7 +163,7 @@ export function updateCatalogJoin(
   version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<Catalog>> {
-  return write('PUT', `/api/v1/catalogs/${encodeURIComponent(id)}/joins/${encodeURIComponent(joinId)}`, join, version, fetchFn)
+  return api(fetchFn).put('/catalogs/{id}/joins/{joinId}', { path: { id, joinId }, body: join, version })
 }
 
 /**
@@ -249,7 +176,7 @@ export function addCatalogFilter(
   version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<Catalog>> {
-  return write('POST', `/api/v1/catalogs/${encodeURIComponent(id)}/filters`, filter, version, fetchFn)
+  return api(fetchFn).post('/catalogs/{id}/filters', { path: { id }, body: filter, version })
 }
 
 /**
@@ -257,7 +184,7 @@ export function addCatalogFilter(
  * sort is `validation-failed` (422) with `invalidFields`, missing rights 403.
  */
 export function addCatalogView(id: string, view: CatalogSavedViewInput, version: number, fetchFn: typeof fetch = fetch): Promise<Outcome<Catalog>> {
-  return write('POST', `/api/v1/catalogs/${encodeURIComponent(id)}/views`, view, version, fetchFn)
+  return api(fetchFn).post('/catalogs/{id}/views', { path: { id }, body: view, version })
 }
 
 /** PUT /catalogs/{id}/views/{viewId}: replaces a view and keeps its ID (US-053). */
@@ -268,22 +195,22 @@ export function updateCatalogView(
   version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<Catalog>> {
-  return write('PUT', `/api/v1/catalogs/${encodeURIComponent(id)}/views/${encodeURIComponent(viewId)}`, view, version, fetchFn)
+  return api(fetchFn).put('/catalogs/{id}/views/{viewId}', { path: { id, viewId }, body: view, version })
 }
 
 /** DELETE /catalogs/{id}/views/{viewId}: removes a view (US-053). */
 export function removeCatalogView(id: string, viewId: string, version: number, fetchFn: typeof fetch = fetch): Promise<Outcome<Catalog>> {
-  return write('DELETE', `/api/v1/catalogs/${encodeURIComponent(id)}/views/${encodeURIComponent(viewId)}`, undefined, version, fetchFn)
+  return api(fetchFn).delete('/catalogs/{id}/views/{viewId}', { path: { id, viewId }, version })
 }
 
 /** DELETE /catalogs/{id}/filters/{filterId}: removes a saved filter (US-052). */
 export function removeCatalogFilter(id: string, filterId: string, version: number, fetchFn: typeof fetch = fetch): Promise<Outcome<Catalog>> {
-  return write('DELETE', `/api/v1/catalogs/${encodeURIComponent(id)}/filters/${encodeURIComponent(filterId)}`, undefined, version, fetchFn)
+  return api(fetchFn).delete('/catalogs/{id}/filters/{filterId}', { path: { id, filterId }, version })
 }
 
 /** DELETE /catalogs/{id}/joins/{joinId}: removes the join (US-048). */
 export function removeCatalogJoin(id: string, joinId: string, version: number, fetchFn: typeof fetch = fetch): Promise<Outcome<Catalog>> {
-  return write('DELETE', `/api/v1/catalogs/${encodeURIComponent(id)}/joins/${encodeURIComponent(joinId)}`, undefined, version, fetchFn)
+  return api(fetchFn).delete('/catalogs/{id}/joins/{joinId}', { path: { id, joinId }, version })
 }
 
 /**
@@ -291,46 +218,23 @@ export function removeCatalogJoin(id: string, joinId: string, version: number, f
  * the rejection with status 404, invalid paging, sort, join mode or cursor parameters
  * `validation-failed` (400) with `invalidFields`, a query above the time limit `query-timeout` (503).
  */
-export async function queryCatalog(
+export function queryCatalog(
   id: string,
   query: CatalogQuery = {},
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<CatalogQueryResult>> {
-  const params = new URLSearchParams()
-  if (query.page !== undefined) {
-    params.set('page', String(query.page))
-  }
-  if (query.pageSize !== undefined) {
-    params.set('pageSize', String(query.pageSize))
-  }
-  if (query.sort) {
-    params.set('sort', `${query.sort.column}:${query.sort.direction}`)
-  }
-  for (const [joinId, mode] of Object.entries(query.joinModes ?? {})) {
-    params.set(`joinMode[${joinId}]`, mode)
-  }
-  for (const filter of query.filters ?? []) {
-    params.append('filter', filter)
-  }
-  if (query.filterMode === 'or') {
-    params.set('filterMode', 'or')
-  }
-  if (query.view) {
-    params.set('view', query.view)
-  }
-  if (query.includeDeleted) {
-    params.set('includeDeleted', 'true')
-  }
-  if (query.cursor) {
-    params.set('cursor', query.cursor)
-  }
-  const search = params.toString()
-  const response = await fetchFn(`/api/v1/catalogs/${encodeURIComponent(id)}/query${search ? `?${search}` : ''}`, {
-    credentials: 'same-origin',
-    headers: JSON_HEADERS,
+  return api(fetchFn).get('/catalogs/{id}/query', {
+    path: { id },
+    query: {
+      page: query.page,
+      pageSize: query.pageSize,
+      sort: query.sort ? `${query.sort.column}:${query.sort.direction}` : undefined,
+      joinMode: query.joinModes,
+      filter: query.filters,
+      filterMode: query.filterMode === 'or' ? 'or' : undefined,
+      view: query.view || undefined,
+      includeDeleted: query.includeDeleted ? true : undefined,
+      cursor: query.cursor || undefined,
+    },
   })
-  if (response.ok) {
-    return { ok: true, value: (await response.json()) as CatalogQueryResult }
-  }
-  return { ok: false, rejection: await readRejection(response) }
 }

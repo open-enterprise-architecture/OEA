@@ -1,7 +1,7 @@
 import type { components } from './generated/schema'
-import { etagVersion, ifMatch } from './ifMatch'
+import { api, orThrow } from './client'
+import { etagVersion } from './ifMatch'
 import { readRejection, RequestRejected, type Rejection } from './problem'
-import { currentCsrfToken } from './session'
 
 // Property visibility for security administration (SCR-032; design D2, D5 of
 // us-124-property-visibility): read and change the visibility of property definitions.
@@ -10,18 +10,6 @@ export type PropertyVisibilityEntry = components['schemas']['PropertyVisibilityE
 export type VisibilityMode = PropertyVisibilityEntry['visibilityMode']
 export type AuthorizationRole = components['schemas']['AuthorizationRole']
 export type PersonMetatype = components['schemas']['PersonMetatype']
-
-const JSON_HEADERS = { Accept: 'application/json, application/problem+json' }
-const VISIBILITY = '/api/v1/admin/property-visibility'
-const PERSON_METATYPE = `${VISIBILITY}/person-metatype`
-
-async function read<T>(path: string, fetchFn: typeof fetch): Promise<T> {
-  const response = await fetchFn(path, { credentials: 'same-origin', headers: JSON_HEADERS })
-  if (!response.ok) {
-    throw new RequestRejected(await readRejection(response))
-  }
-  return (await response.json()) as T
-}
 
 /** The entries of the property visibility with the version of the whole configuration (the `ETag`). */
 export interface PropertyVisibilityList {
@@ -43,7 +31,7 @@ function requiredVersion(response: Response): number {
  * configuration, which `updatePropertyVisibility` needs.
  */
 export async function fetchPropertyVisibility(fetchFn: typeof fetch = fetch): Promise<PropertyVisibilityList> {
-  const response = await fetchFn(VISIBILITY, { credentials: 'same-origin', headers: JSON_HEADERS })
+  const response = await api(fetchFn).raw('get', '/admin/property-visibility')
   if (!response.ok) {
     throw new RequestRejected(await readRejection(response))
   }
@@ -51,8 +39,8 @@ export async function fetchPropertyVisibility(fetchFn: typeof fetch = fetch): Pr
 }
 
 /** GET /admin/roles: the authorization roles, offered as read and write roles. */
-export function fetchRoles(fetchFn: typeof fetch = fetch): Promise<AuthorizationRole[]> {
-  return read('/api/v1/admin/roles', fetchFn)
+export async function fetchRoles(fetchFn: typeof fetch = fetch): Promise<AuthorizationRole[]> {
+  return orThrow(await api(fetchFn).get('/admin/roles'))
 }
 
 /** One change of the visibility of a property. */
@@ -74,18 +62,7 @@ export async function updatePropertyVisibility(
   version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: true; value: PropertyVisibilityEntry[]; version: number } | { ok: false; rejection: Rejection }> {
-  const csrfToken = currentCsrfToken()
-  const response = await fetchFn(VISIBILITY, {
-    method: 'PUT',
-    credentials: 'same-origin',
-    headers: {
-      ...JSON_HEADERS,
-      'Content-Type': 'application/json',
-      'If-Match': ifMatch(version),
-      ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}),
-    },
-    body: JSON.stringify(changes),
-  })
+  const response = await api(fetchFn).raw('put', '/admin/property-visibility', { body: changes, version })
   if (!response.ok) {
     return { ok: false, rejection: await readRejection(response) }
   }
@@ -114,8 +91,8 @@ export function invalidFields(change: VisibilityChange): string[] {
  * are linked to, the anchor of connection-scoped visibility (design D2, D8 of
  * us-127-connection-scoped-visibility); `metatypeId` is `null` while none is set.
  */
-export function fetchPersonMetatype(fetchFn: typeof fetch = fetch): Promise<PersonMetatype> {
-  return read(PERSON_METATYPE, fetchFn)
+export async function fetchPersonMetatype(fetchFn: typeof fetch = fetch): Promise<PersonMetatype> {
+  return orThrow(await api(fetchFn).get('/admin/property-visibility/person-metatype'))
 }
 
 /**
@@ -127,25 +104,8 @@ export async function updatePersonMetatype(
   version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: true; value: PersonMetatype } | { ok: false; rejection: Rejection }> {
-  const csrfToken = currentCsrfToken()
-  const response = await fetchFn(PERSON_METATYPE, {
-    method: 'PUT',
-    credentials: 'same-origin',
-    headers: {
-      ...JSON_HEADERS,
-      'Content-Type': 'application/json',
-      'If-Match': ifMatch(version),
-      ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}),
-    },
-    body: JSON.stringify({ metatypeId }),
-  })
-  if (!response.ok) {
-    return { ok: false, rejection: await readRejection(response) }
-  }
-  return { ok: true, value: (await response.json()) as PersonMetatype }
+  return api(fetchFn).put('/admin/property-visibility/person-metatype', { body: { metatypeId }, version })
 }
-
-const OVERRIDE = `${VISIBILITY}/override-roles`
 
 /** The override roles with the version of the list. */
 export interface OverrideRoles {
@@ -158,8 +118,9 @@ export interface OverrideRoles {
  * the objects they can read (SCR-040, REQ-128; design D1 of us-128-override-role-list), with the version of the list.
  */
 export async function fetchOverrideRoles(fetchFn: typeof fetch = fetch): Promise<OverrideRoles> {
-  const { roles, version } = await read<{ roles: string[]; version: number }>(OVERRIDE, fetchFn)
-  return { roles, version }
+  const { roles, version } = orThrow(await api(fetchFn).get('/admin/property-visibility/override-roles'))
+  // contract mismatch, see PR: `version` is optional in the contract, the server always sends it
+  return { roles, version: version as number }
 }
 
 /**
@@ -171,21 +132,7 @@ export async function updateOverrideRoles(
   version: number,
   fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: true; value: OverrideRoles } | { ok: false; rejection: Rejection }> {
-  const csrfToken = currentCsrfToken()
-  const response = await fetchFn(OVERRIDE, {
-    method: 'PUT',
-    credentials: 'same-origin',
-    headers: {
-      ...JSON_HEADERS,
-      'Content-Type': 'application/json',
-      'If-Match': ifMatch(version),
-      ...(csrfToken ? { 'X-XSRF-TOKEN': csrfToken } : {}),
-    },
-    body: JSON.stringify({ roles }),
-  })
-  if (!response.ok) {
-    return { ok: false, rejection: await readRejection(response) }
-  }
-  const body = (await response.json()) as { roles: string[]; version: number }
-  return { ok: true, value: { roles: body.roles, version: body.version } }
+  const outcome = await api(fetchFn).put('/admin/property-visibility/override-roles', { body: { roles }, version })
+  // contract mismatch, see PR: `version` is optional in the contract, the server always sends it
+  return outcome.ok ? { ok: true, value: { roles: outcome.value.roles, version: outcome.value.version as number } } : outcome
 }

@@ -1,5 +1,5 @@
+import { api } from './client'
 import type { components } from './generated/schema'
-import { readRejection } from './problem'
 
 export type SetupRequest = components['schemas']['SetupRequest']
 export type SetupResult = components['schemas']['SetupResult']
@@ -12,12 +12,8 @@ export type SetupOutcome =
 /** Reads GET /api/v1/setup/status; an unreachable backend counts as "no setup required". */
 export async function fetchSetupRequired(fetchFn: typeof fetch = fetch): Promise<boolean> {
   try {
-    const response = await fetchFn('/api/v1/setup/status', { headers: { Accept: 'application/json' } })
-    if (!response.ok) {
-      return false
-    }
-    const body = (await response.json()) as components['schemas']['SetupStatus']
-    return body.setupRequired
+    const outcome = await api(fetchFn).get('/setup/status')
+    return outcome.ok ? outcome.value.setupRequired : false
   } catch {
     return false
   }
@@ -25,14 +21,10 @@ export async function fetchSetupRequired(fetchFn: typeof fetch = fetch): Promise
 
 /** Sends POST /api/v1/setup (US-013). */
 export async function completeSetup(request: SetupRequest, fetchFn: typeof fetch = fetch): Promise<SetupOutcome> {
-  const response = await fetchFn('/api/v1/setup', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json, application/problem+json' },
-    body: JSON.stringify(request),
-  })
-  if (response.status === 201) {
-    return { ok: true, result: (await response.json()) as SetupResult }
+  const outcome = await api(fetchFn).post('/setup', { body: request })
+  if (outcome.ok) {
+    return { ok: true, result: outcome.value }
   }
-  const { status, problemType, invalidFields, retryAfterSeconds } = await readRejection(response)
+  const { status, problemType, invalidFields, retryAfterSeconds } = outcome.rejection
   return { ok: false, status, problemType, invalidFields, retryAfterSeconds }
 }

@@ -1,3 +1,5 @@
+import { api, type ContractLocale } from './client'
+import { readRejection, RequestRejected } from './problem'
 import type { components } from './generated/schema'
 
 export type LabelBundle = components['schemas']['I18nBundle']
@@ -14,17 +16,17 @@ export async function fetchLabels(
   etag: string | undefined,
   fetchFn: typeof fetch = fetch,
 ): Promise<BundleResult> {
-  const response = await fetchFn(`/api/v1/i18n/${encodeURIComponent(locale)}`, {
-    credentials: 'same-origin',
+  const response = await api(fetchFn).raw('get', '/i18n/{locale}', {
+    path: { locale: locale as ContractLocale },
     // the store keeps the bundle itself; the browser cache must not answer instead of the backend
     cache: 'no-store',
-    headers: { Accept: 'application/json', ...(etag ? { 'If-None-Match': etag } : {}) },
+    headers: etag ? { 'If-None-Match': etag } : undefined,
   })
   if (response.status === 304) {
     return { changed: false }
   }
   if (!response.ok) {
-    throw new Error(`labels: ${response.status}`)
+    throw new RequestRejected(await readRejection(response))
   }
   return { changed: true, labels: (await response.json()) as LabelBundle, etag: response.headers.get('ETag') ?? undefined }
 }
