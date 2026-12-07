@@ -344,8 +344,9 @@ class SolutionDocumentationTests {
 		JsonNode document = this.s.start(this.s.solution, this.s.entity, this.s.collection);
 		String id = document.path("id").asString();
 		this.jdbc.update("""
-				INSERT INTO solution_document_chapters (document_id, parent_id, title, position, updated_by)
-				SELECT ?::uuid, NULL, 'Filler ' || n, n + 3, ? FROM generate_series(0, 495) n""", id, this.s.michaelId);
+				INSERT INTO solution_document_chapters (id, document_id, parent_id, title, position, updated_by, reference_id)
+				SELECT g, ?::uuid, NULL, 'Filler ' || n, n + 3, ?, g FROM (SELECT n, gen_random_uuid() AS g FROM generate_series(0, 495) n) f""",
+				id, this.s.michaelId);
 		assertThat(this.s.count("SELECT count(*) FROM solution_document_chapters WHERE document_id = ?::uuid", id)).isEqualTo(499);
 		MvcTestResult last = this.s.create(document, json().put("title", "The 500th"));
 		assertThat(last).as(() -> content(last)).hasStatus(HttpStatus.CREATED);

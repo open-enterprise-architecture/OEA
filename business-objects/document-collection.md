@@ -1,10 +1,10 @@
 ---
 id: document-collection
 title: DocumentCollection – Structured Documentation
-version: 0.7.0
+version: 0.8.0
 status: draft
 created: 2026-06-26
-last_updated: 2026-12-06
+last_updated: 2026-12-07
 author: business-engineer
 references:
   concept:
@@ -144,7 +144,7 @@ Not shipped by change `us-070-document-collections`.
 
 ## WYSIWYG Editor: Supported Formats
 
-The `content` of a chapter is Markdown (CommonMark and GFM), edited as rich text by the editor of the client (TipTap, ADR-014) with headings H1–H4, bullet and ordered lists, tables, links (only `https`, `http` and `mailto` are active), bold, italic, inline code and code blocks with a language; raw HTML stays text. Everything rendered passes an allowlist sanitizer (REQ-180). Change `us-071-entity-documentation` renders **Markdown, Mermaid** (client side, security level `strict`, no init directives) and **embedded OEA diagrams** (a code block `oea-diagram` with the ID of a diagram, read-only with a link that opens it, "Diagram not available" for a deleted one); the other formats follow: PlantUML and Draw.io with change `us-078-plantuml-drawio` (until then such a block is shown as code), entity mentions and cross-references with S20. The content supports:
+The `content` of a chapter is Markdown (CommonMark and GFM), edited as rich text by the editor of the client (TipTap, ADR-014) with headings H1–H4, bullet and ordered lists, tables, links (only `https`, `http` and `mailto` are active), bold, italic, inline code and code blocks with a language; raw HTML stays text. Everything rendered passes an allowlist sanitizer (REQ-180). Change `us-071-entity-documentation` renders **Markdown, Mermaid** (client side, security level `strict`, no init directives) and **embedded OEA diagrams** (a code block `oea-diagram` with the ID of a diagram, read-only with a link that opens it, "Diagram not available" for a deleted one); the other formats follow: PlantUML and Draw.io with change `us-078-plantuml-drawio` (until then such a block is shown as code), entity mentions with S20 and chapter cross-references with change `us-131-chapter-cross-references`. The content supports:
 
 | Format | Syntax | Rendering |
 |---|---|---|
@@ -154,7 +154,7 @@ The `content` of a chapter is Markdown (CommonMark and GFM), edited as rich text
 | Draw.io | ` ```drawio ` … ` ``` ` | SVG rendering via draw.io viewer library; editing in the draw.io editor popup |
 | OEA diagram | ` ```oea-diagram ` ID ` ``` ` | Read-only canvas in a frame 400 px high with the diagram name and the link "Open diagram" |
 | Entity mention | `[[` → autocomplete → `[[Name\|entity:ID]]` | Inline badge with link to the entity (in code blocks: plain text name; S20) |
-| DocumentItem cross-reference | `{{` → autocomplete → `{{Name\|item:ID}}` | Inline link to the referenced chapter; shows the `name` of the target item (in code blocks: plain text name) |
+| Chapter cross-reference | `{{` → autocomplete → `{{Name#chapter:ID}}` | Inline link to the referenced chapter; shows the current title of the target chapter (in code blocks: plain text name; `[deleted chapter]` in red without a link for a deleted target; change `us-131-chapter-cross-references`) |
 
 ### Entity Mention via `[[`
 
@@ -171,18 +171,20 @@ Anywhere in the editor — in free text, within Mermaid, PlantUML, and Draw.io c
 
 In **Markdown free text**, `[[Name|entity:ID]]` is stored. On rendering, the system resolves the current name via ID — if the entity is renamed, the badge automatically shows the new name. In **code blocks**, the name is inserted as plain text; renaming in the repo is not automatically propagated.
 
-### DocumentItem Cross-Reference via `{{`
+### Chapter Cross-Reference via `{{`
 
-Typing `{{` in the free-text area of the WYSIWYG editor opens an autocomplete dropdown for DocumentItems within the same `DocumentCollection`. Search is done via both `alias` and `name`.
+Typing `{{` in the free-text area of the WYSIWYG editor opens a list of the chapters of the same document (at most 20), searchable by `title` and `alias`; the first entry is preselected. **Owner decisions of 2026-12-07 (change `us-131-chapter-cross-references`):** the reference is an ID-stable link inside one document; there is no search operation, the editor has the chapters of the open document already.
 
-**Storage format:**
+**Storage format:** `{{Chapter name#chapter:<referenceId>}}` (`#` as separator, not `|`, so that it works in a table cell). The name is the title at the time of the insertion, with `{`, `}`, `|` and line breaks replaced by a space; it has 1 to 200 characters and is only a fallback for readers of the raw text. The ID is a UUID, matched ignoring case; anything else stays text.
 
 | Context | Input | Stored Value | Rendering |
 |---|---|---|---|
-| Markdown free text | `{{conte` → select "Context and Scope" | `{{Context and Scope\|item:uuid}}` | Inline link; shows the current `name` of the target item |
-| Code blocks | `{{conte` → selection | `Context and Scope` (plain text) | No link; plain text name |
+| Markdown free text | `{{conte` → select "Context and Scope" | `{{Context and Scope#chapter:uuid}}` | Link that selects the chapter; shows the current title of the target |
+| Code blocks, inline code | `{{conte` → selection | `Context and Scope` (plain text) | No link; plain text name |
 
-**Resolution:** On rendering, the system resolves the current `name` of the referenced DocumentItem via ID. If the chapter is renamed, the reference automatically shows the new name. If the chapter is deleted, the reference shows `[deleted chapter|item:uuid]` in red text (analogous to entity mention).
+**Resolution:** On rendering, the current title of the chapter with that reference ID is shown, so a renamed chapter shows its new name. A reference to a deleted chapter, or to a chapter of another document, shows `[deleted chapter]` in red without a link.
+
+**Reference ID:** the ID of a chapter changes with every copy into a solution, so a reference points to the **reference ID** (`solution_document_chapters.reference_id`, V62). A repository chapter's reference ID is its `id`; a copy keeps it; a chapter created in a solution gets its own `id` as reference ID, and the go-live gives it that ID as repository ID where it is free. No text is rewritten on copy, so conflict detection is not affected.
 
 ## Relationships
 
@@ -219,8 +221,8 @@ Typing `{{` in the free-text area of the WYSIWYG editor opens an autocomplete dr
 | BR-20 | In a solution that targets a plateau the first edit copies the document of an active solution of the nearest predecessor plateau that has one (422 naming `sourceDocumentId` with two or more candidates and no choice, or a source that is no candidate), else the repository document, else the templates; the copy leaves the source unchanged | onCreate | – |
 | BR-21 | At a plateau go-live a chapter conflicts when the state at its turn differs from the text it was copied with (`changed-in-both`, `deleted-in-repository`, `deleted-in-solution`), the resolution names the `stateToken` of that state (409 naming `stateToken` when it changed), and chapters copied from a source that never went live are taken over | onGoLive | – |
 | BR-22 | An orphaned document keeps its chapters, can be assigned to an entity or delta `new` of the solution for which the collection is offered and that has no document of it (409 naming `collectionId`, 422 otherwise), and is not applied at the go-live | onUpdate | – |
-| BR-14 | *(S20)* DocumentItem cross-references (`{{Name\|item:uuid}}`) MUST be resolved via ID on rendering; for a deleted target, shows `[deleted chapter\|item:uuid]` in red text | onRead | – |
-| BR-15 | *(S20)* A DocumentItem cross-reference MUST NOT point to a DocumentItem of a different `DocumentCollection`; collection boundaries are scope boundaries for `{{` | onCreate, onUpdate | – |
+| BR-14 | A chapter cross-reference (`{{Name#chapter:uuid}}`) is resolved via its reference ID on rendering; for a deleted target it shows `[deleted chapter]` in red text without a link (change `us-131-chapter-cross-references`) | onRead | – |
+| BR-15 | A chapter cross-reference points to a chapter of the same document; a reference ID that belongs to another document shows `[deleted chapter]` (change `us-131-chapter-cross-references`) | onRead | – |
 
 ## Usage
 
@@ -242,6 +244,7 @@ Typing `{{` in the free-text area of the WYSIWYG editor opens an autocomplete dr
 
 - **2026-12-05 (change `us-071-solution-documentation`):** the documentation of an entity can be revised in a solution: the tables `solution_documents`, `solution_document_chapters`, `solution_document_chapter_versions` and `solution_document_removed_chapters` (V58), the area "Documentation" on SCR-061, SCR-069 in the state of a solution, the tab "Documentation" of SCR-012 in the state of a solution, and the merge window SCR-070 for the documentation conflicts of the go-live. The decisions: every entity in the state of a solution (baseline, `modified`, `new`) is documentable and the first edit copies the repository document, a retiring entity is read-only, the solution wins where the repository chapter did not change since the copy and otherwise a merge in a window like the conflict editor of GitHub resolves it, the repository names the revising solutions and warns between solutions without blocking, `solution:write` writes. The documentation of a solution in plateau mode follows with change `us-071-plateau-documentation`.
 - **2026-12-06 (change `us-071-plateau-documentation`):** a solution in plateau mode documents like a project solution (V59): the copy comes from the document of a predecessor-plateau solution (the author chooses between several), the repository or the templates; an entity a predecessor solution proposes is documentable and bound at its go-live; a notice names the chapters the source changed after the copy; the plateau go-live applies the documents in order against the state at their turn and conflicts name their solution and origin; a document whose subject leaves the baseline is kept as an orphaned document (read-only, discardable, reassignable); the read-only reason `plateau-mode` is replaced by `not-in-baseline`.
+- **2026-12-07 (change `us-131-chapter-cross-references`):** a chapter refers to another chapter of the same document with `{{name#chapter:<id>}}` (`#` instead of `|`, because `|` splits a table cell); the list on `{{` shows at most 20 chapters, searchable by title and alias; a deleted target or one of another document shows `[deleted chapter]`. A reference points to a reference ID that every copy of a chapter keeps (V62), so the references of a repository document resolve in the solution copy, and a chapter created in a solution keeps its ID as repository ID at the go-live.
 
 ## Change History
 
@@ -254,3 +257,4 @@ Typing `{{` in the free-text area of the WYSIWYG editor opens an autocomplete dr
 | 0.5.0 | 2026-12-05 | change us-071-entity-documentation | Instance level realigned to the implementation (owner decisions 2026-11-29 and 2026-12-05): documents, chapters and chapter versions in tables of their own instead of `DocumentationEntry` and `DocumentItem` entities, free chapters seeded from the templates, versions, read-only documents, a title and a position, the depth counted from 1; BR-01, BR-02, BR-05 to BR-07 realigned, BR-16 and BR-17 added |
 | 0.6.0 | 2026-12-05 | change us-071-solution-documentation | The solution document (`solution_documents` and its chapters with `base*`, `changed`, `moved`, versions and removed chapters), its go-live rules, the documentation conflicts, BR-18 and BR-19, and the relationship `revisedIn` |
 | 0.7.0 | 2026-12-06 | change us-071-plateau-documentation | The documentation in a plateau solution (sources, origin text, orphaned documents, the plateau go-live by text), the read-only reason `not-in-baseline` instead of `plateau-mode`, BR-20 to BR-22 |
+| 0.8.0 | 2026-12-07 | change us-131-chapter-cross-references | The chapter cross-reference `{{name#chapter:<id>}}` (replaces the `item:` format), the reference ID of the chapters of a solution document (V62), BR-14 and BR-15 realigned |

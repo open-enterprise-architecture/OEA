@@ -10,7 +10,7 @@ let editor: Editor | undefined
 function load(markdown: string): Editor {
   editor = new Editor({
     element: document.createElement('div'),
-    extensions: [Markdown.configure(markdownOptions), StarterKit.configure(starterKitOptions), ...tableExtensions()],
+    extensions: [Markdown.configure(markdownOptions()), StarterKit.configure(starterKitOptions), ...tableExtensions()],
     content: markdown,
     contentType: 'markdown',
   })

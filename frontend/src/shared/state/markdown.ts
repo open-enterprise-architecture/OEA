@@ -1,5 +1,6 @@
 import DOMPurify from 'dompurify'
 import MarkdownIt from 'markdown-it'
+import { matchChapterReference, REFERENCE_ID_PATTERN } from './chapterReference'
 
 // The shared Markdown renderer (design D7 of us-071-entity-documentation; REQ-180): the text widget of a dashboard
 // (US-059) and the documentation of an entity (SCR-069) render through it. Raw HTML in the source is shown as text
@@ -10,6 +11,10 @@ import MarkdownIt from 'markdown-it'
 // The documentation additionally replaces the fences `mermaid`, `oea-diagram`, `plantuml` and `drawio` by placeholders (`div` with
 // `data-oea-block` holding the index of the block): the page mounts a component into each. The source of a block stays
 // in the result and never passes through the DOM. The widget keeps its fences as code.
+//
+// The chapter cross-references `{{name#chapter:<referenceId>}}` (design D1 of us-131-chapter-cross-references) become a
+// placeholder `span` with `data-oea-chapter` holding the reference ID: the page mounts a component into it that shows the
+// current title of the chapter. The name of the source never enters the HTML. The widget keeps them as text.
 const markdown = new MarkdownIt({ html: false, linkify: false, breaks: false })
 
 /** The kinds of a fence that the documentation renders as a block. */
@@ -27,8 +32,25 @@ const BLOCK_KINDS: readonly string[] = ['mermaid', 'oea-diagram', 'plantuml', 'd
 
 interface RenderEnvironment {
   blocks?: DocumentBlock[]
+  /** the documentation reads chapter references; the widget does not */
+  chapterReferences?: boolean
   [key: string]: unknown
 }
+
+// outside of a link label (no link inside a link) and outside of code (code spans are consumed by their own rule)
+markdown.inline.ruler.push('chapter_reference', (state, silent) => {
+  if ((state.env as RenderEnvironment | undefined)?.chapterReferences !== true || state.linkLevel > 0) return false
+  const match = matchChapterReference(state.src, state.pos)
+  if (!match || state.pos + match.raw.length > state.posMax) return false
+  if (!silent) {
+    const token = state.push('chapter_reference', '', 0)
+    token.meta = { referenceId: match.referenceId.toLowerCase() }
+  }
+  state.pos += match.raw.length
+  return true
+})
+
+markdown.renderer.rules.chapter_reference = (tokens, index) => `<span data-oea-chapter="${(tokens[index]!.meta as { referenceId: string }).referenceId}"></span>`
 
 const fence = markdown.renderer.rules.fence!
 markdown.renderer.rules.fence = (tokens, index, options, environment, self) => {
@@ -46,7 +68,7 @@ const BASE_TAGS = [
   'p', 'br', 'strong', 'em', 'del', 'code', 'pre', 'blockquote', 'ul', 'ol', 'li', 'a', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr',
   'table', 'thead', 'tbody', 'tr', 'th', 'td',
 ]
-const ALLOWED_ATTR = ['href', 'title', 'rel', 'target', 'class', 'data-oea-block']
+const ALLOWED_ATTR = ['href', 'title', 'rel', 'target', 'class', 'data-oea-block', 'data-oea-chapter']
 const ALLOWED_URI_REGEXP = /^(?:https?:|mailto:)/i
 const LANGUAGE_CLASS = /^language-[a-z0-9-]+$/
 const BLOCK_INDEX = /^\d{1,4}$/
@@ -61,19 +83,22 @@ purifier.addHook('afterSanitizeAttributes', (node) => {
   }
 })
 
-// `class` stays only on `code` as the language of a fence, and `data-oea-block` only on the placeholder `div`
+// `class` stays only on `code` as the language of a fence, `data-oea-block` only on the placeholder `div` and `data-oea-chapter`
+// only on a `span`, with a UUID
 purifier.addHook('uponSanitizeAttribute', (node, data) => {
   if (data.attrName === 'class') {
     data.keepAttr = node.nodeName === 'CODE' && LANGUAGE_CLASS.test(data.attrValue)
   } else if (data.attrName === 'data-oea-block') {
     data.keepAttr = node.nodeName === 'DIV' && BLOCK_INDEX.test(data.attrValue)
+  } else if (data.attrName === 'data-oea-chapter') {
+    data.keepAttr = node.nodeName === 'SPAN' && REFERENCE_ID_PATTERN.test(data.attrValue)
   }
 })
 
 /** The sanitized HTML; `blocks` allows the placeholders of the documentation. */
 export function sanitize(html: string, blocks = false): string {
   return purifier.sanitize(html, {
-    ALLOWED_TAGS: blocks ? [...BASE_TAGS, 'div'] : BASE_TAGS,
+    ALLOWED_TAGS: blocks ? [...BASE_TAGS, 'div', 'span'] : BASE_TAGS,
     ALLOWED_ATTR,
     ALLOWED_URI_REGEXP,
   })
@@ -93,7 +118,7 @@ export interface RenderedDocument {
 /** The sanitized HTML of a chapter; the fences `mermaid`, `oea-diagram`, `plantuml` and `drawio` become placeholders and `blocks`. */
 export function renderDocument(source: string): RenderedDocument {
   const blocks: DocumentBlock[] = []
-  const html = sanitize(markdown.render(source, { blocks } satisfies RenderEnvironment), true)
+  const html = sanitize(markdown.render(source, { blocks, chapterReferences: true } satisfies RenderEnvironment), true)
   return { html, blocks }
 }
 

@@ -97,6 +97,25 @@ export default defineConfig({
     // Every icon used in src/ must be in the bundle; the CSP blocks the Iconify API fallback (#62)
     checkBundledIcons(),
   ],
+  // Nuxt UI is not pre-bundled, so the editor packages it imports are found and bundled one by one while the stories run:
+  // the page then reloads in the middle of a test and the editor ends up with two copies of ProseMirror ("Adding different
+  // instances of a keyed plugin"). Bundling them together up front keeps one copy.
+  optimizeDeps: {
+    include: [
+      '@tiptap/core',
+      '@tiptap/extension-code',
+      '@tiptap/extension-horizontal-rule',
+      '@tiptap/extension-image',
+      '@tiptap/extension-mention',
+      '@tiptap/extension-placeholder',
+      '@tiptap/extension-table',
+      '@tiptap/markdown',
+      '@tiptap/pm/state',
+      '@tiptap/starter-kit',
+      '@tiptap/suggestion',
+      '@tiptap/vue-3',
+    ],
+  },
   server: {
     proxy: {
       // Backend in compose.dev.yaml (service "backend") or a local ./mvnw spring-boot:run

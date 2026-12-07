@@ -1689,11 +1689,12 @@ components:
       allOf:
         - $ref: '#/components/schemas/DocumentChapterNode'
         - type: object
-          required: [changed, moved, baseChapterId]
+          required: [changed, moved, baseChapterId, referenceId]
           properties:
             changed:       { type: boolean, description: "Title, alias or content differ from the copied repository text; always true for a chapter added in the solution" }
             moved:         { type: boolean, description: "The chapter itself was moved in the solution" }
             baseChapterId: { type: [string, 'null'], format: uuid, description: "The repository chapter copied; `null` for a chapter added in the solution and for a seeded one" }
+            referenceId:   { type: string, format: uuid, description: "The ID that chapter references (`{{name#chapter:<id>}}`) point to; every copy of the chapter keeps it (the repository chapter's ID, or the ID of the chapter first created in a solution)" }
 
     SolutionDocument:
       type: object
@@ -1752,11 +1753,12 @@ components:
       allOf:
         - $ref: '#/components/schemas/DocumentChapter'
         - type: object
-          required: [changed, moved, baseChapterId]
+          required: [changed, moved, baseChapterId, referenceId]
           properties:
             changed:       { type: boolean }
             moved:         { type: boolean }
             baseChapterId: { type: [string, 'null'], format: uuid }
+            referenceId:   { type: string, format: uuid, description: "As on `SolutionDocumentChapterNode`" }
 
     SolutionDocumentReassign:
       type: object

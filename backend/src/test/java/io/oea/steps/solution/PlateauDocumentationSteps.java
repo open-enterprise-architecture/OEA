@@ -136,6 +136,56 @@ public class PlateauDocumentationSteps {
 		writeChapter(solution, document(solution, "delta", this.deltas.get(name)), title, text);
 	}
 
+	// chapter references (change us-131-chapter-cross-references; features/solution/chapter-references.feature)
+
+	@Given("the repository chapter {string} of {string} refers to its chapter {string}")
+	public void repositoryRefers(String title, String entity, String target) throws Exception {
+		JsonNode chapter = repositoryChapter(entity, title);
+		String text = "See {{" + target + "#chapter:" + repositoryChapter(entity, target).path("id").asString() + "}}";
+		HttpResponse<String> saved = shared.send("PUT",
+				"/api/v1/entities/" + this.entities.get(entity) + "/documentation/" + collection + "/chapters/"
+						+ chapter.path("id").asString(),
+				JsonMapper.shared().createObjectNode().put("title", title).putNull("alias").put("content", text).toString(),
+				shared.architect(), Map.of("If-Match", "\"" + chapter.path("version").asInt() + "\""));
+		assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
+	}
+
+	@Given("the solution {string} adds the chapter {string} to its document of {string}")
+	public void addsChapter(String solution, String title, String entity) throws Exception {
+		String document = document(solution, "entity", Integer.toString(this.entities.get(entity)));
+		String path = "/api/v1/solutions/" + this.solutions.get(solution) + "/documents/" + document;
+		JsonNode current = body(shared.send("GET", path, null, shared.viewer()));
+		HttpResponse<String> created = shared.send("POST", path + "/chapters",
+				JsonMapper.shared().createObjectNode().put("title", title).toString(), shared.architect(),
+				Map.of("If-Match", "\"" + current.path("version").asInt() + "\""));
+		assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
+	}
+
+	@Given("the solution {string} refers from its chapter {string} of {string} to its chapter {string}")
+	public void solutionRefers(String solution, String title, String entity, String target) throws Exception {
+		String document = document(solution, "entity", Integer.toString(this.entities.get(entity)));
+		JsonNode current = body(shared.send("GET", "/api/v1/solutions/" + this.solutions.get(solution) + "/documents/" + document,
+				null, shared.viewer()));
+		String reference = node(current, target).path("referenceId").asString();
+		writeChapter(solution, document, title, "See {{" + target + "#chapter:" + reference + "}}");
+	}
+
+	@Then("the chapter {string} of {string} in {string} refers to the reference ID of its chapter {string}")
+	public void refersToReferenceId(String title, String entity, String solution, String target) throws Exception {
+		String document = document(solution, "entity", Integer.toString(this.entities.get(entity)));
+		JsonNode current = body(shared.send("GET", "/api/v1/solutions/" + this.solutions.get(solution) + "/documents/" + document,
+				null, shared.viewer()));
+		JsonNode node = node(current, target);
+		assertThat(solutionChapter(this.solutions.get(solution), document, title).path("content").asString())
+			.isEqualTo("See {{" + target + "#chapter:" + node.path("referenceId").asString() + "}}");
+	}
+
+	@Then("the repository chapter {string} of {string} refers to the repository chapter {string}")
+	public void refersToRepositoryChapter(String title, String entity, String target) throws Exception {
+		assertThat(repositoryChapter(entity, title).path("content").asString())
+			.isEqualTo("See {{" + target + "#chapter:" + repositoryChapter(entity, target).path("id").asString() + "}}");
+	}
+
 	@When("the architect starts the documentation of {string} in {string} without choosing a source")
 	public void start(String entity, String solution) throws Exception {
 		start(solution, entity, null);

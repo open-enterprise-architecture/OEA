@@ -170,7 +170,8 @@ public class SolutionDocumentation {
 	}
 
 	/** A chapter in the flat list of a solution document. */
-	public record SolutionChapterNode(ChapterNode node, boolean changed, boolean moved, UUID baseChapterId) {
+	public record SolutionChapterNode(ChapterNode node, boolean changed, boolean moved, UUID baseChapterId,
+			UUID referenceId) {
 	}
 
 	/** A solution document with its chapters in the order of the tree. */
@@ -181,7 +182,8 @@ public class SolutionDocumentation {
 	}
 
 	/** A chapter of a solution document with its content. */
-	public record SolutionChapter(EntityDocumentation.Chapter chapter, boolean changed, boolean moved, UUID baseChapterId) {
+	public record SolutionChapter(EntityDocumentation.Chapter chapter, boolean changed, boolean moved, UUID baseChapterId,
+			UUID referenceId) {
 	}
 
 	/**
@@ -550,7 +552,7 @@ public class SolutionDocumentation {
 		Instant now = this.clock.instant();
 		UUID id = UUID.randomUUID();
 		this.store.insertChapter(id, documentId, parentId, (template != null) ? template.id() : null, title, alias, "",
-				position, person, now, null, null, null, null, null, true);
+				position, person, now, null, null, null, null, null, true, id);
 		this.store.insertVersion(id, 1, title, alias, "", person, now);
 		siblings.add(position, id);
 		renumber(parentId, siblings, byId, id, null);
@@ -913,9 +915,23 @@ public class SolutionDocumentation {
 		UUID id = UUID.randomUUID();
 		this.store.insertCopiedChapter(id, documentId, parent, templateTaken ? null : state.templateId(), state.title(),
 				state.alias(), state.content(), position, person, now, removed.baseChapterId(), removed.sourceChapterId(),
-				null);
+				null, referenceOfRemoved(removed, id));
 		this.store.insertVersion(id, 1, state.title(), state.alias(), state.content(), person, now);
 		this.store.deleteRemovedById(removed.id());
+	}
+
+	/**
+	 * The reference ID of a removed chapter that comes back: its repository chapter, else the reference ID of its source
+	 * chapter while that exists, else its own ID (design D4 of us-131-chapter-cross-references).
+	 */
+	private UUID referenceOfRemoved(Removed removed, UUID own) {
+		if (removed.baseChapterId() != null) {
+			return removed.baseChapterId();
+		}
+		if (removed.sourceChapterId() != null) {
+			return this.store.chapterById(removed.sourceChapterId()).map(Chapter::referenceId).orElse(own);
+		}
+		return own;
 	}
 
 	/** Adds the repository chapter back to the solution document unchanged and drops its removal. */
@@ -944,7 +960,7 @@ public class SolutionDocumentation {
 		UUID id = UUID.randomUUID();
 		this.store.insertChapter(id, documentId, parent, templateTaken ? null : repo.templateId(), repo.title(), repo.alias(),
 				repo.content(), position, person, now, repo.id(), repo.version(), repo.title(), repo.alias(), repo.content(),
-				false);
+				false, repo.id());
 		this.store.insertVersion(id, 1, repo.title(), repo.alias(), repo.content(), person, now);
 		this.store.deleteRemoved(documentId, repo.id());
 	}
@@ -980,7 +996,7 @@ public class SolutionDocumentation {
 			UUID id = ids.get(chapter.id());
 			this.store.insertChapter(id, documentId, (parent != null) ? ids.get(parent) : null, chapter.templateId(),
 					chapter.title(), chapter.alias(), chapter.content(), chapter.position(), person, now, chapter.id(),
-					chapter.version(), chapter.title(), chapter.alias(), chapter.content(), false);
+					chapter.version(), chapter.title(), chapter.alias(), chapter.content(), false, chapter.id());
 			this.store.insertVersion(id, 1, chapter.title(), chapter.alias(), chapter.content(), person, now);
 			copyLevel(chapter.id(), children, ids, documentId, person, now);
 		}
@@ -1017,7 +1033,7 @@ public class SolutionDocumentation {
 							? new ChapterText(chapter.baseTitle(), chapter.baseAlias(), chapter.baseContent()) : null;
 			this.store.insertCopiedChapter(id, documentId, (parent != null) ? ids.get(parent) : null, chapter.templateId(),
 					chapter.title(), chapter.alias(), chapter.content(), chapter.position(), person, now,
-					chapter.baseChapterId(), chapter.id(), origin);
+					chapter.baseChapterId(), chapter.id(), origin, chapter.referenceId());
 			this.store.insertVersion(id, 1, chapter.title(), chapter.alias(), chapter.content(), person, now);
 			copyLevelFromSolution(chapter.id(), children, ids, documentId, person, now);
 		}
@@ -1034,7 +1050,7 @@ public class SolutionDocumentation {
 			String title = EntityDocumentation.text(locale, collection.baseLocale(), labels,
 					DocumentCollectionStore.CHAPTER_LABELS, template.id(), TITLE, template.title());
 			this.store.insertChapter(id, documentId, null, template.id(), title, null, "", i, person, now, null, 1L, title,
-					null, "", false);
+					null, "", false, id);
 			this.store.insertVersion(id, 1, title, null, "", person, now);
 		}
 		return templates.size();
@@ -1372,7 +1388,7 @@ public class SolutionDocumentation {
 			Chapter chapter = byId.get(row.id());
 			return new SolutionChapterNode(new ChapterNode(row.id(), row.parentId(), row.position(), row.title(), row.alias(),
 					row.written(), row.version(), row.templateId(), prompt(row.templateId(), templateById, locale, base, labels)),
-					chapter.changed(), chapter.moved(), chapter.baseChapterId());
+					chapter.changed(), chapter.moved(), chapter.baseChapterId(), chapter.referenceId());
 		}).toList();
 		List<AvailableTemplate> available = available(context, rows).stream()
 			.map((template) -> new AvailableTemplate(template.id(),
@@ -1444,7 +1460,7 @@ public class SolutionDocumentation {
 		return new SolutionChapter(new EntityDocumentation.Chapter(chapter.id(), context.document().version(), chapter.parentId(),
 				chapter.position(), chapter.title(), chapter.alias(), chapter.content(), chapter.written(), chapter.version(),
 				chapter.templateId(), prompt(chapter.templateId(), templateById, locale, context.collection().baseLocale(), labels)),
-				chapter.changed(), chapter.moved(), chapter.baseChapterId());
+				chapter.changed(), chapter.moved(), chapter.baseChapterId(), chapter.referenceId());
 	}
 
 	private static String prompt(UUID templateId, Map<UUID, TemplateRow> templates, String locale, String base,

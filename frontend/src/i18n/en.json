@@ -2284,6 +2284,10 @@
       "body": "Someone else changed this document or chapter since you opened it. Reload to see the current state; your unsaved text is discarded.",
       "reload": "Reload"
     },
+    "reference": {
+      "deleted": "[deleted chapter]",
+      "list": "Chapters to refer to"
+    },
     "versions": {
       "title": "Versions of \"{title}\"",
       "version": "Version {version}",

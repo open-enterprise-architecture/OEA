@@ -56,6 +56,8 @@ export interface SolutionDocumentationApiOptions extends DocumentationApiOptions
   reassignField?: string
   /** the entity IDs that cannot take the document, which the assignment dialog does not offer */
   unassignable?: number[]
+  /** the reference ID of a chapter by its ID, where it differs from the ID: a chapter copied into the solution (default: the ID) */
+  referenceIds?: Record<string, string>
 }
 
 export interface SolutionDocumentationApi {
@@ -102,6 +104,7 @@ export function solutionDocumentationApi(options: SolutionDocumentationApiOption
       changed: changed.has(String(chapter.id)),
       moved: false,
       baseChapterId: original.some((candidate) => candidate.id === chapter.id) ? chapter.id : null,
+      referenceId: options.referenceIds?.[String(chapter.id)] ?? chapter.id,
     }))
     return {
       ...body,
@@ -191,7 +194,7 @@ export function solutionDocumentationApi(options: SolutionDocumentationApiOption
     const body = (await delegated.json()) as Record<string, unknown>
     const isDocument = rest === '' || rest === '/chapters' || /\/(move)$/.test(rest) || (method === 'DELETE' && /^\/chapters\/[^/]+$/.test(rest))
     const isChapter = /^\/chapters\/[^/]+(\/restore)?$/.test(rest)
-    const augmented = isDocument ? solutionPart(body) : isChapter ? { ...body, changed: changedIds().has(String(body.id)), moved: false, baseChapterId: body.id } : body
+    const augmented = isDocument ? solutionPart(body) : isChapter ? { ...body, changed: changedIds().has(String(body.id)), moved: false, baseChapterId: body.id, referenceId: options.referenceIds?.[String(body.id)] ?? body.id } : body
     return new Response(JSON.stringify(augmented), { status: delegated.status, headers: delegated.headers })
   }) as typeof fetch
 
