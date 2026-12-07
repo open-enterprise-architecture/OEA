@@ -94,7 +94,7 @@ public class SolutionDiff {
 			.filter(Objects::nonNull)
 			.distinct()
 			.toArray(Integer[]::new);
-		Map<Integer, Catalog> catalog = this.landscape.onBasis(solutionId) ? basis(principal, solutionId, ids)
+		Map<Integer, Catalog> catalog = this.landscape.onBasis(solutionId) ? basis(snapshot, solutionId, ids)
 				: catalog(ids, snapshot);
 		List<Entry> entries = page.items().stream().map((delta) -> entry(delta, catalog.get(delta.entityId()))).toList();
 		return new Page(entries, page);
@@ -109,7 +109,7 @@ public class SolutionDiff {
 	public Entry of(OeaPrincipal principal, UUID solutionId, Delta delta) {
 		PropertyAccess.Snapshot snapshot = this.access.of(principal);
 		Integer[] ids = (delta.entityId() != null) ? new Integer[] { delta.entityId() } : new Integer[0];
-		Map<Integer, Catalog> catalog = this.landscape.onBasis(solutionId) ? basis(principal, solutionId, ids)
+		Map<Integer, Catalog> catalog = this.landscape.onBasis(solutionId) ? basis(snapshot, solutionId, ids)
 				: catalog(ids, snapshot);
 		return entry(delta, catalog.get(delta.entityId()));
 	}
@@ -244,12 +244,13 @@ public class SolutionDiff {
 	 * read for the entity is redacted.
 	 */
 	/** The entities in the baseline of the solution, the basis of its plateau, redacted for the reader. */
-	private Map<Integer, Catalog> basis(OeaPrincipal principal, UUID solutionId, Integer[] ids) {
+	private Map<Integer, Catalog> basis(PropertyAccess.Snapshot snapshot, UUID solutionId, Integer[] ids) {
+		snapshot.prefetch(java.util.Arrays.asList(ids));
 		Map<Integer, Catalog> basis = new HashMap<>();
 		for (Integer id : ids) {
 			SolutionLandscape.EntityEntry entry;
 			try {
-				entry = this.landscape.entry(principal, solutionId, id);
+				entry = this.landscape.entry(snapshot, solutionId, id);
 			}
 			catch (NoSuchElementException ex) {
 				// deleted meanwhile: no current state, as for the catalog
@@ -266,6 +267,7 @@ public class SolutionDiff {
 	}
 
 	private Map<Integer, Catalog> catalog(Integer[] ids, PropertyAccess.Snapshot snapshot) {
+		snapshot.prefetch(java.util.Arrays.asList(ids));
 		Map<Integer, Catalog> catalog = new HashMap<>();
 		if (ids.length == 0) {
 			return catalog;

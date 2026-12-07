@@ -150,7 +150,7 @@ With AA-01 resolved, condition 1 of the sign-off is met; WS-04 and SEC-09 are no
 | AA-02 | **Resolved** | Change `s13-issue-fixes` ([#256](https://github.com/open-enterprise-architecture/OEA/issues/256)): a value of a delta `new` is read with `PropertyAccess.Snapshot.readableWithoutEntity`, so a `connection-scoped` value is readable only through an override role in the delta list, the capture response and the diff. Defaults stored for properties the writer may not write stay stored and are redacted by the same rule (owner decision 2026-11-15). Tests: `SolutionDeltasTests` (a value that became `connection-scoped` after the capture, the override role, the diff, a stored default) |
 | T-1 | **Confirmed and resolved** | Same change ([#263](https://github.com/open-enterprise-architecture/OEA/issues/263)): integration tests showed that `/api/v1/entities/b%61tch` reached the batch handler outside the batch rate limit, and that an encoded package or batch path got the default size limit. Both filters now compare the decoded, normalized path (`RequestPaths`). Tests: `BatchRateLimitTests`, `RequestSizeLimitTests`, `RequestPathsTests` |
 
-With AA-02 resolved, condition 2 of the sign-off is met. T-2 to T-4 and the go-live question stay open in #263.
+With AA-02 resolved, condition 2 of the sign-off is met. T-2 to T-4 and the go-live question stay open in #263 as of this update; see the status update of 2026-12.
 
 ## Sign-off
 
@@ -159,3 +159,12 @@ With AA-02 resolved, condition 2 of the sign-off is met. T-2 to T-4 and the go-l
 1. **AA-01** is resolved before the first release that operators deploy behind a reverse proxy (any runnable release), because it makes the brute-force protection of REQ-168 a denial-of-service lever and empties the source address of every audit record.
 2. **AA-02** is resolved before the go-live of solutions (S14) or earlier with the next solution change; it requires a visibility reconfiguration after capture to be exploitable.
 3. T-1 and T-3 are checked by the next audit; conditions 2 and 3 of the baseline review continue to apply to features not yet implemented (service accounts, webhooks, analytics, rich content, Electron).
+
+## Status Update 2026-12
+
+| Finding | Status | Resolution |
+|---|---|---|
+| T-1 | **Resolved** | See the status update of 2026-11-16 (#290). |
+| Go-live question | **Decided** | Owner decisions of 2026-11-16, change `us-152-solution-go-live`. |
+| T-2 | **Resolved** | Change `sec-scope-lookup-batch` ([#263](https://github.com/open-enterprise-architecture/OEA/issues/263)): a `PropertyAccess.Snapshot` remembers the scope answers of its read checks, and the readers of pages and graphs prefetch the scope of their entities with one batched `ScopeStore.inScope` query per connection-scoped scoping type. Measured with two scoping types and 50 entities (`ScopeLookupBatchTests`): diff page 200 single queries before, 2 batched after, in the catalog branch and in the baseline branch (one snapshot instead of one per entity); delta list 100 before, 2 after. Write checks (`writableFor`) stay one fresh query per check. |
+| T-3, T-4 | Open | Need repository administration rights; checked by the owner. |

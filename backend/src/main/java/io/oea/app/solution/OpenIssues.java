@@ -271,6 +271,7 @@ public class OpenIssues {
 			}
 		}
 		Map<Integer, String> names = this.versions.entityNames(references);
+		reader.prefetch(rows.stream().filter((row) -> row.propertyDefId() != null).map(IssueRow::entityId).distinct().toList());
 		List<OpenIssue> issues = new ArrayList<>();
 		for (IssueRow row : rows) {
 			boolean resolved = row.resolved() || !holding.contains(row.id());

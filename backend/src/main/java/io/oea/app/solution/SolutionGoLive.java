@@ -768,6 +768,7 @@ public class SolutionGoLive {
 		Map<UUID, String> propertyLabels = this.labels.propertyLabels(language, properties);
 		Map<UUID, EntityVersionStore.Definition> definitions = this.versions.definitions(properties);
 		Map<Integer, String> names = this.versions.entityNames(references);
+		reader.prefetch(raw.stream().map((conflict) -> conflict.delta().entityId()).filter(Objects::nonNull).distinct().toList());
 		List<Conflict> conflicts = new ArrayList<>();
 		for (RawConflict conflict : raw) {
 			FieldRow field = conflict.field();

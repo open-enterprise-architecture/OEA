@@ -709,6 +709,7 @@ public class Lineages {
 			}
 			PropertyAccess.Snapshot snapshot = Lineages.this.access.of(principal);
 			Map<Integer, String> stored = Lineages.this.store.enumValues(candidates, TRANSFORMATION_TYPE);
+			snapshot.prefetch(candidates);
 			List<Integer> overridden = new ArrayList<>();
 			for (Integer id : candidates) {
 				if (!snapshot.readableFor(TRANSFORMATION_TYPE, id)) {

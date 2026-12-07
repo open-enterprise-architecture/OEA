@@ -3,7 +3,10 @@ package io.oea.app.metamodel;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.PermissionResolver;
 import io.oea.core.catalog.ScopeStore;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -54,8 +57,17 @@ public class PropertyAccess {
 	public record Scope(UUID scopingType, int anchor) {
 	}
 
-	/** The access of one principal at one point in time, used for a whole request. */
+	/**
+	 * The access of one principal at one point in time, used for a whole request. A snapshot is
+	 * not thread-safe and lives for one request: it remembers the scope answers of read checks
+	 * (design D1 of sec-scope-lookup-batch), which depend on connections that may change later.
+	 */
 	public static final class Snapshot {
+
+		private record ScopeKey(UUID scopingType, int entityId) {
+		}
+
+		private final Map<ScopeKey, Boolean> scopeMemo = new HashMap<>();
 
 		private final Map<UUID, PropertyVisibility.Visibility> visibilities;
 
@@ -103,7 +115,7 @@ public class PropertyAccess {
 		 */
 		public boolean throughOverrideFor(UUID propertyDefId, int entityId) {
 			return this.override && restricted(propertyDefId) && !allowed(propertyDefId, false)
-					&& !(connectionScoped(propertyDefId) && writableFor(propertyDefId, entityId));
+					&& !(connectionScoped(propertyDefId) && inScopeForRead(propertyDefId, entityId));
 		}
 
 		/**
@@ -144,7 +156,41 @@ public class PropertyAccess {
 			if (this.override || allowed(propertyDefId, false)) {
 				return true;
 			}
-			return connectionScoped(propertyDefId) && writableFor(propertyDefId, entityId);
+			return connectionScoped(propertyDefId) && inScopeForRead(propertyDefId, entityId);
+		}
+
+		/**
+		 * Answers the scope of all given entities for every {@code connection-scoped} scoping type
+		 * with one query per type, so that the following read checks of these entities make none
+		 * (design D2 of sec-scope-lookup-batch). Does nothing without an account link.
+		 */
+		public void prefetch(Collection<Integer> entityIds) {
+			if (this.anchor == null || this.scopes == null || entityIds.isEmpty()) {
+				return;
+			}
+			Set<UUID> types = new HashSet<>();
+			for (PropertyVisibility.Visibility visibility : this.visibilities.values()) {
+				if (PropertyVisibility.CONNECTION_SCOPED.equals(visibility.mode()) && visibility.scopingType() != null) {
+					types.add(visibility.scopingType());
+				}
+			}
+			for (UUID type : types) {
+				Set<Integer> missing = new HashSet<>(entityIds);
+				missing.removeIf((id) -> this.scopeMemo.containsKey(new ScopeKey(type, id)));
+				if (missing.isEmpty()) {
+					continue;
+				}
+				Set<Integer> found = this.scopes.inScope(this.anchor, type, new ArrayList<>(missing));
+				for (Integer id : missing) {
+					this.scopeMemo.put(new ScopeKey(type, id), found.contains(id));
+				}
+			}
+		}
+
+		private boolean inScopeForRead(UUID propertyDefId, int entityId) {
+			return scope(propertyDefId).map((scope) -> this.scopeMemo.computeIfAbsent(
+					new ScopeKey(scope.scopingType(), entityId),
+					(key) -> this.scopes.inScope(scope.anchor(), scope.scopingType(), entityId))).orElse(false);
 		}
 
 		/**
