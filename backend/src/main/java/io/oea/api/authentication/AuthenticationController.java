@@ -146,12 +146,13 @@ public class AuthenticationController implements AuthenticationApi {
 		return new AuthProviders.Settings(request.getType().getValue(),
 				(request.getVendor() != null) ? request.getVendor().getValue() : null, request.getName(),
 				request.getIssuerUrl(), request.getClientId(), request.getClientSecret(), request.getScopes(),
-				!Boolean.FALSE.equals(request.getEnabled()), request.getClaimMappings());
+				!Boolean.FALSE.equals(request.getEnabled()), Boolean.TRUE.equals(request.getOnlineTokenValidation()),
+				request.getClaimMappings());
 	}
 
 	private static AuthProvider provider(AuthProviders.Provider provider) {
 		return new AuthProvider(provider.version(), provider.id(), provider.name(), AuthProvider.TypeEnum.OIDC,
-				provider.enabled())
+				provider.enabled(), provider.onlineTokenValidation())
 			.vendor(AuthProvider.VendorEnum.fromValue(provider.vendor()))
 			.issuerUrl(provider.issuer())
 			.clientId(provider.clientId())

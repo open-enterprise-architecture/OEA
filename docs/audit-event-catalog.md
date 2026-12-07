@@ -88,7 +88,7 @@ Rejected local login step ([REQ-168](../requirements/req/REQ-168-local-auth-thro
 | Category / severity / outcome | `security` / `warning` / `failure` |
 | Actor | `unauthenticated` |
 | Target | – |
-| Details | Local login: `reason` (`invalid-credentials` for the password step, including throttled attempts; `wrong-second-factor` for the TOTP or passkey step). Passwordless passkey login ([US-009](../requirements/user-stories/US-009-passkey-login.md)): `method` (`passkey`), `reason` (`invalid-credentials` for every failure, including an unknown passkey and a throttled address). OIDC login: `mechanism` (`oidc`), `providerId` if known, `reason` (`state-invalid`, `cancelled`, `provider-error`, `provider-unavailable`, `token-invalid`, `identity-unknown`, `person-not-active`) |
+| Details | Local login: `reason` (`invalid-credentials` for the password step, including throttled attempts; `wrong-second-factor` for the TOTP or passkey step). Passwordless passkey login ([US-009](../requirements/user-stories/US-009-passkey-login.md)): `method` (`passkey`), `reason` (`invalid-credentials` for every failure, including an unknown passkey and a throttled address). OIDC login: `mechanism` (`oidc`), `providerId` if known, `reason` (`state-invalid`, `cancelled`, `provider-error`, `provider-unavailable`, `token-invalid`, `token-revoked`, `validation-unavailable`, `identity-unknown`, `person-not-active`); `token-revoked` and `validation-unavailable` come from the online token validation ([US-001](../requirements/user-stories/US-001-oidc-login.md) AC4): the userinfo endpoint answered 401, or could not confirm the token; `token-invalid` also covers a userinfo answer with another `sub` |
 
 ### `auth.throttled`
 
@@ -277,7 +277,7 @@ An OIDC provider was created or changed through the admin API (REQ-175, [REQ-188
 | Category / severity / outcome | `security` / `high` / `success` |
 | Actor | the administrator |
 | Target | `auth-provider`, ID of the provider |
-| Details | `action` (`created` or `updated`), `issuer`, `enabled`, `clientSecretChanged`; never the client secret |
+| Details | `action` (`created` or `updated`), `issuer`, `enabled`, `onlineTokenValidation`, `clientSecretChanged`; never the client secret |
 
 ### `person.created`
 

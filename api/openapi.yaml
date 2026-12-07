@@ -6838,7 +6838,7 @@ components:
     # ── Admin – Auth-Provider ─────────────────────────────────────────────────
     AuthProvider:
       type: object
-      required: [id, name, type, enabled, version]
+      required: [id, name, type, enabled, onlineTokenValidation, version]
       description: |
         A stored identity provider. The stored, enabled providers are the only source of the
         OIDC login (owner decision 2026-10-15); outside the profile `dev` the issuer must use
@@ -6860,6 +6860,7 @@ components:
         clientId:  { type: [string, 'null'] }
         scopes:    { type: [string, 'null'] }
         clientSecretSet: { type: boolean, description: "Whether a client secret is stored; the secret is never returned (REQ-188)" }
+        onlineTokenValidation: { type: boolean, description: "Login checks the access token at the provider's userinfo endpoint; a revoked token or an unavailable endpoint refuses the login (US-001 AC4)" }
 
     AuthProviderWrite:
       type: object
@@ -6870,6 +6871,7 @@ components:
           type: string
           enum: [oidc, local]
         enabled:      { type: boolean, default: true }
+        onlineTokenValidation: { type: boolean, default: false, description: "Login checks the access token at the provider's userinfo endpoint; a revoked token or an unavailable endpoint refuses the login (US-001 AC4)" }
         vendor:
           type: string
           enum: [entra-id, authentik, generic-oidc]
@@ -14666,7 +14668,7 @@ paths:
     post:
       operationId: createAuthProvider
       summary: Create auth provider (SCR-037)
-      description: 'Creates an authentication provider. Requires auth-config:manage. Answers 400 or 422 if the request is invalid.'
+      description: 'Creates an authentication provider. Requires auth-config:manage. The optional onlineTokenValidation (default false) makes the login check the access token at the userinfo endpoint (US-001 AC4). Answers 400 or 422 if the request is invalid.'
       tags: [Authentication]
       x-oea-authorization: {"access": "permission", "permissions": ["auth-config:manage"]}
       requestBody:
@@ -14716,7 +14718,7 @@ paths:
     put:
       operationId: updateAuthProvider
       summary: Update auth provider (SCR-037)
-      description: 'Updates one authentication provider. Requires auth-config:manage. Answers 404 if the provider does not exist and 400 if the request is invalid.'
+      description: 'Updates one authentication provider. Requires auth-config:manage. A request without onlineTokenValidation switches it off (US-001 AC4). Answers 404 if the provider does not exist and 400 if the request is invalid.'
       tags: [Authentication]
       x-oea-authorization: {"access": "permission", "permissions": ["auth-config:manage"]}
       parameters:

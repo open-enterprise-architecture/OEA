@@ -147,6 +147,50 @@ class AccessAdministrationTests {
 	}
 
 	@Test
+	void onlineTokenValidationIsOffByDefaultAndSwitchedByAnAdministrator() {
+		MvcTestResult created = post("/api/v1/admin/auth/providers", verified,
+				provider("https://validation.example.org/tenant", null));
+		assertThat(created).hasStatus(HttpStatus.CREATED);
+		String id = body(created).path("id").asString();
+		assertThat(body(created).path("onlineTokenValidation").asBoolean(true)).isFalse();
+		assertThat(auditCount("auth-provider.changed", id, "\"onlineTokenValidation\": false")).isOne();
+
+		// the same issuer is kept; a PUT replaces the whole resource, so the setting is sent
+		String on = providerWith("https://validation.example.org/tenant", "\"onlineTokenValidation\":true");
+		MvcTestResult updated = put("/api/v1/admin/auth/providers/" + id, verified, "\"1\"", on);
+		assertThat(updated).hasStatus(HttpStatus.OK);
+		assertThat(body(updated).path("onlineTokenValidation").asBoolean(false)).isTrue();
+		assertThat(body(updated).path("version").asInt()).isEqualTo(2);
+		assertThat(auditCount("auth-provider.changed", id, "\"onlineTokenValidation\": true")).isOne();
+		assertThat(storedSetting(id)).isTrue();
+
+		// a stale If-Match is refused and leaves the setting unchanged
+		String off = providerWith("https://validation.example.org/tenant", "\"enabled\":true");
+		assertThat(put("/api/v1/admin/auth/providers/" + id, verified, "\"1\"", off))
+			.hasStatus(HttpStatus.PRECONDITION_FAILED);
+		assertThat(storedSetting(id)).isTrue();
+
+		// a PUT without the field switches it off, like enabled without a value switches to the default
+		MvcTestResult cleared = put("/api/v1/admin/auth/providers/" + id, verified, "\"2\"", off);
+		assertThat(cleared).hasStatus(HttpStatus.OK);
+		assertThat(body(cleared).path("onlineTokenValidation").asBoolean(true)).isFalse();
+		assertThat(body(cleared).path("version").asInt()).isEqualTo(3);
+		assertThat(storedSetting(id)).isFalse();
+		assertThat(body(get("/api/v1/admin/auth/providers/" + id, verified)).path("onlineTokenValidation").asBoolean(true))
+			.isFalse();
+	}
+
+	@Test
+	void providerCreatedWithOnlineTokenValidation() {
+		MvcTestResult created = post("/api/v1/admin/auth/providers", verified,
+				providerWith("https://validation-on.example.org/tenant", "\"onlineTokenValidation\":true"));
+		assertThat(created).hasStatus(HttpStatus.CREATED);
+		assertThat(body(created).path("onlineTokenValidation").asBoolean(false)).isTrue();
+		assertThat(auditCount("auth-provider.changed", body(created).path("id").asString(),
+				"\"onlineTokenValidation\": true")).isOne();
+	}
+
+	@Test
 	void clientSecretNeverReturned() {
 		String secret = "client-secret-" + UUID.randomUUID();
 		MvcTestResult created = post("/api/v1/admin/auth/providers", verified,
@@ -263,6 +307,32 @@ class AccessAdministrationTests {
 			node.put("clientSecret", secret);
 		}
 		return node.toString();
+	}
+
+	private static String providerWith(String issuer, String field) {
+		return provider(issuer, null).replaceFirst("\\}$", "," + field + "}");
+	}
+
+	private boolean storedSetting(String id) {
+		return this.jdbc.queryForObject("SELECT online_token_validation FROM auth_providers WHERE id = ?::uuid",
+				Boolean.class, id);
+	}
+
+	private int auditCount(String eventType, String targetId, String detail) {
+		return this.jdbc.queryForObject(
+				"SELECT count(*) FROM audit.events WHERE event_type = ? AND target_id = ? AND strpos(details::text, ?) > 0",
+				Integer.class, eventType, targetId, detail);
+	}
+
+	private MvcTestResult put(String uri, Session session, String ifMatch, String body) {
+		return this.mvc.put()
+			.uri(uri)
+			.cookie(new Cookie(SessionCookie.NAME, session.token()))
+			.header(CsrfOriginFilter.HEADER, session.csrfToken())
+			.header("If-Match", ifMatch)
+			.contentType("application/json")
+			.content(body)
+			.exchange();
 	}
 
 	private static String mapping(String group, String role) {

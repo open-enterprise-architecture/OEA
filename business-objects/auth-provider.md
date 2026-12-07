@@ -2,7 +2,7 @@
 identifier: auth-provider
 name_de: Authentifizierungs-Provider
 name_en: Authentication Provider
-version: 0.3.0
+version: 0.4.0
 status: draft
 maturity: initial
 owner_role: Business Engineer
@@ -38,6 +38,7 @@ Persons are bound to a provider through the immutable pair (`issuer`, `subject`)
 | clientSecret | secret | optional | | encrypted with the key-encryption key (REQ-188); write-only | Client secret of a confidential client; never returned |
 | scopes | string | required | `openid profile email` | must contain `openid` | Requested scopes |
 | active | boolean | required | true | | Inactive providers accept no logins |
+| onlineTokenValidation | boolean | required | false | | A login checks the access token at the provider's userinfo endpoint (US-001 AC4); see BR-05 |
 | createdAt / updatedAt | datetime | required / optional | | | Change tracking |
 | version | integer | required | 1 | >= 1; raised by one by every change (ADR-052) | Version for optimistic locking: the `If-Match` of the update (V60) |
 
@@ -64,6 +65,7 @@ A provider referenced by identity bindings or group mappings is deactivated, not
 | BR-02 | The client secret is stored encrypted and never returned by any API | onCreate, onUpdate, onRead | REQ-188 |
 | BR-03 | Creating or changing a provider requires an authentication within the last 5 minutes | onCreate, onUpdate | REQ-172 |
 | BR-04 | Every change is audited (`auth-provider.changed`) | onCreate, onUpdate | REQ-175 |
+| BR-05 | With online token validation on, a login creates a session only if the userinfo endpoint answers the access token of the login with 200 and the `sub` of the identity token; a 401 gives the generic failure, any other outcome the technical error (fail closed) | onLogin | US-001 AC4, REQ-001 |
 
 ## Examples
 
@@ -106,3 +108,4 @@ With change `us-001-oidc-login` the stored providers are the only source for the
 | 0.1.0 | 2026-10-15 | Business Engineer | Initial draft for change `us-013-system-admin-login` (providers via admin API, owner decision 2026-10-15) |
 | 0.2.0 | 2026-10-15 | Business Engineer | Only source for the OIDC login; running logins (change `us-001-oidc-login`) |
 | 0.3.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Attribute `version` (V60, ADR-052) |
+| 0.4.0 | 2026-12-07 | Change us-001-online-token-validation | Attribute `onlineTokenValidation` (V61), BR-05 |
