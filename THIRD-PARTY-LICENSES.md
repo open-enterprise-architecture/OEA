@@ -227,13 +227,13 @@ License texts and notices: the backend jar contains the license and notice files
 | dagre-d3-es (`dagre-d3-es`) | 7.0.14 | MIT | – | <https://github.com/tbo47/dagre-es> |
 | dayjs (`dayjs`) | 1.11.23 | MIT | – | <https://github.com/iamkun/dayjs> |
 | defu (`defu`) | 6.1.7 | MIT | – | unjs/defu |
-| dompurify (`dompurify`) | 3.4.18 | Apache-2.0 | MPL-2.0 | git://github.com/cure53/DOMPurify |
+| dompurify (`dompurify`) | 3.5.1 | Apache-2.0 | MPL-2.0 | git://github.com/cure53/DOMPurify |
 | echarts (`echarts`) | 6.1.0 | Apache-2.0 | – | <https://github.com/apache/echarts> |
 | entities (`entities`) | 8.1.0 | BSD-2-Clause | – | <https://github.com/fb55/entities> |
 | es-toolkit (`es-toolkit`) | 1.53.2 | MIT | – | <https://github.com/toss/es-toolkit> |
 | fastdom (`fastdom`) | 1.0.12 | MIT | – | git://github.com/wilsonpage/fastdom |
 | hookable (`hookable`) | 6.1.2 | MIT | – | unjs/hookable |
-| katex (`katex`) | 0.16.47 | MIT | – | <https://github.com/KaTeX/KaTeX> |
+| katex (`katex`) | 0.18.11 | MIT | – | <https://github.com/KaTeX/KaTeX> |
 | khroma (`khroma`) | 2.1.0 | MIT | – | github:fabiospampinato/khroma |
 | layout-base (`layout-base`) | 1.0.2 | MIT | – | <https://github.com/iVis-at-Bilkent/layout-base> |
 | layout-base (`layout-base`) | 2.0.1 | MIT | – | <https://github.com/iVis-at-Bilkent/layout-base> |
