@@ -44,6 +44,33 @@ oea:
           location: https://idp.internal.example.org/realms/oea
 ```
 
+### Token beim Login online prüfen {#online-token-validation}
+
+Standardmäßig validiert OEA das Identity-Token eines Logins offline (Signatur, Issuer, Audience, Ablauf, Nonce). Soll der Provider den Login im Moment des Logins noch bestätigen, zum Beispiel nachdem die Sitzung der Person beim Provider beendet wurde, schaltest du `onlineTokenValidation` ein (Standard `false`). Ein `PUT` ersetzt den ganzen Provider, sende also auch die übrigen Felder; ein `PUT` ohne das Feld schaltet die Prüfung aus:
+
+```bash
+VERSION=$(curl "${auth[@]}" "$OEA/admin/auth/providers/$PROVIDER" | jq .version)
+curl "${auth[@]}" -X PUT -H "If-Match: \"$VERSION\"" -d '{"name": "Corporate IdP", "type": "oidc", "vendor": "entra-id",
+    "issuerUrl": "https://login.microsoftonline.com/<tenant-id>/v2.0", "clientId": "<client-id>",
+    "onlineTokenValidation": true}' "$OEA/admin/auth/providers/$PROVIDER"
+```
+
+Bei eingeschalteter Prüfung ruft OEA den `userinfo_endpoint` aus dem Discovery-Dokument des Providers mit dem Access-Token des Logins auf (höchstens 5 Sekunden). Der Login geht nur weiter, wenn der Provider mit `200` und demselben `sub` wie im Identity-Token antwortet:
+
+| Antwort des Providers | Ergebnis für die Person | Audit-Ereignis `auth.login-failed`, Grund |
+|---|---|---|
+| `401` (Token widerrufen oder abgelaufen) | allgemeiner Login-Fehler, keine Sitzung | `token-revoked` |
+| `200` mit anderem oder ohne `sub` | allgemeiner Login-Fehler, keine Sitzung | `token-invalid` |
+| `403`, jeder andere Status, keine Antwort innerhalb von 5 Sekunden, kein JSON-Objekt oder kein `userinfo_endpoint` im Discovery-Dokument | technischer Fehler mit der Möglichkeit, es erneut zu versuchen, keine Sitzung | `validation-unavailable` |
+
+Die Prüfung schlägt geschlossen fehl: Solange der Userinfo-Endpoint des Providers nicht erreichbar ist, kann sich über diesen Provider niemand anmelden. Lokale Logins und der Notzugang des Systemadministrators sind nicht betroffen; um die Logins über den Provider wiederherzustellen, schaltest du die Einstellung mit einem `PUT` wieder aus. Jede Änderung der Einstellung steht im Audit-Trail (`auth-provider.changed`, Detail `onlineTokenValidation`).
+
+Grenzen der Prüfung:
+
+- Die Prüfung ist so stark wie der Userinfo-Endpoint des Providers. Ein Provider, der selbsttragende Access-Tokens ausstellt und die Sitzung am Userinfo-Endpoint nicht prüft, zeigt einen Widerruf erst beim Ablauf des Tokens.
+- Entra ID: Der Userinfo-Endpoint (Microsoft Graph) akzeptiert nur Access-Tokens für Microsoft Graph. Fordern die Scopes des Providers eine andere Ressource an, wird jeder Login mit `token-revoked` abgelehnt.
+- Die Prüfung gilt nur beim Login. Die Neubewertung der Gruppen alle 15 Minuten und die Erneuerung des IdP-Tokens bleiben unverändert.
+
 ## Personen anlegen und Identitäten binden
 
 Eine Person bekommt nur dann eine Sitzung, wenn das Paar aus Issuer und Subject (`sub`) an eine Person im Status `invited` oder `active` gebunden ist. Bindungen werden nie aus E-Mail-Adressen abgeleitet. Die erste Anmeldung ändert `invited` in `active`.

@@ -44,6 +44,33 @@ oea:
           location: https://idp.internal.example.org/realms/oea
 ```
 
+### Check the token online at login {#online-token-validation}
+
+By default, OEA validates the identity token of a login offline (signature, issuer, audience, expiry, nonce). If you want to make sure that the provider still accepts the login at the moment it happens, for example after the person's session at the provider was ended, switch on `onlineTokenValidation` (default `false`). A `PUT` replaces the whole provider, so send the other fields as well; a `PUT` without the field switches the check off:
+
+```bash
+VERSION=$(curl "${auth[@]}" "$OEA/admin/auth/providers/$PROVIDER" | jq .version)
+curl "${auth[@]}" -X PUT -H "If-Match: \"$VERSION\"" -d '{"name": "Corporate IdP", "type": "oidc", "vendor": "entra-id",
+    "issuerUrl": "https://login.microsoftonline.com/<tenant-id>/v2.0", "clientId": "<client-id>",
+    "onlineTokenValidation": true}' "$OEA/admin/auth/providers/$PROVIDER"
+```
+
+With the check on, OEA calls the `userinfo_endpoint` of the provider's discovery document with the access token of the login (at most 5 seconds). The login continues only if the provider answers `200` with the same `sub` as the identity token:
+
+| Answer of the provider | Result for the person | Audit event `auth.login-failed`, reason |
+|---|---|---|
+| `401` (token revoked or expired) | generic login failure, no session | `token-revoked` |
+| `200` with another or without `sub` | generic login failure, no session | `token-invalid` |
+| `403`, any other status, no answer within 5 seconds, no JSON object, or no `userinfo_endpoint` in the discovery document | technical error with the option to retry, no session | `validation-unavailable` |
+
+The check fails closed: while the provider's userinfo endpoint is unreachable, nobody can log in through this provider. Local logins and the emergency access of the system administrator are not affected; to restore logins through the provider, switch the setting off again with a `PUT`. Every change of the setting is recorded in the audit trail (`auth-provider.changed`, detail `onlineTokenValidation`).
+
+Limits of the check:
+
+- The check is as strong as the userinfo endpoint of the provider. A provider that issues self-contained access tokens and does not check the session at the userinfo endpoint reveals a revocation only when the token expires.
+- Entra ID: the userinfo endpoint (Microsoft Graph) accepts only access tokens for Microsoft Graph. If the scopes of the provider request another resource, every login is refused with `token-revoked`.
+- The check applies at login only. The re-evaluation of the groups every 15 minutes and the refresh of the IdP token are not changed.
+
 ## Create persons and bind identities
 
 A person gets a session only if the pair of issuer and subject (`sub`) is bound to a person in status `invited` or `active`. Bindings are never derived from e-mail addresses. The first login changes `invited` to `active`.

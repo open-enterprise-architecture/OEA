@@ -44,6 +44,10 @@ public class AuthProvider extends NewAwareEntity<UUID> {
 	@Column(nullable = false)
 	private boolean active;
 
+	/** Login checks the access token at the userinfo endpoint (US-001 AC4). */
+	@Column(name = "online_token_validation", nullable = false)
+	private boolean onlineTokenValidation;
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 
@@ -64,13 +68,14 @@ public class AuthProvider extends NewAwareEntity<UUID> {
 	}
 
 	public void configure(String providerType, String name, String issuer, String clientId, String scopes,
-			boolean active, Instant now) {
+			boolean active, boolean onlineTokenValidation, Instant now) {
 		this.providerType = providerType;
 		this.name = name;
 		this.issuer = issuer;
 		this.clientId = clientId;
 		this.scopes = scopes;
 		this.active = active;
+		this.onlineTokenValidation = onlineTokenValidation;
 		if (!isNew()) {
 			this.updatedAt = now;
 		}
@@ -108,6 +113,10 @@ public class AuthProvider extends NewAwareEntity<UUID> {
 
 	public boolean isActive() {
 		return this.active;
+	}
+
+	public boolean isOnlineTokenValidation() {
+		return this.onlineTokenValidation;
 	}
 
 	public String getClientSecretEncrypted() {

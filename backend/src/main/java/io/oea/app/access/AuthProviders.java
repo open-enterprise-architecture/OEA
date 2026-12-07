@@ -78,16 +78,17 @@ public class AuthProviders {
 	 * @param claimMappings not supported in this change; must be empty
 	 */
 	public record Settings(String type, String vendor, String name, String issuerUrl, String clientId,
-			String clientSecret, String scopes, boolean enabled, Map<String, String> claimMappings) {
+			String clientSecret, String scopes, boolean enabled, boolean onlineTokenValidation, Map<String, String> claimMappings) {
 	}
 
 	/** A provider as shown to administrators; the client secret is never part of it. */
 	public record Provider(UUID id, String name, String vendor, String issuer, String clientId, String scopes,
-			boolean enabled, boolean clientSecretSet, int version) {
+			boolean enabled, boolean clientSecretSet, boolean onlineTokenValidation, int version) {
 
 		static Provider of(AuthProvider provider) {
 			return new Provider(provider.getId(), provider.getName(), provider.getProviderType(), provider.getIssuer(),
-					provider.getClientId(), provider.getScopes(), provider.isActive(), provider.hasClientSecret(), provider.getVersion());
+					provider.getClientId(), provider.getScopes(), provider.isActive(), provider.hasClientSecret(),
+					provider.isOnlineTokenValidation(), provider.getVersion());
 		}
 
 	}
@@ -142,14 +143,15 @@ public class AuthProviders {
 		apply(provider, settings, issuer, this.clock.instant());
 		audit(principal, provider, "updated", settings.clientSecret() != null);
 		return new Provider(provider.getId(), provider.getName(), provider.getProviderType(), provider.getIssuer(),
-				provider.getClientId(), provider.getScopes(), provider.isActive(), provider.hasClientSecret(), version);
+				provider.getClientId(), provider.getScopes(), provider.isActive(), provider.hasClientSecret(),
+				provider.isOnlineTokenValidation(), version);
 	}
 
 	private void apply(AuthProvider provider, Settings settings, String issuer, Instant now) {
 		String scopes = (settings.scopes() == null || settings.scopes().isBlank()) ? "openid profile email"
 				: settings.scopes().strip();
 		provider.configure((settings.vendor() != null) ? settings.vendor() : "generic-oidc", settings.name().strip(),
-				issuer, settings.clientId().strip(), scopes, settings.enabled(), now);
+				issuer, settings.clientId().strip(), scopes, settings.enabled(), settings.onlineTokenValidation(), now);
 		if (settings.clientSecret() != null) {
 			SecretCipher.Encrypted encrypted = this.cipher.encrypt(settings.clientSecret(),
 					AuthProvider.encryptionContext(provider.getId()));
@@ -207,6 +209,7 @@ public class AuthProviders {
 		details.put("action", action);
 		details.put("issuer", provider.getIssuer());
 		details.put("enabled", provider.isActive());
+		details.put("onlineTokenValidation", provider.isOnlineTokenValidation());
 		details.put("clientSecretChanged", secretChanged);
 		this.audit.append(new AuditEvent("auth-provider.changed", AuditEvent.Category.SECURITY,
 				AuditEvent.Severity.HIGH, AuditEvent.Outcome.SUCCESS, AuditEvent.Source.API, Sessions.actor(principal),

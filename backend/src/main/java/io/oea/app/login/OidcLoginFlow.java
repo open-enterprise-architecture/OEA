@@ -18,6 +18,7 @@ import io.oea.infrastructure.oidc.OidcClient;
 import io.oea.infrastructure.oidc.OidcClientSettings;
 import io.oea.infrastructure.oidc.OidcProviderUnavailableException;
 import io.oea.infrastructure.oidc.OidcTokenRejectedException;
+import io.oea.infrastructure.oidc.OidcTokenRevokedException;
 import io.oea.infrastructure.secrets.SecretCipher;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -211,6 +212,9 @@ public class OidcLoginFlow {
 		catch (InvalidIdTokenException ex) {
 			throw failed(provider.getId(), "token-invalid");
 		}
+		if (provider.isOnlineTokenValidation()) {
+			validateOnline(provider, settings, tokens, idToken, measurement);
+		}
 		// REQ-166 AC1, REQ-004: only the immutable pair (iss, sub), never e-mail
 		PersonIdentity identity = this.identities.findByIssuerAndSubject(provider.getIssuer(), idToken.getSubject())
 			.filter((candidate) -> candidate.getAuthProviderId().equals(provider.getId()))
@@ -240,6 +244,30 @@ public class OidcLoginFlow {
 				AuditEvent.Outcome.SUCCESS, AuditEvent.Source.API, actor(person), "session",
 				session.principal().sessionId().toString(), details));
 		return new Completed(session, login.returnTo());
+	}
+
+	/** US-001 AC4 (design D2): the provider must still accept the access token of the login; fail closed. */
+	private void validateOnline(AuthProvider provider, OidcClientSettings settings, OidcClient.Tokens tokens,
+			Jwt idToken, LoginMetrics.Measurement measurement) {
+		try {
+			measurement.pause();
+			try {
+				this.client.userinfo(settings, tokens.accessToken(), idToken.getSubject());
+			}
+			finally {
+				measurement.resume();
+			}
+		}
+		catch (OidcTokenRevokedException ex) {
+			throw failed(provider.getId(), "token-revoked");
+		}
+		catch (InvalidIdTokenException ex) {
+			throw failed(provider.getId(), "token-invalid");
+		}
+		catch (OidcProviderUnavailableException ex) {
+			failed(provider.getId(), "validation-unavailable");
+			throw ex;
+		}
 	}
 
 	/** Stores the rotated refresh token of a token response, encrypted (REQ-188). */

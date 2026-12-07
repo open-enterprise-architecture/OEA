@@ -66,3 +66,62 @@ Feature: Login of persons through the configured OIDC provider
       | dev-auditor | inactive   | person-not-active |
       | dev-auditor | offboarded | person-not-active |
       | dev-no-role | active     | identity-unknown  |
+
+  @US-001 @AC4
+  Scenario: Validation off by default
+    Given the person bound to "dev-viewer" has the status "active"
+    And the provider has online token validation switched off
+    When "dev-viewer" logs in through the provider
+    Then the browser is sent to "/me" with only the session cookie
+    And the userinfo endpoint was called 0 times
+
+  @US-001 @AC4
+  Scenario: Active token
+    Given the person bound to "dev-viewer" has the status "active"
+    And online token validation is switched on for the provider
+    And the userinfo endpoint "forwards to the provider"
+    When "dev-viewer" logs in through the provider
+    Then the browser is sent to "/me" with only the session cookie
+    And the userinfo endpoint was called 1 time
+
+  @US-001 @AC4
+  Scenario: Token revoked at the provider
+    Given the person bound to "dev-viewer" has the status "active"
+    And online token validation is switched on for the provider
+    And the userinfo endpoint "answers 401"
+    When "dev-viewer" logs in through the provider
+    Then the browser is sent to the login page with the generic failure
+    And no session exists
+    And the audit trail contains "auth.login-failed" with the reason "token-revoked"
+
+  @US-001 @AC4
+  Scenario Outline: Different subject
+    Given the person bound to "dev-viewer" has the status "active"
+    And online token validation is switched on for the provider
+    And the userinfo endpoint "<answer>"
+    When "dev-viewer" logs in through the provider
+    Then the browser is sent to the login page with the generic failure
+    And no session exists
+    And the audit trail contains "auth.login-failed" with the reason "token-invalid"
+
+    Examples:
+      | answer                          |
+      | answers 200 with another subject |
+      | answers 200 without a subject    |
+
+  @US-001 @AC4
+  Scenario Outline: Validation endpoint unavailable
+    Given the person bound to "dev-viewer" has the status "active"
+    And online token validation is switched on for the provider
+    And the userinfo endpoint "<answer>"
+    When "dev-viewer" logs in through the provider
+    Then the browser is sent to the login page with the technical error
+    And no session exists
+    And the audit trail contains "auth.login-failed" with the reason "validation-unavailable"
+    And the audit trail contains no "auth.login-failed" with the reason "provider-unavailable"
+
+    Examples:
+      | answer                 |
+      | answers 403            |
+      | answers 500            |
+      | closes the connection  |

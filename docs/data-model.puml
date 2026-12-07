@@ -145,6 +145,8 @@ package "Auth" #FFF8E1 {
     .. NOT NULL iff client_secret_encrypted NOT NULL ..
     + scopes           : TEXT             {NN} DEFAULT 'openid profile email'
     + active           : BOOLEAN          {NN} DEFAULT true
+    + online_token_validation : BOOLEAN   {NN} DEFAULT false
+    .. userinfo check at login (US-001 AC4, V61) ..
     + created_at       : TIMESTAMPTZ      {NN} DEFAULT NOW()
     + updated_at       : TIMESTAMPTZ
     + version     : INTEGER               {NN} DEFAULT 1

@@ -12,6 +12,8 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.http.converter.FormHttpMessageConverter;
 import org.springframework.security.oauth2.client.endpoint.OAuth2AuthorizationCodeGrantRequest;
@@ -103,11 +105,14 @@ public class OidcClient {
 
 	/** Endpoints of a provider from its discovery document (RFC 8414, OIDC Discovery). */
 	record Metadata(String issuer, String authorizationEndpoint, String tokenEndpoint, String jwksUri,
-			Instant fetchedAt) {
+			String userinfoEndpoint, Instant fetchedAt) {
 	}
 
-	/** Tokens of a successful token request; the access token is not used. */
-	public record Tokens(String idToken, String refreshToken, Instant refreshTokenExpiresAt) {
+	/**
+	 * Tokens of a successful token request. The access token is held in memory for the login
+	 * only (online token validation); it is never stored or printed.
+	 */
+	public record Tokens(String idToken, String accessToken, String refreshToken, Instant refreshTokenExpiresAt) {
 
 		@Override
 		public String toString() {
@@ -203,6 +208,59 @@ public class OidcClient {
 		return jwt;
 	}
 
+	/**
+	 * Checks the access token of a login at the userinfo endpoint (US-001 AC4, OIDC Core 5.3).
+	 *
+	 * @param expectedSubject {@code sub} of the validated ID token; the answer must carry the same
+	 * @throws OidcTokenRevokedException if the endpoint answers 401
+	 * @throws InvalidIdTokenException if the answer has another or no {@code sub}
+	 * @throws OidcProviderUnavailableException for every other outcome (fail closed)
+	 */
+	public void userinfo(OidcClientSettings settings, String accessToken, String expectedSubject) {
+		String endpoint = metadata(settings.issuer()).userinfoEndpoint();
+		if (endpoint == null || endpoint.isBlank()) {
+			throw new OidcProviderUnavailableException("discovery of " + settings.issuer() + " lacks userinfo_endpoint",
+					null);
+		}
+		if (accessToken == null || accessToken.isBlank()) {
+			throw new OidcProviderUnavailableException("the token response carries no access token", null);
+		}
+		UserinfoAnswer answer;
+		try {
+			answer = this.http.get()
+				.uri(endpoint)
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+				.accept(MediaType.APPLICATION_JSON)
+				.exchange((request, response) -> {
+					int status = response.getStatusCode().value();
+					if (status != 200) {
+						return new UserinfoAnswer(status, null);
+					}
+					return new UserinfoAnswer(status, response.bodyTo(JsonNode.class));
+				});
+		}
+		catch (RuntimeException ex) {
+			// connection error, timeout or a body that is not JSON; the message never contains the token
+			throw new OidcProviderUnavailableException("userinfo request failed", ex);
+		}
+		if (answer.status() == 401) {
+			throw new OidcTokenRevokedException("userinfo endpoint rejected the access token");
+		}
+		if (answer.status() != 200) {
+			throw new OidcProviderUnavailableException("userinfo endpoint answered " + answer.status(), null);
+		}
+		if (answer.body() == null || !answer.body().isObject()) {
+			throw new OidcProviderUnavailableException("userinfo answer is not a JSON object", null);
+		}
+		JsonNode sub = answer.body().path("sub");
+		if (!sub.isString() || !sub.asString().equals(expectedSubject)) {
+			throw new InvalidIdTokenException("userinfo subject differs from the ID token", null);
+		}
+	}
+
+	private record UserinfoAnswer(int status, JsonNode body) {
+	}
+
 	/** Drops cached discovery data, e.g. after a provider was changed. */
 	public void forget(String issuer) {
 		this.metadata.remove(issuer);
@@ -248,7 +306,8 @@ public class OidcClient {
 			throw new OidcProviderUnavailableException("discovery of " + issuer + " names another issuer", null);
 		}
 		Metadata fetched = new Metadata(issuer, required(document, "authorization_endpoint", issuer),
-				required(document, "token_endpoint", issuer), required(document, "jwks_uri", issuer), now);
+				required(document, "token_endpoint", issuer), required(document, "jwks_uri", issuer),
+				document.path("userinfo_endpoint").asString(null), now);
 		this.metadata.put(issuer, fetched);
 		return fetched;
 	}
@@ -288,7 +347,7 @@ public class OidcClient {
 		if (refreshExpiresIn instanceof Number seconds && seconds.longValue() > 0) {
 			refreshExpiresAt = this.clock.instant().plusSeconds(seconds.longValue());
 		}
-		return new Tokens(Objects.toString(idToken, null),
+		return new Tokens(Objects.toString(idToken, null), response.getAccessToken().getTokenValue(),
 				(response.getRefreshToken() != null) ? response.getRefreshToken().getTokenValue() : null,
 				refreshExpiresAt);
 	}

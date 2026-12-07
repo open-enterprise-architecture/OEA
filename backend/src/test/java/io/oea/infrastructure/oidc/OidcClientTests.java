@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import io.oea.testsupport.auth.DevRealm;
+import io.oea.testsupport.auth.KeycloakAdmin;
 import io.oea.testsupport.auth.OidcLogin;
+import io.oea.testsupport.auth.UserinfoStub;
 import io.oea.testsupport.containers.OeaKeycloak;
 import io.oea.testsupport.time.MutableClock;
 import java.nio.charset.StandardCharsets;
@@ -16,6 +18,9 @@ import java.util.UUID;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.security.oauth2.jwt.Jwt;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -109,6 +114,124 @@ class OidcClientTests {
 		assertThatExceptionOfType(OidcProviderUnavailableException.class)
 			.isThrownBy(() -> otherHost.authorizationUri(settings(), "http://localhost/cb", "s", "n", "c"))
 			.withMessageContaining("names another issuer");
+	}
+
+	/** US-001 AC4 against Keycloak: a fresh access token passes, the same token after the user's sessions ended does not. */
+	@Test
+	void userinfoAcceptsAFreshTokenAndRefusesARevokedOne() {
+		String user = "dev-email-twin";
+		OidcLogin.Tokens tokens = OidcLogin.login(OeaKeycloak.issuer(), user);
+		this.client.userinfo(settings(), tokens.accessToken(), DevRealm.subject(user));
+
+		KeycloakAdmin.logout(user);
+		assertThatExceptionOfType(OidcTokenRevokedException.class)
+			.isThrownBy(() -> this.client.userinfo(settings(), tokens.accessToken(), DevRealm.subject(user)));
+	}
+
+	@Test
+	void userinfoRefusesAnotherSubjectThanTheIdToken() {
+		OidcLogin.Tokens tokens = OidcLogin.login(OeaKeycloak.issuer(), "dev-viewer");
+		assertThatExceptionOfType(InvalidIdTokenException.class).isThrownBy(
+				() -> this.client.userinfo(settings(), tokens.accessToken(), DevRealm.subject("dev-analyst")));
+		this.client.userinfo(settings(), tokens.accessToken(), DevRealm.subject("dev-viewer"));
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = UserinfoStub.Mode.class, names = { "OTHER_SUBJECT", "NO_SUBJECT" })
+	void userinfoWithoutTheSubjectOfTheIdTokenIsInvalid(UserinfoStub.Mode mode) throws Exception {
+		try (UserinfoStub stub = new UserinfoStub().mode(mode)) {
+			assertThatExceptionOfType(InvalidIdTokenException.class).isThrownBy(
+					() -> stubbed(stub).userinfo(settings(), "access-token", DevRealm.subject("dev-viewer")));
+		}
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = { 400, 403, 404, 500, 503 })
+	void userinfoStatusesOtherThan200And401AreUnavailable(int status) throws Exception {
+		try (UserinfoStub stub = new UserinfoStub().status(status)) {
+			assertThatExceptionOfType(OidcProviderUnavailableException.class)
+				.isThrownBy(() -> stubbed(stub).userinfo(settings(), "access-token", "subject"))
+				.withMessageContaining(String.valueOf(status));
+		}
+	}
+
+	@Test
+	void userinfoStatus401IsRevocation() throws Exception {
+		try (UserinfoStub stub = new UserinfoStub().status(401)) {
+			assertThatExceptionOfType(OidcTokenRevokedException.class)
+				.isThrownBy(() -> stubbed(stub).userinfo(settings(), "access-token", "subject"));
+		}
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = UserinfoStub.Mode.class, names = { "NOT_JSON", "NOT_AN_OBJECT", "CLOSE" })
+	void userinfoAnswerThatIsNoJsonObjectIsUnavailable(UserinfoStub.Mode mode) throws Exception {
+		try (UserinfoStub stub = new UserinfoStub().mode(mode)) {
+			assertThatExceptionOfType(OidcProviderUnavailableException.class)
+				.isThrownBy(() -> stubbed(stub).userinfo(settings(), "access-token", "subject"));
+		}
+	}
+
+	@Test
+	void userinfoRedirectIsNotFollowed() throws Exception {
+		try (UserinfoStub stub = new UserinfoStub().mode(UserinfoStub.Mode.REDIRECT)) {
+			assertThatExceptionOfType(OidcProviderUnavailableException.class)
+				.isThrownBy(() -> stubbed(stub).userinfo(settings(), "access-token", "subject"));
+			assertThat(stub.userinfoCalls()).isOne();
+			assertThat(stub.redirectTargetCalls()).isZero();
+		}
+	}
+
+	@Test
+	void userinfoConnectionRefusedIsUnavailable() throws Exception {
+		UserinfoStub stub = new UserinfoStub();
+		OidcClient client = stubbed(stub);
+		// the document is fetched while the stub still runs, then the stub goes away
+		client.authorizationUri(settings(), "http://localhost/cb", "s", "n", "c");
+		stub.close();
+		assertThatExceptionOfType(OidcProviderUnavailableException.class)
+			.isThrownBy(() -> client.userinfo(settings(), "access-token", "subject"));
+	}
+
+	@Test
+	void userinfoWithoutEndpointInTheDiscoveryDocumentIsUnavailableButTheRestWorks() throws Exception {
+		try (UserinfoStub stub = new UserinfoStub().withUserinfoEndpoint(false)) {
+			OidcClient client = stubbed(stub);
+			assertThat(client.authorizationUri(settings(), "http://localhost/cb", "s", "n", "c")).isNotNull();
+			assertThatExceptionOfType(OidcProviderUnavailableException.class)
+				.isThrownBy(() -> client.userinfo(settings(), "access-token", "subject"))
+				.withMessageContaining("userinfo_endpoint");
+			assertThat(stub.userinfoCalls()).isZero();
+		}
+	}
+
+	/** Both sides of the 5-second read timeout. */
+	@ParameterizedTest
+	@ValueSource(longs = { 4000, 6000 })
+	void userinfoTimeout(long delayMillis) throws Exception {
+		OidcLogin.Tokens tokens = OidcLogin.login(OeaKeycloak.issuer(), "dev-viewer");
+		try (UserinfoStub stub = new UserinfoStub().delay(delayMillis)) {
+			OidcClient client = stubbed(stub);
+			if (delayMillis < 5000) {
+				client.userinfo(settings(), tokens.accessToken(), DevRealm.subject("dev-viewer"));
+			}
+			else {
+				assertThatExceptionOfType(OidcProviderUnavailableException.class).isThrownBy(
+						() -> client.userinfo(settings(), tokens.accessToken(), DevRealm.subject("dev-viewer")));
+			}
+		}
+	}
+
+	@Test
+	void tokensNeverPrintAnyToken() {
+		String printed = new OidcClient.Tokens("id-token-value", "access-token-value", "refresh-token-value", null)
+			.toString();
+		assertThat(printed).doesNotContain("id-token-value", "access-token-value", "refresh-token-value");
+	}
+
+	private OidcClient stubbed(UserinfoStub stub) {
+		return new OidcClient(this.clock, new OidcProperties(
+				List.of(new OidcProperties.DiscoveryLocation(OeaKeycloak.issuer(), stub.location()))));
 	}
 
 	private static OidcClientSettings settings() {

@@ -4,7 +4,7 @@
 **Story Points**: 8
 **Status**: done
 **Sprint**: S1
-**Implementation**: OpenSpec change `us-001-oidc-login`, commit a5bbdb8 (#35) – AC1–AC3 implemented (OIDC login with PKCE through the stored providers, roles from IdP group mappings); AC4 (optional online validation) tracked as issue [#122](https://github.com/open-enterprise-architecture/OEA/issues/122)
+**Implementation**: OpenSpec change `us-001-oidc-login`, commit a5bbdb8 (#35) – AC1–AC3 implemented (OIDC login with PKCE through the stored providers, roles from IdP group mappings); AC4 (optional online validation) realized with OpenSpec change `us-001-online-token-validation` (issue [#122](https://github.com/open-enterprise-architecture/OEA/issues/122)): per provider, off by default, checked at the userinfo endpoint, fail closed
 
 ## Story
 
@@ -66,7 +66,7 @@ As a person with a role stored in the repository, I want to sign in via the conf
 
 ## Notes
 
-Set to done on 2026-10-29 in the re-scoping of S4 (owner decision): AC1–AC3 are covered by the specs `identity/oidc-login` and `identity/sessions`; the optional AC4 is tracked as issue [#122](https://github.com/open-enterprise-architecture/OEA/issues/122).
+Set to done on 2026-10-29 in the re-scoping of S4 (owner decision): AC1–AC3 are covered by the specs `identity/oidc-login` and `identity/sessions`; the optional AC4 was tracked as issue [#122](https://github.com/open-enterprise-architecture/OEA/issues/122) and is realized with the change `us-001-online-token-validation` (spec requirement "Optional online token validation" in `identity/oidc-login`; the check uses the userinfo endpoint instead of token introspection, because Entra ID offers none).
 
 AC3 clarified on 2026-10-15 (owner decision, change `us-001-oidc-login`): "adopted unchanged" meant that OEA does not prolong IdP tokens; the OEA session limits of REQ-165 still apply.
 
