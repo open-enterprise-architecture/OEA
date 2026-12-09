@@ -5,7 +5,7 @@
 # from /app/portal (change s9-portal-catalogs, design D5).
 
 # Same Node image as the frontend service of compose.dev.yaml
-FROM docker.io/library/node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS portal
+FROM docker.io/library/node:26-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS portal
 WORKDIR /workspace
 COPY api/openapi.yaml api/openapi.yaml
 COPY frontend/package.json frontend/package-lock.json frontend/
@@ -16,7 +16,7 @@ RUN npm run build \
  && find dist -type d -exec chmod 0555 {} + \
  && find dist -type f -exec chmod 0444 {} +
 
-FROM docker.io/library/eclipse-temurin:25-jdk-noble@sha256:4ddc1a8bdaf283421df5487411aff10b797ccf1e06a339041005114c8f489b5c AS build
+FROM docker.io/library/eclipse-temurin:25-jdk-noble@sha256:e1a6ad3d4280bd8c0e501c240b51c85534caf2322a2ae9156fc64ed263f3892f AS build
 WORKDIR /workspace
 COPY api/openapi.yaml api/openapi.yaml
 COPY packages/*.json packages/
@@ -28,7 +28,7 @@ RUN --mount=type=cache,target=/root/.m2 \
     ./mvnw -B -q -Dmaven.test.skip=true package \
  && cp target/oea-backend-*.jar /workspace/oea-backend.jar
 
-FROM docker.io/library/eclipse-temurin:25-jre-noble@sha256:f3dd0838e69b881cc382237d5901e74ae3705b1056ad964b2e0e523b174fef99
+FROM docker.io/library/eclipse-temurin:25-jre-noble@sha256:22979b66470fe2b26bfe2716793388ddcc131cc6965772f1d0383c8154138fdd
 RUN groupadd --system --gid 10001 oea \
  && useradd --system --uid 10001 --gid oea --no-create-home --shell /usr/sbin/nologin oea \
  && install -d -o 10001 -g 10001 -m 0700 /run/oea

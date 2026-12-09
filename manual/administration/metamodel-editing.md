@@ -2,7 +2,7 @@
 title: Editing the metamodel
 covers:
   screens: [SCR-030, SCR-031]
-  stories: [US-075, US-076, US-032, US-057, US-034, US-035, US-036, US-037, US-135, US-090, US-091, US-092, US-093, US-137, US-140, US-154, US-156, US-070]
+  stories: [US-075, US-076, US-032, US-057, US-034, US-035, US-036, US-037, US-135, US-090, US-091, US-092, US-093, US-137, US-140, US-154, US-156, US-070, US-073]
 ---
 
 # Editing the metamodel
@@ -239,7 +239,7 @@ If your organization maintains its metamodel in a versioned repository and impor
 
 1. In *Settings*, switch on *Lock metamodel (changes only through package import)*.
 2. While the metamodel is locked, every section shows the notice *Metamodel locked*, and nothing can be created, changed or deleted: entity types, assignments, properties, values, categories and translations. Through the API, such a change is rejected with `403` (`metamodel-locked`), whatever your permissions.
-3. Package imports keep working (see [Metamodel packages](./metamodel-packages)), and so do the re-import settings and the setting of parallel changes.
+3. Package imports keep working (see [Metamodel packages](./metamodel-packages)), and so do the re-import settings, the setting of parallel changes and the setting of mentions before the go-live.
 
 To unlock, switch the setting off again. Only metamodel administrators (`metamodel:write`) switch the lock mode, and every switch is recorded in the audit trail (`metamodel.edit-mode-changed`).
 
@@ -260,6 +260,18 @@ When several solutions change the same entity, the solutions warn their architec
 - It works for built-in and imported entity types as well, and while the metamodel is locked. A re-import of the package keeps it.
 - A subtype has its own setting; it does not follow its base type.
 - It affects only the marker in the baseline; the warnings on the changes themselves always show.
+
+## Mentions before the go-live {#mention-before-go-live}
+
+In the documentation of an entity, `[[` mentions other entities (see [Documenting entities](../usage/entity-documentation#mention-another-entity)). In the documentation of a solution, the list also offers the entities that the solution proposes, if their entity type allows it. You switch this on per element type: in its detail under *Mentions*, switch on *Mentionable before go-live*.
+
+- It is off for every entity type until you switch it on, also for new and imported ones. For example, switch it on for a planning type such as *Logical Application* and leave it off for *Application*; an entity of another type can be mentioned as soon as the solution has gone live.
+- It exists for element types only; a connection type has no such setting (`422` through the API).
+- It works for built-in and imported entity types as well, and while the metamodel is locked.
+- A package can ship the setting on an element type (`mentionableBeforeGoLive`): the first import sets it, a re-import keeps your choice.
+- A subtype has its own setting; it does not follow its base type.
+- Turning it off hides the proposed entities of the type from the list; mentions that were already written keep working.
+- Every change raises the version of the entity type and is recorded in the audit trail (`metamodel.metatype-mention-before-go-live-changed`).
 
 ## Tracing changes {#tracing-changes}
 
@@ -304,7 +316,7 @@ curl "${auth[@]}" -X PUT "$OEA/metamodel/labels/de" -H 'Content-Type: applicatio
 - Rejections use the problem types `name-taken`, `read-only-metatype`, `in-use` (with the number of entities in `count`), `conflict` and `validation-failed` (with `invalidFields`).
 - A label key names the element by its identifier: `metatype.{id}.name`, `property-category.{id}.name`, `property-def.{id}.label`, `enum-value.{id}.label` or `architecture-layer.{id}.name`; an empty text removes your label, and an unknown key rejects the whole change.
 - Connection types are created with `"isConnection": true` and the lists `allowedSourceMetatypeIds` and `allowedTargetMetatypeIds`; `GET /metamodel/allowed-connections?sourceMetatypeId=…&targetMetatypeId=…` answers which connection types may connect two entity types, in which direction.
-- `GET /metamodel/metatypes/{id}/property-mappings?includeHistory=true` lists all entries of the assignments with their `state`. The re-import settings are `PUT /metamodel/settings/reimport-policy` and `PUT /metamodel/metatypes/{id}/reimport-policy`. `PUT /metamodel/metatypes/{id}/parallel-changes` with `{"showInBaseline": true}` and `If-Match` sets the marker of parallel changes; the entity type shows it as `showParallelChanges`, and the change is recorded as `metamodel.metatype-parallel-changes-changed`.
+- `GET /metamodel/metatypes/{id}/property-mappings?includeHistory=true` lists all entries of the assignments with their `state`. The re-import settings are `PUT /metamodel/settings/reimport-policy` and `PUT /metamodel/metatypes/{id}/reimport-policy`. `PUT /metamodel/metatypes/{id}/parallel-changes` with `{"showInBaseline": true}` and `If-Match` sets the marker of parallel changes; the entity type shows it as `showParallelChanges`, and the change is recorded as `metamodel.metatype-parallel-changes-changed`. `PUT /metamodel/metatypes/{id}/mention-before-go-live` with `{"mentionableBeforeGoLive": true}` and `If-Match` sets the mention setting of an element type; the entity type shows it as `mentionableBeforeGoLive`, and the change is recorded as `metamodel.metatype-mention-before-go-live-changed`.
 - Layers: `GET /metamodel/architecture-layers` lists them in their order with `metatypeCount` and `version` (permission `entity:read` or `metamodel:write`); `POST /metamodel/architecture-layers` with `{"name": "Business"}` creates one at the end, and `PUT /metamodel/architecture-layers/{id}` with `{"name": "Business", "sortOrder": 0}` renames and moves it. `PUT` and `DELETE` need `If-Match` (`428` without, `412` for an old version) and answer `409` with `read-only-metatype` for a layer of a package, `in-use` (with the number of entity types in `count`) for a layer that entity types have and `name-taken` for a taken name. A name with more than 100 characters, a blank name and the 21st layer give `422`. An entity type carries its layer as `architectureLayerId` (`null` for none) and, read-only, `architectureLayerName`; an unknown ID gives `422` naming `architectureLayerId`. Audit events: `metamodel.layer-created`, `metamodel.layer-updated` and `metamodel.layer-deleted`, listed by `GET /metamodel/changes?kind=layer`.
 - Every change writes an audit event, for example `metamodel.metatype-updated`, `metamodel.mapping-deleted` with the number of affected entities, `metamodel.mapping-effective` when an entry takes effect, or `metamodel.labels-changed`.
 - `GET /metamodel/configurations` lists the instance configuration and the extensions with their `editMode`. `PUT /metamodel/configurations/{id}` with `{"name": "Instance metamodel", "editMode": "import-only"}` and `If-Match` locks a configuration; `gui-and-import` unlocks it.

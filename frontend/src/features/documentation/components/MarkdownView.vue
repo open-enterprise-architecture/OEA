@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { targetsByReference, type ChapterReferenceTarget } from '../../../shared/state/chapterReference'
+import { mentionKey, storedMentionNames, type MentionResolver } from '../../../shared/state/entityMention'
+import type { SolutionContext } from '../../../shared/state/entityDetails'
 import { renderDocument } from '../../../shared/state/markdown'
 import { PLANTUML_DEBOUNCE_MS } from '../state/plantuml'
 import ChapterReference from './ChapterReference.vue'
 import DrawioBlock from './DrawioBlock.vue'
+import EntityMention from './EntityMention.vue'
 import MermaidBlock from './MermaidBlock.vue'
 import OeaDiagramBlock from './OeaDiagramBlock.vue'
 import PlantumlBlock from './PlantumlBlock.vue'
@@ -15,7 +18,9 @@ import PlantumlBlock from './PlantumlBlock.vue'
 // in the DOM. In the editor preview (`editable`) a `drawio` block can be edited: it reports the new XML as `replace` with
 // the index of the block. A chapter cross-reference `{{name#chapter:<id>}}` shows the current title of its chapter among the
 // `chapters` of the document, as a link that reports `navigate` with the chapter ID, or "[deleted chapter]" when it
-// finds none (design D3 of us-131-chapter-cross-references).
+// finds none (design D3 of us-131-chapter-cross-references). An entity mention `[[name#entity:<id>]]` shows the current name of
+// the entity among the `mentions`, as a button that opens its details (in the state of `mentionContext`), or "[deleted]" (design
+// D3 of us-073-entity-mentions).
 const props = defineProps<{
   source: string
   fetchFn?: typeof fetch
@@ -25,12 +30,18 @@ const props = defineProps<{
   accept?: (index: number, xml: string) => boolean
   /** the chapters of the shown document, to resolve the chapter references; without them every reference is "[deleted chapter]" */
   chapters?: ChapterReferenceTarget[]
+  /** what the entity mentions show; without it every mention shows the name of the source */
+  mentions?: MentionResolver
+  /** the solution whose state the mentions are shown and opened in */
+  mentionContext?: SolutionContext
 }>()
 const emit = defineEmits<{ replace: [index: number, xml: string]; navigate: [chapterId: string] }>()
 const root = ref<HTMLElement>()
 const targets = ref<(HTMLElement | undefined)[]>([])
 const references = ref<{ element: HTMLElement; referenceId: string }[]>([])
+const mentionElements = ref<{ element: HTMLElement; key: string }[]>([])
 const resolved = computed(() => targetsByReference(props.chapters ?? []))
+const storedNames = computed(() => storedMentionNames(props.source))
 const rendered = computed(() => renderDocument(props.source))
 
 async function collect() {
@@ -44,6 +55,10 @@ async function collect() {
     element,
     referenceId: element.dataset.oeaChapter ?? '',
   }))
+  mentionElements.value = [...(root.value?.querySelectorAll<HTMLElement>('[data-oea-entity], [data-oea-delta]') ?? [])].map((element) => ({
+    element,
+    key: element.dataset.oeaEntity !== undefined ? mentionKey({ entityId: Number(element.dataset.oeaEntity) }) : mentionKey({ deltaId: element.dataset.oeaDelta }),
+  }))
 }
 
 // the placeholders are replaced by the new HTML: let go of them before, find the new ones after
@@ -52,6 +67,7 @@ watch(
   () => {
     targets.value = []
     references.value = []
+    mentionElements.value = []
   },
   { flush: 'pre' },
 )
@@ -70,6 +86,9 @@ onMounted(collect)
         <OeaDiagramBlock v-else :source="block.source" :fetch-fn="fetchFn" />
       </Teleport>
     </template>
+    <Teleport v-for="(mention, index) in mentionElements" :key="`${index}-${mention.key}`" :to="mention.element">
+      <EntityMention :resolution="mentions?.(mention.key) ?? { status: 'pending' }" :stored-name="storedNames.get(mention.key) ?? ''" :context="mentionContext" />
+    </Teleport>
     <Teleport v-for="(reference, index) in references" :key="`${index}-${reference.referenceId}`" :to="reference.element">
       <ChapterReference :target="resolved.get(reference.referenceId.toLowerCase())" @navigate="emit('navigate', $event)" />
     </Teleport>
