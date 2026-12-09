@@ -1,0 +1,42 @@
+{
+  "components": {
+    "screens-scr-065-plateaus": {
+      "id": "screens-scr-065-plateaus",
+      "name": "PlateausPage",
+      "path": "./src/screens/SCR-065-plateaus.stories.ts",
+      "stories": {
+        "screens-scr-065-plateaus--grouped": {
+          "id": "screens-scr-065-plateaus--grouped",
+          "name": "Grouped",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-065-plateaus--no-target": {
+          "id": "screens-scr-065-plateaus--no-target",
+          "name": "No Target",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-065-plateaus--no-baseline": {
+          "id": "screens-scr-065-plateaus--no-baseline",
+          "name": "No Baseline",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-065-plateaus--new-plateau": {
+          "id": "screens-scr-065-plateaus--new-plateau",
+          "name": "New Plateau",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-065-plateaus--read-only": {
+          "id": "screens-scr-065-plateaus--read-only",
+          "name": "Read Only",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-065-plateaus--stale-version": {
+          "id": "screens-scr-065-plateaus--stale-version",
+          "name": "Stale Version",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

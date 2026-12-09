@@ -1,0 +1,226 @@
+{
+  "components": {
+    "screens-scr-021-diagram-editor": {
+      "id": "screens-scr-021-diagram-editor",
+      "name": "DiagramPage",
+      "path": "./src/screens/SCR-021-diagram-editor.stories.ts",
+      "stories": {
+        "screens-scr-021-diagram-editor--canvas": {
+          "id": "screens-scr-021-diagram-editor--canvas",
+          "name": "Canvas",
+          "description": "A holder of `entity:write`: the palette, \"Add existing\", \"Remove from diagram\" and \"Save\" around the shapes and edges.",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES })`, `SHAPES`, `EDGES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--empty": {
+          "id": "screens-scr-021-diagram-editor--empty",
+          "name": "Empty",
+          "description": "A diagram without shapes: the palette places the first ones.",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: [] })` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--unsaved": {
+          "id": "screens-scr-021-diagram-editor--unsaved",
+          "name": "Unsaved",
+          "description": "A new shape is named in the shape itself and is marked as unsaved until \"Save\".",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES })`, `SHAPES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--rejected-shape": {
+          "id": "screens-scr-021-diagram-editor--rejected-shape",
+          "name": "Rejected Shape",
+          "description": "A save the server rejects marks the shape with the reason and keeps all changes.",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({\n  me: ME_DIAGRAM_WRITER,\n  shapes: SHAPES,\n  rejectSave: { status: 422, errors: [{ field: 'shapes[1].entityId', code: 'ENTITY_NOT_FOUND', message: 'The entity does not exist or is deleted.' }] },\n})`, `SHAPES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--read-only": {
+          "id": "screens-scr-021-diagram-editor--read-only",
+          "name": "Read Only",
+          "description": "A reader sees the shapes, can pan and zoom, and has no palette, no \"Add existing\" and no \"Save\".",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_READER, shapes: SHAPES })`, `SHAPES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--details-editing": {
+          "id": "screens-scr-021-diagram-editor--details-editing",
+          "name": "Details Editing",
+          "description": "The details panel of a shape shows the values in the form of the metatype; changing one is an unsaved change.",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES })`, `SHAPES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--details-incomplete": {
+          "id": "screens-scr-021-diagram-editor--details-incomplete",
+          "name": "Details Incomplete",
+          "description": "An incomplete entity: the required value is marked and named, and entering it removes the mark.",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES })`, `SHAPES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--details-read-only": {
+          "id": "screens-scr-021-diagram-editor--details-read-only",
+          "name": "Details Read Only",
+          "description": "A reader sees the values without input fields, and a value the reader may not read as \"Restricted\".",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_READER, shapes: SHAPES, redactedProperties: [PROP_INVESTMENT] })`, `SHAPES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--version-conflict": {
+          "id": "screens-scr-021-diagram-editor--version-conflict",
+          "name": "Version Conflict",
+          "description": "Someone else changed the entity meanwhile: the save names it, keeps the changes and offers to reload it.",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES })`, `SHAPES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--edge-details": {
+          "id": "screens-scr-021-diagram-editor--edge-details",
+          "name": "Edge Details",
+          "description": "An edge is reached with Tab or a click; its details show the connection with its type, version and values.",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES })`, `SHAPES`, `EDGES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--offered-connections": {
+          "id": "screens-scr-021-diagram-editor--offered-connections",
+          "name": "Offered Connections",
+          "description": "Placing the second end of a connection offers it; nothing is added until \"Show all\" or \"Choose…\".",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({\n  me: ME_DIAGRAM_WRITER,\n  shapes: [SHAPES[1]!],\n  offers: [{ connection: { id: 21, name: 'SAP ERP → Salesforce', metatypeId: METATYPE_FLOW }, sourceEntityId: 12, targetEntityId: 13 }],\n})`, `SHAPES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--connected-element": {
+          "id": "screens-scr-021-diagram-editor--connected-element",
+          "name": "Connected Element",
+          "description": "\"Add connected element\" places a new element at the default length of the connection type, joined by a new connection.",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES })`, `SHAPES`, `EDGES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--edges-read-only": {
+          "id": "screens-scr-021-diagram-editor--edges-read-only",
+          "name": "Edges Read Only",
+          "description": "A reader sees the edges and their details, but cannot draw, move or remove them.",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_READER, shapes: SHAPES, edges: EDGES })`, `SHAPES`, `EDGES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--delete-from-repository": {
+          "id": "screens-scr-021-diagram-editor--delete-from-repository",
+          "name": "Delete From Repository",
+          "description": "\"Delete from repository\" shows what the deletion takes along: children, connections and the active solutions (s17-entity-delete).",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({\n  me: ME_DIAGRAM_ARCHITECT,\n  shapes: SHAPES,\n  edges: EDGES,\n  deletion: { previews: { 12: { childCount: 3, connectionCount: 4, solutions: [{ id: 's1', name: 'Finance Upgrade', deltaCount: 2 }] } } },\n})`, `SHAPES`, `EDGES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--nested-shapes": {
+          "id": "screens-scr-021-diagram-editor--nested-shapes",
+          "name": "Nested Shapes",
+          "description": "Nested shapes: the children lie in their container, which holds them and carries its name above them.",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: NESTED, entities: [...ENTITIES, FINANCE_SUITE] })`, `NESTED` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--show-children": {
+          "id": "screens-scr-021-diagram-editor--show-children",
+          "name": "Show Children",
+          "description": "Placing an entity with children asks whether they are shown; \"Show children\" nests them in a grid and grows the entity.",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: [], entities: [...ENTITIES, FINANCE_SUITE], viewpoint: { ...viewpointConfigs()[0]!, notation: 'generic' } })` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--hierarchy-line": {
+          "id": "screens-scr-021-diagram-editor--hierarchy-line",
+          "name": "Hierarchy Line",
+          "description": "A child shown elsewhere is not nested twice: a hierarchy line runs from its parent to it.",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({\n  me: ME_DIAGRAM_WRITER,\n  shapes: [NESTED[0]!, NESTED[3]!],\n  lines: [{ id: 'a0000000-0000-4000-8000-000000000001', parentShapeId: NESTED[0]!.id, childShapeId: NESTED[3]!.id }],\n  entities: [...ENTITIES, FINANCE_SUITE],\n})`, `NESTED` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--new-parent-question": {
+          "id": "screens-scr-021-diagram-editor--new-parent-question",
+          "name": "New Parent Question",
+          "description": "Moving a shape into a container or out of it asks \"New parent?\"; \"No\" changes only the picture.",
+          "snippet": "<script lang=\"ts\" setup>\nimport NewParentDialog from '../features/diagram/components/NewParentDialog.vue';\n</script>\n\n<template>\n  <NewParentDialog :open=\"true\" name=\"SAP ERP\" parent=\"Finance Suite\" />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport NewParentDialog from '../features/diagram/components/NewParentDialog.vue';\n</script>\n\n<template>\n  <NewParentDialog :open=\"true\" name=\"SAP ERP\" parent=\"Finance Suite\" />\n</template>"
+          ]
+        },
+        "screens-scr-021-diagram-editor--conflicts": {
+          "id": "screens-scr-021-diagram-editor--conflicts",
+          "name": "Conflicts",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: CONFLICT_SHAPES, edges: CONFLICT_EDGES })`, `CONFLICT_SHAPES`, `CONFLICT_EDGES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--conflicts-block-save": {
+          "id": "screens-scr-021-diagram-editor--conflicts-block-save",
+          "name": "Conflicts Block Save",
+          "description": "A save with conflicts left is refused: the list stays and says what to do.",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: CONFLICT_SHAPES, edges: CONFLICT_EDGES })`, `CONFLICT_SHAPES`, `CONFLICT_EDGES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--conflicts-read-only": {
+          "id": "screens-scr-021-diagram-editor--conflicts-read-only",
+          "name": "Conflicts Read Only",
+          "description": "A reader sees the marks and the list of conflicts without the actions.",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_READER, shapes: CONFLICT_SHAPES, edges: CONFLICT_EDGES })`, `CONFLICT_SHAPES`, `CONFLICT_EDGES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--change-viewpoint": {
+          "id": "screens-scr-021-diagram-editor--change-viewpoint",
+          "name": "Change Viewpoint",
+          "description": "\"Change viewpoint\": the viewpoints to choose from, and before the change the shapes and edges that become conflicts.",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES, viewpoints: viewpointConfigs() })`, `SHAPES`, `EDGES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--bpmn-process": {
+          "id": "screens-scr-021-diagram-editor--bpmn-process",
+          "name": "Bpmn Process",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: PROCESS, edges: PROCESS_EDGES, viewpoint: bpmnViewpoint() })`, `PROCESS`, `PROCESS_EDGES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--stacked-lanes": {
+          "id": "screens-scr-021-diagram-editor--stacked-lanes",
+          "name": "Stacked Lanes",
+          "description": "Lanes stack in a pool, nested lanes stack in their lane, and a collapsed sub-process hides its content.",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: LANES, viewpoint: bpmnViewpoint() })`, `LANES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--insert-lane": {
+          "id": "screens-scr-021-diagram-editor--insert-lane",
+          "name": "Insert Lane",
+          "description": "A selected lane offers the icons to insert a lane next to it; a reader sees none.",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: LANES, viewpoint: bpmnViewpoint() })`, `LANES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--insert-lane-read-only": {
+          "id": "screens-scr-021-diagram-editor--insert-lane-read-only",
+          "name": "Insert Lane Read Only",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_READER, shapes: LANES, viewpoint: bpmnViewpoint() })`, `LANES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--vertical-pool": {
+          "id": "screens-scr-021-diagram-editor--vertical-pool",
+          "name": "Vertical Pool",
+          "description": "A vertical pool with lanes side by side; its lane offers the icons \"Insert lane left\" and \"Insert lane right\".",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: VERTICAL, viewpoint: bpmnViewpoint() })`, `VERTICAL` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--lane-assignments": {
+          "id": "screens-scr-021-diagram-editor--lane-assignments",
+          "name": "Lane Assignments",
+          "description": "A lane shows the badge of its organizational unit and the chips of its roles, a user task the avatar of its person.",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: ASSIGNED, ...ASSIGNMENT_ARGS })`, `ASSIGNED`, `ASSIGNMENT_ARGS` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--user-task-person": {
+          "id": "screens-scr-021-diagram-editor--user-task-person",
+          "name": "User Task Person",
+          "description": "The details panel of a user task lists its responsible person; \"Add\" searches the persons.",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: ASSIGNED, entityStates: entityStatesOf(ASSIGNED), ...ASSIGNMENT_ARGS })`, `ASSIGNED`, `ASSIGNMENT_ARGS` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--lane-assignments-read-only": {
+          "id": "screens-scr-021-diagram-editor--lane-assignments-read-only",
+          "name": "Lane Assignments Read Only",
+          "description": "A reader sees the badge, chips and avatar without a menu entry or \"×\".",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_READER, shapes: ASSIGNED, ...ASSIGNMENT_ARGS })`, `ASSIGNED`, `ASSIGNMENT_ARGS` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--role-lanes": {
+          "id": "screens-scr-021-diagram-editor--role-lanes",
+          "name": "Role Lanes",
+          "description": "A task dragged from one role lane to the other is assigned to the new role instead of nested; the question \"New parent?\" does not come.",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_ARCHITECT, shapes: ROLE_LANES, ...ASSIGNMENT_ARGS, viewpoint: organizationViewpoint() })`, `ROLE_LANES`, `ASSIGNMENT_ARGS` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--role-lanes-read-only": {
+          "id": "screens-scr-021-diagram-editor--role-lanes-read-only",
+          "name": "Role Lanes Read Only",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_READER, shapes: ROLE_LANES, ...ASSIGNMENT_ARGS, viewpoint: organizationViewpoint() })`, `ROLE_LANES`, `ASSIGNMENT_ARGS` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--data-objects": {
+          "id": "screens-scr-021-diagram-editor--data-objects",
+          "name": "Data Objects",
+          "description": "A data object is a document, with three bars for a collection, a data store a cylinder with the badge of its realizing element.",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, ...DATA_ARGS })`, `DATA_ARGS` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--realized-by": {
+          "id": "screens-scr-021-diagram-editor--realized-by",
+          "name": "Realized By",
+          "description": "\"Realized by…\" on the context menu of a data store searches any element and shows it as a badge; a reader sees the badge only.",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, ...DATA_ARGS })`, `DATA_ARGS` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--realized-by-read-only": {
+          "id": "screens-scr-021-diagram-editor--realized-by-read-only",
+          "name": "Realized By Read Only",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_READER, ...DATA_ARGS })`, `DATA_ARGS` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--n-connections": {
+          "id": "screens-scr-021-diagram-editor--n-connections",
+          "name": "N Connections",
+          "description": "The edge of a data flow carries three further connections (n-connections, US-066, US-067): an indicator with the count\nopens the panel with a double click; it lists the connections per type, \"Add\" searches the targets and \"×\" removes one.",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({\n  me: ME_DIAGRAM_ARCHITECT,\n  shapes: SHAPES,\n  edges: EDGES,\n  nEntries: [\n    { id: 103, edgeConnectionId: 21, metatypeId: METATYPE_CARRIES, metatypeName: 'Carries Data', targetId: 42, targetName: 'Customer Master', targetMetatypeName: 'Data Object' },\n    { id: 104, edgeConnectionId: 21, metatypeId: METATYPE_CARRIES, metatypeName: 'Carries Data', targetId: 43, targetName: 'Invoice', targetMetatypeName: 'Data Object' },\n    { id: 105, edgeConnectionId: 21, metatypeId: METATYPE_SECURITY, metatypeName: 'Security Control', targetId: 44, targetName: 'Firewall', targetMetatypeName: 'Control' },\n  ],\n  nTargets: [{ id: 77, name: 'Order Item', metatype: { id: 'c1000000-0000-4000-8000-0000000000a2', name: 'Data Object', abbreviation: 'DO' }, childCount: 0, parentEntityId: null }],\n})`, `SHAPES`, `EDGES` could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

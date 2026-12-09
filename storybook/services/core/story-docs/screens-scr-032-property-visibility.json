@@ -1,0 +1,54 @@
+{
+  "components": {
+    "screens-scr-032-property-visibility": {
+      "id": "screens-scr-032-property-visibility",
+      "name": "PropertyVisibilityPage",
+      "path": "./src/screens/SCR-032-property-visibility.stories.ts",
+      "stories": {
+        "screens-scr-032-property-visibility--list": {
+          "id": "screens-scr-032-property-visibility--list",
+          "name": "List",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-032-property-visibility--person-metatype-missing": {
+          "id": "screens-scr-032-property-visibility--person-metatype-missing",
+          "name": "Person Metatype Missing",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-032-property-visibility--role-based": {
+          "id": "screens-scr-032-property-visibility--role-based",
+          "name": "Role Based",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-032-property-visibility--connection-based": {
+          "id": "screens-scr-032-property-visibility--connection-based",
+          "name": "Connection Based",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-032-property-visibility--inline-error": {
+          "id": "screens-scr-032-property-visibility--inline-error",
+          "name": "Inline Error",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-032-property-visibility--change-history": {
+          "id": "screens-scr-032-property-visibility--change-history",
+          "name": "Change History",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-032-property-visibility--account-mapping": {
+          "id": "screens-scr-032-property-visibility--account-mapping",
+          "name": "Account Mapping",
+          "description": "The account mapping next to the person metatype: the property of the person metatype and the account attribute.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-032-property-visibility--stale-version": {
+          "id": "screens-scr-032-property-visibility--stale-version",
+          "name": "Stale Version",
+          "description": "A save of the visibility of a property while someone else changed the configuration (ADR-052): the dialog says so and offers \"Reload\".",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

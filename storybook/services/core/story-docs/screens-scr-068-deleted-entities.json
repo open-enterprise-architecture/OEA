@@ -1,0 +1,41 @@
+{
+  "components": {
+    "screens-scr-068-deleted-entities": {
+      "id": "screens-scr-068-deleted-entities",
+      "name": "DeletedEntitiesPage",
+      "path": "./src/screens/SCR-068-deleted-entities.stories.ts",
+      "stories": {
+        "screens-scr-068-deleted-entities--deleted-entities": {
+          "id": "screens-scr-068-deleted-entities--deleted-entities",
+          "name": "Deleted Entities",
+          "description": "The deleted entities: \"ERP\" with what its deletion took along, and the connection with its endpoints.",
+          "warning": "No static snippet: `fetchFn: deletedEntitiesApi({ me: ME_DELETED_RESTORER })` could not be resolved statically."
+        },
+        "screens-scr-068-deleted-entities--empty": {
+          "id": "screens-scr-068-deleted-entities--empty",
+          "name": "Empty",
+          "warning": "No static snippet: `fetchFn: deletedEntitiesApi({ me: ME_DELETED_RESTORER, entries: [] })` could not be resolved statically."
+        },
+        "screens-scr-068-deleted-entities--after-restore": {
+          "id": "screens-scr-068-deleted-entities--after-restore",
+          "name": "After Restore",
+          "description": "After \"Restore\" and the confirmation: the notice names what came back and what stayed deleted.",
+          "warning": "No static snippet: `fetchFn: deletedEntitiesApi({ me: ME_DELETED_RESTORER, notRestored: [{ entityId: 13, reason: 'endpoint-deleted' }] })` could not be resolved statically."
+        },
+        "screens-scr-068-deleted-entities--no-permission": {
+          "id": "screens-scr-068-deleted-entities--no-permission",
+          "name": "No Permission",
+          "description": "Without `entity:restore` the page shows \"No permission\".",
+          "warning": "No static snippet: `fetchFn: deletedEntitiesApi({ me: ME_DELETED_WRITER })` could not be resolved statically."
+        },
+        "screens-scr-068-deleted-entities--show-details": {
+          "id": "screens-scr-068-deleted-entities--show-details",
+          "name": "Show Details",
+          "description": "\"Show details\" on a deleted entity, which the holder of `entity:restore` reads (SCR-012, us-066-lineage-view).",
+          "warning": "No static snippet: `fetchFn: deletedEntitiesApi({ me: ME_DELETED_RESTORER })` could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

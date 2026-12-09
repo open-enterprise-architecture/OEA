@@ -1,0 +1,37 @@
+{
+  "components": {
+    "screens-scr-050-portal-home": {
+      "id": "screens-scr-050-portal-home",
+      "name": "PortalPage",
+      "path": "./src/screens/SCR-050-portal-home.stories.ts",
+      "stories": {
+        "screens-scr-050-portal-home--overview": {
+          "id": "screens-scr-050-portal-home--overview",
+          "name": "Overview",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-050-portal-home--empty": {
+          "id": "screens-scr-050-portal-home--empty",
+          "name": "Empty",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-050-portal-home--no-dashboards": {
+          "id": "screens-scr-050-portal-home--no-dashboards",
+          "name": "No Dashboards",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-050-portal-home--catalog": {
+          "id": "screens-scr-050-portal-home--catalog",
+          "name": "Catalog",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-050-portal-home--not-found": {
+          "id": "screens-scr-050-portal-home--not-found",
+          "name": "Not Found",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

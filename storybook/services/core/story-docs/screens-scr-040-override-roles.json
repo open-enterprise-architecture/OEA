@@ -1,0 +1,32 @@
+{
+  "components": {
+    "screens-scr-040-override-roles": {
+      "id": "screens-scr-040-override-roles",
+      "name": "OverrideRolesPage",
+      "path": "./src/screens/SCR-040-override-roles.stories.ts",
+      "stories": {
+        "screens-scr-040-override-roles--list": {
+          "id": "screens-scr-040-override-roles--list",
+          "name": "List",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-040-override-roles--empty": {
+          "id": "screens-scr-040-override-roles--empty",
+          "name": "Empty",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-040-override-roles--save": {
+          "id": "screens-scr-040-override-roles--save",
+          "name": "Save",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-040-override-roles--stale-version": {
+          "id": "screens-scr-040-override-roles--stale-version",
+          "name": "Stale Version",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

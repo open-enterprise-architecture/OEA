@@ -1,0 +1,53 @@
+{
+  "components": {
+    "screens-scr-038-system-settings": {
+      "id": "screens-scr-038-system-settings",
+      "name": "SystemSettingsPage",
+      "path": "./src/screens/SCR-038-system-settings.stories.ts",
+      "stories": {
+        "screens-scr-038-system-settings--diagram-rendering": {
+          "id": "screens-scr-038-system-settings--diagram-rendering",
+          "name": "Diagram Rendering",
+          "description": "Both services configured, as an operator of the Compose setup does it.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-038-system-settings--nothing-configured": {
+          "id": "screens-scr-038-system-settings--nothing-configured",
+          "name": "Nothing Configured",
+          "description": "A new instance: neither service is configured, and the tests wait for an URL.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-038-system-settings--plantuml-test-failed": {
+          "id": "screens-scr-038-system-settings--plantuml-test-failed",
+          "name": "Plantuml Test Failed",
+          "description": "The PlantUML test runs in the backend and reports a reason.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-038-system-settings--drawio-test": {
+          "id": "screens-scr-038-system-settings--drawio-test",
+          "name": "Drawio Test",
+          "description": "The Draw.io test needs the saved URL: an edit disables it with \"Save first\".",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-038-system-settings--save-reloads": {
+          "id": "screens-scr-038-system-settings--save-reloads",
+          "name": "Save Reloads",
+          "description": "Saving a changed Draw.io URL reloads the page, so that the new content security policy applies."
+        },
+        "screens-scr-038-system-settings--stale-version": {
+          "id": "screens-scr-038-system-settings--stale-version",
+          "name": "Stale Version",
+          "description": "Another administrator saved first: the dialog offers \"Reload\".",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-038-system-settings--without-permission": {
+          "id": "screens-scr-038-system-settings--without-permission",
+          "name": "Without Permission",
+          "description": "Without `settings:manage` the page shows no section.",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

@@ -1,0 +1,118 @@
+{
+  "components": {
+    "screens-scr-061-solution": {
+      "id": "screens-scr-061-solution",
+      "name": "SolutionPage",
+      "path": "./src/screens/SCR-061-solution.stories.ts",
+      "stories": {
+        "screens-scr-061-solution--solution": {
+          "id": "screens-scr-061-solution--solution",
+          "name": "Solution",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-061-solution--place-in-navigation": {
+          "id": "screens-scr-061-solution--place-in-navigation",
+          "name": "Place In Navigation",
+          "description": "\"Place in navigation\" (US-097): the folder as a path and the display label, as for catalogs.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-061-solution--no-placement-for-reader": {
+          "id": "screens-scr-061-solution--no-placement-for-reader",
+          "name": "No Placement For Reader",
+          "description": "A reader without `viewpoint:manage` is not offered \"Place in navigation\" (design D7 of us-095).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-061-solution--conflicts": {
+          "id": "screens-scr-061-solution--conflicts",
+          "name": "Conflicts",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-061-solution--deletion-conflict": {
+          "id": "screens-scr-061-solution--deletion-conflict",
+          "name": "Deletion Conflict",
+          "description": "A change whose entity was deleted in the repository is marked, named in the go-live confirmation and blocks it (s17-entity-delete).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-061-solution--many-changes": {
+          "id": "screens-scr-061-solution--many-changes",
+          "name": "Many Changes",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-061-solution--modify-entity-dialog": {
+          "id": "screens-scr-061-solution--modify-entity-dialog",
+          "name": "Modify Entity Dialog",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-061-solution--changes": {
+          "id": "screens-scr-061-solution--changes",
+          "name": "Changes",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-061-solution--new-entity-dialog": {
+          "id": "screens-scr-061-solution--new-entity-dialog",
+          "name": "New Entity Dialog",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-061-solution--read-only": {
+          "id": "screens-scr-061-solution--read-only",
+          "name": "Read Only",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-061-solution--baseline": {
+          "id": "screens-scr-061-solution--baseline",
+          "name": "Baseline",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-061-solution--empty-landscape": {
+          "id": "screens-scr-061-solution--empty-landscape",
+          "name": "Empty Landscape",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-061-solution--no-match": {
+          "id": "screens-scr-061-solution--no-match",
+          "name": "No Match",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-061-solution--not-found": {
+          "id": "screens-scr-061-solution--not-found",
+          "name": "Not Found",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-061-solution--go-live": {
+          "id": "screens-scr-061-solution--go-live",
+          "name": "Go Live",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-061-solution--implemented": {
+          "id": "screens-scr-061-solution--implemented",
+          "name": "Implemented",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-061-solution--plateau-basis": {
+          "id": "screens-scr-061-solution--plateau-basis",
+          "name": "Plateau Basis",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-061-solution--new-delta-details": {
+          "id": "screens-scr-061-solution--new-delta-details",
+          "name": "New Delta Details",
+          "description": "\"Show details\" on a delta `new` of the changes opens the details of the proposed entity in the state of the solution (SCR-012, us-066-lineage-view).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-061-solution--documentation": {
+          "id": "screens-scr-061-solution--documentation",
+          "name": "Documentation",
+          "description": "The area \"Documentation\" (US-158; us-071-solution-documentation): the documents with their changed chapters, a conflict and a warning, and the go-live naming the conflict with \"Resolve\".",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-061-solution--stale-version": {
+          "id": "screens-scr-061-solution--stale-version",
+          "name": "Stale Version",
+          "description": "A removal of a change that someone else changed meanwhile (ADR-052): the confirmation says so and offers \"Reload\".",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

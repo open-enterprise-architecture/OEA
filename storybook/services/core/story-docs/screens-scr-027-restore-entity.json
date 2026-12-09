@@ -1,0 +1,37 @@
+{
+  "components": {
+    "screens-scr-027-restore-entity": {
+      "id": "screens-scr-027-restore-entity",
+      "name": "RestoreEntityModal",
+      "path": "./src/screens/SCR-027-restore-entity.stories.ts",
+      "stories": {
+        "screens-scr-027-restore-entity--default": {
+          "id": "screens-scr-027-restore-entity--default",
+          "name": "Default",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-027-restore-entity--not-restored": {
+          "id": "screens-scr-027-restore-entity--not-restored",
+          "name": "Not Restored",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-027-restore-entity--warnings": {
+          "id": "screens-scr-027-restore-entity--warnings",
+          "name": "Warnings",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-027-restore-entity--nothing-to-restore": {
+          "id": "screens-scr-027-restore-entity--nothing-to-restore",
+          "name": "Nothing To Restore",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-027-restore-entity--changed-meanwhile": {
+          "id": "screens-scr-027-restore-entity--changed-meanwhile",
+          "name": "Changed Meanwhile",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

@@ -1,0 +1,41 @@
+{
+  "components": {
+    "screens-scr-067-diagrams": {
+      "id": "screens-scr-067-diagrams",
+      "name": "DiagramsPage",
+      "path": "./src/screens/SCR-067-diagrams.stories.ts",
+      "stories": {
+        "screens-scr-067-diagrams--diagrams": {
+          "id": "screens-scr-067-diagrams--diagrams",
+          "name": "Diagrams",
+          "description": "A holder of `entity:write`: the diagrams with \"Create diagram\", \"Rename\" and \"Delete\".",
+          "warning": "No static snippet: `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER })` could not be resolved statically."
+        },
+        "screens-scr-067-diagrams--reader": {
+          "id": "screens-scr-067-diagrams--reader",
+          "name": "Reader",
+          "description": "A reader: the diagrams without \"Create diagram\", \"Rename\" and \"Delete\".",
+          "warning": "No static snippet: `fetchFn: diagramApi({ me: ME_DIAGRAM_READER })` could not be resolved statically."
+        },
+        "screens-scr-067-diagrams--no-diagrams": {
+          "id": "screens-scr-067-diagrams--no-diagrams",
+          "name": "No Diagrams",
+          "warning": "No static snippet: `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, diagrams: [] })` could not be resolved statically."
+        },
+        "screens-scr-067-diagrams--create-dialog": {
+          "id": "screens-scr-067-diagrams--create-dialog",
+          "name": "Create Dialog",
+          "description": "The dialog: name, description and the viewpoint, which is fixed after the creation.",
+          "warning": "No static snippet: `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER })` could not be resolved statically."
+        },
+        "screens-scr-067-diagrams--show-deleted": {
+          "id": "screens-scr-067-diagrams--show-deleted",
+          "name": "Show Deleted",
+          "description": "A holder of `entity:restore`: the switch \"Show deleted\" lists the deleted diagrams with \"Restore\".",
+          "warning": "No static snippet: `fetchFn: diagramApi({ me: ME_DIAGRAM_RESTORER, deleted: [deletedDiagram()] })` could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

@@ -1,0 +1,59 @@
+{
+  "components": {
+    "screens-scr-066-take-plateau-live": {
+      "id": "screens-scr-066-take-plateau-live",
+      "name": "PlateausPage",
+      "path": "./src/screens/SCR-066-take-plateau-live.stories.ts",
+      "stories": {
+        "screens-scr-066-take-plateau-live--take-plateau-live": {
+          "id": "screens-scr-066-take-plateau-live--take-plateau-live",
+          "name": "Take Plateau Live"
+        },
+        "screens-scr-066-take-plateau-live--warnings": {
+          "id": "screens-scr-066-take-plateau-live--warnings",
+          "name": "Warnings",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-066-take-plateau-live--no-warnings": {
+          "id": "screens-scr-066-take-plateau-live--no-warnings",
+          "name": "No Warnings",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-066-take-plateau-live--exact-name": {
+          "id": "screens-scr-066-take-plateau-live--exact-name",
+          "name": "Exact Name",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-066-take-plateau-live--wrong-name": {
+          "id": "screens-scr-066-take-plateau-live--wrong-name",
+          "name": "Wrong Name",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-066-take-plateau-live--conflicts": {
+          "id": "screens-scr-066-take-plateau-live--conflicts",
+          "name": "Conflicts",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-066-take-plateau-live--deletion-conflict": {
+          "id": "screens-scr-066-take-plateau-live--deletion-conflict",
+          "name": "Deletion Conflict",
+          "description": "A solution holds a change of a deleted entity: it is listed and the go-live cannot be confirmed (s17-entity-delete).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-066-take-plateau-live--documentation-conflicts": {
+          "id": "screens-scr-066-take-plateau-live--documentation-conflicts",
+          "name": "Documentation Conflicts",
+          "description": "Documentation conflicts of a solution against the text of an earlier solution of the plateau: listed per solution with \"Resolve\", which opens SCR-070 (US-159).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-066-take-plateau-live--stale-version": {
+          "id": "screens-scr-066-take-plateau-live--stale-version",
+          "name": "Stale Version",
+          "description": "The plateau was changed meanwhile (ADR-052): the confirmation is rejected, the dialog offers \"Reload\", and the typed name stays.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

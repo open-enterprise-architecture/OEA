@@ -535,21 +535,21 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ------------------------------------------------------------------------
 
-@storybook/addon-a11y 10.6.9 (MIT)
+@storybook/addon-a11y 11.0.2 (MIT)
 https://github.com/storybookjs/storybook
 
 License: MIT
 
 ------------------------------------------------------------------------
 
-@storybook/vue3 10.6.9 (MIT)
+@storybook/vue3 11.0.2 (MIT)
 https://github.com/storybookjs/storybook
 
 License: MIT
 
 ------------------------------------------------------------------------
 
-@storybook/vue3-vite 10.6.9 (MIT)
+@storybook/vue3-vite 11.0.2 (MIT)
 https://github.com/storybookjs/storybook
 
 License: MIT
@@ -4149,7 +4149,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-storybook 10.6.9 (MIT)
+storybook 11.0.2 (MIT)
 https://github.com/storybookjs/storybook
 
 License: MIT

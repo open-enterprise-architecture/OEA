@@ -1,0 +1,73 @@
+{
+  "components": {
+    "screens-scr-026-change-history": {
+      "id": "screens-scr-026-change-history",
+      "name": "EntityHistoryPage",
+      "path": "./src/screens/SCR-026-change-history.stories.ts",
+      "stories": {
+        "screens-scr-026-change-history--timeline": {
+          "id": "screens-scr-026-change-history--timeline",
+          "name": "Timeline",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-026-change-history--filtered-by-person": {
+          "id": "screens-scr-026-change-history--filtered-by-person",
+          "name": "Filtered By Person",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-026-change-history--restricted-field": {
+          "id": "screens-scr-026-change-history--restricted-field",
+          "name": "Restricted Field",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-026-change-history--unchanged": {
+          "id": "screens-scr-026-change-history--unchanged",
+          "name": "Unchanged",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-026-change-history--load-more": {
+          "id": "screens-scr-026-change-history--load-more",
+          "name": "Load More",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-026-change-history--diff": {
+          "id": "screens-scr-026-change-history--diff",
+          "name": "Diff",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-026-change-history--complete-state": {
+          "id": "screens-scr-026-change-history--complete-state",
+          "name": "Complete State",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-026-change-history--compare": {
+          "id": "screens-scr-026-change-history--compare",
+          "name": "Compare",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-026-change-history--restored": {
+          "id": "screens-scr-026-change-history--restored",
+          "name": "Restored",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-026-change-history--partially-restored": {
+          "id": "screens-scr-026-change-history--partially-restored",
+          "name": "Partially Restored",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-026-change-history--open-issues": {
+          "id": "screens-scr-026-change-history--open-issues",
+          "name": "Open Issues",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-026-change-history--show-details": {
+          "id": "screens-scr-026-change-history--show-details",
+          "name": "Show Details",
+          "description": "\"Show details\" on the name in the title of the history (SCR-012, us-066-lineage-view).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

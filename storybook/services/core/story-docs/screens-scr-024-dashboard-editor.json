@@ -1,0 +1,159 @@
+{
+  "components": {
+    "screens-scr-024-dashboard-editor": {
+      "id": "screens-scr-024-dashboard-editor",
+      "name": "DashboardPage",
+      "path": "./src/screens/SCR-024-dashboard-editor.stories.ts",
+      "stories": {
+        "screens-scr-024-dashboard-editor--edit-mode": {
+          "id": "screens-scr-024-dashboard-editor--edit-mode",
+          "name": "Edit Mode",
+          "description": "The edit mode: the handle of each widget, its corner for resizing, and the arrangement buttons.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-024-dashboard-editor--text-and-table": {
+          "id": "screens-scr-024-dashboard-editor--text-and-table",
+          "name": "Text And Table",
+          "description": "The view mode of a text and a table widget."
+        },
+        "screens-scr-024-dashboard-editor--empty": {
+          "id": "screens-scr-024-dashboard-editor--empty",
+          "name": "Empty",
+          "description": "A new dashboard: \"No widgets yet. Add widget.\""
+        },
+        "screens-scr-024-dashboard-editor--read-only": {
+          "id": "screens-scr-024-dashboard-editor--read-only",
+          "name": "Read Only",
+          "description": "A reader sees the widgets and no edit action.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-024-dashboard-editor--error-widget": {
+          "id": "screens-scr-024-dashboard-editor--error-widget",
+          "name": "Error Widget",
+          "description": "The table widget of a retired catalog shows its message; the other widgets are shown normally."
+        },
+        "screens-scr-024-dashboard-editor--overlap": {
+          "id": "screens-scr-024-dashboard-editor--overlap",
+          "name": "Overlap",
+          "description": "Overlapping widgets get a red border and the note \"Overlaps another widget\".",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-024-dashboard-editor--restricted-column": {
+          "id": "screens-scr-024-dashboard-editor--restricted-column",
+          "name": "Restricted Column",
+          "description": "The values of a column the reader may not see are left out, as in the catalog."
+        },
+        "screens-scr-024-dashboard-editor--personal-of-another-person": {
+          "id": "screens-scr-024-dashboard-editor--personal-of-another-person",
+          "name": "Personal Of Another Person",
+          "description": "An administrator reads the personal dashboard of another person, read-only."
+        },
+        "screens-scr-024-dashboard-editor--add-widget": {
+          "id": "screens-scr-024-dashboard-editor--add-widget",
+          "name": "Add Widget",
+          "description": "The dialog \"Add widget\".",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-024-dashboard-editor--kpi-and-charts": {
+          "id": "screens-scr-024-dashboard-editor--kpi-and-charts",
+          "name": "Kpi And Charts",
+          "description": "KPI and chart widgets in one dashboard, with the widgets that cannot be shown."
+        },
+        "screens-scr-024-dashboard-editor--kpi-with-target": {
+          "id": "screens-scr-024-dashboard-editor--kpi-with-target",
+          "name": "Kpi With Target",
+          "description": "A KPI with the unit, the target, the difference and the trend as icon and text.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-024-dashboard-editor--kpi-without-data": {
+          "id": "screens-scr-024-dashboard-editor--kpi-without-data",
+          "name": "Kpi Without Data",
+          "description": "A KPI without a value shows \"– (no data)\", not an error.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-024-dashboard-editor--kpi-increased": {
+          "id": "screens-scr-024-dashboard-editor--kpi-increased",
+          "name": "Kpi Increased",
+          "description": "Compared with 30 days ago, increased: the previous value, the signed difference with the percentage, an arrow up.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-024-dashboard-editor--kpi-decreased": {
+          "id": "screens-scr-024-dashboard-editor--kpi-decreased",
+          "name": "Kpi Decreased",
+          "description": "Compared with 30 days ago, decreased: an arrow down.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-024-dashboard-editor--kpi-equal": {
+          "id": "screens-scr-024-dashboard-editor--kpi-equal",
+          "name": "Kpi Equal",
+          "description": "Compared with 30 days ago, unchanged: the equal sign.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-024-dashboard-editor--kpi-without-comparison-value": {
+          "id": "screens-scr-024-dashboard-editor--kpi-without-comparison-value",
+          "name": "Kpi Without Comparison Value",
+          "description": "No entity had a value 30 days ago: \"No comparison value\".",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-024-dashboard-editor--kpi-from-zero": {
+          "id": "screens-scr-024-dashboard-editor--kpi-from-zero",
+          "name": "Kpi From Zero",
+          "description": "A previous value of 0 has no percentage.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-024-dashboard-editor--bar-chart": {
+          "id": "screens-scr-024-dashboard-editor--bar-chart",
+          "name": "Bar Chart",
+          "description": "Bars with data labels and the legend: the investment per plateau, \"(none)\" for entities without one.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-024-dashboard-editor--pie-chart": {
+          "id": "screens-scr-024-dashboard-editor--pie-chart",
+          "name": "Pie Chart",
+          "description": "A pie of the entities per architecture layer."
+        },
+        "screens-scr-024-dashboard-editor--donut-chart": {
+          "id": "screens-scr-024-dashboard-editor--donut-chart",
+          "name": "Donut Chart",
+          "description": "A donut of a boolean property: \"Yes\" and \"No\" are named by the client."
+        },
+        "screens-scr-024-dashboard-editor--treemap-chart": {
+          "id": "screens-scr-024-dashboard-editor--treemap-chart",
+          "name": "Treemap Chart",
+          "description": "A treemap with \"(none)\" and \"Other\"."
+        },
+        "screens-scr-024-dashboard-editor--restricted-widget": {
+          "id": "screens-scr-024-dashboard-editor--restricted-widget",
+          "name": "Restricted Widget",
+          "description": "The reader may not read the values of the property for every entity: no aggregate is shown.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-024-dashboard-editor--invalid-configuration": {
+          "id": "screens-scr-024-dashboard-editor--invalid-configuration",
+          "name": "Invalid Configuration",
+          "description": "A widget whose property was unmapped later: the message for this widget, the others stay.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-024-dashboard-editor--add-kpi-widget": {
+          "id": "screens-scr-024-dashboard-editor--add-kpi-widget",
+          "name": "Add Kpi Widget",
+          "description": "The dialog \"Add widget\" for a KPI: element type, function, property, unit and comparison.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-024-dashboard-editor--add-chart-widget": {
+          "id": "screens-scr-024-dashboard-editor--add-chart-widget",
+          "name": "Add Chart Widget",
+          "description": "The dialog \"Add widget\" for a chart: grouping, chart type, legend and data labels.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-024-dashboard-editor--table-widget-show-details": {
+          "id": "screens-scr-024-dashboard-editor--table-widget-show-details",
+          "name": "Table Widget Show Details",
+          "description": "\"Show details\" on the name in a table widget (SCR-012, us-066-lineage-view).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

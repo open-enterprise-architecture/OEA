@@ -1,0 +1,386 @@
+{
+  "components": {
+    "screens-scr-028-create-catalog": {
+      "id": "screens-scr-028-create-catalog",
+      "name": "CreateCatalogForm",
+      "path": "./src/screens/SCR-028-create-catalog.stories.ts",
+      "jsDocTags": {},
+      "vueComponentMeta": {
+        "exportName": "default",
+        "displayName": "CreateCatalogForm",
+        "type": 1,
+        "props": [
+          {
+            "name": "fetchFn",
+            "global": false,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "{ (input: RequestInfo | URL, init?: RequestInit | undefined): Promise<Response>; (input: string | Request | URL, init?: RequestInit | undefined): Promise<Response>; } | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "{ (input: RequestInfo | URL, init?: RequestInit | undefined): Promise<Response>; (input: string | Request | URL, init?: RequestInit | undefined): Promise<Response>; } | undefined",
+              "schema": [
+                "undefined",
+                "{ (input: RequestInfo | URL, init?: RequestInit | undefined): Promise<Response>; (input: string | Request | URL, init?: RequestInit | undefined): Promise<Response>; }"
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "canManage",
+            "global": false,
+            "description": "",
+            "tags": [],
+            "required": true,
+            "type": "boolean",
+            "schema": {
+              "kind": "enum",
+              "type": "boolean",
+              "schema": [
+                "false",
+                "true"
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "key",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "PropertyKey | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "PropertyKey | undefined",
+              "schema": [
+                "undefined",
+                "string",
+                "number",
+                "symbol"
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "ref",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeRef | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeRef | undefined",
+              "schema": [
+                "undefined",
+                "string",
+                "Ref<any, any>",
+                {
+                  "kind": "event",
+                  "type": "(ref: Element | ComponentPublicInstance<{}, {}, {}, {}, {}, {}, {}, {}, false, ComponentOptionsBase<any, any, any, any, any, any, any, any, any, {}, {}, string, {}, {}, {}, string, ComponentProvideOptions>, ... 4 more ..., any> | null, refs: Record<...>): void"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "ref_for",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "boolean | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "boolean | undefined",
+              "schema": [
+                "undefined",
+                "false",
+                "true"
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "ref_key",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "string | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "string | undefined",
+              "schema": [
+                "undefined",
+                "string"
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "onVue:beforeMount",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+              "schema": [
+                "undefined",
+                {
+                  "kind": "event",
+                  "type": "(vnode: VNode<RendererNode, RendererElement, { [key: string]: any; }>): void"
+                },
+                {
+                  "kind": "array",
+                  "type": "VNodeMountHook[]"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "onVue:mounted",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+              "schema": [
+                "undefined",
+                {
+                  "kind": "event",
+                  "type": "(vnode: VNode<RendererNode, RendererElement, { [key: string]: any; }>): void"
+                },
+                {
+                  "kind": "array",
+                  "type": "VNodeMountHook[]"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "onVue:beforeUpdate",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeUpdateHook | VNodeUpdateHook[] | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeUpdateHook | VNodeUpdateHook[] | undefined",
+              "schema": [
+                "undefined",
+                {
+                  "kind": "event",
+                  "type": "(vnode: VNode<RendererNode, RendererElement, { [key: string]: any; }>, oldVNode: VNode<RendererNode, RendererElement, { ...; }>): void"
+                },
+                {
+                  "kind": "array",
+                  "type": "VNodeUpdateHook[]"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "onVue:updated",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeUpdateHook | VNodeUpdateHook[] | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeUpdateHook | VNodeUpdateHook[] | undefined",
+              "schema": [
+                "undefined",
+                {
+                  "kind": "event",
+                  "type": "(vnode: VNode<RendererNode, RendererElement, { [key: string]: any; }>, oldVNode: VNode<RendererNode, RendererElement, { ...; }>): void"
+                },
+                {
+                  "kind": "array",
+                  "type": "VNodeUpdateHook[]"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "onVue:beforeUnmount",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+              "schema": [
+                "undefined",
+                {
+                  "kind": "event",
+                  "type": "(vnode: VNode<RendererNode, RendererElement, { [key: string]: any; }>): void"
+                },
+                {
+                  "kind": "array",
+                  "type": "VNodeMountHook[]"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "onVue:unmounted",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+              "schema": [
+                "undefined",
+                {
+                  "kind": "event",
+                  "type": "(vnode: VNode<RendererNode, RendererElement, { [key: string]: any; }>): void"
+                },
+                {
+                  "kind": "array",
+                  "type": "VNodeMountHook[]"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "class",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "unknown",
+            "schema": "unknown",
+            "declarations": []
+          },
+          {
+            "name": "style",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "unknown",
+            "schema": "unknown",
+            "declarations": []
+          }
+        ],
+        "events": [
+          {
+            "name": "created",
+            "description": "",
+            "tags": [],
+            "type": "[catalog: { version: number; id: string; name: string; primaryMetatypeId: string; primaryMetatypeName: string; scope: \"instance\" | \"personal\"; createdBy: { principalType: \"person\" | \"service-account\" | \"system-admin-account\"; id?: number | null | undefined; displayName: string; }; createdAt: string; } & { description: string; defaultJoinMode: \"aggregate\" | \"rows\"; lastModifiedAt: string; columns: { endpoint?: \"source\" | \"target\" | null | undefined; field?: \"name\" | \"description\" | \"externalId\" | \"createdAt\" | \"updatedAt\" | \"entityVersion\" | undefined; propertyDefId?: string | undefined; displayLabel?: string | null | undefined; visible: boolean; sortable: boolean; defaultSortDirection?: \"asc\" | \"desc\" | null | undefined; readonly available?: boolean | undefined; }[]; readonly joinDefinitions: ({ name: string; connectionMetatypeId: string; joinDirection: \"outbound\" | \"inbound\" | \"both\"; targetMetatypeId: string; targetColumns: { endpoint?: \"source\" | \"target\" | null | undefined; field?: \"name\" | \"description\" | \"externalId\" | \"createdAt\" | \"updatedAt\" | \"entityVersion\" | undefined; propertyDefId?: string | undefined; displayLabel?: string | null | undefined; visible: boolean; sortable: boolean; defaultSortDirection?: \"asc\" | \"desc\" | null | undefined; readonly available?: boolean | undefined; }[]; defaultJoinMode?: \"aggregate\" | \"rows\" | null | undefined; } & { readonly id: string; readonly available: boolean; })[]; readonly savedFilters: ({ name: string; description?: string | null | undefined; logicalOperator: \"and\" | \"or\"; expressions: { attributePath: string; operator: \"eq\" | \"neq\" | \"contains\" | \"startsWith\" | \"in\" | \"notIn\" | \"isNull\" | \"isNotNull\" | \"gt\" | \"lt\" | \"gte\" | \"lte\"; value?: unknown; }[]; } & { readonly id: string; readonly available: boolean; })[]; readonly savedViews: ({ name: string; description?: string | null | undefined; columnOrder: string[]; filters?: { attributePath: string; operator: \"eq\" | \"neq\" | \"contains\" | \"startsWith\" | \"in\" | \"notIn\" | \"isNull\" | \"isNotNull\" | \"gt\" | \"lt\" | \"gte\" | \"lte\"; value?: unknown; }[] | undefined; filterMode?: \"and\" | \"or\" | undefined; joinModeOverrides?: { joinDefinitionId: string; joinMode: \"aggregate\" | \"rows\"; }[] | undefined; sort?: { column: string; direction: \"asc\" | \"desc\"; } | null | undefined; isDefault: boolean; } & { readonly id: string; readonly available: boolean; })[]; }]",
+            "signature": "(event: \"created\", catalog: { version: number; id: string; name: string; primaryMetatypeId: string; primaryMetatypeName: string; scope: \"instance\" | \"personal\"; createdBy: { principalType: \"person\" | \"service-account\" | \"system-admin-account\"; id?: number | ... 1 more ... | undefined; displayName: string; }; createdAt: string; } & { ...; }): void",
+            "schema": [
+              {
+                "kind": "object",
+                "type": "{ version: number; id: string; name: string; primaryMetatypeId: string; primaryMetatypeName: string; scope: \"instance\" | \"personal\"; createdBy: { principalType: \"person\" | \"service-account\" | \"system-admin-account\"; id?: number | null | undefined; displayName: string; }; createdAt: string; } & { description: string; defaultJoinMode: \"aggregate\" | \"rows\"; lastModifiedAt: string; columns: { endpoint?: \"source\" | \"target\" | null | undefined; field?: \"name\" | \"description\" | \"externalId\" | \"createdAt\" | \"updatedAt\" | \"entityVersion\" | undefined; propertyDefId?: string | undefined; displayLabel?: string | null | undefined; visible: boolean; sortable: boolean; defaultSortDirection?: \"asc\" | \"desc\" | null | undefined; readonly available?: boolean | undefined; }[]; readonly joinDefinitions: ({ name: string; connectionMetatypeId: string; joinDirection: \"outbound\" | \"inbound\" | \"both\"; targetMetatypeId: string; targetColumns: { endpoint?: \"source\" | \"target\" | null | undefined; field?: \"name\" | \"description\" | \"externalId\" | \"createdAt\" | \"updatedAt\" | \"entityVersion\" | undefined; propertyDefId?: string | undefined; displayLabel?: string | null | undefined; visible: boolean; sortable: boolean; defaultSortDirection?: \"asc\" | \"desc\" | null | undefined; readonly available?: boolean | undefined; }[]; defaultJoinMode?: \"aggregate\" | \"rows\" | null | undefined; } & { readonly id: string; readonly available: boolean; })[]; readonly savedFilters: ({ name: string; description?: string | null | undefined; logicalOperator: \"and\" | \"or\"; expressions: { attributePath: string; operator: \"eq\" | \"neq\" | \"contains\" | \"startsWith\" | \"in\" | \"notIn\" | \"isNull\" | \"isNotNull\" | \"gt\" | \"lt\" | \"gte\" | \"lte\"; value?: unknown; }[]; } & { readonly id: string; readonly available: boolean; })[]; readonly savedViews: ({ name: string; description?: string | null | undefined; columnOrder: string[]; filters?: { attributePath: string; operator: \"eq\" | \"neq\" | \"contains\" | \"startsWith\" | \"in\" | \"notIn\" | \"isNull\" | \"isNotNull\" | \"gt\" | \"lt\" | \"gte\" | \"lte\"; value?: unknown; }[] | undefined; filterMode?: \"and\" | \"or\" | undefined; joinModeOverrides?: { joinDefinitionId: string; joinMode: \"aggregate\" | \"rows\"; }[] | undefined; sort?: { column: string; direction: \"asc\" | \"desc\"; } | null | undefined; isDefault: boolean; } & { readonly id: string; readonly available: boolean; })[]; }"
+              }
+            ],
+            "declarations": []
+          },
+          {
+            "name": "cancel",
+            "description": "",
+            "tags": [],
+            "type": "[]",
+            "signature": "(event: \"cancel\"): void",
+            "schema": [],
+            "declarations": []
+          }
+        ],
+        "slots": [],
+        "exposed": [],
+        "sourceFiles": "src/features/catalog/components/CreateCatalogForm.vue"
+      },
+      "argTypes": {
+        "fetchFn": {
+          "name": "fetchFn",
+          "description": "",
+          "type": {
+            "name": "other",
+            "value": "{ (input: RequestInfo | URL, init?: RequestInit | undefined): Promise<Response>; (input: string | Request | URL, init?: RequestInit | undefined): Promise<Response>; } | undefined",
+            "required": false
+          },
+          "table": {
+            "type": {
+              "summary": "{ (input: RequestInfo | URL, init?: RequestInit): Promise<Response>; (input: string | Request | URL, init?: RequestInit | undefined): Promise<Response>; } | undefined"
+            },
+            "category": "props"
+          }
+        },
+        "canManage": {
+          "name": "canManage",
+          "description": "",
+          "type": {
+            "name": "boolean",
+            "required": true
+          },
+          "table": {
+            "type": {
+              "summary": "boolean"
+            },
+            "category": "props"
+          }
+        },
+        "created": {
+          "name": "created",
+          "description": "",
+          "type": {
+            "name": "other",
+            "value": "[catalog: { version: number; id: string; name: string; primaryMetatypeId: string; primaryMetatypeName: string; scope: \"instance\" | \"personal\"; createdBy: { principalType: \"person\" | \"service-account\" | \"system-admin-account\"; id?: number | null | undefined; displayName: string; }; createdAt: string; } & { description: string; defaultJoinMode: \"aggregate\" | \"rows\"; lastModifiedAt: string; columns: { endpoint?: \"source\" | \"target\" | null | undefined; field?: \"name\" | \"description\" | \"externalId\" | \"createdAt\" | \"updatedAt\" | \"entityVersion\" | undefined; propertyDefId?: string | undefined; displayLabel?: string | null | undefined; visible: boolean; sortable: boolean; defaultSortDirection?: \"asc\" | \"desc\" | null | undefined; readonly available?: boolean | undefined; }[]; readonly joinDefinitions: ({ name: string; connectionMetatypeId: string; joinDirection: \"outbound\" | \"inbound\" | \"both\"; targetMetatypeId: string; targetColumns: { endpoint?: \"source\" | \"target\" | null | undefined; field?: \"name\" | \"description\" | \"externalId\" | \"createdAt\" | \"updatedAt\" | \"entityVersion\" | undefined; propertyDefId?: string | undefined; displayLabel?: string | null | undefined; visible: boolean; sortable: boolean; defaultSortDirection?: \"asc\" | \"desc\" | null | undefined; readonly available?: boolean | undefined; }[]; defaultJoinMode?: \"aggregate\" | \"rows\" | null | undefined; } & { readonly id: string; readonly available: boolean; })[]; readonly savedFilters: ({ name: string; description?: string | null | undefined; logicalOperator: \"and\" | \"or\"; expressions: { attributePath: string; operator: \"eq\" | \"neq\" | \"contains\" | \"startsWith\" | \"in\" | \"notIn\" | \"isNull\" | \"isNotNull\" | \"gt\" | \"lt\" | \"gte\" | \"lte\"; value?: unknown; }[]; } & { readonly id: string; readonly available: boolean; })[]; readonly savedViews: ({ name: string; description?: string | null | undefined; columnOrder: string[]; filters?: { attributePath: string; operator: \"eq\" | \"neq\" | \"contains\" | \"startsWith\" | \"in\" | \"notIn\" | \"isNull\" | \"isNotNull\" | \"gt\" | \"lt\" | \"gte\" | \"lte\"; value?: unknown; }[] | undefined; filterMode?: \"and\" | \"or\" | undefined; joinModeOverrides?: { joinDefinitionId: string; joinMode: \"aggregate\" | \"rows\"; }[] | undefined; sort?: { column: string; direction: \"asc\" | \"desc\"; } | null | undefined; isDefault: boolean; } & { readonly id: string; readonly available: boolean; })[]; }]"
+          },
+          "table": {
+            "type": {
+              "summary": "[catalog: { version: number; id: string; name: string; primaryMetatypeId: string; primaryMetatypeName: string; scope: \"instance\" | \"personal\"; createdBy: { principalType: \"person\" | \"service-account\" | \"system-admin-account\"; id?: number | null; displayName: string; }; createdAt: string; } & { description: string; defaultJoinMode: \"aggregate\" | \"rows\"; lastModifiedAt: string; columns: { endpoint?: \"source\" | \"target\" | null | undefined; field?: \"name\" | \"description\" | \"externalId\" | \"createdAt\" | \"updatedAt\" | \"entityVersion\" | undefined; propertyDefId?: string | undefined; displayLabel?: string | null | undefined; visible: boolean; sortable: boolean; defaultSortDirection?: \"asc\" | \"desc\" | null | undefined; readonly available?: boolean | undefined; }[]; readonly joinDefinitions: ({ name: string; connectionMetatypeId: string; joinDirection: \"outbound\" | \"inbound\" | \"both\"; targetMetatypeId: string; targetColumns: { endpoint?: \"source\" | \"target\" | null | undefined; field?: \"name\" | \"description\" | \"externalId\" | \"createdAt\" | \"updatedAt\" | \"entityVersion\" | undefined; propertyDefId?: string | undefined; displayLabel?: string | null | undefined; visible: boolean; sortable: boolean; defaultSortDirection?: \"asc\" | \"desc\" | null | undefined; readonly available?: boolean | undefined; }[]; defaultJoinMode?: \"aggregate\" | \"rows\" | null | undefined; } & { readonly id: string; readonly available: boolean; })[]; readonly savedFilters: ({ name: string; description?: string | null | undefined; logicalOperator: \"and\" | \"or\"; expressions: { attributePath: string; operator: \"eq\" | \"neq\" | \"contains\" | \"startsWith\" | \"in\" | \"notIn\" | \"isNull\" | \"isNotNull\" | \"gt\" | \"lt\" | \"gte\" | \"lte\"; value?: unknown; }[]; } & { readonly id: string; readonly available: boolean; })[]; readonly savedViews: ({ name: string; description?: string | null | undefined; columnOrder: string[]; filters?: { attributePath: string; operator: \"eq\" | \"neq\" | \"contains\" | \"startsWith\" | \"in\" | \"notIn\" | \"isNull\" | \"isNotNull\" | \"gt\" | \"lt\" | \"gte\" | \"lte\"; value?: unknown; }[] | undefined; filterMode?: \"and\" | \"or\" | undefined; joinModeOverrides?: { joinDefinitionId: string; joinMode: \"aggregate\" | \"rows\"; }[] | undefined; sort?: { column: string; direction: \"asc\" | \"desc\"; } | null | undefined; isDefault: boolean; } & { readonly id: string; readonly available: boolean; })[]; }]"
+            },
+            "category": "events"
+          },
+          "control": {
+            "disable": true
+          }
+        },
+        "cancel": {
+          "name": "cancel",
+          "description": "",
+          "type": {
+            "name": "other",
+            "value": "[]"
+          },
+          "table": {
+            "type": {
+              "summary": "[]"
+            },
+            "category": "events"
+          },
+          "control": {
+            "disable": true
+          }
+        }
+      },
+      "apiDescription": "## Props\n\n```\nexport type CreateCatalogFormProps = {\n  fetchFn?: { (input: RequestInfo | URL, init?: RequestInit): Promise<Response>; (input: string | Request | URL, init?: RequestInit | undefined): Promise<Response>; } | undefined;\n  canManage: boolean;\n}\n```\n\n## Events\n\n```\nexport type CreateCatalogFormEvents = {\n  created: [catalog: { version: number; id: string; name: string; primaryMetatypeId: string; primaryMetatypeName: string; scope: \"instance\" | \"personal\"; createdBy: { principalType: \"person\" | \"service-account\" | \"system-admin-account\"; id?: number | null | undefined; displayName: string; }; createdAt: string; } & { description: string; defaultJoinMode: \"aggregate\" | \"rows\"; lastModifiedAt: string; columns: { endpoint?: \"source\" | \"target\" | null | undefined; field?: \"name\" | \"description\" | \"externalId\" | \"createdAt\" | \"updatedAt\" | \"entityVersion\" | undefined; propertyDefId?: string | undefined; displayLabel?: string | null | undefined; visible: boolean; sortable: boolean; defaultSortDirection?: \"asc\" | \"desc\" | null | undefined; readonly available?: boolean | undefined; }[]; readonly joinDefinitions: ({ name: string; connectionMetatypeId: string; joinDirection: \"outbound\" | \"inbound\" | \"both\"; targetMetatypeId: string; targetColumns: { endpoint?: \"source\" | \"target\" | null | undefined; field?: \"name\" | \"description\" | \"externalId\" | \"createdAt\" | \"updatedAt\" | \"entityVersion\" | undefined; propertyDefId?: string | undefined; displayLabel?: string | null | undefined; visible: boolean; sortable: boolean; defaultSortDirection?: \"asc\" | \"desc\" | null | undefined; readonly available?: boolean | undefined; }[]; defaultJoinMode?: \"aggregate\" | \"rows\" | null | undefined; } & { readonly id: string; readonly available: boolean; })[]; readonly savedFilters: ({ name: string; description?: string | null | undefined; logicalOperator: \"and\" | \"or\"; expressions: { attributePath: string; operator: \"eq\" | \"neq\" | \"contains\" | \"startsWith\" | \"in\" | \"notIn\" | \"isNull\" | \"isNotNull\" | \"gt\" | \"lt\" | \"gte\" | \"lte\"; value?: unknown; }[]; } & { readonly id: string; readonly available: boolean; })[]; readonly savedViews: ({ name: string; description?: string | null | undefined; columnOrder: string[]; filters?: { attributePath: string; operator: \"eq\" | \"neq\" | \"contains\" | \"startsWith\" | \"in\" | \"notIn\" | \"isNull\" | \"isNotNull\" | \"gt\" | \"lt\" | \"gte\" | \"lte\"; value?: unknown; }[] | undefined; filterMode?: \"and\" | \"or\" | undefined; joinModeOverrides?: { joinDefinitionId: string; joinMode: \"aggregate\" | \"rows\"; }[] | undefined; sort?: { column: string; direction: \"asc\" | \"desc\"; } | null | undefined; isDefault: boolean; } & { readonly id: string; readonly available: boolean; })[]; }];\n  cancel: [];\n}\n```",
+      "renderer": "vue3"
+    }
+  }
+}

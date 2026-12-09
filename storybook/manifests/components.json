@@ -1,0 +1,379 @@
+{
+  "v": 1,
+  "components": {
+    "components-draw-io-viewer": {
+      "id": "components-draw-io-viewer",
+      "name": "Draw.ioviewer",
+      "docgen": {
+        "$ref": "../services/core/docgen/components-draw-io-viewer.json#/components/components-draw-io-viewer"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/components-draw-io-viewer.json#/components/components-draw-io-viewer"
+      }
+    },
+    "pages-startpage": {
+      "id": "pages-startpage",
+      "name": "StartPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/pages-startpage.json#/components/pages-startpage"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/pages-startpage.json#/components/pages-startpage"
+      }
+    },
+    "screens-scr-001-login": {
+      "id": "screens-scr-001-login",
+      "name": "LoginPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-001-login.json#/components/screens-scr-001-login"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-001-login.json#/components/screens-scr-001-login"
+      }
+    },
+    "screens-scr-003-second-factor": {
+      "id": "screens-scr-003-second-factor",
+      "name": "SecondFactorPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-003-second-factor.json#/components/screens-scr-003-second-factor"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-003-second-factor.json#/components/screens-scr-003-second-factor"
+      }
+    },
+    "screens-scr-004-change-password": {
+      "id": "screens-scr-004-change-password",
+      "name": "ChangePasswordPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-004-change-password.json#/components/screens-scr-004-change-password"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-004-change-password.json#/components/screens-scr-004-change-password"
+      }
+    },
+    "screens-scr-005-profile": {
+      "id": "screens-scr-005-profile",
+      "name": "ProfilePage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-005-profile.json#/components/screens-scr-005-profile"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-005-profile.json#/components/screens-scr-005-profile"
+      }
+    },
+    "screens-scr-012-entity-details": {
+      "id": "screens-scr-012-entity-details",
+      "name": "EntityDetailsModal",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-012-entity-details.json#/components/screens-scr-012-entity-details"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-012-entity-details.json#/components/screens-scr-012-entity-details"
+      }
+    },
+    "screens-scr-020-catalog-browser": {
+      "id": "screens-scr-020-catalog-browser",
+      "name": "CatalogsPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-020-catalog-browser.json#/components/screens-scr-020-catalog-browser"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-020-catalog-browser.json#/components/screens-scr-020-catalog-browser"
+      }
+    },
+    "screens-scr-021-diagram-editor": {
+      "id": "screens-scr-021-diagram-editor",
+      "name": "DiagramPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-021-diagram-editor.json#/components/screens-scr-021-diagram-editor"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-021-diagram-editor.json#/components/screens-scr-021-diagram-editor"
+      }
+    },
+    "screens-scr-023-data-lineage": {
+      "id": "screens-scr-023-data-lineage",
+      "name": "LineagePage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-023-data-lineage.json#/components/screens-scr-023-data-lineage"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-023-data-lineage.json#/components/screens-scr-023-data-lineage"
+      }
+    },
+    "screens-scr-024-dashboard-editor": {
+      "id": "screens-scr-024-dashboard-editor",
+      "name": "DashboardPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-024-dashboard-editor.json#/components/screens-scr-024-dashboard-editor"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-024-dashboard-editor.json#/components/screens-scr-024-dashboard-editor"
+      }
+    },
+    "screens-scr-026-change-history": {
+      "id": "screens-scr-026-change-history",
+      "name": "EntityHistoryPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-026-change-history.json#/components/screens-scr-026-change-history"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-026-change-history.json#/components/screens-scr-026-change-history"
+      }
+    },
+    "screens-scr-027-restore-entity": {
+      "id": "screens-scr-027-restore-entity",
+      "name": "RestoreEntityModal",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-027-restore-entity.json#/components/screens-scr-027-restore-entity"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-027-restore-entity.json#/components/screens-scr-027-restore-entity"
+      }
+    },
+    "screens-scr-028-create-catalog": {
+      "id": "screens-scr-028-create-catalog",
+      "name": "CreateCatalogForm",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-028-create-catalog.json#/components/screens-scr-028-create-catalog"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-028-create-catalog.json#/components/screens-scr-028-create-catalog"
+      }
+    },
+    "screens-scr-029-partially-restore": {
+      "id": "screens-scr-029-partially-restore",
+      "name": "PartialRestoreWizard",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-029-partially-restore.json#/components/screens-scr-029-partially-restore"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-029-partially-restore.json#/components/screens-scr-029-partially-restore"
+      }
+    },
+    "screens-scr-030-metamodel-configuration": {
+      "id": "screens-scr-030-metamodel-configuration",
+      "name": "MetamodelPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-030-metamodel-configuration.json#/components/screens-scr-030-metamodel-configuration"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-030-metamodel-configuration.json#/components/screens-scr-030-metamodel-configuration"
+      }
+    },
+    "screens-scr-031-viewpoints": {
+      "id": "screens-scr-031-viewpoints",
+      "name": "MetamodelPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-031-viewpoints.json#/components/screens-scr-031-viewpoints"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-031-viewpoints.json#/components/screens-scr-031-viewpoints"
+      }
+    },
+    "screens-scr-032-property-visibility": {
+      "id": "screens-scr-032-property-visibility",
+      "name": "PropertyVisibilityPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-032-property-visibility.json#/components/screens-scr-032-property-visibility"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-032-property-visibility.json#/components/screens-scr-032-property-visibility"
+      }
+    },
+    "screens-scr-038-system-settings": {
+      "id": "screens-scr-038-system-settings",
+      "name": "SystemSettingsPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-038-system-settings.json#/components/screens-scr-038-system-settings"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-038-system-settings.json#/components/screens-scr-038-system-settings"
+      }
+    },
+    "screens-scr-039-authorization-roles": {
+      "id": "screens-scr-039-authorization-roles",
+      "name": "AuthorizationRolesPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-039-authorization-roles.json#/components/screens-scr-039-authorization-roles"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-039-authorization-roles.json#/components/screens-scr-039-authorization-roles"
+      }
+    },
+    "screens-scr-040-override-roles": {
+      "id": "screens-scr-040-override-roles",
+      "name": "OverrideRolesPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-040-override-roles.json#/components/screens-scr-040-override-roles"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-040-override-roles.json#/components/screens-scr-040-override-roles"
+      }
+    },
+    "screens-scr-041-service-accounts": {
+      "id": "screens-scr-041-service-accounts",
+      "name": "ServiceAccountsPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-041-service-accounts.json#/components/screens-scr-041-service-accounts"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-041-service-accounts.json#/components/screens-scr-041-service-accounts"
+      }
+    },
+    "screens-scr-050-portal-home": {
+      "id": "screens-scr-050-portal-home",
+      "name": "PortalPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-050-portal-home.json#/components/screens-scr-050-portal-home"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-050-portal-home.json#/components/screens-scr-050-portal-home"
+      }
+    },
+    "screens-scr-053-portal-dashboard": {
+      "id": "screens-scr-053-portal-dashboard",
+      "name": "PortalDashboardPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-053-portal-dashboard.json#/components/screens-scr-053-portal-dashboard"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-053-portal-dashboard.json#/components/screens-scr-053-portal-dashboard"
+      }
+    },
+    "screens-scr-055-navigation-sidebar": {
+      "id": "screens-scr-055-navigation-sidebar",
+      "name": "AppSidebar",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-055-navigation-sidebar.json#/components/screens-scr-055-navigation-sidebar"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-055-navigation-sidebar.json#/components/screens-scr-055-navigation-sidebar"
+      }
+    },
+    "screens-scr-056-dashboards": {
+      "id": "screens-scr-056-dashboards",
+      "name": "DashboardsPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-056-dashboards.json#/components/screens-scr-056-dashboards"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-056-dashboards.json#/components/screens-scr-056-dashboards"
+      }
+    },
+    "screens-scr-060-solutions": {
+      "id": "screens-scr-060-solutions",
+      "name": "SolutionsPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-060-solutions.json#/components/screens-scr-060-solutions"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-060-solutions.json#/components/screens-scr-060-solutions"
+      }
+    },
+    "screens-scr-061-solution": {
+      "id": "screens-scr-061-solution",
+      "name": "SolutionPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-061-solution.json#/components/screens-scr-061-solution"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-061-solution.json#/components/screens-scr-061-solution"
+      }
+    },
+    "screens-scr-062-solution-comparison": {
+      "id": "screens-scr-062-solution-comparison",
+      "name": "SolutionDiffPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-062-solution-comparison.json#/components/screens-scr-062-solution-comparison"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-062-solution-comparison.json#/components/screens-scr-062-solution-comparison"
+      }
+    },
+    "screens-scr-063-resolve-conflicts": {
+      "id": "screens-scr-063-resolve-conflicts",
+      "name": "DeltaMergeDialog",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-063-resolve-conflicts.json#/components/screens-scr-063-resolve-conflicts"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-063-resolve-conflicts.json#/components/screens-scr-063-resolve-conflicts"
+      }
+    },
+    "screens-scr-064-resolve-open-issues": {
+      "id": "screens-scr-064-resolve-open-issues",
+      "name": "OpenIssuesDialog",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-064-resolve-open-issues.json#/components/screens-scr-064-resolve-open-issues"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-064-resolve-open-issues.json#/components/screens-scr-064-resolve-open-issues"
+      }
+    },
+    "screens-scr-065-plateaus": {
+      "id": "screens-scr-065-plateaus",
+      "name": "PlateausPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-065-plateaus.json#/components/screens-scr-065-plateaus"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-065-plateaus.json#/components/screens-scr-065-plateaus"
+      }
+    },
+    "screens-scr-066-take-plateau-live": {
+      "id": "screens-scr-066-take-plateau-live",
+      "name": "PlateausPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-066-take-plateau-live.json#/components/screens-scr-066-take-plateau-live"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-066-take-plateau-live.json#/components/screens-scr-066-take-plateau-live"
+      }
+    },
+    "screens-scr-067-diagrams": {
+      "id": "screens-scr-067-diagrams",
+      "name": "DiagramsPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-067-diagrams.json#/components/screens-scr-067-diagrams"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-067-diagrams.json#/components/screens-scr-067-diagrams"
+      }
+    },
+    "screens-scr-068-deleted-entities": {
+      "id": "screens-scr-068-deleted-entities",
+      "name": "DeletedEntitiesPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-068-deleted-entities.json#/components/screens-scr-068-deleted-entities"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-068-deleted-entities.json#/components/screens-scr-068-deleted-entities"
+      }
+    },
+    "screens-scr-069-entity-documentation": {
+      "id": "screens-scr-069-entity-documentation",
+      "name": "EntityDocumentationPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-069-entity-documentation.json#/components/screens-scr-069-entity-documentation"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-069-entity-documentation.json#/components/screens-scr-069-entity-documentation"
+      }
+    },
+    "screens-scr-070-resolve-documentation-conflicts": {
+      "id": "screens-scr-070-resolve-documentation-conflicts",
+      "name": "DocumentationConflictsPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-070-resolve-documentation-conflicts.json#/components/screens-scr-070-resolve-documentation-conflicts"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-070-resolve-documentation-conflicts.json#/components/screens-scr-070-resolve-documentation-conflicts"
+      }
+    }
+  },
+  "meta": {
+    "docgen": "vue-component-meta",
+    "durationMs": 0
+  }
+}

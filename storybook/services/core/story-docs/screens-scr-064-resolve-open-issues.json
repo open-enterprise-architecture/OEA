@@ -1,0 +1,22 @@
+{
+  "components": {
+    "screens-scr-064-resolve-open-issues": {
+      "id": "screens-scr-064-resolve-open-issues",
+      "name": "OpenIssuesDialog",
+      "path": "./src/screens/SCR-064-resolve-open-issues.stories.ts",
+      "stories": {
+        "screens-scr-064-resolve-open-issues--open-issues": {
+          "id": "screens-scr-064-resolve-open-issues--open-issues",
+          "name": "Open Issues",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-064-resolve-open-issues--from-the-solution": {
+          "id": "screens-scr-064-resolve-open-issues--from-the-solution",
+          "name": "From The Solution",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

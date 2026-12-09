@@ -1,0 +1,36 @@
+{
+  "components": {
+    "screens-scr-070-resolve-documentation-conflicts": {
+      "id": "screens-scr-070-resolve-documentation-conflicts",
+      "name": "DocumentationConflictsPage",
+      "path": "./src/screens/SCR-070-resolve-documentation-conflicts.stories.ts",
+      "stories": {
+        "screens-scr-070-resolve-documentation-conflicts--conflicts": {
+          "id": "screens-scr-070-resolve-documentation-conflicts--conflicts",
+          "name": "Conflicts",
+          "description": "Two conflicts: \"Quality Goals\" with separate changes (merged without a marker) and \"Risks\" with an overlapping one.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-070-resolve-documentation-conflicts--accept-both": {
+          "id": "screens-scr-070-resolve-documentation-conflicts--accept-both",
+          "name": "Accept Both",
+          "description": "Accepting both sides removes the marker and enables \"Mark as resolved\".",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-070-resolve-documentation-conflicts--deleted-in-repository": {
+          "id": "screens-scr-070-resolve-documentation-conflicts--deleted-in-repository",
+          "name": "Deleted In Repository",
+          "description": "A chapter the repository deleted: the text of the solution next to \"deleted\", with \"Keep\" and \"Drop\".",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-070-resolve-documentation-conflicts--against-a-solution": {
+          "id": "screens-scr-070-resolve-documentation-conflicts--against-a-solution",
+          "name": "Against A Solution",
+          "description": "A conflict against the text of an earlier solution of the plateau: the marker, the header and the buttons name \"CRM Replacement\" instead of the repository (US-159).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

@@ -1,0 +1,120 @@
+{
+  "components": {
+    "screens-scr-001-login": {
+      "id": "screens-scr-001-login",
+      "name": "LoginPage",
+      "path": "./src/screens/SCR-001-login.stories.ts",
+      "stories": {
+        "screens-scr-001-login--with-providers": {
+          "id": "screens-scr-001-login--with-providers",
+          "name": "With Providers",
+          "snippet": "<script lang=\"ts\" setup>\nimport LoginPage from '../features/identity/pages/LoginPage.vue';\n\nconst navigate = () => undefined;\n</script>\n\n<template>\n  <LoginPage :navigate=\"navigate\" />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport LoginPage from '../features/identity/pages/LoginPage.vue';\n\nconst navigate = ",
+            {
+              "kind": "value",
+              "in": "script",
+              "arg": "navigate",
+              "text": "() => undefined"
+            },
+            ";\n</script>\n\n<template>\n  <LoginPage :navigate=\"navigate\"",
+            {
+              "kind": "props",
+              "except": [
+                "navigate"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n</template>"
+          ],
+          "warning": "Incomplete snippet: `fetchFn: api(INVALID)`, `api`, `INVALID` could not be resolved statically."
+        },
+        "screens-scr-001-login--local-only": {
+          "id": "screens-scr-001-login--local-only",
+          "name": "Local Only",
+          "snippet": "<script lang=\"ts\" setup>\nimport LoginPage from '../features/identity/pages/LoginPage.vue';\n\nconst navigate = () => undefined;\n</script>\n\n<template>\n  <LoginPage :navigate=\"navigate\" />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport LoginPage from '../features/identity/pages/LoginPage.vue';\n\nconst navigate = ",
+            {
+              "kind": "value",
+              "in": "script",
+              "arg": "navigate",
+              "text": "() => undefined"
+            },
+            ";\n</script>\n\n<template>\n  <LoginPage :navigate=\"navigate\"",
+            {
+              "kind": "props",
+              "except": [
+                "navigate"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n</template>"
+          ],
+          "warning": "Incomplete snippet: `fetchFn: routedFetch({ '/api/v1/auth/oidc/providers': { body: [] }, '/api/v1/auth/local/login': INVALID })`, `INVALID` could not be resolved statically."
+        },
+        "screens-scr-001-login--failed-login": {
+          "id": "screens-scr-001-login--failed-login",
+          "name": "Failed Login",
+          "snippet": "<script lang=\"ts\" setup>\nimport LoginPage from '../features/identity/pages/LoginPage.vue';\n\nconst navigate = () => undefined;\n</script>\n\n<template>\n  <LoginPage :navigate=\"navigate\" />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport LoginPage from '../features/identity/pages/LoginPage.vue';\n\nconst navigate = ",
+            {
+              "kind": "value",
+              "in": "script",
+              "arg": "navigate",
+              "text": "() => undefined"
+            },
+            ";\n</script>\n\n<template>\n  <LoginPage :navigate=\"navigate\"",
+            {
+              "kind": "props",
+              "except": [
+                "navigate"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n</template>"
+          ],
+          "warning": "Incomplete snippet: `fetchFn: api(INVALID)`, `api`, `INVALID` could not be resolved statically."
+        },
+        "screens-scr-001-login--second-step-with-passkey": {
+          "id": "screens-scr-001-login--second-step-with-passkey",
+          "name": "Second Step With Passkey",
+          "snippet": "<script lang=\"ts\" setup>\nimport LoginPage from '../features/identity/pages/LoginPage.vue';\n\nconst navigate = () => undefined;\n</script>\n\n<template>\n  <LoginPage :navigate=\"navigate\" />\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport LoginPage from '../features/identity/pages/LoginPage.vue';\n\nconst navigate = ",
+            {
+              "kind": "value",
+              "in": "script",
+              "arg": "navigate",
+              "text": "() => undefined"
+            },
+            ";\n</script>\n\n<template>\n  <LoginPage :navigate=\"navigate\"",
+            {
+              "kind": "props",
+              "except": [
+                "navigate"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n</template>"
+          ],
+          "warning": "Incomplete snippet: `fetchFn: api(PASSKEY_SECOND_STEP)`, `api`, `PASSKEY_SECOND_STEP` could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

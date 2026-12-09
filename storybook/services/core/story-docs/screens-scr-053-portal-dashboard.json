@@ -1,0 +1,42 @@
+{
+  "components": {
+    "screens-scr-053-portal-dashboard": {
+      "id": "screens-scr-053-portal-dashboard",
+      "name": "PortalDashboardPage",
+      "path": "./src/screens/SCR-053-portal-dashboard.stories.ts",
+      "stories": {
+        "screens-scr-053-portal-dashboard--overview": {
+          "id": "screens-scr-053-portal-dashboard--overview",
+          "name": "Overview",
+          "description": "A KPI, a table, a bar chart and a pie chart in their saved positions; no edit action.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-053-portal-dashboard--refresh": {
+          "id": "screens-scr-053-portal-dashboard--refresh",
+          "name": "Refresh",
+          "description": "\"Refresh\" reads the data again and updates the time of the data.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-053-portal-dashboard--failing-widget": {
+          "id": "screens-scr-053-portal-dashboard--failing-widget",
+          "name": "Failing Widget",
+          "description": "A widget that fails shows its message; the others show their data.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-053-portal-dashboard--personal": {
+          "id": "screens-scr-053-portal-dashboard--personal",
+          "name": "Personal",
+          "description": "The own personal dashboard carries the badge \"Personal\".",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-053-portal-dashboard--not-found": {
+          "id": "screens-scr-053-portal-dashboard--not-found",
+          "name": "Not Found",
+          "description": "An unknown dashboard, or another person's personal one: \"Dashboard not found\" with a link back.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

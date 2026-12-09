@@ -1,0 +1,37 @@
+{
+  "components": {
+    "screens-scr-029-partially-restore": {
+      "id": "screens-scr-029-partially-restore",
+      "name": "PartialRestoreWizard",
+      "path": "./src/screens/SCR-029-partial-restore.stories.ts",
+      "stories": {
+        "screens-scr-029-partially-restore--general": {
+          "id": "screens-scr-029-partially-restore--general",
+          "name": "General",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-029-partially-restore--properties": {
+          "id": "screens-scr-029-partially-restore--properties",
+          "name": "Properties",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-029-partially-restore--connections": {
+          "id": "screens-scr-029-partially-restore--connections",
+          "name": "Connections",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-029-partially-restore--summary": {
+          "id": "screens-scr-029-partially-restore--summary",
+          "name": "Summary",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-029-partially-restore--nothing-selected": {
+          "id": "screens-scr-029-partially-restore--nothing-selected",
+          "name": "Nothing Selected",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

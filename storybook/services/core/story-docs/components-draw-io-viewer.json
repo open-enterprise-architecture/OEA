@@ -1,0 +1,27 @@
+{
+  "components": {
+    "components-draw-io-viewer": {
+      "id": "components-draw-io-viewer",
+      "name": "Draw.ioviewer",
+      "path": "./src/drawio-viewer/viewer.stories.ts",
+      "stories": {
+        "components-draw-io-viewer--preview": {
+          "id": "components-draw-io-viewer--preview",
+          "name": "Preview",
+          "description": "Two shapes and an edge are drawn, and the frame reports the height of the diagram."
+        },
+        "components-draw-io-viewer--html-labels-run-no-script": {
+          "id": "components-draw-io-viewer--html-labels-run-no-script",
+          "name": "Html Labels Run No Script",
+          "description": "The payloads of REQ-180 AC2 and REQ-078 AC6 and AC9: the labels render and no script runs."
+        },
+        "components-draw-io-viewer--ignores-other-senders": {
+          "id": "components-draw-io-viewer--ignores-other-senders",
+          "name": "Ignores Other Senders",
+          "description": "A message from a window other than the parent is ignored: nothing is drawn."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

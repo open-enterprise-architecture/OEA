@@ -1,0 +1,40 @@
+{
+  "components": {
+    "screens-scr-023-data-lineage": {
+      "id": "screens-scr-023-data-lineage",
+      "name": "LineagePage",
+      "path": "./src/screens/SCR-023-data-lineage.stories.ts",
+      "stories": {
+        "screens-scr-023-data-lineage--lineage": {
+          "id": "screens-scr-023-data-lineage--lineage",
+          "name": "Lineage",
+          "description": "The chain \"SAP ERP → DWH → BI Tool\": every arrow is named \"Customer Master\", \"SAP ERP\" is an origin and \"BI Tool\" a sink.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-023-data-lineage--lineage-cycle": {
+          "id": "screens-scr-023-data-lineage--lineage-cycle",
+          "name": "Lineage Cycle",
+          "description": "A cycle: the notice \"Cycle detected\" and the edges of the cycle marked in text."
+        },
+        "screens-scr-023-data-lineage--lineage-truncated": {
+          "id": "screens-scr-023-data-lineage--lineage-truncated",
+          "name": "Lineage Truncated",
+          "description": "More nodes than the query returns, and more than 500: the notices and the table of the nodes that are not drawn."
+        },
+        "screens-scr-023-data-lineage--lineage-empty": {
+          "id": "screens-scr-023-data-lineage--lineage-empty",
+          "name": "Lineage Empty",
+          "description": "No flow carries the start.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-023-data-lineage--lineage-model-incomplete": {
+          "id": "screens-scr-023-data-lineage--lineage-model-incomplete",
+          "name": "Lineage Model Incomplete",
+          "description": "The data-flow part of the lineage model is unset: the page says so, with a link for a metamodel administrator.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

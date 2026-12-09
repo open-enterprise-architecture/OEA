@@ -1,0 +1,138 @@
+{
+  "components": {
+    "screens-scr-069-entity-documentation": {
+      "id": "screens-scr-069-entity-documentation",
+      "name": "EntityDocumentationPage",
+      "path": "./src/screens/SCR-069-entity-documentation.stories.ts",
+      "stories": {
+        "screens-scr-069-entity-documentation--editor": {
+          "id": "screens-scr-069-entity-documentation--editor",
+          "name": "Editor",
+          "description": "A writer: the tree, the guiding question and the editor with its toolbar; typing marks the chapter as changed.",
+          "warning": "No static snippet: `args: args({ me: ME_DOC_WRITER })` could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--reader": {
+          "id": "screens-scr-069-entity-documentation--reader",
+          "name": "Reader",
+          "description": "A reader with `entity:read`: the content rendered, no action.",
+          "warning": "No static snippet: `args: args({ me: ME_DOC_READER })` could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--read-only-archived": {
+          "id": "screens-scr-069-entity-documentation--read-only-archived",
+          "name": "Read Only Archived",
+          "description": "The collection is archived: the document stays readable and is marked with the reason, whoever the reader is.",
+          "warning": "No static snippet: `args: args({ me: ME_DOC_WRITER, readOnlyReason: 'archived' })` could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--with-diagrams": {
+          "id": "screens-scr-069-entity-documentation--with-diagrams",
+          "name": "With Diagrams",
+          "description": "A chapter with a Mermaid diagram, an embedded OEA diagram (read-only, with its link) and one that is deleted.",
+          "warning": "No static snippet: `...args({ me: ME_DOC_READER, chapters: withDiagrams() })` could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--versions": {
+          "id": "screens-scr-069-entity-documentation--versions",
+          "name": "Versions",
+          "description": "\"Versions\": the versions newest first, one rendered, and \"Restore this version\".",
+          "warning": "No static snippet: `args: args({ me: ME_DOC_WRITER })` could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--not-documented": {
+          "id": "screens-scr-069-entity-documentation--not-documented",
+          "name": "Not Documented",
+          "description": "Without a document: a writer starts it, a reader sees \"Not documented yet\".",
+          "warning": "No static snippet: `args: args({ me: ME_DOC_WRITER, document: false })` could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--with-plantuml-and-drawio": {
+          "id": "screens-scr-069-entity-documentation--with-plantuml-and-drawio",
+          "name": "With Plantuml And Drawio",
+          "description": "A chapter with a PlantUML diagram rendered by the server and a Draw.io diagram previewed in its own frame.",
+          "warning": "No static snippet: `args: args({ me: ME_DOC_READER, chapters: withBlocks() }, { plantuml: true, drawioEditorUrl: 'https://drawio.example.org' })` could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--without-rendering-services": {
+          "id": "screens-scr-069-entity-documentation--without-rendering-services",
+          "name": "Without Rendering Services",
+          "description": "Without a PlantUML server the block shows its code with a warning; Draw.io still shows its preview, without the editor.",
+          "warning": "No static snippet: `args: args({ me: ME_DOC_WRITER, chapters: withBlocks() }, { plantuml: false, drawioEditorUrl: null })` could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--drawio-round-trip": {
+          "id": "screens-scr-069-entity-documentation--drawio-round-trip",
+          "name": "Drawio Round Trip",
+          "description": "The round trip with a stand-in editor on its own origin: open the block, the editor saves one more shape into it.",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-069-entity-documentation--in-solution": {
+          "id": "screens-scr-069-entity-documentation--in-solution",
+          "name": "In Solution",
+          "description": "Opened from a solution: \"Solution: CRM Renewal\", a warning naming another solution, \"Show repository state\" and \"Discard changes\"; a saved chapter is marked changed.",
+          "warning": "No static snippet: `args: solutionArgs({ warnings: [{ solutionId: OTHER_SOLUTION, name: 'Cloud Move' }] })` could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--in-solution-not-started": {
+          "id": "screens-scr-069-entity-documentation--in-solution-not-started",
+          "name": "In Solution Not Started",
+          "description": "Without a solution document the repository document is read-only, and \"Edit in this solution\" asks before it copies it.",
+          "warning": "No static snippet: `args: solutionArgs({ started: false })` could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--in-solution-retiring": {
+          "id": "screens-scr-069-entity-documentation--in-solution-retiring",
+          "name": "In Solution Retiring",
+          "description": "An entity the solution retires cannot be documented in it: the repository document is read-only with the reason and no \"Edit in this solution\".",
+          "warning": "No static snippet: `args: solutionArgs({ started: false, subjectReason: 'retiring' })` could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--revised-in-solutions": {
+          "id": "screens-scr-069-entity-documentation--revised-in-solutions",
+          "name": "Revised In Solutions",
+          "description": "The repository page names the active solutions revising the document, with a link each (SCR-069 in the repository).",
+          "warning": "No static snippet: `args: args({ me: ME_DOC_READER, revisedIn: [ { solutionId: SOLUTION_ID, name: 'CRM Renewal' }, { solutionId: OTHER_SOLUTION, name: 'Cloud Move' }, ], })` could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--in-solution-source-choice": {
+          "id": "screens-scr-069-entity-documentation--in-solution-source-choice",
+          "name": "In Solution Source Choice",
+          "description": "In a solution that targets a plateau, two solutions of the predecessor plateau have a document: \"Edit in this solution\" lists them and the choice is required (US-159).",
+          "warning": "No static snippet: `args: solutionArgs({ started: false, sources: [source(), source({ solution: { solutionId: '5a000000-0000-4000-8000-000000000003', name: 'ERP Extension' }, documentId: OTHER_PREDECESSOR_DOCUMENT, changedChapters: 1 })], })` could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--in-solution-source-changed": {
+          "id": "screens-scr-069-entity-documentation--in-solution-source-changed",
+          "name": "In Solution Source Changed",
+          "description": "The source solution changed the copied document after the copy: the notice names it and the chapters (US-159).",
+          "warning": "No static snippet: `args: solutionArgs({ sourceChanges: { solution: { solutionId: OTHER_SOLUTION, name: 'CRM Replacement' }, chapters: ['Risks', 'Quality Goals'] } })` could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--orphaned": {
+          "id": "screens-scr-069-entity-documentation--orphaned",
+          "name": "Orphaned",
+          "description": "The delta the document belonged to was removed: \"No longer in the baseline\" with the stored name, \"Assign to another entity\" and \"Discard changes\" (US-159).",
+          "warning": "No static snippet: `solutionId: SOLUTION_ID`, `documentId: SOLUTION_DOCUMENT`, `fetchFn: solutionDocumentationApi({ orphaned: true }).fetch` could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--chapter-references": {
+          "id": "screens-scr-069-entity-documentation--chapter-references",
+          "name": "Chapter References",
+          "description": "Chapter references (US-131): a link with the current title of the chapter, and \"[deleted chapter]\" in red without a link.",
+          "warning": "No static snippet: `...args({ me: ME_DOC_READER, chapters: withReferences() })` could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--chapter-reference-suggestion": {
+          "id": "screens-scr-069-entity-documentation--chapter-reference-suggestion",
+          "name": "Chapter Reference Suggestion",
+          "description": "Typing `{{` in a chapter opens the list of the chapters of the document, the first one selected.",
+          "warning": "No static snippet: `...args({ me: ME_DOC_WRITER, chapters: withReferences() })` could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--entity-mentions": {
+          "id": "screens-scr-069-entity-documentation--entity-mentions",
+          "name": "Entity Mentions",
+          "description": "Entity mentions (US-073): a button with the current name that opens the details, and \"[deleted]\" in red without a button.",
+          "warning": "No static snippet: `id: String(DOC_ENTITY)`, `collectionId: DOC_COLLECTION`, `fetchFn: withMentionApi(documentationApi({ me: ME_DOC_READER, chapters: withMentions() }).fetch)`, `withMentionApi`, `withMentions` could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--entity-mentions-in-solution": {
+          "id": "screens-scr-069-entity-documentation--entity-mentions-in-solution",
+          "name": "Entity Mentions In Solution",
+          "description": "In the state of a solution the names are the planned ones and a proposed entity is a mention by its delta.",
+          "warning": "No static snippet: `solutionId: SOLUTION_ID`, `id: String(DOC_ENTITY)`, `collectionId: DOC_COLLECTION`, `fetchFn: withMentionApi(solutionDocumentationApi({ chapters: withMentions(), me: ME_DOC_READER }).fetch, true)`, `withMentionApi`, `withMentions` could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--entity-mention-search": {
+          "id": "screens-scr-069-entity-documentation--entity-mention-search",
+          "name": "Entity Mention Search",
+          "description": "Typing `[[` in a chapter of a solution opens the list of the entities of its state and its mentionable proposals.",
+          "warning": "No static snippet: `solutionId: SOLUTION_ID`, `id: String(DOC_ENTITY)`, `collectionId: DOC_COLLECTION`, `fetchFn: withMentionApi(solutionDocumentationApi({ chapters: withMentions() }).fetch, true)`, `withMentionApi`, `withMentions` could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

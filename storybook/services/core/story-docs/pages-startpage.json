@@ -1,0 +1,22 @@
+{
+  "components": {
+    "pages-startpage": {
+      "id": "pages-startpage",
+      "name": "StartPage",
+      "path": "./src/features/system/pages/StartPage.stories.ts",
+      "stories": {
+        "pages-startpage--backend-up": {
+          "id": "pages-startpage--backend-up",
+          "name": "Backend Up",
+          "warning": "No static snippet: `fetchFn: respond('UP')`, `respond` could not be resolved statically."
+        },
+        "pages-startpage--backend-down": {
+          "id": "pages-startpage--backend-down",
+          "name": "Backend Down",
+          "warning": "No static snippet: `fetchFn: respond('DOWN')`, `respond` could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

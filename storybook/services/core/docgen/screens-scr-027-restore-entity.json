@@ -1,0 +1,443 @@
+{
+  "components": {
+    "screens-scr-027-restore-entity": {
+      "id": "screens-scr-027-restore-entity",
+      "name": "RestoreEntityModal",
+      "path": "./src/screens/SCR-027-restore-entity.stories.ts",
+      "jsDocTags": {},
+      "vueComponentMeta": {
+        "exportName": "default",
+        "displayName": "RestoreEntityModal",
+        "type": 1,
+        "props": [
+          {
+            "name": "open",
+            "global": false,
+            "description": "",
+            "tags": [],
+            "required": true,
+            "type": "boolean",
+            "schema": {
+              "kind": "enum",
+              "type": "boolean",
+              "schema": [
+                "false",
+                "true"
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "entityId",
+            "global": false,
+            "description": "",
+            "tags": [],
+            "required": true,
+            "type": "number",
+            "schema": "number",
+            "declarations": []
+          },
+          {
+            "name": "targetVersion",
+            "global": false,
+            "description": "",
+            "tags": [],
+            "required": true,
+            "type": "number",
+            "schema": "number",
+            "declarations": []
+          },
+          {
+            "name": "fetchFn",
+            "global": false,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "{ (input: RequestInfo | URL, init?: RequestInit | undefined): Promise<Response>; (input: string | Request | URL, init?: RequestInit | undefined): Promise<Response>; } | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "{ (input: RequestInfo | URL, init?: RequestInit | undefined): Promise<Response>; (input: string | Request | URL, init?: RequestInit | undefined): Promise<Response>; } | undefined",
+              "schema": [
+                "undefined",
+                "{ (input: RequestInfo | URL, init?: RequestInit | undefined): Promise<Response>; (input: string | Request | URL, init?: RequestInit | undefined): Promise<Response>; }"
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "key",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "PropertyKey | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "PropertyKey | undefined",
+              "schema": [
+                "undefined",
+                "string",
+                "number",
+                "symbol"
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "ref",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeRef | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeRef | undefined",
+              "schema": [
+                "undefined",
+                "string",
+                "Ref<any, any>",
+                {
+                  "kind": "event",
+                  "type": "(ref: Element | ComponentPublicInstance<{}, {}, {}, {}, {}, {}, {}, {}, false, ComponentOptionsBase<any, any, any, any, any, any, any, any, any, {}, {}, string, {}, {}, {}, string, ComponentProvideOptions>, ... 4 more ..., any> | null, refs: Record<...>): void"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "ref_for",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "boolean | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "boolean | undefined",
+              "schema": [
+                "undefined",
+                "false",
+                "true"
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "ref_key",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "string | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "string | undefined",
+              "schema": [
+                "undefined",
+                "string"
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "onVue:beforeMount",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+              "schema": [
+                "undefined",
+                {
+                  "kind": "event",
+                  "type": "(vnode: VNode<RendererNode, RendererElement, { [key: string]: any; }>): void"
+                },
+                {
+                  "kind": "array",
+                  "type": "VNodeMountHook[]"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "onVue:mounted",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+              "schema": [
+                "undefined",
+                {
+                  "kind": "event",
+                  "type": "(vnode: VNode<RendererNode, RendererElement, { [key: string]: any; }>): void"
+                },
+                {
+                  "kind": "array",
+                  "type": "VNodeMountHook[]"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "onVue:beforeUpdate",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeUpdateHook | VNodeUpdateHook[] | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeUpdateHook | VNodeUpdateHook[] | undefined",
+              "schema": [
+                "undefined",
+                {
+                  "kind": "event",
+                  "type": "(vnode: VNode<RendererNode, RendererElement, { [key: string]: any; }>, oldVNode: VNode<RendererNode, RendererElement, { ...; }>): void"
+                },
+                {
+                  "kind": "array",
+                  "type": "VNodeUpdateHook[]"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "onVue:updated",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeUpdateHook | VNodeUpdateHook[] | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeUpdateHook | VNodeUpdateHook[] | undefined",
+              "schema": [
+                "undefined",
+                {
+                  "kind": "event",
+                  "type": "(vnode: VNode<RendererNode, RendererElement, { [key: string]: any; }>, oldVNode: VNode<RendererNode, RendererElement, { ...; }>): void"
+                },
+                {
+                  "kind": "array",
+                  "type": "VNodeUpdateHook[]"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "onVue:beforeUnmount",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+              "schema": [
+                "undefined",
+                {
+                  "kind": "event",
+                  "type": "(vnode: VNode<RendererNode, RendererElement, { [key: string]: any; }>): void"
+                },
+                {
+                  "kind": "array",
+                  "type": "VNodeMountHook[]"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "onVue:unmounted",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "VNodeMountHook | VNodeMountHook[] | undefined",
+              "schema": [
+                "undefined",
+                {
+                  "kind": "event",
+                  "type": "(vnode: VNode<RendererNode, RendererElement, { [key: string]: any; }>): void"
+                },
+                {
+                  "kind": "array",
+                  "type": "VNodeMountHook[]"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
+            "name": "class",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "unknown",
+            "schema": "unknown",
+            "declarations": []
+          },
+          {
+            "name": "style",
+            "global": true,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "unknown",
+            "schema": "unknown",
+            "declarations": []
+          }
+        ],
+        "events": [
+          {
+            "name": "update:open",
+            "description": "",
+            "tags": [],
+            "type": "[open: boolean]",
+            "signature": "(event: \"update:open\", open: boolean): void",
+            "schema": [
+              {
+                "kind": "enum",
+                "type": "boolean",
+                "schema": [
+                  "false",
+                  "true"
+                ]
+              }
+            ],
+            "declarations": []
+          },
+          {
+            "name": "restored",
+            "description": "",
+            "tags": [],
+            "type": "[result: { entityId: number; version: number; restoredFromVersion: number; restored: { field: string; label: string; reason: \"write-protected\" | \"not-mapped\" | \"invalid-value\" | \"not-in-source\" | null; }[]; notRestored: { field: string; label: string; reason: \"write-protected\" | \"not-mapped\" | \"invalid-value\" | \"not-in-source\" | null; }[]; warnings: { field: string; message: string; code?: string | undefined; }[]; }]",
+            "signature": "(event: \"restored\", result: { entityId: number; version: number; restoredFromVersion: number; restored: { field: string; label: string; reason: \"write-protected\" | \"not-mapped\" | \"invalid-value\" | \"not-in-source\" | null; }[]; notRestored: { ...; }[]; warnings: { ...; }[]; }): void",
+            "schema": [
+              {
+                "kind": "object",
+                "type": "{ entityId: number; version: number; restoredFromVersion: number; restored: { field: string; label: string; reason: \"write-protected\" | \"not-mapped\" | \"invalid-value\" | \"not-in-source\" | null; }[]; notRestored: { field: string; label: string; reason: \"write-protected\" | \"not-mapped\" | \"invalid-value\" | \"not-in-source\" | null; }[]; warnings: { field: string; message: string; code?: string | undefined; }[]; }"
+              }
+            ],
+            "declarations": []
+          }
+        ],
+        "slots": [],
+        "exposed": [],
+        "sourceFiles": "src/features/entity/components/RestoreEntityModal.vue"
+      },
+      "argTypes": {
+        "open": {
+          "name": "open",
+          "description": "",
+          "type": {
+            "name": "boolean",
+            "required": true
+          },
+          "table": {
+            "type": {
+              "summary": "boolean"
+            },
+            "category": "props"
+          }
+        },
+        "entityId": {
+          "name": "entityId",
+          "description": "",
+          "type": {
+            "name": "number",
+            "required": true
+          },
+          "table": {
+            "type": {
+              "summary": "number"
+            },
+            "category": "props"
+          }
+        },
+        "targetVersion": {
+          "name": "targetVersion",
+          "description": "",
+          "type": {
+            "name": "number",
+            "required": true
+          },
+          "table": {
+            "type": {
+              "summary": "number"
+            },
+            "category": "props"
+          }
+        },
+        "fetchFn": {
+          "name": "fetchFn",
+          "description": "",
+          "type": {
+            "name": "other",
+            "value": "{ (input: RequestInfo | URL, init?: RequestInit | undefined): Promise<Response>; (input: string | Request | URL, init?: RequestInit | undefined): Promise<Response>; } | undefined",
+            "required": false
+          },
+          "table": {
+            "type": {
+              "summary": "{ (input: RequestInfo | URL, init?: RequestInit): Promise<Response>; (input: string | Request | URL, init?: RequestInit | undefined): Promise<Response>; } | undefined"
+            },
+            "category": "props"
+          }
+        },
+        "update:open": {
+          "name": "update:open",
+          "description": "",
+          "type": {
+            "name": "other",
+            "value": "[open: boolean]"
+          },
+          "table": {
+            "type": {
+              "summary": "[open: boolean]"
+            },
+            "category": "events"
+          },
+          "control": {
+            "disable": true
+          }
+        },
+        "restored": {
+          "name": "restored",
+          "description": "",
+          "type": {
+            "name": "other",
+            "value": "[result: { entityId: number; version: number; restoredFromVersion: number; restored: { field: string; label: string; reason: \"write-protected\" | \"not-mapped\" | \"invalid-value\" | \"not-in-source\" | null; }[]; notRestored: { field: string; label: string; reason: \"write-protected\" | \"not-mapped\" | \"invalid-value\" | \"not-in-source\" | null; }[]; warnings: { field: string; message: string; code?: string | undefined; }[]; }]"
+          },
+          "table": {
+            "type": {
+              "summary": "[result: { entityId: number; version: number; restoredFromVersion: number; restored: { field: string; label: string; reason: \"write-protected\" | \"not-mapped\" | \"invalid-value\" | \"not-in-source\" | null; }[]; notRestored: { field: string; label: string; reason: \"write-protected\" | \"not-mapped\" | \"invalid-value\" | \"not-in-source\" | null; }[]; warnings: { field: string; message: string; code?: string; }[]; }]"
+            },
+            "category": "events"
+          },
+          "control": {
+            "disable": true
+          }
+        }
+      },
+      "apiDescription": "## Models\n\nTwo-way bindings. Bind each one with the `v-model` syntax shown next to it — do not pass the prop and listen to its `update:` event separately.\n\n```\nexport type RestoreEntityModalModels = {\n  open: boolean; // v-model:open=\"...\"\n}\n```\n\n## Props\n\n```\nexport type RestoreEntityModalProps = {\n  entityId: number;\n  targetVersion: number;\n  fetchFn?: { (input: RequestInfo | URL, init?: RequestInit): Promise<Response>; (input: string | Request | URL, init?: RequestInit | undefined): Promise<Response>; } | undefined;\n}\n```\n\n## Events\n\n```\nexport type RestoreEntityModalEvents = {\n  \"update:open\": [open: boolean];\n  restored: [result: { entityId: number; version: number; restoredFromVersion: number; restored: { field: string; label: string; reason: \"write-protected\" | \"not-mapped\" | \"invalid-value\" | \"not-in-source\" | null; }[]; notRestored: { field: string; label: string; reason: \"write-protected\" | \"not-mapped\" | \"invalid-value\" | \"not-in-source\" | null; }[]; warnings: { field: string; message: string; code?: string | undefined; }[]; }];\n}\n```",
+      "renderer": "vue3"
+    }
+  }
+}

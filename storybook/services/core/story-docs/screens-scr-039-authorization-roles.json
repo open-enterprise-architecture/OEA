@@ -1,0 +1,27 @@
+{
+  "components": {
+    "screens-scr-039-authorization-roles": {
+      "id": "screens-scr-039-authorization-roles",
+      "name": "AuthorizationRolesPage",
+      "path": "./src/screens/SCR-039-authorization-roles.stories.ts",
+      "stories": {
+        "screens-scr-039-authorization-roles--list": {
+          "id": "screens-scr-039-authorization-roles--list",
+          "name": "List",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-039-authorization-roles--new-role": {
+          "id": "screens-scr-039-authorization-roles--new-role",
+          "name": "New Role",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-039-authorization-roles--rejected": {
+          "id": "screens-scr-039-authorization-roles--rejected",
+          "name": "Rejected",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

@@ -1,0 +1,162 @@
+{
+  "components": {
+    "screens-scr-030-metamodel-configuration": {
+      "id": "screens-scr-030-metamodel-configuration",
+      "name": "MetamodelPage",
+      "path": "./src/screens/SCR-030-metamodel-configuration.stories.ts",
+      "stories": {
+        "screens-scr-030-metamodel-configuration--entity-type-detail": {
+          "id": "screens-scr-030-metamodel-configuration--entity-type-detail",
+          "name": "Entity Type Detail"
+        },
+        "screens-scr-030-metamodel-configuration--reader": {
+          "id": "screens-scr-030-metamodel-configuration--reader",
+          "name": "Reader",
+          "description": "A reader with entity:read: everything visible, nothing changeable."
+        },
+        "screens-scr-030-metamodel-configuration--imported-entity-type": {
+          "id": "screens-scr-030-metamodel-configuration--imported-entity-type",
+          "name": "Imported Entity Type",
+          "description": "An imported entity type with a dated organization entry on a package mapping (ADR-049)."
+        },
+        "screens-scr-030-metamodel-configuration--connection-type": {
+          "id": "screens-scr-030-metamodel-configuration--connection-type",
+          "name": "Connection Type",
+          "description": "A connection metatype with its allowed sources and targets (US-036)."
+        },
+        "screens-scr-030-metamodel-configuration--organization-model": {
+          "id": "screens-scr-030-metamodel-configuration--organization-model",
+          "name": "Organization Model",
+          "description": "The organization model: which entity types play organizational unit, role and person, and which connections assign them (us-075-lane-assignments).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-030-metamodel-configuration--lineage-model": {
+          "id": "screens-scr-030-metamodel-configuration--lineage-model",
+          "name": "Lineage Model",
+          "description": "The lineage model: which entity type plays the data object and which connections play flow, carries-data and the data associations (us-065-lineage-model-and-query).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-030-metamodel-configuration--lineage-model-reader": {
+          "id": "screens-scr-030-metamodel-configuration--lineage-model-reader",
+          "name": "Lineage Model Reader",
+          "description": "A reader sees the lineage parts and cannot change them.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-030-metamodel-configuration--organization-model-reader": {
+          "id": "screens-scr-030-metamodel-configuration--organization-model-reader",
+          "name": "Organization Model Reader",
+          "description": "A reader sees the parts and cannot change them.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-030-metamodel-configuration--properties": {
+          "id": "screens-scr-030-metamodel-configuration--properties",
+          "name": "Properties"
+        },
+        "screens-scr-030-metamodel-configuration--restricted-property": {
+          "id": "screens-scr-030-metamodel-configuration--restricted-property",
+          "name": "Restricted Property",
+          "description": "A role-restricted property: the badge \"Restricted\", changed only on SCR-032 (us-124-property-visibility).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-030-metamodel-configuration--translations": {
+          "id": "screens-scr-030-metamodel-configuration--translations",
+          "name": "Translations"
+        },
+        "screens-scr-030-metamodel-configuration--starter-packages": {
+          "id": "screens-scr-030-metamodel-configuration--starter-packages",
+          "name": "Starter Packages",
+          "description": "The starter packages shipped with OEA: TOGAF is imported, BPMN can be imported next to it (us-074-bpmn-process-diagrams).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-030-metamodel-configuration--starter-package-update": {
+          "id": "screens-scr-030-metamodel-configuration--starter-package-update",
+          "name": "Starter Package Update",
+          "description": "A package that is imported in an older version offers \"Update to 1.1.0\" (us-083-bpmn-data-objects).",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-030-metamodel-configuration--layers": {
+          "id": "screens-scr-030-metamodel-configuration--layers",
+          "name": "Layers",
+          "description": "The architecture layers: the layers of the starter package and one of the organization (change s17-architecture-layers).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-030-metamodel-configuration--layers-reader": {
+          "id": "screens-scr-030-metamodel-configuration--layers-reader",
+          "name": "Layers Reader",
+          "description": "A reader sees the layers and their entity types, nothing changeable.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-030-metamodel-configuration--document-collections": {
+          "id": "screens-scr-030-metamodel-configuration--document-collections",
+          "name": "Document Collections",
+          "description": "The document collections: Arc42 for application components, one with documentation (delete disabled) and the chapter dialog (us-070-document-collections).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-030-metamodel-configuration--document-collections-reader": {
+          "id": "screens-scr-030-metamodel-configuration--document-collections-reader",
+          "name": "Document Collections Reader",
+          "description": "A reader sees the collections and what they are offered for, and can show the archived ones.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-030-metamodel-configuration--layer-in-use": {
+          "id": "screens-scr-030-metamodel-configuration--layer-in-use",
+          "name": "Layer In Use",
+          "description": "The warning of deleting a layer that entity types still have: the number of entity types (409 in-use).",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-030-metamodel-configuration--locked": {
+          "id": "screens-scr-030-metamodel-configuration--locked",
+          "name": "Locked",
+          "description": "The metamodel is locked (import-only, US-035): a notice and no changing actions.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-030-metamodel-configuration--parallel-changes": {
+          "id": "screens-scr-030-metamodel-configuration--parallel-changes",
+          "name": "Parallel Changes",
+          "description": "The setting \"Show parallel changes in the baseline\" of an imported entity type, switched on\nwhile the metamodel is locked (US-044; design D4 of us-044-conflict-warning).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-030-metamodel-configuration--changes": {
+          "id": "screens-scr-030-metamodel-configuration--changes",
+          "name": "Changes",
+          "description": "Who changed the metamodel: two administrators, an import batch and the system (US-034).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-030-metamodel-configuration--settings": {
+          "id": "screens-scr-030-metamodel-configuration--settings",
+          "name": "Settings",
+          "description": "The settings with the lock switch and the global re-import setting."
+        },
+        "screens-scr-030-metamodel-configuration--collision": {
+          "id": "screens-scr-030-metamodel-configuration--collision",
+          "name": "Collision",
+          "description": "Someone else changed the entity type meanwhile: warning with the current state (UC-04 A5).",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "screens-scr-030-metamodel-configuration--layer-select": {
+          "id": "screens-scr-030-metamodel-configuration--layer-select",
+          "name": "Layer Select",
+          "description": "The field \"Layer\" of the entity type dialog, with the layers of the instance and \"No layer\".",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "screens-scr-030-metamodel-configuration--composition-switch": {
+          "id": "screens-scr-030-metamodel-configuration--composition-switch",
+          "name": "Composition Switch",
+          "description": "The switch \"Composition\" of a connection metatype: the type of the automatic connection of the hierarchy (US-135).",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "screens-scr-030-metamodel-configuration--solution-decisions": {
+          "id": "screens-scr-030-metamodel-configuration--solution-decisions",
+          "name": "Solution Decisions",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-030-metamodel-configuration--solution-decisions-by-plateau": {
+          "id": "screens-scr-030-metamodel-configuration--solution-decisions-by-plateau",
+          "name": "Solution Decisions By Plateau",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

@@ -1,0 +1,152 @@
+{
+  "components": {
+    "screens-scr-055-navigation-sidebar": {
+      "id": "screens-scr-055-navigation-sidebar",
+      "name": "AppSidebar",
+      "path": "./src/screens/SCR-055-navigation-sidebar.stories.ts",
+      "stories": {
+        "screens-scr-055-navigation-sidebar--browser-tab": {
+          "id": "screens-scr-055-navigation-sidebar--browser-tab",
+          "name": "Browser Tab",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-055-navigation-sidebar--browser-diagrams": {
+          "id": "screens-scr-055-navigation-sidebar--browser-diagrams",
+          "name": "Browser Diagrams",
+          "description": "The category Diagrams of \"Current state\": the diagrams by name, each with the notation of its viewpoint, linked to its page.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-055-navigation-sidebar--browser-without-plateaus": {
+          "id": "screens-scr-055-navigation-sidebar--browser-without-plateaus",
+          "name": "Browser Without Plateaus",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-055-navigation-sidebar--browser-empty-category": {
+          "id": "screens-scr-055-navigation-sidebar--browser-empty-category",
+          "name": "Browser Empty Category",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-055-navigation-sidebar--browser-hierarchy": {
+          "id": "screens-scr-055-navigation-sidebar--browser-hierarchy",
+          "name": "Browser Hierarchy",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-055-navigation-sidebar--browser-refused-drop-target": {
+          "id": "screens-scr-055-navigation-sidebar--browser-refused-drop-target",
+          "name": "Browser Refused Drop Target",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-055-navigation-sidebar--browser-move-to": {
+          "id": "screens-scr-055-navigation-sidebar--browser-move-to",
+          "name": "Browser Move To",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-055-navigation-sidebar--browser-delete-structuring-aid": {
+          "id": "screens-scr-055-navigation-sidebar--browser-delete-structuring-aid",
+          "name": "Browser Delete Structuring Aid",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-055-navigation-sidebar--browser-name-with-markup": {
+          "id": "screens-scr-055-navigation-sidebar--browser-name-with-markup",
+          "name": "Browser Name With Markup",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-055-navigation-sidebar--switch-to-navigation-tree": {
+          "id": "screens-scr-055-navigation-sidebar--switch-to-navigation-tree",
+          "name": "Switch To Navigation Tree",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-055-navigation-sidebar--manager": {
+          "id": "screens-scr-055-navigation-sidebar--manager",
+          "name": "Manager",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-055-navigation-sidebar--reader": {
+          "id": "screens-scr-055-navigation-sidebar--reader",
+          "name": "Reader",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-055-navigation-sidebar--folder-actions": {
+          "id": "screens-scr-055-navigation-sidebar--folder-actions",
+          "name": "Folder Actions",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-055-navigation-sidebar--new-folder": {
+          "id": "screens-scr-055-navigation-sidebar--new-folder",
+          "name": "New Folder",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-055-navigation-sidebar--name-taken": {
+          "id": "screens-scr-055-navigation-sidebar--name-taken",
+          "name": "Name Taken",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-055-navigation-sidebar--delete-folder": {
+          "id": "screens-scr-055-navigation-sidebar--delete-folder",
+          "name": "Delete Folder",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-055-navigation-sidebar--stale-version": {
+          "id": "screens-scr-055-navigation-sidebar--stale-version",
+          "name": "Stale Version",
+          "description": "A rename of a folder that someone else changed meanwhile (ADR-052): the tree is read again and the sidebar says so.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-055-navigation-sidebar--remove-from-tree": {
+          "id": "screens-scr-055-navigation-sidebar--remove-from-tree",
+          "name": "Remove From Tree",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-055-navigation-sidebar--narrow-screen": {
+          "id": "screens-scr-055-navigation-sidebar--narrow-screen",
+          "name": "Narrow Screen",
+          "description": "The sidebar as the slideover of a narrow screen, opened by the menu button of the header.",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-055-navigation-sidebar--drag-and-drop": {
+          "id": "screens-scr-055-navigation-sidebar--drag-and-drop",
+          "name": "Drag And Drop",
+          "description": "Drag and drop: an entry dropped on another entry goes before it.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-055-navigation-sidebar--invalid-drop-target": {
+          "id": "screens-scr-055-navigation-sidebar--invalid-drop-target",
+          "name": "Invalid Drop Target",
+          "description": "A folder cannot be dropped onto itself or a descendant: the target is marked as invalid.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-055-navigation-sidebar--move-with-the-keyboard": {
+          "id": "screens-scr-055-navigation-sidebar--move-with-the-keyboard",
+          "name": "Move With The Keyboard",
+          "description": "\"Move up\" and \"Move down\" are offered only where they lead somewhere.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-055-navigation-sidebar--move-to": {
+          "id": "screens-scr-055-navigation-sidebar--move-to",
+          "name": "Move To",
+          "description": "\"Move to…\" offers the folders the element can go to.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-055-navigation-sidebar--reader-cannot-move": {
+          "id": "screens-scr-055-navigation-sidebar--reader-cannot-move",
+          "name": "Reader Cannot Move",
+          "description": "A reader can neither drag nor move entries.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-055-navigation-sidebar--tree-show-details": {
+          "id": "screens-scr-055-navigation-sidebar--tree-show-details",
+          "name": "Tree Show Details",
+          "description": "\"Show details\" on an entity of the navigation tree (SCR-012, us-066-lineage-view).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-055-navigation-sidebar--browser-show-details": {
+          "id": "screens-scr-055-navigation-sidebar--browser-show-details",
+          "name": "Browser Show Details",
+          "description": "\"Show details\" on a component of the solution browser (SCR-012, us-066-lineage-view).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

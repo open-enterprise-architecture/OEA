@@ -1,0 +1,42 @@
+{
+  "components": {
+    "screens-scr-060-solutions": {
+      "id": "screens-scr-060-solutions",
+      "name": "SolutionsPage",
+      "path": "./src/screens/SCR-060-solutions.stories.ts",
+      "stories": {
+        "screens-scr-060-solutions--list": {
+          "id": "screens-scr-060-solutions--list",
+          "name": "List",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-060-solutions--empty": {
+          "id": "screens-scr-060-solutions--empty",
+          "name": "Empty",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-060-solutions--new-solution": {
+          "id": "screens-scr-060-solutions--new-solution",
+          "name": "New Solution",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-060-solutions--name-taken": {
+          "id": "screens-scr-060-solutions--name-taken",
+          "name": "Name Taken",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-060-solutions--reader": {
+          "id": "screens-scr-060-solutions--reader",
+          "name": "Reader",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-060-solutions--new-solution-in-plateau-mode": {
+          "id": "screens-scr-060-solutions--new-solution-in-plateau-mode",
+          "name": "New Solution In Plateau Mode",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

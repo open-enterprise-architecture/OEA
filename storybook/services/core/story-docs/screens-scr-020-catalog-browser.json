@@ -1,0 +1,144 @@
+{
+  "components": {
+    "screens-scr-020-catalog-browser": {
+      "id": "screens-scr-020-catalog-browser",
+      "name": "CatalogsPage",
+      "path": "./src/screens/SCR-020-catalog-browser.stories.ts",
+      "stories": {
+        "screens-scr-020-catalog-browser--catalog-table": {
+          "id": "screens-scr-020-catalog-browser--catalog-table",
+          "name": "Catalog Table"
+        },
+        "screens-scr-020-catalog-browser--sorted-descending": {
+          "id": "screens-scr-020-catalog-browser--sorted-descending",
+          "name": "Sorted Descending"
+        },
+        "screens-scr-020-catalog-browser--several-pages": {
+          "id": "screens-scr-020-catalog-browser--several-pages",
+          "name": "Several Pages"
+        },
+        "screens-scr-020-catalog-browser--sort-by-clicking": {
+          "id": "screens-scr-020-catalog-browser--sort-by-clicking",
+          "name": "Sort By Clicking",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-020-catalog-browser--empty-catalog": {
+          "id": "screens-scr-020-catalog-browser--empty-catalog",
+          "name": "Empty Catalog"
+        },
+        "screens-scr-020-catalog-browser--open-issues": {
+          "id": "screens-scr-020-catalog-browser--open-issues",
+          "name": "Open Issues",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-020-catalog-browser--catalog-list": {
+          "id": "screens-scr-020-catalog-browser--catalog-list",
+          "name": "Catalog List",
+          "warning": "No static snippet: `fetchFn: overviewApi(ME_ARCHITECT, CATALOGS)`, `overviewApi` could not be resolved statically."
+        },
+        "screens-scr-020-catalog-browser--empty-overview": {
+          "id": "screens-scr-020-catalog-browser--empty-overview",
+          "name": "Empty Overview",
+          "warning": "No static snippet: `fetchFn: overviewApi(ME_VIEWER, [])`, `overviewApi` could not be resolved statically."
+        },
+        "screens-scr-020-catalog-browser--german-labels": {
+          "id": "screens-scr-020-catalog-browser--german-labels",
+          "name": "German Labels",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-020-catalog-browser--column-configuration": {
+          "id": "screens-scr-020-catalog-browser--column-configuration",
+          "name": "Column Configuration",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-020-catalog-browser--stale-version": {
+          "id": "screens-scr-020-catalog-browser--stale-version",
+          "name": "Stale Version",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-020-catalog-browser--configured-columns": {
+          "id": "screens-scr-020-catalog-browser--configured-columns",
+          "name": "Configured Columns",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-020-catalog-browser--restricted-column": {
+          "id": "screens-scr-020-catalog-browser--restricted-column",
+          "name": "Restricted Column",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-020-catalog-browser--joins": {
+          "id": "screens-scr-020-catalog-browser--joins",
+          "name": "Joins",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-020-catalog-browser--join-rows": {
+          "id": "screens-scr-020-catalog-browser--join-rows",
+          "name": "Join Rows",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-020-catalog-browser--connection-catalog": {
+          "id": "screens-scr-020-catalog-browser--connection-catalog",
+          "name": "Connection Catalog",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-020-catalog-browser--filters": {
+          "id": "screens-scr-020-catalog-browser--filters",
+          "name": "Filters",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-020-catalog-browser--saved-filters": {
+          "id": "screens-scr-020-catalog-browser--saved-filters",
+          "name": "Saved Filters",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-020-catalog-browser--views": {
+          "id": "screens-scr-020-catalog-browser--views",
+          "name": "Views",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-020-catalog-browser--save-view": {
+          "id": "screens-scr-020-catalog-browser--save-view",
+          "name": "Save View",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-020-catalog-browser--place-in-navigation": {
+          "id": "screens-scr-020-catalog-browser--place-in-navigation",
+          "name": "Place In Navigation",
+          "description": "\"Place in navigation\" (US-054): the folders as paths and the display label.",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-020-catalog-browser--place-entity-in-navigation": {
+          "id": "screens-scr-020-catalog-browser--place-entity-in-navigation",
+          "name": "Place Entity In Navigation",
+          "description": "\"Place in navigation\" on a row (US-095): the entity goes to the folder chosen as a path.",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-020-catalog-browser--no-place-action-for-reader": {
+          "id": "screens-scr-020-catalog-browser--no-place-action-for-reader",
+          "name": "No Place Action For Reader",
+          "description": "A reader sees no \"Place in navigation\" on the rows (design D7 of us-095).",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-020-catalog-browser--show-deleted": {
+          "id": "screens-scr-020-catalog-browser--show-deleted",
+          "name": "Show Deleted",
+          "description": "A holder of `entity:restore`: \"Show deleted\" is on, the deleted row is greyed and marked, with \"Restore\".",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-020-catalog-browser--no-show-deleted-for-architect": {
+          "id": "screens-scr-020-catalog-browser--no-show-deleted-for-architect",
+          "name": "No Show Deleted For Architect",
+          "description": "Without `entity:restore` the switch is not offered.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-020-catalog-browser--show-details": {
+          "id": "screens-scr-020-catalog-browser--show-details",
+          "name": "Show Details",
+          "description": "\"Show details\" on the name of a row: a right click opens the details modal (SCR-012, us-066-lineage-view).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

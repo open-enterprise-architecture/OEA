@@ -1,0 +1,93 @@
+{
+  "components": {
+    "screens-scr-028-create-catalog": {
+      "id": "screens-scr-028-create-catalog",
+      "name": "CreateCatalogForm",
+      "path": "./src/screens/SCR-028-create-catalog.stories.ts",
+      "stories": {
+        "screens-scr-028-create-catalog--default": {
+          "id": "screens-scr-028-create-catalog--default",
+          "name": "Default",
+          "description": "An enterprise architect: shared catalogs allowed.",
+          "snippet": "<script lang=\"ts\" setup>\nimport CreateCatalogForm from '../features/catalog/components/CreateCatalogForm.vue';\nimport UCard from '@nuxt/ui/components/Card.vue';\n</script>\n\n<template>\n  <div class=\"flex min-h-screen items-start justify-center bg-elevated/50 p-8\">\n    <UCard class=\"w-full max-w-lg\" :ui=\"{ header: 'flex flex-col gap-1' }\">\n      <template #header>\n        <h2 class=\"text-lg font-semibold text-highlighted\">New catalog</h2>\n        <p class=\"text-sm text-muted\">Create a table view of the repository.</p>\n      </template>\n      <CreateCatalogForm canManage />\n    </UCard>\n  </div>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport CreateCatalogForm from '../features/catalog/components/CreateCatalogForm.vue';\nimport UCard from '@nuxt/ui/components/Card.vue';\n</script>\n\n<template>\n  <div class=\"flex min-h-screen items-start justify-center bg-elevated/50 p-8\">\n    <UCard class=\"w-full max-w-lg\" :ui=\"{ header: 'flex flex-col gap-1' }\">\n      <template #header>\n        <h2 class=\"text-lg font-semibold text-highlighted\">New catalog</h2>\n        <p class=\"text-sm text-muted\">Create a table view of the repository.</p>\n      </template>\n      <CreateCatalogForm",
+            {
+              "kind": "attr",
+              "arg": "canManage",
+              "text": " canManage",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "canManage"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n    </UCard>\n  </div>\n</template>"
+          ],
+          "warning": "Incomplete snippet: `fetchFn: api({ status: 201, body: CATALOG })`, `api` could not be resolved statically."
+        },
+        "screens-scr-028-create-catalog--viewer": {
+          "id": "screens-scr-028-create-catalog--viewer",
+          "name": "Viewer",
+          "description": "A viewer: only a personal catalog can be created.",
+          "snippet": "<script lang=\"ts\" setup>\nimport CreateCatalogForm from '../features/catalog/components/CreateCatalogForm.vue';\nimport UCard from '@nuxt/ui/components/Card.vue';\n</script>\n\n<template>\n  <div class=\"flex min-h-screen items-start justify-center bg-elevated/50 p-8\">\n    <UCard class=\"w-full max-w-lg\" :ui=\"{ header: 'flex flex-col gap-1' }\">\n      <template #header>\n        <h2 class=\"text-lg font-semibold text-highlighted\">New catalog</h2>\n        <p class=\"text-sm text-muted\">Create a table view of the repository.</p>\n      </template>\n      <CreateCatalogForm :canManage=\"false\" />\n    </UCard>\n  </div>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport CreateCatalogForm from '../features/catalog/components/CreateCatalogForm.vue';\nimport UCard from '@nuxt/ui/components/Card.vue';\n</script>\n\n<template>\n  <div class=\"flex min-h-screen items-start justify-center bg-elevated/50 p-8\">\n    <UCard class=\"w-full max-w-lg\" :ui=\"{ header: 'flex flex-col gap-1' }\">\n      <template #header>\n        <h2 class=\"text-lg font-semibold text-highlighted\">New catalog</h2>\n        <p class=\"text-sm text-muted\">Create a table view of the repository.</p>\n      </template>\n      <CreateCatalogForm",
+            {
+              "kind": "attr",
+              "arg": "canManage",
+              "text": " :canManage=\"false\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "canManage"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n    </UCard>\n  </div>\n</template>"
+          ],
+          "warning": "Incomplete snippet: `fetchFn: api({ status: 201, body: CATALOG })`, `api` could not be resolved statically."
+        },
+        "screens-scr-028-create-catalog--name-collision": {
+          "id": "screens-scr-028-create-catalog--name-collision",
+          "name": "Name Collision",
+          "description": "The name is taken: inline message at the name field.",
+          "snippet": "<script lang=\"ts\" setup>\nimport CreateCatalogForm from '../features/catalog/components/CreateCatalogForm.vue';\nimport UCard from '@nuxt/ui/components/Card.vue';\n</script>\n\n<template>\n  <div class=\"flex min-h-screen items-start justify-center bg-elevated/50 p-8\">\n    <UCard class=\"w-full max-w-lg\" :ui=\"{ header: 'flex flex-col gap-1' }\">\n      <template #header>\n        <h2 class=\"text-lg font-semibold text-highlighted\">New catalog</h2>\n        <p class=\"text-sm text-muted\">Create a table view of the repository.</p>\n      </template>\n      <CreateCatalogForm canManage />\n    </UCard>\n  </div>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport CreateCatalogForm from '../features/catalog/components/CreateCatalogForm.vue';\nimport UCard from '@nuxt/ui/components/Card.vue';\n</script>\n\n<template>\n  <div class=\"flex min-h-screen items-start justify-center bg-elevated/50 p-8\">\n    <UCard class=\"w-full max-w-lg\" :ui=\"{ header: 'flex flex-col gap-1' }\">\n      <template #header>\n        <h2 class=\"text-lg font-semibold text-highlighted\">New catalog</h2>\n        <p class=\"text-sm text-muted\">Create a table view of the repository.</p>\n      </template>\n      <CreateCatalogForm",
+            {
+              "kind": "attr",
+              "arg": "canManage",
+              "text": " canManage",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "canManage"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " />\n    </UCard>\n  </div>\n</template>"
+          ],
+          "warning": "Incomplete snippet: `fetchFn: api(NAME_TAKEN)`, `api` could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

@@ -1,0 +1,35 @@
+{
+  "components": {
+    "screens-scr-003-second-factor": {
+      "id": "screens-scr-003-second-factor",
+      "name": "SecondFactorPage",
+      "path": "./src/screens/SCR-003-second-factor.stories.ts",
+      "stories": {
+        "screens-scr-003-second-factor--offer-after-login": {
+          "id": "screens-scr-003-second-factor--offer-after-login",
+          "name": "Offer After Login"
+        },
+        "screens-scr-003-second-factor--from-the-profile": {
+          "id": "screens-scr-003-second-factor--from-the-profile",
+          "name": "From The Profile"
+        },
+        "screens-scr-003-second-factor--qr-code-shown": {
+          "id": "screens-scr-003-second-factor--qr-code-shown",
+          "name": "Qr Code Shown",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-003-second-factor--wrong-code": {
+          "id": "screens-scr-003-second-factor--wrong-code",
+          "name": "Wrong Code",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-003-second-factor--required-by-the-organization": {
+          "id": "screens-scr-003-second-factor--required-by-the-organization",
+          "name": "Required By The Organization",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

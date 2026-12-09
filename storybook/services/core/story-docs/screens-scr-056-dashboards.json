@@ -1,0 +1,41 @@
+{
+  "components": {
+    "screens-scr-056-dashboards": {
+      "id": "screens-scr-056-dashboards",
+      "name": "DashboardsPage",
+      "path": "./src/screens/SCR-056-dashboards.stories.ts",
+      "stories": {
+        "screens-scr-056-dashboards--shared-and-personal": {
+          "id": "screens-scr-056-dashboards--shared-and-personal",
+          "name": "Shared And Personal",
+          "description": "A holder of `dashboard:manage`: shared dashboards and an own personal one.",
+          "warning": "No static snippet: `fetchFn: dashboardApi({ me: ME_MANAGER, dashboards: ALL })`, `ALL` could not be resolved statically."
+        },
+        "screens-scr-056-dashboards--reader": {
+          "id": "screens-scr-056-dashboards--reader",
+          "name": "Reader",
+          "description": "A reader: the shared dashboards, and the own personal dashboard.",
+          "warning": "No static snippet: `fetchFn: dashboardApi({ me: ME_READER, dashboards: [FILLED_DASHBOARD, SECURITY, PERSONAL_DASHBOARD] })`, `SECURITY` could not be resolved statically."
+        },
+        "screens-scr-056-dashboards--administrator": {
+          "id": "screens-scr-056-dashboards--administrator",
+          "name": "Administrator",
+          "description": "An administrator also sees the personal dashboards of others, marked by their owner.",
+          "warning": "No static snippet: `fetchFn: dashboardApi({ me: ME_ADMIN, dashboards: [FILLED_DASHBOARD, SECURITY, PERSONAL_DASHBOARD] })`, `SECURITY` could not be resolved statically."
+        },
+        "screens-scr-056-dashboards--no-dashboards": {
+          "id": "screens-scr-056-dashboards--no-dashboards",
+          "name": "No Dashboards",
+          "warning": "No static snippet: `fetchFn: dashboardApi({ me: ME_READER, dashboards: [] })` could not be resolved statically."
+        },
+        "screens-scr-056-dashboards--create-dialog": {
+          "id": "screens-scr-056-dashboards--create-dialog",
+          "name": "Create Dialog",
+          "description": "The dialog: a shared dashboard needs `dashboard:manage`.",
+          "warning": "No static snippet: `fetchFn: dashboardApi({ me: ME_READER, dashboards: [FILLED_DASHBOARD] })` could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

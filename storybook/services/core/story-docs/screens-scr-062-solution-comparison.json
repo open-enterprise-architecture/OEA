@@ -1,0 +1,32 @@
+{
+  "components": {
+    "screens-scr-062-solution-comparison": {
+      "id": "screens-scr-062-solution-comparison",
+      "name": "SolutionDiffPage",
+      "path": "./src/screens/SCR-062-solution-diff.stories.ts",
+      "stories": {
+        "screens-scr-062-solution-comparison--comparison": {
+          "id": "screens-scr-062-solution-comparison--comparison",
+          "name": "Comparison",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-062-solution-comparison--conflicts": {
+          "id": "screens-scr-062-solution-comparison--conflicts",
+          "name": "Conflicts",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-062-solution-comparison--empty": {
+          "id": "screens-scr-062-solution-comparison--empty",
+          "name": "Empty",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-062-solution-comparison--load-more": {
+          "id": "screens-scr-062-solution-comparison--load-more",
+          "name": "Load More",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

@@ -1,0 +1,92 @@
+{
+  "components": {
+    "screens-scr-031-viewpoints": {
+      "id": "screens-scr-031-viewpoints",
+      "name": "MetamodelPage",
+      "path": "./src/screens/SCR-031-viewpoints.stories.ts",
+      "stories": {
+        "screens-scr-031-viewpoints--viewpoints": {
+          "id": "screens-scr-031-viewpoints--viewpoints",
+          "name": "Viewpoints",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-031-viewpoints--system-defined": {
+          "id": "screens-scr-031-viewpoints--system-defined",
+          "name": "System Defined",
+          "description": "A system-defined viewpoint of a package: a lock, its package, and no \"Edit\" and \"Delete\" (US-092 AC2).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-031-viewpoints--notation-mapping": {
+          "id": "screens-scr-031-viewpoints--notation-mapping",
+          "name": "Notation Mapping",
+          "description": "The dialog with the notation and the mapping of each selected type to an element of it.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-031-viewpoints--notation-change": {
+          "id": "screens-scr-031-viewpoints--notation-change",
+          "name": "Notation Change",
+          "description": "Changing the notation clears the elements of the old one (US-091 AC3).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-031-viewpoints--default-sizes": {
+          "id": "screens-scr-031-viewpoints--default-sizes",
+          "name": "Default Sizes",
+          "description": "The default sizes in pt: width and height per entity type, a length per connection type, the defaults as placeholders.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-031-viewpoints--mapping-rejected": {
+          "id": "screens-scr-031-viewpoints--mapping-rejected",
+          "name": "Mapping Rejected",
+          "description": "A mapping the server rejects is shown at the mapping.",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-031-viewpoints--delete-with-diagrams": {
+          "id": "screens-scr-031-viewpoints--delete-with-diagrams",
+          "name": "Delete With Diagrams",
+          "description": "Deleting a viewpoint that diagrams use warns with their number (US-093 AC1).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-031-viewpoints--edit-affects-diagrams": {
+          "id": "screens-scr-031-viewpoints--edit-affects-diagrams",
+          "name": "Edit Affects Diagrams",
+          "description": "Removing an allowed type from a viewpoint that diagrams use warns with the number of diagrams that get conflicts, without blocking (US-090 AC2).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-031-viewpoints--reader": {
+          "id": "screens-scr-031-viewpoints--reader",
+          "name": "Reader",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-031-viewpoints--new-viewpoint": {
+          "id": "screens-scr-031-viewpoints--new-viewpoint",
+          "name": "New Viewpoint",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-031-viewpoints--changed-meanwhile": {
+          "id": "screens-scr-031-viewpoints--changed-meanwhile",
+          "name": "Changed Meanwhile",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-031-viewpoints--diagram-settings": {
+          "id": "screens-scr-031-viewpoints--diagram-settings",
+          "name": "Diagram Settings",
+          "description": "The global setting \"Ask 'New parent?'\" above the list; a holder of viewpoint:manage changes it, a reader sees it.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-031-viewpoints--diagram-settings-read-only": {
+          "id": "screens-scr-031-viewpoints--diagram-settings-read-only",
+          "name": "Diagram Settings Read Only",
+          "description": "A reader sees the value of the setting as text, without a switch.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-031-viewpoints--ask-new-parent": {
+          "id": "screens-scr-031-viewpoints--ask-new-parent",
+          "name": "Ask New Parent",
+          "description": "The field \"Ask 'New parent?'\" in the dialog of a viewpoint: the global setting, \"Ask\" or \"Do not ask\".",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

@@ -1,0 +1,33 @@
+{
+  "components": {
+    "screens-scr-063-resolve-conflicts": {
+      "id": "screens-scr-063-resolve-conflicts",
+      "name": "DeltaMergeDialog",
+      "path": "./src/screens/SCR-063-resolve-conflicts.stories.ts",
+      "stories": {
+        "screens-scr-063-resolve-conflicts--conflicts": {
+          "id": "screens-scr-063-resolve-conflicts--conflicts",
+          "name": "Conflicts",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-063-resolve-conflicts--from-the-go-live": {
+          "id": "screens-scr-063-resolve-conflicts--from-the-go-live",
+          "name": "From The Go Live",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-063-resolve-conflicts--snapshot-value": {
+          "id": "screens-scr-063-resolve-conflicts--snapshot-value",
+          "name": "Snapshot Value",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-063-resolve-conflicts--stale-version": {
+          "id": "screens-scr-063-resolve-conflicts--stale-version",
+          "name": "Stale Version",
+          "description": "A delta that someone else changed meanwhile (ADR-052): the dialog says so and offers \"Reload\"; nothing is resolved.",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

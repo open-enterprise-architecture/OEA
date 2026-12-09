@@ -1,0 +1,22 @@
+{
+  "components": {
+    "screens-scr-005-profile": {
+      "id": "screens-scr-005-profile",
+      "name": "ProfilePage",
+      "path": "./src/screens/SCR-005-profile.stories.ts",
+      "stories": {
+        "screens-scr-005-profile--two-authenticators": {
+          "id": "screens-scr-005-profile--two-authenticators",
+          "name": "Two Authenticators",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-005-profile--without-second-factor": {
+          "id": "screens-scr-005-profile--without-second-factor",
+          "name": "Without Second Factor",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}
