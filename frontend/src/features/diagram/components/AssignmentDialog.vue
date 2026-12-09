@@ -121,7 +121,7 @@ function create() {
               :data-testid="`assignment-${entity.id}`"
               @click="pick(entity)"
             >
-              <span class="rounded-sm bg-elevated px-1 font-mono text-xs text-muted">{{ entity.metatype.abbreviation }}</span>
+              <span class="rounded-sm bg-elevated px-1 font-mono text-xs text-toned">{{ entity.metatype.abbreviation }}</span>
               <EntityName :entity-id="entity.id" :name="entity.name" :focusable="false" class="min-w-0 flex-1 truncate" />
               <span v-if="assigned?.includes(entity.id)" class="text-xs text-muted">{{ t('diagrams.assignments.assigned') }}</span>
               <span v-else class="text-xs text-muted">{{ entity.metatype.name }}</span>
@@ -130,7 +130,7 @@ function create() {
         </ul>
         <UButton v-if="page + 1 < totalPages" data-testid="assignment-more" color="neutral" variant="outline" :loading="loading" :label="t('diagrams.loadMore')" @click="run(page + 1)" />
         <div v-if="allowCreate !== false" class="flex flex-col gap-2 rounded-md border border-default p-2" data-testid="assignment-create">
-          <USelect v-if="types.length > 1" v-model="typeId" :items="types.map((type) => ({ label: type.name, value: type.id }))" :placeholder="types[0]?.name" class="w-full" :aria-label="t('diagrams.assignments.type')" data-testid="assignment-create-type" />
+          <USelect v-if="types.length > 1" v-model="typeId" :items="types.map((type) => ({ label: type.name, value: type.id }))" :placeholder="types[0]?.name" :ui="{ placeholder: 'text-muted' }" class="w-full" :aria-label="t('diagrams.assignments.type')" data-testid="assignment-create-type" />
           <UButton
             color="neutral"
             variant="outline"
