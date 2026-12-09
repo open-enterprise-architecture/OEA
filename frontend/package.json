@@ -54,7 +54,7 @@
     "@storybook/vue3-vite": "^10.6.9",
     "@types/node": "^25.9.9",
     "@vitejs/plugin-vue": "^6.0.11",
-    "@vitest/browser-playwright": "^5.0.5",
+    "@vitest/browser-playwright": "^5.1.2",
     "@vue/test-utils": "^2.6.0",
     "@vue/tsconfig": "^0.9.1",
     "jsdom": "^31.0.0",
