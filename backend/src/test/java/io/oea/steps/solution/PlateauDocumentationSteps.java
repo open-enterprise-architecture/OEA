@@ -186,6 +186,24 @@ public class PlateauDocumentationSteps {
 			.isEqualTo("See {{" + target + "#chapter:" + repositoryChapter(entity, target).path("id").asString() + "}}");
 	}
 
+	// entity mentions (change us-073-entity-mentions; features/solution/entity-mentions.feature)
+
+	@Given("the solution {string} mentions its proposed entity {string} in its chapter {string} of {string}")
+	public void mentionsProposed(String solution, String name, String title, String entity) throws Exception {
+		write(solution, entity, title, "See [[" + name + this.suffix + "#delta:" + this.deltas.get(name) + "]]");
+	}
+
+	@Then("the document of {string} in {string} mentions the proposed entity {string} by its delta in its chapter {string}")
+	public void documentMentionsDelta(String entity, String solution, String name, String title) throws Exception {
+		documentHolds(entity, solution, "See [[" + name + this.suffix + "#delta:" + this.deltas.get(name) + "]]", title);
+	}
+
+	@Then("the repository text of the chapter {string} of {string} mentions the created entity {string} by its ID")
+	public void repositoryMentionsEntity(String title, String entity, String name) throws Exception {
+		String id = shared.oidc().single("SELECT id::text FROM entities WHERE name = '" + name + this.suffix + "'");
+		repositoryHolds(title, entity, "See [[" + name + this.suffix + "#entity:" + id + "]]");
+	}
+
 	@When("the architect starts the documentation of {string} in {string} without choosing a source")
 	public void start(String entity, String solution) throws Exception {
 		start(solution, entity, null);

@@ -158,7 +158,7 @@ class MetamodelStoresTests {
 		UUID id = UUID.randomUUID();
 
 		assertThat(store.importedFields(id)).isEmpty();
-		store.insertImported(id, INSTANCE, "Imported kind", "IK", false, 5, "pkg", "1.0", false, null);
+		store.insertImported(id, INSTANCE, "Imported kind", "IK", false, 5, "pkg", "1.0", false, null, false);
 		assertThat(store.importedFields(id)).contains(new MetatypeStore.ImportedFields("Imported kind", "IK", false, 5));
 
 		store.updateImported(id, "Imported kind 2", null, false, 6, "1.1", false, null);

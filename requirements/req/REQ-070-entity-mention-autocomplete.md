@@ -3,10 +3,10 @@ id: REQ-070
 title: Entity mention via [[ in the WYSIWYG editor (autocomplete + linking)
 type: functional
 priority: should
-status: proposed
-version: 0.2.0
+status: accepted
+version: 0.3.0
 created: 2026-06-26
-last_updated: 2026-06-26
+last_updated: 2026-12-07
 author: requirements-engineer
 references:
   use_cases:
@@ -29,23 +29,19 @@ superseded_by: []
 
 ## Statement
 
-The system MUST, everywhere in the WYSIWYG editor — in Markdown free-text sections, in Mermaid/PlantUML code blocks and in Draw.io shape labels — open an autocomplete dropdown when `[[` is typed, which live-searches entities from the architecture repository. After an entity is selected, the system MUST insert the mention context-dependently: as a structured wiki link `[[Name|entity:ID]]` in free text, as a plain text name in all code block contexts. When rendering free-text mentions, the entity's current name MUST be resolved via ID.
+The system MUST, in the WYSIWYG editor of a chapter — in Markdown free-text sections, in inline code and in Mermaid/PlantUML code blocks — open a list when `[[` is typed, which live-searches the active element entities of the architecture repository by name (at most 10, ordered by name). After an entity is selected, the system MUST insert the mention context-dependently: as `[[Name#entity:ID]]` in free text, as the plain name in code. When rendering free-text mentions, the entity's current name MUST be resolved via ID. In the documentation of a solution, the search MUST offer the entities in the state of the solution with their planned names and the entities the solution proposes whose entity type is mentionable before the go-live; a proposed entity is stored as `[[Name#delta:UUID]]`.
+
+The Draw.io part of this requirement (the label search in the Draw.io editor, including the old AC8 behavior for shape labels) moves to the change `us-077-drawio-entity-search` (US-077). The rendering in the web portal (AC9) follows with the portal change and reuses the rendering described here.
 
 ## Rationale
 
-Arc42 documentation describes systems that are modeled in the EA repository. Without `[[` linking, names are maintained twice: the architect writes "CRM-System" as text, while the model knows the entity with id=1. On renaming, documentation and model diverge. ID-stable linking in free text ensures that renamings in the repository are automatically carried over into all Arc42 documents. In code blocks this is technically not possible (diagram languages have no link concept), so a plain text name is used there as a pragmatic solution.
+Arc42 documentation describes systems that are modeled in the EA repository. Without `[[` linking, names are maintained twice: the architect writes "CRM-System" as text, while the model knows the entity with id=1. On renaming, documentation and model diverge. ID-stable linking in free text ensures that renamings in the repository are automatically carried over into all documents. In code blocks this is technically not possible (diagram languages have no link concept), so a plain text name is used there as a pragmatic solution.
 
 ## Context
 
-`[[` (double square bracket) is the trigger for entity mentions. This syntax is known from wiki tools (Obsidian, Confluence, Logseq, Roam Research) as "link to a page/object". It is unambiguous in every context:
+`[[` (double square bracket) is the trigger for entity mentions (owner decision 2026-12-07; the earlier `/@` pattern was discarded: it appears in GitHub routing URLs and overlaps with OEA slash commands). The syntax is known from wiki tools (Obsidian, Confluence, Logseq, Roam Research). Two diagram syntaxes use `[[` themselves, the Mermaid subroutine node `A[[Check order]]` and the PlantUML link `[[https://example.org]]`; the list therefore closes as soon as a `]` follows the `[[`, and Enter then keeps its normal meaning.
 
-- Not in URLs (URLs contain no `[[`)
-- Not in email addresses
-- Not in Mermaid/PlantUML syntax
-- Not in Draw.io XML
-- Not in standard Markdown syntax
-
-The previously evaluated `/@` pattern was discarded: `/@` appears in GitHub routing URLs and has cognitive overlap with OEA slash commands.
+The separator in the stored form is `#`, not `|`: a `|` splits a cell of a GFM table. The same choice was made for chapter references ([REQ-134](./REQ-134-document-item-cross-reference.md)).
 
 ## Type-Specific Fields
 
@@ -53,148 +49,107 @@ The previously evaluated `/@` pattern was discarded: `/@` appears in GitHub rout
 
 | Phase | Behavior |
 |---|---|
-| User types `[[` | Dropdown opens immediately; shows top 10 entities by relevance (recently used / alphabetical) |
-| User keeps typing (e.g., `[[CRM`) | Live search against `GET /api/v1/entities/search?q=CRM&limit=10`; result is filtered |
-| User selects entity | Mention is inserted; `[[CRM` is replaced by the mention; dropdown closes |
-| User presses ESC | Dropdown closes; `[[` text remains as raw text |
+| User types `[[` | The list opens after 150 ms; shows the first 10 entities ordered by name |
+| User keeps typing (e.g., `[[CRM`) | Live search `GET /views/entities?q=CRM&pageSize=10` (in a solution `GET /solutions/{id}/mention-targets?q=CRM&pageSize=10`); the answer to an older query is discarded |
+| User selects entity | Mention is inserted; `[[CRM` is replaced by the mention; list closes |
+| User presses ESC | List closes; `[[` text remains as raw text |
+| A `]` follows `[[`, or the query has more than 255 characters | List closes without a request |
+| The search fails | The list shows "Search failed"; the typed text stays |
 
-### Search Request and Response
-
-```http
-GET /api/v1/entities/search?q={term}&limit=10
-```
-
-Response:
-
-```json
-[
-  { "id": 1, "name": "CRM-System", "entityTypeId": "application-component", "entityTypeName": "ApplicationComponent" },
-  { "id": 5, "name": "ERP→CRM Customer master data sync", "entityTypeId": "data-flow", "entityTypeName": "DataFlow" }
-]
-```
-
-- Search: case-insensitive, prefix match on `name`; optionally fuzzy match
-- Scope: all ArchitectureEntities of the current instance (elements and connections)
-- Sorting: exact match before prefix match before fuzzy match; alphabetical on ties
+- Search: case-insensitive, the name contains the query (`%` and `_` are literal); no relevance order, by name ignoring case, then ID
+- Scope: active element entities (connections are not offered)
+- No search in `drawio` and `oea-diagram` blocks
 
 ### Dropdown Display
 
-Each result shows:
-
-- Entity name (bold)
-- EntityType name (gray, small) — e.g., "ApplicationComponent"
-- Entity ID (right, monospace) — e.g., "#1"
+Each result shows the entity name, the entity type name (gray, small) and the entity ID (right, e.g. "#1"), or "proposed" for a proposed entity.
 
 ### Insertion Format per Context
 
-**Markdown free text** (outside code blocks):
+**Markdown free text** (outside code blocks): `[[CRM-System#entity:1]]`. The name is the name at the insertion, with `[`, `]`, `|` and line breaks replaced by a space, 1 to 255 characters; it is only a fallback for the raw text. Rendering: a button with the current name that opens the details of the entity. If the entity does not exist (any more): `[deleted]` in red, no link.
 
-```markdown
-[[CRM-System|entity:1]]
-```
+**Proposed entity** (solution documents): `[[Customer Portal#delta:UUID]]`, the UUID of the delta `new`.
 
-Rendering: inline badge with the current name (ID-resolved), clickable → opens entity detail. If the entity no longer exists: `[[deleted|entity:1]]` in red font.
+**Code blocks and inline code** (Mermaid, PlantUML): the plain name, without markup.
 
-**Mermaid code block** (inside ` ```mermaid `):
+### Name Resolution
 
-```text
-CRM-System
-```
+`POST /views/entities/names` (`resolveEntityNames`): 1 to 200 entity and delta IDs, optionally with a `solutionId`, answers the names that can be resolved:
 
-Plain text name — no link markup, since Mermaid syntax does not support hyperlinks in node labels.
+- Entity exists + name unchanged or renamed: the current name (in a solution: the name in the state of the solution)
+- Entity deleted or unknown: left out, rendered as `[deleted]` in red font and without a link
+- Delta of the solution or of a predecessor-plateau solution: the proposed name; once it has gone live, its entity
 
-**PlantUML code block** (inside ` ```plantuml `):
-
-```text
-CRM-System
-```
-
-Plain text name — analogous to Mermaid.
-
-**Draw.io code block** (inside ` ```drawio `):
-
-```text
-CRM-System
-```
-
-Plain text name in the shape label of the active shape in the Draw.io editor — no link markup, since the Draw.io XML format does not know OEA-specific link concepts (v1.0).
-
-### Rendering of `[[Name|entity:ID]]` in Free Text
-
-When reading the `content` field, the backend (or the frontend via API call) MUST reload the current `name` of the entity with the given ID:
-
-- Entity exists + name unchanged: normal badge with current name
-- Entity exists + renamed: badge shows new name (transparent to the reader)
-- Entity deleted: badge shows `[deleted]` + red font + no link
+At the go-live, `#delta:UUID]]` of a delta that became an entity is rewritten to `#entity:ID]]` in the text written to the repository.
 
 ## Acceptance Criteria
 
-**AC1** (Dropdown opens in free text):
+**AC1** (List opens in free text):
 
 - When: Michael types `[[` in the Markdown free text of the editor
-- Then: Autocomplete dropdown appears with top 10 entities; no page load needed
+- Then: the list appears with the first 10 entities ordered by name
 
 **AC2** (Live search filters results):
 
 - When: Michael types `[[CRM`
-- Then: Dropdown shows only entities whose name contains "CRM" (case-insensitive); results update with every additional character
+- Then: the list shows only entities whose name contains "CRM" (case-insensitive), at most 10; the search is sent 150 ms after the last keystroke
 
 **AC3** (Mention in free text — ID-stable):
 
-- When: Michael selects "CRM-System" (id=1) in the dropdown
-- Then: `[[CRM-System|entity:1]]` is inserted; rendering shows a clickable badge "CRM-System"
+- When: Michael selects "CRM-System" (id=1) in the list
+- Then: `[[CRM-System#entity:1]]` is inserted; rendering shows a button "CRM-System" that opens the entity details
 
 **AC4** (Renaming is reflected in rendering):
 
 - Given: Entity id=1 is renamed from "CRM-System" to "Salesforce CRM"
-- When: Michael reopens the Arc42 answer
-- Then: Badge shows "Salesforce CRM"; raw text in `content` remains `[[CRM-System|entity:1]]` (unchanged raw value)
+- When: Michael reopens the chapter
+- Then: The button shows "Salesforce CRM"; the stored text remains `[[CRM-System#entity:1]]`
 
 **AC5** (Deleted entity):
 
 - Given: Entity id=1 was deleted
-- When: Arc42 answer with `[[CRM-System|entity:1]]` opened
-- Then: Badge shows `[deleted]` in red font; no link; no exception
+- When: a chapter with `[[CRM-System#entity:1]]` is opened
+- Then: `[deleted]` in red font; no link; no exception; after a restore the name shows again
 
-**AC6** (Dropdown in Mermaid block):
+**AC6** (List in a code block):
 
-- When: Michael types `[[CRM` inside a ` ```mermaid ` code block (in edit mode)
-- Then: Autocomplete dropdown appears; after selection only the text name `CRM-System` is inserted (no link markup)
+- When: Michael types `[[CRM` inside a Mermaid or PlantUML code block (or in inline code)
+- Then: after selection only the text name `CRM-System` is inserted (no markup); typing `A[[Check order]]` and pressing Enter keeps the text and inserts a line break
 
-**AC7** (Dropdown in PlantUML block):
+**AC7** (Solution documents):
 
-- Same as AC6, for a PlantUML code block
+- Given: the solution "CRM Renewal" renames "CRM-System" to "CRM Cloud" and proposes "Customer Portal" of an entity type that is mentionable before the go-live
+- When: Michael types `[[Cust` in the documentation of "CRM Renewal" and selects "Customer Portal"
+- Then: `[[Customer Portal#delta:UUID]]` is inserted; the badge opens its details in the state of "CRM Renewal"; a mention of "CRM-System" shows "CRM Cloud" there and "CRM-System" in the repository
 
-**AC8** (ESC closes dropdown without change):
+**AC8** (ESC closes the list without change):
 
 - When: Michael types `[[CR` and presses ESC
-- Then: Dropdown closes; `[[CR` remains as raw text
+- Then: the list closes; `[[CR` remains as raw text
 
 **AC9** (Web portal: mentions rendered, no edit):
 
-- When: CIO opens Arc42 documentation in the web portal
-- Then: Mentions rendered as badges (with current name); no dropdown trigger when clicking a badge in read mode (badge opens entity detail)
+- When: CIO opens the documentation in the web portal
+- Then: Mentions rendered as badges (with current name); a badge opens the entity detail (follows with the portal change)
 
 ## Dependencies
 
 - **Prerequisites**: REQ-068 (WYSIWYG editor exists); REQ-069 (Arc42 tab)
-- **New backend endpoint**: `GET /api/v1/entities/search?q=&limit=` (also usable for other features, e.g., UC-05 entity selection in deltas)
-- **Rendering resolution**: Either server-side (API already delivers resolved names) or client-side (frontend resolves via ID batch request)
+- **Backend operations**: `searchEntities` (repository), `searchSolutionMentionTargets` (solution), `resolveEntityNames` (names); the metatype setting `mentionableBeforeGoLive` (`updateMetatypeMentionBeforeGoLive`)
+- **Rendering resolution**: client-side, one request per 200 distinct IDs of a chapter
 
 ## Implementation Notes
 
-- Editor extension: TipTap MentionExtension (compatible); trigger: `[[`; custom SuggestionList component
-- Entity search debounce: 150 ms after the last keystroke; max. 10 results
-- In code blocks: the editor extension must detect whether the cursor is inside a code block → then text-only insertion instead of link node; the TipTap code block node knows this information
-- Batch ID resolution on opening: `POST /api/v1/entities/batch?ids=[1,5,42]` — individual calls per mention would be too many requests
-- XSS: entity names are HTML-escaped before insertion into the DOM
+- Implemented by change `us-073-entity-mentions` (S20): a TipTap node and the `[[` suggestion (`@tiptap/suggestion`) in the chapter editor, a markdown-it rule and a sanitizer rule in the read view, the rewrite in `SolutionDocumentMerge`
+- Editor extension: the list is searched with the debounce of the suggestion plugin (150 ms); in code the plain name is inserted; the cursor position decides
+- XSS: names are set as text and never part of the HTML; the placeholder carries only a decimal ID or a UUID
 
 ## Implementation
 
 - ADR(s): –
-- Implemented by: –
-- Tests: –
-- Verification status: not-verified
+- Implemented by: OpenSpec change `us-073-entity-mentions` (S20)
+- Tests: `EntityMentionTests`, `MentionSettingsTests`, `SolutionDocumentMergeTests`, the specs of the editor, the read view and the page, the stories of SCR-069
+- Verification status: verified (AC9 and the Draw.io part outstanding)
 
 ## Change History
 
@@ -202,3 +157,4 @@ When reading the `content` field, the backend (or the frontend via API call) MUS
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-06-26 | requirements-engineer | Trigger changed from `/@` to `[[`; storage format `[[Name\|entity:ID]]`; Draw.io code block added as a further context |
+| 0.3.0 | 2026-12-07 | change us-073-entity-mentions | Realigned to the implementation: format `[[name#entity:id]]` and `[[name#delta:uuid]]`, order by name, element entities only, `resolveEntityNames`, solution mentions, code behavior and the closing on `]`; the Draw.io label search moved to change us-077-drawio-entity-search |

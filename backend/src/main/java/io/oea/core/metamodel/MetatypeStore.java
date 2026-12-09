@@ -27,7 +27,8 @@ public class MetatypeStore {
 	/** A metatype of the catalog read model. */
 	public record MetatypeRow(UUID id, String name, String abbreviation, boolean connection, int sortOrder,
 			String scope, String sourcePackageId, String sourcePackageVersion, UUID baseMetatypeId,
-			String reimportPolicy, int version, UUID configId, boolean showParallelChanges, boolean composition) {
+			String reimportPolicy, int version, UUID configId, boolean showParallelChanges, boolean composition,
+			boolean mentionableBeforeGoLive) {
 	}
 
 	/** A metatype with the kind and base type, to find the connection metatypes between two metatypes. */
@@ -57,13 +58,14 @@ public class MetatypeStore {
 		return this.jdbc.query("""
 				SELECT m.id, m.name, m.abbreviation, m.is_connection, m.sort_order, m.scope, m.source_package_id,
 				       m.source_package_version, m.base_metatype_id, m.reimport_organization_mappings,
-				       m.version, m.config_id, m.show_parallel_changes, m.is_composition
+				       m.version, m.config_id, m.show_parallel_changes, m.is_composition,
+				       m.mentionable_before_go_live
 				FROM metatypes m
 				WHERE m.config_id IN (?, ?) ORDER BY m.sort_order, m.name""",
 				(rs, n) -> new MetatypeRow(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
 						rs.getBoolean(4), rs.getInt(5), rs.getString(6), rs.getString(7), rs.getString(8),
 						rs.getObject(9, UUID.class), rs.getString(10), rs.getInt(11), rs.getObject(12, UUID.class),
-						rs.getBoolean(13), rs.getBoolean(14)),
+						rs.getBoolean(13), rs.getBoolean(14), rs.getBoolean(15)),
 				instance, config);
 	}
 
@@ -175,6 +177,17 @@ public class MetatypeStore {
 		this.jdbc.update("UPDATE metatypes SET show_parallel_changes = ? WHERE id = ?", show, id);
 	}
 
+	/** Whether proposed entities of the metatype can be mentioned before the go-live; empty for an unknown metatype. */
+	public Optional<Boolean> mentionableBeforeGoLive(UUID id) {
+		return this.jdbc.queryForList("SELECT mentionable_before_go_live FROM metatypes WHERE id = ?", Boolean.class, id)
+			.stream()
+			.findFirst();
+	}
+
+	public void setMentionableBeforeGoLive(UUID id, boolean mentionable) {
+		this.jdbc.update("UPDATE metatypes SET mentionable_before_go_live = ? WHERE id = ?", mentionable, id);
+	}
+
 	/**
 	 * Whether a metatype has the name, case-insensitively: in the instance and all extensions if
 	 * {@code instance}, otherwise in the instance and {@code config}; the metatype {@code excluded}
@@ -261,12 +274,14 @@ public class MetatypeStore {
 	}
 
 	public void insertImported(UUID id, UUID config, String name, String abbreviation, boolean connection,
-			int sortOrder, String packageId, String packageVersion, boolean composition, UUID layerId) {
+			int sortOrder, String packageId, String packageVersion, boolean composition, UUID layerId,
+			boolean mentionableBeforeGoLive) {
 		this.jdbc.update("""
 				INSERT INTO metatypes (id, config_id, name, abbreviation, is_connection, sort_order, scope,
-				    source_package_id, source_package_version, is_composition, architecture_layer_id)
-				VALUES (?, ?, ?, ?, ?, ?, 'imported', ?, ?, ?, ?)""", id, config, name, abbreviation, connection,
-				sortOrder, packageId, packageVersion, composition, layerId);
+				    source_package_id, source_package_version, is_composition, architecture_layer_id,
+				    mentionable_before_go_live)
+				VALUES (?, ?, ?, ?, ?, ?, 'imported', ?, ?, ?, ?, ?)""", id, config, name, abbreviation, connection,
+				sortOrder, packageId, packageVersion, composition, layerId, mentionableBeforeGoLive);
 	}
 
 	public void updateImported(UUID id, String name, String abbreviation, boolean connection, int sortOrder,

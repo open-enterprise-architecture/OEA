@@ -158,6 +158,8 @@ public final class PackageValidator {
 					"A metatype cannot be its own base type.");
 			require(metatype.connection() || (metatype.allowedSources().isEmpty() && metatype.allowedTargets().isEmpty()),
 					pointer + "/connectionConstraints", "Only connection metatypes have allowed sources and targets.");
+			require(!metatype.mentionableBeforeGoLive() || !metatype.connection(), pointer + "/mentionableBeforeGoLive",
+					"Only an element metatype can be mentionable before the go-live.");
 			require(!metatype.composition() || metatype.connection(), pointer + "/isComposition",
 					"Only a connection metatype can be the composition.");
 			if (metatype.composition()) {

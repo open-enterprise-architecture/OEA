@@ -1,6 +1,7 @@
 import DOMPurify from 'dompurify'
 import MarkdownIt from 'markdown-it'
 import { matchChapterReference, REFERENCE_ID_PATTERN } from './chapterReference'
+import { isEntityId, matchEntityMention, MENTION_DELTA_PATTERN } from './entityMention'
 
 // The shared Markdown renderer (design D7 of us-071-entity-documentation; REQ-180): the text widget of a dashboard
 // (US-059) and the documentation of an entity (SCR-069) render through it. Raw HTML in the source is shown as text
@@ -15,6 +16,11 @@ import { matchChapterReference, REFERENCE_ID_PATTERN } from './chapterReference'
 // The chapter cross-references `{{name#chapter:<referenceId>}}` (design D1 of us-131-chapter-cross-references) become a
 // placeholder `span` with `data-oea-chapter` holding the reference ID: the page mounts a component into it that shows the
 // current title of the chapter. The name of the source never enters the HTML. The widget keeps them as text.
+//
+// The entity mentions `[[name#entity:<id>]]` and `[[name#delta:<uuid>]]` (design D1 of us-073-entity-mentions) become a
+// placeholder `span` with `data-oea-entity` holding the entity ID or `data-oea-delta` holding the UUID of the delta. Their
+// rule runs before the one of links and stays text inside a link label; the name of the source never enters the HTML. The
+// widget keeps them as text.
 const markdown = new MarkdownIt({ html: false, linkify: false, breaks: false })
 
 /** The kinds of a fence that the documentation renders as a block. */
@@ -34,6 +40,8 @@ interface RenderEnvironment {
   blocks?: DocumentBlock[]
   /** the documentation reads chapter references; the widget does not */
   chapterReferences?: boolean
+  /** the documentation reads entity mentions; the widget does not */
+  entityMentions?: boolean
   [key: string]: unknown
 }
 
@@ -49,6 +57,24 @@ markdown.inline.ruler.push('chapter_reference', (state, silent) => {
   state.pos += match.raw.length
   return true
 })
+
+// before links, outside of a link label (no link inside a link); code spans and fences never reach the inline rules
+// A rule that consumes `[` and more in the silent pass would make the link rule take the label for a nested link and drop the
+// link, so the rule answers only the real pass.
+markdown.inline.ruler.before('link', 'entity_mention', (state, silent) => {
+  if (silent || (state.env as RenderEnvironment | undefined)?.entityMentions !== true || state.linkLevel > 0) return false
+  const match = matchEntityMention(state.src, state.pos)
+  if (!match || state.pos + match.raw.length > state.posMax) return false
+  const token = state.push('entity_mention', '', 0)
+  token.meta = match.entityId !== null ? { entityId: String(match.entityId) } : { deltaId: match.deltaId!.toLowerCase() }
+  state.pos += match.raw.length
+  return true
+})
+
+markdown.renderer.rules.entity_mention = (tokens, index) => {
+  const meta = tokens[index]!.meta as { entityId?: string; deltaId?: string }
+  return meta.entityId !== undefined ? `<span data-oea-entity="${meta.entityId}"></span>` : `<span data-oea-delta="${meta.deltaId}"></span>`
+}
 
 markdown.renderer.rules.chapter_reference = (tokens, index) => `<span data-oea-chapter="${(tokens[index]!.meta as { referenceId: string }).referenceId}"></span>`
 
@@ -68,7 +94,7 @@ const BASE_TAGS = [
   'p', 'br', 'strong', 'em', 'del', 'code', 'pre', 'blockquote', 'ul', 'ol', 'li', 'a', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr',
   'table', 'thead', 'tbody', 'tr', 'th', 'td',
 ]
-const ALLOWED_ATTR = ['href', 'title', 'rel', 'target', 'class', 'data-oea-block', 'data-oea-chapter']
+const ALLOWED_ATTR = ['href', 'title', 'rel', 'target', 'class', 'data-oea-block', 'data-oea-chapter', 'data-oea-entity', 'data-oea-delta']
 const ALLOWED_URI_REGEXP = /^(?:https?:|mailto:)/i
 const LANGUAGE_CLASS = /^language-[a-z0-9-]+$/
 const BLOCK_INDEX = /^\d{1,4}$/
@@ -84,7 +110,7 @@ purifier.addHook('afterSanitizeAttributes', (node) => {
 })
 
 // `class` stays only on `code` as the language of a fence, `data-oea-block` only on the placeholder `div` and `data-oea-chapter`
-// only on a `span`, with a UUID
+// only on a `span`, with a UUID; `data-oea-entity` only on a `span`, with an entity ID, and `data-oea-delta` only on a `span`, with a UUID
 purifier.addHook('uponSanitizeAttribute', (node, data) => {
   if (data.attrName === 'class') {
     data.keepAttr = node.nodeName === 'CODE' && LANGUAGE_CLASS.test(data.attrValue)
@@ -92,6 +118,10 @@ purifier.addHook('uponSanitizeAttribute', (node, data) => {
     data.keepAttr = node.nodeName === 'DIV' && BLOCK_INDEX.test(data.attrValue)
   } else if (data.attrName === 'data-oea-chapter') {
     data.keepAttr = node.nodeName === 'SPAN' && REFERENCE_ID_PATTERN.test(data.attrValue)
+  } else if (data.attrName === 'data-oea-entity') {
+    data.keepAttr = node.nodeName === 'SPAN' && isEntityId(data.attrValue)
+  } else if (data.attrName === 'data-oea-delta') {
+    data.keepAttr = node.nodeName === 'SPAN' && MENTION_DELTA_PATTERN.test(data.attrValue)
   }
 })
 
@@ -118,7 +148,7 @@ export interface RenderedDocument {
 /** The sanitized HTML of a chapter; the fences `mermaid`, `oea-diagram`, `plantuml` and `drawio` become placeholders and `blocks`. */
 export function renderDocument(source: string): RenderedDocument {
   const blocks: DocumentBlock[] = []
-  const html = sanitize(markdown.render(source, { blocks, chapterReferences: true } satisfies RenderEnvironment), true)
+  const html = sanitize(markdown.render(source, { blocks, chapterReferences: true, entityMentions: true } satisfies RenderEnvironment), true)
   return { html, blocks }
 }
 

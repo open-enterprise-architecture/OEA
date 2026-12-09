@@ -873,6 +873,10 @@ package "Metamodel" #E8F5E9 {
     + show_parallel_changes : BOOLEAN     {NN} DEFAULT false
     .. the baseline of a solution marks entities of this metatype that another active ..
     .. solution changes; writable for every scope, kept by a re-import, not inherited (V28) ..
+    + mentionable_before_go_live : BOOLEAN {NN} DEFAULT false
+    .. the search for entity mentions in a solution document offers the proposed entities (deltas new) ..
+    .. of this element metatype; writable for every scope, set by the first import of a package only, ..
+    .. kept by a re-import, not inherited, element metatypes only (V63) ..
     + version               : INTEGER     {NN} DEFAULT 1
     .. CHECK version >= 1; grows with every change of the metatype, its mappings or its ..
     .. re-import setting, also by a re-import; If-Match of the writes (V18, scr-030-metamodel-configuration D1) ..
@@ -2896,6 +2900,13 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   solution that is not implemented or archived) is computed on each read and
 '   not stored, so it disappears with the go-live of the other solution.
 '   Reason: US-044, REQ-042.
+' 2026-12-07 (us-073-entity-mentions):
+'   V63: metatypes.mentionable_before_go_live (default false) controls whether the search for
+'   entity mentions in the documentation of a solution offers the proposed entities (deltas new) of
+'   the element metatype before the go-live (owner decision 2026-12-07). Mentions themselves are
+'   text in the content of a chapter ([[name#entity:<id>]], [[name#delta:<uuid>]]) and leave no
+'   column; the go-live rewrites the delta form to the entity form.
+'   Reason: US-073, REQ-070.
 ' 2026-11-14 (us-098-entity-history):
 '   V29: history_visibility_settings (role_id, metatype_id, mode = 'hide')
 '   decides per authorization role and metatype whether a change to a field
