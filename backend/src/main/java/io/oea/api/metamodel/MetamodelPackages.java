@@ -141,7 +141,8 @@ final class MetamodelPackages {
 				metatype.getBaseMetatypeId(),
 				list(metatype.getPropertyMappings()).stream().map(MetamodelPackages::mapping).toList(),
 				allowed(metatype, "source"), allowed(metatype, "target"),
-				Boolean.TRUE.equals(metatype.getIsComposition()), metatype.getArchitectureLayerId());
+				Boolean.TRUE.equals(metatype.getIsComposition()), metatype.getArchitectureLayerId(),
+				Boolean.TRUE.equals(metatype.getMentionableBeforeGoLive()));
 	}
 
 	/** The allowed metatypes of a connection metatype in one direction (us-036-connection-metatypes D2). */

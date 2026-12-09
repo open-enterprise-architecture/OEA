@@ -58,6 +58,46 @@ describe('MetatypeDetail', () => {
     })
   })
 
+  // spec metamodel/metatype-editing "Mention setting of a metatype" (US-073; design D5 of us-073-entity-mentions)
+  describe('mention before go-live', () => {
+    function mentionSwitch(wrapper: Awaited<ReturnType<typeof mountWithMetamodel>>['wrapper']) {
+      return wrapper.findAllComponents({ name: 'Switch' }).find((candidate) => candidate.vm.$attrs['data-testid'] === 'metatype-mention-before-go-live')
+    }
+
+    it('turns the setting on for an imported metatype with its version and shows the new version', async () => {
+      const { wrapper, api } = await mountWithMetamodel(MetatypeDetail, () => ({ metatype: metatypeById(IDS.component), canWrite: false, canConfigure: true }))
+      expect(wrapper.text()).toContain('Mentionable before go-live')
+      mentionSwitch(wrapper)!.vm.$emit('update:modelValue', true)
+      await flushPromises()
+      expect(api.requests.find((request) => request.method === 'PUT')).toEqual(
+        expect.objectContaining({ path: `/api/v1/metamodel/metatypes/${IDS.component}/mention-before-go-live`, body: { mentionableBeforeGoLive: true }, ifMatch: '"1"' }),
+      )
+      expect(metatypeById(IDS.component)?.mentionableBeforeGoLive).toBe(true)
+      expect(metatypeById(IDS.component)?.version).toBe(2)
+    })
+
+    it('is hidden for a connection metatype', async () => {
+      const { wrapper } = await mountWithMetamodel(MetatypeDetail, () => ({ metatype: metatypeById(IDS.dataFlow), canWrite: true }))
+      expect(mentionSwitch(wrapper)).toBeUndefined()
+      expect(wrapper.find('[data-testid="metatype-mention-before-go-live-value"]').exists()).toBe(false)
+    })
+
+    it('shows the value as text without metamodel administration', async () => {
+      const { wrapper } = await mountWithMetamodel(MetatypeDetail, () => ({ metatype: metatypeById(IDS.component), canWrite: false, canConfigure: false }))
+      expect(mentionSwitch(wrapper)).toBeUndefined()
+      expect(wrapper.get('[data-testid="metatype-mention-before-go-live-value"]').text()).toBe('Proposed entities are not offered')
+    })
+
+    it('warns of a collision and returns the switch to the stored value', async () => {
+      const { wrapper, api } = await mountWithMetamodel(MetatypeDetail, () => ({ metatype: metatypeById(IDS.zone), canWrite: true }))
+      api.state.metatypes.find((metatype) => metatype.id === IDS.zone)!.version = 9
+      mentionSwitch(wrapper)!.vm.$emit('update:modelValue', true)
+      await flushPromises()
+      expect(wrapper.text()).toContain('Someone else changed this element meanwhile')
+      expect(mentionSwitch(wrapper)!.props('modelValue')).toBe(false)
+    })
+  })
+
   it('hides past entries until the history is shown', async () => {
     const { wrapper, api } = await mountWithMetamodel(MetatypeDetail, () => ({ metatype: metatypeById(IDS.zone), canWrite: true }))
     api.state.entries.push({ id: 'b0000000-0000-4000-8000-000000000009', metatypeId: IDS.zone, propertyDefId: IDS.owner, necessity: 'optional', validFrom: '2025-01-01', scope: 'organization' })

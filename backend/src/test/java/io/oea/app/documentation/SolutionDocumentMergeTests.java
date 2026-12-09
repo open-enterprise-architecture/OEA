@@ -318,4 +318,47 @@ class SolutionDocumentMergeTests {
 			.isEqualTo("{{A#chapter:11111111-1111-1111-1111-111111111111}}");
 	}
 
+	// entity mentions (change us-073-entity-mentions D7)
+
+	private static final UUID DELTA = UUID.fromString("0a1b2c3d-1111-2222-3333-444455556666");
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = {
+			"[[A#delta:0a1b2c3d-1111-2222-3333-444455556666]]|[[A#entity:7]]",
+			"[[A#delta:0A1B2C3D-1111-2222-3333-444455556666]]|[[A#entity:7]]",
+			"x [[A#delta:0a1b2c3d-1111-2222-3333-444455556666]] [[B#delta:0a1b2c3d-1111-2222-3333-444455556666]]|x [[A#entity:7]] [[B#entity:7]]",
+			"[[A#delta:99999999-1111-2222-3333-444455556666]]|[[A#delta:99999999-1111-2222-3333-444455556666]]",
+			"[[A#entity:7]]|[[A#entity:7]]",
+			"[[A#delta:0a1b2c3d-1111-2222-3333-44445555666]]|[[A#delta:0a1b2c3d-1111-2222-3333-44445555666]]",
+			"[[A#delta:0a1b2c3d-1111-2222-3333-444455556666|[[A#delta:0a1b2c3d-1111-2222-3333-444455556666",
+			"no mention|no mention" })
+	void mentionsOfADeltaWithAnEntityAreRewrittenAndOthersStay(String content, String expected) {
+		assertThat(SolutionDocumentMerge.rewriteMentions(content, (delta) -> DELTA.equals(delta) ? 7 : null))
+			.isEqualTo(expected);
+	}
+
+	@Test
+	void aNullTextAndAnEmptyAnswerLeaveTheTextAsItIs() {
+		assertThat(SolutionDocumentMerge.rewriteMentions(null, (delta) -> 7)).isNull();
+		assertThat(SolutionDocumentMerge.rewriteMentions("[[A#delta:" + DELTA + "]]", (delta) -> null))
+			.isEqualTo("[[A#delta:" + DELTA + "]]");
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "true,0", "false,1" })
+	void theTextsAreComparedInTheRewrittenFormSoThatTheRewriteCausesNoConflict(boolean known, int conflicts) {
+		RepositoryChapter repository = new RepositoryChapter(UUID.randomUUID(), null, null, "Goals", null, 0, 2,
+				"See [[A#entity:7]]");
+		SolutionDocumentMerge.State state = new SolutionDocumentMerge.State(List.of(repository), Map.of(), Map.of());
+		Chapter solution = new Chapter(UUID.randomUUID(), null, null, "Goals", null, 0, 1, false, repository.id(), 1L,
+				"Goals", null, "See [[A#delta:" + DELTA + "]]", true, false, 7L, "See [[A#delta:" + DELTA + "]] more");
+
+		Merged merged = SolutionDocumentMerge.mergePlateau(false, false, SolutionDocumentMerge.Source.NONE,
+				List.of(solution), List.of(), state, (id) -> List.of(), (id) -> false,
+				(delta) -> (known && DELTA.equals(delta)) ? 7 : null);
+
+		assertThat(merged.conflicts()).hasSize(conflicts);
+		assertThat(merged.counts().changed()).isEqualTo(1);
+	}
+
 }

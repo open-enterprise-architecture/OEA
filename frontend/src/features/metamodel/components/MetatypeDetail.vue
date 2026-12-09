@@ -5,6 +5,7 @@ import {
   deleteMapping,
   deleteMetatype,
   fetchMappingHistory,
+  updateMetatypeMentionBeforeGoLive,
   updateMetatypeParallelChanges,
   updateMetatypeReimportSetting,
   type MetatypeDetail,
@@ -24,7 +25,8 @@ import { rejectionMessage, scopeLabel } from '../state/messages'
 // scr-030-metamodel-configuration). Built-in and imported metatypes offer no changes of their own.
 // canConfigure: the re-import setting and the setting "Show parallel changes in the baseline"
 // (US-044; design D4 of us-044-conflict-warning), which stay changeable in a locked metamodel
-// (US-035)
+// (US-035); the same holds for "Mentionable before go-live" of an element metatype (US-073; design D5 of
+// us-073-entity-mentions)
 const props = withDefaults(defineProps<{ metatype: MetatypeDetail; canWrite: boolean; canConfigure?: boolean; fetchFn?: typeof fetch }>(), {
   // absent means like canWrite, not false
   canConfigure: undefined,
@@ -42,6 +44,7 @@ const notice = ref<string>()
 const failure = ref<string>()
 const reimportSetting = ref<ReimportSetting>(props.metatype.reimportPolicy ?? 'inherit')
 const parallelChanges = ref(props.metatype.showParallelChanges ?? false)
+const mentionable = ref(props.metatype.mentionableBeforeGoLive ?? false)
 
 const own = computed(() => props.metatype.scope === 'organization')
 const base = computed(() => metatypeById(props.metatype.baseMetatypeId ?? undefined))
@@ -64,6 +67,7 @@ watch(
   () => {
     reimportSetting.value = props.metatype.reimportPolicy ?? 'inherit'
     parallelChanges.value = props.metatype.showParallelChanges ?? false
+    mentionable.value = props.metatype.mentionableBeforeGoLive ?? false
     void loadEntries()
   },
   { immediate: true },
@@ -102,6 +106,19 @@ async function changeParallelChanges(show: boolean) {
   if (!outcome.ok) {
     // the switch returns to the stored value, which the reload brings
     parallelChanges.value = props.metatype.showParallelChanges ?? false
+    failure.value =
+      outcome.rejection.problemType === 'stale-version' ? t('metamodel.collision.reloaded') : rejectionMessage(outcome.rejection)
+  }
+  await changed()
+}
+
+async function changeMentionable(value: boolean) {
+  failure.value = undefined
+  notice.value = undefined
+  const outcome = await updateMetatypeMentionBeforeGoLive(props.metatype.id, value, props.metatype.version, props.fetchFn)
+  if (!outcome.ok) {
+    // the switch returns to the stored value, which the reload brings
+    mentionable.value = props.metatype.mentionableBeforeGoLive ?? false
     failure.value =
       outcome.rejection.problemType === 'stale-version' ? t('metamodel.collision.reloaded') : rejectionMessage(outcome.rejection)
   }
@@ -277,6 +294,21 @@ function stateColor(state: PropertyMapping['state']): 'success' | 'info' | 'neut
       />
       <span v-else data-testid="metatype-parallel-changes-value">
         {{ t(metatype.showParallelChanges ? 'metamodel.parallelChanges.on' : 'metamodel.parallelChanges.off') }}
+      </span>
+    </section>
+
+    <section v-if="!metatype.isConnection" class="flex flex-col gap-2">
+      <h3 class="font-semibold text-highlighted">{{ t('metamodel.mentionBeforeGoLive.title') }}</h3>
+      <p class="text-sm text-muted">{{ t('metamodel.mentionBeforeGoLive.hint') }}</p>
+      <USwitch
+        v-if="canConfigure ?? canWrite"
+        v-model="mentionable"
+        data-testid="metatype-mention-before-go-live"
+        :label="t('metamodel.mentionBeforeGoLive.label')"
+        @update:model-value="(value: boolean) => changeMentionable(value)"
+      />
+      <span v-else data-testid="metatype-mention-before-go-live-value">
+        {{ t(metatype.mentionableBeforeGoLive ? 'metamodel.mentionBeforeGoLive.on' : 'metamodel.mentionBeforeGoLive.off') }}
       </span>
     </section>
 

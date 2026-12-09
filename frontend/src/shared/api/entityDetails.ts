@@ -13,6 +13,8 @@ export type EntityDiagramUsage = components['schemas']['EntityDiagramUsage']
 export type EntityConnectionCount = components['schemas']['EntityConnectionCount']
 export type EntityEnd = components['schemas']['EntityEnd']
 export type EntitySearchPage = components['schemas']['DiagramEntityPage']
+export type EntityNameList = components['schemas']['EntityNameList']
+export type EntityNameQuery = components['schemas']['EntityNameQuery']
 
 /** The limits of the contract. */
 export const ENTITY_VIEW_LIMITS = { search: 255, pageSize: 50, searchPageSize: 20 }
@@ -79,14 +81,23 @@ export function listEntityDiagramUsages(
 /** GET /views/entities: the active element entities whose name contains the term, for the start of a lineage. */
 export function searchEntities(
   term: string,
-  options: { metatypeId?: string; pageSize?: number } = {},
+  options: { metatypeId?: string; pageSize?: number; signal?: AbortSignal } = {},
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<EntitySearchPage>> {
   return api(fetchFn).get('/views/entities', {
+    signal: options.signal,
     query: {
       pageSize: options.pageSize ?? ENTITY_VIEW_LIMITS.searchPageSize,
       q: term.trim().length > 0 ? term.trim() : undefined,
       metatypeId: options.metatypeId || undefined,
     },
   })
+}
+
+/**
+ * POST /views/entities/names: the current names of 1 to 200 entity and delta IDs (design D4 of us-073-entity-mentions), in the
+ * state of the solution when one is given. An ID that cannot be resolved is not in the answer.
+ */
+export function resolveEntityNames(query: EntityNameQuery, fetchFn: typeof fetch = fetch): Promise<Outcome<EntityNameList>> {
+  return api(fetchFn).post('/views/entities/names', { body: query })
 }

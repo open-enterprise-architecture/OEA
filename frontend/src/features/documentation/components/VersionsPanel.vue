@@ -6,6 +6,8 @@ import type { DocumentationAdapter, PageChapter } from '../api/documentationAdap
 import type { DocumentChapterVersion, DocumentChapterVersionSummary } from '../api/entityDocumentation'
 import { currentLanguage } from '../../../i18n'
 import type { ChapterReferenceTarget } from '../../../shared/state/chapterReference'
+import type { MentionResolver } from '../../../shared/state/entityMention'
+import type { SolutionContext } from '../../../shared/state/entityDetails'
 import MarkdownView from './MarkdownView.vue'
 
 // "Versions" of a chapter, a side panel of SCR-069 (design D8 of us-071-entity-documentation; owner decision 2026-12-05):
@@ -21,6 +23,11 @@ const props = defineProps<{
   fetchFn?: typeof fetch
   /** the chapters of the shown document, to resolve the chapter references of a version */
   chapters?: ChapterReferenceTarget[]
+  /** what the entity mentions of a version show, and the solution whose state that is */
+  mentions?: MentionResolver
+  mentionContext?: SolutionContext
+  /** asks for the names of the mentions of the version shown */
+  requestMentions?: (texts: string[]) => Promise<void>
 }>()
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ restored: [chapter: PageChapter]; stale: []; navigate: [chapterId: string] }>()
@@ -54,6 +61,7 @@ async function load(more = false) {
 async function show(version: number) {
   const outcome = await props.adapter.fetchVersion(props.chapterId, version)
   shown.value = outcome.ok ? outcome.value : undefined
+  if (outcome.ok) void props.requestMentions?.([outcome.value.content])
   message.value = outcome.ok ? undefined : t('documentation.versions.failed')
 }
 
@@ -112,7 +120,7 @@ watch(() => props.chapterId, () => (shown.value = undefined))
         <section v-if="shown" class="flex flex-col gap-2 border-t border-default pt-3" data-testid="version-shown">
           <h3 class="font-medium" data-testid="version-shown-title">{{ shown.title }}</h3>
           <p v-if="shown.alias" class="text-xs text-muted">{{ t('documentation.chapter.alias') }}: {{ shown.alias }}</p>
-          <MarkdownView :source="shown.content" :chapters="chapters" :fetch-fn="fetchFn" @navigate="(id) => { open = false; emit('navigate', id) }" />
+          <MarkdownView :source="shown.content" :chapters="chapters" :mentions="mentions" :mention-context="mentionContext" :fetch-fn="fetchFn" @navigate="(id) => { open = false; emit('navigate', id) }" />
           <UButton
             v-if="writable && shown.version !== chapterVersion"
             class="self-start"

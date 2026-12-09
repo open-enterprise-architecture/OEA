@@ -8,6 +8,9 @@ import { isAllowedLink, markdownOptions, starterKitOptions, tableExtensions } fr
 import { renderDocument, replaceBlockSource } from '../../../shared/state/markdown'
 import type { ChapterReferenceTarget } from '../../../shared/state/chapterReference'
 import { chapterReferenceExtensions, type ChapterSuggestionState } from '../state/chapterReference'
+import { entityMentionExtensions, type MentionSuggestionState } from '../state/entityMention'
+import type { MentionResolver, MentionSearch } from '../../../shared/state/entityMention'
+import type { SolutionContext } from '../../../shared/state/entityDetails'
 import { capabilities, ensureCapabilities } from '../state/rendering/capabilities'
 import { session } from '../../../shared/state/session'
 import DrawioEditorModal from './DrawioEditorModal.vue'
@@ -21,7 +24,22 @@ import MarkdownView from './MarkdownView.vue'
 // "Insert Draw.io diagram" inserts an empty `drawio` block and opens the editor; a block of the preview is edited in place
 // (design D6 of us-078-plantuml-drawio). XML that would push the content over the limit is refused. Typing `{{` offers the
 // chapters of the document (`chapters`) and inserts a reference to the chosen one (design D2 of us-131-chapter-cross-references).
-const props = withDefaults(defineProps<{ editable: boolean; fetchFn?: typeof fetch; chapters?: ChapterReferenceTarget[] }>(), { chapters: () => [] })
+// Typing `[[` searches the entities (`mentionSearch`) and inserts a mention of the chosen one; `mentions` gives the names the
+// mentions show (design D2 of us-073-entity-mentions).
+const props = withDefaults(
+  defineProps<{
+    editable: boolean
+    fetchFn?: typeof fetch
+    chapters?: ChapterReferenceTarget[]
+    mentionSearch?: MentionSearch
+    mentions?: MentionResolver
+    /** grows when the names behind `mentions` changed */
+    mentionRevision?: number
+    /** the solution whose state the names and the details are in */
+    mentionContext?: SolutionContext
+  }>(),
+  { chapters: () => [] },
+)
 const content = defineModel<string>({ required: true })
 const emit = defineEmits<{ navigate: [chapterId: string] }>()
 const { t } = useI18n()
@@ -46,10 +64,20 @@ const reference = chapterReferenceExtensions(
   { targets: () => props.chapters, deleted: () => t('documentation.reference.deleted') },
   (state) => (suggestion.value = state),
 )
-const extensions = [...tableExtensions(), ...reference.extensions]
+const mentionSuggestion = ref<MentionSuggestionState>()
+const mention = entityMentionExtensions(
+  {
+    search: props.mentionSearch ? (query, signal) => props.mentionSearch!(query, signal) : undefined,
+    resolve: (key) => props.mentions?.(key) ?? { status: 'pending' },
+    deleted: () => t('documentation.mention.deleted'),
+  },
+  (state) => (mentionSuggestion.value = state),
+)
+const extensions = [...tableExtensions(), ...reference.extensions, ...mention.extensions]
 const markdown = markdownOptions()
 // a renamed or deleted chapter changes what the nodes show, not the text
 watch(() => props.chapters, () => reference.handle.refresh(), { deep: true })
+watch(() => props.mentionRevision, () => mention.handle.refresh())
 
 function editor(): Editor | undefined {
   return editorRef.value?.editor
@@ -199,7 +227,7 @@ defineExpose({ editor })
       <UInput id="code-language" :model-value="active.language" size="xs" :maxlength="30" :placeholder="t('documentation.editor.languageHint')" @update:model-value="setLanguage($event as string)" />
     </div>
 
-    <MarkdownView v-if="preview" class="rounded-md border border-default p-3" :source="content" :fetch-fn="fetchFn" :editable="editable" :accept="accepts" :chapters="chapters" @replace="replaceBlock" @navigate="emit('navigate', $event)" />
+    <MarkdownView v-if="preview" class="rounded-md border border-default p-3" :source="content" :fetch-fn="fetchFn" :editable="editable" :accept="accepts" :chapters="chapters" :mentions="mentions" :mention-context="mentionContext" @replace="replaceBlock" @navigate="emit('navigate', $event)" />
     <UEditor
       v-else
       :key="editorKey"
@@ -237,6 +265,31 @@ defineExpose({ editor })
         @mousedown.prevent="suggestion.choose(item)"
       >
         {{ item.title }}<span v-if="item.alias" class="ms-2 text-xs text-muted">{{ item.alias }}</span>
+      </li>
+    </ul>
+    <ul
+      v-if="mentionSuggestion && !preview"
+      class="fixed z-50 max-h-64 w-96 overflow-y-auto rounded-md border border-default bg-default p-1 shadow-lg"
+      role="listbox"
+      :aria-label="t('documentation.mention.list')"
+      :style="{ left: `${mentionSuggestion.rect?.left ?? 0}px`, top: `${(mentionSuggestion.rect?.bottom ?? 0) + 4}px` }"
+      data-testid="mention-suggestions"
+      @mousedown.prevent
+    >
+      <li v-if="mentionSuggestion.failed" class="px-2 py-1 text-sm text-error" role="alert" data-testid="mention-search-failed">{{ t('documentation.mention.searchFailed') }}</li>
+      <li
+        v-for="(item, index) in mentionSuggestion.items"
+        :key="item.entityId ?? item.deltaId ?? index"
+        role="option"
+        :aria-selected="index === mentionSuggestion.selected"
+        class="flex cursor-pointer items-baseline gap-2 rounded px-2 py-1 text-sm"
+        :class="index === mentionSuggestion.selected ? 'bg-elevated font-medium' : ''"
+        data-testid="mention-suggestion"
+        @mousedown.prevent="mentionSuggestion.choose(item)"
+      >
+        <span class="truncate">{{ item.name }}</span>
+        <span class="shrink-0 text-xs text-toned">{{ item.metatype }}</span>
+        <span class="ms-auto shrink-0 text-xs text-toned">{{ item.entityId !== null ? `#${item.entityId}` : t('documentation.mention.proposed') }}</span>
       </li>
     </ul>
     <InsertDiagramDialog v-model:open="diagramOpen" :fetch-fn="fetchFn" @pick="insertDiagram" />

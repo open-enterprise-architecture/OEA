@@ -2,7 +2,7 @@
 title: Documenting entities
 covers:
   screens: [SCR-069, SCR-070]
-  stories: [US-071, US-072, US-077, US-129, US-130, US-131, US-158, US-159]
+  stories: [US-071, US-072, US-073, US-077, US-129, US-130, US-131, US-158, US-159]
 ---
 
 # Documenting entities
@@ -79,6 +79,14 @@ Readers see the reference as a link with the **current** title of the chapter. I
 
 References keep working in solutions: the copy of a document in a solution refers to its own chapters, a chapter you add in a solution can be referred to, and at the go-live the reference points to the chapter in the repository. A reference never causes a documentation conflict by itself.
 
+### Mention another entity {#mention-another-entity}
+
+Type `[[` in a chapter to name another entity of the repository, for example a system. A list opens under the cursor with up to 10 active entities, ordered by name, with their type and ID; typing narrows it down (the search waits for a short pause and compares the name ignoring case). The first entity is selected; the Arrow keys move, Enter, Tab or a click inserts the mention, and Escape closes the list and leaves what you typed. The text stores `[[Entity name#entity:<id>]]`; the name in the text is only a fallback for the raw Markdown. Connections are not offered.
+
+Readers see the mention as a button with the **current** name of the entity. If the entity is renamed, every mention shows the new name without a change of the text. Choosing the button opens the details of the entity over the page (see [Entity details](./entity-details)). A mention of a deleted or unknown entity shows *[deleted]* in red without a button; if the entity is restored, it shows its name again. A mention works in text, lists and table cells, also in the versions panel and in the preview. The names are read for the whole chapter at once; if that fails, the mentions show the name stored in the text, without an action, and the chapter stays readable.
+
+In a code block (for example a Mermaid or PlantUML diagram) or in inline code, choosing an entity inserts its plain name, without a mention. In a `drawio` or `oea-diagram` block there is no search at all. The list closes as soon as a `]` follows the `[[`, so that syntax such as the Mermaid subroutine `A[[Check order]]` or the PlantUML link `[[https://example.org]]` can be typed as usual. If an entity name holds characters that the diagram language reserves, quote it yourself.
+
 ### Versions
 
 Every save that changes a chapter's title, alias or content writes a **version** with the time and the person. *Versions* opens a panel with the versions, newest first. A click shows a version as it was; *Restore this version* writes a new version with its title, alias and content (if the alias is taken in the meantime, the restore is refused). A move does not write a version.
@@ -94,6 +102,8 @@ A solution can revise the documentation of its entities before the change goes l
 **Open it.** Open the details of an entity from a solution (see [Details in the state of a solution](./solutions#entity-details)) and choose the tab **Documentation**: it lists the documents in the state of the solution, also for an entity the solution proposes, and *Open* leads to the page, which is marked **Solution: &lt;name&gt;**. The area *Documentation* on the page of the solution lists all documents of the solution (see [Solutions](./solutions#documentation)).
 
 **Edit in this solution.** Without a document of the solution, the page shows the repository document read-only. *Edit in this solution* asks for a confirmation and then copies the document with all chapters, their text, order and nesting into the solution; for an entity without a repository document, it starts the chapters from the templates of the collection. From then on you write, nest, move, delete and restore chapters exactly as in the repository, with the same limits, and the changes stay in the solution. The tree marks every chapter that differs from the copied text with *Changed in the solution*, and the header counts them. *Show repository state* shows the repository document read-only, and *Show solution state* leads back.
+
+**Mentions in a solution.** `[[` offers the entities of the solution's state with the names the solution plans for them, and the entities the solution proposes whose entity type is *Mentionable before go-live* (an administrator sets this per element type, see [Editing the metamodel](../administration/metamodel-editing); it is off by default). A proposed entity is stored as `[[Name#delta:<id>]]`. The mentions of the document show the names in the state of the solution, and a click opens the details in that state, also for a proposed entity. *Show repository state* shows the names of the repository. A proposal that is removed from the solution shows *[deleted]*. At the go-live, a mention of a proposed entity becomes a mention of the entity that was created, in the text that is written to the repository; a copy of the document in a later solution of a plateau keeps the mention of the proposal and shows the name in both states. The rewrite never causes a documentation conflict by itself.
 
 **Discard changes.** *Discard changes* deletes the document of the solution after a confirmation. The repository document stays as it is, and the page shows it again.
 
@@ -136,4 +146,4 @@ With several candidates, a dialog lists them with the solution, the time of the 
 
 ## Through the API
 
-The operations are under `/entities/{id}/documentation`; every write needs `If-Match` with the version you read (the chapter's version for a save and a restore, the document's version for a new chapter, a move and a delete), and every change is audited as `documentation.*` without the text. The documentation in a solution is under `/solutions/{id}/documents`, `/solutions/{id}/entity-documentation` and `/solutions/{id}/documentation-conflicts`, with the same rules; the audit events carry the solution. In a plateau solution the start takes the optional `sourceDocumentId`, a resolution names the `stateToken` of the conflict instead of the repository version, and `POST /solutions/{id}/documents/{documentId}/subject` assigns a document that is no longer in the baseline. See the [API reference](../api/).
+The operations are under `/entities/{id}/documentation`; every write needs `If-Match` with the version you read (the chapter's version for a save and a restore, the document's version for a new chapter, a move and a delete), and every change is audited as `documentation.*` without the text. The documentation in a solution is under `/solutions/{id}/documents`, `/solutions/{id}/entity-documentation` and `/solutions/{id}/documentation-conflicts`, with the same rules; the audit events carry the solution. In a plateau solution the start takes the optional `sourceDocumentId`, a resolution names the `stateToken` of the conflict instead of the repository version, and `POST /solutions/{id}/documents/{documentId}/subject` assigns a document that is no longer in the baseline. The names behind the mentions are read with `POST /views/entities/names` (up to 200 entity and delta IDs, optionally with a `solutionId`), and the search in a solution is `GET /solutions/{id}/mention-targets`; both need `entity:read`. See the [API reference](../api/).

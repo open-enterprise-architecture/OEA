@@ -230,3 +230,98 @@ describe('chapter references', () => {
     expect(html).not.toContain('script')
   })
 })
+
+// spec repository/documentation-rendering "Entity mentions" (design D1 of us-073-entity-mentions)
+describe('entity mentions', () => {
+  const DELTA = '0b9f1a52-6d2e-4c1e-9a53-5b6f3c2d7e81'
+  const mention = (name: string, target = 'entity:7') => `[[${name}#${target}]]`
+  const placeholders = (source: string) => [...dom(renderDocument(source).html).querySelectorAll('[data-oea-entity], [data-oea-delta]')]
+
+  it('renders a mention as a placeholder that holds the ID and never the name', () => {
+    const { html } = renderDocument(`See ${mention('CRM-System')} for details.`)
+    expect(html).toContain('<span data-oea-entity="7"></span>')
+    expect(html).not.toContain('CRM-System')
+  })
+
+  it('renders a mention of a proposed entity with the delta in lower case', () => {
+    const { html } = renderDocument(mention('Portal', `delta:${DELTA.toUpperCase()}`))
+    expect(html).toContain(`<span data-oea-delta="${DELTA}"></span>`)
+  })
+
+  it.each([
+    ['a name of 1 character', 'A', 1],
+    ['a name of 255 characters', 'n'.repeat(255), 1],
+    ['a name of 256 characters', 'n'.repeat(256), 0],
+    ['a name with a #', 'Part #2', 1],
+    ['a name with [', 'a[b', 0],
+    ['a name with ]', 'a]b', 0],
+    ['a name with |', 'a|b', 0],
+    ['a name with a line break', 'a\nb', 0],
+  ])('%s: %i placeholder(s)', (_label, name, count) => {
+    expect(placeholders(mention(name))).toHaveLength(count)
+  })
+
+  it.each([
+    ['1', 1],
+    ['2147483647', 1],
+    ['0', 0],
+    ['01', 0],
+    ['2147483648', 0],
+  ])('the entity ID %s: %i placeholder(s)', (id, count) => {
+    expect(placeholders(mention('A', `entity:${id}`))).toHaveLength(count)
+  })
+
+  it.each([
+    ['an upper-case UUID', DELTA.toUpperCase(), 1],
+    ['an ID of 35 characters', DELTA.slice(0, -1), 0],
+    ['an ID that is not hexadecimal', DELTA.replace('0b9f', '0bzf'), 0],
+  ])('the delta: %s: %i placeholder(s)', (_label, id, count) => {
+    expect(placeholders(mention('A', `delta:${id}`))).toHaveLength(count)
+  })
+
+  it('renders two mentions in one line and one in a table cell', () => {
+    expect(placeholders(`${mention('A')} and ${mention('B', 'entity:9')}`).map((node) => node.getAttribute('data-oea-entity'))).toEqual(['7', '9'])
+    expect(dom(renderDocument(`| h | i |\n|---|---|\n| ${mention('A')} | 2 |`).html).querySelector('td [data-oea-entity]')).not.toBeNull()
+  })
+
+  it.each([
+    ['inline code', `\`${mention('A')}\``],
+    ['a code block', `\`\`\`\n${mention('A')}\n\`\`\``],
+  ])('leaves a mention in %s as text', (_label, source) => {
+    const { html } = renderDocument(source)
+    expect(dom(html).querySelector('[data-oea-entity]')).toBeNull()
+    expect(dom(html).textContent).toContain(mention('A'))
+  })
+
+  it('leaves a mention in a link label as text and keeps the link', () => {
+    for (const source of [`[${mention('A')}](https://example.org)`, `[see ${mention('A')} here](https://example.org)`]) {
+      const element = dom(renderDocument(source).html)
+      expect(element.querySelector('[data-oea-entity]')).toBeNull()
+      expect(element.querySelector('a')?.getAttribute('href')).toBe('https://example.org')
+      expect(element.querySelector('a')?.textContent).toContain(mention('A'))
+    }
+  })
+
+  it('keeps a Mermaid subroutine node and a PlantUML link as code, never as a mention', () => {
+    const { html, blocks } = renderDocument('```mermaid\ngraph LR\n  A[[Check order#entity:7]]\n```\n\n```plantuml\n[[https://example.org#entity:3]]\n```')
+    expect(blocks.map((block) => block.source)).toEqual(['graph LR\n  A[[Check order#entity:7]]\n', '[[https://example.org#entity:3]]\n'])
+    expect(dom(html).querySelector('[data-oea-entity]')).toBeNull()
+  })
+
+  it('keeps a mention in the text of the dashboard widget as text', () => {
+    const html = renderMarkdown(mention('A'))
+    expect(dom(html).querySelector('[data-oea-entity]')).toBeNull()
+    expect(dom(html).textContent).toContain(mention('A'))
+  })
+
+  it('drops the placeholder attributes with an invalid value or on another element', () => {
+    expect(sanitize('<span data-oea-entity="7"></span>', true)).toContain('data-oea-entity="7"')
+    for (const bad of ['0', '07', '2147483648', 'x', '7 onclick']) {
+      expect(sanitize(`<span data-oea-entity="${bad}"></span>`, true)).not.toContain('data-oea-entity')
+    }
+    expect(sanitize('<p data-oea-entity="7">x</p>', true)).not.toContain('data-oea-entity')
+    expect(sanitize(`<span data-oea-delta="${DELTA}"></span>`, true)).toContain('data-oea-delta')
+    expect(sanitize('<span data-oea-delta="x"></span>', true)).not.toContain('data-oea-delta')
+    expect(sanitize(`<p data-oea-delta="${DELTA}">x</p>`, true)).not.toContain('data-oea-delta')
+  })
+})

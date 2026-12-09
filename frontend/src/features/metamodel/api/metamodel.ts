@@ -333,6 +333,20 @@ export function updateMetatypeParallelChanges(
   return api(fetchFn).put('/metamodel/metatypes/{id}/parallel-changes', { path: { id: metatypeId }, body: { showInBaseline }, version })
 }
 
+/** PUT /metamodel/metatypes/{id}/mention-before-go-live (US-073): whether proposed entities can be mentioned before the go-live. */
+export function updateMetatypeMentionBeforeGoLive(
+  metatypeId: string,
+  mentionableBeforeGoLive: boolean,
+  version: number,
+  fetchFn: typeof fetch = fetch,
+) {
+  return api(fetchFn).put('/metamodel/metatypes/{id}/mention-before-go-live', {
+    path: { id: metatypeId },
+    body: { mentionableBeforeGoLive },
+    version,
+  })
+}
+
 /** PUT /metamodel/settings/reimport-policy with `If-Match` of the global setting; 412 for a stale version. */
 export function updateGlobalReimportSetting(setting: GlobalReimportSetting, version: number, fetchFn: typeof fetch = fetch) {
   return api(fetchFn).put('/metamodel/settings/reimport-policy', { body: { organizationMappings: setting }, version })

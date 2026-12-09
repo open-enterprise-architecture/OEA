@@ -15,14 +15,16 @@ const rendering = vi.hoisted(() => ({
 vi.mock('../state/mermaid', () => rendering)
 
 import type { ChapterReferenceTarget } from '../../../shared/state/chapterReference'
+import { detailsState } from '../../../shared/state/entityDetails'
+import type { MentionResolution, MentionResolver } from '../../../shared/state/entityMention'
 import MarkdownView from './MarkdownView.vue'
 
 const mounted: VueWrapper[] = []
 
-async function view(source: string, fetchFn?: typeof fetch, chapters?: ChapterReferenceTarget[]) {
+async function view(source: string, fetchFn?: typeof fetch, chapters?: ChapterReferenceTarget[], mentions?: MentionResolver, mentionContext?: { id: string; name: string }) {
   const router = testRouter()
   await router.push('/')
-  const wrapper = mount(MarkdownView, { props: { source, fetchFn, chapters }, global: { plugins: [ui, router] }, attachTo: document.body })
+  const wrapper = mount(MarkdownView, { props: { source, fetchFn, chapters, mentions, mentionContext }, global: { plugins: [ui, router] }, attachTo: document.body })
   mounted.push(wrapper)
   await flushPromises()
   return wrapper
@@ -189,6 +191,106 @@ describe('MarkdownView', () => {
       const wrapper = await view(`\`${reference('A')}\``, undefined, [target('Context')])
       expect(wrapper.find('[data-testid="chapter-reference"]').exists()).toBe(false)
       expect(wrapper.find('code').text()).toBe(reference('A'))
+    })
+  })
+
+  // spec repository/documentation-rendering "Entity mentions" (design D3 of us-073-entity-mentions)
+  describe('entity mentions', () => {
+    const DELTA = '0b9f1a52-6d2e-4c1e-9a53-5b6f3c2d7e81'
+    const mention = (name: string, target = 'entity:7') => `[[${name}#${target}]]`
+    const resolver = (known: Record<string, MentionResolution>): MentionResolver => (key) => known[key] ?? { status: 'pending' }
+    const resolved = (name: string, entityId: number | null = 7, deltaId: string | null = null): MentionResolution => ({ status: 'resolved', name, entityId, deltaId })
+
+    it('shows the current name of the entity as a button and not the name of the source', async () => {
+      const wrapper = await view(`See ${mention('CRM-System')}.`, undefined, undefined, resolver({ 'entity:7': resolved('Salesforce CRM') }))
+      expect(wrapper.get('[data-testid="entity-mention"]').text()).toBe('Salesforce CRM')
+      expect(wrapper.get('[data-testid="entity-mention"]').element.tagName).toBe('BUTTON')
+      expect(wrapper.text()).not.toContain('CRM-System')
+    })
+
+    it('opens the details of the entity with the button as opener on a click', async () => {
+      detailsState.stack = []
+      const wrapper = await view(mention('CRM-System'), undefined, undefined, resolver({ 'entity:7': resolved('Salesforce CRM') }))
+      const button = wrapper.get('[data-testid="entity-mention"]')
+      await button.trigger('click')
+      expect(detailsState.stack).toEqual([{ entityId: 7, name: 'Salesforce CRM' }])
+      expect(detailsState.opener).toBe(button.element)
+      detailsState.stack = []
+    })
+
+    it('opens the details in the state of the solution, a proposed entity by its delta', async () => {
+      detailsState.stack = []
+      const context = { id: 'solution-1', name: 'CRM Renewal' }
+      const wrapper = await view(
+        `${mention('A')} ${mention('Portal', `delta:${DELTA.toUpperCase()}`)}`,
+        undefined,
+        undefined,
+        resolver({ 'entity:7': resolved('CRM Cloud'), [`delta:${DELTA}`]: resolved('Customer Portal', null, DELTA) }),
+        context,
+      )
+      const buttons = wrapper.findAll('[data-testid="entity-mention"]')
+      expect(buttons.map((button) => button.text())).toEqual(['CRM Cloud', 'Customer Portal'])
+      await buttons[0]!.trigger('click')
+      expect(detailsState.stack).toEqual([{ entityId: 7, name: 'CRM Cloud', solution: context }])
+      await buttons[1]!.trigger('click')
+      expect(detailsState.stack).toEqual([{ deltaId: DELTA, name: 'Customer Portal', solution: context }])
+      detailsState.stack = []
+    })
+
+    it('opens a proposed entity that went live by its entity', async () => {
+      detailsState.stack = []
+      const wrapper = await view(mention('Portal', `delta:${DELTA}`), undefined, undefined, resolver({ [`delta:${DELTA}`]: resolved('Customer Portal', 12, null) }))
+      await wrapper.get('[data-testid="entity-mention"]').trigger('click')
+      expect(detailsState.stack).toEqual([{ entityId: 12, name: 'Customer Portal' }])
+      detailsState.stack = []
+    })
+
+    it.each([
+      ['a deleted target', { 'entity:7': { status: 'deleted' } as MentionResolution }],
+    ])('shows "[deleted]" in red without a button for %s', async (_label, known) => {
+      const wrapper = await view(mention('CRM-System'), undefined, undefined, resolver(known))
+      const deleted = wrapper.get('[data-testid="entity-mention-deleted"]')
+      expect(deleted.text()).toBe('[deleted]')
+      expect(deleted.classes()).toContain('text-error')
+      expect(wrapper.find('button').exists()).toBe(false)
+      expect(wrapper.text()).not.toContain('CRM-System')
+    })
+
+    it('shows the name of the source in muted style without an action while the name is pending', async () => {
+      const wrapper = await view(`${mention('CRM-System')} ${mention('CRM-System')}`, undefined, undefined, resolver({}))
+      const pending = wrapper.findAll('[data-testid="entity-mention-pending"]')
+      expect(pending.map((item) => item.text())).toEqual(['CRM-System', 'CRM-System'])
+      expect(pending[0]!.classes()).toContain('text-muted')
+      expect(wrapper.find('button').exists()).toBe(false)
+    })
+
+    it('shows the name of the source for a view without resolution', async () => {
+      const wrapper = await view(mention('CRM-System'))
+      expect(wrapper.get('[data-testid="entity-mention-pending"]').text()).toBe('CRM-System')
+    })
+
+    it('never puts markup of the name into the page', async () => {
+      const wrapper = await view(mention('<script>x</script>'), undefined, undefined, resolver({ 'entity:7': resolved('CRM-System') }))
+      expect(wrapper.get('[data-testid="entity-mention"]').text()).toBe('CRM-System')
+      expect(wrapper.html()).not.toContain('<script')
+      const pending = await view(mention('<img src=x onerror=alert(1)>'), undefined, undefined, resolver({}))
+      expect(pending.get('[data-testid="entity-mention-pending"]').text()).toBe('<img src=x onerror=alert(1)>')
+      expect(pending.find('img').exists()).toBe(false)
+    })
+
+    it('shows two mentions, one in a table cell, and the new name after the resolution changes', async () => {
+      const known: Record<string, MentionResolution> = { 'entity:7': resolved('One'), 'entity:9': resolved('Two', 9) }
+      const wrapper = await view(`${mention('a')} ${mention('b', 'entity:9')}\n\n| h |\n|---|\n| ${mention('c')} |`, undefined, undefined, resolver(known))
+      expect(wrapper.findAll('[data-testid="entity-mention"]').map((button) => button.text())).toEqual(['One', 'Two', 'One'])
+      expect(wrapper.find('td [data-testid="entity-mention"]').exists()).toBe(true)
+      await wrapper.setProps({ mentions: resolver({ 'entity:7': resolved('Renamed') }) })
+      expect(wrapper.findAll('[data-testid="entity-mention"]').map((button) => button.text())).toEqual(['Renamed', 'Renamed'])
+    })
+
+    it('leaves a mention in code as text', async () => {
+      const wrapper = await view(`\`${mention('A')}\``, undefined, undefined, resolver({ 'entity:7': resolved('Never') }))
+      expect(wrapper.find('[data-testid="entity-mention"]').exists()).toBe(false)
+      expect(wrapper.find('code').text()).toBe(mention('A'))
     })
   })
 })

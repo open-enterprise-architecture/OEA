@@ -814,7 +814,7 @@ export function metamodelApi(options: MetamodelApiOptions = {}): MetamodelApi {
     }
     // in import-only every content write is rejected; the re-import settings and the setting of
     // parallel changes stay (US-035, US-044)
-    const settings = sub === 'reimport-policy' || sub === 'parallel-changes' || kind === 'settings'
+    const settings = sub === 'reimport-policy' || sub === 'parallel-changes' || sub === 'mention-before-go-live' || kind === 'settings'
     if (state.configuration.editMode === 'import-only' && method !== 'GET' && !settings) {
       return problem(403, 'metamodel-locked')
     }
@@ -895,6 +895,14 @@ export function metamodelApi(options: MetamodelApiOptions = {}): MetamodelApi {
       }
       if (sub === 'parallel-changes') {
         stored.showParallelChanges = Boolean(body?.showInBaseline)
+        stored.version = (stored.version ?? 1) + 1
+        return json(detail(stored.id), 200, stored.version)
+      }
+      if (sub === 'mention-before-go-live') {
+        if (stored.isConnection) {
+          return problem(422, 'validation-failed', { invalidFields: ['mentionableBeforeGoLive'] })
+        }
+        stored.mentionableBeforeGoLive = Boolean(body?.mentionableBeforeGoLive)
         stored.version = (stored.version ?? 1) + 1
         return json(detail(stored.id), 200, stored.version)
       }
