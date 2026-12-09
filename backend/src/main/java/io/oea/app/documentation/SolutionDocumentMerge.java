@@ -229,7 +229,7 @@ public class SolutionDocumentMerge {
 		boolean plateau = this.store.solution(solutionId).orElseThrow().toPlateauId() != null;
 		for (Conflict conflict : plan.conflicts()) {
 			if (plateau) {
-				details.add(plateauDetail(plan, conflict));
+				details.add(rewritten(plateauDetail(plan, conflict)));
 				continue;
 			}
 			Chapter solution = DELETED_IN_SOLUTION.equals(conflict.kind()) ? null
@@ -239,10 +239,10 @@ public class SolutionDocumentMerge {
 					: (solution != null) ? repositoryChapterOf(solutionDocument(conflict), solution).orElse(null) : null;
 			Text base = (solution != null && solution.hasBase())
 					? new Text(solution.baseVersion(), solution.baseTitle(), solution.baseAlias(), solution.baseContent()) : null;
-			details.add(new ConflictDetail(conflict, base,
+			details.add(rewritten(new ConflictDetail(conflict, base,
 					(repo != null) ? new Text(repo.version(), repo.title(), repo.alias(), repo.content()) : null,
 					(solution != null) ? new Text(solution.version(), solution.title(), solution.alias(), solution.content())
-							: null));
+							: null)));
 		}
 		return details;
 	}
@@ -337,10 +337,12 @@ public class SolutionDocumentMerge {
 			Map<UUID, Chapter> sources = new HashMap<>();
 			this.store.chapters(document.id(), true).forEach((chapter) -> sources.put(chapter.id(), chapter));
 			Map<UUID, UUID> remap = remapped(merged);
+			Function<UUID, Integer> entities = (delta) -> createdEntities.containsKey(delta) ? createdEntities.get(delta)
+					: liveEntity(delta);
 			for (Node node : merged.nodes()) {
 				Chapter source = (node.source() != null) ? sources.get(node.source().id()) : null;
 				if (node.created()) {
-					String content = rewriteReferences(source.content(), remap);
+					String content = rewriteMentions(rewriteReferences(source.content(), remap), entities);
 					this.store.insertRepositoryChapter(node.id(), repositoryId, node.parentId(), node.templateId(),
 							source.title(), source.alias(), content, node.position(), source.updatedBy(), now);
 					this.store.insertRepositoryVersion(node.id(), 1, source.title(), source.alias(), content,
@@ -354,7 +356,7 @@ public class SolutionDocumentMerge {
 				RepositoryChapter repo = node.repo();
 				if (node.takeText()) {
 					Chapter source = sources.get(node.source().id());
-					String content = rewriteReferences(source.content(), remap);
+					String content = rewriteMentions(rewriteReferences(source.content(), remap), entities);
 					this.repository.updateChapter(repo.id(), source.title(), source.alias(), content,
 							source.updatedBy(), now);
 					this.store.insertRepositoryVersion(repo.id(), repo.version() + 1, source.title(), source.alias(),
@@ -443,7 +445,7 @@ public class SolutionDocumentMerge {
 				List<Chapter> chapters = this.store.chapters(other.id(), true);
 				Merged merged = mergePlateau(other, repository, state, chapters);
 				state = applyInMemory(state, merged, chapters,
-						new Writer(earlier, this.store.solutionName(earlier).orElse("")));
+						new Writer(earlier, this.store.solutionName(earlier).orElse("")), this::liveEntity);
 			}
 		}
 		return new DocumentPlan(summary, repository,
@@ -454,7 +456,13 @@ public class SolutionDocumentMerge {
 		boolean foreign = document.baseDocumentId() != null
 				&& (repository == null || !document.baseDocumentId().equals(repository.id()));
 		return mergePlateau(document.baseDocumentId() == null, foreign, source(document), chapters,
-				this.store.removed(document.id()), state, this.store::liveChaptersOf, this::repositoryChapterTaken);
+				this.store.removed(document.id()), state, this.store::liveChaptersOf, this::repositoryChapterTaken,
+				this::liveEntity);
+	}
+
+	/** The entity of a delta {@code new} that has gone live, {@code null} for any other delta. */
+	private Integer liveEntity(UUID deltaId) {
+		return this.store.entityOfNewDelta(deltaId).orElse(null);
 	}
 
 	/** Whether a chapter of any repository document has the ID; a chapter ID is unique across all documents. */
@@ -462,9 +470,10 @@ public class SolutionDocumentMerge {
 		return this.store.repositoryChapter(id).isPresent();
 	}
 
-	private static boolean same(RepositoryChapter chapter, ChapterText text) {
+	private static boolean same(RepositoryChapter chapter, ChapterText text, Function<UUID, Integer> entities) {
 		return chapter.title().equals(text.title()) && Objects.equals(chapter.alias(), text.alias())
-				&& Objects.equals(chapter.content(), text.content());
+				&& Objects.equals(rewriteMentions(chapter.content(), entities),
+						rewriteMentions(text.content(), entities));
 	}
 
 	private static ChapterText text(RepositoryChapter chapter) {
@@ -489,12 +498,20 @@ public class SolutionDocumentMerge {
 		return mergePlateau(seeded, foreign, source, sol, removed, state, liveOf, (id) -> false);
 	}
 
+	/** As above, without entities for the delta mentions. */
+	static Merged mergePlateau(boolean seeded, boolean foreign, Source source, List<Chapter> sol, List<Removed> removed,
+			State state, Function<UUID, List<UUID>> liveOf, Predicate<UUID> taken) {
+		return mergePlateau(seeded, foreign, source, sol, removed, state, liveOf, taken, (delta) -> null);
+	}
+
 	/**
 	 * As above; {@code taken} tells whether a chapter of any repository document has an ID, so that a created chapter
 	 * takes its reference ID as ID only where it is free (design D4 of us-131-chapter-cross-references).
+	 * {@code entities} gives the entity of a delta {@code new} that has gone live: the texts are compared in the form
+	 * the go-live writes, with the mentions of such a delta rewritten (design D7 of us-073-entity-mentions).
 	 */
 	static Merged mergePlateau(boolean seeded, boolean foreign, Source source, List<Chapter> sol, List<Removed> removed,
-			State state, Function<UUID, List<UUID>> liveOf, Predicate<UUID> taken) {
+			State state, Function<UUID, List<UUID>> liveOf, Predicate<UUID> taken, Function<UUID, Integer> entities) {
 		if (state == null) {
 			return created(sol, taken);
 		}
@@ -580,7 +597,7 @@ public class SolutionDocumentMerge {
 			draft.source = chapter;
 			draft.repo = match;
 			if (changed) {
-				if (!same(match, compare)) {
+				if (!same(match, compare, entities)) {
 					conflicts.add(new Found(CHANGED_IN_BOTH, chapter.id(), chapter.title(), match, true,
 							state.writers().get(match.id())));
 				}
@@ -612,7 +629,7 @@ public class SolutionDocumentMerge {
 				continue;
 			}
 			if (gone.baseTitle() != null
-					&& !same(match, new ChapterText(gone.baseTitle(), gone.baseAlias(), gone.baseContent()))) {
+					&& !same(match, new ChapterText(gone.baseTitle(), gone.baseAlias(), gone.baseContent()), entities)) {
 				conflicts.add(new Found(DELETED_IN_SOLUTION,
 						(gone.baseChapterId() != null) ? gone.baseChapterId() : gone.sourceChapterId(), match.title(),
 						match, true, state.writers().get(match.id())));
@@ -667,8 +684,48 @@ public class SolutionDocumentMerge {
 		return out.toString();
 	}
 
+	private static final Pattern DELTA_MENTION = Pattern
+		.compile("#delta:([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\\]\\]");
+
+	/**
+	 * Rewrites the entity mentions of a text that name a delta {@code new} with an entity from {@code #delta:<uuid>]]}
+	 * to {@code #entity:<id>]]} (design D7 of us-073-entity-mentions). The text is not parsed as Markdown; only that
+	 * shape is replaced, also in code. A delta without an entity stays unchanged.
+	 */
+	static String rewriteMentions(String content, Function<UUID, Integer> entities) {
+		if (content == null || !content.contains("#delta:")) {
+			return content;
+		}
+		Matcher matcher = DELTA_MENTION.matcher(content);
+		StringBuilder out = new StringBuilder();
+		while (matcher.find()) {
+			Integer entity = entities.apply(UUID.fromString(matcher.group(1).toLowerCase(java.util.Locale.ROOT)));
+			matcher.appendReplacement(out,
+					Matcher.quoteReplacement((entity != null) ? "#entity:" + entity + "]]" : matcher.group()));
+		}
+		matcher.appendTail(out);
+		return out.toString();
+	}
+
+	/** The conflict with its texts in the form the go-live writes. */
+	private ConflictDetail rewritten(ConflictDetail detail) {
+		return new ConflictDetail(detail.conflict(), rewritten(detail.base()), rewritten(detail.repository()),
+				rewritten(detail.solution()));
+	}
+
+	private Text rewritten(Text text) {
+		return (text != null) ? new Text(text.version(), text.title(), text.alias(),
+				rewriteMentions(text.content(), this::liveEntity)) : null;
+	}
+
 	/** The state after an earlier solution of the plateau is applied to it, each chapter with the solution that wrote it. */
 	static State applyInMemory(State state, Merged merged, List<Chapter> sol, Writer writer) {
+		return applyInMemory(state, merged, sol, writer, (delta) -> null);
+	}
+
+	/** As above, with the entities of the deltas that have gone live (see {@link #rewriteMentions}). */
+	static State applyInMemory(State state, Merged merged, List<Chapter> sol, Writer writer,
+			Function<UUID, Integer> entities) {
 		Map<UUID, Chapter> solById = new HashMap<>();
 		sol.forEach((chapter) -> solById.put(chapter.id(), chapter));
 		Map<UUID, Writer> writers = new HashMap<>();
@@ -683,7 +740,8 @@ public class SolutionDocumentMerge {
 			if (node.created()) {
 				Chapter source = solById.get(node.source().id());
 				next.add(new RepositoryChapter(node.id(), node.parentId(), node.templateId(), source.title(), source.alias(),
-						node.position(), 1, rewriteReferences(source.content(), remap)));
+						node.position(), 1,
+						rewriteMentions(rewriteReferences(source.content(), remap), entities)));
 				writers.put(node.id(), writer);
 				createdFrom.put(node.id(),
 						(source.sourceChapterId() != null) ? source.sourceChapterId() : source.id());
@@ -693,7 +751,8 @@ public class SolutionDocumentMerge {
 				Chapter source = node.takeText() ? solById.get(node.source().id()) : null;
 				next.add(new RepositoryChapter(repo.id(), node.parentId(), repo.templateId(),
 						(source != null) ? source.title() : repo.title(), (source != null) ? source.alias() : repo.alias(),
-						node.position(), repo.version(), (source != null) ? rewriteReferences(source.content(), remap) : repo.content()));
+						node.position(), repo.version(), (source != null) ? rewriteMentions(rewriteReferences(source.content(), remap), entities)
+								: repo.content()));
 				if (source != null) {
 					writers.put(repo.id(), writer);
 				}

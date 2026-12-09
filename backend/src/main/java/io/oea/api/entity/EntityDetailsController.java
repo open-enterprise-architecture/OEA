@@ -8,12 +8,17 @@ import io.oea.api.generated.model.EntityConnectionOtherEnd;
 import io.oea.api.generated.model.EntityConnectionPage;
 import io.oea.api.generated.model.EntityDetails;
 import io.oea.api.generated.model.EntityDiagramUsage;
+import io.oea.api.generated.model.DeltaEntityName;
 import io.oea.api.generated.model.EntityDiagramUsagePage;
+import io.oea.api.generated.model.EntityName;
+import io.oea.api.generated.model.EntityNameList;
+import io.oea.api.generated.model.EntityNameQuery;
 import io.oea.api.generated.model.PageMeta;
 import io.oea.api.generated.model.ViewpointNotation;
 import io.oea.app.entitydetails.EntityViewException;
 import io.oea.app.entitydetails.EntityViews;
 import io.oea.app.security.OeaPrincipal;
+import io.oea.app.solution.EntityMentions;
 import io.oea.app.solution.SolutionEntityDetails;
 import io.oea.config.security.OeaAuthentication;
 import java.time.ZoneOffset;
@@ -37,9 +42,12 @@ public class EntityDetailsController implements EntityDetailsApi {
 
 	private final SolutionEntityDetails solutionDetails;
 
-	public EntityDetailsController(EntityViews views, SolutionEntityDetails solutionDetails) {
+	private final EntityMentions mentions;
+
+	public EntityDetailsController(EntityViews views, SolutionEntityDetails solutionDetails, EntityMentions mentions) {
 		this.views = views;
 		this.solutionDetails = solutionDetails;
+		this.mentions = mentions;
 	}
 
 	/** No example responses are rendered. */
@@ -65,6 +73,17 @@ public class EntityDetailsController implements EntityDetailsApi {
 			.target(EntityViewMapper.end(details.target()))
 			.connectionCounts(EntityViewMapper.counts(details.connectionCounts()))
 			.diagramCount(details.diagramCount()));
+	}
+
+	@Override
+	public ResponseEntity<EntityNameList> resolveEntityNames(EntityNameQuery query) {
+		EntityMentions.Names names = this.mentions.resolve(query.getIds(), query.getDeltaIds(), query.getSolutionId());
+		return ResponseEntity.ok(new EntityNameList(
+				names.entities().stream().map((entity) -> new EntityName(entity.id(), entity.name())).toList(),
+				names.deltas()
+					.stream()
+					.map((delta) -> new DeltaEntityName(delta.deltaId(), delta.name(), delta.entityId()))
+					.toList()));
 	}
 
 	@Override

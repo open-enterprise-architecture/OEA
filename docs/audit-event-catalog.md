@@ -657,6 +657,17 @@ The setting "Show parallel changes in the baseline" of a metatype was changed ([
 | Target | `metatype`, ID of the metatype |
 | Details | `before`, `after` (`true`, `false`) |
 
+### `metamodel.metatype-mention-before-go-live-changed`
+
+The setting "Mentionable before go-live" of an element metatype was changed ([US-073](../requirements/user-stories/US-073-entity-mention-autocomplete.md), owner decision 2026-12-07). Listed under the kind `metatype` of the metamodel changes.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `change` / `info` / `success` |
+| Actor | the metamodel administrator |
+| Target | `metatype`, ID of the metatype |
+| Details | `before`, `after` (`true`, `false`) |
+
 ### `metamodel.reimport-policy-changed`
 
 The global or a per-metatype setting for organization mappings at a package re-import was changed.

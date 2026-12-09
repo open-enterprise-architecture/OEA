@@ -45,6 +45,7 @@ import io.oea.app.solution.SolutionDeltas;
 import io.oea.app.solution.SolutionDiff;
 import io.oea.app.solution.SolutionEntityDetails;
 import io.oea.api.EntityViewMapper;
+import io.oea.app.solution.EntityMentions;
 import io.oea.app.solution.OpenIssues;
 import io.oea.app.solution.SolutionGoLive;
 import io.oea.app.solution.SolutionLandscape;
@@ -81,9 +82,12 @@ public class SolutionController implements SolutionsApi {
 
 	private final SolutionEntityDetails entityDetails;
 
+	private final EntityMentions mentions;
+
 	public SolutionController(Solutions solutions, SolutionLandscape landscape, SolutionDeltas deltas,
 			SolutionDeltaReads reads, SolutionDiff diff, SolutionGoLive goLive, OpenIssues openIssues,
-			SolutionEntityDetails entityDetails) {
+			SolutionEntityDetails entityDetails, EntityMentions mentions) {
+		this.mentions = mentions;
 		this.entityDetails = entityDetails;
 		this.openIssues = openIssues;
 		this.solutions = solutions;
@@ -302,6 +306,21 @@ public class SolutionController implements SolutionsApi {
 			.changedBy((changedBy != null) ? new io.oea.api.generated.model.SolutionEntityDetailsChangedBy(
 					changedBy.solutionId(), changedBy.name()) : null)
 			.deltaId(details.deltaId()));
+	}
+
+	@Override
+	public ResponseEntity<io.oea.api.generated.model.SolutionMentionTargetPage> searchSolutionMentionTargets(UUID id,
+			String q, Integer page, Integer pageSize) {
+		EntityMentions.TargetPage result = this.mentions.search(id, q, (page != null) ? page : 0,
+				(pageSize != null) ? pageSize : 50);
+		return ResponseEntity.ok(new io.oea.api.generated.model.SolutionMentionTargetPage(result.items()
+			.stream()
+			.map((target) -> new io.oea.api.generated.model.SolutionMentionTarget(target.entityId(), target.deltaId(),
+					target.name(),
+					new io.oea.api.generated.model.MetatypeSummary(target.metatypeId(), target.metatypeName(),
+							(target.metatypeAbbreviation() != null) ? target.metatypeAbbreviation() : "")))
+			.toList(), new io.oea.api.generated.model.PageMeta(result.page(), result.pageSize(),
+					Math.toIntExact(result.totalElements()), result.totalPages())));
 	}
 
 	@Override

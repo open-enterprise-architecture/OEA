@@ -381,3 +381,98 @@ export const ChapterReferenceSuggestion: Story = {
     await expect(within(list).getAllByTestId('chapter-suggestion')[0]).toHaveAttribute('aria-selected', 'true')
   },
 }
+
+const PORTAL_DELTA = '5a000000-0000-4000-8000-0000000000e2'
+const GONE_ENTITY = 9
+const MENTIONED = { id: 7, name: 'CRM Cloud' }
+
+/** The endpoints of the entity mentions on top of a documentation API: the names of the IDs and the search of the `[[` list. */
+function withMentionApi(base: typeof fetch, planned = false): typeof fetch {
+  const respond = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  const application = { id: 'f0000000-0000-4000-8000-000000000001', name: 'Application', abbreviation: 'APP' }
+  const logical = { id: 'f0000000-0000-4000-8000-000000000002', name: 'Logical Application', abbreviation: 'LA' }
+  return (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost')
+    if (url.pathname === '/api/v1/views/entities/names') {
+      const body = JSON.parse(String(init?.body)) as { ids?: number[]; deltaIds?: string[] }
+      return respond({
+        entities: (body.ids ?? []).filter((id) => id === MENTIONED.id).map(() => ({ id: MENTIONED.id, name: planned ? 'CRM Cloud' : 'CRM-System' })),
+        deltas: (body.deltaIds ?? []).filter((id) => planned && id === PORTAL_DELTA).map((deltaId) => ({ deltaId, name: 'Customer Portal', entityId: null })),
+      })
+    }
+    if (url.pathname.endsWith('/mention-targets') || url.pathname === '/api/v1/views/entities') {
+      const items = [
+        { entityId: 7, deltaId: null, id: 7, name: planned ? 'CRM Cloud' : 'CRM-System', metatype: application, childCount: 0, parentEntityId: null },
+        { entityId: null, deltaId: PORTAL_DELTA, id: 0, name: 'Customer Portal', metatype: logical, childCount: 0, parentEntityId: null },
+      ].filter((item) => planned || item.entityId !== null)
+      return respond({ items, page: { page: 0, pageSize: 10, totalElements: items.length, totalPages: 1 } })
+    }
+    return base(input, init)
+  }) as typeof fetch
+}
+
+function withMentions(): ReturnType<typeof crmChapters> {
+  const chapters = crmChapters()
+  chapters[0]!.content = [
+    `The CRM works with [[CRM-System#entity:${MENTIONED.id}]] and the planned [[Customer Portal#delta:${PORTAL_DELTA}]].`,
+    '',
+    `An earlier version named [[Old Billing#entity:${GONE_ENTITY}]], which was deleted.`,
+  ].join('\n')
+  return chapters
+}
+
+/** Entity mentions (US-073): a button with the current name that opens the details, and "[deleted]" in red without a button. */
+export const EntityMentions: Story = {
+  args: { id: String(DOC_ENTITY), collectionId: DOC_COLLECTION, fetchFn: withMentionApi(documentationApi({ me: ME_DOC_READER, chapters: withMentions() }).fetch) },
+  play: async ({ canvasElement }) => {
+    session.me = undefined
+    const canvas = within(canvasElement)
+    const view = await canvas.findByTestId('markdown-view')
+    await waitFor(() => expect(within(view).getAllByTestId('entity-mention')).toHaveLength(1))
+    await expect(within(view).getByTestId('entity-mention')).toHaveTextContent('CRM-System')
+    await expect(within(view).getAllByTestId('entity-mention-deleted')).toHaveLength(2)
+    await expect(within(view).getAllByTestId('entity-mention-deleted')[0]).toHaveTextContent('[deleted]')
+  },
+}
+
+/** In the state of a solution the names are the planned ones and a proposed entity is a mention by its delta. */
+export const EntityMentionsInSolution: Story = {
+  args: {
+    solutionId: SOLUTION_ID,
+    id: String(DOC_ENTITY),
+    collectionId: DOC_COLLECTION,
+    fetchFn: withMentionApi(solutionDocumentationApi({ chapters: withMentions(), me: ME_DOC_READER }).fetch, true),
+  },
+  play: async ({ canvasElement }) => {
+    session.me = undefined
+    const canvas = within(canvasElement)
+    const view = await canvas.findByTestId('markdown-view')
+    await waitFor(() => expect(within(view).getAllByTestId('entity-mention')).toHaveLength(2))
+    await expect(within(view).getAllByTestId('entity-mention').map((badge) => badge.textContent)).toEqual(['CRM Cloud', 'Customer Portal'])
+    await expect(within(view).getAllByTestId('entity-mention-deleted')).toHaveLength(1)
+  },
+}
+
+/** Typing `[[` in a chapter of a solution opens the list of the entities of its state and its mentionable proposals. */
+export const EntityMentionSearch: Story = {
+  args: {
+    solutionId: SOLUTION_ID,
+    id: String(DOC_ENTITY),
+    collectionId: DOC_COLLECTION,
+    fetchFn: withMentionApi(solutionDocumentationApi({ chapters: withMentions() }).fetch, true),
+  },
+  play: async ({ canvasElement }) => {
+    session.me = undefined
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('guiding-question')).toBeInTheDocument()
+    const editor = canvasElement.querySelector<HTMLElement>('.ProseMirror')!
+    await waitFor(() => expect(within(editor).getAllByTestId('entity-mention')).toHaveLength(3))
+    await userEvent.click(editor)
+    await userEvent.keyboard(' See [[[[C')
+    const list = await within(document.body).findByTestId('mention-suggestions')
+    await waitFor(() => expect(within(list).getAllByTestId('mention-suggestion')).toHaveLength(2))
+    await expect(within(list).getAllByTestId('mention-suggestion')[0]).toHaveTextContent('CRM Cloud')
+    await expect(within(list).getAllByTestId('mention-suggestion')[0]).toHaveAttribute('aria-selected', 'true')
+    await expect(within(list).getAllByTestId('mention-suggestion')[1]).toHaveTextContent('proposed')
+  },
+}
