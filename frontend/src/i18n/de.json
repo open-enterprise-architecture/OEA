@@ -676,6 +676,13 @@
       "on": "In der Ausgangslage gezeigt",
       "off": "In der Ausgangslage nicht gezeigt"
     },
+    "mentionBeforeGoLive": {
+      "title": "Erwähnungen",
+      "hint": "Die vorgeschlagenen Entitäten dieses Typs anbieten, wenn die Dokumentation einer Lösung mit [[ Entitäten erwähnt, vor dem Go-live der Lösung. Die Entitäten des Repositorys werden immer angeboten.",
+      "label": "Vor dem Go-live erwähnbar",
+      "on": "Vorgeschlagene Entitäten werden angeboten",
+      "off": "Vorgeschlagene Entitäten werden nicht angeboten"
+    },
     "solutionDecisions": {
       "title": "Aktive Lösungen nutzen diese Werte",
       "intro": "Entscheide für jede Lösung, ob die Änderung dort auch gilt oder ob die Lösung die Eigenschaft bis zu ihrem Go-live behält.",
@@ -2287,6 +2294,12 @@
     "reference": {
       "deleted": "[gelöschtes Kapitel]",
       "list": "Kapitel zum Verweisen"
+    },
+    "mention": {
+      "deleted": "[gelöscht]",
+      "list": "Entitäten zum Erwähnen",
+      "searchFailed": "Suche fehlgeschlagen",
+      "proposed": "vorgeschlagen"
     },
     "versions": {
       "title": "Versionen von „{title}“",

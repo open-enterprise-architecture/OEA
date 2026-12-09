@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { repositoryAdapter, solutionAdapter, type DocumentationAdapter, type PageChapter, type PageDocument } from '../api/documentationAdapter'
-import { fetchEntityDetails, fetchSolutionEntityDetails } from '../../../shared/api/entityDetails'
+import { fetchEntityDetails, fetchSolutionEntityDetails, searchEntities } from '../../../shared/api/entityDetails'
 import {
   ALIAS_PATTERN,
   DOCUMENTATION_LIMITS,
@@ -15,6 +15,7 @@ import { rateLimitMessage, type Rejection } from '../../../shared/api/problem'
 import {
   discardSolutionDocument,
   fetchSolutionEntityDocuments,
+  searchSolutionMentionTargets,
   startSolutionDocument,
   type SolutionDocumentSource,
   type SolutionEntityDocumentList,
@@ -27,7 +28,9 @@ import ChapterTree from '../components/ChapterTree.vue'
 import AssignSubjectDialog from '../components/AssignSubjectDialog.vue'
 import MarkdownView from '../components/MarkdownView.vue'
 import VersionsPanel from '../components/VersionsPanel.vue'
-import { useEntityDetails } from '../../../shared/state/entityDetails'
+import { useEntityDetails, type SolutionContext } from '../../../shared/state/entityDetails'
+import { MENTION_SUGGESTIONS, type MentionItem, type MentionSearch } from '../../../shared/state/entityMention'
+import { useMentionNames } from '../state/mentionNames'
 import { currentLanguage } from '../../../i18n'
 import { resetCapabilities } from '../state/rendering/capabilities'
 import { refreshSession, session } from '../../../shared/state/session'
@@ -49,6 +52,10 @@ import { refreshSession, session } from '../../../shared/state/session'
 // shows the notice "Changed in <solution> since the copy". A document whose subject left the baseline is opened by its ID
 // (route `/solutions/{id}/documents/{documentId}`), is marked "No longer in the baseline" and can be assigned to another
 // entity or discarded.
+//
+// Entity mentions `[[name#entity:<id>]]` (US-073; design D2 and D3 of us-073-entity-mentions) show the current name of the
+// entity; typing `[[` in the editor searches the entities. In the state of a solution the names, the details and the search
+// are those of the solution, including the entities it proposes; with "Show repository state" they are those of the repository.
 const props = defineProps<{ id?: string; deltaId?: string; solutionId?: string; documentId?: string; collectionId?: string; fetchFn?: typeof fetch }>()
 const { t } = useI18n()
 const router = useRouter()
@@ -88,6 +95,11 @@ const startFailure = ref(false)
 const chosenSource = ref<string>()
 const assigning = ref(false)
 
+/** the solution whose state the names and the details of the mentions are in; none for the repository document and its state */
+const mentionContext = computed<SolutionContext | undefined>(() =>
+  props.solutionId !== undefined && !repositoryShown.value ? { id: props.solutionId, name: solutionName.value } : undefined,
+)
+const mentionNames = useMentionNames({ solutionId: () => mentionContext.value?.id, fetchFn: props.fetchFn })
 const adapter = computed<DocumentationAdapter | undefined>(() => {
   if (props.solutionId !== undefined && solutionDocumentId.value !== undefined && !repositoryShown.value) {
     return solutionAdapter(props.solutionId, solutionDocumentId.value, props.fetchFn)
@@ -95,6 +107,18 @@ const adapter = computed<DocumentationAdapter | undefined>(() => {
   return entityId.value !== undefined && props.collectionId !== undefined ? repositoryAdapter(entityId.value, props.collectionId, props.fetchFn) : undefined
 })
 const editingSolution = computed(() => adapter.value?.kind === 'solution')
+/** the search of the `[[` list: the entities of the solution's state and its mentionable proposals, or the active entities */
+const mentionSearch = computed<MentionSearch>(() => async (query, signal) => {
+  const asItem = (entityId: number | null, deltaId: string | null, name: string, metatype: string): MentionItem => ({ entityId, deltaId, name, metatype })
+  if (editingSolution.value && props.solutionId !== undefined) {
+    const outcome = await searchSolutionMentionTargets(props.solutionId, query, { pageSize: MENTION_SUGGESTIONS, signal }, props.fetchFn)
+    if (!outcome.ok) throw new Error('search failed')
+    return outcome.value.items.map((item) => asItem(item.entityId, item.deltaId, item.name, item.metatype.name))
+  }
+  const outcome = await searchEntities(query, { pageSize: MENTION_SUGGESTIONS, signal }, props.fetchFn)
+  if (!outcome.ok) throw new Error('search failed')
+  return outcome.value.items.map((item) => asItem(item.id, null, item.name, item.metatype.name))
+})
 /** the documents of predecessor-plateau solutions the start can copy, for this collection */
 const sources = computed<SolutionDocumentSource[]>(() => {
   const item = listing.value?.documents.find((candidate) => candidate.collectionId === collection.value && candidate.origin === 'repository')
@@ -110,6 +134,12 @@ const selected = computed(() => tree.value.find((node) => node.id === selectedId
 /** the chapters of the shown document in the order of the tree: what chapter references resolve against and the `{{` list offers */
 const referenceTargets = computed<ChapterReferenceTarget[]>(() =>
   tree.value.map((node) => ({ referenceId: node.referenceId, id: node.id, title: node.title, alias: node.alias ?? null })),
+)
+// the names of the mentions of what the page shows: the chapter as loaded, and the text in the editor
+watch(
+  () => [chapter.value?.content, draft.value.content, mentionContext.value?.id] as const,
+  ([loaded, edited]) => void mentionNames.request([loaded ?? '', edited]),
+  { immediate: true },
 )
 const dirty = computed(
   () =>
@@ -597,8 +627,8 @@ const subjectReason = computed(() =>
               <span class="font-medium">{{ t('documentation.chapter.guiding') }}:</span> {{ chapter.prompt }}
             </p>
 
-            <ChapterEditor v-if="writable" :key="editorKey" v-model="draft.content" :editable="true" :chapters="referenceTargets" :fetch-fn="fetchFn" @navigate="select" />
-            <MarkdownView v-else :source="chapter.content" :chapters="referenceTargets" :fetch-fn="fetchFn" @navigate="select" />
+            <ChapterEditor v-if="writable" :key="editorKey" v-model="draft.content" :editable="true" :chapters="referenceTargets" :mention-search="mentionSearch" :mentions="mentionNames.resolve" :mention-revision="mentionNames.revision.value" :mention-context="mentionContext" :fetch-fn="fetchFn" @navigate="select" />
+            <MarkdownView v-else :source="chapter.content" :chapters="referenceTargets" :mentions="mentionNames.resolve" :mention-context="mentionContext" :fetch-fn="fetchFn" @navigate="select" />
 
             <div class="flex flex-wrap items-center gap-2">
               <template v-if="writable">
@@ -623,6 +653,9 @@ const subjectReason = computed(() =>
       :chapter-version="chapter.version"
       :writable="writable"
       :chapters="referenceTargets"
+      :mentions="mentionNames.resolve"
+      :mention-context="mentionContext"
+      :request-mentions="mentionNames.request"
       :fetch-fn="fetchFn"
       @navigate="select"
       @restored="restored"

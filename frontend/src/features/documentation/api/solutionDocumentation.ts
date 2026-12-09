@@ -26,6 +26,7 @@ export type DocumentationConflictKind = components['schemas']['DocumentationConf
 export type DocumentChapterVersionPage = components['schemas']['DocumentChapterVersionPage']
 export type DocumentChapterVersion = components['schemas']['DocumentChapterVersion']
 export type NewSolutionChapter = components['schemas']['DocumentChapterCreate']
+export type SolutionMentionTargetPage = components['schemas']['SolutionMentionTargetPage']
 
 /**
  * What a resolution merges against: the repository version in a project solution, the state token of the conflict in a
@@ -253,5 +254,22 @@ export function resolveDocumentationConflict(
     path: { id: solutionId, documentId, chapterId },
     body: resolution,
     version,
+  })
+}
+
+/**
+ * GET /solutions/{id}/mention-targets: one page of the entities of the state of the solution and the proposed entities of a
+ * mentionable metatype, whose name contains the term (design D2 of us-073-entity-mentions).
+ */
+export function searchSolutionMentionTargets(
+  solutionId: string,
+  term: string,
+  options: { pageSize?: number; signal?: AbortSignal } = {},
+  fetchFn: typeof fetch = fetch,
+): Promise<Outcome<SolutionMentionTargetPage>> {
+  return api(fetchFn).get('/solutions/{id}/mention-targets', {
+    path: { id: solutionId },
+    signal: options.signal,
+    query: { q: term.trim().length > 0 ? term.trim() : undefined, pageSize: options.pageSize ?? 10 },
   })
 }

@@ -1032,6 +1032,15 @@ components:
                 Whether the baseline of a solution marks entities of this metatype that another
                 active solution changes (`updateMetatypeParallelChanges`, US-044); default false,
                 not inherited
+            mentionableBeforeGoLive:
+              type: boolean
+              description: |
+                Whether the search for entity mentions in a solution document offers the proposed
+                entities (deltas `new`) of this element metatype before the go-live
+                (`updateMetatypeMentionBeforeGoLive`, US-073); default false, not inherited, element
+                metatypes only. In a package an element metatype may carry it: the first import sets
+                it, a re-import keeps the value of the instance; on a connection metatype of a
+                package it makes the package invalid
             sourcePackage:
               oneOf:
                 - $ref: '#/components/schemas/SourcePackage'
@@ -1222,6 +1231,14 @@ components:
         showInBaseline:
           type: boolean
           description: Whether the baseline of a solution marks entities of the metatype that another active solution changes (US-044)
+
+    MetatypeMentionBeforeGoLive:
+      type: object
+      required: [mentionableBeforeGoLive]
+      properties:
+        mentionableBeforeGoLive:
+          type: boolean
+          description: Whether proposed entities of the element metatype can be mentioned in the documentation of their solution before the go-live (US-073)
 
     ReimportPolicy:
       type: object
@@ -3248,6 +3265,72 @@ components:
         items:
           type: array
           items: { $ref: '#/components/schemas/DiagramEntity' }
+        page: { $ref: '#/components/schemas/PageMeta' }
+
+    EntityNameQuery:
+      type: object
+      description: |
+        The entity IDs and delta IDs to resolve, together 1 to 200 (checked by the service,
+        400 otherwise); with `solutionId` in the state of that solution
+      properties:
+        ids:
+          type: array
+          maxItems: 200
+          items: { type: integer, format: int32, minimum: 1, maximum: 2147483647 }
+        deltaIds:
+          type: array
+          maxItems: 200
+          items: { type: string, format: uuid }
+        solutionId: { type: string, format: uuid }
+
+    EntityName:
+      type: object
+      required: [id, name]
+      properties:
+        id:   { type: integer, minimum: 1 }
+        name: { type: string }
+
+    DeltaEntityName:
+      type: object
+      required: [deltaId, name, entityId]
+      properties:
+        deltaId:  { type: string, format: uuid }
+        name:     { type: string }
+        entityId:
+          type: [integer, 'null']
+          minimum: 1
+          description: The entity of the delta once it has gone live, else `null` (a proposed entity)
+
+    EntityNameList:
+      type: object
+      required: [entities, deltas]
+      properties:
+        entities:
+          type: array
+          description: By ID
+          items: { $ref: '#/components/schemas/EntityName' }
+        deltas:
+          type: array
+          description: By delta ID
+          items: { $ref: '#/components/schemas/DeltaEntityName' }
+
+    SolutionMentionTarget:
+      type: object
+      description: An entity or a proposed entity of a solution that a mention can name; exactly one of `entityId` and `deltaId` is set
+      required: [entityId, deltaId, name, metatype]
+      properties:
+        entityId: { type: [integer, 'null'], minimum: 1 }
+        deltaId:  { type: [string, 'null'], format: uuid }
+        name:     { type: string }
+        metatype: { $ref: '#/components/schemas/MetatypeSummary' }
+
+    SolutionMentionTargetPage:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/SolutionMentionTarget' }
         page: { $ref: '#/components/schemas/PageMeta' }
 
     # ── Entity details (change us-066-lineage-view) ────────────────────────────
@@ -8434,6 +8517,42 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /solutions/{id}/mention-targets:
+    get:
+      operationId: searchSolutionMentionTargets
+      summary: Search the entities a solution document can mention (US-073)
+      description: |
+        One page of what the search for entity mentions (`[[`) offers in the documentation of the
+        solution, by name ignoring case, then ID: the element entities of the content of the
+        solution (the baseline with the solution's own deltas applied, a retiring entity included)
+        with their planned names, and the proposed entities (deltas `new` of the solution and, in
+        plateau mode, of a solution of a predecessor plateau that is in its content) whose element
+        metatype is "mentionable before go-live" (`updateMetatypeMentionBeforeGoLive`). `q` is a
+        part of the name, compared ignoring case (`%` and `_` literal), at most 255 characters;
+        `pageSize` 1 to 200, `page` from 0, else 400. 404 for an unknown solution. Read only, not
+        audited.
+      tags: [Solutions]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - name: q
+          in: query
+          description: Part of the name, compared ignoring case; blank means no filter
+          schema: { type: string, maxLength: 255 }
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PageSizeParam'
+      responses:
+        '200':
+          description: One page of mention targets
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SolutionMentionTargetPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /solutions/{id}/entity-details:
     get:
       operationId: getSolutionEntityDetails
@@ -10533,6 +10652,42 @@ paths:
               schema: { $ref: '#/components/schemas/DiagramValidationProblem' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /views/entities/names:
+    post:
+      operationId: resolveEntityNames
+      summary: Names of entities and proposed entities by ID (entity mentions, US-073)
+      description: |
+        The current name of each resolvable entity ID and delta ID, for the rendering of entity
+        mentions. Without `solutionId`: the active entities, elements and connections, with their
+        repository names, and the deltas `new` that have gone live with the name and ID of their
+        active entity. With `solutionId`: the entities of the content of the solution with their
+        names in its state (a renamed entity with its planned name, a retiring one included), the
+        proposed entities of the solution and of a solution of a predecessor plateau with their
+        proposed names, and a delta that has gone live as its entity. An ID that cannot be resolved
+        (unknown, deleted, not in the content, a delta that was removed or has not gone live
+        without `solutionId`) is left out; a duplicate is answered once. `ids` and `deltaIds`
+        together hold 1 to 200 items, an ID is 1 to 2147483647, else 400; 404 for an unknown
+        solution. No property values are returned. A `POST` because 200 IDs do not fit a query
+        string; read only, not audited.
+      tags: [Entity Details]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EntityNameQuery' }
+      responses:
+        '200':
+          description: The names of the IDs that could be resolved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EntityNameList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   # ╔═════════════════════════════════════════════════════════════════════════╗
   # ║  DATA LINEAGE (UC-08, US-065; change us-065-lineage-model-and-query)    ║
   # ╚═════════════════════════════════════════════════════════════════════════╝
@@ -11874,6 +12029,45 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/MetatypeParallelChanges' }
+      responses:
+        '200':
+          description: Metatype with the new setting
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MetatypeDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /metamodel/metatypes/{id}/mention-before-go-live:
+    put:
+      operationId: updateMetatypeMentionBeforeGoLive
+      summary: Set whether proposed entities of a metatype can be mentioned before the go-live
+      description: |
+        Whether the search for entity mentions (`[[`) in the documentation of a solution offers
+        the proposed entities of this element metatype (US-073, owner decision 2026-12-07); the
+        entities of the repository are always offered. Possible for every scope and while the
+        metamodel is locked; not inherited; a re-import never changes it. A connection metatype
+        answers 422 naming `mentionableBeforeGoLive`. Raises the version of the metatype and is
+        audited as `metamodel.metatype-mention-before-go-live-changed`.
+      tags: [Metamodel]
+      x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MetatypeMentionBeforeGoLive' }
       responses:
         '200':
           description: Metatype with the new setting

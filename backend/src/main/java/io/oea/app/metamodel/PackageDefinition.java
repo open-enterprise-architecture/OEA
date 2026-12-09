@@ -59,15 +59,24 @@ public record PackageDefinition(String packageId, String version, String publish
 	 * @param allowedTargets allowed targets of a connection metatype
 	 * @param composition the connection metatype of the automatic composition (US-135); at most one
 	 * @param architectureLayerId the layer of the package the metatype has, or {@code null}
+	 * @param mentionableBeforeGoLive whether proposed entities of the (element) metatype can be mentioned before the
+	 *        go-live (US-073); set by the first import only
 	 */
 	public record Metatype(UUID id, String name, String abbreviation, boolean connection, int sortOrder,
 			UUID baseMetatypeId, List<Mapping> mappings, List<UUID> allowedSources, List<UUID> allowedTargets,
-			boolean composition, UUID architectureLayerId) {
+			boolean composition, UUID architectureLayerId, boolean mentionableBeforeGoLive) {
+
+		public Metatype(UUID id, String name, String abbreviation, boolean connection, int sortOrder,
+				UUID baseMetatypeId, List<Mapping> mappings, List<UUID> allowedSources, List<UUID> allowedTargets,
+				boolean composition, UUID architectureLayerId) {
+			this(id, name, abbreviation, connection, sortOrder, baseMetatypeId, mappings, allowedSources,
+					allowedTargets, composition, architectureLayerId, false);
+		}
 
 		public Metatype(UUID id, String name, String abbreviation, boolean connection, int sortOrder,
 				UUID baseMetatypeId, List<Mapping> mappings, List<UUID> allowedSources, List<UUID> allowedTargets) {
 			this(id, name, abbreviation, connection, sortOrder, baseMetatypeId, mappings, allowedSources,
-					allowedTargets, false, null);
+					allowedTargets, false, null, false);
 		}
 
 	}
