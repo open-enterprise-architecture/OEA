@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-Dxh6kD9_.js";import{Bi as t,Ri as n,Vi as r,zi as i}from"./mermaid.core-DERNVsV4.js";var a;function o(){return(o=e((()=>{r(),i(),a=(e,r)=>t.lang.round(n.parse(e)[r])})))()}export{o as n,a as t};

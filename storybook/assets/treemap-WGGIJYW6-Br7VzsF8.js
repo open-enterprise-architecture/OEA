@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-Dxh6kD9_.js";import{Y as t,c as n,l as r}from"./mermaid-parser.core-C3p_UeFi.js";function i(){return(i=e((()=>{r(),t()})))()}i();export{n as createTreemapServices};

@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-Dxh6kD9_.js";import{Ki as t,qi as n}from"./mermaid.core-DERNVsV4.js";var r;function i(){return(i=e((()=>{n(),r=class{constructor(e){this.init=e,this.records=this.init()}static{t(this,`ImperativeState`)}reset(){this.records=this.init()}}})))()}export{i as n,r as t};

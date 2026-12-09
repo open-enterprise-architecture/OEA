@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-Dxh6kD9_.js";import{F as t,I as n,Y as r}from"./mermaid-parser.core-C3p_UeFi.js";function i(){return(i=e((()=>{n(),r()})))()}i();export{t as createInfoServices};

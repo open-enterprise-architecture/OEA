@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-Dxh6kD9_.js";import{C as t,Y as n,w as r}from"./mermaid-parser.core-C3p_UeFi.js";function i(){return(i=e((()=>{r(),n()})))()}i();export{t as createRailroadServices};
