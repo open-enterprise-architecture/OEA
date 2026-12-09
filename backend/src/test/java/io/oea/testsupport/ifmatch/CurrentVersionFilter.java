@@ -95,7 +95,7 @@ public class CurrentVersionFilter extends OncePerRequestFilter implements Applic
 			Rule.of("PUT", "/metamodel/labels/" + ANY, "SELECT version FROM metamodel_label_versions WHERE locale = ?", 1),
 			Rule.of("PUT|DELETE", "/metamodel/configurations/" + UUID, CONFIGURATION_SQL, 1),
 			Rule.of("PUT|DELETE", "/metamodel/metatypes/" + UUID, "SELECT version FROM metatypes WHERE id = ?::uuid", 1),
-			Rule.of("PUT", "/metamodel/metatypes/" + UUID + "/(?:reimport-policy|parallel-changes)",
+			Rule.of("PUT", "/metamodel/metatypes/" + UUID + "/(?:reimport-policy|parallel-changes|mention-before-go-live)",
 					"SELECT version FROM metatypes WHERE id = ?::uuid", 1),
 			Rule.of("POST", "/metamodel/metatypes/" + UUID + "/property-mappings",
 					"SELECT version FROM metatypes WHERE id = ?::uuid", 1),

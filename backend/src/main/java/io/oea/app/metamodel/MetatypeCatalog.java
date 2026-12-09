@@ -108,7 +108,8 @@ public class MetatypeCatalog {
 			String sourcePackageId, String sourcePackageVersion, UUID baseMetatypeId, String reimportPolicy,
 			String effectiveReimportPolicy, UUID architectureLayerId, String architectureLayerName, List<Mapping> mappings,
 			int version,
-			List<Constraint> constraints, UUID configId, boolean showParallelChanges, boolean composition) {
+			List<Constraint> constraints, UUID configId, boolean showParallelChanges, boolean composition,
+			boolean mentionableBeforeGoLive) {
 	}
 
 	/** An allowed source or target of a connection metatype (us-036-connection-metatypes D2). */
@@ -117,7 +118,7 @@ public class MetatypeCatalog {
 
 	private record Row(UUID id, String name, String abbreviation, boolean connection, int sortOrder, String scope,
 			String sourcePackageId, String sourcePackageVersion, UUID baseMetatypeId, String reimportPolicy,
-			int version, UUID configId, boolean showParallelChanges, boolean composition) {
+			int version, UUID configId, boolean showParallelChanges, boolean composition, boolean mentionableBeforeGoLive) {
 	}
 
 	/** The metatypes of the instance configuration. */
@@ -185,7 +186,8 @@ public class MetatypeCatalog {
 					metatype.baseMetatypeId(), metatype.reimportPolicy(), metatype.effectiveReimportPolicy(),
 					metatype.architectureLayerId(), metatype.architectureLayerName(), List.copyOf(mappings), metatype.version(),
 					metatype.constraints(),
-					metatype.configId(), metatype.showParallelChanges(), metatype.composition()));
+					metatype.configId(), metatype.showParallelChanges(), metatype.composition(),
+					metatype.mentionableBeforeGoLive()));
 		}
 		return result;
 	}
@@ -265,7 +267,7 @@ public class MetatypeCatalog {
 			rows.put(row.id(), new Row(row.id(), row.name(), row.abbreviation(), row.connection(), row.sortOrder(),
 					row.scope(), row.sourcePackageId(), row.sourcePackageVersion(), row.baseMetatypeId(),
 					row.reimportPolicy(), row.version(), row.configId(), row.showParallelChanges(),
-					row.composition()));
+					row.composition(), row.mentionableBeforeGoLive()));
 		}
 		Map<UUID, UUID> bases = new HashMap<>();
 		rows.values().stream().filter((row) -> row.baseMetatypeId() != null)
@@ -302,7 +304,7 @@ public class MetatypeCatalog {
 					row.reimportPolicy(), policies.get(row.id()), layerIds.get(row.id()), layerNames.get(layerIds.get(row.id())),
 					List.copyOf(mappings),
 					row.version(), List.copyOf(constraints.getOrDefault(row.id(), List.of())), row.configId(),
-					row.showParallelChanges(), row.composition()));
+					row.showParallelChanges(), row.composition(), row.mentionableBeforeGoLive()));
 		}
 		return metatypes;
 	}

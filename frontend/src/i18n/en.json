@@ -676,6 +676,13 @@
       "on": "Shown in the baseline",
       "off": "Not shown in the baseline"
     },
+    "mentionBeforeGoLive": {
+      "title": "Mentions",
+      "hint": "Offer the proposed entities of this type when the documentation of a solution mentions entities with [[, before the solution goes live. The entities of the repository are always offered.",
+      "label": "Mentionable before go-live",
+      "on": "Proposed entities are offered",
+      "off": "Proposed entities are not offered"
+    },
     "solutionDecisions": {
       "title": "Active solutions use these values",
       "intro": "Decide for each solution whether the change applies there too, or whether the solution keeps the property until its go-live.",
@@ -2287,6 +2294,12 @@
     "reference": {
       "deleted": "[deleted chapter]",
       "list": "Chapters to refer to"
+    },
+    "mention": {
+      "deleted": "[deleted]",
+      "list": "Entities to mention",
+      "searchFailed": "Search failed",
+      "proposed": "proposed"
     },
     "versions": {
       "title": "Versions of \"{title}\"",

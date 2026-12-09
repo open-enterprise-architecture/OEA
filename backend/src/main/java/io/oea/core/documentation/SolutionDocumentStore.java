@@ -181,6 +181,15 @@ public class SolutionDocumentStore {
 				solutionId).stream().findFirst();
 	}
 
+	/** The entity of a delta {@code new} that has gone live; empty for any other delta (design D7 of us-073-entity-mentions). */
+	public Optional<Integer> entityOfNewDelta(UUID deltaId) {
+		return this.jdbc
+			.queryForList("SELECT entity_id FROM entity_deltas WHERE id = ? AND delta_type = 'new' AND entity_id IS NOT NULL",
+					Integer.class, deltaId)
+			.stream()
+			.findFirst();
+	}
+
 	/** The type of the delta of the solution for the entity; empty without one. */
 	public Optional<String> deltaTypeOn(UUID solutionId, int entityId) {
 		return this.jdbc

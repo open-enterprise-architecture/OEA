@@ -34,6 +34,7 @@ import io.oea.api.generated.model.MetatypeDetailAllOfConnectionConstraints;
 import io.oea.api.generated.model.MetatypePropertyMapping;
 import io.oea.api.generated.model.MetatypePropertyMappingWrite;
 import io.oea.api.generated.model.MetatypePropertyMappingWriteDefaultValue;
+import io.oea.api.generated.model.MetatypeMentionBeforeGoLive;
 import io.oea.api.generated.model.MetatypeParallelChanges;
 import io.oea.api.generated.model.MetatypeReimportPolicy;
 import io.oea.api.generated.model.MetatypeSummary;
@@ -58,6 +59,7 @@ import io.oea.app.metamodel.LineageModels;
 import io.oea.app.metamodel.OrganizationModels;
 import io.oea.app.metamodel.PropertyDefinitions;
 import io.oea.app.metamodel.PropertyMappings;
+import io.oea.app.metamodel.MentionSettings;
 import io.oea.app.metamodel.ParallelChangeSettings;
 import io.oea.app.metamodel.ReimportPolicies;
 import io.oea.app.security.OeaPrincipal;
@@ -105,6 +107,8 @@ public class MetamodelController implements MetamodelApi {
 
 	private final ParallelChangeSettings parallelChanges;
 
+	private final MentionSettings mentionSettings;
+
 	private final ArchitectureLayers layers;
 
 	private final OrganizationModels organizationModels;
@@ -116,13 +120,14 @@ public class MetamodelController implements MetamodelApi {
 	public MetamodelController(MetatypeCatalog catalog, MetatypeEditing metatypes, PropertyDefinitions properties,
 			PropertyMappings mappings, ReimportPolicies policies, MetamodelLabels labels,
 			AllowedConnections allowedConnections, MetamodelConfigurations configurations, MetamodelChanges changes,
-			ParallelChangeSettings parallelChanges, ArchitectureLayers layers, OrganizationModels organizationModels,
+			ParallelChangeSettings parallelChanges, MentionSettings mentionSettings, ArchitectureLayers layers, OrganizationModels organizationModels,
 			LineageModels lineageModels, DocumentCollections documentCollections) {
 		this.documentCollections = documentCollections;
 		this.organizationModels = organizationModels;
 		this.lineageModels = lineageModels;
 		this.layers = layers;
 		this.parallelChanges = parallelChanges;
+		this.mentionSettings = mentionSettings;
 		this.configurations = configurations;
 		this.changes = changes;
 		this.labels = labels;
@@ -398,6 +403,14 @@ public class MetamodelController implements MetamodelApi {
 	}
 
 	@Override
+	public ResponseEntity<MetatypeDetail> updateMetatypeMentionBeforeGoLive(UUID id, String ifMatch,
+			MetatypeMentionBeforeGoLive metatypeMentionBeforeGoLive) {
+		this.mentionSettings.update(principal(), id, metatypeMentionBeforeGoLive.getMentionableBeforeGoLive(),
+				IfMatch.expectedVersion(ifMatch));
+		return versioned(metatype(this.catalog.get(id)));
+	}
+
+	@Override
 	public ResponseEntity<AllowedConnectionResult> getAllowedConnections(UUID sourceMetatypeId,
 			UUID targetMetatypeId) {
 		List<AllowedConnectionResultOptionsInner> options = this.allowedConnections
@@ -652,7 +665,8 @@ public class MetamodelController implements MetamodelApi {
 							(constraint.allowed().abbreviation() != null) ? constraint.allowed().abbreviation() : "")))
 				.toList())
 			.configId(metatype.configId())
-			.showParallelChanges(metatype.showParallelChanges());
+			.showParallelChanges(metatype.showParallelChanges())
+			.mentionableBeforeGoLive(metatype.mentionableBeforeGoLive());
 	}
 
 	/** The locale of a query parameter, {@code null} without one; another value than {@link DocumentLocale} gives 400. */

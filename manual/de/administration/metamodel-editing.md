@@ -2,7 +2,7 @@
 title: Metamodell bearbeiten
 covers:
   screens: [SCR-030, SCR-031]
-  stories: [US-075, US-076, US-032, US-057, US-034, US-035, US-036, US-037, US-135, US-090, US-091, US-092, US-093, US-137, US-140, US-154, US-156, US-070]
+  stories: [US-075, US-076, US-032, US-057, US-034, US-035, US-036, US-037, US-135, US-090, US-091, US-092, US-093, US-137, US-140, US-154, US-156, US-070, US-073]
 ---
 
 # Metamodell bearbeiten
@@ -239,7 +239,7 @@ Pflegt deine Organisation ihr Metamodell in einem versionierten Repository und i
 
 1. Schalte in *Einstellungen* *Metamodell sperren (Änderungen nur per Paketimport)* ein.
 2. Solange das Metamodell gesperrt ist, zeigt jeder Bereich den Hinweis *Metamodell gesperrt*, und nichts kann angelegt, geändert oder gelöscht werden: Entitätstypen, Zuordnungen, Eigenschaften, Werte, Kategorien und Übersetzungen. Über die API wird eine solche Änderung mit `403` abgelehnt (`metamodel-locked`), unabhängig von deinen Berechtigungen.
-3. Paketimporte funktionieren weiter (siehe [Metamodell-Pakete](./metamodel-packages)), ebenso die Einstellungen für den erneuten Import und die Einstellung der parallelen Änderungen.
+3. Paketimporte funktionieren weiter (siehe [Metamodell-Pakete](./metamodel-packages)), ebenso die Einstellungen für den erneuten Import, die Einstellung der parallelen Änderungen und die Einstellung der Erwähnungen vor dem Go-live.
 
 Zum Entsperren schaltest du die Einstellung wieder aus. Nur die Metamodell-Administration (`metamodel:write`) schaltet den Sperrmodus, und jedes Umschalten wird im Audit-Trail festgehalten (`metamodel.edit-mode-changed`).
 
@@ -260,6 +260,18 @@ Entfernen beim erneuten Import löscht die Werte wie oben beschrieben.
 - Sie funktioniert auch für eingebaute und importierte Entitätstypen und bei gesperrtem Metamodell. Ein erneuter Import des Pakets behält sie.
 - Ein Subtyp hat seine eigene Einstellung; er folgt nicht seinem Basistyp.
 - Sie wirkt nur auf die Markierung in der Ausgangslage; die Warnungen an den Änderungen selbst erscheinen immer.
+
+## Erwähnungen vor dem Go-live {#mention-before-go-live}
+
+In der Dokumentation einer Entität erwähnt `[[` andere Entitäten (siehe [Entitäten dokumentieren](../usage/entity-documentation#eine-andere-entitat-erwahnen)). In der Dokumentation einer Lösung bietet die Liste auch die Entitäten an, die die Lösung vorschlägt, wenn ihr Entitätstyp es erlaubt. Das schaltest du pro Elementtyp ein: in seiner Detailansicht unter *Erwähnungen* mit *Vor dem Go-live erwähnbar*.
+
+- Sie ist für jeden Entitätstyp aus, bis du sie einschaltest, auch für neue und importierte. Schalte sie zum Beispiel für einen Planungstyp wie *Logische Anwendung* ein und lass sie für *Anwendung* aus; eine Entität eines anderen Typs kann erwähnt werden, sobald die Lösung in Betrieb ist.
+- Sie gibt es nur für Elementtypen; ein Verbindungstyp hat diese Einstellung nicht (`422` über die API).
+- Sie funktioniert auch für eingebaute und importierte Entitätstypen und bei gesperrtem Metamodell.
+- Ein Paket kann die Einstellung an einem Elementtyp mitbringen (`mentionableBeforeGoLive`): Der erste Import setzt sie, ein erneuter Import behält deine Wahl.
+- Ein Subtyp hat seine eigene Einstellung; er folgt nicht seinem Basistyp.
+- Schaltest du sie aus, verschwinden die vorgeschlagenen Entitäten des Typs aus der Liste; bereits geschriebene Erwähnungen funktionieren weiter.
+- Jede Änderung erhöht die Version des Entitätstyps und wird im Audit festgehalten (`metamodel.metatype-mention-before-go-live-changed`).
 
 ## Änderungen nachvollziehen {#tracing-changes}
 
@@ -304,7 +316,7 @@ curl "${auth[@]}" -X PUT "$OEA/metamodel/labels/de" -H 'Content-Type: applicatio
 - Ablehnungen nutzen die Problemtypen `name-taken`, `read-only-metatype`, `in-use` (mit der Anzahl der Entitäten in `count`), `conflict` und `validation-failed` (mit `invalidFields`).
 - Ein Label-Schlüssel nennt das Element über seine Kennung: `metatype.{id}.name`, `property-category.{id}.name`, `property-def.{id}.label`, `enum-value.{id}.label` oder `architecture-layer.{id}.name`; ein leerer Text entfernt dein Label, und ein unbekannter Schlüssel lehnt die ganze Änderung ab.
 - Verbindungstypen werden mit `"isConnection": true` und den Listen `allowedSourceMetatypeIds` und `allowedTargetMetatypeIds` angelegt; `GET /metamodel/allowed-connections?sourceMetatypeId=…&targetMetatypeId=…` beantwortet, welche Verbindungstypen zwei Entitätstypen in welcher Richtung verbinden dürfen.
-- `GET /metamodel/metatypes/{id}/property-mappings?includeHistory=true` listet alle Einträge der Zuordnungen mit ihrem `state`. Die Einstellungen für den erneuten Import sind `PUT /metamodel/settings/reimport-policy` und `PUT /metamodel/metatypes/{id}/reimport-policy`. `PUT /metamodel/metatypes/{id}/parallel-changes` mit `{"showInBaseline": true}` und `If-Match` setzt die Markierung paralleler Änderungen; der Entitätstyp zeigt sie als `showParallelChanges`, und die Änderung wird als `metamodel.metatype-parallel-changes-changed` festgehalten.
+- `GET /metamodel/metatypes/{id}/property-mappings?includeHistory=true` listet alle Einträge der Zuordnungen mit ihrem `state`. Die Einstellungen für den erneuten Import sind `PUT /metamodel/settings/reimport-policy` und `PUT /metamodel/metatypes/{id}/reimport-policy`. `PUT /metamodel/metatypes/{id}/parallel-changes` mit `{"showInBaseline": true}` und `If-Match` setzt die Markierung paralleler Änderungen; der Entitätstyp zeigt sie als `showParallelChanges`, und die Änderung wird als `metamodel.metatype-parallel-changes-changed` festgehalten. `PUT /metamodel/metatypes/{id}/mention-before-go-live` mit `{"mentionableBeforeGoLive": true}` und `If-Match` setzt die Einstellung der Erwähnungen eines Elementtyps; der Entitätstyp zeigt sie als `mentionableBeforeGoLive`, und die Änderung wird als `metamodel.metatype-mention-before-go-live-changed` festgehalten.
 - Schichten: `GET /metamodel/architecture-layers` listet sie in ihrer Reihenfolge mit `metatypeCount` und `version` (Berechtigung `entity:read` oder `metamodel:write`); `POST /metamodel/architecture-layers` mit `{"name": "Business"}` legt eine am Ende an, und `PUT /metamodel/architecture-layers/{id}` mit `{"name": "Business", "sortOrder": 0}` benennt sie um und verschiebt sie. `PUT` und `DELETE` brauchen `If-Match` (`428` ohne, `412` bei einer alten Version) und antworten mit `409`: `read-only-metatype` bei einer Schicht eines Pakets, `in-use` (mit der Anzahl der Entitätstypen in `count`) bei einer Schicht, die Entitätstypen haben, und `name-taken` bei einem vergebenen Namen. Ein Name mit mehr als 100 Zeichen, ein leerer Name und die 21. Schicht ergeben `422`. Ein Entitätstyp trägt seine Schicht als `architectureLayerId` (`null` für keine) und, schreibgeschützt, `architectureLayerName`; eine unbekannte ID ergibt `422` mit `architectureLayerId`. Audit-Ereignisse: `metamodel.layer-created`, `metamodel.layer-updated` und `metamodel.layer-deleted`, aufgelistet von `GET /metamodel/changes?kind=layer`.
 - Jede Änderung schreibt ein Audit-Ereignis, zum Beispiel `metamodel.metatype-updated`, `metamodel.mapping-deleted` mit der Anzahl der betroffenen Entitäten, `metamodel.mapping-effective`, wenn ein Eintrag wirksam wird, oder `metamodel.labels-changed`.
 - `GET /metamodel/configurations` listet die Konfiguration der Instanz und die Erweiterungen mit ihrem `editMode`. `PUT /metamodel/configurations/{id}` mit `{"name": "Instance metamodel", "editMode": "import-only"}` und `If-Match` sperrt eine Konfiguration; `gui-and-import` entsperrt sie.

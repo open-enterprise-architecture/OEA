@@ -2,7 +2,7 @@
 identifier: metamodel-configuration
 name_de: Metamodell-Konfiguration
 name_en: Metamodel Configuration
-version: 1.17.0
+version: 1.18.0
 status: draft
 maturity: initial
 owner_role: Business Engineer
@@ -97,6 +97,7 @@ Changes to the configuration are versioned and recorded in the audit log.
 | extends | string | optional | null | must be a valid EntityType; no cycles; in a package an EntityType of the same package or a built-in one | Base type (`metatypes.base_metatype_id`); the EntityType inherits the property mappings of all its base types (BR-26); null = no parent type |
 | reimportOrganizationMappings | enum | required | `inherit` | `[inherit, keep, remove]`; writable for every scope, never changed by a re-import | Per-type setting whether a package re-import removes organization mappings; `inherit` follows the base type, then the global setting (BR-28) |
 | showParallelChanges | boolean | required | false | writable for every scope with `metamodel:write`, also in `import-only`; never changed by a re-import; not inherited | Whether the baseline of a solution marks entities of this type that another active solution changes (`metatypes.show_parallel_changes`, US-044, owner decision 2026-11-13) |
+| mentionableBeforeGoLive | boolean | required | false | element types only (422 for a connection type); writable for every scope with `metamodel:write`, also in `import-only`; set by the first import of a package, kept by a re-import; not inherited | Whether the search for entity mentions (`[[`) in the documentation of a solution offers the proposed entities of this type before the go-live (`metatypes.mentionable_before_go_live`, US-073, owner decision 2026-12-07) |
 | description | string | optional | | max. 1000 characters | Business description of the type |
 | properties | PropertyDefinition[] | required | [] | | Type-specific attributes |
 | relations | RelationDefinition[] | required | [] | | Allowed relations to other types |
@@ -485,3 +486,4 @@ Version 1.16.0 (change `us-065-lineage-model-and-query`, owner decisions 2026-11
 | 1.15.0 | 2026-11-27 | Change us-075-lane-assignments | The organization model setting (six nullable parts, version) and the package section `organizationModel` that fills the unset parts |
 | 1.16.0 | 2026-11-28 | Change us-065-lineage-model-and-query | The lineage model setting (five nullable parts, version) and the package section `lineageModel` that fills the unset parts |
 | 1.17.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Versions of the property visibility, the override roles, the person metatype, the history visibility and the labels per language (V60); `If-Match` is required on all writes of the metamodel (ADR-052) |
+| 1.18.0 | 2026-12-07 | Change us-073-entity-mentions | `mentionableBeforeGoLive` per element EntityType: the search for entity mentions offers the proposed entities of the type before the go-live, off by default, not inherited, kept by a re-import (owner decision 2026-12-07) |

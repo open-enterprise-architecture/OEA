@@ -501,7 +501,7 @@ public class PackageImporter {
 		if (existing.isEmpty()) {
 			this.metatypeStore.insertImported(metatype.id(), INSTANCE_CONFIGURATION, wanted.name(), abbreviation,
 					metatype.connection(), metatype.sortOrder(), definition.packageId(), definition.version(),
-					metatype.composition(), metatype.architectureLayerId());
+					metatype.composition(), metatype.architectureLayerId(), metatype.mentionableBeforeGoLive());
 			return "created";
 		}
 		this.metatypeStore.updateImported(metatype.id(), wanted.name(), abbreviation, metatype.connection(),
