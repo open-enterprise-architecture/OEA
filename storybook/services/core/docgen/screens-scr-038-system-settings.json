@@ -53,15 +53,15 @@
             "description": "the test of the Draw.io editor, which loads it in a frame",
             "tags": [],
             "required": false,
-            "type": "((url: string) => Promise<DrawioTestResult>) | undefined",
+            "type": "((url: string, entitySearch: boolean) => Promise<DrawioTestResult>) | undefined",
             "schema": {
               "kind": "enum",
-              "type": "((url: string) => Promise<DrawioTestResult>) | undefined",
+              "type": "((url: string, entitySearch: boolean) => Promise<DrawioTestResult>) | undefined",
               "schema": [
                 "undefined",
                 {
                   "kind": "event",
-                  "type": "(url: string): Promise<DrawioTestResult>"
+                  "type": "(url: string, entitySearch: boolean): Promise<DrawioTestResult>"
                 }
               ]
             },
@@ -349,18 +349,18 @@
           "description": "the test of the Draw.io editor, which loads it in a frame",
           "type": {
             "name": "other",
-            "value": "((url: string) => Promise<DrawioTestResult>) | undefined",
+            "value": "((url: string, entitySearch: boolean) => Promise<DrawioTestResult>) | undefined",
             "required": false
           },
           "table": {
             "type": {
-              "summary": "((url: string) => Promise<DrawioTestResult>)"
+              "summary": "((url: string, entitySearch: boolean) => Promise<DrawioTestResult>)"
             },
             "category": "props"
           }
         }
       },
-      "apiDescription": "## Props\n\n```\nexport type SystemSettingsPageProps = {\n  fetchFn?: { (input: RequestInfo | URL, init?: RequestInit): Promise<Response>; (input: string | Request | URL, init?: RequestInit | undefined): Promise<Response>; } | undefined;\n  /** reloads the page after a changed Draw.io URL */\n  reload?: (() => void);\n  /** the test of the Draw.io editor, which loads it in a frame */\n  drawioTest?: ((url: string) => Promise<DrawioTestResult>);\n}\n```",
+      "apiDescription": "## Props\n\n```\nexport type SystemSettingsPageProps = {\n  fetchFn?: { (input: RequestInfo | URL, init?: RequestInit): Promise<Response>; (input: string | Request | URL, init?: RequestInit | undefined): Promise<Response>; } | undefined;\n  /** reloads the page after a changed Draw.io URL */\n  reload?: (() => void);\n  /** the test of the Draw.io editor, which loads it in a frame */\n  drawioTest?: ((url: string, entitySearch: boolean) => Promise<DrawioTestResult>);\n}\n```",
       "renderer": "vue3"
     }
   }

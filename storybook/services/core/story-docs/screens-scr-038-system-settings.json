@@ -11,6 +11,11 @@
           "description": "Both services configured, as an operator of the Compose setup does it.",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
+        "screens-scr-038-system-settings--entity-search": {
+          "id": "screens-scr-038-system-settings--entity-search",
+          "name": "Entity Search",
+          "description": "The entity search switch needs a Draw.io URL, and its test also checks the plugin (US-077, change us-077-drawio-entity-search)."
+        },
         "screens-scr-038-system-settings--nothing-configured": {
           "id": "screens-scr-038-system-settings--nothing-configured",
           "name": "Nothing Configured",

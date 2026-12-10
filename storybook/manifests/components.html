@@ -620,7 +620,7 @@
 <header>
   <div class="wrap">
     <h1>Manifest Debugger</h1>
-    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/37 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">37/37 infos</a><span class="filter-pill ok" aria-disabled="true">341 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">309/341 incomplete snippets</a></div>
+    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/37 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">37/37 infos</a><span class="filter-pill ok" aria-disabled="true">342 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">309/342 incomplete snippets</a></div>
   </div>
 </header>
 <main>
@@ -7139,7 +7139,7 @@ export type StartPageProps = {
       <div class="badges">
         <label for="c-36-screens-scr-038-system-settings-props" class="badge ok as-toggle">API description</label>
         <label for="c-36-screens-scr-038-system-settings-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-36-screens-scr-038-system-settings-stories" class="badge ok as-toggle">7 stories · 6 incomplete</label>
+        <label for="c-36-screens-scr-038-system-settings-stories" class="badge ok as-toggle">8 stories · 6 incomplete</label>
         
         
       </div>
@@ -7187,7 +7187,7 @@ export type SystemSettingsPageProps = {
   /** reloads the page after a changed Draw.io URL */
   reload?: (() =&gt; void);
   /** the test of the Draw.io editor, which loads it in a frame */
-  drawioTest?: ((url: string) =&gt; Promise&lt;DrawioTestResult&gt;);
+  drawioTest?: ((url: string, entitySearch: boolean) =&gt; Promise&lt;DrawioTestResult&gt;);
 }
 ```</code></pre>
           </div>
@@ -7209,6 +7209,16 @@ export type SystemSettingsPageProps = {
               <div class="hint">Both services configured, as an operator of the Compose setup does it.</div>
               
               <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Entity Search</span>
+                <span class="badge ok">story ok</span>
+              </div>
+              
+              <div class="hint">The entity search switch needs a Draw.io URL, and its test also checks the plugin (US-077, change us-077-drawio-entity-search).</div>
+              
+              
             </div>
             <div class="note ok">
               <div class="row">
