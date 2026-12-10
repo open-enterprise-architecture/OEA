@@ -37,7 +37,7 @@ function api(options: DocumentationApiOptions = {}, rendering: RenderingApiOptio
   const renderings = renderingApi(rendering)
   return ((input: RequestInfo | URL, init?: RequestInit) => {
     const path = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost').pathname
-    if (path.startsWith('/api/v1/rendering/')) return renderings(input, init)
+    if (path.startsWith('/api/v1/rendering/') || path === '/api/v1/documentation/spell-check' || path === '/api/v1/me/preferences/spell-checking') return renderings(input, init)
     return path.includes('/diagrams') ? diagrams(input, init) : documentation(input, init)
   }) as typeof fetch
 }
@@ -474,5 +474,83 @@ export const EntityMentionSearch: Story = {
     await expect(within(list).getAllByTestId('mention-suggestion')[0]).toHaveTextContent('CRM Cloud')
     await expect(within(list).getAllByTestId('mention-suggestion')[0]).toHaveAttribute('aria-selected', 'true')
     await expect(within(list).getAllByTestId('mention-suggestion')[1]).toHaveTextContent('proposed')
+  },
+}
+
+/** A chapter with a spelling mistake, a grammar mistake and a style hint. */
+function withMistakes() {
+  const chapters = crmChapters()
+  chapters[0]!.content = 'Das ist ein Fehlr. Er gehen zur Arbeit, das klingt stilvoll.'
+  return chapters
+}
+
+/**
+ * Spell checking (US-082, change us-082-spell-checking): with a LanguageTool server the editor underlines spelling in red,
+ * grammar in blue and style in gray after a pause; a click opens the category, the message and the suggestions; the toolbar
+ * has the switch, the menu and, when the server does not answer, the indicator.
+ */
+export const SpellChecking: Story = {
+  args: args({ me: ME_DOC_WRITER, chapters: withMistakes() }, { spellChecking: true }),
+  play: async ({ canvasElement }) => {
+    session.me = undefined
+    const canvas = within(canvasElement)
+    await canvas.findByTestId('chapter-tree')
+    await canvas.findByTestId('spell-toggle')
+    const editor = canvasElement.querySelector<HTMLElement>('.ProseMirror')!
+    await waitFor(() => expect(canvasElement.querySelectorAll('.oea-spell')).toHaveLength(3), { timeout: 4000 })
+    await expect(editor).toHaveAttribute('spellcheck', 'true')
+    await expect(canvasElement.querySelector('.oea-spell-spelling')).toHaveTextContent('Fehlr')
+    await expect(canvasElement.querySelector('.oea-spell-grammar')).toHaveTextContent('gehen')
+    await expect(canvasElement.querySelector('.oea-spell-style')).toHaveTextContent('stilvoll')
+    await expect(canvas.getByTestId('spell-toggle')).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(canvasElement.querySelector<HTMLElement>('.oea-spell-spelling')!)
+    const popover = await canvas.findByTestId('spell-popover')
+    await expect(within(popover).getByTestId('spell-category')).toHaveTextContent('Spelling')
+    await expect(within(popover).getByTestId('spell-suggestion')).toHaveTextContent('Fehler')
+  },
+}
+
+/** The suggestion replaces the text and the underline is gone. */
+export const SpellCheckingSuggestion: Story = {
+  args: args({ me: ME_DOC_WRITER, chapters: withMistakes() }, { spellChecking: true }),
+  play: async ({ canvasElement }) => {
+    session.me = undefined
+    const canvas = within(canvasElement)
+    await canvas.findByTestId('chapter-tree')
+    await waitFor(() => expect(canvasElement.querySelectorAll('.oea-spell-spelling')).toHaveLength(1), { timeout: 4000 })
+    await userEvent.click(canvasElement.querySelector<HTMLElement>('.oea-spell-spelling')!)
+    await userEvent.click(await canvas.findByTestId('spell-suggestion', {}, { timeout: 4000 }))
+    const editor = canvasElement.querySelector<HTMLElement>('.ProseMirror')!
+    await waitFor(() => expect(editor).toHaveTextContent('Das ist ein Fehler.'))
+    await expect(canvasElement.querySelector('.oea-spell-spelling')).toBeNull()
+  },
+}
+
+/** The server does not answer: no error, the browser check stays, and the toolbar shows the indicator. */
+export const SpellCheckingUnavailable: Story = {
+  args: args(
+    { me: ME_DOC_WRITER, chapters: withMistakes() },
+    { spellChecking: true, spellCheck: () => new Response(JSON.stringify({ type: 'urn:oea:problem:spell-checking-failed', title: 'x', status: 502, reason: 'unreachable' }), { status: 502, headers: { 'Content-Type': 'application/problem+json' } }) },
+  ),
+  play: async ({ canvasElement }) => {
+    session.me = undefined
+    const canvas = within(canvasElement)
+    await canvas.findByTestId('chapter-tree')
+    await expect(await canvas.findByTestId('spell-unavailable', {}, { timeout: 4000 })).toHaveAttribute('aria-label', 'Extended spell checking is unavailable')
+    await expect(canvasElement.querySelector('.ProseMirror')).toHaveAttribute('spellcheck', 'true')
+    await expect(canvasElement.querySelectorAll('.oea-spell')).toHaveLength(0)
+  },
+}
+
+/** The person switched the check off: no request, no underline, `spellcheck="false"`. */
+export const SpellCheckingOff: Story = {
+  args: args({ me: { ...ME_DOC_WRITER, spellChecking: { enabled: false, styleHints: true, language: null } }, chapters: withMistakes() }, { spellChecking: true }),
+  play: async ({ canvasElement }) => {
+    session.me = undefined
+    const canvas = within(canvasElement)
+    await canvas.findByTestId('chapter-tree')
+    await expect(await canvas.findByTestId('spell-toggle')).toHaveAttribute('aria-pressed', 'false')
+    await expect(canvasElement.querySelector('.ProseMirror')).toHaveAttribute('spellcheck', 'false')
+    await expect(canvasElement.querySelectorAll('.oea-spell')).toHaveLength(0)
   },
 }

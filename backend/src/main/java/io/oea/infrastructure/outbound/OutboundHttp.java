@@ -33,7 +33,7 @@ import org.apache.hc.client5.http.ssl.ClientTlsStrategyBuilder;
 import org.apache.hc.core5.http.ContentType;
 import org.apache.hc.core5.http.Header;
 import org.apache.hc.core5.http.HttpEntity;
-import org.apache.hc.core5.http.io.entity.StringEntity;
+import org.apache.hc.core5.http.io.entity.ByteArrayEntity;
 import org.apache.hc.core5.util.Timeout;
 import org.springframework.stereotype.Component;
 
@@ -94,6 +94,18 @@ public class OutboundHttp {
 	 * @throws OutboundFailure with the reason of the refusal or failure
 	 */
 	public byte[] postText(URI uri, String body, Collection<String> allowedHosts, String expectedType) {
+		return post(uri, ContentType.create("text/plain", StandardCharsets.UTF_8), body.getBytes(StandardCharsets.UTF_8),
+				allowedHosts, expectedType);
+	}
+
+	/**
+	 * Posts {@code body} with the content type {@code requestType} and returns the body of a 200 answer of the
+	 * media type {@code expectedType} (compared without parameters). The checks, the pinning, the timeouts and the
+	 * size limit are those of {@link #postText}.
+	 * @throws OutboundFailure with the reason of the refusal or failure
+	 */
+	public byte[] post(URI uri, ContentType requestType, byte[] body, Collection<String> allowedHosts,
+			String expectedType) {
 		String host = host(uri);
 		boolean allowed = allowedHosts.stream().anyMatch((entry) -> entry.equalsIgnoreCase(host));
 		String scheme = (uri.getScheme() != null) ? uri.getScheme().toLowerCase(Locale.ROOT) : "";
@@ -119,7 +131,7 @@ public class OutboundHttp {
 		try (PoolingHttpClientConnectionManager manager = connectionManager(pinned);
 				CloseableHttpClient client = client(manager)) {
 			HttpPost post = new HttpPost(uri);
-			post.setEntity(new StringEntity(body, ContentType.create("text/plain", StandardCharsets.UTF_8)));
+			post.setEntity(new ByteArrayEntity(body, requestType));
 			ScheduledFuture<?> deadline = DEADLINES.schedule(() -> {
 				deadlineHit.set(true);
 				post.abort();

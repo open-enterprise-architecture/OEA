@@ -11,6 +11,7 @@ import LoginPage from './LoginPage.vue'
 const ME = {
   principal: { principalType: 'system-admin-account', displayName: 'admin' },
   mfaSatisfied: false,
+  spellChecking: { enabled: true, styleHints: true, language: null },
   roles: [],
   permissions: [],
   csrfToken: 'csrf-1',

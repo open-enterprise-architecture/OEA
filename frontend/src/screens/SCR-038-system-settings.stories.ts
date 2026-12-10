@@ -9,8 +9,10 @@ import { backend, me, problem } from '../test/systemSettings'
 // SCR-038 System settings (UC-02; design D9 of us-078-plantuml-drawio): in this change the page holds the section
 // "Diagram rendering" for holders of `settings:manage` – the PlantUML server URL with its allowed internal hosts, the
 // Draw.io editor URL, a "Test connection" for each, "Save" and the dialog for a stale version (docs/screens/SCREENS.md).
-// The first story is the screen image.
+// The section "Spell checking" (change us-082-spell-checking) follows it: the LanguageTool server URL, its allowed hosts, the
+// notice that chapter text is sent to the server, "Test connection" and "Save". The first story is the screen image.
 
+const SPELL = { languageToolUrl: 'http://languagetool:8010', allowedHosts: ['languagetool'] }
 const CONFIGURED = { plantumlServerUrl: 'http://plantuml:8080', allowedHosts: ['plantuml'], drawioEditorUrl: 'https://drawio.example.org', drawioEntitySearch: false }
 
 function screen(api: ReturnType<typeof backend>, props: Record<string, unknown> = {}): Story {
@@ -39,7 +41,7 @@ type Story = StoryObj<typeof meta>
 
 /** Both services configured, as an operator of the Compose setup does it. */
 export const DiagramRendering: Story = {
-  ...screen(backend({ settings: CONFIGURED })),
+  ...screen(backend({ settings: CONFIGURED, spell: SPELL })),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByRole('heading', { name: 'Diagram rendering' })).toBeInTheDocument()
@@ -146,5 +148,53 @@ export const WithoutPermission: Story = {
   }),
   play: async ({ canvasElement }) => {
     await expect(await within(canvasElement).findByTestId('settings-no-access')).toBeInTheDocument()
+  },
+}
+
+/** The section "Spell checking": the URL of the LanguageTool server, its allowed host and the notice about chapter text. */
+export const SpellChecking: Story = {
+  ...screen(backend({ settings: CONFIGURED, spell: SPELL })),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole('heading', { name: 'Spell checking' })).toBeInTheDocument()
+    await expect(await canvas.findByTestId('spell-url')).toHaveValue('http://languagetool:8010')
+    await expect(canvas.getAllByTestId('spell-host-item')).toHaveLength(1)
+    await expect(canvas.getByTestId('spell-notice')).toHaveTextContent('chapters you edit is sent to this server')
+    await expect(canvas.getByTestId('spell-test')).toBeEnabled()
+    await expect(canvas.getByTestId('spell-save')).toBeDisabled()
+  },
+}
+
+/** A new instance: no server, so only the browser checks, and the test waits for a URL. */
+export const SpellCheckingNothingConfigured: Story = {
+  ...screen(backend()),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('spell-hosts-empty')).toBeInTheDocument()
+    await expect(canvas.getByTestId('spell-url')).toHaveValue('')
+    await expect(canvas.getByTestId('spell-test')).toBeDisabled()
+  },
+}
+
+/** The test of an unsaved URL runs in the backend and reports a reason as text; nothing is stored. */
+export const SpellCheckingTestFailed: Story = {
+  ...screen(backend({ spellTest: { ok: false, reason: 'unreachable' } })),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.type(await canvas.findByTestId('spell-url'), 'https://languagetool.example.org')
+    await userEvent.click(canvas.getByTestId('spell-test'))
+    await expect(await canvas.findByTestId('spell-test-result')).toHaveTextContent('The server is not reachable.')
+  },
+}
+
+/** Another administrator saved first: the dialog offers "Reload". */
+export const SpellCheckingStaleVersion: Story = {
+  ...screen(backend({ spellPutProblem: problem(412, 'stale-version', { currentVersion: 2 }) })),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.type(await canvas.findByTestId('spell-url'), 'https://languagetool.example.org')
+    await userEvent.click(canvas.getByTestId('spell-save'))
+    const dialog = await within(canvasElement.ownerDocument.body).findByTestId('spell-stale')
+    await expect(dialog).toHaveTextContent('Another administrator saved the settings.')
   },
 }

@@ -12,6 +12,7 @@ import ProfilePage from './ProfilePage.vue'
 const ME = {
   principal: { principalType: 'system-admin-account', displayName: 'admin' },
   mfaSatisfied: false,
+  spellChecking: { enabled: true, styleHints: true, language: null },
   roles: [{ role: { id: 'system-admin', name: 'System Admin', privileged: true }, source: 'system-admin-account', effective: true }],
   permissions: [{ permission: 'role:assign', grantedBy: [] }, { permission: 'person:manage', grantedBy: [] }],
   csrfToken: 'csrf-9',

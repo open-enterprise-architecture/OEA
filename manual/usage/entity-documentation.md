@@ -2,7 +2,7 @@
 title: Documenting entities
 covers:
   screens: [SCR-069, SCR-070]
-  stories: [US-071, US-072, US-073, US-077, US-129, US-130, US-131, US-158, US-159]
+  stories: [US-071, US-072, US-073, US-077, US-082, US-129, US-130, US-131, US-158, US-159]
 ---
 
 # Documenting entities
@@ -88,6 +88,16 @@ Type `[[` in a chapter to name another entity of the repository, for example a s
 Readers see the mention as a button with the **current** name of the entity. If the entity is renamed, every mention shows the new name without a change of the text. Choosing the button opens the details of the entity over the page (see [Entity details](./entity-details)). A mention of a deleted or unknown entity shows *[deleted]* in red without a button; if the entity is restored, it shows its name again. A mention works in text, lists and table cells, also in the versions panel and in the preview. The names are read for the whole chapter at once; if that fails, the mentions show the name stored in the text, without an action, and the chapter stays readable.
 
 In a code block (for example a Mermaid or PlantUML diagram) or in inline code, choosing an entity inserts its plain name, without a mention. In the XML of a `drawio` or `oea-diagram` block there is no search (the labels in the Draw.io editor have their own, see *Draw.io* above). The list closes as soon as a `]` follows the `[[`, so that syntax such as the Mermaid subroutine `A[[Check order]]` or the PlantUML link `[[https://example.org]]` can be typed as usual. If an entity name holds characters that the diagram language reserves, quote it yourself.
+
+### Spell checking {#spell-checking}
+
+The browser marks misspelled words in the editor, as in any text field: right-click a word for its suggestions. The language of the check is shown in the toolbar menu; without a choice it follows the language of the user interface (English is checked as US English, German as German in Germany; French and Italian are checked in their own language).
+
+If an administrator has set up a LanguageTool server (see [Spell checking](../administration/spell-checking)), the editor also finds grammar and style problems. About half a second after you stop typing, the text blocks that changed are checked, and the findings are underlined: **spelling** in red, **grammar** in blue and **style** in gray, all wavy. Click an underline, or press `Ctrl+.` (`Cmd+.` on a Mac) with the cursor in it, to see the category, the message and up to 5 suggestions. Choose a suggestion to replace the text (one step, which *Undo* reverts), *Ignore* to hide the finding until the block changes, or press Escape to close the popover. Mentions, chapter references, inline code, link addresses and code blocks (Mermaid, PlantUML, Draw.io, plain code) are not checked. A read-only document and the preview are not checked either.
+
+The toolbar has a button **Spell checking** that switches the check off and on, and a menu next to it with the **check language** (*Automatic* or English (US or UK), German (Germany, Austria or Switzerland), French, Italian) and **Show style hints**. Both are saved for you, so they apply on every page and device; switching the check off also switches off the check of the browser in the editor. If the LanguageTool server does not answer, you see no message, the browser keeps checking, and a small warning icon in the toolbar says *Extended spell checking is unavailable*; the editor tries again after a pause of 30 seconds.
+
+Entity descriptions and free-text properties are checked by the browser only in this version.
 
 ### Versions
 

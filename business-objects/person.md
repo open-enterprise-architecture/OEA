@@ -2,7 +2,7 @@
 identifier: person
 name_de: Person (Konto)
 name_en: Person (Account)
-version: 0.11.0
+version: 0.12.0
 status: draft
 maturity: initial
 owner_role: Business Engineer
@@ -62,6 +62,9 @@ In the EA repository, a person is typically **referenced, not mastered**: master
 | entityLinkedAt / entityLinkedBy | datetime / principal | conditional | | set with `entityId`; principal ≠ this account | Who set the account link and when; planned, until then recorded only in the audit trail (`person.account-linked`) |
 | detailLevel | enum | required | reference-only | `[full, reference-only, anonymized]`; service accounts always `reference-only` | Controls how much personal data is held |
 | uiLanguage | string | optional | – | BCP 47 `[de, en, fr, it]`; no value means the language of the browser; set by the person (`PUT /me/preferences`); ignored for service accounts | UI language (US-140) |
+| spellCheckEnabled | boolean | required | true | set by the person (`PUT /me/preferences/spell-checking`); does not raise `version`; ignored for service accounts | The spell checking of the chapter editor is on (REQ-080 AC7) |
+| spellCheckStyleHints | boolean | required | true | as `spellCheckEnabled` | Style matches of LanguageTool are underlined (REQ-080 AC4) |
+| spellCheckLanguage | string | optional | – | `[en-US, en-GB, de-DE, de-AT, de-CH, fr, it]`; no value means the check follows the UI language; as `spellCheckEnabled` | Language override of the spell checking (REQ-080 AC2) |
 | uiTheme | enum | required | system | `[light, dark, system]` | Preferred UI color scheme (REQ-135) |
 | createdAt | datetime | required | | | Creation (invitation) time |
 | version | integer | required | 1 | >= 1; raised by one by every change of the person row (name, description, status, entity link, roles of a service account set through its update), also by the recomputation of `mappedEntityId` (ADR-052) | Version of the person and of the service account for optimistic locking: the `If-Match` of `setPersonEntityLink`, `changePersonStatus`, `updateServiceAccount` and `deleteServiceAccount` (V60) |
@@ -209,3 +212,4 @@ Open questions:
 | 0.9.0 | 2026-11-14 | Business Engineer | `description` for service accounts; unique names of service accounts; deactivation of a service account is final (change `us-142-service-accounts`) |
 | 0.10.0 | 2026-11-27 | Change us-075-lane-assignments | `mappedEntityId`: the account link through the configurable account mapping (a string property of the person metatype and the account attribute `email` or `idp-subject`); a manual link takes precedence; BR-10 (owner decisions 2026-11-27) |
 | 0.11.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Attribute `version` of the person and of the identity binding (V60, ADR-052): the person covers name, description, status, entity link and the roles of a service account set through its update; credentials, bindings and role assignments are rows of their own |
+| 0.12.0 | 2026-12-10 | Change us-082-spell-checking | Spell checking preferences `spellCheckEnabled`, `spellCheckStyleHints` and `spellCheckLanguage` (V65, REQ-080) |

@@ -6,6 +6,7 @@ function me(displayName: string, permissions: string[]) {
   return {
     principal: { principalType: 'person', id: 7, displayName },
     mfaSatisfied: true,
+    spellChecking: { enabled: true, styleHints: true, language: null },
     roles: [],
     permissions: permissions.map((permission) => ({ permission, grantedBy: [] })),
     csrfToken: 'csrf-navigation',

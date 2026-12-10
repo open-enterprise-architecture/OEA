@@ -4,6 +4,7 @@ import type { RecordedRequest } from './fetch'
 export const me = (permissions: string[]) => ({
   principal: { principalType: 'person', id: 1, displayName: 'Kurt' },
   mfaSatisfied: true,
+  spellChecking: { enabled: true, styleHints: true, language: null },
   roles: [],
   permissions: permissions.map((permission) => ({ permission, grantedBy: [] })),
   csrfToken: 'csrf-settings',
@@ -15,12 +16,28 @@ export interface Backend {
   fetch: typeof fetch
   recorded: RecordedRequest[]
   stored: () => { plantumlServerUrl: string | null; allowedHosts: string[]; drawioEditorUrl: string | null; drawioEntitySearch: boolean }
+  /** the stored settings of the spell checking (us-082-spell-checking) */
+  spellStored: () => { languageToolUrl: string | null; allowedHosts: string[] }
 }
 
-export function backend(options: { permissions?: string[]; settings?: object; putStatus?: number; putProblem?: Response; test?: object } = {}): Backend {
+export function backend(
+  options: {
+    permissions?: string[]
+    settings?: object
+    putStatus?: number
+    putProblem?: Response
+    test?: object
+    spell?: object
+    spellPutProblem?: Response
+    spellTest?: object
+    spellTestProblem?: Response
+  } = {},
+): Backend {
   const recorded: RecordedRequest[] = []
   let stored = { plantumlServerUrl: null as string | null, allowedHosts: [] as string[], drawioEditorUrl: null as string | null, drawioEntitySearch: false, ...options.settings }
   let version = 1
+  let spellStored = { languageToolUrl: null as string | null, allowedHosts: [] as string[], ...options.spell }
+  let spellVersion = 1
   const json = (body: unknown, headers: Record<string, string> = {}) =>
     new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json', ...headers } })
   const handler = async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -36,8 +53,17 @@ export function backend(options: { permissions?: string[]; settings?: object; pu
       return json(stored, { ETag: `"${version}"` })
     }
     if (path === '/api/v1/admin/diagram-rendering/plantuml-test') return json(options.test ?? { ok: true })
+    if (path === '/api/v1/admin/spell-checking' && (init?.method ?? 'GET') === 'GET') return json(spellStored, { ETag: `"${spellVersion}"` })
+    if (path === '/api/v1/admin/spell-checking' && init?.method === 'PUT') {
+      if (options.spellPutProblem) return options.spellPutProblem.clone()
+      const body = JSON.parse(String(init.body)) as { languageToolUrl: string | null; allowedHosts: string[] }
+      spellStored = { ...body, languageToolUrl: body.languageToolUrl || null }
+      spellVersion += 1
+      return json(spellStored, { ETag: `"${spellVersion}"` })
+    }
+    if (path === '/api/v1/admin/spell-checking/test') return options.spellTestProblem ? options.spellTestProblem.clone() : json(options.spellTest ?? { ok: true })
     return problem(404, 'not-found')
   }
-  return { fetch: handler as typeof fetch, recorded, stored: () => stored }
+  return { fetch: handler as typeof fetch, recorded, stored: () => stored, spellStored: () => spellStored }
 }
 

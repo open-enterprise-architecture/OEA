@@ -2434,6 +2434,35 @@
       "stale": "The document changed meanwhile. Close the dialog and reload.",
       "completed": "The solution is completed.",
       "failed": "The document could not be assigned."
+    },
+    "spell": {
+      "toggle": "Spell checking",
+      "on": "Spell checking is on",
+      "off": "Spell checking is off",
+      "menu": "Spell checking options",
+      "language": "Check language",
+      "automatic": "Automatic ({language})",
+      "styleHints": "Show style hints",
+      "unavailable": "Extended spell checking is unavailable",
+      "saveFailed": "The spell checking setting could not be saved. It applies until you reload the page.",
+      "popover": "Spelling suggestions",
+      "category": {
+        "spelling": "Spelling",
+        "grammar": "Grammar",
+        "style": "Style"
+      },
+      "suggestions": "Suggestions",
+      "noSuggestions": "No suggestion",
+      "ignore": "Ignore",
+      "languages": {
+        "en-US": "English (US)",
+        "en-GB": "English (UK)",
+        "de-DE": "German (Germany)",
+        "de-AT": "German (Austria)",
+        "de-CH": "German (Switzerland)",
+        "fr": "French",
+        "it": "Italian"
+      }
     }
   },
   "systemSettings": {
@@ -2486,6 +2515,45 @@
         "drawioEntitySearch": "The entity search needs a Draw.io editor URL.",
         "allowedHosts": "An allowed host is a host name or IP address, without scheme, port or path, and listed once.",
         "generic": "The settings could not be saved."
+      },
+      "stale": {
+        "title": "The settings changed meanwhile",
+        "body": "Another administrator saved the settings. Reload them to see the current values; your changes are not saved.",
+        "reload": "Reload"
+      }
+    },
+    "spellChecking": {
+      "title": "Spell checking",
+      "description": "The browser checks spelling in the chapter editor. An optional LanguageTool server adds grammar and style checks. Nothing is preconfigured, and without a URL no chapter text leaves the instance.",
+      "manual": "Manual: Spell checking",
+      "url": "LanguageTool server URL",
+      "urlHint": "Leave empty to use only the check of the browser.",
+      "hosts": "Allowed internal hosts",
+      "hostsHint": "Hosts of the LanguageTool server that may resolve to private addresses, e.g. languagetool for http://languagetool:8010. At most 20.",
+      "host": "Host name or IP address",
+      "addHost": "Add host",
+      "removeHost": "Remove {host}",
+      "noHosts": "No internal host is allowed.",
+      "hostsFull": "20 hosts are the maximum.",
+      "notice": "The text of the chapters you edit is sent to this server to be checked. Use a server that you operate yourself, or one you trust with your content.",
+      "test": "Test connection",
+      "testing": "Testing …",
+      "testOk": "The connection works.",
+      "reason": {
+        "address-not-allowed": "The address of the server is not allowed. Allow its host or use a public address.",
+        "unreachable": "The server is not reachable.",
+        "timeout": "The server did not answer in time.",
+        "invalid-response": "The server answered, but not as a LanguageTool server does.",
+        "not-https": "The server could not be reached securely (HTTPS or its certificate)."
+      },
+      "save": "Save",
+      "saving": "Saving …",
+      "saved": "Saved.",
+      "loadFailed": "The spell checking settings could not be loaded.",
+      "errors": {
+        "languageToolUrl": "The LanguageTool server URL must be an absolute https URL, or http for an allowed host, without user info, query or fragment.",
+        "allowedHosts": "An allowed host is a host name or IP address, without scheme, port or path, and listed once.",
+        "generic": "The spell checking settings could not be saved."
       },
       "stale": {
         "title": "The settings changed meanwhile",

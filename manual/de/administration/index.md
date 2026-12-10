@@ -7,7 +7,7 @@ covers:
 
 # Administration
 
-Abgesehen von der Metamodell-Konfiguration, der Sichtbarkeit von Eigenschaften, den Rollen, den Service-Accounts und den Systemeinstellungen (Diagramm-Rendering) hat die Administration in dieser Version keine Bildschirme; du administrierst die Instanz über die [API](../api/). Die Beispiele in diesem Kapitel verwenden `curl` und `jq` und halten Passwörter und Geheimnisse von der Kommandozeile fern.
+Abgesehen von der Metamodell-Konfiguration, der Sichtbarkeit von Eigenschaften, den Rollen, den Service-Accounts und den Systemeinstellungen (Diagramm-Rendering, Rechtschreibprüfung) hat die Administration in dieser Version keine Bildschirme; du administrierst die Instanz über die [API](../api/). Die Beispiele in diesem Kapitel verwenden `curl` und `jq` und halten Passwörter und Geheimnisse von der Kommandozeile fern.
 
 - [Identity-Provider und Personen](./identity-providers): einen OpenID-Connect-Provider anbinden und Personen an ihre Identitäten binden
 - [Rollen und Berechtigungen](./roles-and-permissions): die eingebauten Rollen und wie du sie über IdP-Gruppen vergibst
@@ -15,6 +15,7 @@ Abgesehen von der Metamodell-Konfiguration, der Sichtbarkeit von Eigenschaften, 
 - [Sichtbarkeit von Eigenschaften](./property-visibility): festlegen, wer die Werte jeder Eigenschaft sehen und schreiben darf
 - [Service-Accounts](./service-accounts): externen Systemen mit einem ablaufenden Client-Secret Zugriff auf die API geben
 - [Diagramm-Rendering](./diagram-rendering): die Dienste PlantUML und Draw.io in den Systemeinstellungen einschalten und testen
+- [Rechtschreibprüfung](./spell-checking): den optionalen Dienst LanguageTool starten und seine URL in den Systemeinstellungen eintragen
 - [Betrieb](./operations): Datenbankrollen, Größenlimits für Requests, Schlüsselrotation, Prüfung des Audit-Trails und PostgreSQL-Upgrades
 
 ## Für die Administration über die API anmelden {#api-login}

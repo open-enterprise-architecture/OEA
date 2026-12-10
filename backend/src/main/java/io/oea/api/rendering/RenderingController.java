@@ -11,6 +11,7 @@ import io.oea.api.generated.model.RenderingTestResult;
 import io.oea.api.metamodel.MetamodelController;
 import io.oea.app.rendering.DiagramRendering;
 import io.oea.app.security.OeaPrincipal;
+import io.oea.app.spellchecking.SpellChecking;
 import io.oea.config.security.OeaAuthentication;
 import java.util.List;
 import org.springframework.http.MediaType;
@@ -29,8 +30,11 @@ public class RenderingController implements RenderingApi {
 
 	private final DiagramRendering rendering;
 
-	public RenderingController(DiagramRendering rendering) {
+	private final SpellChecking spellChecking;
+
+	public RenderingController(DiagramRendering rendering, SpellChecking spellChecking) {
 		this.rendering = rendering;
+		this.spellChecking = spellChecking;
 	}
 
 	@Override
@@ -60,8 +64,8 @@ public class RenderingController implements RenderingApi {
 	public ResponseEntity<RenderingCapabilities> getRenderingCapabilities() {
 		DiagramRendering.Capabilities capabilities = this.rendering.capabilities();
 		return ResponseEntity
-			.ok(new RenderingCapabilities(capabilities.plantuml(), capabilities.drawioEditorUrl(),
-					capabilities.drawioEntitySearch()));
+			.ok(new RenderingCapabilities(capabilities.plantuml(), this.spellChecking.configured(),
+					capabilities.drawioEditorUrl(), capabilities.drawioEntitySearch()));
 	}
 
 	@Override

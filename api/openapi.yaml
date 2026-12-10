@@ -3210,11 +3210,99 @@ components:
         ok: { type: boolean }
         reason: { $ref: '#/components/schemas/RenderingFailureReason' }
 
+    SpellCheckingSettings:
+      type: object
+      description: |
+        The settings of the spell checking of the chapter editor (US-082). An empty URL, like `null`, means not
+        configured. The LanguageTool server URL follows the rules of the PlantUML server URL: an absolute HTTPS URL,
+        or HTTP when its host is allowed, without user info, query or fragment.
+      required: [languageToolUrl, allowedHosts]
+      properties:
+        languageToolUrl: { type: [string, 'null'], maxLength: 2000 }
+        allowedHosts:
+          type: array
+          maxItems: 20
+          description: Internal hosts of the LanguageTool server that may resolve to private addresses (hostname or IP literal)
+          items: { type: string, minLength: 1, maxLength: 253 }
+
+    LanguageToolServerTest:
+      type: object
+      required: [languageToolUrl, allowedHosts]
+      properties:
+        languageToolUrl: { type: string, minLength: 1, maxLength: 2000 }
+        allowedHosts:
+          type: array
+          maxItems: 20
+          items: { type: string, minLength: 1, maxLength: 253 }
+
+    SpellCheckLanguage:
+      type: string
+      enum: [en-US, en-GB, de-DE, de-AT, de-CH, fr, it]
+      description: A language of the spell check; every value is a language of LanguageTool
+
+    SpellCheckRequest:
+      type: object
+      required: [text, language]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 20000
+          description: The text to check; the limit counts UTF-16 code units, as JavaScript's `length` does
+        language: { $ref: '#/components/schemas/SpellCheckLanguage' }
+
+    SpellCheckMatch:
+      type: object
+      required: [offset, length, category, message, suggestions]
+      properties:
+        offset:   { type: integer, minimum: 0, description: "Start in `text`, in UTF-16 code units" }
+        length:   { type: integer, minimum: 1, description: "Length in `text`, in UTF-16 code units" }
+        category:
+          type: string
+          enum: [spelling, grammar, style]
+        message:  { type: string, maxLength: 500, description: "Cut with an ellipsis at 500 characters" }
+        suggestions:
+          type: array
+          maxItems: 5
+          items: { type: string, maxLength: 100 }
+
+    SpellCheckResult:
+      type: object
+      required: [matches]
+      properties:
+        matches:
+          type: array
+          maxItems: 200
+          description: The first 200 matches by offset, all inside the text
+          items: { $ref: '#/components/schemas/SpellCheckMatch' }
+
+    SpellCheckFailedProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [reason]
+          properties:
+            reason: { $ref: '#/components/schemas/RenderingFailureReason' }
+
+    SpellCheckingPreferences:
+      type: object
+      description: The spell checking preferences of a person (US-082)
+      required: [enabled, styleHints, language]
+      properties:
+        enabled:    { type: boolean, description: The check of the chapter editor is on }
+        styleHints: { type: boolean, description: Style matches of LanguageTool are underlined }
+        language:
+          description: Language override of the check; `null` follows the language of the user interface
+          oneOf:
+            - $ref: '#/components/schemas/SpellCheckLanguage'
+            - type: 'null'
+
     RenderingCapabilities:
       type: object
-      required: [plantuml, drawioEditorUrl, drawioEntitySearch]
+      required: [plantuml, drawioEditorUrl, drawioEntitySearch, spellChecking]
       properties:
         plantuml:        { type: boolean, description: A PlantUML server is configured }
+        spellChecking:   { type: boolean, description: "A LanguageTool server is configured (US-082)" }
         drawioEditorUrl: { type: [string, 'null'], description: "Origin of the Draw.io editor, or null" }
         drawioEntitySearch: { type: boolean, description: "The entity search in Draw.io labels is on (and a Draw.io editor URL is set)" }
 
@@ -6803,7 +6891,7 @@ components:
 
     Me:
       type: object
-      required: [principal, mfaSatisfied, roles, permissions]
+      required: [principal, mfaSatisfied, roles, permissions, spellChecking]
       description: |
         The caller and its effective permissions, resolved server-side at request time.
         Clients use it only to hide or disable UI elements (ADR-032 §9).
@@ -6814,6 +6902,10 @@ components:
           type: [string, 'null']
           enum: [de, en, fr, it, null]
           description: Chosen language of the user interface; `null` means the browser language (US-140)
+        spellChecking:
+          allOf:
+            - $ref: '#/components/schemas/SpellCheckingPreferences'
+          description: The spell checking preferences; the defaults for principals without a person (US-082)
         mfaSatisfied:
           type: boolean
           description: The session was established with a second factor (SoD-8)
@@ -7739,6 +7831,29 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/PersonPreferences' }
+      responses:
+        '204':
+          description: Stored
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /me/preferences/spell-checking:
+    put:
+      operationId: updateMySpellCheckingPreferences
+      summary: Set the own spell checking preferences (US-082)
+      description: |
+        Switches the check of the chapter editor off and on, hides the style hints and overrides the check
+        language (`null` follows the language of the user interface). Replaces all three values. Not available
+        to service accounts and the system admin account. Not audited.
+      tags: [Identity]
+      x-oea-authorization: {"access": "authenticated"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SpellCheckingPreferences' }
       responses:
         '204':
           description: Stored
@@ -14392,6 +14507,125 @@ paths:
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /admin/spell-checking:
+    get:
+      operationId: getSpellCheckingSettings
+      summary: Settings of the spell checking (SCR-038)
+      description: |
+        The LanguageTool server URL and its allowed internal hosts (US-082); the `ETag` is the version.
+        The URL is not preconfigured. Requires `settings:manage`.
+      tags: [Spell Checking]
+      x-oea-authorization: {"access": "permission", "permissions": ["settings:manage"]}
+      responses:
+        '200':
+          description: The settings
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SpellCheckingSettings' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    put:
+      operationId: updateSpellCheckingSettings
+      summary: Change the settings of the spell checking (SCR-038)
+      description: |
+        Sets both values; an empty URL means not configured. Requires `If-Match` with the version read (428
+        without, 412 when stale). A URL that violates its rules, or an allowed host that is not a hostname or IP
+        literal, is rejected with 422 naming the field (`invalidFields`). A change raises the version and audits
+        `settings.spell-checking-changed` with the old and new values of the changed fields; a write that
+        changes nothing keeps the version and audits nothing. Requires `settings:manage`.
+      tags: [Spell Checking]
+      x-oea-authorization: {"access": "permission", "permissions": ["settings:manage"]}
+      parameters:
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SpellCheckingSettings' }
+      responses:
+        '200':
+          description: Updated
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SpellCheckingSettings' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/spell-checking/test:
+    post:
+      operationId: testLanguageToolServer
+      summary: Test a LanguageTool server URL (SCR-038)
+      description: |
+        Checks a fixed short text at the given server in the backend, under the outbound request controls
+        (REQ-178), so an unsaved value can be tested. The URL is validated as on the save (422). The answer is
+        `ok`, or the `reason` of the failure (never `plugin-missing`), and never the server's response. The test
+        is not audited. Requires `settings:manage`.
+      tags: [Spell Checking]
+      x-oea-authorization: {"access": "permission", "permissions": ["settings:manage"]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LanguageToolServerTest' }
+      responses:
+        '200':
+          description: The result of the test
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RenderingTestResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /documentation/spell-check:
+    post:
+      operationId: checkSpelling
+      summary: Check a text of a chapter with the LanguageTool server (US-082)
+      description: |
+        Forwards the text to the configured LanguageTool server under the outbound request controls (REQ-178)
+        and answers its matches as spelling, grammar or style, at most 200 and all inside the text. The text and
+        the answer are not logged and the check is not audited. Without a configured server the answer is 409 and
+        nothing is sent. Requires `entity:write` or `solution:write`.
+      tags: [Spell Checking]
+      x-oea-authorization: {"access": "permission", "anyOfPermissions": ["entity:write", "solution:write"]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SpellCheckRequest' }
+      responses:
+        '200':
+          description: The matches
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SpellCheckResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: No LanguageTool server is configured (problem type `urn:oea:problem:spell-checking-not-configured`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '502':
+          description: The server could not check the text (problem type `urn:oea:problem:spell-checking-failed`, member `reason`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/SpellCheckFailedProblem' }
+
   /rendering/capabilities:
     get:
       operationId: getRenderingCapabilities
@@ -18065,6 +18299,8 @@ paths:
 # TAGS
 # ═════════════════════════════════════════════════════════════════════════════
 tags:
+  - name: Spell Checking
+    description: The spell checking of the chapter editor through an optional LanguageTool server and its settings (US-082, REQ-080)
   - name: Rendering
     description: The rendering of PlantUML and Draw.io blocks and its settings (US-072, US-077)
   - name: Diagrams

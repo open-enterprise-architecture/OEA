@@ -10,6 +10,7 @@ import ChangePasswordPage from './ChangePasswordPage.vue'
 const ME: Me = {
   principal: { principalType: 'person', displayName: 'Anna' },
   mfaSatisfied: false,
+  spellChecking: { enabled: true, styleHints: true, language: null },
   roles: [],
   permissions: [],
   csrfToken: 'csrf-1',

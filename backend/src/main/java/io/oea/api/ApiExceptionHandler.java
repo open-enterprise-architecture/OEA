@@ -247,6 +247,14 @@ public class ApiExceptionHandler {
 		return ResponseEntity.status(HttpStatus.BAD_GATEWAY).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(problem);
 	}
 
+	@ExceptionHandler(io.oea.app.spellchecking.SpellChecking.SpellCheckFailedException.class)
+	ResponseEntity<ProblemDetail> spellCheckFailed(io.oea.app.spellchecking.SpellChecking.SpellCheckFailedException ex) {
+		ProblemDetail problem = problem(HttpStatus.BAD_GATEWAY, "spell-checking-failed", "Spell checking failed",
+				ex.getMessage());
+		problem.setProperty("reason", ex.reason());
+		return ResponseEntity.status(HttpStatus.BAD_GATEWAY).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(problem);
+	}
+
 	/** A plateau or plateau reference that violates a rule (design D2, D3 of us-084-plateaus). */
 	/** A new predecessor of a plateau that solutions target (design D2 of us-084-plateaus). */
 	/** The go-live of a plateau that does not succeed the baseline (design D3 of us-086-plateau-go-live). */

@@ -2,7 +2,7 @@
 identifier: system-settings
 name_de: Instanz-Einstellungen
 name_en: System Settings
-version: 0.6.0
+version: 0.7.0
 status: draft
 maturity: initial
 owner_role: Business Engineer
@@ -58,6 +58,9 @@ Settings that need protection against the administrators who manage them are del
 | diagramRendering.allowedHosts | list of strings | required | empty | at most 20; each a host name or IP address of 1–253 characters, without scheme, port or path, unique ignoring case | Internal hosts of the PlantUML server that may resolve to private addresses (REQ-178) |
 | diagramRendering.drawioEditorUrl | string | optional | `null` | 1–2000 characters; an origin: `https`, or `http` with a loopback host; no path, query, fragment or user info | Origin of the Draw.io editor, which the browser frames; `null` = no editor. The content security policy of the portal follows it |
 | diagramRendering.drawioEntitySearch | boolean | required | false | `true` only with a Draw.io editor URL | "Entity search in Draw.io labels": the embed URL of the editor loads the OEA plugin of the shipped container (`p=rnd`) and leaves out `offline=1`; off, the URL is unchanged and there is no search. Stored in `diagram_rendering_settings` (V64) |
+| spellChecking.languageToolUrl | string | optional | `null` | 1–2000 characters; absolute `https` URL, or `http` for an allowed host; no user info, query or fragment | URL of the LanguageTool server of the spell checking of the chapter editor; `null` = not configured, only the browser checks and no chapter text leaves the instance (REQ-080, owner decision 2026-12-07). Stored in the table `spell_checking_settings` (V65) |
+| spellChecking.allowedHosts | list of strings | required | empty | at most 20; each a host name or IP address of 1–253 characters, without scheme, port or path, unique ignoring case | Internal hosts of the LanguageTool server that may resolve to private addresses (REQ-178) |
+| spellChecking.version | integer | required | 1 | >= 1; raised by one by every change | Version for optimistic locking: the `If-Match` of the update of the spell checking settings (V65) |
 | updatedAt | datetime | required | | | Time of the last change |
 | updatedBy | principal | optional | | person or system admin account | Actor of the last change |
 | passwordPolicy.version, secondFactorPolicy.version | integer | required | 1 | >= 1; each raised by one by the change of its policy (ADR-052) | Versions for optimistic locking: the `If-Match` of the update of the password policy and of the second-factor policy (V60); separate, so that the two forms do not invalidate each other |
@@ -133,3 +136,4 @@ Resolved (change `us-013-local-bootstrapping`): the audit checkpoint interval (A
 | 0.4.0 | 2026-10-30 | Business Engineer | Password policy and `personPasswordLogin` (change `us-027-password-administration`, REQ-028, US-027) |
 | 0.5.0 | 2026-10-30 | Business Engineer | Second-factor policy (change `us-031-second-factor-enforcement`, REQ-020, REQ-029) |
 | 0.6.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Versions of the password policy and the second-factor policy (V60, ADR-052) |
+| 0.7.0 | 2026-12-10 | Change us-082-spell-checking | `spellChecking.languageToolUrl`, `allowedHosts` and `version` (V65, REQ-080 AC3 AC6, owner decisions 2026-12-07 and 2026-12-10) |

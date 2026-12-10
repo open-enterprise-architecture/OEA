@@ -391,6 +391,17 @@ An administrator changed the PlantUML server URL, its allowed internal hosts, th
 | Target | `diagram-rendering`, `1` |
 | Details | `old`, `new`: each only with the changed fields of `plantumlServerUrl`, `allowedHosts`, `drawioEditorUrl` and `drawioEntitySearch` (boolean); the URLs are not secret, because user info is rejected |
 
+### `settings.spell-checking-changed`
+
+An administrator changed the LanguageTool server URL or its allowed internal hosts (change us-082-spell-checking, REQ-080 AC3 AC6, REQ-178). A write that changes nothing and a rejected write are not audited; neither are the connection test of the server, the check of a text (the text is never logged or stored) and the spell checking preferences of a person.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `security` / `high` / `success` |
+| Actor | the administrator |
+| Target | `spell-checking`, `1` |
+| Details | `old`, `new`: each only with the changed fields of `languageToolUrl` and `allowedHosts`; the URL is not secret, because user info is rejected |
+
 ### `auth.password-changed`
 
 A person or the system admin account changed the own local password (REQ-173 AC2); the other sessions of the principal were revoked.

@@ -10,6 +10,7 @@ import { routedFetch } from '../test/fetch'
 const ME = {
   principal: { principalType: 'person' as const, displayName: 'Anna Example' },
   mfaSatisfied: false,
+  spellChecking: { enabled: true, styleHints: true, language: null },
   roles: [],
   permissions: [],
 }

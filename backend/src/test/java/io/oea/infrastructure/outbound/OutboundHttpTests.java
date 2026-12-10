@@ -255,6 +255,76 @@ class OutboundHttpTests {
 		}
 	}
 
+	// The general post with a request content type (design D4 of us-082-spell-checking)
+
+	@Test
+	void aFormBodyWithUmlautsAndAnEmojiIsSentAsUtf8AndJsonIsRead() throws IOException {
+		AtomicReference<String> contentType = new AtomicReference<>();
+		AtomicReference<byte[]> body = new AtomicReference<>();
+		byte[] json = "{\"matches\":[]}".getBytes(StandardCharsets.UTF_8);
+		start("/v2/check", (exchange) -> {
+			contentType.set(exchange.getRequestHeaders().getFirst("Content-Type"));
+			body.set(exchange.getRequestBody().readAllBytes());
+			respond(exchange, 200, "application/json", json);
+		});
+		OutboundHttp http = new OutboundHttp((name) -> new InetAddress[] { InetAddress.getByName("127.0.0.1") },
+				Limits.DEFAULT, null);
+		String form = "text=" + java.net.URLEncoder.encode("Fehlr ä ö ü ß \uD83D\uDE00", StandardCharsets.UTF_8)
+				+ "&language=de-DE";
+		byte[] answer = http.post(URI.create("http://languagetool.test:" + port() + "/v2/check"),
+				org.apache.hc.core5.http.ContentType.create("application/x-www-form-urlencoded", StandardCharsets.UTF_8),
+				form.getBytes(StandardCharsets.UTF_8), List.of("languagetool.test"), "application/json");
+		assertThat(answer).isEqualTo(json);
+		assertThat(contentType).hasValue("application/x-www-form-urlencoded; charset=UTF-8");
+		assertThat(new String(body.get(), StandardCharsets.UTF_8)).isEqualTo(form)
+			.contains("%C3%A4")
+			.contains("%F0%9F%98%80");
+	}
+
+	/** status, content type, accepted */
+	@ParameterizedTest
+	@CsvSource({ "200, application/json, true", "200, application/json; charset=UTF-8, true",
+			"200, APPLICATION/JSON, true", "200, text/plain, false", "200, text/html, false",
+			"200, application/xml, false", "400, application/json, false", "500, application/json, false",
+			"204, application/json, false" })
+	void onlyJsonWithStatus200IsAcceptedForAFormPost(int status, String type, boolean accepted) throws IOException {
+		byte[] json = "{\"matches\":[]}".getBytes(StandardCharsets.UTF_8);
+		start("/v2/check", (exchange) -> respond(exchange, status, type, (status == 204) ? new byte[0] : json));
+		OutboundHttp http = new OutboundHttp((name) -> new InetAddress[] { InetAddress.getByName("127.0.0.1") },
+				Limits.DEFAULT, null);
+		URI uri = URI.create("http://languagetool.test:" + port() + "/v2/check");
+		org.apache.hc.core5.http.ContentType form = org.apache.hc.core5.http.ContentType
+			.create("application/x-www-form-urlencoded", StandardCharsets.UTF_8);
+		if (accepted) {
+			assertThat(http.post(uri, form, "text=x".getBytes(StandardCharsets.UTF_8), List.of("languagetool.test"),
+					"application/json")).isEqualTo(json);
+		}
+		else {
+			assertThat(failure(() -> http.post(uri, form, "text=x".getBytes(StandardCharsets.UTF_8),
+					List.of("languagetool.test"), "application/json"))).isEqualTo(Reason.INVALID_RESPONSE);
+		}
+	}
+
+	/** The body of the server in bytes, accepted */
+	@ParameterizedTest
+	@CsvSource({ "2097152, true", "2097153, false" })
+	void aJsonAnswerIsLimitedTo2MegabytesInclusive(int size, boolean accepted) throws IOException {
+		start("/v2/check", (exchange) -> respond(exchange, 200, "application/json", new byte[size]));
+		OutboundHttp http = new OutboundHttp((name) -> new InetAddress[] { InetAddress.getByName("127.0.0.1") },
+				Limits.DEFAULT, null);
+		URI uri = URI.create("http://languagetool.test:" + port() + "/v2/check");
+		org.apache.hc.core5.http.ContentType form = org.apache.hc.core5.http.ContentType
+			.create("application/x-www-form-urlencoded", StandardCharsets.UTF_8);
+		if (accepted) {
+			assertThat(http.post(uri, form, "text=x".getBytes(StandardCharsets.UTF_8), List.of("languagetool.test"),
+					"application/json")).hasSize(size);
+		}
+		else {
+			assertThat(failure(() -> http.post(uri, form, "text=x".getBytes(StandardCharsets.UTF_8),
+					List.of("languagetool.test"), "application/json"))).isEqualTo(Reason.INVALID_RESPONSE);
+		}
+	}
+
 	// helpers
 
 	private void start(String path, HttpHandler handler) throws IOException {
