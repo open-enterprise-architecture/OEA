@@ -859,14 +859,14 @@ Security administration changed how changes to fields a role may not read appear
 
 ### `property-override-access`
 
-A catalog or portal query, or a read of a version's state or diff, or of the details of an entity shown in a diagram (`getDiagramEntityDetails`, change us-074-diagram-entity-details), of the details of an entity (`getEntityDetails`) or of an existing entity in the state of a solution (`getSolutionEntityDetails`, change us-066-lineage-view D1, D5), returned values that the caller can read only through a role on the override role list ([REQ-128](../requirements/req/REQ-128-property-visibility-admin-override.md) AC2; change us-128-override-role-list D3, change us-099-version-diff D2). One event per query (page) or read; values readable through a read role or the connection scope do not count, and a page without such values writes none. Written in its own transaction, as the query is read-only.
+A catalog or portal query, or a read of a version's state or diff, or of the details of an entity shown in a diagram (`getDiagramEntityDetails`, change us-074-diagram-entity-details), of the details of an entity (`getEntityDetails`, in the web portal `getPortalEntityDetail`, change us-071-portal-entity-view D2) or of an existing entity in the state of a solution (`getSolutionEntityDetails`, change us-066-lineage-view D1, D5), returned values that the caller can read only through a role on the override role list ([REQ-128](../requirements/req/REQ-128-property-visibility-admin-override.md) AC2; change us-128-override-role-list D3, change us-099-version-diff D2). One event per query (page) or read; values readable through a read role or the connection scope do not count, and a page without such values writes none. Written in its own transaction, as the query is read-only.
 
 | Field | Value |
 |---|---|
 | Category / severity / outcome | `security` / `warning` / `success` |
 | Actor | the reader |
-| Target | `catalog`, ID of the catalog; `entity`, ID of the entity for the channel `history`; `diagram`, ID of the diagram for the channel `diagram`; `entity`, ID of the start entity for the channel `lineage`; `entity`, ID of the entity for the channel `entity-details`; `solution`, ID of the solution for the channel `solution-entity-details` |
-| Details | `channel` (`catalog`, `portal`, `dashboard`, `history`, `diagram`, `lineage`, `entity-details` or `solution-entity-details`), `page` (`0` for `history`, `diagram`, `entity-details` and `solution-entity-details`), `properties`: per property `propertyDefId`, `property` (name) and `entityIds` (the entities of rows, join results or connection endpoints whose value was returned through the override) |
+| Target | `catalog`, ID of the catalog; `entity`, ID of the entity for the channel `history`; `diagram`, ID of the diagram for the channel `diagram`; `entity`, ID of the start entity for the channel `lineage`; `entity`, ID of the entity for the channels `entity-details` and `portal-entity-details`; `solution`, ID of the solution for the channel `solution-entity-details` |
+| Details | `channel` (`catalog`, `portal`, `dashboard`, `history`, `diagram`, `lineage`, `entity-details`, `portal-entity-details` or `solution-entity-details`), `page` (`0` for `history`, `diagram`, `entity-details`, `portal-entity-details` and `solution-entity-details`), `properties`: per property `propertyDefId`, `property` (name) and `entityIds` (the entities of rows, join results or connection endpoints whose value was returned through the override) |
 
 ### `visibility.person-metatype-changed`
 

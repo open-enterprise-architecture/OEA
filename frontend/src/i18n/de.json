@@ -979,7 +979,14 @@
     "dashboardLoadFailed": "Das Dashboard konnte nicht geladen werden.",
     "refresh": "Aktualisieren",
     "dataAsOf": "Daten vom {time}",
-    "refreshFailed": "Die Daten konnten nicht aktualisiert werden."
+    "refreshFailed": "Die Daten konnten nicht aktualisiert werden.",
+    "entity": {
+      "back": "Zurück",
+      "openInApp": "In der App öffnen",
+      "lastChange": "Letzte Änderung",
+      "notFound": "Diese Entität existiert (nicht mehr).",
+      "loadFailed": "Die Entität konnte nicht geladen werden."
+    }
   },
   "visibility": {
     "title": "Sichtbarkeit von Eigenschaften",

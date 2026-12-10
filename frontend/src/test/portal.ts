@@ -1,6 +1,7 @@
 /** Test and story data for the portal pages (SCR-050, SCR-053; s9-portal-catalogs, us-061-portal-dashboards). */
 import type { DashboardConfig } from '../features/dashboard/api/dashboards'
 import { APPLICATIONS, CATALOGS, ME_ARCHITECT, type Application } from './catalogs'
+import { entityViewApi, type EntityViewApiOptions } from './entityDetails'
 import { BAR_WIDGET, BROKEN_WIDGET, dashboard, FILLED_DASHBOARD, INVALID_WIDGET, KPI_AND_CHARTS_DASHBOARD, KPI_WIDGET, PERSONAL_DASHBOARD, PIE_WIDGET, position, TABLE_WIDGET, widgetData } from './dashboards'
 
 function me(displayName: string, permissions: string[]) {
@@ -206,5 +207,23 @@ export function portalDashboardApi(
       return json({ ...found, canEdit: false })
     }
     return catalogsApi(input, init)
+  }
+}
+
+/**
+ * A fake of the portal entity operations (SCR-051; us-071-portal-entity-view) on top of {@link entityViewApi}: the details
+ * and the connections of `details` and `connections`, answered as the portal does, for the reader `me` (default: a
+ * portal reader). A deleted entity is not in `details`, so it answers 404. `recorded` receives all paths.
+ */
+export function portalEntityApi(options: Omit<EntityViewApiOptions, 'recorded'> & { recorded?: string[] } = {}): typeof fetch {
+  const { recorded, me: reader, ...rest } = options
+  const inner = entityViewApi({ ...rest, me: reader ?? ME_PORTAL_READER })
+  return async (input, init) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost')
+    recorded?.push(url.pathname + url.search)
+    const portal = /^\/api\/v1\/portal\/entities\/(\d+)(\/connections)?$/.exec(url.pathname)
+    if (!portal) return inner(input, init)
+    const path = `/api/v1/entities/${portal[1]}${portal[2] ?? '/details'}${url.search}`
+    return inner(new URL(path, 'http://localhost').href, init)
   }
 }

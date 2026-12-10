@@ -1,6 +1,8 @@
 import ui from '@nuxt/ui/vue-plugin'
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { defineComponent, h, provide } from 'vue'
+import { ENTITY_DETAILS_ENABLED, PORTAL_ENTITY_LINK } from '../../../shared/components/EntityName.vue'
 import type { Me } from '../../../shared/api/session'
 import type { CatalogQueryResult } from '../api/catalogs'
 import { session } from '../../../shared/state/session'
@@ -68,6 +70,37 @@ describe('CatalogTable', () => {
     const { wrapper } = await mountTable(ME_HISTORY_READER, '/catalogs/1')
     expect(wrapper.find('[data-testid="open-issues-101"]').attributes('aria-label')).toContain('Open issues')
     expect(wrapper.find('[data-testid="open-issues-102"]').exists()).toBe(false)
+  })
+
+  // spec portal/portal-catalogs "Entity links in portal catalogs" (design D4 of us-071-portal-entity-view)
+  it('links the name of a row and of a joined entity to the portal view where the portal provides the key', async () => {
+    const join = { id: 'e0000000-0000-4000-8000-000000000001', name: 'Interfaces', mode: 'aggregate', columns: [{ key: 'name', label: 'Name', sortable: false, filterType: 'text' }] }
+    const result = {
+      ...RESULT,
+      joins: [join],
+      rows: [{ entityId: 101, openIssues: false, values: { name: 'CRM System' }, joinResults: { [join.id]: [{ entityId: 301, values: { name: 'PostgreSQL' } }] } }],
+    } as unknown as CatalogQueryResult
+    session.me = ME_HISTORY_READER as unknown as Me
+    const router = testRouter()
+    await router.push('/portal/catalogs/1')
+    const Host = defineComponent({
+      setup() {
+        provide(ENTITY_DETAILS_ENABLED, false)
+        provide(PORTAL_ENTITY_LINK, true)
+        return () => h(CatalogTable, { result, readOnly: true })
+      },
+    })
+    const wrapper = mount(Host, { global: { plugins: [ui, router] }, attachTo: document.body })
+    await flushPromises()
+    const links = wrapper.findAll('[data-testid="entity-name-link"]')
+    expect(links.map((link) => link.text())).toEqual(['CRM System', 'PostgreSQL'])
+    expect(links.map((link) => link.attributes('href'))).toEqual(['/portal/entities/101', '/portal/entities/301'])
+  })
+
+  it('keeps the names that open "Show details" where the portal does not provide the key', async () => {
+    const { wrapper } = await mountTable(ME_HISTORY_READER, '/catalogs/1')
+    expect(wrapper.find('[data-testid="entity-name-link"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-testid="entity-name"]')).toHaveLength(2)
   })
 
   // spec repository/entity-details "Show details on every entity name" (us-066-lineage-view D2)

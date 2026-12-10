@@ -47,6 +47,7 @@ export function sapDetails(overrides: Partial<EntityDetails> = {}): EntityDetail
     metatype: TYPE_SYSTEM,
     connection: false,
     version: 4,
+    changedAt: '2026-11-27T09:30:00Z',
     properties: [
       { propertyDefId: PROPERTY_OWNER, propertyName: 'Owner', dataType: 'string', redacted: false, valueText: 'Finance' },
       { propertyDefId: PROPERTY_COST, propertyName: 'Cost center', dataType: 'string', redacted: true },

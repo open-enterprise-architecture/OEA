@@ -23,6 +23,8 @@ async function open(
     routes: [
       { path: '/portal', component: { render: () => h('div', { 'data-testid': 'portal' }) } },
       { path: '/portal/catalogs/:id', component: PortalCatalogPage, props: (route) => ({ id: route.params.id, fetchFn }) },
+      // the portal view of an entity (SCR-051, us-071-portal-entity-view)
+      { path: '/portal/entities/:id', component: { render: () => h('div', { 'data-testid': 'portal-entity' }) } },
       // the target of the row action "History" (us-098-entity-history)
       { path: '/entities/:id/history', component: { render: () => h('div') } },
     ],
@@ -57,14 +59,32 @@ describe('PortalCatalogPage', () => {
     expect(wrapper.find('[data-testid="sort-status"]').exists()).toBe(true)
   })
 
-  it('shows plain names without "Show details" (us-066-lineage-view D2)', async () => {
+  // spec portal/portal-catalogs "Entity links in portal catalogs"
+  it('links the names to the portal views instead of "Show details" (us-071-portal-entity-view D4)', async () => {
     const { wrapper } = await open(PATH)
     expect(names(wrapper)).toEqual(['CRM System', 'ERP', 'Intranet'])
     expect(wrapper.find('[data-testid="entity-name"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="entity-name-plain"]').exists()).toBe(true)
-    wrapper.get('[data-testid="entity-name-plain"]').element.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 3, clientY: 3 }))
+    expect(wrapper.find('[data-testid="entity-name-plain"]').exists()).toBe(false)
+    const links = wrapper.findAll('[data-testid="entity-name-link"]')
+    expect(links.map((link) => link.text())).toEqual(['CRM System', 'ERP', 'Intranet'])
+    expect(links.map((link) => link.attributes('href'))).toEqual(['/portal/entities/1', '/portal/entities/2', '/portal/entities/3'])
+    links[0]!.element.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 3, clientY: 3 }))
     await flushPromises()
     expect(document.querySelector('[role="menuitem"]')).toBeNull()
+  })
+
+  it('opens the portal view of an entity and "Back" restores page and sort', async () => {
+    const { wrapper, router } = await open(`${PATH}?page=1&sort=name:desc`, manyApplications(60))
+    const query = { ...router.currentRoute.value.query }
+    expect(query).toEqual({ page: '1', sort: 'name:desc' })
+    await wrapper.get('[data-testid="entity-name-link"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toMatch(/^\/portal\/entities\/\d+$/)
+    router.back()
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe(PATH)
+    expect(router.currentRoute.value.query).toEqual(query)
+    expect(wrapper.find('[data-testid="catalog-table"]').exists()).toBe(true)
   })
 
   it('offers no action that changes the catalog', async () => {

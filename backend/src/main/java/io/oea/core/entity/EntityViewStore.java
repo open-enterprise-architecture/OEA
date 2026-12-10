@@ -27,7 +27,7 @@ public class EntityViewStore {
 
 	/** The head of an entity with its metatype and, for a deleted one, the time of the deletion. */
 	public record Head(int id, UUID metatypeId, String metatypeName, String metatypeAbbreviation, boolean connection,
-			String name, String description, int version, Instant deletedAt) {
+			String name, String description, int version, Instant changedAt, Instant deletedAt) {
 	}
 
 	/** The number of active connections of a metatype at an entity in one direction. */
@@ -56,11 +56,14 @@ public class EntityViewStore {
 	public Optional<Head> head(int id) {
 		return this.jdbc.query("""
 				SELECT e.id, e.metatype_id, m.name, m.abbreviation, m.is_connection, e.name, e.description, e.version,
+				       COALESCE((SELECT h.changed_at FROM entity_version_headers h
+				                 WHERE h.entity_id = e.id AND h.version = e.version), e.updated_at, e.created_at),
 				       e.deleted_at
 				FROM entities e JOIN metatypes m ON m.id = e.metatype_id WHERE e.id = ?""",
 				(rs, n) -> new Head(rs.getInt(1), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4),
 						rs.getBoolean(5), rs.getString(6), rs.getString(7), rs.getInt(8),
-						(rs.getTimestamp(9) != null) ? rs.getTimestamp(9).toInstant() : null),
+						rs.getTimestamp(9).toInstant(),
+						(rs.getTimestamp(10) != null) ? rs.getTimestamp(10).toInstant() : null),
 				id).stream().findFirst();
 	}
 

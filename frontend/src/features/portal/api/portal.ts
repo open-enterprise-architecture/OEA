@@ -1,9 +1,11 @@
 import type { CatalogQueryResult, CatalogSort, CatalogSummary } from '../../catalog/api/catalogs'
 import type { DashboardConfig, DashboardData, DashboardSummary, WidgetData } from '../../dashboard/api/dashboards'
 import { api, orThrow, type Outcome } from '../../../shared/api/client'
+import { ENTITY_VIEW_LIMITS, type EntityConnectionPage, type EntityDetails } from '../../../shared/api/entityDetails'
 
 // The portal API of the web portal (SCR-050; design D7 of s9-portal-catalogs): the shared
-// catalogs and, since us-061-portal-dashboards, the dashboards read-only for readers with portal:read.
+// catalogs and, since us-061-portal-dashboards, the dashboards read-only for readers with portal:read, and since
+// us-071-portal-entity-view one entity with its connections (SCR-051).
 
 /** Paging and sort of a portal query. */
 export interface PortalQuery {
@@ -63,4 +65,29 @@ export function fetchPortalWidgetData(
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<WidgetData>> {
   return api(fetchFn).get('/portal/dashboards/{id}/widgets/{widgetId}/data', { path: { id, widgetId }, query: { page } })
+}
+
+/** GET /portal/entities/{id}: one entity of the current repository state (SCR-051); 404 for an unknown or a deleted one. */
+export function fetchPortalEntity(id: number, fetchFn: typeof fetch = fetch): Promise<Outcome<EntityDetails>> {
+  return api(fetchFn).get('/portal/entities/{id}', { path: { id } })
+}
+
+/** GET /portal/entities/{id}/connections: one page of the connections of a type and direction (SCR-051). */
+export function listPortalEntityConnections(
+  id: number,
+  metatypeId: string,
+  direction: 'outgoing' | 'incoming',
+  options: { page?: number; pageSize?: number; cursor?: string | null } = {},
+  fetchFn: typeof fetch = fetch,
+): Promise<Outcome<EntityConnectionPage>> {
+  return api(fetchFn).get('/portal/entities/{id}/connections', {
+    path: { id },
+    query: {
+      metatypeId,
+      direction,
+      pageSize: options.pageSize ?? ENTITY_VIEW_LIMITS.pageSize,
+      page: options.page || undefined,
+      cursor: options.cursor || undefined,
+    },
+  })
 }

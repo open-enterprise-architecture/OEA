@@ -23,6 +23,7 @@ import SolutionPage from '../features/solution/pages/SolutionPage.vue'
 import SolutionsPage from '../features/solution/pages/SolutionsPage.vue'
 import PlateausPage from '../features/solution/pages/PlateausPage.vue'
 import PortalCatalogPage from '../features/portal/pages/PortalCatalogPage.vue'
+import PortalEntityPage from '../features/portal/pages/PortalEntityPage.vue'
 import PortalDashboardPage from '../features/portal/pages/PortalDashboardPage.vue'
 import PortalPage from '../features/portal/pages/PortalPage.vue'
 import ProfilePage from '../features/identity/pages/ProfilePage.vue'
@@ -55,6 +56,8 @@ export const router = createRouter({
     { path: '/portal/catalogs/:id', name: 'portal-catalog', component: PortalCatalogPage, props: true },
     // a dashboard read-only (SCR-053, us-061-portal-dashboards)
     { path: '/portal/dashboards/:id', name: 'portal-dashboard', component: PortalDashboardPage, props: true },
+    // one entity read-only (SCR-051, us-071-portal-entity-view)
+    { path: '/portal/entities/:id', name: 'portal-entity', component: PortalEntityPage, props: true },
     // one record, so that switching sections and metatypes keeps the page (design D3 of scr-030)
     { path: '/metamodel/:section?/:id?', name: 'metamodel', component: MetamodelPage, props: true },
     { path: '/admin/property-visibility', name: 'property-visibility', component: PropertyVisibilityPage },

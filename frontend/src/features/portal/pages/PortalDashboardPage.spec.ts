@@ -42,6 +42,27 @@ describe('PortalDashboardPage', () => {
     expect(wrapper.get('[data-testid="portal-dashboard-generated"]').text()).toContain('Data as of')
   })
 
+  // spec portal/portal-dashboards "Entity links in portal dashboards" (design D4 of us-071-portal-entity-view)
+  it('links the entity names of the table widget to the portal views and leaves the other widgets alone', async () => {
+    const { wrapper } = await mountPage(portalDashboardApi())
+    const table = wrapper.get('[data-testid="widget-table"]')
+    const rows = table.findAll('[data-testid="widget-row"]')
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows) {
+      const link = row.get('[data-testid="entity-name-link"]')
+      expect(link.attributes('href')).toMatch(/^\/portal\/entities\/\d+$/)
+      expect(link.text()).toContain('Application')
+      // only the name column is a link
+      expect(row.findAll('[data-testid="entity-name-link"]')).toHaveLength(1)
+    }
+    expect(wrapper.findAll('[data-testid="entity-name"]')).toHaveLength(0)
+    const text = wrapper.get('[data-testid="text-widget"]')
+    expect(text.find('a[href^="/portal/entities/"]').exists()).toBe(false)
+    // a click leads to the portal view
+    await rows[0]!.get('[data-testid="entity-name-link"]').trigger('click')
+    await flushPromises()
+  })
+
   it('has no edit action, no drag handle and no resize handle', async () => {
     const { wrapper } = await mountPage(portalDashboardApi())
     for (const testId of ['edit-dashboard', 'add-widget', 'delete-dashboard', 'rename-dashboard', 'done-editing']) {

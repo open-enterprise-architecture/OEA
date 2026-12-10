@@ -3,6 +3,13 @@ import type { InjectionKey } from 'vue'
 
 /** Provided as `false` by the portal pages, which have no "Show details" (design D2 of us-066-lineage-view). */
 export const ENTITY_DETAILS_ENABLED: InjectionKey<boolean> = Symbol('entity-details-enabled')
+
+/**
+ * Provided as `true` by the portal pages that link entity names to the portal view of the entity (SCR-051, design D3 of
+ * us-071-portal-entity-view): the name is then a link to `/portal/entities/{id}` instead of the plain name. Without the
+ * key the name behaves as before.
+ */
+export const PORTAL_ENTITY_LINK: InjectionKey<boolean> = Symbol('portal-entity-link')
 </script>
 
 <script setup lang="ts">
@@ -48,7 +55,9 @@ const { t } = useI18n()
 const router = inject(routerKey, undefined)
 const { open, push } = useEntityDetails()
 const injected = inject(ENTITY_DETAILS_ENABLED, true)
-const enabled = computed(() => (props.details ?? injected) && (props.entityId !== undefined || props.deltaId !== undefined))
+const portalLink = inject(PORTAL_ENTITY_LINK, false)
+const link = computed(() => portalLink && props.entityId !== undefined && props.deltaId === undefined)
+const enabled = computed(() => !link.value && (props.details ?? injected) && (props.entityId !== undefined || props.deltaId !== undefined))
 const trigger = ref<HTMLElement>()
 
 const items = computed(() => {
@@ -89,7 +98,10 @@ function keydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <UContextMenu v-if="enabled" :items="items" :ui="{ content: 'min-w-44' }">
+  <RouterLink v-if="link" v-bind="$attrs" :to="`/portal/entities/${entityId}`" class="underline-offset-2 hover:underline" data-testid="entity-name-link">
+    <slot>{{ name }}</slot>
+  </RouterLink>
+  <UContextMenu v-else-if="enabled" :items="items" :ui="{ content: 'min-w-44' }">
     <span
       v-bind="$attrs"
       ref="trigger"
