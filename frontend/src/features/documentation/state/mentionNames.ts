@@ -1,5 +1,6 @@
 import { reactive, ref } from 'vue'
-import { resolveEntityNames, type EntityNameQuery } from '../../../shared/api/entityDetails'
+import { resolveEntityNames, type EntityNameList, type EntityNameQuery } from '../../../shared/api/entityDetails'
+import type { Outcome } from '../../../shared/api/client'
 import { collectMentionKeys, MENTION_RESOLVE_BATCH, type MentionResolution, type MentionResolver } from '../../../shared/state/entityMention'
 
 // The names of the entity mentions of the shown texts (design D3 and D4 of us-073-entity-mentions; US-073 AC3 and AC6): the
@@ -11,6 +12,8 @@ import { collectMentionKeys, MENTION_RESOLVE_BATCH, type MentionResolution, type
 export interface MentionNameOptions {
   solutionId: () => string | undefined
   fetchFn?: typeof fetch
+  /** the operation that answers the names; the work area's `resolveEntityNames` by default, in the portal `resolvePortalEntityNames` */
+  resolver?: (query: EntityNameQuery, fetchFn?: typeof fetch) => Promise<Outcome<EntityNameList>>
 }
 
 /** The distinct keys of the mentions as request bodies of at most 200 IDs, entity IDs first. */
@@ -57,7 +60,7 @@ export function useMentionNames(options: MentionNameOptions) {
     const mine = generation
     for (const batch of mentionBatches(keys, context)) {
       // a network failure counts as a failed request: the mention keeps its stored name
-      const outcome = await resolveEntityNames(batch, options.fetchFn).catch(() => undefined)
+      const outcome = await (options.resolver ?? resolveEntityNames)(batch, options.fetchFn).catch(() => undefined)
       if (mine !== generation) return
       const asked = [
         ...(batch.ids ?? []).map((id) => `entity:${id}`),

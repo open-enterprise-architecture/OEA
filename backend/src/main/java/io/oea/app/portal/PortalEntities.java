@@ -1,7 +1,10 @@
 package io.oea.app.portal;
 
+import io.oea.app.documentation.EntityDocumentation;
 import io.oea.app.entitydetails.EntityViews;
 import io.oea.app.security.OeaPrincipal;
+import io.oea.app.solution.EntityMentions;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -16,8 +19,49 @@ public class PortalEntities {
 
 	private final EntityViews views;
 
-	PortalEntities(EntityViews views) {
+	private final EntityDocumentation documentation;
+
+	private final EntityMentions mentions;
+
+	PortalEntities(EntityViews views, EntityDocumentation documentation, EntityMentions mentions) {
 		this.views = views;
+		this.documentation = documentation;
+		this.mentions = mentions;
+	}
+
+	/**
+	 * The documents of the entity in the current state; the caller drops the offered collections.
+	 *
+	 * @throws NoSuchElementException for an unknown or a deleted entity (404)
+	 */
+	public EntityDocumentation.DocumentList documents(int id, String locale) {
+		return this.documentation.list(id, locale);
+	}
+
+	/**
+	 * One document of the entity; the caller drops the templates and the revising solutions.
+	 *
+	 * @throws NoSuchElementException for an unknown entity, document or a deleted entity (404)
+	 */
+	public EntityDocumentation.Document document(int id, UUID collectionId, String locale) {
+		return this.documentation.get(id, collectionId, locale);
+	}
+
+	/**
+	 * One chapter with its content.
+	 *
+	 * @throws NoSuchElementException for an unknown chapter, one of another document or a deleted entity (404)
+	 */
+	public EntityDocumentation.Chapter chapter(int id, UUID collectionId, UUID chapterId, String locale) {
+		return this.documentation.chapter(id, collectionId, chapterId, locale);
+	}
+
+	/**
+	 * The names of the mentioned entities in the repository, never in a solution: only active entities and deltas
+	 * that have gone live resolve.
+	 */
+	public EntityMentions.Names names(List<Integer> ids, List<UUID> deltaIds) {
+		return this.mentions.resolve(ids, deltaIds, null);
 	}
 
 	/**

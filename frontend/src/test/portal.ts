@@ -1,7 +1,9 @@
 /** Test and story data for the portal pages (SCR-050, SCR-053; s9-portal-catalogs, us-061-portal-dashboards). */
 import type { DashboardConfig } from '../features/dashboard/api/dashboards'
 import { APPLICATIONS, CATALOGS, ME_ARCHITECT, type Application } from './catalogs'
-import { entityViewApi, type EntityViewApiOptions } from './entityDetails'
+import { entityViewApi, SAP, sapDetails, type EntityViewApiOptions } from './entityDetails'
+import { crmChapters, DOC_COLLECTION, type FakeChapter } from './documentation'
+import type { DiagramView } from '../features/diagram/api/diagramView'
 import { BAR_WIDGET, BROKEN_WIDGET, dashboard, FILLED_DASHBOARD, INVALID_WIDGET, KPI_AND_CHARTS_DASHBOARD, KPI_WIDGET, PERSONAL_DASHBOARD, PIE_WIDGET, position, TABLE_WIDGET, widgetData } from './dashboards'
 
 function me(displayName: string, permissions: string[]) {
@@ -225,5 +227,124 @@ export function portalEntityApi(options: Omit<EntityViewApiOptions, 'recorded'> 
     if (!portal) return inner(input, init)
     const path = `/api/v1/entities/${portal[1]}${portal[2] ?? '/details'}${url.search}`
     return inner(new URL(path, 'http://localhost').href, init)
+  }
+}
+
+/** The portal documents of {@link portalDocumentationApi}: the collection of the document of "SAP ERP". */
+export const PORTAL_DOCUMENT = DOC_COLLECTION
+export const PORTAL_DOCUMENT_SECOND = 'e1000000-0000-4000-8000-000000000002'
+
+export interface PortalDocumentationApiOptions {
+  recorded?: string[]
+  me?: unknown
+  /** the chapters of the first document; default the chapters of the CRM document */
+  chapters?: FakeChapter[]
+  /** the entity has no document */
+  noDocuments?: boolean
+  /** the entity has a second document with one chapter */
+  secondDocument?: boolean
+  /** names of the entity mentions by ID; an ID that is not here is left out of the answer, as a deleted entity */
+  names?: Record<number, string>
+  /** the views of the OEA diagrams by ID; an ID that is not here answers 404 */
+  diagrams?: Record<string, DiagramView>
+  /** a PlantUML server is configured */
+  plantuml?: boolean
+  /** the entity of the page; default "SAP ERP" */
+  entity?: number
+}
+
+const SECOND_CHAPTER = 'f2000000-0000-4000-8000-000000000001'
+
+/**
+ * A fake of the portal documentation operations (SCR-051; us-071-portal-entity-documentation) on top of {@link portalEntityApi}:
+ * the documents of the entity, the document, a chapter, the names of mentions, the view of an OEA diagram and the rendering
+ * capabilities and PlantUML. Any other path answers 500, so that a spec fails on a request that is none of these; `recorded`
+ * receives all paths.
+ */
+export function portalDocumentationApi(options: PortalDocumentationApiOptions = {}): typeof fetch {
+  const entity = options.entity ?? SAP
+  const chapters = options.chapters ?? crmChapters()
+  const inner = portalEntityApi({ details: { [entity]: sapDetails({ id: entity }) }, recorded: options.recorded })
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { 'Content-Type': status >= 400 ? 'application/problem+json' : 'application/json' } })
+  const notFound = () => json({ type: 'urn:oea:problem:not-found', title: 'Not found', status: 404 }, 404)
+  const written = (content: string) => /\S/.test(content)
+  const node = (chapter: FakeChapter) => ({
+    id: chapter.id,
+    parentId: chapter.parentId,
+    position: chapter.position,
+    title: chapter.title,
+    alias: chapter.alias,
+    written: written(chapter.content),
+    version: chapter.version,
+    templateId: chapter.templateId,
+    prompt: chapter.prompt,
+  })
+  const second: FakeChapter = { id: SECOND_CHAPTER, parentId: null, position: 0, title: 'Overview', alias: null, content: 'The second document.', version: 1, templateId: null, prompt: null, versions: [] }
+  const documents = options.noDocuments
+    ? []
+    : [
+        { id: PORTAL_DOCUMENT, name: 'Arc42 Architecture', chapters },
+        ...(options.secondDocument ? [{ id: PORTAL_DOCUMENT_SECOND, name: 'Runbook', chapters: [second] }] : []),
+      ]
+  return async (input, init) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost')
+    const path = url.pathname
+    const method = (init?.method ?? 'GET').toUpperCase()
+    if (path === '/api/v1/rendering/capabilities') {
+      options.recorded?.push(path + url.search)
+      return json({ plantuml: options.plantuml ?? false, drawioEditorUrl: null, drawioEntitySearch: false, spellChecking: false })
+    }
+    if (path === '/api/v1/rendering/plantuml' && method === 'POST') {
+      options.recorded?.push(path)
+      return new Response('<svg xmlns="http://www.w3.org/2000/svg" data-testid="plantuml-drawn"><text>drawn</text></svg>', { status: 200, headers: { 'Content-Type': 'image/svg+xml' } })
+    }
+    if (path === '/api/v1/portal/entity-names' && method === 'POST') {
+      options.recorded?.push(path)
+      const body = JSON.parse(String(init?.body)) as { ids?: number[] }
+      return json({ entities: (body.ids ?? []).filter((id) => options.names?.[id] !== undefined).map((id) => ({ id, name: options.names![id] })), deltas: [] })
+    }
+    const diagram = /^\/api\/v1\/portal\/diagrams\/([^/]+)$/.exec(path)
+    if (diagram) {
+      options.recorded?.push(path)
+      const view = options.diagrams?.[diagram[1]!]
+      return view ? json(view) : notFound()
+    }
+    const docs = new RegExp(`^/api/v1/portal/entities/${entity}/documentation(?:/([^/]+)(?:/chapters/([^/]+))?)?$`).exec(path)
+    if (docs) {
+      options.recorded?.push(path + url.search)
+      if (docs[1] === undefined) {
+        return json({
+          entityId: entity,
+          documents: documents.map((entry) => ({
+            collectionId: entry.id,
+            collectionName: entry.name,
+            progress: { written: entry.chapters.filter((chapter) => written(chapter.content)).length, total: entry.chapters.length },
+            readOnly: false,
+            readOnlyReason: null,
+          })),
+          offered: [],
+        })
+      }
+      const found = documents.find((entry) => entry.id === docs[1])
+      if (!found) return notFound()
+      if (docs[2] === undefined) {
+        return json({
+          entityId: entity,
+          collectionId: found.id,
+          collectionName: found.name,
+          version: 1,
+          readOnly: false,
+          readOnlyReason: null,
+          progress: { written: found.chapters.filter((chapter) => written(chapter.content)).length, total: found.chapters.length },
+          chapters: found.chapters.map(node),
+          availableTemplates: [],
+          revisedIn: [],
+        })
+      }
+      const chapter = found.chapters.find((entry) => entry.id === docs[2])
+      return chapter ? json({ ...node(chapter), documentVersion: 1, content: chapter.content }) : notFound()
+    }
+    return inner(input, init)
   }
 }

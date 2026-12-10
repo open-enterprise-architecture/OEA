@@ -173,7 +173,11 @@ import EntityShape from './EntityShape.vue'
 // entity:delete may delete the entity of a shape or edge from the repository (design D6 of
 // s17-entity-delete): after the confirmation it is deleted at once, outside the explicit save, and the
 // shapes and edges of everything deleted leave the canvas.
-const props = defineProps<{ view: DiagramView; version: number; editable: boolean; canDelete?: boolean; fetchFn?: typeof fetch }>()
+// `interactive` (default `true`) is `false` where a page only shows the diagram, as the OEA diagrams embedded in the documentation of the
+// web portal (design D4 of us-071-portal-entity-documentation): the shapes, edges, containers, hierarchy lines and assignments are
+// drawn as stored, with pan, zoom and "Fit" only. There is no selection, focus ring, context menu, details panel, panel of the
+// n-connections, "Show children", keyboard move or marker for incomplete, conflicting or warned items, and the canvas reads nothing.
+const props = withDefaults(defineProps<{ view: DiagramView; version: number; editable: boolean; canDelete?: boolean; fetchFn?: typeof fetch; interactive?: boolean }>(), { interactive: true })
 const emit = defineEmits<{ saved: [view: DiagramView]; reload: []; dirty: [dirty: boolean] }>()
 const { t } = useI18n()
 const router = useRouter()
@@ -386,7 +390,7 @@ const paletteGroups = computed(() => {
 })
 
 /** The warnings of the pool rules of the flows for the layout as it is now (design D6); never stored, never sent. */
-const flowWarnings = computed(() => (bpmn.value ? bpmnFlowWarnings(shapes.value, visibleEdges.value, props.view.viewpoint.effectiveMappings) : new Map()))
+const flowWarnings = computed(() => (props.interactive && bpmn.value ? bpmnFlowWarnings(shapes.value, visibleEdges.value, props.view.viewpoint.effectiveMappings) : new Map()))
 const warningText = (kind: 'sequence-crosses-pool' | 'message-within-pool') =>
   kind === 'sequence-crosses-pool' ? t('diagrams.bpmn.sequenceCrossesPool') : t('diagrams.bpmn.messageWithinPool')
 function selectFirstWarning() {
@@ -492,6 +496,7 @@ function pruneEdits() {
 }
 
 function selectShape(id: string | undefined) {
+  if (!props.interactive) return
   // a hidden shape is reached by expanding the collapsed sub-process around it (design D3)
   if (id && hiddenIds.value.has(id)) {
     commit(expandAncestors(shapes.value, id))
@@ -501,6 +506,7 @@ function selectShape(id: string | undefined) {
 }
 
 function selectEdge(id: string | undefined) {
+  if (!props.interactive) return
   selectedEdgeId.value = id
   selectedId.value = undefined
   menu.value = undefined
@@ -527,9 +533,9 @@ const nodes = computed(() => {
       connectable: props.editable,
       editing: shape.editing === true,
       unsaved: isUnsaved(shape, saved.value, edits.value, parents.value) || hasPendingAssignments(assignmentEdits.value, shape.id),
-      missingMandatory: shape.missingMandatory,
-      error: shape.error,
-      conflict: isConflict(shape),
+      missingMandatory: props.interactive ? shape.missingMandatory : [],
+      error: props.interactive ? shape.error : undefined,
+      conflict: props.interactive && isConflict(shape),
       metatypeName: metatypeNames.value.get(shape.metatypeId) ?? '',
       container: shapes.value.some((entry) => entry.parentShapeId === shape.id),
       collapsed: shape.collapsed === true,
@@ -576,7 +582,7 @@ function isConflict(item: { id: string; conflict?: boolean }): boolean {
   return item.conflict === true || flagged.value.has(item.id)
 }
 
-const conflictItems = computed<ConflictItem[]>(() => [
+const conflictItems = computed<ConflictItem[]>(() => !props.interactive ? [] : [
   ...shapes.value.filter(isConflict).map((shape): ConflictItem => ({ id: shape.id, kind: 'shape', name: shape.name, entityId: shape.entityId })),
   ...edges.value.filter(isConflict).map((edge): ConflictItem => ({ id: edge.id, kind: 'edge', name: edgeLabel(edge, shapes.value), entityId: edge.connectionId })),
 ])
@@ -625,10 +631,10 @@ const edgeDraws = computed<EdgeDraw[]>(() => [
             bends: edge.points,
             selected: edge.id === selectedEdgeId.value,
             unsaved: isEdgeUnsaved(edge, savedEdges.value, edits.value),
-            incomplete: edge.missingMandatory,
-            error: edge.error,
-            conflict: isConflict(edge),
-            nCount: shownCount(nEdits.value, edge.connectionId, nConnectionCountOf(edge)),
+            incomplete: props.interactive ? edge.missingMandatory : [],
+            error: props.interactive ? edge.error : undefined,
+            conflict: props.interactive && isConflict(edge),
+            nCount: props.interactive ? shownCount(nEdits.value, edge.connectionId, nConnectionCountOf(edge)) : 0,
             nUnsaved: nEdits.value.added.some((entry) => entry.edgeConnectionId === edge.connectionId) || nEdits.value.removed.some((entry) => entry.edgeConnectionId === edge.connectionId),
             flow: flowStyle(notation.value, notationElementOf(props.view, edge.metatypeId)),
             ...(flowWarnings.value.has(edge.id) ? { warning: warningText(flowWarnings.value.get(edge.id)!) } : {}),
@@ -773,6 +779,7 @@ function addExisting(entity: DiagramEntity) {
  * was cut off.
  */
 async function showChildren(shapeId: string | undefined) {
+  if (!props.interactive) return
   childrenOpen.value = false
   childrenAsk.value = undefined
   const container = shapes.value.find((shape) => shape.id === shapeId)
@@ -1481,6 +1488,7 @@ function select(event: NodeMouseEvent) {
 }
 
 function contextMenu(event: NodeMouseEvent) {
+  if (!props.interactive) return
   // the menu opens for readers too: "Show details" and "Show lineage" need no write permission (us-066-lineage-view D2)
   if (!(event.event instanceof MouseEvent)) {
     return
@@ -1491,11 +1499,13 @@ function contextMenu(event: NodeMouseEvent) {
 }
 
 function edgeMenu(id: string, event: MouseEvent) {
+  if (!props.interactive) return
   selectEdge(id)
   menu.value = { x: event.clientX, y: event.clientY, edge: true }
 }
 
 function focusIn(event: FocusEvent) {
+  if (!props.interactive) return
   const id = (event.target as HTMLElement | null)?.closest<HTMLElement>('.vue-flow__node')?.dataset.id
   if (id) {
     selectShape(id)
@@ -1531,6 +1541,7 @@ function showLineage() {
 
 /** The panel of the n-connections opens on the indicator of an edge (US-067). */
 function openNPanel(id: string) {
+  if (!props.interactive) return
   selectEdge(id)
   nPanel.value = id
   panelOpen.value = false
@@ -1559,6 +1570,7 @@ watch(edgeConnectionIds, (ids) => {
 })
 
 function keydown(event: KeyboardEvent) {
+  if (!props.interactive) return
   // Shift+F10 and the context menu key open the menu of the selected shape or edge at the element (us-066-lineage-view D2)
   if ((event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) && (selectedId.value || selectedEdgeId.value)) {
     event.preventDefault()
@@ -1787,7 +1799,7 @@ function zoom(action: () => Promise<unknown>) {
 onMounted(() => document.addEventListener('click', closeMenu))
 onMounted(async () => {
   // the organization model of the instance: without it (or in a diagram of another notation) no assignment is offered
-  if (!bpmn.value) return
+  if (!props.interactive || !bpmn.value) return
   try {
     const [model, metatypes] = await Promise.all([fetchOrganizationModel(props.fetchFn), fetchMetatypes(props.fetchFn)])
     organization.value = organizationContext(model, metatypes)
@@ -1877,7 +1889,7 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu))
       </template>
     </UAlert>
     <UAlert v-if="blockedByConflicts && conflictItems.length > 0" data-testid="canvas-conflicts-blocked" color="warning" variant="subtle" :description="t('diagrams.viewpointChange.blocked')" />
-    <ConflictsPanel :items="conflictItems" :editable="editable" :selected-id="selectedId ?? selectedEdgeId" @select="selectConflict" @remove="removeConflict" @remove-all="removeAllConflicts" />
+    <ConflictsPanel v-if="interactive" :items="conflictItems" :editable="editable" :selected-id="selectedId ?? selectedEdgeId" @select="selectConflict" @remove="removeConflict" @remove-all="removeAllConflicts" />
     <UAlert v-if="failure" data-testid="canvas-failure" color="error" variant="subtle" :description="failure" />
     <UAlert v-if="rejected" data-testid="canvas-rejected" color="error" variant="subtle" :description="t('diagrams.canvas.rejected')" />
     <UAlert v-if="staleEntities.length > 0" data-testid="canvas-entity-conflict" color="error" variant="subtle" :title="t('diagrams.canvas.entityConflictTitle')">
@@ -1927,6 +1939,9 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu))
             :nodes="nodes"
             :nodes-draggable="editable"
             :nodes-connectable="editable"
+            :elements-selectable="interactive"
+            :nodes-focusable="interactive"
+            :edges-focusable="interactive"
             :connection-mode="ConnectionMode.Loose"
             :delete-key-code="null"
             disable-keyboard-a11y
@@ -1946,14 +1961,14 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu))
               <EntityShape :id="nodeProps.id" :data="nodeProps.data" :selected="nodeProps.selected" />
             </template>
             <template #zoom-pane>
-              <ConnectionEdges :edges="edgeDraws" :editable="editable" :to-flow="toFlow" :zoom="viewport.zoom" @indicator="openNPanel" @select="selectEdge" @context-menu="edgeMenu" @bend-added="bendAdded" @bend-moved="bendMoved" @bend-removed="bendRemoved" />
+              <ConnectionEdges :edges="edgeDraws" :editable="editable" :interactive="interactive" :to-flow="toFlow" :zoom="viewport.zoom" @indicator="openNPanel" @select="selectEdge" @context-menu="edgeMenu" @bend-added="bendAdded" @bend-moved="bendMoved" @bend-removed="bendRemoved" />
             </template>
           </VueFlow>
         </div>
 
       </div>
       <NConnectionPanel
-        v-if="nPanelEdge"
+        v-if="interactive && nPanelEdge"
         :diagram-id="view.diagram.id"
         :edge-connection-id="nPanelEdge.connectionId"
         :metatype-id="nPanelEdge.metatypeId"
@@ -1971,7 +1986,7 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu))
         @close="nPanel = undefined"
       />
       <EntityDetailsPanel
-        v-if="panelOpen && subject && !selectedShape?.editing && !nPanelEdge"
+        v-if="interactive && panelOpen && subject && !selectedShape?.editing && !nPanelEdge"
         :diagram-id="view.diagram.id"
         :shape="subject"
         :editable="editable"
@@ -1988,7 +2003,7 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu))
       />
     </div>
 
-    <div v-if="menu" role="menu" class="fixed z-50 min-w-48 rounded-md border border-accented bg-default p-1 shadow-lg" :style="{ left: `${menu.x}px`, top: `${menu.y}px` }" data-testid="canvas-menu">
+    <div v-if="interactive && menu" role="menu" class="fixed z-50 min-w-48 rounded-md border border-accented bg-default p-1 shadow-lg" :style="{ left: `${menu.x}px`, top: `${menu.y}px` }" data-testid="canvas-menu">
       <button v-if="editable" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-remove" @click="removeSelected">
         {{ t('diagrams.canvas.remove') }}
       </button>

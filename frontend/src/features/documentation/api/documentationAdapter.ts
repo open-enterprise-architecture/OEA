@@ -27,6 +27,7 @@ import {
   updateSolutionChapter,
   type DocumentRevision,
 } from './solutionDocumentation'
+import { fetchPortalDocumentChapter, fetchPortalEntityDocument } from '../../portal/api/portal'
 import type { ContractLocale } from '../../../shared/api/client'
 import type { Outcome } from '../../../shared/api/session'
 
@@ -63,10 +64,15 @@ export type PageDocument = Pick<EntityDocument, 'collectionName' | 'version' | '
 
 export type PageChapter = DocumentChapter & { changed?: boolean; moved?: boolean }
 
-export interface DocumentationAdapter {
-  readonly kind: 'repository' | 'solution'
+/** What the read-only view needs of an adapter: the document and its chapters (the web portal, design D3 of us-071-portal-entity-documentation). */
+export interface ReadingAdapter {
+  readonly kind: 'repository' | 'solution' | 'portal'
   fetchDocument(locale?: ContractLocale): Promise<Outcome<PageDocument>>
   fetchChapter(chapterId: string, locale?: ContractLocale): Promise<Outcome<PageChapter>>
+}
+
+export interface DocumentationAdapter extends ReadingAdapter {
+  readonly kind: 'repository' | 'solution'
   createChapter(chapter: NewChapter, documentVersion: number, locale?: ContractLocale): Promise<Outcome<PageDocument>>
   updateChapter(chapterId: string, text: { title: string; alias: string | null; content: string }, chapterVersion: number, locale?: ContractLocale): Promise<Outcome<PageChapter>>
   moveChapter(chapterId: string, target: { parentId: string | null; position: number }, documentVersion: number, locale?: ContractLocale): Promise<Outcome<PageDocument>>
@@ -96,6 +102,18 @@ export function repositoryAdapter(entityId: number, collectionId: string, fetchF
     fetchVersions: (chapterId, options) => fetchChapterVersions(entityId, collectionId, chapterId, options, fetchFn),
     fetchVersion: (chapterId, version) => fetchChapterVersion(entityId, collectionId, chapterId, version, fetchFn),
     restoreChapter: (chapterId, version, chapterVersion, locale) => restoreDocumentChapter(entityId, collectionId, chapterId, version, chapterVersion, locale, fetchFn),
+  }
+}
+
+/**
+ * The adapter of the portal: the repository document of an entity read through the portal operations, which answer with
+ * `portal:read` and show the current state only. It reads the document and the chapters and nothing else.
+ */
+export function portalAdapter(entityId: number, collectionId: string, fetchFn: typeof fetch = fetch): ReadingAdapter {
+  return {
+    kind: 'portal',
+    fetchDocument: async (locale) => withReferences(await fetchPortalEntityDocument(entityId, collectionId, locale, fetchFn)),
+    fetchChapter: (chapterId, locale) => fetchPortalDocumentChapter(entityId, collectionId, chapterId, locale, fetchFn),
   }
 }
 

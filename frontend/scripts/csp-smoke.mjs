@@ -107,6 +107,15 @@ function answer(path) {
     return { body: { ...documentation.chapters[0], documentVersion: 1, content: chapterText } }
   }
   if (path === '/api/v1/rendering/capabilities') return { body: { plantuml: false, drawioEditorUrl: drawioOrigin, drawioEntitySearch: false } }
+  // the documentation in the portal (SCR-051, us-071-portal-entity-documentation): the same document through the portal operations
+  if (path === '/api/v1/portal/entities/1/documentation') {
+    return { body: { entityId: 1, documents: [{ collectionId, collectionName: documentation.collectionName, progress: documentation.progress, readOnly: false, readOnlyReason: null }], offered: [] } }
+  }
+  if (path === `/api/v1/portal/entities/1/documentation/${collectionId}`) return { body: { ...documentation, readOnly: false, revisedIn: [] } }
+  if (path === `/api/v1/portal/entities/1/documentation/${collectionId}/chapters/${chapterId}`) {
+    return { body: { ...documentation.chapters[0], documentVersion: 1, content: chapterText } }
+  }
+  if (path === `/api/v1/portal/diagrams/${diagramId}`) return { body: diagramView }
   if (path === `/api/v1/diagrams/${diagramId}`) return { body: diagram }
   if (path === `/api/v1/views/diagrams/${diagramId}`) return { body: diagramView }
   // the portal view of an entity (SCR-051, us-071-portal-entity-view): one connection group with one connection
@@ -171,6 +180,17 @@ try {
     if (text) await page.getByText(text).first().waitFor({ timeout: 10_000 })
     console.log(`✓ ${path}`)
   }
+  // the tab "Documentation" of the portal view: Mermaid, the Draw.io preview and the embedded OEA diagram (read through the portal) under the policy
+  const portalDocumentation = '/portal/entities/1?tab=documentation'
+  await page.goto(base + portalDocumentation)
+  await page.waitForLoadState('networkidle')
+  await page.locator('[data-testid="mermaid-svg"] svg').first().waitFor({ timeout: 20_000 })
+  await page.getByTestId('oea-diagram-name').waitFor({ timeout: 10_000 })
+  await page.getByTestId('drawio-preview').waitFor({ timeout: 10_000 })
+  if (await page.locator('[data-testid="mermaid-error"]').count() > 0) {
+    violations.push(`${portalDocumentation}: Mermaid did not render under the policy`)
+  }
+  console.log(`✓ ${portalDocumentation} (with Mermaid, the Draw.io preview and an OEA diagram)`)
   // the documentation of an entity: Mermaid is loaded lazily and draws its SVG, the OEA diagram is embedded read-only
   currentMe = reader
   const documentationPath = `/entities/1/documentation/${collectionId}`

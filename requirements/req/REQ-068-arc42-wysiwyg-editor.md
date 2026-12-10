@@ -118,6 +118,7 @@ Security review SEC-18 (2026-10-13) and owner decision Q9: Markdown links, Merma
 
 - When: CIO opens Arc42 documentation in the web portal
 - Then: Mermaid and PlantUML are rendered (read-only); no editor
+- *Realized by change `us-071-portal-entity-documentation`:* the tab "Documentation" of SCR-051 renders Mermaid, PlantUML, the Draw.io preview and embedded OEA diagrams without an editor.
 
 **AC8** (No external rendering by default):
 

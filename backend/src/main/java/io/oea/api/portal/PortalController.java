@@ -10,12 +10,24 @@ import io.oea.api.generated.model.CatalogQueryResult;
 import io.oea.api.generated.model.CatalogSummary;
 import io.oea.api.generated.model.DashboardConfig;
 import io.oea.api.generated.model.DashboardSummary;
+import io.oea.api.diagram.DiagramController;
+import io.oea.api.entity.EntityDocumentationController;
+import io.oea.api.generated.model.DeltaEntityName;
+import io.oea.api.generated.model.DiagramView;
+import io.oea.api.generated.model.DocumentChapter;
 import io.oea.api.generated.model.EntityConnectionPage;
 import io.oea.api.generated.model.EntityDetails;
+import io.oea.api.generated.model.EntityDocument;
+import io.oea.api.generated.model.EntityDocumentList;
+import io.oea.api.generated.model.EntityName;
+import io.oea.api.generated.model.EntityNameList;
+import io.oea.api.generated.model.PortalEntityNameQuery;
 import io.oea.api.generated.model.WidgetData;
 import io.oea.app.dashboard.DashboardData;
 import io.oea.app.portal.PortalCatalogs;
 import io.oea.app.portal.PortalDashboards;
+import io.oea.app.portal.PortalDiagrams;
+import io.oea.app.solution.EntityMentions;
 import io.oea.app.portal.PortalEntities;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.config.security.OeaAuthentication;
@@ -43,8 +55,11 @@ public class PortalController implements PortalApi {
 
 	private final PortalEntities entities;
 
+	private final PortalDiagrams diagrams;
+
 	public PortalController(PortalCatalogs catalogs, PortalDashboards dashboards, EntityBlocks blocks,
-			PortalEntities entities) {
+			PortalEntities entities, PortalDiagrams diagrams) {
+		this.diagrams = diagrams;
 		this.entities = entities;
 		this.blocks = blocks;
 		this.catalogs = catalogs;
@@ -100,6 +115,41 @@ public class PortalController implements PortalApi {
 		boolean outgoing = EntityViewMapper.outgoing(direction);
 		return ResponseEntity.ok(EntityViewMapper.connectionPage(this.entities.connections(principal(), id,
 				metatypeId, outgoing, (page != null) ? page : 0, (pageSize != null) ? pageSize : 50, cursor)));
+	}
+
+	@Override
+	public ResponseEntity<EntityDocumentList> listPortalEntityDocuments(Integer id, String locale) {
+		return ResponseEntity.ok(EntityDocumentationController
+			.list(this.entities.documents(id, EntityDocumentationController.locale(locale)), true));
+	}
+
+	@Override
+	public ResponseEntity<EntityDocument> getPortalEntityDocument(Integer id, UUID collectionId, String locale) {
+		return ResponseEntity.ok(EntityDocumentationController
+			.documentBody(this.entities.document(id, collectionId, EntityDocumentationController.locale(locale)), true));
+	}
+
+	@Override
+	public ResponseEntity<DocumentChapter> getPortalDocumentChapter(Integer id, UUID collectionId, UUID chapterId,
+			String locale) {
+		return ResponseEntity.ok(EntityDocumentationController.chapterBody(
+				this.entities.chapter(id, collectionId, chapterId, EntityDocumentationController.locale(locale))));
+	}
+
+	@Override
+	public ResponseEntity<EntityNameList> resolvePortalEntityNames(PortalEntityNameQuery query) {
+		EntityMentions.Names names = this.entities.names(query.getIds(), query.getDeltaIds());
+		return ResponseEntity.ok(new EntityNameList(
+				names.entities().stream().map((entity) -> new EntityName(entity.id(), entity.name())).toList(),
+				names.deltas()
+					.stream()
+					.map((delta) -> new DeltaEntityName(delta.deltaId(), delta.name(), delta.entityId()))
+					.toList()));
+	}
+
+	@Override
+	public ResponseEntity<DiagramView> getPortalDiagramView(UUID id) {
+		return ResponseEntity.ok(DiagramController.viewBody(this.diagrams.view(principal(), id)));
 	}
 
 	private static OeaPrincipal principal() {

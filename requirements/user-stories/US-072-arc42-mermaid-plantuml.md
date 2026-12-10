@@ -46,7 +46,7 @@ Realigned on 2026-12-05 to changes `us-071-entity-documentation` and `us-078-pla
 
 ## Implementation Notes
 
-Realized in part by the changes `us-071-entity-documentation` (S19; AC1, AC4: Mermaid) and `us-078-plantuml-drawio` (S19; AC2, AC3: PlantUML, REQ-068, REQ-178); AC5 follows with the portal view (SCR-051).
+Realized in part by the changes `us-071-entity-documentation` (S19; AC1, AC4: Mermaid) and `us-078-plantuml-drawio` (S19; AC2, AC3: PlantUML, REQ-068, REQ-178); AC5 is realized by the change `us-071-portal-entity-documentation` (S20): the tab "Documentation" of the portal view SCR-051 renders Mermaid, PlantUML, the Draw.io preview and the OEA diagrams embedded in the chapters read-only (`getPortalDiagramView`, pan and zoom only; `getRenderingCapabilities` and `renderPlantuml` accept `portal:read`).
 
 ## Definition of Done
 

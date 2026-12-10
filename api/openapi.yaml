@@ -3380,6 +3380,21 @@ components:
           items: { type: string, format: uuid }
         solutionId: { type: string, format: uuid }
 
+    PortalEntityNameQuery:
+      type: object
+      description: |
+        The entity IDs and delta IDs to resolve in the portal, together 1 to 200 (checked by the
+        service, 400 otherwise); always in the current repository state
+      properties:
+        ids:
+          type: array
+          maxItems: 200
+          items: { type: integer, format: int32, minimum: 1, maximum: 2147483647 }
+        deltaIds:
+          type: array
+          maxItems: 200
+          items: { type: string, format: uuid }
+
     EntityName:
       type: object
       required: [id, name]
@@ -14633,9 +14648,11 @@ paths:
       summary: What the diagram rendering offers (US-072, US-077)
       description: |
         Whether a PlantUML server is configured and the origin of the Draw.io editor, from the
-        stored settings. Requires `entity:read`.
+        stored settings. Requires `entity:read` or `portal:read` (the documentation tab of the
+        web portal renders the same blocks, change us-071-portal-entity-documentation); the
+        answer holds configuration flags only, no repository data.
       tags: [Rendering]
-      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      x-oea-authorization: {"access": "permission", "anyOfPermissions": ["entity:read", "portal:read"]}
       responses:
         '200':
           description: The capabilities
@@ -14654,9 +14671,10 @@ paths:
         Forwards the source to the configured PlantUML server under the outbound request
         controls (REQ-178) and returns the SVG; the client sanitizes it. A source with an
         `!include…` or `!import` directive is rejected with 422 and nothing is sent. Not audited.
-        Requires `entity:read`.
+        Requires `entity:read` or `portal:read` (the documentation tab of the web portal renders
+        the same blocks); the source comes from the client, no repository data is read.
       tags: [Rendering]
-      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      x-oea-authorization: {"access": "permission", "anyOfPermissions": ["entity:read", "portal:read"]}
       requestBody:
         required: true
         content:
@@ -18113,14 +18131,126 @@ paths:
               schema: { $ref: '#/components/schemas/DiagramValidationProblem' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /portal/entities/{id}/documentation:
+    get:
+      operationId: listPortalEntityDocuments
+      summary: Documents of an entity in the portal (SCR-051, change us-071-portal-entity-documentation)
+      description: |
+        The documents of the entity in the current repository state as `listEntityDocuments`, with
+        `offered` always empty (the portal offers no new document). A deleted or unknown entity
+        answers 404, also for holders of `entity:restore`; an ID below 1 and a `locale` that is
+        not offered answer 400. Read only, not audited.
+      tags: [Portal]
+      x-oea-authorization: {"access": "permission", "permissions": ["portal:read"]}
+      parameters:
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
+        - $ref: '#/components/parameters/DocumentLocaleQuery'
+      responses:
+        '200':
+          description: The documents
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EntityDocumentList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /portal/entities/{id}/documentation/{collectionId}:
+    get:
+      operationId: getPortalEntityDocument
+      summary: Document of an entity in the portal (SCR-051, change us-071-portal-entity-documentation)
+      description: |
+        The document with its chapters as `getEntityDocument`, without `ETag`;
+        `availableTemplates` and `revisedIn` are always empty, so no solution name reaches a portal
+        reader. No document or a deleted entity answers 404. Read only, not audited.
+      tags: [Portal]
+      x-oea-authorization: {"access": "permission", "permissions": ["portal:read"]}
+      parameters:
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
+        - $ref: '#/components/parameters/DocumentCollectionIdParam'
+        - $ref: '#/components/parameters/DocumentLocaleQuery'
+      responses:
+        '200':
+          description: The document
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EntityDocument' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /portal/entities/{id}/documentation/{collectionId}/chapters/{chapterId}:
+    get:
+      operationId: getPortalDocumentChapter
+      summary: Chapter of a document in the portal (SCR-051, change us-071-portal-entity-documentation)
+      description: |
+        The chapter with its Markdown content as `getDocumentChapter`, without `ETag`. An unknown
+        chapter or one of another document answers 404. Read only, not audited.
+      tags: [Portal]
+      x-oea-authorization: {"access": "permission", "permissions": ["portal:read"]}
+      parameters:
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
+        - $ref: '#/components/parameters/DocumentCollectionIdParam'
+        - $ref: '#/components/parameters/DocumentChapterIdParam'
+        - $ref: '#/components/parameters/DocumentLocaleQuery'
+      responses:
+        '200':
+          description: The chapter
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentChapter' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /portal/entity-names:
+    post:
+      operationId: resolvePortalEntityNames
+      summary: Names of mentioned entities in the portal (SCR-051, change us-071-portal-entity-documentation)
+      description: |
+        The names of the entity IDs and delta IDs of the entity mentions in a chapter, in the
+        current repository state as `resolveEntityNames` without `solutionId`: the active entities
+        with their names and the deltas that have gone live as their entities. An ID that cannot be
+        resolved is left out. `ids` and `deltaIds` together hold 1 to 200 items, an ID is 1 to
+        2147483647, else 400. No property values are returned. Read only, not audited.
+      tags: [Portal]
+      x-oea-authorization: {"access": "permission", "permissions": ["portal:read"]}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PortalEntityNameQuery' }
+      responses:
+        '200':
+          description: The names of the IDs that could be resolved
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EntityNameList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /portal/diagrams/{id}:
     get:
       operationId: getPortalDiagramView
-      summary: Portal diagram viewer (SCR-052)
-      description: Read-only. No editing; shapes cannot be selected or moved.
+      summary: Portal diagram view for embedded diagrams (SCR-051, change us-071-portal-entity-documentation)
+      description: |
+        The diagram of the repository as `getDiagramView` (name, version and viewpoint in
+        `diagram` and `viewpoint`, shapes, edges, hierarchy lines) with the visibility of the
+        reader: `collection` follows the property visibility, shapes of a deleted entity and edges
+        of a deleted connection are left out. Read only, without `ETag`, not audited. It serves the
+        OEA diagrams embedded in the chapters of the tab "Documentation" of SCR-051, which draws
+        them with pan and zoom only; a standalone viewer (SCR-052) is not part of it. An unknown or
+        deleted diagram answers 404, an ID that is no UUID 400.
       tags: [Portal]
       x-oea-authorization: {"access": "permission", "permissions": ["portal:read"]}
-      x-oea-status: planned
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
       responses:
@@ -18132,12 +18262,8 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404':
-          description: Not found
-          content:
-            application/problem+json:
-              schema: { $ref: '#/components/schemas/Problem' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /portal/dashboards:
     get:
@@ -18401,7 +18527,7 @@ tags:
   - name: Audit
     description: Compliance audit log, SIEM export, integrity status and retention (ADR-024, ADR-033, SCR-054)
   - name: Portal
-    description: Web portal read-only endpoints; the shared catalogs (SCR-050), the dashboards (SCR-053) and the entity view with its connections (SCR-051) are implemented, the diagrams and audit events (SCR-052, SCR-054) are planned
+    description: Web portal read-only endpoints; the shared catalogs (SCR-050), the dashboards (SCR-053), the entity view with its connections and documentation (SCR-051) and the diagram view for embedded diagrams are implemented, the diagram viewer page and audit events (SCR-052, SCR-054) are planned
   - name: I18N
     description: Dynamic labels with ETag caching (ADR-025)
   - name: Events

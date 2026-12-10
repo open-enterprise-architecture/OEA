@@ -985,7 +985,12 @@
       "openInApp": "In der App öffnen",
       "lastChange": "Letzte Änderung",
       "notFound": "Diese Entität existiert (nicht mehr).",
-      "loadFailed": "Die Entität konnte nicht geladen werden."
+      "loadFailed": "Die Entität konnte nicht geladen werden.",
+      "documentation": {
+        "documents": "Dokumente",
+        "notFound": "Dieses Dokument existiert nicht (mehr).",
+        "noChapters": "Das Dokument hat noch keine Kapitel."
+      }
     }
   },
   "visibility": {

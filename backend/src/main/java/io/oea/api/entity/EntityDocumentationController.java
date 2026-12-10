@@ -57,8 +57,15 @@ public class EntityDocumentationController implements EntityDocumentationApi {
 
 	@Override
 	public ResponseEntity<EntityDocumentList> listEntityDocuments(Integer id, String locale) {
-		EntityDocumentation.DocumentList list = this.documentation.list(id, locale(locale));
-		return ResponseEntity.ok(new EntityDocumentList().entityId(list.entityId())
+		return ResponseEntity.ok(list(this.documentation.list(id, locale(locale)), false));
+	}
+
+	/**
+	 * The list as the contract has it; the portal (design D2 of us-071-portal-entity-documentation) offers no new
+	 * document, so {@code offered} is empty there.
+	 */
+	public static EntityDocumentList list(EntityDocumentation.DocumentList list, boolean portal) {
+		return new EntityDocumentList().entityId(list.entityId())
 			.documents(list.documents()
 				.stream()
 				.map((document) -> new EntityDocumentSummary().collectionId(document.collectionId())
@@ -67,12 +74,13 @@ public class EntityDocumentationController implements EntityDocumentationApi {
 					.readOnly(document.readOnly())
 					.readOnlyReason(summaryReason(document.readOnlyReason())))
 				.toList())
-			.offered(list.offered()
-				.stream()
-				.map((offered) -> new OfferedDocumentCollection().collectionId(offered.collectionId())
-					.name(offered.name())
-					.templateCount(offered.templateCount()))
-				.toList()));
+			.offered(portal ? java.util.List.of()
+					: list.offered()
+						.stream()
+						.map((offered) -> new OfferedDocumentCollection().collectionId(offered.collectionId())
+							.name(offered.name())
+							.templateCount(offered.templateCount()))
+						.toList());
 	}
 
 	@Override
@@ -172,7 +180,7 @@ public class EntityDocumentationController implements EntityDocumentationApi {
 	}
 
 	/** The locale of the request, which has to be one the contract names. */
-	private static String locale(String locale) {
+	public static String locale(String locale) {
 		if (locale != null && !LOCALES.contains(locale)) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The locale is not supported.");
 		}
@@ -180,9 +188,12 @@ public class EntityDocumentationController implements EntityDocumentationApi {
 	}
 
 	private static ResponseEntity<DocumentChapter> chapter(EntityDocumentation.Chapter chapter) {
-		return ResponseEntity.ok()
-			.eTag("\"" + chapter.version() + "\"")
-			.body(new DocumentChapter().id(chapter.id())
+		return ResponseEntity.ok().eTag("\"" + chapter.version() + "\"").body(chapterBody(chapter));
+	}
+
+	/** The chapter as the contract has it. */
+	public static DocumentChapter chapterBody(EntityDocumentation.Chapter chapter) {
+		return (new DocumentChapter().id(chapter.id())
 				.documentVersion(Math.toIntExact(chapter.documentVersion()))
 				.parentId(chapter.parentId())
 				.position(chapter.position())
@@ -198,7 +209,15 @@ public class EntityDocumentationController implements EntityDocumentationApi {
 	private static ResponseEntity<EntityDocument> versioned(HttpStatus status, EntityDocumentation.Document document) {
 		return ResponseEntity.status(status)
 			.eTag("\"" + document.version() + "\"")
-			.body(new EntityDocument().entityId(document.entityId())
+			.body(documentBody(document, false));
+	}
+
+	/**
+	 * The document as the contract has it; the portal sees no templates to add and no revising solution, so
+	 * {@code availableTemplates} and {@code revisedIn} are empty there.
+	 */
+	public static EntityDocument documentBody(EntityDocumentation.Document document, boolean portal) {
+		return (new EntityDocument().entityId(document.entityId())
 				.collectionId(document.collectionId())
 				.collectionName(document.collectionName())
 				.version(Math.toIntExact(document.version()))
@@ -210,11 +229,14 @@ public class EntityDocumentationController implements EntityDocumentationApi {
 					.map((node) -> new DocumentChapterNode(node.id(), node.parentId(), node.position(), node.title(),
 							node.alias(), node.written(), Math.toIntExact(node.version()), node.templateId(), node.prompt()))
 					.toList())
-				.availableTemplates(document.availableTemplates()
-					.stream()
-					.map((template) -> new AvailableChapterTemplate(template.id(), template.title(), template.prompt()))
-					.toList())
-				.revisedIn(document.revisedIn()
+				.availableTemplates(portal ? java.util.List.of()
+						: document.availableTemplates()
+							.stream()
+							.map((template) -> new AvailableChapterTemplate(template.id(), template.title(),
+									template.prompt()))
+							.toList())
+				.revisedIn(portal ? java.util.List.<io.oea.api.generated.model.DocumentRevision>of()
+						: document.revisedIn()
 					.stream()
 					.map((revision) -> new io.oea.api.generated.model.DocumentRevision().solutionId(revision.solutionId())
 						.name(revision.name()))

@@ -2,7 +2,7 @@
 title: Portal
 covers:
   screens: [SCR-050, SCR-051, SCR-053]
-  stories: [US-060, US-061, US-127, US-128]
+  stories: [US-060, US-061, US-071, US-072, US-127, US-128]
 ---
 
 # Portal
@@ -32,14 +32,27 @@ Das Portal wendet wie jeder Katalog die [Sichtbarkeit von Eigenschaften](../admi
 
 In einem geteilten Katalog verlinken der Name einer Entität und der Name einer verknüpften Entität auf ihre **Entitätsansicht**; ebenso die Entitätsnamen in den Tabellen-Widgets eines Dashboards. *Zurück* führt dorthin zurück, woher du kamst, zum Beispiel zur Katalogseite mit ihrer Sortierung, oder ins Portal, wenn du die Adresse direkt geöffnet hast. Die Adresse ist `/portal/entities/{id}`.
 
-Die Kopfzeile zeigt den Namen, den Entitätstyp, die Version und das Datum der letzten Änderung. Bei einer Verbindung zeigt sie außerdem Quelle und Ziel als Links. Die Ansicht hat zwei Reiter, und der gewählte steht in der Adresse:
+Die Kopfzeile zeigt den Namen, den Entitätstyp, die Version und das Datum der letzten Änderung. Bei einer Verbindung zeigt sie außerdem Quelle und Ziel als Links. Die Ansicht hat die Reiter *Übersicht* und *Verbindungen* und, wenn die Entität eine Dokumentation hat, *Dokumentation*. Der gewählte Reiter steht in der Adresse:
 
 - **Übersicht:** die Beschreibung und die Werte, die du lesen darfst. Ein Wert, den du nicht lesen darfst, wird gar nicht gezeigt; es gibt keine Markierung *Unvollständig*.
 - **Verbindungen:** eine Gruppe je Verbindungstyp und Richtung, zum Beispiel *Data Flow – ausgehend (3)*. Jede Gruppe zeigt die ersten 50 Verbindungen; **Mehr laden** fügt die nächsten hinzu. Der Name am anderen Ende verlinkt auf dessen eigene Entitätsansicht.
+- **Dokumentation:** die Dokumentation der Entität, siehe [Dokumentation im Portal](#documentation).
 
-Die Ansicht zeigt nur den aktuellen Stand des Repositorys und bietet keine Aktion, die Daten ändert. Mit `entity:read` bietet die Kopfzeile zusätzlich **In der App öffnen**, was die Entitätsdetails des Arbeitsbereichs öffnet. Eine Entität, die gelöscht wurde oder nie existiert hat, zeigt *Diese Entität existiert (nicht mehr).* mit einem Link zurück ins Portal; das gilt auch für Personen, die gelöschte Entitäten wiederherstellen dürfen. Die Reiter für Dokumentation, Herkunft und Verlauf folgen in späteren Versionen.
+Die Ansicht zeigt nur den aktuellen Stand des Repositorys und bietet keine Aktion, die Daten ändert. Mit `entity:read` bietet die Kopfzeile zusätzlich **In der App öffnen**, was die Entitätsdetails des Arbeitsbereichs öffnet. Eine Entität, die gelöscht wurde oder nie existiert hat, zeigt *Diese Entität existiert (nicht mehr).* mit einem Link zurück ins Portal; das gilt auch für Personen, die gelöschte Entitäten wiederherstellen dürfen. Die Reiter für Herkunft und Verlauf folgen in späteren Versionen.
 
 Es gelten dieselben Sichtbarkeitsregeln wie bei Katalogen: Ein Wert zu einer Eigenschaft, die du nicht sehen darfst, wird nicht gezeigt, und eine verbindungsbasierte Eigenschaft zeigt ihren Wert nur bei Entitäten, die mit deinem Element verbunden sind. Mit einer [Override-Rolle](../administration/property-visibility#override-roles) siehst du alle Werte, und das Lesen wird im Audit-Log festgehalten.
+
+## Dokumentation im Portal {#documentation}
+
+Der Reiter *Dokumentation* erscheint, wenn die Entität mindestens ein Dokument hat, zum Beispiel ihre Arc42-Dokumentation; eine Verbindung hat nie eines. Du liest die Dokumentation so, wie sie die Schreibenden im Arbeitsbereich sehen (siehe [Entitätsdokumentation](./entity-documentation)), aber ohne jede Aktion: Nichts lässt sich bearbeiten, verschieben, löschen oder wiederherstellen, kein Dokument lässt sich beginnen, und es gibt keine Versionsliste.
+
+- **Dokumente:** hat die Entität mehrere Dokumente, wechselt je Dokument ein Knopf zwischen ihnen. Jedes zeigt links seine Kapitel als Baum und rechts das gewählte Kapitel.
+- **Kapitel:** der Text wird mit Überschriften, Listen und Tabellen dargestellt. Mermaid- und PlantUML-Diagramme und die Vorschau eines Draw.io-Diagramms werden wie im Arbeitsbereich gezeichnet, ohne Editor und ohne *In Draw.io öffnen*. Hat die Administration keinen PlantUML-Server konfiguriert, zeigt ein PlantUML-Block seinen Quelltext mit dem Hinweis, dass das Rendern nicht konfiguriert ist.
+- **OEA-Diagramme:** ein Diagramm des Repositorys, das ein Kapitel einbettet, wird schreibgeschützt in einem Rahmen gezeichnet. Du kannst es verschieben, zoomen und in den Rahmen einpassen; ein Klick wählt nichts aus und öffnet keine Details. Ein Diagramm, das gelöscht wurde, nicht existiert oder für dich nicht sichtbar ist, zeigt *Diagramm nicht verfügbar*. Das Portal hat noch keine eigene Seite für ein Diagramm, der Block hat deshalb keinen Link *Diagramm öffnen*.
+- **Verweise und Erwähnungen:** ein Verweis auf ein anderes Kapitel wählt dieses Kapitel aus. Die Erwähnung einer Entität zeigt ihren aktuellen Namen als Link auf die [Entitätsansicht](#entity-view) dieser Entität im Portal; die Erwähnung einer gelöschten Entität zeigt *[gelöscht]* ohne Link.
+- **Adresse:** Reiter, Dokument und Kapitel stehen in der Adresse (`?tab=documentation&document=…&chapter=…`), du kannst ein Kapitel also als Lesezeichen speichern oder weitergeben. Hast du nur `portal:read` und öffnest die Adresse einer Dokumentationsseite des Arbeitsbereichs (`/entities/{id}/documentation/{collectionId}`), landest du auf diesem Reiter mit diesem Dokument.
+
+Das Portal zeigt nur den aktuellen Stand des Repositorys. Dokumentation, die eine Lösung noch überarbeitet, wird nicht gezeigt, und das Portal nennt die Lösungen nicht, die ein Dokument überarbeiten. Die [Sichtbarkeit von Eigenschaften](../administration/property-visibility) gilt für die Werte an den Formen eines eingebetteten Diagramms: Ein Wert, den du nicht lesen darfst, wird nicht gezeichnet.
 
 ## Dashboards
 
@@ -69,7 +82,11 @@ Die Dashboards des Portals brauchen nur `portal:read`:
 - `GET /portal/dashboards/{id}` liefert die Konfiguration (Widgets, Titel, Einstellungen und Rasterpositionen), `GET /portal/dashboards/{id}/data` die Daten aller Widgets und `GET /portal/dashboards/{id}/widgets/{widgetId}/data?page=` eine weitere Seite eines Tabellen-Widgets (ab 0; eine negative Seite antwortet mit 400). Die Antworten haben die Form der Lesezugriffe des Arbeitsbereichs (siehe [Dashboards](./dashboards#api)), die Konfiguration immer mit `canEdit: false` und ohne `ETag`. Überschreitet die Katalogabfrage eines Tabellen-Widgets ihre Zeitgrenze, antwortet die Abfrage mit 503 `query-timeout`.
 - Das persönliche Dashboard einer anderen Person und ein unbekanntes Dashboard oder Widget antworten mit 404, auch für Administratorinnen und Administratoren. Servicekonten antworten mit 403.
 
-Die Entitätsansicht liest zwei Operationen, beide nur mit `portal:read`:
+Die Entitätsansicht liest diese Operationen, alle nur mit `portal:read`:
 
 - `GET /portal/entities/{id}` liefert die Entität im aktuellen Stand: Name, Typ, Version, `changedAt` (den Zeitpunkt der aktuellen Version), Beschreibung, die Werte, die du lesen darfst (andere sind als `redacted` ohne Wert markiert), und die Anzahl der Verbindungen je Verbindungstyp und Richtung. Eine unbekannte oder gelöschte Entität antwortet mit 404, auch für Inhaberinnen und Inhaber von `entity:restore`; eine ID unter 1 antwortet mit 400.
 - `GET /portal/entities/{id}/connections` liefert eine Seite der Verbindungen eines Verbindungstyps (`metatypeId`) und einer Richtung (`direction`: `outgoing` oder `incoming`), beide Pflicht, mit `page`, `pageSize` (1 bis 200, Standard 50) und `cursor`, wie `GET /entities/{id}/connections`. Ein Typ, der kein Verbindungstyp ist, antwortet mit 422, ein fehlender Parameter oder eine ungültige Seite mit 400.
+- `GET /portal/entities/{id}/documentation` listet die Dokumente der Entität (`locale` ist `de`, `en`, `fr` oder `it`, sonst 400); `offered` ist immer leer. `GET /portal/entities/{id}/documentation/{collectionId}` liefert das Dokument mit seinen Kapiteln als flache Liste, `availableTemplates` und `revisedIn` immer leer, und `GET /portal/entities/{id}/documentation/{collectionId}/chapters/{chapterId}` ein Kapitel mit seinem Markdown. Keine Antwort hat einen `ETag`; eine unbekannte oder gelöschte Entität, ein unbekanntes Dokument und ein Kapitel eines anderen Dokuments antworten mit 404.
+- `POST /portal/entity-names` löst die Namen erwähnter Entitäten im Repository auf (1 bis 200 Entitäts- und Delta-IDs zusammen, eine Entitäts-ID von 1 bis 2147483647, sonst 400), wie `POST /views/entities/names` ohne `solutionId`. Beantwortet werden nur aktive Entitäten und Deltas, die live gegangen sind.
+- `GET /portal/diagrams/{id}` liefert die Ansicht eines Diagramms des Repositorys, wie `GET /views/diagrams/{id}` mit deiner Sichtbarkeit von Eigenschaften (das `collection` der Form ist `false` für einen Wert, den du nicht lesen darfst) und ohne `ETag`; ein unbekanntes oder gelöschtes Diagramm antwortet mit 404, eine ID, die keine UUID ist, mit 400.
+- `GET /rendering/capabilities` und `POST /rendering/plantuml` akzeptieren `portal:read` ebenso wie `entity:read`; ihre Grenzen (ein PlantUML-Quelltext von 1 bis 100.000 Zeichen) und die Kontrollen für ausgehende Anfragen sind dieselben.
