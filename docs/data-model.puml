@@ -111,6 +111,14 @@ package "Auth" #FFF8E1 {
     .. ignored for person_type=service-account ..
     + ui_theme            : TEXT          {NN} DEFAULT 'system'
     .. enum: light | dark | system ..
+    == Spell checking preferences (V65, change us-082-spell-checking) ==
+    + spell_check_enabled     : BOOLEAN   {NN} DEFAULT TRUE
+    .. the check of the chapter editor is on (toolbar button); set by the person (PUT /me/preferences/spell-checking) ..
+    .. like ui_language, a change does not raise version ..
+    + spell_check_style_hints : BOOLEAN   {NN} DEFAULT TRUE
+    .. style matches of LanguageTool are underlined ..
+    + spell_check_language    : TEXT
+    .. CHECK: en-US | en-GB | de-DE | de-AT | de-CH | fr | it; NULL = follows the UI language (ui_language) ..
     + created_at          : TIMESTAMPTZ   {NN} DEFAULT NOW()
     + version     : INTEGER               {NN} DEFAULT 1
     .. CHECK (version >= 1); raised by every change, also by a side effect (V60, ADR-052); the If-Match of every write ..
@@ -2371,6 +2379,22 @@ package "Navigation & Presentation" #EDE7F6 {
     .. NULL = not configured; 1–2000 characters; an origin (https, or http for a loopback host), stored without the trailing slash ..
     + drawio_entity_search : BOOLEAN      {NN} DEFAULT FALSE
     .. V64, change us-077-drawio-entity-search: "Entity search in Draw.io labels"; CHECK: only with a drawio_editor_url ..
+    + version             : BIGINT        {NN} DEFAULT 1
+    + updated_at          : TIMESTAMPTZ
+    + updated_by          : BIGINT        {FK→persons.id}
+  }
+
+  ' The settings of the spell checking (V65, change us-082-spell-checking): one row, like diagram_rendering_settings. The
+  ' LanguageTool server is not preconfigured; it is reached under the outbound request controls (REQ-178), and chapter text is
+  ' sent to it only after an administrator set the URL (REQ-075).
+  class spell_checking_settings <<Table>> #D1C4E9 {
+    + id                  : SMALLINT      {PK}
+    .. CHECK (id = 1): exactly one row, inserted by the migration; the runtime role may only update it ..
+    --
+    + language_tool_url   : TEXT
+    .. NULL = not configured; 1–2000 characters; absolute https URL, or http for an allowed host, without user info, query or fragment ..
+    + allowed_hosts       : TEXT[]        {NN} DEFAULT '{}'
+    .. internal hosts of the LanguageTool server that may resolve to private addresses; at most 20 (CHECK), each 1–253 characters ..
     + version             : BIGINT        {NN} DEFAULT 1
     + updated_at          : TIMESTAMPTZ
     + updated_by          : BIGINT        {FK→persons.id}

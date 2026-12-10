@@ -78,6 +78,8 @@ Mach die Instanz nicht aus dem Internet erreichbar, bevor die Setup-Phase beende
 
 `compose.yaml` startet außerdem die Dienste `plantuml` (ein PlantUML-Server) und `drawio` (den Draw.io-Editor), die die Diagramme der [Dokumentation einer Entität](../usage/entity-documentation) rendern und bearbeiten. Sie sind optional und werden von einer Administratorin oder einem Administrator in den Systemeinstellungen eingeschaltet; nichts ist vorkonfiguriert, und das Backend braucht dafür keine Variable. Veröffentliche `drawio` hinter deinem TLS-Proxy unter einem eigenen Host; [Diagramm-Rendering](../administration/diagram-rendering) beschreibt beide Dienste, die Einstellungen und die Tests.
 
+Der Dienst `languagetool`, ein LanguageTool-Server für die Rechtschreibprüfung des Kapitel-Editors, gehört ebenfalls zu `compose.yaml`, aber unter dem Compose-Profil `spellcheck`: `docker compose --profile spellcheck up -d` startet ihn, und er braucht etwa 1 bis 2 GB Speicher. [Rechtschreibprüfung](../administration/spell-checking) beschreibt den Dienst und die Einstellungen.
+
 Die Images `plantuml/plantuml-server` (der PlantUML-Server, GPL-3.0) und `jgraph/drawio` (Draw.io, Apache-2.0) werden, wie das Image `postgres`, nicht mit OEA ausgeliefert: `compose.yaml` verweist nur darauf, du ziehst und betreibst sie selbst und bist dafür verantwortlich, ihre Lizenzen einzuhalten.
 
 ## Reverse Proxy

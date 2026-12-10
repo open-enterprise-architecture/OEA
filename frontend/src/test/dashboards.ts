@@ -8,6 +8,7 @@ function me(displayName: string, id: number, permissions: string[]) {
   return {
     principal: { principalType: 'person', id, displayName },
     mfaSatisfied: true,
+    spellChecking: { enabled: true, styleHints: true, language: null },
     roles: [],
     permissions: permissions.map((permission) => ({ permission, grantedBy: [] })),
     csrfToken: 'csrf-dashboards',

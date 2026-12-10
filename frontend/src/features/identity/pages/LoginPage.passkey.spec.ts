@@ -15,7 +15,7 @@ const browser = vi.hoisted(() => ({
 vi.mock('@simplewebauthn/browser', () => browser)
 
 const PERSON = { principalType: 'person' as const, displayName: 'Anna' }
-const ME = { principal: PERSON, mfaSatisfied: true, roles: [], permissions: [], csrfToken: 'csrf-1' }
+const ME = { principal: PERSON, mfaSatisfied: true, spellChecking: { enabled: true, styleHints: true, language: null }, roles: [], permissions: [], csrfToken: 'csrf-1' }
 const CHALLENGE = { challengeId: 'c-1', options: { challenge: 'abc', rpId: 'oea.example.org' } }
 const ASSERTION = { id: 'cred-1', type: 'public-key', response: {} }
 

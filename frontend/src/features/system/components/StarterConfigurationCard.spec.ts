@@ -7,6 +7,7 @@ import StarterConfigurationCard from './StarterConfigurationCard.vue'
 const me = (permissions: string[]) => ({
   principal: { principalType: 'person', displayName: 'Dev Metamodel Admin' },
   mfaSatisfied: true,
+  spellChecking: { enabled: true, styleHints: true, language: null },
   roles: [],
   permissions: permissions.map((permission) => ({ permission, grantedBy: [] })),
   csrfToken: 'csrf-3',

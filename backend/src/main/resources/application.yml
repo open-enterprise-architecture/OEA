@@ -18,6 +18,15 @@ spring:
 server:
   forward-headers-strategy: native
 
+# The wire and header loggers of the outbound HttpClient would log the checked text (LanguageTool) and the diagram
+# source (PlantUML) at DEBUG, and Spring MVC logs the start of a JSON request body at DEBUG; they stay at WARN
+# whatever an operator sets (design D2 of us-082-spell-checking).
+logging:
+  level:
+    org.apache.hc.client5.http.wire: WARN
+    org.apache.hc.client5.http.headers: WARN
+    org.springframework.web.servlet.mvc.method.annotation.RequestResponseBodyMethodProcessor: WARN
+
 oea:
   web:
     # Trusted reverse proxies as a comma-separated CIDR list; blank keeps Tomcat's default

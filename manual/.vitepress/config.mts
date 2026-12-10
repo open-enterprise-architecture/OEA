@@ -49,6 +49,7 @@ const chapters: Chapter[] = [
       { path: 'property-visibility', title: { en: 'Property visibility', de: 'Sichtbarkeit von Eigenschaften' } },
       { path: 'service-accounts', title: { en: 'Service accounts', de: 'Service-Accounts' } },
       { path: 'diagram-rendering', title: { en: 'Diagram rendering', de: 'Diagramm-Rendering' } },
+      { path: 'spell-checking', title: { en: 'Spell checking', de: 'Rechtschreibprüfung' } },
       { path: 'operations', title: { en: 'Operations', de: 'Betrieb' } },
     ],
   },

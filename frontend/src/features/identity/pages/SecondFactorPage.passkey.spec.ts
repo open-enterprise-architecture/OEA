@@ -17,6 +17,7 @@ vi.mock('@simplewebauthn/browser', () => browser)
 const ME = {
   principal: { principalType: 'person' as const, displayName: 'Anna' },
   mfaSatisfied: false,
+  spellChecking: { enabled: true, styleHints: true, language: null },
   roles: [],
   permissions: [],
 }

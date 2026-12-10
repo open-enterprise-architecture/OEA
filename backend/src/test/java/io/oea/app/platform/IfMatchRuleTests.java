@@ -157,7 +157,8 @@ class IfMatchRuleTests {
 			.map(Served::toString)
 			.sorted()
 			.toList();
-		assertThat(exempt).containsExactly("DELETE /api/v1/me/second-factors/{credentialId}", "PUT /api/v1/me/preferences");
+		assertThat(exempt).containsExactly("DELETE /api/v1/me/second-factors/{credentialId}", "PUT /api/v1/me/preferences",
+				"PUT /api/v1/me/preferences/spell-checking");
 	}
 
 	@Test

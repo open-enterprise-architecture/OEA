@@ -13,10 +13,11 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * The rules of the URLs and hosts of the diagram rendering (design D2 of us-078-plantuml-drawio). A violation
- * is a 422 naming the field.
+ * The rules of the URLs and hosts of the diagram rendering (design D2 of us-078-plantuml-drawio), also used by the
+ * LanguageTool server of the spell checking (design D1 of us-082-spell-checking). A violation is a 422 naming the
+ * field.
  */
-final class RenderingUrlRules {
+public final class RenderingUrlRules {
 
 	private static final Pattern HOSTNAME = Pattern
 		.compile("[A-Za-z0-9]([A-Za-z0-9_-]*[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9_-]*[A-Za-z0-9])?)*");
@@ -29,7 +30,7 @@ final class RenderingUrlRules {
 	}
 
 	/** Empty means not configured. */
-	static String blankToNull(String value) {
+	public static String blankToNull(String value) {
 		return (value == null || value.strip().isEmpty()) ? null : value.strip();
 	}
 
@@ -38,7 +39,7 @@ final class RenderingUrlRules {
 	 * @throws InvalidAccessRequestException naming {@code allowedHosts} for an entry that is no hostname or IP
 	 * literal, or a duplicate ignoring case
 	 */
-	static List<String> hosts(List<String> requested) {
+	public static List<String> hosts(List<String> requested) {
 		List<String> hosts = new ArrayList<>();
 		Set<String> seen = new HashSet<>();
 		for (String entry : requested) {
@@ -85,17 +86,27 @@ final class RenderingUrlRules {
 	 * @throws InvalidAccessRequestException naming {@code plantumlServerUrl}
 	 */
 	static void plantumlUrl(String url, List<String> allowedHosts) {
-		URI uri = parse(url, "plantumlServerUrl");
+		serverUrl(url, allowedHosts, "plantumlServerUrl", "PlantUML server URL");
+	}
+
+	/**
+	 * Checks the URL of an outbound server: absolute, HTTPS or (HTTP with an allowed host), no user info, query
+	 * or fragment.
+	 * @param field the field named in the 422
+	 * @param label the name of the URL in the messages
+	 * @throws InvalidAccessRequestException naming {@code field}
+	 */
+	public static void serverUrl(String url, List<String> allowedHosts, String field, String label) {
+		URI uri = parse(url, field);
 		String scheme = (uri.getScheme() != null) ? uri.getScheme().toLowerCase(Locale.ROOT) : "";
 		String host = uri.getHost();
 		if (host == null || uri.getRawUserInfo() != null || uri.getRawQuery() != null || uri.getRawFragment() != null
 				|| uri.getRawAuthority() == null) {
-			throw invalid("plantumlServerUrl", "The PlantUML server URL is an absolute URL without user info, query "
-					+ "or fragment.");
+			throw invalid(field, "The " + label + " is an absolute URL without user info, query or fragment.");
 		}
 		boolean allowed = allowedHosts.stream().anyMatch((entry) -> entry.equalsIgnoreCase(bare(host)));
 		if (!scheme.equals("https") && !(scheme.equals("http") && allowed)) {
-			throw invalid("plantumlServerUrl", "The PlantUML server URL uses https, or http for an allowed host.");
+			throw invalid(field, "The " + label + " uses https, or http for an allowed host.");
 		}
 	}
 

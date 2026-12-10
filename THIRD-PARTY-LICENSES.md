@@ -290,3 +290,4 @@ The container images of OEA are built on the first image below, and OEA does not
 | PostgreSQL on Alpine Linux | `docker.io/library/postgres:19-alpine` | PostgreSQL (database); operating system packages under their own licenses |
 | PlantUML server (service `plantuml`, diagram rendering) | `docker.io/plantuml/plantuml-server:jetty-v1.2026.10` | GPL-3.0 (PlantUML server); PlantUML under its own licenses; operating system packages under their own licenses |
 | Draw.io (service `drawio`, diagram editor) | `docker.io/jgraph/drawio:32.8.0` | Apache-2.0 (Draw.io); operating system packages under their own licenses |
+| LanguageTool server (service `languagetool`, spell checking) | `docker.io/erikvl87/languagetool:6.8-dockerupdate-1` | LGPL-2.1-or-later (LanguageTool); packaging under its own licence (LGPL-2.1); operating system packages under their own licenses |

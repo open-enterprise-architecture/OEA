@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import type { Editor } from '@tiptap/core'
-import { computed, ref, watch } from 'vue'
+import { useToast } from '@nuxt/ui/composables/useToast'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Diagram } from '../../diagram/api/diagrams'
 import { DOCUMENTATION_LIMITS } from '../api/entityDocumentation'
+import { checkSpelling, SPELL_CHECK_LANGUAGES, type SpellCheckingPreferences, type SpellCheckLanguage } from '../api/spellChecking'
 import { isAllowedLink, markdownOptions, starterKitOptions, tableExtensions } from '../state/editor'
 import { renderDocument, replaceBlockSource } from '../../../shared/state/markdown'
 import type { ChapterReferenceTarget } from '../../../shared/state/chapterReference'
 import { chapterReferenceExtensions, type ChapterSuggestionState } from '../state/chapterReference'
 import { entityMentionExtensions, type MentionSuggestionState } from '../state/entityMention'
+import { spellCheckExtension, type SpellSuggestionState } from '../state/spellCheck'
+import { automaticSpellLanguage, changeSpellPreferences, spellCheckLanguage, spellPreferences } from '../state/spellPreferences'
 import type { MentionResolver, MentionSearch } from '../../../shared/state/entityMention'
 import type { SolutionContext } from '../../../shared/state/entityDetails'
 import { capabilities, ensureCapabilities } from '../state/rendering/capabilities'
@@ -26,6 +30,9 @@ import MarkdownView from './MarkdownView.vue'
 // chapters of the document (`chapters`) and inserts a reference to the chosen one (design D2 of us-131-chapter-cross-references).
 // Typing `[[` searches the entities (`mentionSearch`) and inserts a mention of the chosen one; `mentions` gives the names the
 // mentions show (design D2 of us-073-entity-mentions).
+// The browser checks the spelling of the root (`spellcheck`, `lang`); with a LanguageTool server configured, the plugin of
+// `state/spellCheck.ts` underlines what the server finds, and a click or `Mod-.` opens the suggestions (design D6 to D8 of
+// us-082-spell-checking). The toolbar switches the check, the style hints and the language, saved per person.
 const props = withDefaults(
   defineProps<{
     editable: boolean
@@ -73,11 +80,96 @@ const mention = entityMentionExtensions(
   },
   (state) => (mentionSuggestion.value = state),
 )
-const extensions = [...tableExtensions(), ...reference.extensions, ...mention.extensions]
+
+const toast = useToast()
+const spellSuggestion = ref<SpellSuggestionState>()
+const spellFailed = ref(false)
+const spellPopover = ref<HTMLElement>()
+const spell = spellCheckExtension({
+  active: () => props.editable && !preview.value && capabilities.spellChecking && spellPreferences().enabled,
+  browser: () => spellPreferences().enabled,
+  language: () => spellCheckLanguage(),
+  styleHints: () => spellPreferences().styleHints,
+  check: async (text, language, signal) => {
+    try {
+      const outcome = await checkSpelling(text, language as SpellCheckLanguage, props.fetchFn, signal)
+      return outcome.ok ? { ok: true, matches: outcome.value.matches } : { ok: false }
+    } catch {
+      return { ok: false }
+    }
+  },
+  onFailure: (failed) => (spellFailed.value = failed),
+  onSuggest: (state) => (spellSuggestion.value = state),
+})
+const extensions = [...tableExtensions(), ...reference.extensions, ...mention.extensions, spell.extension]
 const markdown = markdownOptions()
 // a renamed or deleted chapter changes what the nodes show, not the text
 watch(() => props.chapters, () => reference.handle.refresh(), { deep: true })
 watch(() => props.mentionRevision, () => mention.handle.refresh())
+// the switch and the language change the attributes of the root and the underlines; the capability arrives with the document
+watch([() => spellPreferences().enabled, () => spellCheckLanguage(), () => spellPreferences().styleHints], () => {
+  spell.handle.refresh()
+  spell.handle.recheck()
+})
+watch([() => capabilities.spellChecking, () => props.editable], () => spell.handle.recheck())
+watch(spellSuggestion, async (state) => {
+  if (!state) return
+  await nextTick()
+  spellPopover.value?.querySelector('button')?.focus()
+})
+
+const spellPreferencesNow = computed(() => spellPreferences())
+const spellLanguageLabel = (language: SpellCheckLanguage) => t(`documentation.spell.languages.${language}`)
+const spellMenu = computed(() => [
+  [
+    { label: t('documentation.spell.language'), type: 'label' as const },
+    {
+      label: t('documentation.spell.automatic', { language: spellLanguageLabel(automaticSpellLanguage()) }),
+      type: 'checkbox' as const,
+      checked: spellPreferencesNow.value.language === null,
+      onSelect: (event: Event) => {
+        event.preventDefault()
+        void changeSpell({ language: null })
+      },
+    },
+    ...SPELL_CHECK_LANGUAGES.map((language) => ({
+      label: spellLanguageLabel(language),
+      type: 'checkbox' as const,
+      checked: spellPreferencesNow.value.language === language,
+      onSelect: (event: Event) => {
+        event.preventDefault()
+        void changeSpell({ language })
+      },
+    })),
+  ],
+  [
+    {
+      label: t('documentation.spell.styleHints'),
+      type: 'checkbox' as const,
+      checked: spellPreferencesNow.value.styleHints,
+      onSelect: (event: Event) => {
+        event.preventDefault()
+        void changeSpell({ styleHints: !spellPreferencesNow.value.styleHints })
+      },
+    },
+  ],
+])
+
+/** Applies a change of the spell checking preferences at once; a failed save keeps it for the session and says so. */
+async function changeSpell(change: Partial<SpellCheckingPreferences>) {
+  if (!(await changeSpellPreferences(change, props.fetchFn))) {
+    toast.add({ title: t('documentation.spell.saveFailed'), color: 'error' })
+  }
+}
+
+function closeSpell() {
+  spellSuggestion.value?.close()
+  editor()?.commands.focus()
+}
+
+function applySpell(suggestion: string) {
+  spellSuggestion.value?.apply(suggestion)
+}
 
 function editor(): Editor | undefined {
   return editorRef.value?.editor
@@ -212,7 +304,14 @@ defineExpose({ editor })
         <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-image-plus" :label="t('documentation.editor.insertDiagram')" data-testid="editor-insert-diagram" @click="diagramOpen = true" />
         <UButton v-if="canInsertDrawio" size="xs" color="neutral" variant="ghost" icon="i-lucide-shapes" :label="t('documentation.editor.insertDrawio')" data-testid="editor-insert-drawio" @click="insertDrawio()" />
       </template>
-      <UButton class="ms-auto" size="xs" color="neutral" variant="outline" :icon="preview ? 'i-lucide-pencil' : 'i-lucide-eye'" :label="preview ? t('documentation.editor.edit') : t('documentation.editor.preview')" data-testid="editor-preview-toggle" @click="preview = !preview" />
+      <template v-if="!preview">
+        <UButton class="ms-auto" size="xs" color="neutral" :variant="spellPreferencesNow.enabled ? 'solid' : 'ghost'" icon="i-lucide-spell-check" :aria-label="t('documentation.spell.toggle')" :title="spellPreferencesNow.enabled ? t('documentation.spell.on') : t('documentation.spell.off')" :aria-pressed="spellPreferencesNow.enabled" data-testid="spell-toggle" @click="changeSpell({ enabled: !spellPreferencesNow.enabled })" />
+        <UDropdownMenu :items="spellMenu" :modal="false" :content="{ align: 'end' }">
+          <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-chevron-down" :aria-label="t('documentation.spell.menu')" data-testid="spell-menu" />
+        </UDropdownMenu>
+        <UIcon v-if="spellFailed" name="i-lucide-triangle-alert" class="size-4 text-warning" role="img" :aria-label="t('documentation.spell.unavailable')" :title="t('documentation.spell.unavailable')" data-testid="spell-unavailable" />
+      </template>
+      <UButton :class="preview ? 'ms-auto' : ''" size="xs" color="neutral" variant="outline" :icon="preview ? 'i-lucide-pencil' : 'i-lucide-eye'" :label="preview ? t('documentation.editor.edit') : t('documentation.editor.preview')" data-testid="editor-preview-toggle" @click="preview = !preview" />
     </div>
 
     <form v-if="editable && linkOpen && !preview" class="flex flex-wrap items-center gap-2" data-testid="editor-link-form" @submit.prevent="applyLink">
@@ -292,7 +391,49 @@ defineExpose({ editor })
         <span class="ms-auto shrink-0 text-xs text-toned">{{ item.entityId !== null ? `#${item.entityId}` : t('documentation.mention.proposed') }}</span>
       </li>
     </ul>
+    <div
+      v-if="spellSuggestion && !preview"
+      ref="spellPopover"
+      class="fixed z-50 flex w-72 flex-col gap-2 rounded-md border border-default bg-default p-3 shadow-lg"
+      role="dialog"
+      :aria-label="t('documentation.spell.popover')"
+      :style="{ left: `${spellSuggestion.rect?.left ?? 0}px`, top: `${(spellSuggestion.rect?.bottom ?? 0) + 4}px` }"
+      data-testid="spell-popover"
+      @keydown.esc.prevent.stop="closeSpell()"
+    >
+      <p class="text-xs font-medium uppercase text-muted" data-testid="spell-category">{{ t(`documentation.spell.category.${spellSuggestion.category}`) }}</p>
+      <p class="text-sm" data-testid="spell-message">{{ spellSuggestion.message }}</p>
+      <ul v-if="spellSuggestion.suggestions.length > 0" class="flex flex-wrap gap-1" :aria-label="t('documentation.spell.suggestions')">
+        <li v-for="suggestion in spellSuggestion.suggestions" :key="suggestion">
+          <UButton size="xs" color="primary" variant="soft" :label="suggestion" data-testid="spell-suggestion" @click="applySpell(suggestion)" />
+        </li>
+      </ul>
+      <p v-else class="text-sm text-muted" data-testid="spell-no-suggestion">{{ t('documentation.spell.noSuggestions') }}</p>
+      <div class="flex justify-end">
+        <UButton size="xs" color="neutral" variant="ghost" :label="t('documentation.spell.ignore')" data-testid="spell-ignore" @click="spellSuggestion.ignore()" />
+      </div>
+    </div>
     <InsertDiagramDialog v-model:open="diagramOpen" :fetch-fn="fetchFn" @pick="insertDiagram" />
     <DrawioEditorModal v-if="canInsertDrawio && capabilities.drawioEditorUrl" v-model:open="drawioOpen" :editor-url="capabilities.drawioEditorUrl" xml="" :accept="acceptInserted" :search="mentionSearch" @save="saveInserted" />
   </div>
 </template>
+
+<style>
+/* The underlines of the spell checking (design D6 of us-082-spell-checking): the colour is not the only signal, the popover names the category */
+.oea-spell {
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.oea-spell-spelling {
+  text-decoration-color: var(--ui-error);
+}
+.oea-spell-grammar {
+  text-decoration-color: var(--ui-info);
+}
+.oea-spell-style {
+  text-decoration-color: var(--ui-text-dimmed);
+}
+</style>

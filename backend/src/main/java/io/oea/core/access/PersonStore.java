@@ -96,6 +96,25 @@ public class PersonStore {
 				personId);
 	}
 
+	/** The spell checking preferences of a person (V65); {@code language} is {@code null} without an override. */
+	public record SpellCheckingPreferences(boolean enabled, boolean styleHints, String language) {
+	}
+
+	/** The spell checking preferences of the person (V65), or empty for an unknown person. */
+	public Optional<SpellCheckingPreferences> spellChecking(long personId) {
+		return this.jdbc.query("""
+				SELECT spell_check_enabled, spell_check_style_hints, spell_check_language FROM persons WHERE id = ?""",
+				(rs, n) -> new SpellCheckingPreferences(rs.getBoolean(1), rs.getBoolean(2), rs.getString(3)),
+				personId).stream().findFirst();
+	}
+
+	/** Sets the spell checking preferences of a human person; returns the number of changed rows. */
+	public int updateSpellChecking(long personId, boolean enabled, boolean styleHints, String language) {
+		return this.jdbc.update("""
+				UPDATE persons SET spell_check_enabled = ?, spell_check_style_hints = ?, spell_check_language = ?
+				WHERE id = ? AND person_type = 'human'""", enabled, styleHints, language, personId);
+	}
+
 	/** Changes the status with the principal that did it. */
 	public void updateStatus(long personId, String status, Instant at, Long byPersonId, UUID byAdminId) {
 		this.links.changed();

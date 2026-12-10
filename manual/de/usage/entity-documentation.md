@@ -2,7 +2,7 @@
 title: Entitäten dokumentieren
 covers:
   screens: [SCR-069, SCR-070]
-  stories: [US-071, US-072, US-073, US-077, US-129, US-130, US-131, US-158, US-159]
+  stories: [US-071, US-072, US-073, US-077, US-082, US-129, US-130, US-131, US-158, US-159]
 ---
 
 # Entitäten dokumentieren
@@ -88,6 +88,16 @@ Tippe `[[` in einem Kapitel, um eine andere Entität des Repositorys zu nennen, 
 Leserinnen und Leser sehen die Erwähnung als Button mit dem **aktuellen** Namen der Entität. Wird die Entität umbenannt, zeigt jede Erwähnung den neuen Namen, ohne dass sich der Text ändert. Der Button öffnet die Details der Entität über der Seite (siehe [Entitätsdetails](./entity-details)). Eine Erwähnung einer gelöschten oder unbekannten Entität zeigt *[gelöscht]* in Rot ohne Button; wird die Entität wiederhergestellt, zeigt sie wieder ihren Namen. Eine Erwähnung funktioniert in Text, Listen und Tabellenzellen, auch im Versionen-Panel und in der Vorschau. Die Namen werden für das ganze Kapitel auf einmal gelesen; schlägt das fehl, zeigen die Erwähnungen den im Text gespeicherten Namen ohne Aktion, und das Kapitel bleibt lesbar.
 
 In einem Codeblock (zum Beispiel einem Mermaid- oder PlantUML-Diagramm) oder in Inline-Code fügt die Auswahl einer Entität nur ihren einfachen Namen ein, ohne Erwähnung. Im XML eines `drawio`- oder `oea-diagram`-Blocks gibt es keine Suche (die Beschriftungen im Draw.io-Editor haben eine eigene, siehe *Draw.io* oben). Die Liste schließt sich, sobald nach dem `[[` ein `]` folgt, sodass Syntax wie der Mermaid-Unterprozess `A[[Bestellung prüfen]]` oder der PlantUML-Link `[[https://example.org]]` wie gewohnt getippt werden kann. Enthält ein Entitätsname Zeichen, die die Diagrammsprache reserviert, setze ihn selbst in Anführungszeichen.
+
+### Rechtschreibprüfung {#rechtschreibpruefung}
+
+Der Browser markiert falsch geschriebene Wörter im Editor wie in jedem Textfeld: Klicke ein Wort mit der rechten Maustaste an, um seine Vorschläge zu sehen. Die Sprache der Prüfung zeigt das Menü der Symbolleiste; ohne Auswahl folgt sie der Sprache der Benutzeroberfläche (Englisch wird als US-Englisch geprüft, Deutsch als Deutsch in Deutschland; Französisch und Italienisch in der eigenen Sprache).
+
+Hat eine Administratorin oder ein Administrator einen LanguageTool-Server eingerichtet (siehe [Rechtschreibprüfung](../administration/spell-checking)), findet der Editor auch Grammatik- und Stilprobleme. Etwa eine halbe Sekunde nachdem du aufgehört hast zu tippen, werden die geänderten Textblöcke geprüft, und die Funde werden unterstrichen: **Rechtschreibung** rot, **Grammatik** blau und **Stil** grau, jeweils wellenförmig. Klicke eine Unterstreichung an, oder drücke `Strg+.` (`Cmd+.` auf dem Mac), wenn der Cursor darin steht, um die Kategorie, die Meldung und bis zu 5 Vorschläge zu sehen. Wähle einen Vorschlag, um den Text zu ersetzen (ein Schritt, den *Rückgängig* zurücknimmt), *Ignorieren*, um den Fund auszublenden, bis sich der Block ändert, oder schließe das Popover mit Escape. Erwähnungen, Kapitelverweise, Inline-Code, Linkadressen und Code-Blöcke (Mermaid, PlantUML, Draw.io, einfacher Code) werden nicht geprüft; ein schreibgeschütztes Dokument und die Vorschau ebenfalls nicht.
+
+Die Symbolleiste hat eine Schaltfläche **Rechtschreibprüfung**, die die Prüfung aus- und einschaltet, und daneben ein Menü mit der **Prüfsprache** (*Automatisch* oder Englisch (USA oder UK), Deutsch (Deutschland, Österreich oder Schweiz), Französisch, Italienisch) und **Stilhinweise anzeigen**. Beides wird für dich gespeichert und gilt deshalb auf jeder Seite und jedem Gerät; wer die Prüfung ausschaltet, schaltet auch die Prüfung des Browsers im Editor aus. Antwortet der LanguageTool-Server nicht, siehst du keine Meldung, der Browser prüft weiter, und ein kleines Warnsymbol in der Symbolleiste sagt *Die erweiterte Rechtschreibprüfung ist nicht verfügbar*; der Editor versucht es nach 30 Sekunden Pause erneut.
+
+Beschreibungen von Entitäten und Freitext-Eigenschaften prüft in dieser Version nur der Browser.
 
 ### Versionen
 

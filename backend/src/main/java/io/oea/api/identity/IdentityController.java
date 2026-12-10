@@ -20,6 +20,8 @@ import io.oea.api.generated.model.PasswordChange;
 import io.oea.api.generated.model.PasswordRules;
 import io.oea.api.generated.model.PasswordSuggestion;
 import io.oea.api.generated.model.PersonPreferences;
+import io.oea.api.generated.model.SpellCheckLanguage;
+import io.oea.api.generated.model.SpellCheckingPreferences;
 import io.oea.api.generated.model.PrincipalRef;
 import io.oea.api.generated.model.RequiredAction;
 import io.oea.api.generated.model.RoleRef;
@@ -29,6 +31,7 @@ import io.oea.api.generated.model.TotpEnrollment;
 import io.oea.api.generated.model.TotpEnrollmentRequest;
 import io.oea.api.generated.model.TokenResponse;
 import io.oea.app.access.LanguagePreferences;
+import io.oea.app.spellchecking.SpellCheckPreferences;
 import io.oea.app.access.SecondFactors;
 import io.oea.app.login.AccessTokens;
 import io.oea.app.login.LocalLogin;
@@ -88,14 +91,17 @@ public class IdentityController implements IdentityApi {
 
 	private final LanguagePreferences languages;
 
+	private final SpellCheckPreferences spellCheckPreferences;
+
 	private final AccessTokens accessTokens;
 
 	public IdentityController(Sessions sessions, PermissionResolver permissions, LocalLogin localLogin,
 			io.oea.app.login.TotpEnrollment enrollment, OidcLoginFlow oidcLogin,
 			io.oea.app.login.PasswordChange passwordChange, SecondFactors secondFactors,
 			io.oea.app.login.PasskeyRegistration passkeyRegistration, PasskeyLogin passkeyLogin,
-			LanguagePreferences languages, AccessTokens accessTokens) {
+			LanguagePreferences languages, SpellCheckPreferences spellCheckPreferences, AccessTokens accessTokens) {
 		this.languages = languages;
+		this.spellCheckPreferences = spellCheckPreferences;
 		this.accessTokens = accessTokens;
 		this.sessions = sessions;
 		this.permissions = permissions;
@@ -308,7 +314,11 @@ public class IdentityController implements IdentityApi {
 				.distinct()
 				.toList()))
 			.toList();
-		Me me = new Me(principalRef(principal), principal.secondFactorVerified(), roleGrants, effective)
+		SpellCheckPreferences.Values spelling = this.spellCheckPreferences.get(principal);
+		Me me = new Me(principalRef(principal),
+				new SpellCheckingPreferences(spelling.enabled(), spelling.styleHints(),
+						(spelling.language() != null) ? SpellCheckLanguage.fromValue(spelling.language()) : null),
+				principal.secondFactorVerified(), roleGrants, effective)
 			// a bearer request has no session and needs no CSRF token
 			.csrfToken(authentication.bearer() ? null : Sessions.csrfToken(authentication.sessionToken()))
 			.requiredAction(requiredAction(principal));
@@ -320,6 +330,14 @@ public class IdentityController implements IdentityApi {
 	@Override
 	public ResponseEntity<Void> updateMyPreferences(PersonPreferences personPreferences) {
 		this.languages.update(current().getPrincipal(), personPreferences.getUiLanguage());
+		return ResponseEntity.noContent().build();
+	}
+
+	@Override
+	public ResponseEntity<Void> updateMySpellCheckingPreferences(SpellCheckingPreferences preferences) {
+		this.spellCheckPreferences.update(current().getPrincipal(), new SpellCheckPreferences.Values(
+				preferences.getEnabled(), preferences.getStyleHints(),
+				(preferences.getLanguage() != null) ? preferences.getLanguage().getValue() : null));
 		return ResponseEntity.noContent().build();
 	}
 

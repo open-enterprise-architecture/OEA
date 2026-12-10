@@ -99,6 +99,22 @@ services:
       DRAWIO_CSP_HEADER: "default-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"
     restart: unless-stopped
 
+  # Spell checking (us-082-spell-checking): optional, starts only with `docker compose --profile spellcheck up -d`. An
+  # administrator enters http://languagetool:8010 and allows the host `languagetool` in the system settings ("Spell
+  # checking"); the backend gets no variable for it. LanguageTool (LGPL-2.1-or-later) has no image of its own, so this
+  # is the community image erikvl87/languagetool (public Dockerfile, non-root user, no download at start, no API key).
+  # It needs about 1-2 GB of memory; the heap is set with Java_Xms / Java_Xmx (default 256m / 512m).
+  languagetool:
+    image: docker.io/erikvl87/languagetool:6.8-dockerupdate-1@sha256:4010609d184061db012accb65526349cddc7c15166c150b8b6bf69e465ffd731
+    profiles: [spellcheck]
+    environment:
+      Java_Xms: ${OEA_LANGUAGETOOL_HEAP_MIN:-512m}
+      Java_Xmx: ${OEA_LANGUAGETOOL_HEAP_MAX:-1536m}
+    ports:
+      # Diagnostics only: the backend reaches the service as http://languagetool:8010 on the Compose network
+      - "${OEA_LANGUAGETOOL_BIND:-127.0.0.1}:${OEA_LANGUAGETOOL_PORT:-8083}:8010"
+    restart: unless-stopped
+
 volumes:
   postgres-data:
 

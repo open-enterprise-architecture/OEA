@@ -12,6 +12,7 @@ function me(permissions: string[]) {
   session.me = {
     principal: { principalType: 'person', id: 12, displayName: 'Michael' },
     mfaSatisfied: true,
+    spellChecking: { enabled: true, styleHints: true, language: null },
     roles: [],
     permissions: permissions.map((permission) => ({ permission, grantedBy: [] })),
     csrfToken: 'csrf',

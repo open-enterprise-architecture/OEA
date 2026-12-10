@@ -9,6 +9,7 @@ const ME = {
   principal: { principalType: 'person' as const, displayName: 'Anna Example' },
   email: 'anna@example.org',
   mfaSatisfied: true,
+  spellChecking: { enabled: true, styleHints: true, language: null },
   roles: [
     { role: { id: 'viewer', name: 'Viewer', privileged: false }, source: 'local' as const, effective: true },
     { role: { id: 'metamodel-admin', name: 'Metamodel Admin', privileged: true }, source: 'local' as const, effective: true },

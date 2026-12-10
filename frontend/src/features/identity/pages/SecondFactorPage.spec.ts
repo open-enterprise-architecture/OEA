@@ -111,6 +111,7 @@ describe('SecondFactorPage', () => {
     session.me = {
       principal: { principalType: 'person', displayName: 'Anna' },
       mfaSatisfied: false,
+      spellChecking: { enabled: true, styleHints: true, language: null },
       roles: [],
       permissions: [],
       requiredAction: 'enroll-second-factor',

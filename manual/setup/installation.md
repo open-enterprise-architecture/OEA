@@ -78,6 +78,8 @@ Do not make the instance reachable from the internet before the setup phase has 
 
 `compose.yaml` also starts the services `plantuml` (a PlantUML server) and `drawio` (the Draw.io editor), which render and edit the diagrams of the [documentation of an entity](../usage/entity-documentation). They are optional and switched on by an administrator in the system settings; nothing is preconfigured, and the backend needs no variable for them. Publish `drawio` behind your TLS proxy under a host of its own; [Diagram rendering](../administration/diagram-rendering) describes both services, the settings and the tests.
 
+The service `languagetool`, a LanguageTool server for the spell checking of the chapter editor, is also part of `compose.yaml`, but under the Compose profile `spellcheck`: `docker compose --profile spellcheck up -d` starts it, and it needs about 1 to 2 GB of memory. [Spell checking](../administration/spell-checking) describes the service and the settings.
+
 The images `plantuml/plantuml-server` (the PlantUML server, GPL-3.0) and `jgraph/drawio` (Draw.io, Apache-2.0), like the `postgres` image, are not distributed with OEA: `compose.yaml` only references them, you pull and run them, and you are responsible for complying with their licenses.
 
 ## Reverse proxy

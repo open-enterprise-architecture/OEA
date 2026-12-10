@@ -85,6 +85,8 @@ IMAGE_LICENSES = {
                  "PostgreSQL (database); operating system packages under their own licenses"),
     "plantuml-server": ("PlantUML server (service `plantuml`, diagram rendering)",
                         "GPL-3.0 (PlantUML server); PlantUML under its own licenses; operating system packages under their own licenses"),
+    "languagetool": ("LanguageTool server (service `languagetool`, spell checking)",
+                     "LGPL-2.1-or-later (LanguageTool); packaging under its own licence (LGPL-2.1); operating system packages under their own licenses"),
     "drawio": ("Draw.io (service `drawio`, diagram editor)",
                "Apache-2.0 (Draw.io); operating system packages under their own licenses"),
 }

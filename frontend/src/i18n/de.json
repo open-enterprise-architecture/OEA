@@ -2434,6 +2434,35 @@
       "stale": "Das Dokument wurde inzwischen geändert. Schließe den Dialog und lade neu.",
       "completed": "Die Lösung ist abgeschlossen.",
       "failed": "Das Dokument konnte nicht zugeordnet werden."
+    },
+    "spell": {
+      "toggle": "Rechtschreibprüfung",
+      "on": "Die Rechtschreibprüfung ist an",
+      "off": "Die Rechtschreibprüfung ist aus",
+      "menu": "Optionen der Rechtschreibprüfung",
+      "language": "Prüfsprache",
+      "automatic": "Automatisch ({language})",
+      "styleHints": "Stilhinweise anzeigen",
+      "unavailable": "Die erweiterte Rechtschreibprüfung ist nicht verfügbar",
+      "saveFailed": "Die Einstellung der Rechtschreibprüfung konnte nicht gespeichert werden. Sie gilt, bis du die Seite neu lädst.",
+      "popover": "Korrekturvorschläge",
+      "category": {
+        "spelling": "Rechtschreibung",
+        "grammar": "Grammatik",
+        "style": "Stil"
+      },
+      "suggestions": "Vorschläge",
+      "noSuggestions": "Kein Vorschlag",
+      "ignore": "Ignorieren",
+      "languages": {
+        "en-US": "Englisch (USA)",
+        "en-GB": "Englisch (UK)",
+        "de-DE": "Deutsch (Deutschland)",
+        "de-AT": "Deutsch (Österreich)",
+        "de-CH": "Deutsch (Schweiz)",
+        "fr": "Französisch",
+        "it": "Italienisch"
+      }
     }
   },
   "systemSettings": {
@@ -2486,6 +2515,45 @@
         "drawioEntitySearch": "Die Entitätensuche braucht eine Draw.io-Editor-URL.",
         "allowedHosts": "Ein erlaubter Host ist ein Hostname oder eine IP-Adresse ohne Schema, Port und Pfad und kommt einmal vor.",
         "generic": "Die Einstellungen konnten nicht gespeichert werden."
+      },
+      "stale": {
+        "title": "Die Einstellungen haben sich geändert",
+        "body": "Eine andere Administratorin oder ein anderer Administrator hat die Einstellungen gespeichert. Lade sie neu, um die aktuellen Werte zu sehen; deine Änderungen sind nicht gespeichert.",
+        "reload": "Neu laden"
+      }
+    },
+    "spellChecking": {
+      "title": "Rechtschreibprüfung",
+      "description": "Der Browser prüft die Rechtschreibung im Kapitel-Editor. Ein optionaler LanguageTool-Server ergänzt Grammatik- und Stilprüfung. Nichts ist vorkonfiguriert, und ohne URL verlässt kein Kapiteltext die Instanz.",
+      "manual": "Handbuch: Rechtschreibprüfung",
+      "url": "URL des LanguageTool-Servers",
+      "urlHint": "Leer lassen, um nur die Prüfung des Browsers zu nutzen.",
+      "hosts": "Erlaubte interne Hosts",
+      "hostsHint": "Hosts des LanguageTool-Servers, die auf private Adressen auflösen dürfen, z. B. languagetool für http://languagetool:8010. Höchstens 20.",
+      "host": "Hostname oder IP-Adresse",
+      "addHost": "Host hinzufügen",
+      "removeHost": "{host} entfernen",
+      "noHosts": "Kein interner Host ist erlaubt.",
+      "hostsFull": "20 Hosts sind das Maximum.",
+      "notice": "Der Text der Kapitel, die du bearbeitest, wird zur Prüfung an diesen Server gesendet. Nutze einen Server, den du selbst betreibst oder dem du deine Inhalte anvertraust.",
+      "test": "Verbindung testen",
+      "testing": "Teste …",
+      "testOk": "Die Verbindung funktioniert.",
+      "reason": {
+        "address-not-allowed": "Die Adresse des Servers ist nicht erlaubt. Erlaube den Host oder nutze eine öffentliche Adresse.",
+        "unreachable": "Der Server ist nicht erreichbar.",
+        "timeout": "Der Server hat nicht rechtzeitig geantwortet.",
+        "invalid-response": "Der Server hat geantwortet, aber nicht wie ein LanguageTool-Server.",
+        "not-https": "Der Server konnte nicht sicher erreicht werden (HTTPS oder sein Zertifikat)."
+      },
+      "save": "Speichern",
+      "saving": "Speichere …",
+      "saved": "Gespeichert.",
+      "loadFailed": "Die Einstellungen der Rechtschreibprüfung konnten nicht geladen werden.",
+      "errors": {
+        "languageToolUrl": "Die URL des LanguageTool-Servers muss eine absolute https-URL sein, oder http für einen erlaubten Host, ohne Benutzerangaben, Query oder Fragment.",
+        "allowedHosts": "Ein erlaubter Host ist ein Hostname oder eine IP-Adresse, ohne Schema, Port oder Pfad, und nur einmal aufgeführt.",
+        "generic": "Die Einstellungen der Rechtschreibprüfung konnten nicht gespeichert werden."
       },
       "stale": {
         "title": "Die Einstellungen haben sich geändert",
