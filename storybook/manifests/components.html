@@ -620,7 +620,7 @@
 <header>
   <div class="wrap">
     <h1>Manifest Debugger</h1>
-    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/37 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">37/37 infos</a><span class="filter-pill ok" aria-disabled="true">342 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">309/342 incomplete snippets</a></div>
+    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/37 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">37/37 infos</a><span class="filter-pill ok" aria-disabled="true">350 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">317/350 incomplete snippets</a></div>
   </div>
 </header>
 <main>
@@ -3528,7 +3528,7 @@ export type EntityDetailsModalProps = {
       <div class="badges">
         <label for="c-14-screens-scr-069-entity-documentation-props" class="badge ok as-toggle">API description</label>
         <label for="c-14-screens-scr-069-entity-documentation-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-14-screens-scr-069-entity-documentation-stories" class="badge ok as-toggle">21 stories · 21 incomplete</label>
+        <label for="c-14-screens-scr-069-entity-documentation-stories" class="badge ok as-toggle">25 stories · 25 incomplete</label>
         
         
       </div>
@@ -3799,6 +3799,48 @@ export type EntityDocumentationPageProps = {
               <div class="hint">Typing `[[` in a chapter of a solution opens the list of the entities of its state and its mentionable proposals.</div>
               
               <div class="snippet-warning">No static snippet: `solutionId: SOLUTION_ID`, `id: String(DOC_ENTITY)`, `collectionId: DOC_COLLECTION`, `fetchFn: withMentionApi(solutionDocumentationApi({ chapters: withMentions() }).fetch, true)`, `withMentionApi`, `withMentions` could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Spell Checking</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">Spell checking (US-082, change us-082-spell-checking): with a LanguageTool server the editor underlines spelling in red,
+grammar in blue and style in gray after a pause; a click opens the category, the message and the suggestions; the toolbar
+has the switch, the menu and, when the server does not answer, the indicator.</div>
+              
+              <div class="snippet-warning">No static snippet: `args: args({ me: ME_DOC_WRITER, chapters: withMistakes() }, { spellChecking: true })` could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Spell Checking Suggestion</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The suggestion replaces the text and the underline is gone.</div>
+              
+              <div class="snippet-warning">No static snippet: `args: args({ me: ME_DOC_WRITER, chapters: withMistakes() }, { spellChecking: true })` could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Spell Checking Unavailable</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The server does not answer: no error, the browser check stays, and the toolbar shows the indicator.</div>
+              
+              <div class="snippet-warning">No static snippet: `args: args( { me: ME_DOC_WRITER, chapters: withMistakes() }, { spellChecking: true, spellCheck: () =&gt; new Response(JSON.stringify({ type: &#39;urn:oea:problem:spell-checking-failed&#39;, title: &#39;x&#39;, status: 502, reason: &#39;unreachable&#39; }), { status: 502, headers: { &#39;Content-Type&#39;: &#39;application/problem+json&#39; } }) }, )` could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Spell Checking Off</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The person switched the check off: no request, no underline, `spellcheck=&quot;false&quot;`.</div>
+              
+              <div class="snippet-warning">No static snippet: `args: args({ me: { ...ME_DOC_WRITER, spellChecking: { enabled: false, styleHints: true, language: null } }, chapters: withMistakes() }, { spellChecking: true })` could not be resolved statically.</div>
             </div>
         </div>
     
@@ -7139,7 +7181,7 @@ export type StartPageProps = {
       <div class="badges">
         <label for="c-36-screens-scr-038-system-settings-props" class="badge ok as-toggle">API description</label>
         <label for="c-36-screens-scr-038-system-settings-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-36-screens-scr-038-system-settings-stories" class="badge ok as-toggle">8 stories · 6 incomplete</label>
+        <label for="c-36-screens-scr-038-system-settings-stories" class="badge ok as-toggle">12 stories · 10 incomplete</label>
         
         
       </div>
@@ -7279,6 +7321,46 @@ export type SystemSettingsPageProps = {
               <div class="hint">Without `settings:manage` the page shows no section.</div>
               
               <div class="snippet-warning">No static snippet: the `setup` return value could not be read statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Spell Checking</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The section &quot;Spell checking&quot;: the URL of the LanguageTool server, its allowed host and the notice about chapter text.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Spell Checking Nothing Configured</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">A new instance: no server, so only the browser checks, and the test waits for a URL.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Spell Checking Test Failed</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The test of an unsaved URL runs in the backend and reports a reason as text; nothing is stored.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Spell Checking Stale Version</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">Another administrator saved first: the dialog offers &quot;Reload&quot;.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
             </div>
         </div>
     

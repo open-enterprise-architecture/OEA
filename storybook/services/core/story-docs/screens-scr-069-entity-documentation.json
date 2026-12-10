@@ -130,6 +130,30 @@
           "name": "Entity Mention Search",
           "description": "Typing `[[` in a chapter of a solution opens the list of the entities of its state and its mentionable proposals.",
           "warning": "No static snippet: `solutionId: SOLUTION_ID`, `id: String(DOC_ENTITY)`, `collectionId: DOC_COLLECTION`, `fetchFn: withMentionApi(solutionDocumentationApi({ chapters: withMentions() }).fetch, true)`, `withMentionApi`, `withMentions` could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--spell-checking": {
+          "id": "screens-scr-069-entity-documentation--spell-checking",
+          "name": "Spell Checking",
+          "description": "Spell checking (US-082, change us-082-spell-checking): with a LanguageTool server the editor underlines spelling in red,\ngrammar in blue and style in gray after a pause; a click opens the category, the message and the suggestions; the toolbar\nhas the switch, the menu and, when the server does not answer, the indicator.",
+          "warning": "No static snippet: `args: args({ me: ME_DOC_WRITER, chapters: withMistakes() }, { spellChecking: true })` could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--spell-checking-suggestion": {
+          "id": "screens-scr-069-entity-documentation--spell-checking-suggestion",
+          "name": "Spell Checking Suggestion",
+          "description": "The suggestion replaces the text and the underline is gone.",
+          "warning": "No static snippet: `args: args({ me: ME_DOC_WRITER, chapters: withMistakes() }, { spellChecking: true })` could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--spell-checking-unavailable": {
+          "id": "screens-scr-069-entity-documentation--spell-checking-unavailable",
+          "name": "Spell Checking Unavailable",
+          "description": "The server does not answer: no error, the browser check stays, and the toolbar shows the indicator.",
+          "warning": "No static snippet: `args: args( { me: ME_DOC_WRITER, chapters: withMistakes() }, { spellChecking: true, spellCheck: () => new Response(JSON.stringify({ type: 'urn:oea:problem:spell-checking-failed', title: 'x', status: 502, reason: 'unreachable' }), { status: 502, headers: { 'Content-Type': 'application/problem+json' } }) }, )` could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--spell-checking-off": {
+          "id": "screens-scr-069-entity-documentation--spell-checking-off",
+          "name": "Spell Checking Off",
+          "description": "The person switched the check off: no request, no underline, `spellcheck=\"false\"`.",
+          "warning": "No static snippet: `args: args({ me: { ...ME_DOC_WRITER, spellChecking: { enabled: false, styleHints: true, language: null } }, chapters: withMistakes() }, { spellChecking: true })` could not be resolved statically."
         }
       }
     }

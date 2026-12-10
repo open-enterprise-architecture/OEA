@@ -50,6 +50,30 @@
           "name": "Without Permission",
           "description": "Without `settings:manage` the page shows no section.",
           "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-038-system-settings--spell-checking": {
+          "id": "screens-scr-038-system-settings--spell-checking",
+          "name": "Spell Checking",
+          "description": "The section \"Spell checking\": the URL of the LanguageTool server, its allowed host and the notice about chapter text.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-038-system-settings--spell-checking-nothing-configured": {
+          "id": "screens-scr-038-system-settings--spell-checking-nothing-configured",
+          "name": "Spell Checking Nothing Configured",
+          "description": "A new instance: no server, so only the browser checks, and the test waits for a URL.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-038-system-settings--spell-checking-test-failed": {
+          "id": "screens-scr-038-system-settings--spell-checking-test-failed",
+          "name": "Spell Checking Test Failed",
+          "description": "The test of an unsaved URL runs in the backend and reports a reason as text; nothing is stored.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-038-system-settings--spell-checking-stale-version": {
+          "id": "screens-scr-038-system-settings--spell-checking-stale-version",
+          "name": "Spell Checking Stale Version",
+          "description": "Another administrator saved first: the dialog offers \"Reload\".",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
         }
       }
     }
