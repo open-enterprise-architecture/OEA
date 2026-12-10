@@ -5,10 +5,13 @@ import AppHeader from '../app/AppHeader.vue'
 import PortalEntityPage from '../features/portal/pages/PortalEntityPage.vue'
 import { session } from '../shared/state/session'
 import { BILLING, connection, CRM, DWH, flowDetails, SAP, SAP_TO_DWH, sapDetails, TYPE_COMPOSITION, TYPE_FLOW } from '../test/entityDetails'
-import { ME_PORTAL_READER, portalEntityApi } from '../test/portal'
+import { ME_PORTAL_READER, portalDocumentationApi, portalEntityApi, type PortalDocumentationApiOptions } from '../test/portal'
+import { crmChapters, DIAGRAM_ID, type FakeChapter } from '../test/documentation'
+import { diagramView, shape } from '../test/diagrams'
 
 // SCR-051 Entity view, read-only (UC-06; change us-071-portal-entity-view): one entity in the portal with the header
-// (name, type, version, last change) and the tabs "Overview" and "Connections"; no action changes data
+// (name, type, version, last change) and the tabs "Overview", "Connections" and, for an entity with documents, "Documentation"
+// (change us-071-portal-entity-documentation); no action changes data
 // (docs/screens/SCREENS.md). The first story is the screen image.
 
 const OUTGOING = `${SAP}|${TYPE_FLOW.id}|outgoing`
@@ -91,5 +94,65 @@ export const NotFound: Story = {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText('This entity does not exist (anymore).')).toBeInTheDocument()
     await expect(canvas.getByRole('link', { name: 'Back to the portal' })).toHaveAttribute('href', '/portal')
+  },
+}
+
+/** The page with the documentation of "SAP ERP" for Petra. */
+function documented(options: PortalDocumentationApiOptions): Story {
+  return {
+    render: () => ({
+      components: { AppHeader, PortalEntityPage },
+      setup: () => {
+        session.me = ME_PORTAL_READER as Me
+        session.loaded = true
+        return { fetchFn: portalDocumentationApi(options), id: String(SAP) }
+      },
+      template: `
+        <AppHeader :fetch-fn="fetchFn" />
+        <PortalEntityPage :id="id" :fetch-fn="fetchFn" />`,
+    }),
+  }
+}
+
+const withIntroduction = (content: string): FakeChapter[] => crmChapters().map((chapter, index) => (index === 0 ? { ...chapter, content } : chapter))
+const CHAPTER = [
+  'The CRM serves **all** sales teams and stores its data in [[PostgreSQL#entity:7]]. See {{Context and Scope#chapter:f1000000-0000-4000-8000-000000000003}}.',
+  '',
+  '```mermaid',
+  'graph LR',
+  '  CRM --> ERP',
+  '```',
+  '',
+  '```plantuml',
+  '@startuml',
+  'CRM -> ERP : orders',
+  '@enduml',
+  '```',
+  '',
+  '```oea-diagram',
+  DIAGRAM_ID,
+  '```',
+].join('\n')
+
+/** The tab "Documentation": the chapter tree, the selected chapter with a Mermaid and a PlantUML diagram, an embedded OEA diagram, a chapter reference and a mention that links to its portal view; nothing edits. */
+export const Documentation: Story = {
+  ...documented({
+    chapters: withIntroduction(CHAPTER),
+    plantuml: true,
+    names: { 7: 'PostgreSQL' },
+    diagrams: { [DIAGRAM_ID]: diagramView([shape({ id: 'd1000000-0000-4000-8000-000000000001' }), shape({ id: 'd1000000-0000-4000-8000-000000000002', entity: { id: 13, name: 'Salesforce', metatypeId: 'c1000000-0000-4000-8000-000000000001', childCount: 0, parentEntityId: null }, x: 400 })], { id: DIAGRAM_ID, name: 'CRM Context' }) },
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('tab', { name: 'Documentation' }))
+    await expect(await canvas.findByRole('heading', { name: 'Arc42 Architecture' })).toBeInTheDocument()
+    await expect(await canvas.findByRole('heading', { name: 'Introduction and Goals' })).toBeInTheDocument()
+    await expect(await canvas.findByRole('link', { name: 'PostgreSQL' })).toHaveAttribute('href', '/portal/entities/7')
+    await expect(await canvas.findByRole('link', { name: 'Context and Scope' })).toBeInTheDocument()
+    await expect(await canvas.findByTestId('plantuml-svg')).toBeInTheDocument()
+    await expect(await canvas.findByTestId('oea-diagram-name')).toHaveTextContent('CRM Context')
+    await expect(canvas.queryByRole('link', { name: 'Open diagram' })).toBeNull()
+    await expect(canvas.queryByRole('button', { name: 'New chapter' })).toBeNull()
+    await expect(canvas.queryByRole('button', { name: 'Save' })).toBeNull()
   },
 }

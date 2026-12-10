@@ -36,14 +36,16 @@ export interface EdgeDraw {
   nUnsaved?: boolean
 }
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   edges: EdgeDraw[]
   editable: boolean
+  /** `false` draws the lines only: no hit area, focus, selection, menu or n-connection indicator (the embedded diagrams of the portal) */
+  interactive?: boolean
   /** screen position to the position in the viewport of the canvas, in px */
   toFlow: (x: number, y: number) => Point
   /** the zoom of the canvas, so that the indicator keeps its size on the screen */
   zoom?: number
-}>()
+}>(), { interactive: true })
 const emit = defineEmits<{
   select: [id: string]
   bendAdded: [id: string, point: Point]
@@ -167,6 +169,7 @@ onBeforeUnmount(() => stop?.())
       <polyline v-if="edge.flow === 'message' || edge.flow === 'data'" :points="edge.openArrow" fill="none" :stroke="color(edge)" stroke-width="1.5" stroke-linejoin="round" data-testid="edge-open-arrow" />
       <polygon v-else-if="!edge.hierarchy && edge.flow !== 'association'" :points="edge.arrow" :fill="color(edge)" />
       <path
+        v-if="interactive"
         :d="edge.d"
         fill="none"
         stroke="transparent"
@@ -185,7 +188,7 @@ onBeforeUnmount(() => stop?.())
         @dblclick.stop="editable && !edge.hierarchy && emit('bendAdded', edge.id, toPt($event.clientX, $event.clientY))"
       />
       <g
-        v-if="!edge.hierarchy && (edge.nCount ?? 0) > 0"
+        v-if="interactive && !edge.hierarchy && (edge.nCount ?? 0) > 0"
         :transform="`translate(${edge.label_.x + 22} ${edge.label_.y - 14}) scale(${1 / (zoom ?? 1)})`"
         class="nopan nodrag pointer-events-auto cursor-pointer outline-none [&:focus-visible>circle]:stroke-primary"
         tabindex="0"

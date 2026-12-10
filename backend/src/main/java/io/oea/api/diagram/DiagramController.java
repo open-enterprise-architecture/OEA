@@ -295,10 +295,13 @@ public class DiagramController implements DiagramsApi {
 	}
 
 	private static ResponseEntity<DiagramView> view(DiagramViews.View view) {
+		return ResponseEntity.ok().eTag(etag(view.diagram().version())).body(viewBody(view));
+	}
+
+	/** The view as the contract has it; shared with the portal (us-071-portal-entity-documentation). */
+	public static DiagramView viewBody(DiagramViews.View view) {
 		Diagram diagram = diagram(view.diagram());
-		return ResponseEntity.ok()
-			.eTag(etag(diagram.getVersion()))
-			.body(new DiagramView(diagram, ViewpointController.viewpoint(view.viewpoint()),
+		return (new DiagramView(diagram, ViewpointController.viewpoint(view.viewpoint()),
 					view.shapes()
 						.stream()
 						.map((shape) -> new DiagramShape(shape.id(),

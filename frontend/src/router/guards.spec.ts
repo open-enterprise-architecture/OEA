@@ -64,6 +64,26 @@ describe('portalTarget', () => {
     expect(portalTarget('/dashboards', undefined)).toBe(true)
   })
 
+  // spec portal/portal-entity-documentation "Tab Documentation on SCR-051", scenario "Work-area documentation link"
+  it('sends a reader without entity:read from a documentation link of the work area to the tab of the portal view', () => {
+    const collection = 'c0000000-0000-4000-8000-000000000001'
+    expect(portalTarget(`/entities/7/documentation/${collection}`, reader(['portal:read']))).toBe(`/portal/entities/7?tab=documentation&document=${collection}`)
+    expect(portalTarget(`/entities/7/documentation/${collection}/`, reader(['portal:read']))).toBe(`/portal/entities/7?tab=documentation&document=${collection}`)
+  })
+
+  it('leaves a documentation link of the work area to readers with entity:read and to other paths', () => {
+    const collection = 'c0000000-0000-4000-8000-000000000001'
+    expect(portalTarget(`/entities/7/documentation/${collection}`, reader(['portal:read', 'entity:read']))).toBe(true)
+    expect(portalTarget(`/entities/7/documentation/${collection}`, reader([]))).toBe(true)
+    expect(portalTarget(`/entities/7/documentation/${collection}`, undefined)).toBe(true)
+    const petra = reader(['portal:read'])
+    // no entity ID (0 and a letter), no collection, and a deeper path stay where they are
+    expect(portalTarget(`/entities/0/documentation/${collection}`, petra)).toBe(true)
+    expect(portalTarget(`/entities/x/documentation/${collection}`, petra)).toBe(true)
+    expect(portalTarget('/entities/7/documentation', petra)).toBe(true)
+    expect(portalTarget(`/entities/7/documentation/${collection}/chapters`, petra)).toBe(true)
+  })
+
   it('leaves the portal views of the dashboards and similar paths alone', () => {
     const petra = reader(['portal:read'])
     expect(portalTarget('/portal/dashboards/d0000000-0000-4000-8000-000000000001', petra)).toBe(true)

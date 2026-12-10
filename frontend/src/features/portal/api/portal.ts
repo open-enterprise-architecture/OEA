@@ -1,11 +1,14 @@
 import type { CatalogQueryResult, CatalogSort, CatalogSummary } from '../../catalog/api/catalogs'
 import type { DashboardConfig, DashboardData, DashboardSummary, WidgetData } from '../../dashboard/api/dashboards'
-import { api, orThrow, type Outcome } from '../../../shared/api/client'
-import { ENTITY_VIEW_LIMITS, type EntityConnectionPage, type EntityDetails } from '../../../shared/api/entityDetails'
+import type { DocumentChapter, EntityDocument, EntityDocumentList } from '../../documentation/api/entityDocumentation'
+import type { DiagramView } from '../../diagram/api/diagramView'
+import { api, orThrow, type ContractLocale, type Outcome } from '../../../shared/api/client'
+import { ENTITY_VIEW_LIMITS, type EntityConnectionPage, type EntityDetails, type EntityNameList, type EntityNameQuery } from '../../../shared/api/entityDetails'
 
 // The portal API of the web portal (SCR-050; design D7 of s9-portal-catalogs): the shared
 // catalogs and, since us-061-portal-dashboards, the dashboards read-only for readers with portal:read, and since
-// us-071-portal-entity-view one entity with its connections (SCR-051).
+// us-071-portal-entity-view one entity with its connections (SCR-051) and, since us-071-portal-entity-documentation, its documentation, the names
+// of mentioned entities and the OEA diagrams embedded in the chapters.
 
 /** Paging and sort of a portal query. */
 export interface PortalQuery {
@@ -90,4 +93,42 @@ export function listPortalEntityConnections(
       cursor: options.cursor || undefined,
     },
   })
+}
+
+/** GET /portal/entities/{id}/documentation: the documents of the entity, never an offered collection; 404 for an unknown or deleted entity. */
+export function fetchPortalEntityDocuments(id: number, locale?: ContractLocale, fetchFn: typeof fetch = fetch): Promise<Outcome<EntityDocumentList>> {
+  return api(fetchFn).get('/portal/entities/{id}/documentation', { path: { id }, query: { locale } })
+}
+
+/** GET …/documentation/{collectionId}: the document with its chapters as a flat list; no templates, no revising solution. */
+export function fetchPortalEntityDocument(id: number, collectionId: string, locale?: ContractLocale, fetchFn: typeof fetch = fetch): Promise<Outcome<EntityDocument>> {
+  return api(fetchFn).get('/portal/entities/{id}/documentation/{collectionId}', { path: { id, collectionId }, query: { locale } })
+}
+
+/** GET …/chapters/{chapterId}: the chapter with its content. */
+export function fetchPortalDocumentChapter(
+  id: number,
+  collectionId: string,
+  chapterId: string,
+  locale?: ContractLocale,
+  fetchFn: typeof fetch = fetch,
+): Promise<Outcome<DocumentChapter>> {
+  return api(fetchFn).get('/portal/entities/{id}/documentation/{collectionId}/chapters/{chapterId}', {
+    path: { id, collectionId, chapterId },
+    query: { locale },
+  })
+}
+
+/** POST /portal/entity-names: the names of 1 to 200 entity and delta IDs in the current repository state (entity mentions). */
+export function resolvePortalEntityNames(query: EntityNameQuery, fetchFn: typeof fetch = fetch): Promise<Outcome<EntityNameList>> {
+  return api(fetchFn).post('/portal/entity-names', { body: { ids: query.ids, deltaIds: query.deltaIds } })
+}
+
+/** GET /portal/diagrams/{id}: the diagram of an embedded OEA diagram block; `undefined` for an unknown or deleted diagram (404). */
+export async function fetchPortalDiagramView(id: string, fetchFn: typeof fetch = fetch): Promise<DiagramView | undefined> {
+  const outcome = await api(fetchFn).get('/portal/diagrams/{id}', { path: { id } })
+  if (!outcome.ok && outcome.rejection.status === 404) {
+    return undefined
+  }
+  return orThrow(outcome)
 }

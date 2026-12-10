@@ -101,7 +101,7 @@ Writes need `If-Match` (the version of the chapter for a save and a restore, of 
 
 **AC7** (Web portal read-only):
 
-- *Not part of change `us-071-entity-documentation`:* the portal view follows with SCR-051. Without `entity:write`, SCR-069 renders the content without actions.
+- *Realized by change `us-071-portal-entity-documentation`:* the tab "Documentation" of SCR-051 shows the documents and chapters to a reader with `portal:read` without any action. Without `entity:write`, SCR-069 renders the content without actions.
 
 **AC8** (Delete a chapter):
 

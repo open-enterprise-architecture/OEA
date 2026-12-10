@@ -39,6 +39,24 @@ describe('mentionBatches', () => {
   })
 })
 
+// design D3 of us-071-portal-entity-documentation: the portal passes its own operation, which never gets a solution
+describe('useMentionNames with another operation', () => {
+  it('asks the given resolver instead of the work-area operation', async () => {
+    const asked: EntityNameQuery[] = []
+    const resolver = useMentionNames({
+      solutionId: () => undefined,
+      resolver: async (query) => {
+        asked.push(query)
+        return { ok: true, value: { entities: [{ id: 7, name: 'PostgreSQL' }], deltas: [] } }
+      },
+    })
+    await resolver.request([mention(7), mention(9)])
+    expect(asked).toEqual([{ ids: [7, 9], deltaIds: [] }])
+    expect(resolver.resolve('entity:7')).toEqual({ status: 'resolved', name: 'PostgreSQL', entityId: 7, deltaId: null })
+    expect(resolver.resolve('entity:9')).toEqual({ status: 'deleted' })
+  })
+})
+
 describe('useMentionNames', () => {
   it('resolves the distinct IDs of the texts in one request and marks the left-out ones deleted', async () => {
     const { requests, fetchFn } = names(() => ({ entities: [{ id: 7, name: 'CRM-System' }] }))

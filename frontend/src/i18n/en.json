@@ -985,7 +985,12 @@
       "openInApp": "Open in App",
       "lastChange": "Last change",
       "notFound": "This entity does not exist (anymore).",
-      "loadFailed": "The entity could not be loaded."
+      "loadFailed": "The entity could not be loaded.",
+      "documentation": {
+        "documents": "Documents",
+        "notFound": "This document does not exist (anymore).",
+        "noChapters": "The document has no chapters yet."
+      }
     }
   },
   "visibility": {

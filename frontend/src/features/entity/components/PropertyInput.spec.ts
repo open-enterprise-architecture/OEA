@@ -1,9 +1,12 @@
 import ui from '@nuxt/ui/vue-plugin'
-import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { PropertyMapping } from '../../metamodel/api/metamodel'
 import SpellTextarea from '../../documentation/components/SpellTextarea.vue'
 import PropertyInput from './PropertyInput.vue'
+
+// the spell checking of the text fields measures on the next tick; unmounting ends it with the test
+enableAutoUnmount(afterEach)
 
 // The input of one property value by its data type, shared by SCR-061 and the details panel of SCR-021
 function mapping(dataType: string, extra: Record<string, unknown> = {}): PropertyMapping {

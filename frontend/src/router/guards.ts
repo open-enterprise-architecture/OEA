@@ -25,11 +25,13 @@ const WORK_AREA = [/^\/$/, /^\/catalogs(\/[^/]+)?\/?$/]
 
 const DASHBOARDS = /^\/dashboards\/?$/
 const DASHBOARD = /^\/dashboards\/([^/]+)\/?$/
+const ENTITY_DOCUMENTATION = /^\/entities\/([1-9]\d*)\/documentation\/([^/]+)\/?$/
 
 /**
  * The portal for a session with portal:read and without entity:read that opens the start page,
  * the catalogs or the dashboards, or `true` to continue. A dashboard of the work area leads to the
- * same dashboard in the portal (design D4 of us-061-portal-dashboards).
+ * same dashboard in the portal (design D4 of us-061-portal-dashboards); a documentation link of the work area (SCR-069) to the
+ * tab "Documentation" of the entity in the portal (design D5 of us-071-portal-entity-documentation).
  */
 export function portalTarget(path: string, me: Me | undefined): string | true {
   const permissions = new Set(me?.permissions.map((entry) => entry.permission) ?? [])
@@ -43,6 +45,10 @@ export function portalTarget(path: string, me: Me | undefined): string | true {
     const dashboard = DASHBOARD.exec(path)
     if (dashboard) {
       return `/portal/dashboards/${dashboard[1]}`
+    }
+    const documentation = ENTITY_DOCUMENTATION.exec(path)
+    if (documentation) {
+      return `/portal/entities/${documentation[1]}?tab=documentation&document=${documentation[2]}`
     }
   }
   return true

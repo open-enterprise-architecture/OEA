@@ -99,6 +99,8 @@ class DiagramRenderingTests {
 
 	private TestSession nobody;
 
+	private TestSession petra;
+
 	private HttpServer plantuml;
 
 	private final AtomicReference<String> receivedType = new AtomicReference<>();
@@ -119,6 +121,7 @@ class DiagramRenderingTests {
 		this.kurt = principals.systemAdmin();
 		this.franz = principals.personWithIdpRole("viewer");
 		this.nobody = principals.personWithoutRole();
+		this.petra = principals.personWithIdpRole("portal-reader");
 		this.jdbc.update("""
 				UPDATE diagram_rendering_settings SET plantuml_server_url = NULL, allowed_hosts = '{}',
 				drawio_editor_url = NULL, drawio_entity_search = FALSE, version = 1, updated_at = NULL, updated_by = NULL""");
@@ -529,6 +532,25 @@ class DiagramRenderingTests {
 		assertThat(this.receivedBody.get()).hasSize(100_000);
 		assertThat(status(call(HttpMethod.POST, RENDER, source("a".repeat(100_001)), this.franz, null))).isEqualTo(400);
 		assertThat(status(call(HttpMethod.POST, RENDER, source(""), this.franz, null))).isEqualTo(400);
+		assertThat(this.requests).hasValue(1);
+	}
+
+	/** Change us-071-portal-entity-documentation: the portal renders the same blocks with the same limits. */
+	@Test
+	void aPortalReaderUsesTheCapabilitiesAndRendersWithTheLimitsOfEveryReaderAndWithoutAnyPermissionIsRefused() {
+		assertThat(ok(call(HttpMethod.GET, CAPABILITIES, null, this.petra, null)).path("plantuml").asBoolean()).isFalse();
+		assertThat(status(call(HttpMethod.GET, CAPABILITIES, null, this.nobody, null))).isEqualTo(403);
+		assertThat(status(call(HttpMethod.POST, RENDER, source("@startuml\n@enduml"), this.nobody, null))).isEqualTo(403);
+		// no server configured: the answer is the specified 409, not a refusal
+		assertThat(status(call(HttpMethod.POST, RENDER, source("@startuml\n@enduml"), this.petra, null))).isEqualTo(409);
+		configure();
+		assertThat(ok(call(HttpMethod.GET, CAPABILITIES, null, this.petra, null)).path("plantuml").asBoolean()).isTrue();
+		assertThat(status(call(HttpMethod.POST, RENDER, source("a".repeat(100_000)), this.petra, null))).isEqualTo(200);
+		assertThat(this.receivedBody.get()).hasSize(100_000);
+		assertThat(status(call(HttpMethod.POST, RENDER, source("a".repeat(100_001)), this.petra, null))).isEqualTo(400);
+		assertThat(status(call(HttpMethod.POST, RENDER, source(""), this.petra, null))).isEqualTo(400);
+		assertThat(status(call(HttpMethod.POST, RENDER, source("@startuml\n!include /etc/passwd\n@enduml"), this.petra,
+				null))).isEqualTo(422);
 		assertThat(this.requests).hasValue(1);
 	}
 

@@ -1,6 +1,6 @@
 import ui from '@nuxt/ui/vue-plugin'
-import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { currentLanguage } from '../../../i18n'
 import { label } from '../../../i18n/labels'
 import { currentCsrfToken } from '../../../shared/api/session'
@@ -8,6 +8,9 @@ import { session } from '../../../shared/state/session'
 import { routedFetch, type RecordedRequest } from '../../../test/fetch'
 import { testRouter } from '../../../test/router'
 import ProfilePage from './ProfilePage.vue'
+
+// the spell checking of the text fields measures on the next tick; unmounting ends it with the test
+enableAutoUnmount(afterEach)
 
 const ME = {
   principal: { principalType: 'system-admin-account', displayName: 'admin' },

@@ -13,12 +13,16 @@ import PropertyValueText from '../../../shared/components/PropertyValueText.vue'
 import { useEntityDetails } from '../../../shared/state/entityDetails'
 import { refreshSession, session } from '../../../shared/state/session'
 import { label, labelKeys } from '../../../i18n/labels'
-import { fetchPortalEntity, listPortalEntityConnections } from '../api/portal'
+import { fetchPortalEntity, fetchPortalEntityDocuments, listPortalEntityConnections } from '../api/portal'
+import { currentLanguage } from '../../../i18n'
+import type { EntityDocumentSummary } from '../../documentation/api/entityDocumentation'
+import PortalDocumentation from '../components/PortalDocumentation.vue'
 
 // One entity read-only in the portal (SCR-051, design D3 of us-071-portal-entity-view): the header with name, type, version
 // and last change, and the tabs "Overview" (description and the values the reader may read) and "Connections" (per
-// connection type and direction). No action changes data. The tabs are a list that later changes add to; the selected one is
-// kept in the URL (`tab`). Names of other entities are links to their portal views.
+// connection type and direction), and, when the entity has documents, "Documentation" (us-071-portal-entity-documentation).
+// No action changes data. The tabs are a list that later changes add to; the selected one is kept in the URL (`tab`). Names of
+// other entities are links to their portal views.
 const props = defineProps<{ id: string; fetchFn?: typeof fetch }>()
 // the portal has no "Show details"; its entity names are links to the portal view (design D3)
 provide(ENTITY_DETAILS_ENABLED, false)
@@ -31,6 +35,8 @@ const { open } = useEntityDetails()
 const details = ref<EntityDetails>()
 const state = ref<'loading' | 'loaded' | 'not-found' | 'failed'>('loading')
 const failure = ref<string>()
+/** the documents of the entity; the tab "Documentation" exists only when there is one (never for a connection) */
+const documents = ref<EntityDocumentSummary[]>([])
 let generation = 0
 
 const entityId = computed(() => (/^[1-9]\d*$/.test(props.id) && Number.isSafeInteger(Number(props.id)) ? Number(props.id) : undefined))
@@ -46,6 +52,7 @@ async function load() {
   state.value = 'loading'
   failure.value = undefined
   details.value = undefined
+  documents.value = []
   groups.clear()
   await refreshSession(props.fetchFn)
   if (entityId.value === undefined) {
@@ -57,6 +64,8 @@ async function load() {
     if (current !== generation) return
     if (outcome.ok) {
       details.value = outcome.value
+      documents.value = outcome.value.connection ? [] : await loadDocuments(outcome.value.id)
+      if (current !== generation) return
       state.value = 'loaded'
       if (tab.value === 'connections') void loadGroups()
     } else if (outcome.rejection.status === 404) {
@@ -69,6 +78,15 @@ async function load() {
     if (current === generation) state.value = 'failed'
   }
 }
+/** The documents of the entity; a failed read leaves the tab out, as an entity without documents. */
+async function loadDocuments(id: number): Promise<EntityDocumentSummary[]> {
+  try {
+    const outcome = await fetchPortalEntityDocuments(id, currentLanguage(), props.fetchFn)
+    return outcome.ok ? outcome.value.documents : []
+  } catch {
+    return []
+  }
+}
 onMounted(load)
 watch(() => props.id, load)
 
@@ -76,6 +94,7 @@ watch(() => props.id, load)
 const tabs = computed(() => [
   { label: t('entityDetails.tabs.overview'), value: 'overview' },
   { label: t('entityDetails.tabs.connections'), value: 'connections' },
+  ...(documents.value.length > 0 ? [{ label: t('entityDetails.tabs.documentation'), value: 'documentation' }] : []),
 ])
 const tab = computed<string>({
   get: () => {
@@ -86,6 +105,11 @@ const tab = computed<string>({
     const query = { ...route.query }
     if (value === 'overview') delete query.tab
     else query.tab = value
+    // the document and the chapter belong to the tab "Documentation"
+    if (value !== 'documentation') {
+      delete query.document
+      delete query.chapter
+    }
     void router.replace({ query })
   },
 })
@@ -256,6 +280,8 @@ function openInApp() {
           </div>
         </section>
       </section>
+
+      <PortalDocumentation v-else-if="tab === 'documentation'" :entity-id="details.id" :documents="documents" :fetch-fn="fetchFn" />
     </template>
   </main>
 </template>

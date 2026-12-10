@@ -132,6 +132,7 @@ function textarea(): HTMLTextAreaElement | null {
 
 /** Copies what decides the line breaks and the position of the text from the textarea to the mirror. */
 function measure() {
+  if (disposed) return
   const element = textarea()
   const box = wrapper.value
   if (!element || !box) return
@@ -276,6 +277,7 @@ const onFocus = () => (focused.value = true)
 const onBlur = () => (focused.value = false)
 
 let observer: ResizeObserver | undefined
+let disposed = false
 onMounted(() => {
   void ensureCapabilities(props.fetchFn)
   const element = textarea()
@@ -292,6 +294,7 @@ onMounted(() => {
   schedule(SPELL_PAUSE_MS)
 })
 onBeforeUnmount(() => {
+  disposed = true
   clearTimeout(timer)
   observer?.disconnect()
   const element = textarea()
