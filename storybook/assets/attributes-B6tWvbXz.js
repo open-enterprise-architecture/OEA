@@ -1,1 +1,0 @@
-import{n as e}from"./rolldown-runtime-Dxh6kD9_.js";import{fi as t,oi as n,ui as r}from"./iframe-CqO7EYpX.js";function i(e,n){return n===`root`?t(e,a):r(e,[`data-state`,...a])}var a;function o(){return(o=e((()=>{n(),a=[`onPointermove`,`onPointerenter`,`onPointerleave`,`data-grace-area-trigger`]})))()}export{o as n,i as t};

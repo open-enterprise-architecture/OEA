@@ -231,6 +231,16 @@
         "$ref": "../services/core/story-docs/screens-scr-050-portal-home.json#/components/screens-scr-050-portal-home"
       }
     },
+    "screens-scr-051-portal-entity": {
+      "id": "screens-scr-051-portal-entity",
+      "name": "PortalEntityPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-051-portal-entity.json#/components/screens-scr-051-portal-entity"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-051-portal-entity.json#/components/screens-scr-051-portal-entity"
+      }
+    },
     "screens-scr-053-portal-dashboard": {
       "id": "screens-scr-053-portal-dashboard",
       "name": "PortalDashboardPage",

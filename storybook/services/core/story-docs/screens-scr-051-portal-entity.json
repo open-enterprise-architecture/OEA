@@ -1,0 +1,36 @@
+{
+  "components": {
+    "screens-scr-051-portal-entity": {
+      "id": "screens-scr-051-portal-entity",
+      "name": "PortalEntityPage",
+      "path": "./src/screens/SCR-051-portal-entity.stories.ts",
+      "stories": {
+        "screens-scr-051-portal-entity--overview": {
+          "id": "screens-scr-051-portal-entity--overview",
+          "name": "Overview",
+          "description": "The header and the tab \"Overview\": description and the values the reader may read; a restricted value is not shown.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-051-portal-entity--connections": {
+          "id": "screens-scr-051-portal-entity--connections",
+          "name": "Connections",
+          "description": "The tab \"Connections\": one group per connection type and direction; the other ends are links to their views.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-051-portal-entity--connection-entity": {
+          "id": "screens-scr-051-portal-entity--connection-entity",
+          "name": "Connection Entity",
+          "description": "A connection shows its source and target as links in the header.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-051-portal-entity--not-found": {
+          "id": "screens-scr-051-portal-entity--not-found",
+          "name": "Not Found",
+          "description": "A deleted or unknown entity shows the notice with a link back to the portal.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}
