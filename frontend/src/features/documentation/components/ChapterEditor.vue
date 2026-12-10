@@ -293,6 +293,6 @@ defineExpose({ editor })
       </li>
     </ul>
     <InsertDiagramDialog v-model:open="diagramOpen" :fetch-fn="fetchFn" @pick="insertDiagram" />
-    <DrawioEditorModal v-if="canInsertDrawio && capabilities.drawioEditorUrl" v-model:open="drawioOpen" :editor-url="capabilities.drawioEditorUrl" xml="" :accept="acceptInserted" @save="saveInserted" />
+    <DrawioEditorModal v-if="canInsertDrawio && capabilities.drawioEditorUrl" v-model:open="drawioOpen" :editor-url="capabilities.drawioEditorUrl" xml="" :accept="acceptInserted" :search="mentionSearch" @save="saveInserted" />
   </div>
 </template>

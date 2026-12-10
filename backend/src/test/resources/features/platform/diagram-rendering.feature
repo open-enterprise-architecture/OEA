@@ -23,6 +23,19 @@ Feature: Diagram rendering settings and PlantUML rendering
     Then the settings are stored with the next version and the audit records "settings.diagram-rendering-changed"
     And the architect is offered PlantUML rendering and the Draw.io editor "https://drawio.example.org"
 
+  Scenario: Entity search in Draw.io labels is off by default (us-077)
+    When the administrator reads the diagram rendering settings
+    Then the entity search is off, and the architect is offered no Draw.io entity search
+
+  Scenario: Switch the entity search on (us-077)
+    When the administrator switches the Draw.io entity search on with the Draw.io editor "https://drawio.example.org"
+    Then the entity search is on with the next version and the audit records "settings.diagram-rendering-changed" with the old and the new value
+    And the architect is offered the Draw.io entity search
+
+  Scenario: Entity search without a Draw.io editor (us-077)
+    When the administrator switches the Draw.io entity search on without a Draw.io editor
+    Then the call is rejected with 422 naming "drawioEntitySearch"
+
   Scenario: Stale version
     When the administrator saves the settings with a stale version
     Then the call is rejected with 412 and nothing is stored

@@ -42,7 +42,7 @@ public class RenderingController implements RenderingApi {
 	public ResponseEntity<DiagramRenderingSettings> updateDiagramRenderingSettings(String ifMatch,
 			DiagramRenderingSettings request) {
 		return settings(this.rendering.update(principal(), request.getPlantumlServerUrl(), request.getAllowedHosts(),
-				request.getDrawioEditorUrl(), IfMatch.expectedVersion(ifMatch)));
+				request.getDrawioEditorUrl(), request.getDrawioEntitySearch(), IfMatch.expectedVersion(ifMatch)));
 	}
 
 	@Override
@@ -60,7 +60,8 @@ public class RenderingController implements RenderingApi {
 	public ResponseEntity<RenderingCapabilities> getRenderingCapabilities() {
 		DiagramRendering.Capabilities capabilities = this.rendering.capabilities();
 		return ResponseEntity
-			.ok(new RenderingCapabilities(capabilities.plantuml(), capabilities.drawioEditorUrl()));
+			.ok(new RenderingCapabilities(capabilities.plantuml(), capabilities.drawioEditorUrl(),
+					capabilities.drawioEntitySearch()));
 	}
 
 	@Override
@@ -72,7 +73,7 @@ public class RenderingController implements RenderingApi {
 		return ResponseEntity.ok()
 			.eTag("\"" + values.version() + "\"")
 			.body(new DiagramRenderingSettings(values.plantumlServerUrl(), List.copyOf(values.allowedHosts()),
-					values.drawioEditorUrl()));
+					values.drawioEditorUrl(), values.drawioEntitySearch()));
 	}
 
 	private static OeaPrincipal principal() {

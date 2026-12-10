@@ -22,14 +22,14 @@ created: 2026-06-26
 - [ ] Clicking "Open in Draw.io" opens the draw.io editor modal (embed.diagrams.net or self-hosted)
 - [ ] After saving in the draw.io editor, the XML is stored in the block and rendered as SVG
 - [ ] The SVG preview in read view is correct and visible without XML text
-- [ ] Typing `[[` in a shape label in the draw.io editor opens entity autocomplete; selection inserts the entity name as plain text
+- [x] Typing `[[` in a shape label in the draw.io editor (container shipped with OEA, setting "Entity search in Draw.io labels" on) opens entity autocomplete; selection inserts the entity name as plain text
 - [ ] Draw.io XML is sanitized before rendering (no script tags, no javascript: URIs) — AC6 REQ-078
 - [ ] Web portal: SVG visible read-only; no editor button
 - [ ] Configurable `drawioEditorUrl` (env/MetamodelConfiguration) for air-gapped deployments
 
 ## Implementation Notes
 
-Realigned on 2026-12-05 to change `us-078-plantuml-drawio` (owner decisions 2026-12-05): the block is in the content of a chapter of the documentation of an entity (SCR-069); the editor URL is a system setting of an administrator (SCR-038, section "Diagram rendering"), and the `drawio` service of `compose.yaml` is the editor shipped with the deployment. The preview is drawn within the instance by `@maxgraph/core` in a sandboxed frame (stencil shapes of the draw.io libraries are drawn as rectangles). "Open in Draw.io" and "Insert Draw.io diagram" need `entity:write`, a writable document and a configured editor URL; without the URL the block shows only its preview. The entity autocomplete in labels (S20) and the web portal (SCR-051) follow with later changes.
+Realigned on 2026-12-05 to change `us-078-plantuml-drawio` (owner decisions 2026-12-05): the block is in the content of a chapter of the documentation of an entity (SCR-069); the editor URL is a system setting of an administrator (SCR-038, section "Diagram rendering"), and the `drawio` service of `compose.yaml` is the editor shipped with the deployment. The preview is drawn within the instance by `@maxgraph/core` in a sandboxed frame (stencil shapes of the draw.io libraries are drawn as rectangles). "Open in Draw.io" and "Insert Draw.io diagram" need `entity:write`, a writable document and a configured editor URL; without the URL the block shows only its preview. The entity autocomplete in labels was realized on 2026-12-10 by change `us-077-drawio-entity-search`: a plugin of OEA (`deploy/drawio/oea-entity-search.js`) in the shipped container, switched on by the setting "Entity search in Draw.io labels" (SCR-038, off by default); with an external Draw.io URL there is no search. The web portal (SCR-051) follows with a later change.
 
 ## Technical Notes
 

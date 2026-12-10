@@ -382,14 +382,14 @@ An administrator changed the password policy or the switch of password login of 
 
 ### `settings.diagram-rendering-changed`
 
-An administrator changed the PlantUML server URL, its allowed internal hosts or the Draw.io editor URL (change us-078-plantuml-drawio, REQ-178, REQ-078). A write that changes nothing and a rejected write are not audited; neither are the connection test of the PlantUML server and the rendering of PlantUML source.
+An administrator changed the PlantUML server URL, its allowed internal hosts, the Draw.io editor URL or the switch "Entity search in Draw.io labels" (changes us-078-plantuml-drawio and us-077-drawio-entity-search, REQ-178, REQ-078). A write that changes nothing and a rejected write are not audited; neither are the connection test of the PlantUML server and the rendering of PlantUML source.
 
 | Field | Value |
 |---|---|
 | Category / severity / outcome | `security` / `high` / `success` |
 | Actor | the administrator |
 | Target | `diagram-rendering`, `1` |
-| Details | `old`, `new`: each only with the changed fields of `plantumlServerUrl`, `allowedHosts` and `drawioEditorUrl`; the URLs are not secret, because user info is rejected |
+| Details | `old`, `new`: each only with the changed fields of `plantumlServerUrl`, `allowedHosts`, `drawioEditorUrl` and `drawioEntitySearch` (boolean); the URLs are not secret, because user info is rejected |
 
 ### `auth.password-changed`
 

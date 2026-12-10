@@ -3170,7 +3170,7 @@ components:
         The PlantUML server URL is an absolute HTTPS URL, or HTTP when its host is allowed, without
         user info, query or fragment; the Draw.io editor URL is an origin (HTTPS, or HTTP with a
         loopback host).
-      required: [plantumlServerUrl, allowedHosts, drawioEditorUrl]
+      required: [plantumlServerUrl, allowedHosts, drawioEditorUrl, drawioEntitySearch]
       properties:
         plantumlServerUrl: { type: [string, 'null'], maxLength: 2000 }
         allowedHosts:
@@ -3179,6 +3179,12 @@ components:
           description: Internal hosts of the PlantUML server that may resolve to private addresses (hostname or IP literal)
           items: { type: string, minLength: 1, maxLength: 253 }
         drawioEditorUrl: { type: [string, 'null'], maxLength: 2000 }
+        drawioEntitySearch:
+          type: boolean
+          description: |
+            Entity search in Draw.io labels (US-077, default off): the editor URL loads the OEA plugin of the
+            shipped container and leaves out `offline=1`. Only with a Draw.io editor URL (422 naming
+            `drawioEntitySearch` otherwise).
 
     PlantumlServerTest:
       type: object
@@ -3192,8 +3198,10 @@ components:
 
     RenderingFailureReason:
       type: string
-      enum: [address-not-allowed, unreachable, timeout, invalid-response, not-https]
-      description: "`not-https` also covers a failed TLS handshake or certificate check"
+      enum: [address-not-allowed, unreachable, timeout, invalid-response, not-https, plugin-missing]
+      description: |
+        `not-https` also covers a failed TLS handshake or certificate check. `plugin-missing` is reported by the
+        Draw.io connection test (in the browser) when the editor loads but the entity search plugin does not announce itself.
 
     RenderingTestResult:
       type: object
@@ -3204,10 +3212,11 @@ components:
 
     RenderingCapabilities:
       type: object
-      required: [plantuml, drawioEditorUrl]
+      required: [plantuml, drawioEditorUrl, drawioEntitySearch]
       properties:
         plantuml:        { type: boolean, description: A PlantUML server is configured }
         drawioEditorUrl: { type: [string, 'null'], description: "Origin of the Draw.io editor, or null" }
+        drawioEntitySearch: { type: boolean, description: "The entity search in Draw.io labels is on (and a Draw.io editor URL is set)" }
 
     PlantumlSource:
       type: object
@@ -14323,7 +14332,8 @@ paths:
       operationId: updateDiagramRenderingSettings
       summary: Change the settings of the diagram rendering (SCR-038)
       description: |
-        Sets the three values; an empty URL means not configured. Requires `If-Match` with the
+        Sets the four values; an empty URL means not configured. `drawioEntitySearch` on without a Draw.io
+        editor URL (also when the URL is cleared in the same write) is rejected with 422 naming it. Requires `If-Match` with the
         version read (428 without, 412 when stale). A URL that violates its rules, or an
         allowed host that is not a hostname or IP literal, is rejected with 422 naming the field
         (`invalidFields`). A change raises the version and audits `settings.diagram-rendering-changed`

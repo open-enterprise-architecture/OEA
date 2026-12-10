@@ -2,7 +2,7 @@
 title: Diagram rendering
 covers:
   screens: [SCR-038]
-  stories: []
+  stories: [US-077]
 ---
 
 # Diagram rendering
@@ -56,14 +56,28 @@ server {
 
 Enter `https://drawio.example.org` as the editor URL. Plain `http` is accepted only for `localhost`, `127.0.0.1` and `::1`, for a try-out on one machine.
 
-The editor runs without external services. The **preview** of a diagram needs neither the service nor a URL: OEA draws it itself, in a frame that cannot reach the application. Shapes from the Draw.io libraries (AWS, Azure and so on) are drawn as plain rectangles in the preview; the editor shows them correctly.
+The editor runs without external services (with the entity search on, held to its own origin by the policy described below). The **preview** of a diagram needs neither the service nor a URL: OEA draws it itself, in a frame that cannot reach the application. Shapes from the Draw.io libraries (AWS, Azure and so on) are drawn as plain rectangles in the preview; the editor shows them correctly.
+
+### Entity search in Draw.io labels
+
+With the switch **Entity search in Draw.io labels (shipped container only)** on, typing `[[` in a shape label of the editor lists the entities of the repository (see [Documenting entities](../usage/entity-documentation)). It is off by default and works **only with the `drawio` container shipped in `compose.yaml`**; with another Draw.io server, or an external URL, there is no search, and the editor URL stays as it was.
+
+How it works, and what it changes:
+
+- `compose.yaml` mounts OEA's own plugin `deploy/drawio/oea-entity-search.js` (AGPL-3.0) read-only into the container, over the file of the Draw.io demo plugin *random* (`/usr/local/tomcat/webapps/draw/plugins/random.js`). The image itself stays unmodified, pinned by digest and is not redistributed by OEA; the demo plugin *random* is not available in this container. Keep the mount in your copy of `compose.yaml` (and the file next to it).
+- With the switch on, OEA loads the editor with `p=rnd` (the plugin) and **without `offline=1`**, because that parameter switches all plugins off. What `offline=1` guaranteed is replaced by a strict content security policy of the container, `DRAWIO_CSP_HEADER` in `compose.yaml` (`default-src 'self'`, `connect-src 'self'` and so on), together with `stealth=1`, which keeps the cloud connectors off: the editor page may request only its own origin, so an external image in a diagram stays empty in the editor (the preview in OEA is not affected). Keep `DRAWIO_CSP_HEADER` as shipped or stricter; without it, the editor may contact other hosts. If your TLS reverse proxy sits in front of the `drawio` host, also send the same policy there as a `Content-Security-Policy` header.
+- The plugin only sends the typed search text to OEA and receives names and entity types, at most 10. Origin and window of both sides are checked, no token, ID or property value crosses. The search runs with the permissions of the person (`entity:read`) and is not audited.
+
+::: warning The plugin relies on Draw.io internals
+The plugin uses the plugin entry of the editor, its label editor and one built-in plugin path. An update of the image may break it; OEA does not promise the search for every Draw.io version. The shipped digest is checked by a smoke test of the project in every pull request that changes it (Dependabot digest bumps included). **After you raise the digest yourself:** run **Test connection** for Draw.io (it also checks the plugin and reports *the OEA plugin … is not loaded* if it is missing), then open a diagram in a chapter, edit a label and type `[[`. If the search does not work, switch the setting off or go back to the earlier digest; editing diagrams works either way.
+:::
 
 ## Set the URLs
 
 1. Open **System settings**.
 2. In **PlantUML**, enter the **PlantUML server URL**. It is an absolute `https` URL, or `http` when its host is an allowed host; it has no user name, query or fragment and at most 2000 characters. Leave it empty to switch rendering off.
 3. Under **Allowed internal hosts**, add the host name of every PlantUML server that has a private address, for example `plantuml`. At most 20 hosts, each a host name or IP address without scheme, port or path. Without it, OEA refuses a server in the internal network.
-4. In **Draw.io**, enter the **Draw.io editor URL**: an origin (scheme, host and optional port) without a path. Leave it empty to offer no editor.
+4. In **Draw.io**, enter the **Draw.io editor URL**: an origin (scheme, host and optional port) without a path. Leave it empty to offer no editor. Switch on **Entity search in Draw.io labels** if you use the shipped container (see above); the switch needs a URL.
 5. Choose **Save**. If you changed the Draw.io URL, the page reloads: the browser allows frames only from the editor origin that the page was loaded with, so every other open page picks the new URL up when it is loaded again.
 
 Every change is recorded in the audit log as `settings.diagram-rendering-changed`, with the old and the new values. If another administrator saved first, you are asked to reload.
@@ -73,7 +87,7 @@ Every change is recorded in the audit log as `settings.diagram-rendering-changed
 **Test connection** checks a service without saving:
 
 - The **PlantUML** test runs in the backend and renders a fixed diagram at the URL in the field, also if you have not saved it. It never shows the answer of the server.
-- The **Draw.io** test runs in your browser, which is what loads the editor: it opens the saved URL in a hidden frame and waits up to 10 seconds for the editor to report itself. It is disabled with *Save first* while the field holds a change.
+- The **Draw.io** test runs in your browser, which is what loads the editor: it opens the saved URL in a hidden frame and waits up to 10 seconds for the editor to report itself; with the entity search on, it also waits for the plugin to announce itself. It is disabled with *Save first* while the field or the switch holds a change.
 
 | Result | Meaning |
 |---|---|
@@ -83,6 +97,7 @@ Every change is recorded in the audit log as `settings.diagram-rendering-changed
 | The server did not answer in time | no answer within 10 seconds (connecting: 5 seconds) |
 | The server answered, but not as a … server does | a status other than 200, a redirect, an answer that is not an SVG or is larger than 2 MB, or no `init` of the editor |
 | The server could not be reached securely | the TLS handshake or the certificate of the host failed |
+| The editor answered, but the OEA plugin … is not loaded | the entity search is on and the editor started without the plugin: the mount is missing, or the image changed |
 
 ## Rules for the requests of OEA
 
@@ -95,4 +110,4 @@ Every request of the backend to the PlantUML server follows the outbound request
 
 ## Through the API
 
-The settings are `GET` and `PUT /admin/diagram-rendering` (the `PUT` needs `If-Match` with the version of the `ETag`), the test is `POST /admin/diagram-rendering/plantuml-test`. Readers get `GET /rendering/capabilities` and `POST /rendering/plantuml`. See the [API reference](../api/).
+The settings are `GET` and `PUT /admin/diagram-rendering` (the `PUT` needs `If-Match` with the version of the `ETag`), the test is `POST /admin/diagram-rendering/plantuml-test`; the settings hold `drawioEntitySearch`, and the capabilities report it. Readers get `GET /rendering/capabilities` and `POST /rendering/plantuml`. See the [API reference](../api/).

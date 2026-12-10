@@ -2390,7 +2390,8 @@
       "invalidSource": "The Draw.io diagram is not valid XML (mxGraphModel).",
       "invalid": "Draw.io saved something that is not a diagram.",
       "compressed": "Draw.io saved a compressed diagram, which cannot be used. Turn compression off in the Draw.io file properties and save again.",
-      "limit": "The chapter would be longer than 100,000 characters with this diagram."
+      "limit": "The chapter would be longer than 100,000 characters with this diagram.",
+      "pluginMissing": "Entity search in labels is not available – the Draw.io container may have changed. Editing works as before; type entity names by hand."
     },
     "solution": {
       "marker": "Solution: {name}",
@@ -2460,7 +2461,10 @@
         "title": "Draw.io",
         "url": "Draw.io editor URL",
         "urlHint": "The browser loads the editor from this origin, e.g. https://drawio.example.org. Leave empty to offer no editor.",
-        "saveFirst": "Save first"
+        "saveFirst": "Save first",
+        "entitySearch": "Entity search in Draw.io labels (shipped container only)",
+        "entitySearchHint": "Typing [[ in a shape label lists entities. It needs the Draw.io container shipped with OEA and its plugin; the editor then runs without offline mode, held back by a strict content security policy. Off, or with another Draw.io server, there is no search.",
+        "entitySearchNeedsUrl": "Set a Draw.io editor URL first."
       },
       "test": "Test connection",
       "testing": "Testing …",
@@ -2470,7 +2474,8 @@
         "unreachable": "The server is not reachable.",
         "timeout": "The server did not answer in time.",
         "invalid-response": "The server answered, but not as a PlantUML or Draw.io server does.",
-        "not-https": "The server could not be reached securely (HTTPS or its certificate)."
+        "not-https": "The server could not be reached securely (HTTPS or its certificate).",
+        "plugin-missing": "The editor answered, but the OEA plugin for the entity search is not loaded. Is the plugin mounted into the Draw.io container?"
       },
       "save": "Save",
       "saving": "Saving …",
@@ -2478,6 +2483,7 @@
       "errors": {
         "plantumlServerUrl": "The PlantUML server URL must be an absolute https URL, or http for an allowed host, without user info, query or fragment.",
         "drawioEditorUrl": "The Draw.io editor URL must be an origin (scheme, host and port): https, or http for localhost.",
+        "drawioEntitySearch": "The entity search needs a Draw.io editor URL.",
         "allowedHosts": "An allowed host is a host name or IP address, without scheme, port or path, and listed once.",
         "generic": "The settings could not be saved."
       },

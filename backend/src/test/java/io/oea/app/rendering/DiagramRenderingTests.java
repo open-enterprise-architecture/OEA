@@ -121,7 +121,7 @@ class DiagramRenderingTests {
 		this.nobody = principals.personWithoutRole();
 		this.jdbc.update("""
 				UPDATE diagram_rendering_settings SET plantuml_server_url = NULL, allowed_hosts = '{}',
-				drawio_editor_url = NULL, version = 1, updated_at = NULL, updated_by = NULL""");
+				drawio_editor_url = NULL, drawio_entity_search = FALSE, version = 1, updated_at = NULL, updated_by = NULL""");
 		this.baseline = rawEvents();
 		this.answer = 200;
 		this.requests.set(0);
@@ -180,6 +180,65 @@ class DiagramRenderingTests {
 		assertThat(second.path("new").has("plantumlServerUrl")).isFalse();
 		assertThat(second.path("new").has("drawioEditorUrl")).isFalse();
 		assertThat(events()).isEqualTo(2);
+	}
+
+	// Requirement: Draw.io entity search setting (us-077-drawio-entity-search)
+
+	@Test
+	void theEntitySearchIsOffByDefaultAndNotOffered() {
+		assertThat(ok(call(HttpMethod.GET, SETTINGS, null, this.kurt, null)).path("drawioEntitySearch").asBoolean(true))
+			.isFalse();
+		assertThat(ok(call(HttpMethod.GET, CAPABILITIES, null, this.franz, null)).path("drawioEntitySearch")
+			.asBoolean(true)).isFalse();
+	}
+
+	@Test
+	void switchingTheEntitySearchOnStoresAuditsAndIsOffered() {
+		JsonNode on = ok(call(HttpMethod.PUT, SETTINGS, write(null, List.of(), "https://drawio.example.org", true),
+				this.kurt, "\"1\""));
+		assertThat(on.path("drawioEntitySearch").asBoolean()).isTrue();
+		assertThat(version()).isEqualTo(2);
+		JsonNode details = auditDetails();
+		assertThat(details.path("old").path("drawioEntitySearch").asBoolean(true)).isFalse();
+		assertThat(details.path("new").path("drawioEntitySearch").asBoolean(false)).isTrue();
+		assertThat(ok(call(HttpMethod.GET, CAPABILITIES, null, this.franz, null)).path("drawioEntitySearch").asBoolean())
+			.isTrue();
+		// off again: old true, new false, and the capability follows
+		ok(call(HttpMethod.PUT, SETTINGS, write(null, List.of(), "https://drawio.example.org", false), this.kurt,
+				"\"2\""));
+		assertThat(auditDetails().path("old").path("drawioEntitySearch").asBoolean(false)).isTrue();
+		assertThat(auditDetails().path("new").path("drawioEntitySearch").asBoolean(true)).isFalse();
+		assertThat(ok(call(HttpMethod.GET, CAPABILITIES, null, this.franz, null)).path("drawioEntitySearch")
+			.asBoolean(true)).isFalse();
+	}
+
+	@Test
+	void theEntitySearchNeedsAnEditorUrlAlsoWhenTheUrlIsCleared() {
+		MvcTestResult without = call(HttpMethod.PUT, SETTINGS, write(null, List.of(), null, true), this.kurt, "\"1\"");
+		assertThat(status(without)).isEqualTo(422);
+		assertThat(body(without).path("invalidFields").get(0).asString()).isEqualTo("drawioEntitySearch");
+		assertThat(version()).isOne();
+		ok(call(HttpMethod.PUT, SETTINGS, write(null, List.of(), "https://drawio.example.org", true), this.kurt,
+				"\"1\""));
+		MvcTestResult cleared = call(HttpMethod.PUT, SETTINGS, write(null, List.of(), "", true), this.kurt, "\"2\"");
+		assertThat(status(cleared)).isEqualTo(422);
+		assertThat(body(cleared).path("invalidFields").get(0).asString()).isEqualTo("drawioEntitySearch");
+		assertThat(version()).isEqualTo(2);
+		// clearing the URL with the search off in the same write is fine
+		assertThat(ok(call(HttpMethod.PUT, SETTINGS, write(null, List.of(), "", false), this.kurt, "\"2\""))
+			.path("drawioEditorUrl").isNull()).isTrue();
+	}
+
+	@Test
+	void theEntitySearchIsRefusedWithoutThePermissionAndWithAStaleVersion() {
+		assertThat(status(call(HttpMethod.PUT, SETTINGS, write(null, List.of(), "https://drawio.example.org", true),
+				this.franz, "\"1\""))).isEqualTo(403);
+		ok(call(HttpMethod.PUT, SETTINGS, write(null, List.of(), "https://drawio.example.org", false), this.kurt,
+				"\"1\""));
+		assertThat(status(call(HttpMethod.PUT, SETTINGS, write(null, List.of(), "https://drawio.example.org", true),
+				this.kurt, "\"1\""))).isEqualTo(412);
+		assertThat(this.jdbc.queryForObject("SELECT drawio_entity_search FROM diagram_rendering_settings",
+				Boolean.class)).isFalse();
 	}
 
 	@Test
@@ -507,6 +566,10 @@ class DiagramRenderingTests {
 	}
 
 	private static ObjectNode write(String plantuml, List<String> hosts, String drawio) {
+		return write(plantuml, hosts, drawio, false);
+	}
+
+	private static ObjectNode write(String plantuml, List<String> hosts, String drawio, boolean entitySearch) {
 		ObjectNode body = JsonMapper.shared().createObjectNode();
 		if (plantuml == null) {
 			body.putNull("plantumlServerUrl");
@@ -522,6 +585,7 @@ class DiagramRenderingTests {
 		else {
 			body.put("drawioEditorUrl", drawio);
 		}
+		body.put("drawioEntitySearch", entitySearch);
 		return body;
 	}
 

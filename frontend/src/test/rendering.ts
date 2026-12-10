@@ -17,6 +17,7 @@ export interface RenderingApiOptions {
   recorded?: RecordedRequest[]
   plantuml?: boolean
   drawioEditorUrl?: string | null
+  drawioEntitySearch?: boolean
   /** the answer to a rendering: the SVG by default */
   render?: (source: string, signal?: AbortSignal | null) => Promise<Response> | Response
 }
@@ -27,7 +28,7 @@ export function renderingApi(options: RenderingApiOptions = {}): typeof fetch {
     const path = typeof input === 'string' ? input : input instanceof URL ? input.pathname : input.url
     options.recorded?.push({ path, init })
     if (path === '/api/v1/rendering/capabilities') {
-      return new Response(JSON.stringify({ plantuml: options.plantuml ?? false, drawioEditorUrl: options.drawioEditorUrl ?? null }), {
+      return new Response(JSON.stringify({ plantuml: options.plantuml ?? false, drawioEditorUrl: options.drawioEditorUrl ?? null, drawioEntitySearch: options.drawioEntitySearch ?? false }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       })

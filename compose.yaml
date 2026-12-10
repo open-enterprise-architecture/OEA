@@ -87,6 +87,16 @@ services:
     ports:
       # Publish behind the TLS reverse proxy under a host of its own: the editor needs an origin of its own (ADR-036 §8)
       - "${OEA_DRAWIO_BIND:-127.0.0.1}:${OEA_DRAWIO_PORT:-8081}:8080"
+    volumes:
+      # Entity search in labels (us-077-drawio-entity-search D1): OEA's own plugin (AGPL-3.0) is mounted read-only over
+      # the file of the built-in demo plugin "rnd" ("random"), which the editor loads with p=rnd when the setting
+      # "Entity search in Draw.io labels" is on. The image stays unmodified; the demo plugin is masked in this container.
+      - ./deploy/drawio/oea-entity-search.js:/usr/local/tomcat/webapps/draw/plugins/random.js:ro
+    environment:
+      # Replaces offline=1 while the plugin is on (D2): the editor page may talk to its own origin only. The entrypoint
+      # writes this policy as a meta tag into PreConfig.js. Keep it in this form or stricter; with a TLS proxy in front,
+      # also send it as a Content-Security-Policy header for the Draw.io host.
+      DRAWIO_CSP_HEADER: "default-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' data:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'"
     restart: unless-stopped
 
 volumes:

@@ -21,6 +21,7 @@
     "prebuild": "npm run generate:api",
     "build": "vue-tsc --build && vite build --config vite.viewer.config.ts && vite build",
     "test:csp": "node scripts/csp-smoke.mjs",
+    "test:drawio": "node scripts/drawio-plugin-smoke.mjs",
     "preview": "vite preview",
     "storybook": "storybook dev -p 6006",
     "prebuild-storybook": "npm run generate:api",
