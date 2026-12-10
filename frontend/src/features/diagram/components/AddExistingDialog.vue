@@ -101,7 +101,7 @@ function pick(entity: DiagramEntity) {
               :data-testid="`add-existing-${entity.id}`"
               @click="pick(entity)"
             >
-              <span class="rounded-sm bg-elevated px-1 font-mono text-xs text-muted">{{ entity.metatype.abbreviation }}</span>
+              <span class="rounded-sm bg-elevated px-1 font-mono text-xs text-toned">{{ entity.metatype.abbreviation }}</span>
               <EntityName :entity-id="entity.id" :name="entity.name" :focusable="false" class="min-w-0 flex-1 truncate" />
               <span class="text-xs text-muted">{{ entity.metatype.name }}</span>
             </button>
