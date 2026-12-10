@@ -1,8 +1,11 @@
 import ui from '@nuxt/ui/vue-plugin'
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { afterEach, describe, expect, it } from 'vitest'
 import { APPLICATION, COMPONENT, HOSTED_ON, OWNER, TIER, USERS, LIVE, COST, solutionApi } from '../../../test/solutions'
 import SolutionDeltaDialog from './SolutionDeltaDialog.vue'
+
+// the spell checking of the text fields measures on the next tick; unmounting ends it with the test
+enableAutoUnmount(afterEach)
 
 // spec solution/solution-deltas "Write actions on the page \"Solution\"" and "Checks of a new
 // entity" (US-040 AC1, AC4; design D9 of us-040-entity-deltas): the dialog "New entity"
