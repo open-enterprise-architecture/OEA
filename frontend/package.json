@@ -48,7 +48,7 @@
     "vue-router": "^5.5.3"
   },
   "devDependencies": {
-    "@iconify-json/lucide": "^1.2.161",
+    "@iconify-json/lucide": "^1.2.164",
     "@storybook/addon-a11y": "^11.0.2",
     "@storybook/addon-vitest": "^11.0.2",
     "@storybook/vue3-vite": "^11.0.2",
