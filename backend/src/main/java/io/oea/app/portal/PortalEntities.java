@@ -2,6 +2,8 @@ package io.oea.app.portal;
 
 import io.oea.app.documentation.EntityDocumentation;
 import io.oea.app.entitydetails.EntityViews;
+import io.oea.app.history.EntityHistory;
+import io.oea.app.history.EntityVersions;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.app.solution.EntityMentions;
 import java.util.List;
@@ -23,7 +25,17 @@ public class PortalEntities {
 
 	private final EntityMentions mentions;
 
-	PortalEntities(EntityViews views, EntityDocumentation documentation, EntityMentions mentions) {
+	private final EntityHistory history;
+
+	private final EntityVersions versions;
+
+	/** The audit channel of an override read of a version or a diff in the portal. */
+	static final String HISTORY_CHANNEL = "portal-history";
+
+	PortalEntities(EntityViews views, EntityDocumentation documentation, EntityMentions mentions,
+			EntityHistory history, EntityVersions versions) {
+		this.history = history;
+		this.versions = versions;
 		this.views = views;
 		this.documentation = documentation;
 		this.mentions = mentions;
@@ -82,6 +94,37 @@ public class PortalEntities {
 			int page, int pageSize, String cursor) {
 		return this.views.connections(principal, id, metatypeId, outgoing, page, pageSize, cursor,
 				EntityViews.Reach.PORTAL);
+	}
+
+	/**
+	 * One page of the history of the entity; the portal never reads the open issues of solutions (design A1 of
+	 * us-071-portal-entity-lineage-history). The entity is checked first, so a deleted entity answers 404.
+	 *
+	 * @throws NoSuchElementException for an unknown or a deleted entity (404)
+	 */
+	public EntityHistory.Page history(OeaPrincipal principal, int id, EntityHistory.Query query) {
+		this.views.visible(principal, id, EntityViews.Reach.PORTAL);
+		return this.history.read(principal, id, query);
+	}
+
+	/**
+	 * The complete state of a version; an override read is audited with the channel {@code portal-history}.
+	 *
+	 * @throws NoSuchElementException for an unknown or a deleted entity or an unknown version (404)
+	 */
+	public EntityVersions.State version(OeaPrincipal principal, int id, int version) {
+		this.views.visible(principal, id, EntityViews.Reach.PORTAL);
+		return this.versions.state(principal, id, version, HISTORY_CHANNEL);
+	}
+
+	/**
+	 * The net diff of two versions; an override read is audited with the channel {@code portal-history}.
+	 *
+	 * @throws NoSuchElementException for an unknown or a deleted entity or an unknown version (404)
+	 */
+	public EntityVersions.Diff compare(OeaPrincipal principal, int id, int from, int to) {
+		this.views.visible(principal, id, EntityViews.Reach.PORTAL);
+		return this.versions.compare(principal, id, from, to, HISTORY_CHANNEL);
 	}
 
 }

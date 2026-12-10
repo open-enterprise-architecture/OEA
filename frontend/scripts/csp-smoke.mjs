@@ -73,6 +73,25 @@ const diagramView = {
   viewpoint: { id: diagram.viewpoint.id, name: 'Landscape', description: null, notation: 'generic', viewpointType: 'user-defined', sourcePackage: null, mappings: [], sizes: [], effectiveMappings: [], allowedMetatypes: [], allowedRelations: [], diagramCount: 1, version: 1, createdAt: '2026-11-19T09:00:00Z', createdBy: { id: 7, name: 'Anna' } },
   shapes: [], edges: [], hierarchyLines: [], askNewParent: false, conflictCount: 0,
 }
+// the history and the lineage of the entity in the portal (SCR-051, us-071-portal-entity-lineage-history)
+const kurt = { id: 22, name: 'Kurt' }
+const historyVersions = [
+  { version: 2, changedAt: '2026-11-19T10:00:00Z', changedBy: kurt, changes: [{ field: 'description', label: 'Description', isSystemField: true, restricted: false }], restoredFromVersion: 1, reason: 'Back to the start', restoredFields: null },
+  { version: 1, changedAt: '2026-11-19T09:00:00Z', changedBy: kurt, changes: [], restoredFromVersion: null, reason: null, restoredFields: null },
+]
+const portalHistory = {
+  entityId: 1, entityName: 'CRM', openIssues: [], currentVersion: 2, created: { changedAt: '2026-11-19T09:00:00Z', changedBy: kurt }, actors: [kurt],
+  versions: historyVersions, page: { page: 0, pageSize: 50, totalElements: 2, totalPages: 1 }, nextCursor: null,
+}
+const portalDiff = { entityId: 1, from: 1, to: 2, changes: [{ field: 'description', label: 'Description', isSystemField: true, dataType: 'system', oldValue: null, newValue: 'Core CRM', redacted: false }] }
+const lineageNode = (id, name, depth) => ({ id, name, metatypeId: entityDetails.metatype.id, roles: depth === 0 ? ['origin'] : ['sink'], depth, impact: false })
+const portalLineage = {
+  start: { id: 1, name: 'CRM', metatypeId: entityDetails.metatype.id },
+  direction: 'both', cycleDetected: false, truncated: false,
+  nodes: [lineageNode(2, 'ERP', 1)],
+  edges: [{ id: 9, kind: 'data-flow', metatypeId: entityDetails.metatype.id, sourceId: 1, targetId: 2, carriedBy: [], carriedByTruncated: false, transformationRestricted: false }],
+  paths: [[1, 2]],
+}
 const catalogs = [
   {
     id: catalogId,
@@ -127,6 +146,9 @@ function answer(path) {
     const other = { id: 2, name: 'ERP', metatype: entityDetails.metatype, connection: false, lifecycle: 'active' }
     return { body: { items: [{ id: 9, name: 'CRM to ERP', version: 1, metatype: entityDetails.metatype, lifecycle: 'active', otherEnd: other }], page: { page: 0, pageSize: 50, totalElements: 1, totalPages: 1 }, nextCursor: null } }
   }
+  if (path === '/api/v1/portal/entities/1/history') return { body: portalHistory }
+  if (path === '/api/v1/portal/entities/1/diff') return { body: portalDiff }
+  if (path === '/api/v1/portal/entities/1/lineage') return { body: portalLineage }
   if (path === '/api/v1/portal/catalogs') return { body: catalogs }
   if (path.startsWith(`/api/v1/portal/catalogs/${catalogId}/query`)) return { body: query }
   return { status: 404, body: { type: 'about:blank', title: 'Not found', status: 404 }, contentType: 'application/problem+json' }
@@ -180,6 +202,18 @@ try {
     if (text) await page.getByText(text).first().waitFor({ timeout: 10_000 })
     console.log(`✓ ${path}`)
   }
+  // the tabs "History" (with the diff of an expanded version) and "Lineage" (the graph) of the portal view
+  await page.goto(base + '/portal/entities/1?tab=history')
+  await page.waitForLoadState('networkidle')
+  await page.getByTestId('history-restored-from-2').waitFor({ timeout: 10_000 })
+  await page.getByTestId('history-toggle-2').click()
+  await page.getByTestId('history-diff-description').waitFor({ timeout: 10_000 })
+  console.log('✓ /portal/entities/1?tab=history (with the diff of a version)')
+  await page.goto(base + '/portal/entities/1?tab=lineage')
+  await page.waitForLoadState('networkidle')
+  await page.getByTestId('lineage-graph').waitFor({ timeout: 10_000 })
+  await page.getByTestId('lineage-node-2').waitFor({ timeout: 10_000 })
+  console.log('✓ /portal/entities/1?tab=lineage (with the graph)')
   // the tab "Documentation" of the portal view: Mermaid, the Draw.io preview and the embedded OEA diagram (read through the portal) under the policy
   const portalDocumentation = '/portal/entities/1?tab=documentation'
   await page.goto(base + portalDocumentation)

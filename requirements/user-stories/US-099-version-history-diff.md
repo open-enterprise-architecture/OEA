@@ -42,3 +42,4 @@ As Kurt – Lead Enterprise Architect, I want to see a field-by-field diff when 
 ## Notes
 
 - 2026-11-14: implemented by the OpenSpec change `us-099-version-diff` (S12 change 2). Owner decisions 2026-11-14: fields are named by their label instead of the dot notation (AC2 realigned); the comparison of two versions is the net diff of their states (AC3 realigned); the diff, the complete state and the compare mode are shown inline on SCR-026.
+- 2026-12-10: also read in the web portal by the change `us-071-portal-entity-lineage-history` (S20 change 4c): the tab "History" of SCR-051 shows the timeline read-only (the diff and the complete state of a version and "Compare") through the portal operations `getPortalEntityHistory`, `getPortalEntityVersion` and `comparePortalEntityVersions` with `portal:read`, without restore and without the open issues of solutions (owner decision 2026-12-10).

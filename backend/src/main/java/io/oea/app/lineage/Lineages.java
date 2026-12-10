@@ -148,6 +148,17 @@ public class Lineages {
 	 */
 	@Transactional(readOnly = true)
 	public Result query(OeaPrincipal principal, Query query) {
+		return query(principal, query, "lineage");
+	}
+
+	/**
+	 * Walks the lineage of the start entity; an override read of the transformation type is audited with the given
+	 * channel ({@code lineage} for the work area, {@code portal-lineage} for the portal).
+	 *
+	 * @throws LineageException as {@link #query(OeaPrincipal, Query)}
+	 */
+	@Transactional(readOnly = true)
+	public Result query(OeaPrincipal principal, Query query, String channel) {
 		EntityStore.Endpoint start = this.entities.endpoint(query.startEntityId())
 			.filter((found) -> !found.deleted())
 			.orElseThrow(() -> new LineageException(LineageException.Reason.NOT_FOUND,
@@ -187,7 +198,7 @@ public class Lineages {
 				.orElseThrow(() -> invalid("dataObjectId", "NOT_A_DATA_OBJECT",
 						"The data object is no active entity of the data object part."));
 		}
-		Context context = new Context(query, start, dataObjectStart, parts, bases);
+		Context context = new Context(query, start, dataObjectStart, parts, bases, channel);
 		return context.run(principal);
 	}
 
@@ -278,8 +289,11 @@ public class Lineages {
 
 		private final Set<Integer> sinkSeeds = new TreeSet<>();
 
+		private final String channel;
+
 		Context(Query query, EntityStore.Endpoint start, boolean dataObjectStart, LineageModels.Parts parts,
-				Map<UUID, UUID> bases) {
+				Map<UUID, UUID> bases, String channel) {
+			this.channel = channel;
 			this.query = query;
 			this.start = start;
 			this.dataObjectStart = dataObjectStart;
@@ -723,7 +737,7 @@ public class Lineages {
 				}
 			}
 			if (!overridden.isEmpty()) {
-				Lineages.this.overrideAudit.append(principal, "lineage", 0, "entity", String.valueOf(this.start.id()),
+				Lineages.this.overrideAudit.append(principal, this.channel, 0, "entity", String.valueOf(this.start.id()),
 						Map.of(TRANSFORMATION_TYPE, "Transformation type"), Map.of(TRANSFORMATION_TYPE, overridden));
 			}
 			return new Transformations(values, restricted);

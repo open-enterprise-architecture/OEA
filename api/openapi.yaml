@@ -4162,7 +4162,7 @@ components:
         entityName: { type: string }
         openIssues:
           type: array
-          description: The open issues of the entity that block it (US-153 AC5); empty without
+          description: The open issues of the entity that block it (US-153 AC5); empty without, and always empty in the portal (`getPortalEntityHistory`)
           items: { $ref: '#/components/schemas/EntityOpenIssue' }
         currentVersion:
           type: integer
@@ -18131,6 +18131,165 @@ paths:
               schema: { $ref: '#/components/schemas/DiagramValidationProblem' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /portal/entities/{id}/history:
+    get:
+      operationId: getPortalEntityHistory
+      summary: Change history of an entity in the portal (SCR-051, change us-071-portal-entity-lineage-history)
+      description: |
+        The versions of the entity as `getEntityHistory` (same filters, paging, restricted fields and
+        history visibility), read only, with `openIssues` always empty so that no solution name
+        reaches a portal reader. A deleted or unknown entity answers 404, also for holders of
+        `entity:restore`; an ID below 1, a page size outside 1-200, `from` after `to`, an `actorId`
+        below 1 and a cursor of another query answer 400. Not audited.
+      tags: [Portal]
+      x-oea-authorization: {"access": "permission", "permissions": ["portal:read"]}
+      parameters:
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
+        - name: from
+          in: query
+          description: Earliest time of a listed version, inclusive (ISO 8601)
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          description: Latest time of a listed version, inclusive (ISO 8601)
+          schema: { type: string, format: date-time }
+        - name: actorId
+          in: query
+          description: Only the versions made by this person (`persons.id`)
+          schema: { type: integer, format: int64, minimum: 1 }
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PageSizeParam'
+        - $ref: '#/components/parameters/CursorParam'
+      responses:
+        '200':
+          description: Version history
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EntityHistoryResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /portal/entities/{id}/versions/{version}:
+    get:
+      operationId: getPortalEntityVersion
+      summary: Complete state of a version in the portal (SCR-051, change us-071-portal-entity-lineage-history)
+      description: |
+        The complete state of a version as `getEntityVersion`: a value the reader may not read is
+        listed with `restricted: true` and no value, or left out by the history visibility. A value
+        read only through an override role is audited as `property-override-access` with the channel
+        `portal-history`. A deleted or unknown entity and an unknown version answer 404 (a deleted
+        entity audits nothing); an ID or version below 1 answers 400.
+      tags: [Portal]
+      x-oea-authorization: {"access": "permission", "permissions": ["portal:read"]}
+      parameters:
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
+        - name: version
+          in: path
+          required: true
+          description: Version number
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: State of the version
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EntityVersionState' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /portal/entities/{id}/diff:
+    get:
+      operationId: comparePortalEntityVersions
+      summary: Field-by-field diff of two versions in the portal (SCR-051, change us-071-portal-entity-lineage-history)
+      description: |
+        The net diff of two versions as `compareEntityVersions`: `from` must be at least 1 and before
+        `to`, otherwise 400 naming `from`; a version that does not exist and a deleted or unknown
+        entity answer 404. Redaction and audit as `getPortalEntityVersion` (channel `portal-history`).
+      tags: [Portal]
+      x-oea-authorization: {"access": "permission", "permissions": ["portal:read"]}
+      parameters:
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
+        - name: from
+          in: query
+          required: true
+          description: Earlier version
+          schema: { type: integer }
+        - name: to
+          in: query
+          required: true
+          description: Later version
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Diff of the two versions
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EntityVersionDiff' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /portal/entities/{id}/lineage:
+    get:
+      operationId: queryPortalLineage
+      summary: Data lineage from an entity in the portal (SCR-051, change us-071-portal-entity-lineage-history)
+      description: |
+        The lineage from the element `id` as `queryLineage`, without metatype filter and data object:
+        `direction` (default `both`) and `maxDepth` (1 to 100, default 50), at most 5000 nodes and
+        10000 edges. A deleted or unknown entity answers 404, also for holders of `entity:restore`;
+        an ID below 1, an unknown `direction` and a `maxDepth` outside 1-100 answer 400. 422 naming
+        `id` for a connection and `lineageModel` (`LINEAGE_MODEL_INCOMPLETE`) while a part of the
+        lineage model is unset. A value read through an override role writes one
+        `property-override-access` event with the channel `portal-lineage`.
+      tags: [Portal]
+      x-oea-authorization: {"access": "permission", "permissions": ["portal:read"]}
+      parameters:
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
+        - name: direction
+          in: query
+          description: As `LineageDirection`, default `both`
+          schema: { type: string, enum: [upstream, downstream, both, impact], default: both }
+        - name: maxDepth
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+      responses:
+        '200':
+          description: The lineage
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LineageResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: |
+            A connection as start (`invalidFields` `id`) or an incomplete lineage model
+            (`errors[].code` `LINEAGE_MODEL_INCOMPLETE`, `field` `lineageModel`)
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - type: object
+                    required: [invalidFields]
+                    properties:
+                      invalidFields:
+                        type: array
+                        items: { type: string }
+                      errors:
+                        type: array
+                        items: { $ref: '#/components/schemas/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /portal/entities/{id}/documentation:
     get:
       operationId: listPortalEntityDocuments
@@ -18527,7 +18686,7 @@ tags:
   - name: Audit
     description: Compliance audit log, SIEM export, integrity status and retention (ADR-024, ADR-033, SCR-054)
   - name: Portal
-    description: Web portal read-only endpoints; the shared catalogs (SCR-050), the dashboards (SCR-053), the entity view with its connections and documentation (SCR-051) and the diagram view for embedded diagrams are implemented, the diagram viewer page and audit events (SCR-052, SCR-054) are planned
+    description: Web portal read-only endpoints; the shared catalogs (SCR-050), the dashboards (SCR-053), the entity view with its connections, documentation, history and lineage (SCR-051) and the diagram view for embedded diagrams are implemented, the diagram viewer page and audit events (SCR-052, SCR-054) are planned
   - name: I18N
     description: Dynamic labels with ETag caching (ADR-025)
   - name: Events

@@ -1,7 +1,9 @@
 /** Test and story data for the portal pages (SCR-050, SCR-053; s9-portal-catalogs, us-061-portal-dashboards). */
 import type { DashboardConfig } from '../features/dashboard/api/dashboards'
 import { APPLICATIONS, CATALOGS, ME_ARCHITECT, type Application } from './catalogs'
-import { entityViewApi, SAP, sapDetails, type EntityViewApiOptions } from './entityDetails'
+import { entityViewApi, lineageChain, SAP, sapDetails, TYPE_SYSTEM, type EntityViewApiOptions } from './entityDetails'
+import { historyApi } from './history'
+import type { LineageResult } from '../features/lineage/api/lineage'
 import { crmChapters, DOC_COLLECTION, type FakeChapter } from './documentation'
 import type { DiagramView } from '../features/diagram/api/diagramView'
 import { BAR_WIDGET, BROKEN_WIDGET, dashboard, FILLED_DASHBOARD, INVALID_WIDGET, KPI_AND_CHARTS_DASHBOARD, KPI_WIDGET, PERSONAL_DASHBOARD, PIE_WIDGET, position, TABLE_WIDGET, widgetData } from './dashboards'
@@ -347,4 +349,50 @@ export function portalDocumentationApi(options: PortalDocumentationApiOptions = 
     }
     return inner(input, init)
   }
+}
+
+export interface PortalHistoryLineageApiOptions extends Omit<EntityViewApiOptions, 'recorded' | 'lineage' | 'lineageRejection'> {
+  recorded?: string[]
+  /** the entities of the history fake; by default CRM System with the ID of "SAP ERP" */
+  history?: Parameters<typeof historyApi>[0]
+  /** the lineage of the entity; by default the chain SAP ERP, DWH and BI Tool from "SAP ERP" */
+  lineage?: LineageResult
+  /** the answer of the lineage instead of a result */
+  lineageRejection?: { status: number; invalidFields?: string[]; errors?: { field: string; code: string; message: string }[] }
+}
+
+/**
+ * A fake of the portal operations of the tabs "History" and "Lineage" of SCR-051 (us-071-portal-entity-lineage-history) on top of
+ * {@link portalEntityApi}: the history, the version and the diff of the history fake of SCR-026 under `/portal/entities/{id}`, and
+ * the lineage of the entity from `lineage` with the queries recorded in `lineageQueries`. A path outside `/portal`, `/me` and `/i18n`
+ * is not answered, so that a page reading the work area fails.
+ */
+export function portalHistoryLineageApi(options: PortalHistoryLineageApiOptions = {}) {
+  const { history: historyOptions, lineage, lineageRejection, recorded, ...rest } = options
+  const outer = portalEntityApi({ details: { [SAP]: sapDetails() }, ...rest, recorded })
+  const inner = historyApi({ ...historyOptions, me: historyOptions?.me ?? ME_PORTAL_READER })
+  const lineageQueries: URLSearchParams[] = []
+  const fetchFn: typeof fetch = async (input, init) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost')
+    const history = /^\/api\/v1\/portal\/entities\/(\d+)\/(history|versions\/\d+|diff)$/.exec(url.pathname)
+    if (history) {
+      recorded?.push(url.pathname + url.search)
+      return inner.fetch(new URL(`/api/v1/entities/${history[1]}/${history[2]}${url.search}`, 'http://localhost').href, init)
+    }
+    const walk = /^\/api\/v1\/portal\/entities\/(\d+)\/lineage$/.exec(url.pathname)
+    if (walk) {
+      recorded?.push(url.pathname + url.search)
+      lineageQueries.push(url.searchParams)
+      if (lineageRejection) {
+        return new Response(JSON.stringify({ type: 'urn:oea:problem:validation-failed', title: 'x', ...lineageRejection }), {
+          status: lineageRejection.status,
+          headers: { 'Content-Type': 'application/problem+json' },
+        })
+      }
+      const result = lineage ?? lineageChain({ start: { id: Number(walk[1]), name: 'SAP ERP', metatypeId: TYPE_SYSTEM.id } })
+      return new Response(JSON.stringify(result), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }
+    return outer(input, init)
+  }
+  return Object.assign(fetchFn, { history: inner, lineageQueries })
 }

@@ -2,7 +2,7 @@
 title: Portal
 covers:
   screens: [SCR-050, SCR-051, SCR-053]
-  stories: [US-060, US-061, US-071, US-072, US-127, US-128]
+  stories: [US-060, US-061, US-065, US-071, US-072, US-098, US-127, US-128]
 ---
 
 # Portal
@@ -32,13 +32,15 @@ The portal applies the [property visibility](../administration/property-visibili
 
 In a shared catalog, the name of an entity and the name of a joined entity link to its **entity view**; so do the entity names in the table widgets of a dashboard. *Back* returns to where you came from, for example to the catalog page with its sort, or to the portal when you opened the address directly. The address is `/portal/entities/{id}`.
 
-The header shows the name, the entity type, the version and the date of the last change. For a connection it also shows its source and target as links. The view has the tabs *Overview* and *Connections*, and *Documentation* when the entity has documentation. The selected tab is part of the address:
+The header shows the name, the entity type, the version and the date of the last change. For a connection it also shows its source and target as links. The view has the tabs *Overview* and *Connections*, *Documentation* when the entity has documentation, *History*, and *Lineage* for an element. The selected tab is part of the address:
 
 - **Overview:** the description and the values you may read. A value you may not read is not shown at all; there is no *Incomplete* marker.
 - **Connections:** one group per connection type and direction, for example *Data Flow – outgoing (3)*. Each group shows the first 50 connections; **Load more** adds the next ones. The name at the other end links to its own entity view.
 - **Documentation:** the documentation of the entity, see [Documentation in the portal](#documentation).
+- **History:** how the entity changed, see [History in the portal](#history).
+- **Lineage:** where the data of an element comes from and goes to, see [Lineage in the portal](#lineage).
 
-The view shows the current state of the repository only and offers no action that changes data. With `entity:read` the header also offers **Open in App**, which opens the entity details of the work area. An entity that was deleted or never existed shows *This entity does not exist (anymore).* with a link back to the portal; this holds also for people who may restore deleted entities. The tabs for lineage and history follow in later releases.
+The view shows the current state of the repository only and offers no action that changes data. With `entity:read` the header also offers **Open in App**, which opens the entity details of the work area. An entity that was deleted or never existed shows *This entity does not exist (anymore).* with a link back to the portal; this holds also for people who may restore deleted entities.
 
 The visibility rules are the same as for catalogs: a value on a property you may not see is not shown, and a connection-based property shows its value only for entities connected to your element. With an [override role](../administration/property-visibility#override-roles) you see all values, and the read is recorded in the audit log.
 
@@ -53,6 +55,31 @@ The tab *Documentation* appears when the entity has at least one document, for e
 - **Address:** the tab, the document and the chapter are part of the address (`?tab=documentation&document=…&chapter=…`), so you can bookmark a chapter or send it to someone. If you hold only `portal:read` and open the address of a documentation page of the work area (`/entities/{id}/documentation/{collectionId}`), you are taken to this tab with that document.
 
 The portal shows the current state of the repository only. Documentation that a solution is still revising is not shown, and the portal does not name the solutions that revise a document. The [property visibility](../administration/property-visibility) applies to the values on the shapes of an embedded diagram: a value you may not read is not drawn.
+
+## History in the portal {#history}
+
+The tab *History* exists for every entity, a connection included. It shows the change history as the work area does (see [Change history](./change-history)), but read-only: the versions with time, person and the fields they changed, newest first, 50 per page with **Load more**.
+
+- **Filters:** *Person* and the days *From* and *To* narrow the list. A start after the end is refused in the field and not sent.
+- **Details:** *Show changes* of a version expands its changes with the old and the new value; *Show complete state vN* lists all values at that version.
+- **Compare:** *Compare* lets you tick two versions and shows the net difference between them.
+- **Restored versions:** a version that restored an earlier one shows *Restored from vN* with its reason, or *Partially restored from vN (fields)*, as text.
+- **No restore:** there is no *Restore this version* and no *Partially restore*, and the notice about open issues of solutions is not shown. The portal names no solution.
+- **Persons:** the list names the persons who changed the entity.
+
+A field you may not read is listed as *Restricted* without value, or left out when the roles of your account hide it, as in the work area. A value read through an [override role](../administration/property-visibility#override-roles) is recorded in the audit log. The tab, the filters and the expanded version are part of the address (`?tab=history&actor=…&from=YYYY-MM-DD&to=YYYY-MM-DD&version=…`); a value that is not valid is ignored. With only `portal:read`, the address of the history page of the work area (`/entities/{id}/history`) takes you to this tab, without its period filter.
+
+## Lineage in the portal {#lineage}
+
+The tab *Lineage* exists for an element, not for a connection. It draws the data lineage starting at the entity as a graph (see [Data lineage](./data-lineage)): the systems and tasks reached over the data flows, the flows named by the data objects they carry, with origins, sinks and cycles marked.
+
+- **Direction:** *Downstream*, *Upstream*, *Both* (the default) or *Impact*.
+- **Depth:** a whole number from 1 to 100 (default 50); another value is refused in the field and not sent.
+- **Graph:** you can pan, zoom and fit the graph to the frame with *Fit view*. A node is no button: its name is a link to the entity view of that entity, and so is the name on a flow. If the lineage has more than 500 nodes, the rest is listed in a table below.
+- **Notices:** *No lineage for this entity* when no data flow starts or ends there, *The data lineage is not configured* while an administrator has not set the lineage model, and a notice when the lineage is cut at 5,000 nodes or 10,000 edges or contains a cycle.
+- **Not offered:** there is no start search, no type filter, no data object choice, no *Show details* and no *Show lineage from here*.
+
+The direction and the depth are part of the address (`?tab=lineage&direction=…&depth=…`). With only `portal:read`, the lineage page of the work area with a start (`/lineage?start={id}`) takes you to this tab with its direction and depth. The "Transformation type" of a data output association follows the property visibility; a value read through an override role is recorded in the audit log.
 
 ## Dashboards
 
@@ -90,3 +117,6 @@ The entity view reads these operations, all with `portal:read` only:
 - `POST /portal/entity-names` resolves the names of mentioned entities in the repository (1 to 200 entity and delta IDs together, an entity ID from 1 to 2147483647, else 400), as `POST /views/entities/names` without `solutionId`. Only active entities and deltas that have gone live are answered.
 - `GET /portal/diagrams/{id}` returns the view of a diagram of the repository, as `GET /views/diagrams/{id}` with your property visibility (the shape's `collection` is `false` for a value you may not read) and without an `ETag`; an unknown or deleted diagram answers 404, an ID that is no UUID 400.
 - `GET /rendering/capabilities` and `POST /rendering/plantuml` accept `portal:read` as well as `entity:read`; their limits (a PlantUML source of 1 to 100,000 characters) and outbound controls are the same.
+- `GET /portal/entities/{id}/history` returns the versions as `GET /entities/{id}/history` does, with the same filters (`from`, `to`, `actorId`), paging (`pageSize` 1 to 200) and cursor, and with `openIssues` always empty. `GET /portal/entities/{id}/versions/{version}` returns the complete state of a version and `GET /portal/entities/{id}/diff?from=&to=` the net difference of two versions (`from` from 1 and before `to`, else 400 naming `from`; a version that does not exist answers 404). A value that you can read only through an override role is recorded as `property-override-access` with the channel `portal-history`.
+- `GET /portal/entities/{id}/lineage` returns the lineage from an element with `direction` (`upstream`, `downstream`, `both` by default or `impact`) and `maxDepth` (1 to 100, default 50), at most 5,000 nodes and 10,000 edges. A connection answers 422 naming `id`, an incomplete lineage model 422 naming `lineageModel`, a direction or depth that is not valid 400. A value read through an override role is recorded with the channel `portal-lineage`.
+- All of these answer 404 for an unknown or deleted entity, also for holders of `entity:restore`, 400 for an entity ID below 1 and 403 without `portal:read`; `entity:read` alone does not open them.

@@ -9,6 +9,9 @@ export type LineageNode = components['schemas']['LineageNode']
 export type LineageEdge = components['schemas']['LineageEdge']
 export type LineageDirection = components['schemas']['LineageDirection']
 
+/** A lineage read for the given start, direction and depth, e.g. the portal operation of the tab "Lineage" of SCR-051. */
+export type LineageLoader = (start: number, direction: LineageDirection, depth: number) => Promise<Outcome<LineageResult>>
+
 /** The directions of the page. */
 export const LINEAGE_DIRECTIONS = ['downstream', 'upstream', 'both', 'impact'] as const
 

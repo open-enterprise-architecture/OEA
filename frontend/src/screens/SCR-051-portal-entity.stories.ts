@@ -1,17 +1,18 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import type { Me } from '../shared/api/session'
 import AppHeader from '../app/AppHeader.vue'
 import PortalEntityPage from '../features/portal/pages/PortalEntityPage.vue'
 import { session } from '../shared/state/session'
 import { BILLING, connection, CRM, DWH, flowDetails, SAP, SAP_TO_DWH, sapDetails, TYPE_COMPOSITION, TYPE_FLOW } from '../test/entityDetails'
-import { ME_PORTAL_READER, portalDocumentationApi, portalEntityApi, type PortalDocumentationApiOptions } from '../test/portal'
+import { ME_PORTAL_READER, portalDocumentationApi, portalEntityApi, portalHistoryLineageApi, type PortalDocumentationApiOptions, type PortalHistoryLineageApiOptions } from '../test/portal'
+import { crmState, HISTORY_IDS, restoredVersions } from '../test/history'
 import { crmChapters, DIAGRAM_ID, type FakeChapter } from '../test/documentation'
 import { diagramView, shape } from '../test/diagrams'
 
 // SCR-051 Entity view, read-only (UC-06; change us-071-portal-entity-view): one entity in the portal with the header
-// (name, type, version, last change) and the tabs "Overview", "Connections" and, for an entity with documents, "Documentation"
-// (change us-071-portal-entity-documentation); no action changes data
+// (name, type, version, last change) and the tabs "Overview", "Connections", for an entity with documents "Documentation"
+// (change us-071-portal-entity-documentation), "History" and, for an element, "Lineage" (change us-071-portal-entity-lineage-history); no action changes data
 // (docs/screens/SCREENS.md). The first story is the screen image.
 
 const OUTGOING = `${SAP}|${TYPE_FLOW.id}|outgoing`
@@ -154,5 +155,52 @@ export const Documentation: Story = {
     await expect(canvas.queryByRole('link', { name: 'Open diagram' })).toBeNull()
     await expect(canvas.queryByRole('button', { name: 'New chapter' })).toBeNull()
     await expect(canvas.queryByRole('button', { name: 'Save' })).toBeNull()
+  },
+}
+
+/** The page with the history and the lineage of "SAP ERP" for Petra. */
+function traced(options: PortalHistoryLineageApiOptions): Story {
+  return {
+    render: () => ({
+      components: { AppHeader, PortalEntityPage },
+      setup: () => {
+        session.me = ME_PORTAL_READER as Me
+        session.loaded = true
+        return { fetchFn: portalHistoryLineageApi(options), id: String(SAP) }
+      },
+      template: `
+        <AppHeader :fetch-fn="fetchFn" />
+        <PortalEntityPage :id="id" :fetch-fn="fetchFn" />`,
+    }),
+  }
+}
+
+/** The tab "History": the timeline of the change history read-only, a restored version with its marker and reason, the diff of an expanded version; no restore. */
+export const History: Story = {
+  ...traced({ history: { entities: { [SAP]: { name: 'SAP ERP', versions: restoredVersions(), state: crmState } } } }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('tab', { name: 'History' }))
+    await expect(await canvas.findByTestId('history-restored-from-6')).toHaveTextContent('Restored from v3')
+    await expect(canvas.getByTestId('history-reason-6')).toHaveTextContent('Wrong lifecycle status reverted')
+    await userEvent.click(canvas.getByTestId('history-toggle-5'))
+    await expect(await canvas.findByTestId(`history-diff-${HISTORY_IDS.status}`)).toBeInTheDocument()
+    await expect(canvas.queryByRole('button', { name: 'Restore this version' })).toBeNull()
+    await expect(canvas.queryByRole('button', { name: 'Partially restore' })).toBeNull()
+  },
+}
+
+/** The tab "Lineage": the graph from the entity with the direction and the depth; a node is no button, its name links to its portal view. */
+export const Lineage: Story = {
+  ...traced({}),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('tab', { name: 'Lineage' }))
+    await expect(await canvas.findByTestId(`lineage-node-${DWH}`)).toBeInTheDocument()
+    // the canvas shows a node once it has measured it
+    await waitFor(() => expect(within(canvas.getByTestId(`lineage-node-${DWH}`)).getByRole('link', { name: 'DWH' })).toHaveAttribute('href', `/portal/entities/${DWH}`))
+    await expect(canvas.getByTestId('lineage-direction-both')).toBeChecked()
+    await expect(canvas.queryByText('Show lineage from here')).toBeNull()
+    await expect(canvas.queryByTestId('lineage-filter')).toBeNull()
   },
 }

@@ -48,6 +48,8 @@ Realigned on 2026-12-05 to change `us-071-entity-documentation` (owner decisions
 
 Realized in part by the change `us-071-entity-documentation` (S19): AC1 to AC4 with the tab in SCR-012 and the page SCR-069 (REQ-069); AC5 is realized by the change `us-071-portal-entity-documentation` (S20): the tab "Documentation" of the portal view SCR-051 shows the documents, the chapter tree and the chapters read-only, with entity mentions as links to the portal view; the portal operations `listPortalEntityDocuments`, `getPortalEntityDocument`, `getPortalDocumentChapter` and `resolvePortalEntityNames` need `portal:read`. The documentation in solutions is realized by change `us-071-solution-documentation` (US-158, REQ-206): the tab "Documentation" lists the documents in the state of a solution, and the go-live takes the documentation of a solution over into the repository.
 
+The portal view SCR-051 gains the tabs "History" and "Lineage" by the change `us-071-portal-entity-lineage-history` (S20, owner decision 2026-12-10); they do not change the acceptance criteria of this story.
+
 ## Definition of Done
 
 - [ ] AC1–AC5 met

@@ -1,28 +1,21 @@
 package io.oea.api.entity;
 
+import io.oea.api.EntityViewMapper;
 import io.oea.api.IfMatch;
 import io.oea.api.generated.model.EntityOpenIssue;
 import io.oea.app.entity.EntityBlocks;
 import io.oea.api.ContractViolationResponse;
 import io.oea.api.generated.EntitiesApi;
-import io.oea.api.generated.model.EntityHistoryActor;
 import io.oea.api.generated.model.EntityHistoryResponse;
-import io.oea.api.generated.model.EntityHistoryResponseCreated;
-import io.oea.api.generated.model.EntityVersionChange;
 import io.oea.api.generated.model.EntityVersionDataType;
 import io.oea.api.generated.model.EntityVersionDiff;
-import io.oea.api.generated.model.EntityVersionField;
 import io.oea.api.generated.model.EntityVersionState;
-import io.oea.api.generated.model.EntityVersionSummary;
-import io.oea.api.generated.model.FieldDiff;
-import io.oea.api.generated.model.PageMeta;
 import io.oea.api.generated.model.RestoreConnection;
 import io.oea.api.generated.model.RestoreField;
 import io.oea.api.generated.model.RestoreFieldRef;
 import io.oea.api.generated.model.RestorePreview;
 import io.oea.api.generated.model.RestoreRequest;
 import io.oea.api.generated.model.RestoreResult;
-import io.oea.api.generated.model.RestoredField;
 import io.oea.api.generated.model.ValidationError;
 import io.oea.app.entity.Issue;
 import io.oea.app.history.EntityHistory;
@@ -30,9 +23,7 @@ import io.oea.app.history.EntityRestore;
 import io.oea.app.history.EntityVersions;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.config.security.OeaAuthentication;
-import java.time.Instant;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.http.ResponseEntity;
@@ -79,87 +70,25 @@ public class EntityHistoryController implements EntitiesApi {
 				new EntityHistory.Query((from != null) ? from.toInstant() : null, (to != null) ? to.toInstant() : null,
 						actorId, (page != null) ? page : 0, (pageSize != null) ? pageSize : 50, cursor));
 		EntityBlocks.Block block = this.blocks.open(principal(), List.of(result.entityId())).get(result.entityId());
-		EntityHistoryResponse response = new EntityHistoryResponse().entityId(result.entityId())
-			.entityName(result.entityName())
-			.openIssues((block != null) ? block.issues()
-				.stream()
-				.map((issue) -> new EntityOpenIssue().id(issue.id())
-					.field(issue.field())
-					.label(issue.label())
-					.kind(EntityOpenIssue.KindEnum.fromValue(issue.kind()))
-					.solutionId(issue.solutionId())
-					.solutionName(issue.solutionName()))
-				.toList() : List.of())
-			.currentVersion(result.currentVersion())
-			.actors(result.actors().stream().map(EntityHistoryController::actor).toList())
-			.versions(result.versions()
-				.stream()
-				.map((version) -> new EntityVersionSummary().version(version.version())
-					.restoredFromVersion(version.restoredFromVersion())
-					.restoredFields((version.restoredFields() != null) ? version.restoredFields()
-						.stream()
-						.map((field) -> new RestoredField().field(field.field())
-							.label(field.label())
-							.restricted(field.restricted()))
-						.toList() : null)
-					.reason(version.reason())
-					.changedAt(time(version.changedAt()))
-					.changedBy(actor(version.changedBy()))
-					.changes(version.changes()
-						.stream()
-						.map((change) -> new EntityVersionChange().field(change.field())
-							.label(change.label())
-							.isSystemField(change.systemField())
-							.restricted(change.restricted()))
-						.toList()))
-				.toList())
-			.page(new PageMeta().page(result.page())
-				.pageSize(result.pageSize())
-				.totalElements(Math.toIntExact(result.totalElements()))
-				.totalPages(result.totalPages()))
-			.nextCursor(result.nextCursor());
-		if (result.created() != null) {
-			response.created(new EntityHistoryResponseCreated().changedAt(time(result.created().changedAt()))
-				.changedBy(actor(result.created().changedBy())));
-		}
-		return ResponseEntity.ok(response);
+		return ResponseEntity.ok(EntityViewMapper.history(result, (block != null) ? block.issues()
+			.stream()
+			.map((issue) -> new EntityOpenIssue().id(issue.id())
+				.field(issue.field())
+				.label(issue.label())
+				.kind(EntityOpenIssue.KindEnum.fromValue(issue.kind()))
+				.solutionId(issue.solutionId())
+				.solutionName(issue.solutionName()))
+			.toList() : List.of()));
 	}
 
 	@Override
 	public ResponseEntity<EntityVersionState> getEntityVersion(Integer id, Integer version) {
-		EntityVersions.State state = this.versions.state(principal(), id, version);
-		return ResponseEntity.ok(new EntityVersionState().entityId(state.entityId())
-			.entityName(state.entityName())
-			.version(state.version())
-			.changedAt(time(state.changedAt()))
-			.changedBy(actor(state.changedBy()))
-			.fields(state.fields()
-				.stream()
-				.map((field) -> new EntityVersionField().field(field.field())
-					.label(field.label())
-					.isSystemField(field.systemField())
-					.dataType(EntityVersionDataType.fromValue(field.dataType()))
-					.value(field.value())
-					.restricted(field.restricted()))
-				.toList()));
+		return ResponseEntity.ok(EntityViewMapper.versionState(this.versions.state(principal(), id, version)));
 	}
 
 	@Override
 	public ResponseEntity<EntityVersionDiff> compareEntityVersions(Integer id, Integer from, Integer to) {
-		EntityVersions.Diff diff = this.versions.compare(principal(), id, from, to);
-		return ResponseEntity.ok(new EntityVersionDiff().entityId(diff.entityId())
-			.from(diff.from())
-			.to(diff.to())
-			.changes(diff.changes()
-				.stream()
-				.map((change) -> new FieldDiff().field(change.field())
-					.label(change.label())
-					.isSystemField(change.systemField())
-					.dataType(EntityVersionDataType.fromValue(change.dataType()))
-					.oldValue(change.oldValue())
-					.newValue(change.newValue())
-					.redacted(change.redacted()))
-				.toList()));
+		return ResponseEntity.ok(EntityViewMapper.versionDiff(this.versions.compare(principal(), id, from, to)));
 	}
 
 	@Override
@@ -217,14 +146,6 @@ public class EntityHistoryController implements EntitiesApi {
 		return issues.stream()
 			.map((issue) -> new ValidationError().field(issue.field()).code(issue.code()).message(issue.message()))
 			.toList();
-	}
-
-	private static EntityHistoryActor actor(EntityHistory.Actor actor) {
-		return new EntityHistoryActor().id(actor.id()).name(actor.name());
-	}
-
-	private static OffsetDateTime time(Instant instant) {
-		return instant.atOffset(ZoneOffset.UTC);
 	}
 
 	private static OeaPrincipal principal() {

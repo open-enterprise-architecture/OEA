@@ -3,12 +3,15 @@ import type { DashboardConfig, DashboardData, DashboardSummary, WidgetData } fro
 import type { DocumentChapter, EntityDocument, EntityDocumentList } from '../../documentation/api/entityDocumentation'
 import type { DiagramView } from '../../diagram/api/diagramView'
 import { api, orThrow, type ContractLocale, type Outcome } from '../../../shared/api/client'
+import type { HistoryQuery, HistoryReader } from '../../entity/api/history'
+import type { LineageDirection, LineageResult } from '../../lineage/api/lineage'
 import { ENTITY_VIEW_LIMITS, type EntityConnectionPage, type EntityDetails, type EntityNameList, type EntityNameQuery } from '../../../shared/api/entityDetails'
 
 // The portal API of the web portal (SCR-050; design D7 of s9-portal-catalogs): the shared
 // catalogs and, since us-061-portal-dashboards, the dashboards read-only for readers with portal:read, and since
 // us-071-portal-entity-view one entity with its connections (SCR-051) and, since us-071-portal-entity-documentation, its documentation, the names
-// of mentioned entities and the OEA diagrams embedded in the chapters.
+// of mentioned entities and the OEA diagrams embedded in the chapters, and since us-071-portal-entity-lineage-history the change history
+// with its versions and the data lineage of an entity.
 
 /** Paging and sort of a portal query. */
 export interface PortalQuery {
@@ -131,4 +134,36 @@ export async function fetchPortalDiagramView(id: string, fetchFn: typeof fetch =
     return undefined
   }
   return orThrow(outcome)
+}
+
+/** The reader of the tab "History" of SCR-051 (design D3 of us-071-portal-entity-lineage-history): the portal operations, read-only. */
+export function portalHistoryReader(fetchFn: typeof fetch = fetch): HistoryReader {
+  return {
+    history: async (id: number, query: HistoryQuery) =>
+      orThrow(
+        await api(fetchFn).get('/portal/entities/{id}/history', {
+          path: { id },
+          query: {
+            from: query.from || undefined,
+            to: query.to || undefined,
+            actorId: query.actorId,
+            page: query.page || undefined,
+            pageSize: query.pageSize || undefined,
+            cursor: query.cursor || undefined,
+          },
+        }),
+      ),
+    version: async (id: number, version: number) => orThrow(await api(fetchFn).get('/portal/entities/{id}/versions/{version}', { path: { id, version } })),
+    compare: async (id: number, from: number, to: number) => orThrow(await api(fetchFn).get('/portal/entities/{id}/diff', { path: { id }, query: { from, to } })),
+  }
+}
+
+/** GET /portal/entities/{id}/lineage: the lineage from an element; 404 for an unknown or deleted entity, 422 for a connection and `LINEAGE_MODEL_INCOMPLETE` while the lineage model is unset. */
+export function queryPortalLineage(
+  id: number,
+  direction: LineageDirection,
+  maxDepth: number,
+  fetchFn: typeof fetch = fetch,
+): Promise<Outcome<LineageResult>> {
+  return api(fetchFn).get('/portal/entities/{id}/lineage', { path: { id }, query: { direction, maxDepth } })
 }

@@ -7,12 +7,37 @@ import io.oea.api.generated.model.EntityConnectionPage;
 import io.oea.api.generated.model.EntityDetails;
 import io.oea.api.generated.model.PageMeta;
 import io.oea.api.generated.model.EntityEnd;
+import io.oea.api.generated.model.EntityHistoryActor;
+import io.oea.api.generated.model.EntityHistoryResponse;
+import io.oea.api.generated.model.EntityHistoryResponseCreated;
+import io.oea.api.generated.model.EntityOpenIssue;
+import io.oea.api.generated.model.EntityVersionChange;
+import io.oea.api.generated.model.EntityVersionDataType;
+import io.oea.api.generated.model.EntityVersionDiff;
+import io.oea.api.generated.model.EntityVersionField;
+import io.oea.api.generated.model.EntityVersionState;
+import io.oea.api.generated.model.EntityVersionSummary;
+import io.oea.api.generated.model.FieldDiff;
+import io.oea.api.generated.model.RestoredField;
+import io.oea.api.generated.model.LineageCarriedBy;
+import io.oea.api.generated.model.LineageDirection;
+import io.oea.api.generated.model.LineageEdge;
+import io.oea.api.generated.model.LineageEdgeKind;
+import io.oea.api.generated.model.LineageNode;
+import io.oea.api.generated.model.LineageResult;
+import io.oea.api.generated.model.LineageRole;
+import io.oea.api.generated.model.LineageStart;
 import io.oea.api.generated.model.MetatypeSummary;
 import io.oea.api.generated.model.PropertyValue;
 import io.oea.api.generated.model.PropertyValueValueRef;
 import io.oea.app.entitydetails.EntityValueRead;
 import io.oea.app.entitydetails.EntityViewException;
 import io.oea.app.entitydetails.EntityViews;
+import io.oea.app.history.EntityHistory;
+import io.oea.app.lineage.Lineages;
+import io.oea.app.history.EntityVersions;
+import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 
@@ -116,6 +141,134 @@ public final class EntityViewMapper {
 						connection.otherConnection(),
 						connection.otherRetiring() ? EntityConnectionOtherEnd.LifecycleEnum.RETIRING
 								: EntityConnectionOtherEnd.LifecycleEnum.ACTIVE));
+	}
+
+	/** The history of an entity as the contract has it, with the given open issues (empty in the portal). */
+	public static EntityHistoryResponse history(EntityHistory.Page result, List<EntityOpenIssue> openIssues) {
+		EntityHistoryResponse response = new EntityHistoryResponse().entityId(result.entityId())
+			.entityName(result.entityName())
+			.openIssues(openIssues)
+			.currentVersion(result.currentVersion())
+			.actors(result.actors().stream().map(EntityViewMapper::actor).toList())
+			.versions(result.versions()
+				.stream()
+				.map((version) -> new EntityVersionSummary().version(version.version())
+					.restoredFromVersion(version.restoredFromVersion())
+					.restoredFields((version.restoredFields() != null) ? version.restoredFields()
+						.stream()
+						.map((field) -> new RestoredField().field(field.field())
+							.label(field.label())
+							.restricted(field.restricted()))
+						.toList() : null)
+					.reason(version.reason())
+					.changedAt(time(version.changedAt()))
+					.changedBy(actor(version.changedBy()))
+					.changes(version.changes()
+						.stream()
+						.map((change) -> new EntityVersionChange().field(change.field())
+							.label(change.label())
+							.isSystemField(change.systemField())
+							.restricted(change.restricted()))
+						.toList()))
+				.toList())
+			.page(new PageMeta().page(result.page())
+				.pageSize(result.pageSize())
+				.totalElements(Math.toIntExact(result.totalElements()))
+				.totalPages(result.totalPages()))
+			.nextCursor(result.nextCursor());
+		if (result.created() != null) {
+			response.created(new EntityHistoryResponseCreated().changedAt(time(result.created().changedAt()))
+				.changedBy(actor(result.created().changedBy())));
+		}
+		return response;
+	}
+
+	/** The complete state of a version as the contract has it. */
+	public static EntityVersionState versionState(EntityVersions.State state) {
+		return new EntityVersionState().entityId(state.entityId())
+			.entityName(state.entityName())
+			.version(state.version())
+			.changedAt(time(state.changedAt()))
+			.changedBy(actor(state.changedBy()))
+			.fields(state.fields()
+				.stream()
+				.map((field) -> new EntityVersionField().field(field.field())
+					.label(field.label())
+					.isSystemField(field.systemField())
+					.dataType(EntityVersionDataType.fromValue(field.dataType()))
+					.value(field.value())
+					.restricted(field.restricted()))
+				.toList());
+	}
+
+	/** The diff of two versions as the contract has it. */
+	public static EntityVersionDiff versionDiff(EntityVersions.Diff diff) {
+		return new EntityVersionDiff().entityId(diff.entityId())
+			.from(diff.from())
+			.to(diff.to())
+			.changes(diff.changes()
+				.stream()
+				.map((change) -> new FieldDiff().field(change.field())
+					.label(change.label())
+					.isSystemField(change.systemField())
+					.dataType(EntityVersionDataType.fromValue(change.dataType()))
+					.oldValue(change.oldValue())
+					.newValue(change.newValue())
+					.redacted(change.redacted()))
+				.toList());
+	}
+
+	private static EntityHistoryActor actor(EntityHistory.Actor actor) {
+		return new EntityHistoryActor().id(actor.id()).name(actor.name());
+	}
+
+	private static OffsetDateTime time(Instant instant) {
+		return instant.atOffset(ZoneOffset.UTC);
+	}
+
+	/** The lineage as the contract has it, for the work area and the portal. */
+	public static LineageResult lineage(Lineages.Result result) {
+		return new LineageResult(new LineageStart(result.start().id(), result.start().name(), result.start().metatypeId()),
+				LineageDirection.fromValue(result.direction().value()), result.cycleDetected(), result.truncated(),
+				result.nodes().stream().map(EntityViewMapper::node).toList(),
+				result.edges().stream().map(EntityViewMapper::edge).toList(), result.paths());
+	}
+
+	private static LineageNode node(Lineages.Node node) {
+		return new LineageNode(node.id(), node.name(), node.metatypeId(),
+				node.roles().stream().map(LineageRole::fromValue).toList(), node.depth(), node.impact());
+	}
+
+	private static LineageEdge edge(Lineages.Edge edge) {
+		List<LineageCarriedBy> carried = edge.carriedBy()
+			.stream()
+			.map((found) -> new LineageCarriedBy(found.connectionId(), found.dataObjectId(), found.dataObjectName()))
+			.toList();
+		LineageEdge body = new LineageEdge(edge.id(), LineageEdgeKind.fromValue(edge.kind()), edge.metatypeId(),
+				edge.sourceId(), edge.targetId(), carried, edge.carriedByTruncated(), edge.transformationRestricted());
+		if (edge.transformationType() != null) {
+			body.setTransformationType(edge.transformationType());
+		}
+		return body;
+	}
+
+	/**
+	 * The direction of a lineage walk.
+	 *
+	 * @throws EntityViewException naming {@code direction} for any other value (400)
+	 */
+	public static Lineages.Direction lineageDirection(String direction) {
+		if (direction == null) {
+			return Lineages.Direction.BOTH;
+		}
+		for (Lineages.Direction candidate : Lineages.Direction.values()) {
+			if (candidate.value().equals(direction)) {
+				return candidate;
+			}
+		}
+		throw new EntityViewException(EntityViewException.Reason.INVALID_REQUEST,
+				"The direction is upstream, downstream, both or impact.", List.of(new io.oea.app.entity.Issue("direction",
+						"INVALID_DIRECTION", "The direction is upstream, downstream, both or impact.")));
 	}
 
 }
