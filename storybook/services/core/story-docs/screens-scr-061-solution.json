@@ -53,6 +53,12 @@
           "name": "New Entity Dialog",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
+        "screens-scr-061-solution--new-entity-dialog-spell-checking": {
+          "id": "screens-scr-061-solution--new-entity-dialog-spell-checking",
+          "name": "New Entity Dialog Spell Checking",
+          "description": "The description in the dialog \"New entity\" is checked like the chapter text: underlined after a pause, suggestions in the field.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
         "screens-scr-061-solution--read-only": {
           "id": "screens-scr-061-solution--read-only",
           "name": "Read Only",

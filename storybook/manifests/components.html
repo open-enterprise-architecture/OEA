@@ -620,7 +620,7 @@
 <header>
   <div class="wrap">
     <h1>Manifest Debugger</h1>
-    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/37 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">37/37 infos</a><span class="filter-pill ok" aria-disabled="true">350 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">317/350 incomplete snippets</a></div>
+    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/37 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">37/37 infos</a><span class="filter-pill ok" aria-disabled="true">353 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">320/353 incomplete snippets</a></div>
   </div>
 </header>
 <main>
@@ -2467,7 +2467,7 @@ export type DeltaMergeDialogEvents = {
       <div class="badges">
         <label for="c-9-screens-scr-021-diagram-editor-props" class="badge ok as-toggle">API description</label>
         <label for="c-9-screens-scr-021-diagram-editor-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-9-screens-scr-021-diagram-editor-stories" class="badge ok as-toggle">36 stories · 35 incomplete</label>
+        <label for="c-9-screens-scr-021-diagram-editor-stories" class="badge ok as-toggle">37 stories · 36 incomplete</label>
         
         
       </div>
@@ -2588,6 +2588,17 @@ export type DiagramPageProps = {
               <div class="hint">The details panel of a shape shows the values in the form of the metatype; changing one is an unsaved change.</div>
               
               <div class="snippet-warning">No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES })`, `SHAPES` could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Details Spell Checking</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">Spell checking in the details panel (US-082, change us-082-spell-checking-text-fields): with a LanguageTool server the
+description is underlined after a pause, the underline lies under its word, and a click opens the suggestions in the field.</div>
+              
+              <div class="snippet-warning">No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, spellChecking: true })`, `SHAPES` could not be resolved statically.</div>
             </div>
             <div class="note ok">
               <div class="row">
@@ -5867,7 +5878,7 @@ export type PortalPageProps = {
       <div class="badges">
         <label for="c-27-screens-scr-005-profile-props" class="badge ok as-toggle">API description</label>
         <label for="c-27-screens-scr-005-profile-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-27-screens-scr-005-profile-stories" class="badge ok as-toggle">2 stories · 2 incomplete</label>
+        <label for="c-27-screens-scr-005-profile-stories" class="badge ok as-toggle">3 stories · 3 incomplete</label>
         
         
       </div>
@@ -5931,6 +5942,16 @@ export type ProfilePageProps = {
               </div>
               
               
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Spell Checking</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The section &quot;Spell checking&quot;: the three preferences of the editor toolbar, applied at once (US-082).</div>
               
               <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
             </div>
@@ -6663,7 +6684,7 @@ export type SolutionDiffPageProps = {
       <div class="badges">
         <label for="c-33-screens-scr-061-solution-props" class="badge ok as-toggle">API description</label>
         <label for="c-33-screens-scr-061-solution-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-33-screens-scr-061-solution-stories" class="badge ok as-toggle">20 stories · 20 incomplete</label>
+        <label for="c-33-screens-scr-061-solution-stories" class="badge ok as-toggle">21 stories · 21 incomplete</label>
         
         
       </div>
@@ -6808,6 +6829,16 @@ export type SolutionPageProps = {
               </div>
               
               
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">New Entity Dialog Spell Checking</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The description in the dialog &quot;New entity&quot; is checked like the chapter text: underlined after a pause, suggestions in the field.</div>
               
               <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
             </div>

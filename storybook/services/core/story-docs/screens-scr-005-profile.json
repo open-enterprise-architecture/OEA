@@ -10,6 +10,12 @@
           "name": "Two Authenticators",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
+        "screens-scr-005-profile--spell-checking": {
+          "id": "screens-scr-005-profile--spell-checking",
+          "name": "Spell Checking",
+          "description": "The section \"Spell checking\": the three preferences of the editor toolbar, applied at once (US-082).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
         "screens-scr-005-profile--without-second-factor": {
           "id": "screens-scr-005-profile--without-second-factor",
           "name": "Without Second Factor",

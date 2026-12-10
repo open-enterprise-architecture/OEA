@@ -41,6 +41,12 @@
           "description": "The details panel of a shape shows the values in the form of the metatype; changing one is an unsaved change.",
           "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES })`, `SHAPES` could not be resolved statically."
         },
+        "screens-scr-021-diagram-editor--details-spell-checking": {
+          "id": "screens-scr-021-diagram-editor--details-spell-checking",
+          "name": "Details Spell Checking",
+          "description": "Spell checking in the details panel (US-082, change us-082-spell-checking-text-fields): with a LanguageTool server the\ndescription is underlined after a pause, the underline lies under its word, and a click opens the suggestions in the field.",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, spellChecking: true })`, `SHAPES` could not be resolved statically."
+        },
         "screens-scr-021-diagram-editor--details-incomplete": {
           "id": "screens-scr-021-diagram-editor--details-incomplete",
           "name": "Details Incomplete",
