@@ -53,7 +53,7 @@ As a Data Architect, I want to query via API all source systems (upstream) and a
 
 ## Implementation Notes
 
-Realized by the change `us-065-lineage-model-and-query`: `POST /views/lineage/query` (`queryLineage`) replaces `GET /api/v1/lineage`; `direction` `impact` gives AC3, the cycle flag AC4, an empty answer AC5. The page SCR-023 "Data lineage" (change `us-066-lineage-view`) draws the result; the start is searched by name (`searchEntities`).
+Realized by the change `us-065-lineage-model-and-query`: `POST /views/lineage/query` (`queryLineage`) replaces `GET /api/v1/lineage`; `direction` `impact` gives AC3, the cycle flag AC4, an empty answer AC5. The page SCR-023 "Data lineage" (change `us-066-lineage-view`) draws the result; the start is searched by name (`searchEntities`). The change `us-071-portal-entity-lineage-history` (S20, 2026-12-10) offers the lineage from an entity to readers of the web portal: `GET /portal/entities/{id}/lineage` (`queryPortalLineage`, `portal:read`) with the direction and the depth, and the tab "Lineage" of SCR-051 draws the graph read-only with nodes that link to the portal view.
 
 ## Definition of Done
 

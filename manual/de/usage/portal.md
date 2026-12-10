@@ -2,7 +2,7 @@
 title: Portal
 covers:
   screens: [SCR-050, SCR-051, SCR-053]
-  stories: [US-060, US-061, US-071, US-072, US-127, US-128]
+  stories: [US-060, US-061, US-065, US-071, US-072, US-098, US-127, US-128]
 ---
 
 # Portal
@@ -32,13 +32,15 @@ Das Portal wendet wie jeder Katalog die [Sichtbarkeit von Eigenschaften](../admi
 
 In einem geteilten Katalog verlinken der Name einer Entität und der Name einer verknüpften Entität auf ihre **Entitätsansicht**; ebenso die Entitätsnamen in den Tabellen-Widgets eines Dashboards. *Zurück* führt dorthin zurück, woher du kamst, zum Beispiel zur Katalogseite mit ihrer Sortierung, oder ins Portal, wenn du die Adresse direkt geöffnet hast. Die Adresse ist `/portal/entities/{id}`.
 
-Die Kopfzeile zeigt den Namen, den Entitätstyp, die Version und das Datum der letzten Änderung. Bei einer Verbindung zeigt sie außerdem Quelle und Ziel als Links. Die Ansicht hat die Reiter *Übersicht* und *Verbindungen* und, wenn die Entität eine Dokumentation hat, *Dokumentation*. Der gewählte Reiter steht in der Adresse:
+Die Kopfzeile zeigt den Namen, den Entitätstyp, die Version und das Datum der letzten Änderung. Bei einer Verbindung zeigt sie außerdem Quelle und Ziel als Links. Die Ansicht hat die Reiter *Übersicht* und *Verbindungen*, *Dokumentation*, wenn die Entität eine Dokumentation hat, *Verlauf* und für ein Element *Herkunft*. Der gewählte Reiter steht in der Adresse:
 
 - **Übersicht:** die Beschreibung und die Werte, die du lesen darfst. Ein Wert, den du nicht lesen darfst, wird gar nicht gezeigt; es gibt keine Markierung *Unvollständig*.
 - **Verbindungen:** eine Gruppe je Verbindungstyp und Richtung, zum Beispiel *Data Flow – ausgehend (3)*. Jede Gruppe zeigt die ersten 50 Verbindungen; **Mehr laden** fügt die nächsten hinzu. Der Name am anderen Ende verlinkt auf dessen eigene Entitätsansicht.
 - **Dokumentation:** die Dokumentation der Entität, siehe [Dokumentation im Portal](#documentation).
+- **Verlauf:** wie sich die Entität geändert hat, siehe [Verlauf im Portal](#history).
+- **Herkunft:** woher die Daten eines Elements kommen und wohin sie gehen, siehe [Herkunft im Portal](#lineage).
 
-Die Ansicht zeigt nur den aktuellen Stand des Repositorys und bietet keine Aktion, die Daten ändert. Mit `entity:read` bietet die Kopfzeile zusätzlich **In der App öffnen**, was die Entitätsdetails des Arbeitsbereichs öffnet. Eine Entität, die gelöscht wurde oder nie existiert hat, zeigt *Diese Entität existiert (nicht mehr).* mit einem Link zurück ins Portal; das gilt auch für Personen, die gelöschte Entitäten wiederherstellen dürfen. Die Reiter für Herkunft und Verlauf folgen in späteren Versionen.
+Die Ansicht zeigt nur den aktuellen Stand des Repositorys und bietet keine Aktion, die Daten ändert. Mit `entity:read` bietet die Kopfzeile zusätzlich **In der App öffnen**, was die Entitätsdetails des Arbeitsbereichs öffnet. Eine Entität, die gelöscht wurde oder nie existiert hat, zeigt *Diese Entität existiert (nicht mehr).* mit einem Link zurück ins Portal; das gilt auch für Personen, die gelöschte Entitäten wiederherstellen dürfen.
 
 Es gelten dieselben Sichtbarkeitsregeln wie bei Katalogen: Ein Wert zu einer Eigenschaft, die du nicht sehen darfst, wird nicht gezeigt, und eine verbindungsbasierte Eigenschaft zeigt ihren Wert nur bei Entitäten, die mit deinem Element verbunden sind. Mit einer [Override-Rolle](../administration/property-visibility#override-roles) siehst du alle Werte, und das Lesen wird im Audit-Log festgehalten.
 
@@ -53,6 +55,31 @@ Der Reiter *Dokumentation* erscheint, wenn die Entität mindestens ein Dokument 
 - **Adresse:** Reiter, Dokument und Kapitel stehen in der Adresse (`?tab=documentation&document=…&chapter=…`), du kannst ein Kapitel also als Lesezeichen speichern oder weitergeben. Hast du nur `portal:read` und öffnest die Adresse einer Dokumentationsseite des Arbeitsbereichs (`/entities/{id}/documentation/{collectionId}`), landest du auf diesem Reiter mit diesem Dokument.
 
 Das Portal zeigt nur den aktuellen Stand des Repositorys. Dokumentation, die eine Lösung noch überarbeitet, wird nicht gezeigt, und das Portal nennt die Lösungen nicht, die ein Dokument überarbeiten. Die [Sichtbarkeit von Eigenschaften](../administration/property-visibility) gilt für die Werte an den Formen eines eingebetteten Diagramms: Ein Wert, den du nicht lesen darfst, wird nicht gezeichnet.
+
+## Verlauf im Portal {#history}
+
+Der Reiter *Verlauf* gibt es für jede Entität, auch für eine Verbindung. Er zeigt die Änderungshistorie wie der Arbeitsbereich (siehe [Änderungshistorie](./change-history)), aber nur lesend: die Versionen mit Zeit, Person und den geänderten Feldern, neueste zuerst, 50 je Seite mit **Mehr laden**.
+
+- **Filter:** *Person* und die Tage *Von* und *Bis* grenzen die Liste ein. Ein Beginn nach dem Ende wird im Feld abgelehnt und nicht gesendet.
+- **Details:** *Änderungen anzeigen* einer Version klappt ihre Änderungen mit altem und neuem Wert auf; *Vollständigen Stand vN anzeigen* listet alle Werte dieser Version.
+- **Vergleichen:** mit *Vergleichen* wählst du zwei Versionen aus und siehst den Netto-Unterschied zwischen ihnen.
+- **Wiederhergestellte Versionen:** eine Version, die eine frühere wiederhergestellt hat, zeigt *Wiederhergestellt aus vN* mit ihrer Begründung oder *Teilweise wiederhergestellt aus vN (Felder)* als Text.
+- **Keine Wiederherstellung:** es gibt weder *Diese Version wiederherstellen* noch *Teilweise wiederherstellen*, und der Hinweis auf offene Probleme von Lösungen wird nicht gezeigt. Das Portal nennt keine Lösung.
+- **Personen:** die Liste nennt die Personen, die die Entität geändert haben.
+
+Ein Feld, das du nicht lesen darfst, steht als *Eingeschränkt* ohne Wert in der Liste oder fehlt, wenn die Rollen deines Kontos es ausblenden, wie im Arbeitsbereich. Ein Wert, der nur über eine [Override-Rolle](../administration/property-visibility#override-roles) gelesen wird, wird im Audit-Log festgehalten. Reiter, Filter und die aufgeklappte Version stehen in der Adresse (`?tab=history&actor=…&from=JJJJ-MM-TT&to=JJJJ-MM-TT&version=…`); ein ungültiger Wert wird ignoriert. Mit nur `portal:read` führt die Adresse der Verlaufsseite des Arbeitsbereichs (`/entities/{id}/history`) auf diesen Reiter, ohne ihren Zeitraumfilter.
+
+## Herkunft im Portal {#lineage}
+
+Der Reiter *Herkunft* gibt es für ein Element, nicht für eine Verbindung. Er zeichnet die Datenherkunft ab der Entität als Graph (siehe [Datenherkunft](./data-lineage)): die Systeme und Aufgaben, die über die Datenflüsse erreicht werden, die Flüsse benannt nach den Datenobjekten, die sie tragen, mit markierten Ursprüngen, Senken und Zyklen.
+
+- **Richtung:** *Abwärts*, *Aufwärts*, *Beide* (Standard) oder *Auswirkung*.
+- **Tiefe:** eine ganze Zahl von 1 bis 100 (Standard 50); ein anderer Wert wird im Feld abgelehnt und nicht gesendet.
+- **Graph:** du kannst den Graphen verschieben, zoomen und mit *Ansicht einpassen* in den Rahmen einpassen. Ein Knoten ist kein Knopf: sein Name ist ein Link auf die Entitätsansicht dieser Entität, ebenso der Name an einem Fluss. Hat die Herkunft mehr als 500 Knoten, steht der Rest in einer Tabelle darunter.
+- **Hinweise:** *Keine Herkunft für diese Entität*, wenn dort kein Datenfluss beginnt oder endet, *Die Datenherkunft ist nicht konfiguriert*, solange die Administration das Lineage-Modell nicht gesetzt hat, und ein Hinweis, wenn die Herkunft bei 5.000 Knoten oder 10.000 Kanten abgeschnitten wird oder einen Zyklus enthält.
+- **Nicht angeboten:** es gibt keine Startsuche, keinen Typfilter, keine Datenobjekt-Auswahl, kein *Details anzeigen* und kein *Herkunft ab hier anzeigen*.
+
+Richtung und Tiefe stehen in der Adresse (`?tab=lineage&direction=…&depth=…`). Mit nur `portal:read` führt die Herkunftsseite des Arbeitsbereichs mit einem Start (`/lineage?start={id}`) auf diesen Reiter mit ihrer Richtung und Tiefe. Der „Transformation type“ einer Datenausgabe-Zuordnung folgt der Sichtbarkeit von Eigenschaften; ein Wert, der über eine Override-Rolle gelesen wird, wird im Audit-Log festgehalten.
 
 ## Dashboards
 
@@ -90,3 +117,6 @@ Die Entitätsansicht liest diese Operationen, alle nur mit `portal:read`:
 - `POST /portal/entity-names` löst die Namen erwähnter Entitäten im Repository auf (1 bis 200 Entitäts- und Delta-IDs zusammen, eine Entitäts-ID von 1 bis 2147483647, sonst 400), wie `POST /views/entities/names` ohne `solutionId`. Beantwortet werden nur aktive Entitäten und Deltas, die live gegangen sind.
 - `GET /portal/diagrams/{id}` liefert die Ansicht eines Diagramms des Repositorys, wie `GET /views/diagrams/{id}` mit deiner Sichtbarkeit von Eigenschaften (das `collection` der Form ist `false` für einen Wert, den du nicht lesen darfst) und ohne `ETag`; ein unbekanntes oder gelöschtes Diagramm antwortet mit 404, eine ID, die keine UUID ist, mit 400.
 - `GET /rendering/capabilities` und `POST /rendering/plantuml` akzeptieren `portal:read` ebenso wie `entity:read`; ihre Grenzen (ein PlantUML-Quelltext von 1 bis 100.000 Zeichen) und die Kontrollen für ausgehende Anfragen sind dieselben.
+- `GET /portal/entities/{id}/history` liefert die Versionen wie `GET /entities/{id}/history`, mit denselben Filtern (`from`, `to`, `actorId`), derselben Seitenaufteilung (`pageSize` 1 bis 200) und demselben Cursor, und mit immer leerem `openIssues`. `GET /portal/entities/{id}/versions/{version}` liefert den vollständigen Stand einer Version und `GET /portal/entities/{id}/diff?from=&to=` den Netto-Unterschied zweier Versionen (`from` ab 1 und vor `to`, sonst 400 mit `from`; eine Version, die es nicht gibt, antwortet mit 404). Ein Wert, den du nur über eine Override-Rolle lesen kannst, wird als `property-override-access` mit dem Kanal `portal-history` festgehalten.
+- `GET /portal/entities/{id}/lineage` liefert die Herkunft ab einem Element mit `direction` (`upstream`, `downstream`, standardmäßig `both` oder `impact`) und `maxDepth` (1 bis 100, Standard 50), höchstens 5.000 Knoten und 10.000 Kanten. Eine Verbindung antwortet mit 422 und `id`, ein unvollständiges Lineage-Modell mit 422 und `lineageModel`, eine ungültige Richtung oder Tiefe mit 400. Ein über eine Override-Rolle gelesener Wert wird mit dem Kanal `portal-lineage` festgehalten.
+- Alle antworten mit 404 für eine unbekannte oder gelöschte Entität, auch für Inhaberinnen und Inhaber von `entity:restore`, mit 400 für eine Entitäts-ID unter 1 und mit 403 ohne `portal:read`; `entity:read` allein öffnet sie nicht.

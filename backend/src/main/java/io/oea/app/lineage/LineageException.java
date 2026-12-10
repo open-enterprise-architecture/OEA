@@ -45,4 +45,11 @@ public class LineageException extends RuntimeException {
 		return this.issues.stream().map(Issue::field).distinct().toList();
 	}
 
+	/** The same failure with the issues of the field {@code from} naming {@code to}, for a path parameter. */
+	public LineageException renamed(String from, String to) {
+		return new LineageException(this.reason, getMessage(), this.issues.stream()
+			.map((issue) -> issue.field().equals(from) ? new Issue(to, issue.code(), issue.message()) : issue)
+			.toList());
+	}
+
 }

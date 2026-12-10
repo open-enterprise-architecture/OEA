@@ -31,6 +31,14 @@ import io.oea.app.solution.EntityMentions;
 import io.oea.app.portal.PortalEntities;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.config.security.OeaAuthentication;
+import io.oea.api.generated.model.EntityHistoryResponse;
+import io.oea.api.generated.model.EntityVersionDiff;
+import io.oea.api.generated.model.EntityVersionState;
+import io.oea.api.generated.model.LineageResult;
+import io.oea.app.history.EntityHistory;
+import io.oea.app.lineage.Lineages;
+import io.oea.app.portal.PortalLineage;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
@@ -57,8 +65,11 @@ public class PortalController implements PortalApi {
 
 	private final PortalDiagrams diagrams;
 
+	private final PortalLineage lineage;
+
 	public PortalController(PortalCatalogs catalogs, PortalDashboards dashboards, EntityBlocks blocks,
-			PortalEntities entities, PortalDiagrams diagrams) {
+			PortalEntities entities, PortalDiagrams diagrams, PortalLineage lineage) {
+		this.lineage = lineage;
 		this.diagrams = diagrams;
 		this.entities = entities;
 		this.blocks = blocks;
@@ -150,6 +161,32 @@ public class PortalController implements PortalApi {
 	@Override
 	public ResponseEntity<DiagramView> getPortalDiagramView(UUID id) {
 		return ResponseEntity.ok(DiagramController.viewBody(this.diagrams.view(principal(), id)));
+	}
+
+	@Override
+	public ResponseEntity<EntityHistoryResponse> getPortalEntityHistory(Integer id, OffsetDateTime from,
+			OffsetDateTime to, Long actorId, Integer page, Integer pageSize, String cursor) {
+		EntityHistory.Page result = this.entities.history(principal(), id,
+				new EntityHistory.Query((from != null) ? from.toInstant() : null, (to != null) ? to.toInstant() : null,
+						actorId, (page != null) ? page : 0, (pageSize != null) ? pageSize : 50, cursor));
+		return ResponseEntity.ok(EntityViewMapper.history(result, List.of()));
+	}
+
+	@Override
+	public ResponseEntity<EntityVersionState> getPortalEntityVersion(Integer id, Integer version) {
+		return ResponseEntity.ok(EntityViewMapper.versionState(this.entities.version(principal(), id, version)));
+	}
+
+	@Override
+	public ResponseEntity<EntityVersionDiff> comparePortalEntityVersions(Integer id, Integer from, Integer to) {
+		return ResponseEntity.ok(EntityViewMapper.versionDiff(this.entities.compare(principal(), id, from, to)));
+	}
+
+	@Override
+	public ResponseEntity<LineageResult> queryPortalLineage(Integer id, String direction, Integer maxDepth) {
+		Lineages.Direction walk = EntityViewMapper.lineageDirection(direction);
+		return ResponseEntity.ok(EntityViewMapper
+			.lineage(this.lineage.query(principal(), id, walk, (maxDepth != null) ? maxDepth : 50)));
 	}
 
 	private static OeaPrincipal principal() {

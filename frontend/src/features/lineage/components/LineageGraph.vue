@@ -11,8 +11,10 @@ import type { Layout, LayoutEdge, LayoutNode } from '../state/lineageLayout'
 // associations dashed. Origins, sinks, the start, the impact and cycles are marked by text, not by colour alone. A node
 // or an edge is selected by a click, Enter or Space; a right click, Shift+F10 or the context menu key on it offers
 // "Show details" and, for a node, "Show lineage from here". Zoom and pan come with the canvas, "Fit view" with a button.
+// With `portal` (the tab "Lineage" of SCR-051, design D4 of us-071-portal-entity-lineage-history) a node is no button and has
+// no selection: the name in it is the link to the portal view, so that no interactive element is nested in another.
 
-const props = defineProps<{ layout: Layout; flowId?: string }>()
+const props = defineProps<{ layout: Layout; flowId?: string; portal?: boolean }>()
 const emit = defineEmits<{ select: [id: number | undefined]; from: [id: number] }>()
 const { t } = useI18n()
 
@@ -114,7 +116,7 @@ function line(edge: LayoutEdge): { path: string; x: number; y: number } {
       :max-zoom="2"
       fit-view-on-init
       disable-keyboard-a11y
-      @node-click="nodeClick"
+      @node-click="props.portal ? undefined : nodeClick($event)"
       @pane-click="pick(undefined)"
     >
       <template #node-lineage="{ data }">
@@ -123,15 +125,15 @@ function line(edge: LayoutEdge): { path: string; x: number; y: number } {
           :class="[
             'flex h-16 w-[220px] flex-col justify-center gap-0.5 border bg-default px-3 text-sm',
             data.task ? 'rounded-full' : 'rounded-md',
-            selected === data.id ? 'border-primary ring-2 ring-primary' : 'border-accented',
+            !portal && selected === data.id ? 'border-primary ring-2 ring-primary' : 'border-accented',
           ]"
-          role="button"
-          tabindex="0"
-          :aria-pressed="selected === data.id"
+          :role="portal ? undefined : 'button'"
+          :tabindex="portal ? undefined : 0"
+          :aria-pressed="portal ? undefined : selected === data.id"
           :data-testid="`lineage-node-${data.id}`"
           :data-shape="data.task ? 'task' : 'system'"
-          @keydown="key($event, data.id)"
-          @click="pick(data.id)"
+          @keydown="portal ? undefined : key($event, data.id)"
+          @click="portal ? undefined : pick(data.id)"
         >
           <EntityName
             :entity-id="data.id"

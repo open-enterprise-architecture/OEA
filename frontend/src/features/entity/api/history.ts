@@ -38,6 +38,32 @@ export interface HistoryQuery {
   cursor?: string
 }
 
+/** The filters of the timeline as the page holds them: the person (`-` for everyone) and the days, `YYYY-MM-DD` or empty. */
+export interface HistoryFilter {
+  actor: string
+  from: string
+  to: string
+}
+
+/**
+ * The reads of the timeline (design D3 of us-071-portal-entity-lineage-history): the work-area operations for SCR-026
+ * and the portal operations for the tab "History" of SCR-051. A rejection is thrown as `RequestRejected`.
+ */
+export interface HistoryReader {
+  history: (id: number, query: HistoryQuery) => Promise<EntityHistory>
+  version: (id: number, version: number) => Promise<EntityVersionState>
+  compare: (id: number, from: number, to: number) => Promise<EntityVersionDiff>
+}
+
+/** The reader of the work area (`entity:read`). */
+export function workHistoryReader(fetchFn: typeof fetch = fetch): HistoryReader {
+  return {
+    history: (id, query) => fetchEntityHistory(id, query, fetchFn),
+    version: (id, version) => fetchEntityVersion(id, version, fetchFn),
+    compare: (id, from, to) => compareEntityVersions(id, from, to, fetchFn),
+  }
+}
+
 /**
  * GET /entities/{id}/history: one page of the versions. A reversed period is 400 naming `from`,
  * a cursor of another query 400 naming `cursor`, an unknown entity 404.

@@ -84,6 +84,53 @@ describe('portalTarget', () => {
     expect(portalTarget(`/entities/7/documentation/${collection}/chapters`, petra)).toBe(true)
   })
 
+  // spec portal/portal-entity-lineage-history "Tab History of the portal view", scenario "Work-area link"
+  it.each([
+    ['/entities/7/history', '/portal/entities/7?tab=history'],
+    ['/entities/7/history/', '/portal/entities/7?tab=history'],
+    ['/entities/1/history', '/portal/entities/1?tab=history'],
+  ])('sends a reader without entity:read from %s to the tab "History" of the portal view', (path, target) => {
+    expect(portalTarget(path, reader(['portal:read']))).toBe(target)
+  })
+
+  it('does not carry the back link of the history over, because `from` is a period filter in the portal', () => {
+    expect(portalTarget('/entities/7/history', reader(['portal:read']), { from: '/catalogs' })).toBe('/portal/entities/7?tab=history')
+  })
+
+  it.each(['/entities/0/history', '/entities/x/history', '/entities/07/history', '/entities/7/history/more', '/entities/history'])(
+    'leaves the path %s alone',
+    (path) => {
+      expect(portalTarget(path, reader(['portal:read']))).toBe(true)
+    },
+  )
+
+  // spec portal/portal-entity-lineage-history "Tab Lineage of the portal view", scenario "Work-area link"
+  it.each([
+    [{ start: '7' }, '/portal/entities/7?tab=lineage'],
+    [{ start: '1' }, '/portal/entities/1?tab=lineage'],
+    [{ start: '7', direction: 'upstream', depth: '3', metatypes: 'x', dataObject: '9' }, '/portal/entities/7?tab=lineage&direction=upstream&depth=3'],
+    [{ start: '7', direction: 'sideways', depth: 'x' }, '/portal/entities/7?tab=lineage'],
+    [{ start: '7', depth: '0' }, '/portal/entities/7?tab=lineage&depth=0'],
+  ])('sends a reader without entity:read from /lineage with %j to %s', (query, target) => {
+    expect(portalTarget('/lineage', reader(['portal:read']), query)).toBe(target)
+  })
+
+  it.each([{}, { start: '0' }, { start: 'x' }, { start: '' }, { start: ['7', '8'] }, { start: '07' }])(
+    'leaves /lineage with the query %j alone',
+    (query) => {
+      expect(portalTarget('/lineage', reader(['portal:read']), query)).toBe(true)
+    },
+  )
+
+  it('leaves the history and the lineage to readers with entity:read and to sessions without portal:read', () => {
+    for (const permissions of [['portal:read', 'entity:read'], [], ['entity:read']]) {
+      expect(portalTarget('/entities/7/history', reader(permissions))).toBe(true)
+      expect(portalTarget('/lineage', reader(permissions), { start: '7' })).toBe(true)
+    }
+    expect(portalTarget('/entities/7/history', undefined)).toBe(true)
+    expect(portalTarget('/lineage', undefined, { start: '7' })).toBe(true)
+  })
+
   it('leaves the portal views of the dashboards and similar paths alone', () => {
     const petra = reader(['portal:read'])
     expect(portalTarget('/portal/dashboards/d0000000-0000-4000-8000-000000000001', petra)).toBe(true)

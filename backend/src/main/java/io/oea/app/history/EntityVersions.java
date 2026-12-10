@@ -109,6 +109,15 @@ public class EntityVersions {
 	 */
 	@Transactional(readOnly = true)
 	public State state(OeaPrincipal principal, int entityId, int version) {
+		return state(principal, entityId, version, "history");
+	}
+
+	/**
+	 * As {@link #state(OeaPrincipal, int, int)}; an override read is audited with the given channel ({@code history}
+	 * in the work area, {@code portal-history} in the portal).
+	 */
+	@Transactional(readOnly = true)
+	public State state(OeaPrincipal principal, int entityId, int version, String channel) {
 		HistoryEntity entity = this.entities.entity(entityId).orElseThrow(NoSuchElementException::new);
 		Reader reader = reader(principal, entity);
 		EntityVersionStore.State state = this.store.state(entityId, version).orElseThrow(NoSuchElementException::new);
@@ -127,7 +136,7 @@ public class EntityVersions {
 			fields.add(new Field(entry.field(), entry.label(), entry.systemField(), entry.dataType(),
 					restricted ? null : entry.text(), restricted));
 		}
-		auditOverride(reader, entityId, overridden, entries);
+		auditOverride(reader, entityId, overridden, entries, channel);
 		EntityVersionStore.Header header = state.header();
 		return new State(entity.id(), entity.name(), header.version(), header.changedAt(),
 				new EntityHistory.Actor(header.changedBy(), header.changedByName()), List.copyOf(fields));
@@ -142,6 +151,12 @@ public class EntityVersions {
 	 */
 	@Transactional(readOnly = true)
 	public Diff compare(OeaPrincipal principal, int entityId, int from, int to) {
+		return compare(principal, entityId, from, to, "history");
+	}
+
+	/** As {@link #compare(OeaPrincipal, int, int, int)} with the audit channel of an override read. */
+	@Transactional(readOnly = true)
+	public Diff compare(OeaPrincipal principal, int entityId, int from, int to, String channel) {
 		HistoryEntity entity = this.entities.entity(entityId).orElseThrow(NoSuchElementException::new);
 		if (from < 1 || from >= to) {
 			throw new InvalidHistoryQueryException("from");
@@ -180,7 +195,7 @@ public class EntityVersions {
 					(redacted || was == null) ? null : was.text(), (redacted || is == null) ? null : is.text(),
 					redacted));
 		}
-		auditOverride(reader, entityId, overridden, all);
+		auditOverride(reader, entityId, overridden, all, channel);
 		return new Diff(entity.id(), from, to, List.copyOf(changes));
 	}
 
@@ -202,7 +217,7 @@ public class EntityVersions {
 	}
 
 	private void auditOverride(Reader reader, int entityId, Map<UUID, Set<Integer>> overridden,
-			Map<String, Entry> entries) {
+			Map<String, Entry> entries, String channel) {
 		if (overridden.isEmpty()) {
 			return;
 		}
@@ -211,7 +226,7 @@ public class EntityVersions {
 		overridden.keySet()
 			.forEach((id) -> names.put(id,
 					(definitions.get(id) != null) ? definitions.get(id).name() : entries.get(id.toString()).label()));
-		this.audit.append(reader.principal(), "history", 0, "entity", Integer.toString(entityId), names, overridden);
+		this.audit.append(reader.principal(), channel, 0, "entity", Integer.toString(entityId), names, overridden);
 	}
 
 	/**

@@ -58,7 +58,7 @@ afterEach(() => {
 describe('PortalEntityPage, tab "Documentation"', () => {
   it('has no tab without documents and none for a connection', async () => {
     const none = await mountPage(portalDocumentationApi({ noDocuments: true }), '')
-    expect([...document.querySelectorAll('[role="tab"]')].map((element) => element.textContent?.trim())).toEqual(['Overview', 'Connections'])
+    expect([...document.querySelectorAll('[role="tab"]')].map((element) => element.textContent?.trim())).toEqual(['Overview', 'Connections', 'History', 'Lineage'])
     expect(none.wrapper.find('[data-testid="portal-entity-documentation"]').exists()).toBe(false)
     none.wrapper.unmount()
     // a requested tab that does not exist shows the overview
@@ -70,14 +70,14 @@ describe('PortalEntityPage, tab "Documentation"', () => {
     const api = portalEntityApi({ details: { [SAP_TO_DWH]: flowDetails() }, recorded })
     const flow = await mountPage(api, '', SAP_TO_DWH)
     expect(flow.wrapper.find('[role="tab"]').exists()).toBe(true)
-    expect([...document.querySelectorAll('[role="tab"]')].map((element) => element.textContent?.trim())).toEqual(['Overview', 'Connections'])
+    expect([...document.querySelectorAll('[role="tab"]')].map((element) => element.textContent?.trim())).toEqual(['Overview', 'Connections', 'History'])
     expect(recorded.some((path) => path.includes('/documentation'))).toBe(false)
   })
 
   it('shows the tab with the chapter tree and the first chapter, read-only', async () => {
     const recorded: string[] = []
     const { wrapper } = await mountPage(portalDocumentationApi({ recorded }), '')
-    expect([...document.querySelectorAll('[role="tab"]')].map((element) => element.textContent?.trim())).toEqual(['Overview', 'Connections', 'Documentation'])
+    expect([...document.querySelectorAll('[role="tab"]')].map((element) => element.textContent?.trim())).toEqual(['Overview', 'Connections', 'Documentation', 'History', 'Lineage'])
     await selectTab('Documentation')
     expect(wrapper.get('[data-testid="portal-document-name"]').text()).toBe('Arc42 Architecture')
     expect(wrapper.findAll('[data-testid="tree-title"]').map((item) => item.text())).toEqual(['Introduction and Goals', 'Constraints', 'Context and Scope', 'Building Block View', 'Whitebox Overall System'])

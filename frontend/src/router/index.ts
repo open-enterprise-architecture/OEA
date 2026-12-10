@@ -110,11 +110,11 @@ router.beforeEach((to) => passwordChangeTarget(to.path, session.me))
 
 // A reader without entity:read uses the portal (design D7 of s9-portal-catalogs); the session may
 // load after the first navigation, so the redirect also follows the session
-router.beforeEach((to) => portalTarget(to.path, session.me))
+router.beforeEach((to) => portalTarget(to.path, session.me, to.query))
 watch(
   () => session.me,
   (me) => {
-    const target = portalTarget(router.currentRoute.value.path, me)
+    const target = portalTarget(router.currentRoute.value.path, me, router.currentRoute.value.query)
     if (target !== true) {
       void router.replace(target)
     }

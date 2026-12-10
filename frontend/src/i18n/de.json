@@ -990,6 +990,13 @@
         "documents": "Dokumente",
         "notFound": "Dieses Dokument existiert nicht (mehr).",
         "noChapters": "Das Dokument hat noch keine Kapitel."
+      },
+      "history": {
+        "panel": "Änderungshistorie"
+      },
+      "lineage": {
+        "panel": "Datenherkunft",
+        "controls": "Steuerung der Herkunft"
       }
     }
   },
@@ -2230,7 +2237,8 @@
       "sink": "Senke",
       "reader": "Leser",
       "writer": "Schreiber"
-    }
+    },
+    "notConfigured": "Die Datenherkunft ist nicht konfiguriert"
   },
   "documentation": {
     "loading": "Wird geladen …",

@@ -17,11 +17,13 @@ import { fetchPortalEntity, fetchPortalEntityDocuments, listPortalEntityConnecti
 import { currentLanguage } from '../../../i18n'
 import type { EntityDocumentSummary } from '../../documentation/api/entityDocumentation'
 import PortalDocumentation from '../components/PortalDocumentation.vue'
+import PortalHistory from '../components/PortalHistory.vue'
+import PortalLineage from '../components/PortalLineage.vue'
 
 // One entity read-only in the portal (SCR-051, design D3 of us-071-portal-entity-view): the header with name, type, version
 // and last change, and the tabs "Overview" (description and the values the reader may read) and "Connections" (per
-// connection type and direction), and, when the entity has documents, "Documentation" (us-071-portal-entity-documentation).
-// No action changes data. The tabs are a list that later changes add to; the selected one is kept in the URL (`tab`). Names of
+// connection type and direction), and, when the entity has documents, "Documentation" (us-071-portal-entity-documentation), and
+// "History" and, for an element, "Lineage" (us-071-portal-entity-lineage-history). No action changes data. The tabs are a list that later changes add to; the selected one is kept in the URL (`tab`). Names of
 // other entities are links to their portal views.
 const props = defineProps<{ id: string; fetchFn?: typeof fetch }>()
 // the portal has no "Show details"; its entity names are links to the portal view (design D3)
@@ -91,10 +93,14 @@ onMounted(load)
 watch(() => props.id, load)
 
 // ── the tabs: a list the later changes add to ──
+const HISTORY_PARAMETERS = ['from', 'to', 'actor', 'version']
+const LINEAGE_PARAMETERS = ['direction', 'depth']
 const tabs = computed(() => [
   { label: t('entityDetails.tabs.overview'), value: 'overview' },
   { label: t('entityDetails.tabs.connections'), value: 'connections' },
   ...(documents.value.length > 0 ? [{ label: t('entityDetails.tabs.documentation'), value: 'documentation' }] : []),
+  { label: t('entityDetails.tabs.history'), value: 'history' },
+  ...(details.value && !details.value.connection ? [{ label: t('entityDetails.tabs.lineage'), value: 'lineage' }] : []),
 ])
 const tab = computed<string>({
   get: () => {
@@ -105,10 +111,16 @@ const tab = computed<string>({
     const query = { ...route.query }
     if (value === 'overview') delete query.tab
     else query.tab = value
-    // the document and the chapter belong to the tab "Documentation"
+    // the document and the chapter belong to the tab "Documentation", the filters and the version to "History", the direction and the depth to "Lineage"
     if (value !== 'documentation') {
       delete query.document
       delete query.chapter
+    }
+    if (value !== 'history') {
+      for (const key of HISTORY_PARAMETERS) delete query[key]
+    }
+    if (value !== 'lineage') {
+      for (const key of LINEAGE_PARAMETERS) delete query[key]
     }
     void router.replace({ query })
   },
@@ -282,6 +294,10 @@ function openInApp() {
       </section>
 
       <PortalDocumentation v-else-if="tab === 'documentation'" :entity-id="details.id" :documents="documents" :fetch-fn="fetchFn" />
+
+      <PortalHistory v-else-if="tab === 'history'" :entity-id="details.id" :fetch-fn="fetchFn" />
+
+      <PortalLineage v-else-if="tab === 'lineage'" :entity-id="details.id" :fetch-fn="fetchFn" />
     </template>
   </main>
 </template>

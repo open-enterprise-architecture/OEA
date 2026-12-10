@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { queryLineage, type LineageDirection, type LineageResult } from '../api/lineage'
+import { queryLineage, type LineageDirection, type LineageLoader, type LineageResult } from '../api/lineage'
 import { session } from '../../../shared/state/session'
 import EntityName from '../../../shared/components/EntityName.vue'
 import LineageGraph from './LineageGraph.vue'
@@ -9,7 +9,9 @@ import { layoutLineage, type Layout } from '../state/lineageLayout'
 
 // The lineage of one start (SCR-023, and the tab "Lineage" of the details modal; design D3 of us-066-lineage-view): the
 // query, the notices (truncated, cycle, empty, incomplete model, start gone), the graph and the table of the nodes
-// beyond the 500 drawn.
+// beyond the 500 drawn. The tab "Lineage" of the portal view (SCR-051; design D4 of us-071-portal-entity-lineage-history)
+// passes a `loader` over the portal operation and `portal`: a node is then no button but its name is the link to the portal
+// view, and the "Configure" link of the incomplete-model notice is left out.
 
 const props = defineProps<{
   start: number
@@ -17,6 +19,8 @@ const props = defineProps<{
   depth: number
   metatypeIds?: string[]
   dataObjectId?: number
+  loader?: LineageLoader
+  portal?: boolean
   fetchFn?: typeof fetch
 }>()
 const emit = defineEmits<{ from: [id: number]; loaded: [result: LineageResult | undefined] }>()
@@ -27,7 +31,7 @@ const result = ref<LineageResult>()
 const layout = ref<Layout>()
 let generation = 0
 
-const canConfigure = computed(() => (session.me?.permissions ?? []).some((entry) => entry.permission === 'metamodel:write'))
+const canConfigure = computed(() => !props.portal && (session.me?.permissions ?? []).some((entry) => entry.permission === 'metamodel:write'))
 
 const texts = computed(() => ({
   more: (count: number) => t('lineage.moreCarried', { count }),
@@ -38,16 +42,18 @@ const texts = computed(() => ({
 async function load() {
   const current = ++generation
   state.value = 'loading'
-  const outcome = await queryLineage(
-    {
-      startEntityId: props.start,
-      direction: props.direction,
-      maxDepth: props.depth,
-      ...(props.metatypeIds && props.metatypeIds.length > 0 ? { metatypeIds: props.metatypeIds } : {}),
-      ...(props.dataObjectId !== undefined ? { dataObjectId: props.dataObjectId } : {}),
-    },
-    props.fetchFn,
-  )
+  const outcome = props.loader
+    ? await props.loader(props.start, props.direction, props.depth)
+    : await queryLineage(
+        {
+          startEntityId: props.start,
+          direction: props.direction,
+          maxDepth: props.depth,
+          ...(props.metatypeIds && props.metatypeIds.length > 0 ? { metatypeIds: props.metatypeIds } : {}),
+          ...(props.dataObjectId !== undefined ? { dataObjectId: props.dataObjectId } : {}),
+        },
+        props.fetchFn,
+      )
   if (current !== generation) return
   if (outcome.ok) {
     result.value = outcome.value
@@ -73,7 +79,7 @@ const empty = computed(() => state.value === 'ready' && (layout.value?.nodes.len
 <template>
   <div class="flex flex-col gap-3" data-testid="lineage-view">
     <p v-if="state === 'loading'" class="text-sm text-muted" data-testid="lineage-loading">{{ t('lineage.loading') }}</p>
-    <UAlert v-else-if="state === 'incomplete'" color="warning" variant="subtle" data-testid="lineage-incomplete" :title="t('lineage.incomplete')" :description="t('lineage.incompleteHint')">
+    <UAlert v-else-if="state === 'incomplete'" color="warning" variant="subtle" data-testid="lineage-incomplete" :title="portal ? t('lineage.notConfigured') : t('lineage.incomplete')" :description="portal ? undefined : t('lineage.incompleteHint')">
       <template v-if="canConfigure" #actions>
         <UButton size="xs" color="neutral" variant="outline" to="/metamodel/lineage-model" :label="t('lineage.configure')" data-testid="lineage-configure" />
       </template>
@@ -86,7 +92,7 @@ const empty = computed(() => state.value === 'ready' && (layout.value?.nodes.len
       <UAlert v-if="result.truncated" color="warning" variant="subtle" icon="i-lucide-triangle-alert" data-testid="lineage-truncated" :title="t('lineage.truncated')" />
       <UAlert v-if="layout.rest.length > 0" color="neutral" variant="subtle" icon="i-lucide-list" data-testid="lineage-capped" :title="t('lineage.capped', { count: layout.rest.length })" />
       <p v-if="empty" class="text-sm text-muted" data-testid="lineage-empty">{{ t('lineage.empty') }}</p>
-      <LineageGraph v-else-if="layout.nodes.length > 0" :layout="layout" @from="emit('from', $event)" />
+      <LineageGraph v-else-if="layout.nodes.length > 0" :layout="layout" :portal="portal" @from="emit('from', $event)" />
 
       <table v-if="layout.rest.length > 0" class="w-full text-sm" data-testid="lineage-rest">
         <caption class="sr-only">{{ t('lineage.restCaption') }}</caption>

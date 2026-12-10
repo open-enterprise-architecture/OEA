@@ -990,6 +990,13 @@
         "documents": "Documents",
         "notFound": "This document does not exist (anymore).",
         "noChapters": "The document has no chapters yet."
+      },
+      "history": {
+        "panel": "Change history"
+      },
+      "lineage": {
+        "panel": "Data lineage",
+        "controls": "Lineage controls"
       }
     }
   },
@@ -2230,7 +2237,8 @@
       "sink": "Sink",
       "reader": "Reader",
       "writer": "Writer"
-    }
+    },
+    "notConfigured": "The data lineage is not configured"
   },
   "documentation": {
     "loading": "Loading …",
