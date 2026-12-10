@@ -75,6 +75,9 @@ describe('portalTarget', () => {
     const petra = reader(['portal:read'])
     expect(portalTarget('/portal', petra)).toBe(true)
     expect(portalTarget('/portal/catalogs/c0000000-0000-4000-8000-000000000001', petra)).toBe(true)
+    // spec portal/portal-entity-view "Page SCR-051": the entity view is a portal page, also with entity:read
+    expect(portalTarget('/portal/entities/101', petra)).toBe(true)
+    expect(portalTarget('/portal/entities/101', reader(['portal:read', 'entity:read']))).toBe(true)
     expect(portalTarget('/me', petra)).toBe(true)
     expect(portalTarget('/login', petra)).toBe(true)
   })

@@ -7,7 +7,7 @@ import { PageCursors, rejectsCursor } from '../../../shared/api/cursors'
 import { fetchPortalCatalogs, queryPortalCatalog } from '../api/portal'
 import { queryTimeoutMessage, rateLimitMessage, RequestRejected } from '../../../shared/api/problem'
 import CatalogTable from '../../catalog/components/CatalogTable.vue'
-import { ENTITY_DETAILS_ENABLED } from '../../../shared/components/EntityName.vue'
+import { ENTITY_DETAILS_ENABLED, PORTAL_ENTITY_LINK } from '../../../shared/components/EntityName.vue'
 import { label, labelKeys } from '../../../i18n/labels'
 import { refreshSession } from '../../../shared/state/session'
 
@@ -17,6 +17,8 @@ import { refreshSession } from '../../../shared/state/session'
 const props = defineProps<{ id: string; fetchFn?: typeof fetch }>()
 // the portal has no "Show details" (design D2 of us-066-lineage-view)
 provide(ENTITY_DETAILS_ENABLED, false)
+// its entity names link to the portal view of the entity (SCR-051, design D4 of us-071-portal-entity-view)
+provide(PORTAL_ENTITY_LINK, true)
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()

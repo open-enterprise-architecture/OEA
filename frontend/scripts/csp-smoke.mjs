@@ -2,7 +2,7 @@
 // platform/portal-delivery "Portal runs under the policy"; design D6 of s9-portal-catalogs).
 // Serves dist/ through `vite preview` with the policy the backend sends (read from the backend's
 // resource, so the two cannot drift), answers the API with canned responses for a portal reader,
-// opens the login, the portal and a shared catalog in Chromium and fails on any policy violation. It also opens the
+// opens the login, the portal, a shared catalog and the entity view in Chromium and fails on any policy violation. It also opens the
 // documentation of an entity (SCR-069; us-071-entity-documentation) with a Mermaid block and an embedded OEA diagram,
 // which runs Mermaid under the policy: no `eval`, no inline script, the SVG styled by `style-src`, and with a Draw.io block
 // (us-078-plantuml-drawio), whose preview runs in a sandboxed frame of the viewer page under the viewer policy the backend
@@ -66,7 +66,7 @@ const documentation = {
 }
 const entityDetails = {
   id: 1, name: 'CRM', description: '', metatype: { id: '5a000000-0000-4000-8000-000000000001', name: 'Application Component', abbreviation: 'AC' },
-  connection: false, version: 1, properties: [], missingMandatory: [], deleted: false, deletedAt: null, source: null, target: null, connectionCounts: [], diagramCount: 1,
+  connection: false, version: 1, changedAt: '2026-11-19T09:00:00Z', properties: [], missingMandatory: [], deleted: false, deletedAt: null, source: null, target: null, connectionCounts: [], diagramCount: 1,
 }
 const diagramView = {
   diagram,
@@ -109,6 +109,15 @@ function answer(path) {
   if (path === '/api/v1/rendering/capabilities') return { body: { plantuml: false, drawioEditorUrl: drawioOrigin, drawioEntitySearch: false } }
   if (path === `/api/v1/diagrams/${diagramId}`) return { body: diagram }
   if (path === `/api/v1/views/diagrams/${diagramId}`) return { body: diagramView }
+  // the portal view of an entity (SCR-051, us-071-portal-entity-view): one connection group with one connection
+  if (path === '/api/v1/portal/entities/1') {
+    const flow = { id: 7, name: 'Data Flow' }
+    return { body: { ...entityDetails, connectionCounts: [{ metatype: { ...entityDetails.metatype, ...flow }, direction: 'outgoing', count: 1 }] } }
+  }
+  if (path === '/api/v1/portal/entities/1/connections') {
+    const other = { id: 2, name: 'ERP', metatype: entityDetails.metatype, connection: false, lifecycle: 'active' }
+    return { body: { items: [{ id: 9, name: 'CRM to ERP', version: 1, metatype: entityDetails.metatype, lifecycle: 'active', otherEnd: other }], page: { page: 0, pageSize: 50, totalElements: 1, totalPages: 1 }, nextCursor: null } }
+  }
   if (path === '/api/v1/portal/catalogs') return { body: catalogs }
   if (path.startsWith(`/api/v1/portal/catalogs/${catalogId}/query`)) return { body: query }
   return { status: 404, body: { type: 'about:blank', title: 'Not found', status: 404 }, contentType: 'application/problem+json' }
@@ -153,7 +162,7 @@ try {
     const { status = 200, body, contentType = 'application/json' } = answer(new URL(route.request().url()).pathname)
     return route.fulfill({ status, contentType, body: JSON.stringify(body) })
   })
-  for (const [path, text] of [['/login', null], ['/portal', 'Application Inventory'], [`/portal/catalogs/${catalogId}`, 'CRM System']]) {
+  for (const [path, text] of [['/login', null], ['/portal', 'Application Inventory'], [`/portal/catalogs/${catalogId}`, 'CRM System'], ['/portal/entities/1', 'CRM'], ['/portal/entities/1?tab=connections', 'CRM to ERP']]) {
     const response = await page.goto(base + path)
     if (response?.headers()['content-security-policy'] !== portalPolicy(null)) {
       violations.push(`${path}: the preview did not send the portal policy`)

@@ -979,7 +979,14 @@
     "dashboardLoadFailed": "The dashboard could not be loaded.",
     "refresh": "Refresh",
     "dataAsOf": "Data as of {time}",
-    "refreshFailed": "The data could not be refreshed."
+    "refreshFailed": "The data could not be refreshed.",
+    "entity": {
+      "back": "Back",
+      "openInApp": "Open in App",
+      "lastChange": "Last change",
+      "notFound": "This entity does not exist (anymore).",
+      "loadFailed": "The entity could not be loaded."
+    }
   },
   "visibility": {
     "title": "Property visibility",

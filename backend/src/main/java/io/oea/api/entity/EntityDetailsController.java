@@ -3,8 +3,6 @@ package io.oea.api.entity;
 import io.oea.api.EntityViewMapper;
 import io.oea.api.generated.EntityDetailsApi;
 import io.oea.api.generated.model.DiagramViewpoint;
-import io.oea.api.generated.model.EntityConnection;
-import io.oea.api.generated.model.EntityConnectionOtherEnd;
 import io.oea.api.generated.model.EntityConnectionPage;
 import io.oea.api.generated.model.EntityDetails;
 import io.oea.api.generated.model.EntityDiagramUsage;
@@ -59,20 +57,7 @@ public class EntityDetailsController implements EntityDetailsApi {
 	@Override
 	public ResponseEntity<EntityDetails> getEntityDetails(Integer id) {
 		EntityViews.Details details = this.views.details(principal(), id);
-		return ResponseEntity.ok(new EntityDetails().id(details.id())
-			.name(details.name())
-			.description(details.description())
-			.metatype(EntityViewMapper.type(details.metatype()))
-			.connection(details.connection())
-			.version(details.version())
-			.properties(details.properties().stream().map(EntityViewMapper::value).toList())
-			.missingMandatory(details.missingMandatory())
-			.deleted(details.deleted())
-			.deletedAt((details.deletedAt() != null) ? details.deletedAt().atOffset(ZoneOffset.UTC) : null)
-			.source(EntityViewMapper.end(details.source()))
-			.target(EntityViewMapper.end(details.target()))
-			.connectionCounts(EntityViewMapper.counts(details.connectionCounts()))
-			.diagramCount(details.diagramCount()));
+		return ResponseEntity.ok(EntityViewMapper.details(details));
 	}
 
 	@Override
@@ -89,20 +74,12 @@ public class EntityDetailsController implements EntityDetailsApi {
 	@Override
 	public ResponseEntity<EntityConnectionPage> listEntityConnections(Integer id, UUID metatypeId, String direction,
 			UUID solutionId, Integer page, Integer pageSize, String cursor) {
-		if (!"outgoing".equals(direction) && !"incoming".equals(direction)) {
-			throw new EntityViewException(EntityViewException.Reason.INVALID_REQUEST,
-					"The direction is outgoing or incoming.", List.of(new io.oea.app.entity.Issue("direction",
-							"INVALID_DIRECTION", "The direction is outgoing or incoming.")));
-		}
-		boolean outgoing = "outgoing".equals(direction);
+		boolean outgoing = EntityViewMapper.outgoing(direction);
 		EntityViews.ConnectionPage result = (solutionId != null)
 				? this.solutionDetails.connections(principal(), solutionId, id, metatypeId, outgoing, page(page),
 						size(pageSize), cursor)
 				: this.views.connections(principal(), id, metatypeId, outgoing, page(page), size(pageSize), cursor);
-		return ResponseEntity.ok(new EntityConnectionPage(result.items().stream().map(EntityDetailsController::connection).toList(),
-				new PageMeta(result.page(), result.pageSize(), Math.toIntExact(result.totalElements()),
-						result.totalPages()),
-				result.nextCursor()));
+		return ResponseEntity.ok(EntityViewMapper.connectionPage(result));
 	}
 
 	@Override
@@ -119,15 +96,6 @@ public class EntityDetailsController implements EntityDetailsApi {
 				new PageMeta(result.page(), result.pageSize(), Math.toIntExact(result.totalElements()),
 						result.totalPages()),
 				result.nextCursor()));
-	}
-
-	private static EntityConnection connection(EntityViews.Connection connection) {
-		return new EntityConnection(connection.id(), connection.name(), connection.version(), EntityViewMapper.type(connection.metatype()),
-				connection.retiring() ? EntityConnection.LifecycleEnum.RETIRING : EntityConnection.LifecycleEnum.ACTIVE,
-				new EntityConnectionOtherEnd(connection.otherId(), connection.otherName(), EntityViewMapper.type(connection.otherMetatype()),
-						connection.otherConnection(),
-						connection.otherRetiring() ? EntityConnectionOtherEnd.LifecycleEnum.RETIRING
-								: EntityConnectionOtherEnd.LifecycleEnum.ACTIVE));
 	}
 
 	private static int page(Integer page) {

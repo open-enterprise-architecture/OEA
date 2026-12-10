@@ -3457,7 +3457,7 @@ components:
         direction, and the number of diagrams that show it. `source` and `target` are set for a
         connection only. `deletedAt` is set for a deleted entity, which only holders of
         `entity:restore` read.
-      required: [id, name, description, metatype, connection, version, properties, missingMandatory, deleted, deletedAt, source, target, connectionCounts, diagramCount]
+      required: [id, name, description, metatype, connection, version, changedAt, properties, missingMandatory, deleted, deletedAt, source, target, connectionCounts, diagramCount]
       properties:
         id:          { type: integer, minimum: 1 }
         name:        { type: string }
@@ -3465,6 +3465,7 @@ components:
         metatype:    { $ref: '#/components/schemas/MetatypeSummary' }
         connection:  { type: boolean, description: "True for a connection" }
         version:     { type: integer, minimum: 1 }
+        changedAt:   { type: string, format: date-time, description: The time of the current version }
         properties:
           type: array
           items: { $ref: '#/components/schemas/PropertyValue' }
@@ -18042,28 +18043,75 @@ paths:
   /portal/entities/{id}:
     get:
       operationId: getPortalEntityDetail
-      summary: Portal entity detail (SCR-051)
-      description: Read-only. No edit button; properties according to the visibility configuration.
+      summary: Portal entity detail (SCR-051, change us-071-portal-entity-view)
+      description: |
+        One entity of the current repository state for the web portal: name, metatype, version,
+        time of the last change, description, the values the reader may read (a value the reader
+        may not read is redacted, REQ-160) and the number of active connections per connection
+        metatype and direction. Read only. A deleted or unknown entity answers 404, also for
+        holders of `entity:restore`; an ID below 1 answers 400. Not audited, except
+        `property-override-access` with the channel `portal-entity-details` for values read
+        through an override role.
       tags: [Portal]
       x-oea-authorization: {"access": "permission", "permissions": ["portal:read"]}
-      x-oea-status: planned
       parameters:
-        - $ref: '#/components/parameters/EntityIdParam'
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
       responses:
         '200':
           description: Entity detail
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/EntityDetail' }
+              schema: { $ref: '#/components/schemas/EntityDetails' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404':
-          description: Not found
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /portal/entities/{id}/connections:
+    get:
+      operationId: listPortalEntityConnections
+      summary: Connections of an entity in the portal (SCR-051, change us-071-portal-entity-view)
+      description: |
+        One page of the active connections of the entity with the connection metatype
+        `metatypeId` in the direction `direction`, as `listEntityConnections` without
+        `solutionId`: by the name of the other end ignoring case, then by the connection ID, in
+        pages of 1 to 200 (default 50) with a cursor. A deleted or unknown entity answers 404,
+        also for holders of `entity:restore`; a `metatypeId` that is unknown or no connection
+        metatype answers 422 naming `metatypeId`; a missing `metatypeId` or `direction`, a
+        `pageSize` outside 1-200, a `page` below 0 and a cursor of another query answer 400. Read
+        only, not audited.
+      tags: [Portal]
+      x-oea-authorization: {"access": "permission", "permissions": ["portal:read"]}
+      parameters:
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
+        - name: metatypeId
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+        - name: direction
+          in: query
+          required: true
+          schema: { type: string, enum: [outgoing, incoming] }
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PageSizeParam'
+        - $ref: '#/components/parameters/CursorParam'
+      responses:
+        '200':
+          description: One page of connections
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EntityConnectionPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: The `metatypeId` is unknown or no connection metatype (`invalidFields`)
           content:
             application/problem+json:
-              schema: { $ref: '#/components/schemas/Problem' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
+              schema: { $ref: '#/components/schemas/DiagramValidationProblem' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /portal/diagrams/{id}:
     get:
@@ -18353,7 +18401,7 @@ tags:
   - name: Audit
     description: Compliance audit log, SIEM export, integrity status and retention (ADR-024, ADR-033, SCR-054)
   - name: Portal
-    description: Web portal read-only endpoints; the shared catalogs (SCR-050) and the dashboards (SCR-053) are implemented, the entity detail, diagrams and audit events (SCR-051, SCR-052, SCR-054) are planned
+    description: Web portal read-only endpoints; the shared catalogs (SCR-050), the dashboards (SCR-053) and the entity view with its connections (SCR-051) are implemented, the diagrams and audit events (SCR-052, SCR-054) are planned
   - name: I18N
     description: Dynamic labels with ETag caching (ADR-025)
   - name: Events

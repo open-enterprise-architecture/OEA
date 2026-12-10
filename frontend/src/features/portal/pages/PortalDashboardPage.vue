@@ -6,7 +6,7 @@ import { fetchPortalDashboard, fetchPortalDashboardData, fetchPortalWidgetData }
 import { rateLimitMessage, RequestRejected } from '../../../shared/api/problem'
 import ChartWidget from '../../dashboard/components/ChartWidget.vue'
 import DashboardGrid from '../../dashboard/components/DashboardGrid.vue'
-import { ENTITY_DETAILS_ENABLED } from '../../../shared/components/EntityName.vue'
+import { ENTITY_DETAILS_ENABLED, PORTAL_ENTITY_LINK } from '../../../shared/components/EntityName.vue'
 import KpiWidget from '../../dashboard/components/KpiWidget.vue'
 import TableWidget from '../../dashboard/components/TableWidget.vue'
 import TextWidget from '../../dashboard/components/TextWidget.vue'
@@ -19,6 +19,8 @@ import { refreshSession, session } from '../../../shared/state/session'
 const props = defineProps<{ id: string; fetchFn?: typeof fetch }>()
 // the portal has no "Show details" (design D2 of us-066-lineage-view)
 provide(ENTITY_DETAILS_ENABLED, false)
+// its entity names link to the portal view of the entity (SCR-051, design D4 of us-071-portal-entity-view)
+provide(PORTAL_ENTITY_LINK, true)
 const { t, locale } = useI18n()
 
 const config = ref<DashboardConfig>()

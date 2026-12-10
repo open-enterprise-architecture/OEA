@@ -28,6 +28,9 @@ public class EntityViews {
 	/** The channel of the override audit of {@link #details}. */
 	public static final String CHANNEL = "entity-details";
 
+	/** The channel of the override audit of the details in the web portal. */
+	public static final String PORTAL_CHANNEL = "portal-entity-details";
+
 	/** The channel of the override audit of the details in the state of a solution. */
 	public static final String SOLUTION_CHANNEL = "solution-entity-details";
 
@@ -53,6 +56,16 @@ public class EntityViews {
 		this.permissions = permissions;
 	}
 
+	/**
+	 * Who reads: the work area, where holders of {@code entity:restore} also read a deleted entity, or the web
+	 * portal, which shows the current state only and answers 404 for a deleted entity to everyone.
+	 */
+	public enum Reach {
+
+		WORK_AREA, PORTAL
+
+	}
+
 	/** A metatype with its name and abbreviation. */
 	public record Type(UUID id, String name, String abbreviation) {
 	}
@@ -67,7 +80,7 @@ public class EntityViews {
 
 	/** The details of an entity. */
 	public record Details(int id, String name, String description, Type metatype, boolean connection, int version,
-			List<EntityValueRead.Value> properties, List<String> missingMandatory, boolean deleted, Instant deletedAt,
+			Instant changedAt, List<EntityValueRead.Value> properties, List<String> missingMandatory, boolean deleted, Instant deletedAt,
 			End source, End target, List<ConnectionCount> connectionCounts, int diagramCount) {
 	}
 
@@ -106,12 +119,18 @@ public class EntityViews {
 	 */
 	@Transactional(readOnly = true)
 	public Details details(OeaPrincipal principal, int id) {
-		EntityViewStore.Head head = visible(principal, id);
+		return details(principal, id, Reach.WORK_AREA);
+	}
+
+	/** As {@link #details(OeaPrincipal, int)}; with {@link Reach#PORTAL} a deleted entity answers 404 to everyone. */
+	@Transactional(readOnly = true)
+	public Details details(OeaPrincipal principal, int id, Reach reach) {
+		EntityViewStore.Head head = visible(principal, id, reach);
 		PropertyAccess.Snapshot snapshot = this.access.of(principal);
 		EntityValueRead.Read read = this.valueRead.read(snapshot, id);
 		List<String> missing = this.valueRead.missingMandatory(Map.of(id, head.metatypeId()))
 			.getOrDefault(id, List.of());
-		this.valueRead.audit(principal, CHANNEL, "entity", Integer.toString(id), read, id);
+		this.valueRead.audit(principal, (reach == Reach.PORTAL) ? PORTAL_CHANNEL : CHANNEL, "entity", Integer.toString(id), read, id);
 		End source = null;
 		End target = null;
 		if (head.connection()) {
@@ -122,7 +141,7 @@ public class EntityViews {
 			}
 		}
 		return new Details(head.id(), head.name(), head.description(), type(head), head.connection(), head.version(),
-				read.values(), missing, head.deletedAt() != null, head.deletedAt(), source, target, counts(id),
+				head.changedAt(), read.values(), missing, head.deletedAt() != null, head.deletedAt(), source, target, counts(id),
 				diagramCount(id, head.connection()));
 	}
 
@@ -151,7 +170,14 @@ public class EntityViews {
 	@Transactional(readOnly = true)
 	public ConnectionPage connections(OeaPrincipal principal, int id, UUID metatypeId, boolean outgoing, int page,
 			int pageSize, String cursor) {
-		visible(principal, id);
+		return connections(principal, id, metatypeId, outgoing, page, pageSize, cursor, Reach.WORK_AREA);
+	}
+
+	/** As above; with {@link Reach#PORTAL} a deleted entity answers 404 to everyone. */
+	@Transactional(readOnly = true)
+	public ConnectionPage connections(OeaPrincipal principal, int id, UUID metatypeId, boolean outgoing, int page,
+			int pageSize, String cursor, Reach reach) {
+		visible(principal, id, reach);
 		requireConnectionMetatype(metatypeId);
 		String fingerprint = fingerprint("entity-connections", id, metatypeId, outgoing, pageSize, null);
 		EntityCursors.Position after = EntityCursors.position(cursor, fingerprint, page);
@@ -240,8 +266,14 @@ public class EntityViews {
 	 * @throws NoSuchElementException for an unknown entity, and a deleted one without {@code entity:restore} (404)
 	 */
 	public EntityViewStore.Head visible(OeaPrincipal principal, int id) {
+		return visible(principal, id, Reach.WORK_AREA);
+	}
+
+	/** As {@link #visible(OeaPrincipal, int)}; the portal reads no deleted entity, whatever the permissions. */
+	public EntityViewStore.Head visible(OeaPrincipal principal, int id, Reach reach) {
 		EntityViewStore.Head head = this.store.head(id).orElseThrow(() -> new NoSuchElementException("entity " + id));
-		if (head.deletedAt() != null && !this.permissions.permissions(principal).contains("entity:restore")) {
+		if (head.deletedAt() != null && (reach == Reach.PORTAL
+				|| !this.permissions.permissions(principal).contains("entity:restore"))) {
 			throw new NoSuchElementException("entity " + id);
 		}
 		return head;
