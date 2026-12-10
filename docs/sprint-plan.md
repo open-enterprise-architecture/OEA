@@ -92,11 +92,12 @@ create → capture delta → detect conflict → plateau → history → restore
 
 ## Milestone 5 — v1.x (after v1.0)
 
-**Goal:** Real-time collaboration on the diagrams of milestone 3 ([UC-24](../requirements/use-cases/UC-24-collaborate-in-real-time.md), priority *should*, owner request of 2026-10-28)
+**Goal:** Real-time collaboration on the diagrams of milestone 3 ([UC-24](../requirements/use-cases/UC-24-collaborate-in-real-time.md), priority *should*, owner request of 2026-10-28) and the synchronization of Draw.io labels with entity names ([US-077](../requirements/user-stories/US-077-embed-drawio-diagram.md) v2.0, owner decision 2026-12-10)
 
 | Sprint | UC | Content | SP |
 |--------|----|--------|----|
 | **S22** | UC-24 | Spike for client rebase and latency (ADR-047), collaboration session (WebSocket), presence and pointers, live changes, co-editing with operation log and versions per author, sticky notes, comment threads, checkpoints (REQ-197 to REQ-204); stories are cut when the package is planned | ~40 (estimate, complexity xl) |
+| **S23** | UC-09 (US-077 v2.0) | Draw.io v2.0: shape labels chosen through the entity search of Draw.io labels (S20 change 2b) keep the reference to the entity and follow its renames, instead of holding a plain name (US-077 "Out of Scope", REQ-070 Draw.io context); the storage of the reference in the diagram, the update on rename or on opening, and the behavior in solution documents are cut when the package is planned (owner decision 2026-12-10: planned at the end, after S22) | ~8 (estimate) |
 
 UC-24 needs diagrams (UC-10, UC-12, S15–S17) and the version history (UC-14, S12); it can start after milestone 3 if the owner wants it before the SHOULD features of milestone 4.
 
@@ -110,7 +111,7 @@ UC-24 needs diagrams (UC-10, UC-12, S15–S17) and the version history (UC-14, S
 | Core platform | S9–S14 | Catalog complete + solution lifecycle | UC-06, UC-11, UC-14, UC-21 | — |
 | EA views | S15–S18 | Navigation + dashboard + processes | UC-10, UC-12, UC-13 | UC-07, UC-08 |
 | SHOULD features | S19–S21 | Arc42 + continuum + TRM | — | UC-09, UC-17, UC-18, UC-19, UC-20 |
-| v1.x | S22 | Real-time collaboration | — | UC-24 |
+| v1.x | S22–S23 | Real-time collaboration, Draw.io label synchronization | — | UC-24, UC-09 |
 
 ---
 

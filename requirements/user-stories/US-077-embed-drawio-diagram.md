@@ -39,5 +39,5 @@ Realigned on 2026-12-05 to change `us-078-plantuml-drawio` (owner decisions 2026
 
 ## Out of Scope
 
-- Automatic synchronization of shape labels with OEA entity names on rename (v2.0)
+- Automatic synchronization of shape labels with OEA entity names on rename (v2.0, planned in S23 of the [sprint plan](../../docs/sprint-plan.md))
 - Import of existing `.drawio` files as file upload (separate feature)

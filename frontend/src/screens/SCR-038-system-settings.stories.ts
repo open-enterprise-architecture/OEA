@@ -10,7 +10,7 @@ import { backend, me, problem } from '../test/systemSettings'
 // "Diagram rendering" for holders of `settings:manage` – the PlantUML server URL with its allowed internal hosts, the
 // Draw.io editor URL, a "Test connection" for each, "Save" and the dialog for a stale version (docs/screens/SCREENS.md).
 // The section "Spell checking" (change us-082-spell-checking) follows it: the LanguageTool server URL, its allowed hosts, the
-// notice that chapter text is sent to the server, "Test connection" and "Save". The first story is the screen image.
+// notice that chapter text, descriptions and free-text properties are sent to the server, "Test connection" and "Save". The first story is the screen image.
 
 const SPELL = { languageToolUrl: 'http://languagetool:8010', allowedHosts: ['languagetool'] }
 const CONFIGURED = { plantumlServerUrl: 'http://plantuml:8080', allowedHosts: ['plantuml'], drawioEditorUrl: 'https://drawio.example.org', drawioEntitySearch: false }
@@ -159,7 +159,7 @@ export const SpellChecking: Story = {
     await expect(await canvas.findByRole('heading', { name: 'Spell checking' })).toBeInTheDocument()
     await expect(await canvas.findByTestId('spell-url')).toHaveValue('http://languagetool:8010')
     await expect(canvas.getAllByTestId('spell-host-item')).toHaveLength(1)
-    await expect(canvas.getByTestId('spell-notice')).toHaveTextContent('chapters you edit is sent to this server')
+    await expect(canvas.getByTestId('spell-notice')).toHaveTextContent('descriptions and free-text properties you enter is sent to this server')
     await expect(canvas.getByTestId('spell-test')).toBeEnabled()
     await expect(canvas.getByTestId('spell-save')).toBeDisabled()
   },

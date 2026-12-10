@@ -4,7 +4,7 @@ title: Spell checking in the WYSIWYG editor
 type: functional
 priority: could
 status: accepted
-version: 0.2.0
+version: 0.3.0
 use_case: UC-09
 created: 2026-06-26
 last_updated: 2026-12-10
@@ -17,7 +17,7 @@ author: requirements-engineer
 
 The WYSIWYG editors of OEA support spell checking. The base function uses the browser-native spellcheck (no implementation effort). Optionally, a LanguageTool server can be configured for extended grammar and style checking.
 
-Scope (owner decision 2026-12-10): the chapter editor (Arc42 chapters) carries both functions in the change `us-082-spell-checking`. Entity descriptions and free-text properties are plain text fields, which the browser already checks (`spellcheck` is on by default for text fields); they get the LanguageTool check as well, in the change `us-082-spell-checking-text-fields`, which reuses the endpoint, the settings and the preferences of this change.
+Scope (owner decision 2026-12-10): the chapter editor (Arc42 chapters) carries both functions in the change `us-082-spell-checking`. Entity descriptions and free-text properties are plain text fields, which the browser checks by itself (`spellcheck` is on by default for text fields); they get the LanguageTool check as well, in the change `us-082-spell-checking-text-fields`, which reuses the endpoint, the settings and the preferences of this change: the entity description and each free-text property (data type `text`, not entered as tags) in the details panel of a diagram and in the dialogs of a new and a modified entity delta. The preferences are also on the profile page.
 
 ## Acceptance Criteria
 
@@ -34,7 +34,7 @@ Scope (owner decision 2026-12-10): the chapter editor (Arc42 chapters) carries b
 
 **AC3** (LanguageTool configurable):
 
-- Admin with `settings:manage` can set `languageToolUrl` and its allowed internal hosts in the system settings (e.g., `http://languagetool:8010`, host `languagetool`), with a connection test; an external `https` server is possible (audited, with the notice that chapter text is sent to it)
+- Admin with `settings:manage` can set `languageToolUrl` and its allowed internal hosts in the system settings (e.g., `http://languagetool:8010`, host `languagetool`), with a connection test; an external `https` server is possible (audited, with the notice that chapter text, entity descriptions and free-text properties are sent to it)
 - If configured: editor sends text to the LanguageTool API (through the backend, which applies the outbound request controls of REQ-178) and displays errors with colored underlining
 - Click on an underlined word → popup with correction suggestions; click on a suggestion → replaces text
 
@@ -69,9 +69,9 @@ Scope (owner decision 2026-12-10): the chapter editor (Arc42 chapters) carries b
 ## Implementation
 
 - ADR(s): –
-- Implemented by: OpenSpec change `us-082-spell-checking` (S20) for the chapter editor; the plain text fields follow with `us-082-spell-checking-text-fields`
-- Tests: `SpellCheckingTests`, `LanguageToolClientTests`, `SpellCheckingMigrationTests`, `OutboundHttpTests`, the feature `spell-checking.feature`, the specs of the plugin `spellCheck.spec.ts`, of the chapter editor and of the section of SCR-038, the stories of SCR-038 and SCR-069
-- Verification status: verified for the chapter editor (descriptions and free-text properties outstanding)
+- Implemented by: OpenSpec change `us-082-spell-checking` (S20) for the chapter editor and `us-082-spell-checking-text-fields` (S20) for the entity description and free-text properties
+- Tests: `SpellCheckingTests`, `LanguageToolClientTests`, `SpellCheckingMigrationTests`, `OutboundHttpTests`, the feature `spell-checking.feature`, the specs of the plugin `spellCheck.spec.ts`, of the chapter editor and of the section of SCR-038, the stories of SCR-005, SCR-021, SCR-038, SCR-061 and SCR-069; for the text fields the specs `spellScheduler.spec.ts`, `SpellTextarea.spec.ts`, `SpellSuggestionPanel.spec.ts`, `SolutionSpellChecking.spec.ts` and `ProfilePage.spell.spec.ts`
+- Verification status: verified (chapter editor, entity descriptions and free-text properties)
 
 ## Change History
 
@@ -79,3 +79,4 @@ Scope (owner decision 2026-12-10): the chapter editor (Arc42 chapters) carries b
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-10 | fullstack-engineer | Scope split (chapter editor now, plain text fields in `us-082-spell-checking-text-fields`); the idle pause is "after 500 ms"; language codes `en-US`, `en-GB`, `de-DE`, `de-AT`, `de-CH`, `fr`, `it`; the image is the pinned community image instead of `languagetool/languagetool`; AC2 complemented by the `lang` attribute; external `https` servers allowed as with PlantUML |
+| 0.3.0 | 2026-12-10 | fullstack-engineer | Scope realigned: entity descriptions and free-text properties get the LanguageTool check (`us-082-spell-checking-text-fields`); AC3 notice names descriptions and free-text properties; the preferences are also on the profile page; verification complete |

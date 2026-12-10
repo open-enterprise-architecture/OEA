@@ -2,6 +2,7 @@ import ui from '@nuxt/ui/vue-plugin'
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import type { PropertyMapping } from '../../metamodel/api/metamodel'
+import SpellTextarea from '../../documentation/components/SpellTextarea.vue'
 import PropertyInput from './PropertyInput.vue'
 
 // The input of one property value by its data type, shared by SCR-061 and the details panel of SCR-021
@@ -129,5 +130,16 @@ describe('PropertyInput', () => {
     it('stays a text area for other properties and screens', () => {
       expect(mountInput('text', { modelValue: 'a\nb' }).find('textarea').exists()).toBe(true)
     })
+  })
+
+  it('checks the spelling of a text property, not of one entered as tags and not of a string or url property', () => {
+    expect(mountInput('text').findComponent(SpellTextarea).exists()).toBe(true)
+    expect(mountInput('text', { tags: true }).findComponent(SpellTextarea).exists()).toBe(false)
+    expect(mountInput('string').findComponent(SpellTextarea).exists()).toBe(false)
+    expect(mountInput('url').findComponent(SpellTextarea).exists()).toBe(false)
+  })
+
+  it('does not check a disabled text property', () => {
+    expect(mountInput('text', { disabled: true }).get('textarea').attributes('disabled')).toBeDefined()
   })
 })

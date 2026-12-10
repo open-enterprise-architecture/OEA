@@ -12,7 +12,7 @@ import { rateLimitMessage, type Rejection } from '../../../shared/api/problem'
 
 // The section "Spell checking" of SCR-038 (design D1 of us-082-spell-checking; US-082, REQ-080 AC3 AC6): the LanguageTool
 // server URL with its allowed internal hosts, "Test connection" (in the backend, also for an unsaved URL), "Save" with the
-// version of the `ETag`, the dialog for a stale version and the notice that chapter text is sent to the server. Shown to
+// version of the `ETag`, the dialog for a stale version and the notice that chapter text, descriptions and free-text properties are sent to the server. Shown to
 // holders of `settings:manage` only (the page decides).
 const props = defineProps<{ fetchFn?: typeof fetch }>()
 const { t } = useI18n()

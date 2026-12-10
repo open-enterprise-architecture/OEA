@@ -36,7 +36,7 @@ describe('SpellCheckingSection', () => {
     expect((section.get(id('spell-url')).element as HTMLInputElement).value).toBe('http://languagetool:8010')
     expect(section.findAll(id('spell-host-item')).map((item) => item.text())).toEqual(['languagetool'])
     expect(section.find(id('spell-test')).exists()).toBe(true)
-    expect(section.get(id('spell-notice')).text()).toContain('chapters you edit is sent to this server')
+    expect(section.get(id('spell-notice')).text()).toContain('descriptions and free-text properties you enter is sent to this server')
     expect(section.get(id('spell-manual')).attributes('href')).toContain('/administration/spell-checking')
   })
 

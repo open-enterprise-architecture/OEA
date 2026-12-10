@@ -6,6 +6,8 @@ import EntityDetailsModal from '../src/features/entity/components/EntityDetailsM
 import { detailsState } from '../src/shared/state/entityDetails'
 import { i18n, setLanguage } from '../src/i18n'
 import { clearLabels } from '../src/i18n/labels'
+import { resetCapabilities } from '../src/features/documentation/state/rendering/capabilities'
+import { resetSpellScheduler } from '../src/features/documentation/state/spellScheduler'
 import '../src/style.css'
 
 setup((app) => {
@@ -28,6 +30,9 @@ const preview: Preview = {
       // every story starts in English without metamodel labels; a story may switch the language
       setLanguage('en')
       clearLabels()
+      // the capabilities and the spell checking scheduler are read again by every story (us-082-spell-checking-text-fields)
+      resetCapabilities()
+      resetSpellScheduler()
       // the one details modal of the application (SCR-012), opened by "Show details" in every story
       detailsState.stack = []
       detailsState.fetchFn = undefined

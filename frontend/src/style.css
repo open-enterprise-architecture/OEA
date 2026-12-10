@@ -1,3 +1,22 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 @import "./design-tokens/colors.css";
+
+/* The underlines of the spell checking in the chapter editor and in the text fields (design D1 of
+   us-082-spell-checking-text-fields): the colour is not the only signal, the suggestion panel names the category */
+.oea-spell {
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.oea-spell-spelling {
+  text-decoration-color: var(--ui-error);
+}
+.oea-spell-grammar {
+  text-decoration-color: var(--ui-info);
+}
+.oea-spell-style {
+  text-decoration-color: var(--ui-text-dimmed);
+}

@@ -10,6 +10,7 @@ import { fetchMetatype, type PropertyMapping } from '../../metamodel/api/metamod
 import { CANVAS_LIMITS } from '../api/diagramView'
 import type { components } from '../../../shared/api/generated/schema'
 import EntityName from '../../../shared/components/EntityName.vue'
+import SpellTextarea from '../../documentation/components/SpellTextarea.vue'
 import PropertyInput, { type ReferenceChoice } from '../../entity/components/PropertyInput.vue'
 import PropertyValueText from '../../../shared/components/PropertyValueText.vue'
 import type { AssignmentField, ShownAssignment } from '../state/assignments'
@@ -214,7 +215,7 @@ const metatypeName = computed(() => details.value?.metatype.name ?? '')
         <p v-else data-testid="details-name-text">{{ name }}</p>
       </UFormField>
       <UFormField :label="t('diagrams.details.description')" :error="error('description')" data-testid="details-field-description">
-        <UTextarea
+        <SpellTextarea
           v-if="canEdit"
           :model-value="description"
           class="w-full"
@@ -222,6 +223,7 @@ const metatypeName = computed(() => details.value?.metatype.name ?? '')
           :maxlength="CANVAS_LIMITS.entityDescription"
           autoresize
           :highlight="!!error('description')"
+          :fetch-fn="fetchFn"
           data-testid="details-description"
           @update:model-value="(value: string | undefined) => setDescription(String(value ?? ''))"
         />
@@ -289,6 +291,7 @@ const metatypeName = computed(() => details.value?.metatype.name ?? '')
           :search-references="searchFor(mapping)"
           :selected-label="display(stored(mapping.propertyDefinition.id))"
           :tags="mapping.propertyDefinition.id === AFFECTED_ATTRIBUTES_ID"
+          :fetch-fn="fetchFn"
           @tag-refused="(reason: TagRefusal | undefined) => (tagRefusal = reason)"
           :invalid="!!error(mapping.propertyDefinition.id)"
           @update:model-value="(value: string | undefined) => setValue(mapping.propertyDefinition.id, value)"

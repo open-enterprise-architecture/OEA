@@ -11,6 +11,7 @@ import type {
   SolutionLandscapeEntry,
   SolutionOpenIssue,
 } from '../features/solution/api/solutions'
+import { renderingApi } from './rendering'
 import type { DocumentationConflictRef, SolutionDocumentSummary } from '../features/documentation/api/solutionDocumentation'
 
 // A fake backend for SCR-060 and SCR-061 (us-038-create-solution, us-039-solution-baseline,
@@ -203,6 +204,10 @@ export const APPLICATION_MAPPINGS = [
   mapping(LIVE, 'Live', 'boolean', 'optional', 5),
   mapping(COST, 'Cost', 'integer', 'optional', 6),
 ]
+
+/** The free-text property "Notes", offered on the application with the option `textProperty` of `solutionApi`. */
+export const NOTES = '7b000000-0000-4000-8000-000000000007'
+const NOTES_MAPPING = mapping(NOTES, 'Notes', 'text', 'optional', 7)
 
 function newDelta(id: string, name: string, metatypeId: string, description: string | null = null): SolutionDelta {
   const metatypeName = METATYPES.find((candidate) => candidate.id === metatypeId)!.name
@@ -515,6 +520,10 @@ export function solutionApi(
     staleOnce?: boolean
     /** every edit, removal and resolution of a delta is answered with 428, as if the client had sent no If-Match */
     answer428?: boolean
+    /** a LanguageTool server is configured: the text fields underline what the stub finds (us-082-spell-checking-text-fields) */
+    spellChecking?: boolean
+    /** the application has the free-text property "Notes" as well */
+    textProperty?: boolean
   } = {},
 ): SolutionApi {
   // copies: a go-live changes the status of its solution
@@ -715,6 +724,10 @@ export function solutionApi(
   const fetchFn: typeof fetch = async (input, init) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost')
     const method = init?.method ?? 'GET'
+    // the capabilities and the spell check of the text fields (us-082-spell-checking-text-fields)
+    if (url.pathname === '/api/v1/rendering/capabilities' || url.pathname === '/api/v1/documentation/spell-check') {
+      return renderingApi({ spellChecking: options.spellChecking ?? false })(input, init)
+    }
     if (url.pathname === '/api/v1/me') {
       return json(options.me ?? ME_SOLUTION_ARCHITECT)
     }
@@ -741,7 +754,7 @@ export function solutionApi(
     const metatypeDetail = /^\/api\/v1\/metamodel\/metatypes\/([^/]+)$/.exec(url.pathname)
     if (metatypeDetail) {
       const found = METATYPES.find((candidate) => candidate.id === decodeURIComponent(metatypeDetail[1]!))
-      return found ? json({ ...found, propertyMappings: found.id === APPLICATION ? APPLICATION_MAPPINGS : [] }) : json(problem(404), 404)
+      return found ? json({ ...found, propertyMappings: found.id === APPLICATION ? [...APPLICATION_MAPPINGS, ...(options.textProperty ? [NOTES_MAPPING] : [])] : [] }) : json(problem(404), 404)
     }
     const deltaList = /^\/api\/v1\/solutions\/([^/]+)\/deltas$/.exec(url.pathname)
     if (deltaList && method === 'GET') {

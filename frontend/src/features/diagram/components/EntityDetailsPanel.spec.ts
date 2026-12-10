@@ -1,9 +1,11 @@
 import ui from '@nuxt/ui/vue-plugin'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { resetCapabilities } from '../../documentation/state/rendering/capabilities'
 import { diagramApi, diagramView, ME_DIAGRAM_READER, ME_DIAGRAM_WRITER, METATYPE_PROCESS, PROP_HOSTED_ON, PROP_INVESTMENT, PROP_OWNER, PROP_STATUS, shape, type DiagramApiOptions } from '../../../test/diagrams'
 import { testRouter } from '../../../test/router'
 import PropertyInput from '../../entity/components/PropertyInput.vue'
+import SpellTextarea from '../../documentation/components/SpellTextarea.vue'
 import { fromView, placeNew, type CanvasShape, type EntityEdit } from '../state/canvasModel'
 import EntityDetailsPanel from './EntityDetailsPanel.vue'
 
@@ -158,5 +160,54 @@ describe('EntityDetailsPanel', () => {
     mounted.push(unreachable)
     await flushPromises()
     expect(unreachable.find('[data-testid="details-failure"]').exists()).toBe(true)
+  })
+})
+
+describe('EntityDetailsPanel spell checking', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    resetCapabilities()
+  })
+  afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount())
+    document.body.innerHTML = ''
+    vi.useRealTimers()
+  })
+
+  const settle = async () => {
+    await flushPromises()
+    await vi.advanceTimersByTimeAsync(600)
+    await flushPromises()
+  }
+
+  it('checks the description with the check of the instance and underlines what the server finds', async () => {
+    const recorded: { path: string; init?: RequestInit }[] = []
+    const { wrapper } = await mountPanel({ edit: { version: 4, description: 'Ein Fehlr', properties: {} } }, { spellChecking: true, recorded })
+    expect(wrapper.findComponent(SpellTextarea).exists()).toBe(true)
+    await settle()
+    expect(recorded.filter((request) => request.path === '/api/v1/documentation/spell-check')).toHaveLength(1)
+    expect([...document.querySelectorAll('.oea-spell-spelling')].map((element) => element.textContent)).toEqual(['Fehlr'])
+  })
+
+  it('takes a description of 2000 characters and not one of 2001 (maxlength)', async () => {
+    const { wrapper } = await mountPanel()
+    expect(wrapper.get('[data-testid="details-description"]').attributes('maxlength')).toBe('2000')
+  })
+
+  it('sends no check from a read-only panel, which has no input', async () => {
+    const recorded: { path: string; init?: RequestInit }[] = []
+    const { wrapper } = await mountPanel({ editable: false }, { me: ME_DIAGRAM_READER, spellChecking: true, recorded })
+    await settle()
+    expect(wrapper.findComponent(SpellTextarea).exists()).toBe(false)
+    expect(recorded.filter((request) => request.path === '/api/v1/documentation/spell-check')).toEqual([])
+  })
+
+  it('does not check a string property', async () => {
+    const recorded: { path: string; init?: RequestInit }[] = []
+    await mountPanel({ edit: { version: 4, properties: { [PROP_STATUS]: 'Fehlr' } } }, { spellChecking: true, recorded })
+    await settle()
+    // only the description is sent
+    const texts = recorded.filter((request) => request.path === '/api/v1/documentation/spell-check').map((request) => (JSON.parse(String(request.init?.body)) as { text: string }).text)
+    expect(texts).toEqual(['Core ERP for finance and logistics'])
   })
 })

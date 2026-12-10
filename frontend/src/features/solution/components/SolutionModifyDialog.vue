@@ -12,6 +12,7 @@ import {
   type SolutionDeltaValue,
   type SolutionLandscapeEntity,
 } from '../api/solutions'
+import SpellTextarea from '../../documentation/components/SpellTextarea.vue'
 import PropertyInput, { type ReferenceChoice } from '../../entity/components/PropertyInput.vue'
 import StaleVersionNotice from '../../../shared/components/StaleVersionNotice.vue'
 
@@ -173,7 +174,7 @@ async function save() {
         <p class="text-sm text-muted" data-testid="modify-current">
           {{ t('solutions.deltas.modify.current', { value: entity.description || t('solutions.deltas.modify.noValue') }) }}
         </p>
-        <UTextarea v-model="description" data-testid="modify-description" class="w-full" :rows="2" :maxlength="DESCRIPTION_MAX" autoresize />
+        <SpellTextarea v-model="description" data-testid="modify-description" class="w-full" :rows="2" :maxlength="DESCRIPTION_MAX" autoresize :fetch-fn="fetchFn" />
       </UFormField>
       <UFormField
         v-for="mapping in mappings"
@@ -190,6 +191,7 @@ async function save() {
           v-model="values[mapping.propertyDefinition.id]"
           :mapping="mapping"
           :search-references="searchBaseline(mapping)"
+          :fetch-fn="fetchFn"
         />
       </UFormField>
     </template>

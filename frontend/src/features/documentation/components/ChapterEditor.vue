@@ -20,6 +20,7 @@ import { session } from '../../../shared/state/session'
 import DrawioEditorModal from './DrawioEditorModal.vue'
 import InsertDiagramDialog from './InsertDiagramDialog.vue'
 import MarkdownView from './MarkdownView.vue'
+import SpellSuggestionPanel from './SpellSuggestionPanel.vue'
 
 // The chapter editor of SCR-069 (design D7 of us-071-entity-documentation; REQ-068): the editor of Nuxt UI (TipTap) over
 // the Markdown of the chapter, with headings H1 to H4, lists, tables, links, bold, italic, inline code and code blocks with
@@ -84,7 +85,7 @@ const mention = entityMentionExtensions(
 const toast = useToast()
 const spellSuggestion = ref<SpellSuggestionState>()
 const spellFailed = ref(false)
-const spellPopover = ref<HTMLElement>()
+const spellPopover = ref<InstanceType<typeof SpellSuggestionPanel>>()
 const spell = spellCheckExtension({
   active: () => props.editable && !preview.value && capabilities.spellChecking && spellPreferences().enabled,
   browser: () => spellPreferences().enabled,
@@ -115,7 +116,7 @@ watch([() => capabilities.spellChecking, () => props.editable], () => spell.hand
 watch(spellSuggestion, async (state) => {
   if (!state) return
   await nextTick()
-  spellPopover.value?.querySelector('button')?.focus()
+  spellPopover.value?.focusFirst()
 })
 
 const spellPreferencesNow = computed(() => spellPreferences())
@@ -391,49 +392,16 @@ defineExpose({ editor })
         <span class="ms-auto shrink-0 text-xs text-toned">{{ item.entityId !== null ? `#${item.entityId}` : t('documentation.mention.proposed') }}</span>
       </li>
     </ul>
-    <div
+    <SpellSuggestionPanel
       v-if="spellSuggestion && !preview"
       ref="spellPopover"
-      class="fixed z-50 flex w-72 flex-col gap-2 rounded-md border border-default bg-default p-3 shadow-lg"
-      role="dialog"
-      :aria-label="t('documentation.spell.popover')"
+      class="fixed"
+      :state="spellSuggestion"
       :style="{ left: `${spellSuggestion.rect?.left ?? 0}px`, top: `${(spellSuggestion.rect?.bottom ?? 0) + 4}px` }"
-      data-testid="spell-popover"
-      @keydown.esc.prevent.stop="closeSpell()"
-    >
-      <p class="text-xs font-medium uppercase text-muted" data-testid="spell-category">{{ t(`documentation.spell.category.${spellSuggestion.category}`) }}</p>
-      <p class="text-sm" data-testid="spell-message">{{ spellSuggestion.message }}</p>
-      <ul v-if="spellSuggestion.suggestions.length > 0" class="flex flex-wrap gap-1" :aria-label="t('documentation.spell.suggestions')">
-        <li v-for="suggestion in spellSuggestion.suggestions" :key="suggestion">
-          <UButton size="xs" color="primary" variant="soft" :label="suggestion" data-testid="spell-suggestion" @click="applySpell(suggestion)" />
-        </li>
-      </ul>
-      <p v-else class="text-sm text-muted" data-testid="spell-no-suggestion">{{ t('documentation.spell.noSuggestions') }}</p>
-      <div class="flex justify-end">
-        <UButton size="xs" color="neutral" variant="ghost" :label="t('documentation.spell.ignore')" data-testid="spell-ignore" @click="spellSuggestion.ignore()" />
-      </div>
-    </div>
+      @apply="applySpell"
+      @close="closeSpell()"
+    />
     <InsertDiagramDialog v-model:open="diagramOpen" :fetch-fn="fetchFn" @pick="insertDiagram" />
     <DrawioEditorModal v-if="canInsertDrawio && capabilities.drawioEditorUrl" v-model:open="drawioOpen" :editor-url="capabilities.drawioEditorUrl" xml="" :accept="acceptInserted" :search="mentionSearch" @save="saveInserted" />
   </div>
 </template>
-
-<style>
-/* The underlines of the spell checking (design D6 of us-082-spell-checking): the colour is not the only signal, the popover names the category */
-.oea-spell {
-  text-decoration-line: underline;
-  text-decoration-style: wavy;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.oea-spell-spelling {
-  text-decoration-color: var(--ui-error);
-}
-.oea-spell-grammar {
-  text-decoration-color: var(--ui-info);
-}
-.oea-spell-style {
-  text-decoration-color: var(--ui-text-dimmed);
-}
-</style>
