@@ -28,6 +28,12 @@
           "name": "Not Found",
           "description": "A deleted or unknown entity shows the notice with a link back to the portal.",
           "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-051-portal-entity--documentation": {
+          "id": "screens-scr-051-portal-entity--documentation",
+          "name": "Documentation",
+          "description": "The tab \"Documentation\": the chapter tree, the selected chapter with a Mermaid and a PlantUML diagram, an embedded OEA diagram, a chapter reference and a mention that links to its portal view; nothing edits.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
         }
       }
     }
