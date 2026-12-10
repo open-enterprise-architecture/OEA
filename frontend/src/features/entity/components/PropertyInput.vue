@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import type { PropertyMapping } from '../../metamodel/api/metamodel'
+import SpellTextarea from '../../documentation/components/SpellTextarea.vue'
 import { joinTags, MAX_TAG_LENGTH, MAX_TAGS, normalizeTags, splitTags, type TagRefusal } from '../../diagram/state/dataObjects'
 
 /** A candidate of a reference: the name shown and the ID of the entity as text. */
@@ -24,6 +25,8 @@ const props = defineProps<{
   invalid?: boolean
   /** a text of one entry per line is edited as tags: at most 50, each of 1 to 100 characters (us-083-bpmn-data-objects D5) */
   tags?: boolean
+  /** the fetch of the spell check of a text property (US-082) */
+  fetchFn?: typeof fetch
 }>()
 const model = defineModel<string>()
 const emit = defineEmits<{ tagRefused: [reason: TagRefusal | undefined] }>()
@@ -77,7 +80,7 @@ onMounted(() => {
       @invalid="emit('tagRefused', 'count')"
     />
   </div>
-  <UTextarea v-else-if="props.mapping.propertyDefinition.dataType === 'text'" v-model="model" class="w-full" :rows="2" autoresize :disabled="disabled" :highlight="invalid" />
+  <SpellTextarea v-else-if="props.mapping.propertyDefinition.dataType === 'text'" v-model="model" class="w-full" :rows="2" autoresize :disabled="disabled" :highlight="invalid" :fetch-fn="fetchFn" data-testid="property-text" />
   <UInput
     v-else-if="props.mapping.propertyDefinition.dataType === 'integer'"
     :model-value="model"

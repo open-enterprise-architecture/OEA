@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useToast } from '@nuxt/ui/composables/useToast'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { listOwnSecondFactors, removeOwnSecondFactor, updateOwnLanguage, type SecondFactor } from '../../../shared/api/session'
 import { LANGUAGES, type Language } from '../../../i18n'
+import { SPELL_CHECK_LANGUAGES, type SpellCheckingPreferences, type SpellCheckLanguage } from '../../documentation/api/spellChecking'
+import { automaticSpellLanguage, changeSpellPreferences, spellPreferences } from '../../documentation/state/spellPreferences'
 import { applyLanguage, endSession, refreshSession, session } from '../../../shared/state/session'
 
 // SCR-005 Profile and security settings: GET /me (REQ-003, ADR-032 §7) and the own second factors –
@@ -12,6 +15,7 @@ import { applyLanguage, endSession, refreshSession, session } from '../../../sha
 const props = defineProps<{ fetchFn?: typeof fetch }>()
 const router = useRouter()
 const { t } = useI18n()
+const toast = useToast()
 
 const me = computed(() => session.me)
 
@@ -39,6 +43,22 @@ async function chooseLanguage(value: string) {
     await applyLanguage(props.fetchFn)
   } catch {
     languageFailure.value = t('common.backendUnreachable')
+  }
+}
+
+// the spell checking preferences (design D5 of us-082-spell-checking-text-fields): the same three settings and the same
+// saving as the toolbar of the chapter editor; the system admin account keeps them for the session only
+const AUTOMATIC = 'automatic'
+const spell = computed(() => spellPreferences())
+const spellLanguageItems = computed(() => [
+  { label: t('documentation.spell.automatic', { language: t(`documentation.spell.languages.${automaticSpellLanguage()}`) }), value: AUTOMATIC },
+  ...SPELL_CHECK_LANGUAGES.map((language) => ({ label: t(`documentation.spell.languages.${language}`), value: language })),
+])
+const spellStored = computed(() => me.value?.principal.principalType === 'person')
+
+async function changeSpell(change: Partial<SpellCheckingPreferences>) {
+  if (!(await changeSpellPreferences(change, props.fetchFn))) {
+    toast.add({ title: t('documentation.spell.saveFailed'), color: 'error' })
   }
 }
 
@@ -166,6 +186,32 @@ async function logOut() {
         :title="t('profile.noRole')"
         :description="t('profile.noRoleHint')"
       />
+
+      <section class="flex flex-col gap-3" data-testid="spell-section" aria-labelledby="spell-title">
+        <h2 id="spell-title" class="text-lg font-semibold text-highlighted">{{ t('profile.spell.title') }}</h2>
+        <UAlert v-if="!spellStored" data-testid="spell-not-stored" color="neutral" variant="subtle" :description="t('profile.spell.notStored')" />
+        <USwitch
+          :model-value="spell.enabled"
+          :label="t('profile.spell.check')"
+          data-testid="spell-enabled"
+          @update:model-value="(value: boolean) => changeSpell({ enabled: value })"
+        />
+        <USwitch
+          :model-value="spell.styleHints"
+          :label="t('documentation.spell.styleHints')"
+          data-testid="spell-style-hints"
+          @update:model-value="(value: boolean) => changeSpell({ styleHints: value })"
+        />
+        <UFormField :label="t('documentation.spell.language')">
+          <USelect
+            :model-value="spell.language ?? AUTOMATIC"
+            :items="spellLanguageItems"
+            class="w-64"
+            data-testid="spell-language"
+            @update:model-value="(value: string) => changeSpell({ language: value === AUTOMATIC ? null : (value as SpellCheckLanguage) })"
+          />
+        </UFormField>
+      </section>
 
       <section class="flex flex-col gap-3">
         <h2 class="text-lg font-semibold text-highlighted">{{ t('profile.secondFactors') }}</h2>

@@ -292,6 +292,11 @@
     "secondFactors": "Second factors",
     "sessionConfirmed": "Session confirmed",
     "setUpSecondFactor": "Set up a second factor",
+    "spell": {
+      "check": "Check spelling",
+      "notStored": "Your account has no stored preferences. Changes apply until you reload the page.",
+      "title": "Spell checking"
+    },
     "title": "Profile"
   },
   "secondFactor": {
@@ -2524,7 +2529,7 @@
     },
     "spellChecking": {
       "title": "Spell checking",
-      "description": "The browser checks spelling in the chapter editor. An optional LanguageTool server adds grammar and style checks. Nothing is preconfigured, and without a URL no chapter text leaves the instance.",
+      "description": "The browser checks spelling in the chapter editor and in entity descriptions and free-text properties. An optional LanguageTool server adds grammar and style checks. Nothing is preconfigured, and without a URL no text leaves the instance.",
       "manual": "Manual: Spell checking",
       "url": "LanguageTool server URL",
       "urlHint": "Leave empty to use only the check of the browser.",
@@ -2535,7 +2540,7 @@
       "removeHost": "Remove {host}",
       "noHosts": "No internal host is allowed.",
       "hostsFull": "20 hosts are the maximum.",
-      "notice": "The text of the chapters you edit is sent to this server to be checked. Use a server that you operate yourself, or one you trust with your content.",
+      "notice": "The text of the chapters you edit and of the descriptions and free-text properties you enter is sent to this server to be checked. Use a server that you operate yourself, or one you trust with your content.",
       "test": "Test connection",
       "testing": "Testing …",
       "testOk": "The connection works.",

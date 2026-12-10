@@ -14,6 +14,7 @@ import type {
 import type { Viewpoint } from '../features/metamodel/api/metamodel'
 import { AFFECTED_ATTRIBUTES_ID, COLLECTION_ID, REALIZED_BY_ID } from '../features/diagram/state/dataObjects'
 import type { RecordedRequest } from './fetch'
+import { renderingApi } from './rendering'
 
 /** Test and story data and a fake backend for the diagram screens (US-074, SCR-067, SCR-021). */
 function me(displayName: string, id: number, permissions: string[]) {
@@ -372,6 +373,8 @@ function problem(status: number, type: string, extra: Record<string, unknown> = 
 
 export interface DiagramApiOptions {
   me: unknown
+  /** a LanguageTool server is configured: the text fields underline what the stub finds (us-082-spell-checking-text-fields) */
+  spellChecking?: boolean
   /** the organization model of the instance (`getOrganizationModel`); none answers 404, so that a diagram offers no assignment (us-075-lane-assignments) */
   organization?: unknown
   /** the metatypes `listMetatypes` answers; default none */
@@ -527,6 +530,10 @@ export function diagramApi(options: DiagramApiOptions): DiagramApi {
     const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as Record<string, unknown>) : undefined
     const version = headers['If-Match'] ? Number(headers['If-Match'].replaceAll('"', '')) : undefined
 
+    // the capabilities and the spell check of the text fields (us-082-spell-checking-text-fields)
+    if (path === '/api/v1/rendering/capabilities' || path === '/api/v1/documentation/spell-check') {
+      return renderingApi({ spellChecking: options.spellChecking ?? false })(input, init)
+    }
     if (path === '/api/v1/me') {
       return respond(200, options.me)
     }

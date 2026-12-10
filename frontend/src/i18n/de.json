@@ -292,6 +292,11 @@
     "secondFactors": "Zweite Faktoren",
     "sessionConfirmed": "Sitzung bestätigt",
     "setUpSecondFactor": "Zweiten Faktor einrichten",
+    "spell": {
+      "check": "Rechtschreibung prüfen",
+      "notStored": "Dein Konto hat keine gespeicherten Einstellungen. Änderungen gelten, bis du die Seite neu lädst.",
+      "title": "Rechtschreibprüfung"
+    },
     "title": "Profil"
   },
   "secondFactor": {
@@ -2524,7 +2529,7 @@
     },
     "spellChecking": {
       "title": "Rechtschreibprüfung",
-      "description": "Der Browser prüft die Rechtschreibung im Kapitel-Editor. Ein optionaler LanguageTool-Server ergänzt Grammatik- und Stilprüfung. Nichts ist vorkonfiguriert, und ohne URL verlässt kein Kapiteltext die Instanz.",
+      "description": "Der Browser prüft die Rechtschreibung im Kapitel-Editor sowie in Beschreibungen und Freitext-Eigenschaften von Entitäten. Ein optionaler LanguageTool-Server ergänzt Grammatik- und Stilprüfung. Nichts ist vorkonfiguriert, und ohne URL verlässt kein Text die Instanz.",
       "manual": "Handbuch: Rechtschreibprüfung",
       "url": "URL des LanguageTool-Servers",
       "urlHint": "Leer lassen, um nur die Prüfung des Browsers zu nutzen.",
@@ -2535,7 +2540,7 @@
       "removeHost": "{host} entfernen",
       "noHosts": "Kein interner Host ist erlaubt.",
       "hostsFull": "20 Hosts sind das Maximum.",
-      "notice": "Der Text der Kapitel, die du bearbeitest, wird zur Prüfung an diesen Server gesendet. Nutze einen Server, den du selbst betreibst oder dem du deine Inhalte anvertraust.",
+      "notice": "Der Text der Kapitel, die du bearbeitest, sowie die Beschreibungen und Freitext-Eigenschaften, die du eingibst, werden zur Prüfung an diesen Server gesendet. Nutze einen Server, den du selbst betreibst oder dem du deine Inhalte anvertraust.",
       "test": "Verbindung testen",
       "testing": "Teste …",
       "testOk": "Die Verbindung funktioniert.",

@@ -7,7 +7,7 @@ covers:
 
 # Spell checking
 
-The chapter editor of the [documentation of an entity](../usage/entity-documentation) checks spelling with **the browser**, without any setup. An administrator can add **LanguageTool**, a server that also finds grammar and style problems. It is optional and **not preconfigured**: until an administrator enters a URL, nothing leaves the instance, and only the browser checks.
+The chapter editor of the [documentation of an entity](../usage/entity-documentation), the description and the free-text properties of an entity in the details panel of a diagram, and the dialogs *New entity* and *Modify entity* of a solution check spelling with **the browser**, without any setup. An administrator can add **LanguageTool**, a server that also finds grammar and style problems. It is optional and **not preconfigured**: until an administrator enters a URL, nothing leaves the instance, and only the browser checks.
 
 You need the permission `settings:manage`, which the role `system-admin` has. The page **System settings** (link in the header, route `/admin/settings`) holds the section **Spell checking** below **Diagram rendering**.
 
@@ -60,7 +60,7 @@ With a URL set, the text of the chapters people edit is sent to this server to b
 
 ## Rules for the requests of OEA
 
-The browser never talks to LanguageTool: the backend does, under the same outbound request controls as for PlantUML. The host name is resolved once, when the request is made, and the connection goes only to the addresses checked; a host that resolves to a loopback, link-local, private, unique-local, CGNAT (`100.64.0.0/10`) or cloud metadata address is refused unless it is an allowed host; redirects are not followed; the answer must be JSON of at most 2 MB within 10 seconds. The text and the answer are never logged and not audited. Without a URL, nothing is sent anywhere.
+The browser never talks to LanguageTool: the backend does, under the same outbound request controls as for PlantUML. The host name is resolved once, when the request is made, and the connection goes only to the addresses checked; a host that resolves to a loopback, link-local, private, unique-local, CGNAT (`100.64.0.0/10`) or cloud metadata address is refused unless it is an allowed host; redirects are not followed; the answer must be JSON of at most 2 MB within 10 seconds. **What is sent:** the text of the chapter, and the text of an entity description or a free-text property, once the person who edits it stops typing, and nothing else. The text and the answer are never logged and not audited. Without a URL, nothing is sent anywhere.
 
 ## Through the API
 

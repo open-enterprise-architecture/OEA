@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import ProfilePage from '../features/identity/pages/ProfilePage.vue'
 import { routedFetch } from '../test/fetch'
 
@@ -24,7 +24,7 @@ const FACTORS = [
 ]
 
 function page(me: object, factors: object[]): Story {
-  const fetchFn = routedFetch({ '/api/v1/me': { body: me }, '/api/v1/me/second-factors': { body: factors } })
+  const fetchFn = routedFetch({ '/api/v1/me': { body: me }, '/api/v1/me/second-factors': { body: factors }, '/api/v1/me/preferences/spell-checking': { status: 204, body: null } })
   return {
     render: () => ({
       components: { ProfilePage },
@@ -49,6 +49,20 @@ export const TwoAuthenticators: Story = {
     await expect(await canvas.findAllByTestId('factor-label')).toHaveLength(2)
     // US-140: the language of the user interface, by default that of the browser
     await expect(await canvas.findByTestId('language')).toHaveTextContent('Language of the browser')
+  },
+}
+
+/** The section "Spell checking": the three preferences of the editor toolbar, applied at once (US-082). */
+export const SpellChecking: Story = {
+  ...page(ME, FACTORS),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const section = within(await canvas.findByTestId('spell-section'))
+    await expect(section.getByRole('heading', { name: 'Spell checking' })).toBeInTheDocument()
+    await expect(section.getByTestId('spell-enabled')).toBeChecked()
+    await userEvent.click(section.getByTestId('spell-style-hints'))
+    await waitFor(() => expect(section.getByTestId('spell-style-hints')).not.toBeChecked())
+    await expect(section.getByTestId('spell-language')).toHaveTextContent('Automatic')
   },
 }
 

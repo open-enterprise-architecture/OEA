@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import type { SolutionDelta, SolutionDeltaConflict, SolutionLandscapeEntry } from '../features/solution/api/solutions'
 import type { Me } from '../shared/api/session'
 import AppHeader from '../app/AppHeader.vue'
@@ -22,6 +22,7 @@ import {
 } from '../test/solutions'
 import { clearTree } from '../shared/state/navigation'
 import { showDetails } from '../test/showDetails'
+import { underlineOffset, underlineOnFirstLine } from '../test/spellStory'
 import { navigationApi } from '../test/navigation'
 import { plateauApi, TARGET_2027_ID, TARGET_2028_ID, withPlateaus } from '../test/plateaus'
 import { areaDocument, conflictRef, DELTA_ID, mergeConflict, OTHER_SOLUTION } from '../test/solutionDocumentation'
@@ -50,9 +51,10 @@ function screen(
   conflicts: Record<number, SolutionDeltaConflict[]> = {},
   deletedEntities: number[] = [],
   staleOnce = false,
+  spellChecking = false,
 ): Story {
   const fetchFn = navigationApi({
-    fallback: solutionApi({ landscape, deltas, me, conflicts, deletedEntities, parallelChangeMetatypes: [APPLICATION], staleOnce }).fetch,
+    fallback: solutionApi({ landscape, deltas, me, conflicts, deletedEntities, parallelChangeMetatypes: [APPLICATION], staleOnce, spellChecking }).fetch,
   })
   return {
     render: () => ({
@@ -199,6 +201,33 @@ export const NewEntityDialog: Story = {
     const body = within(canvasElement.ownerDocument.body)
     await expect(await body.findByText('An entity this initiative introduces. It enters the repository with the go-live.')).toBeInTheDocument()
     await expect(body.getByRole('button', { name: 'Add to the solution' })).toBeDisabled()
+  },
+}
+
+/** The description in the dialog "New entity" is checked like the chapter text: underlined after a pause, suggestions in the field. */
+export const NewEntityDialogSpellChecking: Story = {
+  ...screen('5d000000-0000-4000-8000-000000000002', undefined, DELTAS, ME_SOLUTION_ARCHITECT, {}, [], false, true),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: 'New entity' }))
+    const body = within(canvasElement.ownerDocument.body)
+    const description = (await body.findByTestId('delta-description')) as HTMLTextAreaElement
+    await userEvent.type(description, 'Das ist ein Fehlr hier')
+    const underline = await waitFor(
+      () => {
+        const found = canvasElement.ownerDocument.body.querySelector('.oea-spell-spelling')
+        if (!found) throw new Error('no underline yet')
+        return found
+      },
+      { timeout: 4000 },
+    )
+    await expect(underline).toHaveTextContent('Fehlr')
+    await expect(underlineOffset(description, underline, 'Das ist ein ')).toBeLessThan(2)
+    await expect(underlineOnFirstLine(description, underline)).toBe(true)
+    description.setSelectionRange(14, 14)
+    description.click()
+    const panel = await body.findByTestId('spell-popover')
+    await expect(within(panel).getByTestId('spell-suggestion')).toHaveTextContent('Fehler')
   },
 }
 

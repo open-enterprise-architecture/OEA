@@ -2,38 +2,34 @@ import { Extension } from '@tiptap/core'
 import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
 import { Plugin, PluginKey, type EditorState, type Transaction } from '@tiptap/pm/state'
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view'
+import {
+  MatchCache,
+  SPELL_CACHE_MAX,
+  SPELL_CONCURRENCY,
+  SPELL_PAUSE_MS,
+  SPELL_REQUEST_MAX,
+  SPELL_REQUEST_TIMEOUT_MS,
+  SPELL_RETRY_MS,
+  batchesOf,
+  spellKey,
+  spellScheduler,
+  splitText,
+  type SpellBatch,
+  type SpellCategory,
+  type SpellCheckFn,
+  type SpellClient,
+  type SpellMatch,
+  type SpellOutcome,
+} from './spellScheduler'
+
+// the constants, the cache and the batches moved to the shared scheduler; they stay importable from here
+export { MatchCache, SPELL_CACHE_MAX, SPELL_CONCURRENCY, SPELL_PAUSE_MS, SPELL_REQUEST_MAX, SPELL_REQUEST_TIMEOUT_MS, SPELL_RETRY_MS, batchesOf }
+export type { SpellCategory, SpellMatch, SpellOutcome }
 
 // The spell checking of the chapter editor (design D6 and D7 of us-082-spell-checking; US-082, REQ-080): a ProseMirror
 // plugin that sends the text blocks of the chapter to the LanguageTool check of the backend 500 ms after the last change
 // and underlines the matches by category (spelling, grammar, style). The browser checks the root of the editor by itself
 // (`spellcheck` and `lang`, set by this plugin); this plugin adds what LanguageTool finds and never removes the browser check.
-
-/** The idle pause after the last change of the document before the changed blocks are sent. */
-export const SPELL_PAUSE_MS = 500
-/** A request that is still open after this time is aborted and counts as a failure (the backend gives up after 10 s). */
-export const SPELL_REQUEST_TIMEOUT_MS = 15_000
-/** After a failure the next request goes out no earlier than this time later. */
-export const SPELL_RETRY_MS = 30_000
-/** A request holds at most this many UTF-16 code units (the limit of the contract). */
-export const SPELL_REQUEST_MAX = 20_000
-/** At most this many requests of one pass run at the same time. */
-export const SPELL_CONCURRENCY = 2
-/** The cache holds the matches of at most this many blocks, the least recently used one leaves first. */
-export const SPELL_CACHE_MAX = 500
-
-export type SpellCategory = 'spelling' | 'grammar' | 'style'
-
-/** A match of the check; offset and length are UTF-16 code units of the checked text. */
-export interface SpellMatch {
-  offset: number
-  length: number
-  category: SpellCategory
-  message: string
-  suggestions: string[]
-}
-
-/** The answer of one check: the matches, or a failure of any kind (409, 429, 502, a network error). */
-export type SpellOutcome = { ok: true; matches: SpellMatch[] } | { ok: false }
 
 /** What the editor gives the plugin. */
 export interface SpellCheckOptions {
@@ -46,13 +42,11 @@ export interface SpellCheckOptions {
   /** whether style matches are underlined */
   styleHints: () => boolean
   /** one request; it must end when the signal aborts */
-  check: (text: string, language: string, signal: AbortSignal) => Promise<SpellOutcome>
+  check: SpellCheckFn
   /** the indicator of the toolbar: `true` after a failure, `false` after the next answer */
   onFailure: (failed: boolean) => void
   /** the popover at a match; `undefined` closes it */
   onSuggest: (state: SpellSuggestionState | undefined) => void
-  /** the clock, for the time since a failure */
-  now?: () => number
 }
 
 /** What the popover shows. */
@@ -91,12 +85,6 @@ interface Unit {
   block: Block
   /** the offset of the unit in the text of its block */
   offset: number
-}
-
-interface Batch {
-  /** the units with their offset in the joined text */
-  units: { unit: Unit; start: number }[]
-  text: string
 }
 
 interface Decorated {
@@ -157,74 +145,7 @@ function blockOf(node: ProseMirrorNode, start: number): Block {
 
 /** The units of the blocks: a block longer than the request limit is cut into pieces at the last whitespace before it. */
 export function unitsOf(blocks: Block[], language: string): Unit[] {
-  const units: Unit[] = []
-  for (const block of blocks) {
-    let offset = 0
-    while (offset < block.text.length) {
-      let end = Math.min(block.text.length, offset + SPELL_REQUEST_MAX)
-      if (end < block.text.length) {
-        const slice = block.text.slice(offset, end)
-        const space = Math.max(slice.lastIndexOf(' '), slice.lastIndexOf('\n'), slice.lastIndexOf('\t'))
-        if (space > 0) end = offset + space + 1
-        // never cut a surrogate pair
-        else if (isHighSurrogate(block.text.charCodeAt(end - 1))) end--
-      }
-      const text = block.text.slice(offset, end)
-      if (text.trim() !== '') units.push({ key: `${language}\u0000${text}`, text, block, offset })
-      offset = end
-    }
-  }
-  return units
-}
-
-function isHighSurrogate(code: number): boolean {
-  return code >= 0xd800 && code <= 0xdbff
-}
-
-/** Joins units into requests of at most the request limit, separated by a blank line. */
-export function batchesOf(units: Unit[]): Batch[] {
-  const batches: Batch[] = []
-  let current: Batch | undefined
-  for (const unit of units) {
-    if (current && current.text.length + 2 + unit.text.length <= SPELL_REQUEST_MAX) {
-      current.units.push({ unit, start: current.text.length + 2 })
-      current.text += `\n\n${unit.text}`
-    } else {
-      current = { units: [{ unit, start: 0 }], text: unit.text }
-      batches.push(current)
-    }
-  }
-  return batches
-}
-
-/** A cache of the matches by language and block text; the least recently used entry leaves first. */
-export class MatchCache {
-  private readonly entries = new Map<string, SpellMatch[]>()
-
-  get(key: string): SpellMatch[] | undefined {
-    const matches = this.entries.get(key)
-    if (matches !== undefined) {
-      this.entries.delete(key)
-      this.entries.set(key, matches)
-    }
-    return matches
-  }
-
-  has(key: string): boolean {
-    return this.entries.has(key)
-  }
-
-  set(key: string, matches: SpellMatch[]) {
-    this.entries.delete(key)
-    this.entries.set(key, matches)
-    if (this.entries.size > SPELL_CACHE_MAX) {
-      this.entries.delete(this.entries.keys().next().value as string)
-    }
-  }
-
-  get size(): number {
-    return this.entries.size
-  }
+  return blocks.flatMap((block) => splitText(block.text).map((piece) => ({ key: spellKey(language, piece.text), text: piece.text, block, offset: piece.offset })))
 }
 
 /** The decoration of a match, with the data the popover needs. */
@@ -260,13 +181,11 @@ function prune(set: DecorationSet, transaction: Transaction): DecorationSet {
  * underlines follow from the answers of `options.check`.
  */
 export function spellCheckExtension(options: SpellCheckOptions): { extension: Extension; handle: SpellCheckHandle } {
-  const cache = new MatchCache()
+  const cache = spellScheduler.cache
   const ignored = new Set<string>()
-  const now = options.now ?? (() => Date.now())
   let view: EditorView | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
-  let controller: AbortController | undefined
-  let lastFailure: number | undefined
+  const client: SpellClient = spellScheduler.client(options.check, (failed) => options.onFailure(failed))
   let open = false
 
   const schedule = (delay: number) => {
@@ -313,67 +232,17 @@ export function spellCheckExtension(options: SpellCheckOptions): { extension: Ex
     view.dispatch(state.tr.setMeta(PLUGIN_KEY, DecorationSet.create(state.doc, decorations)).setMeta('addToHistory', false))
   }
 
-  function failed() {
-    lastFailure = now()
-    options.onFailure(true)
-  }
-
-  /** One request; `false` after a failure of any kind. */
-  async function send(batch: Batch, language: string, pass: AbortController): Promise<boolean> {
-    const request = new AbortController()
-    const abort = () => request.abort()
-    pass.signal.addEventListener('abort', abort)
-    let timedOut = false
-    const timeout = setTimeout(() => {
-      timedOut = true
-      request.abort()
-    }, SPELL_REQUEST_TIMEOUT_MS)
-    let outcome: SpellOutcome
-    try {
-      outcome = await Promise.race([
-        options.check(batch.text, language, request.signal),
-        new Promise<SpellOutcome>((resolve) => request.signal.addEventListener('abort', () => resolve({ ok: false }))),
-      ])
-    } catch {
-      outcome = { ok: false }
-    } finally {
-      clearTimeout(timeout)
-      pass.signal.removeEventListener('abort', abort)
-    }
-    // a newer pass replaced this one: its answer and its abort say nothing about the server
-    if (pass.signal.aborted && !timedOut) return true
-    if (!outcome.ok) {
-      failed()
-      return false
-    }
-    options.onFailure(false)
-    for (const { unit, start } of batch.units) {
-      const end = start + unit.text.length
-      cache.set(
-        unit.key,
-        outcome.matches
-          .filter((match) => match.offset >= start && match.offset + match.length <= end)
-          .map((match) => ({ ...match, offset: match.offset - start })),
-      )
-    }
-    render()
-    return true
-  }
-
   async function pass() {
-    controller?.abort()
-    controller = undefined
+    client.abort()
     if (!view || view.isDestroyed) return
     if (!options.active()) {
       render()
       return
     }
-    if (lastFailure !== undefined) {
-      const since = now() - lastFailure
-      if (since < SPELL_RETRY_MS) {
-        schedule(SPELL_RETRY_MS - since)
-        return
-      }
+    const wait = spellScheduler.retryIn()
+    if (wait > 0) {
+      schedule(wait)
+      return
     }
     const language = options.language()
     const units = unitsOf(collectBlocks(view.state.doc), language)
@@ -383,19 +252,7 @@ export function spellCheckExtension(options: SpellCheckOptions): { extension: Ex
     }
     render()
     if (pending.size === 0) return
-    const batches = batchesOf([...pending.values()])
-    const current = new AbortController()
-    controller = current
-    let next = 0
-    let stop = false
-    const worker = async () => {
-      while (!stop && !current.signal.aborted) {
-        const batch = batches[next++]
-        if (!batch) return
-        if (!(await send(batch, language, current))) stop = true
-      }
-    }
-    await Promise.all(Array.from({ length: SPELL_CONCURRENCY }, worker))
+    await client.run(batchesOf([...pending.values()]) as SpellBatch[], language, render)
   }
 
   /** The decoration the position touches, if any. */
@@ -487,7 +344,7 @@ export function spellCheckExtension(options: SpellCheckOptions): { extension: Ex
               },
               destroy: () => {
                 clearTimeout(timer)
-                controller?.abort()
+                client.dispose()
                 close()
                 view = undefined
               },

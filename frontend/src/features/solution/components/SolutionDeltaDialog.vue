@@ -5,6 +5,7 @@ import { fetchMetatype, fetchMetatypes, type PropertyMapping } from '../../metam
 import { rateLimitMessage, type Rejection } from '../../../shared/api/problem'
 import { createSolutionDelta, fetchSolutionLandscape, type SolutionDelta } from '../api/solutions'
 import { label, labelKeys } from '../../../i18n/labels'
+import SpellTextarea from '../../documentation/components/SpellTextarea.vue'
 import PropertyInput, { type ReferenceChoice } from '../../entity/components/PropertyInput.vue'
 
 // The dialog "New entity" of SCR-061 (US-040 AC1, AC4; design D9 of us-040-entity-deltas): an
@@ -161,7 +162,7 @@ async function save() {
       <UInput v-model="name" data-testid="delta-name" class="w-full" :maxlength="NAME_MAX" />
     </UFormField>
     <UFormField :label="t('solutions.deltas.description')" :error="fieldErrors.description">
-      <UTextarea v-model="description" data-testid="delta-description" class="w-full" :rows="3" :maxlength="DESCRIPTION_MAX" autoresize />
+      <SpellTextarea v-model="description" data-testid="delta-description" class="w-full" :rows="3" :maxlength="DESCRIPTION_MAX" autoresize :fetch-fn="fetchFn" />
     </UFormField>
 
     <UFormField
@@ -176,6 +177,7 @@ async function save() {
         v-model="values[mapping.propertyDefinition.id]"
         :mapping="mapping"
         :search-references="searchBaseline(mapping)"
+        :fetch-fn="fetchFn"
       />
     </UFormField>
 

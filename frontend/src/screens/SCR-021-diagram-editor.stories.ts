@@ -3,6 +3,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import NewParentDialog from '../features/diagram/components/NewParentDialog.vue'
 import DiagramPage from '../features/diagram/pages/DiagramPage.vue'
 import { allowedDataConnections, assignment, assignmentTargets, bpmnEdge, entityStatesOf, bpmnShape, bpmnViewpoint, orgShape, organizationMetatypes, organizationModel, organizationViewpoint, withAssignments } from '../test/bpmn'
+import { underlineOffset, underlineOnFirstLine } from '../test/spellStory'
 import { diagram, diagramApi, edge, ENTITIES, FINANCE_SUITE, METATYPE_CARRIES, METATYPE_COMPONENT, METATYPE_FLOW, METATYPE_PROCESS, METATYPE_SECURITY, ME_DIAGRAM_ARCHITECT, ME_DIAGRAM_READER, ME_DIAGRAM_WRITER, PROP_INVESTMENT, shape, viewpointConfigs, type DiagramApi } from '../test/diagrams'
 
 // SCR-021 Diagram editor (UC-10, US-074; design D6 of us-074-diagram-canvas and D3 of
@@ -117,6 +118,32 @@ export const DetailsEditing: Story = {
     await userEvent.type(description, 'Core ERP, retiring in 2028')
     await expect(canvas.getByText('Unsaved changes')).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Save' })).toBeEnabled()
+  },
+}
+
+/**
+ * Spell checking in the details panel (US-082, change us-082-spell-checking-text-fields): with a LanguageTool server the
+ * description is underlined after a pause, the underline lies under its word, and a click opens the suggestions in the field.
+ */
+export const DetailsSpellChecking: Story = {
+  args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, spellChecking: true }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByText('SAP ERP'))
+    await canvas.findByRole('complementary', { name: 'Details of the selected entity' })
+    const description = (await canvas.findByDisplayValue('Core ERP for finance and logistics')) as HTMLTextAreaElement
+    await userEvent.clear(description)
+    await userEvent.type(description, 'Das ist ein Fehlr hier')
+    await waitFor(() => expect(canvasElement.querySelector('.oea-spell-spelling')).toHaveTextContent('Fehlr'), { timeout: 4000 })
+    const underline = canvasElement.querySelector('.oea-spell-spelling')!
+    // the underline lies under its word
+    await expect(underlineOffset(description, underline, 'Das ist ein ')).toBeLessThan(2)
+    await expect(underlineOnFirstLine(description, underline)).toBe(true)
+    description.setSelectionRange(14, 14)
+    description.click()
+    const panel = await canvas.findByTestId('spell-popover')
+    await expect(within(panel).getByTestId('spell-category')).toHaveTextContent('Spelling')
+    await expect(within(panel).getByTestId('spell-suggestion')).toHaveTextContent('Fehler')
   },
 }
 

@@ -7,7 +7,7 @@ covers:
 
 # Rechtschreibprüfung
 
-Der Kapitel-Editor der [Dokumentation einer Entität](../usage/entity-documentation) prüft die Rechtschreibung mit **dem Browser**, ohne Einrichtung. Eine Administratorin oder ein Administrator kann **LanguageTool** ergänzen, einen Server, der auch Grammatik und Stil prüft. Er ist optional und **nicht vorkonfiguriert**: Solange keine URL eingetragen ist, verlässt nichts die Instanz, und nur der Browser prüft.
+Der Kapitel-Editor der [Dokumentation einer Entität](../usage/entity-documentation), die Beschreibung und die Freitext-Eigenschaften einer Entität im Detailfenster eines Diagramms und die Dialoge *Neue Entität* und *Entität ändern* einer Lösung prüfen die Rechtschreibung mit **dem Browser**, ohne Einrichtung. Eine Administratorin oder ein Administrator kann **LanguageTool** ergänzen, einen Server, der auch Grammatik und Stil prüft. Er ist optional und **nicht vorkonfiguriert**: Solange keine URL eingetragen ist, verlässt nichts die Instanz, und nur der Browser prüft.
 
 Du brauchst die Berechtigung `settings:manage`, die die Rolle `system-admin` hat. Die Seite **Systemeinstellungen** (Link in der Kopfzeile, Route `/admin/settings`) enthält den Abschnitt **Rechtschreibprüfung** unter **Diagramm-Rendering**.
 
@@ -60,7 +60,7 @@ Ist eine URL eingetragen, wird der Text der Kapitel, die Personen bearbeiten, zu
 
 ## Regeln für die Anfragen von OEA
 
-Der Browser spricht nie mit LanguageTool: Das Backend tut es, unter denselben Kontrollen für ausgehende Anfragen wie bei PlantUML. Der Hostname wird einmal aufgelöst, wenn die Anfrage gestellt wird, und die Verbindung geht nur zu den geprüften Adressen; ein Host, der auf eine Loopback-, Link-Local-, private, Unique-Local-, CGNAT- (`100.64.0.0/10`) oder Cloud-Metadaten-Adresse auflöst, wird abgelehnt, außer er ist ein erlaubter Host; Weiterleitungen werden nicht verfolgt; die Antwort muss JSON von höchstens 2 MB innerhalb von 10 Sekunden sein. Der Text und die Antwort werden nie protokolliert und nicht auditiert. Ohne URL wird nirgendwohin etwas gesendet.
+Der Browser spricht nie mit LanguageTool: Das Backend tut es, unter denselben Kontrollen für ausgehende Anfragen wie bei PlantUML. Der Hostname wird einmal aufgelöst, wenn die Anfrage gestellt wird, und die Verbindung geht nur zu den geprüften Adressen; ein Host, der auf eine Loopback-, Link-Local-, private, Unique-Local-, CGNAT- (`100.64.0.0/10`) oder Cloud-Metadaten-Adresse auflöst, wird abgelehnt, außer er ist ein erlaubter Host; Weiterleitungen werden nicht verfolgt; die Antwort muss JSON von höchstens 2 MB innerhalb von 10 Sekunden sein. **Was gesendet wird:** der Text des Kapitels und der Text einer Entitätsbeschreibung oder einer Freitext-Eigenschaft, sobald die bearbeitende Person aufhört zu tippen, und sonst nichts. Der Text und die Antwort werden nie protokolliert und nicht auditiert. Ohne URL wird nirgendwohin etwas gesendet.
 
 ## Über die API
 
