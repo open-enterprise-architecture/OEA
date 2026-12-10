@@ -1,0 +1,74 @@
+name: Draw.io plugin – smoke test against the pinned image
+
+# Change us-077-drawio-entity-search D7: the OEA entity search plugin (deploy/drawio/oea-entity-search.js) relies on Draw.io
+# internals. This job starts the `drawio` service of compose.yaml (the same digest, the plugin mounted read-only and the strict
+# CSP) and drives a label of a shape in Chromium through a harness page on another origin that embeds the editor with the real
+# bridge (frontend/src/features/documentation/state/drawio/bridge.ts) and a stubbed search. A digest bump of Dependabot, a
+# changed plugin or a changed bridge that breaks the search fails the pull request.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'compose.yaml'
+      - 'deploy/drawio/**'
+      - 'frontend/src/features/documentation/state/drawio/**'
+      - 'frontend/scripts/drawio-plugin-smoke.mjs'
+      - '.github/workflows/drawio-plugin.yml'
+
+# Least privilege (REQ-192): read-only token
+permissions:
+  contents: read
+
+concurrency:
+  group: drawio-plugin-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Entity search plugin on the pinned Draw.io image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Start the drawio service of compose.yaml (only this service; the variables are placeholders)
+        env:
+          POSTGRES_PASSWORD: unused
+          OEA_OWNER_PASSWORD: unused
+          OEA_REPORTING_OWNER_PASSWORD: unused
+          OEA_APP_PASSWORD: unused
+          OEA_AUDIT_CLEANUP_PASSWORD: unused
+          OEA_AUDITOR_PASSWORD: unused
+          OEA_ANALYTICS_PASSWORD: unused
+          OEA_KEK_FILE: /dev/null
+          OEA_DRAWIO_PORT: '8081'
+        run: |
+          docker compose config --quiet
+          docker compose up -d drawio
+          for attempt in $(seq 1 60); do
+            if curl -fsS -o /dev/null http://localhost:8081/plugins/random.js; then break; fi
+            sleep 2
+          done
+          # the mount replaced the demo plugin: the file served is OEA's
+          curl -fsS http://localhost:8081/plugins/random.js | grep -q "SPDX-License-Identifier: AGPL-3.0-only"
+      - name: Install (lockfile only, no install scripts)
+        working-directory: frontend
+        run: npm ci --ignore-scripts
+      - name: Install Chromium
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Smoke test
+        working-directory: frontend
+        env:
+          DRAWIO_URL: http://localhost:8081
+        run: npm run test:drawio
+      - name: Logs of the drawio service
+        if: failure()
+        run: docker compose logs drawio

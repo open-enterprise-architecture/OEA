@@ -2,7 +2,7 @@
 title: Diagramm-Rendering
 covers:
   screens: [SCR-038]
-  stories: []
+  stories: [US-077]
 ---
 
 # Diagramm-Rendering
@@ -56,14 +56,28 @@ server {
 
 Trage `https://drawio.example.org` als Editor-URL ein. Einfaches `http` wird nur für `localhost`, `127.0.0.1` und `::1` akzeptiert, zum Ausprobieren auf einem Rechner.
 
-Der Editor läuft ohne externe Dienste. Die **Vorschau** eines Diagramms braucht weder den Dienst noch eine URL: OEA zeichnet sie selbst, in einem Frame, der die Anwendung nicht erreichen kann. Formen aus den Draw.io-Bibliotheken (AWS, Azure und so weiter) werden in der Vorschau als einfache Rechtecke gezeichnet; der Editor zeigt sie richtig.
+Der Editor läuft ohne externe Dienste (bei eingeschalteter Entitätensuche durch die unten beschriebene Policy auf seinen eigenen Origin beschränkt). Die **Vorschau** eines Diagramms braucht weder den Dienst noch eine URL: OEA zeichnet sie selbst, in einem Frame, der die Anwendung nicht erreichen kann. Formen aus den Draw.io-Bibliotheken (AWS, Azure und so weiter) werden in der Vorschau als einfache Rechtecke gezeichnet; der Editor zeigt sie richtig.
+
+### Entitätensuche in Draw.io-Beschriftungen
+
+Ist der Schalter **Entitätensuche in Draw.io-Beschriftungen (nur mitgelieferter Container)** eingeschaltet, listet die Eingabe von `[[` in einer Formbeschriftung des Editors die Entitäten des Repositorys auf (siehe [Entitäten dokumentieren](../usage/entity-documentation)). Er ist standardmäßig aus und funktioniert **nur mit dem in `compose.yaml` mitgelieferten Container `drawio`**; mit einem anderen Draw.io-Server oder einer externen URL gibt es keine Suche, und die Editor-URL bleibt, wie sie war.
+
+So funktioniert es und das ändert sich:
+
+- `compose.yaml` bindet das eigene Plugin von OEA `deploy/drawio/oea-entity-search.js` (AGPL-3.0) schreibgeschützt in den Container ein, über die Datei des Draw.io-Demo-Plugins *random* (`/usr/local/tomcat/webapps/draw/plugins/random.js`). Das Image selbst bleibt unverändert, per Digest festgelegt und wird von OEA nicht weitergegeben; das Demo-Plugin *random* ist in diesem Container nicht verfügbar. Behalte die Einbindung in deiner Kopie von `compose.yaml` (und die Datei daneben).
+- Bei eingeschaltetem Schalter lädt OEA den Editor mit `p=rnd` (dem Plugin) und **ohne `offline=1`**, denn dieser Parameter schaltet alle Plugins ab. Was `offline=1` zusicherte, ersetzt eine strikte Content Security Policy des Containers, `DRAWIO_CSP_HEADER` in `compose.yaml` (`default-src 'self'`, `connect-src 'self'` und so weiter), zusammen mit `stealth=1`, das die Cloud-Anbindungen ausgeschaltet lässt: Die Editorseite darf nur ihren eigenen Origin abrufen, ein externes Bild in einem Diagramm bleibt im Editor daher leer (die Vorschau in OEA ist davon nicht betroffen). Behalte `DRAWIO_CSP_HEADER` wie geliefert oder strenger; ohne sie kann der Editor andere Hosts kontaktieren. Steht dein TLS-Reverse-Proxy vor dem Host `drawio`, sende dieselbe Policy dort zusätzlich als Header `Content-Security-Policy`.
+- Das Plugin sendet nur den getippten Suchtext an OEA und empfängt Namen und Entitätstypen, höchstens 10. Origin und Fenster beider Seiten werden geprüft, kein Token, keine ID und kein Eigenschaftswert gehen über die Verbindung. Die Suche läuft mit den Berechtigungen der Person (`entity:read`) und wird nicht auditiert.
+
+::: warning Das Plugin stützt sich auf Interna von Draw.io
+Das Plugin nutzt den Plugin-Einstieg des Editors, seinen Beschriftungseditor und einen eingebauten Plugin-Pfad. Ein Update des Images kann es brechen; OEA verspricht die Suche nicht für jede Draw.io-Version. Der gelieferte Digest wird von einem Smoke-Test des Projekts in jedem Pull Request geprüft, der ihn ändert (Digest-Updates von Dependabot eingeschlossen). **Nachdem du den Digest selbst erhöht hast:** Führe **Verbindung testen** für Draw.io aus (er prüft auch das Plugin und meldet *das OEA-Plugin … ist nicht geladen*, wenn es fehlt), öffne dann ein Diagramm in einem Kapitel, bearbeite eine Beschriftung und tippe `[[`. Funktioniert die Suche nicht, schalte die Einstellung aus oder gehe auf den früheren Digest zurück; das Bearbeiten von Diagrammen funktioniert in beiden Fällen.
+:::
 
 ## URLs festlegen
 
 1. Öffne **Systemeinstellungen**.
 2. Trage unter **PlantUML** die **URL des PlantUML-Servers** ein. Sie ist eine absolute `https`-URL, oder `http`, wenn ihr Host ein erlaubter Host ist; sie hat keinen Benutzernamen, keine Query und kein Fragment und höchstens 2000 Zeichen. Leer lassen schaltet das Rendering aus.
 3. Füge unter **Erlaubte interne Hosts** den Hostnamen jedes PlantUML-Servers mit privater Adresse hinzu, zum Beispiel `plantuml`. Höchstens 20 Hosts, jeder ein Hostname oder eine IP-Adresse ohne Schema, Port und Pfad. Ohne Eintrag weist OEA einen Server im internen Netz zurück.
-4. Trage unter **Draw.io** die **URL des Draw.io-Editors** ein: ein Origin (Schema, Host und optionaler Port) ohne Pfad. Leer lassen bietet keinen Editor an.
+4. Trage unter **Draw.io** die **URL des Draw.io-Editors** ein: ein Origin (Schema, Host und optionaler Port) ohne Pfad. Leer lassen bietet keinen Editor an. Schalte **Entitätensuche in Draw.io-Beschriftungen** ein, wenn du den mitgelieferten Container nutzt (siehe oben); der Schalter braucht eine URL.
 5. Wähle **Speichern**. Hast du die Draw.io-URL geändert, lädt die Seite neu: Der Browser erlaubt Frames nur vom Editor-Origin, mit dem die Seite geladen wurde, daher übernehmen alle anderen offenen Seiten die neue URL erst beim nächsten Laden.
 
 Jede Änderung steht im Audit-Log als `settings.diagram-rendering-changed`, mit den alten und den neuen Werten. Hat eine andere Administratorin zuerst gespeichert, wirst du gebeten, neu zu laden.
@@ -73,7 +87,7 @@ Jede Änderung steht im Audit-Log als `settings.diagram-rendering-changed`, mit 
 **Verbindung testen** prüft einen Dienst, ohne zu speichern:
 
 - Der **PlantUML**-Test läuft im Backend und rendert ein festes Diagramm unter der URL im Feld, auch wenn du sie nicht gespeichert hast. Er zeigt nie die Antwort des Servers.
-- Der **Draw.io**-Test läuft in deinem Browser, der den Editor lädt: Er öffnet die gespeicherte URL in einem versteckten Frame und wartet bis zu 10 Sekunden darauf, dass sich der Editor meldet. Er ist mit *Erst speichern* gesperrt, solange das Feld eine Änderung enthält.
+- Der **Draw.io**-Test läuft in deinem Browser, der den Editor lädt: Er öffnet die gespeicherte URL in einem versteckten Frame und wartet bis zu 10 Sekunden darauf, dass sich der Editor meldet; bei eingeschalteter Entitätensuche wartet er auch darauf, dass sich das Plugin meldet. Er ist mit *Erst speichern* gesperrt, solange das Feld oder der Schalter eine Änderung enthält.
 
 | Ergebnis | Bedeutung |
 |---|---|
@@ -83,6 +97,7 @@ Jede Änderung steht im Audit-Log als `settings.diagram-rendering-changed`, mit 
 | Der Server hat nicht rechtzeitig geantwortet | keine Antwort innerhalb von 10 Sekunden (Verbinden: 5 Sekunden) |
 | Der Server hat geantwortet, aber nicht wie ein … Server | ein anderer Status als 200, eine Weiterleitung, eine Antwort, die kein SVG oder größer als 2 MB ist, oder kein `init` des Editors |
 | Der Server konnte nicht sicher erreicht werden | der TLS-Handshake oder das Zertifikat des Hosts ist fehlgeschlagen |
+| Der Editor hat geantwortet, aber das OEA-Plugin … ist nicht geladen | die Entitätensuche ist an und der Editor startete ohne das Plugin: Die Einbindung fehlt, oder das Image hat sich geändert |
 
 ## Regeln für die Anfragen von OEA
 
@@ -95,4 +110,4 @@ Jede Anfrage des Backends an den PlantUML-Server folgt den Kontrollen für ausge
 
 ## Über die API
 
-Die Einstellungen sind `GET` und `PUT /admin/diagram-rendering` (das `PUT` braucht `If-Match` mit der Version des `ETag`), der Test ist `POST /admin/diagram-rendering/plantuml-test`. Lesende erhalten `GET /rendering/capabilities` und `POST /rendering/plantuml`. Siehe die [API-Referenz](../api/).
+Die Einstellungen sind `GET` und `PUT /admin/diagram-rendering` (das `PUT` braucht `If-Match` mit der Version des `ETag`), der Test ist `POST /admin/diagram-rendering/plantuml-test`; die Einstellungen enthalten `drawioEntitySearch`, und die Capabilities melden es. Lesende erhalten `GET /rendering/capabilities` und `POST /rendering/plantuml`. Siehe die [API-Referenz](../api/).

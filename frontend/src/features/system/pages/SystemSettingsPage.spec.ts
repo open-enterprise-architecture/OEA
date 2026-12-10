@@ -56,7 +56,7 @@ describe('SystemSettingsPage', () => {
     await wrapper.get(id('settings-save')).trigger('click')
     await flushPromises()
     const put = api.recorded.find((request) => request.init?.method === 'PUT')!
-    expect(JSON.parse(String(put.init!.body))).toEqual({ plantumlServerUrl: 'http://plantuml:8080', allowedHosts: ['plantuml'], drawioEditorUrl: '' })
+    expect(JSON.parse(String(put.init!.body))).toEqual({ plantumlServerUrl: 'http://plantuml:8080', allowedHosts: ['plantuml'], drawioEditorUrl: '', drawioEntitySearch: false })
     expect((put.init!.headers as Record<string, string>)['If-Match']).toBe('"1"')
     expect(wrapper.find(id('settings-saved')).exists()).toBe(true)
   })
@@ -172,19 +172,20 @@ describe('SystemSettingsPage', () => {
       const wrapper = await page(backend({ settings: { drawioEditorUrl: 'https://drawio.example.org' } }), { drawioTest })
       await wrapper.get(id('drawio-test')).trigger('click')
       await flushPromises()
-      expect(drawioTest).toHaveBeenCalledWith('https://drawio.example.org')
+      expect(drawioTest).toHaveBeenCalledWith('https://drawio.example.org', false)
       expect(wrapper.get(id('drawio-test-result')).text()).toBe('The connection works.')
     })
 
     it.each([
       ['timeout', 'The server did not answer in time.'],
       ['invalid-response', 'The server answered, but not as a PlantUML or Draw.io server does.'],
+      ['plugin-missing', 'The editor answered, but the OEA plugin for the entity search is not loaded.'],
     ] as const)('reports %s', async (reason, text) => {
       const drawioTest = vi.fn(async () => ({ ok: false as const, reason }))
       const wrapper = await page(backend({ settings: { drawioEditorUrl: 'https://drawio.example.org' } }), { drawioTest })
       await wrapper.get(id('drawio-test')).trigger('click')
       await flushPromises()
-      expect(wrapper.get(id('drawio-test-result')).text()).toBe(text)
+      expect(wrapper.get(id('drawio-test-result')).text()).toContain(text)
     })
 
     it('is disabled while the field holds an unsaved change, and without a saved URL', async () => {
@@ -195,6 +196,51 @@ describe('SystemSettingsPage', () => {
       expect(wrapper.get(id('drawio-save-first')).text()).toBe('Save first')
       const none = await page(backend())
       expect(none.get(id('drawio-test')).attributes('disabled')).toBeDefined()
+    })
+  })
+
+  describe('the entity search switch', () => {
+    const switchOf = (wrapper: VueWrapper) => wrapper.get('[data-testid="drawio-entity-search"] button, button[data-testid="drawio-entity-search"]')
+
+    it('is off by default and disabled without a Draw.io URL', async () => {
+      const wrapper = await page(backend())
+      expect(switchOf(wrapper).attributes('aria-checked')).toBe('false')
+      expect(switchOf(wrapper).attributes('disabled')).toBeDefined()
+      const configured = await page(backend({ settings: { drawioEditorUrl: 'https://drawio.example.org' } }))
+      expect(switchOf(configured).attributes('disabled')).toBeUndefined()
+    })
+
+    it('saves the switch with the other settings and tests the plugin with it on', async () => {
+      const drawioTest = vi.fn(async () => ({ ok: true as const }))
+      const api = backend({ settings: { drawioEditorUrl: 'https://drawio.example.org' } })
+      const wrapper = await page(api, { drawioTest })
+      await switchOf(wrapper).trigger('click')
+      expect(switchOf(wrapper).attributes('aria-checked')).toBe('true')
+      // an unsaved change of the switch disables the test like one of the URL
+      expect(wrapper.get(id('drawio-test')).attributes('disabled')).toBeDefined()
+      await wrapper.get(id('settings-save')).trigger('click')
+      await flushPromises()
+      const put = api.recorded.find((request) => request.init?.method === 'PUT')!
+      expect(JSON.parse(String(put.init!.body))).toMatchObject({ drawioEditorUrl: 'https://drawio.example.org', drawioEntitySearch: true })
+      await wrapper.get(id('drawio-test')).trigger('click')
+      await flushPromises()
+      expect(drawioTest).toHaveBeenCalledWith('https://drawio.example.org', true)
+    })
+
+    it('goes off when the URL is cleared', async () => {
+      const wrapper = await page(backend({ settings: { drawioEditorUrl: 'https://drawio.example.org', drawioEntitySearch: true } }))
+      expect(switchOf(wrapper).attributes('aria-checked')).toBe('true')
+      await wrapper.get(id('drawio-url')).setValue('')
+      expect(switchOf(wrapper).attributes('aria-checked')).toBe('false')
+      expect(switchOf(wrapper).attributes('disabled')).toBeDefined()
+    })
+
+    it('shows the error of a rejected switch', async () => {
+      const wrapper = await page(backend({ settings: { drawioEditorUrl: 'https://drawio.example.org' }, putProblem: problem(422, 'validation-failed', { invalidFields: ['drawioEntitySearch'] }) }))
+      await switchOf(wrapper).trigger('click')
+      await wrapper.get(id('settings-save')).trigger('click')
+      await flushPromises()
+      expect(wrapper.text()).toContain('The entity search needs a Draw.io editor URL.')
     })
   })
 })

@@ -63,4 +63,54 @@ describe('testDrawioEditor', () => {
   it('reports an URL that is no origin', async () => {
     await expect(testDrawioEditor('not a url')).resolves.toEqual({ ok: false, reason: 'invalid-response' })
   })
+
+  describe('with the entity search on', () => {
+    const ready = '{"event":"oea-entity-search-ready","protocol":1}'
+
+    it('loads the plugin and no offline mode', () => {
+      void testDrawioEditor(ORIGIN, true)
+      const url = new URL(frame().getAttribute('src')!)
+      expect(url.searchParams.get('p')).toBe('rnd')
+      expect(url.searchParams.get('oeaOrigin')).toBe(window.location.origin)
+      expect(url.searchParams.has('offline')).toBe(false)
+    })
+
+    it.each([
+      ['ready before init', [ready, '{"event":"init"}']],
+      ['init before ready', ['{"event":"init"}', ready]],
+    ])('succeeds with %s', async (_name, messages) => {
+      const result = testDrawioEditor(ORIGIN, true)
+      messages.forEach((message) => say(message))
+      await expect(result).resolves.toEqual({ ok: true })
+      expect(document.querySelector('iframe')).toBeNull()
+    })
+
+    it('reports plugin-missing when init comes and the plugin does not announce itself by 10 s', async () => {
+      const result = testDrawioEditor(ORIGIN, true)
+      say('{"event":"init"}')
+      await vi.advanceTimersByTimeAsync(DRAWIO_TEST_TIMEOUT_MS - 1)
+      expect(document.querySelector('iframe')).not.toBeNull()
+      await vi.advanceTimersByTimeAsync(1)
+      await expect(result).resolves.toEqual({ ok: false, reason: 'plugin-missing' })
+    })
+
+    it('reports a timeout when nothing comes, and ready alone is no success', async () => {
+      const result = testDrawioEditor(ORIGIN, true)
+      say(ready)
+      await vi.advanceTimersByTimeAsync(DRAWIO_TEST_TIMEOUT_MS)
+      await expect(result).resolves.toEqual({ ok: false, reason: 'timeout' })
+    })
+
+    it('ignores messages of another origin or window and reports another message of the editor', async () => {
+      const result = testDrawioEditor(ORIGIN, true)
+      say(ready, 'https://evil.example.org')
+      say(ready, ORIGIN, window)
+      say('{"event":"init"}')
+      await vi.advanceTimersByTimeAsync(DRAWIO_TEST_TIMEOUT_MS)
+      await expect(result).resolves.toEqual({ ok: false, reason: 'plugin-missing' })
+      const other = testDrawioEditor(ORIGIN, true)
+      say('<html>no editor</html>')
+      await expect(other).resolves.toEqual({ ok: false, reason: 'invalid-response' })
+    })
+  })
 })

@@ -67,6 +67,8 @@ The *Mermaid* button inserts such a block. *Preview* shows the chapter as reader
 
 You need `entity:write` and a writable document for both; without an editor URL, a Draw.io block shows only its preview. Draw.io may save a file with a compressed diagram; OEA cannot use that and asks you to turn the compression off in the file properties of Draw.io. If the diagram would make the chapter longer than 100,000 characters, the editor stays open with a message.
 
+**Entities in shape labels.** When an administrator has switched on the *entity search in Draw.io labels* and the editor is the Draw.io container shipped with OEA, you can name entities in the label of a shape: edit the label (double-click the shape) and type `[[`. A list opens under the label with up to 10 active entities, with their type; typing narrows it down, in the documentation of a solution it offers the entities of the solution's state. The first entity is selected; the Arrow keys move, Enter, Tab or a click replaces `[[` and what you typed after it with the **plain name**, and Escape closes the list and leaves your text. A `]` after the `[[` closes the list, so a label such as `A[[x]]` can be typed as usual. The label holds only the name as text: it does **not** follow a rename of the entity. With another Draw.io server, or with the switch off, there is no search in labels and you type the names by hand. If the editor opens and says *Entity search in labels is not available*, the Draw.io container may have changed and the administrator should run the connection test (see [Diagram rendering](../administration/diagram-rendering)); editing works as before.
+
 ### Refer to another chapter
 
 ::: v-pre
@@ -85,7 +87,7 @@ Type `[[` in a chapter to name another entity of the repository, for example a s
 
 Readers see the mention as a button with the **current** name of the entity. If the entity is renamed, every mention shows the new name without a change of the text. Choosing the button opens the details of the entity over the page (see [Entity details](./entity-details)). A mention of a deleted or unknown entity shows *[deleted]* in red without a button; if the entity is restored, it shows its name again. A mention works in text, lists and table cells, also in the versions panel and in the preview. The names are read for the whole chapter at once; if that fails, the mentions show the name stored in the text, without an action, and the chapter stays readable.
 
-In a code block (for example a Mermaid or PlantUML diagram) or in inline code, choosing an entity inserts its plain name, without a mention. In a `drawio` or `oea-diagram` block there is no search at all. The list closes as soon as a `]` follows the `[[`, so that syntax such as the Mermaid subroutine `A[[Check order]]` or the PlantUML link `[[https://example.org]]` can be typed as usual. If an entity name holds characters that the diagram language reserves, quote it yourself.
+In a code block (for example a Mermaid or PlantUML diagram) or in inline code, choosing an entity inserts its plain name, without a mention. In the XML of a `drawio` or `oea-diagram` block there is no search (the labels in the Draw.io editor have their own, see *Draw.io* above). The list closes as soon as a `]` follows the `[[`, so that syntax such as the Mermaid subroutine `A[[Check order]]` or the PlantUML link `[[https://example.org]]` can be typed as usual. If an entity name holds characters that the diagram language reserves, quote it yourself.
 
 ### Versions
 

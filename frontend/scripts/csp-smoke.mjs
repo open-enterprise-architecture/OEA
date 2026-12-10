@@ -106,7 +106,7 @@ function answer(path) {
   if (path === `/api/v1/entities/1/documentation/${collectionId}/chapters/${chapterId}`) {
     return { body: { ...documentation.chapters[0], documentVersion: 1, content: chapterText } }
   }
-  if (path === '/api/v1/rendering/capabilities') return { body: { plantuml: false, drawioEditorUrl: drawioOrigin } }
+  if (path === '/api/v1/rendering/capabilities') return { body: { plantuml: false, drawioEditorUrl: drawioOrigin, drawioEntitySearch: false } }
   if (path === `/api/v1/diagrams/${diagramId}`) return { body: diagram }
   if (path === `/api/v1/views/diagrams/${diagramId}`) return { body: diagramView }
   if (path === '/api/v1/portal/catalogs') return { body: catalogs }

@@ -71,7 +71,7 @@ public class DiagramRenderingSteps {
 		}
 		shared.oidc().update("""
 				UPDATE diagram_rendering_settings SET plantuml_server_url = NULL, allowed_hosts = '{}',
-				drawio_editor_url = NULL, version = 1""");
+				drawio_editor_url = NULL, drawio_entity_search = FALSE, version = 1""");
 		this.auditBefore = Integer.parseInt(shared.oidc()
 			.single("SELECT count(*) FROM audit.events WHERE event_type = 'settings.diagram-rendering-changed'"));
 		this.requests.set(0);
@@ -132,6 +132,16 @@ public class DiagramRenderingSteps {
 	@When("the administrator sets the Draw.io editor {string} and the stub PlantUML server with its host allowed")
 	public void setBoth(String drawio) throws Exception {
 		put(stubUrl(), List.of("localhost"), drawio, 1);
+	}
+
+	@When("the administrator switches the Draw.io entity search on with the Draw.io editor {string}")
+	public void searchOn(String drawio) throws Exception {
+		put(null, List.of(), drawio, true, 1);
+	}
+
+	@When("the administrator switches the Draw.io entity search on without a Draw.io editor")
+	public void searchOnWithoutEditor() throws Exception {
+		put(null, List.of(), null, true, 1);
 	}
 
 	@When("the administrator saves the settings with a stale version")
@@ -197,6 +207,35 @@ public class DiagramRenderingSteps {
 	public void storedOnly() {
 		assertThat(this.response.statusCode()).as(this.response.body()).isEqualTo(200);
 		assertThat(this.response.headers().firstValue("ETag")).hasValue("\"2\"");
+	}
+
+	@Then("the entity search is on with the next version and the audit records {string} with the old and the new value")
+	public void searchStored(String event) throws Exception {
+		storedOnly();
+		assertThat(JsonMapper.shared().readTree(this.response.body()).path("drawioEntitySearch").asBoolean()).isTrue();
+		JsonNode details = JsonMapper.shared()
+			.readTree(shared.oidc()
+				.single("SELECT details::text FROM audit.events WHERE event_type = '" + event
+						+ "' ORDER BY id DESC LIMIT 1"));
+		assertThat(details.path("old").path("drawioEntitySearch").asBoolean(true)).isFalse();
+		assertThat(details.path("new").path("drawioEntitySearch").asBoolean(false)).isTrue();
+		assertThat(Integer.parseInt(shared.oidc()
+			.single("SELECT count(*) FROM audit.events WHERE event_type = '" + event + "'")) - this.auditBefore).isOne();
+	}
+
+	@Then("the entity search is off, and the architect is offered no Draw.io entity search")
+	public void searchOffByDefault() throws Exception {
+		assertThat(this.settings.path("drawioEntitySearch").asBoolean(true)).isFalse();
+		JsonNode capabilities = JsonMapper.shared()
+			.readTree(shared.send("GET", "/api/v1/rendering/capabilities", null, shared.architect()).body());
+		assertThat(capabilities.path("drawioEntitySearch").asBoolean(true)).isFalse();
+	}
+
+	@Then("the architect is offered the Draw.io entity search")
+	public void searchOffered() throws Exception {
+		JsonNode capabilities = JsonMapper.shared()
+			.readTree(shared.send("GET", "/api/v1/rendering/capabilities", null, shared.architect()).body());
+		assertThat(capabilities.path("drawioEntitySearch").asBoolean(false)).isTrue();
 	}
 
 	@Then("the architect is offered PlantUML rendering and the Draw.io editor {string}")
@@ -267,11 +306,17 @@ public class DiagramRenderingSteps {
 	}
 
 	private void put(String plantumlUrl, List<String> hosts, String drawio, int version) throws Exception {
+		put(plantumlUrl, hosts, drawio, false, version);
+	}
+
+	private void put(String plantumlUrl, List<String> hosts, String drawio, boolean entitySearch, int version)
+			throws Exception {
 		ObjectNode body = JsonMapper.shared().createObjectNode();
 		body.put("plantumlServerUrl", plantumlUrl);
 		ArrayNode array = body.putArray("allowedHosts");
 		hosts.forEach(array::add);
 		body.put("drawioEditorUrl", drawio);
+		body.put("drawioEntitySearch", entitySearch);
 		this.response = shared.send("PUT", SETTINGS, body.toString(), administrator,
 				java.util.Map.of("If-Match", "\"" + version + "\""));
 	}

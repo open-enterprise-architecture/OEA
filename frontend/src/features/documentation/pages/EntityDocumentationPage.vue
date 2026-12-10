@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { repositoryAdapter, solutionAdapter, type DocumentationAdapter, type PageChapter, type PageDocument } from '../api/documentationAdapter'
@@ -31,6 +31,7 @@ import VersionsPanel from '../components/VersionsPanel.vue'
 import { useEntityDetails, type SolutionContext } from '../../../shared/state/entityDetails'
 import { MENTION_SUGGESTIONS, type MentionItem, type MentionSearch } from '../../../shared/state/entityMention'
 import { useMentionNames } from '../state/mentionNames'
+import { entitySearchKey } from '../state/drawio/entitySearch'
 import { currentLanguage } from '../../../i18n'
 import { resetCapabilities } from '../state/rendering/capabilities'
 import { refreshSession, session } from '../../../shared/state/session'
@@ -119,6 +120,8 @@ const mentionSearch = computed<MentionSearch>(() => async (query, signal) => {
   if (!outcome.ok) throw new Error('search failed')
   return outcome.value.items.map((item) => asItem(item.id, null, item.name, item.metatype.name))
 })
+// the Draw.io editor in a label asks the same search (design D4 of us-077-drawio-entity-search)
+provide(entitySearchKey, (query, signal) => mentionSearch.value(query, signal))
 /** the documents of predecessor-plateau solutions the start can copy, for this collection */
 const sources = computed<SolutionDocumentSource[]>(() => {
   const item = listing.value?.documents.find((candidate) => candidate.collectionId === collection.value && candidate.origin === 'repository')

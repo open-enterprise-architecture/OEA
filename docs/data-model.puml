@@ -2369,6 +2369,8 @@ package "Navigation & Presentation" #EDE7F6 {
     .. internal hosts of the PlantUML server that may resolve to private addresses; at most 20 (CHECK), each 1–253 characters ..
     + drawio_editor_url   : TEXT
     .. NULL = not configured; 1–2000 characters; an origin (https, or http for a loopback host), stored without the trailing slash ..
+    + drawio_entity_search : BOOLEAN      {NN} DEFAULT FALSE
+    .. V64, change us-077-drawio-entity-search: "Entity search in Draw.io labels"; CHECK: only with a drawio_editor_url ..
     + version             : BIGINT        {NN} DEFAULT 1
     + updated_at          : TIMESTAMPTZ
     + updated_by          : BIGINT        {FK→persons.id}

@@ -2390,7 +2390,8 @@
       "invalidSource": "Das Draw.io-Diagramm ist kein gültiges XML (mxGraphModel).",
       "invalid": "Draw.io hat etwas gespeichert, das kein Diagramm ist.",
       "compressed": "Draw.io hat ein komprimiertes Diagramm gespeichert, das nicht verwendet werden kann. Schalte die Komprimierung in den Dateieigenschaften von Draw.io aus und speichere erneut.",
-      "limit": "Mit diesem Diagramm wäre das Kapitel länger als 100.000 Zeichen."
+      "limit": "Mit diesem Diagramm wäre das Kapitel länger als 100.000 Zeichen.",
+      "pluginMissing": "Die Entitätensuche in Beschriftungen ist nicht verfügbar – der Draw.io-Container hat sich möglicherweise geändert. Das Bearbeiten funktioniert wie bisher; Entitätsnamen werden von Hand getippt."
     },
     "solution": {
       "marker": "Lösung: {name}",
@@ -2460,7 +2461,10 @@
         "title": "Draw.io",
         "url": "URL des Draw.io-Editors",
         "urlHint": "Der Browser lädt den Editor von diesem Origin, z. B. https://drawio.example.org. Leer lassen, um keinen Editor anzubieten.",
-        "saveFirst": "Erst speichern"
+        "saveFirst": "Erst speichern",
+        "entitySearch": "Entitätensuche in Draw.io-Beschriftungen (nur mitgelieferter Container)",
+        "entitySearchHint": "Wer [[ in eine Formbeschriftung tippt, sieht eine Liste von Entitäten. Dazu braucht es den mit OEA gelieferten Draw.io-Container und sein Plugin; der Editor läuft dann ohne Offline-Modus, gehalten von einer strikten Content Security Policy. Ausgeschaltet oder mit einem anderen Draw.io-Server gibt es keine Suche.",
+        "entitySearchNeedsUrl": "Lege zuerst eine Draw.io-Editor-URL fest."
       },
       "test": "Verbindung testen",
       "testing": "Test läuft …",
@@ -2470,7 +2474,8 @@
         "unreachable": "Der Server ist nicht erreichbar.",
         "timeout": "Der Server hat nicht rechtzeitig geantwortet.",
         "invalid-response": "Der Server hat geantwortet, aber nicht wie ein PlantUML- oder Draw.io-Server.",
-        "not-https": "Der Server konnte nicht sicher erreicht werden (HTTPS oder sein Zertifikat)."
+        "not-https": "Der Server konnte nicht sicher erreicht werden (HTTPS oder sein Zertifikat).",
+        "plugin-missing": "Der Editor hat geantwortet, aber das OEA-Plugin für die Entitätensuche ist nicht geladen. Ist das Plugin in den Draw.io-Container eingebunden?"
       },
       "save": "Speichern",
       "saving": "Speichern …",
@@ -2478,6 +2483,7 @@
       "errors": {
         "plantumlServerUrl": "Die URL des PlantUML-Servers muss eine absolute https-URL sein, oder http für einen erlaubten Host, ohne Benutzerangabe, Query und Fragment.",
         "drawioEditorUrl": "Die URL des Draw.io-Editors muss ein Origin sein (Schema, Host und Port): https, oder http für localhost.",
+        "drawioEntitySearch": "Die Entitätensuche braucht eine Draw.io-Editor-URL.",
         "allowedHosts": "Ein erlaubter Host ist ein Hostname oder eine IP-Adresse ohne Schema, Port und Pfad und kommt einmal vor.",
         "generic": "Die Einstellungen konnten nicht gespeichert werden."
       },

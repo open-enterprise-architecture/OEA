@@ -174,7 +174,7 @@ class PortalFramePolicyTests {
 	private void save(String drawio) {
 		long version = this.jdbc.queryForObject("SELECT version FROM diagram_rendering_settings", Long.class);
 		String body = "{\"plantumlServerUrl\":null,\"allowedHosts\":[],\"drawioEditorUrl\":"
-				+ ((drawio == null) ? "null" : "\"" + drawio + "\"") + "}";
+				+ ((drawio == null) ? "null" : "\"" + drawio + "\"") + ",\"drawioEntitySearch\":false}";
 		MvcTestResult result = this.mvc.method(HttpMethod.PUT)
 			.uri(URI.create(SETTINGS))
 			.cookie(new Cookie(SessionCookie.NAME, this.kurt.token()))

@@ -27,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * The settings of the diagram rendering and the PlantUML proxy (design D1 to D3 and D8 of
  * us-078-plantuml-drawio): the PlantUML server URL with its allowed internal hosts and the Draw.io editor
- * URL, audited, the test of a server URL and the rendering of PlantUML source through the server under the
+ * URL with its entity search switch (us-077-drawio-entity-search D5), audited, the test of a server URL and the rendering of PlantUML source through the server under the
  * outbound request controls. The permissions are checked from the contract.
  */
 @Service
@@ -58,11 +58,12 @@ public class DiagramRendering {
 	}
 
 	/** The settings with their version. */
-	public record Values(String plantumlServerUrl, List<String> allowedHosts, String drawioEditorUrl, long version) {
+	public record Values(String plantumlServerUrl, List<String> allowedHosts, String drawioEditorUrl,
+			boolean drawioEntitySearch, long version) {
 	}
 
 	/** What the rendering offers to readers. */
-	public record Capabilities(boolean plantuml, String drawioEditorUrl) {
+	public record Capabilities(boolean plantuml, String drawioEditorUrl, boolean drawioEntitySearch) {
 	}
 
 	/** The result of a connection test: {@code reason} is {@code null} on success. */
@@ -116,11 +117,12 @@ public class DiagramRendering {
 	@Transactional(readOnly = true)
 	public Capabilities capabilities() {
 		Settings settings = this.store.get();
-		return new Capabilities(settings.plantumlServerUrl() != null, settings.drawioEditorUrl());
+		return new Capabilities(settings.plantumlServerUrl() != null, settings.drawioEditorUrl(),
+				settings.drawioEntitySearch() && settings.drawioEditorUrl() != null);
 	}
 
 	/**
-	 * Sets the three values with the expected version and audits {@code settings.diagram-rendering-changed}
+	 * Sets the four values with the expected version and audits {@code settings.diagram-rendering-changed}
 	 * with the old and new values of the changed fields. A write that changes nothing keeps the version and
 	 * audits nothing (the version is still checked).
 	 * @throws MetamodelChangeException without an expected version (428) or with a stale one (412)
@@ -128,7 +130,7 @@ public class DiagramRendering {
 	 */
 	@Transactional
 	public Values update(OeaPrincipal principal, String plantumlServerUrl, List<String> allowedHosts,
-			String drawioEditorUrl, Long expectedVersion) {
+			String drawioEditorUrl, boolean drawioEntitySearch, Long expectedVersion) {
 		Settings current = this.store.lock();
 		if (expectedVersion == null) {
 			throw MetamodelChangeException.preconditionRequired("diagram rendering settings");
@@ -145,6 +147,10 @@ public class DiagramRendering {
 		if (drawio != null) {
 			drawio = RenderingUrlRules.drawioOrigin(drawio);
 		}
+		if (drawioEntitySearch && drawio == null) {
+			throw new InvalidAccessRequestException("drawioEntitySearch",
+					"The entity search in Draw.io labels needs a Draw.io editor URL.");
+		}
 		Map<String, Object> oldValues = new LinkedHashMap<>();
 		Map<String, Object> newValues = new LinkedHashMap<>();
 		if (!java.util.Objects.equals(current.plantumlServerUrl(), plantuml)) {
@@ -159,10 +165,14 @@ public class DiagramRendering {
 			oldValues.put("drawioEditorUrl", current.drawioEditorUrl());
 			newValues.put("drawioEditorUrl", drawio);
 		}
+		if (current.drawioEntitySearch() != drawioEntitySearch) {
+			oldValues.put("drawioEntitySearch", current.drawioEntitySearch());
+			newValues.put("drawioEntitySearch", drawioEntitySearch);
+		}
 		if (newValues.isEmpty()) {
 			return values(current);
 		}
-		Settings updated = this.store.update(plantuml, hosts, drawio, principal.personId(), this.clock.instant());
+		Settings updated = this.store.update(plantuml, hosts, drawio, drawioEntitySearch, principal.personId(), this.clock.instant());
 		this.audit.append(new AuditEvent("settings.diagram-rendering-changed", AuditEvent.Category.SECURITY,
 				AuditEvent.Severity.HIGH, AuditEvent.Outcome.SUCCESS, AuditEvent.Source.API, Sessions.actor(principal),
 				"diagram-rendering", "1", Map.of("old", oldValues, "new", newValues)));
@@ -229,7 +239,7 @@ public class DiagramRendering {
 
 	private static Values values(Settings settings) {
 		return new Values(settings.plantumlServerUrl(), settings.allowedHosts(), settings.drawioEditorUrl(),
-				settings.version());
+				settings.drawioEntitySearch(), settings.version());
 	}
 
 }

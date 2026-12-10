@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   fetchRenderingSettings,
@@ -22,7 +22,7 @@ const props = defineProps<{
   /** reloads the page after a changed Draw.io URL */
   reload?: () => void
   /** the test of the Draw.io editor, which loads it in a frame */
-  drawioTest?: (url: string) => Promise<DrawioTestResult>
+  drawioTest?: (url: string, entitySearch: boolean) => Promise<DrawioTestResult>
 }>()
 const { t } = useI18n()
 
@@ -31,10 +31,11 @@ type TestState = { state: 'idle' } | { state: 'running' } | { state: 'ok' } | { 
 const canManage = computed(() => (session.me?.permissions ?? []).some((entry) => entry.permission === 'settings:manage'))
 const status = ref<'loading' | 'ready' | 'failed'>('loading')
 const loadMessage = ref<string>()
-const saved = ref<DiagramRenderingSettings>({ plantumlServerUrl: null, allowedHosts: [], drawioEditorUrl: null })
+const saved = ref<DiagramRenderingSettings>({ plantumlServerUrl: null, allowedHosts: [], drawioEditorUrl: null, drawioEntitySearch: false })
 const version = ref(0)
 const plantumlUrl = ref('')
 const drawioUrl = ref('')
+const drawioSearch = ref(false)
 const hosts = ref<string[]>([])
 const newHost = ref('')
 const errors = ref<Record<string, string>>({})
@@ -53,10 +54,16 @@ const dirty = computed(
   () =>
     plantumlUrl.value.trim() !== (saved.value.plantumlServerUrl ?? '') ||
     drawioUrl.value.trim() !== (saved.value.drawioEditorUrl ?? '') ||
+    drawioSearch.value !== saved.value.drawioEntitySearch ||
     hosts.value.join('\n') !== saved.value.allowedHosts.join('\n'),
 )
 // the editor is framed by the page that loaded with its URL: the test needs the saved value (design D9)
-const drawioChanged = computed(() => drawioUrl.value.trim() !== (saved.value.drawioEditorUrl ?? ''))
+const drawioChanged = computed(() => drawioUrl.value.trim() !== (saved.value.drawioEditorUrl ?? '') || drawioSearch.value !== saved.value.drawioEntitySearch)
+// the entity search needs an editor URL (the contract answers 422 otherwise): without one the switch is off and disabled
+const drawioSearchAvailable = computed(() => drawioUrl.value.trim() !== '')
+watch(drawioSearchAvailable, (available) => {
+  if (!available) drawioSearch.value = false
+})
 const drawioTestable = computed(() => !drawioChanged.value && (saved.value.drawioEditorUrl ?? '') !== '')
 
 function adopt(settings: DiagramRenderingSettings, next: number) {
@@ -64,6 +71,7 @@ function adopt(settings: DiagramRenderingSettings, next: number) {
   version.value = next
   plantumlUrl.value = settings.plantumlServerUrl ?? ''
   drawioUrl.value = settings.drawioEditorUrl ?? ''
+  drawioSearch.value = settings.drawioEntitySearch
   hosts.value = [...settings.allowedHosts]
 }
 
@@ -117,7 +125,7 @@ async function save() {
   justSaved.value = false
   const drawioBefore = saved.value.drawioEditorUrl ?? ''
   const outcome = await updateRenderingSettings(
-    { plantumlServerUrl: plantumlUrl.value.trim(), allowedHosts: hosts.value, drawioEditorUrl: drawioUrl.value.trim() },
+    { plantumlServerUrl: plantumlUrl.value.trim(), allowedHosts: hosts.value, drawioEditorUrl: drawioUrl.value.trim(), drawioEntitySearch: drawioSearch.value },
     version.value,
     props.fetchFn,
   )
@@ -147,7 +155,7 @@ async function testPlantuml() {
 
 async function testDrawio() {
   drawioTestState.value = { state: 'running' }
-  const result = await (props.drawioTest ?? testDrawioEditor)(saved.value.drawioEditorUrl ?? '')
+  const result = await (props.drawioTest ?? testDrawioEditor)(saved.value.drawioEditorUrl ?? '', saved.value.drawioEntitySearch)
   drawioTestState.value = result.ok ? { state: 'ok' } : { state: 'failed', reason: result.reason }
 }
 
@@ -208,6 +216,9 @@ async function reloadStale() {
         <legend class="px-1 font-medium">{{ t('systemSettings.rendering.drawio.title') }}</legend>
         <UFormField :label="t('systemSettings.rendering.drawio.url')" :hint="t('systemSettings.rendering.drawio.urlHint')" :error="errors.drawioEditorUrl">
           <UInput v-model="drawioUrl" class="w-full" type="url" :maxlength="urlLimit" placeholder="https://drawio.example.org" data-testid="drawio-url" />
+        </UFormField>
+        <UFormField :hint="drawioSearchAvailable ? t('systemSettings.rendering.drawio.entitySearchHint') : t('systemSettings.rendering.drawio.entitySearchNeedsUrl')" :error="errors.drawioEntitySearch">
+          <USwitch v-model="drawioSearch" :label="t('systemSettings.rendering.drawio.entitySearch')" :disabled="!drawioSearchAvailable" data-testid="drawio-entity-search" />
         </UFormField>
         <div class="flex flex-wrap items-center gap-3">
           <UButton size="sm" color="neutral" variant="outline" :label="drawioTestState.state === 'running' ? t('systemSettings.rendering.testing') : t('systemSettings.rendering.test')" :disabled="!drawioTestable || drawioTestState.state === 'running'" data-testid="drawio-test" @click="testDrawio" />

@@ -40,6 +40,22 @@ class DiagramRenderingMigrationTests {
 				+ "cardinality(allowed_hosts) || '/' || version FROM diagram_rendering_settings")).isEqualTo("true/true/0/1");
 	}
 
+	@Test
+	void theEntitySearchIsOffByDefaultAndNeedsAnEditorUrl() throws SQLException {
+		assertThat(single("SELECT drawio_entity_search::text FROM diagram_rendering_settings")).isEqualTo("false");
+		try (Connection app = OeaDatabases.asRole(postgres, "oea_app"); Statement statement = app.createStatement()) {
+			assertThatExceptionOfType(SQLException.class).isThrownBy(() -> statement
+				.executeUpdate("UPDATE diagram_rendering_settings SET drawio_entity_search = TRUE"))
+				.withMessageContaining("diagram_rendering_entity_search_needs_editor");
+			assertThat(statement.executeUpdate("UPDATE diagram_rendering_settings SET drawio_editor_url = 'https://d.example.org', "
+					+ "drawio_entity_search = TRUE")).isOne();
+			assertThatExceptionOfType(SQLException.class).isThrownBy(() -> statement
+				.executeUpdate("UPDATE diagram_rendering_settings SET drawio_editor_url = NULL"))
+				.withMessageContaining("diagram_rendering_entity_search_needs_editor");
+			statement.executeUpdate("UPDATE diagram_rendering_settings SET drawio_entity_search = FALSE, drawio_editor_url = NULL");
+		}
+	}
+
 	@ParameterizedTest
 	@ValueSource(strings = { "plantuml_server_url", "drawio_editor_url" })
 	void aUrlOf2000CharactersIsAcceptedAnd2001RejectedAndEmptyRejected(String column) throws SQLException {

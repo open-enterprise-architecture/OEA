@@ -5,25 +5,44 @@
 /** An empty diagram, for a new block. */
 export const EMPTY_MODEL = '<mxGraphModel/>'
 
-/** The URL of the embedded editor (design D6): the parameters of the embed documentation, `lang` the UI locale. */
-export function embedUrl(origin: string, locale: string): string {
-  const parameters = new URLSearchParams({
+/** The ID of the built-in Draw.io plugin whose file the shipped container replaces with the OEA plugin (design D1 of us-077-drawio-entity-search). */
+export const PLUGIN_ID = 'rnd'
+
+/** The time the plugin has to announce itself after `init`, in milliseconds (design D5 of us-077-drawio-entity-search). */
+export const PLUGIN_READY_TIMEOUT_MS = 10_000
+
+/** The longest search text the bridge passes on, like the name of an entity. */
+export const SEARCH_QUERY_MAX = 255
+
+/** The most names one answer carries. */
+export const SEARCH_RESULTS_MAX = 10
+
+/**
+ * The URL of the embedded editor (design D6): the parameters of the embed documentation, `lang` the UI locale. With the
+ * entity search on (`oeaOrigin` is the origin of OEA), the editor loads the OEA plugin and `offline=1`, which switches
+ * plugins off, is left out (design D1 and D2 of us-077-drawio-entity-search).
+ */
+export function embedUrl(origin: string, locale: string, oeaOrigin?: string): string {
+  const base = {
     embed: '1',
     proto: 'json',
     spin: '1',
     ui: 'min',
     stealth: '1',
-    offline: '1',
+    ...(oeaOrigin === undefined ? { offline: '1' } : { p: PLUGIN_ID, oeaOrigin }),
     noSaveBtn: '1',
     saveAndExit: '1',
     lang: locale,
-  })
-  return `${origin.replace(/\/$/, '')}/?${parameters.toString()}`
+  }
+  return `${origin.replace(/\/$/, '')}/?${new URLSearchParams(base).toString()}`
 }
 
 /** The URL of the hidden frame of the connection test (design D9): without `lang`, the UI and the save button. */
-export function testUrl(origin: string): string {
-  return `${origin.replace(/\/$/, '')}/?embed=1&proto=json&stealth=1&offline=1`
+export function testUrl(origin: string, oeaOrigin?: string): string {
+  const base = origin.replace(/\/$/, '')
+  return oeaOrigin === undefined
+    ? `${base}/?embed=1&proto=json&stealth=1&offline=1`
+    : `${base}/?${new URLSearchParams({ embed: '1', proto: 'json', stealth: '1', p: PLUGIN_ID, oeaOrigin }).toString()}`
 }
 
 /** The origin of a URL, or `undefined` for text that is no absolute URL. */
@@ -74,5 +93,39 @@ export function editorEvent(data: unknown): { event: string; xml?: string; exit?
     return { event, ...(typeof xml === 'string' ? { xml } : {}), ...(typeof exit === 'boolean' ? { exit } : {}) }
   } catch {
     return undefined
+  }
+}
+
+/** What the plugin sends: that it is there, or a search text. */
+export type PluginEvent = { kind: 'ready' } | { kind: 'search'; seq: number; q: string }
+
+/**
+ * A message of the OEA plugin in the editor (design D4 of us-077-drawio-entity-search): JSON text with the event
+ * `oea-entity-search-ready`, or `oea-entity-search` with a numeric `seq` and a string `q` of at most 255 characters.
+ * Anything else is ignored (`undefined`).
+ */
+export function pluginEvent(data: unknown): PluginEvent | undefined {
+  if (typeof data !== 'string') return undefined
+  try {
+    const message = JSON.parse(data) as unknown
+    if (typeof message !== 'object' || message === null) return undefined
+    const { event, seq, q } = message as { event?: unknown; seq?: unknown; q?: unknown }
+    if (event === 'oea-entity-search-ready') return { kind: 'ready' }
+    if (event === 'oea-entity-search' && typeof seq === 'number' && Number.isFinite(seq) && typeof q === 'string' && q.length <= SEARCH_QUERY_MAX) {
+      return { kind: 'search', seq, q }
+    }
+    return undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** The answer to a search: names and metatypes only, at most 10; a failed search is an empty list with `error`. */
+export function searchResults(seq: number, items: readonly { name: string; metatype: string }[], failed = false): object {
+  return {
+    action: 'oea-entity-results',
+    seq,
+    items: failed ? [] : items.slice(0, SEARCH_RESULTS_MAX).map((item) => ({ name: item.name, metatype: item.metatype })),
+    ...(failed ? { error: true } : {}),
   }
 }

@@ -14,12 +14,12 @@ export const problem = (status: number, type: string, extra: object = {}) =>
 export interface Backend {
   fetch: typeof fetch
   recorded: RecordedRequest[]
-  stored: () => { plantumlServerUrl: string | null; allowedHosts: string[]; drawioEditorUrl: string | null }
+  stored: () => { plantumlServerUrl: string | null; allowedHosts: string[]; drawioEditorUrl: string | null; drawioEntitySearch: boolean }
 }
 
 export function backend(options: { permissions?: string[]; settings?: object; putStatus?: number; putProblem?: Response; test?: object } = {}): Backend {
   const recorded: RecordedRequest[] = []
-  let stored = { plantumlServerUrl: null as string | null, allowedHosts: [] as string[], drawioEditorUrl: null as string | null, ...options.settings }
+  let stored = { plantumlServerUrl: null as string | null, allowedHosts: [] as string[], drawioEditorUrl: null as string | null, drawioEntitySearch: false, ...options.settings }
   let version = 1
   const json = (body: unknown, headers: Record<string, string> = {}) =>
     new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json', ...headers } })

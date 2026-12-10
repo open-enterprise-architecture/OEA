@@ -11,7 +11,7 @@ import { backend, me, problem } from '../test/systemSettings'
 // Draw.io editor URL, a "Test connection" for each, "Save" and the dialog for a stale version (docs/screens/SCREENS.md).
 // The first story is the screen image.
 
-const CONFIGURED = { plantumlServerUrl: 'http://plantuml:8080', allowedHosts: ['plantuml'], drawioEditorUrl: 'https://drawio.example.org' }
+const CONFIGURED = { plantumlServerUrl: 'http://plantuml:8080', allowedHosts: ['plantuml'], drawioEditorUrl: 'https://drawio.example.org', drawioEntitySearch: false }
 
 function screen(api: ReturnType<typeof backend>, props: Record<string, unknown> = {}): Story {
   return {
@@ -49,8 +49,28 @@ export const DiagramRendering: Story = {
     await expect(canvas.getByTestId('plantuml-test')).toBeEnabled()
     await expect(canvas.getByTestId('drawio-test')).toBeEnabled()
     await expect(canvas.getByTestId('settings-save')).toBeDisabled()
+    await expect(canvas.getByTestId('drawio-entity-search')).not.toBeChecked()
   },
 }
+
+/** The entity search switch needs a Draw.io URL, and its test also checks the plugin (US-077, change us-077-drawio-entity-search). */
+export const EntitySearch: Story = (() => {
+  const drawioTest = fn(async () => ({ ok: false as const, reason: 'plugin-missing' as const }))
+  return {
+    ...screen(backend({ settings: { ...CONFIGURED, drawioEntitySearch: true } }), { drawioTest }),
+    play: async ({ canvasElement }) => {
+      const canvas = within(canvasElement)
+      const toggle = await canvas.findByTestId('drawio-entity-search')
+      await expect(toggle).toBeChecked()
+      await userEvent.click(canvas.getByTestId('drawio-test'))
+      await waitFor(() => expect(drawioTest).toHaveBeenCalledWith('https://drawio.example.org', true))
+      await expect(await canvas.findByTestId('drawio-test-result')).toHaveTextContent('the OEA plugin for the entity search is not loaded')
+      await userEvent.clear(canvas.getByTestId('drawio-url'))
+      await expect(toggle).not.toBeChecked()
+      await expect(toggle).toBeDisabled()
+    },
+  }
+})()
 
 /** A new instance: neither service is configured, and the tests wait for an URL. */
 export const NothingConfigured: Story = {
