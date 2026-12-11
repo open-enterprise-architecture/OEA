@@ -36,6 +36,18 @@
           "description": "The lineage model: which entity type plays the data object and which connections play flow, carries-data and the data associations (us-065-lineage-model-and-query).",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
+        "screens-scr-030-metamodel-configuration--continuum-model": {
+          "id": "screens-scr-030-metamodel-configuration--continuum-model",
+          "name": "Continuum Model",
+          "description": "The continuum model: which entity types play the ABB and the SBB, which connections refine, implement, instantiate and conform, and which properties and values play the continuum level, the industry and the governance status (us-107-continuum-building-blocks).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-030-metamodel-configuration--continuum-model-reader": {
+          "id": "screens-scr-030-metamodel-configuration--continuum-model-reader",
+          "name": "Continuum Model Reader",
+          "description": "A reader sees the continuum parts and cannot change them.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
         "screens-scr-030-metamodel-configuration--lineage-model-reader": {
           "id": "screens-scr-030-metamodel-configuration--lineage-model-reader",
           "name": "Lineage Model Reader",

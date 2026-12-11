@@ -34,6 +34,18 @@
           "name": "Documentation",
           "description": "The tab \"Documentation\": the chapter tree, the selected chapter with a Mermaid and a PlantUML diagram, an embedded OEA diagram, a chapter reference and a mention that links to its portal view; nothing edits.",
           "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-051-portal-entity--history": {
+          "id": "screens-scr-051-portal-entity--history",
+          "name": "History",
+          "description": "The tab \"History\": the timeline of the change history read-only, a restored version with its marker and reason, the diff of an expanded version; no restore.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-051-portal-entity--lineage": {
+          "id": "screens-scr-051-portal-entity--lineage",
+          "name": "Lineage",
+          "description": "The tab \"Lineage\": the graph from the entity with the direction and the depth; a node is no button, its name links to its portal view.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
         }
       }
     }

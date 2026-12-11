@@ -181,6 +181,16 @@
         "$ref": "../services/core/story-docs/screens-scr-032-property-visibility.json#/components/screens-scr-032-property-visibility"
       }
     },
+    "screens-scr-034-enterprise-continuum": {
+      "id": "screens-scr-034-enterprise-continuum",
+      "name": "ContinuumLibraryPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-034-enterprise-continuum.json#/components/screens-scr-034-enterprise-continuum"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-034-enterprise-continuum.json#/components/screens-scr-034-enterprise-continuum"
+      }
+    },
     "screens-scr-038-system-settings": {
       "id": "screens-scr-038-system-settings",
       "name": "SystemSettingsPage",

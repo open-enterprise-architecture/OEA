@@ -1,0 +1,54 @@
+{
+  "components": {
+    "screens-scr-034-enterprise-continuum": {
+      "id": "screens-scr-034-enterprise-continuum",
+      "name": "ContinuumLibraryPage",
+      "path": "./src/screens/SCR-034-enterprise-continuum.stories.ts",
+      "stories": {
+        "screens-scr-034-enterprise-continuum--library": {
+          "id": "screens-scr-034-enterprise-continuum--library",
+          "name": "Library",
+          "description": "The library: ABBs under their level, \"Enterprise IAM\" refines \"Identity Provider\", the SBB \"Keycloak\" implements two ABBs.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-034-enterprise-continuum--reader": {
+          "id": "screens-scr-034-enterprise-continuum--reader",
+          "name": "Reader",
+          "description": "A reader: the same cards, without \"New building block\".",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-034-enterprise-continuum--filtered": {
+          "id": "screens-scr-034-enterprise-continuum--filtered",
+          "name": "Filtered",
+          "description": "Kind \"SBB\" and the name part \"Key\" from the URL: only SBBs whose name contains \"Key\".",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-034-enterprise-continuum--restricted": {
+          "id": "screens-scr-034-enterprise-continuum--restricted",
+          "name": "Restricted",
+          "description": "A level and a status the reader may not read are marked \"Restricted\".",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-034-enterprise-continuum--incomplete-model": {
+          "id": "screens-scr-034-enterprise-continuum--incomplete-model",
+          "name": "Incomplete Model",
+          "description": "The continuum model names no building block types: the notice, with a link for a metamodel administrator.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-034-enterprise-continuum--empty": {
+          "id": "screens-scr-034-enterprise-continuum--empty",
+          "name": "Empty",
+          "description": "No building block yet: the empty state, with \"New building block\" for a writer.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-034-enterprise-continuum--new-building-block": {
+          "id": "screens-scr-034-enterprise-continuum--new-building-block",
+          "name": "New Building Block",
+          "description": "The form \"New building block\": an ABB on the level \"industry\" without industry shows the error at \"Industry\".",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}
