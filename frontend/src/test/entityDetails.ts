@@ -62,6 +62,10 @@ export function sapDetails(overrides: Partial<EntityDetails> = {}): EntityDetail
       { metatype: TYPE_FLOW, direction: 'outgoing', count: 3 },
     ],
     diagramCount: 2,
+    sourcePackage: null,
+    prohibitedProducts: [],
+    prohibitedProductCount: 0,
+    withoutAbbReference: false,
     ...overrides,
   }
 }

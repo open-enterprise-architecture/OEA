@@ -2,7 +2,7 @@
 
 **ID**: US-108
 **Story Points**: 5
-**Status**: in-progress
+**Status**: done
 **Sprint**: S20
 
 ## Story
@@ -34,6 +34,6 @@ As Kurt – Lead Enterprise Architect, I want to create and manage `SolutionBuil
 
 ## Definition of Done
 
-- [ ] AC1–AC3 fulfilled
-- [ ] Tests present
+- [x] AC1–AC3 fulfilled (AC1 by `us-107-continuum-building-blocks`, AC2 and AC3 by `us-108-sbb-governance-protection`)
+- [x] Tests present
 - [ ] Code review; linter green; entered in trace matrix

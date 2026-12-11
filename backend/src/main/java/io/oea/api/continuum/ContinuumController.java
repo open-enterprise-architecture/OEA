@@ -59,7 +59,8 @@ public class ContinuumController implements EnterpriseContinuumApi {
 			.toList() : List.of();
 		ContinuumLibrary.Created created = this.library.create(principal(),
 				new ContinuumLibrary.Create(request.getKind().getValue(), request.getName(), request.getDescription(),
-						properties, request.getRefinesId(), request.getImplementsIds(), AuditEvent.Agent.NONE));
+						properties, (request.getRefinesIds() != null) ? new java.util.ArrayList<>(request.getRefinesIds()) : null,
+						request.getImplementsIds(), AuditEvent.Agent.NONE));
 		return ResponseEntity.status(HttpStatus.CREATED)
 			.body(new ContinuumBuildingBlockCreated(created.entityId(), created.version(), created.connectionIds()));
 	}
@@ -70,11 +71,12 @@ public class ContinuumController implements EnterpriseContinuumApi {
 						(item.metatypeAbbreviation() != null) ? item.metatypeAbbreviation() : ""),
 				ContinuumBuildingBlock.KindEnum.fromValue(item.kind()),
 				(item.level() != null) ? new ContinuumLevelValue(item.level().id(), item.level().value()) : null,
-				item.levelRestricted(),
-				item.implementsList().stream().map(ContinuumController::ref).toList(), item.implementsCount());
+				item.levelRestricted(), item.refines().stream().map(ContinuumController::ref).toList(),
+				item.refinesCount(), item.implementsList().stream().map(ContinuumController::ref).toList(),
+				item.implementsCount(), io.oea.api.EntityViewMapper.sourcePackage(item.sourcePackage()),
+				item.withoutAbbReference());
 		block.setGovernanceStatus(item.governanceStatus());
 		block.setGovernanceStatusRestricted(item.governanceStatusRestricted());
-		block.setRefines((item.refines() != null) ? ref(item.refines()) : null);
 		return block;
 	}
 

@@ -1534,6 +1534,14 @@ package "Repository" #FCE4EC {
     .. levels and the connections of both); NULL for the deleted entity itself, for rows deleted ..
     .. before V49 and for active rows (CHECK: only on a deleted row). The restore finds its cascade ..
     .. by origin and deleted_at; INDEX entities_deleted_with WHERE deleted_with_entity_id IS NOT NULL ..
+    == Origin marking (US-111, ADR-002, V67) ==
+    + source_package_id      : TEXT
+    + source_package_version : TEXT
+    + source_package_name    : TEXT
+    .. us-108-sbb-governance-protection: an entity or connection is imported when source_package_id is set; ..
+    .. all three set or all NULL (CHECK); ID ^[a-z0-9][a-z0-9-]{1,62}$, version 1-32, name 1-200 characters. ..
+    .. Set only by the content import (S21), by no operation of the API; the package content of an imported ..
+    .. entity is read-only on every write path (IMPORTED_READ_ONLY), organization-own values are not ..
   }
 
   class entity_connections <<Table>> #F8BBD9 {
@@ -3036,6 +3044,11 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   entities of the metatypes of oea-starter-continuum, their attributes property definitions, refines, implements,
 '   instance of and conforms to connection types (entity_connections rows). Reason: US-107, US-108, REQ-107,
 '   REQ-108, ADR-002; owner decisions 2026-12-07 and 2026-12-10.
+' 2026-12-11 (us-108-sbb-governance-protection):
+'   V67: entities gets source_package_id, source_package_version and source_package_name (nullable, all or none):
+'   the origin marking of an imported entity or connection, set only by the content import of S21. An ABB refines
+'   any number of ABBs (owner decision 2026-12-11): the refinement graph is acyclic, the rule of one refined ABB
+'   is dropped (no schema change). Reason: US-108 AC2, AC3, US-111 AC1, AC2, REQ-108, REQ-111, ADR-002, ADR-049.
 ' ─────────────────────────────────────────────────────
 
 @enduml

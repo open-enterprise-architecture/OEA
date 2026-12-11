@@ -50,6 +50,7 @@ Mit den Berechtigungen `entity:write` und `entity:restore` bietet jeder Eintrag 
   - *Die Eigenschaft gehört nicht mehr zum Entitätstyp*: Ihre Zuordnung zum Entitätstyp wurde inzwischen entfernt;
   - *Der Wert ist nicht mehr gültig*: Die Eigenschaft akzeptiert den Wert nicht mehr, zum Beispiel einen entfernten Listenwert;
   - *in der Quellversion nicht vorhanden*: Die Eigenschaft kam erst nach dieser Version zum Entitätstyp, deshalb behält die Wiederherstellung ihren Wert;
+  - *importiert, nur lesbar*: Name, Beschreibung und die Eigenschaften des Pakets einer [importierten Entität](./continuum#imported) werden nie wiederhergestellt; nur die Eigenschaften, die deine Organisation dem Typ hinzugefügt hat. Bleibt sonst nichts übrig, antwortet die Wiederherstellung *Nichts wiederherzustellen*, und eine Teilwiederherstellung, die ein solches Feld auswählt, wird mit `422 IMPORTED_READ_ONLY` abgelehnt;
 - Warnungen für Pflicht- oder empfohlene Eigenschaften, die danach leer wären. Sie blockieren die Wiederherstellung nie; eine leere Pflichteigenschaft wird danach als fehlend markiert, wie nach einer Änderung des Entitätstyps.
 
 Wiederhergestellt werden der Name, die Beschreibung, das Kennzeichen *logisch* und die Eigenschaften. Die ID, der Entitätstyp sowie Quelle und Ziel einer Verbindung ändern sich nie. Du kannst einen Grund mit bis zu 1000 Zeichen angeben. *Wiederherstellen* ist deaktiviert, wenn nichts wiederhergestellt werden kann; *Abbrechen* ändert nichts.

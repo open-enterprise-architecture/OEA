@@ -1,6 +1,7 @@
 package io.oea.app.hierarchy;
 
 import io.oea.app.entity.EntityBlocks;
+import io.oea.app.entity.ImportedEntities;
 import io.oea.app.entity.EntityDeletion;
 import io.oea.app.entity.EntityInput;
 import io.oea.app.entity.EntityValidator;
@@ -83,9 +84,12 @@ public class EntityHierarchy {
 
 	private final Clock clock;
 
+	private final ImportedEntities imported;
+
 	EntityHierarchy(EntityStore entities, EntityHierarchyStore hierarchy, EntityBlocks blocks, EntityWriter writer,
 			EntityDeletion deletion, MetatypeRuleStore ruleStore, PropertyValueStore values, AuditWriter audit,
-			Clock clock) {
+			Clock clock, ImportedEntities imported) {
+		this.imported = imported;
 		this.entities = entities;
 		this.hierarchy = hierarchy;
 		this.blocks = blocks;
@@ -158,6 +162,10 @@ public class EntityHierarchy {
 		if (isConnection(rules, entity)) {
 			throw new InvalidHierarchyException("entityId", "A connection has no parent.");
 		}
+		if (!Objects.equals(entity.parentEntityId(), parentId)) {
+			// the parent of an imported entity is locked; an unchanged parent passes (design D5, A4 of us-108-sbb-governance-protection)
+			this.imported.reject(entity.id(), "entityId");
+		}
 		if (checkBlocks) {
 			this.blocks.check(principal, List.of(entity.id()));
 		}
@@ -229,6 +237,8 @@ public class EntityHierarchy {
 		Set<Integer> affected = new LinkedHashSet<>();
 		affected.add(aidId);
 		children.forEach((child) -> affected.add(child.id()));
+		// the children move to the root level: a parent change of each
+		this.imported.rejectAll(children.stream().map(StoredEntity::id).toList(), "entityId");
 		this.blocks.check(principal, affected);
 		MetatypeRules rules = rules();
 		Instant now = this.clock.instant();

@@ -27,6 +27,7 @@ Danach nennt ein Hinweis die Entitäten, die wiederhergestellt wurden, und die, 
 
 - **Ein einzelner Eintrag:** Ein Eintrag, der mitgenommen wurde, zum Beispiel ein Kind, kann für sich wiederhergestellt werden. Der Dialog nennt die Entität, mit der er gelöscht wurde.
 - **Eine Verbindung mit gelöschtem Endpunkt:** Sie allein wiederherzustellen wird abgelehnt. Die Seite meldet das; stelle zuerst den Endpunkt wieder her.
+- **Eine importierte Entität:** Eine [importierte](./continuum#imported) Entität oder Verbindung, oder eine Entität, deren Wiederherstellung eine solche zurückbrächte, wird nicht wiederhergestellt: Die Anfrage wird mit `422 IMPORTED_READ_ONLY` abgelehnt.
 - **Jemand war schneller:** Wurde die Entität inzwischen wiederhergestellt oder geändert, meldet die Seite das und lädt die Liste neu.
 
 Das Wiederherstellen ändert keine Version und wird für jede wiederhergestellte Entität als `entity.undeleted` im Audit-Trail festgehalten.

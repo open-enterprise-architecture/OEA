@@ -67,9 +67,12 @@ public class EntityUndeletion {
 
 	private final ContinuumRules continuumRules;
 
+	private final ImportedEntities imported;
+
 	EntityUndeletion(EntityDeletionStore deletions, EntityStore entities, EntityHierarchyStore hierarchy,
 			PropertyVisibility visibility, MetatypeRuleStore ruleStore, AuditWriter audit, Clock clock,
-			ContinuumRules continuumRules) {
+			ContinuumRules continuumRules, ImportedEntities imported) {
+		this.imported = imported;
 		this.continuumRules = continuumRules;
 		this.deletions = deletions;
 		this.entities = entities;
@@ -95,6 +98,7 @@ public class EntityUndeletion {
 	 * @throws NoSuchElementException for an unknown entity (404)
 	 * @throws EntityNotDeletedException for an active entity (409)
 	 * @throws ConnectionNotRestorableException for a connection with a deleted endpoint (409)
+	 * @throws ImportedReadOnlyException for an imported entity or a cascade holding one (422)
 	 * @throws io.oea.app.security.PermissionDeniedException for a connection of a scoping type
 	 * without {@code visibility-scope:assign} (403)
 	 */
@@ -120,6 +124,8 @@ public class EntityUndeletion {
 		Set<Integer> ids = new LinkedHashSet<>();
 		elements.forEach((row) -> ids.add(row.id()));
 		connections.forEach((row) -> ids.add(row.id()));
+		// an imported entity or connection stays deleted, also as part of a cascade (design D5 of us-108-sbb-governance-protection)
+		this.imported.rejectAll(ids, "entityId");
 		this.entities.lockAll(ids);
 		Instant now = this.clock.instant();
 		MetatypeRules rules = MetatypeRules.load(this.ruleStore, LocalDate.now(this.clock));

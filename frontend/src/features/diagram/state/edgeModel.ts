@@ -39,6 +39,8 @@ export interface CanvasEdge {
   conflict?: boolean
   /** the active connections that start at the connection (n-connections, ADR-010), per type, as the view read them */
   nConnections?: { metatypeId: string; metatypeName: string; count: number }[]
+  /** the connection is imported from a package and cannot be deleted from the repository (design D7 of us-108-sbb-governance-protection) */
+  imported?: boolean
 }
 
 /** The number of n-connections of a saved edge. */
@@ -58,6 +60,7 @@ export function fromViewEdge(edge: DiagramEdge): CanvasEdge {
     points: edge.points.map((point) => ({ x: point.x, y: point.y })),
     missingMandatory: [...edge.missingMandatory],
     ...(edge.conflict ? { conflict: true } : {}),
+    ...(edge.connection.imported ? { imported: true } : {}),
     ...(edge.nConnectionCount > 0 ? { nConnections: edge.nConnections.map((entry) => ({ ...entry })) } : {}),
   }
 }

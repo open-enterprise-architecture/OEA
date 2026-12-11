@@ -60,6 +60,8 @@ export interface CanvasShape {
   conflict?: boolean
   /** the name of a new shape is entered in the shape itself */
   editing?: boolean
+  /** the entity is imported from a package: no new parent and no deletion from the repository (design D7 of us-108-sbb-governance-protection) */
+  imported?: boolean
 }
 
 /**
@@ -217,6 +219,7 @@ export function fromView(shape: DiagramShape): CanvasShape {
     ...(shape.orientation === 'vertical' ? { orientation: 'vertical' as const } : {}),
     missingMandatory: [...shape.missingMandatory],
     ...(shape.conflict ? { conflict: true } : {}),
+    ...(shape.entity.imported ? { imported: true } : {}),
   }
 }
 

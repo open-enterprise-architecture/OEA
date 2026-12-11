@@ -296,4 +296,56 @@ describe('the state of a solution', () => {
     expect(document.querySelector('[data-testid="details-proposed"]')).not.toBeNull()
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain('CRM Cloud')
   })
+
+})
+
+describe('the notices of the continuum (us-108-sbb-governance-protection D1 to D4)', () => {
+  const TYPE_SYSTEM_PRODUCT = { id: 'c1000000-0000-4000-8000-0000000000e1', name: 'Solution Building Block', abbreviation: 'SBB' }
+  const sbbRef = (id: number, name: string) => ({ id, name, metatype: TYPE_SYSTEM_PRODUCT })
+
+  async function openWith(overrides: Parameters<typeof sapDetails>[0]) {
+    await openDetails({ details: { [SAP]: sapDetails(overrides) } })
+  }
+
+  it('shows the notice with the product', async () => {
+    await openWith({ prohibitedProducts: [sbbRef(9, 'Oracle 11g')], prohibitedProductCount: 1 })
+    const notice = document.querySelector('[data-testid="prohibited-notice"]')!
+    expect(notice.textContent).toContain('Product in use is prohibited – migration required')
+    expect(notice.textContent).toContain('Oracle 11g')
+    expect(document.querySelector('[data-testid="prohibited-more"]')).toBeNull()
+  })
+
+  it('names 20 products and counts the 21st as "+1"', async () => {
+    await openWith({
+      prohibitedProducts: Array.from({ length: 20 }, (_, index) => sbbRef(100 + index, `Product ${String(index).padStart(2, '0')}`)),
+      prohibitedProductCount: 21,
+    })
+    expect(document.querySelectorAll('[data-testid="prohibited-products"] [data-testid="entity-name"]').length).toBe(20)
+    expect(document.querySelector('[data-testid="prohibited-more"]')!.textContent).toBe('+1')
+  })
+
+  it('shows no notice for the count 0, and the warning only for an SBB without ABB', async () => {
+    await openWith({ prohibitedProducts: [], prohibitedProductCount: 0, withoutAbbReference: false })
+    expect(document.querySelector('[data-testid="prohibited-notice"]')).toBeNull()
+    expect(document.querySelector('[data-testid="without-abb-warning"]')).toBeNull()
+  })
+
+  it('shows the warning for an SBB without ABB reference', async () => {
+    await openWith({ withoutAbbReference: true })
+    expect(document.querySelector('[data-testid="without-abb-warning"]')!.textContent).toContain('SBB without ABB reference is only a product catalog entry')
+  })
+
+  it('shows the badge of an imported entity with the version as its tooltip, and none for an own entity', async () => {
+    await openWith({ sourcePackage: { packageId: 'togaf-10-trm', version: '10.0.0', name: 'TOGAF 10 TRM' } })
+    const badge = document.querySelector('[data-testid="imported-badge"]')!
+    expect(badge.textContent).toContain('Imported – TOGAF 10 TRM')
+    expect(badge.getAttribute('title')).toContain('10.0.0')
+  })
+
+  it('shows no badge, no notice and no warning for an own entity', async () => {
+    await openWith({})
+    expect(document.querySelector('[data-testid="imported-badge"]')).toBeNull()
+    expect(document.querySelector('[data-testid="prohibited-notice"]')).toBeNull()
+  })
+
 })

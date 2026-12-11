@@ -145,6 +145,7 @@
     "history": "Historie",
     "actions": "Aktionen",
     "openIssues": "Offene Punkte: auf der Seite der Lösung auflösen",
+    "prohibitedProduct": "Eingesetztes Produkt ist verboten – Migration erforderlich",
     "showDeleted": "Gelöschte anzeigen",
     "deletedMarker": "Gelöscht",
     "deletedAt": "Gelöscht {date}",
@@ -1488,7 +1489,8 @@
       "write-protected": "Nicht wiederhergestellt: fehlende Berechtigung",
       "not-mapped": "Nicht wiederhergestellt: Die Eigenschaft gehört nicht mehr zum Entitätstyp",
       "invalid-value": "Nicht wiederhergestellt: Der Wert ist nicht mehr gültig",
-      "not-in-source": "Nicht wiederhergestellt: in der Quellversion nicht vorhanden"
+      "not-in-source": "Nicht wiederhergestellt: in der Quellversion nicht vorhanden",
+      "imported": "Nicht wiederhergestellt: importiert, nur lesbar"
     },
     "warnings": "Nach der Wiederherstellung prüfen",
     "mandatoryMissing": "Die Pflichteigenschaft {property} wird keinen Wert haben.",
@@ -2668,6 +2670,15 @@
     "origin": "Zusammengeführt gegen {name}",
     "sides": "{solution} gegen {other}"
   },
+  "governance": {
+    "prohibited": "Eingesetztes Produkt ist verboten – Migration erforderlich",
+    "prohibitedProducts": "Verbotene Produkte",
+    "more": "+{count}",
+    "withoutAbb": "SBB ohne ABB-Bezug ist nur ein Eintrag im Produktkatalog",
+    "importedBadge": "Importiert – {name}",
+    "importedVersion": "Paketversion {version}",
+    "importedReadOnly": "Importiert – nur lesbar"
+  },
   "continuum": {
     "title": "Enterprise Continuum",
     "intro": "Architektur-Bausteine (ABB) und Lösungs-Bausteine (SBB) nach Continuum-Ebene. Bausteine sind Entitäten: Sie werden in einem Diagramm des Viewpoints „Enterprise Continuum“ bearbeitet.",
@@ -2693,7 +2704,7 @@
       "link": "Continuum-Modell öffnen"
     },
     "card": {
-      "refines": "Verfeinert {name}",
+      "refines": "Verfeinert {names}",
       "implements": "Implementiert {names}",
       "more": "+{count}",
       "status": "Governance-Status",
@@ -2708,10 +2719,11 @@
       "name": "Name",
       "description": "Beschreibung",
       "refines": "Verfeinert",
-      "refinesHint": "Ein ABB",
+      "refinesHint": "Bis zu {max} ABB",
       "implements": "Implementiert",
       "implementsHint": "Bis zu {max} ABB",
       "tooMany": "Höchstens {max} ABB können implementiert werden.",
+      "tooManyRefined": "Höchstens {max} ABB können verfeinert werden.",
       "save": "Anlegen",
       "created": "Der Baustein ist angelegt.",
       "propertiesFailed": "Die Eigenschaften des Entitätstyps konnten nicht geladen werden.",

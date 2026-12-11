@@ -10,6 +10,8 @@ import {
 import { rateLimitMessage } from '../../../shared/api/problem'
 import EntityName, { ENTITY_DETAILS_ENABLED, PORTAL_ENTITY_LINK } from '../../../shared/components/EntityName.vue'
 import PropertyValueText from '../../../shared/components/PropertyValueText.vue'
+import ContinuumNotices from '../../../shared/components/ContinuumNotices.vue'
+import ImportedBadge from '../../../shared/components/ImportedBadge.vue'
 import { useEntityDetails } from '../../../shared/state/entityDetails'
 import { refreshSession, session } from '../../../shared/state/session'
 import { label, labelKeys } from '../../../i18n/labels'
@@ -217,7 +219,10 @@ function openInApp() {
     <template v-else-if="details">
       <header class="flex flex-col gap-2">
         <div class="flex flex-wrap items-start justify-between gap-2">
-          <h1 data-testid="portal-entity-name" class="text-2xl font-semibold text-highlighted">{{ details.name }}</h1>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 data-testid="portal-entity-name" class="text-2xl font-semibold text-highlighted">{{ details.name }}</h1>
+            <ImportedBadge :source-package="details.sourcePackage" />
+          </div>
           <UButton
             v-if="canOpenInApp"
             size="sm"
@@ -261,6 +266,7 @@ function openInApp() {
       <UTabs v-model="tab" :items="tabs" :content="false" size="sm" variant="link" color="neutral" data-testid="portal-entity-tabs" />
 
       <section v-if="tab === 'overview'" role="tabpanel" :aria-label="t('entityDetails.tabs.overview')" class="flex flex-col gap-3" data-testid="portal-entity-overview">
+        <ContinuumNotices :products="details.prohibitedProducts" :count="details.prohibitedProductCount" />
         <dl class="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
           <dt class="text-muted">{{ t('entityDetails.descriptionLabel') }}</dt>
           <dd data-testid="portal-entity-description">{{ details.description || t('diagrams.details.noValue') }}</dd>

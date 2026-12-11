@@ -145,6 +145,7 @@
     "history": "History",
     "actions": "Actions",
     "openIssues": "Open issues: resolve them on the page of the solution",
+    "prohibitedProduct": "Product in use is prohibited – migration required",
     "showDeleted": "Show deleted",
     "deletedMarker": "Deleted",
     "deletedAt": "Deleted {date}",
@@ -1488,7 +1489,8 @@
       "write-protected": "Not restored: insufficient permission",
       "not-mapped": "Not restored: the property is no longer part of the entity type",
       "invalid-value": "Not restored: the value is no longer valid",
-      "not-in-source": "Not restored: not present in the source version"
+      "not-in-source": "Not restored: not present in the source version",
+      "imported": "Not restored: imported, read-only"
     },
     "warnings": "Check after the restore",
     "mandatoryMissing": "The mandatory property {property} will have no value.",
@@ -2668,6 +2670,15 @@
     "origin": "Merged against {name}",
     "sides": "{solution} against {other}"
   },
+  "governance": {
+    "prohibited": "Product in use is prohibited – migration required",
+    "prohibitedProducts": "Prohibited products",
+    "more": "+{count}",
+    "withoutAbb": "SBB without ABB reference is only a product catalog entry",
+    "importedBadge": "Imported – {name}",
+    "importedVersion": "Package version {version}",
+    "importedReadOnly": "Imported – read-only"
+  },
   "continuum": {
     "title": "Enterprise Continuum",
     "intro": "Architecture Building Blocks (ABB) and Solution Building Blocks (SBB) by continuum level. Building blocks are entities: edit them in a diagram of the viewpoint “Enterprise Continuum”.",
@@ -2693,7 +2704,7 @@
       "link": "Open the continuum model"
     },
     "card": {
-      "refines": "Refines {name}",
+      "refines": "Refines {names}",
       "implements": "Implements {names}",
       "more": "+{count}",
       "status": "Governance status",
@@ -2708,10 +2719,11 @@
       "name": "Name",
       "description": "Description",
       "refines": "Refines",
-      "refinesHint": "One ABB",
+      "refinesHint": "Up to {max} ABBs",
       "implements": "Implements",
       "implementsHint": "Up to {max} ABBs",
       "tooMany": "At most {max} ABBs can be implemented.",
+      "tooManyRefined": "At most {max} ABBs can be refined.",
       "save": "Create",
       "created": "The building block is created.",
       "propertiesFailed": "The properties of the entity type could not be loaded.",

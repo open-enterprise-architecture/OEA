@@ -316,7 +316,7 @@ describe('data objects on the canvas', () => {
       const shapes = process().map((entry) => (entry.id === 'lane' ? { ...entry, entity: { ...entry.entity, childCount: 2 } } : entry))
       const laneId = entityOf(shapes, 'lane')
       const child = (id: number, name: string, type: keyof typeof BPMN_TYPES): DiagramEntityChild => ({
-        entity: { id, name, metatypeId: BPMN_TYPES[type], childCount: 0, parentEntityId: laneId },
+        entity: { id, name, metatypeId: BPMN_TYPES[type], childCount: 0, parentEntityId: laneId, imported: false },
         allowed: true,
         compositionConnection: null,
       })

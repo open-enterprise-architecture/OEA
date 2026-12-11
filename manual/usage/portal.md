@@ -32,9 +32,9 @@ The portal applies the [property visibility](../administration/property-visibili
 
 In a shared catalog, the name of an entity and the name of a joined entity link to its **entity view**; so do the entity names in the table widgets of a dashboard. *Back* returns to where you came from, for example to the catalog page with its sort, or to the portal when you opened the address directly. The address is `/portal/entities/{id}`.
 
-The header shows the name, the entity type, the version and the date of the last change. For a connection it also shows its source and target as links. The view has the tabs *Overview* and *Connections*, *Documentation* when the entity has documentation, *History*, and *Lineage* for an element. The selected tab is part of the address:
+The header shows the name, the entity type, the version and the date of the last change, and for an imported entity the badge *Imported – package name* (see [imported building blocks](./continuum#imported)). For a connection it also shows its source and target as links. The view has the tabs *Overview* and *Connections*, *Documentation* when the entity has documentation, *History*, and *Lineage* for an element. The selected tab is part of the address:
 
-- **Overview:** the description and the values you may read. A value you may not read is not shown at all; there is no *Incomplete* marker.
+- **Overview:** the description and the values you may read. A value you may not read is not shown at all; there is no *Incomplete* marker. An entity that uses a prohibited product shows *Product in use is prohibited – migration required* with links to the entity views of these products; see [governance notices](./continuum#governance).
 - **Connections:** one group per connection type and direction, for example *Data Flow – outgoing (3)*. Each group shows the first 50 connections; **Load more** adds the next ones. The name at the other end links to its own entity view.
 - **Documentation:** the documentation of the entity, see [Documentation in the portal](#documentation).
 - **History:** how the entity changed, see [History in the portal](#history).

@@ -35,7 +35,7 @@ import io.oea.app.catalog.CatalogJoins;
 import io.oea.app.catalog.CatalogQueries;
 import io.oea.app.catalog.CatalogViews;
 import io.oea.app.catalog.Catalogs;
-import io.oea.app.entity.EntityBlocks;
+import io.oea.api.catalog.CatalogMarks;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.config.security.ConditionsEnforcedByHandler;
 import io.oea.config.security.OeaAuthentication;
@@ -87,10 +87,10 @@ public class CatalogController implements CatalogsApi {
 
 	private final CatalogQueries queries;
 
-	private final EntityBlocks blocks;
+	private final CatalogMarks blocks;
 
 	public CatalogController(Catalogs catalogs, CatalogColumnSettings columnSettings, CatalogJoins joins,
-			CatalogFilters filters, CatalogViews views, CatalogQueries queries, EntityBlocks blocks) {
+			CatalogFilters filters, CatalogViews views, CatalogQueries queries, CatalogMarks blocks) {
 		this.blocks = blocks;
 		this.catalogs = catalogs;
 		this.columnSettings = columnSettings;
@@ -238,7 +238,7 @@ public class CatalogController implements CatalogsApi {
 		return ResponseEntity.ok(CatalogQueryMapping.result(this.queries.query(principal(), id,
 				new CatalogQueries.Request(page, pageSize, sort, joinModes(joinMode),
 						(filter != null) ? filter : List.of(), filterMode, view, cursor, deleted),
-				CatalogQueries.Channel.CATALOG), this.blocks));
+				CatalogQueries.Channel.CATALOG), this.blocks.of(principal())));
 	}
 
 	/**

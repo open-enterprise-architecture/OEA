@@ -55,7 +55,12 @@ export interface FakeBlock {
   name: string
   kind: 'abb' | 'sbb'
   level?: Level
-  refines?: { entityId: number; name: string }
+  refines?: { entityId: number; name: string }[]
+  /** the number of refined ABBs when it exceeds the listed ones */
+  refinesCount?: number
+  sourcePackage?: { packageId: string; version: string; name: string }
+  /** an SBB without an implemented ABB, as the server derives it */
+  withoutAbbReference?: boolean
   implements?: { entityId: number; name: string }[]
   /** the number of implemented ABBs when it exceeds the listed ones */
   implementsCount?: number
@@ -64,7 +69,7 @@ export interface FakeBlock {
 
 export const LIBRARY_BLOCKS: FakeBlock[] = [
   { entityId: 601, name: 'Identity Provider', kind: 'abb', level: 'common-systems' },
-  { entityId: 602, name: 'Enterprise IAM', kind: 'abb', level: 'organization', refines: { entityId: 601, name: 'Identity Provider' } },
+  { entityId: 602, name: 'Enterprise IAM', kind: 'abb', level: 'organization', refines: [{ entityId: 601, name: 'Identity Provider' }] },
   { entityId: 603, name: 'Core Banking', kind: 'abb', level: 'industry' },
   { entityId: 604, name: 'Keycloak', kind: 'sbb', implements: [{ entityId: 602, name: 'Enterprise IAM' }, { entityId: 601, name: 'Identity Provider' }], governanceStatus: 'approved' },
 ]
@@ -193,7 +198,10 @@ export function continuumApi(options: ContinuumApiOptions = {}): typeof fetch {
         levelRestricted: Boolean(options.restricted),
         governanceStatus: !options.restricted && block.kind === 'sbb' ? (block.governanceStatus ?? null) : null,
         governanceStatusRestricted: Boolean(options.restricted) && block.kind === 'sbb',
-        refines: block.refines ?? null,
+        refines: block.refines ?? [],
+        refinesCount: block.refinesCount ?? block.refines?.length ?? 0,
+        sourcePackage: block.sourcePackage ?? null,
+        withoutAbbReference: block.withoutAbbReference ?? (block.kind === 'sbb' && (block.implements?.length ?? 0) === 0),
         implements: block.implements ?? [],
         implementsCount: block.implementsCount ?? block.implements?.length ?? 0,
       }))
@@ -201,25 +209,27 @@ export function continuumApi(options: ContinuumApiOptions = {}): typeof fetch {
     }
     if (path === '/api/v1/continuum/building-blocks' && method === 'POST') {
       if (options.createAnswer) return json(options.createAnswer.status, options.createAnswer.body, options.createAnswer.status < 300 ? 'application/json' : 'application/problem+json')
-      const body = JSON.parse(String(init?.body)) as { kind: 'abb' | 'sbb'; name: string; properties?: { propertyDefId: string; value: string }[]; refinesId?: number; implementsIds?: number[] }
+      const body = JSON.parse(String(init?.body)) as { kind: 'abb' | 'sbb'; name: string; properties?: { propertyDefId: string; value: string }[]; refinesIds?: number[]; implementsIds?: number[] }
       const value = (id: string) => body.properties?.find((property) => property.propertyDefId === id)?.value
       const errors: { field: string; message: string; code: string }[] = []
       if (body.name.trim() === '') errors.push({ field: 'name', message: 'The name must not be blank.', code: 'REQUIRED' })
       if (body.kind === 'abb' && value(CONTINUUM_IDS.level) === 'industry' && !value(CONTINUUM_IDS.industry)) {
         errors.push({ field: `properties[${CONTINUUM_IDS.industry}]`, message: 'An ABB on the industry level needs a value of Industry.', code: 'INDUSTRY_REQUIRED' })
       }
-      if (body.refinesId !== undefined && !blocks.some((block) => block.entityId === body.refinesId && block.kind === 'abb')) {
-        errors.push({ field: 'refinesId', message: 'No active ABB has this ID.', code: 'TARGET_NOT_FOUND' })
-      }
+      ;(body.refinesIds ?? []).forEach((id, index) => {
+        if (!blocks.some((block) => block.entityId === id && block.kind === 'abb')) {
+          errors.push({ field: `refinesIds[${index}]`, message: 'No active ABB has this ID.', code: 'TARGET_NOT_FOUND' })
+        }
+      })
       if (errors.length > 0) return json(422, { type: 'urn:oea:problem:validation-failed', title: 'Batch not written', status: 422, errors }, 'application/problem+json')
       const entityId = nextId++
-      const refined = blocks.find((block) => block.entityId === body.refinesId)
+      const refined = (body.refinesIds ?? []).map((id) => blocks.find((block) => block.entityId === id)).filter((block) => block !== undefined)
       blocks.push({
         entityId,
         name: body.name,
         kind: body.kind,
         ...(value(CONTINUUM_IDS.level) ? { level: value(CONTINUUM_IDS.level) as Level } : {}),
-        ...(refined ? { refines: { entityId: refined.entityId, name: refined.name } } : {}),
+        ...(refined.length > 0 ? { refines: refined.map((block) => ({ entityId: block.entityId, name: block.name })) } : {}),
         ...(body.kind === 'sbb' ? { implements: (body.implementsIds ?? []).map((id) => ({ entityId: id, name: blocks.find((block) => block.entityId === id)?.name ?? String(id) })), governanceStatus: value(CONTINUUM_IDS.sbbStatus) } : {}),
       })
       return json(201, { entityId, version: 1, connectionIds: [] })

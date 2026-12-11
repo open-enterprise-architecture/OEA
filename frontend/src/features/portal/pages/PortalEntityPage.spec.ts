@@ -182,5 +182,43 @@ describe('PortalEntityPage', () => {
   })
 })
 
+// spec continuum/sbb-governance and continuum/imported-building-blocks (us-108-sbb-governance-protection D1, D7)
+describe('PortalEntityPage notices and badge', () => {
+  beforeEach(() => {
+    session.me = undefined
+    session.loaded = false
+    detailsState.stack = []
+  })
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+
+  it('shows the prohibited notice with links to the portal view of the products and the badge, and never the warning', async () => {
+    const product = { id: 9, name: 'Oracle 11g', metatype: TYPE_SYSTEM }
+    const { wrapper } = await mountPage(
+      portalEntityApi({
+        details: {
+          [SAP]: sapDetails({
+            prohibitedProducts: [product],
+            prohibitedProductCount: 1,
+            withoutAbbReference: true,
+            sourcePackage: { packageId: 'togaf-10-trm', version: '10.0.0', name: 'TOGAF 10 TRM' },
+          }),
+        },
+      }),
+    )
+    expect(wrapper.get('[data-testid="prohibited-notice"]').text()).toContain('Product in use is prohibited – migration required')
+    expect(wrapper.get('[data-testid="prohibited-products"] a').attributes('href')).toBe('/portal/entities/9')
+    expect(wrapper.get('[data-testid="imported-badge"]').text()).toContain('Imported – TOGAF 10 TRM')
+    expect(wrapper.find('[data-testid="without-abb-warning"]').exists()).toBe(false)
+  })
+
+  it('shows neither notice nor badge for an own entity without a prohibited product', async () => {
+    const { wrapper } = await mountPage(portalEntityApi({ details: { [SAP]: sapDetails() } }))
+    expect(wrapper.find('[data-testid="prohibited-notice"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="imported-badge"]').exists()).toBe(false)
+  })
+})
+
 // keeps the unused fixture import honest: the type of an end shown in the page
 void TYPE_SYSTEM

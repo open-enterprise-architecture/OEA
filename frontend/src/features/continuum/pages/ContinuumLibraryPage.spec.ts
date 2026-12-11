@@ -177,4 +177,42 @@ describe('the library page', () => {
     await open('', { failList: true })
     expect(document.body.textContent).toContain('This column could not be loaded.')
   })
+
+  // spec continuum/continuum-library, requirements "Library page" and "Badge" (us-108-sbb-governance-protection D7, D8)
+  it.each([
+    [2, 2, 'Refines Identity Provider, Enterprise IAM'],
+    [20, 20, undefined],
+    [21, 20, '+1'],
+  ])('lists %i refined ABBs of a card: %i names, and "+n" beyond them', async (count, named, rest) => {
+    const refined = Array.from({ length: Math.min(count, 20) }, (_, index) => ({ entityId: 700 + index, name: count === 2 ? ['Identity Provider', 'Enterprise IAM'][index]! : `ABB ${String(index).padStart(2, '0')}` }))
+    const blocks: FakeBlock[] = [{ entityId: 650, name: 'Refiner', kind: 'abb', level: 'organization', refines: refined, refinesCount: count }]
+    await open('', { blocks })
+    const text = byId('continuum-card-650')!.querySelector('[data-testid="continuum-refines"]')!.textContent!
+    expect(text.split(',').length).toBe(named)
+    if (rest === '+1') expect(text).toContain('+1')
+    else if (count === 2) expect(text).toContain(rest!)
+    else expect(text).not.toContain('+')
+  })
+
+  it('shows the badge of an imported building block and none for an own one', async () => {
+    const blocks: FakeBlock[] = [
+      { entityId: 651, name: 'Imported IdP', kind: 'abb', level: 'common-systems', sourcePackage: { packageId: 'togaf-10-trm', version: '10.0.0', name: 'TOGAF 10 TRM' } },
+      { entityId: 652, name: 'Own IAM', kind: 'abb', level: 'organization' },
+    ]
+    await open('', { blocks })
+    expect(byId('continuum-card-651')!.querySelector('[data-testid="imported-badge"]')!.textContent).toContain('Imported – TOGAF 10 TRM')
+    expect(byId('continuum-card-651')!.querySelector('[data-testid="imported-badge"]')!.getAttribute('title')).toContain('10.0.0')
+    expect(byId('continuum-card-652')!.querySelector('[data-testid="imported-badge"]')).toBeNull()
+  })
+
+  it('marks an SBB without ABB reference with its text as the label, and an SBB with one not', async () => {
+    const blocks: FakeBlock[] = [
+      { entityId: 653, name: 'Legacy FTP Server', kind: 'sbb', governanceStatus: 'approved' },
+      { entityId: 654, name: 'Keycloak', kind: 'sbb', governanceStatus: 'approved', implements: [{ entityId: 601, name: 'Identity Provider' }] },
+    ]
+    await open('', { blocks })
+    const marker = byId('continuum-card-653')!.querySelector('[data-testid="continuum-without-abb"]')!
+    expect(marker.getAttribute('aria-label')).toBe('SBB without ABB reference is only a product catalog entry')
+    expect(byId('continuum-card-654')!.querySelector('[data-testid="continuum-without-abb"]')).toBeNull()
+  })
 })

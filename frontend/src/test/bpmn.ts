@@ -121,7 +121,7 @@ export function bpmnShape(
   parentShapeId: string | null = null,
 ): DiagramShape {
   entityCounter += 1
-  return shape({ id, entity: { id: entityCounter, name, metatypeId: BPMN_TYPES[type], childCount: 0, parentEntityId: null }, parentShapeId, x, y, width, height })
+  return shape({ id, entity: { id: entityCounter, name, metatypeId: BPMN_TYPES[type], childCount: 0, parentEntityId: null, imported: false }, parentShapeId, x, y, width, height })
 }
 
 /** The view of a BPMN diagram with the given shapes and edges (notation `bpmn2` unless given). */
@@ -132,7 +132,7 @@ export function bpmnView(shapes: DiagramShape[], edges: DiagramEdge[] = [], nota
 /** An edge of a BPMN flow between two shapes. */
 export function bpmnEdge(id: string, type: keyof typeof BPMN_TYPES, source: string, target: string, name = 'Flow'): DiagramEdge {
   entityCounter += 1
-  return edge({ id, connection: { id: entityCounter, name, metatypeId: BPMN_TYPES[type] }, sourceShapeId: source, targetShapeId: target })
+  return edge({ id, connection: { id: entityCounter, name, metatypeId: BPMN_TYPES[type], imported: false }, sourceShapeId: source, targetShapeId: target })
 }
 
 // The organization model (us-075-lane-assignments): the types of the starter package `oea-starter-organization`.

@@ -1,5 +1,7 @@
 package io.oea.app.entitydetails;
 
+import io.oea.app.entity.ContinuumNotices;
+import io.oea.app.entity.ImportedEntities;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.PermissionResolver;
 import io.oea.app.metamodel.PropertyAccess;
@@ -46,8 +48,15 @@ public class EntityViews {
 
 	private final PermissionResolver permissions;
 
+	private final ContinuumNotices notices;
+
+	private final ImportedEntities imported;
+
 	EntityViews(EntityViewStore store, EntityStore entities, MetatypeStore metatypes, EntityValueRead valueRead,
-			PropertyAccess access, PermissionResolver permissions) {
+			PropertyAccess access, PermissionResolver permissions, ContinuumNotices notices,
+			ImportedEntities imported) {
+		this.notices = notices;
+		this.imported = imported;
 		this.store = store;
 		this.entities = entities;
 		this.metatypes = metatypes;
@@ -81,7 +90,9 @@ public class EntityViews {
 	/** The details of an entity. */
 	public record Details(int id, String name, String description, Type metatype, boolean connection, int version,
 			Instant changedAt, List<EntityValueRead.Value> properties, List<String> missingMandatory, boolean deleted, Instant deletedAt,
-			End source, End target, List<ConnectionCount> connectionCounts, int diagramCount) {
+			End source, End target, List<ConnectionCount> connectionCounts, int diagramCount,
+			io.oea.app.entity.SourcePackage sourcePackage, List<End> prohibitedProducts, int prohibitedProductCount,
+			boolean withoutAbbReference) {
 	}
 
 	/** A connection of an entity with its other end; {@code retiring} marks an end that retires in a solution. */
@@ -140,9 +151,20 @@ public class EntityViews {
 				target = end(row.target());
 			}
 		}
+		// the notices of the continuum are derived when read (design D1 to D3 of us-108-sbb-governance-protection)
+		boolean active = head.deletedAt() == null && !head.connection();
+		ContinuumNotices.Prohibited prohibited = active
+				? this.notices.prohibited(principal, List.of(id)).getOrDefault(id, ContinuumNotices.Prohibited.NONE)
+				: ContinuumNotices.Prohibited.NONE;
+		boolean withoutAbb = active && reach == Reach.WORK_AREA && this.notices.withoutAbbReference(List.of(id)).contains(id);
 		return new Details(head.id(), head.name(), head.description(), type(head), head.connection(), head.version(),
 				head.changedAt(), read.values(), missing, head.deletedAt() != null, head.deletedAt(), source, target, counts(id),
-				diagramCount(id, head.connection()));
+				diagramCount(id, head.connection()), this.imported.sourcePackages(List.of(id)).get(id),
+				prohibited.items().stream()
+					.map((use) -> new End(use.targetId(), use.targetName(),
+							new Type(use.metatypeId(), use.metatypeName(), nonNull(use.abbreviation()))))
+					.toList(),
+				prohibited.count(), withoutAbb);
 	}
 
 	/** The counts of the active connections of the entity per connection metatype and direction. */

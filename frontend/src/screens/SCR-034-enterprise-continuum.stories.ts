@@ -68,6 +68,24 @@ export const Reader: Story = {
   },
 }
 
+/** An ABB that refines several ABBs, an imported ABB with its badge, and an SBB without ABB with its marker (US-108 AC3, US-111 AC2). */
+export const GovernanceAndImport: Story = {
+  ...page({
+    blocks: [
+      { entityId: 601, name: 'Identity Provider', kind: 'abb', level: 'common-systems', sourcePackage: { packageId: 'togaf-10-trm', version: '10.0.0', name: 'TOGAF 10 TRM' } },
+      { entityId: 602, name: 'Authentication Service', kind: 'abb', level: 'common-systems' },
+      { entityId: 603, name: 'MFA Identity Provider', kind: 'abb', level: 'organization', refines: [{ entityId: 601, name: 'Identity Provider' }, { entityId: 602, name: 'Authentication Service' }] },
+      { entityId: 604, name: 'Legacy FTP Server', kind: 'sbb', governanceStatus: 'approved' },
+    ],
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('continuum-card-603')).toHaveTextContent('Refines Identity Provider, Authentication Service')
+    await expect(canvas.getByTestId('continuum-card-601')).toHaveTextContent('Imported – TOGAF 10 TRM')
+    await expect((await canvas.findByTestId('continuum-card-604')).querySelector('[data-testid="continuum-without-abb"]')).toHaveAttribute('aria-label', 'SBB without ABB reference is only a product catalog entry')
+  },
+}
+
 /** Kind "SBB" and the name part "Key" from the URL: only SBBs whose name contains "Key". */
 export const Filtered: Story = {
   ...page({}, '?kind=sbb&q=Key'),

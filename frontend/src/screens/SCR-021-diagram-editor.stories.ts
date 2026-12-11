@@ -4,7 +4,7 @@ import NewParentDialog from '../features/diagram/components/NewParentDialog.vue'
 import DiagramPage from '../features/diagram/pages/DiagramPage.vue'
 import { allowedDataConnections, assignment, assignmentTargets, bpmnEdge, entityStatesOf, bpmnShape, bpmnViewpoint, orgShape, organizationMetatypes, organizationModel, organizationViewpoint, withAssignments } from '../test/bpmn'
 import { underlineOffset, underlineOnFirstLine } from '../test/spellStory'
-import { diagram, diagramApi, edge, ENTITIES, FINANCE_SUITE, METATYPE_CARRIES, METATYPE_COMPONENT, METATYPE_FLOW, METATYPE_PROCESS, METATYPE_SECURITY, ME_DIAGRAM_ARCHITECT, ME_DIAGRAM_READER, ME_DIAGRAM_WRITER, PROP_INVESTMENT, shape, viewpointConfigs, type DiagramApi } from '../test/diagrams'
+import { diagram, diagramApi, edge, ENTITIES, FINANCE_SUITE, METATYPE_CARRIES, METATYPE_COMPONENT, METATYPE_FLOW, METATYPE_PROCESS, METATYPE_SECURITY, ME_DIAGRAM_ARCHITECT, ME_DIAGRAM_READER, ME_DIAGRAM_WRITER, PROP_INVESTMENT, PROP_STATUS, shape, viewpointConfigs, type DiagramApi } from '../test/diagrams'
 
 // SCR-021 Diagram editor (UC-10, US-074; design D6 of us-074-diagram-canvas and D3 of
 // us-074-diagram-entity-details and D5 of us-074-diagram-connections): the canvas of a diagram with the
@@ -23,9 +23,9 @@ type Story = StoryObj<typeof meta>
 const ID = diagram().id
 
 const SHAPES = [
-  shape({ id: 'd1000000-0000-4000-8000-000000000001', entity: { id: 12, name: 'SAP ERP', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null }, x: 60, y: 60 }),
-  shape({ id: 'd1000000-0000-4000-8000-000000000002', entity: { id: 13, name: 'Salesforce', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null }, x: 300, y: 60 }),
-  shape({ id: 'd1000000-0000-4000-8000-000000000003', entity: { id: 14, name: 'Invoice Approval', metatypeId: METATYPE_PROCESS, childCount: 0, parentEntityId: null }, x: 180, y: 180, width: 90, height: 30, missingMandatory: ['Process Owner'] }),
+  shape({ id: 'd1000000-0000-4000-8000-000000000001', entity: { id: 12, name: 'SAP ERP', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null, imported: false }, x: 60, y: 60 }),
+  shape({ id: 'd1000000-0000-4000-8000-000000000002', entity: { id: 13, name: 'Salesforce', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null, imported: false }, x: 300, y: 60 }),
+  shape({ id: 'd1000000-0000-4000-8000-000000000003', entity: { id: 14, name: 'Invoice Approval', metatypeId: METATYPE_PROCESS, childCount: 0, parentEntityId: null, imported: false }, x: 180, y: 180, width: 90, height: 30, missingMandatory: ['Process Owner'] }),
 ]
 
 /** The connection "SAP ERP → Salesforce" with a bend point, shown as an edge between the two shapes. */
@@ -122,6 +122,29 @@ export const DetailsEditing: Story = {
 }
 
 /**
+ * An imported entity (US-111 AC2, ADR-049): the badge "Imported – TOGAF 10 TRM", no input for its name and description, and
+ * inputs only for the organization's own properties; the context menu offers no "Delete from repository".
+ */
+export const ImportedShapeReadOnly: Story = {
+  args: {
+    id: ID,
+    fetchFn: diagramApi({
+      me: ME_DIAGRAM_WRITER,
+      shapes: [shape({ entity: { id: 12, name: 'SAP ERP', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null, imported: true } }), ...SHAPES.slice(1)],
+      imported: { entityIds: [12], organizationProperties: [PROP_STATUS] },
+    }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByText('SAP ERP'))
+    const panel = await canvas.findByRole('complementary', { name: 'Details of the selected entity' })
+    await expect(await within(panel).findByTestId('imported-badge')).toHaveTextContent('Imported – TOGAF 10 TRM')
+    await expect(within(panel).queryByTestId('details-name')).toBeNull()
+    await expect(within(panel).getByTestId('details-imported-hint')).toHaveTextContent('Imported – read-only')
+  },
+}
+
+/**
  * Spell checking in the details panel (US-082, change us-082-spell-checking-text-fields): with a LanguageTool server the
  * description is underlined after a pause, the underline lies under its word, and a click opens the suggestions in the field.
  */
@@ -210,7 +233,7 @@ export const OfferedConnections: Story = {
     fetchFn: diagramApi({
       me: ME_DIAGRAM_WRITER,
       shapes: [SHAPES[1]!],
-      offers: [{ connection: { id: 21, name: 'SAP ERP → Salesforce', metatypeId: METATYPE_FLOW }, sourceEntityId: 12, targetEntityId: 13 }],
+      offers: [{ connection: { id: 21, name: 'SAP ERP → Salesforce', metatypeId: METATYPE_FLOW, imported: false }, sourceEntityId: 12, targetEntityId: 13 }],
     }),
   },
   play: async ({ canvasElement }) => {
@@ -280,10 +303,10 @@ export const DeleteFromRepository: Story = {
 
 /** "Finance Suite" holds its children "Billing" and "Invoicing" as nested shapes: the container grew with them (US-074 nesting). */
 const NESTED = [
-  shape({ id: 'd1000000-0000-4000-8000-000000000015', entity: { id: 15, name: 'Finance Suite', metatypeId: METATYPE_COMPONENT, childCount: 2, parentEntityId: null }, x: 40, y: 40, width: 330, height: 120 }),
-  shape({ id: 'd1000000-0000-4000-8000-000000000016', entity: { id: 16, name: 'Billing', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: 15 }, parentShapeId: 'd1000000-0000-4000-8000-000000000015', x: 50, y: 74, width: 120, height: 40 }),
-  shape({ id: 'd1000000-0000-4000-8000-000000000017', entity: { id: 17, name: 'Invoicing', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: 15 }, parentShapeId: 'd1000000-0000-4000-8000-000000000015', x: 180, y: 74, width: 120, height: 40 }),
-  shape({ id: 'd1000000-0000-4000-8000-000000000012', entity: { id: 12, name: 'SAP ERP', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null }, x: 460, y: 74 }),
+  shape({ id: 'd1000000-0000-4000-8000-000000000015', entity: { id: 15, name: 'Finance Suite', metatypeId: METATYPE_COMPONENT, childCount: 2, parentEntityId: null, imported: false }, x: 40, y: 40, width: 330, height: 120 }),
+  shape({ id: 'd1000000-0000-4000-8000-000000000016', entity: { id: 16, name: 'Billing', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: 15, imported: false }, parentShapeId: 'd1000000-0000-4000-8000-000000000015', x: 50, y: 74, width: 120, height: 40 }),
+  shape({ id: 'd1000000-0000-4000-8000-000000000017', entity: { id: 17, name: 'Invoicing', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: 15, imported: false }, parentShapeId: 'd1000000-0000-4000-8000-000000000015', x: 180, y: 74, width: 120, height: 40 }),
+  shape({ id: 'd1000000-0000-4000-8000-000000000012', entity: { id: 12, name: 'SAP ERP', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null, imported: false }, x: 460, y: 74 }),
 ]
 
 /** Nested shapes: the children lie in their container, which holds them and carries its name above them. */

@@ -70,6 +70,9 @@ public final class MetatypeRules {
 	/** The industry rule of the continuum model, or {@code null} while a part of it is unset. */
 	private final IndustryRule industryRule;
 
+	/** The properties of which a mapping entry of the package is on the metatype, per metatype (ADR-049). */
+	private final Map<UUID, Set<UUID>> packageMappings;
+
 	/**
 	 * The industry rule of the continuum model (design D4 of us-107-continuum-building-blocks): an entity of
 	 * the ABB metatype or a subtype whose continuum level is the industry level needs a value of the
@@ -79,12 +82,13 @@ public final class MetatypeRules {
 	}
 
 	private MetatypeRules(Map<UUID, Metatype> metatypes, Map<UUID, UUID> bases) {
-		this(metatypes, bases, (id, entity) -> false, Map.of(), null);
+		this(metatypes, bases, (id, entity) -> false, Map.of(), null, Map.of());
 	}
 
 	private MetatypeRules(Map<UUID, Metatype> metatypes, Map<UUID, UUID> bases,
 			BiPredicate<UUID, Integer> restrictedWritable, Map<UUID, Definition> definitions,
-			IndustryRule industryRule) {
+			IndustryRule industryRule, Map<UUID, Set<UUID>> packageMappings) {
+		this.packageMappings = packageMappings;
 		this.metatypes = metatypes;
 		this.bases = bases;
 		this.restrictedWritable = restrictedWritable;
@@ -146,7 +150,8 @@ public final class MetatypeRules {
 			changed.put(metatype.id(), new Metatype(metatype.id(), metatype.name(), metatype.connection(), mappings,
 					metatype.allowedSources(), metatype.allowedTargets(), metatype.composition()));
 		}
-		return new MetatypeRules(changed, this.bases, this.restrictedWritable, this.definitions, this.industryRule);
+		return new MetatypeRules(changed, this.bases, this.restrictedWritable, this.definitions, this.industryRule,
+				this.packageMappings);
 	}
 
 	/**
@@ -154,7 +159,8 @@ public final class MetatypeRules {
 	 * {@code writable} holds (design D3 of us-126-role-restricted-enforcement).
 	 */
 	public MetatypeRules forWriter(BiPredicate<UUID, Integer> writable) {
-		return new MetatypeRules(this.metatypes, this.bases, writable, this.definitions, this.industryRule);
+		return new MetatypeRules(this.metatypes, this.bases, writable, this.definitions, this.industryRule,
+				this.packageMappings);
 	}
 
 	/**
@@ -220,7 +226,12 @@ public final class MetatypeRules {
 						? new IndustryRule(industry.abb(), industry.continuumLevel(), industry.industryLevel(),
 								industry.industry())
 						: null;
-		return new MetatypeRules(metatypes, bases, (id, entity) -> false, Map.copyOf(definitions), industryRule);
+		Map<UUID, Set<UUID>> packageMappings = new HashMap<>();
+		for (MetatypeRuleStore.PackageMappingRow row : store.packageMappings()) {
+			packageMappings.computeIfAbsent(row.metatypeId(), (k) -> new HashSet<>()).add(row.propertyDefId());
+		}
+		return new MetatypeRules(metatypes, bases, (id, entity) -> false, Map.copyOf(definitions), industryRule,
+				Map.copyOf(packageMappings));
 	}
 
 	/** The metatype and its base types, nearest first; stops at a cycle. */
@@ -266,6 +277,21 @@ public final class MetatypeRules {
 	/** The connection metatype marked as composition (US-135, REQ-142), or {@code null} without one. */
 	public Metatype composition() {
 		return this.metatypes.values().stream().filter(Metatype::composition).findFirst().orElse(null);
+	}
+
+	/**
+	 * Whether the property is package content on the metatype: a mapping entry with a scope other than
+	 * {@code organization} exists on the metatype or one of its base types, so the value of an imported
+	 * entity is locked (design D5 of us-108-sbb-governance-protection; ADR-049). A property of which every entry is the
+	 * organization's own is writable on an imported entity.
+	 */
+	public boolean packageProperty(UUID metatypeId, UUID propertyDefId) {
+		for (UUID type : chain(metatypeId, this.bases)) {
+			if (this.packageMappings.getOrDefault(type, Set.of()).contains(propertyDefId)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/** The metatype with this ID, or {@code null}. */

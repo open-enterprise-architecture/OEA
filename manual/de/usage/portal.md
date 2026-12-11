@@ -32,9 +32,9 @@ Das Portal wendet wie jeder Katalog die [Sichtbarkeit von Eigenschaften](../admi
 
 In einem geteilten Katalog verlinken der Name einer Entität und der Name einer verknüpften Entität auf ihre **Entitätsansicht**; ebenso die Entitätsnamen in den Tabellen-Widgets eines Dashboards. *Zurück* führt dorthin zurück, woher du kamst, zum Beispiel zur Katalogseite mit ihrer Sortierung, oder ins Portal, wenn du die Adresse direkt geöffnet hast. Die Adresse ist `/portal/entities/{id}`.
 
-Die Kopfzeile zeigt den Namen, den Entitätstyp, die Version und das Datum der letzten Änderung. Bei einer Verbindung zeigt sie außerdem Quelle und Ziel als Links. Die Ansicht hat die Reiter *Übersicht* und *Verbindungen*, *Dokumentation*, wenn die Entität eine Dokumentation hat, *Verlauf* und für ein Element *Herkunft*. Der gewählte Reiter steht in der Adresse:
+Die Kopfzeile zeigt den Namen, den Entitätstyp, die Version und das Datum der letzten Änderung, bei einer importierten Entität das Abzeichen *Importiert – Paketname* (siehe [importierte Bausteine](./continuum#imported)). Bei einer Verbindung zeigt sie außerdem Quelle und Ziel als Links. Die Ansicht hat die Reiter *Übersicht* und *Verbindungen*, *Dokumentation*, wenn die Entität eine Dokumentation hat, *Verlauf* und für ein Element *Herkunft*. Der gewählte Reiter steht in der Adresse:
 
-- **Übersicht:** die Beschreibung und die Werte, die du lesen darfst. Ein Wert, den du nicht lesen darfst, wird gar nicht gezeigt; es gibt keine Markierung *Unvollständig*.
+- **Übersicht:** die Beschreibung und die Werte, die du lesen darfst. Ein Wert, den du nicht lesen darfst, wird gar nicht gezeigt; es gibt keine Markierung *Unvollständig*. Eine Entität, die ein verbotenes Produkt einsetzt, zeigt *Eingesetztes Produkt ist verboten – Migration erforderlich* mit Links auf die Entitätsansichten dieser Produkte; siehe [Governance-Hinweise](./continuum#governance).
 - **Verbindungen:** eine Gruppe je Verbindungstyp und Richtung, zum Beispiel *Data Flow – ausgehend (3)*. Jede Gruppe zeigt die ersten 50 Verbindungen; **Mehr laden** fügt die nächsten hinzu. Der Name am anderen Ende verlinkt auf dessen eigene Entitätsansicht.
 - **Dokumentation:** die Dokumentation der Entität, siehe [Dokumentation im Portal](#documentation).
 - **Verlauf:** wie sich die Entität geändert hat, siehe [Verlauf im Portal](#history).

@@ -29,7 +29,7 @@ const FLOW = 21
 
 const SHAPES: DiagramShape[] = [
   shape({ id: ERP, x: 100, y: 50 }),
-  shape({ id: CRM, entity: { id: 13, name: 'Salesforce', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null }, x: 400, y: 50 }),
+  shape({ id: CRM, entity: { id: 13, name: 'Salesforce', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null, imported: false }, x: 400, y: 50 }),
 ]
 
 const carries = (id: number, target: number, targetName: string): NEntry => ({ id, edgeConnectionId: FLOW, metatypeId: METATYPE_CARRIES, metatypeName: 'Carries Data', targetId: target, targetName, targetMetatypeName: 'Data Object' })

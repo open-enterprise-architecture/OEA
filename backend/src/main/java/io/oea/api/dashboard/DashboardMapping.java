@@ -16,7 +16,7 @@ import io.oea.api.generated.model.WidgetSettings;
 import io.oea.api.generated.model.WidgetType;
 import io.oea.app.dashboard.DashboardData;
 import io.oea.app.dashboard.Dashboards;
-import io.oea.app.entity.EntityBlocks;
+import io.oea.api.catalog.CatalogMarks;
 import java.time.ZoneOffset;
 import java.util.Locale;
 
@@ -32,7 +32,7 @@ public final class DashboardMapping {
 				summary.canEdit());
 	}
 
-	public static WidgetData widgetData(DashboardData.WidgetResult result, EntityBlocks blocks) {
+	public static WidgetData widgetData(DashboardData.WidgetResult result, CatalogMarks.Marks blocks) {
 		WidgetData widget = new WidgetData(result.widgetId(), type(result.type()),
 				WidgetData.StatusEnum.fromValue(result.status().name().toLowerCase(Locale.ROOT)));
 		if (result.error() != null) {

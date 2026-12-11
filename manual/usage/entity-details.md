@@ -23,6 +23,8 @@ Right-click the name of an entity, or focus it with Tab and press Shift+F10 or t
 
 ## The tabs
 
+Above the tabs an imported entity shows the badge *Imported – package name* (the version of the package is its tooltip). In the tab *Overview*, an entity that is an instance of a prohibited product shows *Product in use is prohibited – migration required* with the names of these products (the first 20, then *+N*), and an SBB without an implemented ABB shows *SBB without ABB reference is only a product catalog entry*. Neither blocks a change; see [governance notices](./continuum#governance) and [imported building blocks](./continuum#imported).
+
 - **Overview:** the type, the version, the description and the values. A value you may not read shows as *Restricted*. *Incomplete:* names the mandatory properties without a value. A deleted entity, which only holders of `entity:restore` can open, is marked *Deleted* with the time. A connection shows its source and target.
 - **Connections:** one group per connection type and direction, for example *Data Flow – outgoing (3)*. A group loads when you open it, 50 entries at a time; choose *Load more* for the next ones. An entry names the connection and the entity at its other end.
 - **Diagrams:** the diagrams that show the entity, with their viewpoint and the number of shapes. A click closes the window and opens the diagram; if you have unsaved changes on a diagram, you are asked first.

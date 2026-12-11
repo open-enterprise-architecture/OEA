@@ -50,6 +50,7 @@ With the permissions `entity:write` and `entity:restore`, every entry except the
   - *the property is no longer part of the entity type*: its assignment to the entity type was removed since;
   - *the value is no longer valid*: the property no longer accepts the value, for example a removed list value;
   - *not present in the source version*: the property was added to the entity type after that version, so the restore keeps its value;
+  - *imported, read-only*: the name, the description and the properties of the package of an [imported entity](./continuum#imported) are never restored; only the properties your organization added to the type are. A restore with nothing else left answers *Nothing to restore*, and a partial restore that selects such a field is refused with `422 IMPORTED_READ_ONLY`;
 - warnings for mandatory or recommended properties that would be empty afterwards. They never block the restore; an empty mandatory property is marked as missing afterwards, as after a change of the entity type.
 
 The name, the description, the logical flag and the properties are restored. The ID, the entity type and the source and target of a connection never change. You can give a reason of up to 1000 characters. *Restore* is disabled when nothing can be restored; *Cancel* changes nothing.

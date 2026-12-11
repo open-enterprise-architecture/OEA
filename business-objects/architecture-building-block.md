@@ -42,7 +42,7 @@ ABB „Identity Provider"          ← specification: what must it be able to do
 
 Foundation and common-systems ABBs are typically imported from continuum packages (ADR-002: `scope=imported`); organization-specific ABBs are created in-house (`scope=organization`).
 
-ABBs can refine each other: a specialized ABB `MFA-capable Identity Provider` refines the more generic `Identity Provider`. This creates a refinement tree within the Architecture Continuum.
+ABBs can refine each other: a specialized ABB `MFA-capable Identity Provider` refines the more generic `Identity Provider`. This creates a refinement hierarchy within the Architecture Continuum: an ABB refines any number of ABBs (owner decision 2026-12-11), so the hierarchy is a directed acyclic graph, not a tree.
 
 ## Attributes
 
@@ -65,7 +65,7 @@ ABBs can refine each other: a specialized ABB `MFA-capable Identity Provider` re
 
 | Relationship | Target Object | Cardinality | Optional | Description |
 |---|---|---|---|---|
-| refines | [architecture-building-block](./architecture-building-block.md) | n:0..1 | yes | This ABB refines a more generic ABB (refinement hierarchy in the continuum) |
+| refines | [architecture-building-block](./architecture-building-block.md) | n:0..n | yes | This ABB refines a more generic ABB (refinement hierarchy in the continuum) |
 | refinedBy | [architecture-building-block](./architecture-building-block.md) | 1:n | yes | Specializations of this ABB |
 | implementedBy | [solution-building-block](./solution-building-block.md) | 1:n | yes | Concrete products / components that implement this ABB |
 | usedIn | [reference-architecture](./reference-architecture.md) | n:m | yes | Reference architectures in which this ABB occurs |
@@ -99,7 +99,7 @@ proposed → approved → deprecated
 
 ## Realization
 
-Since change us-107-continuum-building-blocks the building blocks are **entities** of the metatypes of the shipped package `oea-starter-continuum`: the attributes below are its property definitions (`description` is the entity description of at most 2000 characters; `specifications`, `evaluationNotes` are text properties), the relations are its connection types (*Refines*, *Implements*, *Instance Of*, *Conforms To*), and which types play which part is the instance setting `continuum_model` (`docs/data-model.puml`). `scope` and `sourcePackage` are the origin marking of change us-108-sbb-governance-protection; creation time and person come from the entity history. Names are not unique per continuum level (owner decision 2026-12-10).
+Since change us-107-continuum-building-blocks the building blocks are **entities** of the metatypes of the shipped package `oea-starter-continuum`: the attributes below are its property definitions (`description` is the entity description of at most 2000 characters; `specifications`, `evaluationNotes` are text properties), the relations are its connection types (*Refines*, *Implements*, *Instance Of*, *Conforms To*), and which types play which part is the instance setting `continuum_model` (`docs/data-model.puml`). `scope` and `sourcePackage` are realized as the origin marking of change us-108-sbb-governance-protection: the columns `source_package_id`, `source_package_version` and `source_package_name` of `entities` (V67; imported = set, otherwise own; OEA ships no built-in building blocks), set only by the content import (S21); BR-01 is the write protection with `IMPORTED_READ_ONLY` (the values of organization-own properties and the documentation stay writable, ADR-049); creation time and person come from the entity history. Names are not unique per continuum level (owner decision 2026-12-10).
 
 ## Change History
 
@@ -107,3 +107,4 @@ Since change us-107-continuum-building-blocks the building blocks are **entities
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | Business Engineer | Initial draft; based on Enterprise Continuum §4 (concept); ADR-002 (scope-based) |
 | 0.2.0 | 2026-12-11 | Fullstack Engineer | Realized as entities of the continuum package (change us-107-continuum-building-blocks) |
+| 0.3.0 | 2026-12-11 | Fullstack Engineer | `refines` n:0..n, acyclic graph; origin marking and write protection (change us-108-sbb-governance-protection) |

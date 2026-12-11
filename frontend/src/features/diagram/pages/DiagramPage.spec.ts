@@ -74,7 +74,7 @@ describe('DiagramPage', () => {
 
   // spec diagram/diagram-viewpoint-change "Viewpoint changed": the page shows the new viewpoint, the canvas its conflicts
   it('shows the new viewpoint and the conflicts after "Change viewpoint"', async () => {
-    const { wrapper, fetchFn } = await mountPage(ME_DIAGRAM_WRITER, ID, { viewpoints: viewpointConfigs(), shapes: [shape(), shape({ id: 'd1000000-0000-4000-8000-000000000002', entity: { id: 14, name: 'Invoice Approval', metatypeId: 'c1000000-0000-4000-8000-000000000002', childCount: 0, parentEntityId: null } })] })
+    const { wrapper, fetchFn } = await mountPage(ME_DIAGRAM_WRITER, ID, { viewpoints: viewpointConfigs(), shapes: [shape(), shape({ id: 'd1000000-0000-4000-8000-000000000002', entity: { id: 14, name: 'Invoice Approval', metatypeId: 'c1000000-0000-4000-8000-000000000002', childCount: 0, parentEntityId: null, imported: false } })] })
     expect(wrapper.find('[data-testid="conflicts-panel"]').exists()).toBe(false)
     await wrapper.get('[data-testid="canvas-change-viewpoint"]').trigger('click')
     await vi.waitFor(() => expect(document.body.querySelector(`[data-testid="viewpoint-change-choice"] [value="${VIEWPOINT_INTEGRATION}"]`)).not.toBeNull())

@@ -224,7 +224,7 @@ public class DiagramController implements DiagramsApi {
 		return ResponseEntity.ok(new DiagramConnectionOfferList(offers.items()
 			.stream()
 			.map((offer) -> new DiagramConnectionOffer(
-					new DiagramEdgeConnection(offer.connectionId(), offer.name(), offer.metatypeId()),
+					new DiagramEdgeConnection(offer.connectionId(), offer.name(), offer.metatypeId(), offer.imported()),
 					offer.sourceEntityId(), offer.targetEntityId()))
 			.toList(), offers.truncated()));
 	}
@@ -254,11 +254,12 @@ public class DiagramController implements DiagramsApi {
 			.stream()
 			.map((child) -> new DiagramEntityChild(
 					new DiagramShapeEntity(child.id(), child.name(), child.metatypeId(), child.childCount(),
-							child.parentEntityId()),
+							child.parentEntityId(), child.imported()),
 					child.allowed(),
 					(child.compositionConnection() == null) ? null
 							: new DiagramChildConnection(new DiagramEdgeConnection(child.compositionConnection().id(),
-									child.compositionConnection().name(), child.compositionConnection().metatypeId()),
+									child.compositionConnection().name(), child.compositionConnection().metatypeId(),
+									child.compositionConnection().imported()),
 									child.compositionConnection().allowed())))
 			.toList(), children.truncated()));
 	}
@@ -270,7 +271,8 @@ public class DiagramController implements DiagramsApi {
 				new MetatypeSummary().id(details.metatypeId())
 					.name(details.metatypeName())
 					.abbreviation(details.metatypeAbbreviation()),
-				details.version(), details.properties().stream().map(EntityViewMapper::value).toList(),
+				details.version(), EntityViewMapper.sourcePackage(details.sourcePackage()), details.nameWritable(),
+				details.properties().stream().map(EntityViewMapper::value).toList(),
 				details.fields()
 					.stream()
 					.map((field) -> new DiagramEntityField(field.propertyDefId(), field.readable(), field.writable()))
@@ -306,7 +308,7 @@ public class DiagramController implements DiagramsApi {
 						.stream()
 						.map((shape) -> new DiagramShape(shape.id(),
 								new DiagramShapeEntity(shape.entityId(), shape.entityName(), shape.metatypeId(),
-										shape.childCount(), shape.parentEntityId()),
+										shape.childCount(), shape.parentEntityId(), shape.imported()),
 								shape.parentShapeId(), shape.x(), shape.y(), shape.width(), shape.height(),
 								shape.collapsed(), shape.collection(), DiagramShapeOrientation.fromValue(shape.orientation()), shape.missingMandatory(), shape.conflict())
 							.assignments(assignments(shape.assignments())))
@@ -315,7 +317,7 @@ public class DiagramController implements DiagramsApi {
 						.stream()
 						.map((edge) -> new DiagramEdge(edge.id(),
 								new DiagramEdgeConnection(edge.connectionId(), edge.connectionName(),
-										edge.metatypeId()),
+										edge.metatypeId(), edge.imported()),
 								edge.sourceShapeId(), edge.targetShapeId(),
 								edge.points().stream().map((point) -> new DiagramPoint(point.x(), point.y())).toList(),
 								edge.missingMandatory(), edge.conflict(), edge.nConnectionCount(),

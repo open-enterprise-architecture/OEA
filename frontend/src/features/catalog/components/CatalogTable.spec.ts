@@ -1,6 +1,6 @@
 import ui from '@nuxt/ui/vue-plugin'
-import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { defineComponent, h, provide } from 'vue'
 import { ENTITY_DETAILS_ENABLED, PORTAL_ENTITY_LINK } from '../../../shared/components/EntityName.vue'
 import type { Me } from '../../../shared/api/session'
@@ -23,11 +23,19 @@ const RESULT: CatalogQueryResult = {
   page: { page: 0, pageSize: 50, totalElements: 2, totalPages: 1 },
 } as unknown as CatalogQueryResult
 
+const mounted: VueWrapper[] = []
+
+/** Keeps the wrapper, so that every test unmounts what it mounted. */
+function track<T extends VueWrapper>(wrapper: T): T {
+  mounted.push(wrapper)
+  return wrapper
+}
+
 async function mountTable(me: unknown, path: string, readOnly = false) {
   session.me = me as Me
   const router = testRouter()
   await router.push(path)
-  const wrapper = mount(CatalogTable, { props: { result: RESULT, readOnly }, global: { plugins: [ui, router] } })
+  const wrapper = track(mount(CatalogTable, { props: { result: RESULT, readOnly }, global: { plugins: [ui, router] } }))
   await flushPromises()
   return { wrapper, router }
 }
@@ -35,6 +43,10 @@ async function mountTable(me: unknown, path: string, readOnly = false) {
 describe('CatalogTable', () => {
   beforeEach(() => {
     session.me = undefined
+  })
+
+  afterEach(() => {
+    mounted.splice(0).forEach((wrapper) => wrapper.unmount())
   })
 
   it.each([
@@ -119,7 +131,7 @@ describe('CatalogTable', () => {
     session.me = ME_HISTORY_READER as unknown as Me
     const router = testRouter()
     await router.push('/catalogs/1')
-    const wrapper = mount(CatalogTable, { props: { result }, global: { plugins: [ui, router] }, attachTo: document.body })
+    const wrapper = track(mount(CatalogTable, { props: { result }, global: { plugins: [ui, router] }, attachTo: document.body }))
     await flushPromises()
     const names = wrapper.findAll('[data-testid="entity-name"]').map((name) => name.text())
     expect(names).toEqual(['CRM System', 'Billing API'])
@@ -137,5 +149,30 @@ describe('CatalogTable', () => {
     expect([...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())).toEqual(['Show details'])
     second.unmount()
     document.body.innerHTML = ''
+  })
+
+  // spec continuum/sbb-governance, requirement "Prohibited marker in catalogs" (us-108-sbb-governance-protection D1)
+  it.each([
+    ['/catalogs/c0000000-0000-4000-8000-000000000001', false],
+    ['/portal/catalogs/c0000000-0000-4000-8000-000000000001', true],
+  ])('marks the row of %s that uses a prohibited product with the text of the notice as its label', async (path, readOnly) => {
+    session.me = ME_HISTORY_READER as unknown as Me
+    const router = testRouter()
+    await router.push(path)
+    const result = {
+      ...RESULT,
+      rows: [
+        { entityId: 101, openIssues: false, prohibitedProductInUse: true, values: { name: 'HR Portal' } },
+        { entityId: 102, openIssues: true, prohibitedProductInUse: false, values: { name: 'CRM' } },
+      ],
+    } as unknown as CatalogQueryResult
+    const wrapper = track(mount(CatalogTable, { props: { result, readOnly }, global: { plugins: [ui, router] } }))
+    await flushPromises()
+    const marker = wrapper.get('[data-testid="prohibited-product-101"]')
+    expect(marker.attributes('aria-label')).toBe('Product in use is prohibited – migration required')
+    expect(marker.attributes('role')).toBe('img')
+    expect(wrapper.find('[data-testid="prohibited-product-102"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="open-issues-101"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="open-issues-102"]').exists()).toBe(true)
   })
 })

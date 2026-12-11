@@ -27,6 +27,7 @@ Afterwards a notice names the entities that were restored and those that stayed 
 
 - **A single entry:** an entry that was taken along, for example a child, can be restored on its own. The dialog names the entity it was deleted with.
 - **A connection with a deleted endpoint:** restoring it alone is refused. The page says so; restore the endpoint first.
+- **An imported entity:** an [imported](./continuum#imported) entity or connection, or an entity whose restore would bring one back, is not restored: the request is refused with `422 IMPORTED_READ_ONLY`.
 - **Someone was faster:** if the entity was restored or changed meanwhile, the page says so and reloads the list.
 
 Restoring changes no version and is recorded in the audit trail as `entity.undeleted` for each restored entity.

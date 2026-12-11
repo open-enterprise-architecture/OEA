@@ -7,6 +7,8 @@ import io.oea.app.access.LanguagePreferences;
 import io.oea.app.entity.EntityInput;
 import io.oea.app.entity.EntityValidator;
 import io.oea.app.entity.EntityWriter;
+import io.oea.app.entity.ImportedEntities;
+import io.oea.app.entity.ImportedReadOnlyException;
 import io.oea.app.entity.Issue;
 import io.oea.app.entity.MetatypeRules;
 import io.oea.app.entity.PropertyWriteAccess;
@@ -59,6 +61,9 @@ public class EntityRestore {
 
 	static final String NOT_IN_SOURCE = "not-in-source";
 
+	/** The reason of a locked field of an imported entity (design D5 of us-108-sbb-governance-protection). */
+	static final String IMPORTED = "imported";
+
 	/** The system fields a restore sets, with their key and label. */
 	private static final Map<String, String> SYSTEM_LABELS = systemLabels();
 
@@ -86,10 +91,14 @@ public class EntityRestore {
 
 	private final EntityBlocks blocks;
 
+	private final ImportedEntities imported;
+
 	public EntityRestore(EntityStore entities, EntityVersionStore versions, EntityVersions display,
 			EntityHistoryStore history,
 			PropertyAccess access, EntityWriter writer, PropertyValueStore values, MetamodelLabels labels,
-			LanguagePreferences languages, MetatypeRuleStore ruleStore, Clock clock, EntityBlocks blocks) {
+			LanguagePreferences languages, MetatypeRuleStore ruleStore, Clock clock, EntityBlocks blocks,
+			ImportedEntities imported) {
+		this.imported = imported;
 		this.blocks = blocks;
 		this.entities = entities;
 		this.versions = versions;
@@ -210,9 +219,21 @@ public class EntityRestore {
 			throw new StaleEntityVersionException(entity.version());
 		}
 		checkTarget(entity, targetVersion);
-		// an entity with open issues of a solution is written only by resolving them (US-153 AC1)
-		this.blocks.check(principal, List.of(entityId));
+		// an entity with open issues of a solution is written only by resolving them (US-153 AC1); an imported
+		// entity answers the 422 of a locked field first (design D5 of us-108-sbb-governance-protection)
+		boolean importedEntity = this.imported.isImported(entityId);
+		if (!importedEntity) {
+			this.blocks.check(principal, List.of(entityId));
+		}
 		Plan plan = plan(principal, entity, targetVersion, (fields != null) ? new LinkedHashSet<>(fields) : null);
+		if (importedEntity) {
+			if (fields != null && plan.reasons().containsValue(IMPORTED)) {
+				throw new ImportedReadOnlyException("fields", entityId,
+						this.imported.message(entityId, this.imported.origins(List.of(entityId)).get(entityId),
+								lockedLabels(plan)));
+			}
+			this.blocks.check(principal, List.of(entityId));
+		}
 		if (plan.restorable().isEmpty()) {
 			throw new NothingToRestoreException();
 		}
@@ -239,6 +260,16 @@ public class EntityRestore {
 			.map((entry) -> new FieldRef(entry.getKey(), label(entry.getKey(), propertyLabels), entry.getValue()))
 			.toList();
 		return new Result(entityId, written.version(), targetVersion, restored, notRestored, plan.warnings());
+	}
+
+	private List<ImportedEntities.Locked> lockedLabels(Plan plan) {
+		List<ImportedEntities.Locked> locked = new ArrayList<>();
+		plan.reasons().forEach((key, reason) -> {
+			if (IMPORTED.equals(reason)) {
+				locked.add(new ImportedEntities.Locked(key, SYSTEM_LABELS.getOrDefault(key, key)));
+			}
+		});
+		return locked;
 	}
 
 	private static void checkTarget(StoredEntity entity, int targetVersion) {
@@ -274,17 +305,28 @@ public class EntityRestore {
 		boolean logical = Boolean.parseBoolean(
 				systemValue(target, EntityVersionStore.LOGICAL, Boolean.toString(entity.logical())));
 		Set<String> restorable = new LinkedHashSet<>();
+		Map<String, String> reasons = new LinkedHashMap<>();
+		boolean importedEntity = this.imported.isImported(entity.id());
 		if (!name.equals(entity.name())) {
-			restorable.add("name");
+			if (importedEntity) {
+				reasons.put("name", IMPORTED);
+			}
+			else {
+				restorable.add("name");
+			}
 		}
 		if (!description.equals(currentDescription)) {
-			restorable.add("description");
+			if (importedEntity) {
+				reasons.put("description", IMPORTED);
+			}
+			else {
+				restorable.add("description");
+			}
 		}
 		if (logical != entity.logical()) {
 			restorable.add("isLogical");
 		}
 
-		Map<String, String> reasons = new LinkedHashMap<>();
 		Map<UUID, String> values = new LinkedHashMap<>();
 		// mapped properties in mapping order, then the others (the order of restoredFields)
 		Set<UUID> properties = new LinkedHashSet<>();
@@ -309,6 +351,10 @@ public class EntityRestore {
 			else if (then == null && !target.mapped().containsKey(property)) {
 				// the target version did not know the property (REQ-105 AC2)
 				reasons.put(key, NOT_IN_SOURCE);
+			}
+			else if (importedEntity && rules.packageProperty(entity.metatypeId(), property)) {
+				// the package content of an imported entity stays as imported; the organization's own values are restored
+				reasons.put(key, IMPORTED);
 			}
 			else if (!rules.writable(mapping.definition(), entity.id())) {
 				reasons.put(key, WRITE_PROTECTED);

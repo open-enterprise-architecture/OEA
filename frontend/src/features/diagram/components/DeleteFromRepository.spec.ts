@@ -25,8 +25,8 @@ const mounted: VueWrapper[] = []
 
 const SHAPES = () => [
   shape(),
-  shape({ id: CRM, entity: { id: 13, name: 'Salesforce', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null }, x: 400, y: 50 }),
-  shape({ id: OTHER, entity: { id: 14, name: 'Invoice Approval', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null }, x: 400, y: 300 }),
+  shape({ id: CRM, entity: { id: 13, name: 'Salesforce', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null, imported: false }, x: 400, y: 50 }),
+  shape({ id: OTHER, entity: { id: 14, name: 'Invoice Approval', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null, imported: false }, x: 400, y: 300 }),
 ]
 
 async function mountCanvas(canDelete: boolean, options: Partial<DiagramApiOptions> = {}) {
@@ -189,5 +189,32 @@ describe('Delete from repository', () => {
     body('repository-delete-confirm')!.click()
     await vi.waitFor(() => expect(body('repository-delete-failure')!.textContent).toContain('You may not delete'))
     expect(names(wrapper)).toHaveLength(3)
+  })
+
+  // spec continuum/imported-building-blocks, requirement "Badge and read-only actions" (us-108-sbb-governance-protection D7)
+  it('offers no repository deletion for an imported shape and edge, neither in the menu nor with Ctrl+Delete, and still for an own shape', async () => {
+    const importedShapes = [
+      shape({ entity: { id: 12, name: 'SAP ERP', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null, imported: true } }),
+      shape({ id: CRM, entity: { id: 13, name: 'Salesforce', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null, imported: false }, x: 400, y: 50 }),
+    ]
+    const importedEdge = edge({ connection: { id: 21, name: 'SAP ERP → Salesforce', metatypeId: 'c1000000-0000-4000-8000-000000000011', imported: true } })
+    const view = diagramView(importedShapes, {}, [importedEdge])
+    const fetchFn = diagramApi({ me: ME_DIAGRAM_ARCHITECT, shapes: importedShapes, edges: [importedEdge] })
+    const wrapper = mount(DiagramCanvas, {
+      props: { view, version: view.diagram.version, editable: true, canDelete: true, fetchFn },
+      global: { plugins: [ui, testRouter()] },
+      attachTo: document.body,
+    })
+    mounted.push(wrapper)
+    await flushPromises()
+    await menu(wrapper, ERP)
+    expect(wrapper.find('[data-testid="canvas-menu-delete-repository"]').exists()).toBe(false)
+    await select(wrapper, ERP)
+    await wrapper.get('[data-testid="canvas-surface"]').trigger('keydown', { key: 'Delete', ctrlKey: true })
+    expect(body('repository-delete-dialog')).toBeNull()
+    await wrapper.get(`[data-testid="edge-hit-${importedEdge.id}"]`).trigger('contextmenu', { clientX: 5, clientY: 5 })
+    expect(wrapper.find('[data-testid="canvas-menu-delete-repository"]').exists()).toBe(false)
+    await menu(wrapper, CRM)
+    expect(wrapper.find('[data-testid="canvas-menu-delete-repository"]').exists()).toBe(true)
   })
 })

@@ -1,7 +1,7 @@
 import ui from '@nuxt/ui/vue-plugin'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { HISTORY_IDS, historyApi, OWNER_MISSING, PREVIEW_NOTHING, PREVIEW_WITH_KEPT } from '../../../test/history'
+import { HISTORY_IDS, historyApi, OWNER_MISSING, PREVIEW_IMPORTED, PREVIEW_NOTHING, PREVIEW_WITH_KEPT } from '../../../test/history'
 import RestoreEntityModal from './RestoreEntityModal.vue'
 
 // spec repository/entity-restore "Restore modal" (US-101 AC2, AC3, REQ-101 AC2–AC5; design D5 of
@@ -66,6 +66,13 @@ describe('RestoreEntityModal', () => {
     // a restricted field is never shown with values
     expect(find(`restore-kept-${HISTORY_IDS.cost}`)!.textContent).not.toContain('null')
     expect(find(`restore-field-${HISTORY_IDS.cost}`)).toBeNull()
+  })
+
+  it('lists a locked field of an imported entity as not restored with the reason "imported, read-only"', async () => {
+    await mountModal({ preview: { fields: PREVIEW_IMPORTED } })
+    expect(find('restore-kept-description')!.textContent).toContain('Not restored: imported, read-only')
+    expect(find('restore-field-description')).toBeNull()
+    expect(find('restore-field-name')).not.toBeNull()
   })
 
   it('shows the warnings of empty mandatory properties', async () => {

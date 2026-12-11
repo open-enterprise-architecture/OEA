@@ -28,7 +28,7 @@ const REVIEW = 'd1000000-0000-4000-8000-000000000004'
 const EDGE = 'f1000000-0000-4000-8000-000000000001'
 const FULL_VIEWPOINT = 'b1000000-0000-4000-8000-000000000009'
 
-const process = (id: number, name: string) => ({ id, name, metatypeId: METATYPE_PROCESS, childCount: 0, parentEntityId: null })
+const process = (id: number, name: string) => ({ id, name, metatypeId: METATYPE_PROCESS, childCount: 0, parentEntityId: null, imported: false })
 
 /** "SAP ERP" (component) and the processes "Invoice Approval" and "Review", with a "Flow" from the component to the first process. */
 function layout(conflict: boolean): { shapes: DiagramShape[]; edges: DiagramEdge[] } {
@@ -38,7 +38,7 @@ function layout(conflict: boolean): { shapes: DiagramShape[]; edges: DiagramEdge
       shape({ id: APPROVAL, entity: process(14, 'Invoice Approval'), x: 300, y: 50, width: 90, height: 30, conflict }),
       shape({ id: REVIEW, entity: process(15, 'Review'), x: 300, y: 200, width: 90, height: 30, conflict }),
     ],
-    edges: [edge({ id: EDGE, sourceShapeId: ERP, targetShapeId: APPROVAL, connection: { id: 21, name: 'SAP ERP → Invoice Approval', metatypeId: 'c1000000-0000-4000-8000-000000000011' }, conflict })],
+    edges: [edge({ id: EDGE, sourceShapeId: ERP, targetShapeId: APPROVAL, connection: { id: 21, name: 'SAP ERP → Invoice Approval', metatypeId: 'c1000000-0000-4000-8000-000000000011', imported: false }, conflict })],
   }
 }
 
@@ -264,7 +264,7 @@ describe('DiagramCanvas viewpoint change', () => {
 
     it('asks before a container that is a conflict goes with its nested shapes, which are of an allowed type', async () => {
       const container = shape({ id: APPROVAL, entity: process(14, 'Invoice Approval'), x: 300, y: 50, width: 300, height: 200, conflict: true })
-      const nested = shape({ id: REVIEW, entity: { id: 13, name: 'Salesforce', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null }, parentShapeId: APPROVAL, x: 310, y: 60, width: 90, height: 30 })
+      const nested = shape({ id: REVIEW, entity: { id: 13, name: 'Salesforce', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null, imported: false }, parentShapeId: APPROVAL, x: 310, y: 60, width: 90, height: 30 })
       const fetchFn = diagramApi({ me: ME_DIAGRAM_WRITER, shapes: [shape({ id: ERP }), container, nested] })
       const view = diagramView([shape({ id: ERP }), container, nested])
       const wrapper = mount(DiagramCanvas, { props: { view, version: 1, editable: true, fetchFn }, global: { plugins: [ui, testRouter()] }, attachTo: document.body })

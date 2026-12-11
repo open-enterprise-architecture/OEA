@@ -857,10 +857,19 @@ components:
 
     CatalogRow:
       type: object
-      required: [entityId, values, openIssues]
+      required: [entityId, values, openIssues, prohibitedProductInUse]
       properties:
         entityId: { type: integer }
         openIssues: { type: boolean, description: "The entity has an open issue of a solution and is blocked (US-153 AC5)" }
+        prohibitedProductInUse:
+          type: boolean
+          description: |
+            The entity uses a prohibited product: it is the source of an active instance-of connection
+            of the continuum model to an active entity whose governance status the reader may read
+            without an override role and which has the prohibited value (change
+            us-108-sbb-governance-protection, US-108 AC2). `false` for a join result row, for a
+            connection and while a part of the continuum model is unset. Computed when the page is read;
+            it never blocks a write.
         values:
           type: object
           description: Text form of the value per column key; `null` if the entity has no value
@@ -2535,13 +2544,14 @@ components:
         The entity a shape shows, with the number of its direct children that are not deleted
         (`childCount`, for the question "Show children") and its parent (`parentEntityId`, null at the
         root level or when the parent is deleted).
-      required: [id, name, metatypeId, childCount, parentEntityId]
+      required: [id, name, metatypeId, childCount, parentEntityId, imported]
       properties:
         id:         { type: integer, minimum: 1 }
         name:       { type: string }
         metatypeId: { type: string, format: uuid }
         childCount: { type: integer, minimum: 0 }
         parentEntityId: { type: [integer, 'null'], minimum: 1 }
+        imported:   { type: boolean, description: "The entity is imported from a package: it cannot be renamed, re-parented or deleted from the repository, only its organization-own values change (change us-108-sbb-governance-protection)" }
 
     DiagramShape:
       type: object
@@ -2637,11 +2647,12 @@ components:
     DiagramEdgeConnection:
       type: object
       description: The connection an edge shows
-      required: [id, name, metatypeId]
+      required: [id, name, metatypeId, imported]
       properties:
         id:         { type: integer, minimum: 1 }
         name:       { type: string }
         metatypeId: { type: string, format: uuid }
+        imported:   { type: boolean, description: "The connection is imported from a package, as `DiagramShapeEntity.imported`" }
 
     DiagramEdge:
       type: object
@@ -3067,7 +3078,7 @@ components:
       properties:
         propertyDefId: { type: string, format: uuid }
         readable:      { type: boolean }
-        writable:      { type: boolean, description: "`false` for a caller without `entity:write`, for a restricted property without the write access, and for a connection-scoped one outside the caller's scope" }
+        writable:      { type: boolean, description: "`false` for a caller without `entity:write`, for a restricted property without the write access, for a connection-scoped one outside the caller's scope, and for a package property of an imported entity (only the organization's own properties of an imported entity are writable, change us-108-sbb-governance-protection)" }
 
     DiagramEntityDetails:
       type: object
@@ -3076,13 +3087,21 @@ components:
         fields, the values the entity has (redacted as in the other reads, REQ-160) and per active
         mapped property of its metatype the access of the caller. Data type, enumeration values,
         limits and necessity of the properties come from `getMetatype`.
-      required: [id, name, description, metatype, version, properties, fields, missingMandatory]
+      required: [id, name, description, metatype, version, properties, fields, missingMandatory, sourcePackage, nameWritable]
       properties:
         id:          { type: integer, minimum: 1 }
         name:        { type: string }
         description: { type: string }
         metatype:    { $ref: '#/components/schemas/MetatypeSummary' }
         version:     { type: integer, minimum: 1, description: "The entity version; to be sent as `expectedVersion` of a change" }
+        sourcePackage:
+          oneOf:
+            - $ref: '#/components/schemas/EntitySourcePackage'
+            - type: 'null'
+          description: The package an imported entity or connection came from; null for an own one
+        nameWritable:
+          type: boolean
+          description: "`false` for a caller without `entity:write` and for an imported entity: its name and description are locked (change us-108-sbb-governance-protection)"
         properties:
           type: array
           description: The values the entity has; a value the caller may not read is redacted
@@ -3472,7 +3491,7 @@ components:
         direction, and the number of diagrams that show it. `source` and `target` are set for a
         connection only. `deletedAt` is set for a deleted entity, which only holders of
         `entity:restore` read.
-      required: [id, name, description, metatype, connection, version, changedAt, properties, missingMandatory, deleted, deletedAt, source, target, connectionCounts, diagramCount]
+      required: [id, name, description, metatype, connection, version, changedAt, properties, missingMandatory, deleted, deletedAt, source, target, connectionCounts, diagramCount, sourcePackage, prohibitedProducts, prohibitedProductCount, withoutAbbReference]
       properties:
         id:          { type: integer, minimum: 1 }
         name:        { type: string }
@@ -3503,6 +3522,44 @@ components:
           description: By connection metatype name ignoring case, outgoing before incoming
           items: { $ref: '#/components/schemas/EntityConnectionCount' }
         diagramCount: { type: integer, minimum: 0 }
+        sourcePackage:
+          oneOf:
+            - $ref: '#/components/schemas/EntitySourcePackage'
+            - type: 'null'
+          description: The package an imported entity or connection came from; null for an own one (change us-108-sbb-governance-protection)
+        prohibitedProducts:
+          type: array
+          maxItems: 20
+          description: |
+            The prohibited products the entity uses (`Product in use is prohibited – migration required`),
+            by name ignoring case, then ID, at most 20: the active targets of its active instance-of
+            connections of the continuum model whose governance status has the prohibited value and
+            which the reader may read without an override role. Empty for a connection, a deleted
+            entity and while a part of the continuum model is unset. Never blocks a write.
+          items: { $ref: '#/components/schemas/EntityEnd' }
+        prohibitedProductCount:
+          type: integer
+          minimum: 0
+          description: The number of the prohibited products the reader may see, also beyond the 20 listed
+        withoutAbbReference:
+          type: boolean
+          description: |
+            The entity is an active SBB of the continuum model (or a subtype) without an active
+            implements connection to an active entity ("SBB without ABB reference is only a product
+            catalog entry"); false while the SBB or implements part is unset and in the portal view
+            (SCR-051). Never blocks a write.
+
+    EntitySourcePackage:
+      type: object
+      required: [packageId, version, name]
+      description: |
+        The origin marking of an imported entity or connection (change us-108-sbb-governance-protection,
+        US-111, ADR-002): the package, its version and its display name at the import. Only the content
+        import sets it; no operation of this API does, and an entity created by any write path is own.
+      properties:
+        packageId: { type: string, minLength: 2, maxLength: 63 }
+        version:   { type: string, minLength: 1, maxLength: 32 }
+        name:      { type: string, minLength: 1, maxLength: 200 }
 
     SolutionEntityDetails:
       type: object
@@ -3728,7 +3785,7 @@ components:
 
     ContinuumBuildingBlock:
       type: object
-      required: [entityId, name, metatype, kind, level, levelRestricted, implements, implementsCount]
+      required: [entityId, name, metatype, kind, level, levelRestricted, refines, refinesCount, implements, implementsCount, sourcePackage, withoutAbbReference]
       description: One card of the library SCR-034
       properties:
         entityId: { type: integer }
@@ -3746,8 +3803,14 @@ components:
           description: The SBB governance status of an SBB; null for an ABB, without a value and while `governanceStatusRestricted`
         governanceStatusRestricted: { type: boolean }
         refines:
-          oneOf: [ { $ref: '#/components/schemas/ContinuumBuildingBlockRef' }, { type: 'null' } ]
-          description: The refined ABB of an ABB; null for an ABB that refines none and for an SBB
+          type: array
+          maxItems: 20
+          description: The ABBs an ABB refines, by name, at most 20 (an ABB refines any number of ABBs, change us-108-sbb-governance-protection); empty for an ABB that refines none and for an SBB
+          items: { $ref: '#/components/schemas/ContinuumBuildingBlockRef' }
+        refinesCount:
+          type: integer
+          minimum: 0
+          description: The number of ABBs an ABB refines, also beyond the 20 listed
         implements:
           type: array
           maxItems: 20
@@ -3757,6 +3820,14 @@ components:
           type: integer
           minimum: 0
           description: The number of ABBs an SBB implements, also beyond the 20 listed
+        sourcePackage:
+          oneOf:
+            - $ref: '#/components/schemas/EntitySourcePackage'
+            - type: 'null'
+          description: The package an imported building block came from; null for an own one
+        withoutAbbReference:
+          type: boolean
+          description: "An SBB without an active implements connection to an active entity (\"SBB without ABB reference is only a product catalog entry\"); false for an ABB and while the SBB or implements part is unset"
 
     ContinuumBuildingBlockPage:
       type: object
@@ -3775,7 +3846,7 @@ components:
       additionalProperties: false
       description: |
         A building block with its connections. The metatype is the `abb` or `sbb` part of the
-        continuum model. `refinesId` belongs to an ABB, `implementsIds` to an SBB.
+        continuum model. `refinesIds` belong to an ABB, `implementsIds` to an SBB.
       properties:
         kind:        { type: string, enum: [abb, sbb] }
         name:        { type: string, description: "1 to 255 characters, not blank; checked with 422 naming `name`" }
@@ -3784,9 +3855,11 @@ components:
           type: array
           maxItems: 50
           items: { $ref: '#/components/schemas/PropertyWriteValue' }
-        refinesId:
-          type: [integer, 'null']
-          description: The ABB an ABB refines, by entity ID
+        refinesIds:
+          type: array
+          maxItems: 50
+          description: The ABBs an ABB refines, by entity ID; 0 to 50 distinct IDs (a 51st or a duplicate gives 400 naming `refinesIds`)
+          items: { type: integer }
         implementsIds:
           type: array
           maxItems: 50
@@ -3801,7 +3874,7 @@ components:
         version:       { type: integer, minimum: 1 }
         connectionIds:
           type: array
-          description: The IDs of the created connections, in the order of `implementsIds`, or the one of `refinesId`
+          description: The IDs of the created connections, in the order of `refinesIds` of an ABB or of `implementsIds` of an SBB
           items: { type: integer }
 
 
@@ -4391,12 +4464,14 @@ components:
           description: "`true` = a restore sets the field to the target value"
         reason:
           type: [string, 'null']
-          enum: [write-protected, not-mapped, invalid-value, not-in-source, null]
+          enum: [write-protected, not-mapped, invalid-value, not-in-source, imported, null]
           description: |
             Why the field is not restored (`null` when it is): the caller may not write the
             property (REQ-162), the property is no longer mapped to the metatype, the
-            current definition no longer accepts the target value (UC-15 E1), or the property
-            was neither mapped nor set at the target version (`not-in-source`, REQ-105 AC2)
+            current definition no longer accepts the target value (UC-15 E1), the property
+            was neither mapped nor set at the target version (`not-in-source`, REQ-105 AC2), or
+            the field is locked on an imported entity (`imported`: name, description and package
+            properties; change us-108-sbb-governance-protection, ADR-049)
 
     RestoreFieldRef:
       type: object
@@ -4406,7 +4481,7 @@ components:
         label:  { type: string }
         reason:
           type: [string, 'null']
-          enum: [write-protected, not-mapped, invalid-value, not-in-source, null]
+          enum: [write-protected, not-mapped, invalid-value, not-in-source, imported, null]
           description: "`null` for a restored field"
 
     RestoreConnection:
@@ -4668,8 +4743,8 @@ components:
         entityId: { type: integer }
         reason:
           type: string
-          enum: [endpoint-deleted, parent-changed, refinement-cycle, refinement-not-unique]
-          description: "The other endpoint is still deleted (`endpoint-deleted`), the child of an automatic composition connection has another parent (`parent-changed`), or the connection of the refines type of the continuum model would close a cycle (`refinement-cycle`) or give its source a second refined entity (`refinement-not-unique`)"
+          enum: [endpoint-deleted, parent-changed, refinement-cycle]
+          description: "The other endpoint is still deleted (`endpoint-deleted`), the child of an automatic composition connection has another parent (`parent-changed`), or the connection of the refines type of the continuum model would close a cycle (`refinement-cycle`)"
 
     ConnectionDetail:
       type: object
@@ -9191,7 +9266,11 @@ paths:
         change the same entity (`conflicts`, US-044); a conflict never rejects the delta. A delta
         `new` or `modified` that leaves an ABB of the continuum level "industry" without a value
         of the industry property gives 422 `INDUSTRY_REQUIRED` naming the property (change
-        us-107-continuum-building-blocks).
+        us-107-continuum-building-blocks). A delta `retiring` of an imported entity or connection and
+        a delta `modified` that changes a locked field of one (name, description, the value of a package
+        property) give 422 `IMPORTED_READ_ONLY` naming `entityId`, before the 409 `entity-blocked`; a
+        delta `modified` of organization-own values only, and any delta of an own connection at an
+        imported endpoint, are stored (change us-108-sbb-governance-protection, ADR-049).
       tags: [Solutions]
       x-oea-authorization: {"access": "permission", "permissions": ["solution:write"]}
       parameters:
@@ -9240,7 +9319,9 @@ paths:
         Replaces the changes of a delta `modified` with the checks of a capture. A field already
         in the delta keeps its recorded before value; a field added records its current value; a
         field not sent leaves the delta. A delta of another type answers 422 naming `deltaType`.
-        Writes the audit event `solution.delta-updated`.
+        A change of a locked field of an imported entity (`name`, `description`,
+        `properties[<propertyDefId>]`) gives 422 `IMPORTED_READ_ONLY` naming that field (change
+        us-108-sbb-governance-protection). Writes the audit event `solution.delta-updated`.
       tags: [Solutions]
       x-oea-authorization: {"access": "permission", "permissions": ["solution:write"]}
       parameters:
@@ -9757,6 +9838,10 @@ paths:
         of the enum (#65). Sorting applies before paging; a page beyond
         the last one answers with no rows. A personal catalog of another person is answered
         with 404, like a catalog that does not exist (ADR-032 §8 L3).
+
+        Each row carries `prohibitedProductInUse` (change us-108-sbb-governance-protection): the
+        entity uses a prohibited product, under the rules of `EntityDetails.prohibitedProducts`;
+        a join result row carries no marker.
 
         Joins (US-048, US-050): every row carries `joinResults` per available join. A join's
         mode is `joinMode[{joinId}]`, else its `defaultJoinMode`, else the catalog's; the
@@ -10589,9 +10674,23 @@ paths:
         `entity-version-conflict` naming every such entity with its current version. A new
         entity or a change that leaves an ABB of the continuum level "industry" without a value of
         the industry property gives 422 `INDUSTRY_REQUIRED`, and a new connection of the refines
-        type that closes a cycle or gives its source a second refined entity gives 422
-        `REFINEMENT_CYCLE` or `REFINEMENT_NOT_UNIQUE` naming `newConnections[i]` (change
-        us-107-continuum-building-blocks). Only the
+        type that closes a cycle gives 422 `REFINEMENT_CYCLE` naming `newConnections[i]` (changes
+        us-107-continuum-building-blocks and us-108-sbb-governance-protection).
+
+        Imported entities and connections (change us-108-sbb-governance-protection): An imported entity or connection (`sourcePackage` set) keeps the package content: name, description, the
+        values of package properties (those with a mapping entry of a scope other than `organization`
+        on its metatype or a base type; a necessity override of the organization does not make a
+        property its own), parent, deletion, undeletion and retirement are locked, the values of
+        organization-own properties (ADR-049) and its documentation stay writable with `entity:write`, and
+        connections that are not imported stay writable at an imported endpoint.
+        An `entityUpdates[i]` that changes a locked field of an imported entity or connection, a
+        `parentChanges[i]` of an imported entity and a `removedConnections[i]` that is imported give 422
+        `IMPORTED_READ_ONLY` naming that entry (`entityUpdates[i].entityId`, `parentChanges[i].entityId`,
+        `removedConnections[i].connectionId`) with the other 422 of the changes, before the 409
+        `entity-version-conflict` and `entity-blocked`; nothing of the save is written. An
+        `entityUpdates[i]` of organization-own values only, the shapes and edges of imported entities
+        and connections (placing, moving, removing them from the diagram), new connections from or to
+        them and an imported entity as the parent of a new entity are accepted. Only the
         first applies, in this order: 400, 412 or 428, 422 of the layout (with the structural 422
         of nesting, lines and parent changes), 403, 422 of a deleted entity (also of a parent
         change), 409 `entity-version-conflict`, 409 `entity-blocked`, 422 of the changes, then
@@ -11450,7 +11549,8 @@ paths:
       summary: Data of one dashboard widget (US-058)
       description: |
         The data of one widget, for further pages of a table widget. `page` is 0-based as in
-        `queryCatalog`; the page size is that of the widget.
+        `queryCatalog`; the page size is that of the widget. The rows of a table widget carry
+        `prohibitedProductInUse` as in `queryCatalog` (change us-108-sbb-governance-protection).
       tags: [Views – Editors]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
       parameters:
@@ -11521,6 +11621,14 @@ paths:
         404 and an ID below 1 answers 400. Read only, not audited, except
         `property-override-access` with the channel `entity-details` for values read through an
         override role.
+
+        The details also carry the origin marking `sourcePackage` (an imported entity or
+        connection, null for an own one) and two derived notices that never block a write (change
+        us-108-sbb-governance-protection): `prohibitedProducts` and `prohibitedProductCount` (the
+        prohibited products the entity uses through active instance-of connections of the continuum
+        model, at most 20 named; only products whose governance status the reader may read without
+        an override role count, so the notice is not audited) and `withoutAbbReference` (an SBB
+        without an active implements connection). They are computed when read.
       tags: [Entity Details]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
       parameters:
@@ -11775,8 +11883,10 @@ paths:
         version, with both values and whether it would be restored. A field is not restored
         when the caller may not write it (`write-protected`, REQ-162), when it is no longer
         mapped to the metatype (`not-mapped`) or when the current definition no longer
-        accepts the target value (`invalid-value`, UC-15 E1). Mandatory and recommended
-        properties that would be empty are warnings, never errors.
+        accepts the target value (`invalid-value`, UC-15 E1). On an imported entity the name, the
+        description and the package properties are locked (`imported`, change
+        us-108-sbb-governance-protection, ADR-049); its organization-own properties are restored.
+        Mandatory and recommended properties that would be empty are warnings, never errors.
 
         A value the caller may not read is redacted (REQ-101 AC5, REQ-160); a property hidden
         for the caller's roles is left out, and a value read through an override role is
@@ -11837,6 +11947,11 @@ paths:
         that would leave an ABB of the continuum level "industry" without a value of the industry
         property gives 422 `INDUSTRY_REQUIRED`, also when the preview showed no warning (change
         us-107-continuum-building-blocks).
+
+        A locked field of an imported entity is never restored (reason `imported`, in `notRestored`);
+        a partial restore that selects one gives 422 `IMPORTED_READ_ONLY` naming `fields`, before the
+        409 `entity-blocked`, and a restore with no restorable field left gives 422 `nothing-to-restore`
+        (change us-108-sbb-governance-protection).
       tags: [Entities]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write", "entity:restore"]}
       parameters:
@@ -11873,7 +11988,7 @@ paths:
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422':
-          description: Nothing to restore (`urn:oea:problem:nothing-to-restore`), or an empty or unknown selection in `fields` (`validation-failed` naming `fields`); nothing is changed
+          description: Nothing to restore (`urn:oea:problem:nothing-to-restore`), an empty or unknown selection in `fields` (`validation-failed` naming `fields`), or a selected locked field of an imported entity (`IMPORTED_READ_ONLY` naming `fields`); nothing is changed
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -15258,8 +15373,10 @@ paths:
       description: |
         The active entities of the ABB and SBB metatypes of the continuum model (change
         us-107-continuum-building-blocks) and their subtypes, sorted by name (ignoring case) and then ID, with
-        the continuum level, the refined ABB of an ABB, and the implemented ABBs (at most 20 and
-        their number) and the SBB governance status of an SBB. `kind` keeps one kind, `level` the
+        the continuum level, the refined ABBs of an ABB and the implemented ABBs of an SBB (each at
+        most 20 and their number) and the SBB governance status of an SBB. Each building block also
+        carries its origin marking `sourcePackage` (null for an own one) and, for an SBB,
+        `withoutAbbReference` (change us-108-sbb-governance-protection). `kind` keeps one kind, `level` the
         building blocks of one value of the continuum level (its ID) or `none` for those without
         a readable level (422 naming `level` when the continuum level part is unset or the ID is
         no value of it), `q` those whose name contains the text, ignoring case (0 to 100
@@ -15303,7 +15420,7 @@ paths:
       operationId: createContinuumBuildingBlock
       summary: Create a building block (SCR-034)
       description: |
-        Creates an ABB with its refined ABB, or an SBB with its implemented ABBs, together with
+        Creates an ABB with its refined ABBs, or an SBB with its implemented ABBs, together with
         the connections in one transaction (change us-107-continuum-building-blocks), with the
         checks, rules and audit of the batch: name 1 to 255 characters and not blank,
         description at most 2000, values against their definitions, mandatory properties
@@ -15312,9 +15429,12 @@ paths:
         entity and its connections are audited as `entity.created` with one batch ID. The
         metatype is the `abb` or `sbb` part of the continuum model. A failed check answers 422
         with `errors[].field` `name`, `description`, `properties[<propertyDefId>]`,
-        `refinesId` or `implementsIds[i]`; 422 naming `kind` when its part, or the connection
-        part a non-empty `refinesId` or `implementsIds` needs, is unset; `refinesId` of an SBB
-        and `implementsIds` of an ABB give 422 naming the field. A value of a `role-restricted`
+        `refinesIds[i]` or `implementsIds[i]`; 422 naming `kind` when its part, or the connection
+        part a non-empty `refinesIds` or `implementsIds` needs, is unset (naming `refinesIds` or
+        `implementsIds`); `refinesIds` of an SBB and `implementsIds` of an ABB give 422 naming the
+        field. An ABB refines 0 to 50 distinct ABBs (a 51st or a duplicate gives 400 naming
+        `refinesIds`; change us-108-sbb-governance-protection). The refined and implemented ABBs may
+        be imported; the new connections are own. A value of a `role-restricted`
         property needs one of its write roles, a connection of a metatype that is the
         `scopingConnectionType` of a property definition also `visibility-scope:assign`;
         otherwise 403 (REQ-126, REQ-161). Nothing is stored on a failure.
@@ -17355,6 +17475,8 @@ paths:
       description: |
         Creates a new entity. For idempotent create-or-update
         (with a known `externalId`) please use `PUT /entities/by-external-id/{externalId}`.
+        A new entity is always own: the origin marking is set by no operation (change
+        us-108-sbb-governance-protection, ADR-002).
       tags: [Entities – Write]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
       x-oea-status: planned
@@ -17396,7 +17518,7 @@ paths:
     put:
       operationId: replaceEntity
       summary: Replace entity (full update)
-      description: 'Replaces all writable fields of one entity. Not implemented yet. Requires entity:write.'
+      description: 'Replaces all writable fields of one entity. Not implemented yet. Requires entity:write. On implementation, a change of a locked field of an imported entity (name, description, package property values) is rejected with 422 IMPORTED_READ_ONLY, the values of organization-own properties stay writable (change us-108-sbb-governance-protection, ADR-002, ADR-049).'
       tags: [Entities – Write]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
       x-oea-status: planned
@@ -17444,6 +17566,9 @@ paths:
         Only the supplied fields are changed.
         Missing fields remain unchanged.
         `properties` array: only supplied properties are updated.
+        On implementation, a change of a locked field of an imported entity (name, description,
+        package property values) is rejected with 422 `IMPORTED_READ_ONLY`; the values of
+        organization-own properties stay writable (change us-108-sbb-governance-protection, ADR-002, ADR-049).
       tags: [Entities – Write]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
       x-oea-status: planned
@@ -17497,8 +17622,12 @@ paths:
         parent removes it) give 422 naming `entityId`.
 
         `If-Match` with the current version is required: 428 without it, 412 `stale-version` when
-        the entity changed meanwhile. An open issue of a solution on the entity, a child or a
-        connection gives 409 `entity-blocked`. Deleting a set that holds a connection of a type
+        the entity changed meanwhile. An imported entity or connection, or a cascade (children,
+        connections) that holds one, is rejected with 422 `IMPORTED_READ_ONLY` naming `entityId`, the
+        message naming the first imported entity (change us-108-sbb-governance-protection, ADR-002);
+        an own entity whose cascade deletes only own connections to imported entities is deleted. An
+        open issue of a solution on the entity, a child or a
+        connection gives 409 `entity-blocked`, after that 422. Deleting a set that holds a connection of a type
         used as `scopingConnectionType` also needs `visibility-scope:assign` (REQ-161). Deltas
         `modified` and `retiring` of active solutions on the deleted entities become deletion
         conflicts of those solutions (`previewEntityDeletion` names them beforehand).
@@ -17531,8 +17660,9 @@ paths:
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '422':
           description: |
-            A structuring aid or an automatic composition connection (problem type
-            `urn:oea:problem:validation-failed` naming `entityId`); nothing changes
+            A structuring aid, an automatic composition connection or an imported entity or cascade
+            (`IMPORTED_READ_ONLY`), problem type `urn:oea:problem:validation-failed` naming `entityId`;
+            nothing changes
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -17550,7 +17680,9 @@ paths:
         or `archived`) with a delta `modified` or `retiring` on any entity of the set, each with
         the number of such deltas. Changes nothing and locks nothing. An unknown or deleted entity
         gives 404, a structuring aid or an automatic composition connection 422 naming
-        `entityId`.
+        `entityId`; an imported entity or a cascade that holds one answers the same 422
+        `IMPORTED_READ_ONLY` as `deleteEntity` (change us-108-sbb-governance-protection), so that the
+        dialog says it before the deletion.
       tags: [Entities – Write]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:delete"]}
       parameters:
@@ -17570,7 +17702,7 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
         '422':
-          description: A structuring aid or an automatic composition connection (`validation-failed` naming `entityId`)
+          description: A structuring aid, an automatic composition connection or an imported entity or cascade (`validation-failed`, `IMPORTED_READ_ONLY`, naming `entityId`)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -17598,11 +17730,15 @@ paths:
         `connection-not-restorable`, extension member `reason` `endpoint-deleted`).
 
         A connection of the refines type of the continuum model, or a subtype, of the cascade
-        that would close a refinement cycle or give its source a second refined entity stays
-        deleted and is listed with the reason `refinement-cycle` or `refinement-not-unique`; the
-        connections of the cascade are checked in the order they were created. Such a connection
-        restored directly is rejected with 422 `REFINEMENT_CYCLE` or `REFINEMENT_NOT_UNIQUE`
-        (change us-107-continuum-building-blocks).
+        that would close a refinement cycle stays deleted and is listed with the reason
+        `refinement-cycle`; the connections of the cascade are checked in the order they were
+        created. Such a connection restored directly is rejected with 422 `REFINEMENT_CYCLE`
+        (changes us-107-continuum-building-blocks and us-108-sbb-governance-protection).
+
+        An imported entity or connection stays deleted: a restore of one, or of a set that holds
+        one, is rejected with 422 `IMPORTED_READ_ONLY` naming `entityId` (change
+        us-108-sbb-governance-protection, ADR-002); own entities and own connections with imported
+        endpoints are restored.
 
         `If-Match` with the version of the deleted entity is required: 428 without it, 412
         `stale-version` when it differs. Restoring a set that holds a connection of a type used
@@ -17636,7 +17772,7 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
         '422':
-          description: A connection restored directly would close a refinement cycle or give its source a second refined entity (`errors[].code` `REFINEMENT_CYCLE` or `REFINEMENT_NOT_UNIQUE`); nothing changes
+          description: A connection restored directly would close a refinement cycle (`errors[].code` `REFINEMENT_CYCLE`), or the entity or its set is imported (`IMPORTED_READ_ONLY` naming `entityId`); nothing changes
           content:
             application/problem+json:
               schema:
@@ -17695,7 +17831,10 @@ paths:
       description: |
         Idempotent create-or-update. Core endpoint for external systems (ADR-026).
         Returns `201 Created` on creation, `200 OK` on update.
-        Repeated calls with identical data are safe.
+        Repeated calls with identical data are safe. On implementation, an update of an imported
+        entity that would change a locked field (name, description, package property values) is
+        rejected with 422 `IMPORTED_READ_ONLY` as in `batchWriteEntities`; an unchanged upsert passes
+        (change us-108-sbb-governance-protection, ADR-002, ADR-049).
       tags: [Entities – Write]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
       x-oea-status: planned
@@ -17797,9 +17936,23 @@ paths:
         industry level needs a value of the industry property after every write (`INDUSTRY_REQUIRED`
         naming `properties[<industry name>]`). A connection of the refines type of the continuum model
         (or a subtype) is rejected with `REFINEMENT_CYCLE` when it closes a refinement cycle (the
-        message names it by entity names, at most 20) and with `REFINEMENT_NOT_UNIQUE` when its
-        source already refines another entity, on the target field (change
-        us-107-continuum-building-blocks).
+        message names the shortest one by entity names, at most 20), on the target field; an entity
+        refines any number of entities (changes us-107-continuum-building-blocks and
+        us-108-sbb-governance-protection).
+
+        Imported entities and connections (change us-108-sbb-governance-protection, ADR-002, ADR-049):
+        An imported entity or connection (`sourcePackage` set) keeps the package content: name, description, the
+        values of package properties (those with a mapping entry of a scope other than `organization`
+        on its metatype or a base type; a necessity override of the organization does not make a
+        property its own), parent, deletion, undeletion and retirement are locked, the values of
+        organization-own properties (ADR-049) and its documentation stay writable with `entity:write`, and
+        connections that are not imported stay writable at an imported endpoint.
+        An item that would change a locked field fails with `IMPORTED_READ_ONLY` on `entities[i]` or
+        `connections[i]` (an atomic batch answers 422 naming the item, nothing is written), also an
+        upsert that would undelete an imported entity; the message names the entity, its package and the
+        locked fields (at most 20). An item that changes only organization-own values is written with a
+        new version, one that changes nothing is `unchanged`, so repeated upserts stay idempotent. The
+        check comes after the permission checks and before `OPEN_ISSUES`.
       tags: [Entities – Write]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write"], "conditions": [{"when": "a connection of a type used as scopingConnectionType is written", "permissions": ["visibility-scope:assign"]}, {"when": "an upsert item names the external ID of a deleted entity", "permissions": ["entity:restore"]}]}
       parameters:
@@ -17860,9 +18013,11 @@ paths:
         the endpoint lists of the connection metatype allow (ADR-010, US-064 AC4).
 
         A connection of the refines type of the continuum model (or a subtype) is rejected with
-        422 `REFINEMENT_CYCLE` when it closes a refinement cycle (the message names it by entity
-        names, at most 20) and with 422 `REFINEMENT_NOT_UNIQUE` when its source already refines
-        another entity, both on `targetId` (change us-107-continuum-building-blocks).
+        422 `REFINEMENT_CYCLE` when it closes a refinement cycle (the message names the shortest one
+        by entity names, at most 20), on `targetId`; an entity refines any number of entities
+        (changes us-107-continuum-building-blocks and us-108-sbb-governance-protection). A new
+        connection is always own (never imported), also at an imported source or target: the
+        write protection of imported content does not apply to it (ADR-002).
       tags: [Entities – Write]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write"], "conditions": [{"when": "a connection of a type used as scopingConnectionType is written", "permissions": ["visibility-scope:assign"]}]}
       requestBody:
@@ -17935,6 +18090,10 @@ paths:
         `If-Match` with the current version of the child is required: 428 without it, 412
         `stale-version` when the entity changed meanwhile. An entity with an open issue of a
         solution gives 409 `entity-blocked` (US-153). Needs `entity:write`.
+
+        The parent of an imported entity is locked (change us-108-sbb-governance-protection, ADR-002):
+        changing it gives 422 `IMPORTED_READ_ONLY` naming `entityId`, after 428 and 412 and before 409;
+        setting the parent it already has passes. An imported entity may be the parent of an own entity.
       tags: [Entities – Write]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
       parameters:
@@ -17972,7 +18131,7 @@ paths:
         '422':
           description: |
             Problem type `urn:oea:problem:validation-failed` with `invalidFields`
-            `parentEntityId` or `entityId`; nothing changes
+            `parentEntityId` or `entityId` (also the code `IMPORTED_READ_ONLY` of an imported entity); nothing changes
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -18034,7 +18193,9 @@ paths:
         in one transaction. An entity that is no structuring aid gives 422 naming `entityId`.
         `If-Match` with the current version of the aid is required (428, 412). The aid or one of
         its children with an open issue of a solution gives 409 `entity-blocked`. Needs
-        `entity:write` and `entity:delete`.
+        `entity:write` and `entity:delete`. An aid with an imported child is rejected with 422
+        `IMPORTED_READ_ONLY` naming `entityId` (moving the child is a parent change of an imported
+        entity, change us-108-sbb-governance-protection), before the 409.
       tags: [Entities – Write]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write", "entity:delete"]}
       parameters:
@@ -18060,7 +18221,7 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '422':
-          description: The entity is no structuring aid (`invalidFields` `entityId`); nothing changes
+          description: The entity is no structuring aid, or a child is imported (`IMPORTED_READ_ONLY`), `invalidFields` `entityId`; nothing changes
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -18360,6 +18521,8 @@ paths:
         are not returned. `page`, `pageSize`, `sort`, `cursor` and
         the query time limit (503 `query-timeout`) behave as in the catalog query. A personal
         catalog is answered with 404, like a catalog that does not exist, also for its creator.
+        The rows carry `prohibitedProductInUse` as in the catalog query, with the portal reader's
+        access (change us-108-sbb-governance-protection).
       tags: [Portal]
       x-oea-authorization: {"access": "permission", "permissions": ["portal:read"]}
       parameters:
@@ -18400,7 +18563,9 @@ paths:
         metatype and direction. Read only. A deleted or unknown entity answers 404, also for
         holders of `entity:restore`; an ID below 1 answers 400. Not audited, except
         `property-override-access` with the channel `portal-entity-details` for values read
-        through an override role.
+        through an override role. `sourcePackage`, `prohibitedProducts` and `prohibitedProductCount` are
+        filled as in `getEntityDetails` with the portal reader's access (change
+        us-108-sbb-governance-protection); `withoutAbbReference` is always false in the portal.
       tags: [Portal]
       x-oea-authorization: {"access": "permission", "permissions": ["portal:read"]}
       parameters:
@@ -19011,7 +19176,7 @@ tags:
   - name: Metamodel Packages
     description: Starter packages and the import and export of metamodel packages (US-033, SCR-030)
   - name: Enterprise Continuum
-    description: Building block library of the Enterprise Continuum (SCR-034); technical reference model, continuum package import and conformance (planned)
+    description: Building block library of the Enterprise Continuum (SCR-034, changes us-107-continuum-building-blocks and us-108-sbb-governance-protection); technical reference model, continuum package import and conformance (planned)
   - name: System Settings
     description: Instance-wide system settings (planned, SCR-038)
   - name: Audit

@@ -24,7 +24,9 @@ import { fetchSolutionEntityDocuments } from '../../documentation/api/solutionDo
 import { detailsState, useEntityDetails } from '../../../shared/state/entityDetails'
 import { currentLanguage } from '../../../i18n'
 import { session } from '../../../shared/state/session'
+import ContinuumNotices from '../../../shared/components/ContinuumNotices.vue'
 import EntityName from '../../../shared/components/EntityName.vue'
+import ImportedBadge from '../../../shared/components/ImportedBadge.vue'
 import LineageView from '../../lineage/components/LineageView.vue'
 import PropertyValueText from '../../../shared/components/PropertyValueText.vue'
 
@@ -314,6 +316,7 @@ const returnFocus = (event: Event) => {
           <UBadge v-if="solution" color="info" variant="subtle" data-testid="details-solution-badge" :label="t('entityDetails.solutionBadge', { name: solution.name })" />
           <span v-if="solution" class="text-sm text-muted" data-testid="details-solution-state">{{ t('entityDetails.solutionStateLabel') }}</span>
           <UBadge v-if="lifecycleLabel && details?.lifecycle !== 'active'" color="neutral" variant="outline" data-testid="details-lifecycle" :label="lifecycleLabel" />
+          <ImportedBadge :source-package="details?.sourcePackage" />
           <UButton
             v-if="solution && entityId !== undefined"
             size="xs"
@@ -335,6 +338,7 @@ const returnFocus = (event: Event) => {
 
           <section v-if="tab === 'overview'" role="tabpanel" :aria-label="t('entityDetails.tabs.overview')" class="flex flex-col gap-3" data-testid="details-overview">
             <UAlert v-if="details.deleted" color="warning" variant="subtle" icon="i-lucide-trash-2" data-testid="details-deleted" :title="t('entityDetails.deleted', { time: details.deletedAt ? new Date(details.deletedAt).toLocaleString() : '' })" />
+            <ContinuumNotices :products="details.prohibitedProducts" :count="details.prohibitedProductCount" :without-abb="details.withoutAbbReference" />
             <p v-if="details.missingMandatory.length > 0" class="flex items-center gap-1 text-sm text-warning" data-testid="details-incomplete">
               <UIcon name="i-lucide-triangle-alert" class="size-4 shrink-0" />
               {{ t('entityDetails.incomplete', { properties: details.missingMandatory.join(', ') }) }}

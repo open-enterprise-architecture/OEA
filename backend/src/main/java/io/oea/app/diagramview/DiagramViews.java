@@ -5,6 +5,8 @@ import io.oea.app.entitydetails.EntityValueRead;
 import io.oea.app.diagram.Diagrams;
 import io.oea.app.entity.AtomicBatchFailedException;
 import io.oea.app.entity.EntityBatch;
+import io.oea.app.entity.ImportedEntities;
+import io.oea.app.entity.ImportedReadOnlyException;
 import io.oea.app.entity.ConnectionInput;
 import io.oea.app.entity.EntityInput;
 import io.oea.app.entity.Issue;
@@ -170,13 +172,17 @@ public class DiagramViews {
 
 	private final AllowedConnections allowedConnections;
 
+	private final ImportedEntities imported;
+
 	DiagramViews(Diagrams diagrams, Viewpoints viewpoints, EntityBatch entities, DiagramShapeStore shapes,
 			DiagramEdgeStore edges, EntitySearchStore search, MetatypeRuleStore ruleStore, AuditWriter audit, Clock clock,
 			EntityStore entityStore, MetatypeStore metatypes, PropertyAccess access,
 			PermissionResolver permissions, OverrideAccessAudit overrideAudit, DiagramHierarchyLineStore lines,
 			EntityHierarchy hierarchy, EntityHierarchyStore hierarchyStore, DiagramSettings settings,
 			OrganizationModels organizationModels, DiagramAssignmentStore assignmentStore,
-			EntityDeletions deletions, EntityValueRead valueRead, AllowedConnections allowedConnections) {
+			EntityDeletions deletions, EntityValueRead valueRead, AllowedConnections allowedConnections,
+			ImportedEntities imported) {
+		this.imported = imported;
 		this.valueRead = valueRead;
 		this.allowedConnections = allowedConnections;
 		this.organizationModels = organizationModels;
@@ -210,7 +216,7 @@ public class DiagramViews {
 	public record Shape(UUID id, int entityId, String entityName, UUID metatypeId, BigDecimal x, BigDecimal y,
 			BigDecimal width, BigDecimal height, UUID parentShapeId, boolean collapsed, boolean collection,
 			String orientation, int childCount, Integer parentEntityId, List<String> missingMandatory,
-			boolean conflict, Assignments assignments) {
+			boolean conflict, Assignments assignments, boolean imported) {
 	}
 
 	/** An assignment: the connection with its version and the organizational unit, role or person. */
@@ -239,7 +245,7 @@ public class DiagramViews {
 	 */
 	public record Edge(UUID id, int connectionId, String connectionName, UUID metatypeId, UUID sourceShapeId,
 			UUID targetShapeId, List<Point> points, List<String> missingMandatory, boolean conflict,
-			int nConnectionCount, List<NConnectionCount> nConnections) {
+			int nConnectionCount, List<NConnectionCount> nConnections, boolean imported) {
 	}
 
 	/** The active connections of one metatype that start at the connection of an edge (n-connections, ADR-010). */
@@ -256,7 +262,8 @@ public class DiagramViews {
 	}
 
 	/** A connection to offer when an entity is placed. */
-	public record Offer(int connectionId, String name, UUID metatypeId, int sourceEntityId, int targetEntityId) {
+	public record Offer(int connectionId, String name, UUID metatypeId, int sourceEntityId, int targetEntityId,
+			boolean imported) {
 	}
 
 	/** The connections to offer; {@code truncated} when more than {@link #MAX_OFFERED_CONNECTIONS} matched. */
@@ -306,11 +313,11 @@ public class DiagramViews {
 
 	/** A direct child of an entity; {@code allowed} says whether the viewpoint allows its metatype. */
 	public record Child(int id, String name, UUID metatypeId, int childCount, Integer parentEntityId, boolean allowed,
-			ChildConnection compositionConnection) {
+			ChildConnection compositionConnection, boolean imported) {
 	}
 
 	/** The composition connection from a parent to a child; {@code allowed} for the viewpoint. */
-	public record ChildConnection(int id, String name, UUID metatypeId, boolean allowed) {
+	public record ChildConnection(int id, String name, UUID metatypeId, boolean allowed, boolean imported) {
 	}
 
 	/** The direct children of an entity; {@code truncated} when more than {@link #MAX_CHILDREN} exist. */
@@ -369,7 +376,8 @@ public class DiagramViews {
 	/** The details of an entity shown in the diagram. */
 	public record Details(int id, String name, String description, UUID metatypeId, String metatypeName,
 			String metatypeAbbreviation, int version, List<EntityValueRead.Value> properties, List<Field> fields,
-			List<String> missingMandatory, Assignments assignments) {
+			List<String> missingMandatory, Assignments assignments, io.oea.app.entity.SourcePackage sourcePackage,
+			boolean nameWritable) {
 	}
 
 	/**
@@ -438,12 +446,17 @@ public class DiagramViews {
 		List<DiagramShapeStore.Child> kept = truncated ? found.subList(0, MAX_CHILDREN) : found;
 		Map<Integer, DiagramShapeStore.CompositionConnection> connections = this.shapes
 			.compositionConnections(entityId, kept.stream().map(DiagramShapeStore.Child::id).toList());
+		List<Integer> shownIds = new ArrayList<>(kept.stream().map(DiagramShapeStore.Child::id).toList());
+		connections.values().forEach((connection) -> shownIds.add(connection.connectionId()));
+		Map<Integer, EntityStore.Origin> origins = this.imported.origins(shownIds);
 		List<Child> items = kept.stream().map((child) -> {
 			DiagramShapeStore.CompositionConnection connection = connections.get(child.id());
 			return new Child(child.id(), child.name(), child.metatypeId(), child.childCount(), child.parentEntityId(),
 					allowed.contains(child.metatypeId()),
 					(connection != null) ? new ChildConnection(connection.connectionId(), connection.name(),
-							connection.metatypeId(), allowedConnections.contains(connection.metatypeId())) : null);
+							connection.metatypeId(), allowedConnections.contains(connection.metatypeId()),
+							origins.containsKey(connection.connectionId())) : null,
+					origins.containsKey(child.id()));
 		}).toList();
 		return new Children(items, truncated);
 	}
@@ -475,10 +488,14 @@ public class DiagramViews {
 		MetatypeRules.Metatype metatype = rules.metatype(entity.metatypeId());
 		EntityValueRead.Read read = this.valueRead.read(snapshot, entityId);
 		List<Field> fields = new ArrayList<>();
+		io.oea.app.entity.SourcePackage origin = this.imported.sourcePackages(List.of(entityId)).get(entityId);
 		if (metatype != null) {
+			// the package properties of an imported entity are locked, its organization-own ones stay writable (design D5/D7 of us-108)
+			boolean importedEntity = origin != null;
 			metatype.mappings().keySet().forEach((definition) -> fields.add(new Field(definition,
 					snapshot.readableFor(definition, entityId),
-					mayWrite && PropertyWriteAccess.writer(snapshot).test(definition, entityId))));
+					mayWrite && PropertyWriteAccess.writer(snapshot).test(definition, entityId)
+							&& !(importedEntity && rules.packageProperty(entity.metatypeId(), definition)))));
 		}
 		MetatypeStore.NameRow name = this.metatypes.nameAndAbbreviation(entity.metatypeId());
 		List<String> missing = missingMandatory(Map.of(entityId, entity.metatypeId()))
@@ -494,7 +511,8 @@ public class DiagramViews {
 				.orElse(null);
 		}
 		return new Details(entity.id(), entity.name(), entity.description(), entity.metatypeId(), name.name(),
-				name.abbreviation(), entity.version(), read.values(), fields, missing, assignments);
+				name.abbreviation(), entity.version(), read.values(), fields, missing, assignments, origin,
+				mayWrite && origin == null);
 	}
 
 	/**
@@ -512,10 +530,12 @@ public class DiagramViews {
 		List<UUID> types = viewpoint.connectionTypes().stream().map(Viewpoints.Type::id).toList();
 		DiagramEdgeStore.FoundPage found = this.edges.find(entityIds, shownEntityIds, types,
 				MAX_OFFERED_CONNECTIONS);
+		Map<Integer, EntityStore.Origin> origins = this.imported
+			.origins(found.items().stream().map(DiagramEdgeStore.Found::connectionId).toList());
 		return new Offers(found.items()
 			.stream()
 			.map((item) -> new Offer(item.connectionId(), item.name(), item.metatypeId(), item.sourceId(),
-					item.targetId()))
+					item.targetId(), origins.containsKey(item.connectionId())))
 			.toList(), found.truncated());
 	}
 
@@ -1213,7 +1233,13 @@ public class DiagramViews {
 			removals.add(new EntityDeletions.Removal(removed.get(i).connectionId(), removed.get(i).expectedVersion(),
 					"removedConnections[" + i + "]"));
 		}
-		this.deletions.deleteConnections(principal, removals);
+		try {
+			this.deletions.deleteConnections(principal, removals);
+		}
+		catch (ImportedReadOnlyException ex) {
+			// an imported connection is not removed from the repository (design D5 of us-108-sbb-governance-protection)
+			throw invalid(List.of(ex.issue()));
+		}
 	}
 
 	/**
@@ -1467,6 +1493,9 @@ public class DiagramViews {
 			String field = ex.getInvalidFields().get(0);
 			throw invalid(List.of(new Issue(path + "." + field, "PARENT_INVALID", ex.getMessage())));
 		}
+		catch (ImportedReadOnlyException ex) {
+			throw invalid(List.of(ex.at(path + ".entityId").issue()));
+		}
 	}
 
 	/** A line holds only while the entity of its child shape has the entity of its container shape as parent (after the parent writes). */
@@ -1502,7 +1531,8 @@ public class DiagramViews {
 					update.description(), update.properties()))
 			.toList();
 		List<EntityBatch.ParentTouch> touches = parentChanges.stream()
-			.map((change) -> new EntityBatch.ParentTouch(change.entityId(), change.expectedVersion()))
+			.map((change) -> new EntityBatch.ParentTouch(change.entityId(), change.expectedVersion(),
+					change.parentEntityId(), change.parentNewEntityKey() != null))
 			.toList();
 		try {
 			this.entities.updateInTransaction(principal, inputs, touches, agent);
@@ -1859,6 +1889,8 @@ public class DiagramViews {
 		Map<UUID, Assignments> assignments = assignmentsOf(viewpoint, shown);
 		Set<Integer> collections = collections(principal, diagram.id(), viewpoint, shown);
 		int conflicts = 0;
+		List<Integer> shownEntityIds = new ArrayList<>(metatypes.keySet());
+		Map<Integer, EntityStore.Origin> origins = this.imported.origins(shownEntityIds);
 		Map<UUID, ShownShape> before = new HashMap<>();
 		List<Shape> view = new ArrayList<>();
 		for (ShownShape shape : shown) {
@@ -1872,7 +1904,8 @@ public class DiagramViews {
 					shape.y(), shape.width(), shape.height(), parent, collapsed,
 					collections.contains(shape.entityId()), orientation, shape.childCount(),
 					shape.parentEntityId(), missing.getOrDefault(shape.entityId(), List.of()),
-					!allowed.contains(shape.metatypeId()), assignments.get(shape.id())));
+					!allowed.contains(shape.metatypeId()), assignments.get(shape.id()),
+					origins.containsKey(shape.entityId())));
 			before.put(shape.id(), shape);
 		}
 		conflicts += (int) view.stream().filter(Shape::conflict).count();
@@ -1888,7 +1921,8 @@ public class DiagramViews {
 					edge.points().stream().map((point) -> new Point(point.x(), point.y())).toList(),
 					missing.getOrDefault(edge.connectionId(), List.of()),
 					!allowedConnections.contains(edge.metatypeId()),
-					counts.stream().mapToInt(NConnectionCount::count).sum(), counts);
+					counts.stream().mapToInt(NConnectionCount::count).sum(), counts,
+					origins.containsKey(edge.connectionId()));
 		}).toList();
 		conflicts += (int) edgeView.stream().filter(Edge::conflict).count();
 		Set<UUID> shownIds = before.keySet();
