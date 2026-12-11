@@ -679,6 +679,18 @@ public class ApiExceptionHandler {
 		return ResponseEntity.status(status).body(problem);
 	}
 
+	/** A request of the building block library that cannot be answered (design D5, D9 of us-107-continuum-building-blocks). */
+	@ExceptionHandler(io.oea.app.continuum.ContinuumException.class)
+	ResponseEntity<ProblemDetail> continuum(io.oea.app.continuum.ContinuumException ex) {
+		boolean request = ex.getReason() == io.oea.app.continuum.ContinuumException.Reason.INVALID_REQUEST;
+		HttpStatus status = request ? HttpStatus.BAD_REQUEST : HttpStatus.UNPROCESSABLE_CONTENT;
+		ProblemDetail problem = problem(status, "validation-failed", request ? "Invalid request" : "Invalid building block",
+				ex.getMessage());
+		problem.setProperty("invalidFields", ex.getInvalidFields());
+		problem.setProperty("errors", ex.getIssues().stream().map(BatchValidationErrors::validationError).toList());
+		return ResponseEntity.status(status).body(problem);
+	}
+
 	/** A read of an entity that cannot be answered (design D1 of us-066-lineage-view). */
 	@ExceptionHandler(io.oea.app.entitydetails.EntityViewException.class)
 	ResponseEntity<ProblemDetail> entityView(io.oea.app.entitydetails.EntityViewException ex) {

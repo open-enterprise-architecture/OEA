@@ -97,8 +97,13 @@ proposed → approved → deprecated
 - **Refinement tree**: hierarchy from `foundation` → `organization` as tree view
 - **Conformance check**: entities without `conformsToABBId` even though a matching ABB exists
 
+## Realization
+
+Since change us-107-continuum-building-blocks the building blocks are **entities** of the metatypes of the shipped package `oea-starter-continuum`: the attributes below are its property definitions (`description` is the entity description of at most 2000 characters; `specifications`, `evaluationNotes` are text properties), the relations are its connection types (*Refines*, *Implements*, *Instance Of*, *Conforms To*), and which types play which part is the instance setting `continuum_model` (`docs/data-model.puml`). `scope` and `sourcePackage` are the origin marking of change us-108-sbb-governance-protection; creation time and person come from the entity history. Names are not unique per continuum level (owner decision 2026-12-10).
+
 ## Change History
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | Business Engineer | Initial draft; based on Enterprise Continuum §4 (concept); ADR-002 (scope-based) |
+| 0.2.0 | 2026-12-11 | Fullstack Engineer | Realized as entities of the continuum package (change us-107-continuum-building-blocks) |

@@ -67,16 +67,50 @@ public final class MetatypeRules {
 	/** All property definitions, also unmapped ones, for snapshots (design D10 of us-153-open-issues). */
 	private final Map<UUID, Definition> definitions;
 
+	/** The industry rule of the continuum model, or {@code null} while a part of it is unset. */
+	private final IndustryRule industryRule;
+
+	/**
+	 * The industry rule of the continuum model (design D4 of us-107-continuum-building-blocks): an entity of
+	 * the ABB metatype or a subtype whose continuum level is the industry level needs a value of the
+	 * industry property.
+	 */
+	public record IndustryRule(UUID abb, UUID continuumLevel, String industryLevel, UUID industry) {
+	}
+
 	private MetatypeRules(Map<UUID, Metatype> metatypes, Map<UUID, UUID> bases) {
-		this(metatypes, bases, (id, entity) -> false, Map.of());
+		this(metatypes, bases, (id, entity) -> false, Map.of(), null);
 	}
 
 	private MetatypeRules(Map<UUID, Metatype> metatypes, Map<UUID, UUID> bases,
-			BiPredicate<UUID, Integer> restrictedWritable, Map<UUID, Definition> definitions) {
+			BiPredicate<UUID, Integer> restrictedWritable, Map<UUID, Definition> definitions,
+			IndustryRule industryRule) {
 		this.metatypes = metatypes;
 		this.bases = bases;
 		this.restrictedWritable = restrictedWritable;
 		this.definitions = definitions;
+		this.industryRule = industryRule;
+	}
+
+	/** The industry rule, or {@code null} while a part of the continuum model it needs is unset. */
+	public IndustryRule industryRule() {
+		return this.industryRule;
+	}
+
+	/** Whether the metatype is the base type or one of its subtypes. */
+	public boolean isA(UUID metatype, UUID base) {
+		return metatype != null && base != null && chain(metatype, this.bases).contains(base);
+	}
+
+	/** The metatype and all metatypes below it. */
+	public Set<UUID> withSubtypes(UUID base) {
+		Set<UUID> family = new HashSet<>();
+		for (UUID id : this.metatypes.keySet()) {
+			if (isA(id, base)) {
+				family.add(id);
+			}
+		}
+		return family;
 	}
 
 	/**
@@ -112,7 +146,7 @@ public final class MetatypeRules {
 			changed.put(metatype.id(), new Metatype(metatype.id(), metatype.name(), metatype.connection(), mappings,
 					metatype.allowedSources(), metatype.allowedTargets(), metatype.composition()));
 		}
-		return new MetatypeRules(changed, this.bases, this.restrictedWritable, this.definitions);
+		return new MetatypeRules(changed, this.bases, this.restrictedWritable, this.definitions, this.industryRule);
 	}
 
 	/**
@@ -120,7 +154,7 @@ public final class MetatypeRules {
 	 * {@code writable} holds (design D3 of us-126-role-restricted-enforcement).
 	 */
 	public MetatypeRules forWriter(BiPredicate<UUID, Integer> writable) {
-		return new MetatypeRules(this.metatypes, this.bases, writable, this.definitions);
+		return new MetatypeRules(this.metatypes, this.bases, writable, this.definitions, this.industryRule);
 	}
 
 	/**
@@ -180,7 +214,13 @@ public final class MetatypeRules {
 					Set.copyOf(sources.getOrDefault(id, Set.of())), Set.copyOf(targets.getOrDefault(id, Set.of())),
 					metatype.composition()));
 		});
-		return new MetatypeRules(metatypes, bases, (id, entity) -> false, Map.copyOf(definitions));
+		MetatypeRuleStore.IndustryRow industry = store.industry();
+		IndustryRule industryRule = (industry.abb() != null && industry.continuumLevel() != null
+				&& industry.industryLevel() != null && industry.industry() != null)
+						? new IndustryRule(industry.abb(), industry.continuumLevel(), industry.industryLevel(),
+								industry.industry())
+						: null;
+		return new MetatypeRules(metatypes, bases, (id, entity) -> false, Map.copyOf(definitions), industryRule);
 	}
 
 	/** The metatype and its base types, nearest first; stops at a cycle. */

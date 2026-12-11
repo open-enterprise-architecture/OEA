@@ -21,6 +21,7 @@ Choose *Metamodel* in the header. The page has these sections:
 | Layers | the [architecture layers](#layers) that entity types belong to |
 | Organization model | the [organization model](#organization-model): which types play the parts of an assignment |
 | Lineage model | the [lineage model](#lineage-model): which types play the parts of data lineage |
+| Continuum model | the [continuum model](#continuum-model): which types, properties and values play the parts of the Enterprise Continuum |
 | Document collections | the [document collections](#document-collections) with their chapter templates |
 | Viewpoints | the [viewpoints](#viewpoints) with their notation |
 | Translations | the names of all elements per language |
@@ -204,6 +205,14 @@ The section *Lineage model*, next to the organization model, says which types pl
 - The data object needs an entity type, the other parts a connection type; otherwise the page names the part (`422`). *Carries data* must allow the data flow as source and the data object as target, *data input* the data object as source and *data output* the data object as target, each unless its list is empty (it then reaches every type); base types count. The check applies whenever both parts are set.
 - The import of the TOGAF package 1.5.0 fills data object, data flow and carries data, the import of the BPMN package 1.2.0 data input and data output, in each case only parts that are not set. A part you set to an own type stays. The lineage query needs data object, data flow and carries data (otherwise `422 LINEAGE_MODEL_INCOMPLETE`); without data input or data output it returns no readers or no writers.
 - If the entity type of a part is deleted, the part is not set any more. Every change is audited as `metamodel.lineage-model-updated` with the changed parts; `GET` and `PUT /metamodel/lineage-model` read and set the setting (`If-Match` with the version; `412` and `428` as for other settings, `403` with `urn:oea:problem:metamodel-locked` in a locked metamodel).
+
+## Continuum model {#continuum-model}
+
+The section *Continuum model* says which types, properties and values play which part in the [Enterprise Continuum](../usage/continuum): the entity types of the *Architecture Building Block* (ABB) and the *Solution Building Block* (SBB), the connection types *refines*, *implements*, *instance of* and *conforms to*, the enum properties *continuum level* and *SBB governance status*, the string or text property *industry*, and the values that mean the *industry level* and a *prohibited* SBB. Everyone who reads the metamodel sees them; holders of `metamodel:write` choose a type, property or value per part (or *Not set*) and choose *Save*, which writes all eleven parts with the version read. A locked metamodel offers no change.
+
+- The ABB and the SBB need different entity types, the four connections connection types, the continuum level and the governance status enum properties, the industry a string or text property; otherwise the page names the part (`422`). A value part needs its property: the industry level is a value of the continuum level, the prohibited value a value of the governance status. A value select offers only the values of the property chosen above it and is cleared when that property changes.
+- The import of the [continuum package](./metamodel-packages#continuum-package) fills the parts that are not set. A part you set to an own type or property stays; a value of the package is filled only when its property part names the property of the value. The library needs the building block types and the continuum level; the [rules](../usage/continuum#refinement) read *refines*, the continuum level, the industry level and the industry, and a part that is not set switches its rule off.
+- If a type, property or value of a part is deleted, the part is not set any more (a value is also lost when its property is deleted). Every change is audited as `metamodel.continuum-model-updated` with the changed parts; `GET` and `PUT /metamodel/continuum-model` read and set the setting (`If-Match` with the version; `412` and `428` as for other settings, `403` with `urn:oea:problem:metamodel-locked` in a locked metamodel).
 
 ## Document collections {#document-collections}
 

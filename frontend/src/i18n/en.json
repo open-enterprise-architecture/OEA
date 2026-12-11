@@ -396,7 +396,8 @@
       "viewpoints": "Viewpoints",
       "organization": "Organization model",
       "lineage": "Lineage model",
-      "collections": "Document collections"
+      "collections": "Document collections",
+      "continuum": "Continuum model"
     },
     "scope": {
       "title": "Origin",
@@ -859,6 +860,31 @@
       "removeChapter": "Remove {title}",
       "limitReached": "The limit of 50 document collections is reached.",
       "translationHint": "You edit the texts in the language of the screen. The collection was created in {base}; its texts in that language stay unchanged."
+    },
+    "continuum": {
+      "title": "Continuum model",
+      "hint": "Which entity types play the Architecture Building Block (ABB) and the Solution Building Block (SBB), which connection types play refines, implements, instance of and conforms to, which properties play the continuum level, the industry and the SBB governance status, and which values mean the industry level and a prohibited SBB. The library of the Enterprise Continuum and its rules need these parts.",
+      "unset": "Not set",
+      "loadFailed": "The continuum model could not be loaded.",
+      "saved": "The continuum model is saved.",
+      "invalid": "Some parts do not fit: entity types for the building blocks (different ones), connection types for the connections, enum properties for the continuum level and the governance status, a text property for the industry, and values of the property above them.",
+      "partInvalid": "This part does not fit.",
+      "save": "Save",
+      "reload": "Reload",
+      "part": {
+        "abb": "Architecture Building Block (ABB)",
+        "sbb": "Solution Building Block (SBB)",
+        "refines": "Refines (connection)",
+        "implements": "Implements (connection)",
+        "instanceOf": "Instance of (connection)",
+        "conformsTo": "Conforms to (connection)",
+        "continuumLevel": "Continuum level (property)",
+        "industryLevel": "Value of the industry level",
+        "industry": "Industry (property)",
+        "governanceStatus": "SBB governance status (property)",
+        "prohibitedStatus": "Value of a prohibited SBB"
+      },
+      "stale": "The continuum model was saved by someone else after you opened it. Nothing was changed; reload to see the current state."
     }
   },
   "navigation": {
@@ -2641,5 +2667,57 @@
     "acceptOther": "Accept {name}",
     "origin": "Merged against {name}",
     "sides": "{solution} against {other}"
+  },
+  "continuum": {
+    "title": "Enterprise Continuum",
+    "intro": "Architecture Building Blocks (ABB) and Solution Building Blocks (SBB) by continuum level. Building blocks are entities: edit them in a diagram of the viewpoint “Enterprise Continuum”.",
+    "filters": "Filters",
+    "filterKind": "Kind",
+    "filterName": "Name",
+    "loadFailed": "The library could not be loaded.",
+    "columnFailed": "This column could not be loaded.",
+    "columnEmpty": "No building blocks.",
+    "loadMore": "Load more",
+    "noLevel": "No level",
+    "noMatch": "No building block matches the filters.",
+    "empty": "No building blocks yet.",
+    "restricted": "Restricted",
+    "kind": {
+      "all": "All",
+      "abb": "ABB",
+      "sbb": "SBB"
+    },
+    "incomplete": {
+      "title": "The continuum model is incomplete",
+      "description": "The library needs the entity types of the building blocks and the continuum level in the continuum model.",
+      "link": "Open the continuum model"
+    },
+    "card": {
+      "refines": "Refines {name}",
+      "implements": "Implements {names}",
+      "more": "+{count}",
+      "status": "Governance status",
+      "noStatus": "Not set",
+      "level": "Level"
+    },
+    "new": {
+      "open": "New building block",
+      "title": "New building block",
+      "hint": "Creates an Architecture Building Block or a Solution Building Block with its connections.",
+      "kind": "Kind",
+      "name": "Name",
+      "description": "Description",
+      "refines": "Refines",
+      "refinesHint": "One ABB",
+      "implements": "Implements",
+      "implementsHint": "Up to {max} ABBs",
+      "tooMany": "At most {max} ABBs can be implemented.",
+      "save": "Create",
+      "created": "The building block is created.",
+      "propertiesFailed": "The properties of the entity type could not be loaded.",
+      "invalid": "The building block does not meet the rules.",
+      "forbidden": "You may not write a value of a restricted property.",
+      "createFailed": "The building block could not be created."
+    }
   }
 }

@@ -191,6 +191,17 @@ public final class EntityValidator {
 						"The property " + mapping.definition().name() + " should have a value."));
 			}
 		}
+		MetatypeRules.IndustryRule industry = rules.industryRule();
+		if (industry != null && !asConnection && rules.isA(metatype.id(), industry.abb())) {
+			TypedValue level = values.get(industry.continuumLevel());
+			MetatypeRules.Definition industryDefinition = rules.definition(industry.industry());
+			if (level != null && industry.industryLevel().equals(level.enumValue())
+					&& !values.containsKey(industry.industry()) && industryDefinition != null) {
+				// the rule applies to the state after the write (us-107-continuum-building-blocks D4)
+				errors.add(new Issue("properties[" + industryDefinition.name() + "]", "INDUSTRY_REQUIRED",
+						"An ABB on the industry level needs a value of " + industryDefinition.name() + "."));
+			}
+		}
 		String description = (input.description() != null) ? input.description()
 				: (existing != null) ? existing.description() : "";
 		boolean logical = (input.logical() != null) ? input.logical() : (existing == null || existing.logical());

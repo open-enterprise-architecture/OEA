@@ -65,8 +65,12 @@ public class EntityUndeletion {
 
 	private final Clock clock;
 
+	private final ContinuumRules continuumRules;
+
 	EntityUndeletion(EntityDeletionStore deletions, EntityStore entities, EntityHierarchyStore hierarchy,
-			PropertyVisibility visibility, MetatypeRuleStore ruleStore, AuditWriter audit, Clock clock) {
+			PropertyVisibility visibility, MetatypeRuleStore ruleStore, AuditWriter audit, Clock clock,
+			ContinuumRules continuumRules) {
+		this.continuumRules = continuumRules;
 		this.deletions = deletions;
 		this.entities = entities;
 		this.hierarchy = hierarchy;
@@ -119,6 +123,14 @@ public class EntityUndeletion {
 		this.entities.lockAll(ids);
 		Instant now = this.clock.instant();
 		MetatypeRules rules = MetatypeRules.load(this.ruleStore, LocalDate.now(this.clock));
+		if (root.connection()) {
+			// a refinement restored directly must not close a cycle or give its source a second one (422)
+			this.continuumRules.check(rules, root.metatypeId(), root.sourceId(), root.targetId())
+				.ifPresent((violation) -> {
+					throw new AtomicBatchFailedException(
+							List.of(new Issue("id", violation.code(), violation.message())));
+				});
+		}
 		this.deletions.restoreAll(elements.stream().map(Row::id).toList());
 		List<Integer> moved = new ArrayList<>();
 		Map<Integer, Integer> versions = new HashMap<>();
@@ -129,6 +141,15 @@ public class EntityUndeletion {
 		List<NotRestored> notRestored = new ArrayList<>();
 		for (Row connection : connections) {
 			String reason = root.connection() ? null : connectionBlock(connection);
+			if (reason == null && !root.connection()) {
+				// the connections of the cascade are checked in the order they were created; each accepted
+				// refinement is restored at once, so that the next one is checked against it
+				reason = this.continuumRules.check(rules, connection.metatypeId(), connection.sourceId(),
+						connection.targetId()).map(ContinuumRules.Violation::restoreReason).orElse(null);
+				if (reason == null && this.continuumRules.isRefinement(rules, connection.metatypeId())) {
+					this.deletions.restoreAll(List.of(connection.id()));
+				}
+			}
 			if (reason == null) {
 				restoredConnections.add(connection.id());
 			}

@@ -248,9 +248,15 @@ public class PropertyDefinitionStore {
 				    pattern = excluded.pattern, source_package_version = excluded.source_package_version,
 				    version = property_definitions.version + 1""", id, name, column, dataType, categoryId,
 				refMetatypeId, maxLength, minValue, maxValue, pattern, packageId, packageVersion);
-		deleteEnumValues(id);
+		// the values of the package keep their IDs, so that a setting that names one of them (the continuum
+		// model, us-107-continuum-building-blocks D2) survives a re-import; the others are removed
+		this.jdbc.update("DELETE FROM property_enum_values WHERE property_def_id = ? AND NOT (id = ANY(?))", id,
+				(Object) values.stream().map(EnumRow::id).toArray(UUID[]::new));
 		for (EnumRow value : values) {
-			insertEnumValue(value.id(), id, value.value(), value.sortOrder());
+			this.jdbc.update("""
+					INSERT INTO property_enum_values (id, property_def_id, value, sort_order) VALUES (?, ?, ?, ?)
+					ON CONFLICT (id) DO UPDATE SET value = excluded.value, sort_order = excluded.sort_order""",
+					value.id(), id, value.value(), value.sortOrder());
 		}
 	}
 

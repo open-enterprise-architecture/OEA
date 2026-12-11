@@ -75,6 +75,32 @@ export const LineageModel: Story = {
   },
 }
 
+/** The continuum model: which entity types play the ABB and the SBB, which connections refine, implement, instantiate and conform, and which properties and values play the continuum level, the industry and the governance status (us-107-continuum-building-blocks). */
+export const ContinuumModel: Story = {
+  ...page('continuum'),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole('heading', { name: 'Continuum model' })).toBeInTheDocument()
+    await expect(await canvas.findByTestId('continuum-part-abb')).toBeInTheDocument()
+    await expect(await canvas.findByRole('button', { name: 'Save' })).toBeDisabled()
+    await userEvent.click(canvas.getByTestId('continuum-select-sbb'))
+    await userEvent.click(await within(canvasElement.ownerDocument.body).findByRole('option', { name: 'Network Zone' }))
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Save' })).toBeEnabled())
+    await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
+    await expect(await canvas.findByText('The continuum model is saved.')).toBeInTheDocument()
+  },
+}
+
+/** A reader sees the continuum parts and cannot change them. */
+export const ContinuumModelReader: Story = {
+  ...page('continuum', undefined, ME_READER),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('continuum-value-abb')).toHaveTextContent('Not set')
+    await expect(canvas.queryByRole('button', { name: 'Save' })).toBeNull()
+  },
+}
+
 /** A reader sees the lineage parts and cannot change them. */
 export const LineageModelReader: Story = {
   ...page('lineage', undefined, ME_READER),

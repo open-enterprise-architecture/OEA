@@ -85,6 +85,14 @@ describe('AppHeader', () => {
     expect((await header(ME_NO_ACCESS)).find('[data-testid="header-diagrams"]').exists()).toBe(false)
   })
 
+  // spec continuum/continuum-library "Library page": the menu entry needs entity:read (us-107-continuum-building-blocks D6)
+  it('links the Enterprise Continuum for entity:read and not for a portal reader', async () => {
+    expect((await header(ME_READER)).find('[data-testid="header-continuum"]').text()).toBe('Enterprise Continuum')
+    session.me = undefined
+    session.loaded = false
+    expect((await header(ME_PORTAL_READER)).find('[data-testid="header-continuum"]').exists()).toBe(false)
+  })
+
   it('shows the portal as the only entry to a portal reader', async () => {
     const wrapper = await header(ME_PORTAL_READER)
     expect(wrapper.find('[data-testid="header-portal"]').exists()).toBe(true)

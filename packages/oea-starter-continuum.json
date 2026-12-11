@@ -1,0 +1,543 @@
+{
+  "formatVersion": "1.0",
+  "exportedAt": "2026-12-10T00:00:00Z",
+  "packageId": "oea-starter-continuum",
+  "packageVersion": "1.0.0",
+  "publisher": "OEA",
+  "name": "Enterprise Continuum building blocks",
+  "description": "Architecture Building Blocks and Solution Building Blocks as element types with continuum level, industry, maturity and governance status, and the connections Refines (ABB to ABB), Implements (SBB to ABB), Instance Of (any element to an SBB) and Conforms To (any element to an ABB), the viewpoint \"Enterprise Continuum\" and the continuum model. Types only, no building block entities.",
+  "propertyCategories": [
+    {
+      "id": "fde12161-4cf8-5635-8c41-05ff7269aeed",
+      "name": "Continuum",
+      "sortOrder": 0,
+      "description": "Properties of continuum building blocks"
+    }
+  ],
+  "propertyDefinitions": [
+    {
+      "id": "77da9d86-f908-5ca8-b6ed-228959541a89",
+      "name": "Continuum Level",
+      "dataType": "enum",
+      "category": {
+        "id": "fde12161-4cf8-5635-8c41-05ff7269aeed",
+        "name": "Continuum",
+        "sortOrder": 0
+      },
+      "enumValues": [
+        {
+          "id": "b343ae50-b754-5047-8f73-7274541fa3ed",
+          "value": "foundation",
+          "sortOrder": 0
+        },
+        {
+          "id": "59fec629-efca-5f1d-a302-dd34d24bbed4",
+          "value": "common-systems",
+          "sortOrder": 1
+        },
+        {
+          "id": "40ba3a7f-5d8f-5b62-8c8b-93299a65f488",
+          "value": "industry",
+          "sortOrder": 2
+        },
+        {
+          "id": "859604ab-4e00-5528-8cab-f58621aab601",
+          "value": "organization",
+          "sortOrder": 3
+        }
+      ]
+    },
+    {
+      "id": "74fd049d-7aa5-5115-91d0-e1fdb86a411b",
+      "name": "Industry",
+      "dataType": "string",
+      "maxLength": 100,
+      "category": {
+        "id": "fde12161-4cf8-5635-8c41-05ff7269aeed",
+        "name": "Continuum",
+        "sortOrder": 0
+      }
+    },
+    {
+      "id": "89cb9355-6ca8-570a-81d7-0a16009f1d9b",
+      "name": "Maturity Level",
+      "dataType": "enum",
+      "category": {
+        "id": "fde12161-4cf8-5635-8c41-05ff7269aeed",
+        "name": "Continuum",
+        "sortOrder": 0
+      },
+      "enumValues": [
+        {
+          "id": "e037a8cd-204b-586c-9a1e-2f3420c8b5af",
+          "value": "experimental",
+          "sortOrder": 0
+        },
+        {
+          "id": "03590367-0f84-54b2-872d-cd28a61cf96d",
+          "value": "emerging",
+          "sortOrder": 1
+        },
+        {
+          "id": "4200209c-65d1-5f35-9ad2-22d7a535ca27",
+          "value": "established",
+          "sortOrder": 2
+        },
+        {
+          "id": "53947750-934d-5ce4-af92-0b715037acce",
+          "value": "industry-standard",
+          "sortOrder": 3
+        }
+      ]
+    },
+    {
+      "id": "2fbcc34e-1cc3-59a0-a4a6-f00cc6e4711b",
+      "name": "ABB Governance Status",
+      "dataType": "enum",
+      "category": {
+        "id": "fde12161-4cf8-5635-8c41-05ff7269aeed",
+        "name": "Continuum",
+        "sortOrder": 0
+      },
+      "enumValues": [
+        {
+          "id": "924fb305-6db2-5504-b3e5-a7a2198c56de",
+          "value": "proposed",
+          "sortOrder": 0
+        },
+        {
+          "id": "29888712-fe44-57d8-aec5-03326fbd995a",
+          "value": "approved",
+          "sortOrder": 1
+        },
+        {
+          "id": "30b67c61-b304-54f3-a1b9-df52e9ae6659",
+          "value": "deprecated",
+          "sortOrder": 2
+        }
+      ]
+    },
+    {
+      "id": "2325c927-a55a-5679-835a-6503e46bb4a2",
+      "name": "SBB Governance Status",
+      "dataType": "enum",
+      "category": {
+        "id": "fde12161-4cf8-5635-8c41-05ff7269aeed",
+        "name": "Continuum",
+        "sortOrder": 0
+      },
+      "enumValues": [
+        {
+          "id": "3ee064e5-35f3-54d9-a8c9-3d50c1a3ccbd",
+          "value": "approved",
+          "sortOrder": 0
+        },
+        {
+          "id": "33d9092f-1efb-5ca4-b0e4-cb2b2f13eac9",
+          "value": "acceptable",
+          "sortOrder": 1
+        },
+        {
+          "id": "33d3d5cf-c695-5602-aaa4-ffaaa48f73b6",
+          "value": "deprecated",
+          "sortOrder": 2
+        },
+        {
+          "id": "5ab42a08-715f-5cd9-8990-0570b9cfdd8b",
+          "value": "prohibited",
+          "sortOrder": 3
+        }
+      ]
+    },
+    {
+      "id": "8c12fd90-7005-5b73-9c87-69e3a9246c74",
+      "name": "Specifications",
+      "dataType": "text",
+      "maxLength": 10000,
+      "category": {
+        "id": "fde12161-4cf8-5635-8c41-05ff7269aeed",
+        "name": "Continuum",
+        "sortOrder": 0
+      }
+    },
+    {
+      "id": "6c6558d6-bf7d-5d5a-9bbc-822065e7af25",
+      "name": "Vendor",
+      "dataType": "string",
+      "maxLength": 255,
+      "category": {
+        "id": "fde12161-4cf8-5635-8c41-05ff7269aeed",
+        "name": "Continuum",
+        "sortOrder": 0
+      }
+    },
+    {
+      "id": "a0dc1a8d-3d2f-5021-b396-3093a196df11",
+      "name": "Product Version",
+      "dataType": "string",
+      "maxLength": 100,
+      "category": {
+        "id": "fde12161-4cf8-5635-8c41-05ff7269aeed",
+        "name": "Continuum",
+        "sortOrder": 0
+      }
+    },
+    {
+      "id": "7cf301ce-9b6b-5992-b7cc-c0c31dbc74b4",
+      "name": "Evaluation Notes",
+      "dataType": "text",
+      "maxLength": 3000,
+      "category": {
+        "id": "fde12161-4cf8-5635-8c41-05ff7269aeed",
+        "name": "Continuum",
+        "sortOrder": 0
+      }
+    }
+  ],
+  "metatypes": [
+    {
+      "id": "8dbfedf6-0d96-5ca8-a8fa-72c392a0c1f8",
+      "name": "Architecture Building Block",
+      "abbreviation": "ABB",
+      "isConnection": false,
+      "sortOrder": 10,
+      "propertyMappings": [
+        {
+          "id": "95fffc63-b69d-5ec3-b41e-3190a551503f",
+          "propertyDefinition": {
+            "id": "77da9d86-f908-5ca8-b6ed-228959541a89",
+            "name": "Continuum Level",
+            "dataType": "enum"
+          },
+          "necessity": "mandatory",
+          "validFrom": "2026-01-01",
+          "sortOrder": 0
+        },
+        {
+          "id": "f2460b2e-3ac3-571d-86b4-0ee728bdaeef",
+          "propertyDefinition": {
+            "id": "89cb9355-6ca8-570a-81d7-0a16009f1d9b",
+            "name": "Maturity Level",
+            "dataType": "enum"
+          },
+          "necessity": "mandatory",
+          "validFrom": "2026-01-01",
+          "sortOrder": 1
+        },
+        {
+          "id": "e5d3ca09-5028-506a-8714-9420ff449c91",
+          "propertyDefinition": {
+            "id": "2fbcc34e-1cc3-59a0-a4a6-f00cc6e4711b",
+            "name": "ABB Governance Status",
+            "dataType": "enum"
+          },
+          "necessity": "mandatory",
+          "validFrom": "2026-01-01",
+          "sortOrder": 2
+        },
+        {
+          "id": "a841d185-4c54-5ae2-8c07-e0fd5f431031",
+          "propertyDefinition": {
+            "id": "74fd049d-7aa5-5115-91d0-e1fdb86a411b",
+            "name": "Industry",
+            "dataType": "string"
+          },
+          "necessity": "optional",
+          "validFrom": "2026-01-01",
+          "sortOrder": 3
+        },
+        {
+          "id": "55284766-e12c-55c6-9d0f-13625c31cbfc",
+          "propertyDefinition": {
+            "id": "8c12fd90-7005-5b73-9c87-69e3a9246c74",
+            "name": "Specifications",
+            "dataType": "text"
+          },
+          "necessity": "optional",
+          "validFrom": "2026-01-01",
+          "sortOrder": 4
+        }
+      ]
+    },
+    {
+      "id": "f02d651f-16c2-51dd-9610-96e8cbbb21be",
+      "name": "Solution Building Block",
+      "abbreviation": "SBB",
+      "isConnection": false,
+      "sortOrder": 20,
+      "propertyMappings": [
+        {
+          "id": "34d71f22-8b93-5485-8621-eea7232757d9",
+          "propertyDefinition": {
+            "id": "2325c927-a55a-5679-835a-6503e46bb4a2",
+            "name": "SBB Governance Status",
+            "dataType": "enum"
+          },
+          "necessity": "mandatory",
+          "validFrom": "2026-01-01",
+          "sortOrder": 0
+        },
+        {
+          "id": "4930932a-dfb5-5b8f-9d7e-9b64bf01b883",
+          "propertyDefinition": {
+            "id": "77da9d86-f908-5ca8-b6ed-228959541a89",
+            "name": "Continuum Level",
+            "dataType": "enum"
+          },
+          "necessity": "optional",
+          "validFrom": "2026-01-01",
+          "sortOrder": 1
+        },
+        {
+          "id": "30051abb-688e-5474-89f1-4fcfab2891cd",
+          "propertyDefinition": {
+            "id": "89cb9355-6ca8-570a-81d7-0a16009f1d9b",
+            "name": "Maturity Level",
+            "dataType": "enum"
+          },
+          "necessity": "optional",
+          "validFrom": "2026-01-01",
+          "sortOrder": 2
+        },
+        {
+          "id": "b08b26e6-0816-5646-b9d1-07818eda69d6",
+          "propertyDefinition": {
+            "id": "6c6558d6-bf7d-5d5a-9bbc-822065e7af25",
+            "name": "Vendor",
+            "dataType": "string"
+          },
+          "necessity": "optional",
+          "validFrom": "2026-01-01",
+          "sortOrder": 3
+        },
+        {
+          "id": "0eadfed1-8483-593e-bc62-54edc0223d8d",
+          "propertyDefinition": {
+            "id": "a0dc1a8d-3d2f-5021-b396-3093a196df11",
+            "name": "Product Version",
+            "dataType": "string"
+          },
+          "necessity": "optional",
+          "validFrom": "2026-01-01",
+          "sortOrder": 4
+        },
+        {
+          "id": "c4eb0dbc-adc8-56b5-b474-f53cef7d67d0",
+          "propertyDefinition": {
+            "id": "7cf301ce-9b6b-5992-b7cc-c0c31dbc74b4",
+            "name": "Evaluation Notes",
+            "dataType": "text"
+          },
+          "necessity": "optional",
+          "validFrom": "2026-01-01",
+          "sortOrder": 5
+        }
+      ]
+    },
+    {
+      "id": "1a99fd85-a631-5023-88f1-eab9bc951dbb",
+      "name": "Refines",
+      "abbreviation": "RF",
+      "isConnection": true,
+      "sortOrder": 30,
+      "propertyMappings": [],
+      "connectionConstraints": [
+        {
+          "direction": "source",
+          "allowedMetatype": {
+            "id": "8dbfedf6-0d96-5ca8-a8fa-72c392a0c1f8",
+            "name": "Architecture Building Block",
+            "abbreviation": "ABB"
+          }
+        },
+        {
+          "direction": "target",
+          "allowedMetatype": {
+            "id": "8dbfedf6-0d96-5ca8-a8fa-72c392a0c1f8",
+            "name": "Architecture Building Block",
+            "abbreviation": "ABB"
+          }
+        }
+      ]
+    },
+    {
+      "id": "870b1b41-8dca-52df-ae2d-fcfe24a92728",
+      "name": "Implements",
+      "abbreviation": "IM",
+      "isConnection": true,
+      "sortOrder": 40,
+      "propertyMappings": [],
+      "connectionConstraints": [
+        {
+          "direction": "source",
+          "allowedMetatype": {
+            "id": "f02d651f-16c2-51dd-9610-96e8cbbb21be",
+            "name": "Solution Building Block",
+            "abbreviation": "SBB"
+          }
+        },
+        {
+          "direction": "target",
+          "allowedMetatype": {
+            "id": "8dbfedf6-0d96-5ca8-a8fa-72c392a0c1f8",
+            "name": "Architecture Building Block",
+            "abbreviation": "ABB"
+          }
+        }
+      ]
+    },
+    {
+      "id": "752ff222-f47f-59b7-828e-4961af83709e",
+      "name": "Instance Of",
+      "abbreviation": "IO",
+      "isConnection": true,
+      "sortOrder": 50,
+      "propertyMappings": [],
+      "connectionConstraints": [
+        {
+          "direction": "target",
+          "allowedMetatype": {
+            "id": "f02d651f-16c2-51dd-9610-96e8cbbb21be",
+            "name": "Solution Building Block",
+            "abbreviation": "SBB"
+          }
+        }
+      ]
+    },
+    {
+      "id": "291a930d-1d36-517b-ad8f-2d030dd04297",
+      "name": "Conforms To",
+      "abbreviation": "CT",
+      "isConnection": true,
+      "sortOrder": 60,
+      "propertyMappings": [],
+      "connectionConstraints": [
+        {
+          "direction": "target",
+          "allowedMetatype": {
+            "id": "8dbfedf6-0d96-5ca8-a8fa-72c392a0c1f8",
+            "name": "Architecture Building Block",
+            "abbreviation": "ABB"
+          }
+        }
+      ]
+    }
+  ],
+  "viewpoints": [
+    {
+      "id": "3fdde81d-4f29-5822-a0d2-9964c4db3eb8",
+      "name": "Enterprise Continuum",
+      "description": "Architecture and solution building blocks with their refinements and implementations.",
+      "notation": "archimate3",
+      "metatypeIds": [
+        "8dbfedf6-0d96-5ca8-a8fa-72c392a0c1f8",
+        "f02d651f-16c2-51dd-9610-96e8cbbb21be"
+      ],
+      "connectionTypeIds": [
+        "1a99fd85-a631-5023-88f1-eab9bc951dbb",
+        "870b1b41-8dca-52df-ae2d-fcfe24a92728"
+      ],
+      "mappings": [
+        {
+          "metatypeId": "8dbfedf6-0d96-5ca8-a8fa-72c392a0c1f8",
+          "notationElement": "generic:Box",
+          "visualHint": "#1d4ed8"
+        },
+        {
+          "metatypeId": "f02d651f-16c2-51dd-9610-96e8cbbb21be",
+          "notationElement": "generic:Box",
+          "visualHint": "#15803d"
+        },
+        {
+          "metatypeId": "1a99fd85-a631-5023-88f1-eab9bc951dbb",
+          "notationElement": "archimate:Specialization"
+        },
+        {
+          "metatypeId": "870b1b41-8dca-52df-ae2d-fcfe24a92728",
+          "notationElement": "archimate:Realization"
+        }
+      ]
+    }
+  ],
+  "continuumModel": {
+    "abb": "8dbfedf6-0d96-5ca8-a8fa-72c392a0c1f8",
+    "sbb": "f02d651f-16c2-51dd-9610-96e8cbbb21be",
+    "refines": "1a99fd85-a631-5023-88f1-eab9bc951dbb",
+    "implements": "870b1b41-8dca-52df-ae2d-fcfe24a92728",
+    "instanceOf": "752ff222-f47f-59b7-828e-4961af83709e",
+    "conformsTo": "291a930d-1d36-517b-ad8f-2d030dd04297",
+    "continuumLevel": "77da9d86-f908-5ca8-b6ed-228959541a89",
+    "industryLevel": "40ba3a7f-5d8f-5b62-8c8b-93299a65f488",
+    "industry": "74fd049d-7aa5-5115-91d0-e1fdb86a411b",
+    "governanceStatus": "2325c927-a55a-5679-835a-6503e46bb4a2",
+    "prohibitedStatus": "5ab42a08-715f-5cd9-8990-0570b9cfdd8b"
+  },
+  "i18nBundles": {
+    "en": {
+      "property-category.fde12161-4cf8-5635-8c41-05ff7269aeed.name": "Continuum",
+      "property-def.77da9d86-f908-5ca8-b6ed-228959541a89.label": "Continuum Level",
+      "enum-value.b343ae50-b754-5047-8f73-7274541fa3ed.label": "Foundation",
+      "enum-value.59fec629-efca-5f1d-a302-dd34d24bbed4.label": "Common Systems",
+      "enum-value.40ba3a7f-5d8f-5b62-8c8b-93299a65f488.label": "Industry",
+      "enum-value.859604ab-4e00-5528-8cab-f58621aab601.label": "Organization",
+      "property-def.74fd049d-7aa5-5115-91d0-e1fdb86a411b.label": "Industry",
+      "property-def.89cb9355-6ca8-570a-81d7-0a16009f1d9b.label": "Maturity Level",
+      "enum-value.e037a8cd-204b-586c-9a1e-2f3420c8b5af.label": "Experimental",
+      "enum-value.03590367-0f84-54b2-872d-cd28a61cf96d.label": "Emerging",
+      "enum-value.4200209c-65d1-5f35-9ad2-22d7a535ca27.label": "Established",
+      "enum-value.53947750-934d-5ce4-af92-0b715037acce.label": "Industry Standard",
+      "property-def.2fbcc34e-1cc3-59a0-a4a6-f00cc6e4711b.label": "ABB Governance Status",
+      "enum-value.924fb305-6db2-5504-b3e5-a7a2198c56de.label": "Proposed",
+      "enum-value.29888712-fe44-57d8-aec5-03326fbd995a.label": "Approved",
+      "enum-value.30b67c61-b304-54f3-a1b9-df52e9ae6659.label": "Deprecated",
+      "property-def.2325c927-a55a-5679-835a-6503e46bb4a2.label": "SBB Governance Status",
+      "enum-value.3ee064e5-35f3-54d9-a8c9-3d50c1a3ccbd.label": "Approved",
+      "enum-value.33d9092f-1efb-5ca4-b0e4-cb2b2f13eac9.label": "Acceptable",
+      "enum-value.33d3d5cf-c695-5602-aaa4-ffaaa48f73b6.label": "Deprecated",
+      "enum-value.5ab42a08-715f-5cd9-8990-0570b9cfdd8b.label": "Prohibited",
+      "property-def.8c12fd90-7005-5b73-9c87-69e3a9246c74.label": "Specifications",
+      "property-def.6c6558d6-bf7d-5d5a-9bbc-822065e7af25.label": "Vendor",
+      "property-def.a0dc1a8d-3d2f-5021-b396-3093a196df11.label": "Product Version",
+      "property-def.7cf301ce-9b6b-5992-b7cc-c0c31dbc74b4.label": "Evaluation Notes",
+      "metatype.8dbfedf6-0d96-5ca8-a8fa-72c392a0c1f8.name": "Architecture Building Block",
+      "metatype.f02d651f-16c2-51dd-9610-96e8cbbb21be.name": "Solution Building Block",
+      "metatype.1a99fd85-a631-5023-88f1-eab9bc951dbb.name": "Refines",
+      "metatype.870b1b41-8dca-52df-ae2d-fcfe24a92728.name": "Implements",
+      "metatype.752ff222-f47f-59b7-828e-4961af83709e.name": "Instance Of",
+      "metatype.291a930d-1d36-517b-ad8f-2d030dd04297.name": "Conforms To"
+    },
+    "de": {
+      "property-category.fde12161-4cf8-5635-8c41-05ff7269aeed.name": "Continuum",
+      "property-def.77da9d86-f908-5ca8-b6ed-228959541a89.label": "Continuum-Ebene",
+      "enum-value.b343ae50-b754-5047-8f73-7274541fa3ed.label": "Fundament",
+      "enum-value.59fec629-efca-5f1d-a302-dd34d24bbed4.label": "Gemeinsame Systeme",
+      "enum-value.40ba3a7f-5d8f-5b62-8c8b-93299a65f488.label": "Branche",
+      "enum-value.859604ab-4e00-5528-8cab-f58621aab601.label": "Organisation",
+      "property-def.74fd049d-7aa5-5115-91d0-e1fdb86a411b.label": "Branche",
+      "property-def.89cb9355-6ca8-570a-81d7-0a16009f1d9b.label": "Reifegrad",
+      "enum-value.e037a8cd-204b-586c-9a1e-2f3420c8b5af.label": "Experimentell",
+      "enum-value.03590367-0f84-54b2-872d-cd28a61cf96d.label": "Aufkommend",
+      "enum-value.4200209c-65d1-5f35-9ad2-22d7a535ca27.label": "Etabliert",
+      "enum-value.53947750-934d-5ce4-af92-0b715037acce.label": "Branchenstandard",
+      "property-def.2fbcc34e-1cc3-59a0-a4a6-f00cc6e4711b.label": "ABB-Governance-Status",
+      "enum-value.924fb305-6db2-5504-b3e5-a7a2198c56de.label": "Vorgeschlagen",
+      "enum-value.29888712-fe44-57d8-aec5-03326fbd995a.label": "Freigegeben",
+      "enum-value.30b67c61-b304-54f3-a1b9-df52e9ae6659.label": "Veraltet",
+      "property-def.2325c927-a55a-5679-835a-6503e46bb4a2.label": "SBB-Governance-Status",
+      "enum-value.3ee064e5-35f3-54d9-a8c9-3d50c1a3ccbd.label": "Freigegeben",
+      "enum-value.33d9092f-1efb-5ca4-b0e4-cb2b2f13eac9.label": "Akzeptabel",
+      "enum-value.33d3d5cf-c695-5602-aaa4-ffaaa48f73b6.label": "Veraltet",
+      "enum-value.5ab42a08-715f-5cd9-8990-0570b9cfdd8b.label": "Verboten",
+      "property-def.8c12fd90-7005-5b73-9c87-69e3a9246c74.label": "Spezifikationen",
+      "property-def.6c6558d6-bf7d-5d5a-9bbc-822065e7af25.label": "Hersteller",
+      "property-def.a0dc1a8d-3d2f-5021-b396-3093a196df11.label": "Produktversion",
+      "property-def.7cf301ce-9b6b-5992-b7cc-c0c31dbc74b4.label": "Bewertungsnotizen",
+      "metatype.8dbfedf6-0d96-5ca8-a8fa-72c392a0c1f8.name": "Architektur-Baustein",
+      "metatype.f02d651f-16c2-51dd-9610-96e8cbbb21be.name": "Lösungs-Baustein",
+      "metatype.1a99fd85-a631-5023-88f1-eab9bc951dbb.name": "Verfeinert",
+      "metatype.870b1b41-8dca-52df-ae2d-fcfe24a92728.name": "Implementiert",
+      "metatype.752ff222-f47f-59b7-828e-4961af83709e.name": "Instanz von",
+      "metatype.291a930d-1d36-517b-ad8f-2d030dd04297.name": "Entspricht"
+    }
+  }
+}

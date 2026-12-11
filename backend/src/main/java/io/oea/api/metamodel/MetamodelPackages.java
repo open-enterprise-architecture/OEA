@@ -3,6 +3,7 @@ package io.oea.api.metamodel;
 import io.oea.api.generated.model.ImportMetamodelPackageRequest;
 import io.oea.api.generated.model.ImportResult;
 import io.oea.api.generated.model.ImportResultConflictListInner;
+import io.oea.api.generated.model.MetamodelPackageContinuumModel;
 import io.oea.api.generated.model.MetamodelPackageLineageModel;
 import io.oea.api.generated.model.MetamodelPackageOrganizationModel;
 import io.oea.api.generated.model.MetatypeDetail;
@@ -12,6 +13,7 @@ import io.oea.api.generated.model.PackageViewpoint;
 import io.oea.api.generated.model.PropertyCategory;
 import io.oea.api.generated.model.PropertyDefinitionDetail;
 import io.oea.api.generated.model.PropertyEnumValue;
+import io.oea.app.metamodel.ContinuumModels;
 import io.oea.app.metamodel.LineageModels;
 import io.oea.app.metamodel.PackageDefinition;
 import io.oea.app.metamodel.PackageImporter;
@@ -43,7 +45,17 @@ final class MetamodelPackages {
 				labels(request.getI18nBundles()),
 				list(request.getViewpoints()).stream().map(MetamodelPackages::viewpoint).toList(),
 				list(request.getArchitectureLayers()).stream().map(MetamodelPackages::layer).toList(),
-				organizationModel(request.getOrganizationModel()), lineageModel(request.getLineageModel()));
+				organizationModel(request.getOrganizationModel()), lineageModel(request.getLineageModel()),
+				continuumModel(request.getContinuumModel()));
+	}
+
+	private static ContinuumModels.Parts continuumModel(MetamodelPackageContinuumModel model) {
+		if (model == null) {
+			return new ContinuumModels.Parts(null, null, null, null, null, null, null, null, null, null, null);
+		}
+		return new ContinuumModels.Parts(model.getAbb(), model.getSbb(), model.getRefines(), model.getImplements(),
+				model.getInstanceOf(), model.getConformsTo(), model.getContinuumLevel(), model.getIndustryLevel(),
+				model.getIndustry(), model.getGovernanceStatus(), model.getProhibitedStatus());
 	}
 
 	private static LineageModels.Parts lineageModel(MetamodelPackageLineageModel model) {
@@ -112,6 +124,9 @@ final class MetamodelPackages {
 				.toList())
 			.lineageModelFilled(outcome.lineageModelFilled().stream()
 				.map(ImportResult.LineageModelFilledEnum::fromValue)
+				.toList())
+			.continuumModelFilled(outcome.continuumModelFilled().stream()
+				.map(ImportResult.ContinuumModelFilledEnum::fromValue)
 				.toList())
 			.conflictList(List.of());
 	}

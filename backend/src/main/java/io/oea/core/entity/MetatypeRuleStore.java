@@ -107,4 +107,23 @@ public class MetatypeRuleStore {
 						rs.getObject(3, UUID.class)));
 	}
 
+	/**
+	 * The parts of the continuum model that the industry rule needs (design D4 of
+	 * us-107-continuum-building-blocks): the ABB metatype, the continuum level property with the text of
+	 * the industry level value, and the industry property; a part is {@code null} while unset.
+	 */
+	public record IndustryRow(UUID abb, UUID continuumLevel, String industryLevel, UUID industry) {
+	}
+
+	/** The parts of the industry rule. */
+	public IndustryRow industry() {
+		return this.jdbc.queryForObject("""
+				SELECT m.abb_metatype_id, m.continuum_level_property_id,
+				       (SELECT value FROM property_enum_values WHERE id = m.industry_level_value_id),
+				       m.industry_property_id
+				FROM continuum_model m WHERE m.id = 1""",
+				(rs, n) -> new IndustryRow(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3),
+						rs.getObject(4, UUID.class)));
+	}
+
 }

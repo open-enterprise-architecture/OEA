@@ -1,0 +1,409 @@
+package io.oea.app.continuum;
+
+import io.oea.app.entity.AtomicBatchFailedException;
+import io.oea.app.entity.EntityBatch;
+import io.oea.app.entity.EntityInput;
+import io.oea.app.entity.Issue;
+import io.oea.app.metamodel.ContinuumModels;
+import io.oea.app.metamodel.OverrideAccessAudit;
+import io.oea.app.metamodel.PropertyAccess;
+import io.oea.app.metamodel.PropertyVisibility;
+import io.oea.app.security.OeaPrincipal;
+import io.oea.audit.AuditEvent;
+import io.oea.core.continuum.ContinuumStore;
+import io.oea.core.entity.EntityStore;
+import io.oea.core.entity.MetatypeRuleStore;
+import io.oea.core.metamodel.ContinuumModelStore;
+import io.oea.core.metamodel.MetatypeStore;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * The building block library of the Enterprise Continuum (design D5 and D9 of
+ * us-107-continuum-building-blocks): lists the active ABBs and SBBs of the continuum model with their
+ * refinements and implementations, and creates one with its connections through
+ * {@link EntityBatch#createWithConnections}. Permissions are checked from the contract.
+ */
+@Service
+public class ContinuumLibrary {
+
+	/** The channel of an audited read through an override role. */
+	static final String CHANNEL = "continuum-library";
+
+	/** The longest name part of a filter. */
+	public static final int MAX_NAME_FILTER = 100;
+
+	/** At most this many implemented ABBs are listed per SBB. */
+	static final int LISTED_IMPLEMENTED = 20;
+
+	private static final UUID NIL = new UUID(0L, 0L);
+
+	private static final Pattern PROPERTY_INDEX = Pattern.compile("^properties\\[(\\d+)]\\.(?:propertyDefId|value)$");
+
+	private static final Pattern MANDATORY = Pattern.compile("^The mandatory property (.+) has no value\\.$");
+
+	private static final Pattern PROPERTY_NAME = Pattern.compile("^properties\\[(.+)]$");
+
+	private static final Pattern CONNECTION_INDEX = Pattern.compile("^connections\\[(\\d+)]\\..*$");
+
+	private final ContinuumModelStore model;
+
+	private final ContinuumStore store;
+
+	private final MetatypeStore metatypes;
+
+	private final MetatypeRuleStore ruleStore;
+
+	private final EntityStore entities;
+
+	private final PropertyAccess propertyAccess;
+
+	private final OverrideAccessAudit overrideAudit;
+
+	private final EntityBatch batch;
+
+	private final PropertyVisibility visibility;
+
+	public ContinuumLibrary(ContinuumModelStore model, ContinuumStore store, MetatypeStore metatypes,
+			MetatypeRuleStore ruleStore, EntityStore entities, PropertyAccess propertyAccess,
+			OverrideAccessAudit overrideAudit, EntityBatch batch, PropertyVisibility visibility) {
+		this.visibility = visibility;
+		this.model = model;
+		this.store = store;
+		this.metatypes = metatypes;
+		this.ruleStore = ruleStore;
+		this.entities = entities;
+		this.propertyAccess = propertyAccess;
+		this.overrideAudit = overrideAudit;
+		this.batch = batch;
+	}
+
+	/** A page request; {@code kind} is {@code abb}, {@code sbb} or {@code null}, {@code level} an enum value ID, {@code none} or {@code null}. */
+	public record Query(String kind, String level, String q, int pageSize, String cursor) {
+	}
+
+	/** The continuum level of a building block. */
+	public record Level(UUID id, String value) {
+	}
+
+	/** An entity named by ID and name. */
+	public record Ref(int entityId, String name) {
+	}
+
+	/** One card of the library. */
+	public record Item(int entityId, String name, UUID metatypeId, String metatypeName, String metatypeAbbreviation,
+			String kind, Level level, boolean levelRestricted, String governanceStatus,
+			boolean governanceStatusRestricted, Ref refines, List<Ref> implementsList,
+			int implementsCount) {
+	}
+
+	/** A page of the library. */
+	public record Page(List<Item> items, String nextCursor) {
+	}
+
+	/**
+	 * One page of the library as the principal may read it.
+	 *
+	 * @throws ContinuumException for a level that is no value of the continuum level (422, {@code level}) and
+	 *     for a cursor of another query (400, {@code cursor})
+	 */
+	@Transactional(readOnly = true)
+	public Page list(OeaPrincipal principal, Query query) {
+		if (query.kind() != null && !"abb".equals(query.kind()) && !"sbb".equals(query.kind())) {
+			throw new ContinuumException(ContinuumException.Reason.INVALID_REQUEST, "The kind must be abb or sbb.",
+					List.of(new Issue("kind", "INVALID_VALUE", "The kind must be abb or sbb.")));
+		}
+		ContinuumModelStore.Row row = this.model.get();
+		ContinuumModelStore.Parts parts = row.parts();
+		Map<UUID, UUID> bases = this.metatypes.bases();
+		Set<UUID> abbTypes = family(parts.abb(), bases);
+		Set<UUID> sbbTypes = family(parts.sbb(), bases);
+		UUID levelProperty = parts.continuumLevel();
+		String levelValue = null;
+		boolean none = "none".equals(query.level());
+		if (query.level() != null && !none) {
+			levelValue = levelValueOf(levelProperty, query.level());
+		}
+		PropertyAccess.Snapshot access = this.propertyAccess.of(principal);
+		boolean levelReadable = levelProperty != null && readable(access, levelProperty);
+		UUID governanceProperty = parts.governanceStatus();
+		boolean governanceReadable = governanceProperty != null && readable(access, governanceProperty);
+		String fingerprint = fingerprint(query);
+		String afterName = null;
+		Integer afterId = null;
+		if (query.cursor() != null) {
+			String[] position = decode(query.cursor(), fingerprint);
+			afterName = position[0];
+			afterId = Integer.parseInt(position[1]);
+		}
+		boolean abbWanted = query.kind() == null || "abb".equals(query.kind());
+		boolean sbbWanted = query.kind() == null || "sbb".equals(query.kind());
+		List<ContinuumStore.Block> blocks = this.store.blocks(
+				new ContinuumStore.Filter(abbTypes, sbbTypes, abbWanted, sbbWanted,
+						(levelProperty != null) ? levelProperty : NIL, levelReadable, levelValue, none, query.q(),
+						afterName, afterId),
+				(governanceProperty != null) ? governanceProperty : NIL, query.pageSize() + 1);
+		boolean more = blocks.size() > query.pageSize();
+		List<ContinuumStore.Block> page = more ? blocks.subList(0, query.pageSize()) : blocks;
+		List<Integer> abbIds = page.stream().filter(ContinuumStore.Block::abb).map(ContinuumStore.Block::id).toList();
+		List<Integer> sbbIds = page.stream().filter((b) -> !b.abb()).map(ContinuumStore.Block::id).toList();
+		Map<Integer, ContinuumStore.Related> refined = this.store.related(abbIds,
+				family(parts.refines(), bases), 1);
+		Map<Integer, ContinuumStore.Related> implemented = this.store.related(sbbIds,
+				family(parts.implementsType(), bases), LISTED_IMPLEMENTED);
+		List<Item> items = new ArrayList<>();
+		Map<UUID, Set<Integer>> overridden = new LinkedHashMap<>();
+		for (ContinuumStore.Block block : page) {
+			Level level = (levelReadable && block.level() != null && block.levelId() != null)
+					? new Level(block.levelId(), block.level()) : null;
+			boolean levelRestricted = levelProperty != null && !levelReadable;
+			String status = (!block.abb() && governanceReadable) ? block.governanceStatus() : null;
+			boolean statusRestricted = !block.abb() && governanceProperty != null && !governanceReadable;
+			ContinuumStore.Related refines = refined.get(block.id());
+			ContinuumStore.Related implementsRelated = implemented.get(block.id());
+			items.add(new Item(block.id(), block.name(), block.metatypeId(), block.metatypeName(), block.abbreviation(),
+					block.abb() ? "abb" : "sbb", level, levelRestricted, status, statusRestricted,
+					(refines != null && !refines.items().isEmpty()) ? ref(refines.items().get(0)) : null,
+					(implementsRelated != null) ? implementsRelated.items().stream().map(ContinuumLibrary::ref).toList()
+							: List.of(),
+					(implementsRelated != null) ? implementsRelated.count() : 0));
+			if (level != null && access.throughOverride(levelProperty)) {
+				overridden.computeIfAbsent(levelProperty, (key) -> new LinkedHashSet<>()).add(block.id());
+			}
+			if (status != null && access.throughOverride(governanceProperty)) {
+				overridden.computeIfAbsent(governanceProperty, (key) -> new LinkedHashSet<>()).add(block.id());
+			}
+		}
+		if (!overridden.isEmpty()) {
+			Map<UUID, String> names = new HashMap<>();
+			if (levelProperty != null) {
+				names.put(levelProperty, row.names().continuumLevel());
+			}
+			if (governanceProperty != null) {
+				names.put(governanceProperty, row.names().governanceStatus());
+			}
+			this.overrideAudit.append(principal, CHANNEL, 0, "continuum-library", "building-blocks", names, overridden);
+		}
+		String next = null;
+		if (more) {
+			ContinuumStore.Block last = page.get(page.size() - 1);
+			next = encode(fingerprint, last.name(), last.id());
+		}
+		return new Page(List.copyOf(items), next);
+	}
+
+	private static Ref ref(ContinuumStore.Ref ref) {
+		return new Ref(ref.entityId(), ref.name());
+	}
+
+	/** Whether the reader reads the property of every entity: a public one, a restricted one with a read role, or through an override role. */
+	private static boolean readable(PropertyAccess.Snapshot access, UUID property) {
+		return access.override() || access.readableCompletely(property);
+	}
+
+	private String levelValueOf(UUID levelProperty, String level) {
+		UUID id = null;
+		try {
+			id = UUID.fromString(level);
+		}
+		catch (IllegalArgumentException ex) {
+			// named below
+		}
+		String value = (levelProperty != null && id != null) ? this.store.enumValueText(levelProperty, id) : null;
+		if (value == null) {
+			throw new ContinuumException(ContinuumException.Reason.INVALID,
+					"The level must be a value of the continuum level or none.",
+					List.of(new Issue("level", "INVALID_VALUE", "The level is no value of the continuum level.")));
+		}
+		return value;
+	}
+
+	private static Set<UUID> family(UUID base, Map<UUID, UUID> bases) {
+		Set<UUID> family = new HashSet<>();
+		if (base == null) {
+			return family;
+		}
+		family.add(base);
+		for (UUID id : bases.keySet()) {
+			UUID next = id;
+			int guard = 0;
+			while (next != null && guard++ < 64) {
+				if (next.equals(base)) {
+					family.add(id);
+					break;
+				}
+				next = bases.get(next);
+			}
+		}
+		return family;
+	}
+
+	private static String fingerprint(Query query) {
+		return (query.kind() + "|" + query.level() + "|" + query.q()).hashCode() + "";
+	}
+
+	private static String encode(String fingerprint, String name, int id) {
+		return Base64.getUrlEncoder()
+			.withoutPadding()
+			.encodeToString((fingerprint + "\n" + id + "\n" + name).getBytes(StandardCharsets.UTF_8));
+	}
+
+	/** The name and the ID of the position, or a 400 for a cursor of another query. */
+	private static String[] decode(String cursor, String fingerprint) {
+		try {
+			String[] parts = new String(Base64.getUrlDecoder().decode(cursor), StandardCharsets.UTF_8).split("\n", 3);
+			if (parts.length == 3 && parts[0].equals(fingerprint)) {
+				Integer.parseInt(parts[1]);
+				return new String[] { parts[2], parts[1] };
+			}
+		}
+		catch (IllegalArgumentException ex) {
+			// invalid below
+		}
+		throw new ContinuumException(ContinuumException.Reason.INVALID_REQUEST,
+				"The cursor belongs to another query; repeat the query without it.",
+				List.of(new Issue("cursor", "INVALID_VALUE", "The cursor belongs to another query.")));
+	}
+
+	/** The request to create a building block. */
+	public record Create(String kind, String name, String description, List<EntityInput.PropertyInput> properties,
+			Integer refinesId, List<Integer> implementsIds, AuditEvent.Agent agent) {
+	}
+
+	/** The created building block with the IDs of its connections. */
+	public record Created(int entityId, int version, List<Integer> connectionIds) {
+	}
+
+	/**
+	 * Creates the building block with its connections in one transaction.
+	 *
+	 * @throws AtomicBatchFailedException with the fields {@code kind}, {@code name}, {@code description},
+	 *     {@code properties[<id>]}, {@code refinesId} and {@code implementsIds[i]} (422)
+	 * @throws io.oea.app.security.PermissionDeniedException for a restricted property the principal may not write (403)
+	 */
+	@Transactional
+	public Created create(OeaPrincipal principal, Create request) {
+		ContinuumModelStore.Parts parts = this.model.get().parts();
+		boolean abb = "abb".equals(request.kind());
+		UUID metatype = abb ? parts.abb() : parts.sbb();
+		List<Issue> errors = new ArrayList<>();
+		List<Integer> distinct = (request.implementsIds() != null) ? request.implementsIds() : List.of();
+		if (new HashSet<>(distinct).size() != distinct.size()) {
+			throw new ContinuumException(ContinuumException.Reason.INVALID_REQUEST,
+					"The implemented ABBs must be distinct.",
+					List.of(new Issue("implementsIds", "DUPLICATE", "An ABB is listed twice.")));
+		}
+		if (metatype == null) {
+			throw new AtomicBatchFailedException(List.of(new Issue("kind", "KIND_NOT_CONFIGURED",
+					"The continuum model names no metatype for this kind.")));
+		}
+		List<Integer> implementsIds = (request.implementsIds() != null) ? request.implementsIds() : List.of();
+		if (abb && !implementsIds.isEmpty()) {
+			errors.add(new Issue("implementsIds", "NOT_ALLOWED", "Only an SBB implements ABBs."));
+		}
+		if (!abb && request.refinesId() != null) {
+			errors.add(new Issue("refinesId", "NOT_ALLOWED", "Only an ABB refines an ABB."));
+		}
+		if (request.refinesId() != null && abb && parts.refines() == null) {
+			errors.add(new Issue("refinesId", "CONNECTION_NOT_CONFIGURED",
+					"The continuum model names no metatype for refines."));
+		}
+		if (!implementsIds.isEmpty() && !abb && parts.implementsType() == null) {
+			errors.add(new Issue("implementsIds", "CONNECTION_NOT_CONFIGURED",
+					"The continuum model names no metatype for implements."));
+		}
+		if (!errors.isEmpty()) {
+			throw new AtomicBatchFailedException(errors);
+		}
+		Map<UUID, UUID> bases = this.metatypes.bases();
+		Set<UUID> abbTypes = family(parts.abb(), bases);
+		List<EntityBatch.NewConnection> connections = new ArrayList<>();
+		if (request.refinesId() != null) {
+			targetIssue(request.refinesId(), abbTypes, "refinesId", errors);
+			connections.add(new EntityBatch.NewConnection(parts.refines(), request.refinesId()));
+		}
+		for (int i = 0; i < implementsIds.size(); i++) {
+			targetIssue(implementsIds.get(i), abbTypes, "implementsIds[" + i + "]", errors);
+			connections.add(new EntityBatch.NewConnection(parts.implementsType(), implementsIds.get(i)));
+		}
+		if (!errors.isEmpty()) {
+			throw new AtomicBatchFailedException(errors);
+		}
+		if (!connections.isEmpty()) {
+			// a connection of a scoping type needs visibility-scope:assign, as in the batch (REQ-161)
+			this.visibility.requireScopeAssignment(principal,
+					connections.stream().map(EntityBatch.NewConnection::metatypeId).distinct().toList());
+		}
+		EntityInput input = new EntityInput(request.name(), metatype, null, request.description(), null, null, null,
+				(request.properties() != null) ? request.properties() : List.of());
+		try {
+			EntityBatch.CreatedWithConnections created = this.batch.createWithConnections(principal, input,
+					connections, request.agent());
+			return new Created(created.entityId(), created.version(), created.connectionIds());
+		}
+		catch (AtomicBatchFailedException ex) {
+			throw new AtomicBatchFailedException(mapFields(ex.getErrors(), request, abb));
+		}
+	}
+
+	private void targetIssue(int id, Set<UUID> abbTypes, String field, List<Issue> errors) {
+		EntityStore.Endpoint target = this.entities.endpoint(id).filter((found) -> !found.deleted()).orElse(null);
+		if (target == null) {
+			errors.add(new Issue(field, "TARGET_NOT_FOUND", "No active ABB has this ID."));
+		}
+		else if (!abbTypes.contains(target.metatypeId())) {
+			errors.add(new Issue(field, "TARGET_NOT_ALLOWED", "The entity is not an ABB."));
+		}
+	}
+
+	/** Names the fields as the form knows them (design D9). */
+	private List<Issue> mapFields(List<Issue> errors, Create request, boolean abb) {
+		Map<String, UUID> definitions = new HashMap<>();
+		this.ruleStore.definitions().forEach((id, definition) -> definitions.put(definition.name(), id));
+		List<EntityInput.PropertyInput> properties = (request.properties() != null) ? request.properties() : List.of();
+		List<Issue> mapped = new ArrayList<>();
+		Set<String> seen = new HashSet<>();
+		for (Issue issue : errors) {
+			String field = issue.field();
+			Matcher property = PROPERTY_INDEX.matcher(field);
+			Matcher connection = CONNECTION_INDEX.matcher(field);
+			if (property.matches()) {
+				field = "properties[" + properties.get(Integer.parseInt(property.group(1))).propertyDefId() + "]";
+			}
+			else if ("properties".equals(field)) {
+				Matcher name = MANDATORY.matcher(issue.message());
+				UUID id = name.matches() ? definitions.get(name.group(1)) : null;
+				if (id != null) {
+					field = "properties[" + id + "]";
+				}
+			}
+			else if (PROPERTY_NAME.matcher(field).matches() && definitions.containsKey(
+					PROPERTY_NAME.matcher(field).replaceFirst("$1"))) {
+				field = "properties[" + definitions.get(PROPERTY_NAME.matcher(field).replaceFirst("$1")) + "]";
+			}
+			else if (connection.matches()) {
+				int index = Integer.parseInt(connection.group(1));
+				// the refined ABB comes first, so the index of an implemented ABB is that of its connection
+				field = abb ? "refinesId" : "implementsIds[" + index + "]";
+			}
+			if (seen.add(field + "|" + issue.code())) {
+				mapped.add(new Issue(field, issue.code(), issue.message()));
+			}
+		}
+		return mapped;
+	}
+
+}

@@ -22,6 +22,7 @@ The header runs across the top of every page. Which entries it shows depends on 
 | *Dashboards* | the [dashboards](./dashboards) | `entity:read` |
 | *Diagrams* | the [diagrams](./diagrams) | `entity:read` |
 | *Data lineage* | the [data lineage](./data-lineage) | `entity:read` |
+| *Enterprise Continuum* | the [Enterprise Continuum](./continuum), the library of building blocks | `entity:read` |
 | *Deleted entities* | the [deleted entities](./deleted-entities) | `entity:restore` |
 | *Solutions* | the [solutions](./solutions) | `entity:read` |
 | *Plateaus* | the [plateaus](./plateaus) | `plateau:write`, `plateau:go-live` or `solution:write` |

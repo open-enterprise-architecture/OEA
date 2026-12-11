@@ -396,7 +396,8 @@
       "viewpoints": "Viewpoints",
       "organization": "Organisationsmodell",
       "lineage": "Lineage-Modell",
-      "collections": "Dokumentensammlungen"
+      "collections": "Dokumentensammlungen",
+      "continuum": "Continuum-Modell"
     },
     "scope": {
       "title": "Herkunft",
@@ -859,6 +860,31 @@
       "removeChapter": "{title} entfernen",
       "limitReached": "Das Limit von 50 Dokumentensammlungen ist erreicht.",
       "translationHint": "Du bearbeitest die Texte in der Sprache der Oberfläche. Die Sammlung wurde in {base} angelegt; ihre Texte in dieser Sprache bleiben unverändert."
+    },
+    "continuum": {
+      "title": "Continuum-Modell",
+      "hint": "Welche Entitätstypen den Architektur-Baustein (ABB) und den Lösungs-Baustein (SBB) darstellen, welche Verbindungstypen verfeinert, implementiert, ist Instanz von und entspricht darstellen, welche Eigenschaften die Continuum-Ebene, die Branche und den SBB-Governance-Status darstellen und welche Werte die Ebene „Branche“ und einen verbotenen SBB bedeuten. Die Bibliothek des Enterprise Continuum und ihre Regeln brauchen diese Teile.",
+      "unset": "Nicht festgelegt",
+      "loadFailed": "Das Continuum-Modell konnte nicht geladen werden.",
+      "saved": "Das Continuum-Modell ist gespeichert.",
+      "invalid": "Einige Teile passen nicht: Entitätstypen für die Bausteine (verschiedene), Verbindungstypen für die Verbindungen, Aufzählungs-Eigenschaften für Continuum-Ebene und Governance-Status, eine Text-Eigenschaft für die Branche und Werte der Eigenschaft darüber.",
+      "partInvalid": "Dieser Teil passt nicht.",
+      "save": "Speichern",
+      "reload": "Neu laden",
+      "part": {
+        "abb": "Architektur-Baustein (ABB)",
+        "sbb": "Lösungs-Baustein (SBB)",
+        "refines": "Verfeinert (Verbindung)",
+        "implements": "Implementiert (Verbindung)",
+        "instanceOf": "Ist Instanz von (Verbindung)",
+        "conformsTo": "Entspricht (Verbindung)",
+        "continuumLevel": "Continuum-Ebene (Eigenschaft)",
+        "industryLevel": "Wert der Ebene „Branche“",
+        "industry": "Branche (Eigenschaft)",
+        "governanceStatus": "SBB-Governance-Status (Eigenschaft)",
+        "prohibitedStatus": "Wert eines verbotenen SBB"
+      },
+      "stale": "Das Continuum-Modell wurde nach dem Öffnen von jemand anderem gespeichert. Es wurde nichts geändert; zum Anzeigen des aktuellen Stands neu laden."
     }
   },
   "navigation": {
@@ -2641,5 +2667,57 @@
     "acceptOther": "{name} übernehmen",
     "origin": "Zusammengeführt gegen {name}",
     "sides": "{solution} gegen {other}"
+  },
+  "continuum": {
+    "title": "Enterprise Continuum",
+    "intro": "Architektur-Bausteine (ABB) und Lösungs-Bausteine (SBB) nach Continuum-Ebene. Bausteine sind Entitäten: Sie werden in einem Diagramm des Viewpoints „Enterprise Continuum“ bearbeitet.",
+    "filters": "Filter",
+    "filterKind": "Art",
+    "filterName": "Name",
+    "loadFailed": "Die Bibliothek konnte nicht geladen werden.",
+    "columnFailed": "Diese Spalte konnte nicht geladen werden.",
+    "columnEmpty": "Keine Bausteine.",
+    "loadMore": "Mehr laden",
+    "noLevel": "Ohne Ebene",
+    "noMatch": "Kein Baustein passt zu den Filtern.",
+    "empty": "Noch keine Bausteine.",
+    "restricted": "Eingeschränkt",
+    "kind": {
+      "all": "Alle",
+      "abb": "ABB",
+      "sbb": "SBB"
+    },
+    "incomplete": {
+      "title": "Das Continuum-Modell ist unvollständig",
+      "description": "Die Bibliothek braucht die Entitätstypen der Bausteine und die Continuum-Ebene im Continuum-Modell.",
+      "link": "Continuum-Modell öffnen"
+    },
+    "card": {
+      "refines": "Verfeinert {name}",
+      "implements": "Implementiert {names}",
+      "more": "+{count}",
+      "status": "Governance-Status",
+      "noStatus": "Nicht gesetzt",
+      "level": "Ebene"
+    },
+    "new": {
+      "open": "Neuer Baustein",
+      "title": "Neuer Baustein",
+      "hint": "Legt einen Architektur-Baustein oder einen Lösungs-Baustein mit seinen Verbindungen an.",
+      "kind": "Art",
+      "name": "Name",
+      "description": "Beschreibung",
+      "refines": "Verfeinert",
+      "refinesHint": "Ein ABB",
+      "implements": "Implementiert",
+      "implementsHint": "Bis zu {max} ABB",
+      "tooMany": "Höchstens {max} ABB können implementiert werden.",
+      "save": "Anlegen",
+      "created": "Der Baustein ist angelegt.",
+      "propertiesFailed": "Die Eigenschaften des Entitätstyps konnten nicht geladen werden.",
+      "invalid": "Der Baustein erfüllt die Regeln nicht.",
+      "forbidden": "Ein Wert einer eingeschränkten Eigenschaft darf nicht geschrieben werden.",
+      "createFailed": "Der Baustein konnte nicht angelegt werden."
+    }
   }
 }
