@@ -17,6 +17,12 @@
           "description": "A reader: the same cards, without \"New building block\".",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
+        "screens-scr-034-enterprise-continuum--governance-and-import": {
+          "id": "screens-scr-034-enterprise-continuum--governance-and-import",
+          "name": "Governance And Import",
+          "description": "An ABB that refines several ABBs, an imported ABB with its badge, and an SBB without ABB with its marker (US-108 AC3, US-111 AC2).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
         "screens-scr-034-enterprise-continuum--filtered": {
           "id": "screens-scr-034-enterprise-continuum--filtered",
           "name": "Filtered",

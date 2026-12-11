@@ -620,7 +620,7 @@
 <header>
   <div class="wrap">
     <h1>Manifest Debugger</h1>
-    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/39 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">39/39 infos</a><span class="filter-pill ok" aria-disabled="true">369 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">336/369 incomplete snippets</a></div>
+    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/39 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">39/39 infos</a><span class="filter-pill ok" aria-disabled="true">375 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">342/375 incomplete snippets</a></div>
   </div>
 </header>
 <main>
@@ -1574,7 +1574,7 @@ export type ChangePasswordPageProps = {
       <div class="badges">
         <label for="c-4-screens-scr-034-enterprise-continuum-props" class="badge ok as-toggle">API description</label>
         <label for="c-4-screens-scr-034-enterprise-continuum-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-4-screens-scr-034-enterprise-continuum-stories" class="badge ok as-toggle">7 stories · 7 incomplete</label>
+        <label for="c-4-screens-scr-034-enterprise-continuum-stories" class="badge ok as-toggle">8 stories · 8 incomplete</label>
         
         
       </div>
@@ -1648,6 +1648,16 @@ export type ContinuumLibraryPageProps = {
               </div>
               
               <div class="hint">A reader: the same cards, without &quot;New building block&quot;.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Governance And Import</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">An ABB that refines several ABBs, an imported ABB with its badge, and an SBB without ABB with its marker (US-108 AC3, US-111 AC2).</div>
               
               <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
             </div>
@@ -2616,7 +2626,7 @@ export type DeltaMergeDialogEvents = {
       <div class="badges">
         <label for="c-10-screens-scr-021-diagram-editor-props" class="badge ok as-toggle">API description</label>
         <label for="c-10-screens-scr-021-diagram-editor-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-10-screens-scr-021-diagram-editor-stories" class="badge ok as-toggle">37 stories · 36 incomplete</label>
+        <label for="c-10-screens-scr-021-diagram-editor-stories" class="badge ok as-toggle">38 stories · 37 incomplete</label>
         
         
       </div>
@@ -2740,6 +2750,21 @@ export type DiagramPageProps = {
             </div>
             <div class="note ok">
               <div class="row">
+                <span class="ex-name">Imported Shape Read Only</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">An imported entity (US-111 AC2, ADR-049): the badge &quot;Imported – TOGAF 10 TRM&quot;, no input for its name and description, and
+inputs only for the organization&#39;s own properties; the context menu offers no &quot;Delete from repository&quot;.</div>
+              
+              <div class="snippet-warning">No static snippet: `id: diagram().id`, `fetchFn: diagramApi({
+  me: ME_DIAGRAM_WRITER,
+  shapes: [shape({ entity: { id: 12, name: &#39;SAP ERP&#39;, metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null, imported: true } }), ...SHAPES.slice(1)],
+  imported: { entityIds: [12], organizationProperties: [PROP_STATUS] },
+})`, `SHAPES` could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
                 <span class="ex-name">Details Spell Checking</span>
                 <span class="badge info">incomplete example</span>
               </div>
@@ -2800,7 +2825,7 @@ description is underlined after a pause, the underline lies under its word, and 
               <div class="snippet-warning">No static snippet: `id: diagram().id`, `fetchFn: diagramApi({
   me: ME_DIAGRAM_WRITER,
   shapes: [SHAPES[1]!],
-  offers: [{ connection: { id: 21, name: &#39;SAP ERP → Salesforce&#39;, metatypeId: METATYPE_FLOW }, sourceEntityId: 12, targetEntityId: 13 }],
+  offers: [{ connection: { id: 21, name: &#39;SAP ERP → Salesforce&#39;, metatypeId: METATYPE_FLOW, imported: false }, sourceEntityId: 12, targetEntityId: 13 }],
 })`, `SHAPES` could not be resolved statically.</div>
             </div>
             <div class="note ok">
@@ -3559,7 +3584,7 @@ export const IgnoresOtherSenders: Story = {
       <div class="badges">
         <label for="c-14-screens-scr-012-entity-details-props" class="badge ok as-toggle">API description</label>
         <label for="c-14-screens-scr-012-entity-details-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-14-screens-scr-012-entity-details-stories" class="badge ok as-toggle">5 stories · 5 incomplete</label>
+        <label for="c-14-screens-scr-012-entity-details-stories" class="badge ok as-toggle">8 stories · 8 incomplete</label>
         
         
       </div>
@@ -3643,6 +3668,36 @@ export type EntityDetailsModalProps = {
               </div>
               
               <div class="hint">A connection: its source and target, and no tab &quot;Lineage&quot;.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Entity Details Prohibited Product</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">&quot;HR Portal&quot; uses the prohibited product &quot;Oracle 11g&quot;: the notice &quot;Product in use is prohibited – migration required&quot; with the product (US-108 AC2).</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Entity Details Sbb Without Abb</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">An SBB without an implemented ABB: the permanent warning &quot;SBB without ABB reference is only a product catalog entry&quot; (US-108 AC3).</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Entity Details Imported</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">An imported entity: the badge &quot;Imported – TOGAF 10 TRM&quot; with the package version as its tooltip (US-111 AC2).</div>
               
               <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
             </div>
@@ -5395,7 +5450,7 @@ export type PartialRestoreWizardProps = {
 ```
 export type PartialRestoreWizardEvents = {
   &quot;update:open&quot;: [open: boolean];
-  restored: [result: { entityId: number; version: number; restoredFromVersion: number; restored: { field: string; label: string; reason: &quot;write-protected&quot; | &quot;not-mapped&quot; | &quot;invalid-value&quot; | &quot;not-in-source&quot; | null; }[]; notRestored: { field: string; label: string; reason: &quot;write-protected&quot; | &quot;not-mapped&quot; | &quot;invalid-value&quot; | &quot;not-in-source&quot; | null; }[]; warnings: { field: string; message: string; code?: string | undefined; }[]; }];
+  restored: [result: { entityId: number; version: number; restoredFromVersion: number; restored: { field: string; label: string; reason: &quot;write-protected&quot; | &quot;not-mapped&quot; | &quot;invalid-value&quot; | &quot;not-in-source&quot; | &quot;imported&quot; | null; }[]; notRestored: { field: string; label: string; reason: &quot;write-protected&quot; | &quot;not-mapped&quot; | &quot;invalid-value&quot; | &quot;not-in-source&quot; | &quot;imported&quot; | null; }[]; warnings: { field: string; message: string; code?: string | undefined; }[]; }];
 }
 ```</code></pre>
           </div>
@@ -5918,7 +5973,7 @@ export type PortalDashboardPageProps = {
       <div class="badges">
         <label for="c-27-screens-scr-051-portal-entity-props" class="badge ok as-toggle">API description</label>
         <label for="c-27-screens-scr-051-portal-entity-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-27-screens-scr-051-portal-entity-stories" class="badge ok as-toggle">7 stories · 7 incomplete</label>
+        <label for="c-27-screens-scr-051-portal-entity-stories" class="badge ok as-toggle">8 stories · 8 incomplete</label>
         
         
       </div>
@@ -5983,6 +6038,16 @@ export type PortalEntityPageProps = {
               </div>
               
               <div class="hint">The header and the tab &quot;Overview&quot;: description and the values the reader may read; a restricted value is not shown.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Prohibited And Imported</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The prohibited notice and the badge of an imported entity in the portal view; the products are links to their views (US-108 AC2, US-111 AC2).</div>
               
               <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
             </div>
@@ -6530,7 +6595,7 @@ export type RestoreEntityModalProps = {
 ```
 export type RestoreEntityModalEvents = {
   &quot;update:open&quot;: [open: boolean];
-  restored: [result: { entityId: number; version: number; restoredFromVersion: number; restored: { field: string; label: string; reason: &quot;write-protected&quot; | &quot;not-mapped&quot; | &quot;invalid-value&quot; | &quot;not-in-source&quot; | null; }[]; notRestored: { field: string; label: string; reason: &quot;write-protected&quot; | &quot;not-mapped&quot; | &quot;invalid-value&quot; | &quot;not-in-source&quot; | null; }[]; warnings: { field: string; message: string; code?: string | undefined; }[]; }];
+  restored: [result: { entityId: number; version: number; restoredFromVersion: number; restored: { field: string; label: string; reason: &quot;write-protected&quot; | &quot;not-mapped&quot; | &quot;invalid-value&quot; | &quot;not-in-source&quot; | &quot;imported&quot; | null; }[]; notRestored: { field: string; label: string; reason: &quot;write-protected&quot; | &quot;not-mapped&quot; | &quot;invalid-value&quot; | &quot;not-in-source&quot; | &quot;imported&quot; | null; }[]; warnings: { field: string; message: string; code?: string | undefined; }[]; }];
 }
 ```</code></pre>
           </div>

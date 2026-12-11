@@ -11,6 +11,12 @@
           "description": "The header and the tab \"Overview\": description and the values the reader may read; a restricted value is not shown.",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
+        "screens-scr-051-portal-entity--prohibited-and-imported": {
+          "id": "screens-scr-051-portal-entity--prohibited-and-imported",
+          "name": "Prohibited And Imported",
+          "description": "The prohibited notice and the badge of an imported entity in the portal view; the products are links to their views (US-108 AC2, US-111 AC2).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
         "screens-scr-051-portal-entity--connections": {
           "id": "screens-scr-051-portal-entity--connections",
           "name": "Connections",

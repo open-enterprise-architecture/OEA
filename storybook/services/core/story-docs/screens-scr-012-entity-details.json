@@ -23,6 +23,24 @@
           "description": "A connection: its source and target, and no tab \"Lineage\".",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
+        "screens-scr-012-entity-details--entity-details-prohibited-product": {
+          "id": "screens-scr-012-entity-details--entity-details-prohibited-product",
+          "name": "Entity Details Prohibited Product",
+          "description": "\"HR Portal\" uses the prohibited product \"Oracle 11g\": the notice \"Product in use is prohibited – migration required\" with the product (US-108 AC2).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-012-entity-details--entity-details-sbb-without-abb": {
+          "id": "screens-scr-012-entity-details--entity-details-sbb-without-abb",
+          "name": "Entity Details Sbb Without Abb",
+          "description": "An SBB without an implemented ABB: the permanent warning \"SBB without ABB reference is only a product catalog entry\" (US-108 AC3).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-012-entity-details--entity-details-imported": {
+          "id": "screens-scr-012-entity-details--entity-details-imported",
+          "name": "Entity Details Imported",
+          "description": "An imported entity: the badge \"Imported – TOGAF 10 TRM\" with the package version as its tooltip (US-111 AC2).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
         "screens-scr-012-entity-details--entity-details-deleted": {
           "id": "screens-scr-012-entity-details--entity-details-deleted",
           "name": "Entity Details Deleted",

@@ -41,6 +41,12 @@
           "description": "The details panel of a shape shows the values in the form of the metatype; changing one is an unsaved change.",
           "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES })`, `SHAPES` could not be resolved statically."
         },
+        "screens-scr-021-diagram-editor--imported-shape-read-only": {
+          "id": "screens-scr-021-diagram-editor--imported-shape-read-only",
+          "name": "Imported Shape Read Only",
+          "description": "An imported entity (US-111 AC2, ADR-049): the badge \"Imported – TOGAF 10 TRM\", no input for its name and description, and\ninputs only for the organization's own properties; the context menu offers no \"Delete from repository\".",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({\n  me: ME_DIAGRAM_WRITER,\n  shapes: [shape({ entity: { id: 12, name: 'SAP ERP', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null, imported: true } }), ...SHAPES.slice(1)],\n  imported: { entityIds: [12], organizationProperties: [PROP_STATUS] },\n})`, `SHAPES` could not be resolved statically."
+        },
         "screens-scr-021-diagram-editor--details-spell-checking": {
           "id": "screens-scr-021-diagram-editor--details-spell-checking",
           "name": "Details Spell Checking",
@@ -75,7 +81,7 @@
           "id": "screens-scr-021-diagram-editor--offered-connections",
           "name": "Offered Connections",
           "description": "Placing the second end of a connection offers it; nothing is added until \"Show all\" or \"Choose…\".",
-          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({\n  me: ME_DIAGRAM_WRITER,\n  shapes: [SHAPES[1]!],\n  offers: [{ connection: { id: 21, name: 'SAP ERP → Salesforce', metatypeId: METATYPE_FLOW }, sourceEntityId: 12, targetEntityId: 13 }],\n})`, `SHAPES` could not be resolved statically."
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({\n  me: ME_DIAGRAM_WRITER,\n  shapes: [SHAPES[1]!],\n  offers: [{ connection: { id: 21, name: 'SAP ERP → Salesforce', metatypeId: METATYPE_FLOW, imported: false }, sourceEntityId: 12, targetEntityId: 13 }],\n})`, `SHAPES` could not be resolved statically."
         },
         "screens-scr-021-diagram-editor--connected-element": {
           "id": "screens-scr-021-diagram-editor--connected-element",
