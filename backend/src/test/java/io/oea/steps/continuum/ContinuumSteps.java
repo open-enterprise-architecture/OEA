@@ -2,7 +2,9 @@ package io.oea.steps.continuum;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.cucumber.java.After;
 import io.cucumber.java.AfterAll;
+import io.cucumber.java.Scenario;
 import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
@@ -33,6 +35,8 @@ public class ContinuumSteps {
 
 	private static RepositoryInstance shared;
 
+	private static final String LAST_SCENARIO = "A part of the continuum model of the wrong kind";
+
 	private static final Map<String, Integer> ENTITIES = new HashMap<>();
 
 	private HttpResponse<String> response;
@@ -48,6 +52,18 @@ public class ContinuumSteps {
 					assertThat(imported.statusCode()).as(imported.body()).isEqualTo(200);
 				}
 			}
+		}
+	}
+
+	/**
+	 * Every running instance holds its database connections until the end of the run, and the
+	 * database accepts few of them (see MetatypeEditingSteps): the instance of this feature is closed
+	 * after its last scenario, so that the features that follow still get their connections.
+	 */
+	@After
+	public void closeAfterTheLastScenario(Scenario scenario) {
+		if (LAST_SCENARIO.equals(scenario.getName())) {
+			stop();
 		}
 	}
 
