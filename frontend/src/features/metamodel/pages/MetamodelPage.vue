@@ -7,6 +7,7 @@ import DocumentCollectionsSection from '../components/DocumentCollectionsSection
 import CategoriesSection from '../components/CategoriesSection.vue'
 import ChangesSection from '../components/ChangesSection.vue'
 import MetatypesSection from '../components/MetatypesSection.vue'
+import ContinuumModelSection from '../components/ContinuumModelSection.vue'
 import LineageModelSection from '../components/LineageModelSection.vue'
 import OrganizationModelSection from '../components/OrganizationModelSection.vue'
 import PropertiesSection from '../components/PropertiesSection.vue'
@@ -25,7 +26,7 @@ const props = defineProps<{ fetchFn?: typeof fetch; section?: string; id?: strin
 const router = useRouter()
 const { t } = useI18n()
 
-const SECTIONS = ['metatypes', 'properties', 'categories', 'layers', 'organization', 'lineage', 'collections', 'viewpoints', 'translations', 'starter', 'changes', 'settings'] as const
+const SECTIONS = ['metatypes', 'properties', 'categories', 'layers', 'organization', 'lineage', 'continuum', 'collections', 'viewpoints', 'translations', 'starter', 'changes', 'settings'] as const
 // sections for metamodel administrators only (changes: US-034; starter packages: us-074-bpmn-process-diagrams)
 const ADMINISTRATION: readonly Section[] = ['starter', 'changes', 'settings']
 type Section = (typeof SECTIONS)[number]
@@ -121,6 +122,7 @@ async function select(section: string | number) {
  <ArchitectureLayersSection v-else-if="active === 'layers'" :can-write="canWrite" :fetch-fn="fetchFn" />
       <OrganizationModelSection v-else-if="active === 'organization'" :can-write="canWrite" :fetch-fn="fetchFn" />
       <LineageModelSection v-else-if="active === 'lineage'" :can-write="canWrite" :fetch-fn="fetchFn" />
+      <ContinuumModelSection v-else-if="active === 'continuum'" :can-write="canWrite" :fetch-fn="fetchFn" />
       <DocumentCollectionsSection v-else-if="active === 'collections'" :can-write="canWrite" :fetch-fn="fetchFn" />
       <ViewpointsSection v-else-if="active === 'viewpoints'" :can-manage="canManageViewpoints" :fetch-fn="fetchFn" />
       <TranslationsSection v-else-if="active === 'translations'" :can-write="canWrite" :fetch-fn="fetchFn" />

@@ -3645,6 +3645,166 @@ components:
         dataInput:   { type: [string, 'null'], format: uuid, description: "A connection metatype whose allowed sources reach the data object or are empty" }
         dataOutput:  { type: [string, 'null'], format: uuid, description: "A connection metatype whose allowed targets reach the data object or are empty" }
 
+    # ── Enterprise Continuum (UC-17; change us-107-continuum-building-blocks) ─
+    ContinuumModelMetatypePart:
+      type: object
+      required: [metatypeId]
+      description: One metatype part of the continuum model; null while the part is unset
+      properties:
+        metatypeId:   { type: [string, 'null'], format: uuid }
+        metatypeName: { type: [string, 'null'], readOnly: true }
+
+    ContinuumModelPropertyPart:
+      type: object
+      required: [propertyDefId]
+      description: One property part of the continuum model; null while the part is unset
+      properties:
+        propertyDefId: { type: [string, 'null'], format: uuid }
+        propertyName:  { type: [string, 'null'], readOnly: true }
+
+    ContinuumModelValuePart:
+      type: object
+      required: [enumValueId]
+      description: One enum value part of the continuum model; null while the part is unset
+      properties:
+        enumValueId: { type: [string, 'null'], format: uuid }
+        value:       { type: [string, 'null'], readOnly: true }
+
+    ContinuumModel:
+      type: object
+      description: |
+        The continuum model of the instance (change us-107-continuum-building-blocks): which
+        element metatypes play the Architecture Building Block (`abb`) and the Solution Building
+        Block (`sbb`), which connection metatypes play refines, implements, instance-of and
+        conforms-to, which enum properties play the continuum level and the SBB governance
+        status, which string or text property plays the industry, and which values of them mean
+        the industry level and a prohibited SBB. Each part may be unset.
+      required: [abb, sbb, refines, implements, instanceOf, conformsTo, continuumLevel, industryLevel, industry, governanceStatus, prohibitedStatus, version]
+      properties:
+        abb:              { $ref: '#/components/schemas/ContinuumModelMetatypePart' }
+        sbb:              { $ref: '#/components/schemas/ContinuumModelMetatypePart' }
+        refines:          { $ref: '#/components/schemas/ContinuumModelMetatypePart' }
+        implements:       { $ref: '#/components/schemas/ContinuumModelMetatypePart' }
+        instanceOf:       { $ref: '#/components/schemas/ContinuumModelMetatypePart' }
+        conformsTo:       { $ref: '#/components/schemas/ContinuumModelMetatypePart' }
+        continuumLevel:   { $ref: '#/components/schemas/ContinuumModelPropertyPart' }
+        industryLevel:    { $ref: '#/components/schemas/ContinuumModelValuePart' }
+        industry:         { $ref: '#/components/schemas/ContinuumModelPropertyPart' }
+        governanceStatus: { $ref: '#/components/schemas/ContinuumModelPropertyPart' }
+        prohibitedStatus: { $ref: '#/components/schemas/ContinuumModelValuePart' }
+        version:          { type: integer, minimum: 1, readOnly: true }
+
+    ContinuumModelWrite:
+      type: object
+      description: The whole setting; a part that is null or missing is unset
+      additionalProperties: false
+      properties:
+        abb:              { type: [string, 'null'], format: uuid, description: "An element metatype, not the one of `sbb`" }
+        sbb:              { type: [string, 'null'], format: uuid, description: "An element metatype" }
+        refines:          { type: [string, 'null'], format: uuid, description: "A connection metatype" }
+        implements:       { type: [string, 'null'], format: uuid, description: "A connection metatype" }
+        instanceOf:       { type: [string, 'null'], format: uuid, description: "A connection metatype" }
+        conformsTo:       { type: [string, 'null'], format: uuid, description: "A connection metatype" }
+        continuumLevel:   { type: [string, 'null'], format: uuid, description: "An enum property definition" }
+        industryLevel:    { type: [string, 'null'], format: uuid, description: "An enum value of the continuum level; needs `continuumLevel`" }
+        industry:         { type: [string, 'null'], format: uuid, description: "A property definition of the type string or text" }
+        governanceStatus: { type: [string, 'null'], format: uuid, description: "An enum property definition (the SBB governance status)" }
+        prohibitedStatus: { type: [string, 'null'], format: uuid, description: "An enum value of the governance status; needs `governanceStatus`" }
+
+    ContinuumBuildingBlockRef:
+      type: object
+      required: [entityId, name]
+      properties:
+        entityId: { type: integer }
+        name:     { type: string }
+
+    ContinuumLevelValue:
+      type: object
+      required: [id, value]
+      description: The continuum level of a building block, as the enum value of the continuum level property
+      properties:
+        id:    { type: string, format: uuid, description: "The ID of the enum value, as the filter `level` takes it" }
+        value: { type: string }
+
+    ContinuumBuildingBlock:
+      type: object
+      required: [entityId, name, metatype, kind, level, levelRestricted, implements, implementsCount]
+      description: One card of the library SCR-034
+      properties:
+        entityId: { type: integer }
+        name:     { type: string }
+        metatype: { $ref: '#/components/schemas/MetatypeSummary' }
+        kind:     { type: string, enum: [abb, sbb] }
+        level:
+          oneOf: [ { $ref: '#/components/schemas/ContinuumLevelValue' }, { type: 'null' } ]
+          description: The continuum level; null without one and while `levelRestricted`
+        levelRestricted:
+          type: boolean
+          description: The reader may not read the continuum level of this building block
+        governanceStatus:
+          type: [string, 'null']
+          description: The SBB governance status of an SBB; null for an ABB, without a value and while `governanceStatusRestricted`
+        governanceStatusRestricted: { type: boolean }
+        refines:
+          oneOf: [ { $ref: '#/components/schemas/ContinuumBuildingBlockRef' }, { type: 'null' } ]
+          description: The refined ABB of an ABB; null for an ABB that refines none and for an SBB
+        implements:
+          type: array
+          maxItems: 20
+          description: The ABBs an SBB implements, by name, at most 20; empty for an ABB
+          items: { $ref: '#/components/schemas/ContinuumBuildingBlockRef' }
+        implementsCount:
+          type: integer
+          minimum: 0
+          description: The number of ABBs an SBB implements, also beyond the 20 listed
+
+    ContinuumBuildingBlockPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/ContinuumBuildingBlock' }
+        nextCursor:
+          type: [string, 'null']
+          description: Opaque cursor of the following page; null on the last page
+
+    ContinuumBuildingBlockCreate:
+      type: object
+      required: [kind, name]
+      additionalProperties: false
+      description: |
+        A building block with its connections. The metatype is the `abb` or `sbb` part of the
+        continuum model. `refinesId` belongs to an ABB, `implementsIds` to an SBB.
+      properties:
+        kind:        { type: string, enum: [abb, sbb] }
+        name:        { type: string, description: "1 to 255 characters, not blank; checked with 422 naming `name`" }
+        description: { type: string, description: "At most 2000 characters; checked with 422 naming `description`" }
+        properties:
+          type: array
+          maxItems: 50
+          items: { $ref: '#/components/schemas/PropertyWriteValue' }
+        refinesId:
+          type: [integer, 'null']
+          description: The ABB an ABB refines, by entity ID
+        implementsIds:
+          type: array
+          maxItems: 50
+          description: The ABBs an SBB implements, by entity ID; 0 to 50 distinct IDs (a duplicate gives 400 naming `implementsIds`)
+          items: { type: integer }
+
+    ContinuumBuildingBlockCreated:
+      type: object
+      required: [entityId, version, connectionIds]
+      properties:
+        entityId:      { type: integer }
+        version:       { type: integer, minimum: 1 }
+        connectionIds:
+          type: array
+          description: The IDs of the created connections, in the order of `implementsIds`, or the one of `refinesId`
+          items: { type: integer }
+
+
     LineageDirection:
       type: string
       enum: [upstream, downstream, both, impact]
@@ -4508,8 +4668,8 @@ components:
         entityId: { type: integer }
         reason:
           type: string
-          enum: [endpoint-deleted, parent-changed]
-          description: "The other endpoint is still deleted (`endpoint-deleted`), or the child of an automatic composition connection has another parent (`parent-changed`)"
+          enum: [endpoint-deleted, parent-changed, refinement-cycle, refinement-not-unique]
+          description: "The other endpoint is still deleted (`endpoint-deleted`), the child of an automatic composition connection has another parent (`parent-changed`), or the connection of the refines type of the continuum model would close a cycle (`refinement-cycle`) or give its source a second refined entity (`refinement-not-unique`)"
 
     ConnectionDetail:
       type: object
@@ -4715,6 +4875,32 @@ components:
             carriesData: { type: string, format: uuid }
             dataInput:   { type: string, format: uuid }
             dataOutput:  { type: string, format: uuid }
+        continuumModel:
+          type: object
+          description: |
+            The parts of the continuum model (`getContinuumModel`) that the package fills (change
+            us-107-continuum-building-blocks): per part the ID of an element metatype of the package
+            for `abb` and `sbb`, of a connection metatype for `refines`, `implements`, `instanceOf`
+            and `conformsTo`, of an enum property definition of the package for `continuumLevel` and
+            `governanceStatus`, of a string or text property definition for `industry`, and of an
+            enum value of the continuum level for `industryLevel` and of the governance status for
+            `prohibitedStatus` (422 naming `/continuumModel/<part>` otherwise). The import fills only
+            the parts that are unset, audits them as `metamodel.continuum-model-updated` with `cause`
+            `package-import` and lists them as `continuumModelFilled`; a value part is filled only
+            when its property part names the property of the value after the import.
+          additionalProperties: false
+          properties:
+            abb:              { type: string, format: uuid }
+            sbb:              { type: string, format: uuid }
+            refines:          { type: string, format: uuid }
+            implements:       { type: string, format: uuid }
+            instanceOf:       { type: string, format: uuid }
+            conformsTo:       { type: string, format: uuid }
+            continuumLevel:   { type: string, format: uuid }
+            industryLevel:    { type: string, format: uuid }
+            industry:         { type: string, format: uuid }
+            governanceStatus: { type: string, format: uuid }
+            prohibitedStatus: { type: string, format: uuid }
         shapeAssignments:
           type: array
           description: Not supported yet; a package with shape assignments is rejected with `unsupported-package-content`
@@ -7336,6 +7522,10 @@ components:
           type: [array, 'null']
           description: The parts of the lineage model that a metamodel package import filled (`dataObject`, `dataFlow`, `carriesData`, `dataInput`, `dataOutput`); null for other imports
           items: { type: string, enum: [dataObject, dataFlow, carriesData, dataInput, dataOutput] }
+        continuumModelFilled:
+          type: [array, 'null']
+          description: The parts of the continuum model that a metamodel package import filled; null for other imports
+          items: { type: string, enum: [abb, sbb, refines, implements, instanceOf, conformsTo, continuumLevel, industryLevel, industry, governanceStatus, prohibitedStatus] }
         layersUpdated:
           type: [integer, 'null']
           description: Architecture layers of the package a metamodel package import updated; null for other imports
@@ -8998,7 +9188,10 @@ paths:
         `role-restricted` property needs a write role, and a `connection-scoped` value cannot be
         set (403). Any holder of `solution:write` captures deltas, in any solution. Writes the
         audit event `solution.delta-added`. The response names the other active solutions that
-        change the same entity (`conflicts`, US-044); a conflict never rejects the delta.
+        change the same entity (`conflicts`, US-044); a conflict never rejects the delta. A delta
+        `new` or `modified` that leaves an ABB of the continuum level "industry" without a value
+        of the industry property gives 422 `INDUSTRY_REQUIRED` naming the property (change
+        us-107-continuum-building-blocks).
       tags: [Solutions]
       x-oea-authorization: {"access": "permission", "permissions": ["solution:write"]}
       parameters:
@@ -10393,7 +10586,12 @@ paths:
         change names an entity that a shape of the same request shows, once (422 otherwise). A
         changed entity with an open issue of a solution answers 409 `entity-blocked`; an entity
         whose current version differs from `expectedVersion` answers 409
-        `entity-version-conflict` naming every such entity with its current version. Only the
+        `entity-version-conflict` naming every such entity with its current version. A new
+        entity or a change that leaves an ABB of the continuum level "industry" without a value of
+        the industry property gives 422 `INDUSTRY_REQUIRED`, and a new connection of the refines
+        type that closes a cycle or gives its source a second refined entity gives 422
+        `REFINEMENT_CYCLE` or `REFINEMENT_NOT_UNIQUE` naming `newConnections[i]` (change
+        us-107-continuum-building-blocks). Only the
         first applies, in this order: 400, 412 or 428, 422 of the layout (with the structural 422
         of nesting, lines and parent changes), 403, 422 of a deleted entity (also of a parent
         change), 409 `entity-version-conflict`, 409 `entity-blocked`, 422 of the changes, then
@@ -11635,7 +11833,10 @@ paths:
         With `fields`, the restore is partial (UC-16, US-104 to US-106): only the selected
         fields are restored, selected fields that cannot be restored are listed in
         `notRestored`, and the new version records `restoredFields`. An empty selection or a key
-        that is not a differing field gives 422 `validation-failed` naming `fields`.
+        that is not a differing field gives 422 `validation-failed` naming `fields`. A restore
+        that would leave an ABB of the continuum level "industry" without a value of the industry
+        property gives 422 `INDUSTRY_REQUIRED`, also when the preview showed no warning (change
+        us-107-continuum-building-blocks).
       tags: [Entities]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write", "entity:restore"]}
       parameters:
@@ -12451,6 +12652,67 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/LineageModel' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/MetamodelForbidden' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /metamodel/continuum-model:
+    get:
+      operationId: getContinuumModel
+      summary: Continuum model of the instance (SCR-030)
+      description: |
+        Which metatypes, properties and values play the parts of the Enterprise Continuum
+        (change us-107-continuum-building-blocks), with the version as `ETag`. A part is null
+        while it is unset. Read only, not audited.
+      tags: [Metamodel]
+      x-oea-authorization: {"access": "permission", "anyOfPermissions": ["entity:read", "metamodel:write"]}
+      responses:
+        '200':
+          description: The continuum model
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContinuumModel' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    put:
+      operationId: updateContinuumModel
+      summary: Change the continuum model (SCR-030)
+      description: |
+        Sets the eleven parts. Needs `If-Match` with the version read (428 without, 412 when
+        stale). `abb` and `sbb` name existing element metatypes that differ, `refines`,
+        `implements`, `instanceOf` and `conformsTo` existing connection metatypes,
+        `continuumLevel` and `governanceStatus` enum property definitions, `industry` a string or
+        text property definition, `industryLevel` an enum value of the continuum level and
+        `prohibitedStatus` an enum value of the governance status (422 `validation-failed` with
+        `invalidFields` naming the part otherwise; a value part needs its property part). A
+        change raises the version and audits `metamodel.continuum-model-updated` with the changed
+        parts; a write that changes nothing keeps the version and audits nothing. In
+        `import-only` the answer is 403 `metamodel-locked`.
+      tags: [Metamodel]
+      x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
+      parameters:
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ContinuumModelWrite' }
+      responses:
+        '200':
+          description: Updated
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContinuumModel' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/MetamodelForbidden' }
@@ -14989,66 +15251,103 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '501': { $ref: '#/components/responses/NotImplemented' }
 
-  /admin/continuum:
+  /continuum/building-blocks:
     get:
-      operationId: getContinuumConfig
-      summary: Continuum configuration (SCR-034)
-      description: 'Returns the configuration of the Architecture Continuum. Not implemented yet. Requires entity:read or metamodel:write.'
+      operationId: listContinuumBuildingBlocks
+      summary: Building blocks of the Enterprise Continuum (SCR-034)
+      description: |
+        The active entities of the ABB and SBB metatypes of the continuum model (change
+        us-107-continuum-building-blocks) and their subtypes, sorted by name (ignoring case) and then ID, with
+        the continuum level, the refined ABB of an ABB, and the implemented ABBs (at most 20 and
+        their number) and the SBB governance status of an SBB. `kind` keeps one kind, `level` the
+        building blocks of one value of the continuum level (its ID) or `none` for those without
+        a readable level (422 naming `level` when the continuum level part is unset or the ID is
+        no value of it), `q` those whose name contains the text, ignoring case (0 to 100
+        characters, 400 above). `pageSize` is 1 to 200 (default 50), a `cursor` of another query
+        gives 400. A level or governance status the reader may not read (REQ-160) is left out
+        and marked restricted, and counts as empty for the filter; a read through an override
+        role is audited as `property-override-access` with the channel `continuum-library`.
+        Without the ABB and SBB parts the page is empty. Read only, current state only.
       tags: [Enterprise Continuum]
-      x-oea-authorization: {"access": "permission", "anyOfPermissions": ["entity:read", "metamodel:write"]}
-      x-oea-status: planned
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - name: kind
+          in: query
+          schema: { type: string, enum: [abb, sbb] }
+        - name: level
+          in: query
+          description: The ID of a value of the continuum level, or `none`
+          schema: { type: string, maxLength: 36 }
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 100 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+        - name: cursor
+          in: query
+          description: The `nextCursor` of the previous page of the same query
+          schema: { type: string, maxLength: 2000 }
       responses:
         '200':
-          description: Continuum level configuration
+          description: One page of building blocks
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  levels:
-                    type: array
-                    items:
-                      type: object
-                      properties:
-                        id:          { type: string, format: uuid }
-                        name:        { type: string }
-                        description: { type: string }
-                        sortOrder:   { type: integer }
+              schema: { $ref: '#/components/schemas/ContinuumBuildingBlockPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
-    put:
-      operationId: updateContinuumConfig
-      summary: Update continuum configuration (SCR-034)
-      description: 'Replaces the configuration of the Architecture Continuum. Not implemented yet. Requires metamodel:write.'
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    post:
+      operationId: createContinuumBuildingBlock
+      summary: Create a building block (SCR-034)
+      description: |
+        Creates an ABB with its refined ABB, or an SBB with its implemented ABBs, together with
+        the connections in one transaction (change us-107-continuum-building-blocks), with the
+        checks, rules and audit of the batch: name 1 to 255 characters and not blank,
+        description at most 2000, values against their definitions, mandatory properties
+        (`MANDATORY_MISSING`), the endpoints (`TARGET_NOT_ALLOWED`, `TARGET_NOT_FOUND` for a
+        deleted or unknown ABB) and the rules of the continuum (`INDUSTRY_REQUIRED`); the
+        entity and its connections are audited as `entity.created` with one batch ID. The
+        metatype is the `abb` or `sbb` part of the continuum model. A failed check answers 422
+        with `errors[].field` `name`, `description`, `properties[<propertyDefId>]`,
+        `refinesId` or `implementsIds[i]`; 422 naming `kind` when its part, or the connection
+        part a non-empty `refinesId` or `implementsIds` needs, is unset; `refinesId` of an SBB
+        and `implementsIds` of an ABB give 422 naming the field. A value of a `role-restricted`
+        property needs one of its write roles, a connection of a metatype that is the
+        `scopingConnectionType` of a property definition also `visibility-scope:assign`;
+        otherwise 403 (REQ-126, REQ-161). Nothing is stored on a failure.
       tags: [Enterprise Continuum]
-      x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
-      x-oea-status: planned
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              properties:
-                levels:
-                  type: array
-                  items:
-                    type: object
-                    properties:
-                      id:          { type: string, format: uuid }
-                      name:        { type: string }
-                      description: { type: string }
-                      sortOrder:   { type: integer }
+            schema: { $ref: '#/components/schemas/ContinuumBuildingBlockCreate' }
       responses:
-        '200':
-          description: Updated
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContinuumBuildingBlockCreated' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
-        '422': { $ref: '#/components/responses/ValidationFailed' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
+        '422':
+          description: A check failed (`errors[].field`, `errors[].code`), nothing was stored
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+                        items: { $ref: '#/components/schemas/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /admin/continuum/import:
     post:
@@ -17298,6 +17597,13 @@ paths:
         A connection restored directly needs both endpoints active (409
         `connection-not-restorable`, extension member `reason` `endpoint-deleted`).
 
+        A connection of the refines type of the continuum model, or a subtype, of the cascade
+        that would close a refinement cycle or give its source a second refined entity stays
+        deleted and is listed with the reason `refinement-cycle` or `refinement-not-unique`; the
+        connections of the cascade are checked in the order they were created. Such a connection
+        restored directly is rejected with 422 `REFINEMENT_CYCLE` or `REFINEMENT_NOT_UNIQUE`
+        (change us-107-continuum-building-blocks).
+
         `If-Match` with the version of the deleted entity is required: 428 without it, 412
         `stale-version` when it differs. Restoring a set that holds a connection of a type used
         as `scopingConnectionType` also needs `visibility-scope:assign` (REQ-161). The version
@@ -17329,6 +17635,18 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          description: A connection restored directly would close a refinement cycle or give its source a second refined entity (`errors[].code` `REFINEMENT_CYCLE` or `REFINEMENT_NOT_UNIQUE`); nothing changes
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+                        items: { $ref: '#/components/schemas/ValidationError' }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
@@ -17474,6 +17792,14 @@ paths:
         `skip-existing` never restore, and the external ID is never reused by a new entity. A
         restored set that holds a connection of a scoping type needs `visibility-scope:assign`
         (403). A connection item is restored only with active endpoints.
+
+        An entity of the ABB metatype of the continuum model whose continuum level is the
+        industry level needs a value of the industry property after every write (`INDUSTRY_REQUIRED`
+        naming `properties[<industry name>]`). A connection of the refines type of the continuum model
+        (or a subtype) is rejected with `REFINEMENT_CYCLE` when it closes a refinement cycle (the
+        message names it by entity names, at most 20) and with `REFINEMENT_NOT_UNIQUE` when its
+        source already refines another entity, on the target field (change
+        us-107-continuum-building-blocks).
       tags: [Entities – Write]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write"], "conditions": [{"when": "a connection of a type used as scopingConnectionType is written", "permissions": ["visibility-scope:assign"]}, {"when": "an upsert item names the external ID of a deleted entity", "permissions": ["entity:restore"]}]}
       parameters:
@@ -17532,6 +17858,11 @@ paths:
         run between elements: a connection at a connection that itself starts or ends at a
         connection is rejected with 422 `CONNECTION_DEPTH_EXCEEDED` naming the endpoint, whatever
         the endpoint lists of the connection metatype allow (ADR-010, US-064 AC4).
+
+        A connection of the refines type of the continuum model (or a subtype) is rejected with
+        422 `REFINEMENT_CYCLE` when it closes a refinement cycle (the message names it by entity
+        names, at most 20) and with 422 `REFINEMENT_NOT_UNIQUE` when its source already refines
+        another entity, both on `targetId` (change us-107-continuum-building-blocks).
       tags: [Entities – Write]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write"], "conditions": [{"when": "a connection of a type used as scopingConnectionType is written", "permissions": ["visibility-scope:assign"]}]}
       requestBody:
@@ -18680,7 +19011,7 @@ tags:
   - name: Metamodel Packages
     description: Starter packages and the import and export of metamodel packages (US-033, SCR-030)
   - name: Enterprise Continuum
-    description: Technical reference model, continuum configuration and conformance (planned)
+    description: Building block library of the Enterprise Continuum (SCR-034); technical reference model, continuum package import and conformance (planned)
   - name: System Settings
     description: Instance-wide system settings (planned, SCR-038)
   - name: Audit

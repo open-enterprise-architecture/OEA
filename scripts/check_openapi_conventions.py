@@ -69,8 +69,6 @@ STRING_LIMIT_BASELINE: dict[str, list[str]] = {
         "TRMEntryWrite.name",
         "TRMEntryWrite.notes",
         "TRMEntryWrite.version",
-        "op:updateContinuumConfig.levels[].description",
-        "op:updateContinuumConfig.levels[].name",
     ],
     "part of the metamodel package document, which the import validates and whose size the package "
     "limit bounds (ADR-026)": [
@@ -109,6 +107,8 @@ STRING_LIMIT_BASELINE: dict[str, list[str]] = {
         "AuthProviderWrite.name",
         "AuthProviderWrite.scopes",
         "CatalogSort.column",
+        "ContinuumBuildingBlockCreate.description",
+        "ContinuumBuildingBlockCreate.name",
         "ConnectionWrite.externalId",
         "ConnectionWrite.sourceExternalId",
         "ConnectionWrite.targetExternalId",

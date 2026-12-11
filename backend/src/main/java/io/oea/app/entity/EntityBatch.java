@@ -60,9 +60,13 @@ public class EntityBatch {
 
 	private final PermissionResolver permissions;
 
+	private final ContinuumRules continuumRules;
+
 	public EntityBatch(MetatypeRuleStore ruleStore, MetatypeStore metatypes, EntityStore store, EntityWriter writer, Clock clock,
 			EntityBatchProperties properties, PlatformTransactionManager transactionManager, PropertyWriteAccess writeAccess,
-			EntityBlocks blocks, EntityUndeletion undeletion, PermissionResolver permissions) {
+			EntityBlocks blocks, EntityUndeletion undeletion, PermissionResolver permissions,
+			ContinuumRules continuumRules) {
+		this.continuumRules = continuumRules;
 		this.undeletion = undeletion;
 		this.permissions = permissions;
 		this.blocks = blocks;
@@ -295,9 +299,105 @@ public class EntityBatch {
 		}
 		List<ItemResult> results = new ArrayList<>();
 		for (int i = 0; i < inputs.size(); i++) {
+			if (i > 0) {
+				// the earlier connections of this save are written now: a refinement may close a cycle with them
+				int index = i;
+				refinementViolation(rules, inputs.get(i).entity().metatypeId(), prepared.get(i).endpoints())
+					.ifPresent((violation) -> {
+						throw new AtomicBatchFailedException(List.of(new Issue("connections[" + index + "].targetId",
+								violation.code(), violation.message())));
+					});
+			}
 			results.add(writeConnection(principal, inputs.get(i), prepared.get(i), context));
 		}
 		return new Result(context.batchId(), results);
+	}
+
+	/** A connection of {@link #createWithConnections} from the new entity to the entity {@code targetId}. */
+	public record NewConnection(UUID metatypeId, int targetId) {
+	}
+
+	/** The new entity and its connections, in the order of the request. */
+	public record CreatedWithConnections(int entityId, int version, List<Integer> connectionIds) {
+	}
+
+	/**
+	 * Creates one entity and the connections from it in the transaction of the caller, with one batch
+	 * ID (design D9 of us-107-continuum-building-blocks): the checks, rules and audit of an atomic batch.
+	 * A mandatory property without value is an error. The targets must be active; the connection
+	 * metatype must allow the entity as source and the target as target, and the refinement rules of
+	 * the continuum apply. Nothing is written when a check fails.
+	 *
+	 * @throws IllegalTransactionStateException without a surrounding transaction
+	 * @throws AtomicBatchFailedException with the issues, paths {@code name}, {@code properties[i]...} and
+	 *     {@code connections[i].targetId}
+	 * @throws io.oea.app.security.PermissionDeniedException for a restricted property the principal may not write
+	 */
+	public CreatedWithConnections createWithConnections(OeaPrincipal principal, EntityInput input,
+			List<NewConnection> connections, AuditEvent.Agent agent) {
+		if (!TransactionSynchronizationManager.isActualTransactionActive()) {
+			throw new IllegalTransactionStateException("The entity is created in the transaction of the caller.");
+		}
+		PropertyAccess.Snapshot access = this.writeAccess.require(principal, List.of(input));
+		MetatypeRules rules = MetatypeRules.load(this.ruleStore, LocalDate.now(this.clock))
+			.forWriter(PropertyWriteAccess.writer(access));
+		EntityWriter.WriteContext context = new EntityWriter.WriteContext(UUID.randomUUID(), agent);
+		List<Issue> errors = new ArrayList<>();
+		EntityValidator.Checked entity = EntityValidator.check(input, rules, null, Map.of(), this.store::isActive, false,
+				EntityValidator.Necessity.ENFORCE);
+		errors.addAll(entity.errors());
+		List<EntityValidator.Checked> checkedConnections = new ArrayList<>();
+		for (int i = 0; i < connections.size(); i++) {
+			NewConnection connection = connections.get(i);
+			String path = "connections[" + i + "]";
+			MetatypeRules.Metatype metatype = rules.metatype(connection.metatypeId());
+			EntityStore.Endpoint target = this.store.endpoint(connection.targetId()).filter((found) -> !found.deleted())
+				.orElse(null);
+			if (metatype == null || !metatype.connection()) {
+				errors.add(new Issue(path + ".connectionMetatypeId", "METATYPE_NOT_CONNECTION",
+						"The metatype is not a connection type."));
+				checkedConnections.add(null);
+				continue;
+			}
+			if (target == null) {
+				errors.add(new Issue(path + ".targetId", "TARGET_NOT_FOUND", "No active entity is the target."));
+				checkedConnections.add(null);
+				continue;
+			}
+			if (!rules.allows(metatype, true, input.metatypeId())) {
+				errors.add(new Issue(path + ".sourceId", "SOURCE_NOT_ALLOWED",
+						"The connection type does not allow this source."));
+			}
+			if (!rules.allows(metatype, false, target.metatypeId())) {
+				errors.add(new Issue(path + ".targetId", "TARGET_NOT_ALLOWED",
+						"The connection type does not allow this target."));
+			}
+			String name = input.name() + " → " + target.name();
+			EntityValidator.Checked checked = EntityValidator.check(
+					new EntityInput((name.length() > EntityValidator.NAME_MAX_LENGTH)
+							? name.substring(0, EntityValidator.NAME_MAX_LENGTH) : name, connection.metatypeId(), null,
+							null, null, null, null, List.of()),
+					rules, null, Map.of(), this.store::isActive, true, EntityValidator.Necessity.ENFORCE);
+			checked.errors().forEach((issue) -> errors.add(issue.within(path)));
+			checkedConnections.add(checked);
+		}
+		if (!errors.isEmpty()) {
+			throw new AtomicBatchFailedException(errors);
+		}
+		EntityWriter.Written written = this.writer.write(principal, entity, null, Map.of(), context);
+		List<Integer> ids = new ArrayList<>();
+		for (int i = 0; i < connections.size(); i++) {
+			NewConnection connection = connections.get(i);
+			int index = i;
+			this.continuumRules.check(rules, connection.metatypeId(), written.entityId(), connection.targetId())
+				.ifPresent((violation) -> {
+					throw new AtomicBatchFailedException(List.of(new Issue("connections[" + index + "].targetId",
+							violation.code(), violation.message())));
+				});
+			ids.add(this.writer.write(principal, checkedConnections.get(i), null, Map.of(), context,
+					new EntityWriter.Endpoints(written.entityId(), connection.targetId())).entityId());
+		}
+		return new CreatedWithConnections(written.entityId(), written.version(), List.copyOf(ids));
 	}
 
 	/**
@@ -771,6 +871,13 @@ public class EntityBatch {
 						"The source and target of an existing connection cannot change."));
 			}
 		}
+		if (errors.isEmpty() && metatype != null && metatype.connection() && source != null && target != null
+				&& source.id() != null && target.id() != null && (existing == null || restore)) {
+			// the refinement rules of the continuum (us-107-continuum-building-blocks D4)
+			this.continuumRules.check(rules, metatype.id(), source.id(), target.id())
+				.ifPresent((violation) -> errors.add(new Issue(endpointField("target", input.targetId()),
+						violation.code(), violation.message())));
+		}
 		EntityInput entity = input.entity();
 		if (entity.name() == null || entity.name().isBlank()) {
 			// a connection without a name is named after its endpoints (us-036-connection-metatypes D4)
@@ -801,6 +908,12 @@ public class EntityBatch {
 			existing = this.store.find(existing.id()).orElseThrow();
 		}
 		return new PreparedConnection(new Prepared(index, existing, stored, checked, null, restore), endpoints, null);
+	}
+
+	private java.util.Optional<ContinuumRules.Violation> refinementViolation(MetatypeRules rules, UUID metatypeId,
+			EntityWriter.Endpoints endpoints) {
+		return (endpoints == null) ? java.util.Optional.empty()
+				: this.continuumRules.check(rules, metatypeId, endpoints.sourceId(), endpoints.targetId());
 	}
 
 	/** Finds an endpoint by ID or external ID, also among the pending entities of an atomic batch. */

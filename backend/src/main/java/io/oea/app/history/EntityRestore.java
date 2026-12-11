@@ -216,6 +216,10 @@ public class EntityRestore {
 		if (plan.restorable().isEmpty()) {
 			throw new NothingToRestoreException();
 		}
+		if (!plan.checked().valid()) {
+			// an ABB on the industry level would be left without an industry (us-107-continuum-building-blocks D4)
+			throw new io.oea.app.entity.AtomicBatchFailedException(plan.checked().errors());
+		}
 		EntityWriter.Written written = this.writer.write(principal, plan.checked(), entity, plan.current(),
 				EntityWriter.WriteContext.restore(targetVersion, given,
 						(fields != null) ? List.copyOf(plan.restorable()) : null));
@@ -339,7 +343,8 @@ public class EntityRestore {
 				restorable.contains("isLogical") ? logical : entity.logical(), null, null, inputs);
 		EntityValidator.Checked checked = EntityValidator.check(input, rules, entity, current, this.entities::isActive,
 				metatype.connection(), EntityValidator.Necessity.WARN);
-		if (!checked.valid()) {
+		// only the industry rule of the continuum can reject the state of a version; restore() answers it with 422
+		if (checked.errors().stream().anyMatch((issue) -> !"INDUSTRY_REQUIRED".equals(issue.code()))) {
 			throw new IllegalStateException("restore input is not valid: " + checked.errors());
 		}
 

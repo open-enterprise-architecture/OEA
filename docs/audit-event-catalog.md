@@ -622,6 +622,17 @@ The lineage model, which entity type plays the data object and which connection 
 | Target | `lineage-model`, ID `1` |
 | Details | `parts`: per changed part (`dataObject`, `dataFlow`, `carriesData`, `dataInput`, `dataOutput`) the old and the new metatype ID (`old`, `new`; empty when unset), the new `version`; by a package import also `cause` (`package-import`) and `packageId` |
 
+### `metamodel.continuum-model-updated`
+
+The continuum model, which entity types play the Architecture and Solution Building Block, which connection types play refines, implements, instance of and conforms to, which properties play the continuum level, the industry and the SBB governance status and which values mean the industry level and a prohibited SBB, was changed, or a package import filled its unset parts ([US-107](../requirements/user-stories/US-107-create-refine-abb.md), [US-108](../requirements/user-stories/US-108-manage-sbb-governance.md); change us-107-continuum-building-blocks D2, D3). A write that changes nothing and a rejected write write no event.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `change` / `info` / `success` |
+| Actor | the metamodel administrator, or the principal of the package import |
+| Target | `continuum-model`, ID `1` |
+| Details | `parts`: per changed part (`abb`, `sbb`, `refines`, `implements`, `instanceOf`, `conformsTo`, `continuumLevel`, `industryLevel`, `industry`, `governanceStatus`, `prohibitedStatus`) the old and the new ID of the metatype, property definition or enum value (`old`, `new`; empty when unset), the new `version`; by a package import also `cause` (`package-import`) and `packageId`. One event per import lists all parts it filled |
+
 ### `metamodel.category-created` / `metamodel.category-updated` / `metamodel.category-deleted`
 
 An organization property category was created, changed or deleted.

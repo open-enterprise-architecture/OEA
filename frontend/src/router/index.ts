@@ -10,6 +10,7 @@ import DiagramsPage from '../features/diagram/pages/DiagramsPage.vue'
 import DocumentationConflictsPage from '../features/documentation/pages/DocumentationConflictsPage.vue'
 import EntityDocumentationPage from '../features/documentation/pages/EntityDocumentationPage.vue'
 import EntityHistoryPage from '../features/entity/pages/EntityHistoryPage.vue'
+import ContinuumLibraryPage from '../features/continuum/pages/ContinuumLibraryPage.vue'
 import ChangePasswordPage from '../features/identity/pages/ChangePasswordPage.vue'
 import LineagePage from '../features/lineage/pages/LineagePage.vue'
 import LoginPage from '../features/identity/pages/LoginPage.vue'
@@ -100,6 +101,8 @@ export const router = createRouter({
     { path: '/solutions/:id/documentation-conflicts', name: 'documentation-conflicts', component: DocumentationConflictsPage, props: true },
     // the data lineage of a data object or a system (SCR-023, us-066-lineage-view)
     { path: '/lineage', name: 'lineage', component: LineagePage },
+    // the library of the Enterprise Continuum: ABB and SBB by continuum level (SCR-034, us-107-continuum-building-blocks)
+    { path: '/continuum', name: 'continuum', component: ContinuumLibraryPage },
     // the deleted entities with their restore (SCR-068, s17-deleted-entities)
     { path: '/entities/deleted', name: 'deleted-entities', component: DeletedEntitiesPage },
   ],

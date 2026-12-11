@@ -71,6 +71,7 @@ const chapters: Chapter[] = [
       { path: 'entity-details', title: { en: 'Entity details', de: 'Entitätsdetails' } },
       { path: 'entity-documentation', title: { en: 'Documenting entities', de: 'Entitäten dokumentieren' } },
       { path: 'data-lineage', title: { en: 'Data lineage', de: 'Datenherkunft' } },
+      { path: 'continuum', title: { en: 'Enterprise Continuum', de: 'Enterprise Continuum' } },
       { path: 'deleted-entities', title: { en: 'Deleted entities', de: 'Gelöschte Entitäten' } },
       { path: 'entities-batch', title: { en: 'Writing entities in batch', de: 'Entitäten im Batch schreiben' } },
     ],

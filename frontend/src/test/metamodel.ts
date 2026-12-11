@@ -46,6 +46,9 @@ export const IDS = {
   zone: 'a0000000-0000-4000-8000-000000000003',
   cloudZone: 'a0000000-0000-4000-8000-000000000004',
   dataFlow: 'a0000000-0000-4000-8000-000000000005',
+  governance: 'fd000000-0000-4000-8000-000000000003',
+  approved: 'e0000000-0000-4000-8000-000000000011',
+  prohibited: 'e0000000-0000-4000-8000-000000000012',
   layerBusiness: 'f1000000-0000-4000-8000-000000000001',
   layerApplication: 'f1000000-0000-4000-8000-000000000002',
   layerTechnology: 'f1000000-0000-4000-8000-000000000003',
@@ -121,6 +124,10 @@ export interface MetamodelApiOptions {
   organization?: Partial<Record<'orgUnit' | 'role' | 'person' | 'belongsTo' | 'performsRole' | 'responsible', string>>
   /** The parts of the lineage model that are set at the start, by metatype ID (us-065-lineage-model-and-query); default none. */
   lineage?: Partial<Record<'dataObject' | 'dataFlow' | 'carriesData' | 'dataInput' | 'dataOutput', string>>
+  /** The parts of the continuum model that are set at the start, by ID of the metatype, property or value (us-107-continuum-building-blocks); default none. */
+  continuum?: Partial<Record<'abb' | 'sbb' | 'refines' | 'implements' | 'instanceOf' | 'conformsTo' | 'continuumLevel' | 'industryLevel' | 'industry' | 'governanceStatus' | 'prohibitedStatus', string>>
+  /** Adds the enum property "Governance" with the values approved and prohibited, a second enum property for the continuum model. */
+  governanceProperty?: boolean
   /** Entities without a value that a new mandatory mapping marks. */
   unmarkedEntities?: number
   /** Answers every request after the given path with an error, for failure states. */
@@ -454,6 +461,23 @@ export function metamodelApi(options: MetamodelApiOptions = {}): MetamodelApi {
   const organization: Record<string, string> = { ...(options.organization ?? {}) }
   let organizationVersion = 1
   const ORG_PARTS = ['orgUnit', 'role', 'person', 'belongsTo', 'performsRole', 'responsible'] as const
+  if (options.governanceProperty) {
+    state.properties.push({
+      id: IDS.governance,
+      name: 'Governance',
+      dataType: 'enum',
+      scope: 'organization',
+      sqlColumnName: 'governance',
+      version: 1,
+      enumValues: [
+        { id: IDS.approved, value: 'approved', sortOrder: 0 },
+        { id: IDS.prohibited, value: 'prohibited', sortOrder: 1 },
+      ],
+    })
+  }
+  const continuum: Record<string, string> = { ...(options.continuum ?? {}) }
+  let continuumVersion = 1
+  const CONTINUUM_PARTS = ['abb', 'sbb', 'refines', 'implements', 'instanceOf', 'conformsTo', 'continuumLevel', 'industryLevel', 'industry', 'governanceStatus', 'prohibitedStatus'] as const
   const lineage: Record<string, string> = { ...(options.lineage ?? {}) }
   let lineageVersion = 1
   const LINEAGE_PARTS = ['dataObject', 'dataFlow', 'carriesData', 'dataInput', 'dataOutput'] as const
@@ -759,6 +783,48 @@ export function metamodelApi(options: MetamodelApiOptions = {}): MetamodelApi {
       }
       lineageVersion += 1
       return json(view(), 200, lineageVersion)
+    }
+
+    // the continuum model of the instance (us-107-continuum-building-blocks): one setting with a version
+    if (kind === 'continuum-model') {
+      const metatypeName = (id: string | undefined) => (id ? (state.metatypes.find((metatype) => metatype.id === id)?.name ?? null) : null)
+      const propertyName = (id: string | undefined) => (id ? (state.properties.find((property) => property.id === id)?.name ?? null) : null)
+      const valueName = (id: string | undefined) => (id ? (state.properties.flatMap((property) => property.enumValues ?? []).find((value) => value.id === id)?.value ?? null) : null)
+      const view = () => ({
+        abb: { metatypeId: continuum.abb ?? null, metatypeName: metatypeName(continuum.abb) },
+        sbb: { metatypeId: continuum.sbb ?? null, metatypeName: metatypeName(continuum.sbb) },
+        refines: { metatypeId: continuum.refines ?? null, metatypeName: metatypeName(continuum.refines) },
+        implements: { metatypeId: continuum.implements ?? null, metatypeName: metatypeName(continuum.implements) },
+        instanceOf: { metatypeId: continuum.instanceOf ?? null, metatypeName: metatypeName(continuum.instanceOf) },
+        conformsTo: { metatypeId: continuum.conformsTo ?? null, metatypeName: metatypeName(continuum.conformsTo) },
+        continuumLevel: { propertyDefId: continuum.continuumLevel ?? null, propertyName: propertyName(continuum.continuumLevel) },
+        industryLevel: { enumValueId: continuum.industryLevel ?? null, value: valueName(continuum.industryLevel) },
+        industry: { propertyDefId: continuum.industry ?? null, propertyName: propertyName(continuum.industry) },
+        governanceStatus: { propertyDefId: continuum.governanceStatus ?? null, propertyName: propertyName(continuum.governanceStatus) },
+        prohibitedStatus: { enumValueId: continuum.prohibitedStatus ?? null, value: valueName(continuum.prohibitedStatus) },
+        version: continuumVersion,
+      })
+      if (method === 'GET') return json(view(), 200, continuumVersion)
+      if (ifMatch !== `"${continuumVersion}"`) return problem(412, 'stale-version', { currentVersion: continuumVersion })
+      const requested = (part: string) => body?.[part] as string | null | undefined
+      const invalid = CONTINUUM_PARTS.filter((part) => {
+        const id = requested(part)
+        if (!id) return false
+        if (part === 'abb' || part === 'sbb') return state.metatypes.find((metatype) => metatype.id === id)?.isConnection !== false
+        if (part === 'refines' || part === 'implements' || part === 'instanceOf' || part === 'conformsTo') return state.metatypes.find((metatype) => metatype.id === id)?.isConnection !== true
+        if (part === 'continuumLevel' || part === 'governanceStatus') return state.properties.find((property) => property.id === id)?.dataType !== 'enum'
+        if (part === 'industry') return !['string', 'text'].includes(state.properties.find((property) => property.id === id)?.dataType ?? '')
+        const owner = requested(part === 'industryLevel' ? 'continuumLevel' : 'governanceStatus')
+        return !owner || !state.properties.find((property) => property.id === owner)?.enumValues?.some((value) => value.id === id)
+      })
+      if (invalid.length > 0) return problem(422, 'validation-failed', { invalidFields: invalid })
+      for (const part of CONTINUUM_PARTS) {
+        const id = requested(part)
+        if (id) continuum[part] = id
+        else delete continuum[part]
+      }
+      continuumVersion += 1
+      return json(view(), 200, continuumVersion)
     }
 
     // the starter packages shipped with OEA, sorted by identifier as the API does (us-074-bpmn-process-diagrams)

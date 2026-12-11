@@ -80,6 +80,7 @@ async function logOut() {
         <RouterLink v-if="canSeeTree" to="/dashboards" data-testid="header-dashboards">{{ t('dashboards.title') }}</RouterLink>
         <RouterLink v-if="canSeeTree" to="/diagrams" data-testid="header-diagrams">{{ t('diagrams.title') }}</RouterLink>
         <RouterLink v-if="canSeeTree" to="/lineage" data-testid="header-lineage">{{ t('lineage.title') }}</RouterLink>
+        <RouterLink v-if="canSeeTree" to="/continuum" data-testid="header-continuum">{{ t('continuum.title') }}</RouterLink>
         <RouterLink v-if="canRestore" to="/entities/deleted" data-testid="header-deleted">{{ t('deletedEntities.title') }}</RouterLink>
         <RouterLink v-if="canSeeTree" to="/solutions" data-testid="header-solutions">{{ t('solutions.title') }}</RouterLink>
         <RouterLink v-if="canSeePlateaus" to="/plateaus" data-testid="header-plateaus">{{ t('plateaus.title') }}</RouterLink>

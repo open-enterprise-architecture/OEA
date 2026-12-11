@@ -55,6 +55,7 @@ import io.oea.app.metamodel.MetamodelConfigurations;
 import io.oea.app.metamodel.MetamodelLabels;
 import io.oea.app.metamodel.MetatypeCatalog;
 import io.oea.app.metamodel.MetatypeEditing;
+import io.oea.app.metamodel.ContinuumModels;
 import io.oea.app.metamodel.LineageModels;
 import io.oea.app.metamodel.OrganizationModels;
 import io.oea.app.metamodel.PropertyDefinitions;
@@ -115,16 +116,19 @@ public class MetamodelController implements MetamodelApi {
 
 	private final LineageModels lineageModels;
 
+	private final ContinuumModels continuumModels;
+
 	private final DocumentCollections documentCollections;
 
 	public MetamodelController(MetatypeCatalog catalog, MetatypeEditing metatypes, PropertyDefinitions properties,
 			PropertyMappings mappings, ReimportPolicies policies, MetamodelLabels labels,
 			AllowedConnections allowedConnections, MetamodelConfigurations configurations, MetamodelChanges changes,
 			ParallelChangeSettings parallelChanges, MentionSettings mentionSettings, ArchitectureLayers layers, OrganizationModels organizationModels,
-			LineageModels lineageModels, DocumentCollections documentCollections) {
+			LineageModels lineageModels, ContinuumModels continuumModels, DocumentCollections documentCollections) {
 		this.documentCollections = documentCollections;
 		this.organizationModels = organizationModels;
 		this.lineageModels = lineageModels;
+		this.continuumModels = continuumModels;
 		this.layers = layers;
 		this.parallelChanges = parallelChanges;
 		this.mentionSettings = mentionSettings;
@@ -247,6 +251,52 @@ public class MetamodelController implements MetamodelApi {
 
 	private static io.oea.api.generated.model.LineageModelPart linePart(UUID id, String name) {
 		return new io.oea.api.generated.model.LineageModelPart(id).metatypeName(name);
+	}
+
+	@Override
+	public ResponseEntity<io.oea.api.generated.model.ContinuumModel> getContinuumModel() {
+		return continuumModel(this.continuumModels.get());
+	}
+
+	@Override
+	@ContractViolationResponse(status = 422, title = "Invalid continuum model", detail = "Some fields are invalid.")
+	public ResponseEntity<io.oea.api.generated.model.ContinuumModel> updateContinuumModel(String ifMatch,
+			io.oea.api.generated.model.ContinuumModelWrite write) {
+		return continuumModel(this.continuumModels.update(principal(),
+				new ContinuumModels.Parts(write.getAbb(), write.getSbb(), write.getRefines(), write.getImplements(),
+						write.getInstanceOf(), write.getConformsTo(), write.getContinuumLevel(),
+						write.getIndustryLevel(), write.getIndustry(), write.getGovernanceStatus(),
+						write.getProhibitedStatus()),
+				IfMatch.expectedVersion(ifMatch)));
+	}
+
+	private static ResponseEntity<io.oea.api.generated.model.ContinuumModel> continuumModel(
+			ContinuumModels.View view) {
+		ContinuumModels.Parts parts = view.parts();
+		ContinuumModels.Names names = view.names();
+		io.oea.api.generated.model.ContinuumModel body = new io.oea.api.generated.model.ContinuumModel(
+				metatypePart(parts.abb(), names.abb()), metatypePart(parts.sbb(), names.sbb()),
+				metatypePart(parts.refines(), names.refines()),
+				metatypePart(parts.implementsType(), names.implementsType()),
+				metatypePart(parts.instanceOf(), names.instanceOf()),
+				metatypePart(parts.conformsTo(), names.conformsTo()),
+				propertyPart(parts.continuumLevel(), names.continuumLevel()),
+				valuePart(parts.industryLevel(), names.industryLevel()), propertyPart(parts.industry(), names.industry()),
+				propertyPart(parts.governanceStatus(), names.governanceStatus()),
+				valuePart(parts.prohibitedStatus(), names.prohibitedStatus()), view.version());
+		return ResponseEntity.ok().eTag(etag(view.version())).body(body);
+	}
+
+	private static io.oea.api.generated.model.ContinuumModelMetatypePart metatypePart(UUID id, String name) {
+		return new io.oea.api.generated.model.ContinuumModelMetatypePart(id).metatypeName(name);
+	}
+
+	private static io.oea.api.generated.model.ContinuumModelPropertyPart propertyPart(UUID id, String name) {
+		return new io.oea.api.generated.model.ContinuumModelPropertyPart(id).propertyName(name);
+	}
+
+	private static io.oea.api.generated.model.ContinuumModelValuePart valuePart(UUID id, String value) {
+		return new io.oea.api.generated.model.ContinuumModelValuePart(id).value(value);
 	}
 
 	@Override

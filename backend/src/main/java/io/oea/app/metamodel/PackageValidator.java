@@ -186,6 +186,7 @@ public final class PackageValidator {
 		viewpoints(definition);
 		organizationModel(definition);
 		lineageModel(definition);
+		continuumModel(definition);
 	}
 
 	/** Each part of the organization model names a metatype of the package of the right kind. */
@@ -215,6 +216,50 @@ public final class PackageValidator {
 				.anyMatch((metatype) -> metatype.id().equals(id) && metatype.connection() == part.connection());
 			require(found, "/lineageModel/" + part.field(), "The part " + part.field() + " must name a "
 					+ (part.connection() ? "connection" : "element") + " metatype of the package.");
+		}
+	}
+
+	/**
+	 * Each part of the continuum model names an element of the package of the right kind: a metatype,
+	 * a property definition of the right data type, or an enum value of the package property of its
+	 * property part (us-107-continuum-building-blocks D3).
+	 */
+	private static void continuumModel(PackageDefinition definition) {
+		for (ContinuumModels.Part part : ContinuumModels.Part.values()) {
+			UUID id = part.of(definition.continuumModel());
+			if (id == null) {
+				continue;
+			}
+			String pointer = "/continuumModel/" + part.field();
+			boolean found = switch (part.kind()) {
+				case ELEMENT_METATYPE, CONNECTION_METATYPE -> definition.metatypes()
+					.stream()
+					.anyMatch((metatype) -> metatype.id().equals(id)
+							&& metatype.connection() == (part.kind() == ContinuumModels.Kind.CONNECTION_METATYPE));
+				case ENUM_PROPERTY -> definition.properties()
+					.stream()
+					.anyMatch((property) -> property.id().equals(id) && "enum".equals(property.dataType()));
+				case TEXT_PROPERTY -> definition.properties()
+					.stream()
+					.anyMatch((property) -> property.id().equals(id)
+							&& ("string".equals(property.dataType()) || "text".equals(property.dataType())));
+				case ENUM_VALUE -> {
+					UUID property = part.property().of(definition.continuumModel());
+					yield property != null && definition.properties()
+						.stream()
+						.filter((candidate) -> candidate.id().equals(property))
+						.anyMatch((candidate) -> candidate.enumValues()
+							.stream()
+							.anyMatch((value) -> id.equals(value.id())));
+				}
+			};
+			require(found, pointer, "The part " + part.field() + " must name " + switch (part.kind()) {
+				case ELEMENT_METATYPE -> "an element metatype";
+				case CONNECTION_METATYPE -> "a connection metatype";
+				case ENUM_PROPERTY -> "an enum property";
+				case TEXT_PROPERTY -> "a string or text property";
+				case ENUM_VALUE -> "a value of the property of " + part.property().field();
+			} + " of the package.");
 		}
 	}
 

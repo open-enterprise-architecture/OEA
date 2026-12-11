@@ -22,6 +22,7 @@ Die Kopfzeile läuft oben über jede Seite. Welche Einträge sie zeigt, hängt v
 | *Dashboards* | die [Dashboards](./dashboards) | `entity:read` |
 | *Diagramme* | die [Diagramme](./diagrams) | `entity:read` |
 | *Datenherkunft* | die [Datenherkunft](./data-lineage) | `entity:read` |
+| *Enterprise Continuum* | das [Enterprise Continuum](./continuum), die Bibliothek der Bausteine | `entity:read` |
 | *Gelöschte Entitäten* | die [gelöschten Entitäten](./deleted-entities) | `entity:restore` |
 | *Lösungen* | die [Lösungen](./solutions) | `entity:read` |
 | *Plateaus* | die [Plateaus](./plateaus) | `plateau:write`, `plateau:go-live` oder `solution:write` |

@@ -2148,6 +2148,29 @@ package "Settings" #F1F8E9 {
     + updated_by               : BIGINT     {FK→persons.id}
   }
 
+  ' The continuum model (V66, change us-107-continuum-building-blocks D2): which metatypes, properties and enum values play the parts of the Enterprise Continuum; one row.
+  class continuum_model <<Table>> #DCEDC8 {
+    + id                            : SMALLINT   {PK}
+    .. CHECK (id = 1): exactly one row, inserted by the migration; the runtime role may only update it ..
+    --
+    + abb_metatype_id               : UUID       {FK→metatypes.id ON DELETE SET NULL}
+    + sbb_metatype_id               : UUID       {FK→metatypes.id ON DELETE SET NULL}
+    + refines_metatype_id           : UUID       {FK→metatypes.id ON DELETE SET NULL}
+    + implements_metatype_id        : UUID       {FK→metatypes.id ON DELETE SET NULL}
+    + instance_of_metatype_id       : UUID       {FK→metatypes.id ON DELETE SET NULL}
+    + conforms_to_metatype_id       : UUID       {FK→metatypes.id ON DELETE SET NULL}
+    .. NULL = unset; the first two are element metatypes, the others connection metatypes ..
+    + continuum_level_property_id   : UUID       {FK→property_definitions.id ON DELETE SET NULL}
+    + industry_level_value_id       : UUID       {FK→property_enum_values.id ON DELETE SET NULL}
+    + industry_property_id          : UUID       {FK→property_definitions.id ON DELETE SET NULL}
+    + governance_status_property_id : UUID       {FK→property_definitions.id ON DELETE SET NULL}
+    + prohibited_status_value_id    : UUID       {FK→property_enum_values.id ON DELETE SET NULL}
+    .. a package import fills only the unset parts; audited metamodel.continuum-model-updated ..
+    + version                       : INTEGER    {NN} DEFAULT 1
+    + updated_at                    : TIMESTAMPTZ
+    + updated_by                    : BIGINT     {FK→persons.id}
+  }
+
   ' The account mapping (V53, change us-075-lane-assignments D5): the property whose value links accounts to person elements; one row.
   class person_link_mapping <<Table>> #DCEDC8 {
     + id                : SMALLINT   {PK}
@@ -2734,6 +2757,9 @@ persons "0..1" --o| "0..1" entities                         : mapped_entity_id (
 organization_model "0..*" }o--o| "0..1" metatypes              : the six parts (V53, ON DELETE SET NULL)
 person_link_mapping "0..*" }o--o| "0..1" property_definitions   : property_def_id (V53)
 lineage_model "0..*" }o--o| "0..1" metatypes                 : the five parts (V54, ON DELETE SET NULL)
+continuum_model "0..*" }o--o| "0..1" metatypes              : the six metatype parts (V66, ON DELETE SET NULL)
+continuum_model "0..*" }o--o| "0..1" property_definitions   : the three property parts (V66)
+continuum_model "0..*" }o--o| "0..1" property_enum_values    : the two value parts (V66)
 authorization_roles "1" --o{ "0..*" property_visibility_roles : read/write role (DM-9)
 authorization_roles "1" --o{ "0..*" history_visibility_settings : history visibility (US-098)
 metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-098)
@@ -3003,6 +3029,13 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   text; base_version may be NULL with a base text. solution_document_removed_chapters gets a key, the base text
 '   and inherited. A plateau go-live applies the documents in order against the state at their turn, by text.
 '   Reason: US-071, US-159, REQ-206, UC-09; owner decisions 2026-12-05 and 2026-12-06.
+' 2026-12-11 (us-107-continuum-building-blocks):
+'   V66: continuum_model (one row: the metatypes that play ABB, SBB, refines, implements, instance-of and
+'   conforms-to, the properties for the continuum level, the industry and the SBB governance status and the
+'   enum values for the industry level and prohibited; each part nullable, ON DELETE SET NULL). ABB and SBB are
+'   entities of the metatypes of oea-starter-continuum, their attributes property definitions, refines, implements,
+'   instance of and conforms to connection types (entity_connections rows). Reason: US-107, US-108, REQ-107,
+'   REQ-108, ADR-002; owner decisions 2026-12-07 and 2026-12-10.
 ' ─────────────────────────────────────────────────────
 
 @enduml

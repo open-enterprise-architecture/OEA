@@ -69,6 +69,16 @@ Das Paket `oea-starter-organization` (*Organisationsmodell*) benennt, wer ausfü
 
 Das Paket lässt sich allein oder neben den anderen Paketen importieren. Ein eigenes Paket kann die Teile genauso mit `organizationModel` füllen: je Teil die ID eines Entitätstyps des Pakets (*orgUnit*, *role*, *person*) oder eines Verbindungstyps (*belongsTo*, *performsRole*, *responsible*); ein anderer Typ oder einer der falschen Art antwortet mit `422` und nennt `/organizationModel/<Teil>`.
 
+## Das Continuum-Starterpaket {#continuum-package}
+
+Das Paket `oea-starter-continuum` 1.0.0 (*Enterprise Continuum building blocks*) bringt die Typen des [Enterprise Continuum](../usage/continuum) und keinen Baustein:
+
+- die Entitätstypen *Architecture Building Block* (ABB) und *Solution Building Block* (SBB) mit der Kategorie *Continuum* und diesen Eigenschaften: *Continuum Level* (*foundation*, *common-systems*, *industry*, *organization*), *Industry* (bis zu 100 Zeichen), *Maturity Level* (*experimental*, *emerging*, *established*, *industry-standard*), *ABB Governance Status* (*proposed*, *approved*, *deprecated*), *SBB Governance Status* (*approved*, *acceptable*, *deprecated*, *prohibited*), *Specifications* (bis zu 10000), *Vendor* (bis zu 255), *Product Version* (bis zu 100) und *Evaluation Notes* (bis zu 3000). Ein ABB braucht *Continuum Level*, *Maturity Level* und *ABB Governance Status*, und *Industry*, wenn die Ebene *industry* ist; ein SBB braucht *SBB Governance Status*;
+- die Verbindungstypen *Refines* (ABB zu ABB), *Implements* (SBB zu ABB), *Instance Of* (von jedem Entitätstyp zu einem SBB) und *Conforms To* (von jedem Entitätstyp zu einem ABB);
+- englische und deutsche Labels, den systemdefinierten Viewpoint *Enterprise Continuum* (ArchiMate, ABB und SBB als Kästen, *Refines* als Spezialisierung, *Implements* als Realisierung) und den Abschnitt `continuumModel`, der das [Continuum-Modell](./metamodel-editing#continuum-model) füllt: Der Import setzt die elf Teile, die noch nicht gesetzt sind, und überschreibt nie einen gesetzten. Das Importergebnis listet sie in `continuumModelFilled`, und ein Audit-Ereignis `metamodel.continuum-model-updated` mit `cause: package-import` hält sie fest.
+
+Das Paket lässt sich allein oder neben den anderen Paketen importieren. Der Name *Industry* und die der anderen Eigenschaften müssen frei sein: Eine eigene Eigenschaft desselben Namens lässt den Import mit `409` scheitern, der sie nennt. Ein eigenes Paket kann die Teile genauso mit `continuumModel` füllen: je Teil die ID eines Entitätstyps (*abb*, *sbb*), eines Verbindungstyps (*refines*, *implements*, *instanceOf*, *conformsTo*), einer Aufzählungs-Eigenschaft (*continuumLevel*, *governanceStatus*), einer Text-Eigenschaft (*industry*) oder eines Aufzählungswerts der Eigenschaft des Teils darüber (*industryLevel*, *prohibitedStatus*), alle aus dem Paket; alles andere antwortet mit `422` und nennt `/continuumModel/<Teil>`.
+
 ## Eigenes Paket importieren
 
 Eigene Pakete verwenden dasselbe JSON-Format (`MetamodelPackage`, mit `packageId`, `packageVersion`, `publisher` und stabilen UUIDs pro Element). Importiere sie mit `POST /metamodel/import`:
