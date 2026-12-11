@@ -4,7 +4,8 @@ import type { WriteOutcome } from './organization'
 
 // The continuum model of the instance (change us-107-continuum-building-blocks; SCR-030): which metatypes play ABB, SBB,
 // refines, implements, instance-of and conforms-to, which properties play the continuum level, the industry and the SBB
-// governance status, and which values mean the industry level and prohibited.
+// governance status, and which values mean the industry level and prohibited; change us-109-patterns-reference-architectures adds the pattern, the reference
+// architecture, composed-of, related-to, the problem, the architecture governance status and its approved value (eighteen parts).
 
 export type ContinuumModel = components['schemas']['ContinuumModel']
 export type ContinuumModelWrite = components['schemas']['ContinuumModelWrite']
@@ -25,6 +26,13 @@ export const CONTINUUM_PARTS = [
   { part: 'industry', kind: 'text-property' },
   { part: 'governanceStatus', kind: 'enum-property' },
   { part: 'prohibitedStatus', kind: 'value' },
+  { part: 'pattern', kind: 'element' },
+  { part: 'referenceArchitecture', kind: 'element' },
+  { part: 'composedOf', kind: 'connection' },
+  { part: 'relatedTo', kind: 'connection' },
+  { part: 'problem', kind: 'text-property' },
+  { part: 'architectureGovernanceStatus', kind: 'enum-property' },
+  { part: 'approvedStatus', kind: 'value' },
 ] as const satisfies readonly { part: keyof ContinuumModelWrite; kind: ContinuumPartKind }[]
 
 export type ContinuumPart = (typeof CONTINUUM_PARTS)[number]['part']
@@ -38,13 +46,20 @@ export function partId(model: ContinuumModel, part: ContinuumPart): string | nul
     case 'implements':
     case 'instanceOf':
     case 'conformsTo':
+    case 'pattern':
+    case 'referenceArchitecture':
+    case 'composedOf':
+    case 'relatedTo':
       return model[part].metatypeId ?? null
     case 'continuumLevel':
     case 'industry':
     case 'governanceStatus':
+    case 'problem':
+    case 'architectureGovernanceStatus':
       return model[part].propertyDefId ?? null
     case 'industryLevel':
     case 'prohibitedStatus':
+    case 'approvedStatus':
       return model[part].enumValueId ?? null
   }
 }

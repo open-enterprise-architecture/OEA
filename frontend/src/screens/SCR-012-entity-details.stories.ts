@@ -201,3 +201,12 @@ export const EntityDetailsSolution: Story = {
     await waitFor(() => expect(dialog.queryByTestId('details-solution-badge')).toBeNull())
   },
 }
+
+/** A reference architecture without ABBs and patterns: the permanent warning "Reference architecture without ABBs and patterns is an empty blueprint" (US-110 AC2). */
+export const EntityDetailsEmptyReferenceArchitecture: Story = {
+  render: host(api({ details: { [SAP]: sapDetails({ name: 'Draft Platform', withoutComposition: true }) } }), [{ id: SAP, name: 'Draft Platform' }]),
+  play: async ({ canvasElement }) => {
+    const dialog = await open(canvasElement, 'Draft Platform')
+    await expect(await dialog.findByTestId('without-composition-warning')).toHaveTextContent('Reference architecture without ABBs and patterns is an empty blueprint')
+  },
+}

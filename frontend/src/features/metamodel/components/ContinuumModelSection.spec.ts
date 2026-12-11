@@ -17,7 +17,12 @@ async function open(canWrite: boolean, options: Parameters<typeof metamodelApi>[
   return { wrapper, api }
 }
 
-const PARTS = ['abb', 'sbb', 'refines', 'implements', 'instanceOf', 'conformsTo', 'continuumLevel', 'industryLevel', 'industry', 'governanceStatus', 'prohibitedStatus']
+// the order of the selects: the groups of the section
+const PARTS = [
+  'abb', 'sbb', 'refines', 'implements', 'instanceOf', 'conformsTo', 'continuumLevel', 'industryLevel', 'industry',
+  'pattern', 'referenceArchitecture', 'composedOf', 'relatedTo', 'problem',
+  'governanceStatus', 'prohibitedStatus', 'architectureGovernanceStatus', 'approvedStatus',
+]
 const selectOf = (wrapper: VueWrapper, part: string) => wrapper.findAllComponents(USelect)[PARTS.indexOf(part)]!
 const itemsOf = (wrapper: VueWrapper, part: string) =>
   (selectOf(wrapper, part).vm.$props as unknown as { items: { value: string; label: string }[] }).items
@@ -66,6 +71,57 @@ describe('Continuum model section', () => {
     expect(labels('industry')).toContain('Owner')
     expect(labels('industry')).not.toContain('Status')
     expect(labels('industryLevel')).toEqual(['Not set', 'planned', 'active'])
+  })
+
+  it('shows the seven parts of the patterns in two groups and the hint on blueprints', async () => {
+    const { wrapper } = await open(true)
+    const patterns = wrapper.get('[data-testid="continuum-group-patterns"]')
+    for (const part of ['pattern', 'referenceArchitecture', 'composedOf', 'relatedTo', 'problem']) {
+      expect(patterns.find(`[data-testid="continuum-part-${part}"]`).exists(), part).toBe(true)
+    }
+    const governance = wrapper.get('[data-testid="continuum-group-governance"]')
+    for (const part of ['governanceStatus', 'prohibitedStatus', 'architectureGovernanceStatus', 'approvedStatus']) {
+      expect(governance.find(`[data-testid="continuum-part-${part}"]`).exists(), part).toBe(true)
+    }
+    expect(governance.get('[data-testid="continuum-approved-hint"]').text()).toContain('blueprint')
+    expect(wrapper.findAllComponents(USelect)).toHaveLength(18)
+  })
+
+  it('shows a reader the parts of the patterns as text', async () => {
+    const { wrapper } = await open(false, { continuum: { referenceArchitecture: IDS.zone } })
+    expect(wrapper.get('[data-testid="continuum-value-referenceArchitecture"]').text()).toBe('Network Zone')
+    expect(wrapper.get('[data-testid="continuum-value-approvedStatus"]').text()).toBe('Not set')
+    expect(wrapper.find('[data-testid="continuum-save"]').exists()).toBe(false)
+  })
+
+  it('clears the approved value when the architecture governance status changes and offers the values of the new property', async () => {
+    const { wrapper } = await open(true, { governanceProperty: true, continuum: { architectureGovernanceStatus: IDS.governance, approvedStatus: IDS.approved } })
+    expect((selectOf(wrapper, 'approvedStatus').vm.$props as { modelValue?: string }).modelValue).toBe(IDS.approved)
+    expect(itemsOf(wrapper, 'approvedStatus').map((item) => item.label)).toEqual(['Not set', 'approved', 'prohibited'])
+    await selectOf(wrapper, 'architectureGovernanceStatus').setValue(IDS.status)
+    await flushPromises()
+    expect((selectOf(wrapper, 'approvedStatus').vm.$props as { modelValue?: string }).modelValue).toBe('none')
+    expect(itemsOf(wrapper, 'approvedStatus').map((item) => item.label)).toEqual(['Not set', 'planned', 'active'])
+  })
+
+  it('saves all eighteen parts', async () => {
+    const { wrapper, api } = await open(true)
+    await selectOf(wrapper, 'pattern').setValue(IDS.service)
+    await wrapper.get('[data-testid="continuum-save"]').trigger('click')
+    await flushPromises()
+    expect(puts(api)).toHaveLength(1)
+    expect(Object.keys(puts(api)[0]!.body as object)).toHaveLength(18)
+    expect(puts(api)[0]!.body).toMatchObject({ pattern: IDS.service, referenceArchitecture: null, composedOf: null, relatedTo: null, problem: null, architectureGovernanceStatus: null, approvedStatus: null })
+  })
+
+  it('shows a 422 naming the reference architecture at its select', async () => {
+    const { wrapper } = await open(true)
+    // a connection type as the reference architecture
+    await selectOf(wrapper, 'referenceArchitecture').setValue(IDS.dataFlow)
+    await wrapper.get('[data-testid="continuum-save"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="continuum-part-referenceArchitecture"]').text()).toContain('This part does not fit.')
+    expect(wrapper.get('[data-testid="continuum-part-pattern"]').text()).not.toContain('This part does not fit.')
   })
 
   it('offers no value while the property above it is unset', async () => {

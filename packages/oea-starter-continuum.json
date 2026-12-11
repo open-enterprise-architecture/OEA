@@ -1,11 +1,11 @@
 {
   "formatVersion": "1.0",
-  "exportedAt": "2026-12-10T00:00:00Z",
+  "exportedAt": "2026-12-11T00:00:00Z",
   "packageId": "oea-starter-continuum",
-  "packageVersion": "1.0.0",
+  "packageVersion": "1.1.0",
   "publisher": "OEA",
   "name": "Enterprise Continuum building blocks",
-  "description": "Architecture Building Blocks and Solution Building Blocks as element types with continuum level, industry, maturity and governance status, and the connections Refines (ABB to ABB), Implements (SBB to ABB), Instance Of (any element to an SBB) and Conforms To (any element to an ABB), the viewpoint \"Enterprise Continuum\" and the continuum model. Types only, no building block entities.",
+  "description": "Architecture Building Blocks, Solution Building Blocks, Architecture Patterns and Reference Architectures as element types with continuum level, industry, maturity, governance status and the problem, solution, context and consequences of a pattern, and the connections Refines (ABB to ABB), Implements (SBB to ABB), Instance Of (any element to an SBB), Conforms To (any element to an ABB), Composed Of (reference architecture to ABBs and patterns) and Related To (pattern to pattern), the viewpoint \"Enterprise Continuum\" and the continuum model. Types only, no building block entities.",
   "propertyCategories": [
     {
       "id": "fde12161-4cf8-5635-8c41-05ff7269aeed",
@@ -187,6 +187,50 @@
       "name": "Evaluation Notes",
       "dataType": "text",
       "maxLength": 3000,
+      "category": {
+        "id": "fde12161-4cf8-5635-8c41-05ff7269aeed",
+        "name": "Continuum",
+        "sortOrder": 0
+      }
+    },
+    {
+      "id": "c4094970-8191-50fb-875e-1f879bbcc66e",
+      "name": "Pattern Problem",
+      "dataType": "text",
+      "maxLength": 3000,
+      "category": {
+        "id": "fde12161-4cf8-5635-8c41-05ff7269aeed",
+        "name": "Continuum",
+        "sortOrder": 0
+      }
+    },
+    {
+      "id": "a38043b3-8040-5231-827a-f0c90f50a3d0",
+      "name": "Pattern Solution",
+      "dataType": "text",
+      "maxLength": 5000,
+      "category": {
+        "id": "fde12161-4cf8-5635-8c41-05ff7269aeed",
+        "name": "Continuum",
+        "sortOrder": 0
+      }
+    },
+    {
+      "id": "5371f094-6b28-5cd1-b26c-177839b5b441",
+      "name": "Pattern Context",
+      "dataType": "text",
+      "maxLength": 2000,
+      "category": {
+        "id": "fde12161-4cf8-5635-8c41-05ff7269aeed",
+        "name": "Continuum",
+        "sortOrder": 0
+      }
+    },
+    {
+      "id": "77482a32-3de4-5608-9a9a-3ad88011515b",
+      "name": "Pattern Consequences",
+      "dataType": "text",
+      "maxLength": 2000,
       "category": {
         "id": "fde12161-4cf8-5635-8c41-05ff7269aeed",
         "name": "Continuum",
@@ -421,21 +465,213 @@
           }
         }
       ]
+    },
+    {
+      "id": "d526a60d-4950-5bad-9bad-4216c2649419",
+      "name": "Architecture Pattern",
+      "abbreviation": "AP",
+      "isConnection": false,
+      "sortOrder": 70,
+      "propertyMappings": [
+        {
+          "id": "7ad05d3e-a52f-56b3-871e-7b9d1a23f802",
+          "propertyDefinition": {
+            "id": "c4094970-8191-50fb-875e-1f879bbcc66e",
+            "name": "Pattern Problem",
+            "dataType": "text"
+          },
+          "necessity": "mandatory",
+          "validFrom": "2026-01-01",
+          "sortOrder": 0
+        },
+        {
+          "id": "750aa868-57fb-5845-8019-4b005c2266f8",
+          "propertyDefinition": {
+            "id": "a38043b3-8040-5231-827a-f0c90f50a3d0",
+            "name": "Pattern Solution",
+            "dataType": "text"
+          },
+          "necessity": "optional",
+          "validFrom": "2026-01-01",
+          "sortOrder": 1
+        },
+        {
+          "id": "bb942e81-b0c7-5cc4-8fe5-9b7eb2ed3d97",
+          "propertyDefinition": {
+            "id": "5371f094-6b28-5cd1-b26c-177839b5b441",
+            "name": "Pattern Context",
+            "dataType": "text"
+          },
+          "necessity": "optional",
+          "validFrom": "2026-01-01",
+          "sortOrder": 2
+        },
+        {
+          "id": "311afcc5-6ea1-5bdd-9d5c-cf76c90676df",
+          "propertyDefinition": {
+            "id": "77482a32-3de4-5608-9a9a-3ad88011515b",
+            "name": "Pattern Consequences",
+            "dataType": "text"
+          },
+          "necessity": "optional",
+          "validFrom": "2026-01-01",
+          "sortOrder": 3
+        },
+        {
+          "id": "06a71f07-5e5b-5c4c-bcc6-411819b1a58e",
+          "propertyDefinition": {
+            "id": "77da9d86-f908-5ca8-b6ed-228959541a89",
+            "name": "Continuum Level",
+            "dataType": "enum"
+          },
+          "necessity": "optional",
+          "validFrom": "2026-01-01",
+          "sortOrder": 4
+        },
+        {
+          "id": "b7ab463a-d0dd-569a-8067-1f2d851aaa53",
+          "propertyDefinition": {
+            "id": "89cb9355-6ca8-570a-81d7-0a16009f1d9b",
+            "name": "Maturity Level",
+            "dataType": "enum"
+          },
+          "necessity": "optional",
+          "validFrom": "2026-01-01",
+          "sortOrder": 5
+        }
+      ]
+    },
+    {
+      "id": "c8230aed-6585-5d3b-9f7c-4bd8a54429ee",
+      "name": "Reference Architecture",
+      "abbreviation": "RA",
+      "isConnection": false,
+      "sortOrder": 80,
+      "propertyMappings": [
+        {
+          "id": "e35eab73-8d53-5115-8ada-a59ad1767b9f",
+          "propertyDefinition": {
+            "id": "77da9d86-f908-5ca8-b6ed-228959541a89",
+            "name": "Continuum Level",
+            "dataType": "enum"
+          },
+          "necessity": "mandatory",
+          "validFrom": "2026-01-01",
+          "sortOrder": 0
+        },
+        {
+          "id": "b49231de-0939-5240-8824-27726fdaf025",
+          "propertyDefinition": {
+            "id": "89cb9355-6ca8-570a-81d7-0a16009f1d9b",
+            "name": "Maturity Level",
+            "dataType": "enum"
+          },
+          "necessity": "mandatory",
+          "validFrom": "2026-01-01",
+          "sortOrder": 1
+        },
+        {
+          "id": "fbce5e70-ab2b-5261-9228-71c71156e887",
+          "propertyDefinition": {
+            "id": "2fbcc34e-1cc3-59a0-a4a6-f00cc6e4711b",
+            "name": "ABB Governance Status",
+            "dataType": "enum"
+          },
+          "necessity": "mandatory",
+          "validFrom": "2026-01-01",
+          "sortOrder": 2
+        },
+        {
+          "id": "4c248620-4542-59df-9b3b-706d7c03ca9d",
+          "propertyDefinition": {
+            "id": "74fd049d-7aa5-5115-91d0-e1fdb86a411b",
+            "name": "Industry",
+            "dataType": "string"
+          },
+          "necessity": "optional",
+          "validFrom": "2026-01-01",
+          "sortOrder": 3
+        }
+      ]
+    },
+    {
+      "id": "e06b72b9-11e4-52a9-8811-e3a09ac4b26c",
+      "name": "Composed Of",
+      "abbreviation": "CO",
+      "isConnection": true,
+      "sortOrder": 90,
+      "propertyMappings": [],
+      "connectionConstraints": [
+        {
+          "direction": "source",
+          "allowedMetatype": {
+            "id": "c8230aed-6585-5d3b-9f7c-4bd8a54429ee",
+            "name": "Reference Architecture",
+            "abbreviation": "RA"
+          }
+        },
+        {
+          "direction": "target",
+          "allowedMetatype": {
+            "id": "8dbfedf6-0d96-5ca8-a8fa-72c392a0c1f8",
+            "name": "Architecture Building Block",
+            "abbreviation": "ABB"
+          }
+        },
+        {
+          "direction": "target",
+          "allowedMetatype": {
+            "id": "d526a60d-4950-5bad-9bad-4216c2649419",
+            "name": "Architecture Pattern",
+            "abbreviation": "AP"
+          }
+        }
+      ]
+    },
+    {
+      "id": "587db23f-6acc-5765-815a-5dcdf0f06ae5",
+      "name": "Related To",
+      "abbreviation": "RT",
+      "isConnection": true,
+      "sortOrder": 100,
+      "propertyMappings": [],
+      "connectionConstraints": [
+        {
+          "direction": "source",
+          "allowedMetatype": {
+            "id": "d526a60d-4950-5bad-9bad-4216c2649419",
+            "name": "Architecture Pattern",
+            "abbreviation": "AP"
+          }
+        },
+        {
+          "direction": "target",
+          "allowedMetatype": {
+            "id": "d526a60d-4950-5bad-9bad-4216c2649419",
+            "name": "Architecture Pattern",
+            "abbreviation": "AP"
+          }
+        }
+      ]
     }
   ],
   "viewpoints": [
     {
       "id": "3fdde81d-4f29-5822-a0d2-9964c4db3eb8",
       "name": "Enterprise Continuum",
-      "description": "Architecture and solution building blocks with their refinements and implementations.",
+      "description": "Architecture and solution building blocks, patterns and reference architectures with their refinements, implementations, compositions and relations.",
       "notation": "archimate3",
       "metatypeIds": [
         "8dbfedf6-0d96-5ca8-a8fa-72c392a0c1f8",
-        "f02d651f-16c2-51dd-9610-96e8cbbb21be"
+        "f02d651f-16c2-51dd-9610-96e8cbbb21be",
+        "d526a60d-4950-5bad-9bad-4216c2649419",
+        "c8230aed-6585-5d3b-9f7c-4bd8a54429ee"
       ],
       "connectionTypeIds": [
         "1a99fd85-a631-5023-88f1-eab9bc951dbb",
-        "870b1b41-8dca-52df-ae2d-fcfe24a92728"
+        "870b1b41-8dca-52df-ae2d-fcfe24a92728",
+        "e06b72b9-11e4-52a9-8811-e3a09ac4b26c",
+        "587db23f-6acc-5765-815a-5dcdf0f06ae5"
       ],
       "mappings": [
         {
@@ -455,6 +691,24 @@
         {
           "metatypeId": "870b1b41-8dca-52df-ae2d-fcfe24a92728",
           "notationElement": "archimate:Realization"
+        },
+        {
+          "metatypeId": "d526a60d-4950-5bad-9bad-4216c2649419",
+          "notationElement": "generic:Box",
+          "visualHint": "#7c3aed"
+        },
+        {
+          "metatypeId": "c8230aed-6585-5d3b-9f7c-4bd8a54429ee",
+          "notationElement": "generic:Box",
+          "visualHint": "#b45309"
+        },
+        {
+          "metatypeId": "e06b72b9-11e4-52a9-8811-e3a09ac4b26c",
+          "notationElement": "archimate:Aggregation"
+        },
+        {
+          "metatypeId": "587db23f-6acc-5765-815a-5dcdf0f06ae5",
+          "notationElement": "archimate:Association"
         }
       ]
     }
@@ -470,7 +724,14 @@
     "industryLevel": "40ba3a7f-5d8f-5b62-8c8b-93299a65f488",
     "industry": "74fd049d-7aa5-5115-91d0-e1fdb86a411b",
     "governanceStatus": "2325c927-a55a-5679-835a-6503e46bb4a2",
-    "prohibitedStatus": "5ab42a08-715f-5cd9-8990-0570b9cfdd8b"
+    "prohibitedStatus": "5ab42a08-715f-5cd9-8990-0570b9cfdd8b",
+    "pattern": "d526a60d-4950-5bad-9bad-4216c2649419",
+    "referenceArchitecture": "c8230aed-6585-5d3b-9f7c-4bd8a54429ee",
+    "composedOf": "e06b72b9-11e4-52a9-8811-e3a09ac4b26c",
+    "relatedTo": "587db23f-6acc-5765-815a-5dcdf0f06ae5",
+    "problem": "c4094970-8191-50fb-875e-1f879bbcc66e",
+    "architectureGovernanceStatus": "2fbcc34e-1cc3-59a0-a4a6-f00cc6e4711b",
+    "approvedStatus": "29888712-fe44-57d8-aec5-03326fbd995a"
   },
   "i18nBundles": {
     "en": {
@@ -486,7 +747,7 @@
       "enum-value.03590367-0f84-54b2-872d-cd28a61cf96d.label": "Emerging",
       "enum-value.4200209c-65d1-5f35-9ad2-22d7a535ca27.label": "Established",
       "enum-value.53947750-934d-5ce4-af92-0b715037acce.label": "Industry Standard",
-      "property-def.2fbcc34e-1cc3-59a0-a4a6-f00cc6e4711b.label": "ABB Governance Status",
+      "property-def.2fbcc34e-1cc3-59a0-a4a6-f00cc6e4711b.label": "Architecture Governance Status",
       "enum-value.924fb305-6db2-5504-b3e5-a7a2198c56de.label": "Proposed",
       "enum-value.29888712-fe44-57d8-aec5-03326fbd995a.label": "Approved",
       "enum-value.30b67c61-b304-54f3-a1b9-df52e9ae6659.label": "Deprecated",
@@ -504,7 +765,15 @@
       "metatype.1a99fd85-a631-5023-88f1-eab9bc951dbb.name": "Refines",
       "metatype.870b1b41-8dca-52df-ae2d-fcfe24a92728.name": "Implements",
       "metatype.752ff222-f47f-59b7-828e-4961af83709e.name": "Instance Of",
-      "metatype.291a930d-1d36-517b-ad8f-2d030dd04297.name": "Conforms To"
+      "metatype.291a930d-1d36-517b-ad8f-2d030dd04297.name": "Conforms To",
+      "property-def.c4094970-8191-50fb-875e-1f879bbcc66e.label": "Problem",
+      "property-def.a38043b3-8040-5231-827a-f0c90f50a3d0.label": "Solution",
+      "property-def.5371f094-6b28-5cd1-b26c-177839b5b441.label": "Context",
+      "property-def.77482a32-3de4-5608-9a9a-3ad88011515b.label": "Consequences",
+      "metatype.d526a60d-4950-5bad-9bad-4216c2649419.name": "Architecture Pattern",
+      "metatype.c8230aed-6585-5d3b-9f7c-4bd8a54429ee.name": "Reference Architecture",
+      "metatype.e06b72b9-11e4-52a9-8811-e3a09ac4b26c.name": "Composed Of",
+      "metatype.587db23f-6acc-5765-815a-5dcdf0f06ae5.name": "Related To"
     },
     "de": {
       "property-category.fde12161-4cf8-5635-8c41-05ff7269aeed.name": "Continuum",
@@ -519,7 +788,7 @@
       "enum-value.03590367-0f84-54b2-872d-cd28a61cf96d.label": "Aufkommend",
       "enum-value.4200209c-65d1-5f35-9ad2-22d7a535ca27.label": "Etabliert",
       "enum-value.53947750-934d-5ce4-af92-0b715037acce.label": "Branchenstandard",
-      "property-def.2fbcc34e-1cc3-59a0-a4a6-f00cc6e4711b.label": "ABB-Governance-Status",
+      "property-def.2fbcc34e-1cc3-59a0-a4a6-f00cc6e4711b.label": "Architektur-Governance-Status",
       "enum-value.924fb305-6db2-5504-b3e5-a7a2198c56de.label": "Vorgeschlagen",
       "enum-value.29888712-fe44-57d8-aec5-03326fbd995a.label": "Freigegeben",
       "enum-value.30b67c61-b304-54f3-a1b9-df52e9ae6659.label": "Veraltet",
@@ -537,7 +806,15 @@
       "metatype.1a99fd85-a631-5023-88f1-eab9bc951dbb.name": "Verfeinert",
       "metatype.870b1b41-8dca-52df-ae2d-fcfe24a92728.name": "Implementiert",
       "metatype.752ff222-f47f-59b7-828e-4961af83709e.name": "Instanz von",
-      "metatype.291a930d-1d36-517b-ad8f-2d030dd04297.name": "Entspricht"
+      "metatype.291a930d-1d36-517b-ad8f-2d030dd04297.name": "Entspricht",
+      "property-def.c4094970-8191-50fb-875e-1f879bbcc66e.label": "Problem",
+      "property-def.a38043b3-8040-5231-827a-f0c90f50a3d0.label": "Lösung",
+      "property-def.5371f094-6b28-5cd1-b26c-177839b5b441.label": "Kontext",
+      "property-def.77482a32-3de4-5608-9a9a-3ad88011515b.label": "Konsequenzen",
+      "metatype.d526a60d-4950-5bad-9bad-4216c2649419.name": "Architekturmuster",
+      "metatype.c8230aed-6585-5d3b-9f7c-4bd8a54429ee.name": "Referenzarchitektur",
+      "metatype.e06b72b9-11e4-52a9-8811-e3a09ac4b26c.name": "Besteht aus",
+      "metatype.587db23f-6acc-5765-815a-5dcdf0f06ae5.name": "Verwandt mit"
     }
   }
 }

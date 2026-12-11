@@ -1342,6 +1342,9 @@ package "Architecture Planning" #E3F2FD {
     + succeeds    : UUID                  {FK→plateaus.id}
     + basis       : TEXT
     .. enum: catalog | predecessor; null for a baseline (US-155) ..
+    + blueprint_entity_id : INTEGER {FK→entities.id ON DELETE SET NULL}
+    .. V68 (US-110): the approved reference architecture the plateau links to; any plateau that is not realized, kept by the go-live; indexed ..
+    .. the check of the approval is the service's, at the write; only the link is stored, nothing is created ..
     .. CHECK: a baseline has neither succeeds nor basis, a target or transition both ..
     .. CHECK: succeeds <> id; longer cycles are refused by the service (BR-04) ..
     .. at most one baseline: partial unique index on status = 'baseline' (BR-01) ..
@@ -2173,7 +2176,16 @@ package "Settings" #F1F8E9 {
     + industry_property_id          : UUID       {FK→property_definitions.id ON DELETE SET NULL}
     + governance_status_property_id : UUID       {FK→property_definitions.id ON DELETE SET NULL}
     + prohibited_status_value_id    : UUID       {FK→property_enum_values.id ON DELETE SET NULL}
+    .. V68 (change us-109-patterns-reference-architectures): seven more parts, NULL = unset ..
+    + pattern_metatype_id                        : UUID {FK→metatypes.id ON DELETE SET NULL}
+    + reference_architecture_metatype_id         : UUID {FK→metatypes.id ON DELETE SET NULL}
+    + composed_of_metatype_id                    : UUID {FK→metatypes.id ON DELETE SET NULL}
+    + related_to_metatype_id                     : UUID {FK→metatypes.id ON DELETE SET NULL}
+    + problem_property_id                        : UUID {FK→property_definitions.id ON DELETE SET NULL}
+    + architecture_governance_status_property_id : UUID {FK→property_definitions.id ON DELETE SET NULL}
+    + approved_status_value_id                   : UUID {FK→property_enum_values.id ON DELETE SET NULL}
     .. a package import fills only the unset parts; audited metamodel.continuum-model-updated ..
+    .. the approved value decides which reference architectures can be the blueprint of a plateau ..
     + version                       : INTEGER    {NN} DEFAULT 1
     + updated_at                    : TIMESTAMPTZ
     + updated_by                    : BIGINT     {FK→persons.id}
@@ -2765,9 +2777,10 @@ persons "0..1" --o| "0..1" entities                         : mapped_entity_id (
 organization_model "0..*" }o--o| "0..1" metatypes              : the six parts (V53, ON DELETE SET NULL)
 person_link_mapping "0..*" }o--o| "0..1" property_definitions   : property_def_id (V53)
 lineage_model "0..*" }o--o| "0..1" metatypes                 : the five parts (V54, ON DELETE SET NULL)
-continuum_model "0..*" }o--o| "0..1" metatypes              : the six metatype parts (V66, ON DELETE SET NULL)
-continuum_model "0..*" }o--o| "0..1" property_definitions   : the three property parts (V66)
-continuum_model "0..*" }o--o| "0..1" property_enum_values    : the two value parts (V66)
+continuum_model "0..*" }o--o| "0..1" metatypes              : the ten metatype parts (V66, V68, ON DELETE SET NULL)
+continuum_model "0..*" }o--o| "0..1" property_definitions   : the five property parts (V66, V68)
+continuum_model "0..*" }o--o| "0..1" property_enum_values    : the three value parts (V66, V68)
+plateaus "0..*" }o--o| "0..1" entities                       : blueprint_entity_id, the reference architecture of the blueprint (V68, ON DELETE SET NULL)
 authorization_roles "1" --o{ "0..*" property_visibility_roles : read/write role (DM-9)
 authorization_roles "1" --o{ "0..*" history_visibility_settings : history visibility (US-098)
 metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-098)
@@ -3049,6 +3062,12 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   the origin marking of an imported entity or connection, set only by the content import of S21. An ABB refines
 '   any number of ABBs (owner decision 2026-12-11): the refinement graph is acyclic, the rule of one refined ABB
 '   is dropped (no schema change). Reason: US-108 AC2, AC3, US-111 AC1, AC2, REQ-108, REQ-111, ADR-002, ADR-049.
+' 2026-12-11 (us-109-patterns-reference-architectures):
+'   V68: continuum_model gets seven parts (the metatypes of the pattern and the reference architecture, the connection
+'   metatypes composed-of and related-to, the problem property, the architecture governance status property and its
+'   approved value); plateaus gets blueprint_entity_id (FK entities.id ON DELETE SET NULL, indexed): the blueprint of a
+'   plateau. Patterns and reference architectures are entities of the metatypes of oea-starter-continuum 1.1.0.
+'   Reason: US-109, US-110, REQ-109, REQ-110, ADR-002; owner decisions 2026-12-11.
 ' ─────────────────────────────────────────────────────
 
 @enduml

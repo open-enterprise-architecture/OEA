@@ -2,12 +2,12 @@
 title: Enterprise Continuum
 covers:
   screens: [SCR-034]
-  stories: [US-107, US-108, US-111]
+  stories: [US-107, US-108, US-109, US-110, US-111]
 ---
 
 # Enterprise Continuum
 
-The Enterprise Continuum is the library of reusable building blocks: **Architecture Building Blocks** (ABB) describe what a capability needs, **Solution Building Blocks** (SBB) are the products and components that implement it. Building blocks are ordinary entities with their own types, so catalogs, history, permissions, diagrams and solutions work for them as for every other entity. The page *Enterprise Continuum* is the library view; this page covers the library, the form *New building block*, refinement and its rules, the notices of governance and imported building blocks.
+The Enterprise Continuum is the library of reusable building blocks: **Architecture Building Blocks** (ABB) describe what a capability needs, **Solution Building Blocks** (SBB) are the products and components that implement it. **Architecture patterns** record a proven solution to a recurring problem, and **reference architectures** compose ABBs and patterns into a blueprint that a [plateau](./plateaus#blueprint) can use. Building blocks are ordinary entities with their own types, so catalogs, history, permissions, diagrams and solutions work for them as for every other entity. The page *Enterprise Continuum* is the library view; this page covers the library, the form *New building block*, patterns and reference architectures, refinement and its rules, the notices of governance and imported building blocks.
 
 You need `entity:read` (for example the role `viewer`) to open the library and `entity:write` (role `enterprise-architect`) to create building blocks. The types come with the [continuum package](../administration/metamodel-packages#continuum-package); which types play which part is set in the [continuum model](../administration/metamodel-editing#continuum-model).
 
@@ -17,13 +17,15 @@ Choose *Enterprise Continuum* in the menu. The page shows one column per value o
 
 A card shows:
 
-- the **name**, with *Show details*, which opens the [details](./entity-details) of the entity, and the **kind** *ABB* or *SBB*;
+- the **name**, with *Show details*, which opens the [details](./entity-details) of the entity, and the **kind** *ABB*, *SBB*, *Pattern* or *Reference architecture*;
 - for an ABB, *Refines* and the names of the refined ABBs (the first 20, then *+N* for more);
 - for an SBB, *Implements* and the names of the implemented ABBs (the first 20, then *+N* for more), and the **governance status** (*approved*, *acceptable*, *deprecated* or *prohibited*);
+- for a pattern, *Related* and the names of its related patterns in both directions (the first 20, then *+N*); a pattern has no governance status;
+- for a reference architecture, its **governance status** (*proposed*, *approved* or *deprecated*, as for an ABB), *Composed of ABBs* and *Composed of patterns* with the names of the ABBs and patterns it is composed of (each list the first 20, then *+N*), and a warning icon while it has none, see [Reference architectures](#reference-architectures);
 - the badge *Imported – package name* for an [imported building block](#imported), with the package version as its tooltip, and a warning icon for an SBB without ABB reference, see [Governance notices](#governance);
 - *Restricted* where you may not read the value: a level or a status that [property visibility](../administration/property-visibility) hides from you. A building block with a restricted level is listed under *No level*.
 
-**Filters:** *Kind* (*All*, *ABB*, *SBB*) and *Name*, a part of the name of at most 100 characters, ignoring case. Both are kept in the address of the page, so you can copy it or return to it with the back button. Names are not unique: two building blocks with the same name on different levels are listed side by side.
+**Filters:** *Kind* (*All*, *ABB*, *SBB*, *Pattern*, *Reference architecture*; only the kinds whose type is set in the [continuum model](../administration/metamodel-editing#continuum-model)) and *Name*, a part of the name of at most 100 characters, ignoring case. Both are kept in the address of the page, so you can copy it or return to it with the back button. Names are not unique: two building blocks with the same name on different levels are listed side by side.
 
 Three notices replace the columns: *The continuum model is incomplete* while the entity types of the building blocks or the continuum level are not set (with `metamodel:write` the button *Open the continuum model* leads to the setting), *No building blocks yet.* for an empty library, and *No building block matches the filters.*
 
@@ -33,10 +35,10 @@ The page offers **no edit or delete action**. A building block is an entity: edi
 
 With `entity:write`, *New building block* opens a form:
 
-1. Choose the **kind**: *ABB* or *SBB*.
+1. Choose the **kind**: *ABB*, *SBB*, *Pattern* or *Reference architecture*.
 2. Enter the **name** (1 to 255 characters, not blank) and an optional **description** (up to 2000 characters).
-3. Fill the properties of the type. An ABB has *Continuum Level*, *Maturity Level* and *ABB Governance Status* (all mandatory) and optionally *Industry* and *Specifications*; an SBB has *SBB Governance Status* (mandatory) and optionally *Continuum Level*, *Maturity Level*, *Vendor*, *Product Version* and *Evaluation Notes*. *Industry* is marked required while the level is *industry*.
-4. For an ABB, search the **refined ABBs** by name (any number, up to 50; a 51st is refused with a message). For an SBB, search the **implemented ABBs** by name (up to 50; a 51st is refused with a message). While the kind is *SBB* and no ABB is chosen, the form shows the warning *SBB without ABB reference is only a product catalog entry*; you can still create the SBB.
+3. Fill the properties of the type. An ABB has *Continuum Level*, *Maturity Level* and *ABB Governance Status* (all mandatory) and optionally *Industry* and *Specifications*; an SBB has *SBB Governance Status* (mandatory) and optionally *Continuum Level*, *Maturity Level*, *Vendor*, *Product Version* and *Evaluation Notes*; a pattern has *Problem* (mandatory) and optionally *Solution*, *Context*, *Consequences*, *Continuum Level* and *Maturity Level*; a reference architecture has *Continuum Level*, *Maturity Level* and *Architecture Governance Status* (all mandatory) and optionally *Industry*. *Industry* is marked required while the level is *industry*, for an ABB and for a reference architecture.
+4. For an ABB, search the **refined ABBs** by name (any number, up to 50; a 51st is refused with a message). For an SBB, search the **implemented ABBs** by name (up to 50; a 51st is refused with a message). While the kind is *SBB* and no ABB is chosen, the form shows the warning *SBB without ABB reference is only a product catalog entry*; you can still create the SBB. For a pattern, search the **related patterns** by name (up to 50). For a reference architecture, search the **composed ABBs and patterns** by name (up to 100, ABBs and patterns merged by name); while none is chosen, the form shows *Reference architecture without ABBs and patterns is an empty blueprint*, and you can still create it. A 51st related pattern or a 101st composed entry is refused with a message.
 5. Choose *Create*.
 
 The building block and its connections are written in one step: either all of it is stored or nothing. A rejected form stays open with your input, and each error stands at its field. Afterwards the card appears in its column.
@@ -49,7 +51,20 @@ The building block and its connections are written in one step: either all of it
 | Implemented ABBs | 0 to 50, each once | `400` above 50 or for a duplicate |
 | Property values | up to 50 in the request | `400` above |
 | Industry | needed on the level *industry* | `422 INDUSTRY_REQUIRED` at *Industry* |
+| Related patterns | 0 to 50, each once | `400` above 50 or for a duplicate |
+| Composed ABBs and patterns | 0 to 100, each once | `400` above 100 or for a duplicate |
+| Problem of a pattern | needed | `422 PROBLEM_REQUIRED` at *Problem*: "Pattern Problem is a mandatory field." |
+| Problem, solution, context, consequences | 3000, 5000, 2000 and 2000 characters | `422` at the field |
+| Related pattern, composed building block | an active pattern, respectively an active ABB or pattern | `422` at the field (`relatedIds[i]`, `composedOfIds[i]`) |
 | Refined or implemented ABB | an active ABB | `422` at the field (`refinesIds[i]`, `implementsIds[i]`); a deleted or unknown ABB, or one that is no ABB, is refused; an imported ABB is accepted |
+
+## Patterns {#patterns}
+
+A pattern records a proven solution: its **problem** (up to 3000 characters) is mandatory; its **solution** (5000), **context** (2000) and **consequences** (2000) are optional. A pattern without a problem is refused on every way to write it – the form, the batch, a diagram, a restore and a [solution](./solutions) – with `422 PROBLEM_REQUIRED` at the problem; removing the problem of a pattern is refused too. *Related To* connects a pattern to other patterns; the library and the [details](./entity-details) show the relation in both directions, each related pattern once, and only active ones. The rule needs the *pattern* and *problem* parts of the [continuum model](../administration/metamodel-editing#continuum-model).
+
+## Reference architectures {#reference-architectures}
+
+A reference architecture is composed of ABBs and patterns by *Composed Of* connections. Its continuum level, maturity level and governance status work like those of an ABB; on the level *industry* it needs a value of *Industry* (its target industry), otherwise `422 INDUSTRY_REQUIRED`. A reference architecture without an active ABB or pattern is an empty blueprint: it shows **Reference architecture without ABBs and patterns is an empty blueprint** in the form, permanently in its details and as a warning icon on its card. The warning never blocks a save and is not shown in the portal. A reference architecture with the status *approved* can be the [blueprint of a plateau](./plateaus#blueprint).
 
 ## Refinement and its rules {#refinement}
 
@@ -84,4 +99,4 @@ Stay writable with `entity:write`: the values of **your own properties**, which 
 
 ## Through the API
 
-`GET /continuum/building-blocks` lists the building blocks (`entity:read`): `kind` (`abb` or `sbb`), `level` (the ID of a value of the continuum level, or `none`), `q` (0 to 100 characters), `pageSize` (1 to 200, default 50) and `cursor`. `POST /continuum/building-blocks` creates one (`entity:write`) with `kind`, `name`, `description`, `properties`, `refinesIds` (up to 50) or `implementsIds`; it answers `201` with `entityId`, `version` and `connectionIds`, and the audit shows `entity.created` for the entity and each connection with one batch ID. A value of a restricted property needs one of its write roles (`403` otherwise). A read through an [override role](../administration/property-visibility#override-roles) is audited as `property-override-access` with the channel `continuum-library`.
+`GET /continuum/building-blocks` lists the building blocks (`entity:read`): `kind` (`abb`, `sbb`, `pattern` or `referenceArchitecture`), `approved` (`true` keeps the building blocks whose architecture governance status is the approved value of the continuum model and readable without an override role; `422` naming `approved` while a part is unset), `level` (the ID of a value of the continuum level, or `none`), `q` (0 to 100 characters), `pageSize` (1 to 200, default 50) and `cursor`. `POST /continuum/building-blocks` creates one (`entity:write`) with `kind`, `name`, `description`, `properties`, and `refinesIds` (up to 50), `implementsIds` (up to 50), `relatedIds` (up to 50) or `composedOfIds` (up to 100) for the kind; it answers `201` with `entityId`, `version` and `connectionIds`, and the audit shows `entity.created` for the entity and each connection with one batch ID. A value of a restricted property needs one of its write roles (`403` otherwise). A read through an [override role](../administration/property-visibility#override-roles) is audited as `property-override-access` with the channel `continuum-library`.

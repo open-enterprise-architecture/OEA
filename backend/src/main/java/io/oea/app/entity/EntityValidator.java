@@ -138,6 +138,7 @@ public final class EntityValidator {
 				}
 			});
 		}
+		Set<UUID> invalid = new HashSet<>();
 		Set<UUID> seen = new HashSet<>();
 		for (int i = 0; i < input.properties().size(); i++) {
 			EntityInput.PropertyInput property = input.properties().get(i);
@@ -167,15 +168,22 @@ public final class EntityValidator {
 				values.put(property.propertyDefId(), convert(mapping.definition(), property.value(), references));
 			}
 			catch (InvalidValueException ex) {
+				invalid.add(property.propertyDefId());
 				errors.add(new Issue(field + ".value", "INVALID_VALUE", ex.getMessage()));
 			}
 		}
+		MetatypeRules.ProblemRule problem = rules.problemRule();
+		boolean problemApplies = problem != null && !asConnection && rules.isA(metatype.id(), problem.pattern());
 		for (MetatypeRules.Mapping mapping : metatype.mappings().values()) {
 			if (values.containsKey(mapping.definition().id())) {
 				continue;
 			}
 			if (!rules.writable(mapping.definition(), (existing != null) ? existing.id() : null)) {
 				// only properties the writer can change are checked (us-032-metatype-editing D7)
+				continue;
+			}
+			if (problemApplies && mapping.definition().id().equals(problem.problem())) {
+				// the problem rule names this property alone (us-109-patterns-reference-architectures D4)
 				continue;
 			}
 			if ("mandatory".equals(mapping.necessity()) && necessity == Necessity.WARN) {
@@ -192,14 +200,23 @@ public final class EntityValidator {
 			}
 		}
 		MetatypeRules.IndustryRule industry = rules.industryRule();
-		if (industry != null && !asConnection && rules.isA(metatype.id(), industry.abb())) {
+		if (industry != null && !asConnection) {
+			UUID covered = industry.coveredBy(rules, metatype.id());
 			TypedValue level = values.get(industry.continuumLevel());
 			MetatypeRules.Definition industryDefinition = rules.definition(industry.industry());
-			if (level != null && industry.industryLevel().equals(level.enumValue())
+			if (covered != null && level != null && industry.industryLevel().equals(level.enumValue())
 					&& !values.containsKey(industry.industry()) && industryDefinition != null) {
 				// the rule applies to the state after the write (us-107-continuum-building-blocks D4)
+				String kind = covered.equals(industry.abb()) ? "An ABB" : "A reference architecture";
 				errors.add(new Issue("properties[" + industryDefinition.name() + "]", "INDUSTRY_REQUIRED",
-						"An ABB on the industry level needs a value of " + industryDefinition.name() + "."));
+						kind + " on the industry level needs a value of " + industryDefinition.name() + "."));
+			}
+		}
+		if (problemApplies && !values.containsKey(problem.problem()) && !invalid.contains(problem.problem())) {
+			MetatypeRules.Definition problemDefinition = rules.definition(problem.problem());
+			if (problemDefinition != null) {
+				errors.add(new Issue("properties[" + problemDefinition.name() + "]", "PROBLEM_REQUIRED",
+						problemDefinition.name() + " is a mandatory field."));
 			}
 		}
 		String description = (input.description() != null) ? input.description()

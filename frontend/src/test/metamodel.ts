@@ -125,7 +125,7 @@ export interface MetamodelApiOptions {
   /** The parts of the lineage model that are set at the start, by metatype ID (us-065-lineage-model-and-query); default none. */
   lineage?: Partial<Record<'dataObject' | 'dataFlow' | 'carriesData' | 'dataInput' | 'dataOutput', string>>
   /** The parts of the continuum model that are set at the start, by ID of the metatype, property or value (us-107-continuum-building-blocks); default none. */
-  continuum?: Partial<Record<'abb' | 'sbb' | 'refines' | 'implements' | 'instanceOf' | 'conformsTo' | 'continuumLevel' | 'industryLevel' | 'industry' | 'governanceStatus' | 'prohibitedStatus', string>>
+  continuum?: Partial<Record<'abb' | 'sbb' | 'refines' | 'implements' | 'instanceOf' | 'conformsTo' | 'continuumLevel' | 'industryLevel' | 'industry' | 'governanceStatus' | 'prohibitedStatus' | 'pattern' | 'referenceArchitecture' | 'composedOf' | 'relatedTo' | 'problem' | 'architectureGovernanceStatus' | 'approvedStatus', string>>
   /** Adds the enum property "Governance" with the values approved and prohibited, a second enum property for the continuum model. */
   governanceProperty?: boolean
   /** Entities without a value that a new mandatory mapping marks. */
@@ -477,7 +477,7 @@ export function metamodelApi(options: MetamodelApiOptions = {}): MetamodelApi {
   }
   const continuum: Record<string, string> = { ...(options.continuum ?? {}) }
   let continuumVersion = 1
-  const CONTINUUM_PARTS = ['abb', 'sbb', 'refines', 'implements', 'instanceOf', 'conformsTo', 'continuumLevel', 'industryLevel', 'industry', 'governanceStatus', 'prohibitedStatus'] as const
+  const CONTINUUM_PARTS = ['abb', 'sbb', 'refines', 'implements', 'instanceOf', 'conformsTo', 'continuumLevel', 'industryLevel', 'industry', 'governanceStatus', 'prohibitedStatus', 'pattern', 'referenceArchitecture', 'composedOf', 'relatedTo', 'problem', 'architectureGovernanceStatus', 'approvedStatus'] as const
   const lineage: Record<string, string> = { ...(options.lineage ?? {}) }
   let lineageVersion = 1
   const LINEAGE_PARTS = ['dataObject', 'dataFlow', 'carriesData', 'dataInput', 'dataOutput'] as const
@@ -802,6 +802,13 @@ export function metamodelApi(options: MetamodelApiOptions = {}): MetamodelApi {
         industry: { propertyDefId: continuum.industry ?? null, propertyName: propertyName(continuum.industry) },
         governanceStatus: { propertyDefId: continuum.governanceStatus ?? null, propertyName: propertyName(continuum.governanceStatus) },
         prohibitedStatus: { enumValueId: continuum.prohibitedStatus ?? null, value: valueName(continuum.prohibitedStatus) },
+        pattern: { metatypeId: continuum.pattern ?? null, metatypeName: metatypeName(continuum.pattern) },
+        referenceArchitecture: { metatypeId: continuum.referenceArchitecture ?? null, metatypeName: metatypeName(continuum.referenceArchitecture) },
+        composedOf: { metatypeId: continuum.composedOf ?? null, metatypeName: metatypeName(continuum.composedOf) },
+        relatedTo: { metatypeId: continuum.relatedTo ?? null, metatypeName: metatypeName(continuum.relatedTo) },
+        problem: { propertyDefId: continuum.problem ?? null, propertyName: propertyName(continuum.problem) },
+        architectureGovernanceStatus: { propertyDefId: continuum.architectureGovernanceStatus ?? null, propertyName: propertyName(continuum.architectureGovernanceStatus) },
+        approvedStatus: { enumValueId: continuum.approvedStatus ?? null, value: valueName(continuum.approvedStatus) },
         version: continuumVersion,
       })
       if (method === 'GET') return json(view(), 200, continuumVersion)
@@ -810,11 +817,11 @@ export function metamodelApi(options: MetamodelApiOptions = {}): MetamodelApi {
       const invalid = CONTINUUM_PARTS.filter((part) => {
         const id = requested(part)
         if (!id) return false
-        if (part === 'abb' || part === 'sbb') return state.metatypes.find((metatype) => metatype.id === id)?.isConnection !== false
-        if (part === 'refines' || part === 'implements' || part === 'instanceOf' || part === 'conformsTo') return state.metatypes.find((metatype) => metatype.id === id)?.isConnection !== true
-        if (part === 'continuumLevel' || part === 'governanceStatus') return state.properties.find((property) => property.id === id)?.dataType !== 'enum'
-        if (part === 'industry') return !['string', 'text'].includes(state.properties.find((property) => property.id === id)?.dataType ?? '')
-        const owner = requested(part === 'industryLevel' ? 'continuumLevel' : 'governanceStatus')
+        if (part === 'abb' || part === 'sbb' || part === 'pattern' || part === 'referenceArchitecture') return state.metatypes.find((metatype) => metatype.id === id)?.isConnection !== false
+        if (part === 'refines' || part === 'implements' || part === 'instanceOf' || part === 'conformsTo' || part === 'composedOf' || part === 'relatedTo') return state.metatypes.find((metatype) => metatype.id === id)?.isConnection !== true
+        if (part === 'continuumLevel' || part === 'governanceStatus' || part === 'architectureGovernanceStatus') return state.properties.find((property) => property.id === id)?.dataType !== 'enum'
+        if (part === 'industry' || part === 'problem') return !['string', 'text'].includes(state.properties.find((property) => property.id === id)?.dataType ?? '')
+        const owner = requested(part === 'industryLevel' ? 'continuumLevel' : part === 'approvedStatus' ? 'architectureGovernanceStatus' : 'governanceStatus')
         return !owner || !state.properties.find((property) => property.id === owner)?.enumValues?.some((value) => value.id === id)
       })
       if (invalid.length > 0) return problem(422, 'validation-failed', { invalidFields: invalid })

@@ -111,6 +111,52 @@ public class ContinuumStore {
 				(Object) sbbTypes.toArray(UUID[]::new), (Object) implementsTypes.toArray(UUID[]::new)));
 	}
 
+	/**
+	 * The active entities among {@code ids} of the reference architecture metatypes that are the source of no
+	 * active connection of a composed-of metatype to an active entity of the ABB or pattern metatypes (design D6
+	 * of us-109-patterns-reference-architectures).
+	 */
+	public java.util.Set<Integer> withoutComposition(Collection<Integer> ids, Collection<UUID> referenceTypes,
+			Collection<UUID> composedOfTypes, Collection<UUID> targetTypes) {
+		if (ids.isEmpty() || referenceTypes.isEmpty() || composedOfTypes.isEmpty()) {
+			return java.util.Set.of();
+		}
+		return new java.util.HashSet<>(this.jdbc.queryForList("""
+				SELECT e.id FROM entities e
+				WHERE e.id = ANY(?) AND e.deleted_at IS NULL AND e.metatype_id = ANY(?)
+				  AND NOT EXISTS (
+				      SELECT 1 FROM entity_connections c
+				      JOIN entities ce ON ce.id = c.entity_id AND ce.deleted_at IS NULL AND ce.metatype_id = ANY(?)
+				      JOIN entities t ON t.id = c.target_entity_id AND t.deleted_at IS NULL AND t.metatype_id = ANY(?)
+				      WHERE c.source_entity_id = e.id)""", Integer.class, (Object) ids.toArray(Integer[]::new),
+				(Object) referenceTypes.toArray(UUID[]::new), (Object) composedOfTypes.toArray(UUID[]::new),
+				(Object) targetTypes.toArray(UUID[]::new)));
+	}
+
+	/** An entity as the blueprint of a plateau: its name, whether it is deleted, its metatype and its status value. */
+	public record BlueprintRow(int id, String name, boolean deleted, UUID metatypeId, String status) {
+	}
+
+	/**
+	 * The entities with these IDs, deleted ones too, with the stored value of the enum property (design D7 of
+	 * us-109-patterns-reference-architectures): one query for all of them; an ID that names no entity is left out.
+	 */
+	public Map<Integer, BlueprintRow> blueprints(Collection<Integer> ids, UUID statusProperty) {
+		Map<Integer, BlueprintRow> rows = new LinkedHashMap<>();
+		if (ids.isEmpty()) {
+			return rows;
+		}
+		this.jdbc.query("""
+				SELECT e.id, e.name, e.deleted_at IS NOT NULL, e.metatype_id, v.value_enum
+				FROM entities e
+				LEFT JOIN entity_property_values v ON v.entity_id = e.id AND v.property_def_id = ?
+				WHERE e.id = ANY(?)""", (rs) -> {
+			rows.put(rs.getInt(1), new BlueprintRow(rs.getInt(1), rs.getString(2), rs.getBoolean(3),
+					rs.getObject(4, UUID.class), rs.getString(5)));
+		}, statusProperty, (Object) ids.toArray(Integer[]::new));
+		return rows;
+	}
+
 	/** The name of an entity, or {@code null}. */
 	public String name(int entityId) {
 		return this.jdbc.queryForList("SELECT name FROM entities WHERE id = ?", String.class, entityId)
@@ -132,76 +178,135 @@ public class ContinuumStore {
 	 * {@code limit} per source by name and then ID, with their number.
 	 */
 	public Map<Integer, Related> related(Collection<Integer> sources, Collection<UUID> connectionTypes, int limit) {
+		return related(sources, connectionTypes, null, false, limit);
+	}
+
+	/**
+	 * As {@link #related(Collection, Collection, int)}, restricted to targets of the given metatypes when
+	 * {@code targetTypes} is not {@code null}; with {@code bothDirections} also the sources of the connections that
+	 * point at a source, each other entity once (design D6 of us-109-patterns-reference-architectures).
+	 */
+	public Map<Integer, Related> related(Collection<Integer> sources, Collection<UUID> connectionTypes,
+			Collection<UUID> targetTypes, boolean bothDirections, int limit) {
 		Map<Integer, Related> related = new LinkedHashMap<>();
 		if (sources.isEmpty() || connectionTypes.isEmpty()) {
 			return related;
 		}
 		Map<Integer, List<Ref>> items = new LinkedHashMap<>();
 		Map<Integer, Integer> counts = new LinkedHashMap<>();
-		this.jdbc.query("""
-				SELECT source, target, name, cnt FROM (
-				    SELECT c.source_entity_id AS source, t.id AS target, t.name AS name,
-				           row_number() OVER (PARTITION BY c.source_entity_id ORDER BY t.name, t.id) AS rn,
-				           count(*) OVER (PARTITION BY c.source_entity_id) AS cnt
-				    FROM entity_connections c
-				    JOIN entities e ON e.id = c.entity_id AND e.deleted_at IS NULL
-				    JOIN entities t ON t.id = c.target_entity_id AND t.deleted_at IS NULL
-				    WHERE c.source_entity_id = ANY(?) AND e.metatype_id = ANY(?)) x
-				WHERE rn <= ?
-				ORDER BY source, rn""", (rs) -> {
+		List<Object> args = new ArrayList<>();
+		String forward = """
+				SELECT c.source_entity_id AS source, t.id AS target, t.name AS name
+				FROM entity_connections c
+				JOIN entities e ON e.id = c.entity_id AND e.deleted_at IS NULL
+				JOIN entities t ON t.id = c.target_entity_id AND t.deleted_at IS NULL
+				WHERE c.source_entity_id = ANY(?) AND e.metatype_id = ANY(?)"""
+				+ ((targetTypes != null) ? " AND t.metatype_id = ANY(?)" : "");
+		args.add((Object) sources.toArray(Integer[]::new));
+		args.add((Object) connectionTypes.toArray(UUID[]::new));
+		if (targetTypes != null) {
+			args.add((Object) targetTypes.toArray(UUID[]::new));
+		}
+		String union = forward;
+		if (bothDirections) {
+			union += """
+					 UNION
+					SELECT c.target_entity_id AS source, s.id AS target, s.name AS name
+					FROM entity_connections c
+					JOIN entities e ON e.id = c.entity_id AND e.deleted_at IS NULL
+					JOIN entities s ON s.id = c.source_entity_id AND s.deleted_at IS NULL
+					WHERE c.target_entity_id = ANY(?) AND e.metatype_id = ANY(?)"""
+					+ ((targetTypes != null) ? " AND s.metatype_id = ANY(?)" : "");
+			args.add((Object) sources.toArray(Integer[]::new));
+			args.add((Object) connectionTypes.toArray(UUID[]::new));
+			if (targetTypes != null) {
+				args.add((Object) targetTypes.toArray(UUID[]::new));
+			}
+		}
+		args.add(limit);
+		String sql = "SELECT source, target, name, cnt FROM ("
+				+ " SELECT source, target, name, row_number() OVER (PARTITION BY source ORDER BY name, target) AS rn,"
+				+ " count(*) OVER (PARTITION BY source) AS cnt"
+				+ " FROM (SELECT DISTINCT source, target, name FROM (" + union + ") d) u) x"
+				+ " WHERE rn <= ? ORDER BY source, rn";
+		this.jdbc.query(sql, (rs) -> {
 			int source = rs.getInt(1);
 			items.computeIfAbsent(source, (key) -> new ArrayList<>()).add(new Ref(rs.getInt(2), rs.getString(3)));
 			counts.put(source, rs.getInt(4));
-		}, (Object) sources.toArray(Integer[]::new), (Object) connectionTypes.toArray(UUID[]::new), limit);
+		}, args.toArray());
 		items.forEach((source, refs) -> related.put(source, new Related(List.copyOf(refs), counts.get(source))));
 		return related;
 	}
 
-	/** The filters of a library page. */
-	public record Filter(Collection<UUID> abbTypes, Collection<UUID> sbbTypes, boolean abb, boolean sbb,
-			UUID levelProperty, boolean levelReadable, String levelValue, boolean levelNone, String name,
-			String afterName, Integer afterId) {
+	/**
+	 * The filters of a library page: the metatypes of each kind (an empty set for a kind whose part is unset), the
+	 * kinds wanted, the level, the name and the position; {@code approvedValue} keeps
+	 * the building blocks whose architecture governance status has this value ({@code null} for no filter).
+	 */
+	public record Filter(Collection<UUID> abbTypes, Collection<UUID> sbbTypes, Collection<UUID> patternTypes,
+			Collection<UUID> referenceTypes, Collection<String> kinds, UUID levelProperty, boolean levelReadable,
+			String levelValue, boolean levelNone, String name, String afterName, Integer afterId,
+			String approvedValue) {
 	}
 
-	/** A building block of the library as stored; the level and the status are as stored, not yet checked for visibility. */
-	public record Block(int id, String name, UUID metatypeId, String metatypeName, String abbreviation, boolean abb,
-			UUID levelId, String level, String governanceStatus) {
+	/**
+	 * A building block of the library as stored; {@code kind} is {@code abb}, {@code sbb}, {@code pattern} or
+	 * {@code referenceArchitecture}. The level and the statuses are as stored, not yet checked for visibility.
+	 */
+	public record Block(int id, String name, UUID metatypeId, String metatypeName, String abbreviation, String kind,
+			UUID levelId, String level, String governanceStatus, String architectureStatus) {
 	}
 
 	/**
 	 * One page of the active building blocks by name (ignoring case) and then ID: {@code limit} rows after the position.
-	 * The level and the status are read without a check of visibility; the filter by level counts a
+	 * The level and the statuses are read without a check of visibility; the filter by level counts a
 	 * level the reader may not read as empty ({@link Filter#levelReadable}).
 	 */
-	public List<Block> blocks(Filter filter, UUID governanceProperty, int limit) {
+	public List<Block> blocks(Filter filter, UUID governanceProperty, UUID architectureProperty, int limit) {
 		List<UUID> types = new ArrayList<>();
-		if (filter.abb()) {
+		if (filter.kinds().contains("abb")) {
 			types.addAll(filter.abbTypes());
 		}
-		if (filter.sbb()) {
+		if (filter.kinds().contains("sbb")) {
 			types.addAll(filter.sbbTypes());
+		}
+		if (filter.kinds().contains("pattern")) {
+			types.addAll(filter.patternTypes());
+		}
+		if (filter.kinds().contains("referenceArchitecture")) {
+			types.addAll(filter.referenceTypes());
 		}
 		if (types.isEmpty()) {
 			return List.of();
 		}
 		List<Object> args = new ArrayList<>();
 		StringBuilder sql = new StringBuilder("""
-				SELECT e.id, e.name, e.metatype_id, m.name, m.abbreviation, e.metatype_id = ANY(?),
-				       ev.id, lv.value_enum, gs.value_enum
+				SELECT e.id, e.name, e.metatype_id, m.name, m.abbreviation,
+				       CASE WHEN e.metatype_id = ANY(?) THEN 'abb' WHEN e.metatype_id = ANY(?) THEN 'sbb'
+				            WHEN e.metatype_id = ANY(?) THEN 'pattern' ELSE 'referenceArchitecture' END,
+				       ev.id, lv.value_enum, gs.value_enum, ags.value_enum
 				FROM entities e
 				JOIN metatypes m ON m.id = e.metatype_id
 				LEFT JOIN entity_property_values lv ON lv.entity_id = e.id AND lv.property_def_id = ?
 				LEFT JOIN property_enum_values ev ON ev.property_def_id = ? AND ev.value = lv.value_enum
 				LEFT JOIN entity_property_values gs ON gs.entity_id = e.id AND gs.property_def_id = ?
+				LEFT JOIN entity_property_values ags ON ags.entity_id = e.id AND ags.property_def_id = ?
 				WHERE e.deleted_at IS NULL AND e.metatype_id = ANY(?)""");
 		args.add((Object) filter.abbTypes().toArray(UUID[]::new));
+		args.add((Object) filter.sbbTypes().toArray(UUID[]::new));
+		args.add((Object) filter.patternTypes().toArray(UUID[]::new));
 		args.add(filter.levelProperty());
 		args.add(filter.levelProperty());
 		args.add(governanceProperty);
+		args.add(architectureProperty);
 		args.add((Object) types.toArray(UUID[]::new));
 		if (filter.name() != null && !filter.name().isEmpty()) {
 			sql.append(" AND strpos(lower(e.name), lower(?)) > 0");
 			args.add(filter.name());
+		}
+		if (filter.approvedValue() != null) {
+			sql.append(" AND ags.value_enum = ?");
+			args.add(filter.approvedValue());
 		}
 		if (filter.levelNone()) {
 			sql.append(filter.levelReadable() ? " AND lv.value_enum IS NULL" : "");
@@ -222,8 +327,8 @@ public class ContinuumStore {
 		args.add(limit);
 		return this.jdbc.query(sql.toString(),
 				(rs, n) -> new Block(rs.getInt(1), rs.getString(2), rs.getObject(3, UUID.class), rs.getString(4),
-						rs.getString(5), rs.getBoolean(6), rs.getObject(7, UUID.class), rs.getString(8),
-						rs.getString(9)),
+						rs.getString(5), rs.getString(6), rs.getObject(7, UUID.class), rs.getString(8),
+						rs.getString(9), rs.getString(10)),
 				args.toArray());
 	}
 

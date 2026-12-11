@@ -66,6 +66,7 @@ export function sapDetails(overrides: Partial<EntityDetails> = {}): EntityDetail
     prohibitedProducts: [],
     prohibitedProductCount: 0,
     withoutAbbReference: false,
+    withoutComposition: false,
     ...overrides,
   }
 }

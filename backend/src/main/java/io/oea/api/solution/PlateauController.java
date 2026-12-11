@@ -2,9 +2,12 @@ package io.oea.api.solution;
 
 import io.oea.api.IfMatch;
 import io.oea.api.generated.PlateausApi;
+import io.oea.api.generated.model.ContinuumBuildingBlockRef;
 import io.oea.api.generated.model.EntityHistoryActor;
 import io.oea.api.generated.model.Plateau;
 import io.oea.api.generated.model.PlateauBasis;
+import io.oea.api.generated.model.PlateauBlueprint;
+import io.oea.api.generated.model.PlateauBlueprintRef;
 import io.oea.api.generated.model.PlateauCreate;
 import io.oea.api.generated.model.PlateauGoLivePreview;
 import io.oea.api.generated.model.PlateauGoLivePreviewWarnings;
@@ -15,6 +18,7 @@ import io.oea.api.generated.model.SolutionStatus;
 import io.oea.api.generated.model.PlateauStatus;
 import io.oea.api.generated.model.PlateauUpdate;
 import io.oea.app.security.OeaPrincipal;
+import io.oea.app.solution.PlateauBlueprints;
 import io.oea.app.solution.PlateauGoLive;
 import io.oea.app.solution.Plateaus;
 import io.oea.config.security.OeaAuthentication;
@@ -37,7 +41,10 @@ public class PlateauController implements PlateausApi {
 
 	private final PlateauGoLive goLive;
 
-	public PlateauController(Plateaus plateaus, PlateauGoLive goLive) {
+	private final PlateauBlueprints blueprints;
+
+	public PlateauController(Plateaus plateaus, PlateauGoLive goLive, PlateauBlueprints blueprints) {
+		this.blueprints = blueprints;
 		this.plateaus = plateaus;
 		this.goLive = goLive;
 	}
@@ -78,7 +85,7 @@ public class PlateauController implements PlateausApi {
 
 	@Override
 	public ResponseEntity<List<Plateau>> listPlateaus() {
-		return ResponseEntity.ok(this.plateaus.list().stream().map(PlateauController::plateau).toList());
+		return ResponseEntity.ok(this.plateaus.list(principal()).stream().map(PlateauController::plateau).toList());
 	}
 
 	@Override
@@ -86,13 +93,13 @@ public class PlateauController implements PlateausApi {
 		Plateaus.Plateau created = this.plateaus.create(principal(),
 				new Plateaus.NewPlateau(request.getName(), request.getDescription(), request.getStatus().getValue(),
 						request.getSucceeds(), (request.getBasis() != null) ? request.getBasis().getValue() : null,
-						request.getValidFrom()));
+						request.getValidFrom(), request.getBlueprintId()));
 		return ResponseEntity.created(URI.create(PLATEAUS_PATH + "/" + created.id())).body(plateau(created));
 	}
 
 	@Override
 	public ResponseEntity<Plateau> getPlateau(UUID id) {
-		return versioned(this.plateaus.get(id));
+		return versioned(this.plateaus.get(principal(), id));
 	}
 
 	@Override
@@ -100,7 +107,8 @@ public class PlateauController implements PlateausApi {
 		return versioned(this.plateaus.update(principal(), id, IfMatch.expectedVersion(ifMatch),
 				new Plateaus.PlateauChange(request.getName(), request.getDescription(),
 						(request.getStatus() != null) ? request.getStatus().getValue() : null, request.getSucceeds(),
-						(request.getBasis() != null) ? request.getBasis().getValue() : null, request.getValidFrom())));
+						(request.getBasis() != null) ? request.getBasis().getValue() : null, request.getValidFrom(),
+						request.getBlueprintId())));
 	}
 
 	private static ResponseEntity<Plateau> versioned(Plateaus.Plateau row) {
@@ -117,10 +125,25 @@ public class PlateauController implements PlateausApi {
 			.validFrom(row.validFrom())
 			.validTo(row.validTo())
 			.solutionCount(row.solutionCount())
+			.blueprint(blueprintRef(row.blueprint()))
 			.createdAt(row.createdAt().atOffset(ZoneOffset.UTC))
 			.createdBy(new EntityHistoryActor(row.createdById(), row.createdByName()))
 			.updatedAt((row.updatedAt() != null) ? row.updatedAt().atOffset(ZoneOffset.UTC) : null)
 			.version(row.version());
+	}
+
+	@Override
+	public ResponseEntity<PlateauBlueprint> getPlateauBlueprint(UUID id) {
+		PlateauBlueprints.Target target = this.blueprints.target(principal(), id);
+		return ResponseEntity.ok(new PlateauBlueprint(blueprintRef(target.blueprint()),
+				target.abbs().stream().map((ref) -> new ContinuumBuildingBlockRef(ref.entityId(), ref.name())).toList(),
+				target.patterns().stream().map((ref) -> new ContinuumBuildingBlockRef(ref.entityId(), ref.name())).toList(),
+				target.abbCount(), target.patternCount()));
+	}
+
+	private static PlateauBlueprintRef blueprintRef(PlateauBlueprints.Blueprint blueprint) {
+		return (blueprint != null) ? new PlateauBlueprintRef(blueprint.entityId(), blueprint.name(),
+				PlateauBlueprintRef.StateEnum.fromValue(blueprint.state())) : null;
 	}
 
 	private static OeaPrincipal principal() {

@@ -83,6 +83,48 @@ final class ContinuumFixture {
 		return item;
 	}
 
+	/** A pattern with its problem (none when {@code null}) and optionally its solution. */
+	ObjectNode patternItem(String name, String problem, String solution) {
+		ObjectNode item = Api.object().put("name", name).put("metatypeId", metatype("Architecture Pattern"));
+		ArrayNode properties = item.putArray("properties");
+		if (problem != null) {
+			properties.add(property("Pattern Problem", problem));
+		}
+		if (solution != null) {
+			properties.add(property("Pattern Solution", solution));
+		}
+		return item;
+	}
+
+	/** A reference architecture with level, maturity "established", the architecture status and optionally an industry. */
+	ObjectNode referenceItem(String name, String level, String status, String industry) {
+		ObjectNode item = Api.object().put("name", name).put("metatypeId", metatype("Reference Architecture"));
+		ArrayNode properties = item.putArray("properties");
+		properties.add(property("Continuum Level", level));
+		properties.add(property("Maturity Level", "established"));
+		properties.add(property("ABB Governance Status", status));
+		if (industry != null) {
+			properties.add(property("Industry", industry));
+		}
+		return item;
+	}
+
+	/** Creates a pattern with a problem; its ID. */
+	int pattern(String name) {
+		ObjectNode body = Api.object().put("atomic", true);
+		body.putArray("entities").add(patternItem(name, "A problem to solve", null));
+		return this.api.ok(this.api.post("/api/v1/entities/batch", body, this.writer)).path("items").get(0).path("id")
+			.asInt();
+	}
+
+	/** Creates a reference architecture of the level "organization" with the status; its ID. */
+	int reference(String name, String status) {
+		ObjectNode body = Api.object().put("atomic", true);
+		body.putArray("entities").add(referenceItem(name, "organization", status, null));
+		return this.api.ok(this.api.post("/api/v1/entities/batch", body, this.writer)).path("items").get(0).path("id")
+			.asInt();
+	}
+
 	ObjectNode property(String name, String value) {
 		return Api.object().put("propertyDefId", property(name)).put("value", value);
 	}
@@ -108,6 +150,17 @@ final class ContinuumFixture {
 
 	MvcTestResult connect(String type, int source, int target) {
 		return this.api.writeConnection(this.writer, metatype(type), source, target);
+	}
+
+	/** The connections of the type from the source to each target, written in one batch. */
+	void connections(String type, int source, List<Integer> targets) {
+		ObjectNode body = Api.object().put("atomic", true);
+		ArrayNode connections = body.putArray("connections");
+		for (int target : targets) {
+			connections.add(Api.object().put("connectionMetatypeId", metatype(type)).put("sourceId", source)
+				.put("targetId", target));
+		}
+		this.api.ok(this.api.post("/api/v1/entities/batch", body, this.writer));
 	}
 
 	int connection(String type, int source, int target) {

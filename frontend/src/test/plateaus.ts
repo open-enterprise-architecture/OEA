@@ -1,4 +1,5 @@
-import type { Plateau, PlateauGoLivePreview } from '../features/solution/api/plateaus'
+import type { Plateau, PlateauBlueprint, PlateauGoLivePreview } from '../features/solution/api/plateaus'
+import { continuumModel } from './continuum'
 import type { DeltaConflict } from '../features/solution/api/solutions'
 import type { DocumentationConflictRef } from '../features/documentation/api/solutionDocumentation'
 
@@ -43,6 +44,7 @@ export function plateau(overrides: Partial<Plateau> & Pick<Plateau, 'id' | 'name
     validFrom: null,
     validTo: null,
     solutionCount: 0,
+    blueprint: null,
     createdAt: '2026-11-01T09:00:00Z',
     createdBy: { id: 14, name: 'Kurt' },
     updatedAt: null,
@@ -76,6 +78,26 @@ export const PLATEAUS: Plateau[] = [
   plateau({ id: REALIZED_ID, name: 'Baseline 2025', status: 'realized', validFrom: '2025-01-01', validTo: '2026-04-01' }),
 ]
 
+/** The reference architectures of the fake: the approved ones are offered as blueprints (us-109-patterns-reference-architectures). */
+export const REFERENCES = [
+  { entityId: 701, name: 'Cloud-Native Platform', approved: true },
+  { entityId: 702, name: 'Banking Core Platform', approved: true },
+  { entityId: 703, name: 'Draft Platform', approved: false },
+]
+
+/** The target of a blueprint in the fake: three ABBs and one pattern. */
+export const TARGET: PlateauBlueprint = {
+  blueprint: { entityId: 701, name: 'Cloud-Native Platform', state: 'approved' },
+  abbs: [
+    { entityId: 711, name: 'API Gateway' },
+    { entityId: 712, name: 'Event Bus' },
+    { entityId: 713, name: 'Identity Provider' },
+  ],
+  patterns: [{ entityId: 721, name: 'Sidecar' }],
+  abbCount: 3,
+  patternCount: 1,
+}
+
 export interface PlateauApi {
   fetch: typeof fetch
   posts: Record<string, unknown>[]
@@ -83,6 +105,8 @@ export interface PlateauApi {
   goLives: { id: string; name: string }[]
   /** the `If-Match` of every write of a plateau, in order (ADR-052) */
   ifMatches: (string | null)[]
+  /** the requests to the library of reference architectures and to the target of a plateau, in order */
+  lookups: string[]
 }
 
 /** The solutions of Target Cloud Migration 2027 that go live with it (US-157). */
@@ -126,6 +150,12 @@ export function plateauApi(
     staleOnce?: boolean
     /** every write is answered with 428, as if the client had sent no If-Match */
     answer428?: boolean
+    /** the continuum model lacks a part of the blueprint: the dialog shows the blueprint read-only */
+    noBlueprintParts?: boolean
+    /** the answer of the target of a plateau; the target of the fake without */
+    target?: PlateauBlueprint
+    /** reference architectures that were approved when listed and are not any more when written: the write answers 422 */
+    unapproved?: number[]
   } = {},
 ): PlateauApi {
   const plateaus = (options.plateaus ?? PLATEAUS).map((candidate) => ({ ...candidate }))
@@ -135,6 +165,7 @@ export function plateauApi(
   let preview = options.goLive ?? goLivePreview()
   let staleOnce = options.staleOnce
   const ifMatches: (string | null)[] = []
+  const lookups: string[] = []
   /** 428 without If-Match, 412 for another version than the current one; undefined when the write may proceed. */
   const precondition = (found: Plateau, init?: RequestInit): Response | undefined => {
     const header = new Headers(init?.headers).get('If-Match')
@@ -170,11 +201,30 @@ export function plateauApi(
     const found = plateaus.find((candidate) => candidate.id === body.succeeds)
     return found && found.status !== 'realized' ? found : undefined
   }
+  const referenceName = (id: number) => REFERENCES.find((reference) => reference.entityId === id)?.name ?? null
+  const selectable = (id: number) => !(options.unapproved ?? []).includes(id) && REFERENCES.some((reference) => reference.entityId === id && reference.approved)
   const fetchFn: typeof fetch = async (input, init) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost')
     const method = init?.method ?? 'GET'
     if (url.pathname === '/api/v1/me') return json(options.me ?? ME_ENTERPRISE_ARCHITECT)
     if (options.status) return json({ type: 'urn:oea:problem:forbidden', status: options.status }, options.status)
+    if (url.pathname === '/api/v1/metamodel/continuum-model') return json(continuumModel(false, options.noBlueprintParts))
+    if (url.pathname === '/api/v1/continuum/building-blocks' && method === 'GET') {
+      lookups.push(url.pathname + url.search)
+      const q = (url.searchParams.get('q') ?? '').toLowerCase()
+      const approved = url.searchParams.get('approved') === 'true'
+      const items = REFERENCES.filter((reference) => (!approved || reference.approved) && reference.name.toLowerCase().includes(q)).map((reference) => ({
+        entityId: reference.entityId,
+        name: reference.name,
+        kind: 'referenceArchitecture',
+      }))
+      return json({ items, nextCursor: null })
+    }
+    const blueprint = /^\/api\/v1\/plateaus\/([^/]+)\/blueprint$/.exec(url.pathname)
+    if (blueprint && method === 'GET') {
+      lookups.push(url.pathname)
+      return json(options.target ?? TARGET)
+    }
     if (url.pathname === '/api/v1/plateaus' && method === 'GET') return json(sorted())
     if (url.pathname === '/api/v1/plateaus' && method === 'POST') {
       const body = JSON.parse(String(init?.body)) as Record<string, unknown>
@@ -199,7 +249,9 @@ export function plateauApi(
         succeeds: (body.succeeds as string | undefined) ?? null,
         basis: (body.basis as Plateau['basis']) ?? null,
         validFrom: (body.validFrom as string | undefined) ?? null,
+        blueprint: ((): Plateau['blueprint'] => (body.blueprintId ? { entityId: Number(body.blueprintId), name: referenceName(Number(body.blueprintId)), state: 'approved' } : null))(),
       })
+      if (body.blueprintId && !selectable(Number(body.blueprintId))) return invalid('blueprintId', 'The blueprint must be an approved reference architecture.')
       plateaus.push(created)
       return json(created, 201)
     }
@@ -248,7 +300,12 @@ export function plateauApi(
           return json({ type: 'urn:oea:problem:plateau-in-use', title: 'Plateau in use', status: 409 }, 409)
         }
       }
+      const chosen = body.blueprintId === undefined || body.blueprintId === null ? null : Number(body.blueprintId)
+      if (chosen !== null && chosen !== (found.blueprint?.entityId ?? null) && !selectable(chosen)) {
+        return invalid('blueprintId', 'The blueprint must be an approved reference architecture.')
+      }
       Object.assign(found, {
+        blueprint: chosen === null ? null : { entityId: chosen, name: referenceName(chosen) ?? found.blueprint?.name ?? null, state: found.blueprint?.entityId === chosen ? found.blueprint.state : 'approved' },
         name: name.trim(),
         description: (body.description as string | undefined) ?? null,
         succeeds: (body.succeeds as string | undefined) ?? null,
@@ -268,7 +325,7 @@ export function plateauApi(
     }
     throw new TypeError(`no fake route for ${method} ${url.pathname}`)
   }
-  return { fetch: fetchFn, posts, puts, goLives, ifMatches }
+  return { fetch: fetchFn, posts, puts, goLives, ifMatches, lookups }
 }
 
 /** A fetch that answers the plateaus from `plateaus` and everything else from `other`. */

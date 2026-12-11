@@ -92,7 +92,7 @@ public class EntityViews {
 			Instant changedAt, List<EntityValueRead.Value> properties, List<String> missingMandatory, boolean deleted, Instant deletedAt,
 			End source, End target, List<ConnectionCount> connectionCounts, int diagramCount,
 			io.oea.app.entity.SourcePackage sourcePackage, List<End> prohibitedProducts, int prohibitedProductCount,
-			boolean withoutAbbReference) {
+			boolean withoutAbbReference, boolean withoutComposition) {
 	}
 
 	/** A connection of an entity with its other end; {@code retiring} marks an end that retires in a solution. */
@@ -157,6 +157,8 @@ public class EntityViews {
 				? this.notices.prohibited(principal, List.of(id)).getOrDefault(id, ContinuumNotices.Prohibited.NONE)
 				: ContinuumNotices.Prohibited.NONE;
 		boolean withoutAbb = active && reach == Reach.WORK_AREA && this.notices.withoutAbbReference(List.of(id)).contains(id);
+		boolean withoutComposition = active && reach == Reach.WORK_AREA
+				&& this.notices.withoutComposition(List.of(id)).contains(id);
 		return new Details(head.id(), head.name(), head.description(), type(head), head.connection(), head.version(),
 				head.changedAt(), read.values(), missing, head.deletedAt() != null, head.deletedAt(), source, target, counts(id),
 				diagramCount(id, head.connection()), this.imported.sourcePackages(List.of(id)).get(id),
@@ -164,7 +166,7 @@ public class EntityViews {
 					.map((use) -> new End(use.targetId(), use.targetName(),
 							new Type(use.metatypeId(), use.metatypeName(), nonNull(use.abbreviation()))))
 					.toList(),
-				prohibited.count(), withoutAbb);
+				prohibited.count(), withoutAbb, withoutComposition);
 	}
 
 	/** The counts of the active connections of the entity per connection metatype and direction. */

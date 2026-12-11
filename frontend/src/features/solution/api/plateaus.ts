@@ -10,6 +10,8 @@ export type Plateau = components['schemas']['Plateau']
 export type PlateauCreate = components['schemas']['PlateauCreate']
 export type PlateauUpdate = components['schemas']['PlateauUpdate']
 export type PlateauBasis = components['schemas']['PlateauBasis']
+export type PlateauBlueprint = components['schemas']['PlateauBlueprint']
+export type PlateauBlueprintRef = components['schemas']['PlateauBlueprintRef']
 
 export type PlateauOutcome = { ok: true; value: Plateau } | { ok: false; rejection: Rejection }
 
@@ -66,4 +68,12 @@ export function goLivePlateau(
   fetchFn: typeof fetch = fetch,
 ): Promise<{ ok: true; value: PlateauGoLiveResult } | { ok: false; rejection: Rejection }> {
   return api(fetchFn).post('/plateaus/{id}/go-live', { path: { id }, body: { name }, version })
+}
+
+/** GET /plateaus/{id}/blueprint: the ABBs and patterns of the blueprint of a plateau, each group at most 200 (change us-109-patterns-reference-architectures). */
+export function fetchPlateauBlueprint(
+  id: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ ok: true; value: PlateauBlueprint } | { ok: false; rejection: Rejection }> {
+  return api(fetchFn).get('/plateaus/{id}/blueprint', { path: { id } })
 }

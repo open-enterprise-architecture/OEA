@@ -113,7 +113,8 @@ public final class EntityViewMapper {
 			.sourcePackage(sourcePackage(details.sourcePackage()))
 			.prohibitedProducts(details.prohibitedProducts().stream().map(EntityViewMapper::end).toList())
 			.prohibitedProductCount(details.prohibitedProductCount())
-			.withoutAbbReference(details.withoutAbbReference());
+			.withoutAbbReference(details.withoutAbbReference())
+			.withoutComposition(details.withoutComposition());
 	}
 
 	/** The origin marking as the contract has it, or {@code null} for an own entity. */

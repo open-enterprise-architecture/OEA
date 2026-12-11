@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { createPlateau, fetchPlateaus, updatePlateau, type Plateau, type PlateauBasis } from '../api/plateaus'
 import { rateLimitMessage, type Rejection } from '../../../shared/api/problem'
 import StaleVersionNotice from '../../../shared/components/StaleVersionNotice.vue'
+import { fetchContinuumModel } from '../../metamodel/api/continuumModel'
+import { listBuildingBlocks } from '../../continuum/api/continuum'
+import { session } from '../../../shared/state/session'
 
 // The dialog "New plateau" and "Edit plateau" of SCR-065 (US-084, US-155; design D8 of
 // us-084-plateaus): name, description, planned date, and for a target or transition plateau the
@@ -36,6 +39,50 @@ const saving = ref(false)
 // the version the next save sends: the one read, or the current one after "Reload" (ADR-052)
 const version = ref(props.plateau?.version ?? 1)
 const stale = ref(false)
+
+// the blueprint (US-110 AC1; design D8 of us-109-patterns-reference-architectures): searched among the approved reference architectures
+// when the continuum model has the three parts and the person reads entities; otherwise the current one is shown read-only and sent unchanged
+const blueprintId = ref<number | null>(props.plateau?.blueprint?.entityId ?? null)
+const blueprintName = ref<string | null>(props.plateau?.blueprint?.name ?? null)
+const blueprintFound = ref<{ label: string; value: string }[]>([])
+const canChooseBlueprint = ref(false)
+let searching = 0
+
+async function searchBlueprint(term = '') {
+  const current = ++searching
+  const outcome = await listBuildingBlocks({ kind: 'referenceArchitecture', approved: true, q: term.slice(0, 100), pageSize: 10 }, props.fetchFn)
+  if (current !== searching || !outcome.ok) return
+  blueprintFound.value = outcome.value.items.map((item) => ({ label: item.name, value: String(item.entityId) }))
+}
+
+const blueprintChoices = computed(() => {
+  const chosen = blueprintId.value !== null && !blueprintFound.value.some((item) => item.value === String(blueprintId.value))
+  return [...(chosen ? [{ label: blueprintName.value ?? String(blueprintId.value), value: String(blueprintId.value) }] : []), ...blueprintFound.value]
+})
+
+function chooseBlueprint(value: string | undefined) {
+  if (value === undefined || value === '') return
+  blueprintId.value = Number(value)
+  blueprintName.value = blueprintFound.value.find((item) => item.value === value)?.label ?? blueprintName.value
+}
+
+function clearBlueprint() {
+  blueprintId.value = null
+  blueprintName.value = null
+}
+
+onMounted(async () => {
+  if (!session.me?.permissions.some((entry) => entry.permission === 'entity:read')) return
+  try {
+    const model = await fetchContinuumModel(props.fetchFn)
+    canChooseBlueprint.value = Boolean(
+      model.referenceArchitecture.metatypeId && model.architectureGovernanceStatus.propertyDefId && model.approvedStatus.enumValueId,
+    )
+    if (canChooseBlueprint.value) await searchBlueprint()
+  } catch {
+    canChooseBlueprint.value = false
+  }
+})
 
 const planned = computed(() => status.value === 'target' || status.value === 'transition')
 const statusItems = computed(() => [
@@ -95,6 +142,8 @@ async function reload() {
     validFrom.value = current.validFrom ?? ''
     succeeds.value = current.succeeds ?? baseline.value?.id
     basis.value = current.basis ?? 'catalog'
+    blueprintId.value = current.blueprint?.entityId ?? null
+    blueprintName.value = current.blueprint?.name ?? null
     version.value = current.version
     stale.value = false
     failure.value = undefined
@@ -117,6 +166,7 @@ async function save() {
     validFrom: validFrom.value || null,
     succeeds: planned.value ? (succeeds.value ?? null) : null,
     basis: planned.value ? basis.value : null,
+    blueprintId: blueprintId.value,
   }
   saving.value = true
   try {
@@ -172,6 +222,25 @@ async function save() {
         <URadioGroup v-model="basis" data-testid="plateau-basis" :items="basisItems" />
       </UFormField>
     </template>
+
+    <UFormField :label="t('plateaus.blueprint.label')" :help="t('plateaus.blueprint.fieldHint')" :error="errors.blueprintId" data-testid="plateau-blueprint-field">
+      <div v-if="canChooseBlueprint" class="flex items-center gap-2">
+        <USelectMenu
+          :model-value="blueprintId !== null ? String(blueprintId) : undefined"
+          data-testid="plateau-blueprint-select"
+          :items="blueprintChoices"
+          value-key="value"
+          :ignore-filter="true"
+          :placeholder="t('plateaus.blueprint.search')"
+          :ui="{ placeholder: 'text-muted' }"
+          class="w-full"
+          @update:model-value="(value: string | undefined) => chooseBlueprint(value)"
+          @update:search-term="(term: string) => searchBlueprint(term)"
+        />
+        <UButton v-if="blueprintId !== null" color="neutral" variant="ghost" :label="t('plateaus.blueprint.clear')" data-testid="plateau-blueprint-clear" @click="clearBlueprint" />
+      </div>
+      <p v-else class="text-sm" data-testid="plateau-blueprint-readonly">{{ blueprintName ?? t('plateaus.blueprint.none') }}</p>
+    </UFormField>
 
     <StaleVersionNotice v-if="stale" @reload="reload" />
     <UAlert v-if="failure" data-testid="plateau-failure" color="error" variant="subtle" :description="failure" />

@@ -52,7 +52,9 @@ class ContinuumModelTests {
 	private static final String INSTANCE = "00000000-0000-0000-0000-000000000001";
 
 	private static final String[] PARTS = { "abb", "sbb", "refines", "implements", "instanceOf", "conformsTo",
-			"continuumLevel", "industryLevel", "industry", "governanceStatus", "prohibitedStatus" };
+			"continuumLevel", "industryLevel", "industry", "governanceStatus", "prohibitedStatus", "pattern",
+			"referenceArchitecture", "composedOf", "relatedTo", "problem", "architectureGovernanceStatus",
+			"approvedStatus" };
 
 	private static final AtomicInteger sequence = new AtomicInteger();
 
@@ -130,7 +132,9 @@ class ContinuumModelTests {
 	@ParameterizedTest
 	@CsvSource({ "abb, element", "sbb, element", "refines, connection", "implements, connection",
 			"instanceOf, connection", "conformsTo, connection", "continuumLevel, enum", "industry, string",
-			"industry, text", "governanceStatus, enum" })
+			"industry, text", "governanceStatus, enum", "pattern, element", "referenceArchitecture, element",
+			"composedOf, connection", "relatedTo, connection", "problem, string", "problem, text",
+			"architectureGovernanceStatus, enum" })
 	@Order(4)
 	void eachPartTakesAnElementOfItsKind(String part, String kind) {
 		String id = element(kind, part + " " + kind);
@@ -145,7 +149,9 @@ class ContinuumModelTests {
 	@ParameterizedTest
 	@CsvSource({ "abb, connection", "sbb, connection", "refines, element", "implements, element", "instanceOf, element",
 			"conformsTo, element", "continuumLevel, string", "continuumLevel, text", "industry, enum",
-			"industry, integer", "governanceStatus, string", "governanceStatus, text" })
+			"industry, integer", "governanceStatus, string", "governanceStatus, text", "pattern, connection",
+			"referenceArchitecture, connection", "composedOf, element", "relatedTo, element", "problem, enum",
+			"problem, integer", "architectureGovernanceStatus, string", "architectureGovernanceStatus, text" })
 	@Order(5)
 	void anElementOfTheWrongKindIsRejectedNamingThePart(String part, String kind) {
 		int version = version();
@@ -157,7 +163,9 @@ class ContinuumModelTests {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "abb", "refines", "continuumLevel", "industry", "industryLevel", "prohibitedStatus" })
+	@CsvSource({ "abb", "refines", "continuumLevel", "industry", "industryLevel", "prohibitedStatus", "pattern",
+			"referenceArchitecture", "composedOf", "relatedTo", "problem", "architectureGovernanceStatus",
+			"approvedStatus" })
 	@Order(6)
 	void anUnknownIdIsRejectedNamingThePart(String part) {
 		int version = version();
@@ -167,6 +175,9 @@ class ContinuumModelTests {
 		}
 		if (part.equals("prohibitedStatus")) {
 			body.put("governanceStatus", element("enum", "known status"));
+		}
+		if (part.equals("approvedStatus")) {
+			body.put("architectureGovernanceStatus", element("enum", "known architecture status"));
 		}
 		MvcTestResult result = this.api.put(PATH, body.put(part, Api.id()).node(), this.admin, "\"" + version + "\"");
 		assertThat(Api.status(result)).isEqualTo(422);
@@ -204,7 +215,8 @@ class ContinuumModelTests {
 
 	/** the value part that is set while its property part is unset */
 	@ParameterizedTest
-	@CsvSource({ "industryLevel, continuumLevel", "prohibitedStatus, governanceStatus" })
+	@CsvSource({ "industryLevel, continuumLevel", "prohibitedStatus, governanceStatus",
+			"approvedStatus, architectureGovernanceStatus" })
 	@Order(8)
 	void aValuePartWithoutItsPropertyIsRejectedNamingThePart(String part, String property) {
 		String owner = element("enum", "Owner of " + part);
@@ -226,6 +238,62 @@ class ContinuumModelTests {
 		assertThat(Api.status(result)).isEqualTo(422);
 		assertThat(Api.body(result).path("invalidFields").valueStream().map(JsonNode::asString)).contains("sbb");
 		assertThat(version()).isEqualTo(version);
+	}
+
+	/** the two parts that name the same metatype, and the part the 422 names (the later one in the order abb, sbb, pattern, referenceArchitecture) */
+	@ParameterizedTest
+	@CsvSource({ "abb, pattern, pattern", "pattern, referenceArchitecture, referenceArchitecture",
+			"sbb, referenceArchitecture, referenceArchitecture", "abb, referenceArchitecture, referenceArchitecture",
+			"sbb, pattern, pattern", "abb, sbb, sbb" })
+	@Order(9)
+	void theSameMetatypeForTwoBuildingBlockKindsIsRejectedNamingTheLaterPart(String first, String second,
+			String named) {
+		String type = element("element", "Shared " + first + " " + second);
+		int version = version();
+		MvcTestResult result = this.api.put(PATH, Api.object().put(first, type).put(second, type), this.admin,
+				"\"" + version + "\"");
+		assertThat(Api.status(result)).as(() -> Api.content(result)).isEqualTo(422);
+		assertThat(Api.body(result).path("invalidFields").valueStream().map(JsonNode::asString)).containsExactly(named);
+		assertThat(version()).isEqualTo(version);
+	}
+
+	@Test
+	@Order(9)
+	void fourDistinctElementMetatypesAreAccepted() {
+		JsonNode model = this.api.ok(this.api.put(PATH,
+				Api.object()
+					.put("abb", element("element", "Four abb"))
+					.put("sbb", element("element", "Four sbb"))
+					.put("pattern", element("element", "Four pattern"))
+					.put("referenceArchitecture", element("element", "Four reference")),
+				this.admin, "\"" + version() + "\""));
+		assertThat(model.path("pattern").path("metatypeId").isNull()).isFalse();
+		clear();
+	}
+
+	@Test
+	@Order(9)
+	void theApprovedValueOfTheArchitectureStatusIsAcceptedAndOneOfTheSbbStatusIsRejected() {
+		String architecture = element("enum", "Architecture status");
+		String sbbStatus = element("enum", "Sbb status");
+		String approvedOfArchitecture = value(architecture, "approved");
+		String approvedOfSbb = value(sbbStatus, "approved");
+		int version = version();
+		MvcTestResult wrong = this.api.put(PATH,
+				Api.object().put("architectureGovernanceStatus", architecture).put("approvedStatus", approvedOfSbb),
+				this.admin, "\"" + version + "\"");
+		assertThat(Api.status(wrong)).isEqualTo(422);
+		assertThat(Api.body(wrong).path("invalidFields").valueStream().map(JsonNode::asString))
+			.containsExactly("approvedStatus");
+		assertThat(version()).isEqualTo(version);
+		JsonNode right = this.api.ok(this.api.put(PATH,
+				Api.object().put("architectureGovernanceStatus", architecture).put("approvedStatus",
+						approvedOfArchitecture),
+				this.admin, "\"" + version + "\""));
+		assertThat(right.path("approvedStatus").path("value").asString()).isEqualTo("approved");
+		assertThat(right.path("architectureGovernanceStatus").path("propertyName").asString())
+			.startsWith("Architecture status");
+		clear();
 	}
 
 	@Test
@@ -296,6 +364,50 @@ class ContinuumModelTests {
 		assertThat(model.path("refines").path("metatypeId").isNull()).isTrue();
 	}
 
+	/** the part, what it names (metatype, property) and the part that is unset with it */
+	@ParameterizedTest
+	@CsvSource({ "pattern, element", "referenceArchitecture, element", "composedOf, connection",
+			"relatedTo, connection", "problem, text", "architectureGovernanceStatus, enum" })
+	@Order(14)
+	void aNewPartBecomesUnsetWhenWhatItNamesIsDeleted(String part, String kind) throws Exception {
+		String id = element(kind, "Doomed " + part);
+		this.api.ok(this.api.put(PATH, Api.object().put(part, id), this.admin, "\"" + version() + "\""));
+		try (Connection owner = OeaDatabases.asSuperuser(postgres); Statement statement = owner.createStatement()) {
+			statement.executeUpdate(("element".equals(kind) || "connection".equals(kind))
+					? "DELETE FROM metatypes WHERE id = '" + id + "'"
+					: "DELETE FROM property_definitions WHERE id = '" + id + "'");
+		}
+		JsonNode model = this.api.ok(this.api.get(PATH, this.franz));
+		assertThat(model.path(part).properties().stream().filter((e) -> !e.getKey().endsWith("Name")).findFirst()
+			.orElseThrow().getValue().isNull()).isTrue();
+	}
+
+	@Test
+	@Order(14)
+	void theApprovedValueIsUnsetWithItsPropertyAndAloneWhenItsValueIsDeleted() throws Exception {
+		String status = element("enum", "Doomed architecture status");
+		String approved = value(status, "approved");
+		this.api.ok(this.api.put(PATH,
+				Api.object().put("architectureGovernanceStatus", status).put("approvedStatus", approved), this.admin,
+				"\"" + version() + "\""));
+		try (Connection owner = OeaDatabases.asSuperuser(postgres); Statement statement = owner.createStatement()) {
+			statement.executeUpdate("DELETE FROM property_enum_values WHERE id = '" + approved + "'");
+			JsonNode afterValue = this.api.ok(this.api.get(PATH, this.franz));
+			assertThat(afterValue.path("approvedStatus").path("enumValueId").isNull()).isTrue();
+			assertThat(afterValue.path("architectureGovernanceStatus").path("propertyDefId").asString())
+				.isEqualTo(status);
+			String again = value(status, "approved");
+			this.api.ok(this.api.put(PATH,
+					Api.object().put("architectureGovernanceStatus", status).put("approvedStatus", again), this.admin,
+					"\"" + version() + "\""));
+			statement.executeUpdate("DELETE FROM property_enum_values WHERE property_def_id = '" + status + "'");
+			statement.executeUpdate("DELETE FROM property_definitions WHERE id = '" + status + "'");
+		}
+		JsonNode afterProperty = this.api.ok(this.api.get(PATH, this.franz));
+		assertThat(afterProperty.path("architectureGovernanceStatus").path("propertyDefId").isNull()).isTrue();
+		assertThat(afterProperty.path("approvedStatus").path("enumValueId").isNull()).isTrue();
+	}
+
 	@Test
 	@Order(15)
 	void thePartsBecomeUnsetWhenTheirPropertyOrValueIsDeleted() throws Exception {
@@ -341,7 +453,10 @@ class ContinuumModelTests {
 				UPDATE continuum_model SET abb_metatype_id = NULL, sbb_metatype_id = NULL, refines_metatype_id = NULL,
 				implements_metatype_id = NULL, instance_of_metatype_id = NULL, conforms_to_metatype_id = NULL,
 				continuum_level_property_id = NULL, industry_level_value_id = NULL, industry_property_id = NULL,
-				governance_status_property_id = NULL, prohibited_status_value_id = NULL""");
+				governance_status_property_id = NULL, prohibited_status_value_id = NULL, pattern_metatype_id = NULL,
+				reference_architecture_metatype_id = NULL, composed_of_metatype_id = NULL,
+				related_to_metatype_id = NULL, problem_property_id = NULL,
+				architecture_governance_status_property_id = NULL, approved_status_value_id = NULL""");
 	}
 
 	/** A new element or connection metatype, or a property definition of the data type, as an ID. */

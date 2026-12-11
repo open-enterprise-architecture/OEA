@@ -39,6 +39,13 @@ export const CONTINUUM_IDS = {
   industryLevel: 'c4000000-0000-4000-8000-000000000003',
   organization: 'c4000000-0000-4000-8000-000000000004',
   prohibited: 'c4000000-0000-4000-8000-000000000005',
+  patternType: 'c2000000-0000-4000-8000-000000000010',
+  referenceType: 'c2000000-0000-4000-8000-000000000011',
+  composedOfType: 'c2000000-0000-4000-8000-000000000012',
+  relatedToType: 'c2000000-0000-4000-8000-000000000013',
+  problem: 'c3000000-0000-4000-8000-000000000010',
+  solution: 'c3000000-0000-4000-8000-000000000011',
+  approved: 'c4000000-0000-4000-8000-000000000014',
 }
 
 type Level = 'foundation' | 'common-systems' | 'industry' | 'organization'
@@ -53,7 +60,7 @@ const LEVEL_IDS: Record<Level, string> = {
 export interface FakeBlock {
   entityId: number
   name: string
-  kind: 'abb' | 'sbb'
+  kind: 'abb' | 'sbb' | 'pattern' | 'referenceArchitecture'
   level?: Level
   refines?: { entityId: number; name: string }[]
   /** the number of refined ABBs when it exceeds the listed ones */
@@ -65,6 +72,16 @@ export interface FakeBlock {
   /** the number of implemented ABBs when it exceeds the listed ones */
   implementsCount?: number
   governanceStatus?: string
+  /** the related patterns of a pattern, and their number when it exceeds the listed ones */
+  related?: { entityId: number; name: string }[]
+  relatedCount?: number
+  /** the composition of a reference architecture */
+  composedOfAbbs?: { entityId: number; name: string }[]
+  composedOfAbbCount?: number
+  composedOfPatterns?: { entityId: number; name: string }[]
+  composedOfPatternCount?: number
+  /** a reference architecture without ABBs and patterns, as the server derives it */
+  withoutComposition?: boolean
 }
 
 export const LIBRARY_BLOCKS: FakeBlock[] = [
@@ -72,6 +89,18 @@ export const LIBRARY_BLOCKS: FakeBlock[] = [
   { entityId: 602, name: 'Enterprise IAM', kind: 'abb', level: 'organization', refines: [{ entityId: 601, name: 'Identity Provider' }] },
   { entityId: 603, name: 'Core Banking', kind: 'abb', level: 'industry' },
   { entityId: 604, name: 'Keycloak', kind: 'sbb', implements: [{ entityId: 602, name: 'Enterprise IAM' }, { entityId: 601, name: 'Identity Provider' }], governanceStatus: 'approved' },
+  { entityId: 605, name: 'Event Sourcing', kind: 'pattern', related: [{ entityId: 606, name: 'CQRS' }] },
+  { entityId: 606, name: 'CQRS', kind: 'pattern', related: [{ entityId: 605, name: 'Event Sourcing' }] },
+  {
+    entityId: 607,
+    name: 'Cloud-Native Platform',
+    kind: 'referenceArchitecture',
+    level: 'organization',
+    governanceStatus: 'approved',
+    composedOfAbbs: [{ entityId: 601, name: 'Identity Provider' }, { entityId: 602, name: 'Enterprise IAM' }],
+    composedOfPatterns: [{ entityId: 605, name: 'Event Sourcing' }],
+  },
+  { entityId: 608, name: 'Draft Platform', kind: 'referenceArchitecture', level: 'organization', governanceStatus: 'proposed' },
 ]
 
 export interface ContinuumApiOptions {
@@ -79,6 +108,8 @@ export interface ContinuumApiOptions {
   blocks?: FakeBlock[]
   /** the ABB, SBB and level parts are unset */
   incomplete?: boolean
+  /** the pattern and the reference architecture parts are unset (a model of 1.0.0) */
+  withoutPatterns?: boolean
   /** the level and the governance status are restricted for the reader */
   restricted?: boolean
   /** the list answers with an error */
@@ -105,6 +136,8 @@ const PROPERTIES = [
   { id: CONTINUUM_IDS.vendor, name: 'Vendor', dataType: 'string', values: [] },
   { id: CONTINUUM_IDS.version, name: 'Product Version', dataType: 'string', values: [] },
   { id: CONTINUUM_IDS.notes, name: 'Evaluation Notes', dataType: 'text', values: [] },
+  { id: CONTINUUM_IDS.problem, name: 'Pattern Problem', dataType: 'text', values: [] },
+  { id: CONTINUUM_IDS.solution, name: 'Pattern Solution', dataType: 'text', values: [] },
 ]
 
 const definition = (property: (typeof PROPERTIES)[number]) => ({
@@ -120,13 +153,29 @@ const definition = (property: (typeof PROPERTIES)[number]) => ({
 const MAPPINGS: Record<string, [string, 'mandatory' | 'optional'][]> = {
   [CONTINUUM_IDS.abbType]: [[CONTINUUM_IDS.level, 'mandatory'], [CONTINUUM_IDS.maturity, 'mandatory'], [CONTINUUM_IDS.abbStatus, 'mandatory'], [CONTINUUM_IDS.industry, 'optional']],
   [CONTINUUM_IDS.sbbType]: [[CONTINUUM_IDS.sbbStatus, 'mandatory'], [CONTINUUM_IDS.vendor, 'optional'], [CONTINUUM_IDS.version, 'optional'], [CONTINUUM_IDS.notes, 'optional']],
+  [CONTINUUM_IDS.patternType]: [[CONTINUUM_IDS.problem, 'mandatory'], [CONTINUUM_IDS.solution, 'optional'], [CONTINUUM_IDS.level, 'optional']],
+  [CONTINUUM_IDS.referenceType]: [[CONTINUUM_IDS.level, 'mandatory'], [CONTINUUM_IDS.maturity, 'mandatory'], [CONTINUUM_IDS.abbStatus, 'mandatory'], [CONTINUUM_IDS.industry, 'optional']],
+}
+
+const TYPE_NAMES: Record<string, [string, string]> = {
+  [CONTINUUM_IDS.abbType]: ['Architecture Building Block', 'ABB'],
+  [CONTINUUM_IDS.sbbType]: ['Solution Building Block', 'SBB'],
+  [CONTINUUM_IDS.patternType]: ['Architecture Pattern', 'AP'],
+  [CONTINUUM_IDS.referenceType]: ['Reference Architecture', 'RA'],
+}
+
+const TYPE_OF_KIND: Record<FakeBlock['kind'], string> = {
+  abb: CONTINUUM_IDS.abbType,
+  sbb: CONTINUUM_IDS.sbbType,
+  pattern: CONTINUUM_IDS.patternType,
+  referenceArchitecture: CONTINUUM_IDS.referenceType,
 }
 
 function metatype(id: string) {
   return {
     id,
-    name: id === CONTINUUM_IDS.abbType ? 'Architecture Building Block' : 'Solution Building Block',
-    abbreviation: id === CONTINUUM_IDS.abbType ? 'ABB' : 'SBB',
+    name: TYPE_NAMES[id]?.[0] ?? 'Solution Building Block',
+    abbreviation: TYPE_NAMES[id]?.[1] ?? 'SBB',
     isConnection: false,
     version: 1,
     propertyMappings: (MAPPINGS[id] ?? []).map(([propertyId, necessity], index) => ({
@@ -141,7 +190,7 @@ function metatype(id: string) {
 }
 
 /** The continuum model of the fake; a part is set unless the model is incomplete. */
-export function continuumModel(incomplete = false) {
+export function continuumModel(incomplete = false, withoutPatterns = false) {
   const type = (id: string, name: string) => ({ metatypeId: incomplete ? null : id, metatypeName: incomplete ? null : name })
   return {
     abb: type(CONTINUUM_IDS.abbType, 'Architecture Building Block'),
@@ -155,6 +204,15 @@ export function continuumModel(incomplete = false) {
     industry: { propertyDefId: incomplete ? null : CONTINUUM_IDS.industry, propertyName: incomplete ? null : 'Industry' },
     governanceStatus: { propertyDefId: incomplete ? null : CONTINUUM_IDS.sbbStatus, propertyName: incomplete ? null : 'SBB Governance Status' },
     prohibitedStatus: { enumValueId: incomplete ? null : CONTINUUM_IDS.prohibited, value: incomplete ? null : 'prohibited' },
+    pattern: withoutPatterns || incomplete ? { metatypeId: null, metatypeName: null } : { metatypeId: CONTINUUM_IDS.patternType, metatypeName: 'Architecture Pattern' },
+    referenceArchitecture:
+      withoutPatterns || incomplete ? { metatypeId: null, metatypeName: null } : { metatypeId: CONTINUUM_IDS.referenceType, metatypeName: 'Reference Architecture' },
+    composedOf: withoutPatterns || incomplete ? { metatypeId: null, metatypeName: null } : { metatypeId: CONTINUUM_IDS.composedOfType, metatypeName: 'Composed Of' },
+    relatedTo: withoutPatterns || incomplete ? { metatypeId: null, metatypeName: null } : { metatypeId: CONTINUUM_IDS.relatedToType, metatypeName: 'Related To' },
+    problem: withoutPatterns || incomplete ? { propertyDefId: null, propertyName: null } : { propertyDefId: CONTINUUM_IDS.problem, propertyName: 'Pattern Problem' },
+    architectureGovernanceStatus:
+      withoutPatterns || incomplete ? { propertyDefId: null, propertyName: null } : { propertyDefId: CONTINUUM_IDS.abbStatus, propertyName: 'ABB Governance Status' },
+    approvedStatus: withoutPatterns || incomplete ? { enumValueId: null, value: null } : { enumValueId: CONTINUUM_IDS.approved, value: 'approved' },
     version: 1,
   } as components['schemas']['ContinuumModel']
 }
@@ -171,13 +229,14 @@ export function continuumApi(options: ContinuumApiOptions = {}): typeof fetch {
     recorded.push({ path: url.pathname + url.search, init })
     const path = url.pathname
     if (path === '/api/v1/me') return json(200, options.me ?? ME_LIBRARY_READER)
-    if (path === '/api/v1/metamodel/continuum-model') return json(200, continuumModel(options.incomplete))
+    if (path === '/api/v1/metamodel/continuum-model') return json(200, continuumModel(options.incomplete, options.withoutPatterns))
     if (path === '/api/v1/metamodel/property-definitions') return json(200, PROPERTIES.map(definition))
     const type = /^\/api\/v1\/metamodel\/metatypes\/([^/]+)$/.exec(path)
     if (type) return json(200, metatype(type[1]!))
     if (path === '/api/v1/continuum/building-blocks' && method === 'GET') {
       if (options.failList) return json(500, { type: 'urn:oea:problem:internal', title: 'Error', status: 500 }, 'application/problem+json')
       const kind = url.searchParams.get('kind')
+      const approvedOnly = url.searchParams.get('approved') === 'true'
       const level = url.searchParams.get('level')
       const q = (url.searchParams.get('q') ?? '').toLowerCase()
       const size = Math.min(Number(url.searchParams.get('pageSize') ?? 50), pageSize)
@@ -186,36 +245,68 @@ export function continuumApi(options: ContinuumApiOptions = {}): typeof fetch {
       const matching = blocks.filter(
         (block) =>
           (!kind || block.kind === kind) &&
+          (!approvedOnly || block.governanceStatus === 'approved') &&
           (!q || block.name.toLowerCase().includes(q)) &&
           (level === null || (level === 'none' ? (options.restricted || block.level === undefined) : !options.restricted && block.level === wanted)),
       )
       const items = matching.slice(start, start + size).map((block) => ({
         entityId: block.entityId,
         name: block.name,
-        metatype: { id: block.kind === 'abb' ? CONTINUUM_IDS.abbType : CONTINUUM_IDS.sbbType, name: block.kind === 'abb' ? 'Architecture Building Block' : 'Solution Building Block', abbreviation: block.kind.toUpperCase() },
+        metatype: { id: TYPE_OF_KIND[block.kind], name: TYPE_NAMES[TYPE_OF_KIND[block.kind]]![0], abbreviation: TYPE_NAMES[TYPE_OF_KIND[block.kind]]![1] },
         kind: block.kind,
         level: !options.restricted && block.level ? { id: LEVEL_IDS[block.level], value: block.level } : null,
         levelRestricted: Boolean(options.restricted),
-        governanceStatus: !options.restricted && block.kind === 'sbb' ? (block.governanceStatus ?? null) : null,
-        governanceStatusRestricted: Boolean(options.restricted) && block.kind === 'sbb',
+        governanceStatus: !options.restricted && block.kind !== 'pattern' ? (block.governanceStatus ?? null) : null,
+        governanceStatusRestricted: Boolean(options.restricted) && block.kind !== 'pattern',
         refines: block.refines ?? [],
         refinesCount: block.refinesCount ?? block.refines?.length ?? 0,
         sourcePackage: block.sourcePackage ?? null,
         withoutAbbReference: block.withoutAbbReference ?? (block.kind === 'sbb' && (block.implements?.length ?? 0) === 0),
         implements: block.implements ?? [],
         implementsCount: block.implementsCount ?? block.implements?.length ?? 0,
+        related: block.related ?? [],
+        relatedCount: block.relatedCount ?? block.related?.length ?? 0,
+        composedOfAbbs: block.composedOfAbbs ?? [],
+        composedOfAbbCount: block.composedOfAbbCount ?? block.composedOfAbbs?.length ?? 0,
+        composedOfPatterns: block.composedOfPatterns ?? [],
+        composedOfPatternCount: block.composedOfPatternCount ?? block.composedOfPatterns?.length ?? 0,
+        withoutComposition: block.withoutComposition ?? (block.kind === 'referenceArchitecture' && (block.composedOfAbbs?.length ?? 0) + (block.composedOfPatterns?.length ?? 0) === 0),
       }))
       return json(200, { items, nextCursor: start + size < matching.length ? String(start + size) : null })
     }
     if (path === '/api/v1/continuum/building-blocks' && method === 'POST') {
       if (options.createAnswer) return json(options.createAnswer.status, options.createAnswer.body, options.createAnswer.status < 300 ? 'application/json' : 'application/problem+json')
-      const body = JSON.parse(String(init?.body)) as { kind: 'abb' | 'sbb'; name: string; properties?: { propertyDefId: string; value: string }[]; refinesIds?: number[]; implementsIds?: number[] }
+      const body = JSON.parse(String(init?.body)) as {
+        kind: FakeBlock['kind']
+        name: string
+        properties?: { propertyDefId: string; value: string }[]
+        refinesIds?: number[]
+        implementsIds?: number[]
+        relatedIds?: number[]
+        composedOfIds?: number[]
+      }
       const value = (id: string) => body.properties?.find((property) => property.propertyDefId === id)?.value
       const errors: { field: string; message: string; code: string }[] = []
       if (body.name.trim() === '') errors.push({ field: 'name', message: 'The name must not be blank.', code: 'REQUIRED' })
       if (body.kind === 'abb' && value(CONTINUUM_IDS.level) === 'industry' && !value(CONTINUUM_IDS.industry)) {
         errors.push({ field: `properties[${CONTINUUM_IDS.industry}]`, message: 'An ABB on the industry level needs a value of Industry.', code: 'INDUSTRY_REQUIRED' })
       }
+      if (body.kind === 'pattern' && !value(CONTINUUM_IDS.problem)) {
+        errors.push({ field: `properties[${CONTINUUM_IDS.problem}]`, message: 'Pattern Problem is a mandatory field.', code: 'PROBLEM_REQUIRED' })
+      }
+      if (body.kind === 'referenceArchitecture' && value(CONTINUUM_IDS.level) === 'industry' && !value(CONTINUUM_IDS.industry)) {
+        errors.push({ field: `properties[${CONTINUUM_IDS.industry}]`, message: 'A reference architecture on the industry level needs a value of Industry.', code: 'INDUSTRY_REQUIRED' })
+      }
+      ;(body.relatedIds ?? []).forEach((id, index) => {
+        if (!blocks.some((block) => block.entityId === id && block.kind === 'pattern')) {
+          errors.push({ field: `relatedIds[${index}]`, message: 'No active pattern has this ID.', code: 'TARGET_NOT_FOUND' })
+        }
+      })
+      ;(body.composedOfIds ?? []).forEach((id, index) => {
+        if (!blocks.some((block) => block.entityId === id && (block.kind === 'abb' || block.kind === 'pattern'))) {
+          errors.push({ field: `composedOfIds[${index}]`, message: 'No active ABB or pattern has this ID.', code: 'TARGET_NOT_FOUND' })
+        }
+      })
       ;(body.refinesIds ?? []).forEach((id, index) => {
         if (!blocks.some((block) => block.entityId === id && block.kind === 'abb')) {
           errors.push({ field: `refinesIds[${index}]`, message: 'No active ABB has this ID.', code: 'TARGET_NOT_FOUND' })
@@ -230,6 +321,14 @@ export function continuumApi(options: ContinuumApiOptions = {}): typeof fetch {
         kind: body.kind,
         ...(value(CONTINUUM_IDS.level) ? { level: value(CONTINUUM_IDS.level) as Level } : {}),
         ...(refined.length > 0 ? { refines: refined.map((block) => ({ entityId: block.entityId, name: block.name })) } : {}),
+        ...(body.kind === 'pattern' ? { related: (body.relatedIds ?? []).map((id) => ({ entityId: id, name: blocks.find((block) => block.entityId === id)?.name ?? String(id) })) } : {}),
+        ...(body.kind === 'referenceArchitecture'
+          ? {
+              governanceStatus: value(CONTINUUM_IDS.abbStatus),
+              composedOfAbbs: (body.composedOfIds ?? []).filter((id) => blocks.find((block) => block.entityId === id)?.kind === 'abb').map((id) => ({ entityId: id, name: blocks.find((block) => block.entityId === id)!.name })),
+              composedOfPatterns: (body.composedOfIds ?? []).filter((id) => blocks.find((block) => block.entityId === id)?.kind === 'pattern').map((id) => ({ entityId: id, name: blocks.find((block) => block.entityId === id)!.name })),
+            }
+          : {}),
         ...(body.kind === 'sbb' ? { implements: (body.implementsIds ?? []).map((id) => ({ entityId: id, name: blocks.find((block) => block.entityId === id)?.name ?? String(id) })), governanceStatus: value(CONTINUUM_IDS.sbbStatus) } : {}),
       })
       return json(201, { entityId, version: 1, connectionIds: [] })

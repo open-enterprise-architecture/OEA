@@ -2,12 +2,12 @@
 title: Enterprise Continuum
 covers:
   screens: [SCR-034]
-  stories: [US-107, US-108, US-111]
+  stories: [US-107, US-108, US-109, US-110, US-111]
 ---
 
 # Enterprise Continuum
 
-Das Enterprise Continuum ist die Bibliothek wiederverwendbarer Bausteine: **Architektur-Bausteine** (Architecture Building Blocks, ABB) beschreiben, was eine Fähigkeit braucht, **Lösungs-Bausteine** (Solution Building Blocks, SBB) sind die Produkte und Komponenten, die sie umsetzen. Bausteine sind gewöhnliche Entitäten mit eigenen Typen; Kataloge, Historie, Berechtigungen, Diagramme und Lösungen funktionieren für sie wie für jede andere Entität. Die Seite *Enterprise Continuum* ist die Bibliotheksansicht; diese Seite behandelt die Bibliothek, das Formular *Neuer Baustein*, die Verfeinerung und ihre Regeln, die Hinweise der Governance und importierte Bausteine.
+Das Enterprise Continuum ist die Bibliothek wiederverwendbarer Bausteine: **Architektur-Bausteine** (Architecture Building Blocks, ABB) beschreiben, was eine Fähigkeit braucht, **Lösungs-Bausteine** (Solution Building Blocks, SBB) sind die Produkte und Komponenten, die sie umsetzen. **Architekturmuster** halten eine bewährte Lösung für ein wiederkehrendes Problem fest, und **Referenzarchitekturen** setzen ABB und Muster zu einer Vorlage zusammen, die ein [Plateau](./plateaus#blueprint) nutzen kann. Bausteine sind gewöhnliche Entitäten mit eigenen Typen; Kataloge, Historie, Berechtigungen, Diagramme und Lösungen funktionieren für sie wie für jede andere Entität. Die Seite *Enterprise Continuum* ist die Bibliotheksansicht; diese Seite behandelt die Bibliothek, das Formular *Neuer Baustein*, Muster und Referenzarchitekturen, die Verfeinerung und ihre Regeln, die Hinweise der Governance und importierte Bausteine.
 
 Du brauchst `entity:read` (zum Beispiel die Rolle `viewer`), um die Bibliothek zu öffnen, und `entity:write` (Rolle `enterprise-architect`), um Bausteine anzulegen. Die Typen kommen mit dem [Continuum-Paket](../administration/metamodel-packages#continuum-package); welche Typen welche Rolle spielen, legt das [Continuum-Modell](../administration/metamodel-editing#continuum-model) fest.
 
@@ -17,13 +17,15 @@ Wähle *Enterprise Continuum* im Menü. Die Seite zeigt je Wert der Continuum-Eb
 
 Eine Karte zeigt:
 
-- den **Namen** mit *Details anzeigen*, das die [Details](./entity-details) der Entität öffnet, und die **Art** *ABB* oder *SBB*;
+- den **Namen** mit *Details anzeigen*, das die [Details](./entity-details) der Entität öffnet, und die **Art** *ABB*, *SBB*, *Muster* oder *Referenzarchitektur*;
 - bei einem ABB *Verfeinert* und die Namen der verfeinerten ABB (die ersten 20, danach *+N* für weitere);
 - bei einem SBB *Implementiert* und die Namen der implementierten ABB (die ersten 20, danach *+N* für weitere) sowie den **Governance-Status** (*approved*, *acceptable*, *deprecated* oder *prohibited*);
+- bei einem Muster *Verwandt* und die Namen seiner verwandten Muster in beide Richtungen (die ersten 20, danach *+N*); ein Muster hat keinen Governance-Status;
+- bei einer Referenzarchitektur ihren **Governance-Status** (*proposed*, *approved* oder *deprecated*, wie bei einem ABB), *Besteht aus ABB* und *Besteht aus Mustern* mit den Namen der ABB und Muster, aus denen sie besteht (je Liste die ersten 20, danach *+N*), und ein Warnsymbol, solange sie keine hat, siehe [Referenzarchitekturen](#reference-architectures);
 - das Abzeichen *Importiert – Paketname* für einen [importierten Baustein](#imported), mit der Paketversion als Tooltip, und ein Warnsymbol für einen SBB ohne ABB-Bezug, siehe [Governance-Hinweise](#governance);
 - *Eingeschränkt*, wo du einen Wert nicht lesen darfst: eine Ebene oder einen Status, den die [Sichtbarkeit von Eigenschaften](../administration/property-visibility) vor dir verbirgt. Ein Baustein mit eingeschränkter Ebene steht unter *Ohne Ebene*.
 
-**Filter:** *Art* (*Alle*, *ABB*, *SBB*) und *Name*, ein Teil des Namens mit höchstens 100 Zeichen, ohne Beachtung der Groß- und Kleinschreibung. Beide stehen in der Adresse der Seite, sodass du sie kopieren oder mit „Zurück“ erreichen kannst. Namen sind nicht eindeutig: Zwei Bausteine mit demselben Namen auf verschiedenen Ebenen stehen nebeneinander.
+**Filter:** *Art* (*Alle*, *ABB*, *SBB*, *Muster*, *Referenzarchitektur*; nur die Arten, deren Typ im [Continuum-Modell](../administration/metamodel-editing#continuum-model) gesetzt ist) und *Name*, ein Teil des Namens mit höchstens 100 Zeichen, ohne Beachtung der Groß- und Kleinschreibung. Beide stehen in der Adresse der Seite, sodass du sie kopieren oder mit „Zurück“ erreichen kannst. Namen sind nicht eindeutig: Zwei Bausteine mit demselben Namen auf verschiedenen Ebenen stehen nebeneinander.
 
 Drei Hinweise ersetzen die Spalten: *Das Continuum-Modell ist unvollständig*, solange die Entitätstypen der Bausteine oder die Continuum-Ebene nicht gesetzt sind (mit `metamodel:write` führt die Schaltfläche *Continuum-Modell öffnen* zur Einstellung), *Noch keine Bausteine.* für eine leere Bibliothek und *Kein Baustein passt zu den Filtern.*
 
@@ -33,10 +35,10 @@ Die Seite bietet **keine Aktion zum Bearbeiten oder Löschen**. Ein Baustein ist
 
 Mit `entity:write` öffnet *Neuer Baustein* ein Formular:
 
-1. Wähle die **Art**: *ABB* oder *SBB*.
+1. Wähle die **Art**: *ABB*, *SBB*, *Muster* oder *Referenzarchitektur*.
 2. Gib den **Namen** ein (1 bis 255 Zeichen, nicht leer) und optional eine **Beschreibung** (bis zu 2000 Zeichen).
-3. Fülle die Eigenschaften des Typs. Ein ABB hat *Continuum Level*, *Maturity Level* und *ABB Governance Status* (alle Pflicht) und optional *Industry* und *Specifications*; ein SBB hat *SBB Governance Status* (Pflicht) und optional *Continuum Level*, *Maturity Level*, *Vendor*, *Product Version* und *Evaluation Notes*. *Industry* ist als Pflicht markiert, solange die Ebene *industry* ist.
-4. Suche bei einem ABB die **verfeinerten ABB** nach Namen (beliebig viele, bis zu 50; ein 51. wird mit einer Meldung abgelehnt). Suche bei einem SBB die **implementierten ABB** nach Namen (bis zu 50; ein 51. wird mit einer Meldung abgelehnt). Solange die Art *SBB* ist und kein ABB gewählt ist, zeigt das Formular die Warnung *SBB ohne ABB-Bezug ist nur ein Eintrag im Produktkatalog*; du kannst den SBB trotzdem anlegen.
+3. Fülle die Eigenschaften des Typs. Ein ABB hat *Continuum Level*, *Maturity Level* und *ABB Governance Status* (alle Pflicht) und optional *Industry* und *Specifications*; ein SBB hat *SBB Governance Status* (Pflicht) und optional *Continuum Level*, *Maturity Level*, *Vendor*, *Product Version* und *Evaluation Notes*; ein Muster hat *Problem* (Pflicht) und optional *Solution*, *Context*, *Consequences*, *Continuum Level* und *Maturity Level*; eine Referenzarchitektur hat *Continuum Level*, *Maturity Level* und *Architecture Governance Status* (alle Pflicht) und optional *Industry*. *Industry* ist als Pflicht markiert, solange die Ebene *industry* ist, bei einem ABB und bei einer Referenzarchitektur.
+4. Suche bei einem ABB die **verfeinerten ABB** nach Namen (beliebig viele, bis zu 50; ein 51. wird mit einer Meldung abgelehnt). Suche bei einem SBB die **implementierten ABB** nach Namen (bis zu 50; ein 51. wird mit einer Meldung abgelehnt). Solange die Art *SBB* ist und kein ABB gewählt ist, zeigt das Formular die Warnung *SBB ohne ABB-Bezug ist nur ein Eintrag im Produktkatalog*; du kannst den SBB trotzdem anlegen. Suche bei einem Muster die **verwandten Muster** nach Namen (bis zu 50). Suche bei einer Referenzarchitektur die **enthaltenen ABB und Muster** nach Namen (bis zu 100, ABB und Muster nach Namen gemischt); solange keines gewählt ist, zeigt das Formular *Referenzarchitektur ohne ABBs und Muster ist eine leere Vorlage*, und du kannst sie trotzdem anlegen. Ein 51. verwandtes Muster oder ein 101. enthaltener Eintrag wird mit einer Meldung abgelehnt.
 5. Wähle *Anlegen*.
 
 Der Baustein und seine Verbindungen werden in einem Schritt geschrieben: Entweder wird alles gespeichert oder nichts. Ein abgelehntes Formular bleibt mit deiner Eingabe offen, und jeder Fehler steht an seinem Feld. Danach erscheint die Karte in ihrer Spalte.
@@ -49,7 +51,20 @@ Der Baustein und seine Verbindungen werden in einem Schritt geschrieben: Entwede
 | Implementierte ABB | 0 bis 50, jedes einmal | `400` darüber oder bei einem Duplikat |
 | Eigenschaftswerte | bis zu 50 in der Anfrage | `400` darüber |
 | Industry | nötig auf der Ebene *industry* | `422 INDUSTRY_REQUIRED` an *Industry* |
+| Verwandte Muster | 0 bis 50, jedes einmal | `400` darüber oder bei einem Duplikat |
+| Enthaltene ABB und Muster | 0 bis 100, jedes einmal | `400` darüber oder bei einem Duplikat |
+| Problem eines Musters | nötig | `422 PROBLEM_REQUIRED` am *Problem*: „Pattern Problem is a mandatory field.“ |
+| Problem, Lösung, Kontext, Konsequenzen | 3000, 5000, 2000 und 2000 Zeichen | `422` am Feld |
+| Verwandtes Muster, enthaltener Baustein | ein aktives Muster, bzw. ein aktives ABB oder Muster | `422` am Feld (`relatedIds[i]`, `composedOfIds[i]`) |
 | Verfeinertes oder implementiertes ABB | ein aktives ABB | `422` am Feld (`refinesIds[i]`, `implementsIds[i]`); ein gelöschtes, unbekanntes oder kein ABB wird abgelehnt; ein importiertes ABB wird angenommen |
+
+## Muster {#patterns}
+
+Ein Muster hält eine bewährte Lösung fest: Sein **Problem** (bis zu 3000 Zeichen) ist Pflicht; **Lösung** (5000), **Kontext** (2000) und **Konsequenzen** (2000) sind optional. Ein Muster ohne Problem wird auf jedem Weg, es zu schreiben, abgelehnt – im Formular, im Batch, im Diagramm, bei einer Wiederherstellung und in einer [Lösung](./solutions) – mit `422 PROBLEM_REQUIRED` am Problem; auch das Entfernen des Problems eines Musters wird abgelehnt. *Related To* verbindet ein Muster mit anderen Mustern; die Bibliothek und die [Details](./entity-details) zeigen die Beziehung in beide Richtungen, jedes verwandte Muster einmal und nur aktive. Die Regel braucht die Teile *Muster* und *Problem* des [Continuum-Modells](../administration/metamodel-editing#continuum-model).
+
+## Referenzarchitekturen {#reference-architectures}
+
+Eine Referenzarchitektur besteht aus ABB und Mustern, verbunden durch *Composed Of*. Continuum-Ebene, Reifegrad und Governance-Status funktionieren wie bei einem ABB; auf der Ebene *industry* braucht sie einen Wert für *Industry* (ihre Zielbranche), sonst `422 INDUSTRY_REQUIRED`. Eine Referenzarchitektur ohne aktives ABB oder Muster ist eine leere Vorlage: Sie zeigt **Referenzarchitektur ohne ABBs und Muster ist eine leere Vorlage** im Formular, dauerhaft in ihren Details und als Warnsymbol auf ihrer Karte. Die Warnung blockiert nie ein Speichern und erscheint nicht im Portal. Eine Referenzarchitektur mit dem Status *approved* kann die [Vorlage eines Plateaus](./plateaus#blueprint) sein.
 
 ## Verfeinerung und ihre Regeln {#refinement}
 
@@ -84,4 +99,4 @@ Schreibbar mit `entity:write` bleiben: die Werte **deiner eigenen Eigenschaften*
 
 ## Über die API
 
-`GET /continuum/building-blocks` listet die Bausteine (`entity:read`): `kind` (`abb` oder `sbb`), `level` (die ID eines Werts der Continuum-Ebene oder `none`), `q` (0 bis 100 Zeichen), `pageSize` (1 bis 200, Standard 50) und `cursor`. `POST /continuum/building-blocks` legt einen an (`entity:write`) mit `kind`, `name`, `description`, `properties`, `refinesIds` (bis zu 50) oder `implementsIds`; die Antwort ist `201` mit `entityId`, `version` und `connectionIds`, und das Audit zeigt `entity.created` für die Entität und jede Verbindung mit einer Batch-ID. Ein Wert einer eingeschränkten Eigenschaft braucht eine ihrer Schreibrollen (sonst `403`). Ein Lesen über eine [Override-Rolle](../administration/property-visibility#override-roles) wird als `property-override-access` mit dem Kanal `continuum-library` auditiert.
+`GET /continuum/building-blocks` listet die Bausteine (`entity:read`): `kind` (`abb`, `sbb`, `pattern` oder `referenceArchitecture`), `approved` (`true` behält die Bausteine, deren Architektur-Governance-Status der freigegebene Wert des Continuum-Modells und ohne Override-Rolle lesbar ist; `422` mit `approved`, solange ein Teil nicht gesetzt ist), `level` (die ID eines Werts der Continuum-Ebene oder `none`), `q` (0 bis 100 Zeichen), `pageSize` (1 bis 200, Standard 50) und `cursor`. `POST /continuum/building-blocks` legt einen an (`entity:write`) mit `kind`, `name`, `description`, `properties` und je nach Art `refinesIds` (bis zu 50), `implementsIds` (bis zu 50), `relatedIds` (bis zu 50) oder `composedOfIds` (bis zu 100); die Antwort ist `201` mit `entityId`, `version` und `connectionIds`, und das Audit zeigt `entity.created` für die Entität und jede Verbindung mit einer Batch-ID. Ein Wert einer eingeschränkten Eigenschaft braucht eine ihrer Schreibrollen (sonst `403`). Ein Lesen über eine [Override-Rolle](../administration/property-visibility#override-roles) wird als `property-override-access` mit dem Kanal `continuum-library` auditiert.

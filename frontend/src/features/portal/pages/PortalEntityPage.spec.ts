@@ -211,6 +211,7 @@ describe('PortalEntityPage notices and badge', () => {
     expect(wrapper.get('[data-testid="prohibited-products"] a').attributes('href')).toBe('/portal/entities/9')
     expect(wrapper.get('[data-testid="imported-badge"]').text()).toContain('Imported – TOGAF 10 TRM')
     expect(wrapper.find('[data-testid="without-abb-warning"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="without-composition-warning"]').exists()).toBe(false)
   })
 
   it('shows neither notice nor badge for an own entity without a prohibited product', async () => {

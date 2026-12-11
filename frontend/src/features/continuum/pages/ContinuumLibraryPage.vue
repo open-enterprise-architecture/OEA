@@ -34,7 +34,7 @@ interface Column {
   loaded: boolean
 }
 
-const KINDS = ['abb', 'sbb'] as const
+const KINDS = ['abb', 'sbb', 'pattern', 'referenceArchitecture'] as const
 const ALL = 'all'
 
 function text(value: unknown): string {
@@ -56,15 +56,18 @@ const permissions = computed(() => new Set(session.me?.permissions.map((entry) =
 const canWrite = computed(() => permissions.value.has('entity:write'))
 const canConfigure = computed(() => permissions.value.has('metamodel:write'))
 const complete = computed(
-  () => model.value !== undefined && (model.value.abb.metatypeId !== null || model.value.sbb.metatypeId !== null) && model.value.continuumLevel.propertyDefId !== null,
+  () =>
+    model.value !== undefined &&
+    (KINDS.some((entry) => model.value![entry].metatypeId !== null)) &&
+    model.value.continuumLevel.propertyDefId !== null,
 )
 const empty = computed(() => columns.value.length > 0 && columns.value.every((column) => column.loaded && column.items.length === 0 && !column.failed))
 const filtered = computed(() => kind.value !== ALL || nameText.value.length > 0)
 
+// only the kinds whose part of the continuum model is set (design D6 of us-109-patterns-reference-architectures)
 const kindItems = computed(() => [
   { label: t('continuum.kind.all'), value: ALL },
-  { label: t('continuum.kind.abb'), value: 'abb' },
-  { label: t('continuum.kind.sbb'), value: 'sbb' },
+  ...KINDS.filter((entry) => model.value?.[entry].metatypeId).map((entry) => ({ label: t(`continuum.kind.${entry}`), value: entry })),
 ])
 
 // a request of an older filter must not overwrite the columns of the newer one
@@ -177,10 +180,21 @@ function refined(block: ContinuumBuildingBlock): string {
 }
 
 function implemented(block: ContinuumBuildingBlock): string {
-  const names = block.implements.map((entry) => entry.name).join(', ')
-  const rest = block.implementsCount - block.implements.length
+  return listed(block.implements, block.implementsCount)
+}
+
+function listed(entries: { name: string }[], count: number): string {
+  const names = entries.map((entry) => entry.name).join(', ')
+  const rest = count - entries.length
   return rest > 0 ? `${names} ${t('continuum.card.more', { count: rest })}` : names
 }
+
+/** The governance status is shown for ABBs, SBBs and reference architectures; a pattern has none. */
+function hasStatus(block: ContinuumBuildingBlock): boolean {
+  return block.kind !== 'pattern'
+}
+
+const BADGE: Record<ContinuumKind, 'primary' | 'success' | 'info' | 'warning'> = { abb: 'primary', sbb: 'success', pattern: 'info', referenceArchitecture: 'warning' }
 
 onMounted(load)
 </script>
@@ -247,9 +261,9 @@ onMounted(load)
             >
               <div class="flex items-center justify-between gap-2">
                 <EntityName :entity-id="block.entityId" :name="block.name" class="min-w-0 truncate font-medium text-highlighted" />
-                <UBadge :color="block.kind === 'abb' ? 'primary' : 'success'" variant="subtle" size="sm">{{ t(`continuum.kind.${block.kind}`) }}</UBadge>
+                <UBadge :color="BADGE[block.kind]" variant="subtle" size="sm">{{ t(`continuum.kind.${block.kind}`) }}</UBadge>
               </div>
-              <div v-if="block.sourcePackage || block.withoutAbbReference" class="flex flex-wrap items-center gap-1">
+              <div v-if="block.sourcePackage || block.withoutAbbReference || block.withoutComposition" class="flex flex-wrap items-center gap-1">
                 <ImportedBadge :source-package="block.sourcePackage" />
                 <span
                   v-if="block.withoutAbbReference"
@@ -261,6 +275,16 @@ onMounted(load)
                 >
                   <UIcon name="i-lucide-triangle-alert" class="size-4 shrink-0" aria-hidden="true" />
                 </span>
+                <span
+                  v-if="block.withoutComposition"
+                  role="img"
+                  class="inline-flex items-center gap-1 text-sm text-warning"
+                  data-testid="continuum-without-composition"
+                  :aria-label="t('governance.withoutComposition')"
+                  :title="t('governance.withoutComposition')"
+                >
+                  <UIcon name="i-lucide-triangle-alert" class="size-4 shrink-0" aria-hidden="true" />
+                </span>
               </div>
               <p v-if="block.kind === 'abb' && block.refinesCount > 0" class="text-sm text-muted" data-testid="continuum-refines">
                 {{ t('continuum.card.refines', { names: refined(block) }) }}
@@ -268,7 +292,16 @@ onMounted(load)
               <p v-if="block.kind === 'sbb' && block.implementsCount > 0" class="text-sm text-muted" data-testid="continuum-implements">
                 {{ t('continuum.card.implements', { names: implemented(block) }) }}
               </p>
-              <p v-if="block.kind === 'sbb'" class="text-sm" data-testid="continuum-status">
+              <p v-if="block.kind === 'pattern' && block.relatedCount > 0" class="text-sm text-muted" data-testid="continuum-related">
+                {{ t('continuum.card.related', { names: listed(block.related, block.relatedCount) }) }}
+              </p>
+              <p v-if="block.kind === 'referenceArchitecture' && block.composedOfAbbCount > 0" class="text-sm text-muted" data-testid="continuum-composed-abbs">
+                {{ t('continuum.card.composedOfAbbs', { names: listed(block.composedOfAbbs, block.composedOfAbbCount) }) }}
+              </p>
+              <p v-if="block.kind === 'referenceArchitecture' && block.composedOfPatternCount > 0" class="text-sm text-muted" data-testid="continuum-composed-patterns">
+                {{ t('continuum.card.composedOfPatterns', { names: listed(block.composedOfPatterns, block.composedOfPatternCount) }) }}
+              </p>
+              <p v-if="hasStatus(block)" class="text-sm" data-testid="continuum-status">
                 <span class="text-muted">{{ t('continuum.card.status') }}: </span>
                 <span v-if="block.governanceStatusRestricted" class="italic text-muted">{{ t('continuum.restricted') }}</span>
                 <span v-else>{{ block.governanceStatus ?? t('continuum.card.noStatus') }}</span>

@@ -2,7 +2,7 @@
 title: Plateaus
 covers:
   screens: [SCR-065, SCR-066]
-  stories: [US-084, US-085, US-086, US-087, US-088, US-089, US-155, US-157]
+  stories: [US-084, US-085, US-086, US-087, US-088, US-089, US-110, US-155, US-157]
 ---
 
 # Plateaus
@@ -38,6 +38,7 @@ Without a baseline, the page says "No baseline plateau exists yet". Choose *Crea
    | Valid from | optional: the planned go-live date |
    | Predecessor | the plateau this one follows; the baseline is preselected. A realized plateau cannot be a predecessor |
    | Basis | what the solutions of this plateau start from (see below) |
+   | Blueprint | optional: an approved reference architecture (see [below](#blueprint)) |
 
 3. Choose *Create plateau*.
 
@@ -50,9 +51,15 @@ The basis decides what a solution that works toward the plateau sees as its base
 
 When two solutions of the same plateau change the same field, the change made last counts.
 
+## The blueprint {#blueprint}
+
+A plateau can link to an approved [reference architecture](./continuum#reference-architectures) as its **blueprint**, for a target, a transition and a baseline plateau, also in *Create initial baseline*. In the dialog, search the field *Blueprint* by name; only reference architectures with the status *approved* are offered, and *Clear* removes the choice. Only the link is stored: no entity, connection or change is created. You can set, change and clear the blueprint until the plateau is realized; a plateau keeps it through its go-live.
+
+The page shows *Blueprint: name* on each plateau. When the reference architecture changes later, the link stays and the plateau shows a badge: *No longer approved* when its status is not *approved* any more, *Blueprint deleted* (without a name) when it is deleted; a restore brings the name back. The disclosure *Target building blocks* loads the ABBs and patterns of the blueprint (each list the first 200 by name, then *+N more* with *Show details* of the reference architecture) and shows them as the target of the plateau. Whoever may read plateaus sees these names, also without `entity:read`; property values stay protected. If the dialog cannot search – the person has no `entity:read`, or the [continuum model](../administration/metamodel-editing#continuum-model) lacks the reference architecture, the architecture governance status or its approved value – it shows the current blueprint read-only and keeps it. A blueprint that is not an approved reference architecture when you save is refused with `422` at *Blueprint*; an unchanged blueprint is not checked again, so you can still rename a plateau whose blueprint was deprecated. The coverage of the blueprint by a plateau follows in a later release.
+
 ## Edit a plateau
 
-Choose *Edit* next to a plateau to change its name, description, date, predecessor or basis. The type changes only through the go-live. The predecessor is fixed as soon as a solution works toward the plateau.
+Choose *Edit* next to a plateau to change its name, description, date, predecessor, basis or blueprint. The type changes only through the go-live. The predecessor is fixed as soon as a solution works toward the plateau.
 
 A realized plateau is read-only: it has no *Edit*, and the API answers "Realized plateau is read-only".
 
@@ -81,4 +88,4 @@ After the go-live:
 
 ## Through the API
 
-`GET /api/v1/plateaus` lists the plateaus, `POST /api/v1/plateaus` creates one, and `GET` and `PUT /api/v1/plateaus/{id}` read and edit one. Every plateau has a `version` (also the `ETag`); `PUT` and the go-live need it as `If-Match` (see [the version round trip](../api/#versions)). A plateau changes its version when it is edited, realized, becomes the baseline, or follows another plateau after a go-live. `GET /api/v1/plateaus/{id}/go-live` shows what the go-live would do, and `POST` with the name of the plateau takes it live. Creating, editing and the go-live are audited as `plateau.created`, `plateau.updated` and `plateau.went-live`.
+`GET /api/v1/plateaus` lists the plateaus, `POST /api/v1/plateaus` creates one, and `GET` and `PUT /api/v1/plateaus/{id}` read and edit one; `blueprintId` sets the blueprint (`null` clears it), every plateau carries `blueprint` with the entity ID, the name and the state (`approved`, `not-approved`, `unknown` or `deleted`), and `GET /api/v1/plateaus/{id}/blueprint` lists its ABBs and patterns. Every plateau has a `version` (also the `ETag`); `PUT` and the go-live need it as `If-Match` (see [the version round trip](../api/#versions)). A plateau changes its version when it is edited, realized, becomes the baseline, or follows another plateau after a go-live. `GET /api/v1/plateaus/{id}/go-live` shows what the go-live would do, and `POST` with the name of the plateau takes it live. Creating, editing and the go-live are audited as `plateau.created` (with `blueprintId` when one is set), `plateau.updated` (naming `blueprint` when it changes) and `plateau.went-live`.

@@ -864,11 +864,11 @@
     },
     "continuum": {
       "title": "Continuum-Modell",
-      "hint": "Welche Entitätstypen den Architektur-Baustein (ABB) und den Lösungs-Baustein (SBB) darstellen, welche Verbindungstypen verfeinert, implementiert, ist Instanz von und entspricht darstellen, welche Eigenschaften die Continuum-Ebene, die Branche und den SBB-Governance-Status darstellen und welche Werte die Ebene „Branche“ und einen verbotenen SBB bedeuten. Die Bibliothek des Enterprise Continuum und ihre Regeln brauchen diese Teile.",
+      "hint": "Welche Entitätstypen den Architektur-Baustein (ABB), den Lösungs-Baustein (SBB), das Muster und die Referenzarchitektur darstellen, welche Verbindungstypen verfeinert, implementiert, ist Instanz von, entspricht, besteht aus und verwandt mit darstellen, welche Eigenschaften die Continuum-Ebene, die Branche, das Problem eines Musters und die Governance-Status darstellen und welche Werte die Ebene „Branche“, einen verbotenen SBB und eine freigegebene Architektur bedeuten. Die Bibliothek des Enterprise Continuum und ihre Regeln brauchen diese Teile.",
       "unset": "Nicht festgelegt",
       "loadFailed": "Das Continuum-Modell konnte nicht geladen werden.",
       "saved": "Das Continuum-Modell ist gespeichert.",
-      "invalid": "Einige Teile passen nicht: Entitätstypen für die Bausteine (verschiedene), Verbindungstypen für die Verbindungen, Aufzählungs-Eigenschaften für Continuum-Ebene und Governance-Status, eine Text-Eigenschaft für die Branche und Werte der Eigenschaft darüber.",
+      "invalid": "Einige Teile passen nicht: Entitätstypen für die Bausteine (verschiedene), Verbindungstypen für die Verbindungen, Aufzählungs-Eigenschaften für Continuum-Ebene und Governance-Status, eine Text-Eigenschaft für Branche und Problem und Werte der Eigenschaft darüber.",
       "partInvalid": "Dieser Teil passt nicht.",
       "save": "Speichern",
       "reload": "Neu laden",
@@ -883,9 +883,22 @@
         "industryLevel": "Wert der Ebene „Branche“",
         "industry": "Branche (Eigenschaft)",
         "governanceStatus": "SBB-Governance-Status (Eigenschaft)",
-        "prohibitedStatus": "Wert eines verbotenen SBB"
+        "prohibitedStatus": "Wert eines verbotenen SBB",
+        "pattern": "Architekturmuster",
+        "referenceArchitecture": "Referenzarchitektur",
+        "composedOf": "Besteht aus (Verbindung)",
+        "relatedTo": "Verwandt mit (Verbindung)",
+        "problem": "Problem eines Musters (Eigenschaft)",
+        "architectureGovernanceStatus": "Architektur-Governance-Status (Eigenschaft)",
+        "approvedStatus": "Wert einer freigegebenen Architektur"
       },
-      "stale": "Das Continuum-Modell wurde nach dem Öffnen von jemand anderem gespeichert. Es wurde nichts geändert; zum Anzeigen des aktuellen Stands neu laden."
+      "stale": "Das Continuum-Modell wurde nach dem Öffnen von jemand anderem gespeichert. Es wurde nichts geändert; zum Anzeigen des aktuellen Stands neu laden.",
+      "groups": {
+        "buildingBlocks": "Bausteine und Verbindungen",
+        "patterns": "Muster und Referenzarchitekturen",
+        "governance": "Governance"
+      },
+      "approvedHint": "Der Wert „freigegeben“ entscheidet, welche Referenzarchitekturen als Vorlage eines Plateaus gewählt werden können."
     }
   },
   "navigation": {
@@ -1628,6 +1641,24 @@
       "documentationCount": "1 Dokumentationskonflikt | {n} Dokumentationskonflikte",
       "resolveDocumentation": "Dokumentation auflösen",
       "documentationConflict": "{chapter} von {subject} (gegen {origin})"
+    },
+    "blueprint": {
+      "label": "Vorlage",
+      "fieldHint": "Eine freigegebene Referenzarchitektur. Es wird nur die Verknüpfung gespeichert; das Plateau zeigt ihre ABBs und Muster als Ziel.",
+      "none": "Keine Vorlage",
+      "search": "Freigegebene Referenzarchitekturen suchen",
+      "clear": "Entfernen",
+      "current": "Vorlage: {name}",
+      "notApproved": "Nicht mehr freigegeben",
+      "deleted": "Vorlage gelöscht",
+      "target": "Ziel-Bausteine",
+      "abbs": "ABBs ({n})",
+      "patterns": "Muster ({n})",
+      "more": "+{n} weitere",
+      "noTargets": "Die Vorlage besteht aus keinem ABB und keinem Muster.",
+      "targetFailed": "Die Ziel-Bausteine konnten nicht geladen werden.",
+      "showDetails": "Details anzeigen",
+      "loading": "Lädt"
     }
   },
   "deletedEntities": {
@@ -2677,11 +2708,12 @@
     "withoutAbb": "SBB ohne ABB-Bezug ist nur ein Eintrag im Produktkatalog",
     "importedBadge": "Importiert – {name}",
     "importedVersion": "Paketversion {version}",
-    "importedReadOnly": "Importiert – nur lesbar"
+    "importedReadOnly": "Importiert – nur lesbar",
+    "withoutComposition": "Referenzarchitektur ohne ABBs und Muster ist eine leere Vorlage"
   },
   "continuum": {
     "title": "Enterprise Continuum",
-    "intro": "Architektur-Bausteine (ABB) und Lösungs-Bausteine (SBB) nach Continuum-Ebene. Bausteine sind Entitäten: Sie werden in einem Diagramm des Viewpoints „Enterprise Continuum“ bearbeitet.",
+    "intro": "Architektur-Bausteine (ABB), Lösungs-Bausteine (SBB), Architekturmuster und Referenzarchitekturen nach Continuum-Ebene. Bausteine sind Entitäten: Sie werden in einem Diagramm des Viewpoints „Enterprise Continuum“ bearbeitet.",
     "filters": "Filter",
     "filterKind": "Art",
     "filterName": "Name",
@@ -2696,7 +2728,9 @@
     "kind": {
       "all": "Alle",
       "abb": "ABB",
-      "sbb": "SBB"
+      "sbb": "SBB",
+      "pattern": "Muster",
+      "referenceArchitecture": "Referenzarchitektur"
     },
     "incomplete": {
       "title": "Das Continuum-Modell ist unvollständig",
@@ -2709,12 +2743,15 @@
       "more": "+{count}",
       "status": "Governance-Status",
       "noStatus": "Nicht gesetzt",
-      "level": "Ebene"
+      "level": "Ebene",
+      "related": "Verwandt mit {names}",
+      "composedOfAbbs": "Besteht aus ABB: {names}",
+      "composedOfPatterns": "Besteht aus Mustern: {names}"
     },
     "new": {
       "open": "Neuer Baustein",
       "title": "Neuer Baustein",
-      "hint": "Legt einen Architektur-Baustein oder einen Lösungs-Baustein mit seinen Verbindungen an.",
+      "hint": "Legt einen ABB, einen SBB, ein Muster oder eine Referenzarchitektur mit ihren Verbindungen an.",
       "kind": "Art",
       "name": "Name",
       "description": "Beschreibung",
@@ -2729,7 +2766,13 @@
       "propertiesFailed": "Die Eigenschaften des Entitätstyps konnten nicht geladen werden.",
       "invalid": "Der Baustein erfüllt die Regeln nicht.",
       "forbidden": "Ein Wert einer eingeschränkten Eigenschaft darf nicht geschrieben werden.",
-      "createFailed": "Der Baustein konnte nicht angelegt werden."
+      "createFailed": "Der Baustein konnte nicht angelegt werden.",
+      "related": "Verwandte Muster",
+      "relatedHint": "Bis zu {max} Muster",
+      "tooManyRelated": "Höchstens {max} Muster können verwandt sein.",
+      "composedOf": "Besteht aus",
+      "composedOfHint": "Bis zu {max} ABB und Muster",
+      "tooManyComposed": "Höchstens {max} ABB und Muster können enthalten sein."
     }
   }
 }

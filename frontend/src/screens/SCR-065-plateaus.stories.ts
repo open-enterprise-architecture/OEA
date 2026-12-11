@@ -102,3 +102,38 @@ export const StaleVersion: Story = {
     await expect(body.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
   },
 }
+
+const WITH_BLUEPRINTS = PLATEAUS.map((plateau) =>
+  plateau.name === 'Target Cloud Migration 2027'
+    ? { ...plateau, blueprint: { entityId: 701, name: 'Cloud-Native Platform', state: 'approved' as const } }
+    : plateau.name === 'Target 2028'
+      ? { ...plateau, blueprint: { entityId: 702, name: 'Banking Core Platform', state: 'not-approved' as const } }
+      : plateau.name === 'Baseline 2025'
+        ? { ...plateau, blueprint: { entityId: 703, name: null, state: 'deleted' as const } }
+        : plateau,
+)
+
+/** The blueprint of a plateau with the badges "No longer approved" and "Blueprint deleted", and the open disclosure "Target building blocks" (US-110 AC1). */
+export const Blueprints: Story = {
+  ...screen(plateauApi({ plateaus: WITH_BLUEPRINTS }).fetch),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText('Cloud-Native Platform')).toBeInTheDocument()
+    await expect(canvas.getByText('No longer approved')).toBeInTheDocument()
+    await userEvent.click(canvas.getAllByTestId('plateau-target-toggle')[0]!)
+    await expect(await canvas.findByTestId('plateau-target-abbs')).toHaveTextContent('ABBs (3)')
+    await expect(canvas.getByTestId('plateau-target-patterns')).toHaveTextContent('Patterns (1)')
+  },
+}
+
+/** The dialog "New plateau" with the field "Blueprint": a search of the approved reference architectures and "Clear" (US-110 AC1). */
+export const NewPlateauWithBlueprint: Story = {
+  ...screen(plateauApi({ plateaus: WITH_BLUEPRINTS }).fetch),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: 'New plateau' }))
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByTestId('plateau-blueprint-field')).toHaveTextContent('Blueprint')
+    await expect(body.getByTestId('plateau-blueprint-select')).toBeInTheDocument()
+  },
+}

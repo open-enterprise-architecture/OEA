@@ -18,8 +18,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * The derived notices of the continuum (design D1 to D3 of us-108-sbb-governance-protection; US-108
- * AC2, AC3): the products an entity uses that are prohibited, and an SBB without ABB reference.
- * Both are computed when read, so a status change shows at once; nothing is stored or audited. Lives
+ * AC2, AC3): the products an entity uses that are prohibited, and an SBB without ABB reference; D6 of
+ * us-109-patterns-reference-architectures adds the reference architecture without composition.
+ * All are computed when read, so a status change shows at once; nothing is stored or audited. Lives
  * in {@code app/entity} beside {@link ContinuumRules}, so that the reads of entities, catalogs and the
  * library can use it without a package cycle (ADR-028).
  */
@@ -103,6 +104,24 @@ public class ContinuumNotices {
 		Map<UUID, UUID> bases = this.metatypes.bases();
 		return this.store.withoutImplements(new HashSet<>(entityIds), family(parts.sbb(), bases),
 				family(parts.implementsType(), bases));
+	}
+
+	/**
+	 * The reference architectures among these that have no composition (design D6 of
+	 * us-109-patterns-reference-architectures): active, of the reference architecture metatype of the continuum
+	 * model, and the source of no active composed-of connection to an active ABB or pattern; empty while the
+	 * reference architecture or composed-of part is unset.
+	 */
+	public Set<Integer> withoutComposition(Collection<Integer> entityIds) {
+		ContinuumModelStore.Parts parts = this.model.get().parts();
+		if (entityIds.isEmpty() || parts.referenceArchitecture() == null || parts.composedOf() == null) {
+			return Set.of();
+		}
+		Map<UUID, UUID> bases = this.metatypes.bases();
+		Set<UUID> targets = new HashSet<>(family(parts.abb(), bases));
+		targets.addAll(family(parts.pattern(), bases));
+		return this.store.withoutComposition(new HashSet<>(entityIds), family(parts.referenceArchitecture(), bases),
+				family(parts.composedOf(), bases), targets);
 	}
 
 	/** The metatype and all metatypes below it. */

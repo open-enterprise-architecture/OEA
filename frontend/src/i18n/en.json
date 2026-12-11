@@ -864,11 +864,11 @@
     },
     "continuum": {
       "title": "Continuum model",
-      "hint": "Which entity types play the Architecture Building Block (ABB) and the Solution Building Block (SBB), which connection types play refines, implements, instance of and conforms to, which properties play the continuum level, the industry and the SBB governance status, and which values mean the industry level and a prohibited SBB. The library of the Enterprise Continuum and its rules need these parts.",
+      "hint": "Which entity types play the Architecture Building Block (ABB), the Solution Building Block (SBB), the pattern and the reference architecture, which connection types play refines, implements, instance of, conforms to, composed of and related to, which properties play the continuum level, the industry, the problem of a pattern and the governance statuses, and which values mean the industry level, a prohibited SBB and an approved architecture. The library of the Enterprise Continuum and its rules need these parts.",
       "unset": "Not set",
       "loadFailed": "The continuum model could not be loaded.",
       "saved": "The continuum model is saved.",
-      "invalid": "Some parts do not fit: entity types for the building blocks (different ones), connection types for the connections, enum properties for the continuum level and the governance status, a text property for the industry, and values of the property above them.",
+      "invalid": "Some parts do not fit: entity types for the building blocks (different ones), connection types for the connections, enum properties for the continuum level and the governance statuses, a text property for the industry and the problem, and values of the property above them.",
       "partInvalid": "This part does not fit.",
       "save": "Save",
       "reload": "Reload",
@@ -883,9 +883,22 @@
         "industryLevel": "Value of the industry level",
         "industry": "Industry (property)",
         "governanceStatus": "SBB governance status (property)",
-        "prohibitedStatus": "Value of a prohibited SBB"
+        "prohibitedStatus": "Value of a prohibited SBB",
+        "pattern": "Architecture pattern",
+        "referenceArchitecture": "Reference architecture",
+        "composedOf": "Composed of (connection)",
+        "relatedTo": "Related to (connection)",
+        "problem": "Problem of a pattern (property)",
+        "architectureGovernanceStatus": "Architecture governance status (property)",
+        "approvedStatus": "Value of an approved architecture"
       },
-      "stale": "The continuum model was saved by someone else after you opened it. Nothing was changed; reload to see the current state."
+      "stale": "The continuum model was saved by someone else after you opened it. Nothing was changed; reload to see the current state.",
+      "groups": {
+        "buildingBlocks": "Building blocks and connections",
+        "patterns": "Patterns and reference architectures",
+        "governance": "Governance"
+      },
+      "approvedHint": "The approved value decides which reference architectures can be chosen as the blueprint of a plateau."
     }
   },
   "navigation": {
@@ -1628,6 +1641,24 @@
       "documentationCount": "1 documentation conflict | {n} documentation conflicts",
       "resolveDocumentation": "Resolve documentation",
       "documentationConflict": "{chapter} of {subject} (against {origin})"
+    },
+    "blueprint": {
+      "label": "Blueprint",
+      "fieldHint": "An approved reference architecture. Only the link is stored; the plateau shows its ABBs and patterns as the target.",
+      "none": "No blueprint",
+      "search": "Search approved reference architectures",
+      "clear": "Clear",
+      "current": "Blueprint: {name}",
+      "notApproved": "No longer approved",
+      "deleted": "Blueprint deleted",
+      "target": "Target building blocks",
+      "abbs": "ABBs ({n})",
+      "patterns": "Patterns ({n})",
+      "more": "+{n} more",
+      "noTargets": "The blueprint is composed of no ABB and no pattern.",
+      "targetFailed": "The target building blocks could not be loaded.",
+      "showDetails": "Show details",
+      "loading": "Loading"
     }
   },
   "deletedEntities": {
@@ -2677,11 +2708,12 @@
     "withoutAbb": "SBB without ABB reference is only a product catalog entry",
     "importedBadge": "Imported – {name}",
     "importedVersion": "Package version {version}",
-    "importedReadOnly": "Imported – read-only"
+    "importedReadOnly": "Imported – read-only",
+    "withoutComposition": "Reference architecture without ABBs and patterns is an empty blueprint"
   },
   "continuum": {
     "title": "Enterprise Continuum",
-    "intro": "Architecture Building Blocks (ABB) and Solution Building Blocks (SBB) by continuum level. Building blocks are entities: edit them in a diagram of the viewpoint “Enterprise Continuum”.",
+    "intro": "Architecture Building Blocks (ABB), Solution Building Blocks (SBB), architecture patterns and reference architectures by continuum level. Building blocks are entities: edit them in a diagram of the viewpoint “Enterprise Continuum”.",
     "filters": "Filters",
     "filterKind": "Kind",
     "filterName": "Name",
@@ -2696,7 +2728,9 @@
     "kind": {
       "all": "All",
       "abb": "ABB",
-      "sbb": "SBB"
+      "sbb": "SBB",
+      "pattern": "Pattern",
+      "referenceArchitecture": "Reference architecture"
     },
     "incomplete": {
       "title": "The continuum model is incomplete",
@@ -2709,12 +2743,15 @@
       "more": "+{count}",
       "status": "Governance status",
       "noStatus": "Not set",
-      "level": "Level"
+      "level": "Level",
+      "related": "Related {names}",
+      "composedOfAbbs": "Composed of ABBs: {names}",
+      "composedOfPatterns": "Composed of patterns: {names}"
     },
     "new": {
       "open": "New building block",
       "title": "New building block",
-      "hint": "Creates an Architecture Building Block or a Solution Building Block with its connections.",
+      "hint": "Creates an ABB, an SBB, a pattern or a reference architecture with its connections.",
       "kind": "Kind",
       "name": "Name",
       "description": "Description",
@@ -2729,7 +2766,13 @@
       "propertiesFailed": "The properties of the entity type could not be loaded.",
       "invalid": "The building block does not meet the rules.",
       "forbidden": "You may not write a value of a restricted property.",
-      "createFailed": "The building block could not be created."
+      "createFailed": "The building block could not be created.",
+      "related": "Related patterns",
+      "relatedHint": "Up to {max} patterns",
+      "tooManyRelated": "At most {max} patterns can be related.",
+      "composedOf": "Composed of",
+      "composedOfHint": "Up to {max} ABBs and patterns",
+      "tooManyComposed": "At most {max} ABBs and patterns can be composed."
     }
   }
 }

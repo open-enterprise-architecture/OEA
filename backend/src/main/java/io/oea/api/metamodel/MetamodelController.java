@@ -266,7 +266,9 @@ public class MetamodelController implements MetamodelApi {
 				new ContinuumModels.Parts(write.getAbb(), write.getSbb(), write.getRefines(), write.getImplements(),
 						write.getInstanceOf(), write.getConformsTo(), write.getContinuumLevel(),
 						write.getIndustryLevel(), write.getIndustry(), write.getGovernanceStatus(),
-						write.getProhibitedStatus()),
+						write.getProhibitedStatus(), write.getPattern(), write.getReferenceArchitecture(),
+						write.getComposedOf(), write.getRelatedTo(), write.getProblem(),
+						write.getArchitectureGovernanceStatus(), write.getApprovedStatus()),
 				IfMatch.expectedVersion(ifMatch)));
 	}
 
@@ -283,7 +285,14 @@ public class MetamodelController implements MetamodelApi {
 				propertyPart(parts.continuumLevel(), names.continuumLevel()),
 				valuePart(parts.industryLevel(), names.industryLevel()), propertyPart(parts.industry(), names.industry()),
 				propertyPart(parts.governanceStatus(), names.governanceStatus()),
-				valuePart(parts.prohibitedStatus(), names.prohibitedStatus()), view.version());
+				valuePart(parts.prohibitedStatus(), names.prohibitedStatus()),
+				metatypePart(parts.pattern(), names.pattern()),
+				metatypePart(parts.referenceArchitecture(), names.referenceArchitecture()),
+				metatypePart(parts.composedOf(), names.composedOf()),
+				metatypePart(parts.relatedTo(), names.relatedTo()),
+				propertyPart(parts.problem(), names.problem()),
+				propertyPart(parts.architectureGovernanceStatus(), names.architectureGovernanceStatus()),
+				valuePart(parts.approvedStatus(), names.approvedStatus()), view.version());
 		return ResponseEntity.ok().eTag(etag(view.version())).body(body);
 	}
 

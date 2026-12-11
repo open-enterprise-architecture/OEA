@@ -15,11 +15,14 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 /**
  * Migration db/migration/V54__continuum_model.sql (change us-107-continuum-building-blocks D2): the one-row setting starts
  * unset on a database migrated from V65, it stays one row, the runtime role only updates it, and a deleted metatype
- * unsets its part.
+ * unsets its part. V68 (change us-109-patterns-reference-architectures D2) adds seven parts, null for the existing row, each
+ * unset by the deletion of what it names, and the blueprint of a plateau.
  */
 class ContinuumModelMigrationTests {
 
@@ -60,6 +63,84 @@ class ContinuumModelMigrationTests {
 		}
 		finally {
 			old.stop();
+		}
+	}
+
+	@Test
+	void theSevenPartsOfV68StartNullAndTheElevenOfV66AreKept() throws Exception {
+		OeaDatabase old = OeaDatabases.freshProvisioned();
+		try {
+			MigrationSet.CORE.flyway()
+				.dataSource(old.getJdbcUrl(), "oea_owner", OeaPostgres.ROLE_PASSWORDS.get("oea_owner"))
+				.target("67")
+				.load()
+				.migrate();
+			String type = single(old, "INSERT INTO metatypes (config_id, name) VALUES ('" + INSTANCE_CONFIG + "', 'Kept "
+					+ UUID.randomUUID() + "') RETURNING id::text");
+			try (Connection owner = OeaDatabases.asSuperuser(old); Statement statement = owner.createStatement()) {
+				statement.executeUpdate("UPDATE continuum_model SET abb_metatype_id = '" + type + "'");
+			}
+			MigrationSet.CORE.flyway()
+				.dataSource(old.getJdbcUrl(), "oea_owner", OeaPostgres.ROLE_PASSWORDS.get("oea_owner"))
+				.load()
+				.migrate();
+			assertThat(single(old, "SELECT abb_metatype_id::text FROM continuum_model")).isEqualTo(type);
+			assertThat(single(old, "SELECT count(*) FROM continuum_model WHERE pattern_metatype_id IS NULL "
+					+ "AND reference_architecture_metatype_id IS NULL AND composed_of_metatype_id IS NULL "
+					+ "AND related_to_metatype_id IS NULL AND problem_property_id IS NULL "
+					+ "AND architecture_governance_status_property_id IS NULL AND approved_status_value_id IS NULL "
+					+ "AND version = 1"))
+				.isEqualTo("1");
+		}
+		finally {
+			old.stop();
+		}
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "pattern_metatype_id, metatype", "reference_architecture_metatype_id, metatype",
+			"composed_of_metatype_id, metatype", "related_to_metatype_id, metatype", "problem_property_id, property",
+			"architecture_governance_status_property_id, property", "approved_status_value_id, value" })
+	void eachNewPartTakesAnIdAndIsUnsetWhenWhatItNamesIsDeleted(String column, String kind) throws SQLException {
+		String id;
+		String delete;
+		switch (kind) {
+			case "metatype" -> {
+				id = single(postgres, "INSERT INTO metatypes (config_id, name) VALUES ('" + INSTANCE_CONFIG + "', 'Part "
+						+ UUID.randomUUID() + "') RETURNING id::text");
+				delete = "DELETE FROM metatypes WHERE id = '" + id + "'";
+			}
+			case "property" -> {
+				id = single(postgres, "INSERT INTO property_definitions (name, sql_column_name, data_type) VALUES ('Prop "
+						+ UUID.randomUUID() + "', 'p_" + UUID.randomUUID().toString().replace("-", "").substring(0, 10)
+						+ "', 'text') RETURNING id::text");
+				delete = "DELETE FROM property_definitions WHERE id = '" + id + "'";
+			}
+			default -> {
+				String property = single(postgres, "INSERT INTO property_definitions (name, sql_column_name, data_type) "
+						+ "VALUES ('Enum " + UUID.randomUUID() + "', 'e_"
+						+ UUID.randomUUID().toString().replace("-", "").substring(0, 10) + "', 'enum') RETURNING id::text");
+				id = single(postgres, "INSERT INTO property_enum_values (property_def_id, value) VALUES ('" + property
+						+ "', 'approved') RETURNING id::text");
+				delete = "DELETE FROM property_enum_values WHERE id = '" + id + "'";
+			}
+		}
+		try (Connection owner = OeaDatabases.asSuperuser(postgres); Statement statement = owner.createStatement()) {
+			statement.executeUpdate("UPDATE continuum_model SET " + column + " = '" + id + "'");
+			assertThat(single(postgres, "SELECT " + column + "::text FROM continuum_model")).isEqualTo(id);
+			statement.executeUpdate(delete);
+			assertThat(single(postgres, "SELECT " + column + " IS NULL FROM continuum_model")).isEqualTo("t");
+		}
+	}
+
+	@Test
+	void theRuntimeRoleUpdatesTheNewColumns() throws SQLException {
+		try (Connection app = OeaDatabases.asRole(postgres, "oea_app"); Statement statement = app.createStatement()) {
+			assertThat(statement.executeUpdate("UPDATE continuum_model SET pattern_metatype_id = NULL, "
+					+ "reference_architecture_metatype_id = NULL, composed_of_metatype_id = NULL, "
+					+ "related_to_metatype_id = NULL, problem_property_id = NULL, "
+					+ "architecture_governance_status_property_id = NULL, approved_status_value_id = NULL"))
+				.isOne();
 		}
 	}
 

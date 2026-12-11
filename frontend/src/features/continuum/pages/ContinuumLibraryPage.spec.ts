@@ -1,4 +1,5 @@
 import ui from '@nuxt/ui/vue-plugin'
+import USelect from '@nuxt/ui/components/Select.vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { CONTINUUM_IDS, ME_LIBRARY_ADMIN, ME_LIBRARY_READER, ME_LIBRARY_WRITER, continuumApi, type ContinuumApiOptions, type FakeBlock } from '../../../test/continuum'
@@ -214,5 +215,71 @@ describe('the library page', () => {
     const marker = byId('continuum-card-653')!.querySelector('[data-testid="continuum-without-abb"]')!
     expect(marker.getAttribute('aria-label')).toBe('SBB without ABB reference is only a product catalog entry')
     expect(byId('continuum-card-654')!.querySelector('[data-testid="continuum-without-abb"]')).toBeNull()
+  })
+})
+
+describe('patterns and reference architectures on the library page', () => {
+  const names = (count: number, prefix: string) => Array.from({ length: count }, (_, index) => ({ entityId: 800 + index, name: `${prefix} ${String(index).padStart(2, '0')}` }))
+
+  it('offers the four kinds with all parts set and keeps the kind in the URL', async () => {
+    const { wrapper, router, recorded } = await open('?kind=pattern')
+    const select = wrapper.findComponent(USelect)
+    expect(((select.props() as unknown as { items: unknown }).items as { value: string }[]).map((item) => item.value)).toEqual(['all', 'abb', 'sbb', 'pattern', 'referenceArchitecture'])
+    expect(router.currentRoute.value.query.kind).toBe('pattern')
+    expect(lists(recorded).every((request) => request.path.includes('kind=pattern'))).toBe(true)
+  })
+
+  it('offers three kinds while the pattern and reference architecture parts are unset', async () => {
+    const { wrapper } = await open('', { withoutPatterns: true })
+    const select = wrapper.findComponent(USelect)
+    expect(((select.props() as unknown as { items: unknown }).items as { value: string }[]).map((item) => item.value)).toEqual(['all', 'abb', 'sbb'])
+  })
+
+  it.each([
+    { related: 2, shown: 2, more: null },
+    { related: 20, shown: 20, more: null },
+    { related: 21, shown: 20, more: '+1' },
+  ])('shows "Related <names>" of a pattern with $related related patterns', async ({ related, shown, more }) => {
+    const pattern: FakeBlock = { entityId: 650, name: 'Hub', kind: 'pattern', related: names(shown, 'Related'), relatedCount: related }
+    await open('', { blocks: [pattern] })
+    const card = byId('continuum-card-650')!
+    const text = card.querySelector('[data-testid="continuum-related"]')!.textContent!.trim()
+    expect(text.startsWith('Related Related 00')).toBe(true)
+    if (more) expect(text.endsWith(more)).toBe(true)
+    else expect(text).not.toContain('+')
+    expect(card.querySelector('[data-testid="continuum-status"]')).toBeNull()
+  })
+
+  it('shows the status and the composition of a reference architecture with "+1" for the 21 patterns only', async () => {
+    const reference: FakeBlock = {
+      entityId: 651,
+      name: 'Wide Platform',
+      kind: 'referenceArchitecture',
+      level: 'organization',
+      governanceStatus: 'approved',
+      composedOfAbbs: names(20, 'ABB'),
+      composedOfAbbCount: 20,
+      composedOfPatterns: names(20, 'Pattern'),
+      composedOfPatternCount: 21,
+    }
+    await open('', { blocks: [reference] })
+    const card = byId('continuum-card-651')!
+    expect(card.querySelector('[data-testid="continuum-status"]')!.textContent).toContain('approved')
+    expect(card.querySelector('[data-testid="continuum-composed-abbs"]')!.textContent).not.toContain('+')
+    expect(card.querySelector('[data-testid="continuum-composed-patterns"]')!.textContent!.trim().endsWith('+1')).toBe(true)
+    expect(card.querySelector('[data-testid="continuum-without-composition"]')).toBeNull()
+  })
+
+  it('marks an empty reference architecture with its text as the label and a full one not', async () => {
+    await open()
+    const empty = byId('continuum-card-608')!.querySelector('[data-testid="continuum-without-composition"]')!
+    expect(empty.getAttribute('aria-label')).toBe('Reference architecture without ABBs and patterns is an empty blueprint')
+    expect(byId('continuum-card-607')!.querySelector('[data-testid="continuum-without-composition"]')).toBeNull()
+  })
+
+  it('shows the badge of an imported pattern', async () => {
+    const pattern: FakeBlock = { entityId: 652, name: 'Imported Fig', kind: 'pattern', sourcePackage: { packageId: 'cloud-patterns', version: '1.0.0', name: 'Cloud Patterns' } }
+    await open('', { blocks: [pattern] })
+    expect(byId('continuum-card-652')!.querySelector('[data-testid="imported-badge"]')!.textContent).toContain('Imported – Cloud Patterns')
   })
 })

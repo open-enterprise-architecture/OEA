@@ -43,7 +43,7 @@ When a pattern is applied in a concrete solution or entity, an `appliedIn` link 
 | id | UUID | required | | v4, globally unique | Primary key |
 | name | string | required | | max. 255 characters; unique per `scope` | Pattern name (e.g. "Strangler Fig", "CQRS") |
 | problem | string | required | | max. 3000 characters; Markdown | Description of the problem this pattern solves |
-| solution | string | required | | max. 5000 characters; Markdown | Solution approach, structure, and mechanism |
+| solution | string | optional | null | max. 5000 characters; Markdown | Solution approach, structure, and mechanism (optional, owner decision 2026-12-11) |
 | applicability | string | optional | null | max. 2000 characters; Markdown | When is this pattern suitable? Prerequisites and restrictions |
 | consequences | string | optional | null | max. 2000 characters; Markdown | Trade-offs, benefits, and known drawbacks of applying it |
 | maturityLevel | enum | required | `experimental` | `[experimental, emerging, established, industry-standard]` | Maturity and adoption of the pattern |
@@ -66,7 +66,7 @@ When a pattern is applied in a concrete solution or entity, an `appliedIn` link 
 | Rule ID | Statement | Trigger |
 |---|---|---|
 | BR-01 | Patterns with `scope=imported` or `scope=built-in` are read-only | onUpdate, onDelete |
-| BR-02 | `problem` and `solution` MUST both be set; a pattern without a problem description is not a pattern | onCreate, onUpdate |
+| BR-02 | `problem` MUST be set; a pattern without a problem description is not a pattern. `solution`, `applicability` and `consequences` are optional (owner decision 2026-12-11; 422 `PROBLEM_REQUIRED`) | onCreate, onUpdate |
 
 ## Lifecycle
 
@@ -78,8 +78,13 @@ Patterns have no formal governance lifecycle like ABBs or SBBs. They are maintai
 - **Pattern conflicts**: Two incompatible patterns on the same entity (`relatedPatterns` with "conflicts-with" semantics as a future feature)
 - **Pattern coverage in reference architectures**: Which patterns are used in which reference architectures?
 
+## Realization
+
+Since change us-109-patterns-reference-architectures patterns are **entities** of the metatype "Architecture Pattern" of the package `oea-starter-continuum` 1.1.0: `problem`, `solution`, `applicability` and `consequences` are the text properties "Pattern Problem" (3000 characters, mandatory), "Pattern Solution" (5000), "Pattern Context" (2000, label "Context") and "Pattern Consequences" (2000); `maturityLevel` is the optional property "Maturity Level", a level the optional "Continuum Level"; `relatedPatterns` is the connection type "Related To" (directed in storage, shown in both directions, no cycle check); `scope` and `sourcePackage` are the origin marking of change us-108-sbb-governance-protection (BR-01 is its write protection). `tags` and `appliedIn` are not realized. Which types play the pattern and the problem is the instance setting `continuum_model` (V68, `docs/data-model.puml`).
+
 ## Change History
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | Business Engineer | Initial draft; based on Enterprise Continuum §4 (concept) |
+| 0.2.0 | 2026-12-11 | Fullstack Engineer | Realized as entities of the continuum package; `solution` optional (change us-109-patterns-reference-architectures) |

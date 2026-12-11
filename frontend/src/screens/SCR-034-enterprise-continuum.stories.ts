@@ -149,3 +149,52 @@ export const NewBuildingBlock: Story = {
     await expect(body.getByTestId('block-name')).toHaveValue('Core Banking Plus')
   },
 }
+
+/** Patterns and reference architectures: a pattern with related patterns, a reference architecture with its status and composition, and an empty one with its marker (US-109, US-110 AC2). */
+export const PatternsAndReferenceArchitectures: Story = {
+  ...page(),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('continuum-card-605')).toHaveTextContent('Related CQRS')
+    await expect(canvas.getByTestId('continuum-card-607')).toHaveTextContent('approved')
+    await expect(canvas.getByTestId('continuum-card-607')).toHaveTextContent('Composed of ABBs: Identity Provider, Enterprise IAM')
+    await expect(canvas.getByTestId('continuum-card-607')).toHaveTextContent('Composed of patterns: Event Sourcing')
+    await expect(canvas.getByTestId('continuum-card-608').querySelector('[data-testid="continuum-without-composition"]')).toHaveAttribute(
+      'aria-label',
+      'Reference architecture without ABBs and patterns is an empty blueprint',
+    )
+  },
+}
+
+/** The form "New building block" for a reference architecture without ABBs and patterns: the warning, saving stays possible (US-110 AC2). */
+export const NewReferenceArchitecture: Story = {
+  ...page(),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await canvas.findByRole('button', { name: 'New building block' }))
+    await userEvent.click(await body.findByTestId('block-kind'))
+    await userEvent.click(await body.findByRole('option', { name: 'Reference architecture' }))
+    await waitFor(() => expect(body.queryByRole('listbox')).toBeNull())
+    await userEvent.type(await body.findByTestId('block-name'), 'Cloud-Native Platform 2')
+    await expect(await body.findByTestId('block-without-composition')).toHaveTextContent('Reference architecture without ABBs and patterns is an empty blueprint')
+    await expect(body.getByTestId('block-composed')).toBeInTheDocument()
+  },
+}
+
+/** The form "New building block" for a pattern: "Problem" is required and "Related patterns" takes up to 50 (US-109 AC1 to AC3). */
+export const NewPattern: Story = {
+  ...page(),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await canvas.findByRole('button', { name: 'New building block' }))
+    await userEvent.click(await body.findByTestId('block-kind'))
+    await userEvent.click(await body.findByRole('option', { name: 'Pattern' }))
+    await waitFor(() => expect(body.queryByRole('listbox')).toBeNull())
+    await userEvent.type(await body.findByTestId('block-name'), 'API Gateway')
+    await userEvent.click(body.getByTestId('block-save'))
+    await waitFor(() => expect(body.getByTestId('block-property-Pattern Problem')).toHaveTextContent('Pattern Problem is a mandatory field.'))
+    await expect(body.getByTestId('block-related')).toBeInTheDocument()
+  },
+}

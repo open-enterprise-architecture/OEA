@@ -67,12 +67,45 @@ class PlateauSchemaTests {
 			assertThat(strings(statement, """
 					SELECT column_name FROM information_schema.column_privileges
 					WHERE table_name = 'plateaus' AND grantee = 'oea_app' AND privilege_type = 'UPDATE'
-					ORDER BY column_name""")).containsExactly("basis", "description", "name", "status", "succeeds",
-					"updated_at", "updated_by", "valid_from", "valid_to", "version");
+					ORDER BY column_name""")).containsExactly("basis", "blueprint_entity_id", "description", "name", "status",
+					"succeeds", "updated_at", "updated_by", "valid_from", "valid_to", "version");
 			assertThat(strings(statement, """
 					SELECT column_name FROM information_schema.column_privileges
 					WHERE table_name = 'solutions' AND grantee = 'oea_app' AND privilege_type = 'UPDATE'
 					ORDER BY column_name""")).containsExactly("from_plateau_id", "status");
+		}
+	}
+
+	/** V68 (design D7 of us-109-patterns-reference-architectures): the blueprint of a plateau. */
+	@Test
+	void aPlateauStoresAndClearsItsBlueprintAndTheRemovalOfTheEntityClearsIt() throws SQLException {
+		String type;
+		String entity;
+		try (Connection su = OeaDatabases.asSuperuser(postgres); Statement statement = su.createStatement()) {
+			type = single(statement, "INSERT INTO metatypes (config_id, name) VALUES "
+					+ "('00000000-0000-0000-0000-000000000001', 'Blueprint type') RETURNING id::text");
+			entity = single(statement, "INSERT INTO entities (metatype_id, name, created_by) VALUES ('" + type
+					+ "', 'Blueprint', " + personId + ") RETURNING id::text");
+		}
+		try (Connection app = OeaDatabases.asRole(postgres, "oea_app"); Statement statement = app.createStatement()) {
+			String plateau = single(statement, plateau("Blueprint plateau", "realized", "NULL", "NULL"));
+			assertThat(single(statement,
+					"SELECT blueprint_entity_id IS NULL FROM plateaus WHERE id = '" + plateau + "'")).isEqualTo("t");
+			assertThat(statement.executeUpdate("UPDATE plateaus SET blueprint_entity_id = " + entity + " WHERE id = '"
+					+ plateau + "'")).isOne();
+			assertThat(single(statement, "SELECT blueprint_entity_id FROM plateaus WHERE id = '" + plateau + "'"))
+				.isEqualTo(entity);
+			assertThat(statement.executeUpdate("UPDATE plateaus SET blueprint_entity_id = NULL WHERE id = '" + plateau
+					+ "'")).isOne();
+			expect(statement, "UPDATE plateaus SET blueprint_entity_id = 2147483647 WHERE id = '" + plateau + "'",
+					"23503");
+			statement.executeUpdate("UPDATE plateaus SET blueprint_entity_id = " + entity + " WHERE id = '" + plateau
+					+ "'");
+			try (Connection su = OeaDatabases.asSuperuser(postgres); Statement owner = su.createStatement()) {
+				owner.executeUpdate("DELETE FROM entities WHERE id = " + entity);
+			}
+			assertThat(single(statement, "SELECT blueprint_entity_id IS NULL FROM plateaus WHERE id = '" + plateau + "'"))
+				.isEqualTo("t");
 		}
 	}
 

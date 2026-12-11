@@ -488,3 +488,15 @@ export const SolutionDecisionsByPlateau: Story = {
     await expect(body.getByText('Website Relaunch')).toBeInTheDocument()
   },
 }
+
+/** The seven parts of patterns and reference architectures in the groups "Patterns and reference architectures" and "Governance", with the hint on blueprints (us-109-patterns-reference-architectures). */
+export const ContinuumModelPatterns: Story = {
+  ...page('continuum'),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('continuum-group-patterns')).toBeInTheDocument()
+    await expect(canvas.getByTestId('continuum-select-referenceArchitecture')).toBeInTheDocument()
+    await expect(canvas.getByTestId('continuum-select-approvedStatus')).toBeInTheDocument()
+    await expect(canvas.getByTestId('continuum-approved-hint')).toHaveTextContent('blueprint')
+  },
+}

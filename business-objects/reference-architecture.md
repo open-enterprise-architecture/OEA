@@ -75,8 +75,8 @@ A reference architecture can serve as a template for a [Plateau](./plateau.md): 
 |---|---|---|
 | BR-01 | Reference architectures with `scope=imported` or `scope=built-in` are read-only | onUpdate, onDelete |
 | BR-02 | `targetIndustry` MUST be set if `continuumLevel=industry` | onCreate, onUpdate |
-| BR-03 | A reference architecture SHOULD reference at least one ABB or one pattern; empty blueprints produce a warning | onCreate |
-| BR-04 | Reference architectures with `governanceStatus=deprecated` are no longer selectable as a template for new plateaus | onPlateau |
+| BR-03 | A reference architecture SHOULD reference at least one ABB or one pattern; empty blueprints produce a warning ("Reference architecture without ABBs and patterns is an empty blueprint"; in the form, SCR-012 and SCR-034; it never blocks a save) | onCreate |
+| BR-04 | Only a reference architecture with `governanceStatus=approved` at the time of writing can be chosen as the blueprint of a plateau; a plateau keeps its blueprint when the status changes later | onPlateau |
 
 ## Lifecycle
 
@@ -94,8 +94,13 @@ Deprecated reference architectures are retained for analysis and traceability.
 - **ABB gaps**: Which ABBs in a reference architecture have no SBB or no instance in the organization?
 - **Deviations**: If a plateau references this reference architecture but leaves certain ABBs unfilled — explicit deviation documentation
 
+## Realization
+
+Since change us-109-patterns-reference-architectures reference architectures are **entities** of the metatype "Reference Architecture" of the package `oea-starter-continuum` 1.1.0: `continuumLevel`, `maturityLevel` and `governanceStatus` are the properties "Continuum Level", "Maturity Level" and "ABB Governance Status" (label "Architecture Governance Status", one lifecycle with ABBs), `targetIndustry` the property "Industry" (mandatory on the industry level: 422 `INDUSTRY_REQUIRED`), `composedOf` and `basedOnPatterns` the one connection type "Composed Of" to ABBs and patterns (not a composition), and `instantiatedAs` the **blueprint** of a plateau (`plateaus.blueprint_entity_id`, V68): the plateau only links to the reference architecture and shows its ABBs and patterns as target; the coverage analysis follows with change us-118-abb-coverage. `scope` and `sourcePackage` are the origin marking of change us-108-sbb-governance-protection (BR-01 is its write protection).
+
 ## Change History
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | Business Engineer | Initial draft; based on Enterprise Continuum §4 (concept) |
+| 0.2.0 | 2026-12-11 | Fullstack Engineer | Realized as entities of the continuum package; the blueprint of a plateau; BR-03, BR-04 (change us-109-patterns-reference-architectures) |
