@@ -28,9 +28,21 @@ public final class KeycloakAdmin {
 		send("PUT", "/users/" + DevRealm.subject(username) + "/groups/" + DevRealm.groupId(groupName));
 	}
 
+	/** IdP logouts per user, so that sessions shared across features can tell they are stale. */
+	private static final java.util.Map<String, Integer> LOGOUTS = new java.util.concurrent.ConcurrentHashMap<>();
+
 	/** Ends all IdP sessions of the user; their refresh tokens become invalid. */
 	public static void logout(String username) {
 		send("POST", "/users/" + DevRealm.subject(username) + "/logout");
+		LOGOUTS.merge(username, 1, Integer::sum);
+	}
+
+	/**
+	 * How often the IdP sessions of the user were ended. A session logged in before the last of
+	 * them fails at its next IdP re-evaluation (after 15 minutes) with 401.
+	 */
+	public static int logouts(String username) {
+		return LOGOUTS.getOrDefault(username, 0);
 	}
 
 	private static void send(String method, String path) {

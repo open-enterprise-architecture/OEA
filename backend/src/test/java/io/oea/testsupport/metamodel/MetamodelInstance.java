@@ -1,5 +1,6 @@
 package io.oea.testsupport.metamodel;
 
+import io.oea.testsupport.auth.KeycloakAdmin;
 import io.oea.testsupport.auth.OidcLogin.ApplicationLogin;
 import io.oea.testsupport.auth.OidcTestInstance;
 import java.net.URI;
@@ -17,21 +18,37 @@ public final class MetamodelInstance implements AutoCloseable {
 
 	private final OidcTestInstance instance;
 
-	private final Session metamodelAdmin;
-
-	private final Session noRole;
-
-	private final Session viewer;
-
 	/** Session cookie and CSRF token. */
 	public record Session(String token, String csrfToken) {
 	}
 
+	/** A session and the number of IdP logouts of its user when it was logged in. */
+	private record Login(Session session, int logouts) {
+	}
+
+	/** The sessions by user, logged in again after an IdP logout of the user (see RepositoryInstance). */
+	private final java.util.Map<String, Login> logins = new java.util.HashMap<>();
+
 	private MetamodelInstance(OidcTestInstance instance, Session metamodelAdmin, Session noRole, Session viewer) {
 		this.instance = instance;
-		this.metamodelAdmin = metamodelAdmin;
-		this.noRole = noRole;
-		this.viewer = viewer;
+		this.logins.put("dev-metamodel-admin", new Login(metamodelAdmin, KeycloakAdmin.logouts("dev-metamodel-admin")));
+		this.logins.put("dev-no-role", new Login(noRole, KeycloakAdmin.logouts("dev-no-role")));
+		this.logins.put("dev-viewer", new Login(viewer, KeycloakAdmin.logouts("dev-viewer")));
+	}
+
+	private synchronized Session current(String username) {
+		Login login = this.logins.get(username);
+		int logouts = KeycloakAdmin.logouts(username);
+		if (login.logouts() != logouts) {
+			try {
+				login = new Login(session(this.instance, this.instance.login(username)), logouts);
+			}
+			catch (Exception ex) {
+				throw new IllegalStateException("login of " + username + " failed", ex);
+			}
+			this.logins.put(username, login);
+		}
+		return login.session();
 	}
 
 	public static MetamodelInstance start(String... arguments) throws Exception {
@@ -50,15 +67,15 @@ public final class MetamodelInstance implements AutoCloseable {
 	}
 
 	public Session metamodelAdmin() {
-		return this.metamodelAdmin;
+		return current("dev-metamodel-admin");
 	}
 
 	public Session noRole() {
-		return this.noRole;
+		return current("dev-no-role");
 	}
 
 	public Session viewer() {
-		return this.viewer;
+		return current("dev-viewer");
 	}
 
 	public HttpResponse<String> post(String path, String body, Session session) throws Exception {
