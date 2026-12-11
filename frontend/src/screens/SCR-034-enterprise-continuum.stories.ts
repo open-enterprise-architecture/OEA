@@ -48,6 +48,8 @@ export const Library: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByTestId('continuum-card-602')).toHaveTextContent('Refines Identity Provider')
+    // the tabs of the Enterprise Continuum lead to the conformance analysis (SCR-036)
+    await expect(canvas.getByRole('link', { name: 'Conformance analysis' })).toHaveAttribute('href', '/continuum/analysis')
     await waitFor(() => expect(canvas.getByTestId('continuum-card-604')).toHaveTextContent('Implements Enterprise IAM, Identity Provider'))
     await expect(canvas.getByTestId('continuum-card-604')).toHaveTextContent('approved')
     await expect(canvas.getByTestId(`continuum-column-${CONTINUUM_IDS.organization}`)).toHaveTextContent('Enterprise IAM')

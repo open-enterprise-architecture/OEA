@@ -57,7 +57,7 @@ class ContinuumStarterPackageTests {
 	private static final List<String> PARTS = List.of("abb", "sbb", "refines", "implements", "instanceOf",
 			"conformsTo", "continuumLevel", "industryLevel", "industry", "governanceStatus", "prohibitedStatus", "pattern",
 			"referenceArchitecture", "composedOf", "relatedTo", "problem", "architectureGovernanceStatus",
-			"approvedStatus");
+			"approvedStatus", "deprecatedStatus");
 
 	@DynamicPropertySource
 	static void database(DynamicPropertyRegistry registry) {
@@ -113,7 +113,7 @@ class ContinuumStarterPackageTests {
 		assertThat(ids).contains("oea-starter-togaf-classic", "oea-starter-bpmn", "oea-starter-organization", CONTINUUM);
 		JsonNode continuum = list.valueStream().filter((p) -> CONTINUUM.equals(p.path("packageId").asString()))
 			.findFirst().orElseThrow();
-		assertThat(continuum.path("version").asString()).isEqualTo("1.1.0");
+		assertThat(continuum.path("version").asString()).isEqualTo("1.2.0");
 		assertThat(continuum.path("metatypeCount").asInt()).isEqualTo(10);
 		assertThat(continuum.path("propertyDefinitionCount").asInt()).isEqualTo(13);
 		assertThat(continuum.path("metatypeNames").valueStream().map(JsonNode::asString))
@@ -142,7 +142,7 @@ class ContinuumStarterPackageTests {
 
 	@Test
 	@Order(3)
-	void theImportAloneCreatesTenImportedMetatypesNoEntityAndFillsEighteenParts() {
+	void theImportAloneCreatesTenImportedMetatypesNoEntityAndFillsNineteenParts() {
 		int entities = count("SELECT count(*) FROM entities");
 		JsonNode outcome = this.api.ok(this.api.post("/api/v1/metamodel/starter-packages/" + CONTINUUM + "/import",
 				null, this.admin));
@@ -169,10 +169,11 @@ class ContinuumStarterPackageTests {
 		assertThat(model.path("architectureGovernanceStatus").path("propertyName").asString())
 			.isEqualTo("ABB Governance Status");
 		assertThat(model.path("approvedStatus").path("value").asString()).isEqualTo("approved");
+		assertThat(model.path("deprecatedStatus").path("value").asString()).isEqualTo("deprecated");
 		JsonNode audit = auditDetails();
 		assertThat(audit.path("cause").asString()).isEqualTo("package-import");
 		assertThat(audit.path("packageId").asString()).isEqualTo(CONTINUUM);
-		assertThat(audit.path("parts").size()).isEqualTo(18);
+		assertThat(audit.path("parts").size()).isEqualTo(19);
 		assertThat(count("SELECT count(*) FROM viewpoints WHERE name = 'Enterprise Continuum'")).isOne();
 	}
 

@@ -113,7 +113,7 @@ const WITH_BLUEPRINTS = PLATEAUS.map((plateau) =>
         : plateau,
 )
 
-/** The blueprint of a plateau with the badges "No longer approved" and "Blueprint deleted", and the open disclosure "Target building blocks" (US-110 AC1). */
+/** The blueprint of a plateau with the badges "No longer approved" and "Blueprint deleted", and the open disclosure "Target building blocks" with the coverage "ABBs (3) – 2 covered", the badges "Covered" and "Gap" and the link into the conformance analysis (US-110 AC1, US-118). */
 export const Blueprints: Story = {
   ...screen(plateauApi({ plateaus: WITH_BLUEPRINTS }).fetch),
   play: async ({ canvasElement }) => {
@@ -121,7 +121,10 @@ export const Blueprints: Story = {
     await expect(await canvas.findByText('Cloud-Native Platform')).toBeInTheDocument()
     await expect(canvas.getByText('No longer approved')).toBeInTheDocument()
     await userEvent.click(canvas.getAllByTestId('plateau-target-toggle')[0]!)
-    await expect(await canvas.findByTestId('plateau-target-abbs')).toHaveTextContent('ABBs (3)')
+    await expect(await canvas.findByTestId('plateau-target-abbs')).toHaveTextContent('ABBs (3) – 2 covered')
+    await expect(canvas.getAllByTestId('plateau-target-covered')).toHaveLength(2)
+    await expect(canvas.getByTestId('plateau-target-gap')).toHaveTextContent('Gap')
+    await expect(canvas.getByRole('link', { name: 'Open in conformance analysis' })).toHaveAttribute('href', expect.stringContaining('/continuum/analysis?plateau='))
     await expect(canvas.getByTestId('plateau-target-patterns')).toHaveTextContent('Patterns (1)')
   },
 }

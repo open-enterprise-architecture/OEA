@@ -10,6 +10,18 @@ export type ContinuumBuildingBlockCreate = components['schemas']['ContinuumBuild
 export type ContinuumBuildingBlockCreated = components['schemas']['ContinuumBuildingBlockCreated']
 export type ContinuumKind = ContinuumBuildingBlock['kind']
 
+// The conformance analysis (SCR-036, US-118, US-119; change us-118-abb-coverage): the ABB coverage with its detail, the standards
+// drift and the plateaus to choose as scope.
+export type ContinuumCoverage = components['schemas']['ContinuumCoverage']
+export type ContinuumCoverageRow = components['schemas']['ContinuumCoverageRow']
+export type ContinuumCoverageDetail = components['schemas']['ContinuumCoverageDetail']
+export type ContinuumCoverageSbb = components['schemas']['ContinuumCoverageSbb']
+export type ContinuumCoverageEntity = components['schemas']['ContinuumCoverageEntity']
+export type ContinuumDrift = components['schemas']['ContinuumDrift']
+export type ContinuumDriftEntry = components['schemas']['ContinuumDriftEntry']
+export type ContinuumAnalysisPlateau = components['schemas']['ContinuumAnalysisPlateau']
+export type ContinuumAnalysisScope = components['schemas']['ContinuumAnalysisScope']
+
 /** The limits of the contract and of the page. */
 export const CONTINUUM_LIMITS = {
   pageSize: 50,
@@ -25,6 +37,16 @@ export const CONTINUUM_LIMITS = {
   listedRefined: 20,
   listedRelated: 20,
   listedComposed: 20,
+  /** the largest page of the coverage and of the drift */
+  analysisPageSize: 200,
+  /** the rows listed per page of the analysis */
+  analysisPage: 50,
+  /** the entries of a list of the coverage detail */
+  detailListed: 200,
+  /** the implementing SBBs named in a row of the coverage */
+  rowSbbs: 5,
+  /** the products named per entity of the drift */
+  driftProducts: 20,
 } as const
 
 export interface LibraryQuery {
@@ -55,4 +77,68 @@ export function createBuildingBlock(
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<ContinuumBuildingBlockCreated>> {
   return api(fetchFn).post('/continuum/building-blocks', { body })
+}
+
+/** The scope of the analysis: the whole repository, a plateau that is not realized or an active solution (never both). */
+export interface AnalysisScope {
+  plateauId?: string
+  solutionId?: string
+}
+
+export type CoverageFilter = 'all' | 'covered' | 'uncovered'
+export type CoverageSort = 'name' | 'gaps'
+
+export interface CoverageQuery extends AnalysisScope {
+  coverage?: CoverageFilter
+  q?: string
+  sort?: CoverageSort
+  cursor?: string
+  pageSize?: number
+}
+
+function scopeParams(scope: AnalysisScope, params: Record<string, string | number | boolean>) {
+  if (scope.plateauId) params.plateauId = scope.plateauId
+  else if (scope.solutionId) params.solutionId = scope.solutionId
+}
+
+/** GET /continuum/coverage: the summary and one page of approved ABBs; a name part is cut to 100 characters; 400, 403 and 422 (naming `plateauId` or `solutionId`) come back as rejections. */
+export function fetchCoverage(query: CoverageQuery, fetchFn: typeof fetch = fetch): Promise<Outcome<ContinuumCoverage>> {
+  const params: Record<string, string | number | boolean> = { pageSize: query.pageSize ?? CONTINUUM_LIMITS.analysisPage }
+  scopeParams(query, params)
+  if (query.coverage && query.coverage !== 'all') params.coverage = query.coverage
+  if (query.q) params.q = query.q.slice(0, CONTINUUM_LIMITS.nameFilter)
+  if (query.sort && query.sort !== 'name') params.sort = query.sort
+  if (query.cursor) params.cursor = query.cursor
+  return api(fetchFn).get('/continuum/coverage', { query: params })
+}
+
+/** GET /continuum/coverage/{id}: the implementing SBBs, the conforming entities and the entities via SBB of an ABB. */
+export function fetchCoverageDetail(id: number, scope: AnalysisScope, fetchFn: typeof fetch = fetch): Promise<Outcome<ContinuumCoverageDetail>> {
+  const params: Record<string, string | number | boolean> = {}
+  scopeParams(scope, params)
+  return api(fetchFn).get('/continuum/coverage/{id}', { path: { id }, query: params })
+}
+
+export interface DriftQuery extends AnalysisScope {
+  status?: 'prohibited' | 'deprecated'
+  q?: string
+  cursor?: string
+  pageSize?: number
+}
+
+/** GET /continuum/drift: the entities that use prohibited or deprecated products and the counts. */
+export function fetchDrift(query: DriftQuery, fetchFn: typeof fetch = fetch): Promise<Outcome<ContinuumDrift>> {
+  const params: Record<string, string | number | boolean> = { pageSize: query.pageSize ?? CONTINUUM_LIMITS.analysisPage }
+  scopeParams(query, params)
+  if (query.status) params.status = query.status
+  if (query.q) params.q = query.q.slice(0, CONTINUUM_LIMITS.nameFilter)
+  if (query.cursor) params.cursor = query.cursor
+  return api(fetchFn).get('/continuum/drift', { query: params })
+}
+
+/** GET /continuum/analysis/plateaus: the plateaus that are not realized, for the scope select. */
+export async function fetchAnalysisPlateaus(fetchFn: typeof fetch = fetch): Promise<ContinuumAnalysisPlateau[]> {
+  const outcome = await api(fetchFn).get('/continuum/analysis/plateaus')
+  if (!outcome.ok) throw new Error('plateaus')
+  return outcome.value.items
 }

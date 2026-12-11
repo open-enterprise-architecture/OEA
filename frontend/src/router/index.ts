@@ -10,6 +10,7 @@ import DiagramsPage from '../features/diagram/pages/DiagramsPage.vue'
 import DocumentationConflictsPage from '../features/documentation/pages/DocumentationConflictsPage.vue'
 import EntityDocumentationPage from '../features/documentation/pages/EntityDocumentationPage.vue'
 import EntityHistoryPage from '../features/entity/pages/EntityHistoryPage.vue'
+import ContinuumAnalysisPage from '../features/continuum/pages/ContinuumAnalysisPage.vue'
 import ContinuumLibraryPage from '../features/continuum/pages/ContinuumLibraryPage.vue'
 import ChangePasswordPage from '../features/identity/pages/ChangePasswordPage.vue'
 import LineagePage from '../features/lineage/pages/LineagePage.vue'
@@ -103,6 +104,8 @@ export const router = createRouter({
     { path: '/lineage', name: 'lineage', component: LineagePage },
     // the library of the Enterprise Continuum: ABB and SBB by continuum level (SCR-034, us-107-continuum-building-blocks)
     { path: '/continuum', name: 'continuum', component: ContinuumLibraryPage },
+    // the conformance analysis of the Enterprise Continuum: ABB coverage and standards drift (SCR-036, us-118-abb-coverage); not in the portal
+    { path: '/continuum/analysis', name: 'continuum-analysis', component: ContinuumAnalysisPage },
     // the deleted entities with their restore (SCR-068, s17-deleted-entities)
     { path: '/entities/deleted', name: 'deleted-entities', component: DeletedEntitiesPage },
   ],

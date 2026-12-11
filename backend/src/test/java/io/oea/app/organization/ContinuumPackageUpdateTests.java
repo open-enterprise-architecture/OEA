@@ -55,7 +55,7 @@ class ContinuumPackageUpdateTests {
 	private static final String CONTINUUM = ContinuumFixture.CONTINUUM;
 
 	private static final List<String> NEW_PARTS = List.of("pattern", "referenceArchitecture", "composedOf", "relatedTo",
-			"problem", "architectureGovernanceStatus", "approvedStatus");
+			"problem", "architectureGovernanceStatus", "approvedStatus", "deprecatedStatus");
 
 	private static final Set<String> oldIds = new HashSet<>();
 
@@ -160,7 +160,7 @@ class ContinuumPackageUpdateTests {
 
 	@Test
 	@Order(4)
-	void theUpdateTo110AddsTheNewElementsAndKeepsEveryIdEntityAndTheDiagram() {
+	void theUpdateFrom100To120AddsTheNewElementsAndKeepsEveryIdEntityAndTheDiagram() {
 		int entities = count("SELECT count(*) FROM entities");
 		int version = this.jdbc.queryForObject("SELECT version FROM diagrams WHERE id = ?::uuid", Integer.class, diagram);
 		JsonNode outcome = this.api.ok(this.api.post("/api/v1/metamodel/starter-packages/" + CONTINUUM + "/import", null,
@@ -183,6 +183,7 @@ class ContinuumPackageUpdateTests {
 		assertThat(model.path("abb").path("metatypeName").asString()).isEqualTo("Architecture Building Block");
 		assertThat(model.path("pattern").path("metatypeName").asString()).isEqualTo("Architecture Pattern");
 		assertThat(model.path("approvedStatus").path("value").asString()).isEqualTo("approved");
+		assertThat(model.path("deprecatedStatus").path("value").asString()).isEqualTo("deprecated");
 		assertThat(count("SELECT count(*) FROM viewpoint_metatypes vm JOIN viewpoints v ON v.id = vm.viewpoint_id "
 				+ "WHERE v.name = 'Enterprise Continuum'")).isEqualTo(4);
 		assertThat(count("SELECT count(*) FROM viewpoint_connection_types vc JOIN viewpoints v ON v.id = vc.viewpoint_id "
@@ -191,7 +192,7 @@ class ContinuumPackageUpdateTests {
 
 	@Test
 	@Order(5)
-	void aSecondImportOf110ChangesNothingAndFillsNothing() {
+	void aSecondImportOf120ChangesNothingAndFillsNothing() {
 		int version = this.jdbc.queryForObject("SELECT version FROM continuum_model", Integer.class);
 		JsonNode outcome = this.api.ok(this.api.post("/api/v1/metamodel/starter-packages/" + CONTINUUM + "/import", null,
 				this.admin));

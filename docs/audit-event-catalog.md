@@ -624,14 +624,14 @@ The lineage model, which entity type plays the data object and which connection 
 
 ### `metamodel.continuum-model-updated`
 
-The continuum model, which entity types play the Architecture and Solution Building Block, the pattern and the reference architecture, which connection types play refines, implements, instance of, conforms to, composed of and related to, which properties play the continuum level, the industry, the problem of a pattern, the SBB governance status and the architecture governance status and which values mean the industry level, a prohibited SBB and an approved architecture, was changed, or a package import filled its unset parts ([US-107](../requirements/user-stories/US-107-create-refine-abb.md), [US-108](../requirements/user-stories/US-108-manage-sbb-governance.md); change us-107-continuum-building-blocks D2, D3). A write that changes nothing and a rejected write write no event.
+The continuum model, which entity types play the Architecture and Solution Building Block, the pattern and the reference architecture, which connection types play refines, implements, instance of, conforms to, composed of and related to, which properties play the continuum level, the industry, the problem of a pattern, the SBB governance status and the architecture governance status and which values mean the industry level, a prohibited SBB, a deprecated SBB and an approved architecture, was changed, or a package import filled its unset parts ([US-107](../requirements/user-stories/US-107-create-refine-abb.md), [US-108](../requirements/user-stories/US-108-manage-sbb-governance.md); change us-107-continuum-building-blocks D2, D3; change us-118-abb-coverage D5 adds the part `deprecatedStatus`, nineteen parts in all). A write that changes nothing and a rejected write write no event.
 
 | Field | Value |
 |---|---|
 | Category / severity / outcome | `change` / `info` / `success` |
 | Actor | the metamodel administrator, or the principal of the package import |
 | Target | `continuum-model`, ID `1` |
-| Details | `parts`: per changed part (`abb`, `sbb`, `refines`, `implements`, `instanceOf`, `conformsTo`, `continuumLevel`, `industryLevel`, `industry`, `governanceStatus`, `prohibitedStatus`, `pattern`, `referenceArchitecture`, `composedOf`, `relatedTo`, `problem`, `architectureGovernanceStatus`, `approvedStatus`) the old and the new ID of the metatype, property definition or enum value (`old`, `new`; empty when unset), the new `version`; by a package import also `cause` (`package-import`) and `packageId`. One event per import lists all parts it filled |
+| Details | `parts`: per changed part (`abb`, `sbb`, `refines`, `implements`, `instanceOf`, `conformsTo`, `continuumLevel`, `industryLevel`, `industry`, `governanceStatus`, `prohibitedStatus`, `pattern`, `referenceArchitecture`, `composedOf`, `relatedTo`, `problem`, `architectureGovernanceStatus`, `approvedStatus`, `deprecatedStatus`) the old and the new ID of the metatype, property definition or enum value (`old`, `new`; empty when unset), the new `version`; by a package import also `cause` (`package-import`) and `packageId`. One event per import lists all parts it filled |
 
 ### `metamodel.category-created` / `metamodel.category-updated` / `metamodel.category-deleted`
 

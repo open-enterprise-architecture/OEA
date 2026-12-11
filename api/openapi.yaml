@@ -3748,9 +3748,11 @@ components:
         architecture (`referenceArchitecture`), the connection metatypes composed-of and
         related-to, the property of the problem of a pattern (`problem`), the enum property of the
         architecture governance status of ABBs and reference architectures
-        (`architectureGovernanceStatus`) and its approved value (`approvedStatus`). Each part may
-        be unset; eighteen parts in all.
-      required: [abb, sbb, refines, implements, instanceOf, conformsTo, continuumLevel, industryLevel, industry, governanceStatus, prohibitedStatus, pattern, referenceArchitecture, composedOf, relatedTo, problem, architectureGovernanceStatus, approvedStatus, version]
+        (`architectureGovernanceStatus`) and its approved value (`approvedStatus`). Change
+        us-118-abb-coverage adds the deprecated value of the SBB governance status
+        (`deprecatedStatus`), which the standards drift of SCR-036 needs. Each part may be unset;
+        nineteen parts in all.
+      required: [abb, sbb, refines, implements, instanceOf, conformsTo, continuumLevel, industryLevel, industry, governanceStatus, prohibitedStatus, pattern, referenceArchitecture, composedOf, relatedTo, problem, architectureGovernanceStatus, approvedStatus, deprecatedStatus, version]
       properties:
         abb:              { $ref: '#/components/schemas/ContinuumModelMetatypePart' }
         sbb:              { $ref: '#/components/schemas/ContinuumModelMetatypePart' }
@@ -3770,14 +3772,16 @@ components:
         problem:          { $ref: '#/components/schemas/ContinuumModelPropertyPart' }
         architectureGovernanceStatus: { $ref: '#/components/schemas/ContinuumModelPropertyPart' }
         approvedStatus:   { $ref: '#/components/schemas/ContinuumModelValuePart' }
+        deprecatedStatus: { $ref: '#/components/schemas/ContinuumModelValuePart' }
         version:          { type: integer, minimum: 1, readOnly: true }
 
     ContinuumModelWrite:
       type: object
       description: |
-        The whole setting of the eighteen parts; a part that is null or missing is unset. The
+        The whole setting of the nineteen parts; a part that is null or missing is unset. The
         element metatypes `abb`, `sbb`, `pattern` and `referenceArchitecture` are four distinct
-        metatypes (422 naming the later part otherwise).
+        metatypes (422 naming the later part otherwise); `deprecatedStatus` differs from
+        `prohibitedStatus` (422 naming `deprecatedStatus`).
       additionalProperties: false
       properties:
         abb:              { type: [string, 'null'], format: uuid, description: "An element metatype, not the one of `sbb`, `pattern` or `referenceArchitecture`" }
@@ -3798,6 +3802,7 @@ components:
         problem:          { type: [string, 'null'], format: uuid, description: "A property definition of the type string or text (the problem of a pattern)" }
         architectureGovernanceStatus: { type: [string, 'null'], format: uuid, description: "An enum property definition (the governance status of ABBs and reference architectures)" }
         approvedStatus:   { type: [string, 'null'], format: uuid, description: "An enum value of the architecture governance status; needs `architectureGovernanceStatus`; decides which reference architectures can be blueprints" }
+        deprecatedStatus: { type: [string, 'null'], format: uuid, description: "An enum value of the SBB governance status, other than `prohibitedStatus`; needs `governanceStatus`; the standards drift lists the entities that use SBBs with this value" }
 
     ContinuumBuildingBlockRef:
       type: object
@@ -3897,6 +3902,187 @@ components:
         items:
           type: array
           items: { $ref: '#/components/schemas/ContinuumBuildingBlock' }
+        nextCursor:
+          type: [string, 'null']
+          description: Opaque cursor of the following page; null on the last page
+
+    ContinuumAnalysisScope:
+      type: object
+      required: [kind, id, name]
+      description: What an analysis covers (change us-118-abb-coverage, D2)
+      properties:
+        kind: { type: string, enum: [repository, plateau, solution] }
+        id:   { type: [string, 'null'], format: uuid, description: "The plateau or solution; null for the repository" }
+        name: { type: [string, 'null'], description: "Its name; null for the repository" }
+
+    ContinuumAnalysisPlateau:
+      type: object
+      required: [id, name, status]
+      properties:
+        id:     { type: string, format: uuid }
+        name:   { type: string }
+        status: { type: string, enum: [baseline, target, transition] }
+
+    ContinuumAnalysisPlateauList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 500
+          items: { $ref: '#/components/schemas/ContinuumAnalysisPlateau' }
+
+    ContinuumCoverage:
+      type: object
+      required: [scope, missingParts, abbCount, approvedAbbCount, uncoveredAbbCount, gapRate, items, nextCursor]
+      description: The ABB coverage of a scope (change us-118-abb-coverage, D1, D3)
+      properties:
+        scope: { $ref: '#/components/schemas/ContinuumAnalysisScope' }
+        missingParts:
+          type: array
+          maxItems: 20
+          description: The unset parts of the continuum model the analysis needs, in the order of the continuum model
+          items: { $ref: '#/components/schemas/ContinuumModelPartName' }
+        abbCount:          { type: integer, minimum: 0, description: "The active ABBs of the scope, whatever their status" }
+        approvedAbbCount:  { type: integer, minimum: 0, description: "The approved ABBs the reader may read as approved" }
+        uncoveredAbbCount: { type: integer, minimum: 0, description: "The approved ABBs without coverage" }
+        gapRate:
+          type: [number, 'null']
+          minimum: 0
+          maximum: 100
+          description: Uncovered divided by approved ABBs in percent, one decimal; null without approved ABBs
+        items:
+          type: array
+          maxItems: 200
+          items: { $ref: '#/components/schemas/ContinuumCoverageRow' }
+        nextCursor:
+          type: [string, 'null']
+          description: Opaque cursor of the following page; null on the last page
+
+    ContinuumModelPartName:
+      type: string
+      enum: [abb, sbb, refines, implements, instanceOf, conformsTo, continuumLevel, industryLevel, industry, governanceStatus, prohibitedStatus, pattern, referenceArchitecture, composedOf, relatedTo, problem, architectureGovernanceStatus, approvedStatus, deprecatedStatus]
+
+    ContinuumCoverageRow:
+      type: object
+      required: [abb, metatype, level, levelRestricted, conformingCount, viaSbbCount, implementingSbbs, implementingSbbCount, covered]
+      properties:
+        abb:      { $ref: '#/components/schemas/ContinuumBuildingBlockRef' }
+        metatype: { $ref: '#/components/schemas/MetatypeSummary' }
+        level:
+          oneOf: [ { $ref: '#/components/schemas/ContinuumLevelValue' }, { type: 'null' } ]
+          description: The continuum level; null without one and while `levelRestricted`
+        levelRestricted: { type: boolean }
+        conformingCount: { type: integer, minimum: 0, description: "Active entities that conform to the ABB" }
+        viaSbbCount:     { type: integer, minimum: 0, description: "Active entities that are an instance of an implementing SBB" }
+        implementingSbbs:
+          type: array
+          maxItems: 5
+          description: The first 5 implementing SBBs by name, then ID
+          items: { $ref: '#/components/schemas/ContinuumBuildingBlockRef' }
+        implementingSbbCount: { type: integer, minimum: 0 }
+        covered:         { type: boolean, description: "Conforming entities plus entities via SBB, counted once each, are more than 0" }
+
+    ContinuumCoverageSbb:
+      type: object
+      required: [entityId, name, governanceStatus, governanceStatusRestricted, instanceCount]
+      properties:
+        entityId: { type: integer }
+        name:     { type: string }
+        governanceStatus:
+          type: [string, 'null']
+          description: The SBB governance status; null without one and while restricted
+        governanceStatusRestricted: { type: boolean }
+        instanceCount: { type: integer, minimum: 0, description: "Its active instances in the scope" }
+
+    ContinuumCoverageEntity:
+      type: object
+      required: [entityId, name, metatype, via, viaCount]
+      properties:
+        entityId: { type: integer }
+        name:     { type: string }
+        metatype: { $ref: '#/components/schemas/MetatypeSummary' }
+        via:
+          type: array
+          maxItems: 5
+          description: For an entity via SBB the implementing SBBs it is an instance of (at most 5 by name); empty for a conforming entity
+          items: { $ref: '#/components/schemas/ContinuumBuildingBlockRef' }
+        viaCount: { type: integer, minimum: 0 }
+
+    ContinuumCoverageDetail:
+      type: object
+      required: [abb, metatype, level, levelRestricted, approval, covered, scope, missingParts, implementingSbbs, implementingSbbCount, conformingEntities, conformingCount, instances, viaSbbCount]
+      properties:
+        abb:      { $ref: '#/components/schemas/ContinuumBuildingBlockRef' }
+        metatype: { $ref: '#/components/schemas/MetatypeSummary' }
+        level:
+          oneOf: [ { $ref: '#/components/schemas/ContinuumLevelValue' }, { type: 'null' } ]
+        levelRestricted: { type: boolean }
+        approval:
+          type: string
+          enum: [approved, not-approved, unknown]
+          description: "`unknown` while a part is unset or the status cannot be read without an override role"
+        covered: { type: boolean }
+        scope:   { $ref: '#/components/schemas/ContinuumAnalysisScope' }
+        missingParts:
+          type: array
+          maxItems: 20
+          items: { $ref: '#/components/schemas/ContinuumModelPartName' }
+        implementingSbbs:
+          type: array
+          maxItems: 200
+          items: { $ref: '#/components/schemas/ContinuumCoverageSbb' }
+        implementingSbbCount: { type: integer, minimum: 0 }
+        conformingEntities:
+          type: array
+          maxItems: 200
+          items: { $ref: '#/components/schemas/ContinuumCoverageEntity' }
+        conformingCount: { type: integer, minimum: 0 }
+        instances:
+          type: array
+          maxItems: 200
+          description: The entities via SBB
+          items: { $ref: '#/components/schemas/ContinuumCoverageEntity' }
+        viaSbbCount: { type: integer, minimum: 0 }
+
+    ContinuumDriftProduct:
+      type: object
+      required: [entityId, name, status]
+      properties:
+        entityId: { type: integer }
+        name:     { type: string }
+        status:   { type: string, enum: [prohibited, deprecated] }
+
+    ContinuumDriftEntry:
+      type: object
+      required: [entityId, name, metatype, products, productCount]
+      properties:
+        entityId: { type: integer }
+        name:     { type: string }
+        metatype: { $ref: '#/components/schemas/MetatypeSummary' }
+        products:
+          type: array
+          maxItems: 20
+          description: Prohibited first, then by name, at most 20
+          items: { $ref: '#/components/schemas/ContinuumDriftProduct' }
+        productCount: { type: integer, minimum: 0 }
+
+    ContinuumDrift:
+      type: object
+      required: [scope, missingParts, prohibitedEntityCount, deprecatedEntityCount, items, nextCursor]
+      description: The standards drift of a scope (change us-118-abb-coverage, D4)
+      properties:
+        scope: { $ref: '#/components/schemas/ContinuumAnalysisScope' }
+        missingParts:
+          type: array
+          maxItems: 20
+          items: { $ref: '#/components/schemas/ContinuumModelPartName' }
+        prohibitedEntityCount: { type: integer, minimum: 0 }
+        deprecatedEntityCount: { type: integer, minimum: 0 }
+        items:
+          type: array
+          maxItems: 200
+          items: { $ref: '#/components/schemas/ContinuumDriftEntry' }
         nextCursor:
           type: [string, 'null']
           description: Opaque cursor of the following page; null on the last page
@@ -5036,8 +5222,9 @@ components:
             us-109-patterns-reference-architectures adds `pattern` and `referenceArchitecture`
             (element metatypes), `composedOf` and `relatedTo` (connection metatypes), `problem`
             (a string or text property), `architectureGovernanceStatus` (an enum property) and
-            `approvedStatus` (an enum value of the architecture governance status), eighteen parts
-            in all. The import fills only
+            `approvedStatus` (an enum value of the architecture governance status), and change
+            us-118-abb-coverage `deprecatedStatus` (an enum value of the governance status),
+            nineteen parts in all. The import fills only
             the parts that are unset, audits them as `metamodel.continuum-model-updated` with `cause`
             `package-import` and lists them as `continuumModelFilled`; a value part is filled only
             when its property part names the property of the value after the import.
@@ -5061,6 +5248,7 @@ components:
             problem:          { type: string, format: uuid }
             architectureGovernanceStatus: { type: string, format: uuid }
             approvedStatus:   { type: string, format: uuid }
+            deprecatedStatus: { type: string, format: uuid }
         shapeAssignments:
           type: array
           description: Not supported yet; a package with shape assignments is rejected with `unsupported-package-content`
@@ -5904,11 +6092,12 @@ components:
 
     PlateauBlueprint:
       type: object
-      required: [blueprint, abbs, patterns, abbCount, patternCount]
+      required: [blueprint, abbs, patterns, abbCount, patternCount, coveredAbbCount]
       description: |
         The target of a plateau (change us-109-patterns-reference-architectures): the blueprint and
         the ABBs and patterns its reference architecture is composed of. Nothing of it is created
-        as an entity.
+        as an entity. Change us-118-abb-coverage adds the coverage of the target ABBs in the
+        plateau (`PlateauTargetAbb.covered`, `coveredAbbCount`).
       properties:
         blueprint:
           oneOf:
@@ -5917,8 +6106,8 @@ components:
         abbs:
           type: array
           maxItems: 200
-          description: The active ABBs (and subtypes) composed of, by name and then ID, at most 200
-          items: { $ref: '#/components/schemas/ContinuumBuildingBlockRef' }
+          description: The active ABBs (and subtypes) composed of, by name and then ID, at most 200, each with its coverage in the plateau
+          items: { $ref: '#/components/schemas/PlateauTargetAbb' }
         patterns:
           type: array
           maxItems: 200
@@ -5926,6 +6115,23 @@ components:
           items: { $ref: '#/components/schemas/ContinuumBuildingBlockRef' }
         abbCount:     { type: integer, minimum: 0, description: "The number of composed ABBs, also beyond the 200 listed" }
         patternCount: { type: integer, minimum: 0, description: "The number of composed patterns, also beyond the 200 listed" }
+        coveredAbbCount:
+          type: [integer, 'null']
+          minimum: 0
+          description: The number of composed ABBs that are covered in the plateau, also beyond the 200 listed; null for a realized plateau
+
+    PlateauTargetAbb:
+      type: object
+      required: [entityId, name, covered]
+      description: A target ABB of a plateau with its coverage in the plateau (change us-118-abb-coverage, design D8)
+      properties:
+        entityId: { type: integer }
+        name:     { type: string }
+        covered:
+          type: [boolean, 'null']
+          description: |
+            Whether an active entity of the plateau conforms to the ABB or is an instance of an SBB
+            that implements it, whatever the status of the ABB; null for a realized plateau
 
     Plateau:
       type: object
@@ -7746,7 +7952,7 @@ components:
         continuumModelFilled:
           type: [array, 'null']
           description: The parts of the continuum model that a metamodel package import filled; null for other imports
-          items: { type: string, enum: [abb, sbb, refines, implements, instanceOf, conformsTo, continuumLevel, industryLevel, industry, governanceStatus, prohibitedStatus, pattern, referenceArchitecture, composedOf, relatedTo, problem, architectureGovernanceStatus, approvedStatus] }
+          items: { type: string, enum: [abb, sbb, refines, implements, instanceOf, conformsTo, continuumLevel, industryLevel, industry, governanceStatus, prohibitedStatus, pattern, referenceArchitecture, composedOf, relatedTo, problem, architectureGovernanceStatus, approvedStatus, deprecatedStatus] }
         layersUpdated:
           type: [integer, 'null']
           description: Architecture layers of the package a metamodel package import updated; null for other imports
@@ -8850,7 +9056,12 @@ paths:
       description: |
         The blueprint of the plateau and the active ABBs and patterns of the continuum model (and
         subtypes) its reference architecture is composed of, each group by name and then ID, at
-        most 200 with the numbers (change us-109-patterns-reference-architectures). Without
+        most 200 with the numbers (change us-109-patterns-reference-architectures). Per ABB and
+        in total it answers whether the ABB is covered in the plateau (change
+        us-118-abb-coverage D8: an active entity of the content of the plateau conforms to it or
+        is an instance of an SBB that implements it, whatever the status of the ABB; a target ABB
+        retired in the plateau is not covered; `null` for a realized plateau, whose content is not
+        stored; derived from connections only, so no read restriction of a value applies). Without
         blueprint, with a deleted one or while the composed-of part of the continuum model is
         unset, the lists are empty and the numbers 0. Names of active entities are not restricted
         (as in catalogs and connections), property values are not part of the answer. Requires one
@@ -13002,16 +13213,17 @@ paths:
       operationId: updateContinuumModel
       summary: Change the continuum model (SCR-030)
       description: |
-        Sets the eighteen parts (change us-109-patterns-reference-architectures). Needs `If-Match`
+        Sets the nineteen parts (changes us-109-patterns-reference-architectures and
+        us-118-abb-coverage). Needs `If-Match`
         with the version read (428 without, 412 when stale). `abb`, `sbb`, `pattern` and
         `referenceArchitecture` name four distinct existing element metatypes (a repeated one
         gives 422 naming the later part in this order), `refines`, `implements`, `instanceOf`,
         `conformsTo`, `composedOf` and `relatedTo` existing connection metatypes,
         `continuumLevel`, `governanceStatus` and `architectureGovernanceStatus` enum property
         definitions, `industry` and `problem` a string or text property definition,
-        `industryLevel` an enum value of the continuum level, `prohibitedStatus` an enum value of
-        the governance status and `approvedStatus` an enum value of the architecture governance
-        status (422 `validation-failed` with `invalidFields` naming the part otherwise; a value
+        `industryLevel` an enum value of the continuum level, `prohibitedStatus` and `deprecatedStatus` two
+        different enum values of the governance status and `approvedStatus` an enum value of the
+        architecture governance status (422 `validation-failed` with `invalidFields` naming the part otherwise; a value
         part needs its property part). A
         change raises the version and audits `metamodel.continuum-model-updated` with the changed
         parts; a write that changes nothing keeps the version and audits nothing. In
@@ -15695,6 +15907,187 @@ paths:
                         items: { $ref: '#/components/schemas/ValidationError' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /continuum/coverage:
+    get:
+      operationId: getContinuumCoverage
+      summary: ABB coverage of the Enterprise Continuum (SCR-036)
+      description: |
+        The coverage of the approved architecture building blocks (change us-118-abb-coverage, US-118).
+        An ABB (an active entity of the `abb` metatype of the continuum model or a subtype) is
+        approved when its architecture governance status is the `approvedStatus` value, readable
+        without an override role. It is covered when an active entity conforms to it directly
+        (an active connection of the `conformsTo` metatype or a subtype) or is an instance
+        (`instanceOf`) of an SBB that implements it (`implements`); the two counts are kept apart,
+        an entity counts once per count, the governance status of the SBB does not matter and
+        refinement does not propagate coverage. The gap rate is the approved ABBs without
+        coverage divided by the approved ABBs in percent, rounded half up to one decimal, null
+        without approved ABBs. Without `plateauId` and `solutionId` the analysis reads the whole
+        repository; with one of them the content of a plateau that is not realized or the state
+        of an active solution: entities and connections retired by a solution of the scope do not
+        count, proposed entities have no connections, and the governance statuses are the planned
+        values of the scope, including deltas `modified`. `plateauId` of a realized or unknown
+        plateau gives 422 naming `plateauId`, `solutionId` of an `implemented`, `archived` or
+        unknown solution 422 naming `solutionId`, both parameters 400. A status or level the
+        reader may not read without an override role is left out (an ABB with such a status is
+        not listed and not counted as approved, a level is marked restricted); no override read is
+        used and nothing is audited. The summary covers all approved ABBs of the scope whatever
+        `q`, `coverage` and the page; `sort` `name` (default) orders by name ignoring case, `gaps`
+        the gaps first, then the sum of both counts ascending, then name. `pageSize` is 1 to 200
+        (default 50), a `cursor` of another query, a forged or an over-long one gives 400. Every
+        read computes the analysis; nothing is stored. Requires `entity:read` for every scope.
+        Not part of the web portal.
+      tags: [Enterprise Continuum]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - name: plateauId
+          in: query
+          description: Analyse the content of this plateau (not realized); not together with `solutionId`
+          schema: { type: string, format: uuid }
+        - name: solutionId
+          in: query
+          description: Analyse the state of this active solution; not together with `plateauId`
+          schema: { type: string, format: uuid }
+        - name: coverage
+          in: query
+          schema: { type: string, enum: [all, covered, uncovered], default: all }
+        - name: q
+          in: query
+          description: Part of the ABB name, ignoring case, 0 to 100 characters
+          schema: { type: string, maxLength: 100 }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [name, gaps], default: name }
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+        - name: cursor
+          in: query
+          description: The `nextCursor` of the previous page of the same query
+          schema: { type: string, maxLength: 2000 }
+      responses:
+        '200':
+          description: The summary and one page of approved ABBs
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContinuumCoverage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /continuum/coverage/{id}:
+    get:
+      operationId: getContinuumCoverageDetail
+      summary: Coverage detail of an ABB (SCR-036)
+      description: |
+        The implementing SBBs of an ABB with their governance status and instance count, its
+        conforming entities and its entities via SBB (with the SBBs they are instances of), each
+        list by name then ID, at most 200 with its number (change us-118-abb-coverage, US-118 AC2);
+        the SBBs of `via` at most 5. The scope parameters and the counts follow
+        `getContinuumCoverage`; the detail serves every active ABB, approved or not (`approval`
+        `approved`, `not-approved`, or `unknown` while a part is unset or the status is not
+        readable without an override role). The status of an SBB the reader may not read without
+        an override role is null and marked restricted. Answers 404 for an unknown, deleted or
+        non-ABB entity, an ABB retired in the scope and while the `abb` part is unset. Nothing is
+        audited. Requires `entity:read`.
+      tags: [Enterprise Continuum]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
+        - name: plateauId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: solutionId
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The coverage detail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContinuumCoverageDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /continuum/drift:
+    get:
+      operationId: listContinuumDrift
+      summary: Standards drift of the Enterprise Continuum (SCR-036)
+      description: |
+        The active entities that use prohibited or deprecated products (change
+        us-118-abb-coverage, US-119 AC1, AC3): an entity is the source of an active connection of
+        the `instanceOf` metatype (or a subtype) to an active SBB whose governance status is the
+        `prohibitedStatus` or the `deprecatedStatus` value of the continuum model, readable
+        without an override role (such a read is not audited). The scope parameters, the planned
+        statuses of a scope and the 422 and 400 answers follow `getContinuumCoverage`. Per entity
+        up to 20 products, prohibited first, then by name, with their number; `status` keeps the
+        products of one status; the counts cover the whole scope whatever `status`, `q` and the
+        page, an entity with both statuses counts in both. Without a value part its status counts
+        nothing and the part is named in `missingParts`. Sorted by entity name ignoring case,
+        then ID; `pageSize` 1 to 200 (default 50), a cursor of another query gives 400. Requires
+        `entity:read` for every scope. Not part of the web portal.
+      tags: [Enterprise Continuum]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - name: plateauId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: solutionId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: status
+          in: query
+          schema: { type: string, enum: [prohibited, deprecated] }
+        - name: q
+          in: query
+          description: Part of the entity name, ignoring case, 0 to 100 characters
+          schema: { type: string, maxLength: 100 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+        - name: cursor
+          in: query
+          description: The `nextCursor` of the previous page of the same query
+          schema: { type: string, maxLength: 2000 }
+      responses:
+        '200':
+          description: The counts and one page of entities
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContinuumDrift' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /continuum/analysis/plateaus:
+    get:
+      operationId: listContinuumAnalysisPlateaus
+      summary: Plateaus to choose as scope of the analysis (SCR-036)
+      description: |
+        The plateaus that are not realized (baseline, target, transition) with name and status, in
+        the order of `listPlateaus`, not paged (change us-118-abb-coverage, D9, D11). Requires
+        `entity:read` only: by owner decision every reader of the analysis may choose any plateau
+        as scope, so the names and statuses of these plateaus are visible to them; nothing else
+        of a plateau is. Nothing is audited.
+      tags: [Enterprise Continuum]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      responses:
+        '200':
+          description: The plateaus
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContinuumAnalysisPlateauList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /admin/continuum/import:
     post:
       operationId: importContinuumPackage
@@ -15738,8 +16131,11 @@ paths:
   /admin/conformance:
     get:
       operationId: getConformanceResult
-      summary: Conformance analysis (SCR-036)
-      description: Checks all active entities against current metamodel rules.
+      summary: Metamodel rule conformance (planned)
+      description: |
+        Checks all active entities against current metamodel rules (rule IDs and severities, the
+        rule engine of REQ-185). Not implemented yet. The continuum conformance of SCR-036 (ABB
+        coverage and standards drift) is served by `getContinuumCoverage` and `listContinuumDrift`.
       tags: [Enterprise Continuum]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
       x-oea-status: planned
@@ -19416,7 +19812,7 @@ tags:
   - name: Metamodel Packages
     description: Starter packages and the import and export of metamodel packages (US-033, SCR-030)
   - name: Enterprise Continuum
-    description: Building block library of the Enterprise Continuum (SCR-034, changes us-107-continuum-building-blocks, us-108-sbb-governance-protection and us-109-patterns-reference-architectures); technical reference model, continuum package import and conformance (planned)
+    description: Building block library of the Enterprise Continuum (SCR-034, changes us-107-continuum-building-blocks, us-108-sbb-governance-protection and us-109-patterns-reference-architectures) and its conformance analysis with the ABB coverage and the standards drift (SCR-036, change us-118-abb-coverage); technical reference model, continuum package import and metamodel rule conformance (planned)
   - name: System Settings
     description: Instance-wide system settings (planned, SCR-038)
   - name: Audit

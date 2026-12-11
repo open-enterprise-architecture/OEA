@@ -8,9 +8,9 @@ The continuum model setting of an instance: which metatypes, connections and pro
 
 ### Requirement: Continuum model setting
 
-The instance SHALL keep which metatypes play ABB, SBB, pattern, reference architecture, refines, implements, instance-of, conforms-to, composed-of and related-to, which properties play level, industry, problem and SBB and architecture governance status, and which values mean industry, prohibited and approved; parts MAY be unset. `metamodel:write` SHALL set them with `If-Match`, audited.
+The instance SHALL keep the metatypes of ABB, SBB, pattern, reference architecture, refines, implements, instance-of, conforms-to, composed-of and related-to, the properties of level, industry, problem and SBB and architecture status, and the values industry, prohibited, deprecated and approved; parts MAY be unset. `metamodel:write` SHALL set them with `If-Match`, audited.
 
-Trace: US-107, US-108, US-109, US-110
+Trace: US-107 to US-110, US-119
 
 #### Scenario: Change a part
 
@@ -41,8 +41,19 @@ Trace: US-107, US-108, US-109, US-110
 
 #### Scenario: Value without its property
 
-- **WHEN** the setting is saved with a prohibited value while the SBB governance status is unset, or with an approved value while the architecture governance status is unset
-- **THEN** each request is rejected with 422 naming `prohibitedStatus` or `approvedStatus`, and nothing changes
+- **WHEN** the setting is saved with a prohibited or deprecated value while the SBB governance status is unset, or with an approved value while the architecture governance status is unset
+- **THEN** each request is rejected with 422 naming `prohibitedStatus`, `deprecatedStatus` or `approvedStatus`, and nothing changes
+
+#### Scenario: Deprecated value
+
+- **GIVEN** the SBB governance status is "SBB Governance Status"
+- **WHEN** a metamodel administrator sets its value "deprecated" as deprecated value, and then the value "deprecated" of "ABB Governance Status"
+- **THEN** the first request is accepted and audited naming `deprecatedStatus`, and the second is rejected with 422 naming `deprecatedStatus`
+
+#### Scenario: Deprecated equal to prohibited
+
+- **WHEN** the value "prohibited" of "SBB Governance Status" is set as prohibited and as deprecated value
+- **THEN** the request is rejected with 422 naming `deprecatedStatus`, and nothing changes
 
 #### Scenario: Same metatype for ABB and SBB
 
@@ -66,8 +77,8 @@ Trace: US-107, US-108, US-109, US-110
 
 #### Scenario: Deleted metatype, property or value
 
-- **WHEN** the metatype set as refines, the property set as continuum level, the value set as prohibited, the metatype set as pattern, or the property set as architecture governance status is deleted
-- **THEN** the refines part, the continuum level and industry level parts, the prohibited part, the pattern part, or the architecture governance status and approved parts are unset
+- **WHEN** the metatype set as refines, the property set as continuum level, the value set as prohibited, the value set as deprecated, the metatype set as pattern, or the property set as architecture governance status is deleted
+- **THEN** the refines part, the continuum level and industry level parts, the prohibited part, the deprecated part, the pattern part, or the architecture governance status and approved parts are unset
 
 #### Scenario: Unchanged write
 
@@ -78,24 +89,30 @@ Trace: US-107, US-108, US-109, US-110
 
 A package MAY name its own metatypes, properties and enum values per part in the section `continuumModel`; a part outside the package or of the wrong kind SHALL be rejected with 422 naming the part. The import SHALL fill only unset parts, list them in the result and audit them; a value part SHALL be filled only when its property part names the property of the value.
 
-Trace: US-107, US-108, US-109, US-110, owner decisions 2026-12-07, 2026-12-10, 2026-12-11
+Trace: US-107 to US-110, US-119
 
 #### Scenario: The continuum package fills the setting
 
 - **GIVEN** no part is set
-- **WHEN** `oea-starter-continuum` 1.1.0 is imported
-- **THEN** every part names the type, property or value of the package, the import result lists the eighteen parts, and the filling is audited with the cause `package-import`
+- **WHEN** `oea-starter-continuum` 1.2.0 is imported
+- **THEN** every part names the type, property or value of the package, the import result lists the nineteen parts, and the filling is audited with the cause `package-import`
 
 #### Scenario: Update from 1.0.0 fills the new parts
 
 - **GIVEN** `oea-starter-continuum` 1.0.0 is imported and filled the eleven parts of 1.0.0
-- **WHEN** Kurt updates to 1.1.0
-- **THEN** the eleven parts are unchanged, the import result lists `pattern`, `referenceArchitecture`, `composedOf`, `relatedTo`, `problem`, `architectureGovernanceStatus` and `approvedStatus`, and they name the elements of the package
+- **WHEN** Kurt updates to 1.2.0
+- **THEN** the eleven parts are unchanged, the import result lists `pattern`, `referenceArchitecture`, `composedOf`, `relatedTo`, `problem`, `architectureGovernanceStatus`, `approvedStatus` and `deprecatedStatus`, and they name the elements of the package
+
+#### Scenario: Update from 1.1.0 fills the deprecated value
+
+- **GIVEN** `oea-starter-continuum` 1.1.0 is imported and filled its eighteen parts
+- **WHEN** Kurt updates to 1.2.0
+- **THEN** the eighteen parts are unchanged, and the import result lists only `deprecatedStatus`, naming the value "deprecated" of "SBB Governance Status"
 
 #### Scenario: A set part is kept
 
 - **GIVEN** the instance set the own enum property "Level" as continuum level
-- **WHEN** `oea-starter-continuum` 1.1.0 is imported
+- **WHEN** `oea-starter-continuum` 1.2.0 is imported
 - **THEN** the continuum level stays "Level", the industry level stays unset and is not listed, and the other parts name the package elements
 
 #### Scenario: Element outside the package

@@ -270,6 +270,58 @@ public class PlateauContentStore {
 				array(layers), entityId);
 	}
 
+	/** The CTEs {@code layer} and {@code ranked} of the layers with the deltas of one more solution ranked last. */
+	private static final String RANKED_WITH_OWN = """
+			WITH layer (plateau_id, idx) AS (SELECT * FROM unnest(?::uuid[]) WITH ORDINALITY),
+			ranked AS (
+			    SELECT d.id AS delta_id, d.delta_type, d.entity_id, l.idx::int AS idx,
+			           coalesce(d.updated_at, d.created_at) AS changed_at
+			    FROM entity_deltas d
+			    JOIN solutions s ON s.id = d.solution_id
+			    JOIN layer l ON l.plateau_id = s.to_plateau_id
+			    WHERE s.status NOT IN ('implemented', 'archived')
+			    UNION ALL
+			    SELECT d.id, d.delta_type, d.entity_id, 2147483647, coalesce(d.updated_at, d.created_at)
+			    FROM entity_deltas d WHERE d.solution_id = ?)
+			""";
+
+	/**
+	 * The IDs of the entities and connections that a ranked delta {@code retiring} of the layers or of the own
+	 * solution removes from the content (design D2 of us-118-abb-coverage): one query. A solution that is
+	 * {@code implemented} or {@code archived} contributes nothing as a layer; the own solution is the caller's check.
+	 */
+	public List<Integer> retiredIn(List<UUID> layers, UUID ownSolutionId) {
+		if (layers.isEmpty() && ownSolutionId == null) {
+			return List.of();
+		}
+		return this.jdbc.queryForList(RANKED_WITH_OWN
+				+ "SELECT DISTINCT r.entity_id FROM ranked r WHERE r.delta_type = 'retiring' AND r.entity_id IS NOT NULL",
+				Integer.class, array(layers), ownSolutionId);
+	}
+
+	/** The planned value of an enum property of an entity; {@code value} is {@code null} for a removed one. */
+	public record PlannedValue(int entityId, UUID propertyDefId, String value) {
+	}
+
+	/**
+	 * The last ranked after values of the properties per entity (design D2 of us-118-abb-coverage): the bulk form
+	 * of {@link #overlay}, over the deltas {@code modified} of the layers and then of the own solution, ordered by
+	 * the layer index, then by the last change; the enum text of the value, {@code null} where the last delta removes
+	 * it. One query.
+	 */
+	public List<PlannedValue> plannedValues(List<UUID> layers, UUID ownSolutionId, java.util.Collection<UUID> propertyDefIds) {
+		if ((layers.isEmpty() && ownSolutionId == null) || propertyDefIds.isEmpty()) {
+			return List.of();
+		}
+		return this.jdbc.query(RANKED_WITH_OWN + """
+				SELECT DISTINCT ON (r.entity_id, v.property_def_id) r.entity_id, v.property_def_id, v.after_value_enum
+				FROM ranked r JOIN entity_delta_property_values v ON v.delta_id = r.delta_id
+				WHERE r.delta_type = 'modified' AND r.entity_id IS NOT NULL AND v.property_def_id = ANY(?)
+				ORDER BY r.entity_id, v.property_def_id, r.idx DESC, r.changed_at DESC""",
+				(rs, row) -> new PlannedValue(rs.getInt(1), rs.getObject(2, UUID.class), rs.getString(3)),
+				array(layers), ownSolutionId, (Object) propertyDefIds.toArray(UUID[]::new));
+	}
+
 	private static String where(Filter filter, List<Object> args) {
 		StringBuilder where = new StringBuilder();
 		if (filter.metatypeId() != null) {

@@ -53,6 +53,14 @@ describe('the library page', () => {
     expect(byId('continuum-column-none')!.textContent).toContain('Keycloak')
   })
 
+  // spec continuum/abb-coverage "Screen \"Conformance analysis\"": SCR-034 and SCR-036 share the tabs (us-118-abb-coverage D9)
+  it('shows the tabs "Library" and "Conformance analysis" with the library marked', async () => {
+    await open()
+    expect(byId('continuum-tab-continuum')?.textContent?.trim()).toBe('Library')
+    expect(byId('continuum-tab-continuum-analysis')?.textContent?.trim()).toBe('Conformance analysis')
+    expect(byId('continuum-tab-continuum-analysis')?.getAttribute('href')).toBe('/continuum/analysis')
+  })
+
   it('shows the kind, the refined ABB, the implemented ABBs and the governance status on a card', async () => {
     await open()
     const abb = byId('continuum-card-602')!

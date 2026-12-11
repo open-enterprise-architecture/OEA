@@ -93,7 +93,7 @@ proposed → approved → deprecated
 
 ## Analyses (Concept §4.5)
 
-- **ABB coverage gap**: ABBs without an implementing SBB or without a conformant instance → gap in architecture delivery
+- **ABB coverage gap**: since change us-118-abb-coverage an approved ABB (architecture governance status = the approved value) is **covered** when an active entity conforms to it directly (*Conforms To*) or is an instance (*Instance Of*) of an active SBB that implements it (*Implements*); otherwise it is a gap in architecture delivery. Derived read, nothing is stored: the conforming entities, the entities via SBB (each entity once per count), the implementing SBBs and `covered`. Refinement does not pass coverage on, the status of the SBB does not matter, subtypes of the connection types count, deleted entities and connections never count. The **gap rate** is the approved ABBs without coverage divided by the approved ABBs in percent, one decimal, half up. In the scope of a plateau or solution the content of the scope applies (what its solutions retire is absent) with the planned governance statuses
 - **Refinement tree**: hierarchy from `foundation` → `organization` as tree view
 - **Conformance check**: entities without `conformsToABBId` even though a matching ABB exists
 
@@ -108,3 +108,4 @@ Since change us-107-continuum-building-blocks the building blocks are **entities
 | 0.1.0 | 2026-06-28 | Business Engineer | Initial draft; based on Enterprise Continuum §4 (concept); ADR-002 (scope-based) |
 | 0.2.0 | 2026-12-11 | Fullstack Engineer | Realized as entities of the continuum package (change us-107-continuum-building-blocks) |
 | 0.3.0 | 2026-12-11 | Fullstack Engineer | `refines` n:0..n, acyclic graph; origin marking and write protection (change us-108-sbb-governance-protection) |
+| 0.4.0 | 2026-12-11 | Fullstack Engineer | Coverage and gap rate as derived reads (change us-118-abb-coverage) |
