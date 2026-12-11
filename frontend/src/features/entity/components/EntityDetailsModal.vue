@@ -338,7 +338,7 @@ const returnFocus = (event: Event) => {
 
           <section v-if="tab === 'overview'" role="tabpanel" :aria-label="t('entityDetails.tabs.overview')" class="flex flex-col gap-3" data-testid="details-overview">
             <UAlert v-if="details.deleted" color="warning" variant="subtle" icon="i-lucide-trash-2" data-testid="details-deleted" :title="t('entityDetails.deleted', { time: details.deletedAt ? new Date(details.deletedAt).toLocaleString() : '' })" />
-            <ContinuumNotices :products="details.prohibitedProducts" :count="details.prohibitedProductCount" :without-abb="details.withoutAbbReference" />
+            <ContinuumNotices :products="details.prohibitedProducts" :count="details.prohibitedProductCount" :without-abb="details.withoutAbbReference" :without-composition="details.withoutComposition" />
             <p v-if="details.missingMandatory.length > 0" class="flex items-center gap-1 text-sm text-warning" data-testid="details-incomplete">
               <UIcon name="i-lucide-triangle-alert" class="size-4 shrink-0" />
               {{ t('entityDetails.incomplete', { properties: details.missingMandatory.join(', ') }) }}

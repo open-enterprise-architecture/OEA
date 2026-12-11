@@ -23,9 +23,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * The continuum model of the instance (design D2, D3 of us-107-continuum-building-blocks): which
- * metatypes play ABB, SBB, refines, implements, instance-of and conforms-to, which properties play
- * the continuum level, the industry and the SBB governance status, and which values mean the
- * industry level and prohibited. A metamodel administrator sets the parts with {@code If-Match}; a
+ * metatypes play ABB, SBB, pattern, reference architecture, refines, implements, instance-of,
+ * conforms-to, composed-of and related-to, which properties play the continuum level, the industry,
+ * the SBB governance status, the problem of a pattern and the architecture governance status, and
+ * which values mean the industry level, prohibited and approved (change
+ * us-109-patterns-reference-architectures D2: eighteen parts). A metamodel administrator sets the parts with {@code If-Match}; a
  * package import fills the parts that are unset. The permissions are checked from the contract;
  * the metamodel lock mode applies to the write.
  */
@@ -47,7 +49,12 @@ public class ContinuumModels {
 		INSTANCE_OF("instanceOf", Kind.CONNECTION_METATYPE), CONFORMS_TO("conformsTo", Kind.CONNECTION_METATYPE),
 		CONTINUUM_LEVEL("continuumLevel", Kind.ENUM_PROPERTY), INDUSTRY_LEVEL("industryLevel", Kind.ENUM_VALUE),
 		INDUSTRY("industry", Kind.TEXT_PROPERTY), GOVERNANCE_STATUS("governanceStatus", Kind.ENUM_PROPERTY),
-		PROHIBITED_STATUS("prohibitedStatus", Kind.ENUM_VALUE);
+		PROHIBITED_STATUS("prohibitedStatus", Kind.ENUM_VALUE), PATTERN("pattern", Kind.ELEMENT_METATYPE),
+		REFERENCE_ARCHITECTURE("referenceArchitecture", Kind.ELEMENT_METATYPE),
+		COMPOSED_OF("composedOf", Kind.CONNECTION_METATYPE), RELATED_TO("relatedTo", Kind.CONNECTION_METATYPE),
+		PROBLEM("problem", Kind.TEXT_PROPERTY),
+		ARCHITECTURE_GOVERNANCE_STATUS("architectureGovernanceStatus", Kind.ENUM_PROPERTY),
+		APPROVED_STATUS("approvedStatus", Kind.ENUM_VALUE);
 
 		private final String field;
 
@@ -73,6 +80,7 @@ public class ContinuumModels {
 			return switch (this) {
 				case INDUSTRY_LEVEL -> CONTINUUM_LEVEL;
 				case PROHIBITED_STATUS -> GOVERNANCE_STATUS;
+				case APPROVED_STATUS -> ARCHITECTURE_GOVERNANCE_STATUS;
 				default -> null;
 			};
 		}
@@ -91,6 +99,13 @@ public class ContinuumModels {
 				case INDUSTRY -> parts.industry();
 				case GOVERNANCE_STATUS -> parts.governanceStatus();
 				case PROHIBITED_STATUS -> parts.prohibitedStatus();
+				case PATTERN -> parts.pattern();
+				case REFERENCE_ARCHITECTURE -> parts.referenceArchitecture();
+				case COMPOSED_OF -> parts.composedOf();
+				case RELATED_TO -> parts.relatedTo();
+				case PROBLEM -> parts.problem();
+				case ARCHITECTURE_GOVERNANCE_STATUS -> parts.architectureGovernanceStatus();
+				case APPROVED_STATUS -> parts.approvedStatus();
 			};
 		}
 
@@ -123,18 +138,24 @@ public class ContinuumModels {
 
 	/** The IDs of the parts, each {@code null} while unset. */
 	public record Parts(UUID abb, UUID sbb, UUID refines, UUID implementsType, UUID instanceOf, UUID conformsTo,
-			UUID continuumLevel, UUID industryLevel, UUID industry, UUID governanceStatus, UUID prohibitedStatus) {
+			UUID continuumLevel, UUID industryLevel, UUID industry, UUID governanceStatus, UUID prohibitedStatus,
+			UUID pattern, UUID referenceArchitecture, UUID composedOf, UUID relatedTo, UUID problem,
+			UUID architectureGovernanceStatus, UUID approvedStatus) {
 
 		static Parts of(ContinuumModelStore.Parts parts) {
 			return new Parts(parts.abb(), parts.sbb(), parts.refines(), parts.implementsType(), parts.instanceOf(),
 					parts.conformsTo(), parts.continuumLevel(), parts.industryLevel(), parts.industry(),
-					parts.governanceStatus(), parts.prohibitedStatus());
+					parts.governanceStatus(), parts.prohibitedStatus(), parts.pattern(), parts.referenceArchitecture(),
+					parts.composedOf(), parts.relatedTo(), parts.problem(), parts.architectureGovernanceStatus(),
+					parts.approvedStatus());
 		}
 
 		ContinuumModelStore.Parts toStore() {
 			return new ContinuumModelStore.Parts(this.abb, this.sbb, this.refines, this.implementsType,
 					this.instanceOf, this.conformsTo, this.continuumLevel, this.industryLevel, this.industry,
-					this.governanceStatus, this.prohibitedStatus);
+					this.governanceStatus, this.prohibitedStatus, this.pattern, this.referenceArchitecture,
+					this.composedOf, this.relatedTo, this.problem, this.architectureGovernanceStatus,
+					this.approvedStatus);
 		}
 
 		/** The parts with the given part replaced. */
@@ -144,7 +165,8 @@ public class ContinuumModels {
 				values[each.ordinal()] = (each == part) ? id : each.of(this);
 			}
 			return new Parts(values[0], values[1], values[2], values[3], values[4], values[5], values[6], values[7],
-					values[8], values[9], values[10]);
+					values[8], values[9], values[10], values[11], values[12], values[13], values[14], values[15],
+					values[16], values[17]);
 		}
 
 	}
@@ -152,12 +174,15 @@ public class ContinuumModels {
 	/** The names of the parts, each {@code null} while unset. */
 	public record Names(String abb, String sbb, String refines, String implementsType, String instanceOf,
 			String conformsTo, String continuumLevel, String industryLevel, String industry, String governanceStatus,
-			String prohibitedStatus) {
+			String prohibitedStatus, String pattern, String referenceArchitecture, String composedOf,
+			String relatedTo, String problem, String architectureGovernanceStatus, String approvedStatus) {
 
 		static Names of(ContinuumModelStore.Names names) {
 			return new Names(names.abb(), names.sbb(), names.refines(), names.implementsType(), names.instanceOf(),
 					names.conformsTo(), names.continuumLevel(), names.industryLevel(), names.industry(),
-					names.governanceStatus(), names.prohibitedStatus());
+					names.governanceStatus(), names.prohibitedStatus(), names.pattern(), names.referenceArchitecture(),
+					names.composedOf(), names.relatedTo(), names.problem(), names.architectureGovernanceStatus(),
+					names.approvedStatus());
 		}
 
 	}
@@ -292,9 +317,17 @@ public class ContinuumModels {
 				}
 			}
 		}
-		if (requested.abb() != null && requested.abb().equals(requested.sbb())) {
-			throw MetamodelChangeException.invalid(Part.SBB.field(),
-					"The part sbb must not be the metatype of the part abb.");
+		// four distinct element metatypes; a repeated one is named at the later part in this order
+		Part[] elements = { Part.ABB, Part.SBB, Part.PATTERN, Part.REFERENCE_ARCHITECTURE };
+		for (int later = 1; later < elements.length; later++) {
+			UUID id = elements[later].of(requested);
+			for (int earlier = 0; id != null && earlier < later; earlier++) {
+				if (id.equals(elements[earlier].of(requested))) {
+					throw MetamodelChangeException.invalid(elements[later].field(), "The part "
+							+ elements[later].field() + " must not be the metatype of the part "
+							+ elements[earlier].field() + ".");
+				}
+			}
 		}
 	}
 

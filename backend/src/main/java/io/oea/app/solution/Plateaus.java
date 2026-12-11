@@ -43,14 +43,17 @@ public class Plateaus {
 
 	private final PlateauStore store;
 
+	private final PlateauBlueprints blueprints;
+
 	private final Versions versions;
 
 	private final AuditWriter audit;
 
 	private final Clock clock;
 
-	Plateaus(PlateauStore store, Versions versions, AuditWriter audit, Clock clock) {
+	Plateaus(PlateauStore store, PlateauBlueprints blueprints, Versions versions, AuditWriter audit, Clock clock) {
 		this.store = store;
+		this.blueprints = blueprints;
 		this.versions = versions;
 		this.audit = audit;
 		this.clock = clock;
@@ -59,24 +62,24 @@ public class Plateaus {
 	/** A plateau with its creator and the number of solutions that target it. */
 	public record Plateau(UUID id, String name, String description, String status, UUID succeeds, String basis,
 			LocalDate validFrom, LocalDate validTo, Instant createdAt, long createdById, String createdByName,
-			Instant updatedAt, int solutionCount, int version) {
+			Instant updatedAt, int solutionCount, int version, PlateauBlueprints.Blueprint blueprint) {
 
-		static Plateau of(PlateauRow row) {
+		static Plateau of(PlateauRow row, PlateauBlueprints.Blueprint blueprint) {
 			return new Plateau(row.id(), row.name(), row.description(), row.status(), row.succeeds(), row.basis(),
 					row.validFrom(), row.validTo(), row.createdAt(), row.createdById(), row.createdByName(),
-					row.updatedAt(), row.solutionCount(), row.version());
+					row.updatedAt(), row.solutionCount(), row.version(), blueprint);
 		}
 
 	}
 
 	/** The input of a creation; the contract checks the lengths. */
 	public record NewPlateau(String name, String description, String status, UUID succeeds, String basis,
-			LocalDate validFrom) {
+			LocalDate validFrom, Integer blueprintId) {
 	}
 
 	/** The input of an edit; {@code status} is {@code null} when not sent. */
 	public record PlateauChange(String name, String description, String status, UUID succeeds, String basis,
-			LocalDate validFrom) {
+			LocalDate validFrom, Integer blueprintId) {
 	}
 
 	/**
@@ -107,9 +110,13 @@ public class Plateaus {
 			predecessor(null, input.succeeds());
 			basis(input.basis());
 		}
+		if (input.blueprintId() != null) {
+			this.blueprints.requireSelectable(principal, input.blueprintId());
+		}
 		UUID id = UUID.randomUUID();
 		boolean inserted = this.store.insert(id, input.status(), new PlateauStore.Fields(name, input.description(),
-				input.succeeds(), input.basis(), input.validFrom()), person, this.clock.instant());
+				input.succeeds(), input.basis(), input.validFrom(), input.blueprintId()), person,
+				this.clock.instant());
 		if (!inserted) {
 			// a parallel creation took the name or the baseline
 			throw baseline ? new InvalidPlateauException("status", "A baseline plateau already exists")
@@ -117,8 +124,8 @@ public class Plateaus {
 		}
 		this.audit.append(new AuditEvent("plateau.created", AuditEvent.Category.CHANGE, AuditEvent.Severity.INFO,
 				AuditEvent.Outcome.SUCCESS, AuditEvent.Source.API, Sessions.actor(principal), "plateau", id.toString(),
-				Map.of("name", name, "status", input.status())));
-		return Plateau.of(this.store.find(id).orElseThrow());
+				created(name, input)));
+		return read(principal, this.store.find(id).orElseThrow());
 	}
 
 	/**
@@ -151,6 +158,10 @@ public class Plateaus {
 				throw new PlateauInUseException(current.name());
 			}
 		}
+		if (input.blueprintId() != null && !input.blueprintId().equals(current.blueprintEntityId())) {
+			// an unchanged blueprint is not checked again, so a plateau whose blueprint was un-approved can be renamed
+			this.blueprints.requireSelectable(principal, input.blueprintId());
+		}
 		List<String> changed = new ArrayList<>();
 		Map<String, Object> before = new LinkedHashMap<>();
 		before.put("name", current.name());
@@ -158,12 +169,14 @@ public class Plateaus {
 		before.put("validFrom", current.validFrom());
 		before.put("succeeds", current.succeeds());
 		before.put("basis", current.basis());
+		before.put("blueprint", current.blueprintEntityId());
 		Map<String, Object> after = new LinkedHashMap<>();
 		after.put("name", name);
 		after.put("description", input.description());
 		after.put("validFrom", input.validFrom());
 		after.put("succeeds", input.succeeds());
 		after.put("basis", input.basis());
+		after.put("blueprint", input.blueprintId());
 		before.forEach((field, value) -> {
 			if (!Objects.equals(value, after.get(field))) {
 				changed.add(field);
@@ -171,17 +184,34 @@ public class Plateaus {
 		});
 		Instant now = this.clock.instant();
 		this.store.update(id, new PlateauStore.Fields(name, input.description(), input.succeeds(), input.basis(),
-				input.validFrom()), person, now);
+				input.validFrom(), input.blueprintId()), person, now);
 		this.audit.append(new AuditEvent("plateau.updated", AuditEvent.Category.CHANGE, AuditEvent.Severity.INFO,
 				AuditEvent.Outcome.SUCCESS, AuditEvent.Source.API, Sessions.actor(principal), "plateau", id.toString(),
 				Map.of("name", name, "fields", changed)));
-		return Plateau.of(this.store.find(id).orElseThrow());
+		return read(principal, this.store.find(id).orElseThrow());
 	}
 
-	/** All plateaus in the order of the overview. */
+	private static Map<String, Object> created(String name, NewPlateau input) {
+		Map<String, Object> details = new LinkedHashMap<>();
+		details.put("name", name);
+		details.put("status", input.status());
+		if (input.blueprintId() != null) {
+			// the audit details hold no null: a plateau without blueprint names none
+			details.put("blueprintId", input.blueprintId());
+		}
+		return details;
+	}
+
+	private Plateau read(OeaPrincipal principal, PlateauRow row) {
+		return Plateau.of(row, this.blueprints.of(principal, row));
+	}
+
+	/** All plateaus in the order of the overview, with their blueprints read by one query. */
 	@Transactional(readOnly = true)
-	public List<Plateau> list() {
-		return this.store.list().stream().map(Plateau::of).toList();
+	public List<Plateau> list(OeaPrincipal principal) {
+		List<PlateauRow> rows = this.store.list();
+		Map<UUID, PlateauBlueprints.Blueprint> blueprints = this.blueprints.of(principal, rows);
+		return rows.stream().map((row) -> Plateau.of(row, blueprints.get(row.id()))).toList();
 	}
 
 	/**
@@ -190,8 +220,10 @@ public class Plateaus {
 	 * @throws NoSuchElementException for an unknown ID (404)
 	 */
 	@Transactional(readOnly = true)
-	public Plateau get(UUID id) {
-		return this.store.find(id).map(Plateau::of).orElseThrow(() -> new NoSuchElementException("plateau " + id));
+	public Plateau get(OeaPrincipal principal, UUID id) {
+		return this.store.find(id)
+			.map((row) -> read(principal, row))
+			.orElseThrow(() -> new NoSuchElementException("plateau " + id));
 	}
 
 	private static long person(OeaPrincipal principal) {

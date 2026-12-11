@@ -70,24 +70,47 @@ public final class MetatypeRules {
 	/** The industry rule of the continuum model, or {@code null} while a part of it is unset. */
 	private final IndustryRule industryRule;
 
+	/** The problem rule of the continuum model, or {@code null} while a part of it is unset. */
+	private final ProblemRule problemRule;
+
 	/** The properties of which a mapping entry of the package is on the metatype, per metatype (ADR-049). */
 	private final Map<UUID, Set<UUID>> packageMappings;
 
 	/**
 	 * The industry rule of the continuum model (design D4 of us-107-continuum-building-blocks): an entity of
 	 * the ABB metatype or a subtype whose continuum level is the industry level needs a value of the
-	 * industry property.
+	 * industry property; design D5 of us-109-patterns-reference-architectures extends it to the reference
+	 * architecture metatype ({@code abb} and {@code referenceArchitecture} are each {@code null} while unset,
+	 * at least one is set).
 	 */
-	public record IndustryRule(UUID abb, UUID continuumLevel, String industryLevel, UUID industry) {
+	public record IndustryRule(UUID abb, UUID referenceArchitecture, UUID continuumLevel, String industryLevel,
+			UUID industry) {
+
+		/** The metatype of the entity if it is one the rule covers (the metatype or a subtype), or {@code null}. */
+		UUID coveredBy(MetatypeRules rules, UUID metatype) {
+			if (rules.isA(metatype, this.abb)) {
+				return this.abb;
+			}
+			return rules.isA(metatype, this.referenceArchitecture) ? this.referenceArchitecture : null;
+		}
+
+	}
+
+	/**
+	 * The problem rule of the continuum model (design D4 of us-109-patterns-reference-architectures): an
+	 * entity of the pattern metatype or a subtype needs a value of the problem property.
+	 */
+	public record ProblemRule(UUID pattern, UUID problem) {
 	}
 
 	private MetatypeRules(Map<UUID, Metatype> metatypes, Map<UUID, UUID> bases) {
-		this(metatypes, bases, (id, entity) -> false, Map.of(), null, Map.of());
+		this(metatypes, bases, (id, entity) -> false, Map.of(), null, null, Map.of());
 	}
 
 	private MetatypeRules(Map<UUID, Metatype> metatypes, Map<UUID, UUID> bases,
 			BiPredicate<UUID, Integer> restrictedWritable, Map<UUID, Definition> definitions,
-			IndustryRule industryRule, Map<UUID, Set<UUID>> packageMappings) {
+			IndustryRule industryRule, ProblemRule problemRule, Map<UUID, Set<UUID>> packageMappings) {
+		this.problemRule = problemRule;
 		this.packageMappings = packageMappings;
 		this.metatypes = metatypes;
 		this.bases = bases;
@@ -99,6 +122,11 @@ public final class MetatypeRules {
 	/** The industry rule, or {@code null} while a part of the continuum model it needs is unset. */
 	public IndustryRule industryRule() {
 		return this.industryRule;
+	}
+
+	/** The problem rule, or {@code null} while a part of the continuum model it needs is unset. */
+	public ProblemRule problemRule() {
+		return this.problemRule;
 	}
 
 	/** Whether the metatype is the base type or one of its subtypes. */
@@ -151,7 +179,7 @@ public final class MetatypeRules {
 					metatype.allowedSources(), metatype.allowedTargets(), metatype.composition()));
 		}
 		return new MetatypeRules(changed, this.bases, this.restrictedWritable, this.definitions, this.industryRule,
-				this.packageMappings);
+				this.problemRule, this.packageMappings);
 	}
 
 	/**
@@ -160,7 +188,7 @@ public final class MetatypeRules {
 	 */
 	public MetatypeRules forWriter(BiPredicate<UUID, Integer> writable) {
 		return new MetatypeRules(this.metatypes, this.bases, writable, this.definitions, this.industryRule,
-				this.packageMappings);
+				this.problemRule, this.packageMappings);
 	}
 
 	/**
@@ -221,17 +249,20 @@ public final class MetatypeRules {
 					metatype.composition()));
 		});
 		MetatypeRuleStore.IndustryRow industry = store.industry();
-		IndustryRule industryRule = (industry.abb() != null && industry.continuumLevel() != null
-				&& industry.industryLevel() != null && industry.industry() != null)
-						? new IndustryRule(industry.abb(), industry.continuumLevel(), industry.industryLevel(),
-								industry.industry())
+		IndustryRule industryRule = ((industry.abb() != null || industry.referenceArchitecture() != null)
+				&& industry.continuumLevel() != null && industry.industryLevel() != null && industry.industry() != null)
+						? new IndustryRule(industry.abb(), industry.referenceArchitecture(), industry.continuumLevel(),
+								industry.industryLevel(), industry.industry())
 						: null;
+		MetatypeRuleStore.ProblemRow problem = store.problem();
+		ProblemRule problemRule = (problem.pattern() != null && problem.problem() != null)
+				? new ProblemRule(problem.pattern(), problem.problem()) : null;
 		Map<UUID, Set<UUID>> packageMappings = new HashMap<>();
 		for (MetatypeRuleStore.PackageMappingRow row : store.packageMappings()) {
 			packageMappings.computeIfAbsent(row.metatypeId(), (k) -> new HashSet<>()).add(row.propertyDefId());
 		}
 		return new MetatypeRules(metatypes, bases, (id, entity) -> false, Map.copyOf(definitions), industryRule,
-				Map.copyOf(packageMappings));
+				problemRule, Map.copyOf(packageMappings));
 	}
 
 	/** The metatype and its base types, nearest first; stops at a cycle. */

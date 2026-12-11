@@ -22,7 +22,7 @@ public class PlateauStore {
 	private static final String SELECT = """
 			SELECT p.id, p.name, p.description, p.status, p.succeeds, p.basis, p.valid_from, p.valid_to, p.created_at,
 			       p.created_by, c.name, p.updated_at,
-			       (SELECT count(*) FROM solutions s WHERE s.to_plateau_id = p.id), p.version
+			       (SELECT count(*) FROM solutions s WHERE s.to_plateau_id = p.id), p.version, p.blueprint_entity_id
 			FROM plateaus p JOIN persons c ON c.id = p.created_by
 			""";
 
@@ -44,29 +44,31 @@ public class PlateauStore {
 	/** A plateau with its creator and the number of solutions that target it. */
 	public record PlateauRow(UUID id, String name, String description, String status, UUID succeeds, String basis,
 			LocalDate validFrom, LocalDate validTo, Instant createdAt, long createdById, String createdByName,
-			Instant updatedAt, int solutionCount, int version) {
+			Instant updatedAt, int solutionCount, int version, Integer blueprintEntityId) {
 	}
 
-	/** The fields a write sets. */
-	public record Fields(String name, String description, UUID succeeds, String basis, LocalDate validFrom) {
+	/** The fields a write sets; {@code blueprintEntityId} is the reference architecture the plateau links to, or {@code null}. */
+	public record Fields(String name, String description, UUID succeeds, String basis, LocalDate validFrom,
+			Integer blueprintEntityId) {
 	}
 
 	/** Stores a new plateau; {@code false} when its name is taken or a second baseline would arise. */
 	public boolean insert(UUID id, String status, Fields fields, long personId, Instant now) {
 		return this.jdbc.update("""
-				INSERT INTO plateaus (id, name, description, status, succeeds, basis, valid_from, created_at, created_by)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING""", id, fields.name(), fields.description(),
-				status, fields.succeeds(), fields.basis(), date(fields.validFrom()), Timestamp.from(now),
-				personId) == 1;
+				INSERT INTO plateaus (id, name, description, status, succeeds, basis, valid_from, blueprint_entity_id,
+				                      created_at, created_by)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING""", id, fields.name(), fields.description(),
+				status, fields.succeeds(), fields.basis(), date(fields.validFrom()), fields.blueprintEntityId(),
+				Timestamp.from(now), personId) == 1;
 	}
 
 	/** Updates the fields of a plateau; the caller checked the name. */
 	public void update(UUID id, Fields fields, long personId, Instant now) {
 		this.jdbc.update("""
-				UPDATE plateaus SET name = ?, description = ?, succeeds = ?, basis = ?, valid_from = ?, updated_at = ?,
-				                    updated_by = ?, version = version + 1
+				UPDATE plateaus SET name = ?, description = ?, succeeds = ?, basis = ?, valid_from = ?,
+				                    blueprint_entity_id = ?, updated_at = ?, updated_by = ?, version = version + 1
 				WHERE id = ?""", fields.name(), fields.description(), fields.succeeds(), fields.basis(),
-				date(fields.validFrom()), Timestamp.from(now), personId, id);
+				date(fields.validFrom()), fields.blueprintEntityId(), Timestamp.from(now), personId, id);
 	}
 
 	/** Whether another plateau has the name, compared case-insensitively. */
@@ -173,7 +175,8 @@ public class PlateauStore {
 		return new PlateauRow(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4),
 				rs.getObject(5, UUID.class), rs.getString(6), (from != null) ? from.toLocalDate() : null,
 				(to != null) ? to.toLocalDate() : null, rs.getTimestamp(9).toInstant(), rs.getLong(10),
-				rs.getString(11), (updated != null) ? updated.toInstant() : null, rs.getInt(13), rs.getInt(14));
+				rs.getString(11), (updated != null) ? updated.toInstant() : null, rs.getInt(13), rs.getInt(14),
+				(Integer) rs.getObject(15));
 	}
 
 }

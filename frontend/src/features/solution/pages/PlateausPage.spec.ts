@@ -71,7 +71,7 @@ describe('PlateausPage', () => {
     await type(field('plateau-name'), 'Baseline 2026-Q2')
     field('plateau-save').click()
     await flushPromises()
-    expect(api.posts).toEqual([{ name: 'Baseline 2026-Q2', description: null, validFrom: null, succeeds: null, basis: null, status: 'baseline' }])
+    expect(api.posts).toEqual([{ name: 'Baseline 2026-Q2', description: null, validFrom: null, succeeds: null, basis: null, blueprintId: null, status: 'baseline' }])
     expect(wrapper.find('[data-testid="plateaus-baseline"]').text()).toContain('Baseline 2026-Q2')
     wrapper.unmount()
   })

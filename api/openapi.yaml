@@ -3491,7 +3491,7 @@ components:
         direction, and the number of diagrams that show it. `source` and `target` are set for a
         connection only. `deletedAt` is set for a deleted entity, which only holders of
         `entity:restore` read.
-      required: [id, name, description, metatype, connection, version, changedAt, properties, missingMandatory, deleted, deletedAt, source, target, connectionCounts, diagramCount, sourcePackage, prohibitedProducts, prohibitedProductCount, withoutAbbReference]
+      required: [id, name, description, metatype, connection, version, changedAt, properties, missingMandatory, deleted, deletedAt, source, target, connectionCounts, diagramCount, sourcePackage, prohibitedProducts, prohibitedProductCount, withoutAbbReference, withoutComposition]
       properties:
         id:          { type: integer, minimum: 1 }
         name:        { type: string }
@@ -3548,6 +3548,14 @@ components:
             implements connection to an active entity ("SBB without ABB reference is only a product
             catalog entry"); false while the SBB or implements part is unset and in the portal view
             (SCR-051). Never blocks a write.
+        withoutComposition:
+          type: boolean
+          description: |
+            The entity is an active reference architecture of the continuum model (or a subtype)
+            without an active composed-of connection to an active ABB or pattern ("Reference
+            architecture without ABBs and patterns is an empty blueprint"; change
+            us-109-patterns-reference-architectures); false while the reference architecture or
+            composed-of part is unset and in the portal view (SCR-051). Never blocks a write.
 
     EntitySourcePackage:
       type: object
@@ -3735,8 +3743,14 @@ components:
         Block (`sbb`), which connection metatypes play refines, implements, instance-of and
         conforms-to, which enum properties play the continuum level and the SBB governance
         status, which string or text property plays the industry, and which values of them mean
-        the industry level and a prohibited SBB. Each part may be unset.
-      required: [abb, sbb, refines, implements, instanceOf, conformsTo, continuumLevel, industryLevel, industry, governanceStatus, prohibitedStatus, version]
+        the industry level and a prohibited SBB. Change us-109-patterns-reference-architectures
+        adds the element metatypes of the architecture pattern (`pattern`) and the reference
+        architecture (`referenceArchitecture`), the connection metatypes composed-of and
+        related-to, the property of the problem of a pattern (`problem`), the enum property of the
+        architecture governance status of ABBs and reference architectures
+        (`architectureGovernanceStatus`) and its approved value (`approvedStatus`). Each part may
+        be unset; eighteen parts in all.
+      required: [abb, sbb, refines, implements, instanceOf, conformsTo, continuumLevel, industryLevel, industry, governanceStatus, prohibitedStatus, pattern, referenceArchitecture, composedOf, relatedTo, problem, architectureGovernanceStatus, approvedStatus, version]
       properties:
         abb:              { $ref: '#/components/schemas/ContinuumModelMetatypePart' }
         sbb:              { $ref: '#/components/schemas/ContinuumModelMetatypePart' }
@@ -3749,14 +3763,24 @@ components:
         industry:         { $ref: '#/components/schemas/ContinuumModelPropertyPart' }
         governanceStatus: { $ref: '#/components/schemas/ContinuumModelPropertyPart' }
         prohibitedStatus: { $ref: '#/components/schemas/ContinuumModelValuePart' }
+        pattern:          { $ref: '#/components/schemas/ContinuumModelMetatypePart' }
+        referenceArchitecture: { $ref: '#/components/schemas/ContinuumModelMetatypePart' }
+        composedOf:       { $ref: '#/components/schemas/ContinuumModelMetatypePart' }
+        relatedTo:        { $ref: '#/components/schemas/ContinuumModelMetatypePart' }
+        problem:          { $ref: '#/components/schemas/ContinuumModelPropertyPart' }
+        architectureGovernanceStatus: { $ref: '#/components/schemas/ContinuumModelPropertyPart' }
+        approvedStatus:   { $ref: '#/components/schemas/ContinuumModelValuePart' }
         version:          { type: integer, minimum: 1, readOnly: true }
 
     ContinuumModelWrite:
       type: object
-      description: The whole setting; a part that is null or missing is unset
+      description: |
+        The whole setting of the eighteen parts; a part that is null or missing is unset. The
+        element metatypes `abb`, `sbb`, `pattern` and `referenceArchitecture` are four distinct
+        metatypes (422 naming the later part otherwise).
       additionalProperties: false
       properties:
-        abb:              { type: [string, 'null'], format: uuid, description: "An element metatype, not the one of `sbb`" }
+        abb:              { type: [string, 'null'], format: uuid, description: "An element metatype, not the one of `sbb`, `pattern` or `referenceArchitecture`" }
         sbb:              { type: [string, 'null'], format: uuid, description: "An element metatype" }
         refines:          { type: [string, 'null'], format: uuid, description: "A connection metatype" }
         implements:       { type: [string, 'null'], format: uuid, description: "A connection metatype" }
@@ -3767,6 +3791,13 @@ components:
         industry:         { type: [string, 'null'], format: uuid, description: "A property definition of the type string or text" }
         governanceStatus: { type: [string, 'null'], format: uuid, description: "An enum property definition (the SBB governance status)" }
         prohibitedStatus: { type: [string, 'null'], format: uuid, description: "An enum value of the governance status; needs `governanceStatus`" }
+        pattern:          { type: [string, 'null'], format: uuid, description: "An element metatype (the architecture pattern), distinct from `abb`, `sbb` and `referenceArchitecture`" }
+        referenceArchitecture: { type: [string, 'null'], format: uuid, description: "An element metatype (the reference architecture), distinct from `abb`, `sbb` and `pattern`" }
+        composedOf:       { type: [string, 'null'], format: uuid, description: "A connection metatype from a reference architecture to ABBs and patterns" }
+        relatedTo:        { type: [string, 'null'], format: uuid, description: "A connection metatype between patterns" }
+        problem:          { type: [string, 'null'], format: uuid, description: "A property definition of the type string or text (the problem of a pattern)" }
+        architectureGovernanceStatus: { type: [string, 'null'], format: uuid, description: "An enum property definition (the governance status of ABBs and reference architectures)" }
+        approvedStatus:   { type: [string, 'null'], format: uuid, description: "An enum value of the architecture governance status; needs `architectureGovernanceStatus`; decides which reference architectures can be blueprints" }
 
     ContinuumBuildingBlockRef:
       type: object
@@ -3785,13 +3816,13 @@ components:
 
     ContinuumBuildingBlock:
       type: object
-      required: [entityId, name, metatype, kind, level, levelRestricted, refines, refinesCount, implements, implementsCount, sourcePackage, withoutAbbReference]
+      required: [entityId, name, metatype, kind, level, levelRestricted, refines, refinesCount, implements, implementsCount, related, relatedCount, composedOfAbbs, composedOfAbbCount, composedOfPatterns, composedOfPatternCount, sourcePackage, withoutAbbReference, withoutComposition]
       description: One card of the library SCR-034
       properties:
         entityId: { type: integer }
         name:     { type: string }
         metatype: { $ref: '#/components/schemas/MetatypeSummary' }
-        kind:     { type: string, enum: [abb, sbb] }
+        kind:     { type: string, enum: [abb, sbb, pattern, referenceArchitecture] }
         level:
           oneOf: [ { $ref: '#/components/schemas/ContinuumLevelValue' }, { type: 'null' } ]
           description: The continuum level; null without one and while `levelRestricted`
@@ -3800,7 +3831,7 @@ components:
           description: The reader may not read the continuum level of this building block
         governanceStatus:
           type: [string, 'null']
-          description: The SBB governance status of an SBB; null for an ABB, without a value and while `governanceStatusRestricted`
+          description: The SBB governance status of an SBB, the architecture governance status of an ABB and of a reference architecture (change us-109-patterns-reference-architectures); null for a pattern, without a value and while `governanceStatusRestricted`
         governanceStatusRestricted: { type: boolean }
         refines:
           type: array
@@ -3820,6 +3851,33 @@ components:
           type: integer
           minimum: 0
           description: The number of ABBs an SBB implements, also beyond the 20 listed
+        related:
+          type: array
+          maxItems: 20
+          description: The patterns a pattern is related to, in both directions, active ones only, each once, by name and then ID, at most 20 (change us-109-patterns-reference-architectures); empty for every other kind
+          items: { $ref: '#/components/schemas/ContinuumBuildingBlockRef' }
+        relatedCount:
+          type: integer
+          minimum: 0
+          description: The number of related patterns, also beyond the 20 listed
+        composedOfAbbs:
+          type: array
+          maxItems: 20
+          description: The active ABBs (and subtypes) a reference architecture is composed of, by name and then ID, at most 20; empty for every other kind
+          items: { $ref: '#/components/schemas/ContinuumBuildingBlockRef' }
+        composedOfAbbCount:
+          type: integer
+          minimum: 0
+          description: The number of composed ABBs, also beyond the 20 listed
+        composedOfPatterns:
+          type: array
+          maxItems: 20
+          description: The active patterns (and subtypes) a reference architecture is composed of, by name and then ID, at most 20; empty for every other kind
+          items: { $ref: '#/components/schemas/ContinuumBuildingBlockRef' }
+        composedOfPatternCount:
+          type: integer
+          minimum: 0
+          description: The number of composed patterns, also beyond the 20 listed
         sourcePackage:
           oneOf:
             - $ref: '#/components/schemas/EntitySourcePackage'
@@ -3828,6 +3886,9 @@ components:
         withoutAbbReference:
           type: boolean
           description: "An SBB without an active implements connection to an active entity (\"SBB without ABB reference is only a product catalog entry\"); false for an ABB and while the SBB or implements part is unset"
+        withoutComposition:
+          type: boolean
+          description: "A reference architecture without an active composed-of connection to an active ABB or pattern (\"Reference architecture without ABBs and patterns is an empty blueprint\"); false for every other kind and while the reference architecture or composed-of part is unset"
 
     ContinuumBuildingBlockPage:
       type: object
@@ -3845,10 +3906,12 @@ components:
       required: [kind, name]
       additionalProperties: false
       description: |
-        A building block with its connections. The metatype is the `abb` or `sbb` part of the
-        continuum model. `refinesIds` belong to an ABB, `implementsIds` to an SBB.
+        A building block with its connections. The metatype is the `abb`, `sbb`, `pattern` or
+        `referenceArchitecture` part of the continuum model. `refinesIds` belong to an ABB,
+        `implementsIds` to an SBB, `relatedIds` to a pattern and `composedOfIds` to a reference
+        architecture (change us-109-patterns-reference-architectures).
       properties:
-        kind:        { type: string, enum: [abb, sbb] }
+        kind:        { type: string, enum: [abb, sbb, pattern, referenceArchitecture] }
         name:        { type: string, description: "1 to 255 characters, not blank; checked with 422 naming `name`" }
         description: { type: string, description: "At most 2000 characters; checked with 422 naming `description`" }
         properties:
@@ -3865,6 +3928,16 @@ components:
           maxItems: 50
           description: The ABBs an SBB implements, by entity ID; 0 to 50 distinct IDs (a duplicate gives 400 naming `implementsIds`)
           items: { type: integer }
+        relatedIds:
+          type: array
+          maxItems: 50
+          description: The patterns a pattern is related to, by entity ID; 0 to 50 distinct IDs (a 51st or a duplicate gives 400 naming `relatedIds`)
+          items: { type: integer }
+        composedOfIds:
+          type: array
+          maxItems: 100
+          description: The ABBs and patterns a reference architecture is composed of, by entity ID; 0 to 100 distinct IDs (a 101st or a duplicate gives 400 naming `composedOfIds`)
+          items: { type: integer }
 
     ContinuumBuildingBlockCreated:
       type: object
@@ -3874,7 +3947,7 @@ components:
         version:       { type: integer, minimum: 1 }
         connectionIds:
           type: array
-          description: The IDs of the created connections, in the order of `refinesIds` of an ABB or of `implementsIds` of an SBB
+          description: The IDs of the created connections, in the order of `refinesIds` of an ABB, `implementsIds` of an SBB, `relatedIds` of a pattern or `composedOfIds` of a reference architecture
           items: { type: integer }
 
 
@@ -4959,7 +5032,12 @@ components:
             and `conformsTo`, of an enum property definition of the package for `continuumLevel` and
             `governanceStatus`, of a string or text property definition for `industry`, and of an
             enum value of the continuum level for `industryLevel` and of the governance status for
-            `prohibitedStatus` (422 naming `/continuumModel/<part>` otherwise). The import fills only
+            `prohibitedStatus` (422 naming `/continuumModel/<part>` otherwise). Change
+            us-109-patterns-reference-architectures adds `pattern` and `referenceArchitecture`
+            (element metatypes), `composedOf` and `relatedTo` (connection metatypes), `problem`
+            (a string or text property), `architectureGovernanceStatus` (an enum property) and
+            `approvedStatus` (an enum value of the architecture governance status), eighteen parts
+            in all. The import fills only
             the parts that are unset, audits them as `metamodel.continuum-model-updated` with `cause`
             `package-import` and lists them as `continuumModelFilled`; a value part is filled only
             when its property part names the property of the value after the import.
@@ -4976,6 +5054,13 @@ components:
             industry:         { type: string, format: uuid }
             governanceStatus: { type: string, format: uuid }
             prohibitedStatus: { type: string, format: uuid }
+            pattern:          { type: string, format: uuid }
+            referenceArchitecture: { type: string, format: uuid }
+            composedOf:       { type: string, format: uuid }
+            relatedTo:        { type: string, format: uuid }
+            problem:          { type: string, format: uuid }
+            architectureGovernanceStatus: { type: string, format: uuid }
+            approvedStatus:   { type: string, format: uuid }
         shapeAssignments:
           type: array
           description: Not supported yet; a package with shape assignments is rejected with `unsupported-package-content`
@@ -5798,9 +5883,53 @@ components:
         current catalog, `predecessor` the content of the predecessor plateau (its basis with
         the deltas of the active solutions that target it)
 
+    PlateauBlueprintRef:
+      type: object
+      required: [entityId, name, state]
+      description: |
+        The blueprint of a plateau (change us-109-patterns-reference-architectures, US-110): the
+        reference architecture the plateau links to. It stays when the reference architecture
+        changes later.
+      properties:
+        entityId: { type: integer, minimum: 1 }
+        name:     { type: [string, 'null'], description: "The name of the reference architecture; null in the state `deleted`" }
+        state:
+          type: string
+          enum: [approved, not-approved, unknown, deleted]
+          description: |
+            `approved`: the governance status is the approved value; `not-approved`: it is another
+            value or none; `unknown`: the status cannot be read without an override role, or a part
+            of the continuum model is unset; `deleted`: the reference architecture is deleted
+            (a restore brings the name and the state back).
+
+    PlateauBlueprint:
+      type: object
+      required: [blueprint, abbs, patterns, abbCount, patternCount]
+      description: |
+        The target of a plateau (change us-109-patterns-reference-architectures): the blueprint and
+        the ABBs and patterns its reference architecture is composed of. Nothing of it is created
+        as an entity.
+      properties:
+        blueprint:
+          oneOf:
+            - $ref: '#/components/schemas/PlateauBlueprintRef'
+            - type: 'null'
+        abbs:
+          type: array
+          maxItems: 200
+          description: The active ABBs (and subtypes) composed of, by name and then ID, at most 200
+          items: { $ref: '#/components/schemas/ContinuumBuildingBlockRef' }
+        patterns:
+          type: array
+          maxItems: 200
+          description: The active patterns (and subtypes) composed of, by name and then ID, at most 200
+          items: { $ref: '#/components/schemas/ContinuumBuildingBlockRef' }
+        abbCount:     { type: integer, minimum: 0, description: "The number of composed ABBs, also beyond the 200 listed" }
+        patternCount: { type: integer, minimum: 0, description: "The number of composed patterns, also beyond the 200 listed" }
+
     Plateau:
       type: object
-      required: [id, name, description, status, succeeds, basis, validFrom, validTo, solutionCount, createdAt, createdBy, updatedAt, version]
+      required: [id, name, description, status, succeeds, basis, validFrom, validTo, solutionCount, blueprint, createdAt, createdBy, updatedAt, version]
       description: An architecture plateau (UC-11, US-084)
       properties:
         version: { type: integer, minimum: 1, description: "Grows with every change (`ETag`, `If-Match`)" }
@@ -5817,6 +5946,11 @@ components:
         validFrom:     { type: [string, 'null'], format: date }
         validTo:       { type: [string, 'null'], format: date, description: Set by the plateau go-live }
         solutionCount: { type: integer, description: Number of solutions that target the plateau }
+        blueprint:
+          description: The reference architecture the plateau links to as blueprint (change us-109-patterns-reference-architectures); null without one
+          oneOf:
+            - $ref: '#/components/schemas/PlateauBlueprintRef'
+            - type: 'null'
         createdAt:     { type: string, format: date-time }
         createdBy:     { $ref: '#/components/schemas/EntityHistoryActor' }
         updatedAt:     { type: [string, 'null'], format: date-time }
@@ -5844,13 +5978,21 @@ components:
             - $ref: '#/components/schemas/PlateauBasis'
             - type: 'null'
         validFrom: { type: [string, 'null'], format: date }
+        blueprintId:
+          type: [integer, 'null']
+          minimum: 1
+          description: |
+            The blueprint: an active reference architecture whose governance status is the approved
+            value, readable without an override role (422 naming `blueprintId` otherwise, change
+            us-109-patterns-reference-architectures); allowed on every plateau, the baseline included
 
     PlateauUpdate:
       type: object
       required: [name]
       description: |
-        Replaces name, description, `validFrom`, predecessor and basis. `status`, when sent,
-        must equal the current status (422 naming `status` otherwise).
+        Replaces name, description, `validFrom`, predecessor, basis and blueprint (`blueprintId`
+        missing or null clears it). `status`, when sent, must equal the current status (422 naming
+        `status` otherwise).
       properties:
         name:
           type: string
@@ -5864,6 +6006,10 @@ components:
             - $ref: '#/components/schemas/PlateauBasis'
             - type: 'null'
         validFrom:   { type: [string, 'null'], format: date }
+        blueprintId:
+          type: [integer, 'null']
+          minimum: 1
+          description: The blueprint as in `PlateauCreate`; an unchanged one is not checked again, null or missing clears it
 
     SolutionCreate:
       type: object
@@ -7600,7 +7746,7 @@ components:
         continuumModelFilled:
           type: [array, 'null']
           description: The parts of the continuum model that a metamodel package import filled; null for other imports
-          items: { type: string, enum: [abb, sbb, refines, implements, instanceOf, conformsTo, continuumLevel, industryLevel, industry, governanceStatus, prohibitedStatus] }
+          items: { type: string, enum: [abb, sbb, refines, implements, instanceOf, conformsTo, continuumLevel, industryLevel, industry, governanceStatus, prohibitedStatus, pattern, referenceArchitecture, composedOf, relatedTo, problem, architectureGovernanceStatus, approvedStatus] }
         layersUpdated:
           type: [integer, 'null']
           description: Architecture layers of the package a metamodel package import updated; null for other imports
@@ -8560,7 +8706,9 @@ paths:
       description: |
         All plateaus: the baseline first, then the transition and target plateaus by `validFrom`
         (empty last), then by name (case-insensitive), then the realized ones newest first
-        (REQ-085).
+        (REQ-085). Each plateau carries its blueprint with the name and the state of the
+        reference architecture (change us-109-patterns-reference-architectures); the blueprints of
+        all plateaus are read with a constant number of queries.
       tags: [Plateaus]
       x-oea-authorization: {"access": "permission", "anyOfPermissions": ["plateau:write", "plateau:go-live", "solution:write"]}
       responses:
@@ -8580,8 +8728,10 @@ paths:
       description: |
         Creates a baseline (without predecessor and basis), or a target or transition plateau
         with a predecessor that is not realized and a basis (US-155). The first baseline turns
-        plateau mode on. Only persons create plateaus. Writes the audit event
-        `plateau.created`.
+        plateau mode on. Only persons create plateaus. An optional `blueprintId` links the
+        plateau, the baseline included, to an approved reference architecture; only the link is
+        stored and no entity is created (change us-109-patterns-reference-architectures). Writes
+        the audit event `plateau.created`, with `blueprintId` in its details (null without one).
       tags: [Plateaus]
       x-oea-authorization: {"access": "permission", "permissions": ["plateau:write"]}
       requestBody:
@@ -8609,8 +8759,11 @@ paths:
             taken `name`; a second baseline (detail "A baseline plateau already exists"); a
             target or transition without a baseline (detail "No baseline plateau exists. Create
             an initial baseline first."); a missing, unknown or realized predecessor, or one on a
-            baseline (`succeeds`); a missing basis, or one on a baseline (`basis`). Nothing is
-            stored.
+            baseline (`succeeds`); a missing basis, or one on a baseline (`basis`); a
+            `blueprintId` that is not an active reference architecture with the approved
+            governance status readable without an override role (detail "The blueprint must be an
+            approved reference architecture."; an unknown, deleted, unapproved or unreadable entity
+            is not told apart). Nothing is stored.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -8620,7 +8773,7 @@ paths:
     get:
       operationId: getPlateau
       summary: Read a plateau (US-085, SCR-065)
-      description: 'Returns one plateau with its details. Requires one of the permissions plateau:write, plateau:go-live or solution:write. Answers 404 if the plateau does not exist.'
+      description: 'Returns one plateau with its details and its blueprint with the name and the state of the reference architecture (change us-109-patterns-reference-architectures). Requires one of the permissions plateau:write, plateau:go-live or solution:write. Answers 404 if the plateau does not exist.'
       tags: [Plateaus]
       x-oea-authorization: {"access": "permission", "anyOfPermissions": ["plateau:write", "plateau:go-live", "solution:write"]}
       parameters:
@@ -8642,9 +8795,11 @@ paths:
       operationId: updatePlateau
       summary: Edit a plateau (US-084, US-089, US-155)
       description: |
-        Changes name, description, `validFrom`, predecessor and basis of a plateau that is not
-        realized, with the checks of its creation. Writes the audit event `plateau.updated`
-        with the changed fields.
+        Changes name, description, `validFrom`, predecessor, basis and blueprint of a plateau that
+        is not realized, with the checks of its creation; the baseline can set, change and clear
+        its blueprint, a realized plateau cannot (change us-109-patterns-reference-architectures).
+        A `blueprintId` that is unchanged is not checked again. Writes the audit event
+        `plateau.updated` with the changed fields, naming `blueprint` when it changes.
       tags: [Plateaus]
       x-oea-authorization: {"access": "permission", "permissions": ["plateau:write"]}
       parameters:
@@ -8678,13 +8833,43 @@ paths:
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422':
           description: |
-            As for `createPlateau`; in addition a realized plateau (detail "Realized plateau is
-            read-only", US-089 AC1), a changed `status`, and a predecessor that would form a
-            cycle (`succeeds`). Nothing changes.
+            As for `createPlateau`, including `blueprintId`; in addition a realized plateau
+            (detail "Realized plateau is read-only", US-089 AC1, also for its blueprint), a
+            changed `status`, and a predecessor that would form a cycle (`succeeds`). Nothing
+            changes.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /plateaus/{id}/blueprint:
+    get:
+      operationId: getPlateauBlueprint
+      summary: Target of a plateau – its blueprint with ABBs and patterns (US-110, SCR-065)
+      description: |
+        The blueprint of the plateau and the active ABBs and patterns of the continuum model (and
+        subtypes) its reference architecture is composed of, each group by name and then ID, at
+        most 200 with the numbers (change us-109-patterns-reference-architectures). Without
+        blueprint, with a deleted one or while the composed-of part of the continuum model is
+        unset, the lists are empty and the numbers 0. Names of active entities are not restricted
+        (as in catalogs and connections), property values are not part of the answer. Requires one
+        of the permissions plateau:write, plateau:go-live or solution:write. Nothing is created and
+        nothing is audited. Answers 404 if the plateau does not exist.
+      tags: [Plateaus]
+      x-oea-authorization: {"access": "permission", "anyOfPermissions": ["plateau:write", "plateau:go-live", "solution:write"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+      responses:
+        '200':
+          description: The target
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PlateauBlueprint' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /plateaus/{id}/go-live:
@@ -9264,9 +9449,11 @@ paths:
         set (403). Any holder of `solution:write` captures deltas, in any solution. Writes the
         audit event `solution.delta-added`. The response names the other active solutions that
         change the same entity (`conflicts`, US-044); a conflict never rejects the delta. A delta
-        `new` or `modified` that leaves an ABB of the continuum level "industry" without a value
-        of the industry property gives 422 `INDUSTRY_REQUIRED` naming the property (change
-        us-107-continuum-building-blocks). A delta `retiring` of an imported entity or connection and
+        `new` or `modified` that leaves an ABB or a reference architecture of the continuum level
+        "industry" without a value of the industry property gives 422 `INDUSTRY_REQUIRED` naming
+        the property (change us-107-continuum-building-blocks), and one that leaves a pattern
+        without a value of the problem property gives 422 `PROBLEM_REQUIRED` naming it (change
+        us-109-patterns-reference-architectures). A delta `retiring` of an imported entity or connection and
         a delta `modified` that changes a locked field of one (name, description, the value of a package
         property) give 422 `IMPORTED_READ_ONLY` naming `entityId`, before the 409 `entity-blocked`; a
         delta `modified` of organization-own values only, and any delta of an own connection at an
@@ -9321,7 +9508,10 @@ paths:
         field not sent leaves the delta. A delta of another type answers 422 naming `deltaType`.
         A change of a locked field of an imported entity (`name`, `description`,
         `properties[<propertyDefId>]`) gives 422 `IMPORTED_READ_ONLY` naming that field (change
-        us-108-sbb-governance-protection). Writes the audit event `solution.delta-updated`.
+        us-108-sbb-governance-protection). A change that leaves a pattern without a value of the
+        problem property gives 422 `PROBLEM_REQUIRED` naming it, and one that leaves a reference
+        architecture of the industry level without industry 422 `INDUSTRY_REQUIRED` (change
+        us-109-patterns-reference-architectures). Writes the audit event `solution.delta-updated`.
       tags: [Solutions]
       x-oea-authorization: {"access": "permission", "permissions": ["solution:write"]}
       parameters:
@@ -10672,10 +10862,12 @@ paths:
         changed entity with an open issue of a solution answers 409 `entity-blocked`; an entity
         whose current version differs from `expectedVersion` answers 409
         `entity-version-conflict` naming every such entity with its current version. A new
-        entity or a change that leaves an ABB of the continuum level "industry" without a value of
-        the industry property gives 422 `INDUSTRY_REQUIRED`, and a new connection of the refines
-        type that closes a cycle gives 422 `REFINEMENT_CYCLE` naming `newConnections[i]` (changes
-        us-107-continuum-building-blocks and us-108-sbb-governance-protection).
+        entity or a change that leaves an ABB or a reference architecture of the continuum level
+        "industry" without a value of the industry property gives 422 `INDUSTRY_REQUIRED`, one
+        that leaves a pattern without a value of the problem property 422 `PROBLEM_REQUIRED`, and
+        a new connection of the refines type that closes a cycle gives 422 `REFINEMENT_CYCLE`
+        naming `newConnections[i]` (changes us-107-continuum-building-blocks,
+        us-108-sbb-governance-protection and us-109-patterns-reference-architectures).
 
         Imported entities and connections (change us-108-sbb-governance-protection): An imported entity or connection (`sourcePackage` set) keeps the package content: name, description, the
         values of package properties (those with a mapping entry of a scope other than `organization`
@@ -11628,7 +11820,10 @@ paths:
         prohibited products the entity uses through active instance-of connections of the continuum
         model, at most 20 named; only products whose governance status the reader may read without
         an override role count, so the notice is not audited) and `withoutAbbReference` (an SBB
-        without an active implements connection). They are computed when read.
+        without an active implements connection). `withoutComposition` (change
+        us-109-patterns-reference-architectures) is the third notice: a reference architecture
+        without an active composed-of connection to an active ABB or pattern. They are computed
+        when read.
       tags: [Entity Details]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
       parameters:
@@ -11886,7 +12081,11 @@ paths:
         accepts the target value (`invalid-value`, UC-15 E1). On an imported entity the name, the
         description and the package properties are locked (`imported`, change
         us-108-sbb-governance-protection, ADR-049); its organization-own properties are restored.
-        Mandatory and recommended properties that would be empty are warnings, never errors.
+        Mandatory and recommended properties that would be empty are warnings, never errors; a
+        restore that would leave a pattern without its problem (`PROBLEM_REQUIRED`) or a
+        reference architecture of the industry level without industry (`INDUSTRY_REQUIRED`) is
+        rejected by `restoreEntity` even without a warning here (change
+        us-109-patterns-reference-architectures).
 
         A value the caller may not read is redacted (REQ-101 AC5, REQ-160); a property hidden
         for the caller's roles is left out, and a value read through an override role is
@@ -11944,9 +12143,11 @@ paths:
         fields are restored, selected fields that cannot be restored are listed in
         `notRestored`, and the new version records `restoredFields`. An empty selection or a key
         that is not a differing field gives 422 `validation-failed` naming `fields`. A restore
-        that would leave an ABB of the continuum level "industry" without a value of the industry
-        property gives 422 `INDUSTRY_REQUIRED`, also when the preview showed no warning (change
-        us-107-continuum-building-blocks).
+        that would leave an ABB or a reference architecture of the continuum level "industry"
+        without a value of the industry property gives 422 `INDUSTRY_REQUIRED`, and one that would
+        leave a pattern without a value of the problem property 422 `PROBLEM_REQUIRED`, also when
+        the preview showed no warning (changes us-107-continuum-building-blocks and
+        us-109-patterns-reference-architectures).
 
         A locked field of an imported entity is never restored (reason `imported`, in `notRestored`);
         a partial restore that selects one gives 422 `IMPORTED_READ_ONLY` naming `fields`, before the
@@ -12801,13 +13002,17 @@ paths:
       operationId: updateContinuumModel
       summary: Change the continuum model (SCR-030)
       description: |
-        Sets the eleven parts. Needs `If-Match` with the version read (428 without, 412 when
-        stale). `abb` and `sbb` name existing element metatypes that differ, `refines`,
-        `implements`, `instanceOf` and `conformsTo` existing connection metatypes,
-        `continuumLevel` and `governanceStatus` enum property definitions, `industry` a string or
-        text property definition, `industryLevel` an enum value of the continuum level and
-        `prohibitedStatus` an enum value of the governance status (422 `validation-failed` with
-        `invalidFields` naming the part otherwise; a value part needs its property part). A
+        Sets the eighteen parts (change us-109-patterns-reference-architectures). Needs `If-Match`
+        with the version read (428 without, 412 when stale). `abb`, `sbb`, `pattern` and
+        `referenceArchitecture` name four distinct existing element metatypes (a repeated one
+        gives 422 naming the later part in this order), `refines`, `implements`, `instanceOf`,
+        `conformsTo`, `composedOf` and `relatedTo` existing connection metatypes,
+        `continuumLevel`, `governanceStatus` and `architectureGovernanceStatus` enum property
+        definitions, `industry` and `problem` a string or text property definition,
+        `industryLevel` an enum value of the continuum level, `prohibitedStatus` an enum value of
+        the governance status and `approvedStatus` an enum value of the architecture governance
+        status (422 `validation-failed` with `invalidFields` naming the part otherwise; a value
+        part needs its property part). A
         change raises the version and audits `metamodel.continuum-model-updated` with the changed
         parts; a write that changes nothing keeps the version and audits nothing. In
         `import-only` the answer is 403 `metamodel-locked`.
@@ -15371,12 +15576,23 @@ paths:
       operationId: listContinuumBuildingBlocks
       summary: Building blocks of the Enterprise Continuum (SCR-034)
       description: |
-        The active entities of the ABB and SBB metatypes of the continuum model (change
-        us-107-continuum-building-blocks) and their subtypes, sorted by name (ignoring case) and then ID, with
-        the continuum level, the refined ABBs of an ABB and the implemented ABBs of an SBB (each at
-        most 20 and their number) and the SBB governance status of an SBB. Each building block also
-        carries its origin marking `sourcePackage` (null for an own one) and, for an SBB,
-        `withoutAbbReference` (change us-108-sbb-governance-protection). `kind` keeps one kind, `level` the
+        The active entities of the ABB, SBB, pattern and reference architecture metatypes of the
+        continuum model (changes us-107-continuum-building-blocks and
+        us-109-patterns-reference-architectures) and their subtypes, sorted by name (ignoring case)
+        and then ID, with the continuum level, the refined ABBs of an ABB, the implemented ABBs of
+        an SBB, the related patterns of a pattern (in both directions, each once) and the ABBs and
+        patterns a reference architecture is composed of (each list at most 20 and its number),
+        and the governance status: the SBB governance status of an SBB, the architecture
+        governance status of an ABB and of a reference architecture, none for a pattern. Each
+        building block also carries its origin marking `sourcePackage` (null for an own one),
+        for an SBB `withoutAbbReference` (change us-108-sbb-governance-protection) and for a
+        reference architecture `withoutComposition`. `kind` keeps one kind (a kind whose part is
+        unset gives an empty page), `approved=true` the building blocks whose architecture
+        governance status is the approved value, readable without an override role (the status
+        of an approved reference architecture the reader may read only through an override role
+        does not count, and such a read is not audited; 422 naming `approved` while the
+        `architectureGovernanceStatus` or `approvedStatus` part is unset; `false` or absent: no
+        filter), `level` the
         building blocks of one value of the continuum level (its ID) or `none` for those without
         a readable level (422 naming `level` when the continuum level part is unset or the ID is
         no value of it), `q` those whose name contains the text, ignoring case (0 to 100
@@ -15384,13 +15600,17 @@ paths:
         gives 400. A level or governance status the reader may not read (REQ-160) is left out
         and marked restricted, and counts as empty for the filter; a read through an override
         role is audited as `property-override-access` with the channel `continuum-library`.
-        Without the ABB and SBB parts the page is empty. Read only, current state only.
+        Without the parts of a kind its page is empty. Read only, current state only.
       tags: [Enterprise Continuum]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
       parameters:
         - name: kind
           in: query
-          schema: { type: string, enum: [abb, sbb] }
+          schema: { type: string, enum: [abb, sbb, pattern, referenceArchitecture] }
+        - name: approved
+          in: query
+          description: "`true` keeps the building blocks with the approved architecture governance status (readable without an override role); 422 naming `approved` while a part is unset"
+          schema: { type: boolean }
         - name: level
           in: query
           description: The ID of a value of the continuum level, or `none`
@@ -15420,21 +15640,27 @@ paths:
       operationId: createContinuumBuildingBlock
       summary: Create a building block (SCR-034)
       description: |
-        Creates an ABB with its refined ABBs, or an SBB with its implemented ABBs, together with
-        the connections in one transaction (change us-107-continuum-building-blocks), with the
+        Creates an ABB with its refined ABBs, an SBB with its implemented ABBs, a pattern with its
+        related patterns or a reference architecture with the ABBs and patterns it is composed of,
+        together with the connections in one transaction (changes us-107-continuum-building-blocks
+        and us-109-patterns-reference-architectures), with the
         checks, rules and audit of the batch: name 1 to 255 characters and not blank,
         description at most 2000, values against their definitions, mandatory properties
         (`MANDATORY_MISSING`), the endpoints (`TARGET_NOT_ALLOWED`, `TARGET_NOT_FOUND` for a
-        deleted or unknown ABB) and the rules of the continuum (`INDUSTRY_REQUIRED`); the
-        entity and its connections are audited as `entity.created` with one batch ID. The
-        metatype is the `abb` or `sbb` part of the continuum model. A failed check answers 422
+        deleted or unknown target) and the rules of the continuum (`INDUSTRY_REQUIRED` for an ABB
+        or a reference architecture on the industry level, `PROBLEM_REQUIRED` for a pattern
+        without its problem); the entity and its connections are audited as `entity.created` with
+        one batch ID. The metatype is the `abb`, `sbb`, `pattern` or `referenceArchitecture`
+        part of the continuum model. A failed check answers 422
         with `errors[].field` `name`, `description`, `properties[<propertyDefId>]`,
-        `refinesIds[i]` or `implementsIds[i]`; 422 naming `kind` when its part, or the connection
-        part a non-empty `refinesIds` or `implementsIds` needs, is unset (naming `refinesIds` or
-        `implementsIds`); `refinesIds` of an SBB and `implementsIds` of an ABB give 422 naming the
-        field. An ABB refines 0 to 50 distinct ABBs (a 51st or a duplicate gives 400 naming
-        `refinesIds`; change us-108-sbb-governance-protection). The refined and implemented ABBs may
-        be imported; the new connections are own. A value of a `role-restricted`
+        `refinesIds[i]`, `implementsIds[i]`, `relatedIds[i]` or `composedOfIds[i]`; 422 naming
+        `kind` when its part, or the connection part a non-empty list needs, is unset (naming the
+        list); a list of another kind gives 422 naming the list. An ABB refines 0 to 50 distinct
+        ABBs, an SBB implements 0 to 50, a pattern is related to 0 to 50 patterns and a reference
+        architecture is composed of 0 to 100 ABBs and patterns (a 51st, a 101st or a duplicate
+        gives 400 naming the list; change us-108-sbb-governance-protection). The refined,
+        implemented, related and composed building blocks may be imported; the new connections
+        are own. A value of a `role-restricted`
         property needs one of its write roles, a connection of a metatype that is the
         `scopingConnectionType` of a property definition also `visibility-scope:assign`;
         otherwise 403 (REQ-126, REQ-161). Nothing is stored on a failure.
@@ -17476,7 +17702,10 @@ paths:
         Creates a new entity. For idempotent create-or-update
         (with a known `externalId`) please use `PUT /entities/by-external-id/{externalId}`.
         A new entity is always own: the origin marking is set by no operation (change
-        us-108-sbb-governance-protection, ADR-002).
+        us-108-sbb-governance-protection, ADR-002). On implementation, a pattern without its
+        problem gives 422 `PROBLEM_REQUIRED` and a reference architecture of the industry level
+        without industry 422 `INDUSTRY_REQUIRED` as in `batchWriteEntities` (change
+        us-109-patterns-reference-architectures).
       tags: [Entities – Write]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
       x-oea-status: planned
@@ -17518,7 +17747,7 @@ paths:
     put:
       operationId: replaceEntity
       summary: Replace entity (full update)
-      description: 'Replaces all writable fields of one entity. Not implemented yet. Requires entity:write. On implementation, a change of a locked field of an imported entity (name, description, package property values) is rejected with 422 IMPORTED_READ_ONLY, the values of organization-own properties stay writable (change us-108-sbb-governance-protection, ADR-002, ADR-049).'
+      description: 'Replaces all writable fields of one entity. Not implemented yet. Requires entity:write. On implementation, a change of a locked field of an imported entity (name, description, package property values) is rejected with 422 IMPORTED_READ_ONLY, the values of organization-own properties stay writable (change us-108-sbb-governance-protection, ADR-002, ADR-049); a pattern without its problem gives 422 PROBLEM_REQUIRED and a reference architecture of the industry level without industry 422 INDUSTRY_REQUIRED (change us-109-patterns-reference-architectures).'
       tags: [Entities – Write]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
       x-oea-status: planned
@@ -17569,6 +17798,9 @@ paths:
         On implementation, a change of a locked field of an imported entity (name, description,
         package property values) is rejected with 422 `IMPORTED_READ_ONLY`; the values of
         organization-own properties stay writable (change us-108-sbb-governance-protection, ADR-002, ADR-049).
+        A write that leaves a pattern without its problem gives 422 `PROBLEM_REQUIRED` and one
+        that leaves a reference architecture of the industry level without industry 422
+        `INDUSTRY_REQUIRED` (change us-109-patterns-reference-architectures).
       tags: [Entities – Write]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
       x-oea-status: planned
@@ -17834,7 +18066,10 @@ paths:
         Repeated calls with identical data are safe. On implementation, an update of an imported
         entity that would change a locked field (name, description, package property values) is
         rejected with 422 `IMPORTED_READ_ONLY` as in `batchWriteEntities`; an unchanged upsert passes
-        (change us-108-sbb-governance-protection, ADR-002, ADR-049).
+        (change us-108-sbb-governance-protection, ADR-002, ADR-049). A write that leaves a pattern
+        without its problem gives 422 `PROBLEM_REQUIRED` and one that leaves a reference
+        architecture of the industry level without industry 422 `INDUSTRY_REQUIRED` as in
+        `batchWriteEntities` (change us-109-patterns-reference-architectures).
       tags: [Entities – Write]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
       x-oea-status: planned
@@ -17932,9 +18167,13 @@ paths:
         restored set that holds a connection of a scoping type needs `visibility-scope:assign`
         (403). A connection item is restored only with active endpoints.
 
-        An entity of the ABB metatype of the continuum model whose continuum level is the
-        industry level needs a value of the industry property after every write (`INDUSTRY_REQUIRED`
-        naming `properties[<industry name>]`). A connection of the refines type of the continuum model
+        An entity of the ABB or reference architecture metatype of the continuum model whose
+        continuum level is the industry level needs a value of the industry property after every
+        write (`INDUSTRY_REQUIRED` naming `properties[<industry name>]`), and an entity of the
+        pattern metatype needs a value of the problem property (`PROBLEM_REQUIRED` naming
+        `properties[<problem name>]`, message "<name> is a mandatory field."; the item names no
+        `MANDATORY_MISSING` for the same property; change
+        us-109-patterns-reference-architectures). A connection of the refines type of the continuum model
         (or a subtype) is rejected with `REFINEMENT_CYCLE` when it closes a refinement cycle (the
         message names the shortest one by entity names, at most 20), on the target field; an entity
         refines any number of entities (changes us-107-continuum-building-blocks and
@@ -18565,7 +18804,8 @@ paths:
         `property-override-access` with the channel `portal-entity-details` for values read
         through an override role. `sourcePackage`, `prohibitedProducts` and `prohibitedProductCount` are
         filled as in `getEntityDetails` with the portal reader's access (change
-        us-108-sbb-governance-protection); `withoutAbbReference` is always false in the portal.
+        us-108-sbb-governance-protection); `withoutAbbReference` and `withoutComposition` (change
+        us-109-patterns-reference-architectures) are always false in the portal.
       tags: [Portal]
       x-oea-authorization: {"access": "permission", "permissions": ["portal:read"]}
       parameters:
@@ -19176,7 +19416,7 @@ tags:
   - name: Metamodel Packages
     description: Starter packages and the import and export of metamodel packages (US-033, SCR-030)
   - name: Enterprise Continuum
-    description: Building block library of the Enterprise Continuum (SCR-034, changes us-107-continuum-building-blocks and us-108-sbb-governance-protection); technical reference model, continuum package import and conformance (planned)
+    description: Building block library of the Enterprise Continuum (SCR-034, changes us-107-continuum-building-blocks, us-108-sbb-governance-protection and us-109-patterns-reference-architectures); technical reference model, continuum package import and conformance (planned)
   - name: System Settings
     description: Instance-wide system settings (planned, SCR-038)
   - name: Audit

@@ -200,7 +200,7 @@ class ContinuumLibraryTests {
 
 	/** the query and the expected status */
 	@ParameterizedTest
-	@CsvSource({ "pageSize=1, 200", "pageSize=200, 200", "pageSize=0, 400", "pageSize=201, 400", "kind=pattern, 400",
+	@CsvSource({ "pageSize=1, 200", "pageSize=200, 200", "pageSize=0, 400", "pageSize=201, 400", "kind=xyz, 400", "kind=pattern, 200", "kind=referenceArchitecture, 200",
 			"level=none, 200", "level=not-an-id, 422" })
 	void theParametersHaveTheirLimits(String query, int status) {
 		MvcTestResult result = this.api.get(LIST + "?" + query, this.franz);

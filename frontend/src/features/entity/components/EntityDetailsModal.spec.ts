@@ -330,6 +330,18 @@ describe('the notices of the continuum (us-108-sbb-governance-protection D1 to D
     expect(document.querySelector('[data-testid="without-abb-warning"]')).toBeNull()
   })
 
+  it('shows the warning for a reference architecture without ABBs and patterns', async () => {
+    await openWith({ withoutComposition: true })
+    expect(document.querySelector('[data-testid="without-composition-warning"]')!.textContent).toContain(
+      'Reference architecture without ABBs and patterns is an empty blueprint',
+    )
+  })
+
+  it('shows no warning for a reference architecture with a composition', async () => {
+    await openWith({ withoutComposition: false })
+    expect(document.querySelector('[data-testid="without-composition-warning"]')).toBeNull()
+  })
+
   it('shows the warning for an SBB without ABB reference', async () => {
     await openWith({ withoutAbbReference: true })
     expect(document.querySelector('[data-testid="without-abb-warning"]')!.textContent).toContain('SBB without ABB reference is only a product catalog entry')

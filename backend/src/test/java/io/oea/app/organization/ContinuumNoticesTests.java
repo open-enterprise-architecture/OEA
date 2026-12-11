@@ -469,6 +469,85 @@ class ContinuumNoticesTests {
 		assertThat(workArea(sbb, this.anna).path("withoutAbbReference").asBoolean()).isFalse();
 	}
 
+	// Requirement: Warning for an empty composition
+
+	@Test
+	void aReferenceArchitectureWithoutCompositionShowsTheWarningUntilItIsComposedOfAnActiveAbbOrPattern() {
+		String tag = Api.id().substring(0, 8);
+		int draft = this.fixture.reference("Draft Platform " + tag, "proposed");
+		int abb = this.fixture.abb("API Gateway " + tag);
+		int pattern = this.fixture.pattern("Sidecar " + tag);
+		assertThat(workArea(draft, this.anna).path("withoutComposition").asBoolean()).isTrue();
+		// an ABB, an SBB and a pattern never show it
+		assertThat(workArea(abb, this.anna).path("withoutComposition").asBoolean()).isFalse();
+		assertThat(workArea(pattern, this.anna).path("withoutComposition").asBoolean()).isFalse();
+		assertThat(workArea(this.fixture.sbb("Keycloak " + tag, "approved"), this.anna).path("withoutComposition")
+			.asBoolean()).isFalse();
+		this.fixture.connection("Composed Of", draft, abb);
+		assertThat(workArea(draft, this.anna).path("withoutComposition").asBoolean()).isFalse();
+		delete(abb);
+		assertThat(workArea(draft, this.anna).path("withoutComposition").asBoolean()).isTrue();
+		this.fixture.connection("Composed Of", draft, pattern);
+		assertThat(workArea(draft, this.anna).path("withoutComposition").asBoolean()).isFalse();
+		delete(pattern);
+		assertThat(workArea(draft, this.anna).path("withoutComposition").asBoolean()).isTrue();
+		// the portal never shows it
+		assertThat(portal(draft, this.portalReader).path("withoutComposition").asBoolean()).isFalse();
+	}
+
+	@Test
+	void aCompositionOfAnotherKindOnlyDoesNotCountAndASubtypeOfComposedOfDoes() {
+		String tag = Api.id().substring(0, 8);
+		int reference = this.fixture.reference("Widened " + tag, "proposed");
+		int sbb = this.fixture.sbb("Product " + tag, "approved");
+		// an organization widened the targets of "Composed Of" to SBBs
+		this.jdbc.update("""
+				INSERT INTO metatype_connection_constraints (metatype_id, direction, allowed_metatype_id)
+				VALUES (?::uuid, 'target', ?::uuid)""", this.fixture.metatype("Composed Of"),
+				this.fixture.metatype("Solution Building Block"));
+		this.fixture.connection("Composed Of", reference, sbb);
+		assertThat(workArea(reference, this.anna).path("withoutComposition").asBoolean()).isTrue();
+		String subtype = this.jdbc.queryForObject("""
+				INSERT INTO metatypes (config_id, name, is_connection, base_metatype_id)
+				VALUES ('00000000-0000-0000-0000-000000000001', ?, true, ?::uuid) RETURNING id::text""", String.class,
+				"Consists Of " + tag, this.fixture.metatype("Composed Of"));
+		this.jdbc.update("""
+				INSERT INTO metatype_connection_constraints (metatype_id, direction, allowed_metatype_id)
+				VALUES (?::uuid, 'source', ?::uuid), (?::uuid, 'target', ?::uuid)""", subtype,
+				this.fixture.metatype("Reference Architecture"), subtype,
+				this.fixture.metatype("Architecture Building Block"));
+		this.api.connection(this.anna, subtype, reference, this.fixture.abb("Part " + tag));
+		assertThat(workArea(reference, this.anna).path("withoutComposition").asBoolean()).isFalse();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "reference_architecture_metatype_id", "composed_of_metatype_id" })
+	void withoutTheReferenceArchitectureOrComposedOfPartTheWarningIsNotShown(String column) {
+		String tag = Api.id().substring(0, 8);
+		int reference = this.fixture.reference("Part unset " + tag, "proposed");
+		String saved = this.jdbc.queryForObject("SELECT " + column + "::text FROM continuum_model", String.class);
+		this.jdbc.update("UPDATE continuum_model SET " + column + " = NULL");
+		try {
+			assertThat(workArea(reference, this.anna).path("withoutComposition").asBoolean()).isFalse();
+		}
+		finally {
+			this.jdbc.update("UPDATE continuum_model SET " + column + " = ?::uuid", saved);
+		}
+	}
+
+	@Test
+	void aDeletedReferenceArchitectureAnswersFalse() {
+		String tag = Api.id().substring(0, 8);
+		int reference = this.fixture.reference("Deleted " + tag, "proposed");
+		assertThat(workArea(reference, this.anna).path("withoutComposition").asBoolean()).isTrue();
+		delete(reference);
+		TestSession restorer = new TestPrincipals(this.sessions, this.accounts, this.jdbc)
+			.personWithIdpRole("enterprise-architect");
+		assertThat(this.api.ok(this.api.get("/api/v1/entities/" + reference + "/details", restorer))
+			.path("withoutComposition")
+			.asBoolean()).isFalse();
+	}
+
 	// helpers
 
 	private int component(String name) {

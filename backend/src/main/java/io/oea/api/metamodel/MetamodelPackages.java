@@ -51,11 +51,14 @@ final class MetamodelPackages {
 
 	private static ContinuumModels.Parts continuumModel(MetamodelPackageContinuumModel model) {
 		if (model == null) {
-			return new ContinuumModels.Parts(null, null, null, null, null, null, null, null, null, null, null);
+			return new ContinuumModels.Parts(null, null, null, null, null, null, null, null, null, null, null, null, null,
+					null, null, null, null, null);
 		}
 		return new ContinuumModels.Parts(model.getAbb(), model.getSbb(), model.getRefines(), model.getImplements(),
 				model.getInstanceOf(), model.getConformsTo(), model.getContinuumLevel(), model.getIndustryLevel(),
-				model.getIndustry(), model.getGovernanceStatus(), model.getProhibitedStatus());
+				model.getIndustry(), model.getGovernanceStatus(), model.getProhibitedStatus(), model.getPattern(),
+				model.getReferenceArchitecture(), model.getComposedOf(), model.getRelatedTo(), model.getProblem(),
+				model.getArchitectureGovernanceStatus(), model.getApprovedStatus());
 	}
 
 	private static LineageModels.Parts lineageModel(MetamodelPackageLineageModel model) {

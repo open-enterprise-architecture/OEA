@@ -5,6 +5,7 @@ import { fetchPlateaus, type Plateau } from '../api/plateaus'
 import { rateLimitMessage, RequestRejected } from '../../../shared/api/problem'
 import PlateauDialog from '../components/PlateauDialog.vue'
 import PlateauGoLiveDialog from '../components/PlateauGoLiveDialog.vue'
+import PlateauBlueprintInfo from '../components/PlateauBlueprintInfo.vue'
 import { currentLanguage } from '../../../i18n'
 import { refreshSession, session } from '../../../shared/state/session'
 
@@ -127,6 +128,7 @@ async function onSaved() {
             </span>
             <span v-if="baseline.description" class="text-sm text-muted">{{ baseline.description }}</span>
             <span v-if="baseline.validFrom" class="text-sm text-muted">{{ t('plateaus.since', { date: date(baseline.validFrom) }) }}</span>
+            <PlateauBlueprintInfo :plateau="baseline" :fetch-fn="props.fetchFn" />
           </div>
           <UButton
             v-if="canWrite"
@@ -160,6 +162,7 @@ async function onSaved() {
                 · {{ t(`plateaus.basis.${plateau.basis}`) }}
                 · {{ t('plateaus.solutions', { n: plateau.solutionCount }, plateau.solutionCount) }}
               </span>
+              <PlateauBlueprintInfo :plateau="plateau" :fetch-fn="props.fetchFn" />
             </div>
             <div class="flex shrink-0 gap-1">
               <UButton
@@ -204,6 +207,7 @@ async function onSaved() {
                 <UBadge color="neutral" variant="outline" icon="i-lucide-lock" :label="t('plateaus.status.realized')" />
               </span>
               <span class="text-sm text-muted">{{ t('plateaus.validRange', { from: date(plateau.validFrom), to: date(plateau.validTo) }) }}</span>
+              <PlateauBlueprintInfo :plateau="plateau" :fetch-fn="props.fetchFn" />
             </li>
           </ul>
           <p v-else class="text-sm text-muted">{{ t('plateaus.noRealized') }}</p>

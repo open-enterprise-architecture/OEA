@@ -2,7 +2,7 @@
 title: Plateaus
 covers:
   screens: [SCR-065, SCR-066]
-  stories: [US-084, US-085, US-086, US-087, US-088, US-089, US-155, US-157]
+  stories: [US-084, US-085, US-086, US-087, US-088, US-089, US-110, US-155, US-157]
 ---
 
 # Plateaus
@@ -38,6 +38,7 @@ Ohne Baseline steht auf der Seite „Es gibt noch kein Baseline-Plateau“. Wäh
    | Gültig ab | optional: das geplante Go-live-Datum |
    | Vorgänger | das Plateau, auf das dieses folgt; die Baseline ist vorausgewählt. Ein realisiertes Plateau kann kein Vorgänger sein |
    | Basis | wovon die Lösungen dieses Plateaus ausgehen (siehe unten) |
+   | Vorlage | optional: eine freigegebene Referenzarchitektur (siehe [unten](#blueprint)) |
 
 3. Wähle *Plateau anlegen*.
 
@@ -50,9 +51,15 @@ Die Basis bestimmt, was eine Lösung, die auf das Plateau hinarbeitet, als ihre 
 
 Ändern zwei Lösungen desselben Plateaus dasselbe Feld, zählt die zuletzt gemachte Änderung.
 
+## Die Vorlage {#blueprint}
+
+Ein Plateau kann auf eine freigegebene [Referenzarchitektur](./continuum#reference-architectures) als seine **Vorlage** verweisen, bei einem Ziel-, einem Übergangs- und einem Baseline-Plateau, auch in *Initiale Baseline anlegen*. Suche im Dialog das Feld *Vorlage* nach Namen; angeboten werden nur Referenzarchitekturen mit dem Status *approved*, und *Entfernen* nimmt die Wahl zurück. Es wird nur die Verknüpfung gespeichert: Keine Entität, Verbindung oder Änderung entsteht. Du kannst die Vorlage setzen, ändern und entfernen, bis das Plateau realisiert ist; ein Plateau behält sie durch sein Go-live.
+
+Die Seite zeigt *Vorlage: Name* an jedem Plateau. Ändert sich die Referenzarchitektur später, bleibt die Verknüpfung, und das Plateau zeigt ein Abzeichen: *Nicht mehr freigegeben*, wenn ihr Status nicht mehr *approved* ist, *Vorlage gelöscht* (ohne Namen), wenn sie gelöscht ist; eine Wiederherstellung bringt den Namen zurück. Der Aufklapper *Ziel-Bausteine* lädt die ABB und Muster der Vorlage (je Liste die ersten 200 nach Namen, danach *+N weitere* mit *Details anzeigen* der Referenzarchitektur) und zeigt sie als Ziel des Plateaus. Wer Plateaus lesen darf, sieht diese Namen auch ohne `entity:read`; Eigenschaftswerte bleiben geschützt. Kann der Dialog nicht suchen – die Person hat kein `entity:read`, oder dem [Continuum-Modell](../administration/metamodel-editing#continuum-model) fehlt die Referenzarchitektur, der Architektur-Governance-Status oder sein freigegebener Wert –, zeigt er die aktuelle Vorlage schreibgeschützt und behält sie. Eine Vorlage, die beim Speichern keine freigegebene Referenzarchitektur ist, wird mit `422` an *Vorlage* abgelehnt; eine unveränderte Vorlage wird nicht erneut geprüft, sodass du ein Plateau umbenennen kannst, dessen Vorlage inzwischen veraltet ist. Die Abdeckung der Vorlage durch ein Plateau folgt in einer späteren Version.
+
 ## Ein Plateau bearbeiten
 
-Wähle *Bearbeiten* neben einem Plateau, um Name, Beschreibung, Datum, Vorgänger oder Basis zu ändern. Die Art ändert sich nur durch das Go-live. Der Vorgänger ist fest, sobald eine Lösung auf das Plateau hinarbeitet.
+Wähle *Bearbeiten* neben einem Plateau, um Name, Beschreibung, Datum, Vorgänger, Basis oder Vorlage zu ändern. Die Art ändert sich nur durch das Go-live. Der Vorgänger ist fest, sobald eine Lösung auf das Plateau hinarbeitet.
 
 Ein realisiertes Plateau ist schreibgeschützt: Es hat kein *Bearbeiten*, und die API antwortet „Realized plateau is read-only“.
 
@@ -81,4 +88,4 @@ Nach dem Go-live:
 
 ## Über die API
 
-`GET /api/v1/plateaus` listet die Plateaus, `POST /api/v1/plateaus` legt eines an, und `GET` und `PUT /api/v1/plateaus/{id}` lesen und bearbeiten eines. Jedes Plateau hat eine `version` (auch das `ETag`); `PUT` und das Go-live brauchen sie als `If-Match` (siehe [der Versions-Roundtrip](../api/#versions)). Ein Plateau ändert seine Version, wenn es bearbeitet oder realisiert wird, zur Baseline wird oder nach einem Go-live einem anderen Plateau folgt. `GET /api/v1/plateaus/{id}/go-live` zeigt, was das Go-live tun würde, und `POST` mit dem Namen des Plateaus schaltet es live. Anlegen, Bearbeiten und Go-live werden als `plateau.created`, `plateau.updated` und `plateau.went-live` protokolliert.
+`GET /api/v1/plateaus` listet die Plateaus, `POST /api/v1/plateaus` legt eines an, und `GET` und `PUT /api/v1/plateaus/{id}` lesen und bearbeiten eines; `blueprintId` setzt die Vorlage (`null` entfernt sie), jedes Plateau trägt `blueprint` mit Entitäts-ID, Namen und Zustand (`approved`, `not-approved`, `unknown` oder `deleted`), und `GET /api/v1/plateaus/{id}/blueprint` listet ihre ABB und Muster. Jedes Plateau hat eine `version` (auch das `ETag`); `PUT` und das Go-live brauchen sie als `If-Match` (siehe [der Versions-Roundtrip](../api/#versions)). Ein Plateau ändert seine Version, wenn es bearbeitet oder realisiert wird, zur Baseline wird oder nach einem Go-live einem anderen Plateau folgt. `GET /api/v1/plateaus/{id}/go-live` zeigt, was das Go-live tun würde, und `POST` mit dem Namen des Plateaus schaltet es live. Anlegen, Bearbeiten und Go-live werden als `plateau.created` (mit `blueprintId`, wenn eine gesetzt ist), `plateau.updated` (mit `blueprint`, wenn sie sich ändert) und `plateau.went-live` protokolliert.

@@ -1,5 +1,6 @@
 package io.oea.testsupport.repository;
 
+import io.oea.testsupport.auth.KeycloakAdmin;
 import io.oea.testsupport.auth.OidcLogin.ApplicationLogin;
 import io.oea.testsupport.auth.OidcTestInstance;
 import java.net.URI;
@@ -22,21 +23,41 @@ public final class RepositoryInstance implements AutoCloseable {
 
 	private final OidcTestInstance instance;
 
-	private final Session architect;
-
-	private final Session viewer;
-
-	private final Session metamodelAdmin;
-
 	/** Session cookie and CSRF token. */
 	public record Session(String token, String csrfToken) {
 	}
 
+	/** A session and the number of IdP logouts of its user when it was logged in. */
+	private record Login(Session session, int logouts) {
+	}
+
+	/**
+	 * The sessions of the instance by user. A feature may end all IdP sessions of a user
+	 * (idp-roles.feature); a session logged in before that is logged in again, because it would
+	 * otherwise answer 401 once its IdP re-evaluation is due.
+	 */
+	private final Map<String, Login> logins = new java.util.HashMap<>();
+
 	private RepositoryInstance(OidcTestInstance instance, Session architect, Session viewer, Session metamodelAdmin) {
 		this.instance = instance;
-		this.architect = architect;
-		this.viewer = viewer;
-		this.metamodelAdmin = metamodelAdmin;
+		this.logins.put("dev-architect", new Login(architect, KeycloakAdmin.logouts("dev-architect")));
+		this.logins.put("dev-viewer", new Login(viewer, KeycloakAdmin.logouts("dev-viewer")));
+		this.logins.put("dev-metamodel-admin", new Login(metamodelAdmin, KeycloakAdmin.logouts("dev-metamodel-admin")));
+	}
+
+	private synchronized Session current(String username) {
+		Login login = this.logins.get(username);
+		int logouts = KeycloakAdmin.logouts(username);
+		if (login == null || login.logouts() != logouts) {
+			try {
+				login = new Login(session(this.instance, this.instance.login(username)), logouts);
+			}
+			catch (Exception ex) {
+				throw new IllegalStateException("login of " + username + " failed", ex);
+			}
+			this.logins.put(username, login);
+		}
+		return login.session();
 	}
 
 	public static RepositoryInstance start() throws Exception {
@@ -96,23 +117,21 @@ public final class RepositoryInstance implements AutoCloseable {
 		return raised.toArray(String[]::new);
 	}
 
-	private final Map<String, Session> sharedSessions = new java.util.HashMap<>();
-
 	public OidcTestInstance oidc() {
 		return this.instance;
 	}
 
 	public Session architect() {
-		return this.architect;
+		return current("dev-architect");
 	}
 
 	public Session viewer() {
-		return this.viewer;
+		return current("dev-viewer");
 	}
 
 	/** `dev-metamodel-admin`, holding `metamodel-admin` (metamodel:write). */
 	public Session metamodelAdmin() {
-		return this.metamodelAdmin;
+		return current("dev-metamodel-admin");
 	}
 
 	/**
@@ -120,12 +139,11 @@ public final class RepositoryInstance implements AutoCloseable {
 	 * features, so that the person is created only once.
 	 */
 	public synchronized Session sharedLogin(String username) throws Exception {
-		Session session = this.sharedSessions.get(username);
-		if (session == null) {
-			session = login(username);
-			this.sharedSessions.put(username, session);
+		Login login = this.logins.get(username);
+		if (login == null) {
+			this.instance.person(username, "active");
 		}
-		return session;
+		return current(username);
 	}
 
 	/** Logs in a user of the development realm as an active person; returns the session. */

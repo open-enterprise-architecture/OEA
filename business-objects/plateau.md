@@ -57,6 +57,7 @@ The plateau concept originates from TOGAF and ArchiMate and forms the basis for 
 | basis | enum | optional | | `[catalog, predecessor]`; required for `target` and `transition`, absent for `baseline` | What the solutions of the plateau build on (US-155) |
 | createdAt | datetime | required | | ISO 8601, UTC | Time of creation |
 | createdBy | reference | required | | target: person | Creating person |
+| blueprint | reference | optional | null | an active [reference-architecture](./reference-architecture.md) that was approved when chosen (V68, `blueprint_entity_id`); set, changed and cleared until the plateau is realized, kept by the go-live; the state `approved`, `not-approved`, `unknown` or `deleted` is derived when read | The blueprint the plateau instantiates; only the link is stored, the plateau shows the ABBs and patterns of the reference architecture as its target (change us-109-patterns-reference-architectures) |
 | version | integer | required | 1 | >= 1; raised by every change by one (ADR-052) | Version for optimistic locking: the `If-Match` of every write, also the `ETag` (V60); a go-live also raises the realized baseline and the plateaus that follow |
 
 ## Relationships
@@ -65,6 +66,7 @@ The plateau concept originates from TOGAF and ArchiMate and forms the basis for 
 |---|---|---|---|---|
 | isTargetOf | [solution](./solution.md) | 1:0..n | yes | Solutions that work toward this plateau |
 | succeeds | Plateau | 0..1:1 | yes | Predecessor plateau (for transition/target: the baseline from which work proceeds) |
+| instantiates | [reference-architecture](./reference-architecture.md) | 0..1:n | yes | The blueprint of the plateau (attribute `blueprint`) |
 
 ## Business Rules
 
@@ -107,3 +109,4 @@ TOGAF reference: "Plateau" in the migration layer (TOGAF 10, Part IV). ArchiMate
 | 0.2.0 | 2026-11-17 | Change us-084-plateaus | Attribute `basis`; plateau mode starts with the first baseline; BR-04 predecessor chain, BR-05 status and permission (V37) |
 | 0.3.0 | 2026-11-17 | Change us-086-plateau-go-live | BR-02: the go-live of the next plateau with its solutions; `retired` is the soft deletion of the entity (V38) |
 | 0.4.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Attribute `version` (V60, ADR-052) |
+| 0.5.0 | 2026-12-11 | Change us-109-patterns-reference-architectures | Attribute `blueprint`, relation `instantiates` (V68) |

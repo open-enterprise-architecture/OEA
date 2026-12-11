@@ -23,7 +23,7 @@ import org.springframework.web.context.request.NativeWebRequest;
 
 /**
  * The building block library of the Enterprise Continuum (SCR-034; US-107, US-108): the list and the
- * creation of ABBs and SBBs. The planned operations of the tag stay unimplemented and answer 501 (the
+ * creation of ABBs, SBBs, patterns and reference architectures (change us-109-patterns-reference-architectures). The planned operations of the tag stay unimplemented and answer 501 (the
  * defaults of the generated interface).
  */
 @RestController
@@ -42,10 +42,10 @@ public class ContinuumController implements EnterpriseContinuumApi {
 	}
 
 	@Override
-	public ResponseEntity<ContinuumBuildingBlockPage> listContinuumBuildingBlocks(String kind, String level, String q,
-			Integer pageSize, String cursor) {
+	public ResponseEntity<ContinuumBuildingBlockPage> listContinuumBuildingBlocks(String kind, Boolean approved,
+			String level, String q, Integer pageSize, String cursor) {
 		ContinuumLibrary.Page page = this.library.list(principal(), new ContinuumLibrary.Query(kind, level, q,
-				(pageSize != null) ? pageSize : 50, cursor));
+				(pageSize != null) ? pageSize : 50, cursor, Boolean.TRUE.equals(approved)));
 		return ResponseEntity.ok(new ContinuumBuildingBlockPage(page.items().stream().map(ContinuumController::item).toList(),
 				page.nextCursor()));
 	}
@@ -60,7 +60,8 @@ public class ContinuumController implements EnterpriseContinuumApi {
 		ContinuumLibrary.Created created = this.library.create(principal(),
 				new ContinuumLibrary.Create(request.getKind().getValue(), request.getName(), request.getDescription(),
 						properties, (request.getRefinesIds() != null) ? new java.util.ArrayList<>(request.getRefinesIds()) : null,
-						request.getImplementsIds(), AuditEvent.Agent.NONE));
+						request.getImplementsIds(), request.getRelatedIds(), request.getComposedOfIds(),
+						AuditEvent.Agent.NONE));
 		return ResponseEntity.status(HttpStatus.CREATED)
 			.body(new ContinuumBuildingBlockCreated(created.entityId(), created.version(), created.connectionIds()));
 	}
@@ -73,8 +74,11 @@ public class ContinuumController implements EnterpriseContinuumApi {
 				(item.level() != null) ? new ContinuumLevelValue(item.level().id(), item.level().value()) : null,
 				item.levelRestricted(), item.refines().stream().map(ContinuumController::ref).toList(),
 				item.refinesCount(), item.implementsList().stream().map(ContinuumController::ref).toList(),
-				item.implementsCount(), io.oea.api.EntityViewMapper.sourcePackage(item.sourcePackage()),
-				item.withoutAbbReference());
+				item.implementsCount(), item.related().stream().map(ContinuumController::ref).toList(),
+				item.relatedCount(), item.composedOfAbbs().stream().map(ContinuumController::ref).toList(),
+				item.composedOfAbbCount(), item.composedOfPatterns().stream().map(ContinuumController::ref).toList(),
+				item.composedOfPatternCount(), io.oea.api.EntityViewMapper.sourcePackage(item.sourcePackage()),
+				item.withoutAbbReference(), item.withoutComposition());
 		block.setGovernanceStatus(item.governanceStatus());
 		block.setGovernanceStatusRestricted(item.governanceStatusRestricted());
 		return block;

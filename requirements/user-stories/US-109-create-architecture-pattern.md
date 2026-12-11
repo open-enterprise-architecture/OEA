@@ -2,8 +2,8 @@
 
 **ID**: US-109
 **Story Points**: 3
-**Status**: backlog
-**Sprint**: unassigned
+**Status**: done
+**Sprint**: S20
 
 ## Story
 
@@ -34,6 +34,6 @@ As Kurt – Lead Enterprise Architect, I want to create `ArchitecturePattern` en
 
 ## Definition of Done
 
-- [ ] AC1–AC3 fulfilled
-- [ ] Tests present
+- [x] AC1–AC3 fulfilled (change `us-109-patterns-reference-architectures`)
+- [x] Tests present
 - [ ] Code review; linter green; entered in trace matrix

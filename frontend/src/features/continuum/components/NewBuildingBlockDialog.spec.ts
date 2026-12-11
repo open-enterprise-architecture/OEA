@@ -226,6 +226,148 @@ describe('the form "New building block"', () => {
   })
 })
 
+describe('the form "New building block" for patterns and reference architectures', () => {
+  async function chooseKind(wrapper: VueWrapper, kind: 'pattern' | 'referenceArchitecture') {
+    await (wrapper.findAllComponents(USelect)[0] as unknown as VueWrapper).setValue(kind)
+    await flushPromises()
+    await flushPromises()
+  }
+
+  it('offers the four kinds and only three while the pattern part is unset', async () => {
+    const { wrapper } = await dialog()
+    const kinds = ((wrapper.findAllComponents(USelect)[0]!.props() as unknown as { items: unknown }).items as { value: string }[]).map((item) => item.value)
+    expect(kinds).toEqual(['abb', 'sbb', 'pattern', 'referenceArchitecture'])
+    const model = { ...continuumModel(), pattern: { metatypeId: null, metatypeName: null } }
+    const fetchFn = continuumApi({})
+    const without = mount(NewBuildingBlockDialog, { props: { model, fetchFn }, global: { plugins: [ui] }, attachTo: document.body })
+    mounted.push(without)
+    await flushPromises()
+    expect(((without.findAllComponents(USelect)[0]!.props() as unknown as { items: unknown }).items as { value: string }[]).map((item) => item.value)).toEqual(['abb', 'sbb', 'referenceArchitecture'])
+  })
+
+  it('offers the problem as a required field and the related patterns for a pattern', async () => {
+    const { wrapper } = await dialog()
+    await chooseKind(wrapper, 'pattern')
+    expect(byId('block-property-Pattern Problem')!.innerHTML.includes("after:content-['*']")).toBe(true)
+    expect(byId('block-property-Pattern Solution')!.innerHTML.includes("after:content-['*']")).toBe(false)
+    expect(byId('block-related')).not.toBeNull()
+    expect(byId('block-composed')).toBeNull()
+    expect(byId('block-refines')).toBeNull()
+  })
+
+  it('sends a pattern with the related patterns in the order chosen and searches patterns', async () => {
+    const { wrapper, recorded } = await dialog()
+    await chooseKind(wrapper, 'pattern')
+    expect(recorded.some((request) => request.path.includes('kind=pattern'))).toBe(true)
+    await type('block-name', 'Saga')
+    await (wrapper.findAll('textarea')[0] ?? { setValue: async () => undefined }).setValue('A problem')
+    await menuOf(wrapper).vm.$emit('update:modelValue', ['606', '605'])
+    await flushPromises()
+    byId('block-save')!.click()
+    await flushPromises()
+    expect(posts(recorded)[0]).toMatchObject({ kind: 'pattern', name: 'Saga', relatedIds: [606, 605] })
+  })
+
+  it('shows "Pattern Problem is a mandatory field." at "Problem" and keeps the input for PROBLEM_REQUIRED', async () => {
+    const { wrapper } = await dialog()
+    await chooseKind(wrapper, 'pattern')
+    await type('block-name', 'API Gateway')
+    byId('block-save')!.click()
+    await flushPromises()
+    expect(wrapper.emitted('created')).toBeUndefined()
+    expect(byId('block-property-Pattern Problem')!.textContent).toContain('Pattern Problem is a mandatory field.')
+    expect((byId('block-name') as HTMLInputElement).value).toBe('API Gateway')
+  })
+
+  it.each([
+    { count: 50, refused: false },
+    { count: 51, refused: true },
+  ])('takes 50 related patterns and refuses a 51st with a message ($count)', async ({ count, refused }) => {
+    const { wrapper } = await dialog()
+    await chooseKind(wrapper, 'pattern')
+    const menu = menuOf(wrapper)
+    await menu.vm.$emit('update:modelValue', Array.from({ length: count }, (_, index) => String(2000 + index)))
+    await flushPromises()
+    expect(byId('block-too-many-related') !== null).toBe(refused)
+    expect(((menu.props() as { modelValue: string[] }).modelValue).length).toBe(refused ? 0 : 50)
+    if (refused) expect(byId('block-too-many-related')!.textContent).toContain('At most 50 patterns')
+  })
+
+  it.each([
+    { count: 100, refused: false },
+    { count: 101, refused: true },
+  ])('takes 100 composed entries and refuses a 101st with a message ($count)', async ({ count, refused }) => {
+    const { wrapper } = await dialog()
+    await chooseKind(wrapper, 'referenceArchitecture')
+    const menu = menuOf(wrapper)
+    await menu.vm.$emit('update:modelValue', Array.from({ length: count }, (_, index) => String(3000 + index)))
+    await flushPromises()
+    expect(byId('block-too-many-composed') !== null).toBe(refused)
+    expect(((menu.props() as { modelValue: string[] }).modelValue).length).toBe(refused ? 0 : 100)
+  })
+
+  it('searches ABBs and patterns for the composition and merges them by name', async () => {
+    const { wrapper, recorded } = await dialog()
+    await chooseKind(wrapper, 'referenceArchitecture')
+    const searches = recorded.filter((request) => request.path.includes('/continuum/building-blocks') && request.path.includes('kind=')).map((request) => request.path)
+    expect(searches.some((path) => path.includes('kind=abb'))).toBe(true)
+    expect(searches.some((path) => path.includes('kind=pattern'))).toBe(true)
+    const names = ((menuOf(wrapper).props() as unknown as { items: unknown }).items as { label: string }[]).map((item) => item.label)
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)))
+  })
+
+  it('shows the warning without composition, takes it away with one pattern and still sends the request', async () => {
+    const { wrapper, recorded } = await dialog()
+    await chooseKind(wrapper, 'referenceArchitecture')
+    expect(byId('block-without-composition')!.textContent).toContain('Reference architecture without ABBs and patterns is an empty blueprint')
+    await type('block-name', 'Draft Platform 2')
+    await fillAbb(wrapper, 'organization')
+    expect(byId('block-save')!.hasAttribute('disabled')).toBe(false)
+    byId('block-save')!.click()
+    await flushPromises()
+    expect(posts(recorded)[0]).toMatchObject({ kind: 'referenceArchitecture', name: 'Draft Platform 2' })
+    expect(posts(recorded)[0]).not.toHaveProperty('composedOfIds')
+    await menuOf(wrapper).vm.$emit('update:modelValue', ['605'])
+    await flushPromises()
+    expect(byId('block-without-composition')).toBeNull()
+  })
+
+  it('sends the composition in the order chosen', async () => {
+    const { wrapper, recorded } = await dialog()
+    await chooseKind(wrapper, 'referenceArchitecture')
+    await type('block-name', 'Composed Platform')
+    await fillAbb(wrapper, 'organization')
+    await menuOf(wrapper).vm.$emit('update:modelValue', ['605', '601'])
+    await flushPromises()
+    byId('block-save')!.click()
+    await flushPromises()
+    expect(posts(recorded)[0]).toMatchObject({ composedOfIds: [605, 601] })
+  })
+
+  it('marks the first chosen entry for a 422 at composedOfIds[0]', async () => {
+    const { wrapper } = await dialog()
+    await chooseKind(wrapper, 'referenceArchitecture')
+    await type('block-name', 'Broken Platform')
+    await fillAbb(wrapper, 'organization')
+    await menuOf(wrapper).vm.$emit('update:modelValue', ['99999', '601'])
+    await flushPromises()
+    byId('block-save')!.click()
+    await flushPromises()
+    expect(wrapper.emitted('created')).toBeUndefined()
+    expect(byId('block-composed')!.closest('[class]')!.parentElement!.textContent).toContain('No active ABB or pattern has this ID.')
+  })
+
+  it('marks "Industry" required for a reference architecture on the industry level', async () => {
+    const { wrapper } = await dialog()
+    await chooseKind(wrapper, 'referenceArchitecture')
+    const star = () => byId('block-property-Industry')!.innerHTML.includes("after:content-['*']")
+    expect(star()).toBe(false)
+    await propertySelect(wrapper, 'Continuum Level').setValue('industry')
+    await flushPromises()
+    expect(star()).toBe(true)
+  })
+})
+
 describe('the library page and the form', () => {
   it('opens the form for a writer, closes it after 201 and shows the new card in its column', async () => {
     session.me = ME_LIBRARY_WRITER as never

@@ -41,6 +41,8 @@ public class PlateauGoLive {
 
 	private final PlateauStore plateaus;
 
+	private final PlateauBlueprints blueprints;
+
 	private final GoLiveStore solutions;
 
 	private final SolutionGoLive goLive;
@@ -51,9 +53,10 @@ public class PlateauGoLive {
 
 	private final Clock clock;
 
-	PlateauGoLive(PlateauStore plateaus, GoLiveStore solutions, SolutionGoLive goLive, Versions versions,
-			AuditWriter audit, Clock clock) {
+	PlateauGoLive(PlateauStore plateaus, PlateauBlueprints blueprints, GoLiveStore solutions, SolutionGoLive goLive,
+			Versions versions, AuditWriter audit, Clock clock) {
 		this.plateaus = plateaus;
+		this.blueprints = blueprints;
 		this.versions = versions;
 		this.solutions = solutions;
 		this.goLive = goLive;
@@ -180,8 +183,10 @@ public class PlateauGoLive {
 					AuditEvent.Outcome.SUCCESS, AuditEvent.Source.API, Sessions.actor(principal), "plateau",
 					follower.toString(), Map.of("name", row.name(), "fields", List.of("succeeds"))));
 		}
-		return new Result(Plateaus.Plateau.of(this.plateaus.find(plateauId).orElseThrow()),
-				Plateaus.Plateau.of(this.plateaus.find(baseline.id()).orElseThrow()), results);
+		PlateauRow live = this.plateaus.find(plateauId).orElseThrow();
+		PlateauRow realized = this.plateaus.find(baseline.id()).orElseThrow();
+		return new Result(Plateaus.Plateau.of(live, this.blueprints.of(principal, live)),
+				Plateaus.Plateau.of(realized, this.blueprints.of(principal, realized)), results);
 	}
 
 	/** The baseline the plateau succeeds; the plateau must be a target or transition plateau after it. */

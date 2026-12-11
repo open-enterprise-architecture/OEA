@@ -13,7 +13,8 @@ import {
 import { label, labelKeys } from '../../../i18n/labels'
 import { rejectionMessage } from '../state/messages'
 
-// "Continuum model" of SCR-030 (US-107, US-108; design D8 of us-107-continuum-building-blocks): which entity types play the
+// "Continuum model" of SCR-030 (US-107 to US-110; design D8 of us-107-continuum-building-blocks, D2 of us-109-patterns-reference-architectures:
+// eighteen parts in three groups): which entity types play the
 // ABB and the SBB, which connection types play refines, implements, instance-of and conforms-to, which properties play the
 // continuum level, the industry and the SBB governance status, and which values mean the industry level and prohibited.
 // Everyone who reads the metamodel sees it; holders of metamodel:write change it with the version they read (a locked
@@ -38,7 +39,18 @@ const saving = ref(false)
 const stale = ref(false)
 
 /** The property part a value part belongs to. */
-const PROPERTY_OF: Partial<Record<ContinuumPart, ContinuumPart>> = { industryLevel: 'continuumLevel', prohibitedStatus: 'governanceStatus' }
+const PROPERTY_OF: Partial<Record<ContinuumPart, ContinuumPart>> = {
+  industryLevel: 'continuumLevel',
+  prohibitedStatus: 'governanceStatus',
+  approvedStatus: 'architectureGovernanceStatus',
+}
+
+/** The parts in the groups of the section: building blocks and connections, patterns and reference architectures, governance. */
+const GROUPS: { key: 'buildingBlocks' | 'patterns' | 'governance'; parts: ContinuumPart[] }[] = [
+  { key: 'buildingBlocks', parts: ['abb', 'sbb', 'refines', 'implements', 'instanceOf', 'conformsTo', 'continuumLevel', 'industryLevel', 'industry'] },
+  { key: 'patterns', parts: ['pattern', 'referenceArchitecture', 'composedOf', 'relatedTo', 'problem'] },
+  { key: 'governance', parts: ['governanceStatus', 'prohibitedStatus', 'architectureGovernanceStatus', 'approvedStatus'] },
+]
 
 function items(part: ContinuumPart) {
   const kind = CONTINUUM_PARTS.find((entry) => entry.part === part)!.kind
@@ -115,6 +127,13 @@ watch(
   },
 )
 
+watch(
+  () => chosen.value.architectureGovernanceStatus,
+  () => {
+    if (!items('approvedStatus').some((item) => item.value === chosen.value.approvedStatus)) chosen.value.approvedStatus = NONE
+  },
+)
+
 const unchanged = computed(() => !model.value || CONTINUUM_PARTS.every(({ part }) => (partId(model.value!, part) ?? NONE) === chosen.value[part]))
 
 async function save() {
@@ -161,18 +180,24 @@ onMounted(load)
     </UAlert>
     <UAlert v-if="failure" data-testid="continuum-failure" color="error" variant="subtle" :description="failure" />
     <UAlert v-if="notice" data-testid="continuum-notice" color="success" variant="subtle" :description="notice" />
-    <div v-if="model" class="grid gap-3 sm:grid-cols-2">
-      <UFormField
-        v-for="{ part } in CONTINUUM_PARTS"
-        :key="part"
-        :label="t(`metamodel.continuum.part.${part}`)"
-        :error="invalid.includes(part) ? t('metamodel.continuum.partInvalid') : undefined"
-        :data-testid="`continuum-part-${part}`"
-      >
-        <USelect v-if="canWrite" v-model="chosen[part]" :items="items(part)" class="w-full" :data-testid="`continuum-select-${part}`" />
-        <p v-else class="text-sm" :data-testid="`continuum-value-${part}`">{{ shown(part) }}</p>
-      </UFormField>
-    </div>
+    <template v-if="model">
+      <fieldset v-for="group in GROUPS" :key="group.key" class="flex flex-col gap-2" :data-testid="`continuum-group-${group.key}`">
+        <legend class="text-sm font-medium text-highlighted">{{ t(`metamodel.continuum.groups.${group.key}`) }}</legend>
+        <p v-if="group.key === 'governance'" class="text-sm text-muted" data-testid="continuum-approved-hint">{{ t('metamodel.continuum.approvedHint') }}</p>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <UFormField
+            v-for="part in group.parts"
+            :key="part"
+            :label="t(`metamodel.continuum.part.${part}`)"
+            :error="invalid.includes(part) ? t('metamodel.continuum.partInvalid') : undefined"
+            :data-testid="`continuum-part-${part}`"
+          >
+            <USelect v-if="canWrite" v-model="chosen[part]" :items="items(part)" class="w-full" :data-testid="`continuum-select-${part}`" />
+            <p v-else class="text-sm" :data-testid="`continuum-value-${part}`">{{ shown(part) }}</p>
+          </UFormField>
+        </div>
+      </fieldset>
+    </template>
     <div v-if="canWrite && model" class="flex justify-end">
       <UButton :loading="saving" :disabled="unchanged" :label="t('metamodel.continuum.save')" data-testid="continuum-save" @click="save" />
     </div>
