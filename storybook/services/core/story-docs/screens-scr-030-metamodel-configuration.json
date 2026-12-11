@@ -172,6 +172,12 @@
           "name": "Continuum Model Patterns",
           "description": "The seven parts of patterns and reference architectures in the groups \"Patterns and reference architectures\" and \"Governance\", with the hint on blueprints (us-109-patterns-reference-architectures).",
           "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-030-metamodel-configuration--continuum-model-deprecated": {
+          "id": "screens-scr-030-metamodel-configuration--continuum-model-deprecated",
+          "name": "Continuum Model Deprecated",
+          "description": "The select \"Value of a deprecated SBB\" below the prohibited value in the group \"Governance\" (us-118-abb-coverage D5, US-119).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
         }
       }
     }

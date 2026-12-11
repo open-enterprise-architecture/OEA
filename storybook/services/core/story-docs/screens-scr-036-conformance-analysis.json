@@ -1,0 +1,48 @@
+{
+  "components": {
+    "screens-scr-036-conformance-analysis": {
+      "id": "screens-scr-036-conformance-analysis",
+      "name": "ContinuumAnalysisPage",
+      "path": "./src/screens/SCR-036-conformance-analysis.stories.ts",
+      "stories": {
+        "screens-scr-036-conformance-analysis--default": {
+          "id": "screens-scr-036-conformance-analysis--default",
+          "name": "Default",
+          "description": "Five approved ABBs, two without coverage: the gap rate 40%, the table with \"Gap\" and \"Covered\", and the drift of four entities.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-036-conformance-analysis--empty": {
+          "id": "screens-scr-036-conformance-analysis--empty",
+          "name": "Empty",
+          "description": "No ABB exists: the text and \"Open library\".",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-036-conformance-analysis--incomplete-model": {
+          "id": "screens-scr-036-conformance-analysis--incomplete-model",
+          "name": "Incomplete Model",
+          "description": "The approved value of the continuum model is unset: the notice names the missing part and links to SCR-030 for an administrator.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-036-conformance-analysis--plateau-scope": {
+          "id": "screens-scr-036-conformance-analysis--plateau-scope",
+          "name": "Plateau Scope",
+          "description": "The scope \"Target 2027\": a solution of the plateau retires the only conforming entity of \"Identity Provider\", which becomes a gap.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-036-conformance-analysis--detail-open": {
+          "id": "screens-scr-036-conformance-analysis--detail-open",
+          "name": "Detail Open",
+          "description": "\"Show coverage\" on \"Enterprise IAM\": the implementing SBBs, the conforming entities and the entities via SBB as links.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-036-conformance-analysis--drift-filtered": {
+          "id": "screens-scr-036-conformance-analysis--drift-filtered",
+          "name": "Drift Filtered",
+          "description": "The figure \"Entities with prohibited products\" chosen: only the entities that use a prohibited product.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

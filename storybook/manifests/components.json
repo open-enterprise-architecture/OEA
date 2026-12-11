@@ -191,6 +191,16 @@
         "$ref": "../services/core/story-docs/screens-scr-034-enterprise-continuum.json#/components/screens-scr-034-enterprise-continuum"
       }
     },
+    "screens-scr-036-conformance-analysis": {
+      "id": "screens-scr-036-conformance-analysis",
+      "name": "ContinuumAnalysisPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-036-conformance-analysis.json#/components/screens-scr-036-conformance-analysis"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-036-conformance-analysis.json#/components/screens-scr-036-conformance-analysis"
+      }
+    },
     "screens-scr-038-system-settings": {
       "id": "screens-scr-038-system-settings",
       "name": "SystemSettingsPage",
