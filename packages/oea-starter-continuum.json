@@ -2,10 +2,10 @@
   "formatVersion": "1.0",
   "exportedAt": "2026-12-11T00:00:00Z",
   "packageId": "oea-starter-continuum",
-  "packageVersion": "1.1.0",
+  "packageVersion": "1.2.0",
   "publisher": "OEA",
   "name": "Enterprise Continuum building blocks",
-  "description": "Architecture Building Blocks, Solution Building Blocks, Architecture Patterns and Reference Architectures as element types with continuum level, industry, maturity, governance status and the problem, solution, context and consequences of a pattern, and the connections Refines (ABB to ABB), Implements (SBB to ABB), Instance Of (any element to an SBB), Conforms To (any element to an ABB), Composed Of (reference architecture to ABBs and patterns) and Related To (pattern to pattern), the viewpoint \"Enterprise Continuum\" and the continuum model. Types only, no building block entities.",
+  "description": "Architecture Building Blocks, Solution Building Blocks, Architecture Patterns and Reference Architectures as element types with continuum level, industry, maturity, governance status and the problem, solution, context and consequences of a pattern, and the connections Refines (ABB to ABB), Implements (SBB to ABB), Instance Of (any element to an SBB), Conforms To (any element to an ABB), Composed Of (reference architecture to ABBs and patterns) and Related To (pattern to pattern), the viewpoint \"Enterprise Continuum\" and the continuum model with the approved, prohibited and deprecated values the conformance analysis (ABB coverage and standards drift) reads. Types only, no building block entities.",
   "propertyCategories": [
     {
       "id": "fde12161-4cf8-5635-8c41-05ff7269aeed",
@@ -731,7 +731,8 @@
     "relatedTo": "587db23f-6acc-5765-815a-5dcdf0f06ae5",
     "problem": "c4094970-8191-50fb-875e-1f879bbcc66e",
     "architectureGovernanceStatus": "2fbcc34e-1cc3-59a0-a4a6-f00cc6e4711b",
-    "approvedStatus": "29888712-fe44-57d8-aec5-03326fbd995a"
+    "approvedStatus": "29888712-fe44-57d8-aec5-03326fbd995a",
+    "deprecatedStatus": "33d3d5cf-c695-5602-aaa4-ffaaa48f73b6"
   },
   "i18nBundles": {
     "en": {

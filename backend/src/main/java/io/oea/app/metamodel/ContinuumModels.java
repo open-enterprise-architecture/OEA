@@ -26,8 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
  * metatypes play ABB, SBB, pattern, reference architecture, refines, implements, instance-of,
  * conforms-to, composed-of and related-to, which properties play the continuum level, the industry,
  * the SBB governance status, the problem of a pattern and the architecture governance status, and
- * which values mean the industry level, prohibited and approved (change
- * us-109-patterns-reference-architectures D2: eighteen parts). A metamodel administrator sets the parts with {@code If-Match}; a
+ * which values mean the industry level, prohibited, deprecated and approved (changes
+ * us-109-patterns-reference-architectures D2 and us-118-abb-coverage D5: nineteen parts). A metamodel administrator sets the parts with {@code If-Match}; a
  * package import fills the parts that are unset. The permissions are checked from the contract;
  * the metamodel lock mode applies to the write.
  */
@@ -54,7 +54,7 @@ public class ContinuumModels {
 		COMPOSED_OF("composedOf", Kind.CONNECTION_METATYPE), RELATED_TO("relatedTo", Kind.CONNECTION_METATYPE),
 		PROBLEM("problem", Kind.TEXT_PROPERTY),
 		ARCHITECTURE_GOVERNANCE_STATUS("architectureGovernanceStatus", Kind.ENUM_PROPERTY),
-		APPROVED_STATUS("approvedStatus", Kind.ENUM_VALUE);
+		APPROVED_STATUS("approvedStatus", Kind.ENUM_VALUE), DEPRECATED_STATUS("deprecatedStatus", Kind.ENUM_VALUE);
 
 		private final String field;
 
@@ -79,7 +79,7 @@ public class ContinuumModels {
 		public Part property() {
 			return switch (this) {
 				case INDUSTRY_LEVEL -> CONTINUUM_LEVEL;
-				case PROHIBITED_STATUS -> GOVERNANCE_STATUS;
+				case PROHIBITED_STATUS, DEPRECATED_STATUS -> GOVERNANCE_STATUS;
 				case APPROVED_STATUS -> ARCHITECTURE_GOVERNANCE_STATUS;
 				default -> null;
 			};
@@ -106,6 +106,7 @@ public class ContinuumModels {
 				case PROBLEM -> parts.problem();
 				case ARCHITECTURE_GOVERNANCE_STATUS -> parts.architectureGovernanceStatus();
 				case APPROVED_STATUS -> parts.approvedStatus();
+				case DEPRECATED_STATUS -> parts.deprecatedStatus();
 			};
 		}
 
@@ -140,14 +141,14 @@ public class ContinuumModels {
 	public record Parts(UUID abb, UUID sbb, UUID refines, UUID implementsType, UUID instanceOf, UUID conformsTo,
 			UUID continuumLevel, UUID industryLevel, UUID industry, UUID governanceStatus, UUID prohibitedStatus,
 			UUID pattern, UUID referenceArchitecture, UUID composedOf, UUID relatedTo, UUID problem,
-			UUID architectureGovernanceStatus, UUID approvedStatus) {
+			UUID architectureGovernanceStatus, UUID approvedStatus, UUID deprecatedStatus) {
 
 		static Parts of(ContinuumModelStore.Parts parts) {
 			return new Parts(parts.abb(), parts.sbb(), parts.refines(), parts.implementsType(), parts.instanceOf(),
 					parts.conformsTo(), parts.continuumLevel(), parts.industryLevel(), parts.industry(),
 					parts.governanceStatus(), parts.prohibitedStatus(), parts.pattern(), parts.referenceArchitecture(),
 					parts.composedOf(), parts.relatedTo(), parts.problem(), parts.architectureGovernanceStatus(),
-					parts.approvedStatus());
+					parts.approvedStatus(), parts.deprecatedStatus());
 		}
 
 		ContinuumModelStore.Parts toStore() {
@@ -155,7 +156,7 @@ public class ContinuumModels {
 					this.instanceOf, this.conformsTo, this.continuumLevel, this.industryLevel, this.industry,
 					this.governanceStatus, this.prohibitedStatus, this.pattern, this.referenceArchitecture,
 					this.composedOf, this.relatedTo, this.problem, this.architectureGovernanceStatus,
-					this.approvedStatus);
+					this.approvedStatus, this.deprecatedStatus);
 		}
 
 		/** The parts with the given part replaced. */
@@ -166,7 +167,7 @@ public class ContinuumModels {
 			}
 			return new Parts(values[0], values[1], values[2], values[3], values[4], values[5], values[6], values[7],
 					values[8], values[9], values[10], values[11], values[12], values[13], values[14], values[15],
-					values[16], values[17]);
+					values[16], values[17], values[18]);
 		}
 
 	}
@@ -175,14 +176,15 @@ public class ContinuumModels {
 	public record Names(String abb, String sbb, String refines, String implementsType, String instanceOf,
 			String conformsTo, String continuumLevel, String industryLevel, String industry, String governanceStatus,
 			String prohibitedStatus, String pattern, String referenceArchitecture, String composedOf,
-			String relatedTo, String problem, String architectureGovernanceStatus, String approvedStatus) {
+			String relatedTo, String problem, String architectureGovernanceStatus, String approvedStatus,
+			String deprecatedStatus) {
 
 		static Names of(ContinuumModelStore.Names names) {
 			return new Names(names.abb(), names.sbb(), names.refines(), names.implementsType(), names.instanceOf(),
 					names.conformsTo(), names.continuumLevel(), names.industryLevel(), names.industry(),
 					names.governanceStatus(), names.prohibitedStatus(), names.pattern(), names.referenceArchitecture(),
 					names.composedOf(), names.relatedTo(), names.problem(), names.architectureGovernanceStatus(),
-					names.approvedStatus());
+					names.approvedStatus(), names.deprecatedStatus());
 		}
 
 	}
@@ -263,6 +265,10 @@ public class ContinuumModels {
 				continue;
 			}
 			UUID property = part.property().of(merged);
+			if (part == Part.DEPRECATED_STATUS && part.of(fromPackage).equals(merged.prohibitedStatus())) {
+				// the deprecated value must differ from the prohibited one the organization set
+				continue;
+			}
 			if (property != null && this.properties.enumValue(part.of(fromPackage), property).isPresent()) {
 				merged = merged.with(part, part.of(fromPackage));
 				filled.add(part);
@@ -316,6 +322,10 @@ public class ContinuumModels {
 					}
 				}
 			}
+		}
+		if (requested.deprecatedStatus() != null && requested.deprecatedStatus().equals(requested.prohibitedStatus())) {
+			throw MetamodelChangeException.invalid(Part.DEPRECATED_STATUS.field(),
+					"The deprecated and the prohibited value must differ.");
 		}
 		// four distinct element metatypes; a repeated one is named at the later part in this order
 		Part[] elements = { Part.ABB, Part.SBB, Part.PATTERN, Part.REFERENCE_ARCHITECTURE };

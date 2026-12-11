@@ -1,8 +1,10 @@
 package io.oea.app.solution;
 
+import io.oea.app.continuum.AnalysisScopes;
 import io.oea.app.entity.ContinuumNotices;
 import io.oea.app.metamodel.PropertyAccess;
 import io.oea.app.security.OeaPrincipal;
+import io.oea.core.continuum.ContinuumAnalysisStore;
 import io.oea.core.continuum.ContinuumStore;
 import io.oea.core.continuum.ContinuumStore.BlueprintRow;
 import io.oea.core.metamodel.ContinuumModelStore;
@@ -58,8 +60,14 @@ public class PlateauBlueprints {
 
 	private final PlateauStore plateaus;
 
+	private final AnalysisScopes scopes;
+
+	private final ContinuumAnalysisStore analysis;
+
 	PlateauBlueprints(ContinuumModelStore model, ContinuumStore store, MetatypeStore metatypes, PropertyAccess access,
-			PlateauStore plateaus) {
+			PlateauStore plateaus, AnalysisScopes scopes, ContinuumAnalysisStore analysis) {
+		this.scopes = scopes;
+		this.analysis = analysis;
 		this.model = model;
 		this.store = store;
 		this.metatypes = metatypes;
@@ -71,8 +79,16 @@ public class PlateauBlueprints {
 	public record Blueprint(int entityId, String name, String state) {
 	}
 
-	/** The target of a plateau: the blueprint and the ABBs and patterns it is composed of. */
-	public record Target(Blueprint blueprint, List<Ref> abbs, List<Ref> patterns, int abbCount, int patternCount) {
+	/**
+	 * The target of a plateau: the blueprint and the ABBs and patterns it is composed of; {@code coveredAbbCount}
+	 * counts the covered ABBs among all composed ones, {@code null} for a realized plateau.
+	 */
+	public record Target(Blueprint blueprint, List<TargetAbb> abbs, List<Ref> patterns, int abbCount,
+			int patternCount, Integer coveredAbbCount) {
+	}
+
+	/** A target ABB with its coverage in the plateau ({@code null} for a realized plateau). */
+	public record TargetAbb(int entityId, String name, Boolean covered) {
 	}
 
 	/** An ABB or pattern of the target by ID and name. */
@@ -172,21 +188,38 @@ public class PlateauBlueprints {
 		PlateauRow plateau = this.plateaus.find(plateauId)
 			.orElseThrow(() -> new NoSuchElementException("plateau " + plateauId));
 		Blueprint blueprint = of(principal, plateau);
+		boolean realized = "realized".equals(plateau.status());
 		if (blueprint == null || DELETED.equals(blueprint.state())) {
-			return new Target(blueprint, List.of(), List.of(), 0, 0);
+			return new Target(blueprint, List.of(), List.of(), 0, 0, realized ? null : 0);
 		}
 		ContinuumModelStore.Parts parts = this.model.get().parts();
 		Map<UUID, UUID> bases = this.metatypes.bases();
 		Set<UUID> composedOf = ContinuumNotices.family(parts.composedOf(), bases);
 		int id = blueprint.entityId();
+		// all composed ABBs, so that the covered number counts the ones beyond the listed 200 too
 		ContinuumStore.Related abbs = this.store
-			.related(List.of(id), composedOf, ContinuumNotices.family(parts.abb(), bases), false, LISTED_TARGET)
+			.related(List.of(id), composedOf, ContinuumNotices.family(parts.abb(), bases), false, Integer.MAX_VALUE)
 			.get(id);
 		ContinuumStore.Related patterns = this.store
 			.related(List.of(id), composedOf, ContinuumNotices.family(parts.pattern(), bases), false, LISTED_TARGET)
 			.get(id);
-		return new Target(blueprint, refs(abbs), refs(patterns), (abbs != null) ? abbs.count() : 0,
-				(patterns != null) ? patterns.count() : 0);
+		List<ContinuumStore.Ref> all = (abbs != null) ? abbs.items() : List.of();
+		Set<Integer> covered = Set.of();
+		if (!realized && !all.isEmpty()) {
+			// the coverage in the content of the plateau (design D8 of us-118-abb-coverage): one scope, one aggregate
+			AnalysisScopes.Scope scope = this.scopes.forPlateau(plateau);
+			covered = this.analysis.covered(all.stream().map(ContinuumStore.Ref::entityId).toList(),
+					ContinuumNotices.family(parts.conformsTo(), bases),
+					ContinuumNotices.family(parts.implementsType(), bases),
+					ContinuumNotices.family(parts.instanceOf(), bases), scope.retired());
+		}
+		Set<Integer> coveredIds = covered;
+		List<TargetAbb> listed = all.stream()
+			.limit(LISTED_TARGET)
+			.map((ref) -> new TargetAbb(ref.entityId(), ref.name(), realized ? null : coveredIds.contains(ref.entityId())))
+			.toList();
+		return new Target(blueprint, listed, refs(patterns), all.size(), (patterns != null) ? patterns.count() : 0,
+				realized ? null : covered.size());
 	}
 
 	private static List<Ref> refs(ContinuumStore.Related related) {

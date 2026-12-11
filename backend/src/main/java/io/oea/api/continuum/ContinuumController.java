@@ -5,15 +5,30 @@ import io.oea.api.generated.model.ContinuumBuildingBlock;
 import io.oea.api.generated.model.ContinuumBuildingBlockCreate;
 import io.oea.api.generated.model.ContinuumBuildingBlockCreated;
 import io.oea.api.generated.model.ContinuumBuildingBlockPage;
+import io.oea.api.generated.model.ContinuumAnalysisPlateau;
+import io.oea.api.generated.model.ContinuumAnalysisPlateauList;
+import io.oea.api.generated.model.ContinuumAnalysisScope;
 import io.oea.api.generated.model.ContinuumBuildingBlockRef;
+import io.oea.api.generated.model.ContinuumCoverage;
+import io.oea.api.generated.model.ContinuumCoverageDetail;
+import io.oea.api.generated.model.ContinuumCoverageEntity;
+import io.oea.api.generated.model.ContinuumCoverageRow;
+import io.oea.api.generated.model.ContinuumCoverageSbb;
+import io.oea.api.generated.model.ContinuumDrift;
+import io.oea.api.generated.model.ContinuumDriftEntry;
+import io.oea.api.generated.model.ContinuumDriftProduct;
+import io.oea.api.generated.model.ContinuumModelPartName;
 import io.oea.api.generated.model.ContinuumLevelValue;
 import io.oea.api.generated.model.MetatypeSummary;
+import io.oea.app.continuum.ContinuumAnalysis;
 import io.oea.app.continuum.ContinuumLibrary;
 import io.oea.app.entity.EntityInput;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.audit.AuditEvent;
 import io.oea.config.security.OeaAuthentication;
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -31,8 +46,11 @@ public class ContinuumController implements EnterpriseContinuumApi {
 
 	private final ContinuumLibrary library;
 
-	public ContinuumController(ContinuumLibrary library) {
+	private final ContinuumAnalysis analysis;
+
+	public ContinuumController(ContinuumLibrary library, ContinuumAnalysis analysis) {
 		this.library = library;
+		this.analysis = analysis;
 	}
 
 	/** Every interface declares this default; no example responses are rendered. */
@@ -64,6 +82,101 @@ public class ContinuumController implements EnterpriseContinuumApi {
 						AuditEvent.Agent.NONE));
 		return ResponseEntity.status(HttpStatus.CREATED)
 			.body(new ContinuumBuildingBlockCreated(created.entityId(), created.version(), created.connectionIds()));
+	}
+
+	@Override
+	public ResponseEntity<ContinuumAnalysisPlateauList> listContinuumAnalysisPlateaus() {
+		return ResponseEntity.ok(new ContinuumAnalysisPlateauList(this.analysis.plateaus()
+			.stream()
+			.map((plateau) -> new ContinuumAnalysisPlateau(plateau.id(), plateau.name(),
+					ContinuumAnalysisPlateau.StatusEnum.fromValue(plateau.status())))
+			.toList()));
+	}
+
+	@Override
+	public ResponseEntity<ContinuumCoverage> getContinuumCoverage(UUID plateauId, UUID solutionId, String coverage,
+			String q, String sort, Integer pageSize, String cursor) {
+		ContinuumAnalysis.Coverage result = this.analysis.coverage(principal(),
+				new ContinuumAnalysis.CoverageQuery(plateauId, solutionId, coverage, q, sort, pageSize, cursor));
+		return ResponseEntity.ok(new ContinuumCoverage(scope(result.scope()), parts(result.missingParts()),
+				result.abbCount(), result.approvedAbbCount(), result.uncoveredAbbCount(),
+				(result.gapRate() != null) ? BigDecimal.valueOf(result.gapRate()) : null,
+				result.items().stream().map(ContinuumController::row).toList(), result.nextCursor()));
+	}
+
+	@Override
+	public ResponseEntity<ContinuumCoverageDetail> getContinuumCoverageDetail(Integer id, UUID plateauId,
+			UUID solutionId) {
+		ContinuumAnalysis.Detail detail = this.analysis.coverageDetail(principal(), id, plateauId, solutionId);
+		return ResponseEntity.ok(new ContinuumCoverageDetail(ref(detail.abb()),
+				metatype(detail.metatypeId(), detail.metatypeName(), detail.metatypeAbbreviation()),
+				level(detail.level()), detail.levelRestricted(),
+				ContinuumCoverageDetail.ApprovalEnum.fromValue(detail.approval()), detail.covered(),
+				scope(detail.scope()), parts(detail.missingParts()),
+				detail.implementingSbbs()
+					.stream()
+					.map((sbb) -> new ContinuumCoverageSbb(sbb.entityId(), sbb.name(), sbb.governanceStatus(),
+							sbb.governanceStatusRestricted(), sbb.instanceCount()))
+					.toList(),
+				detail.implementingSbbCount(), detail.conformingEntities().stream().map(ContinuumController::member).toList(),
+				detail.conformingCount(), detail.instances().stream().map(ContinuumController::member).toList(),
+				detail.viaSbbCount()));
+	}
+
+	@Override
+	public ResponseEntity<ContinuumDrift> listContinuumDrift(UUID plateauId, UUID solutionId, String status, String q,
+			Integer pageSize, String cursor) {
+		ContinuumAnalysis.Drift drift = this.analysis.drift(principal(),
+				new ContinuumAnalysis.DriftQuery(plateauId, solutionId, status, q, pageSize, cursor));
+		return ResponseEntity.ok(new ContinuumDrift(scope(drift.scope()), parts(drift.missingParts()),
+				drift.prohibitedEntityCount(), drift.deprecatedEntityCount(),
+				drift.items()
+					.stream()
+					.map((entry) -> new ContinuumDriftEntry(entry.entityId(), entry.name(),
+							metatype(entry.metatypeId(), entry.metatypeName(), entry.metatypeAbbreviation()),
+							entry.products()
+								.stream()
+								.map((product) -> new ContinuumDriftProduct(product.entityId(), product.name(),
+										ContinuumDriftProduct.StatusEnum.fromValue(product.status())))
+								.toList(),
+							entry.productCount()))
+					.toList(),
+				drift.nextCursor()));
+	}
+
+	private static ContinuumAnalysisScope scope(ContinuumAnalysis.ScopeView scope) {
+		return new ContinuumAnalysisScope(ContinuumAnalysisScope.KindEnum.fromValue(scope.kind()), scope.id(),
+				scope.name());
+	}
+
+	private static List<ContinuumModelPartName> parts(List<String> parts) {
+		return parts.stream().map(ContinuumModelPartName::fromValue).toList();
+	}
+
+	private static MetatypeSummary metatype(UUID id, String name, String abbreviation) {
+		return new MetatypeSummary(id, name, (abbreviation != null) ? abbreviation : "");
+	}
+
+	private static ContinuumBuildingBlockRef ref(ContinuumAnalysis.Ref ref) {
+		return new ContinuumBuildingBlockRef(ref.entityId(), ref.name());
+	}
+
+	private static ContinuumLevelValue level(ContinuumAnalysis.Level level) {
+		return (level != null) ? new ContinuumLevelValue(level.id(), level.value()) : null;
+	}
+
+	private static ContinuumCoverageRow row(ContinuumAnalysis.Row row) {
+		return new ContinuumCoverageRow(ref(row.abb()),
+				metatype(row.metatypeId(), row.metatypeName(), row.metatypeAbbreviation()), level(row.level()),
+				row.levelRestricted(), row.conformingCount(), row.viaSbbCount(),
+				row.implementingSbbs().stream().map(ContinuumController::ref).toList(), row.implementingSbbCount(),
+				row.covered());
+	}
+
+	private static ContinuumCoverageEntity member(ContinuumAnalysis.EntityView member) {
+		return new ContinuumCoverageEntity(member.entityId(), member.name(),
+				metatype(member.metatypeId(), member.metatypeName(), member.metatypeAbbreviation()),
+				member.via().stream().map(ContinuumController::ref).toList(), member.viaCount());
 	}
 
 	private static ContinuumBuildingBlock item(ContinuumLibrary.Item item) {

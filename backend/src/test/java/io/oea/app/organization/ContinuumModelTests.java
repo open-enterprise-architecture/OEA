@@ -54,7 +54,7 @@ class ContinuumModelTests {
 	private static final String[] PARTS = { "abb", "sbb", "refines", "implements", "instanceOf", "conformsTo",
 			"continuumLevel", "industryLevel", "industry", "governanceStatus", "prohibitedStatus", "pattern",
 			"referenceArchitecture", "composedOf", "relatedTo", "problem", "architectureGovernanceStatus",
-			"approvedStatus" };
+			"approvedStatus", "deprecatedStatus" };
 
 	private static final AtomicInteger sequence = new AtomicInteger();
 
@@ -165,7 +165,7 @@ class ContinuumModelTests {
 	@ParameterizedTest
 	@CsvSource({ "abb", "refines", "continuumLevel", "industry", "industryLevel", "prohibitedStatus", "pattern",
 			"referenceArchitecture", "composedOf", "relatedTo", "problem", "architectureGovernanceStatus",
-			"approvedStatus" })
+			"approvedStatus", "deprecatedStatus" })
 	@Order(6)
 	void anUnknownIdIsRejectedNamingThePart(String part) {
 		int version = version();
@@ -173,7 +173,7 @@ class ContinuumModelTests {
 		if (part.equals("industryLevel")) {
 			body.put("continuumLevel", element("enum", "known level"));
 		}
-		if (part.equals("prohibitedStatus")) {
+		if (part.equals("prohibitedStatus") || part.equals("deprecatedStatus")) {
 			body.put("governanceStatus", element("enum", "known status"));
 		}
 		if (part.equals("approvedStatus")) {
@@ -216,7 +216,7 @@ class ContinuumModelTests {
 	/** the value part that is set while its property part is unset */
 	@ParameterizedTest
 	@CsvSource({ "industryLevel, continuumLevel", "prohibitedStatus, governanceStatus",
-			"approvedStatus, architectureGovernanceStatus" })
+			"approvedStatus, architectureGovernanceStatus", "deprecatedStatus, governanceStatus" })
 	@Order(8)
 	void aValuePartWithoutItsPropertyIsRejectedNamingThePart(String part, String property) {
 		String owner = element("enum", "Owner of " + part);
@@ -294,6 +294,92 @@ class ContinuumModelTests {
 		assertThat(right.path("architectureGovernanceStatus").path("propertyName").asString())
 			.startsWith("Architecture status");
 		clear();
+	}
+
+	@Test
+	@Order(9)
+	void theDeprecatedValueOfTheSbbStatusIsAcceptedAuditedAndOneOfAnotherPropertyIsRejected() {
+		String sbbStatus = element("enum", "Deprecated sbb status");
+		String otherStatus = element("enum", "Deprecated other status");
+		String deprecated = value(sbbStatus, "deprecated");
+		String ofOther = value(otherStatus, "deprecated");
+		int version = version();
+		int audits = audits();
+		MvcTestResult wrong = this.api.put(PATH,
+				Api.object().put("governanceStatus", sbbStatus).put("deprecatedStatus", ofOther), this.admin,
+				"\"" + version + "\"");
+		assertThat(Api.status(wrong)).isEqualTo(422);
+		assertThat(Api.body(wrong).path("invalidFields").valueStream().map(JsonNode::asString))
+			.containsExactly("deprecatedStatus");
+		assertThat(version()).isEqualTo(version);
+		assertThat(audits()).isEqualTo(audits);
+		JsonNode right = this.api.ok(this.api.put(PATH,
+				Api.object().put("governanceStatus", sbbStatus).put("deprecatedStatus", deprecated), this.admin,
+				"\"" + version + "\""));
+		assertThat(right.path("deprecatedStatus").path("value").asString()).isEqualTo("deprecated");
+		assertThat(this.api.ok(this.api.get(PATH, this.franz)).path("deprecatedStatus").path("enumValueId")
+			.asString()).isEqualTo(deprecated);
+		assertThat(audits()).isEqualTo(audits + 1);
+		assertThat(auditDetails().path("parts").path("deprecatedStatus").path("new").asString()).isEqualTo(deprecated);
+		// an unchanged write keeps the version and audits nothing
+		int saved = version();
+		JsonNode unchanged = this.api.ok(this.api.put(PATH,
+				Api.object().put("governanceStatus", sbbStatus).put("deprecatedStatus", deprecated), this.admin,
+				"\"" + saved + "\""));
+		assertThat(unchanged.path("version").asInt()).isEqualTo(saved);
+		assertThat(audits()).isEqualTo(audits + 1);
+		clear();
+	}
+
+	@Test
+	@Order(9)
+	void theDeprecatedValueMustDifferFromTheProhibitedValueAndNothingChanges() {
+		String sbbStatus = element("enum", "Same sbb status");
+		String prohibited = value(sbbStatus, "prohibited");
+		String other = value(sbbStatus, "deprecated");
+		int version = version();
+		int audits = audits();
+		MvcTestResult same = this.api.put(PATH, Api.object().put("governanceStatus", sbbStatus)
+			.put("prohibitedStatus", prohibited).put("deprecatedStatus", prohibited), this.admin,
+				"\"" + version + "\"");
+		assertThat(Api.status(same)).as(() -> Api.content(same)).isEqualTo(422);
+		assertThat(Api.body(same).path("invalidFields").valueStream().map(JsonNode::asString))
+			.containsExactly("deprecatedStatus");
+		assertThat(Api.body(same).path("detail").asString())
+			.isEqualTo("The deprecated and the prohibited value must differ.");
+		assertThat(version()).isEqualTo(version);
+		assertThat(audits()).isEqualTo(audits);
+		JsonNode distinct = this.api.ok(this.api.put(PATH, Api.object().put("governanceStatus", sbbStatus)
+			.put("prohibitedStatus", prohibited).put("deprecatedStatus", other), this.admin, "\"" + version + "\""));
+		assertThat(distinct.path("prohibitedStatus").path("value").asString()).isEqualTo("prohibited");
+		assertThat(distinct.path("deprecatedStatus").path("value").asString()).isEqualTo("deprecated");
+		clear();
+	}
+
+	@Test
+	@Order(14)
+	void theDeprecatedValueIsUnsetAloneWhenItsValueIsDeletedAndWithItsProperty() throws Exception {
+		String status = element("enum", "Doomed sbb status");
+		String prohibited = value(status, "prohibited");
+		String deprecated = value(status, "deprecated");
+		this.api.ok(this.api.put(PATH, Api.object().put("governanceStatus", status).put("prohibitedStatus", prohibited)
+			.put("deprecatedStatus", deprecated), this.admin, "\"" + version() + "\""));
+		try (Connection owner = OeaDatabases.asSuperuser(postgres); Statement statement = owner.createStatement()) {
+			statement.executeUpdate("DELETE FROM property_enum_values WHERE id = '" + deprecated + "'");
+			JsonNode afterValue = this.api.ok(this.api.get(PATH, this.franz));
+			assertThat(afterValue.path("deprecatedStatus").path("enumValueId").isNull()).isTrue();
+			assertThat(afterValue.path("prohibitedStatus").path("enumValueId").asString()).isEqualTo(prohibited);
+			String again = value(status, "deprecated");
+			this.api.ok(this.api.put(PATH, Api.object().put("governanceStatus", status)
+				.put("prohibitedStatus", prohibited).put("deprecatedStatus", again), this.admin,
+					"\"" + version() + "\""));
+			statement.executeUpdate("DELETE FROM property_enum_values WHERE property_def_id = '" + status + "'");
+			statement.executeUpdate("DELETE FROM property_definitions WHERE id = '" + status + "'");
+		}
+		JsonNode afterProperty = this.api.ok(this.api.get(PATH, this.franz));
+		assertThat(afterProperty.path("governanceStatus").path("propertyDefId").isNull()).isTrue();
+		assertThat(afterProperty.path("prohibitedStatus").path("enumValueId").isNull()).isTrue();
+		assertThat(afterProperty.path("deprecatedStatus").path("enumValueId").isNull()).isTrue();
 	}
 
 	@Test
@@ -456,7 +542,8 @@ class ContinuumModelTests {
 				governance_status_property_id = NULL, prohibited_status_value_id = NULL, pattern_metatype_id = NULL,
 				reference_architecture_metatype_id = NULL, composed_of_metatype_id = NULL,
 				related_to_metatype_id = NULL, problem_property_id = NULL,
-				architecture_governance_status_property_id = NULL, approved_status_value_id = NULL""");
+				architecture_governance_status_property_id = NULL, approved_status_value_id = NULL,
+				deprecated_status_value_id = NULL""");
 	}
 
 	/** A new element or connection metatype, or a property definition of the data type, as an ID. */

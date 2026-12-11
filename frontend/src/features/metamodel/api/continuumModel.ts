@@ -5,7 +5,7 @@ import type { WriteOutcome } from './organization'
 // The continuum model of the instance (change us-107-continuum-building-blocks; SCR-030): which metatypes play ABB, SBB,
 // refines, implements, instance-of and conforms-to, which properties play the continuum level, the industry and the SBB
 // governance status, and which values mean the industry level and prohibited; change us-109-patterns-reference-architectures adds the pattern, the reference
-// architecture, composed-of, related-to, the problem, the architecture governance status and its approved value (eighteen parts).
+// architecture, composed-of, related-to, the problem, the architecture governance status and its approved value, and change us-118-abb-coverage the deprecated value (nineteen parts).
 
 export type ContinuumModel = components['schemas']['ContinuumModel']
 export type ContinuumModelWrite = components['schemas']['ContinuumModelWrite']
@@ -33,6 +33,7 @@ export const CONTINUUM_PARTS = [
   { part: 'problem', kind: 'text-property' },
   { part: 'architectureGovernanceStatus', kind: 'enum-property' },
   { part: 'approvedStatus', kind: 'value' },
+  { part: 'deprecatedStatus', kind: 'value' },
 ] as const satisfies readonly { part: keyof ContinuumModelWrite; kind: ContinuumPartKind }[]
 
 export type ContinuumPart = (typeof CONTINUUM_PARTS)[number]['part']
@@ -60,6 +61,7 @@ export function partId(model: ContinuumModel, part: ContinuumPart): string | nul
     case 'industryLevel':
     case 'prohibitedStatus':
     case 'approvedStatus':
+    case 'deprecatedStatus':
       return model[part].enumValueId ?? null
   }
 }

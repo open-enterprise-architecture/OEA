@@ -192,9 +192,9 @@ Trace: US-063, US-064, REQ-060, REQ-061, ADR-010, owner decisions 2026-11-28
 
 ### Requirement: Continuum starter package
 
-`oea-starter-continuum` 1.1.0 SHALL bring the element types ABB, SBB, pattern and reference architecture with their properties, the connection types Refines, Implements, Instance Of, Conforms To, Composed Of and Related To, en and de labels, the viewpoint "Enterprise Continuum" and `continuumModel`, and no entity; importable alone or next to other packages.
+`oea-starter-continuum` 1.2.0 SHALL bring the element types ABB, SBB, pattern and reference architecture with their properties, the connection types Refines, Implements, Instance Of, Conforms To, Composed Of and Related To, en and de labels, the viewpoint "Enterprise Continuum" and `continuumModel` with the deprecated value, no entity; importable alone or beside other packages.
 
-Trace: US-107, US-108, US-109, US-110, ADR-002
+Trace: US-107 to US-110, US-119
 
 #### Scenario: Import next to TOGAF
 
@@ -252,10 +252,16 @@ Trace: US-107, US-108, US-109, US-110, ADR-002
 #### Scenario: Update from 1.0.0
 
 - **GIVEN** 1.0.0 is imported with ABBs, SBBs and a diagram of "Enterprise Continuum"
-- **WHEN** Kurt chooses "Update to 1.1.0"
+- **WHEN** Kurt chooses "Update to 1.2.0"
 - **THEN** the four new metatypes and the four new properties are added, the IDs of the 1.0.0 elements and of the viewpoint are unchanged, and the entities, their values and the diagram are unchanged without conflicts
 
 #### Scenario: Viewpoint
 
 - **WHEN** Kurt creates a diagram with the viewpoint "Enterprise Continuum"
 - **THEN** ABBs, SBBs, patterns and reference architectures can be placed and connected by "Refines", "Implements", "Composed Of" and "Related To"
+
+#### Scenario: Update from 1.1.0
+
+- **GIVEN** 1.1.0 is imported with ABBs, SBBs and a diagram of "Enterprise Continuum"
+- **WHEN** Kurt chooses "Update to 1.2.0"
+- **THEN** no element is added or changed, every ID, entity, value and diagram is unchanged, and the deprecated value of the continuum model is filled

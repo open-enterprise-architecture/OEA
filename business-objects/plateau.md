@@ -101,6 +101,10 @@ The transition `target → realized` corresponds to go-live: the planned archite
 
 TOGAF reference: "Plateau" in the migration layer (TOGAF 10, Part IV). ArchiMate 3.x: `Plateau` element in the motivation and migration layer. The open questions on bitemporality (§23 items 3–6) will further refine the plateau mechanism.
 
+## Coverage of the target ABBs
+
+Since change us-118-abb-coverage the target of a plateau (the ABBs of its blueprint) carries a derived coverage per ABB, nothing stored: an ABB is covered when an active entity of the content of the plateau conforms to it or is an instance of an SBB that implements it, whatever the status of the ABB. The content of a plateau is its basis (the catalog, or its predecessor plateaus) with the deltas of the active solutions that target it: an entity or connection that such a solution retires is absent, so an ABB can be a gap in the plateau and covered in the repository. A realized plateau has no coverage, because its content is not stored.
+
 ## Change History
 
 | Version | Date | Author | Change |
@@ -110,3 +114,4 @@ TOGAF reference: "Plateau" in the migration layer (TOGAF 10, Part IV). ArchiMate
 | 0.3.0 | 2026-11-17 | Change us-086-plateau-go-live | BR-02: the go-live of the next plateau with its solutions; `retired` is the soft deletion of the entity (V38) |
 | 0.4.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Attribute `version` (V60, ADR-052) |
 | 0.5.0 | 2026-12-11 | Change us-109-patterns-reference-architectures | Attribute `blueprint`, relation `instantiates` (V68) |
+| 0.6.0 | 2026-12-11 | Change us-118-abb-coverage | Coverage of the target ABBs as a derived read (D8) |

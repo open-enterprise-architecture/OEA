@@ -46,6 +46,7 @@ export const CONTINUUM_IDS = {
   problem: 'c3000000-0000-4000-8000-000000000010',
   solution: 'c3000000-0000-4000-8000-000000000011',
   approved: 'c4000000-0000-4000-8000-000000000014',
+  deprecated: 'c4000000-0000-4000-8000-000000000017',
 }
 
 type Level = 'foundation' | 'common-systems' | 'industry' | 'organization'
@@ -132,7 +133,7 @@ const PROPERTIES = [
   { id: CONTINUUM_IDS.industry, name: 'Industry', dataType: 'string', values: [] },
   { id: CONTINUUM_IDS.maturity, name: 'Maturity Level', dataType: 'enum', values: [['experimental', 'c4000000-0000-4000-8000-000000000011'], ['established', 'c4000000-0000-4000-8000-000000000012']] },
   { id: CONTINUUM_IDS.abbStatus, name: 'ABB Governance Status', dataType: 'enum', values: [['proposed', 'c4000000-0000-4000-8000-000000000013'], ['approved', 'c4000000-0000-4000-8000-000000000014']] },
-  { id: CONTINUUM_IDS.sbbStatus, name: 'SBB Governance Status', dataType: 'enum', values: [['approved', 'c4000000-0000-4000-8000-000000000015'], ['acceptable', 'c4000000-0000-4000-8000-000000000016'], ['prohibited', CONTINUUM_IDS.prohibited]] },
+  { id: CONTINUUM_IDS.sbbStatus, name: 'SBB Governance Status', dataType: 'enum', values: [['approved', 'c4000000-0000-4000-8000-000000000015'], ['acceptable', 'c4000000-0000-4000-8000-000000000016'], ['prohibited', CONTINUUM_IDS.prohibited], ['deprecated', CONTINUUM_IDS.deprecated]] },
   { id: CONTINUUM_IDS.vendor, name: 'Vendor', dataType: 'string', values: [] },
   { id: CONTINUUM_IDS.version, name: 'Product Version', dataType: 'string', values: [] },
   { id: CONTINUUM_IDS.notes, name: 'Evaluation Notes', dataType: 'text', values: [] },
@@ -213,6 +214,7 @@ export function continuumModel(incomplete = false, withoutPatterns = false) {
     architectureGovernanceStatus:
       withoutPatterns || incomplete ? { propertyDefId: null, propertyName: null } : { propertyDefId: CONTINUUM_IDS.abbStatus, propertyName: 'ABB Governance Status' },
     approvedStatus: withoutPatterns || incomplete ? { enumValueId: null, value: null } : { enumValueId: CONTINUUM_IDS.approved, value: 'approved' },
+    deprecatedStatus: incomplete ? { enumValueId: null, value: null } : { enumValueId: CONTINUUM_IDS.deprecated, value: 'deprecated' },
     version: 1,
   } as components['schemas']['ContinuumModel']
 }

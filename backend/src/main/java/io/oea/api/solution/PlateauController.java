@@ -7,6 +7,7 @@ import io.oea.api.generated.model.EntityHistoryActor;
 import io.oea.api.generated.model.Plateau;
 import io.oea.api.generated.model.PlateauBasis;
 import io.oea.api.generated.model.PlateauBlueprint;
+import io.oea.api.generated.model.PlateauTargetAbb;
 import io.oea.api.generated.model.PlateauBlueprintRef;
 import io.oea.api.generated.model.PlateauCreate;
 import io.oea.api.generated.model.PlateauGoLivePreview;
@@ -136,9 +137,9 @@ public class PlateauController implements PlateausApi {
 	public ResponseEntity<PlateauBlueprint> getPlateauBlueprint(UUID id) {
 		PlateauBlueprints.Target target = this.blueprints.target(principal(), id);
 		return ResponseEntity.ok(new PlateauBlueprint(blueprintRef(target.blueprint()),
-				target.abbs().stream().map((ref) -> new ContinuumBuildingBlockRef(ref.entityId(), ref.name())).toList(),
+				target.abbs().stream().map((ref) -> new PlateauTargetAbb(ref.entityId(), ref.name(), ref.covered())).toList(),
 				target.patterns().stream().map((ref) -> new ContinuumBuildingBlockRef(ref.entityId(), ref.name())).toList(),
-				target.abbCount(), target.patternCount()));
+				target.abbCount(), target.patternCount(), target.coveredAbbCount()));
 	}
 
 	private static PlateauBlueprintRef blueprintRef(PlateauBlueprints.Blueprint blueprint) {

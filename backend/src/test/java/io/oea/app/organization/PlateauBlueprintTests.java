@@ -8,6 +8,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import io.oea.app.security.Sessions;
+import io.oea.core.continuum.ContinuumAnalysisStore;
 import io.oea.core.continuum.ContinuumStore;
 import io.oea.core.repository.SystemAdminAccountRepository;
 import io.oea.testsupport.auth.TestPrincipals;
@@ -79,6 +80,9 @@ class PlateauBlueprintTests {
 
 	@MockitoSpyBean
 	private ContinuumStore store;
+
+	@MockitoSpyBean
+	private ContinuumAnalysisStore analysis;
 
 	@Autowired
 	private MockMvcTester mvc;
@@ -525,6 +529,160 @@ class PlateauBlueprintTests {
 				this.jdbc.update("UPDATE continuum_model SET composed_of_metatype_id = ?::uuid", saved);
 			}
 		}
+	}
+
+	// Coverage of the target ABBs (us-118-abb-coverage D8)
+
+	@Test
+	void theTargetMarksEveryAbbAsCoveredOrNotAmongTheEntitiesOfThePlateau() {
+		String tag = tag();
+		AnalysisFixture data = new AnalysisFixture(this.fixture, this.jdbc);
+		int reference = this.fixture.reference("Covering " + tag, "approved");
+		int gateway = data.abb("API Gateway " + tag, "approved");
+		int identity = data.abb("Identity Provider " + tag, "approved");
+		this.fixture.connections("Composed Of", reference, List.of(gateway, identity));
+		data.connect("Conforms To", data.app("CRM " + tag), gateway);
+		int keycloak = data.sbb("Keycloak " + tag, "approved");
+		data.connect("Implements", keycloak, identity);
+		int legacy = data.app("Legacy IAM " + tag);
+		data.connect("Instance Of", legacy, keycloak);
+		String plateau = this.api.created(this.api.post(PLATEAUS, planned("Covered plan " + tag, "target", reference),
+				this.kurt)).path("id").asString();
+		JsonNode before = this.api.ok(this.api.get(PLATEAUS + "/" + plateau + "/blueprint", this.michael));
+		assertThat(before.path("coveredAbbCount").asInt()).isEqualTo(2);
+		UUID solution = data.solution("CRM Replacement " + tag, "approved", UUID.fromString(currentBaseline()),
+				UUID.fromString(plateau));
+		data.retire(solution, legacy);
+		JsonNode target = this.api.ok(this.api.get(PLATEAUS + "/" + plateau + "/blueprint", this.michael));
+		assertThat(covered(target, "API Gateway " + tag)).isTrue();
+		assertThat(covered(target, "Identity Provider " + tag)).isFalse();
+		assertThat(target.path("coveredAbbCount").asInt()).isOne();
+		assertThat(target.path("abbCount").asInt()).isEqualTo(2);
+	}
+
+	@Test
+	void anUnapprovedTargetAbbWithAConformingEntityIsCoveredAndARetiredOneStaysListedAsNotCovered() {
+		String tag = tag();
+		AnalysisFixture data = new AnalysisFixture(this.fixture, this.jdbc);
+		int reference = this.fixture.reference("Unapproved " + tag, "approved");
+		int mesh = data.abb("Event Mesh " + tag, "proposed");
+		int retired = data.abb("Retired ABB " + tag, "approved");
+		this.fixture.connections("Composed Of", reference, List.of(mesh, retired));
+		data.connect("Conforms To", data.app("Orders " + tag), mesh);
+		data.connect("Conforms To", data.app("Billing " + tag), retired);
+		String plateau = this.api.created(this.api.post(PLATEAUS, planned("Retire plan " + tag, "target", reference),
+				this.kurt)).path("id").asString();
+		UUID solution = data.solution("Retiring " + tag, "approved", UUID.fromString(currentBaseline()),
+				UUID.fromString(plateau));
+		data.retire(solution, retired);
+		JsonNode target = this.api.ok(this.api.get(PLATEAUS + "/" + plateau + "/blueprint", this.michael));
+		assertThat(covered(target, "Event Mesh " + tag)).isTrue();
+		assertThat(covered(target, "Retired ABB " + tag)).isFalse();
+		assertThat(target.path("coveredAbbCount").asInt()).isOne();
+		assertThat(target.path("abbs")).hasSize(2);
+	}
+
+	/** the number of composed ABBs that are all covered: 200 are listed, all are counted as covered */
+	@ParameterizedTest
+	@CsvSource({ "199, 199", "200, 200", "201, 200" })
+	void theCoveredNumberCountsTheAbbsBeyondTheListedTwoHundred(int composed, int listed) {
+		String tag = tag();
+		AnalysisFixture data = new AnalysisFixture(this.fixture, this.jdbc);
+		int reference = this.fixture.reference("Wide " + tag, "approved");
+		int app = data.app("Conformer " + tag);
+		List<Integer> abbs = new ArrayList<>();
+		for (int i = 0; i < composed; i++) {
+			int abb = data.abb("Wide part " + tag + " " + String.format("%03d", i), "approved");
+			data.connect("Conforms To", app, abb);
+			abbs.add(abb);
+		}
+		this.fixture.connections("Composed Of", reference, abbs);
+		String plateau = this.api.created(this.api.post(PLATEAUS, planned("Wide plan " + tag, "target", reference),
+				this.kurt)).path("id").asString();
+		JsonNode target = this.api.ok(this.api.get(PLATEAUS + "/" + plateau + "/blueprint", this.michael));
+		assertThat(target.path("abbs")).hasSize(listed);
+		assertThat(target.path("abbCount").asInt()).isEqualTo(composed);
+		assertThat(target.path("coveredAbbCount").asInt()).isEqualTo(composed);
+		assertThat(target.path("abbs").valueStream().allMatch((abb) -> abb.path("covered").asBoolean())).isTrue();
+	}
+
+	@Test
+	void aRealizedPlateauHasNoCoverage() {
+		String tag = tag();
+		AnalysisFixture data = new AnalysisFixture(this.fixture, this.jdbc);
+		int reference = this.fixture.reference("Realized blueprint " + tag, "approved");
+		int abb = data.abb("Realized part " + tag, "approved");
+		data.connect("Conforms To", data.app("Conformer " + tag), abb);
+		this.fixture.connections("Composed Of", reference, List.of(abb));
+		Long person = this.jdbc.queryForObject("SELECT min(id) FROM persons", Long.class);
+		String realized = this.jdbc.queryForObject("""
+				INSERT INTO plateaus (id, name, status, valid_to, created_by, blueprint_entity_id)
+				VALUES (gen_random_uuid(), ?, 'realized', DATE '2026-01-01', ?, ?) RETURNING id::text""", String.class,
+				"Realized " + tag, person, reference);
+		JsonNode target = this.api.ok(this.api.get(PLATEAUS + "/" + realized + "/blueprint", this.michael));
+		assertThat(names(target.path("abbs"))).containsExactly("Realized part " + tag);
+		assertThat(target.path("abbs").get(0).path("covered").isNull()).isTrue();
+		assertThat(target.path("coveredAbbCount").isNull()).isTrue();
+		assertThat(target.path("abbCount").asInt()).isOne();
+	}
+
+	@Test
+	void withoutABlueprintTheCoveredNumberIsZeroAndWithoutEntityReadTheFlagsAreStillAnswered() {
+		String tag = tag();
+		AnalysisFixture data = new AnalysisFixture(this.fixture, this.jdbc);
+		String empty = this.api.created(this.api.post(PLATEAUS, planned("No blueprint " + tag, "target", null), this.kurt))
+			.path("id").asString();
+		assertThat(this.api.ok(this.api.get(PLATEAUS + "/" + empty + "/blueprint", this.michael))
+			.path("coveredAbbCount").asInt()).isZero();
+		this.jdbc.update("INSERT INTO authorization_roles (id, name) VALUES ('plateau-names-only', 'Plateau names only') "
+				+ "ON CONFLICT DO NOTHING");
+		this.jdbc.update("INSERT INTO role_permissions (role_id, permission_id) VALUES ('plateau-names-only', "
+				+ "'solution:write') ON CONFLICT DO NOTHING");
+		TestSession reader = new TestPrincipals(this.sessions, this.accounts, this.jdbc)
+			.personWithIdpRole("plateau-names-only");
+		int reference = this.fixture.reference("Flags " + tag, "approved");
+		int abb = data.abb("Flagged " + tag, "approved");
+		this.fixture.connections("Composed Of", reference, List.of(abb));
+		data.connect("Conforms To", data.app("Conformer " + tag), abb);
+		String plateau = this.api.created(this.api.post(PLATEAUS, planned("Flags plan " + tag, "target", reference),
+				this.kurt)).path("id").asString();
+		JsonNode target = this.api.ok(this.api.get(PLATEAUS + "/" + plateau + "/blueprint", reader));
+		assertThat(covered(target, "Flagged " + tag)).isTrue();
+		assertThat(Api.content(this.api.get(PLATEAUS + "/" + plateau + "/blueprint", reader)))
+			.doesNotContain("Conformer " + tag);
+		assertThat(Api.status(this.api.get(PLATEAUS + "/" + plateau + "/blueprint", this.viewer))).isEqualTo(403);
+	}
+
+	/** the number of target ABBs: the statements of the coverage do not depend on it */
+	@ParameterizedTest
+	@CsvSource({ "3", "200" })
+	void theCoverageIsOneStatementWhateverTheNumberOfTargetAbbs(int composed) {
+		String tag = tag();
+		AnalysisFixture data = new AnalysisFixture(this.fixture, this.jdbc);
+		int reference = this.fixture.reference("Constant " + tag, "approved");
+		List<Integer> abbs = new ArrayList<>();
+		for (int i = 0; i < composed; i++) {
+			abbs.add(data.abb("Constant part " + tag + " " + i, "approved"));
+		}
+		this.fixture.connections("Composed Of", reference, abbs);
+		String plateau = this.api.created(this.api.post(PLATEAUS, planned("Constant plan " + tag, "target", reference),
+				this.kurt)).path("id").asString();
+		clearInvocations(this.analysis);
+		this.api.ok(this.api.get(PLATEAUS + "/" + plateau + "/blueprint", this.michael));
+		verify(this.analysis, times(1)).covered(anyCollection(), anyCollection(), anyCollection(), anyCollection(),
+				anyCollection());
+		verify(this.analysis, times(1)).counts(anyCollection(), anyCollection(), anyCollection(), anyCollection(),
+				anyCollection());
+	}
+
+	private static boolean covered(JsonNode target, String name) {
+		return target.path("abbs")
+			.valueStream()
+			.filter((abb) -> name.equals(abb.path("name").asString()))
+			.findFirst()
+			.orElseThrow()
+			.path("covered")
+			.asBoolean();
 	}
 
 	@Test

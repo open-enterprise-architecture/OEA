@@ -21,7 +21,7 @@ async function open(canWrite: boolean, options: Parameters<typeof metamodelApi>[
 const PARTS = [
   'abb', 'sbb', 'refines', 'implements', 'instanceOf', 'conformsTo', 'continuumLevel', 'industryLevel', 'industry',
   'pattern', 'referenceArchitecture', 'composedOf', 'relatedTo', 'problem',
-  'governanceStatus', 'prohibitedStatus', 'architectureGovernanceStatus', 'approvedStatus',
+  'governanceStatus', 'prohibitedStatus', 'deprecatedStatus', 'architectureGovernanceStatus', 'approvedStatus',
 ]
 const selectOf = (wrapper: VueWrapper, part: string) => wrapper.findAllComponents(USelect)[PARTS.indexOf(part)]!
 const itemsOf = (wrapper: VueWrapper, part: string) =>
@@ -80,11 +80,11 @@ describe('Continuum model section', () => {
       expect(patterns.find(`[data-testid="continuum-part-${part}"]`).exists(), part).toBe(true)
     }
     const governance = wrapper.get('[data-testid="continuum-group-governance"]')
-    for (const part of ['governanceStatus', 'prohibitedStatus', 'architectureGovernanceStatus', 'approvedStatus']) {
+    for (const part of ['governanceStatus', 'prohibitedStatus', 'deprecatedStatus', 'architectureGovernanceStatus', 'approvedStatus']) {
       expect(governance.find(`[data-testid="continuum-part-${part}"]`).exists(), part).toBe(true)
     }
     expect(governance.get('[data-testid="continuum-approved-hint"]').text()).toContain('blueprint')
-    expect(wrapper.findAllComponents(USelect)).toHaveLength(18)
+    expect(wrapper.findAllComponents(USelect)).toHaveLength(19)
   })
 
   it('shows a reader the parts of the patterns as text', async () => {
@@ -97,21 +97,21 @@ describe('Continuum model section', () => {
   it('clears the approved value when the architecture governance status changes and offers the values of the new property', async () => {
     const { wrapper } = await open(true, { governanceProperty: true, continuum: { architectureGovernanceStatus: IDS.governance, approvedStatus: IDS.approved } })
     expect((selectOf(wrapper, 'approvedStatus').vm.$props as { modelValue?: string }).modelValue).toBe(IDS.approved)
-    expect(itemsOf(wrapper, 'approvedStatus').map((item) => item.label)).toEqual(['Not set', 'approved', 'prohibited'])
+    expect(itemsOf(wrapper, 'approvedStatus').map((item) => item.label)).toEqual(['Not set', 'approved', 'prohibited', 'deprecated'])
     await selectOf(wrapper, 'architectureGovernanceStatus').setValue(IDS.status)
     await flushPromises()
     expect((selectOf(wrapper, 'approvedStatus').vm.$props as { modelValue?: string }).modelValue).toBe('none')
     expect(itemsOf(wrapper, 'approvedStatus').map((item) => item.label)).toEqual(['Not set', 'planned', 'active'])
   })
 
-  it('saves all eighteen parts', async () => {
+  it('saves all nineteen parts', async () => {
     const { wrapper, api } = await open(true)
     await selectOf(wrapper, 'pattern').setValue(IDS.service)
     await wrapper.get('[data-testid="continuum-save"]').trigger('click')
     await flushPromises()
     expect(puts(api)).toHaveLength(1)
-    expect(Object.keys(puts(api)[0]!.body as object)).toHaveLength(18)
-    expect(puts(api)[0]!.body).toMatchObject({ pattern: IDS.service, referenceArchitecture: null, composedOf: null, relatedTo: null, problem: null, architectureGovernanceStatus: null, approvedStatus: null })
+    expect(Object.keys(puts(api)[0]!.body as object)).toHaveLength(19)
+    expect(puts(api)[0]!.body).toMatchObject({ pattern: IDS.service, referenceArchitecture: null, composedOf: null, relatedTo: null, problem: null, architectureGovernanceStatus: null, approvedStatus: null, deprecatedStatus: null })
   })
 
   it('shows a 422 naming the reference architecture at its select', async () => {
@@ -136,7 +136,7 @@ describe('Continuum model section', () => {
     await selectOf(wrapper, 'continuumLevel').setValue(IDS.governance)
     await flushPromises()
     expect((selectOf(wrapper, 'industryLevel').vm.$props as { modelValue?: string }).modelValue).toBe('none')
-    expect(itemsOf(wrapper, 'industryLevel').map((item) => item.label)).toEqual(['Not set', 'approved', 'prohibited'])
+    expect(itemsOf(wrapper, 'industryLevel').map((item) => item.label)).toEqual(['Not set', 'approved', 'prohibited', 'deprecated'])
   })
 
   it('keeps the value when the property is chosen again', async () => {
@@ -144,6 +144,46 @@ describe('Continuum model section', () => {
     await selectOf(wrapper, 'governanceStatus').setValue(IDS.governance)
     await flushPromises()
     expect((selectOf(wrapper, 'prohibitedStatus').vm.$props as { modelValue?: string }).modelValue).toBe(IDS.prohibited)
+  })
+
+  it('shows the deprecated value below the prohibited value and offers the values of the SBB governance status', async () => {
+    const { wrapper } = await open(true, { governanceProperty: true, continuum: { governanceStatus: IDS.governance } })
+    const governance = wrapper.get('[data-testid="continuum-group-governance"]')
+    const parts = governance.findAll('[data-testid^="continuum-part-"]').map((entry) => entry.attributes('data-testid'))
+    expect(parts.indexOf('continuum-part-deprecatedStatus')).toBe(parts.indexOf('continuum-part-prohibitedStatus') + 1)
+    expect(governance.get('[data-testid="continuum-part-deprecatedStatus"]').text()).toContain('Value of a deprecated SBB')
+    expect(itemsOf(wrapper, 'deprecatedStatus').map((item) => item.label)).toEqual(['Not set', 'approved', 'prohibited', 'deprecated'])
+  })
+
+  it('clears the prohibited and the deprecated value when the SBB governance status changes and keeps them when it is chosen again', async () => {
+    const { wrapper } = await open(true, {
+      governanceProperty: true,
+      continuum: { governanceStatus: IDS.governance, prohibitedStatus: IDS.prohibited, deprecatedStatus: IDS.deprecated },
+    })
+    const value = (part: string) => (selectOf(wrapper, part).vm.$props as { modelValue?: string }).modelValue
+    await selectOf(wrapper, 'governanceStatus').setValue(IDS.governance)
+    await flushPromises()
+    expect(value('prohibitedStatus')).toBe(IDS.prohibited)
+    expect(value('deprecatedStatus')).toBe(IDS.deprecated)
+    await selectOf(wrapper, 'governanceStatus').setValue(IDS.status)
+    await flushPromises()
+    expect(value('prohibitedStatus')).toBe('none')
+    expect(value('deprecatedStatus')).toBe('none')
+  })
+
+  it('shows a 422 naming the deprecated value at its select, for the same value as the prohibited one', async () => {
+    const { wrapper, api } = await open(true, { governanceProperty: true, continuum: { governanceStatus: IDS.governance, prohibitedStatus: IDS.prohibited } })
+    await selectOf(wrapper, 'deprecatedStatus').setValue(IDS.prohibited)
+    await wrapper.get('[data-testid="continuum-save"]').trigger('click')
+    await flushPromises()
+    expect(puts(api)[0]!.body).toMatchObject({ prohibitedStatus: IDS.prohibited, deprecatedStatus: IDS.prohibited })
+    expect(wrapper.get('[data-testid="continuum-part-deprecatedStatus"]').text()).toContain('This part does not fit.')
+    expect(wrapper.get('[data-testid="continuum-part-prohibitedStatus"]').text()).not.toContain('This part does not fit.')
+  })
+
+  it('shows a reader the deprecated value as text', async () => {
+    const { wrapper } = await open(false, { governanceProperty: true, continuum: { governanceStatus: IDS.governance, deprecatedStatus: IDS.deprecated } })
+    expect(wrapper.get('[data-testid="continuum-value-deprecatedStatus"]').text()).toBe('deprecated')
   })
 
   it('names the part that the server rejects with 422', async () => {

@@ -500,3 +500,14 @@ export const ContinuumModelPatterns: Story = {
     await expect(canvas.getByTestId('continuum-approved-hint')).toHaveTextContent('blueprint')
   },
 }
+
+/** The select "Value of a deprecated SBB" below the prohibited value in the group "Governance" (us-118-abb-coverage D5, US-119). */
+export const ContinuumModelDeprecated: Story = {
+  ...page('continuum'),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const part = await canvas.findByTestId('continuum-part-deprecatedStatus')
+    await expect(part).toHaveTextContent('Value of a deprecated SBB')
+    await expect(canvas.getByTestId('continuum-select-deprecatedStatus')).toBeInTheDocument()
+  },
+}

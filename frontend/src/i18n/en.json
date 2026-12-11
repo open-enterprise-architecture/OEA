@@ -890,7 +890,8 @@
         "relatedTo": "Related to (connection)",
         "problem": "Problem of a pattern (property)",
         "architectureGovernanceStatus": "Architecture governance status (property)",
-        "approvedStatus": "Value of an approved architecture"
+        "approvedStatus": "Value of an approved architecture",
+        "deprecatedStatus": "Value of a deprecated SBB"
       },
       "stale": "The continuum model was saved by someone else after you opened it. Nothing was changed; reload to see the current state.",
       "groups": {
@@ -1658,7 +1659,11 @@
       "noTargets": "The blueprint is composed of no ABB and no pattern.",
       "targetFailed": "The target building blocks could not be loaded.",
       "showDetails": "Show details",
-      "loading": "Loading"
+      "loading": "Loading",
+      "abbsCovered": "ABBs ({n}) – {m} covered",
+      "covered": "Covered",
+      "gap": "Gap",
+      "openAnalysis": "Open in conformance analysis"
     }
   },
   "deletedEntities": {
@@ -2773,6 +2778,92 @@
       "composedOf": "Composed of",
       "composedOfHint": "Up to {max} ABBs and patterns",
       "tooManyComposed": "At most {max} ABBs and patterns can be composed."
+    },
+    "tabs": {
+      "label": "Views of the Enterprise Continuum",
+      "library": "Library",
+      "analysis": "Conformance analysis"
+    },
+    "analysis": {
+      "intro": "Which approved architecture building blocks have arrived in the landscape, and which entities still use prohibited or deprecated products. The figures are computed when the page is read.",
+      "loading": "Loading",
+      "hint": "Counts include only values you may read.",
+      "scope": {
+        "label": "Scope",
+        "repository": "Whole repository",
+        "plateaus": "Plateaus",
+        "solutions": "Solutions",
+        "unavailable": "The selected plateau or solution is no longer available. The whole repository is shown.",
+        "loadFailed": "The plateaus and solutions could not be loaded."
+      },
+      "incomplete": {
+        "title": "The continuum model is incomplete",
+        "description": "The analysis needs these parts of the continuum model: {parts}."
+      },
+      "coverage": {
+        "title": "ABB coverage",
+        "failed": "The coverage could not be loaded.",
+        "approved": "Approved ABBs",
+        "withoutCoverage": "Without coverage",
+        "gapRate": "Gap rate",
+        "filterName": "ABB name",
+        "filterCoverage": "Coverage",
+        "all": "All",
+        "covered": "Covered",
+        "gaps": "Gaps",
+        "gap": "Gap",
+        "sort": "Sort",
+        "sortName": "Name",
+        "sortGaps": "Gaps first",
+        "columns": {
+          "abb": "ABB",
+          "level": "Level",
+          "conforming": "Conforming entities",
+          "viaSbb": "Entities via SBB",
+          "sbbs": "Implementing SBBs",
+          "coverage": "Coverage",
+          "actions": "Actions"
+        },
+        "show": "Show coverage",
+        "showFor": "Show coverage of {name}",
+        "empty": "No architecture building blocks yet. Create them in the Enterprise Continuum library first.",
+        "openLibrary": "Open library",
+        "noApproved": "No approved ABBs. The coverage counts approved architecture building blocks only.",
+        "noMatch": "No ABB matches the filters."
+      },
+      "detail": {
+        "title": "Coverage of {name}",
+        "description": "Implementing SBBs, conforming entities and entities that are an instance of an implementing SBB.",
+        "failed": "The coverage detail could not be loaded.",
+        "approval": {
+          "approved": "Approved",
+          "not-approved": "Not approved",
+          "unknown": "Approval unknown"
+        },
+        "sbbs": "Implementing SBBs",
+        "conforming": "Conforming entities",
+        "viaSbb": "Entities via SBB",
+        "none": "None",
+        "instances": "{count} instances",
+        "via": "via {names}",
+        "more": "+{count} more"
+      },
+      "drift": {
+        "title": "Standards drift",
+        "failed": "The standards drift could not be loaded.",
+        "prohibitedFigure": "Entities with prohibited products",
+        "deprecatedFigure": "Entities with deprecated products",
+        "prohibited": "Prohibited",
+        "deprecated": "Deprecated",
+        "filterName": "Entity name",
+        "columns": {
+          "entity": "Entity",
+          "type": "Entity type",
+          "products": "Products"
+        },
+        "empty": "No entity uses a prohibited or deprecated product.",
+        "noMatch": "No entity matches the filters."
+      }
     }
   }
 }

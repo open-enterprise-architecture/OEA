@@ -89,13 +89,14 @@ export const REFERENCES = [
 export const TARGET: PlateauBlueprint = {
   blueprint: { entityId: 701, name: 'Cloud-Native Platform', state: 'approved' },
   abbs: [
-    { entityId: 711, name: 'API Gateway' },
-    { entityId: 712, name: 'Event Bus' },
-    { entityId: 713, name: 'Identity Provider' },
+    { entityId: 711, name: 'API Gateway', covered: true },
+    { entityId: 712, name: 'Event Bus', covered: true },
+    { entityId: 713, name: 'Identity Provider', covered: false },
   ],
   patterns: [{ entityId: 721, name: 'Sidecar' }],
   abbCount: 3,
   patternCount: 1,
+  coveredAbbCount: 2,
 }
 
 export interface PlateauApi {

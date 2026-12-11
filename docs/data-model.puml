@@ -2186,6 +2186,9 @@ package "Settings" #F1F8E9 {
     + approved_status_value_id                   : UUID {FK→property_enum_values.id ON DELETE SET NULL}
     .. a package import fills only the unset parts; audited metamodel.continuum-model-updated ..
     .. the approved value decides which reference architectures can be the blueprint of a plateau ..
+    .. V69 (change us-118-abb-coverage D5): the deprecated value of the SBB governance status, NULL = unset ..
+    + deprecated_status_value_id                 : UUID {FK→property_enum_values.id ON DELETE SET NULL}
+    .. the standards drift lists the entities that use SBBs with the prohibited or the deprecated value; both values differ ..
     + version                       : INTEGER    {NN} DEFAULT 1
     + updated_at                    : TIMESTAMPTZ
     + updated_by                    : BIGINT     {FK→persons.id}
@@ -2779,7 +2782,7 @@ person_link_mapping "0..*" }o--o| "0..1" property_definitions   : property_def_i
 lineage_model "0..*" }o--o| "0..1" metatypes                 : the five parts (V54, ON DELETE SET NULL)
 continuum_model "0..*" }o--o| "0..1" metatypes              : the ten metatype parts (V66, V68, ON DELETE SET NULL)
 continuum_model "0..*" }o--o| "0..1" property_definitions   : the five property parts (V66, V68)
-continuum_model "0..*" }o--o| "0..1" property_enum_values    : the three value parts (V66, V68)
+continuum_model "0..*" }o--o| "0..1" property_enum_values    : the four value parts (V66, V68, V69)
 plateaus "0..*" }o--o| "0..1" entities                       : blueprint_entity_id, the reference architecture of the blueprint (V68, ON DELETE SET NULL)
 authorization_roles "1" --o{ "0..*" property_visibility_roles : read/write role (DM-9)
 authorization_roles "1" --o{ "0..*" history_visibility_settings : history visibility (US-098)
@@ -3068,6 +3071,12 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   approved value); plateaus gets blueprint_entity_id (FK entities.id ON DELETE SET NULL, indexed): the blueprint of a
 '   plateau. Patterns and reference architectures are entities of the metatypes of oea-starter-continuum 1.1.0.
 '   Reason: US-109, US-110, REQ-109, REQ-110, ADR-002; owner decisions 2026-12-11.
+' 2026-12-11 (us-118-abb-coverage):
+'   V69: continuum_model gets deprecated_status_value_id (FK property_enum_values.id ON DELETE SET NULL): the value of the
+'   SBB governance status that means deprecated, read by the standards drift of the conformance analysis. The coverage of
+'   an ABB, the coverage of the target ABBs of a plateau and the standards drift are derived reads of entities and
+'   entity_connections (conforms-to, implements, instance-of); nothing is stored, no new table, no new index (the plans of
+'   the latency test use entity_connections_target). Reason: US-118, US-119, REQ-118, REQ-119, ADR-002.
 ' ─────────────────────────────────────────────────────
 
 @enduml

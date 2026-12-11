@@ -10,6 +10,7 @@ import { session } from '../../../shared/state/session'
 import { useEntityDetails } from '../../../shared/state/entityDetails'
 import EntityName from '../../../shared/components/EntityName.vue'
 import ImportedBadge from '../../../shared/components/ImportedBadge.vue'
+import ContinuumTabs from '../components/ContinuumTabs.vue'
 import NewBuildingBlockDialog from '../components/NewBuildingBlockDialog.vue'
 
 // The library of the Enterprise Continuum (SCR-034, UC-17, US-107, US-108; design D6 of us-107-continuum-building-blocks): one
@@ -54,6 +55,7 @@ const created = ref(false)
 
 const permissions = computed(() => new Set(session.me?.permissions.map((entry) => entry.permission) ?? []))
 const canWrite = computed(() => permissions.value.has('entity:write'))
+const canRead = computed(() => permissions.value.has('entity:read'))
 const canConfigure = computed(() => permissions.value.has('metamodel:write'))
 const complete = computed(
   () =>
@@ -208,6 +210,8 @@ onMounted(load)
       </div>
       <UButton v-if="canWrite && complete" icon="i-lucide-plus" :label="t('continuum.new.open')" data-testid="block-new" @click="creating = true" />
     </div>
+
+    <ContinuumTabs v-if="canRead" />
 
     <UAlert v-if="failure" data-testid="continuum-load-failure" color="error" variant="subtle" :description="failure" />
     <UAlert

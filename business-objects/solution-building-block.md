@@ -89,7 +89,7 @@ Imported SBBs start as `acceptable`. The organization evaluates and sets the gov
 ## Analyses (Concept §4.5)
 
 - **SBB diversity**: How many SBBs implement the same ABB? (standardization potential)
-- **Standards drift**: Instances whose `instanceOfSBBId` points to a `deprecated` or `prohibited` SBB
+- **Standards drift**: Instances whose `instanceOfSBBId` points to a `deprecated` or `prohibited` SBB. Since change us-118-abb-coverage a derived read: an active entity that is the source of an active *Instance Of* connection to an active SBB whose governance status is the prohibited or the deprecated value of the continuum model (the new part `deprecatedStatus`, V69; both values differ), counted per status; readable without an override role only, in a plateau or solution scope with the planned statuses
 - **TRM coverage**: Which TRM categories have approved SBBs, which do not?
 
 ## Realization
@@ -103,3 +103,4 @@ Since change us-107-continuum-building-blocks the building blocks are **entities
 | 0.1.0 | 2026-06-28 | Business Engineer | Initial draft; based on Enterprise Continuum §4 (concept); ADR-002 |
 | 0.2.0 | 2026-12-11 | Fullstack Engineer | Realized as entities of the continuum package (change us-107-continuum-building-blocks) |
 | 0.3.0 | 2026-12-11 | Fullstack Engineer | Origin marking and write protection, prohibited notice and warning without ABB as derived reads (change us-108-sbb-governance-protection) |
+| 0.4.0 | 2026-12-11 | Fullstack Engineer | Deprecated value of the continuum model (V69) and the standards drift as a derived read (change us-118-abb-coverage) |

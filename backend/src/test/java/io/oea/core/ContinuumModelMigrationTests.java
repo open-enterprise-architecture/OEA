@@ -22,7 +22,9 @@ import org.junit.jupiter.params.provider.CsvSource;
  * Migration db/migration/V54__continuum_model.sql (change us-107-continuum-building-blocks D2): the one-row setting starts
  * unset on a database migrated from V65, it stays one row, the runtime role only updates it, and a deleted metatype
  * unsets its part. V68 (change us-109-patterns-reference-architectures D2) adds seven parts, null for the existing row, each
- * unset by the deletion of what it names, and the blueprint of a plateau.
+ * unset by the deletion of what it names, and the blueprint of a plateau. V69 (change us-118-abb-coverage D5) adds the
+ * deprecated value: null for the existing row with its eighteen parts kept, set to an enum value ID, unset by the
+ * deletion of that value, and updatable by the runtime role.
  */
 class ContinuumModelMigrationTests {
 
@@ -131,6 +133,52 @@ class ContinuumModelMigrationTests {
 			statement.executeUpdate(delete);
 			assertThat(single(postgres, "SELECT " + column + " IS NULL FROM continuum_model")).isEqualTo("t");
 		}
+	}
+
+	@Test
+	void theDeprecatedValueOfV69StartsNullAndTheEighteenPartsAreKept() throws Exception {
+		OeaDatabase old = OeaDatabases.freshProvisioned();
+		try {
+			MigrationSet.CORE.flyway()
+				.dataSource(old.getJdbcUrl(), "oea_owner", OeaPostgres.ROLE_PASSWORDS.get("oea_owner"))
+				.target("68")
+				.load()
+				.migrate();
+			String type = single(old, "INSERT INTO metatypes (config_id, name) VALUES ('" + INSTANCE_CONFIG + "', 'Kept "
+					+ UUID.randomUUID() + "') RETURNING id::text");
+			try (Connection owner = OeaDatabases.asSuperuser(old); Statement statement = owner.createStatement()) {
+				statement.executeUpdate("UPDATE continuum_model SET abb_metatype_id = '" + type + "'");
+			}
+			MigrationSet.CORE.flyway()
+				.dataSource(old.getJdbcUrl(), "oea_owner", OeaPostgres.ROLE_PASSWORDS.get("oea_owner"))
+				.load()
+				.migrate();
+			assertThat(single(old, "SELECT abb_metatype_id::text FROM continuum_model")).isEqualTo(type);
+			assertThat(single(old, "SELECT count(*) FROM continuum_model WHERE deprecated_status_value_id IS NULL "
+					+ "AND version = 1"))
+				.isEqualTo("1");
+		}
+		finally {
+			old.stop();
+		}
+	}
+
+	@Test
+	void theDeprecatedValueTakesAnIdAndIsUnsetWhenTheValueIsDeletedAndTheRuntimeRoleUpdatesIt() throws SQLException {
+		String property = single(postgres, "INSERT INTO property_definitions (name, sql_column_name, data_type) VALUES "
+				+ "('Enum " + UUID.randomUUID() + "', 'e_" + UUID.randomUUID().toString().replace("-", "").substring(0, 10)
+				+ "', 'enum') RETURNING id::text");
+		String id = single(postgres, "INSERT INTO property_enum_values (property_def_id, value) VALUES ('" + property
+				+ "', 'deprecated') RETURNING id::text");
+		try (Connection app = OeaDatabases.asRole(postgres, "oea_app"); Statement statement = app.createStatement()) {
+			assertThat(statement.executeUpdate("UPDATE continuum_model SET deprecated_status_value_id = '" + id + "'"))
+				.isOne();
+			assertThat(single(postgres, "SELECT deprecated_status_value_id::text FROM continuum_model")).isEqualTo(id);
+		}
+		try (Connection owner = OeaDatabases.asSuperuser(postgres); Statement statement = owner.createStatement()) {
+			statement.executeUpdate("DELETE FROM property_enum_values WHERE id = '" + id + "'");
+		}
+		assertThat(single(postgres, "SELECT deprecated_status_value_id IS NULL FROM continuum_model")).isEqualTo("t");
 	}
 
 	@Test

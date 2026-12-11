@@ -890,7 +890,8 @@
         "relatedTo": "Verwandt mit (Verbindung)",
         "problem": "Problem eines Musters (Eigenschaft)",
         "architectureGovernanceStatus": "Architektur-Governance-Status (Eigenschaft)",
-        "approvedStatus": "Wert einer freigegebenen Architektur"
+        "approvedStatus": "Wert einer freigegebenen Architektur",
+        "deprecatedStatus": "Wert eines veralteten SBB"
       },
       "stale": "Das Continuum-Modell wurde nach dem Öffnen von jemand anderem gespeichert. Es wurde nichts geändert; zum Anzeigen des aktuellen Stands neu laden.",
       "groups": {
@@ -1658,7 +1659,11 @@
       "noTargets": "Die Vorlage besteht aus keinem ABB und keinem Muster.",
       "targetFailed": "Die Ziel-Bausteine konnten nicht geladen werden.",
       "showDetails": "Details anzeigen",
-      "loading": "Lädt"
+      "loading": "Lädt",
+      "abbsCovered": "ABBs ({n}) – {m} abgedeckt",
+      "covered": "Abgedeckt",
+      "gap": "Lücke",
+      "openAnalysis": "In der Konformitätsanalyse öffnen"
     }
   },
   "deletedEntities": {
@@ -2773,6 +2778,92 @@
       "composedOf": "Besteht aus",
       "composedOfHint": "Bis zu {max} ABB und Muster",
       "tooManyComposed": "Höchstens {max} ABB und Muster können enthalten sein."
+    },
+    "tabs": {
+      "label": "Ansichten des Enterprise Continuum",
+      "library": "Bibliothek",
+      "analysis": "Konformitätsanalyse"
+    },
+    "analysis": {
+      "intro": "Welche freigegebenen Architektur-Bausteine in der Landschaft angekommen sind und welche Entitäten noch verbotene oder veraltete Produkte nutzen. Die Zahlen werden beim Lesen berechnet.",
+      "loading": "Lädt",
+      "hint": "Die Zahlen berücksichtigen nur Werte, die gelesen werden dürfen.",
+      "scope": {
+        "label": "Bereich",
+        "repository": "Gesamtes Repository",
+        "plateaus": "Plateaus",
+        "solutions": "Lösungen",
+        "unavailable": "Das gewählte Plateau oder die gewählte Lösung ist nicht mehr verfügbar. Es wird das gesamte Repository gezeigt.",
+        "loadFailed": "Die Plateaus und Lösungen konnten nicht geladen werden."
+      },
+      "incomplete": {
+        "title": "Das Continuum-Modell ist unvollständig",
+        "description": "Die Analyse braucht diese Teile des Continuum-Modells: {parts}."
+      },
+      "coverage": {
+        "title": "ABB-Abdeckung",
+        "failed": "Die Abdeckung konnte nicht geladen werden.",
+        "approved": "Freigegebene ABBs",
+        "withoutCoverage": "Ohne Abdeckung",
+        "gapRate": "Lückenquote",
+        "filterName": "ABB-Name",
+        "filterCoverage": "Abdeckung",
+        "all": "Alle",
+        "covered": "Abgedeckt",
+        "gaps": "Lücken",
+        "gap": "Lücke",
+        "sort": "Sortierung",
+        "sortName": "Name",
+        "sortGaps": "Lücken zuerst",
+        "columns": {
+          "abb": "ABB",
+          "level": "Ebene",
+          "conforming": "Konforme Entitäten",
+          "viaSbb": "Entitäten über SBB",
+          "sbbs": "Implementierende SBBs",
+          "coverage": "Abdeckung",
+          "actions": "Aktionen"
+        },
+        "show": "Abdeckung anzeigen",
+        "showFor": "Abdeckung von {name} anzeigen",
+        "empty": "Noch keine Architektur-Bausteine. Lege sie zuerst in der Bibliothek des Enterprise Continuum an.",
+        "openLibrary": "Bibliothek öffnen",
+        "noApproved": "Keine freigegebenen ABBs. Die Abdeckung zählt nur freigegebene Architektur-Bausteine.",
+        "noMatch": "Kein ABB passt zu den Filtern."
+      },
+      "detail": {
+        "title": "Abdeckung von {name}",
+        "description": "Implementierende SBBs, konforme Entitäten und Entitäten, die Instanz eines implementierenden SBB sind.",
+        "failed": "Die Details der Abdeckung konnten nicht geladen werden.",
+        "approval": {
+          "approved": "Freigegeben",
+          "not-approved": "Nicht freigegeben",
+          "unknown": "Freigabe unbekannt"
+        },
+        "sbbs": "Implementierende SBBs",
+        "conforming": "Konforme Entitäten",
+        "viaSbb": "Entitäten über SBB",
+        "none": "Keine",
+        "instances": "{count} Instanzen",
+        "via": "über {names}",
+        "more": "+{count} weitere"
+      },
+      "drift": {
+        "title": "Abweichung von Standards",
+        "failed": "Die Abweichung von Standards konnte nicht geladen werden.",
+        "prohibitedFigure": "Entitäten mit verbotenen Produkten",
+        "deprecatedFigure": "Entitäten mit veralteten Produkten",
+        "prohibited": "Verboten",
+        "deprecated": "Veraltet",
+        "filterName": "Entitätsname",
+        "columns": {
+          "entity": "Entität",
+          "type": "Entitätstyp",
+          "products": "Produkte"
+        },
+        "empty": "Keine Entität nutzt ein verbotenes oder veraltetes Produkt.",
+        "noMatch": "Keine Entität passt zu den Filtern."
+      }
     }
   }
 }

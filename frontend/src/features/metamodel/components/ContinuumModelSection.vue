@@ -14,7 +14,7 @@ import { label, labelKeys } from '../../../i18n/labels'
 import { rejectionMessage } from '../state/messages'
 
 // "Continuum model" of SCR-030 (US-107 to US-110; design D8 of us-107-continuum-building-blocks, D2 of us-109-patterns-reference-architectures:
-// eighteen parts in three groups): which entity types play the
+// nineteen parts in three groups, change us-118-abb-coverage D5 the deprecated value): which entity types play the
 // ABB and the SBB, which connection types play refines, implements, instance-of and conforms-to, which properties play the
 // continuum level, the industry and the SBB governance status, and which values mean the industry level and prohibited.
 // Everyone who reads the metamodel sees it; holders of metamodel:write change it with the version they read (a locked
@@ -42,6 +42,7 @@ const stale = ref(false)
 const PROPERTY_OF: Partial<Record<ContinuumPart, ContinuumPart>> = {
   industryLevel: 'continuumLevel',
   prohibitedStatus: 'governanceStatus',
+  deprecatedStatus: 'governanceStatus',
   approvedStatus: 'architectureGovernanceStatus',
 }
 
@@ -49,7 +50,7 @@ const PROPERTY_OF: Partial<Record<ContinuumPart, ContinuumPart>> = {
 const GROUPS: { key: 'buildingBlocks' | 'patterns' | 'governance'; parts: ContinuumPart[] }[] = [
   { key: 'buildingBlocks', parts: ['abb', 'sbb', 'refines', 'implements', 'instanceOf', 'conformsTo', 'continuumLevel', 'industryLevel', 'industry'] },
   { key: 'patterns', parts: ['pattern', 'referenceArchitecture', 'composedOf', 'relatedTo', 'problem'] },
-  { key: 'governance', parts: ['governanceStatus', 'prohibitedStatus', 'architectureGovernanceStatus', 'approvedStatus'] },
+  { key: 'governance', parts: ['governanceStatus', 'prohibitedStatus', 'deprecatedStatus', 'architectureGovernanceStatus', 'approvedStatus'] },
 ]
 
 function items(part: ContinuumPart) {
@@ -124,6 +125,7 @@ watch(
   () => chosen.value.governanceStatus,
   () => {
     if (!items('prohibitedStatus').some((item) => item.value === chosen.value.prohibitedStatus)) chosen.value.prohibitedStatus = NONE
+    if (!items('deprecatedStatus').some((item) => item.value === chosen.value.deprecatedStatus)) chosen.value.deprecatedStatus = NONE
   },
 )
 
