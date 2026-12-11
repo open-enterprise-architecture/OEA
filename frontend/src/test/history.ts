@@ -134,6 +134,12 @@ export const PREVIEW_WITH_KEPT: RestoreField[] = [
   restoreField(HISTORY_IDS.goLive, 'Go-live', 'date', '2026-12-01', '2026-06-01', 'invalid-value'),
 ]
 
+/** As PREVIEW_FIELDS, with the description of an imported entity: locked, so it is kept with the reason `imported`. */
+export const PREVIEW_IMPORTED: RestoreField[] = [
+  ...PREVIEW_FIELDS,
+  restoreField('description', 'Description', 'system', 'Current text', 'Earlier text', 'imported'),
+]
+
 /** Only fields that are kept: nothing can be restored. */
 export const PREVIEW_NOTHING: RestoreField[] = [restoreField(HISTORY_IDS.cost, 'Investment Cost', 'integer', null, null, 'write-protected', true)]
 

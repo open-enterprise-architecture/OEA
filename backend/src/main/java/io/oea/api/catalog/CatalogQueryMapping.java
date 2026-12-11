@@ -12,7 +12,6 @@ import io.oea.api.generated.model.JoinMode;
 import io.oea.api.generated.model.PageMeta;
 import io.oea.api.generated.model.PrincipalRef;
 import io.oea.app.catalog.CatalogQueries;
-import io.oea.app.entity.EntityBlocks;
 import io.oea.app.catalog.Catalogs;
 import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
@@ -31,15 +30,17 @@ public final class CatalogQueryMapping {
 	}
 
 	/**
-	 * One page of a catalog query as the contract's {@code CatalogQueryResult}; {@code blocks}
-	 * names the entities with open issues of a solution (US-153 AC5).
+	 * One page of a catalog query as the contract's {@code CatalogQueryResult}; {@code marks}
+	 * carries the markers of the page: the entities with open issues of a solution (US-153 AC5) and those that use a prohibited product (US-108 AC2).
 	 */
-	public static CatalogQueryResult result(CatalogQueries.Result result, EntityBlocks blocks) {
-		Set<Integer> blocked = blocks.blocked(result.rows().stream().map(CatalogQueries.Row::entityId).toList());
+	public static CatalogQueryResult result(CatalogQueries.Result result, CatalogMarks.Marks marks) {
+		List<Integer> ids = result.rows().stream().map(CatalogQueries.Row::entityId).toList();
+		Set<Integer> blocked = marks.blocked(ids);
+		Set<Integer> prohibited = marks.prohibitedProductInUse(ids);
 		return new CatalogQueryResult(result.columns().stream().map(CatalogQueryMapping::column).toList(),
 				result.rows()
 					.stream()
-					.map((row) -> row(row, blocked))
+					.map((row) -> row(row, blocked, prohibited))
 					.toList(),
 				new PageMeta(result.page(), result.pageSize(), Math.toIntExact(result.totalElements()),
 						result.totalPages()))
@@ -54,9 +55,9 @@ public final class CatalogQueryMapping {
 					: null);
 	}
 
-	private static CatalogRow row(CatalogQueries.Row row, Set<Integer> blocked) {
+	private static CatalogRow row(CatalogQueries.Row row, Set<Integer> blocked, Set<Integer> prohibited) {
 		CatalogRow json = new CatalogRow(row.entityId(), blocked.contains(row.entityId()),
-				new LinkedHashMap<>(row.values()))
+				prohibited.contains(row.entityId()), new LinkedHashMap<>(row.values()))
 			.joinResults(joinResults(row.joinResults()));
 		if (row.deleted()) {
 			// only a deleted row of a query with includeDeleted carries these members (design D2 of s17-deleted-entities)

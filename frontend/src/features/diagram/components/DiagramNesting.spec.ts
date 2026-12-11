@@ -26,7 +26,7 @@ const SUITE = 'd1000000-0000-4000-8000-000000000015'
 const BILLING = 'd1000000-0000-4000-8000-000000000016'
 const ERP = 'd1000000-0000-4000-8000-000000000012'
 
-const entity = (id: number, name: string, childCount = 0, parentEntityId: number | null = null) => ({ id, name, metatypeId: METATYPE_COMPONENT, childCount, parentEntityId })
+const entity = (id: number, name: string, childCount = 0, parentEntityId: number | null = null) => ({ id, name, metatypeId: METATYPE_COMPONENT, childCount, parentEntityId, imported: false })
 
 /** "Finance Suite" holds "Billing" (a child of it); "SAP ERP" lies beside. Positions in pt. */
 const NESTED: DiagramShape[] = [
@@ -258,7 +258,7 @@ describe('DiagramCanvas nesting', () => {
 
     it('shows the composition connection of the pair as an edge instead of a line where the viewpoint allows its type', async () => {
       const children: DiagramEntityChild[] = [
-        { entity: entity(16, 'Billing', 0, 15), allowed: true, compositionConnection: { connection: { id: 40, name: 'Finance Suite → Billing', metatypeId: METATYPE_FLOW }, allowed: true } },
+        { entity: entity(16, 'Billing', 0, 15), allowed: true, compositionConnection: { connection: { id: 40, name: 'Finance Suite → Billing', metatypeId: METATYPE_FLOW, imported: false }, allowed: true } },
       ]
       const elsewhere = shape({ id: 'd1000000-0000-4000-8000-0000000000aa', entity: entity(16, 'Billing', 0, 15), x: 600, y: 300, width: 120, height: 40 })
       const { wrapper, fetchFn } = await mountCanvas([shape({ id: SUITE, entity: entity(15, 'Finance Suite', 1), x: 0, y: 0, width: 400, height: 200 }), elsewhere], { children: { 15: children } })
@@ -272,7 +272,7 @@ describe('DiagramCanvas nesting', () => {
 
     it('draws a connection of a type the viewpoint does not allow as a hierarchy line', async () => {
       const children: DiagramEntityChild[] = [
-        { entity: entity(16, 'Billing', 0, 15), allowed: true, compositionConnection: { connection: { id: 40, name: 'Finance Suite → Billing', metatypeId: METATYPE_FLOW }, allowed: false } },
+        { entity: entity(16, 'Billing', 0, 15), allowed: true, compositionConnection: { connection: { id: 40, name: 'Finance Suite → Billing', metatypeId: METATYPE_FLOW, imported: false }, allowed: false } },
       ]
       const elsewhere = shape({ id: 'd1000000-0000-4000-8000-0000000000aa', entity: entity(16, 'Billing', 0, 15), x: 600, y: 300, width: 120, height: 40 })
       const { wrapper, fetchFn } = await mountCanvas([shape({ id: SUITE, entity: entity(15, 'Finance Suite', 1), x: 0, y: 0, width: 400, height: 200 }), elsewhere], { children: { 15: children } })

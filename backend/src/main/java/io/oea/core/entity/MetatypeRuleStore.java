@@ -100,6 +100,22 @@ public class MetatypeRuleStore {
 		return rows;
 	}
 
+	/** A metatype and a property definition of which at least one mapping entry is not the organization's own. */
+	public record PackageMappingRow(UUID metatypeId, UUID propertyDefId) {
+	}
+
+	/**
+	 * The mappings of which any entry, whatever its date, has a scope other than {@code organization}: the
+	 * package content of a metatype (ADR-049; design D5 of us-108-sbb-governance-protection). A necessity
+	 * override of the organization is a further entry and does not make the property its own.
+	 */
+	public List<PackageMappingRow> packageMappings() {
+		return this.jdbc.query("""
+				SELECT DISTINCT metatype_id, property_def_id FROM metatype_property_mappings
+				WHERE scope <> 'organization'""",
+				(rs, n) -> new PackageMappingRow(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class)));
+	}
+
 	/** The endpoint constraints of all connection metatypes. */
 	public List<ConstraintRow> constraints() {
 		return this.jdbc.query("SELECT metatype_id, direction, allowed_metatype_id FROM metatype_connection_constraints",

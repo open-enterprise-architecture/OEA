@@ -21,7 +21,7 @@ const EDGE = 'f1000000-0000-4000-8000-000000000001'
 
 const SHAPES: DiagramShape[] = [
   shape({ id: ERP, x: 100, y: 50, missingMandatory: ['Process Owner'] }),
-  shape({ id: CRM, entity: { id: 13, name: 'Salesforce', metatypeId: METATYPE_COMPONENT, childCount: 2, parentEntityId: null }, x: 400, y: 50, conflict: true }),
+  shape({ id: CRM, entity: { id: 13, name: 'Salesforce', metatypeId: METATYPE_COMPONENT, childCount: 2, parentEntityId: null, imported: false }, x: 400, y: 50, conflict: true }),
 ]
 const EDGES: DiagramEdge[] = [
   edge({ id: EDGE, missingMandatory: ['Protocol'], conflict: true, nConnectionCount: 3, nConnections: [{ metatypeId: 'c0000000-0000-4000-8000-00000000ca01', metatypeName: 'Carries Data', count: 3 }] }),
@@ -140,7 +140,7 @@ describe('DiagramCanvas, interactive false', () => {
   })
 
   it('does not ask for the children of a container', async () => {
-    const container = shape({ id: ERP, entity: { id: 12, name: 'Finance Suite', metatypeId: METATYPE_COMPONENT, childCount: 3, parentEntityId: null } })
+    const container = shape({ id: ERP, entity: { id: 12, name: 'Finance Suite', metatypeId: METATYPE_COMPONENT, childCount: 3, parentEntityId: null, imported: false } })
     const { wrapper, requests } = await mountCanvas(diagramView([container]), false)
     flow(wrapper).$emit('node-click', { node: { id: ERP } })
     flow(wrapper).$emit('node-context-menu', { event: new MouseEvent('contextmenu', { clientX: 5, clientY: 6 }), node: { id: ERP } })

@@ -3,6 +3,8 @@ package io.oea.app.deletion;
 import io.oea.app.entity.EntityBlocks;
 import io.oea.app.entity.EntityNotDeletedException;
 import io.oea.app.entity.EntityUndeletion;
+import io.oea.app.entity.ImportedEntities;
+import io.oea.app.entity.ImportedReadOnlyException;
 import io.oea.app.entity.InvalidDeletionException;
 import io.oea.app.entity.MetatypeRules;
 import io.oea.app.history.PreconditionRequiredException;
@@ -65,9 +67,12 @@ public class EntityDeletions {
 
 	private final Clock clock;
 
+	private final ImportedEntities imported;
+
 	EntityDeletions(EntityStore entities, EntityDeletionStore deletions, EntityHierarchyStore hierarchy,
 			EntityBlocks blocks, PropertyVisibility visibility, EntityUndeletion undeletion, GoLiveStore solutions,
-			MetatypeRuleStore ruleStore, AuditWriter audit, Clock clock) {
+			MetatypeRuleStore ruleStore, AuditWriter audit, Clock clock, ImportedEntities imported) {
+		this.imported = imported;
 		this.entities = entities;
 		this.deletions = deletions;
 		this.hierarchy = hierarchy;
@@ -112,6 +117,8 @@ public class EntityDeletions {
 	public Preview preview(OeaPrincipal principal, int entityId) {
 		Row row = deletable(entityId);
 		Cascade cascade = cascade(row);
+		// the dialog says before the deletion that an imported entity cannot be deleted (design D5 of us-108-sbb-governance-protection)
+		this.imported.rejectAll(cascade.all(), "entityId");
 		List<SolutionRef> solutions = this.solutions.activeSolutionsWithDeltasOn(cascade.all())
 			.stream()
 			.map((solution) -> new SolutionRef(solution.id(), solution.name(), solution.deltaCount()))
@@ -180,7 +187,12 @@ public class EntityDeletions {
 			throw new io.oea.app.entity.EntityVersionConflictException(conflicts);
 		}
 		for (Removal removal : removals) {
-			cascadeDelete(principal, removal.connectionId(), deletable(removal.connectionId()));
+			try {
+				cascadeDelete(principal, removal.connectionId(), deletable(removal.connectionId()));
+			}
+			catch (ImportedReadOnlyException ex) {
+				throw ex.at(removal.path() + ".connectionId");
+			}
 		}
 	}
 
@@ -190,6 +202,7 @@ public class EntityDeletions {
 		List<Row> rows = this.deletions.findAll(cascade.all());
 		this.visibility.requireScopeAssignment(principal,
 				rows.stream().filter(Row::connection).map(Row::metatypeId).distinct().toList());
+		this.imported.rejectAll(cascade.all(), "entityId");
 		this.blocks.check(principal, cascade.all());
 		Instant now = this.clock.instant();
 		long person = principal.personId();

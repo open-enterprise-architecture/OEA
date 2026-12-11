@@ -10,6 +10,7 @@ import { fetchMetatype, type PropertyMapping } from '../../metamodel/api/metamod
 import { CANVAS_LIMITS } from '../api/diagramView'
 import type { components } from '../../../shared/api/generated/schema'
 import EntityName from '../../../shared/components/EntityName.vue'
+import ImportedBadge from '../../../shared/components/ImportedBadge.vue'
 import SpellTextarea from '../../documentation/components/SpellTextarea.vue'
 import PropertyInput, { type ReferenceChoice } from '../../entity/components/PropertyInput.vue'
 import PropertyValueText from '../../../shared/components/PropertyValueText.vue'
@@ -59,6 +60,8 @@ let generation = 0
 const saved = computed(() => props.shape.entityId !== undefined)
 const owner = computed(() => String(props.shape.entityId ?? props.shape.newEntity?.key))
 const canEdit = computed(() => props.editable)
+/** The name and the description of an imported entity are locked, as the server marks it (design D7 of us-108-sbb-governance-protection). */
+const nameEditable = computed(() => canEdit.value && (!saved.value || details.value?.nameWritable !== false))
 
 async function load() {
   const current = ++generation
@@ -194,6 +197,7 @@ const metatypeName = computed(() => details.value?.metatype.name ?? '')
           <span v-else-if="shape.newEntity">{{ t('diagrams.details.newEntity') }}</span>
           <span v-if="details"> · {{ t('diagrams.details.version', { version: details.version }) }}</span>
         </p>
+        <ImportedBadge v-if="details?.sourcePackage" :source-package="details.sourcePackage" class="mt-1" />
       </div>
       <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-x" :aria-label="t('diagrams.details.close')" data-testid="details-close" @click="emit('close')" />
     </div>
@@ -209,14 +213,15 @@ const metatypeName = computed(() => details.value?.metatype.name ?? '')
         <span>{{ t('diagrams.details.missing', { properties: missingNames.join(', ') }) }}</span>
       </p>
       <p v-if="!canEdit" class="text-xs text-muted" data-testid="details-read-only">{{ t('diagrams.details.readOnly') }}</p>
+      <p v-else-if="details?.sourcePackage" class="text-xs text-muted" data-testid="details-imported-hint">{{ t('governance.importedReadOnly') }}</p>
 
       <UFormField v-if="saved" :label="t('diagrams.details.name')" :error="error('name')" data-testid="details-field-name">
-        <UInput v-if="canEdit" :model-value="name" class="w-full" :maxlength="CANVAS_LIMITS.entityName" :highlight="!!error('name')" data-testid="details-name" @update:model-value="(value: string | number | undefined) => setName(String(value ?? ''))" />
+        <UInput v-if="nameEditable" :model-value="name" class="w-full" :maxlength="CANVAS_LIMITS.entityName" :highlight="!!error('name')" data-testid="details-name" @update:model-value="(value: string | number | undefined) => setName(String(value ?? ''))" />
         <p v-else data-testid="details-name-text">{{ name }}</p>
       </UFormField>
       <UFormField :label="t('diagrams.details.description')" :error="error('description')" data-testid="details-field-description">
         <SpellTextarea
-          v-if="canEdit"
+          v-if="nameEditable"
           :model-value="description"
           class="w-full"
           :rows="2"

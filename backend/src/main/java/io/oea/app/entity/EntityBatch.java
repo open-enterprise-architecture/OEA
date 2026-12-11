@@ -62,10 +62,13 @@ public class EntityBatch {
 
 	private final ContinuumRules continuumRules;
 
+	private final ImportedEntities imported;
+
 	public EntityBatch(MetatypeRuleStore ruleStore, MetatypeStore metatypes, EntityStore store, EntityWriter writer, Clock clock,
 			EntityBatchProperties properties, PlatformTransactionManager transactionManager, PropertyWriteAccess writeAccess,
 			EntityBlocks blocks, EntityUndeletion undeletion, PermissionResolver permissions,
-			ContinuumRules continuumRules) {
+			ContinuumRules continuumRules, ImportedEntities imported) {
+		this.imported = imported;
 		this.continuumRules = continuumRules;
 		this.undeletion = undeletion;
 		this.permissions = permissions;
@@ -436,7 +439,13 @@ public class EntityBatch {
 	}
 
 	/** The version of an entity whose parent a diagram save changes (design D3 of us-074-diagram-nesting). */
-	public record ParentTouch(int entityId, int expectedVersion) {
+	public record ParentTouch(int entityId, int expectedVersion, Integer parentEntityId, boolean newParent) {
+
+		/** A touch whose new parent is not known: it counts as a change of the parent. */
+		public ParentTouch(int entityId, int expectedVersion) {
+			this(entityId, expectedVersion, null, true);
+		}
+
 	}
 
 	/**
@@ -488,6 +497,7 @@ public class EntityBatch {
 		if (!errors.isEmpty()) {
 			throw new AtomicBatchFailedException(errors);
 		}
+		checkImported(access, updates, parentTouches, locked);
 		List<EntityVersionConflictException.Conflict> conflicts = new ArrayList<>();
 		Set<Integer> named = new HashSet<>();
 		for (int i = 0; i < updates.size(); i++) {
@@ -551,6 +561,58 @@ public class EntityBatch {
 					written.entityId(), null, List.of(), checked.get(i).warnings()));
 		}
 		return new Result(context.batchId(), results);
+	}
+
+	/**
+	 * Rejects an update that changes a locked field of an imported entity or connection, and a parent
+	 * change of an imported entity (design D5 of us-108-sbb-governance-protection): 422 naming
+	 * {@code entityUpdates[i]} or {@code parentChanges[i]}, before the answers for stale versions and open
+	 * issues. An update of organization-own values only, and an unchanged parent, pass.
+	 */
+	private void checkImported(PropertyAccess.Snapshot access, List<EntityUpdate> updates,
+			List<ParentTouch> parentTouches, Map<Integer, StoredEntity> locked) {
+		Map<Integer, EntityStore.Origin> origins = this.imported.origins(locked.keySet());
+		if (origins.isEmpty()) {
+			return;
+		}
+		List<Issue> errors = new ArrayList<>();
+		MetatypeRules rules = MetatypeRules.load(this.ruleStore, LocalDate.now(this.clock))
+			.forWriter(PropertyWriteAccess.writer(access));
+		for (int i = 0; i < updates.size(); i++) {
+			EntityUpdate update = updates.get(i);
+			StoredEntity existing = locked.get(update.entityId());
+			EntityStore.Origin origin = origins.get(existing.id());
+			if (origin == null || BuiltInMetatypes.STRUCTURING_AID.equals(existing.metatypeId())) {
+				continue;
+			}
+			EntityInput input = new EntityInput((update.name() != null) ? update.name() : existing.name(),
+					existing.metatypeId(), null, update.description(), null, null, null, update.properties());
+			MetatypeRules.Metatype current = rules.metatype(existing.metatypeId());
+			Map<UUID, TypedValue> values = this.store.values(existing.id());
+			EntityValidator.Checked checked = EntityValidator.check(input, rules, existing, values,
+					this.store::isActive, current != null && current.connection(), EntityValidator.Necessity.ENFORCE);
+			if (checked.fields() == null) {
+				continue;
+			}
+			List<ImportedEntities.Locked> lockedFields = this.imported.lockedChanges(existing, checked, values, rules);
+			if (!lockedFields.isEmpty()) {
+				errors.add(new Issue("entityUpdates[" + i + "].entityId", ImportedReadOnlyException.CODE,
+						this.imported.message(existing.id(), origin, lockedFields)));
+			}
+		}
+		for (int i = 0; i < parentTouches.size(); i++) {
+			ParentTouch touch = parentTouches.get(i);
+			StoredEntity existing = locked.get(touch.entityId());
+			EntityStore.Origin origin = origins.get(existing.id());
+			if (origin != null && (touch.newParent()
+					|| !java.util.Objects.equals(existing.parentEntityId(), touch.parentEntityId()))) {
+				errors.add(new Issue("parentChanges[" + i + "].entityId", ImportedReadOnlyException.CODE,
+						this.imported.message(existing.id(), origin, List.of())));
+			}
+		}
+		if (!errors.isEmpty()) {
+			throw new AtomicBatchFailedException(errors);
+		}
 	}
 
 	private List<ItemResult> writeEach(OeaPrincipal principal, Request request, MetatypeRules rules,
@@ -726,6 +788,17 @@ public class EntityBatch {
 				return finished(index, new ItemResult(index, ItemStatus.SKIPPED, existing.id(), input.externalId(),
 						List.of(), List.of()));
 			}
+			EntityStore.Origin origin = this.imported.origins(List.of(existing.id())).get(existing.id());
+			if (origin != null) {
+				// an imported entity is neither undeleted nor changed in a locked field; checked before the open issues
+				List<ImportedEntities.Locked> lockedFields = restore ? List.of()
+						: lockedOf(input, rules, existing);
+				if (restore || !lockedFields.isEmpty()) {
+					return finished(index, ItemResult.error(index, input.externalId(), List.of(new Issue(
+							"externalId", ImportedReadOnlyException.CODE,
+							this.imported.message(existing.id(), origin, lockedFields))), List.of()));
+				}
+			}
 			if (!this.blocks.blocked(List.of(existing.id())).isEmpty()) {
 				// written only by resolving its open issues (US-153 AC1; design D3 of us-153-open-issues)
 				return finished(index, ItemResult.error(index, input.externalId(), List.of(new Issue("externalId",
@@ -739,11 +812,24 @@ public class EntityBatch {
 		}
 		if (restore) {
 			// the item is valid: restore the deleted entity with its cascade, then update it (#70)
-			this.undeletion.restore(restoring.principal(), existing.id(), restoring.batchId());
+			try {
+				this.undeletion.restore(restoring.principal(), existing.id(), restoring.batchId());
+			}
+			catch (ImportedReadOnlyException ex) {
+				return finished(index, ItemResult.error(index, input.externalId(), List.of(new Issue("externalId",
+						ImportedReadOnlyException.CODE, ex.getMessage())), List.of()));
+			}
 			existing = this.store.find(existing.id()).orElseThrow();
 			stored = this.store.values(existing.id());
 		}
 		return new Prepared(index, existing, stored, checked, null, restore);
+	}
+
+	/** The locked fields an upsert of an imported entity would change; empty when its input is not valid (the item then fails on that). */
+	private List<ImportedEntities.Locked> lockedOf(EntityInput input, MetatypeRules rules, StoredEntity existing) {
+		Map<UUID, TypedValue> values = this.store.values(existing.id());
+		EntityValidator.Checked checked = EntityValidator.check(input, rules, existing, values, this.store::isActive);
+		return (checked.fields() == null) ? List.of() : this.imported.lockedChanges(existing, checked, values, rules);
 	}
 
 	/** Only an {@code upsert} of a writer with {@code entity:restore} restores the entity of a deleted external ID. */
@@ -838,6 +924,12 @@ public class EntityBatch {
 				return connectionResult(new ItemResult(index, ItemStatus.SKIPPED, existing.id(), externalId, List.of(),
 						List.of()));
 			}
+			EntityStore.Origin origin = this.imported.origins(List.of(existing.id())).get(existing.id());
+			if (restore && origin != null) {
+				return connectionResult(ItemResult.error(index, externalId, List.of(new Issue("externalId",
+						ImportedReadOnlyException.CODE, this.imported.message(existing.id(), origin, List.of()))),
+						List.of()));
+			}
 			stored = this.store.values(existing.id());
 		}
 		List<Issue> errors = new ArrayList<>();
@@ -891,6 +983,17 @@ public class EntityBatch {
 		EntityValidator.Checked checked = EntityValidator.check(entity, rules, existing, stored, this.store::isActive,
 				true, necessity);
 		errors.addAll(checked.errors());
+		if (existing != null && !restore && checked.fields() != null) {
+			EntityStore.Origin origin = this.imported.origins(List.of(existing.id())).get(existing.id());
+			List<ImportedEntities.Locked> lockedFields = (origin == null) ? List.of()
+					: this.imported.lockedChanges(existing, checked, stored, rules);
+			if (!lockedFields.isEmpty()) {
+				// the protection comes first: an imported connection is not changed in a locked field
+				return connectionResult(ItemResult.error(index, externalId, List.of(new Issue("externalId",
+						ImportedReadOnlyException.CODE, this.imported.message(existing.id(), origin, lockedFields))),
+						List.of()));
+			}
+		}
 		if (!errors.isEmpty()) {
 			return connectionResult(ItemResult.error(index, externalId, errors, checked.warnings()));
 		}
@@ -904,6 +1007,10 @@ public class EntityBatch {
 			catch (ConnectionNotRestorableException ex) {
 				return connectionResult(ItemResult.error(index, externalId, List.of(new Issue("externalId",
 						"EXTERNAL_ID_DELETED", "The external ID belongs to a deleted entity.")), List.of()));
+			}
+			catch (ImportedReadOnlyException ex) {
+				return connectionResult(ItemResult.error(index, externalId, List.of(new Issue("externalId",
+						ImportedReadOnlyException.CODE, ex.getMessage())), List.of()));
 			}
 			existing = this.store.find(existing.id()).orElseThrow();
 		}

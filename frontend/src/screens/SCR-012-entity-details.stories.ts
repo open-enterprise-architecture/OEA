@@ -128,6 +128,49 @@ export const EntityDetailsConnection: Story = {
   },
 }
 
+/** "HR Portal" uses the prohibited product "Oracle 11g": the notice "Product in use is prohibited – migration required" with the product (US-108 AC2). */
+export const EntityDetailsProhibitedProduct: Story = {
+  render: host(
+    api({
+      details: {
+        [SAP]: sapDetails({
+          name: 'HR Portal',
+          prohibitedProducts: [{ id: 9, name: 'Oracle 11g', metatype: { id: 'c1000000-0000-4000-8000-0000000000e1', name: 'Solution Building Block', abbreviation: 'SBB' } }],
+          prohibitedProductCount: 1,
+        }),
+      },
+    }),
+    [{ id: SAP, name: 'HR Portal' }],
+  ),
+  play: async ({ canvasElement }) => {
+    const dialog = await open(canvasElement, 'HR Portal')
+    await expect(await dialog.findByTestId('prohibited-notice')).toHaveTextContent('Product in use is prohibited – migration required')
+    await expect(dialog.getByTestId('prohibited-products')).toHaveTextContent('Oracle 11g')
+  },
+}
+
+/** An SBB without an implemented ABB: the permanent warning "SBB without ABB reference is only a product catalog entry" (US-108 AC3). */
+export const EntityDetailsSbbWithoutAbb: Story = {
+  render: host(api({ details: { [SAP]: sapDetails({ name: 'Legacy FTP Server', withoutAbbReference: true }) } }), [{ id: SAP, name: 'Legacy FTP Server' }]),
+  play: async ({ canvasElement }) => {
+    const dialog = await open(canvasElement, 'Legacy FTP Server')
+    await expect(await dialog.findByTestId('without-abb-warning')).toHaveTextContent('SBB without ABB reference is only a product catalog entry')
+  },
+}
+
+/** An imported entity: the badge "Imported – TOGAF 10 TRM" with the package version as its tooltip (US-111 AC2). */
+export const EntityDetailsImported: Story = {
+  render: host(
+    api({ details: { [SAP]: sapDetails({ name: 'Identity Provider', sourcePackage: { packageId: 'togaf-10-trm', version: '10.0.0', name: 'TOGAF 10 TRM' } }) } }),
+    [{ id: SAP, name: 'Identity Provider' }],
+  ),
+  play: async ({ canvasElement }) => {
+    const dialog = await open(canvasElement, 'Identity Provider')
+    await expect(await dialog.findByTestId('imported-badge')).toHaveTextContent('Imported – TOGAF 10 TRM')
+    await expect(dialog.getByTestId('imported-badge')).toHaveAttribute('title', 'Package version 10.0.0')
+  },
+}
+
 /** A deleted entity, read by a holder of `entity:restore`: marked with the time of its deletion. */
 export const EntityDetailsDeleted: Story = {
   render: host(api({ details: { [SAP]: sapDetails({ deleted: true, deletedAt: '2026-11-20T10:00:00Z', missingMandatory: ['Owner'] }) } }), [{ id: SAP, name: 'SAP ERP' }]),

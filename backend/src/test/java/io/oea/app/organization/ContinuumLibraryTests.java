@@ -109,7 +109,10 @@ class ContinuumLibraryTests {
 		JsonNode abb = organization.get(0);
 		assertThat(abb.path("kind").asString()).isEqualTo("abb");
 		assertThat(abb.path("level").path("value").asString()).isEqualTo("organization");
-		assertThat(abb.path("refines").path("name").asString()).isEqualTo("Identity Provider " + tag);
+		assertThat(names(abb.path("refines"))).containsExactly("Identity Provider " + tag);
+		assertThat(abb.path("refinesCount").asInt()).isEqualTo(1);
+		assertThat(abb.path("sourcePackage").isNull()).isTrue();
+		assertThat(abb.path("withoutAbbReference").asBoolean()).isFalse();
 		assertThat(abb.path("levelRestricted").asBoolean()).isFalse();
 		JsonNode sbbs = items(this.api.ok(this.api.get(LIST + "?q=" + tag + "&kind=sbb", this.franz)));
 		assertThat(names(sbbs)).containsExactly("Keycloak " + tag);
@@ -117,7 +120,9 @@ class ContinuumLibraryTests {
 		assertThat(sbb.path("governanceStatus").asString()).isEqualTo("approved");
 		assertThat(sbb.path("implementsCount").asInt()).isEqualTo(2);
 		assertThat(names(sbb.path("implements"))).containsExactly("Enterprise IAM " + tag, "Identity Provider " + tag);
-		assertThat(sbb.path("refines").isNull()).isTrue();
+		assertThat(sbb.path("refines")).isEmpty();
+		assertThat(sbb.path("refinesCount").asInt()).isZero();
+		assertThat(sbb.path("withoutAbbReference").asBoolean()).isFalse();
 	}
 
 	@Test
@@ -337,7 +342,7 @@ class ContinuumLibraryTests {
 		String tag = Api.id().substring(0, 8);
 		int idp = this.fixture.abb("Identity Provider " + tag, "common-systems", null);
 		ObjectNode body = abbBody("Enterprise IAM " + tag, "organization", null);
-		body.put("refinesId", idp);
+		body.putArray("refinesIds").add(idp);
 		JsonNode created = this.api.created(this.api.post(LIST, body, this.anna));
 		int id = created.path("entityId").asInt();
 		assertThat(created.path("version").asInt()).isEqualTo(1);
@@ -469,10 +474,10 @@ class ContinuumLibraryTests {
 		int entities = count("SELECT count(*) FROM entities");
 		for (int target : new int[] { sbb, gone, 999999 }) {
 			ObjectNode refines = abbBody("Refiner " + tag + target, "organization", null);
-			refines.put("refinesId", target);
+			refines.putArray("refinesIds").add(target);
 			MvcTestResult result = this.api.post(LIST, refines, this.anna);
 			assertThat(Api.status(result)).as(() -> Api.content(result)).isEqualTo(422);
-			assertThat(ContinuumFixture.fields(result)).containsExactly("refinesId");
+			assertThat(ContinuumFixture.fields(result)).containsExactly("refinesIds[0]");
 		}
 		ObjectNode implementing = sbbBody("Implementer " + tag, "approved");
 		implementing.putArray("implementsIds").add(this.fixture.abb("Fine " + tag)).add(sbb);
@@ -488,10 +493,10 @@ class ContinuumLibraryTests {
 	void aRefinedAbbForAnSbbAndImplementedAbbsForAnAbbAreRejectedAtTheirFields() {
 		int iam = this.fixture.abb("Misplaced " + Api.id());
 		ObjectNode sbb = sbbBody("Refiner SBB " + Api.id(), "approved");
-		sbb.put("refinesId", iam);
+		sbb.putArray("refinesIds").add(iam);
 		MvcTestResult first = this.api.post(LIST, sbb, this.anna);
 		assertThat(Api.status(first)).isEqualTo(422);
-		assertThat(ContinuumFixture.fields(first)).containsExactly("refinesId");
+		assertThat(ContinuumFixture.fields(first)).containsExactly("refinesIds");
 		ObjectNode abb = abbBody("Implementer ABB " + Api.id(), "organization", null);
 		abb.putArray("implementsIds").add(iam);
 		MvcTestResult second = this.api.post(LIST, abb, this.anna);
@@ -511,14 +516,125 @@ class ContinuumLibraryTests {
 			assertThat(ContinuumFixture.fields(kind)).containsExactly("kind");
 			this.jdbc.update("UPDATE continuum_model SET refines_metatype_id = NULL");
 			ObjectNode body = abbBody("No refines " + Api.id(), "organization", null);
-			body.put("refinesId", iam);
+			body.putArray("refinesIds").add(iam);
 			MvcTestResult connection = this.api.post(LIST, body, this.anna);
 			assertThat(Api.status(connection)).isEqualTo(422);
-			assertThat(ContinuumFixture.fields(connection)).containsExactly("refinesId");
+			assertThat(ContinuumFixture.fields(connection)).containsExactly("refinesIds");
 		}
 		finally {
 			this.jdbc.update("UPDATE continuum_model SET sbb_metatype_id = ?::uuid, refines_metatype_id = ?::uuid", sbb,
 					refines);
+		}
+	}
+
+	/** the number of refined ABBs, and whether it is accepted: 0, 1, 2 and 50 are, 51 is not */
+	@ParameterizedTest
+	@CsvSource({ "0, 201", "1, 201", "2, 201", "50, 201", "51, 400" })
+	void anAbbRefinesZeroToFiftyAbbsInTheOrderOfTheRequest(int count, int status) {
+		String tag = Api.id().substring(0, 8);
+		List<Integer> ids = abbs(tag, count);
+		ObjectNode body = abbBody("Refiner " + tag, "organization", null);
+		ArrayNode refines = body.putArray("refinesIds");
+		List<Integer> reversed = new ArrayList<>(ids);
+		java.util.Collections.reverse(reversed);
+		reversed.forEach(refines::add);
+		int entities = count("SELECT count(*) FROM entities WHERE name = ?", "Refiner " + tag);
+		MvcTestResult result = this.api.post(LIST, body, this.anna);
+		assertThat(Api.status(result)).as(() -> Api.content(result)).isEqualTo(status);
+		if (status == 201) {
+			JsonNode created = Api.body(result);
+			assertThat(created.path("connectionIds")).hasSize(count);
+			List<Integer> targets = created.path("connectionIds")
+				.valueStream()
+				.map((connection) -> this.jdbc.queryForObject(
+						"SELECT target_entity_id FROM entity_connections WHERE entity_id = ?", Integer.class,
+						connection.asInt()))
+				.toList();
+			assertThat(targets).isEqualTo(reversed);
+		}
+		else {
+			assertThat(count("SELECT count(*) FROM entities WHERE name = ?", "Refiner " + tag)).isEqualTo(entities);
+		}
+	}
+
+	@Test
+	void aDuplicateRefinedAbbGives400AndStoresNothing() {
+		String tag = Api.id().substring(0, 8);
+		int iam = this.fixture.abb("Twice refined " + tag);
+		ObjectNode body = abbBody("Dup refiner " + tag, "organization", null);
+		body.putArray("refinesIds").add(iam).add(iam);
+		MvcTestResult result = this.api.post(LIST, body, this.anna);
+		assertThat(Api.status(result)).as(() -> Api.content(result)).isEqualTo(400);
+		assertThat(count("SELECT count(*) FROM entities WHERE name = ?", "Dup refiner " + tag)).isZero();
+	}
+
+	@Test
+	void aRefinedTargetThatIsNoActiveAbbIsRejectedAtItsPosition() {
+		String tag = Api.id().substring(0, 8);
+		int fine = this.fixture.abb("Fine target " + tag);
+		int sbb = this.fixture.sbb("SBB target " + tag, "approved");
+		ObjectNode body = abbBody("Refiner of two " + tag, "organization", null);
+		body.putArray("refinesIds").add(fine).add(sbb);
+		MvcTestResult result = this.api.post(LIST, body, this.anna);
+		assertThat(Api.status(result)).isEqualTo(422);
+		assertThat(ContinuumFixture.fields(result)).containsExactly("refinesIds[1]");
+		assertThat(count("SELECT count(*) FROM entities WHERE name = ?", "Refiner of two " + tag)).isZero();
+	}
+
+	/** the number of refined ABBs of the listed ABB, and the number of ABBs named: 20 are named, beyond that only counted */
+	@ParameterizedTest
+	@CsvSource({ "0, 0", "1, 1", "20, 20", "21, 20" })
+	void theLibraryNamesAtMostTwentyRefinedAbbsAndCountsAllOfThem(int refined, int named) {
+		String tag = Api.id().substring(0, 8);
+		List<Integer> ids = abbs(tag, refined);
+		int refiner = this.fixture.abb("Listed refiner " + tag);
+		if (!ids.isEmpty()) {
+			ObjectNode links = Api.object().put("atomic", true);
+			ArrayNode connections = links.putArray("connections");
+			ids.forEach((id) -> connections.add(Api.object()
+				.put("connectionMetatypeId", this.fixture.metatype("Refines"))
+				.put("sourceId", refiner)
+				.put("targetId", id)));
+			this.api.ok(this.api.post("/api/v1/entities/batch", links, this.anna));
+		}
+		JsonNode abb = items(this.api.ok(this.api.get(LIST + "?q=Listed refiner " + tag, this.franz))).get(0);
+		assertThat(abb.path("refines")).hasSize(named);
+		assertThat(abb.path("refinesCount").asInt()).isEqualTo(refined);
+	}
+
+	@Test
+	void anSbbWithoutAnAbbIsMarkedAndTheMarkFollowsItsImplementsConnections() {
+		String tag = Api.id().substring(0, 8);
+		int sbb = this.fixture.sbb("Legacy FTP " + tag, "approved");
+		int abb = this.fixture.abb("File Transfer " + tag);
+		assertThat(withoutAbb("Legacy FTP " + tag)).isTrue();
+		assertThat(withoutAbb("File Transfer " + tag)).isFalse();
+		int implementsConnection = this.fixture.connection("Implements", sbb, abb);
+		assertThat(withoutAbb("Legacy FTP " + tag)).isFalse();
+		delete(abb);
+		assertThat(withoutAbb("Legacy FTP " + tag)).isTrue();
+		assertThat(implementsConnection).isPositive();
+	}
+
+	@Test
+	void anImportedBuildingBlockCarriesItsPackageAndAnOwnOneDoesNot() {
+		String tag = Api.id().substring(0, 8);
+		int imported = this.fixture.abb("Imported IdP " + tag, "common-systems", null);
+		int own = this.fixture.abb("Own IAM " + tag);
+		this.jdbc.update("""
+				UPDATE entities SET source_package_id = 'togaf-10-trm', source_package_version = '10.0.0',
+				source_package_name = 'TOGAF 10 TRM' WHERE id = ?""", imported);
+		JsonNode items = items(this.api.ok(this.api.get(LIST + "?q=" + tag, this.franz)));
+		for (JsonNode item : items) {
+			if (item.path("entityId").asInt() == imported) {
+				assertThat(item.path("sourcePackage").path("packageId").asString()).isEqualTo("togaf-10-trm");
+				assertThat(item.path("sourcePackage").path("version").asString()).isEqualTo("10.0.0");
+				assertThat(item.path("sourcePackage").path("name").asString()).isEqualTo("TOGAF 10 TRM");
+			}
+			else {
+				assertThat(item.path("entityId").asInt()).isEqualTo(own);
+				assertThat(item.path("sourcePackage").isNull()).isTrue();
+			}
 		}
 	}
 
@@ -572,6 +688,27 @@ class ContinuumLibraryTests {
 
 	private void addProperty(ObjectNode body, String property, String value) {
 		((ArrayNode) body.path("properties")).add(this.fixture.property(property, value));
+	}
+
+	/** creates {@code count} ABBs named after the tag and returns their IDs */
+	private List<Integer> abbs(String tag, int count) {
+		List<Integer> ids = new ArrayList<>();
+		if (count == 0) {
+			return ids;
+		}
+		ObjectNode entities = Api.object().put("atomic", true);
+		ArrayNode batch = entities.putArray("entities");
+		for (int i = 0; i < count; i++) {
+			batch.add(this.fixture.abbItem("Target " + tag + " " + String.format("%02d", i), "organization", null));
+		}
+		this.api.ok(this.api.post("/api/v1/entities/batch", entities, this.anna)).path("items")
+			.forEach((entity) -> ids.add(entity.path("id").asInt()));
+		return ids;
+	}
+
+	private boolean withoutAbb(String name) {
+		return items(this.api.ok(this.api.get(LIST + "?q=" + name, this.franz))).get(0).path("withoutAbbReference")
+			.asBoolean();
 	}
 
 	private static JsonNode items(JsonNode page) {

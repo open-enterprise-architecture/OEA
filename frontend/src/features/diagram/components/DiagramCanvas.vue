@@ -1008,7 +1008,11 @@ function addConnected(connectionId: string, targetId: string) {
 }
 
 /** The stored entity or connection of the selected shape or edge; none for a new one that is not saved yet. */
-const deletableEntityId = computed(() => (selectedShape.value ? selectedShape.value.entityId : selectedEdge.value?.connectionId))
+const deletableEntityId = computed(() => {
+  // an imported entity or connection is not deleted from the repository (design D7 of us-108-sbb-governance-protection); the server rejects it too
+  if (selectedShape.value) return selectedShape.value.imported ? undefined : selectedShape.value.entityId
+  return selectedEdge.value?.imported ? undefined : selectedEdge.value?.connectionId
+})
 
 function startRepositoryDelete() {
   const entityId = deletableEntityId.value
@@ -1418,7 +1422,8 @@ function insertLane(id: string, side: 'before' | 'after') {
 /** The question "New parent?" (US-135): only when the setting asks and the new container's entity is not the parent. */
 function askParent(id: string, container: CanvasShape | undefined) {
   const shape = shapes.value.find((entry) => entry.id === id)
-  if (!shape || !props.view.askNewParent || (shape.entityId === undefined && !shape.newEntity)) {
+  // the parent of an imported entity is locked: the question is not asked (design D7 of us-108-sbb-governance-protection)
+  if (!shape || !props.view.askNewParent || (shape.entityId === undefined && !shape.newEntity) || shape.imported) {
     return
   }
   // a data object or data store keeps its entity parent where it lies (design D4 of us-083-bpmn-data-objects): no question

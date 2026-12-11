@@ -18,7 +18,7 @@ import io.oea.api.generated.model.WidgetType;
 import io.oea.api.generated.model.WidgetWrite;
 import io.oea.app.dashboard.DashboardData;
 import io.oea.app.dashboard.Dashboards;
-import io.oea.app.entity.EntityBlocks;
+import io.oea.api.catalog.CatalogMarks;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.config.security.ConditionsEnforcedByHandler;
 import io.oea.config.security.OeaAuthentication;
@@ -55,9 +55,9 @@ public class DashboardController implements DashboardsApi, ViewsEditorsApi {
 
 	private final DashboardData data;
 
-	private final EntityBlocks blocks;
+	private final CatalogMarks blocks;
 
-	public DashboardController(Dashboards dashboards, DashboardData data, EntityBlocks blocks) {
+	public DashboardController(Dashboards dashboards, DashboardData data, CatalogMarks blocks) {
 		this.dashboards = dashboards;
 		this.data = data;
 		this.blocks = blocks;
@@ -163,12 +163,12 @@ public class DashboardController implements DashboardsApi, ViewsEditorsApi {
 	public ResponseEntity<io.oea.api.generated.model.DashboardData> getDashboardData(UUID id) {
 		DashboardData.Result result = this.data.data(principal(), id);
 		return ResponseEntity.ok(new io.oea.api.generated.model.DashboardData(result.dashboardId(),
-				result.widgets().stream().map((widget) -> DashboardMapping.widgetData(widget, this.blocks)).toList(), result.generatedAt().atOffset(ZoneOffset.UTC)));
+				result.widgets().stream().map((widget) -> DashboardMapping.widgetData(widget, this.blocks.of(principal()))).toList(), result.generatedAt().atOffset(ZoneOffset.UTC)));
 	}
 
 	@Override
 	public ResponseEntity<WidgetData> getDashboardWidgetData(UUID id, UUID widgetId, Integer page) {
-		return ResponseEntity.ok(DashboardMapping.widgetData(this.data.widget(principal(), id, widgetId, (page != null) ? page : 0), this.blocks));
+		return ResponseEntity.ok(DashboardMapping.widgetData(this.data.widget(principal(), id, widgetId, (page != null) ? page : 0), this.blocks.of(principal())));
 	}
 
 	private static Dashboards.WidgetInput widget(WidgetWrite request) {

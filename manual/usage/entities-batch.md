@@ -21,6 +21,7 @@ curl "${auth[@]}" -X POST "$OEA/entities/batch" \
 ## How items are written
 
 - `externalId` identifies an entity from the source system. With the strategy `upsert`, an unknown ID creates the entity and a known one updates it; `create-only` and `skip-existing` behave as named. The external ID of a deleted entity stays reserved: an `upsert` of a writer who also holds `entity:restore` restores the entity with the items it was deleted with and then updates it (`restored: true` in the result of the item); in every other case the item is rejected with `EXTERNAL_ID_DELETED`, and an atomic batch changes nothing.
+- An item that would change the name, the description or the value of a package property of an [imported](./continuum#imported) entity or connection, or would restore it, fails with `IMPORTED_READ_ONLY` (an atomic batch answers `422` naming the item and changes nothing); the values of your own properties are written, and an unchanged upsert stays `unchanged`.
 - On update, fields and properties missing in the item stay unchanged; an empty value removes a property value. An unchanged item is reported as `unchanged` and creates no version.
 - With `atomic=false` (default), every item is written on its own and the answer reports a status per item. With `atomic=true`, all items are written or none (`422` with the errors per item).
 - A request contains at most `oea.entities.batch.max-items` entities (default and maximum 500) and at most 10 MB.

@@ -8,21 +8,27 @@ The Enterprise Continuum library (SCR-034): the list of ABBs and SBBs with filte
 
 ### Requirement: Building blocks of the library
 
-`listContinuumBuildingBlocks` SHALL list for `entity:read` the active entities of the ABB and SBB metatypes of the continuum model and their subtypes, by name, with kind, continuum level, the refined ABB, the implemented ABBs (at most 20 and their number) and the SBB governance status, filtered by kind, level or `none`, and a name part of 0–100 characters, in pages of 1–200.
+`listContinuumBuildingBlocks` SHALL list for `entity:read` the active ABBs and SBBs of the continuum model and their subtypes, by name, with kind, level, refined and implemented ABBs (at most 20 each, with counts), SBB governance status, source package and the marker of an SBB without ABB, filtered by kind, level or `none` and a name part of 0–100 characters, in pages of 1–200.
 
-Trace: US-107 AC1, US-108 AC1, REQ-107 AC1, UC-17 basic flow, owner decision 2026-12-07
+Trace: US-107 AC1, US-108 AC1, AC3, US-111 AC2, REQ-107 AC1, UC-17, owner decisions 2026-12-07, 2026-12-11
 
 #### Scenario: ABB in the library
 
-- **GIVEN** Kurt saved the ABB "Enterprise IAM" with the level `organization`, refining "Identity Provider"
+- **GIVEN** Kurt saved the ABB "Enterprise IAM" with the level `organization`, refining "Identity Provider" and "Authentication Service"
 - **WHEN** Michael lists the building blocks of the level `organization`
-- **THEN** "Enterprise IAM" is listed as ABB with "Identity Provider" as refined ABB
+- **THEN** "Enterprise IAM" is listed as ABB with "Authentication Service" and "Identity Provider" as refined ABBs and the number 2
 
 #### Scenario: SBB with implemented ABB
 
 - **GIVEN** Kurt saved the SBB "Keycloak" with the governance status `approved` and connected it to "Enterprise IAM" and "Identity Provider" by "Implements"
 - **WHEN** Michael lists the SBBs
-- **THEN** "Keycloak" is listed with the status `approved`, the two ABBs and the number 2
+- **THEN** "Keycloak" is listed with the status `approved`, the two ABBs and the number 2, and not marked as without ABB reference
+
+#### Scenario: Refined ABBs beyond 20
+
+- **GIVEN** one ABB refines 20 ABBs and another refines 21
+- **WHEN** Michael lists the ABBs
+- **THEN** the first lists 20 refined ABBs with the number 20, and the second lists 20 with the number 21
 
 #### Scenario: Limits
 
@@ -63,14 +69,14 @@ Trace: REQ-160, REQ-127, REQ-128
 
 ### Requirement: Library page
 
-The menu entry "Enterprise Continuum" SHALL open SCR-034 for `entity:read`: one column per value of the continuum level in its order and "No level", each loading 50 cards and more with "Load more"; a card SHALL show the name with "Show details", the kind, the refined or implemented ABBs and the SBB governance status. Kind and name filter SHALL be kept in the URL. The page SHALL offer no edit or delete action.
+"Enterprise Continuum" SHALL open SCR-034 for `entity:read`: one column per level value and "No level", 50 cards each and more with "Load more"; a card SHALL show the name with "Show details", the kind, the refined or implemented ABBs, the SBB governance status, the badge of an imported one and the marker of an SBB without ABB. Filters SHALL stay in the URL; no edit or delete action.
 
-Trace: US-107 AC1, US-108 AC1, UC-17 basic flow, A5, owner decision 2026-12-07
+Trace: US-107 AC1, US-108 AC1, AC3, US-111 AC2, UC-17 basic flow, A5, owner decisions 2026-12-07 and 2026-12-11
 
 #### Scenario: Browse the library
 
 - **WHEN** Michael opens "Enterprise Continuum"
-- **THEN** the columns "Foundation", "Common Systems", "Industry", "Organization" and "No level" are shown, and "Enterprise IAM" appears under "Organization" with "Refines Identity Provider"
+- **THEN** the columns "Foundation", "Common Systems", "Industry", "Organization" and "No level" are shown, and "Enterprise IAM" appears under "Organization" with "Refines Authentication Service, Identity Provider"
 
 #### Scenario: Details of a building block
 
@@ -103,21 +109,43 @@ Trace: US-107 AC1, US-108 AC1, UC-17 basic flow, A5, owner decision 2026-12-07
 - **WHEN** Kurt, holding `entity:write` and `entity:delete`, opens "Enterprise Continuum"
 - **THEN** the page offers "New building block" and no edit or delete action, and Michael, without `entity:write`, is not offered "New building block"
 
+#### Scenario: SBB without ABB on a card
+
+- **GIVEN** the SBB "Legacy FTP Server" implements no ABB
+- **WHEN** Michael opens "Enterprise Continuum"
+- **THEN** its card is marked "SBB without ABB reference is only a product catalog entry", and the card of "Keycloak" is not
+
+#### Scenario: Imported building block on a card
+
+- **GIVEN** the ABB "Identity Provider" is imported from the package "TOGAF 10 TRM"
+- **WHEN** Michael opens "Enterprise Continuum"
+- **THEN** its card shows the badge "Imported – TOGAF 10 TRM", and the card of "Enterprise IAM" shows none
+
 ### Requirement: Create a building block
 
-`createContinuumBuildingBlock` SHALL create for `entity:write` an ABB with an optional refined ABB, or an SBB with 0–50 implemented ABBs, together with its connections in one transaction, with the checks, rules and audit of the batch, and answer 201. A failed check SHALL answer 422 naming the field, and nothing SHALL be stored.
+`createContinuumBuildingBlock` SHALL create for `entity:write` an ABB with 0–50 refined ABBs, or an SBB with 0–50 implemented ABBs, together with its connections in one transaction, with the checks, rules and audit of the batch, and answer 201. A failed check SHALL answer 422 naming the field, and nothing SHALL be stored.
 
-Trace: US-107 AC1, AC3, US-108 AC1, REQ-107 AC1, REQ-108 AC1, UC-17 basic flow, owner decision 2026-12-10
+Trace: US-107 AC1, AC3, US-108 AC1, AC3, REQ-107 AC1, REQ-108 AC1, AC3, UC-17 basic flow, E3, owner decisions 2026-12-10 and 2026-12-11
 
 #### Scenario: Create an ABB with its refined ABB
 
 - **WHEN** Kurt creates the ABB "Enterprise IAM" with the level `organization`, the maturity level `established`, the governance status `proposed` and "Identity Provider" as refined ABB
 - **THEN** the answer is 201, the ABB and the connection "Enterprise IAM refines Identity Provider" exist, both audited as `entity.created` with one batch ID, and the library lists the ABB under "Organization"
 
+#### Scenario: Create an ABB with several refined ABBs
+
+- **WHEN** Kurt creates the ABB "Enterprise IAM" with "Identity Provider" and "Authentication Service" as refined ABBs
+- **THEN** the answer is 201 with the IDs of both "Refines" connections in the order given, and the library lists both refined ABBs
+
 #### Scenario: Create an SBB implementing two ABBs
 
 - **WHEN** Kurt creates the SBB "Keycloak" with the governance status `approved`, the vendor "Red Hat", the product version "23.x" and the implemented ABBs "Enterprise IAM" and "Identity Provider"
 - **THEN** the answer is 201, and "Keycloak" has two "Implements" connections
+
+#### Scenario: Create an SBB without ABB
+
+- **WHEN** Kurt creates the SBB "Legacy FTP Server" with the governance status `deprecated` and no implemented ABB
+- **THEN** the answer is 201, and the SBB is stored without "Implements" connections
 
 #### Scenario: Industry missing
 
@@ -126,13 +154,13 @@ Trace: US-107 AC1, AC3, US-108 AC1, REQ-107 AC1, REQ-108 AC1, UC-17 basic flow, 
 
 #### Scenario: Refined building block is not an ABB
 
-- **WHEN** Kurt creates an ABB with the SBB "Keycloak" as refined ABB
-- **THEN** the answer is 422 naming `refinesId`, and nothing is stored
+- **WHEN** Kurt creates an ABB with "Identity Provider" and the SBB "Keycloak" as refined ABBs
+- **THEN** the answer is 422 naming `refinesIds[1]`, and nothing is stored
 
 #### Scenario: Limits
 
-- **WHEN** Kurt creates building blocks with names of 255 and 256 characters, descriptions of 2000 and 2001 characters, and SBBs with 50 and 51 implemented ABBs
-- **THEN** the name of 255, the description of 2000 and the 50 ABBs are accepted, the name of 256 and the description of 2001 are rejected with 422 naming the field, the 51 ABBs with 400, and nothing of the rejected requests is stored
+- **WHEN** Kurt creates building blocks with names of 255 and 256 characters, descriptions of 2000 and 2001 characters, ABBs with 50 and 51 refined ABBs, SBBs with 50 and 51 implemented ABBs, and an ABB naming one refined ABB twice
+- **THEN** the name of 255, the description of 2000 and the lists of 50 are accepted, the name of 256 and the description of 2001 are rejected with 422 naming the field, the lists of 51 and the duplicate with 400, and nothing of the rejected requests is stored
 
 #### Scenario: Same name on another level
 
@@ -153,14 +181,19 @@ Trace: US-107 AC1, AC3, US-108 AC1, REQ-107 AC1, REQ-108 AC1, UC-17 basic flow, 
 
 ### Requirement: Form "New building block"
 
-SCR-034 SHALL offer holders of `entity:write` the form "New building block" with the kind, name, description, the properties of the metatype, the refined ABB for an ABB and the implemented ABBs for an SBB, both searched by name. "Industry" SHALL be marked required for the level "industry". A 422 SHALL be shown at its field with the input kept.
+SCR-034 SHALL offer holders of `entity:write` the form "New building block" with kind, name, description, the properties of the metatype, and up to 50 refined ABBs for an ABB or implemented ABBs for an SBB, searched by name. "Industry" SHALL be marked required for the level "industry"; an SBB without ABB SHALL show the warning without blocking. A 422 SHALL be shown at its field.
 
-Trace: US-107 AC1, AC3, US-108 AC1, UC-17 basic flow steps 3–10, owner decision 2026-12-10
+Trace: US-107 AC1, AC3, US-108 AC1, AC3, UC-17 basic flow steps 3–10, E3, owner decisions 2026-12-10 and 2026-12-11
 
 #### Scenario: Create from the library
 
-- **WHEN** Kurt chooses "New building block", selects ABB, enters "Enterprise IAM", chooses the level "Organization", the maturity level "Established", the status "Proposed" and "Identity Provider" as refined ABB, and saves
-- **THEN** the form closes, and "Enterprise IAM" appears under "Organization" with "Refines Identity Provider"
+- **WHEN** Kurt chooses "New building block", selects ABB, enters "Enterprise IAM", chooses the level "Organization", the maturity level "Established", the status "Proposed" and "Identity Provider" and "Authentication Service" as refined ABBs, and saves
+- **THEN** the form closes, and "Enterprise IAM" appears under "Organization" with "Refines Authentication Service, Identity Provider"
+
+#### Scenario: SBB without ABB in the form
+
+- **WHEN** Kurt selects SBB and chooses no implemented ABB
+- **THEN** the form shows "SBB without ABB reference is only a product catalog entry", saving is possible, and the warning disappears when he chooses an ABB
 
 #### Scenario: Error at the field
 
@@ -171,12 +204,12 @@ Trace: US-107 AC1, AC3, US-108 AC1, UC-17 basic flow steps 3–10, owner decisio
 
 - **GIVEN** Kurt chose "Identity Provider" as refined ABB
 - **WHEN** another person deletes "Identity Provider" and Kurt saves
-- **THEN** the form stays open, and the refined ABB shows the error
+- **THEN** the form stays open, and the refined ABB "Identity Provider" shows the error
 
 #### Scenario: Input limits in the form
 
-- **WHEN** Kurt types a name of 255 characters and then a 256th, and chooses 50 implemented ABBs and then a 51st
-- **THEN** the 255 characters and the 50 ABBs are taken, and the 256th character and the 51st ABB are refused with a message
+- **WHEN** Kurt types a name of 255 characters and then a 256th, and chooses 50 refined ABBs and then a 51st, and 50 implemented ABBs and then a 51st
+- **THEN** the 255 characters and the 50 ABBs of each list are taken, and the 256th character and each 51st ABB are refused with a message
 
 ### Requirement: Continuum model on the metamodel configuration
 

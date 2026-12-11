@@ -36,23 +36,79 @@ public class ContinuumStore {
 		this.hierarchy.lock();
 	}
 
-	/** An active connection of the walk: its ID and its active target. */
-	public record Refinement(int connectionId, int targetId, String targetName) {
+	/** An active connection of the walk: its ID, its source and its active target. */
+	public record Successor(int connectionId, int sourceId, int targetId) {
 	}
 
-	/** The active connections of the metatypes from {@code sourceId} to an active entity, by creation. */
-	public List<Refinement> activeFrom(int sourceId, Collection<UUID> connectionTypes) {
-		if (connectionTypes.isEmpty()) {
+	/**
+	 * The active connections of the metatypes from any of the sources to an active entity, by source and
+	 * then connection: the next level of a search along the refinements, one query per level.
+	 */
+	public List<Successor> activeFrom(Collection<Integer> sourceIds, Collection<UUID> connectionTypes) {
+		if (connectionTypes.isEmpty() || sourceIds.isEmpty()) {
 			return List.of();
 		}
 		return this.jdbc.query("""
-				SELECT e.id, t.id, t.name
+				SELECT e.id, c.source_entity_id, t.id
 				FROM entity_connections c
 				JOIN entities e ON e.id = c.entity_id AND e.deleted_at IS NULL
 				JOIN entities t ON t.id = c.target_entity_id AND t.deleted_at IS NULL
-				WHERE c.source_entity_id = ? AND e.metatype_id = ANY(?)
-				ORDER BY e.id""", (rs, n) -> new Refinement(rs.getInt(1), rs.getInt(2), rs.getString(3)), sourceId,
-				(Object) connectionTypes.toArray(UUID[]::new));
+				WHERE c.source_entity_id = ANY(?) AND e.metatype_id = ANY(?)
+				ORDER BY c.source_entity_id, e.id""",
+				(rs, n) -> new Successor(rs.getInt(1), rs.getInt(2), rs.getInt(3)),
+				(Object) sourceIds.toArray(Integer[]::new), (Object) connectionTypes.toArray(UUID[]::new));
+	}
+
+	/** A product an entity uses: the active target of its active instance-of connection, with its metatype. */
+	public record Use(int sourceId, int targetId, String targetName, UUID metatypeId, String metatypeName,
+			String abbreviation) {
+	}
+
+	/**
+	 * The products with the prohibited governance status that the active entities among {@code sourceIds}
+	 * use through an active connection of an instance-of metatype to an active entity (design D1 of
+	 * us-108-sbb-governance-protection), by source, then target name regardless of case, then ID; one
+	 * query for all sources.
+	 */
+	public List<Use> prohibitedUses(Collection<Integer> sourceIds, Collection<UUID> instanceOfTypes,
+			UUID statusProperty, String prohibitedValue) {
+		if (sourceIds.isEmpty() || instanceOfTypes.isEmpty()) {
+			return List.of();
+		}
+		return this.jdbc.query("""
+				SELECT c.source_entity_id, t.id, t.name, t.metatype_id, m.name, m.abbreviation
+				FROM entity_connections c
+				JOIN entities e ON e.id = c.entity_id AND e.deleted_at IS NULL AND e.metatype_id = ANY(?)
+				JOIN entities s ON s.id = c.source_entity_id AND s.deleted_at IS NULL
+				JOIN entities t ON t.id = c.target_entity_id AND t.deleted_at IS NULL
+				JOIN metatypes m ON m.id = t.metatype_id
+				JOIN entity_property_values v ON v.entity_id = t.id AND v.property_def_id = ? AND v.value_enum = ?
+				WHERE c.source_entity_id = ANY(?)
+				ORDER BY c.source_entity_id, lower(t.name), t.name, t.id""",
+				(rs, n) -> new Use(rs.getInt(1), rs.getInt(2), rs.getString(3), rs.getObject(4, UUID.class),
+						rs.getString(5), rs.getString(6)),
+				(Object) instanceOfTypes.toArray(UUID[]::new), statusProperty, prohibitedValue,
+				(Object) sourceIds.toArray(Integer[]::new));
+	}
+
+	/**
+	 * The active entities among {@code ids} of the SBB metatypes that are the source of no active connection of an
+	 * implements metatype to an active entity (design D3 of us-108-sbb-governance-protection).
+	 */
+	public java.util.Set<Integer> withoutImplements(Collection<Integer> ids, Collection<UUID> sbbTypes,
+			Collection<UUID> implementsTypes) {
+		if (ids.isEmpty() || sbbTypes.isEmpty() || implementsTypes.isEmpty()) {
+			return java.util.Set.of();
+		}
+		return new java.util.HashSet<>(this.jdbc.queryForList("""
+				SELECT e.id FROM entities e
+				WHERE e.id = ANY(?) AND e.deleted_at IS NULL AND e.metatype_id = ANY(?)
+				  AND NOT EXISTS (
+				      SELECT 1 FROM entity_connections c
+				      JOIN entities ce ON ce.id = c.entity_id AND ce.deleted_at IS NULL AND ce.metatype_id = ANY(?)
+				      JOIN entities t ON t.id = c.target_entity_id AND t.deleted_at IS NULL
+				      WHERE c.source_entity_id = e.id)""", Integer.class, (Object) ids.toArray(Integer[]::new),
+				(Object) sbbTypes.toArray(UUID[]::new), (Object) implementsTypes.toArray(UUID[]::new)));
 	}
 
 	/** The name of an entity, or {@code null}. */

@@ -4,7 +4,7 @@ import type { Me } from '../shared/api/session'
 import AppHeader from '../app/AppHeader.vue'
 import PortalEntityPage from '../features/portal/pages/PortalEntityPage.vue'
 import { session } from '../shared/state/session'
-import { BILLING, connection, CRM, DWH, flowDetails, SAP, SAP_TO_DWH, sapDetails, TYPE_COMPOSITION, TYPE_FLOW } from '../test/entityDetails'
+import { BILLING, connection, CRM, DWH, flowDetails, SAP, SAP_TO_DWH, sapDetails, TYPE_COMPOSITION, TYPE_FLOW, TYPE_SYSTEM } from '../test/entityDetails'
 import { ME_PORTAL_READER, portalDocumentationApi, portalEntityApi, portalHistoryLineageApi, type PortalDocumentationApiOptions, type PortalHistoryLineageApiOptions } from '../test/portal'
 import { crmState, HISTORY_IDS, restoredVersions } from '../test/history'
 import { crmChapters, DIAGRAM_ID, type FakeChapter } from '../test/documentation'
@@ -62,6 +62,28 @@ export const Overview: Story = {
     await expect(canvas.queryByText('Cost center')).toBeNull()
     await expect(canvas.queryByRole('button', { name: 'Edit' })).toBeNull()
     await expect(canvas.queryByRole('button', { name: 'Open in App' })).toBeNull()
+  },
+}
+
+/** The prohibited notice and the badge of an imported entity in the portal view; the products are links to their views (US-108 AC2, US-111 AC2). */
+export const ProhibitedAndImported: Story = {
+  ...screen(SAP, {
+    ...DATA,
+    details: {
+      ...DATA.details,
+      [SAP]: sapDetails({
+        name: 'Identity Provider',
+        prohibitedProducts: [{ id: 9, name: 'Oracle 11g', metatype: TYPE_SYSTEM }],
+        prohibitedProductCount: 1,
+        sourcePackage: { packageId: 'togaf-10-trm', version: '10.0.0', name: 'TOGAF 10 TRM' },
+      }),
+    },
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('prohibited-notice')).toHaveTextContent('Product in use is prohibited – migration required')
+    await expect(canvas.getByTestId('imported-badge')).toHaveTextContent('Imported – TOGAF 10 TRM')
+    await expect(canvas.queryByTestId('without-abb-warning')).toBeNull()
   },
 }
 
@@ -141,7 +163,7 @@ export const Documentation: Story = {
     chapters: withIntroduction(CHAPTER),
     plantuml: true,
     names: { 7: 'PostgreSQL' },
-    diagrams: { [DIAGRAM_ID]: diagramView([shape({ id: 'd1000000-0000-4000-8000-000000000001' }), shape({ id: 'd1000000-0000-4000-8000-000000000002', entity: { id: 13, name: 'Salesforce', metatypeId: 'c1000000-0000-4000-8000-000000000001', childCount: 0, parentEntityId: null }, x: 400 })], { id: DIAGRAM_ID, name: 'CRM Context' }) },
+    diagrams: { [DIAGRAM_ID]: diagramView([shape({ id: 'd1000000-0000-4000-8000-000000000001' }), shape({ id: 'd1000000-0000-4000-8000-000000000002', entity: { id: 13, name: 'Salesforce', metatypeId: 'c1000000-0000-4000-8000-000000000001', childCount: 0, parentEntityId: null, imported: false }, x: 400 })], { id: DIAGRAM_ID, name: 'CRM Context' }) },
   }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)

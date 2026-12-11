@@ -42,6 +42,8 @@ Die Liste *Kataloge* zeigt jeden Katalog, den du sehen darfst, markiert mit *Get
 
 Ein Warnzeichen neben *Historie* markiert eine Entität mit [offenen Punkten](./solutions#open-issues) einer Lösung. Sie kann erst geändert werden, wenn sie aufgelöst sind; ihre Änderungshistorie nennt sie.
 
+Ein Verbotszeichen neben *Historie* markiert eine Entität, die ein verbotenes Produkt einsetzt: *Eingesetztes Produkt ist verboten – Migration erforderlich*. Die Markierung erscheint nur, wo du den Governance-Status des Produkts ohne Override-Rolle lesen darfst; siehe [Governance-Hinweise](./continuum#governance).
+
 - Namen von Entitätstypen, Spaltenköpfe und Werte von Enum-Eigenschaften erscheinen in deiner Sprache, wo deine Organisation sie übersetzt hat (siehe [Dein Profil](./login#your-profile)).
 - Solange keine Spalten konfiguriert sind (siehe [Spalten konfigurieren](#configure-columns)), zeigt die Tabelle die Spalten *Name* und – wenn der Entitätstyp die Eigenschaft *Status* hat – *Status*.
 - Werte einer Aufzählungs-Eigenschaft wie *Status* werden in der Reihenfolge der Werte sortiert, nicht alphabetisch; Einträge ohne Wert kommen zuletzt.

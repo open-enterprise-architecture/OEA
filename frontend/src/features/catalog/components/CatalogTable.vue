@@ -49,23 +49,39 @@ function historyAction(row: CatalogRow) {
     },
     [h(UIcon, { name: 'i-lucide-history', class: 'size-4 shrink-0', 'aria-hidden': 'true' }), t('catalog.history')],
   )
-  if (!row.openIssues) return link
+  if (!row.openIssues && !row.prohibitedProductInUse) return link
   // an entity with open issues of a solution is blocked until they are resolved (US-153 AC5); its
   // change history names them with the solution
+  // an entity that uses a prohibited product carries the notice of the continuum as a marker (US-108 AC2)
   return h('span', { class: 'inline-flex items-center gap-1' }, [
-    h(
-      'span',
-      {
-        role: 'img',
-        class: 'inline-flex',
-        'data-testid': `open-issues-${row.entityId}`,
-        'aria-label': t('catalog.openIssues'),
-        title: t('catalog.openIssues'),
-      },
-      [h(UIcon, { name: 'i-lucide-triangle-alert', class: 'size-4 shrink-0 text-warning', 'aria-hidden': 'true' })],
-    ),
+    row.openIssues
+      ? h(
+          'span',
+          {
+            role: 'img',
+            class: 'inline-flex',
+            'data-testid': `open-issues-${row.entityId}`,
+            'aria-label': t('catalog.openIssues'),
+            title: t('catalog.openIssues'),
+          },
+          [h(UIcon, { name: 'i-lucide-triangle-alert', class: 'size-4 shrink-0 text-warning', 'aria-hidden': 'true' })],
+        )
+      : null,
+    row.prohibitedProductInUse
+      ? h(
+          'span',
+          {
+            role: 'img',
+            class: 'inline-flex',
+            'data-testid': `prohibited-product-${row.entityId}`,
+            'aria-label': t('catalog.prohibitedProduct'),
+            title: t('catalog.prohibitedProduct'),
+          },
+          [h(UIcon, { name: 'i-lucide-ban', class: 'size-4 shrink-0 text-error', 'aria-hidden': 'true' })],
+        )
+      : null,
     link,
-  ])
+  ].filter((child) => child !== null))
 }
 
 function restoreAction(row: CatalogRow) {

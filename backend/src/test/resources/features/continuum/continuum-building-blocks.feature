@@ -1,5 +1,5 @@
 # Spec: openspec continuum/continuum-model, continuum/building-block-rules, continuum/continuum-library,
-# metamodel/starter-packages (us-107-continuum-building-blocks)
+# metamodel/starter-packages (us-107-continuum-building-blocks, us-108-sbb-governance-protection)
 # Source material: requirements/user-stories/US-107 (AC1 to AC3) and US-108 (AC1), REQ-107, REQ-108 (AC1), UC-17 basic flow
 # The scenarios share one instance of their own (the imports change its metamodel). Every scenario builds building
 # blocks of its own names, so that the scenarios do not depend on each other.
@@ -42,7 +42,7 @@ Feature: Continuum building blocks
   Scenario: The refined building block is no ABB
     Given the SBB "Product A" with the status "approved"
     When Kurt creates the ABB "Refiner" on the level "organization" refining "Product A"
-    Then the answer is 422 "TARGET_NOT_ALLOWED" at "refinesId"
+    Then the answer is 422 "TARGET_NOT_ALLOWED" at "refinesIds[0]"
 
   @US-107 @AC2 @REQ-107 @AC2
   Scenario: Refinement cycle
@@ -52,11 +52,69 @@ Feature: Continuum building blocks
     Then the connection write is rejected with 422 "REFINEMENT_CYCLE" and the message "Cycle detected: Cycle A → Cycle B → Cycle A"
 
   @US-107 @AC2
-  Scenario: One refined building block
+  Scenario: Second refinement
     Given the ABBs "MFA IdP", "Plain IdP" and "Auth Service" on the level "organization"
     And "MFA IdP" refines "Plain IdP"
     When Kurt connects "MFA IdP" to "Auth Service" by "Refines"
-    Then the connection write is rejected with 422 "REFINEMENT_NOT_UNIQUE" and the message "The entity already refines Plain IdP."
+    Then the connection write is accepted
+    And "MFA IdP" refines 2 building blocks
+
+  @US-107 @AC2
+  Scenario: Cycle through a second refinement
+    Given the ABBs "Cyc A", "Cyc B", "Cyc C" and "Cyc D" on the level "organization"
+    And "Cyc C" refines "Cyc A"
+    And "Cyc C" refines "Cyc B"
+    And "Cyc B" refines "Cyc D"
+    When Kurt connects "Cyc D" to "Cyc C" by "Refines"
+    Then the connection write is rejected with 422 "REFINEMENT_CYCLE" and the message "Cycle detected: Cyc D → Cyc C → Cyc B → Cyc D"
+
+  @US-107 @AC2
+  Scenario: Shared ancestor without a cycle
+    Given the ABBs "Anc A", "Anc B", "Anc C" and "Anc D" on the level "organization"
+    And "Anc B" refines "Anc A"
+    And "Anc C" refines "Anc A"
+    When Kurt connects "Anc D" to "Anc B" by "Refines"
+    And Kurt connects "Anc D" to "Anc C" by "Refines"
+    Then the connection write is accepted
+
+  @US-107 @AC2
+  Scenario: Cascade with a cycle
+    Given the ABBs "Cas A", "Cas B" and "Cas C" on the level "organization"
+    And "Cas B" refines "Cas A"
+    And "Cas C" refines "Cas B"
+    And "Cas B" is deleted with its connections
+    And "Cas A" refines "Cas C"
+    When Kurt restores the deleted "Cas B"
+    Then the refinement "Cas B refines Cas A" is restored
+    And the refinement "Cas C refines Cas B" stays deleted with the reason "refinement-cycle"
+
+  @US-107 @AC2
+  Scenario: Connection restored alone
+    Given the ABBs "Alone A" and "Alone B" on the level "organization"
+    And the deleted connection "Alone B refines Alone A"
+    And "Alone A" refines "Alone B"
+    When Kurt restores the deleted connection
+    Then the request is rejected with 422 "REFINEMENT_CYCLE"
+
+  @US-107 @AC2
+  Scenario: Second refinement restored
+    Given the ABBs "Rest IdP", "Rest Auth" and "Rest MFA" on the level "organization"
+    And the deleted connection "Rest MFA refines Rest IdP"
+    And "Rest MFA" refines "Rest Auth"
+    When Kurt restores the deleted connection
+    Then the refinement "Rest MFA refines Rest IdP" is restored
+    And "Rest MFA" refines 2 building blocks
+
+  @US-108 @AC1
+  Scenario Outline: Refined building blocks of the form
+    Given <count> ABBs named "Many" on the level "organization"
+    When Kurt creates the ABB "Many Refiner" refining all the ABBs named "Many"
+    Then the building block answer is <status>
+
+    Examples:
+      | count | status |
+      | 50    | 201    |
+      | 51    | 400    |
 
   @US-107 @AC2
   Scenario: Several building blocks refine one

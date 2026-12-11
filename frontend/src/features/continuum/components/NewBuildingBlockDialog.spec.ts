@@ -124,18 +124,55 @@ describe('the form "New building block"', () => {
     const { wrapper, recorded } = await dialog()
     await type('block-name', 'New IAM')
     await fillAbb(wrapper, 'organization')
-    await menuOf(wrapper).vm.$emit('update:modelValue', '601')
+    await menuOf(wrapper).vm.$emit('update:modelValue', ['602', '601'])
     await flushPromises()
     byId('block-save')!.click()
     await flushPromises()
     const body = posts(recorded)[0]!
-    expect(body).toMatchObject({ kind: 'abb', name: 'New IAM', refinesId: 601 })
+    expect(body).toMatchObject({ kind: 'abb', name: 'New IAM', refinesIds: [602, 601] })
+    expect(body).not.toHaveProperty('refinesId')
     expect(body.properties).toEqual([
       { propertyDefId: CONTINUUM_IDS.level, value: 'organization' },
       { propertyDefId: CONTINUUM_IDS.maturity, value: 'established' },
       { propertyDefId: CONTINUUM_IDS.abbStatus, value: 'proposed' },
     ])
     expect(wrapper.emitted('created')).toHaveLength(1)
+  })
+
+  it('takes 50 refined ABBs and refuses a 51st with a message', async () => {
+    const { wrapper } = await dialog()
+    const menu = menuOf(wrapper)
+    const ids = Array.from({ length: 51 }, (_, index) => String(1000 + index))
+    await menu.vm.$emit('update:modelValue', ids.slice(0, 50))
+    await flushPromises()
+    expect(byId('block-too-many-refined')).toBeNull()
+    expect(((menu.props() as { modelValue: string[] }).modelValue).length).toBe(50)
+    await menu.vm.$emit('update:modelValue', ids)
+    await flushPromises()
+    expect(byId('block-too-many-refined')!.textContent).toContain('At most 50 ABBs can be refined.')
+    expect(((menu.props() as { modelValue: string[] }).modelValue).length).toBe(50)
+  })
+
+  it('shows the warning for an SBB without ABB, takes it away with one ABB and still sends the request', async () => {
+    const { wrapper, recorded } = await dialog()
+    expect(byId('block-without-abb')).toBeNull()
+    await (wrapper.findAllComponents(USelect)[0] as unknown as VueWrapper).setValue('sbb')
+    await flushPromises()
+    expect(byId('block-without-abb')!.textContent).toContain('SBB without ABB reference is only a product catalog entry')
+    await type('block-name', 'Legacy FTP Server')
+    await propertySelect(wrapper, 'SBB Governance Status').setValue('approved')
+    expect(byId('block-save')!.hasAttribute('disabled')).toBe(false)
+    byId('block-save')!.click()
+    await flushPromises()
+    expect(posts(recorded)[0]).toMatchObject({ kind: 'sbb', name: 'Legacy FTP Server', implementsIds: [] })
+    await menuOf(wrapper).vm.$emit('update:modelValue', ['601'])
+    await flushPromises()
+    expect(byId('block-without-abb')).toBeNull()
+  })
+
+  it('does not show the warning for an ABB', async () => {
+    await dialog()
+    expect(byId('block-without-abb')).toBeNull()
   })
 
   it('keeps the input and shows the error at "Industry" when the industry is missing', async () => {
@@ -154,10 +191,11 @@ describe('the form "New building block"', () => {
     const { wrapper } = await dialog()
     await type('block-name', 'Orphan')
     await fillAbb(wrapper, 'organization')
-    await menuOf(wrapper).vm.$emit('update:modelValue', '99999')
+    await menuOf(wrapper).vm.$emit('update:modelValue', ['601', '99999'])
     await flushPromises()
     byId('block-save')!.click()
     await flushPromises()
+    // the fake answers the error at refinesIds[1], the second chosen ABB, and the form shows it at the field
     expect(byId('block-refines')!.closest('[class]')!.parentElement!.textContent).toContain('No active ABB has this ID.')
     expect((byId('block-name') as HTMLInputElement).value).toBe('Orphan')
   })

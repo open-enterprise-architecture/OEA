@@ -2,8 +2,8 @@
 
 **ID**: US-111
 **Story Points**: 2
-**Status**: backlog
-**Sprint**: unassigned
+**Status**: in-progress
+**Sprint**: S20
 
 ## Story
 
@@ -19,18 +19,22 @@ As Kurt – Lead Enterprise Architect, I want imported and built-in continuum bu
 
 **AC1** (API write protection):
 
-- When: a PUT or DELETE request is issued on a building block with `scope=imported`
-- Then: the system responds with HTTP 422
+- When: a write that changes the name, the description or a package property value of an imported building block, or deletes, restores, re-parents or retires it, is issued on any write path
+- Then: the system responds with HTTP 422 `IMPORTED_READ_ONLY`; the values of organization-own properties stay writable (ADR-049, owner decision 2026-12-11)
 
 **AC2** (UI write protection and badge):
 
-- When: I open a building block with `scope=imported` in the UI
-- Then: edit and delete buttons are not visible; a badge "Imported – TOGAF 10 TRM" is visible
+- When: I open an imported building block in the UI
+- Then: a badge "Imported – TOGAF 10 TRM" is visible; delete, parent change and rename are not offered, and editing is limited to the values of organization-own properties (owner decision 2026-12-11)
 
 **AC3** (SBB assignments editable):
 
 - When: I open a TRM category with `scope=imported`
 - Then: I can edit SBB assignments; name and parent category are locked
+
+## Status Note
+
+AC1 and AC2 are realized by change `us-108-sbb-governance-protection` (S20): the origin marking, the write protection and the badge are built now and filled by the content import of S21, which also realizes AC3 (TRM categories).
 
 ## Definition of Done
 

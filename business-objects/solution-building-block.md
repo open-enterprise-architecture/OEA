@@ -94,7 +94,7 @@ Imported SBBs start as `acceptable`. The organization evaluates and sets the gov
 
 ## Realization
 
-Since change us-107-continuum-building-blocks the building blocks are **entities** of the metatypes of the shipped package `oea-starter-continuum`: the attributes below are its property definitions (`description` is the entity description of at most 2000 characters; `specifications`, `evaluationNotes` are text properties), the relations are its connection types (*Refines*, *Implements*, *Instance Of*, *Conforms To*), and which types play which part is the instance setting `continuum_model` (`docs/data-model.puml`). `scope` and `sourcePackage` are the origin marking of change us-108-sbb-governance-protection; creation time and person come from the entity history. Names are not unique per continuum level (owner decision 2026-12-10).
+Since change us-107-continuum-building-blocks the building blocks are **entities** of the metatypes of the shipped package `oea-starter-continuum`: the attributes below are its property definitions (`description` is the entity description of at most 2000 characters; `specifications`, `evaluationNotes` are text properties), the relations are its connection types (*Refines*, *Implements*, *Instance Of*, *Conforms To*), and which types play which part is the instance setting `continuum_model` (`docs/data-model.puml`). `scope` and `sourcePackage` are realized as the origin marking of change us-108-sbb-governance-protection: the columns `source_package_id`, `source_package_version` and `source_package_name` of `entities` (V67; imported = set, otherwise own), set only by the content import (S21); BR-03 is the write protection with `IMPORTED_READ_ONLY`. The notice for entities that are an instance of a prohibited SBB ("Product in use is prohibited – migration required") and the warning of BR-04 ("SBB without ABB reference is only a product catalog entry") are derived when an entity is read and never block a write; creation time and person come from the entity history. Names are not unique per continuum level (owner decision 2026-12-10).
 
 ## Change History
 
@@ -102,3 +102,4 @@ Since change us-107-continuum-building-blocks the building blocks are **entities
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | Business Engineer | Initial draft; based on Enterprise Continuum §4 (concept); ADR-002 |
 | 0.2.0 | 2026-12-11 | Fullstack Engineer | Realized as entities of the continuum package (change us-107-continuum-building-blocks) |
+| 0.3.0 | 2026-12-11 | Fullstack Engineer | Origin marking and write protection, prohibited notice and warning without ABB as derived reads (change us-108-sbb-governance-protection) |

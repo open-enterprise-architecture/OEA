@@ -9,6 +9,8 @@ import io.oea.core.solution.DeltaValueStore;
 import io.oea.core.solution.SnapshotStore;
 import io.oea.core.solution.SolutionStore;
 import io.oea.app.entity.EntityInput;
+import io.oea.app.entity.ImportedEntities;
+import io.oea.app.entity.ImportedReadOnlyException;
 import io.oea.app.entity.EntityValidator;
 import io.oea.app.entity.Issue;
 import io.oea.app.entity.MetatypeRules;
@@ -97,11 +99,14 @@ public class SolutionDeltas {
 
 	private final SolutionDeltaReads reads;
 
+	private final ImportedEntities imported;
+
 	SolutionDeltas(DeltaStore deltaStore, DeltaValueStore deltaValues, SolutionStore solutionStore,
 			MetatypeRuleStore ruleStore, EntityStore store, PropertyWriteAccess writeAccess, PropertyAccess readAccess,
 			AuditWriter audit, Clock clock, EntityBlocks blocks,
 			SnapshotStore snapshots, SolutionLandscape landscape, SolutionDocumentStore documents, Versions versions,
-			SolutionDeltaReads reads) {
+			SolutionDeltaReads reads, ImportedEntities imported) {
+		this.imported = imported;
 		this.reads = reads;
 		this.versions = versions;
 		this.documents = documents;
@@ -253,7 +258,13 @@ public class SolutionDeltas {
 		if (person == null) {
 			throw new PermissionDeniedException();
 		}
-		if (input.type() != Type.NEW && input.entityId() != null) {
+		boolean importedEntity = input.type() != Type.NEW && input.entityId() != null
+				&& this.imported.isImported(input.entityId());
+		if (importedEntity && input.type() == Type.RETIRING) {
+			// an imported entity is not retired; the 422 comes before the open issues (design D5 of us-108-sbb-governance-protection)
+			this.imported.reject(input.entityId(), "entityId");
+		}
+		if (input.type() != Type.NEW && input.entityId() != null && !importedEntity) {
 			// an entity with open issues of a solution gets no new modification or retirement (US-153 AC1)
 			this.blocks.check(principal, List.of(input.entityId()));
 		}
@@ -268,8 +279,12 @@ public class SolutionDeltas {
 							"A modified delta keeps the metatype of its entity.")));
 				}
 				changes = computeChanges(principal, solutionId, input.entityId(),
-						new Modification(input.name(), input.description(), input.properties()), Map.of(), false);
+						new Modification(input.name(), input.description(), input.properties()), Map.of(), false,
+						false);
 			}
+		}
+		if (importedEntity) {
+			this.blocks.check(principal, List.of(input.entityId()));
 		}
 		UUID id = UUID.randomUUID();
 		boolean isNew = input.type() == Type.NEW;
@@ -333,7 +348,7 @@ public class SolutionDeltas {
 			}
 		}
 		List<Computed> changes = new ArrayList<>(
-				computeChanges(principal, solutionId, entityId, input, recorded, !hidden.isEmpty()));
+				computeChanges(principal, solutionId, entityId, input, recorded, !hidden.isEmpty(), true));
 		changes.addAll(hidden);
 		this.deltaValues.deleteValues(deltaId);
 		changes.forEach((change) -> this.deltaValues.insertValue(deltaId, change.systemField(), change.propertyDefId(),
@@ -457,7 +472,7 @@ public class SolutionDeltas {
 	 * is no change.
 	 */
 	private List<Computed> computeChanges(OeaPrincipal principal, UUID solutionId, Integer entityId, Modification input,
-			Map<String, TypedValue> recorded, boolean othersRemain) {
+			Map<String, TypedValue> recorded, boolean othersRemain, boolean update) {
 		StoredEntity stored = (entityId != null) ? this.store.lockForShare(entityId)
 			.filter((entity) -> !entity.deleted() && inBaseline(entity.id()))
 			.orElse(null) : null;
@@ -500,10 +515,36 @@ public class SolutionDeltas {
 			add(changes, recorded, new Computed(null, definition, mapping.definition().name(), before,
 					checked.values().get(definition)));
 		}
+		checkImported(stored, rules, changes, update);
 		if (changes.isEmpty() && !othersRemain) {
 			throw new InvalidSolutionException("properties", NOTHING_CHANGES);
 		}
 		return changes;
+	}
+
+	/**
+	 * A delta {@code modified} of an imported entity may change organization-own values only (design D5 of
+	 * us-108-sbb-governance-protection): 422 naming {@code entityId} on capture, the changed locked field
+	 * on update.
+	 */
+	private void checkImported(StoredEntity stored, MetatypeRules rules, List<Computed> changes, boolean update) {
+		var origin = this.imported.origins(List.of(stored.id())).get(stored.id());
+		if (origin == null) {
+			return;
+		}
+		List<ImportedEntities.Locked> locked = new ArrayList<>();
+		for (Computed change : changes) {
+			if (change.systemField() != null) {
+				locked.add(new ImportedEntities.Locked(change.systemField(), change.label()));
+			}
+			else if (rules.packageProperty(stored.metatypeId(), change.propertyDefId())) {
+				locked.add(new ImportedEntities.Locked("properties[" + change.propertyDefId() + "]", change.label()));
+			}
+		}
+		if (!locked.isEmpty()) {
+			throw new ImportedReadOnlyException(update ? locked.get(0).field() : "entityId", stored.id(),
+					this.imported.message(stored.id(), origin, locked));
+		}
 	}
 
 	private static void add(List<Computed> changes, Map<String, TypedValue> recorded, Computed change) {

@@ -132,7 +132,7 @@ describe('canvasModel nesting', () => {
 
   it('lays the children out in a grid with as many columns as make the container about square and grows the container', () => {
     const container = box('a', 100, 50, 90, 30)
-    const children = Array.from({ length: 5 }, (_, index) => ({ id: 20 + index, name: `Child ${index}`, metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: 7 }))
+    const children = Array.from({ length: 5 }, (_, index) => ({ id: 20 + index, name: `Child ${index}`, metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: 7, imported: false }))
     const { shapes, added } = layoutChildren(view, [container], container, children)
     // 5 children: 3 columns, 2 rows of 120 x 40 pt
     expect(added).toHaveLength(5)
@@ -150,7 +150,7 @@ describe('canvasModel nesting', () => {
   it('places further children below the ones nested in the container already, at the default size of their type', () => {
     const container = box('a', 0, 0, 500, 200)
     const existing = box('b', 10, 24, 100, 60, { parentShapeId: 'a' })
-    const { added, shapes } = layoutChildren(view, [container, existing], container, [{ id: 30, name: 'Process', metatypeId: METATYPE_PROCESS, childCount: 0, parentEntityId: 7 }])
+    const { added, shapes } = layoutChildren(view, [container, existing], container, [{ id: 30, name: 'Process', metatypeId: METATYPE_PROCESS, childCount: 0, parentEntityId: 7, imported: false }])
     expect(added[0]).toMatchObject({ x: 10, y: 84 + CHILD_GAP, width: 90, height: 30 })
     expect(shapes[0]).toMatchObject({ width: 500, height: 200 })
     expect(layoutChildren(view, [container], container, []).added).toEqual([])
@@ -190,8 +190,8 @@ describe('canvasModel nesting', () => {
   })
 
   it('keeps the container of a shape of the view and nothing for a shape on the canvas', () => {
-    expect(fromView({ ...diagramView().shapes[0]!, id: 's', entity: { id: 1, name: 'A', metatypeId: METATYPE_COMPONENT, childCount: 2, parentEntityId: 9 }, parentShapeId: 'c', x: 0, y: 0, width: 1, height: 1, missingMandatory: [] })).toMatchObject({ parentShapeId: 'c', childCount: 2, parentEntityId: 9 })
-    expect('parentShapeId' in fromView({ id: 's', entity: { id: 1, name: 'A', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null }, parentShapeId: null, x: 0, y: 0, width: 1, height: 1, collapsed: false, collection: false, orientation: 'horizontal', missingMandatory: [], conflict: false })).toBe(false)
+    expect(fromView({ ...diagramView().shapes[0]!, id: 's', entity: { id: 1, name: 'A', metatypeId: METATYPE_COMPONENT, childCount: 2, parentEntityId: 9, imported: false }, parentShapeId: 'c', x: 0, y: 0, width: 1, height: 1, missingMandatory: [] })).toMatchObject({ parentShapeId: 'c', childCount: 2, parentEntityId: 9 })
+    expect('parentShapeId' in fromView({ id: 's', entity: { id: 1, name: 'A', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null, imported: false }, parentShapeId: null, x: 0, y: 0, width: 1, height: 1, collapsed: false, collection: false, orientation: 'horizontal', missingMandatory: [], conflict: false })).toBe(false)
   })
 
   describe('the request of the save', () => {

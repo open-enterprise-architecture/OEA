@@ -9,6 +9,7 @@ import { label, labelKeys } from '../../../i18n/labels'
 import { session } from '../../../shared/state/session'
 import { useEntityDetails } from '../../../shared/state/entityDetails'
 import EntityName from '../../../shared/components/EntityName.vue'
+import ImportedBadge from '../../../shared/components/ImportedBadge.vue'
 import NewBuildingBlockDialog from '../components/NewBuildingBlockDialog.vue'
 
 // The library of the Enterprise Continuum (SCR-034, UC-17, US-107, US-108; design D6 of us-107-continuum-building-blocks): one
@@ -169,6 +170,12 @@ async function onCreated() {
   await loadAll()
 }
 
+function refined(block: ContinuumBuildingBlock): string {
+  const names = block.refines.map((entry) => entry.name).join(', ')
+  const rest = block.refinesCount - block.refines.length
+  return rest > 0 ? `${names} ${t('continuum.card.more', { count: rest })}` : names
+}
+
 function implemented(block: ContinuumBuildingBlock): string {
   const names = block.implements.map((entry) => entry.name).join(', ')
   const rest = block.implementsCount - block.implements.length
@@ -242,8 +249,21 @@ onMounted(load)
                 <EntityName :entity-id="block.entityId" :name="block.name" class="min-w-0 truncate font-medium text-highlighted" />
                 <UBadge :color="block.kind === 'abb' ? 'primary' : 'success'" variant="subtle" size="sm">{{ t(`continuum.kind.${block.kind}`) }}</UBadge>
               </div>
-              <p v-if="block.kind === 'abb' && block.refines" class="text-sm text-muted" data-testid="continuum-refines">
-                {{ t('continuum.card.refines', { name: block.refines.name }) }}
+              <div v-if="block.sourcePackage || block.withoutAbbReference" class="flex flex-wrap items-center gap-1">
+                <ImportedBadge :source-package="block.sourcePackage" />
+                <span
+                  v-if="block.withoutAbbReference"
+                  role="img"
+                  class="inline-flex items-center gap-1 text-sm text-warning"
+                  data-testid="continuum-without-abb"
+                  :aria-label="t('governance.withoutAbb')"
+                  :title="t('governance.withoutAbb')"
+                >
+                  <UIcon name="i-lucide-triangle-alert" class="size-4 shrink-0" aria-hidden="true" />
+                </span>
+              </div>
+              <p v-if="block.kind === 'abb' && block.refinesCount > 0" class="text-sm text-muted" data-testid="continuum-refines">
+                {{ t('continuum.card.refines', { names: refined(block) }) }}
               </p>
               <p v-if="block.kind === 'sbb' && block.implementsCount > 0" class="text-sm text-muted" data-testid="continuum-implements">
                 {{ t('continuum.card.implements', { names: implemented(block) }) }}

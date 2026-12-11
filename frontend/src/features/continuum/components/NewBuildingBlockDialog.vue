@@ -9,8 +9,8 @@ import SpellTextarea from '../../documentation/components/SpellTextarea.vue'
 import PropertyInput from '../../entity/components/PropertyInput.vue'
 
 // The form "New building block" of SCR-034 (UC-17 step 3, US-107, US-108; design D9 of us-107-continuum-building-blocks): the
-// kind (ABB or SBB), name, description, the properties of its entity type, for an ABB the refined ABB and for an SBB the
-// implemented ABBs, both searched by name. "Industry" is required while the level is the industry level. The form creates; it
+// kind (ABB or SBB), name, description, the properties of its entity type, for an ABB the refined ABBs (any number, up to 50) and for an SBB
+// the implemented ABBs, both searched by name. "Industry" is required while the level is the industry level. The form creates; it
 // does not edit. A 422 keeps the input and shows each error at its field.
 const props = defineProps<{ model: ContinuumModel; fetchFn?: typeof fetch }>()
 const emit = defineEmits<{ created: [entityId: number]; cancel: [] }>()
@@ -32,11 +32,12 @@ const name = ref('')
 const description = ref('')
 const mappings = ref<PropertyMapping[]>([])
 const values = ref<Record<string, string>>({})
-const refined = ref<string>()
+const refined = ref<string[]>([])
 const implemented = ref<string[]>([])
 const fieldErrors = ref<Record<string, string>>({})
 const failure = ref<string>()
 const tooMany = ref(false)
+const tooManyRefined = ref(false)
 const saving = ref(false)
 
 // the candidates of the search, and the names of the chosen ones
@@ -54,7 +55,7 @@ async function search(term = '') {
 
 /** The candidates plus the chosen ones, so that a chosen entry stays selectable when a search does not list it. */
 const choices = computed<Choice[]>(() => {
-  const chosen = [refined.value, ...implemented.value].filter((id): id is string => id !== undefined && !found.value.some((entry) => entry.value === id))
+  const chosen = [...refined.value, ...implemented.value].filter((id): id is string => id !== undefined && !found.value.some((entry) => entry.value === id))
   return [...chosen.map((id) => ({ label: known.value[id] ?? id, value: id })), ...found.value]
 })
 
@@ -64,8 +65,10 @@ async function loadMappings() {
   mappings.value = []
   values.value = {}
   fieldErrors.value = {}
-  refined.value = undefined
+  refined.value = []
   implemented.value = []
+  tooMany.value = false
+  tooManyRefined.value = false
   if (!metatypeId.value) return
   try {
     const detail = await fetchMetatype(metatypeId.value, props.fetchFn)
@@ -100,6 +103,19 @@ function definitionLabel(mapping: PropertyMapping): string {
   return mapping.propertyDefinition.label ?? mapping.propertyDefinition.name
 }
 
+function chooseRefined(next: string[]) {
+  // the 51st ABB is refused with a message; the choice stays as it was
+  if (next.length > CONTINUUM_LIMITS.refined) {
+    tooManyRefined.value = true
+    return
+  }
+  tooManyRefined.value = false
+  refined.value = next
+}
+
+/** An SBB without an implemented ABB is only a catalog entry; saving stays possible (US-108 AC3). */
+const withoutAbb = computed(() => kind.value === 'sbb' && implemented.value.length === 0)
+
 function chooseImplemented(next: string[]) {
   // the 51st ABB is refused with a message; the choice stays as it was
   if (next.length > CONTINUUM_LIMITS.implemented) {
@@ -132,9 +148,11 @@ function showRejection(rejection: Rejection) {
     for (const error of errors) {
       const property = /^properties\[([^\]]+)]$/.exec(error.field)
       const connection = /^implementsIds\[(\d+)]$/.exec(error.field)
+      const refinement = /^refinesIds\[(\d+)]$/.exec(error.field)
       if (property) byField[property[1]!] = error.message
       else if (connection) byField.implementsIds = `${known.value[implemented.value[Number(connection[1])] ?? ''] ?? ''}: ${error.message}`.replace(/^: /, '')
-      else if (['name', 'description', 'refinesId', 'implementsIds'].includes(error.field)) byField[error.field] = error.message
+      else if (refinement) byField.refinesIds = `${known.value[refined.value[Number(refinement[1])] ?? ''] ?? ''}: ${error.message}`.replace(/^: /, '')
+      else if (['name', 'description', 'refinesIds', 'implementsIds'].includes(error.field)) byField[error.field] = error.message
       else general.push(error.message)
     }
     fieldErrors.value = byField
@@ -156,7 +174,7 @@ async function save() {
         name: name.value,
         ...(description.value.length > 0 ? { description: description.value } : {}),
         properties: written(),
-        ...(kind.value === 'abb' && refined.value ? { refinesId: Number(refined.value) } : {}),
+        ...(kind.value === 'abb' && refined.value.length > 0 ? { refinesIds: refined.value.map(Number) } : {}),
         ...(kind.value === 'sbb' ? { implementsIds: implemented.value.map(Number) } : {}),
       },
       props.fetchFn,
@@ -205,16 +223,26 @@ async function save() {
       <PropertyInput v-model="values[mapping.propertyDefinition.id]" :mapping="mapping" :fetch-fn="fetchFn" />
     </UFormField>
 
-    <UFormField v-if="kind === 'abb' && model.refines.metatypeId" :label="t('continuum.new.refines')" :hint="t('continuum.new.refinesHint')" :error="fieldErrors.refinesId">
+    <UFormField
+      v-if="kind === 'abb' && model.refines.metatypeId"
+      :label="t('continuum.new.refines')"
+      :hint="t('continuum.new.refinesHint', { max: CONTINUUM_LIMITS.refined })"
+      :error="fieldErrors.refinesIds"
+    >
       <USelectMenu
-        v-model="refined"
+        :model-value="refined"
         data-testid="block-refines"
+        multiple
         :items="choices"
         value-key="value"
         :ignore-filter="true"
         class="w-full"
+        @update:model-value="(next: string[]) => chooseRefined(next)"
         @update:search-term="(term: string) => search(term)"
       />
+      <p v-if="tooManyRefined" class="mt-1 text-sm text-error" data-testid="block-too-many-refined" role="alert">
+        {{ t('continuum.new.tooManyRefined', { max: CONTINUUM_LIMITS.refined }) }}
+      </p>
     </UFormField>
     <UFormField
       v-if="kind === 'sbb' && model.implements.metatypeId"
@@ -238,6 +266,7 @@ async function save() {
       </p>
     </UFormField>
 
+    <UAlert v-if="withoutAbb" data-testid="block-without-abb" color="warning" variant="subtle" icon="i-lucide-triangle-alert" :title="t('governance.withoutAbb')" />
     <UAlert v-if="failure" data-testid="block-failure" color="error" variant="subtle" :description="failure" />
 
     <div class="flex justify-end gap-2">

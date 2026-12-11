@@ -2,7 +2,9 @@ package io.oea.app.continuum;
 
 import io.oea.app.entity.AtomicBatchFailedException;
 import io.oea.app.entity.EntityBatch;
+import io.oea.app.entity.ContinuumNotices;
 import io.oea.app.entity.EntityInput;
+import io.oea.app.entity.ImportedEntities;
 import io.oea.app.entity.Issue;
 import io.oea.app.metamodel.ContinuumModels;
 import io.oea.app.metamodel.OverrideAccessAudit;
@@ -46,8 +48,11 @@ public class ContinuumLibrary {
 	/** The longest name part of a filter. */
 	public static final int MAX_NAME_FILTER = 100;
 
-	/** At most this many implemented ABBs are listed per SBB. */
+	/** At most this many implemented or refined ABBs are listed per building block. */
 	static final int LISTED_IMPLEMENTED = 20;
+
+	/** An ABB refines at most this many ABBs (the technical limit of the form, design D8 of us-108-sbb-governance-protection). */
+	public static final int MAX_REFINED = 50;
 
 	private static final UUID NIL = new UUID(0L, 0L);
 
@@ -77,9 +82,16 @@ public class ContinuumLibrary {
 
 	private final PropertyVisibility visibility;
 
+	private final ImportedEntities imported;
+
+	private final ContinuumNotices notices;
+
 	public ContinuumLibrary(ContinuumModelStore model, ContinuumStore store, MetatypeStore metatypes,
 			MetatypeRuleStore ruleStore, EntityStore entities, PropertyAccess propertyAccess,
-			OverrideAccessAudit overrideAudit, EntityBatch batch, PropertyVisibility visibility) {
+			OverrideAccessAudit overrideAudit, EntityBatch batch, PropertyVisibility visibility,
+			ImportedEntities imported, ContinuumNotices notices) {
+		this.imported = imported;
+		this.notices = notices;
 		this.visibility = visibility;
 		this.model = model;
 		this.store = store;
@@ -106,8 +118,8 @@ public class ContinuumLibrary {
 	/** One card of the library. */
 	public record Item(int entityId, String name, UUID metatypeId, String metatypeName, String metatypeAbbreviation,
 			String kind, Level level, boolean levelRestricted, String governanceStatus,
-			boolean governanceStatusRestricted, Ref refines, List<Ref> implementsList,
-			int implementsCount) {
+			boolean governanceStatusRestricted, List<Ref> refines, int refinesCount, List<Ref> implementsList,
+			int implementsCount, io.oea.app.entity.SourcePackage sourcePackage, boolean withoutAbbReference) {
 	}
 
 	/** A page of the library. */
@@ -161,9 +173,12 @@ public class ContinuumLibrary {
 		List<Integer> abbIds = page.stream().filter(ContinuumStore.Block::abb).map(ContinuumStore.Block::id).toList();
 		List<Integer> sbbIds = page.stream().filter((b) -> !b.abb()).map(ContinuumStore.Block::id).toList();
 		Map<Integer, ContinuumStore.Related> refined = this.store.related(abbIds,
-				family(parts.refines(), bases), 1);
+				family(parts.refines(), bases), LISTED_IMPLEMENTED);
 		Map<Integer, ContinuumStore.Related> implemented = this.store.related(sbbIds,
 				family(parts.implementsType(), bases), LISTED_IMPLEMENTED);
+		List<Integer> pageIds = page.stream().map(ContinuumStore.Block::id).toList();
+		Map<Integer, io.oea.app.entity.SourcePackage> origins = this.imported.sourcePackages(pageIds);
+		Set<Integer> withoutAbb = this.notices.withoutAbbReference(sbbIds);
 		List<Item> items = new ArrayList<>();
 		Map<UUID, Set<Integer>> overridden = new LinkedHashMap<>();
 		for (ContinuumStore.Block block : page) {
@@ -176,10 +191,12 @@ public class ContinuumLibrary {
 			ContinuumStore.Related implementsRelated = implemented.get(block.id());
 			items.add(new Item(block.id(), block.name(), block.metatypeId(), block.metatypeName(), block.abbreviation(),
 					block.abb() ? "abb" : "sbb", level, levelRestricted, status, statusRestricted,
-					(refines != null && !refines.items().isEmpty()) ? ref(refines.items().get(0)) : null,
+					(refines != null) ? refines.items().stream().map(ContinuumLibrary::ref).toList() : List.of(),
+					(refines != null) ? refines.count() : 0,
 					(implementsRelated != null) ? implementsRelated.items().stream().map(ContinuumLibrary::ref).toList()
 							: List.of(),
-					(implementsRelated != null) ? implementsRelated.count() : 0));
+					(implementsRelated != null) ? implementsRelated.count() : 0, origins.get(block.id()),
+					withoutAbb.contains(block.id())));
 			if (level != null && access.throughOverride(levelProperty)) {
 				overridden.computeIfAbsent(levelProperty, (key) -> new LinkedHashSet<>()).add(block.id());
 			}
@@ -280,7 +297,7 @@ public class ContinuumLibrary {
 
 	/** The request to create a building block. */
 	public record Create(String kind, String name, String description, List<EntityInput.PropertyInput> properties,
-			Integer refinesId, List<Integer> implementsIds, AuditEvent.Agent agent) {
+			List<Integer> refinesIds, List<Integer> implementsIds, AuditEvent.Agent agent) {
 	}
 
 	/** The created building block with the IDs of its connections. */
@@ -291,7 +308,7 @@ public class ContinuumLibrary {
 	 * Creates the building block with its connections in one transaction.
 	 *
 	 * @throws AtomicBatchFailedException with the fields {@code kind}, {@code name}, {@code description},
-	 *     {@code properties[<id>]}, {@code refinesId} and {@code implementsIds[i]} (422)
+	 *     {@code properties[<id>]}, {@code refinesIds}, {@code refinesIds[i]} and {@code implementsIds[i]} (422)
 	 * @throws io.oea.app.security.PermissionDeniedException for a restricted property the principal may not write (403)
 	 */
 	@Transactional
@@ -306,6 +323,17 @@ public class ContinuumLibrary {
 					"The implemented ABBs must be distinct.",
 					List.of(new Issue("implementsIds", "DUPLICATE", "An ABB is listed twice.")));
 		}
+		List<Integer> refinesIds = (request.refinesIds() != null) ? request.refinesIds() : List.of();
+		if (refinesIds.size() > MAX_REFINED) {
+			throw new ContinuumException(ContinuumException.Reason.INVALID_REQUEST,
+					"An ABB refines at most " + MAX_REFINED + " ABBs.",
+					List.of(new Issue("refinesIds", "TOO_MANY", "At most " + MAX_REFINED + " ABBs can be refined.")));
+		}
+		if (new HashSet<>(refinesIds).size() != refinesIds.size()) {
+			throw new ContinuumException(ContinuumException.Reason.INVALID_REQUEST,
+					"The refined ABBs must be distinct.",
+					List.of(new Issue("refinesIds", "DUPLICATE", "An ABB is listed twice.")));
+		}
 		if (metatype == null) {
 			throw new AtomicBatchFailedException(List.of(new Issue("kind", "KIND_NOT_CONFIGURED",
 					"The continuum model names no metatype for this kind.")));
@@ -314,11 +342,11 @@ public class ContinuumLibrary {
 		if (abb && !implementsIds.isEmpty()) {
 			errors.add(new Issue("implementsIds", "NOT_ALLOWED", "Only an SBB implements ABBs."));
 		}
-		if (!abb && request.refinesId() != null) {
-			errors.add(new Issue("refinesId", "NOT_ALLOWED", "Only an ABB refines an ABB."));
+		if (!abb && !refinesIds.isEmpty()) {
+			errors.add(new Issue("refinesIds", "NOT_ALLOWED", "Only an ABB refines ABBs."));
 		}
-		if (request.refinesId() != null && abb && parts.refines() == null) {
-			errors.add(new Issue("refinesId", "CONNECTION_NOT_CONFIGURED",
+		if (!refinesIds.isEmpty() && abb && parts.refines() == null) {
+			errors.add(new Issue("refinesIds", "CONNECTION_NOT_CONFIGURED",
 					"The continuum model names no metatype for refines."));
 		}
 		if (!implementsIds.isEmpty() && !abb && parts.implementsType() == null) {
@@ -331,9 +359,9 @@ public class ContinuumLibrary {
 		Map<UUID, UUID> bases = this.metatypes.bases();
 		Set<UUID> abbTypes = family(parts.abb(), bases);
 		List<EntityBatch.NewConnection> connections = new ArrayList<>();
-		if (request.refinesId() != null) {
-			targetIssue(request.refinesId(), abbTypes, "refinesId", errors);
-			connections.add(new EntityBatch.NewConnection(parts.refines(), request.refinesId()));
+		for (int i = 0; i < refinesIds.size(); i++) {
+			targetIssue(refinesIds.get(i), abbTypes, "refinesIds[" + i + "]", errors);
+			connections.add(new EntityBatch.NewConnection(parts.refines(), refinesIds.get(i)));
 		}
 		for (int i = 0; i < implementsIds.size(); i++) {
 			targetIssue(implementsIds.get(i), abbTypes, "implementsIds[" + i + "]", errors);
@@ -396,8 +424,8 @@ public class ContinuumLibrary {
 			}
 			else if (connection.matches()) {
 				int index = Integer.parseInt(connection.group(1));
-				// the refined ABB comes first, so the index of an implemented ABB is that of its connection
-				field = abb ? "refinesId" : "implementsIds[" + index + "]";
+				// an ABB has only refined ABBs and an SBB only implemented ones, in the order of the request
+				field = (abb ? "refinesIds[" : "implementsIds[") + index + "]";
 			}
 			if (seen.add(field + "|" + issue.code())) {
 				mapped.add(new Issue(field, issue.code(), issue.message()));

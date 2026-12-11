@@ -1,6 +1,6 @@
 package io.oea.api.portal;
 
-import io.oea.app.entity.EntityBlocks;
+import io.oea.api.catalog.CatalogMarks;
 import io.oea.api.ContractViolationResponse;
 import io.oea.api.catalog.CatalogQueryMapping;
 import io.oea.api.EntityViewMapper;
@@ -59,7 +59,7 @@ public class PortalController implements PortalApi {
 
 	private final PortalDashboards dashboards;
 
-	private final EntityBlocks blocks;
+	private final CatalogMarks blocks;
 
 	private final PortalEntities entities;
 
@@ -67,7 +67,7 @@ public class PortalController implements PortalApi {
 
 	private final PortalLineage lineage;
 
-	public PortalController(PortalCatalogs catalogs, PortalDashboards dashboards, EntityBlocks blocks,
+	public PortalController(PortalCatalogs catalogs, PortalDashboards dashboards, CatalogMarks blocks,
 			PortalEntities entities, PortalDiagrams diagrams, PortalLineage lineage) {
 		this.lineage = lineage;
 		this.diagrams = diagrams;
@@ -88,7 +88,7 @@ public class PortalController implements PortalApi {
 			String cursor) {
 		return ResponseEntity
 			.ok(CatalogQueryMapping.result(this.catalogs.query(principal(), id, page, pageSize, sort, cursor),
-					this.blocks));
+					this.blocks.of(principal())));
 	}
 
 	@Override
@@ -105,14 +105,14 @@ public class PortalController implements PortalApi {
 	public ResponseEntity<io.oea.api.generated.model.DashboardData> getPortalDashboardData(UUID id) {
 		DashboardData.Result result = this.dashboards.data(principal(), id);
 		return ResponseEntity.ok(new io.oea.api.generated.model.DashboardData(result.dashboardId(),
-				result.widgets().stream().map((widget) -> DashboardMapping.widgetData(widget, this.blocks)).toList(),
+				result.widgets().stream().map((widget) -> DashboardMapping.widgetData(widget, this.blocks.of(principal()))).toList(),
 				result.generatedAt().atOffset(ZoneOffset.UTC)));
 	}
 
 	@Override
 	public ResponseEntity<WidgetData> getPortalDashboardWidgetData(UUID id, UUID widgetId, Integer page) {
 		return ResponseEntity.ok(DashboardMapping.widgetData(
-				this.dashboards.widget(principal(), id, widgetId, (page != null) ? page : 0), this.blocks));
+				this.dashboards.widget(principal(), id, widgetId, (page != null) ? page : 0), this.blocks.of(principal())));
 	}
 
 	@Override

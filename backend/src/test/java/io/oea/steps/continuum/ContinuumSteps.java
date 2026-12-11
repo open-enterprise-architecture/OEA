@@ -35,7 +35,9 @@ public class ContinuumSteps {
 
 	private static RepositoryInstance shared;
 
-	private static final String LAST_SCENARIO = "A part of the continuum model of the wrong kind";
+	/** The last scenario of each feature that uses the instance: the instance is closed after it. */
+	private static final java.util.Set<String> LAST_SCENARIOS = java.util.Set.of(
+			"A part of the continuum model of the wrong kind", "Implements part unset", "Documentation of an imported entity");
 
 	private static final Map<String, Integer> ENTITIES = new HashMap<>();
 
@@ -62,7 +64,7 @@ public class ContinuumSteps {
 	 */
 	@After
 	public void closeAfterTheLastScenario(Scenario scenario) {
-		if (LAST_SCENARIO.equals(scenario.getName())) {
+		if (LAST_SCENARIOS.contains(scenario.getName())) {
 			stop();
 		}
 	}
@@ -74,6 +76,26 @@ public class ContinuumSteps {
 			shared = null;
 			ENTITIES.clear();
 		}
+	}
+
+	/** The instance of the continuum features. */
+	static RepositoryInstance shared() {
+		return shared;
+	}
+
+	/** The ID of the entity of this name in the features of the continuum. */
+	static int entity(String name) {
+		Integer id = ENTITIES.get(name);
+		assertThat(id).as("entity " + name).isNotNull();
+		return id;
+	}
+
+	static boolean has(String name) {
+		return ENTITIES.containsKey(name);
+	}
+
+	static void remember(String name, int id) {
+		ENTITIES.put(name, id);
 	}
 
 	// Given
@@ -104,10 +126,18 @@ public class ContinuumSteps {
 		ENTITIES.put(name, JsonMapper.shared().readTree(created.body()).path("entityId").asInt());
 	}
 
+	@Given("the ABBs {string}, {string}, {string} and {string} on the level {string}")
+	public void fourAbbs(String first, String second, String third, String fourth, String level) throws Exception {
+		threeAbbs(first, second, third, level);
+		createAbb(fourth, level);
+	}
+
 	@Given("{string} refines {string}")
 	public void refines(String source, String target) throws Exception {
 		write("Refines", source, target);
 		assertThat(this.response.statusCode()).as(this.response.body()).isEqualTo(200);
+		ENTITIES.put(source + " refines " + target,
+				JsonMapper.shared().readTree(this.response.body()).path("items").get(0).path("id").asInt());
 	}
 
 	// When
@@ -115,7 +145,7 @@ public class ContinuumSteps {
 	@When("Kurt creates the ABB {string} on the level {string} refining {string}")
 	public void createRefining(String name, String level, String refined) throws Exception {
 		ObjectNode body = abbBody(name, level, null);
-		body.put("refinesId", ENTITIES.get(refined));
+		body.putArray("refinesIds").add(ENTITIES.get(refined));
 		this.response = shared.post(LIBRARY, body.toString(), shared.architect(), Map.of());
 		remember(name);
 	}
@@ -199,7 +229,8 @@ public class ContinuumSteps {
 		JsonNode item = listed(name);
 		assertThat(item.path("kind").asString()).isEqualTo("abb");
 		assertThat(item.path("level").path("value").asString()).isEqualTo(level);
-		assertThat(item.path("refines").path("name").asString()).isEqualTo(refined);
+		assertThat(item.path("refines").get(0).path("name").asString()).isEqualTo(refined);
+		assertThat(item.path("refinesCount").asInt()).isOne();
 	}
 
 	@Then("the library lists the SBB {string} with the status {string} and {int} implemented ABBs")

@@ -109,7 +109,17 @@ public final class EntityViewMapper {
 			.source(end(details.source()))
 			.target(end(details.target()))
 			.connectionCounts(counts(details.connectionCounts()))
-			.diagramCount(details.diagramCount());
+			.diagramCount(details.diagramCount())
+			.sourcePackage(sourcePackage(details.sourcePackage()))
+			.prohibitedProducts(details.prohibitedProducts().stream().map(EntityViewMapper::end).toList())
+			.prohibitedProductCount(details.prohibitedProductCount())
+			.withoutAbbReference(details.withoutAbbReference());
+	}
+
+	/** The origin marking as the contract has it, or {@code null} for an own entity. */
+	public static io.oea.api.generated.model.EntitySourcePackage sourcePackage(io.oea.app.entity.SourcePackage origin) {
+		return (origin != null) ? new io.oea.api.generated.model.EntitySourcePackage(origin.packageId(),
+				origin.version(), origin.name()) : null;
 	}
 
 	/**

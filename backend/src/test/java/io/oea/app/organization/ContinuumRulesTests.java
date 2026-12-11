@@ -23,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -38,8 +39,8 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Spec continuum/building-block-rules (us-107-continuum-building-blocks D4): acyclic refinement, one refined building
- * block, the rules on restore and the industry of an industry-level ABB, on the batch, createConnection, the diagram
+ * Spec continuum/building-block-rules (us-107-continuum-building-blocks D4, us-108-sbb-governance-protection D8): acyclic
+ * refinement, multiple refinement, the rules on restore and the industry of an industry-level ABB, on the batch, createConnection, the diagram
  * save, the restore of a deleted entity, the version restore and the solution deltas. Own database.
  */
 @SpringBootTest
@@ -292,20 +293,64 @@ class ContinuumRulesTests {
 		assertThat(connections()).isEqualTo(connections + 1);
 	}
 
-	// Requirement: One refined building block
+	// Requirement: Multiple refinement (us-108-sbb-governance-protection D8)
 
 	@Test
-	void aSecondRefinementOfOneSourceIsRejectedNamingTheRefinedEntityAndSeveralMayRefineOne() {
+	void anEntityRefinesAnyNumberOfEntities() {
 		int idp = this.fixture.abb("Identity Provider " + Api.id());
 		int auth = this.fixture.abb("Authentication Service " + Api.id());
 		int mfa = this.fixture.abb("MFA Identity Provider " + Api.id());
-		int federated = this.fixture.abb("Federated Identity Provider " + Api.id());
 		this.fixture.connection("Refines", mfa, idp);
-		MvcTestResult second = this.fixture.connect("Refines", mfa, auth);
-		assertThat(Api.status(second)).isEqualTo(422);
-		assertThat(ContinuumFixture.codes(second)).containsExactly("REFINEMENT_NOT_UNIQUE");
-		assertThat(ContinuumFixture.messages(second).get(0)).contains(name(idp));
-		assertThat(this.fixture.connection("Refines", federated, idp)).isPositive();
+		assertThat(this.fixture.connection("Refines", mfa, auth)).isPositive();
+		assertThat(this.jdbc.queryForObject("""
+				SELECT count(*) FROM entity_connections c JOIN entities e ON e.id = c.entity_id
+				WHERE c.source_entity_id = ? AND e.deleted_at IS NULL AND e.metatype_id = ?::uuid""", Integer.class, mfa,
+				this.fixture.metatype("Refines"))).isEqualTo(2);
+	}
+
+	/** the paths of the rule: a batch, the operation createConnection and the diagram save */
+	@ParameterizedTest
+	@ValueSource(strings = { "batch", "createConnection", "diagramSave" })
+	void aCycleThroughASecondRefinementIsRejectedNamingTheShortestCycle(String via) {
+		int c = this.fixture.abb("Mid C " + Api.id());
+		int a = this.fixture.abb("Top A " + Api.id());
+		int b = this.fixture.abb("Mid B " + Api.id());
+		int d = this.fixture.abb("Low D " + Api.id());
+		this.fixture.connection("Refines", c, a);
+		this.fixture.connection("Refines", c, b);
+		this.fixture.connection("Refines", b, d);
+		int connections = connections();
+		MvcTestResult result = refine(via, d, c);
+		assertThat(Api.status(result)).as(() -> Api.content(result)).isEqualTo(422);
+		assertThat(Api.content(result)).contains("REFINEMENT_CYCLE");
+		assertThat(Api.content(result))
+			.contains("Cycle detected: " + name(d) + " → " + name(c) + " → " + name(b) + " → " + name(d));
+		assertThat(connections()).isEqualTo(connections);
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "batch", "createConnection", "diagramSave" })
+	void aSharedAncestorWithoutACycleIsStored(String via) {
+		int a = this.fixture.abb("Shared A " + Api.id());
+		int b = this.fixture.abb("Shared B " + Api.id());
+		int c = this.fixture.abb("Shared C " + Api.id());
+		int d = this.fixture.abb("Shared D " + Api.id());
+		this.fixture.connection("Refines", b, a);
+		this.fixture.connection("Refines", c, a);
+		assertThat(Api.status(refine(via, d, b))).isIn(200, 201);
+		assertThat(Api.status(refine(via, d, c))).isIn(200, 201);
+	}
+
+	@Test
+	void aSecondRefinementIsStoredAtBothSidesOfTheCycleBoundary() {
+		// a refines b: the reverse closes a cycle, the same direction through a third entity does not
+		int a = this.fixture.abb("Edge A " + Api.id());
+		int b = this.fixture.abb("Edge B " + Api.id());
+		int c = this.fixture.abb("Edge C " + Api.id());
+		this.fixture.connection("Refines", a, b);
+		assertThat(Api.status(this.fixture.connect("Refines", b, a))).isEqualTo(422);
+		assertThat(this.fixture.connection("Refines", a, c)).isPositive();
+		assertThat(this.fixture.connection("Refines", c, b)).isPositive();
 	}
 
 	// Requirement: Refinement rules on restore
@@ -332,36 +377,35 @@ class ContinuumRulesTests {
 	}
 
 	@Test
-	void theRestoreOfASecondRefinementOfOneSourceLeavesItDeletedNotUnique() {
-		int b = this.fixture.abb("Unique B " + Api.id());
-		int c = this.fixture.abb("Unique C " + Api.id());
-		int z = this.fixture.abb("Unique Z " + Api.id());
+	void aSecondRefinementOfACascadeIsRestoredWhenItClosesNoCycle() {
+		int b = this.fixture.abb("Second B " + Api.id());
+		int c = this.fixture.abb("Second C " + Api.id());
+		int z = this.fixture.abb("Second Z " + Api.id());
 		int refinesB = this.fixture.connection("Refines", c, b);
 		delete(b);
 		assertThat(deleted(refinesB)).isTrue();
-		// c refines z meanwhile, so c may not refine b again
+		// c refines z meanwhile: it may refine b as well
 		this.fixture.connection("Refines", c, z);
 		JsonNode body = this.api.ok(this.api.call(HttpMethod.POST, "/api/v1/entities/" + b + "/undelete", null,
 				this.anna, "\"" + version(b) + "\""));
 		assertThat(deleted(b)).isFalse();
-		assertThat(deleted(refinesB)).isTrue();
-		assertThat(body.path("notRestored").get(0).path("reason").asString()).isEqualTo("refinement-not-unique");
+		assertThat(deleted(refinesB)).isFalse();
+		assertThat(body.path("notRestored")).isEmpty();
 	}
 
 	@Test
-	void aRefinementRestoredAloneIsRejectedWhenItsSourceRefinesAnotherEntityOrClosesACycle() {
+	void aRefinementRestoredAloneIsRestoredAsASecondOneAndRejectedWhenItClosesACycle() {
 		int idp = this.fixture.abb("Alone IdP " + Api.id());
 		int auth = this.fixture.abb("Alone Auth " + Api.id());
 		int mfa = this.fixture.abb("Alone MFA " + Api.id());
 		int deletedRefinement = this.fixture.connection("Refines", mfa, idp);
 		delete(deletedRefinement);
 		this.fixture.connection("Refines", mfa, auth);
-		MvcTestResult notUnique = this.api.call(HttpMethod.POST, "/api/v1/entities/" + deletedRefinement + "/undelete",
+		MvcTestResult second = this.api.call(HttpMethod.POST, "/api/v1/entities/" + deletedRefinement + "/undelete",
 				null, this.anna, "\"" + version(deletedRefinement) + "\"");
-		assertThat(Api.status(notUnique)).as(() -> Api.content(notUnique)).isEqualTo(422);
-		assertThat(Api.content(notUnique)).contains("REFINEMENT_NOT_UNIQUE");
-		assertThat(deleted(deletedRefinement)).isTrue();
-		// a cycle: idp refines mfa now, so mfa refining idp would close it
+		assertThat(Api.status(second)).as(() -> Api.content(second)).isEqualTo(200);
+		assertThat(deleted(deletedRefinement)).isFalse();
+		// a cycle: idp refines other now, so other refining idp would close it
 		int other = this.fixture.abb("Alone Other " + Api.id());
 		int deletedAgain = this.fixture.connection("Refines", other, idp);
 		delete(deletedAgain);
@@ -512,6 +556,32 @@ class ContinuumRulesTests {
 	}
 
 	// helpers
+
+	/** A refinement written through the batch, the operation createConnection or the diagram save. */
+	private MvcTestResult refine(String via, int source, int target) {
+		switch (via) {
+			case "batch" -> {
+				ObjectNode body = Api.object().put("atomic", true);
+				body.putArray("connections").add(connectionItem("Refines", source, target));
+				return this.api.post("/api/v1/entities/batch", body, this.anna);
+			}
+			case "createConnection" -> {
+				ObjectNode body = Api.object().put("connectionMetatypeId", this.fixture.metatype("Refines"))
+					.put("sourceId", source)
+					.put("targetId", target);
+				MvcTestResult result = this.api.post("/api/v1/connections", body, this.anna);
+				return result;
+			}
+			default -> {
+				String diagram = diagram();
+				ObjectNode body = layout();
+				String shapeSource = shape(body, source, 0, 0);
+				String shapeTarget = shape(body, target, 200, 0);
+				newConnection(body, "Refines", shapeSource, shapeTarget);
+				return save(diagram, body);
+			}
+		}
+	}
 
 	private ObjectNode connectionItem(String type, int source, int target) {
 		return Api.object().put("connectionMetatypeId", this.fixture.metatype(type)).put("sourceId", source)

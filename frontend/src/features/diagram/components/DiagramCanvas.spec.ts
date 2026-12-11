@@ -221,8 +221,8 @@ describe('DiagramCanvas', () => {
   })
 
   it('removes a selected shape with Delete, with the toolbar and with the context menu, and leaves the entity', async () => {
-    const second = shape({ id: 'd1000000-0000-4000-8000-000000000002', entity: { id: 13, name: 'Salesforce', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null } })
-    const third = shape({ id: 'd1000000-0000-4000-8000-000000000003', entity: { id: 11, name: 'SAP BW', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null } })
+    const second = shape({ id: 'd1000000-0000-4000-8000-000000000002', entity: { id: 13, name: 'Salesforce', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null, imported: false } })
+    const third = shape({ id: 'd1000000-0000-4000-8000-000000000003', entity: { id: 11, name: 'SAP BW', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null, imported: false } })
     const { wrapper, fetchFn } = await mountCanvas([shape(), second, third])
     expect(wrapper.get('[data-testid="canvas-remove"]').attributes('disabled')).toBeDefined()
     await selectShape(wrapper, SHAPE)
@@ -241,7 +241,7 @@ describe('DiagramCanvas', () => {
   })
 
   it('saves all shapes in drawing order and shows the saved view without the unsaved marks', async () => {
-    const second = shape({ id: 'd1000000-0000-4000-8000-000000000002', entity: { id: 13, name: 'Salesforce', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null }, x: 5, y: 6 })
+    const second = shape({ id: 'd1000000-0000-4000-8000-000000000002', entity: { id: 13, name: 'Salesforce', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null, imported: false }, x: 5, y: 6 })
     const { wrapper, fetchFn } = await mountCanvas([shape(), second])
     await place(wrapper, METATYPE_PROCESS, 'Invoice Approval')
     expect(wrapper.find('[data-testid="canvas-save"]').attributes('disabled')).toBeUndefined()
@@ -405,8 +405,8 @@ describe('DiagramCanvas', () => {
     const CRM = 'd1000000-0000-4000-8000-000000000002'
     const SHAPES = [
       shape(),
-      shape({ id: CRM, entity: { id: 13, name: 'Salesforce', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null }, x: 300 }),
-      shape({ id: APPROVAL, entity: { id: 14, name: 'Invoice Approval', metatypeId: METATYPE_PROCESS, childCount: 0, parentEntityId: null }, x: 150, y: 150, missingMandatory: ['Process Owner'] }),
+      shape({ id: CRM, entity: { id: 13, name: 'Salesforce', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null, imported: false }, x: 300 }),
+      shape({ id: APPROVAL, entity: { id: 14, name: 'Invoice Approval', metatypeId: METATYPE_PROCESS, childCount: 0, parentEntityId: null, imported: false }, x: 150, y: 150, missingMandatory: ['Process Owner'] }),
     ]
 
     function panel(wrapper: VueWrapper) {

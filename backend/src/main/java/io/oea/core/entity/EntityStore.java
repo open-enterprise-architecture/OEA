@@ -82,6 +82,24 @@ public class EntityStore {
 			Endpoint target) {
 	}
 
+	/** The package an imported entity or connection came from (V67, design D4 of us-108-sbb-governance-protection). */
+	public record Origin(String packageId, String version, String name) {
+	}
+
+	/** The origin of the entities among {@code ids} that are imported; own entities are left out. */
+	public Map<Integer, Origin> origins(java.util.Collection<Integer> ids) {
+		Map<Integer, Origin> origins = new java.util.LinkedHashMap<>();
+		if (ids.isEmpty()) {
+			return origins;
+		}
+		this.jdbc.query("""
+				SELECT id, source_package_id, source_package_version, source_package_name FROM entities
+				WHERE id = ANY(?) AND source_package_id IS NOT NULL ORDER BY id""", (rs) -> {
+			origins.put(rs.getInt(1), new Origin(rs.getString(2), rs.getString(3), rs.getString(4)));
+		}, (Object) ids.toArray(Integer[]::new));
+		return origins;
+	}
+
 	/** The entity with this ID as endpoint. */
 	public Optional<Endpoint> endpoint(int id) {
 		return this.jdbc.query("SELECT id, metatype_id, name, deleted_at IS NOT NULL FROM entities WHERE id = ?",

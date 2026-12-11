@@ -179,7 +179,7 @@ export const FINANCE_SUITE: DiagramEntity = {
 
 /** The children of "Finance Suite" as `listDiagramEntityChildren` answers: "Billing" (component), "Invoicing" (component), "Ledger" (type not allowed). */
 export function financeChildren(): DiagramEntityChild[] {
-  const entity = (id: number, name: string, metatypeId: string) => ({ id, name, metatypeId, childCount: 0, parentEntityId: 15 })
+  const entity = (id: number, name: string, metatypeId: string) => ({ id, name, metatypeId, childCount: 0, parentEntityId: 15, imported: false })
   return [
     { entity: entity(16, 'Billing', METATYPE_COMPONENT), allowed: true, compositionConnection: null },
     { entity: entity(17, 'Invoicing', METATYPE_COMPONENT), allowed: true, compositionConnection: null },
@@ -317,7 +317,7 @@ function mandatoryMissing(entity: FakeEntity): string[] {
 export function shape(overrides: Partial<DiagramShape> = {}): DiagramShape {
   return {
     id: 'd1000000-0000-4000-8000-000000000001',
-    entity: { id: 12, name: 'SAP ERP', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null },
+    entity: { id: 12, name: 'SAP ERP', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null, imported: false },
     parentShapeId: null,
     x: 100,
     y: 50,
@@ -336,7 +336,7 @@ export function shape(overrides: Partial<DiagramShape> = {}): DiagramShape {
 export function edge(overrides: Partial<DiagramEdge> = {}): DiagramEdge {
   return {
     id: 'f1000000-0000-4000-8000-000000000001',
-    connection: { id: 21, name: 'SAP ERP → Salesforce', metatypeId: METATYPE_FLOW },
+    connection: { id: 21, name: 'SAP ERP → Salesforce', metatypeId: METATYPE_FLOW, imported: false },
     sourceShapeId: 'd1000000-0000-4000-8000-000000000001',
     targetShapeId: 'd1000000-0000-4000-8000-000000000002',
     points: [],
@@ -415,6 +415,8 @@ export interface DiagramApiOptions {
   entityStates?: Record<number, FakeEntity>
   /** the properties the caller may not write (`writable: false`), e.g. a restricted one */
   readOnlyProperties?: string[]
+  /** the entities imported from a package: name and package values locked, only the listed organization properties writable */
+  imported?: { entityIds: number[]; organizationProperties?: string[] }
   /** the properties whose value the caller may not read (redacted) */
   redactedProperties?: string[]
   /** the entities with an open issue: a change of one answers 409 `entity-blocked` */
@@ -690,7 +692,7 @@ export function diagramApi(options: DiagramApiOptions): DiagramApi {
           const childCount = Object.values(state.entities).filter((candidate) => candidate.parentEntityId === entity.id).length
           return {
             id: entry.id,
-            entity: { ...entity, childCount: Math.max(childCount, stored?.childCount ?? 0), parentEntityId: stored?.parentEntityId ?? null },
+            entity: { ...entity, childCount: Math.max(childCount, stored?.childCount ?? 0), parentEntityId: stored?.parentEntityId ?? null, imported: false },
             parentShapeId: entry.parentShapeId ?? null,
             x: entry.x,
             y: entry.y,
@@ -721,7 +723,7 @@ export function diagramApi(options: DiagramApiOptions): DiagramApi {
           const connection = own ? state.entities[own.id]! : state.entities[entry.connectionId ?? -1]
           return {
             id: entry.id,
-            connection: { id: connection?.id ?? entry.connectionId!, name: connection?.name ?? `Connection ${entry.connectionId}`, metatypeId: connection?.metatypeId ?? METATYPE_FLOW },
+            connection: { id: connection?.id ?? entry.connectionId!, name: connection?.name ?? `Connection ${entry.connectionId}`, metatypeId: connection?.metatypeId ?? METATYPE_FLOW, imported: false },
             sourceShapeId: entry.sourceShapeId,
             targetShapeId: entry.targetShapeId,
             points: entry.points,
@@ -806,9 +808,15 @@ export function diagramApi(options: DiagramApiOptions): DiagramApi {
         fields: (MAPPINGS[entity.metatypeId] ?? []).map((entry) => ({
           propertyDefId: entry.propertyDefinition.id,
           readable: !options.redactedProperties?.includes(entry.propertyDefinition.id),
-          writable: writer && !options.readOnlyProperties?.includes(entry.propertyDefinition.id),
+          writable:
+            writer &&
+            !options.readOnlyProperties?.includes(entry.propertyDefinition.id) &&
+            // the package properties of an imported entity are locked, its organization-own ones are not (design D5 of us-108-sbb-governance-protection)
+            !(options.imported?.entityIds.includes(entity.id) && !options.imported.organizationProperties?.includes(entry.propertyDefinition.id)),
         })),
         missingMandatory: mandatoryMissing(entity),
+        sourcePackage: options.imported?.entityIds.includes(entity.id) ? { packageId: 'togaf-10-trm', version: '10.0.0', name: 'TOGAF 10 TRM' } : null,
+        nameWritable: writer && !options.imported?.entityIds.includes(entity.id),
       }
       return respond(200, details)
     }

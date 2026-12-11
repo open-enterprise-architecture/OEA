@@ -11,7 +11,7 @@ import EntityDetailsPanel from './EntityDetailsPanel.vue'
 
 // spec diagram/diagram-entity-details "Details panel" (SCR-021, US-074 step 6)
 const ERP = fromView(shape())
-const APPROVAL = fromView(shape({ id: 'd1000000-0000-4000-8000-000000000003', entity: { id: 14, name: 'Invoice Approval', metatypeId: METATYPE_PROCESS, childCount: 0, parentEntityId: null }, missingMandatory: ['Process Owner'] }))
+const APPROVAL = fromView(shape({ id: 'd1000000-0000-4000-8000-000000000003', entity: { id: 14, name: 'Invoice Approval', metatypeId: METATYPE_PROCESS, childCount: 0, parentEntityId: null, imported: false }, missingMandatory: ['Process Owner'] }))
 
 const mounted: VueWrapper[] = []
 
@@ -20,7 +20,7 @@ async function mountPanel(
   options: Partial<DiagramApiOptions> = {},
 ) {
   const target = props.shape ?? ERP
-  const fetchFn = diagramApi({ me: ME_DIAGRAM_WRITER, shapes: [shape(), shape({ id: APPROVAL.id, entity: { id: 14, name: 'Invoice Approval', metatypeId: METATYPE_PROCESS, childCount: 0, parentEntityId: null } })], ...options })
+  const fetchFn = diagramApi({ me: ME_DIAGRAM_WRITER, shapes: [shape(), shape({ id: APPROVAL.id, entity: { id: 14, name: 'Invoice Approval', metatypeId: METATYPE_PROCESS, childCount: 0, parentEntityId: null, imported: false } })], ...options })
   const wrapper = mount(EntityDetailsPanel, {
     props: { diagramId: diagramView().diagram.id, shape: target, editable: props.editable ?? true, edit: props.edit, errors: props.errors, fetchFn },
     global: { plugins: [ui, testRouter()] },
@@ -209,5 +209,38 @@ describe('EntityDetailsPanel spell checking', () => {
     // only the description is sent
     const texts = recorded.filter((request) => request.path === '/api/v1/documentation/spell-check').map((request) => (JSON.parse(String(request.init?.body)) as { text: string }).text)
     expect(texts).toEqual(['Core ERP for finance and logistics'])
+  })
+
+  // spec continuum/imported-building-blocks, requirement "Badge and read-only actions" (us-108-sbb-governance-protection D7)
+  it('shows the badge of an imported entity, no input for its name, description and package values, and an input for an organization property', async () => {
+    const { wrapper } = await mountPanel(
+      { shape: { ...ERP, imported: true } },
+      { imported: { entityIds: [12], organizationProperties: [PROP_STATUS] } },
+    )
+    expect(wrapper.get('[data-testid="imported-badge"]').text()).toContain('Imported – TOGAF 10 TRM')
+    expect(wrapper.find('[data-testid="details-name"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="details-name-text"]').text()).toBe('SAP ERP')
+    expect(wrapper.find('[data-testid="details-description"]').exists()).toBe(false)
+    expect(wrapper.get('[data-testid="details-imported-hint"]').text()).toBe('Imported – read-only')
+    expect(wrapper.findAllComponents(PropertyInput)).toHaveLength(1)
+    expect(field(wrapper, 'Status').findComponent(PropertyInput).exists()).toBe(true)
+    expect(field(wrapper, 'Investment').findComponent(PropertyInput).exists()).toBe(false)
+  })
+
+  it('shows all inputs and no badge for an own entity', async () => {
+    const { wrapper } = await mountPanel()
+    expect(wrapper.find('[data-testid="imported-badge"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="details-name"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="details-imported-hint"]').exists()).toBe(false)
+    expect(wrapper.findAllComponents(PropertyInput)).toHaveLength(3)
+  })
+
+  it('sends a change of the organization property of an imported entity', async () => {
+    const { wrapper } = await mountPanel(
+      { shape: { ...ERP, imported: true } },
+      { imported: { entityIds: [12], organizationProperties: [PROP_STATUS] } },
+    )
+    await field(wrapper, 'Status').findComponent(PropertyInput).vm.$emit('update:modelValue', 'planned')
+    expect(wrapper.emitted('change')?.[0]?.[0]).toMatchObject({ field: 'property', propertyDefId: PROP_STATUS, value: 'planned' })
   })
 })
