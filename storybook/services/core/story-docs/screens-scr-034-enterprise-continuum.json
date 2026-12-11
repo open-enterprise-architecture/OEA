@@ -52,6 +52,24 @@
           "name": "New Building Block",
           "description": "The form \"New building block\": an ABB on the level \"industry\" without industry shows the error at \"Industry\".",
           "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-034-enterprise-continuum--patterns-and-reference-architectures": {
+          "id": "screens-scr-034-enterprise-continuum--patterns-and-reference-architectures",
+          "name": "Patterns And Reference Architectures",
+          "description": "Patterns and reference architectures: a pattern with related patterns, a reference architecture with its status and composition, and an empty one with its marker (US-109, US-110 AC2).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-034-enterprise-continuum--new-reference-architecture": {
+          "id": "screens-scr-034-enterprise-continuum--new-reference-architecture",
+          "name": "New Reference Architecture",
+          "description": "The form \"New building block\" for a reference architecture without ABBs and patterns: the warning, saving stays possible (US-110 AC2).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-034-enterprise-continuum--new-pattern": {
+          "id": "screens-scr-034-enterprise-continuum--new-pattern",
+          "name": "New Pattern",
+          "description": "The form \"New building block\" for a pattern: \"Problem\" is required and \"Related patterns\" takes up to 50 (US-109 AC1 to AC3).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
         }
       }
     }

@@ -52,6 +52,12 @@
           "name": "Entity Details Solution",
           "description": "Opened from a solution: \"Solution: CRM Replacement\", \"State of the solution\", and the repository on the tabs without the changes.",
           "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-012-entity-details--entity-details-empty-reference-architecture": {
+          "id": "screens-scr-012-entity-details--entity-details-empty-reference-architecture",
+          "name": "Entity Details Empty Reference Architecture",
+          "description": "A reference architecture without ABBs and patterns: the permanent warning \"Reference architecture without ABBs and patterns is an empty blueprint\" (US-110 AC2).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
         }
       }
     }

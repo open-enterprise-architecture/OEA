@@ -34,6 +34,18 @@
           "id": "screens-scr-065-plateaus--stale-version",
           "name": "Stale Version",
           "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-065-plateaus--blueprints": {
+          "id": "screens-scr-065-plateaus--blueprints",
+          "name": "Blueprints",
+          "description": "The blueprint of a plateau with the badges \"No longer approved\" and \"Blueprint deleted\", and the open disclosure \"Target building blocks\" (US-110 AC1).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-065-plateaus--new-plateau-with-blueprint": {
+          "id": "screens-scr-065-plateaus--new-plateau-with-blueprint",
+          "name": "New Plateau With Blueprint",
+          "description": "The dialog \"New plateau\" with the field \"Blueprint\": a search of the approved reference architectures and \"Clear\" (US-110 AC1).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
         }
       }
     }

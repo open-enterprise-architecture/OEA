@@ -166,6 +166,12 @@
           "id": "screens-scr-030-metamodel-configuration--solution-decisions-by-plateau",
           "name": "Solution Decisions By Plateau",
           "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-030-metamodel-configuration--continuum-model-patterns": {
+          "id": "screens-scr-030-metamodel-configuration--continuum-model-patterns",
+          "name": "Continuum Model Patterns",
+          "description": "The seven parts of patterns and reference architectures in the groups \"Patterns and reference architectures\" and \"Governance\", with the hint on blueprints (us-109-patterns-reference-architectures).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
         }
       }
     }
