@@ -4,9 +4,9 @@ title: Manage TRM Category Hierarchy
 type: functional
 priority: must
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-06-28
-last_updated: 2026-06-28
+last_updated: 2026-12-14
 author: requirements-engineer
 references:
   use_cases:
@@ -57,10 +57,13 @@ The TRM is a living taxonomy. Without CRUD and reorganization, an organization c
 
 - Hierarchy: adjacency list model with `parentId`; `level` as a computed field or denormalized
 - Drag & drop: cycle check in the frontend (before drop) and backend (HTTP 422)
-- Delete with entities: warning modal with the number of affected entities; no API blocking
+- Implemented by change `us-115-trm-categories`. A category is an entity; the hierarchy is the parent of the entity (at most 5 levels, `TRM_DEPTH_EXCEEDED`; the level is computed, not stored); a parent must be a category (`TRM_PARENT_INVALID`).
+- Delete: deleting a category deletes its subcategories and their connections after the deletion preview names their number (owner decision 2026-12-14); a restore brings them back. This replaces AC2 "Child nodes must be removed first".
+- Drag and drop: the frontend blocks a drop on itself, below a descendant, beyond level 5 and of an imported category before sending; the backend decides again (422).
 
 ## Change History
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-14 | fullstack-engineer | Implementation notes of change us-115-trm-categories |

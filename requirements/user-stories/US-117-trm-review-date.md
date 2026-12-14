@@ -2,8 +2,8 @@
 
 **ID**: US-117
 **Story Points**: 2
-**Status**: backlog
-**Sprint**: unassigned
+**Status**: done
+**Sprint**: S21
 
 ## Story
 
@@ -29,6 +29,6 @@ As Kurt – Lead Enterprise Architect, I want `lastReviewedAt` to be updated aut
 
 ## Definition of Done
 
-- [ ] AC1–AC2 fulfilled
-- [ ] Tests present
+- [x] AC1–AC2 fulfilled
+- [x] Tests present
 - [ ] Code review; linter green; entered in trace matrix

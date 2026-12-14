@@ -155,6 +155,19 @@ Order of answers (ADR-052 and `setEntityParent`): 401, 403 (`entity:read` or `en
 - **A7 – Incomplete model without a new problem type (D4):** reads answer `missingParts`, writes 422 `CONTINUUM_MODEL_INCOMPLETE`, as `listContinuumBuildingBlocks`, `getContinuumCoverage` and the `approved` filter.
 - **A5 – Limits:** 5 levels (BO), 100 SBBs per list, 5000 nodes in the tree (the own taxonomy of change 2 has well under 100; an instance with more needs paging later).
 
+- **Implementation notes (deviations decided along the design):**
+  - The node field is `sourcePackage` (as on every entity view), not `origin`.
+  - `stale` follows the date shown: a date the reader may not read counts as stale, as never reviewed does.
+  - A 422 names the bare list field (`acceptedAlternativeIds`), not an index; the SBB's name is not part of the error.
+  - The level and the subtree depth of a move come from two queries instead of one.
+  - A missing `If-Match` answers 428 before the 404 of an unknown category (the header is checked before the method runs).
+  - The package UUIDs of the new types and properties derive from the existing uuid5 namespace of the package.
+  - `uniqueItems` is removed from `acceptedAlternativeIds` and `deprecatedOptionIds` of `TrmCategoryUpdate`: the generated `Set` would hide a duplicate, so the controller answers 400 for an ID twice in a list.
+  - A created category sets Last Reviewed to today (the form sets it on every save; creation counts as a first review).
+  - The number of statements of a tree read is asserted with the test support `SqlRecorder` instead of Mockito.
+  - The feature file is tagged `UC-19` (the TRM use case), not UC-18.
+  - The frontend blocks a drop in the browser (`trmTree.ts`) with the same rules as the server; the server decides again on every move.
+
 ## Data Model
 
 - **`docs/data-model.puml`:** `continuum_model` gains `trm_category_metatype_id`, `classified_in_metatype_id`, `preferred_standard_metatype_id`, `accepted_alternative_metatype_id`, `deprecated_option_metatype_id` (FK `metatypes.id`), `evaluation_criteria_property_id`, `last_reviewed_property_id` (FK `property_definitions.id`), all `ON DELETE SET NULL` (V70), with a note on D1.

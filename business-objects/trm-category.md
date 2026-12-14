@@ -2,7 +2,7 @@
 identifier: trm-category
 name_de: TRM-Kategorie
 name_en: TRM Category
-version: 0.1.0
+version: 0.2.0
 status: draft
 maturity: initial
 owner_role: Business Engineer
@@ -20,6 +20,10 @@ references:
 ## Definition
 
 A `TRMCategory` is a node in the hierarchical classification of the **Technical Reference Model (TRM)**. The TRM is a concrete example of a `foundation`-level reference architecture: a complete taxonomy of all technology service categories that an organization can use. Every `ArchitectureEntity` of a technology component type can be assigned to one or more TRM categories.
+
+## Implementation (change us-115-trm-categories)
+
+In the repository a TRM category is an **entity** of the metatype that plays the part *TRM category* of the continuum model. The attributes map as follows: `name`, `description` and `parentId` are those of the entity (`parent_entity_id`; the level is the depth, at most 5); `evaluationCriteria` (text, up to 2000) and `lastReviewedAt` (date, written as *Last Reviewed*) are property values; `scope` and `sourcePackage` are the origin marking of the entity. The relations are **connections**: `preferredStandard`, `acceptedAlternatives` and `deprecatedOptions` are the connection types of the same names from the category to an SBB, and the classification is the connection *Classified In* from any element to the category (`trmClassificationIds` of the entity is therefore not an attribute). Deleting a category deletes its children and connections (BR-05 below is replaced: the deletion cascades). An imported category keeps `evaluationCriteria` and `lastReviewedAt` writable. The review state is derived: a category is *stale* when `lastReviewedAt` is empty or older than the chosen interval (6, 12 or 24 months in the review filter). A category without a preferred standard and without accepted alternatives defines no standard, so it produces no deviation; accepted alternatives conform.
 
 ## Description
 
@@ -76,8 +80,10 @@ Organizations adapt the TOGAF example TRM and add industry-specific categories. 
 | BR-01 | TRMCategories with `scope=imported` or `scope=built-in` are read-only (nodes cannot be deleted or renamed) | onUpdate, onDelete |
 | BR-02 | No cycle in the `parent` graph: a category must not be (directly or indirectly) its own child | onCreate, onUpdate |
 | BR-03 | `level` MUST be consistent with the `parent` chain: `level = parent.level + 1` | onCreate, onUpdate |
-| BR-04 | An SBB cannot simultaneously be `preferredStandard`, `acceptedAlternatives` AND `deprecatedOptions` in the same TRMCategory — these are mutually exclusive | onCategoryUpdate |
-| BR-05 | A TRMCategory with child nodes (`children` not empty) cannot be deleted; remove the children first | onDelete |
+| BR-04 | An SBB is assigned to a category at most once across `preferredStandard`, `acceptedAlternatives` and `deprecatedOptions` (`TRM_SBB_NOT_EXCLUSIVE`); a category has at most one preferred standard (`TRM_PREFERRED_NOT_UNIQUE`) | onCategoryUpdate |
+| BR-05 | Deleting a TRMCategory deletes its children and their connections (cascade); classified entities and SBBs stay | onDelete |
+| BR-06 | A parent must be a TRMCategory (`TRM_PARENT_INVALID`); the deepest level is 5 (`TRM_DEPTH_EXCEEDED`) | onCreate, onUpdate |
+| BR-07 | An entity classified in a category and an instance of an SBB that is not the preferred standard or an accepted alternative of that category deviates from the standard | read |
 
 ## Lifecycle
 
@@ -126,3 +132,4 @@ Entity "acme-db-prod":
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | Business Engineer | Initial draft; based on TOGAF TRM §4.6 (concept); hierarchy, SBB assignment, analyses |
+| 0.2.0 | 2026-12-14 | Fullstack Engineer | Implementation as entity and connections (us-115-trm-categories); BR-04 to BR-07 |

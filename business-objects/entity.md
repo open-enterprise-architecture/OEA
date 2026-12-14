@@ -150,6 +150,7 @@ Every create and every change that modifies at least one field creates a new ver
 | target | ArchitectureEntity (isConnection=false) | 1:0..1 | conditional | Target entity (connections only) |
 | referencedBy | EntityDelta (in [solution](./solution.md)) | 1:0..n | yes | Solutions that change this entity |
 | appearsIn | Diagram[] | 1:0..n | yes | Diagrams in which this entity is placed |
+| classifiedIn | [trm-category](./trm-category.md) | n:m | yes | TRM categories in which the entity is classified; a connection of the type *Classified In*, not an attribute of the entity (us-115-trm-categories) |
 
 ## Business Rules
 
