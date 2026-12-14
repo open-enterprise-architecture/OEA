@@ -2,7 +2,7 @@
 
 ### Requirement: Continuum starter package
 
-`oea-starter-continuum` 1.3.0 SHALL bring the element types ABB, SBB, pattern, reference architecture and TRM category with their properties, the connection types Refines, Implements, Instance Of, Conforms To, Composed Of, Related To, Preferred Standard, Accepted Alternative, Deprecated Option and Classified In, en and de labels, the viewpoint "Enterprise Continuum" and `continuumModel` with the deprecated value and the TRM parts, no entity; importable alone or beside other packages.
+`oea-starter-continuum` 1.3.0 SHALL bring the element types ABB, SBB, pattern, reference architecture and TRM category with their properties, their ten connection types, en and de labels, the viewpoint "Enterprise Continuum" and `continuumModel` with all twenty-six parts, no entity; importable alone or beside other packages.
 
 Trace: US-107 to US-110, US-115 to US-117, US-119
 

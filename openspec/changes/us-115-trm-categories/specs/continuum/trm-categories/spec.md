@@ -2,7 +2,7 @@
 
 ### Requirement: TRM hierarchy and level
 
-The parent of a TRM category SHALL be a TRM category or none, and no other entity SHALL have a TRM category as parent (422 `TRM_PARENT_INVALID`). The level SHALL be 1 plus the number of ancestors, computed when read; a write that puts a category below level 5 SHALL be rejected with 422 `TRM_DEPTH_EXCEEDED`. Both SHALL be checked on every write path; nothing SHALL change.
+The parent of a TRM category SHALL be a TRM category or none, and no other entity SHALL have a TRM category as parent (422 `TRM_PARENT_INVALID`), on every write path. The level SHALL be 1 plus the number of ancestors, computed when read; below level 5 a write SHALL fail with 422 `TRM_DEPTH_EXCEEDED`, changing nothing, and a restore SHALL go to the top level.
 
 Trace: US-115 AC1, AC3, REQ-115 AC1, AC3, UC-19 A1, A2, E1, TRM category BR-02, BR-03, owner decision 2026-12-14
 
@@ -38,13 +38,19 @@ Trace: US-115 AC1, AC3, REQ-115 AC1, AC3, UC-19 A1, A2, E1, TRM category BR-02, 
 
 #### Scenario: Parent of another metatype
 
-- **WHEN** Kurt sets the application component "CRM" as parent of the category "Database Management", the category as parent of "CRM", and a structuring aid as parent of the category, each in a batch
-- **THEN** each item is rejected with 422 `TRM_PARENT_INVALID` naming `parentEntityId`, and nothing changes
+- **WHEN** Kurt sets the application component "CRM" as parent of the category "Database Management", the category as parent of "CRM", and a structuring aid as parent of the category, and creates a structuring aid under the category
+- **THEN** each request is rejected with 422 `TRM_PARENT_INVALID` naming `parentEntityId`, and nothing changes
 
 #### Scenario: Nesting on the diagram canvas
 
 - **WHEN** Kurt nests the category "Database Management" into the SBB "PostgreSQL 17" on a diagram and saves
 - **THEN** the save is rejected with 422 `TRM_PARENT_INVALID`, and nothing changes
+
+#### Scenario: Restore below level 5
+
+- **GIVEN** the deleted category "Integration" had a subtree 2 levels deep, and its parent, still active, has meanwhile moved to level 3
+- **WHEN** Kurt restores "Integration"
+- **THEN** "Integration" and its subtree are active again with "Integration" on level 1, and the restore names it as moved to the top level with the reason "Hierarchy too deep"
 
 #### Scenario: TRM part unset
 
@@ -54,7 +60,7 @@ Trace: US-115 AC1, AC3, REQ-115 AC1, AC3, UC-19 A1, A2, E1, TRM category BR-02, 
 
 ### Requirement: SBB assignments of a category
 
-A category SHALL be the source of at most one active "Preferred Standard" connection (422 `TRM_PREFERRED_NOT_UNIQUE`), and an SBB SHALL be the target of at most one active "Preferred Standard", "Accepted Alternative" or "Deprecated Option" connection from the same category (422 `TRM_SBB_NOT_EXCLUSIVE`), on every write path including restores; nothing SHALL change.
+A category SHALL be the source of at most one active "Preferred Standard" (422 `TRM_PREFERRED_NOT_UNIQUE`), and an SBB the target of at most one active "Preferred Standard", "Accepted Alternative" or "Deprecated Option" from the same category (422 `TRM_SBB_NOT_EXCLUSIVE`), on every write path; nothing SHALL change. A restored cascade SHALL leave such a connection deleted with its reason.
 
 Trace: US-116 AC2, REQ-116 AC2, UC-19 BR-03, TRM category BR-04, owner decision 2026-12-14
 
@@ -74,7 +80,7 @@ Trace: US-116 AC2, REQ-116 AC2, UC-19 BR-03, TRM category BR-04, owner decision 
 - **WHEN** Kurt connects "Database Management" to "MySQL 8" by "Preferred Standard" in a batch
 - **THEN** the item is rejected with 422 `TRM_PREFERRED_NOT_UNIQUE`, and nothing changes
 
-#### Scenario: Same SBB twice in one list through the batch
+#### Scenario: Same SBB twice in one list on a diagram
 
 - **GIVEN** "Database Management" has the accepted alternative "MySQL 8"
 - **WHEN** Kurt draws a second "Accepted Alternative" from "Database Management" to "MySQL 8" on a diagram and saves
@@ -85,6 +91,12 @@ Trace: US-116 AC2, REQ-116 AC2, UC-19 BR-03, TRM category BR-04, owner decision 
 - **GIVEN** the "Preferred Standard" connection to "MySQL 8" was deleted, and "PostgreSQL 17" became the preferred standard
 - **WHEN** Kurt restores the deleted connection to "MySQL 8"
 - **THEN** the restore is rejected with 422 `TRM_PREFERRED_NOT_UNIQUE`, and "MySQL 8" stays unassigned
+
+#### Scenario: Restored cascade with a conflicting assignment
+
+- **GIVEN** the SBB "MySQL 8", the preferred standard of "Database Management", was deleted with its connections, and "PostgreSQL 17" then became the preferred standard
+- **WHEN** Kurt restores "MySQL 8"
+- **THEN** "MySQL 8" is active again, and its "Preferred Standard" connection from "Database Management" stays deleted with the reason `trm-preferred-not-unique`
 
 #### Scenario: Same SBB in two categories
 
@@ -160,8 +172,8 @@ Trace: US-115 AC1, US-116, US-117 AC1, REQ-115, REQ-116, REQ-117 AC1, UC-19 step
 
 #### Scenario: List limits
 
-- **WHEN** Kurt saves "Database Management" with 100 accepted alternatives, and then with 101
-- **THEN** the first is stored, and the second is rejected with 400
+- **WHEN** Kurt saves "Database Management" with 100 accepted alternatives, then with 101, and then with "MySQL 8" twice among the accepted alternatives
+- **THEN** the first is stored, and the second and the third are rejected with 400, and nothing changes
 
 #### Scenario: Not an SBB
 
@@ -193,8 +205,8 @@ Trace: US-115 AC1, US-116, US-117 AC1, REQ-115, REQ-116, REQ-117 AC1, UC-19 step
 #### Scenario: Continuum model incomplete
 
 - **GIVEN** the accepted-alternative part of the continuum model is unset
-- **WHEN** Kurt saves a category
-- **THEN** the request is rejected with 409 `continuum-model-incomplete` naming `acceptedAlternative`
+- **WHEN** Kurt saves a category, and Michael lists the TRM
+- **THEN** the save is rejected with 422 `CONTINUUM_MODEL_INCOMPLETE` naming `acceptedAlternative`, nothing changes, and the list is answered with 200 and `missingParts` naming `acceptedAlternative`
 
 ### Requirement: Imported categories
 

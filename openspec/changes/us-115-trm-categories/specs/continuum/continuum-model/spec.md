@@ -2,7 +2,7 @@
 
 ### Requirement: Continuum model setting
 
-The instance SHALL keep the metatypes of ABB, SBB, pattern, reference architecture, refines, implements, instance-of, conforms-to, composed-of and related-to, the properties of level, industry, problem and SBB and architecture status, and the values industry, prohibited, deprecated and approved, and the TRM category, classified-in, preferred-standard, accepted-alternative and deprecated-option metatypes with the evaluation criteria and last reviewed properties; parts MAY be unset. `metamodel:write` SHALL set them with `If-Match`, audited.
+The instance SHALL keep which metatype, property or value plays each of the twenty-six parts: the building block, TRM category and connection metatypes, the properties of level, industry, problem, SBB and architecture status, evaluation criteria and last review, and the values industry, prohibited, deprecated and approved; parts MAY be unset. `metamodel:write` SHALL set them with `If-Match`, audited.
 
 Trace: US-107 to US-110, US-115 to US-117, US-119
 
