@@ -144,7 +144,10 @@ class ContinuumPackageUpdateFrom110Tests {
 		int entities = count("SELECT count(*) FROM entities");
 		JsonNode outcome = this.api.ok(this.api.post("/api/v1/metamodel/starter-packages/" + CONTINUUM + "/import", null,
 				this.admin));
-		assertThat(outcome.path("continuumModelFilled")).isEmpty();
+		// the update to 1.3.0 also adds the TRM and fills its seven parts
+		assertThat(outcome.path("continuumModelFilled").valueStream().map(JsonNode::asString))
+			.containsExactly("trmCategory", "classifiedIn", "preferredStandard", "acceptedAlternative", "deprecatedOption",
+			"evaluationCriteria", "lastReviewed");
 		assertThat(count("SELECT count(*) FROM entities")).isEqualTo(entities);
 		JsonNode after = this.api.ok(this.api.get(ContinuumFixture.MODEL, this.anna));
 		assertThat(after.path("deprecatedStatus").path("value").asString()).isEqualTo("approved");
@@ -157,7 +160,7 @@ class ContinuumPackageUpdateFrom110Tests {
 
 	@Test
 	@Order(3)
-	void theUpdateFrom110FillsOnlyTheDeprecatedValueAndKeepsEveryIdEntityAndTheDiagram() {
+	void theUpdateFrom110FillsTheDeprecatedValueAndTheTrmPartsAndKeepsEveryIdEntityAndTheDiagram() {
 		int entities = count("SELECT count(*) FROM entities");
 		int connections = count("SELECT count(*) FROM entity_connections");
 		int version = this.jdbc.queryForObject("SELECT version FROM diagrams WHERE id = ?::uuid", Integer.class, diagram);
@@ -167,7 +170,8 @@ class ContinuumPackageUpdateFrom110Tests {
 				this.admin));
 		assertThat(outcome.path("created").asInt()).isZero();
 		assertThat(outcome.path("continuumModelFilled").valueStream().map(JsonNode::asString))
-			.containsExactly("deprecatedStatus");
+			.containsExactly("deprecatedStatus", "trmCategory", "classifiedIn", "preferredStandard",
+					"acceptedAlternative", "deprecatedOption", "evaluationCriteria", "lastReviewed");
 		for (String id : oldIds) {
 			assertThat(count("SELECT count(*) FROM metatypes WHERE id = ?::uuid", id)
 					+ count("SELECT count(*) FROM property_definitions WHERE id = ?::uuid", id)

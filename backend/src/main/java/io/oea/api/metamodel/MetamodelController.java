@@ -268,7 +268,10 @@ public class MetamodelController implements MetamodelApi {
 						write.getIndustryLevel(), write.getIndustry(), write.getGovernanceStatus(),
 						write.getProhibitedStatus(), write.getPattern(), write.getReferenceArchitecture(),
 						write.getComposedOf(), write.getRelatedTo(), write.getProblem(),
-						write.getArchitectureGovernanceStatus(), write.getApprovedStatus(), write.getDeprecatedStatus()),
+						write.getArchitectureGovernanceStatus(), write.getApprovedStatus(), write.getDeprecatedStatus(),
+						write.getTrmCategory(), write.getClassifiedIn(), write.getPreferredStandard(),
+						write.getAcceptedAlternative(), write.getDeprecatedOption(), write.getEvaluationCriteria(),
+						write.getLastReviewed()),
 				IfMatch.expectedVersion(ifMatch)));
 	}
 
@@ -293,7 +296,14 @@ public class MetamodelController implements MetamodelApi {
 				propertyPart(parts.problem(), names.problem()),
 				propertyPart(parts.architectureGovernanceStatus(), names.architectureGovernanceStatus()),
 				valuePart(parts.approvedStatus(), names.approvedStatus()),
-				valuePart(parts.deprecatedStatus(), names.deprecatedStatus()), view.version());
+				valuePart(parts.deprecatedStatus(), names.deprecatedStatus()),
+				metatypePart(parts.trmCategory(), names.trmCategory()),
+				metatypePart(parts.classifiedIn(), names.classifiedIn()),
+				metatypePart(parts.preferredStandard(), names.preferredStandard()),
+				metatypePart(parts.acceptedAlternative(), names.acceptedAlternative()),
+				metatypePart(parts.deprecatedOption(), names.deprecatedOption()),
+				propertyPart(parts.evaluationCriteria(), names.evaluationCriteria()),
+				propertyPart(parts.lastReviewed(), names.lastReviewed()), view.version());
 		return ResponseEntity.ok().eTag(etag(view.version())).body(body);
 	}
 

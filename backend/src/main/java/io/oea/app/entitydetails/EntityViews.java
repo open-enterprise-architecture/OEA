@@ -92,7 +92,11 @@ public class EntityViews {
 			Instant changedAt, List<EntityValueRead.Value> properties, List<String> missingMandatory, boolean deleted, Instant deletedAt,
 			End source, End target, List<ConnectionCount> connectionCounts, int diagramCount,
 			io.oea.app.entity.SourcePackage sourcePackage, List<End> prohibitedProducts, int prohibitedProductCount,
-			boolean withoutAbbReference, boolean withoutComposition) {
+			boolean withoutAbbReference, boolean withoutComposition, Deviation trmDeviation) {
+	}
+
+	/** The TRM categories in which an entity deviates from the standard: the first ones and their number. */
+	public record Deviation(List<End> categories, int categoryCount) {
 	}
 
 	/** A connection of an entity with its other end; {@code retiring} marks an end that retires in a solution. */
@@ -159,6 +163,8 @@ public class EntityViews {
 		boolean withoutAbb = active && reach == Reach.WORK_AREA && this.notices.withoutAbbReference(List.of(id)).contains(id);
 		boolean withoutComposition = active && reach == Reach.WORK_AREA
 				&& this.notices.withoutComposition(List.of(id)).contains(id);
+		ContinuumNotices.Deviation deviation = active
+				? this.notices.trmDeviation(List.of(id)).get(id) : null;
 		return new Details(head.id(), head.name(), head.description(), type(head), head.connection(), head.version(),
 				head.changedAt(), read.values(), missing, head.deletedAt() != null, head.deletedAt(), source, target, counts(id),
 				diagramCount(id, head.connection()), this.imported.sourcePackages(List.of(id)).get(id),
@@ -166,7 +172,11 @@ public class EntityViews {
 					.map((use) -> new End(use.targetId(), use.targetName(),
 							new Type(use.metatypeId(), use.metatypeName(), nonNull(use.abbreviation()))))
 					.toList(),
-				prohibited.count(), withoutAbb, withoutComposition);
+				prohibited.count(), withoutAbb, withoutComposition,
+				(deviation != null) ? new Deviation(deviation.items().stream()
+					.map((use) -> new End(use.targetId(), use.targetName(),
+							new Type(use.metatypeId(), use.metatypeName(), nonNull(use.abbreviation()))))
+					.toList(), deviation.count()) : null);
 	}
 
 	/** The counts of the active connections of the entity per connection metatype and direction. */

@@ -37,10 +37,11 @@ public final class CatalogQueryMapping {
 		List<Integer> ids = result.rows().stream().map(CatalogQueries.Row::entityId).toList();
 		Set<Integer> blocked = marks.blocked(ids);
 		Set<Integer> prohibited = marks.prohibitedProductInUse(ids);
+		Set<Integer> deviating = marks.trmDeviation(ids);
 		return new CatalogQueryResult(result.columns().stream().map(CatalogQueryMapping::column).toList(),
 				result.rows()
 					.stream()
-					.map((row) -> row(row, blocked, prohibited))
+					.map((row) -> row(row, blocked, prohibited, deviating))
 					.toList(),
 				new PageMeta(result.page(), result.pageSize(), Math.toIntExact(result.totalElements()),
 						result.totalPages()))
@@ -55,9 +56,10 @@ public final class CatalogQueryMapping {
 					: null);
 	}
 
-	private static CatalogRow row(CatalogQueries.Row row, Set<Integer> blocked, Set<Integer> prohibited) {
+	private static CatalogRow row(CatalogQueries.Row row, Set<Integer> blocked, Set<Integer> prohibited,
+			Set<Integer> deviating) {
 		CatalogRow json = new CatalogRow(row.entityId(), blocked.contains(row.entityId()),
-				prohibited.contains(row.entityId()), new LinkedHashMap<>(row.values()))
+				prohibited.contains(row.entityId()), deviating.contains(row.entityId()), new LinkedHashMap<>(row.values()))
 			.joinResults(joinResults(row.joinResults()));
 		if (row.deleted()) {
 			// only a deleted row of a query with includeDeleted carries these members (design D2 of s17-deleted-entities)

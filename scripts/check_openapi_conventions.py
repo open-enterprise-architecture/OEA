@@ -65,10 +65,6 @@ STRING_LIMIT_BASELINE: dict[str, list[str]] = {
         "SystemSettings.licenseKey",
         "SystemSettings.minClientVersion",
         "SystemSettings.recommendedClientVersion",
-        "TRMEntryWrite.category",
-        "TRMEntryWrite.name",
-        "TRMEntryWrite.notes",
-        "TRMEntryWrite.version",
     ],
     "part of the metamodel package document, which the import validates and whose size the package "
     "limit bounds (ADR-026)": [

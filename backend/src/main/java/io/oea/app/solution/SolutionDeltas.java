@@ -537,7 +537,7 @@ public class SolutionDeltas {
 			if (change.systemField() != null) {
 				locked.add(new ImportedEntities.Locked(change.systemField(), change.label()));
 			}
-			else if (rules.packageProperty(stored.metatypeId(), change.propertyDefId())) {
+			else if (this.imported.lockedProperty(rules, stored.metatypeId(), change.propertyDefId())) {
 				locked.add(new ImportedEntities.Locked("properties[" + change.propertyDefId() + "]", change.label()));
 			}
 		}

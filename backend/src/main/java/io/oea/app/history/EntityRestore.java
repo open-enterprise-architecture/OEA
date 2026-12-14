@@ -353,7 +353,7 @@ public class EntityRestore {
 				// the target version did not know the property (REQ-105 AC2)
 				reasons.put(key, NOT_IN_SOURCE);
 			}
-			else if (importedEntity && rules.packageProperty(entity.metatypeId(), property)) {
+			else if (importedEntity && this.imported.lockedProperty(rules, entity.metatypeId(), property)) {
 				// the package content of an imported entity stays as imported; the organization's own values are restored
 				reasons.put(key, IMPORTED);
 			}

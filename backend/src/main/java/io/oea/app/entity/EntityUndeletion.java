@@ -67,11 +67,14 @@ public class EntityUndeletion {
 
 	private final ContinuumRules continuumRules;
 
+	private final TrmRules trm;
+
 	private final ImportedEntities imported;
 
 	EntityUndeletion(EntityDeletionStore deletions, EntityStore entities, EntityHierarchyStore hierarchy,
 			PropertyVisibility visibility, MetatypeRuleStore ruleStore, AuditWriter audit, Clock clock,
-			ContinuumRules continuumRules, ImportedEntities imported) {
+			ContinuumRules continuumRules, TrmRules trm, ImportedEntities imported) {
+		this.trm = trm;
 		this.imported = imported;
 		this.continuumRules = continuumRules;
 		this.deletions = deletions;
@@ -152,7 +155,7 @@ public class EntityUndeletion {
 				// refinement is restored at once, so that the next one is checked against it
 				reason = this.continuumRules.check(rules, connection.metatypeId(), connection.sourceId(),
 						connection.targetId()).map(ContinuumRules.Violation::restoreReason).orElse(null);
-				if (reason == null && this.continuumRules.isRefinement(rules, connection.metatypeId())) {
+				if (reason == null && this.continuumRules.restoresAtOnce(rules, connection.metatypeId())) {
 					this.deletions.restoreAll(List.of(connection.id()));
 				}
 			}
@@ -249,9 +252,12 @@ public class EntityUndeletion {
 		if (parent == null || parent.deleted()) {
 			reason = PARENT_DELETED_REASON;
 		}
-		else if (this.hierarchy.ancestry(parent.id(), null).level()
-				+ this.hierarchy.subtreeLevels(root.id()) > MAX_LEVEL) {
-			reason = TOO_DEEP_REASON;
+		else {
+			int parentLevel = this.hierarchy.ancestry(parent.id(), null).level();
+			int subtree = this.hierarchy.subtreeLevels(root.id());
+			if (parentLevel + subtree > MAX_LEVEL || this.trm.tooDeep(rules, root.metatypeId(), parentLevel, subtree)) {
+				reason = TOO_DEEP_REASON;
+			}
 		}
 		if (reason == null) {
 			return;

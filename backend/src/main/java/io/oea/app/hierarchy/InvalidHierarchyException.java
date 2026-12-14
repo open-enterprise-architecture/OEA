@@ -11,9 +11,27 @@ public class InvalidHierarchyException extends InvalidInputException {
 
 	private final List<String> invalidFields;
 
+	private final String code;
+
 	InvalidHierarchyException(String field, String message) {
+		this(field, null, message);
+	}
+
+	/** With the code of the rule that failed ({@code TRM_PARENT_INVALID}, {@code TRM_DEPTH_EXCEEDED}), written to {@code errors}. */
+	InvalidHierarchyException(String field, String code, String message) {
 		super(message);
 		this.invalidFields = List.of(field);
+		this.code = code;
+	}
+
+	/** The code of the rule that failed, or {@code null}. */
+	public String getCode() {
+		return this.code;
+	}
+
+	@Override
+	public List<Error> errors() {
+		return (this.code != null) ? List.of(new Error(this.invalidFields.get(0), this.code, getMessage())) : null;
 	}
 
 	public List<String> getInvalidFields() {

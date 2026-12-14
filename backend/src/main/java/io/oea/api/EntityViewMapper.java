@@ -114,7 +114,12 @@ public final class EntityViewMapper {
 			.prohibitedProducts(details.prohibitedProducts().stream().map(EntityViewMapper::end).toList())
 			.prohibitedProductCount(details.prohibitedProductCount())
 			.withoutAbbReference(details.withoutAbbReference())
-			.withoutComposition(details.withoutComposition());
+			.withoutComposition(details.withoutComposition())
+			.trmDeviation((details.trmDeviation() != null)
+					? new io.oea.api.generated.model.TrmDeviation(
+							details.trmDeviation().categories().stream().map(EntityViewMapper::end).toList(),
+							details.trmDeviation().categoryCount())
+					: null);
 	}
 
 	/** The origin marking as the contract has it, or {@code null} for an own entity. */

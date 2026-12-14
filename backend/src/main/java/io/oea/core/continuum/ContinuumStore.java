@@ -17,6 +17,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class ContinuumStore {
 
+	/** The first key of the advisory locks of the TRM assignments, apart from the single key of the hierarchy. */
+	private static final int TRM_LOCK_CLASS = 11501;
+
 	private final JdbcTemplate jdbc;
 
 	private final EntityHierarchyStore hierarchy;
@@ -34,6 +37,32 @@ public class ContinuumStore {
 	 */
 	public void lockRefinements() {
 		this.hierarchy.lock();
+	}
+
+	/**
+	 * Takes the advisory lock of the assignments of one TRM category for the rest of the transaction, so that two
+	 * concurrent writes of assignments from the same category run one after the other (design D3 of
+	 * us-115-trm-categories); a lock per category, taken before the assignments are read.
+	 */
+	public void lockAssignments(int categoryId) {
+		this.jdbc.query("SELECT pg_advisory_xact_lock(?, ?)", (rs) -> null, TRM_LOCK_CLASS, categoryId);
+	}
+
+	/**
+	 * The number of active connections of the metatypes from the source, to the target when it is given and to any
+	 * active entity otherwise.
+	 */
+	public int countActiveFrom(int sourceId, Collection<UUID> connectionTypes, Integer targetId) {
+		if (connectionTypes.isEmpty()) {
+			return 0;
+		}
+		return this.jdbc.queryForObject("""
+				SELECT count(*)
+				FROM entity_connections c
+				JOIN entities e ON e.id = c.entity_id AND e.deleted_at IS NULL AND e.metatype_id = ANY(?)
+				JOIN entities t ON t.id = c.target_entity_id AND t.deleted_at IS NULL
+				WHERE c.source_entity_id = ? AND (?::integer IS NULL OR c.target_entity_id = ?::integer)""",
+				Integer.class, (Object) connectionTypes.toArray(UUID[]::new), sourceId, targetId, targetId);
 	}
 
 	/** An active connection of the walk: its ID, its source and its active target. */
@@ -89,6 +118,49 @@ public class ContinuumStore {
 						rs.getString(5), rs.getString(6)),
 				(Object) instanceOfTypes.toArray(UUID[]::new), statusProperty, prohibitedValue,
 				(Object) sourceIds.toArray(Integer[]::new));
+	}
+
+	/**
+	 * The TRM categories in which the active entities among {@code ids} deviate from the standard (design D5 of
+	 * us-115-trm-categories), as {@link Use} with the category as target, by entity, then category name regardless
+	 * of case, then ID; one query for all entities. An entity deviates in a category when it is the source of an
+	 * active classified-in connection to the active category, the category is the source of an active connection of
+	 * the preferred-standard or accepted-alternative metatypes, and the entity is the source of an active
+	 * instance-of connection to an active entity that is no target of such a connection of the category.
+	 */
+	public List<Use> trmDeviations(Collection<Integer> ids, Collection<UUID> classifiedInTypes,
+			Collection<UUID> instanceOfTypes, Collection<UUID> standardTypes) {
+		if (ids.isEmpty() || classifiedInTypes.isEmpty() || instanceOfTypes.isEmpty() || standardTypes.isEmpty()) {
+			return List.of();
+		}
+		return this.jdbc.query("""
+				SELECT c.source_entity_id, cat.id, cat.name, cat.metatype_id, m.name, m.abbreviation
+				FROM entity_connections c
+				JOIN entities ce ON ce.id = c.entity_id AND ce.deleted_at IS NULL AND ce.metatype_id = ANY(?)
+				JOIN entities src ON src.id = c.source_entity_id AND src.deleted_at IS NULL
+				JOIN entities cat ON cat.id = c.target_entity_id AND cat.deleted_at IS NULL
+				JOIN metatypes m ON m.id = cat.metatype_id
+				WHERE c.source_entity_id = ANY(?)
+				  AND EXISTS (
+				      SELECT 1 FROM entity_connections a
+				      JOIN entities ae ON ae.id = a.entity_id AND ae.deleted_at IS NULL AND ae.metatype_id = ANY(?)
+				      JOIN entities at ON at.id = a.target_entity_id AND at.deleted_at IS NULL
+				      WHERE a.source_entity_id = cat.id)
+				  AND EXISTS (
+				      SELECT 1 FROM entity_connections i
+				      JOIN entities ie ON ie.id = i.entity_id AND ie.deleted_at IS NULL AND ie.metatype_id = ANY(?)
+				      JOIN entities it ON it.id = i.target_entity_id AND it.deleted_at IS NULL
+				      WHERE i.source_entity_id = src.id
+				        AND NOT EXISTS (
+				            SELECT 1 FROM entity_connections a
+				            JOIN entities ae ON ae.id = a.entity_id AND ae.deleted_at IS NULL AND ae.metatype_id = ANY(?)
+				            WHERE a.source_entity_id = cat.id AND a.target_entity_id = it.id))
+				ORDER BY c.source_entity_id, lower(cat.name), cat.name, cat.id""",
+				(rs, n) -> new Use(rs.getInt(1), rs.getInt(2), rs.getString(3), rs.getObject(4, UUID.class),
+						rs.getString(5), rs.getString(6)),
+				(Object) classifiedInTypes.toArray(UUID[]::new), (Object) ids.toArray(Integer[]::new),
+				(Object) standardTypes.toArray(UUID[]::new), (Object) instanceOfTypes.toArray(UUID[]::new),
+				(Object) standardTypes.toArray(UUID[]::new));
 	}
 
 	/**

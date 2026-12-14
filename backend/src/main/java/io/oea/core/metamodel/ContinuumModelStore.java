@@ -22,7 +22,10 @@ public class ContinuumModelStore {
 			       m.industry_level_value_id, m.industry_property_id, m.governance_status_property_id,
 			       m.prohibited_status_value_id, m.pattern_metatype_id, m.reference_architecture_metatype_id,
 			       m.composed_of_metatype_id, m.related_to_metatype_id, m.problem_property_id,
-			       m.architecture_governance_status_property_id, m.approved_status_value_id, m.deprecated_status_value_id, m.version,
+			       m.architecture_governance_status_property_id, m.approved_status_value_id, m.deprecated_status_value_id,
+			       m.trm_category_metatype_id, m.classified_in_metatype_id, m.preferred_standard_metatype_id,
+			       m.accepted_alternative_metatype_id, m.deprecated_option_metatype_id,
+			       m.evaluation_criteria_property_id, m.last_reviewed_property_id, m.version,
 			       (SELECT name FROM metatypes WHERE id = m.abb_metatype_id),
 			       (SELECT name FROM metatypes WHERE id = m.sbb_metatype_id),
 			       (SELECT name FROM metatypes WHERE id = m.refines_metatype_id),
@@ -41,7 +44,14 @@ public class ContinuumModelStore {
 			       (SELECT name FROM property_definitions WHERE id = m.problem_property_id),
 			       (SELECT name FROM property_definitions WHERE id = m.architecture_governance_status_property_id),
 			       (SELECT value FROM property_enum_values WHERE id = m.approved_status_value_id),
-			       (SELECT value FROM property_enum_values WHERE id = m.deprecated_status_value_id)
+			       (SELECT value FROM property_enum_values WHERE id = m.deprecated_status_value_id),
+			       (SELECT name FROM metatypes WHERE id = m.trm_category_metatype_id),
+			       (SELECT name FROM metatypes WHERE id = m.classified_in_metatype_id),
+			       (SELECT name FROM metatypes WHERE id = m.preferred_standard_metatype_id),
+			       (SELECT name FROM metatypes WHERE id = m.accepted_alternative_metatype_id),
+			       (SELECT name FROM metatypes WHERE id = m.deprecated_option_metatype_id),
+			       (SELECT name FROM property_definitions WHERE id = m.evaluation_criteria_property_id),
+			       (SELECT name FROM property_definitions WHERE id = m.last_reviewed_property_id)
 			FROM continuum_model m WHERE m.id = 1""";
 
 	private static final String UPDATE = """
@@ -52,6 +62,9 @@ public class ContinuumModelStore {
 			       pattern_metatype_id = ?, reference_architecture_metatype_id = ?, composed_of_metatype_id = ?,
 			       related_to_metatype_id = ?, problem_property_id = ?, architecture_governance_status_property_id = ?,
 			       approved_status_value_id = ?, deprecated_status_value_id = ?,
+			       trm_category_metatype_id = ?, classified_in_metatype_id = ?, preferred_standard_metatype_id = ?,
+			       accepted_alternative_metatype_id = ?, deprecated_option_metatype_id = ?,
+			       evaluation_criteria_property_id = ?, last_reviewed_property_id = ?,
 			       version = version + 1, updated_at = ?""";
 
 	private final JdbcTemplate jdbc;
@@ -60,11 +73,13 @@ public class ContinuumModelStore {
 		this.jdbc = jdbc;
 	}
 
-	/** The nineteen parts: IDs of metatypes, property definitions and enum values, each {@code null} while unset. */
+	/** The twenty-six parts: IDs of metatypes, property definitions and enum values, each {@code null} while unset. */
 	public record Parts(UUID abb, UUID sbb, UUID refines, UUID implementsType, UUID instanceOf, UUID conformsTo,
 			UUID continuumLevel, UUID industryLevel, UUID industry, UUID governanceStatus, UUID prohibitedStatus,
 			UUID pattern, UUID referenceArchitecture, UUID composedOf, UUID relatedTo, UUID problem,
-			UUID architectureGovernanceStatus, UUID approvedStatus, UUID deprecatedStatus) {
+			UUID architectureGovernanceStatus, UUID approvedStatus, UUID deprecatedStatus, UUID trmCategory,
+			UUID classifiedIn, UUID preferredStandard, UUID acceptedAlternative, UUID deprecatedOption,
+			UUID evaluationCriteria, UUID lastReviewed) {
 	}
 
 	/** The names (metatype and property names, enum values) of the parts, each {@code null} while unset. */
@@ -72,7 +87,8 @@ public class ContinuumModelStore {
 			String conformsTo, String continuumLevel, String industryLevel, String industry, String governanceStatus,
 			String prohibitedStatus, String pattern, String referenceArchitecture, String composedOf,
 			String relatedTo, String problem, String architectureGovernanceStatus, String approvedStatus,
-			String deprecatedStatus) {
+			String deprecatedStatus, String trmCategory, String classifiedIn, String preferredStandard,
+			String acceptedAlternative, String deprecatedOption, String evaluationCriteria, String lastReviewed) {
 	}
 
 	/** The parts with their names and the version. */
@@ -102,12 +118,14 @@ public class ContinuumModelStore {
 	}
 
 	private static Object[] args(Parts parts, Instant now, Object... more) {
-		Object[] args = new Object[20 + more.length];
+		Object[] args = new Object[27 + more.length];
 		Object[] head = { parts.abb(), parts.sbb(), parts.refines(), parts.implementsType(), parts.instanceOf(),
 				parts.conformsTo(), parts.continuumLevel(), parts.industryLevel(), parts.industry(),
 				parts.governanceStatus(), parts.prohibitedStatus(), parts.pattern(), parts.referenceArchitecture(),
 				parts.composedOf(), parts.relatedTo(), parts.problem(), parts.architectureGovernanceStatus(),
-				parts.approvedStatus(), parts.deprecatedStatus(), Timestamp.from(now) };
+				parts.approvedStatus(), parts.deprecatedStatus(), parts.trmCategory(), parts.classifiedIn(),
+				parts.preferredStandard(), parts.acceptedAlternative(), parts.deprecatedOption(),
+				parts.evaluationCriteria(), parts.lastReviewed(), Timestamp.from(now) };
 		System.arraycopy(head, 0, args, 0, head.length);
 		System.arraycopy(more, 0, args, head.length, more.length);
 		return args;
@@ -121,12 +139,16 @@ public class ContinuumModelStore {
 						rs.getObject(10, UUID.class), rs.getObject(11, UUID.class), rs.getObject(12, UUID.class),
 						rs.getObject(13, UUID.class), rs.getObject(14, UUID.class), rs.getObject(15, UUID.class),
 						rs.getObject(16, UUID.class), rs.getObject(17, UUID.class), rs.getObject(18, UUID.class),
-						rs.getObject(19, UUID.class)),
-				new Names(rs.getString(21), rs.getString(22), rs.getString(23), rs.getString(24), rs.getString(25),
-						rs.getString(26), rs.getString(27), rs.getString(28), rs.getString(29), rs.getString(30),
-						rs.getString(31), rs.getString(32), rs.getString(33), rs.getString(34), rs.getString(35),
-						rs.getString(36), rs.getString(37), rs.getString(38), rs.getString(39)),
-				rs.getInt(20));
+						rs.getObject(19, UUID.class), rs.getObject(20, UUID.class), rs.getObject(21, UUID.class),
+						rs.getObject(22, UUID.class), rs.getObject(23, UUID.class), rs.getObject(24, UUID.class),
+						rs.getObject(25, UUID.class), rs.getObject(26, UUID.class)),
+				new Names(rs.getString(28), rs.getString(29), rs.getString(30), rs.getString(31), rs.getString(32),
+						rs.getString(33), rs.getString(34), rs.getString(35), rs.getString(36), rs.getString(37),
+						rs.getString(38), rs.getString(39), rs.getString(40), rs.getString(41), rs.getString(42),
+						rs.getString(43), rs.getString(44), rs.getString(45), rs.getString(46), rs.getString(47),
+						rs.getString(48), rs.getString(49), rs.getString(50), rs.getString(51), rs.getString(52),
+						rs.getString(53)),
+				rs.getInt(27));
 	}
 
 }
