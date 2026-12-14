@@ -146,6 +146,7 @@
     "actions": "Aktionen",
     "openIssues": "Offene Punkte: auf der Seite der Lösung auflösen",
     "prohibitedProduct": "Eingesetztes Produkt ist verboten – Migration erforderlich",
+    "trmDeviation": "Weicht vom Standard einer TRM-Kategorie ab",
     "showDeleted": "Gelöschte anzeigen",
     "deletedMarker": "Gelöscht",
     "deletedAt": "Gelöscht {date}",
@@ -891,13 +892,21 @@
         "problem": "Problem eines Musters (Eigenschaft)",
         "architectureGovernanceStatus": "Architektur-Governance-Status (Eigenschaft)",
         "approvedStatus": "Wert einer freigegebenen Architektur",
+        "trmCategory": "Entitätstyp einer TRM-Kategorie",
+        "classifiedIn": "Verbindungstyp „klassifiziert in“",
+        "preferredStandard": "Verbindungstyp „bevorzugter Standard“",
+        "acceptedAlternative": "Verbindungstyp „akzeptierte Alternative“",
+        "deprecatedOption": "Verbindungstyp „auslaufende Option“",
+        "evaluationCriteria": "Eigenschaft „Bewertungskriterien“",
+        "lastReviewed": "Eigenschaft „zuletzt geprüft“",
         "deprecatedStatus": "Wert eines veralteten SBB"
       },
       "stale": "Das Continuum-Modell wurde nach dem Öffnen von jemand anderem gespeichert. Es wurde nichts geändert; zum Anzeigen des aktuellen Stands neu laden.",
       "groups": {
         "buildingBlocks": "Bausteine und Verbindungen",
         "patterns": "Muster und Referenzarchitekturen",
-        "governance": "Governance"
+        "governance": "Governance",
+        "trm": "Technical Reference Model"
       },
       "approvedHint": "Der Wert „freigegeben“ entscheidet, welche Referenzarchitekturen als Vorlage eines Plateaus gewählt werden können."
     }
@@ -2707,6 +2716,8 @@
     "sides": "{solution} gegen {other}"
   },
   "governance": {
+    "trmDeviation": "Entität weicht vom Standard einer TRM-Kategorie ab",
+    "trmDeviationCategories": "TRM-Kategorien",
     "prohibited": "Eingesetztes Produkt ist verboten – Migration erforderlich",
     "prohibitedProducts": "Verbotene Produkte",
     "more": "+{count}",
@@ -2715,6 +2726,104 @@
     "importedVersion": "Paketversion {version}",
     "importedReadOnly": "Importiert – nur lesbar",
     "withoutComposition": "Referenzarchitektur ohne ABBs und Muster ist eine leere Vorlage"
+  },
+  "trm": {
+    "title": "Technical Reference Model",
+    "intro": "Die Standards der Technologielandschaft als Kategorien: je ein bevorzugter Standard, akzeptierte Alternativen und auslaufende Optionen aus den Solution Building Blocks. Das Prüfdatum zeigt, welche Kategorien zur Prüfung anstehen.",
+    "loading": "Technical Reference Model wird geladen",
+    "loadFailed": "Das Technical Reference Model konnte nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "empty": "Noch keine TRM-Kategorien.",
+    "emptyHint": "Lege die erste Kategorie an, zum Beispiel „Datenbankmanagement“, und ordne ihr Solution Building Blocks zu.",
+    "incomplete": "Das Continuum-Modell der Instanz ist unvollständig: {parts} nicht gesetzt. Ein Metamodell-Administrator setzt sie in der Metamodell-Konfiguration.",
+    "truncated": "Der Baum zeigt nur die ersten {count} Kategorien.",
+    "treeLabel": "TRM-Kategorien",
+    "expand": "{name} aufklappen",
+    "collapse": "{name} zuklappen",
+    "new": "Neue Kategorie",
+    "newSub": "Neue Unterkategorie",
+    "newTitle": "Neue TRM-Kategorie",
+    "created": "Die Kategorie wurde angelegt.",
+    "saved": "Die Kategorie wurde gespeichert.",
+    "reviewedSaved": "Die Kategorie wurde als geprüft markiert.",
+    "select": "Wähle eine Kategorie, um ihre Standards zu sehen.",
+    "level": "Ebene {level}",
+    "imported": "Importiert – {name}",
+    "importedHint": "Name, Beschreibung und Position einer importierten Kategorie sind schreibgeschützt. Bewertungskriterien, Standards und das Prüfdatum lassen sich ändern.",
+    "review": {
+      "label": "Prüffilter",
+      "off": "Alle Kategorien zeigen",
+      "months": "Seit {months} Monaten nicht geprüft",
+      "due": "Prüfung fällig",
+      "none": "In diesem Zeitraum steht keine Kategorie zur Prüfung an.",
+      "never": "Nie geprüft",
+      "lastReviewed": "Zuletzt geprüft",
+      "restricted": "Eingeschränkt"
+    },
+    "badge": {
+      "preferred": "Bevorzugt",
+      "accepted": "{count} akzeptiert",
+      "deprecated": "{count} auslaufend",
+      "classified": "{count} klassifiziert"
+    },
+    "detail": {
+      "description": "Beschreibung",
+      "criteria": "Bewertungskriterien",
+      "criteriaEmpty": "Keine Bewertungskriterien.",
+      "preferred": "Bevorzugter Standard",
+      "accepted": "Akzeptierte Alternativen",
+      "deprecated": "Auslaufende Optionen",
+      "none": "Keine",
+      "classified": "Klassifizierte Entitäten",
+      "edit": "Bearbeiten",
+      "markReviewed": "Als geprüft markieren",
+      "delete": "Löschen"
+    },
+    "form": {
+      "name": "Name",
+      "description": "Beschreibung",
+      "criteria": "Bewertungskriterien",
+      "preferred": "Bevorzugter Standard",
+      "accepted": "Akzeptierte Alternativen",
+      "deprecated": "Auslaufende Optionen",
+      "parent": "Übergeordnete Kategorie",
+      "topLevel": "Oberste Ebene",
+      "noPreferred": "Keiner",
+      "searchSbb": "Solution Building Blocks suchen",
+      "tooMany": "Höchstens {max} Solution Building Blocks je Liste.",
+      "usedElsewhere": "In einer anderen Liste gewählt",
+      "save": "Speichern",
+      "create": "Anlegen",
+      "cancel": "Abbrechen",
+      "invalid": "Prüfe die markierten Felder.",
+      "forbidden": "Du darfst keine Zuordnung entfernen.",
+      "blocked": "Die Kategorie hat ein offenes Problem einer Solution und lässt sich erst nach dessen Lösung ändern.",
+      "stale": "Jemand hat diese Kategorie nach dem Öffnen gespeichert. Sie wurde neu geladen; prüfe deine Eingaben und speichere erneut.",
+      "incomplete": "Im Continuum-Modell fehlt der Teil „{part}“. Ein Metamodell-Administrator setzt ihn in der Metamodell-Konfiguration.",
+      "failed": "Die Kategorie konnte nicht gespeichert werden."
+    },
+    "move": {
+      "blocked": "Die Kategorie lässt sich hier nicht ablegen.",
+      "self": "Eine Kategorie lässt sich nicht unter sich selbst verschieben.",
+      "descendant": "Eine Kategorie lässt sich nicht unter eine ihrer Unterkategorien verschieben.",
+      "depth": "Der Baum hat höchstens {max} Ebenen; die Kategorie mit ihren Unterkategorien läge tiefer.",
+      "imported": "Eine importierte Kategorie lässt sich nicht verschieben.",
+      "failed": "Die Kategorie konnte nicht verschoben werden.",
+      "stale": "Die Kategorie wurde inzwischen geändert; der Baum wurde neu geladen.",
+      "topLevel": "Hier ablegen, um die Kategorie auf die oberste Ebene zu verschieben",
+      "hint": "Ziehe eine Kategorie auf eine andere, um sie darunter einzuordnen."
+    },
+    "delete": {
+      "title": "Kategorie „{name}“ löschen?",
+      "intro": "Die Kategorie wird mit ihren Unterkategorien und deren Zuordnungen gelöscht. Die klassifizierten Entitäten und die Solution Building Blocks bleiben erhalten.",
+      "children": "{count} Unterkategorien werden mit gelöscht.",
+      "connections": "{count} Verbindungen werden mit gelöscht.",
+      "classified": "{count} Entitäten sind in dieser Kategorie oder ihren Unterkategorien klassifiziert. Sie bleiben erhalten, ihre Klassifikation entfällt.",
+      "confirm": "Löschen",
+      "failed": "Die Kategorie konnte nicht gelöscht werden.",
+      "blocked": "Die Kategorie hat ein offenes Problem einer Solution und lässt sich nicht löschen.",
+      "forbidden": "Du darfst diese Kategorie nicht löschen."
+    }
   },
   "continuum": {
     "title": "Enterprise Continuum",
@@ -2782,7 +2891,8 @@
     "tabs": {
       "label": "Ansichten des Enterprise Continuum",
       "library": "Bibliothek",
-      "analysis": "Konformitätsanalyse"
+      "analysis": "Konformitätsanalyse",
+      "trm": "Technical Reference Model"
     },
     "analysis": {
       "intro": "Welche freigegebenen Architektur-Bausteine in der Landschaft angekommen sind und welche Entitäten noch verbotene oder veraltete Produkte nutzen. Die Zahlen werden beim Lesen berechnet.",

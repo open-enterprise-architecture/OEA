@@ -162,8 +162,8 @@ describe('CatalogTable', () => {
     const result = {
       ...RESULT,
       rows: [
-        { entityId: 101, openIssues: false, prohibitedProductInUse: true, values: { name: 'HR Portal' } },
-        { entityId: 102, openIssues: true, prohibitedProductInUse: false, values: { name: 'CRM' } },
+        { entityId: 101, openIssues: false, prohibitedProductInUse: true, trmDeviation: false, values: { name: 'HR Portal' } },
+        { entityId: 102, openIssues: true, prohibitedProductInUse: false, trmDeviation: false, values: { name: 'CRM' } },
       ],
     } as unknown as CatalogQueryResult
     const wrapper = track(mount(CatalogTable, { props: { result, readOnly }, global: { plugins: [ui, router] } }))
@@ -174,5 +174,27 @@ describe('CatalogTable', () => {
     expect(wrapper.find('[data-testid="prohibited-product-102"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="open-issues-101"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="open-issues-102"]').exists()).toBe(true)
+  })
+
+  // spec continuum/trm-deviation, requirement "Deviation marker in catalogs" (us-115-trm-categories D5)
+  it.each([
+    [true, 'true'],
+    [false, 'false'],
+  ])('marks a row with trmDeviation %s with the text of the notice, or not', async (deviates) => {
+    session.me = ME_HISTORY_READER as unknown as Me
+    const router = testRouter()
+    await router.push('/catalogs/c0000000-0000-4000-8000-000000000001')
+    const result = {
+      ...RESULT,
+      rows: [{ entityId: 301, openIssues: false, prohibitedProductInUse: false, trmDeviation: deviates, values: { name: 'Billing' } }],
+    } as unknown as CatalogQueryResult
+    const wrapper = track(mount(CatalogTable, { props: { result, readOnly: false }, global: { plugins: [ui, router] } }))
+    await flushPromises()
+    const marker = wrapper.find('[data-testid="trm-deviation-301"]')
+    expect(marker.exists()).toBe(deviates)
+    if (deviates) {
+      expect(marker.attributes('aria-label')).toBe('Deviates from the standard of a TRM category')
+      expect(marker.attributes('role')).toBe('img')
+    }
   })
 })

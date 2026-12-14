@@ -22,6 +22,7 @@ const PARTS = [
   'abb', 'sbb', 'refines', 'implements', 'instanceOf', 'conformsTo', 'continuumLevel', 'industryLevel', 'industry',
   'pattern', 'referenceArchitecture', 'composedOf', 'relatedTo', 'problem',
   'governanceStatus', 'prohibitedStatus', 'deprecatedStatus', 'architectureGovernanceStatus', 'approvedStatus',
+  'trmCategory', 'classifiedIn', 'preferredStandard', 'acceptedAlternative', 'deprecatedOption', 'evaluationCriteria', 'lastReviewed',
 ]
 const selectOf = (wrapper: VueWrapper, part: string) => wrapper.findAllComponents(USelect)[PARTS.indexOf(part)]!
 const itemsOf = (wrapper: VueWrapper, part: string) =>
@@ -84,7 +85,7 @@ describe('Continuum model section', () => {
       expect(governance.find(`[data-testid="continuum-part-${part}"]`).exists(), part).toBe(true)
     }
     expect(governance.get('[data-testid="continuum-approved-hint"]').text()).toContain('blueprint')
-    expect(wrapper.findAllComponents(USelect)).toHaveLength(19)
+    expect(wrapper.findAllComponents(USelect)).toHaveLength(26)
   })
 
   it('shows a reader the parts of the patterns as text', async () => {
@@ -104,13 +105,13 @@ describe('Continuum model section', () => {
     expect(itemsOf(wrapper, 'approvedStatus').map((item) => item.label)).toEqual(['Not set', 'planned', 'active'])
   })
 
-  it('saves all nineteen parts', async () => {
+  it('saves all twenty-six parts', async () => {
     const { wrapper, api } = await open(true)
     await selectOf(wrapper, 'pattern').setValue(IDS.service)
     await wrapper.get('[data-testid="continuum-save"]').trigger('click')
     await flushPromises()
     expect(puts(api)).toHaveLength(1)
-    expect(Object.keys(puts(api)[0]!.body as object)).toHaveLength(19)
+    expect(Object.keys(puts(api)[0]!.body as object)).toHaveLength(26)
     expect(puts(api)[0]!.body).toMatchObject({ pattern: IDS.service, referenceArchitecture: null, composedOf: null, relatedTo: null, problem: null, architectureGovernanceStatus: null, approvedStatus: null, deprecatedStatus: null })
   })
 
@@ -122,6 +123,35 @@ describe('Continuum model section', () => {
     await flushPromises()
     expect(wrapper.get('[data-testid="continuum-part-referenceArchitecture"]').text()).toContain('This part does not fit.')
     expect(wrapper.get('[data-testid="continuum-part-pattern"]').text()).not.toContain('This part does not fit.')
+  })
+
+  it('shows the seven parts of the TRM in a group of their own with fitting choices only', async () => {
+    const { wrapper } = await open(true)
+    const trm = wrapper.get('[data-testid="continuum-group-trm"]')
+    const parts = trm.findAll('[data-testid^="continuum-part-"]').map((entry) => entry.attributes('data-testid'))
+    expect(parts).toEqual(
+      ['trmCategory', 'classifiedIn', 'preferredStandard', 'acceptedAlternative', 'deprecatedOption', 'evaluationCriteria', 'lastReviewed'].map((part) => `continuum-part-${part}`),
+    )
+    expect(trm.get('[data-testid="continuum-part-trmCategory"]').text()).toContain('Entity type of a TRM category')
+    // an element type is no connection type and the other way round
+    const elements = itemsOf(wrapper, 'trmCategory').map((item) => item.value)
+    const connections = itemsOf(wrapper, 'preferredStandard').map((item) => item.value)
+    expect(elements).toContain(IDS.service)
+    expect(elements).not.toContain(IDS.dataFlow)
+    expect(connections).toContain(IDS.dataFlow)
+    expect(connections).not.toContain(IDS.service)
+    // the evaluation criteria are a text property, the review date a date property (none in the fixture)
+    expect(itemsOf(wrapper, 'evaluationCriteria').map((item) => item.label)).toEqual(['Not set', 'Owner'])
+    expect(itemsOf(wrapper, 'lastReviewed').map((item) => item.label)).toEqual(['Not set'])
+  })
+
+  it('shows a 422 naming a TRM part at its select only', async () => {
+    const { wrapper } = await open(true)
+    await selectOf(wrapper, 'trmCategory').setValue(IDS.dataFlow)
+    await wrapper.get('[data-testid="continuum-save"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="continuum-part-trmCategory"]').text()).toContain('This part does not fit.')
+    expect(wrapper.get('[data-testid="continuum-part-classifiedIn"]').text()).not.toContain('This part does not fit.')
   })
 
   it('offers no value while the property above it is unset', async () => {

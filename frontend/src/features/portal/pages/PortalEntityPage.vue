@@ -266,7 +266,7 @@ function openInApp() {
       <UTabs v-model="tab" :items="tabs" :content="false" size="sm" variant="link" color="neutral" data-testid="portal-entity-tabs" />
 
       <section v-if="tab === 'overview'" role="tabpanel" :aria-label="t('entityDetails.tabs.overview')" class="flex flex-col gap-3" data-testid="portal-entity-overview">
-        <ContinuumNotices :products="details.prohibitedProducts" :count="details.prohibitedProductCount" />
+        <ContinuumNotices :products="details.prohibitedProducts" :count="details.prohibitedProductCount" :trm-deviation="details.trmDeviation" />
         <dl class="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
           <dt class="text-muted">{{ t('entityDetails.descriptionLabel') }}</dt>
           <dd data-testid="portal-entity-description">{{ details.description || t('diagrams.details.noValue') }}</dd>

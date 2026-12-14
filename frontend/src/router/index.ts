@@ -12,6 +12,7 @@ import EntityDocumentationPage from '../features/documentation/pages/EntityDocum
 import EntityHistoryPage from '../features/entity/pages/EntityHistoryPage.vue'
 import ContinuumAnalysisPage from '../features/continuum/pages/ContinuumAnalysisPage.vue'
 import ContinuumLibraryPage from '../features/continuum/pages/ContinuumLibraryPage.vue'
+import TrmPage from '../features/continuum/pages/TrmPage.vue'
 import ChangePasswordPage from '../features/identity/pages/ChangePasswordPage.vue'
 import LineagePage from '../features/lineage/pages/LineagePage.vue'
 import LoginPage from '../features/identity/pages/LoginPage.vue'
@@ -106,6 +107,8 @@ export const router = createRouter({
     { path: '/continuum', name: 'continuum', component: ContinuumLibraryPage },
     // the conformance analysis of the Enterprise Continuum: ABB coverage and standards drift (SCR-036, us-118-abb-coverage); not in the portal
     { path: '/continuum/analysis', name: 'continuum-analysis', component: ContinuumAnalysisPage },
+    // the Technical Reference Model: the tree of the TRM categories with their standards (SCR-033, us-115-trm-categories); not in the portal
+    { path: '/continuum/trm', name: 'continuum-trm', component: TrmPage },
     // the deleted entities with their restore (SCR-068, s17-deleted-entities)
     { path: '/entities/deleted', name: 'deleted-entities', component: DeletedEntitiesPage },
   ],

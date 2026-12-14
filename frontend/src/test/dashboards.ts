@@ -350,6 +350,7 @@ export function tablePage(page: number, restricted = false): WidgetData['table']
       entityId: first + index + 1,
       openIssues: false,
       prohibitedProductInUse: false,
+      trmDeviation: false,
       values: { name: `Application ${String(first + index + 1).padStart(2, '0')}`, status: restricted ? null : 'active' },
     })),
     page: { page, pageSize: PAGE_SIZE, totalElements: ENTITIES, totalPages: Math.ceil(ENTITIES / PAGE_SIZE) },

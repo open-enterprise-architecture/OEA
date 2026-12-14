@@ -330,6 +330,31 @@ describe('the notices of the continuum (us-108-sbb-governance-protection D1 to D
     expect(document.querySelector('[data-testid="without-abb-warning"]')).toBeNull()
   })
 
+  // spec continuum/trm-deviation, requirement "Deviation notice" (us-115-trm-categories D5)
+  it('names the one category of a deviation', async () => {
+    await openWith({ trmDeviation: { categories: [sbbRef(7, 'Database Management')], categoryCount: 1 } })
+    const notice = document.querySelector('[data-testid="trm-deviation-notice"]')!
+    expect(notice.textContent).toContain('Entity deviates from the standard of a TRM category')
+    expect(notice.textContent).toContain('Database Management')
+    expect(document.querySelector('[data-testid="trm-deviation-more"]')).toBeNull()
+  })
+
+  it.each([
+    [20, 20, null],
+    [21, 20, '+1'],
+  ])('names at most 20 categories of %i and shows the rest as a count', async (total, named, more) => {
+    await openWith({
+      trmDeviation: { categories: Array.from({ length: named }, (_, index) => sbbRef(200 + index, `Category ${String(index).padStart(2, '0')}`)), categoryCount: total },
+    })
+    expect(document.querySelectorAll('[data-testid="trm-deviation-categories"] [data-testid="entity-name"]').length).toBe(named)
+    expect(document.querySelector('[data-testid="trm-deviation-more"]')?.textContent ?? null).toBe(more)
+  })
+
+  it('shows no deviation notice for null', async () => {
+    await openWith({ trmDeviation: null })
+    expect(document.querySelector('[data-testid="trm-deviation-notice"]')).toBeNull()
+  })
+
   it('shows the warning for a reference architecture without ABBs and patterns', async () => {
     await openWith({ withoutComposition: true })
     expect(document.querySelector('[data-testid="without-composition-warning"]')!.textContent).toContain(

@@ -215,6 +215,13 @@ export function continuumModel(incomplete = false, withoutPatterns = false) {
       withoutPatterns || incomplete ? { propertyDefId: null, propertyName: null } : { propertyDefId: CONTINUUM_IDS.abbStatus, propertyName: 'ABB Governance Status' },
     approvedStatus: withoutPatterns || incomplete ? { enumValueId: null, value: null } : { enumValueId: CONTINUUM_IDS.approved, value: 'approved' },
     deprecatedStatus: incomplete ? { enumValueId: null, value: null } : { enumValueId: CONTINUUM_IDS.deprecated, value: 'deprecated' },
+    trmCategory: { metatypeId: null, metatypeName: null },
+    classifiedIn: { metatypeId: null, metatypeName: null },
+    preferredStandard: { metatypeId: null, metatypeName: null },
+    acceptedAlternative: { metatypeId: null, metatypeName: null },
+    deprecatedOption: { metatypeId: null, metatypeName: null },
+    evaluationCriteria: { propertyDefId: null, propertyName: null },
+    lastReviewed: { propertyDefId: null, propertyName: null },
     version: 1,
   } as components['schemas']['ContinuumModel']
 }
