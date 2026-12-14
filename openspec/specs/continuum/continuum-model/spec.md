@@ -8,9 +8,9 @@ The continuum model setting of an instance: which metatypes, connections and pro
 
 ### Requirement: Continuum model setting
 
-The instance SHALL keep the metatypes of ABB, SBB, pattern, reference architecture, refines, implements, instance-of, conforms-to, composed-of and related-to, the properties of level, industry, problem and SBB and architecture status, and the values industry, prohibited, deprecated and approved; parts MAY be unset. `metamodel:write` SHALL set them with `If-Match`, audited.
+The instance SHALL keep which metatype, property or value plays each of the twenty-six parts: the building block, TRM category and connection metatypes, the properties of level, industry, problem, SBB and architecture status, evaluation criteria and last review, and the values industry, prohibited, deprecated and approved; parts MAY be unset. `metamodel:write` SHALL set them with `If-Match`, audited.
 
-Trace: US-107 to US-110, US-119
+Trace: US-107 to US-110, US-115 to US-117, US-119
 
 #### Scenario: Change a part
 
@@ -85,37 +85,64 @@ Trace: US-107 to US-110, US-119
 - **WHEN** a metamodel administrator saves the setting without a change
 - **THEN** the version stays, and nothing is audited
 
+#### Scenario: Wrong kind of a TRM part
+
+- **WHEN** a connection metatype is set as TRM category, an element metatype as classified-in, an enum property as evaluation criteria, or a text property as last reviewed
+- **THEN** each request is rejected with 422 naming `trmCategory`, `classifiedIn`, `evaluationCriteria` or `lastReviewed`, and nothing changes
+
+#### Scenario: TRM category equal to a building block part
+
+- **WHEN** the ABB metatype is set as TRM category
+- **THEN** the request is rejected with 422 naming `trmCategory`, and nothing changes
+
+#### Scenario: Assignment parts not distinct
+
+- **WHEN** "Preferred Standard" is set as preferred standard and as accepted alternative
+- **THEN** the request is rejected with 422 naming `acceptedAlternative`, and nothing changes
+
+#### Scenario: TRM part deleted
+
+- **GIVEN** "Last Reviewed" is the last reviewed part
+- **WHEN** a metamodel administrator deletes the property definition "Last Reviewed"
+- **THEN** the part is unset without an audit event, and the other parts are unchanged
+
 ### Requirement: Continuum model in a package
 
 A package MAY name its own metatypes, properties and enum values per part in the section `continuumModel`; a part outside the package or of the wrong kind SHALL be rejected with 422 naming the part. The import SHALL fill only unset parts, list them in the result and audit them; a value part SHALL be filled only when its property part names the property of the value.
 
-Trace: US-107 to US-110, US-119
+Trace: US-107 to US-110, US-115 to US-117, US-119
 
 #### Scenario: The continuum package fills the setting
 
 - **GIVEN** no part is set
-- **WHEN** `oea-starter-continuum` 1.2.0 is imported
-- **THEN** every part names the type, property or value of the package, the import result lists the nineteen parts, and the filling is audited with the cause `package-import`
+- **WHEN** `oea-starter-continuum` 1.3.0 is imported
+- **THEN** every part names the type, property or value of the package, the import result lists the twenty-six parts, and the filling is audited with the cause `package-import`
 
 #### Scenario: Update from 1.0.0 fills the new parts
 
 - **GIVEN** `oea-starter-continuum` 1.0.0 is imported and filled the eleven parts of 1.0.0
-- **WHEN** Kurt updates to 1.2.0
-- **THEN** the eleven parts are unchanged, the import result lists `pattern`, `referenceArchitecture`, `composedOf`, `relatedTo`, `problem`, `architectureGovernanceStatus`, `approvedStatus` and `deprecatedStatus`, and they name the elements of the package
+- **WHEN** Kurt updates to 1.3.0
+- **THEN** the eleven parts are unchanged, the import result lists `pattern`, `referenceArchitecture`, `composedOf`, `relatedTo`, `problem`, `architectureGovernanceStatus`, `approvedStatus`, `deprecatedStatus` and the seven TRM parts, and they name the elements of the package
 
 #### Scenario: Update from 1.1.0 fills the deprecated value
 
 - **GIVEN** `oea-starter-continuum` 1.1.0 is imported and filled its eighteen parts
-- **WHEN** Kurt updates to 1.2.0
-- **THEN** the eighteen parts are unchanged, and the import result lists only `deprecatedStatus`, naming the value "deprecated" of "SBB Governance Status"
+- **WHEN** Kurt updates to 1.3.0
+- **THEN** the eighteen parts are unchanged, and the import result lists `deprecatedStatus`, naming the value "deprecated" of "SBB Governance Status", and the seven TRM parts
 
 #### Scenario: A set part is kept
 
 - **GIVEN** the instance set the own enum property "Level" as continuum level
-- **WHEN** `oea-starter-continuum` 1.2.0 is imported
+- **WHEN** `oea-starter-continuum` 1.3.0 is imported
 - **THEN** the continuum level stays "Level", the industry level stays unset and is not listed, and the other parts name the package elements
 
 #### Scenario: Element outside the package
 
 - **WHEN** a package names a metatype of another package as ABB or as pattern in `continuumModel`
 - **THEN** the import is rejected with 422 naming `/continuumModel/abb` or `/continuumModel/pattern`, and nothing is stored
+
+#### Scenario: Update from 1.2.0 fills the TRM parts
+
+- **GIVEN** `oea-starter-continuum` 1.2.0 is imported and filled its nineteen parts
+- **WHEN** Kurt updates to 1.3.0
+- **THEN** the nineteen parts are unchanged, and the import result lists only `trmCategory`, `classifiedIn`, `preferredStandard`, `acceptedAlternative`, `deprecatedOption`, `evaluationCriteria` and `lastReviewed`, naming the elements of the package

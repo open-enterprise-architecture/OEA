@@ -192,15 +192,15 @@ Trace: US-063, US-064, REQ-060, REQ-061, ADR-010, owner decisions 2026-11-28
 
 ### Requirement: Continuum starter package
 
-`oea-starter-continuum` 1.2.0 SHALL bring the element types ABB, SBB, pattern and reference architecture with their properties, the connection types Refines, Implements, Instance Of, Conforms To, Composed Of and Related To, en and de labels, the viewpoint "Enterprise Continuum" and `continuumModel` with the deprecated value, no entity; importable alone or beside other packages.
+`oea-starter-continuum` 1.3.0 SHALL bring the element types ABB, SBB, pattern, reference architecture and TRM category with their properties, their ten connection types, en and de labels, the viewpoint "Enterprise Continuum" and `continuumModel` with all twenty-six parts, no entity; importable alone or beside other packages.
 
-Trace: US-107 to US-110, US-119
+Trace: US-107 to US-110, US-115 to US-117, US-119
 
 #### Scenario: Import next to TOGAF
 
 - **GIVEN** `oea-starter-togaf-classic` is imported
 - **WHEN** Kurt imports `oea-starter-continuum`
-- **THEN** the ten metatypes exist with `scope=imported` and the origin `oea-starter-continuum`, no entity is created, and the TOGAF content is unchanged
+- **THEN** the fifteen metatypes exist with `scope=imported` and the origin `oea-starter-continuum`, no entity is created, and the TOGAF content is unchanged
 
 #### Scenario: Create an ABB
 
@@ -252,16 +252,32 @@ Trace: US-107 to US-110, US-119
 #### Scenario: Update from 1.0.0
 
 - **GIVEN** 1.0.0 is imported with ABBs, SBBs and a diagram of "Enterprise Continuum"
-- **WHEN** Kurt chooses "Update to 1.2.0"
-- **THEN** the four new metatypes and the four new properties are added, the IDs of the 1.0.0 elements and of the viewpoint are unchanged, and the entities, their values and the diagram are unchanged without conflicts
+- **WHEN** Kurt chooses "Update to 1.3.0"
+- **THEN** the nine new metatypes and the six new properties are added, the IDs of the 1.0.0 elements and of the viewpoint are unchanged, and the entities, their values and the diagram are unchanged without conflicts
 
 #### Scenario: Viewpoint
 
 - **WHEN** Kurt creates a diagram with the viewpoint "Enterprise Continuum"
-- **THEN** ABBs, SBBs, patterns and reference architectures can be placed and connected by "Refines", "Implements", "Composed Of" and "Related To"
+- **THEN** ABBs, SBBs, patterns, reference architectures and TRM categories can be placed and connected by "Refines", "Implements", "Composed Of", "Related To", "Preferred Standard", "Accepted Alternative" and "Deprecated Option"
 
 #### Scenario: Update from 1.1.0
 
 - **GIVEN** 1.1.0 is imported with ABBs, SBBs and a diagram of "Enterprise Continuum"
-- **WHEN** Kurt chooses "Update to 1.2.0"
-- **THEN** no element is added or changed, every ID, entity, value and diagram is unchanged, and the deprecated value of the continuum model is filled
+- **WHEN** Kurt chooses "Update to 1.3.0"
+- **THEN** the five TRM metatypes and the two TRM properties are added, no other element is changed, every ID, entity, value and diagram is unchanged, and the deprecated value and the TRM parts of the continuum model are filled
+
+#### Scenario: Update from 1.2.0
+
+- **GIVEN** 1.2.0 is imported with ABBs, SBBs and a diagram of "Enterprise Continuum"
+- **WHEN** Kurt chooses "Update to 1.3.0"
+- **THEN** "TRM Category", "Preferred Standard", "Accepted Alternative", "Deprecated Option", "Classified In", "Evaluation Criteria" and "Last Reviewed" are added, every ID, entity, value and diagram is unchanged without conflicts, and the seven TRM parts of the continuum model are filled
+
+#### Scenario: Endpoints of the TRM connection types
+
+- **WHEN** Kurt connects the TRM category "Database Management" to the SBB "PostgreSQL 17" by "Preferred Standard", "Database Management" to the ABB "Relational DBMS" by "Accepted Alternative", the SBB "PostgreSQL 17" to an SBB by "Deprecated Option", and the application component "CRM" to "Database Management" by "Classified In"
+- **THEN** the first and the fourth are stored, the second is rejected with 422 `TARGET_NOT_ALLOWED`, and the third with 422 `SOURCE_NOT_ALLOWED`
+
+#### Scenario: Text limit and labels of the TRM types
+
+- **WHEN** Kurt saves "Evaluation Criteria" of 2000 and 2001 characters, and Michael reads the metamodel in German
+- **THEN** the first value is stored and the second rejected with 422 naming the property, and "TRM Category", "Preferred Standard", "Accepted Alternative", "Deprecated Option", "Classified In", "Evaluation Criteria" and "Last Reviewed" are labelled "TRM-Kategorie", "Bevorzugter Standard", "Akzeptierte Alternative", "Auslaufende Option", "Klassifiziert in", "Bewertungskriterien" and "Zuletzt geprüft"
