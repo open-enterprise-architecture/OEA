@@ -1,8 +1,8 @@
 ---
 title: Enterprise Continuum
 covers:
-  screens: [SCR-034, SCR-036]
-  stories: [US-107, US-108, US-109, US-110, US-111, US-118, US-119]
+  screens: [SCR-033, SCR-034, SCR-036]
+  stories: [US-107, US-108, US-109, US-110, US-111, US-115, US-116, US-117, US-118, US-119]
 ---
 
 # Enterprise Continuum

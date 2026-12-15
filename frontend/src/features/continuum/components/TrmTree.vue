@@ -194,12 +194,12 @@ function key(node: TrmCategoryNode, event: KeyboardEvent) {
         </button>
         <UBadge v-if="node.sourcePackage" size="sm" color="neutral" variant="outline" :label="t('trm.imported', { name: node.sourcePackage.name })" :data-testid="`trm-imported-${node.entityId}`" />
         <UBadge v-if="node.stale" size="sm" color="warning" variant="subtle" icon="i-lucide-clock-alert" :label="t('trm.review.due')" :data-testid="`trm-stale-${node.entityId}`" />
-        <span v-if="node.preferredStandard" class="text-muted" :data-testid="`trm-preferred-${node.entityId}`">
+        <span v-if="node.preferredStandard" class="text-toned" :data-testid="`trm-preferred-${node.entityId}`">
           {{ t('trm.badge.preferred') }}: <span class="text-default">{{ node.preferredStandard.name }}</span>
         </span>
-        <span v-if="node.acceptedAlternativeCount > 0" class="text-muted">{{ t('trm.badge.accepted', { count: node.acceptedAlternativeCount }) }}</span>
-        <span v-if="node.deprecatedOptionCount > 0" class="text-muted">{{ t('trm.badge.deprecated', { count: node.deprecatedOptionCount }) }}</span>
-        <span v-if="node.classifiedEntityCount > 0" class="text-muted" :data-testid="`trm-classified-${node.entityId}`">{{ t('trm.badge.classified', { count: node.classifiedEntityCount }) }}</span>
+        <span v-if="node.acceptedAlternativeCount > 0" class="text-toned">{{ t('trm.badge.accepted', { count: node.acceptedAlternativeCount }) }}</span>
+        <span v-if="node.deprecatedOptionCount > 0" class="text-toned">{{ t('trm.badge.deprecated', { count: node.deprecatedOptionCount }) }}</span>
+        <span v-if="node.classifiedEntityCount > 0" class="text-toned" :data-testid="`trm-classified-${node.entityId}`">{{ t('trm.badge.classified', { count: node.classifiedEntityCount }) }}</span>
       </li>
     </ul>
   </div>
