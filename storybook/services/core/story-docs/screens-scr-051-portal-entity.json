@@ -17,6 +17,12 @@
           "description": "The prohibited notice and the badge of an imported entity in the portal view; the products are links to their views (US-108 AC2, US-111 AC2).",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
+        "screens-scr-051-portal-entity--trm-deviation": {
+          "id": "screens-scr-051-portal-entity--trm-deviation",
+          "name": "Trm Deviation",
+          "description": "The notice of a deviation from the Technical Reference Model, with the category as a link to its view (US-117).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
         "screens-scr-051-portal-entity--connections": {
           "id": "screens-scr-051-portal-entity--connections",
           "name": "Connections",

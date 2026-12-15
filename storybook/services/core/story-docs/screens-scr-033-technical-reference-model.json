@@ -1,0 +1,54 @@
+{
+  "components": {
+    "screens-scr-033-technical-reference-model": {
+      "id": "screens-scr-033-technical-reference-model",
+      "name": "TrmPage",
+      "path": "./src/screens/SCR-033-trm.stories.ts",
+      "stories": {
+        "screens-scr-033-technical-reference-model--default": {
+          "id": "screens-scr-033-technical-reference-model--default",
+          "name": "Default",
+          "description": "Four categories on three levels, one due for a review, one imported; the selected category shows its standards.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-033-technical-reference-model--review-filter": {
+          "id": "screens-scr-033-technical-reference-model--review-filter",
+          "name": "Review Filter",
+          "description": "The review filter of 24 months keeps the stale category and its ancestor.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-033-technical-reference-model--read-only": {
+          "id": "screens-scr-033-technical-reference-model--read-only",
+          "name": "Read Only",
+          "description": "A reader sees the tree and the detail and no action.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-033-technical-reference-model--edit-form": {
+          "id": "screens-scr-033-technical-reference-model--edit-form",
+          "name": "Edit Form",
+          "description": "The edit form with the three lists; an SBB chosen in one list is disabled in the others.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-033-technical-reference-model--imported-category": {
+          "id": "screens-scr-033-technical-reference-model--imported-category",
+          "name": "Imported Category",
+          "description": "An imported category: the name and description are read-only.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-033-technical-reference-model--empty": {
+          "id": "screens-scr-033-technical-reference-model--empty",
+          "name": "Empty",
+          "description": "No category yet.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-033-technical-reference-model--incomplete-model": {
+          "id": "screens-scr-033-technical-reference-model--incomplete-model",
+          "name": "Incomplete Model",
+          "description": "A part of the continuum model is unset: the notice names it.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

@@ -181,6 +181,16 @@
         "$ref": "../services/core/story-docs/screens-scr-032-property-visibility.json#/components/screens-scr-032-property-visibility"
       }
     },
+    "screens-scr-033-technical-reference-model": {
+      "id": "screens-scr-033-technical-reference-model",
+      "name": "TrmPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-033-technical-reference-model.json#/components/screens-scr-033-technical-reference-model"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-033-technical-reference-model.json#/components/screens-scr-033-technical-reference-model"
+      }
+    },
     "screens-scr-034-enterprise-continuum": {
       "id": "screens-scr-034-enterprise-continuum",
       "name": "ContinuumLibraryPage",

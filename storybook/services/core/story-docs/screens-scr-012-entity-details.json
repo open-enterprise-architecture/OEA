@@ -29,6 +29,12 @@
           "description": "\"HR Portal\" uses the prohibited product \"Oracle 11g\": the notice \"Product in use is prohibited – migration required\" with the product (US-108 AC2).",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
+        "screens-scr-012-entity-details--entity-details-trm-deviation": {
+          "id": "screens-scr-012-entity-details--entity-details-trm-deviation",
+          "name": "Entity Details Trm Deviation",
+          "description": "\"HR Portal\" is classified in \"Database\" but implemented by a block that is not a standard of the category: the notice \"Deviates from the Technical Reference Model\" with the category (US-117).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
         "screens-scr-012-entity-details--entity-details-sbb-without-abb": {
           "id": "screens-scr-012-entity-details--entity-details-sbb-without-abb",
           "name": "Entity Details Sbb Without Abb",
