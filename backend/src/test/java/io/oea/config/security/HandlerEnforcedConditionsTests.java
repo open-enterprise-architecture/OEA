@@ -152,6 +152,19 @@ class HandlerEnforcedConditionsTests {
 					INSERT INTO entity_connections (entity_id, source_entity_id, target_entity_id) VALUES
 					(2000000001, 2000000003, 2000000004), (2000000002, 2000000003, 2000000004)""");
 		}
+		// the TRM category that the probe of its update addresses (us-115-trm-categories): the preferred standard is
+		// assigned by a connection of the scoping type, so the write needs visibility-scope:assign
+		if (this.jdbc.queryForObject("SELECT count(*) FROM entities WHERE id = 2000000010", Integer.class) == 0) {
+			Long owner = this.jdbc.queryForObject("SELECT created_by FROM entities WHERE id = 2000000003", Long.class);
+			UUID category = this.jdbc.queryForObject("""
+					INSERT INTO metatypes (config_id, name, is_connection)
+					VALUES ('00000000-0000-0000-0000-000000000001', 'Probe TRM Category', false) RETURNING id""",
+					UUID.class);
+			this.jdbc.update("INSERT INTO entities (id, metatype_id, name, created_by) VALUES (2000000010, ?, 'Probe category', ?)",
+					category, owner);
+			this.jdbc.update("UPDATE continuum_model SET trm_category_metatype_id = ?, preferred_standard_metatype_id = ?::uuid",
+					category, PROBE_SCOPING_TYPE);
+		}
 		if (this.jdbc.queryForObject("SELECT count(*) FROM machine_credentials WHERE client_id = ?::uuid", Integer.class,
 				ServiceAccountController.PROBE_SERVICE_ACCOUNT) == 0) {
 			Long person = this.jdbc.queryForObject("""

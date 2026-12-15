@@ -14,7 +14,7 @@ import { label, labelKeys } from '../../../i18n/labels'
 import { rejectionMessage } from '../state/messages'
 
 // "Continuum model" of SCR-030 (US-107 to US-110; design D8 of us-107-continuum-building-blocks, D2 of us-109-patterns-reference-architectures:
-// nineteen parts in three groups, change us-118-abb-coverage D5 the deprecated value): which entity types play the
+// nineteen parts in three groups, change us-118-abb-coverage D5 the deprecated value, change us-115-trm-categories D1 seven parts of the TRM in a fourth group): which entity types play the
 // ABB and the SBB, which connection types play refines, implements, instance-of and conforms-to, which properties play the
 // continuum level, the industry and the SBB governance status, and which values mean the industry level and prohibited.
 // Everyone who reads the metamodel sees it; holders of metamodel:write change it with the version they read (a locked
@@ -47,10 +47,11 @@ const PROPERTY_OF: Partial<Record<ContinuumPart, ContinuumPart>> = {
 }
 
 /** The parts in the groups of the section: building blocks and connections, patterns and reference architectures, governance. */
-const GROUPS: { key: 'buildingBlocks' | 'patterns' | 'governance'; parts: ContinuumPart[] }[] = [
+const GROUPS: { key: 'buildingBlocks' | 'patterns' | 'governance' | 'trm'; parts: ContinuumPart[] }[] = [
   { key: 'buildingBlocks', parts: ['abb', 'sbb', 'refines', 'implements', 'instanceOf', 'conformsTo', 'continuumLevel', 'industryLevel', 'industry'] },
   { key: 'patterns', parts: ['pattern', 'referenceArchitecture', 'composedOf', 'relatedTo', 'problem'] },
   { key: 'governance', parts: ['governanceStatus', 'prohibitedStatus', 'deprecatedStatus', 'architectureGovernanceStatus', 'approvedStatus'] },
+  { key: 'trm', parts: ['trmCategory', 'classifiedIn', 'preferredStandard', 'acceptedAlternative', 'deprecatedOption', 'evaluationCriteria', 'lastReviewed'] },
 ]
 
 function items(part: ContinuumPart) {
@@ -64,11 +65,11 @@ function items(part: ContinuumPart) {
         .map((type) => ({ value: type.id, label: label(labelKeys.metatype(type.id), type.name) })),
     ]
   }
-  if (kind === 'enum-property' || kind === 'text-property') {
+  if (kind === 'enum-property' || kind === 'text-property' || kind === 'date-property') {
     return [
       unset,
       ...properties.value
-        .filter((property) => (kind === 'enum-property' ? property.dataType === 'enum' : property.dataType === 'string' || property.dataType === 'text'))
+        .filter((property) => (kind === 'enum-property' ? property.dataType === 'enum' : kind === 'date-property' ? property.dataType === 'date' : property.dataType === 'string' || property.dataType === 'text'))
         .map((property) => ({ value: property.id, label: label(labelKeys.property(property.id), property.name) })),
     ]
   }

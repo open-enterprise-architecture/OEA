@@ -4,6 +4,7 @@ import io.oea.core.entity.EntityStore;
 import io.oea.core.entity.EntityStore.Origin;
 import io.oea.core.entity.EntityStore.StoredEntity;
 import io.oea.core.entity.TypedValue;
+import io.oea.core.metamodel.ContinuumModelStore;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
@@ -32,8 +33,11 @@ public class ImportedEntities {
 
 	private final EntityStore entities;
 
-	public ImportedEntities(EntityStore entities) {
+	private final ContinuumModelStore model;
+
+	public ImportedEntities(EntityStore entities, ContinuumModelStore model) {
 		this.entities = entities;
+		this.model = model;
 	}
 
 	/** A locked field a write would change: its field key in the contract and its label for the message. */
@@ -107,7 +111,7 @@ public class ImportedEntities {
 		definitions.addAll(after.keySet());
 		for (UUID definition : definitions) {
 			if (!Objects.equals(stored.get(definition), after.get(definition))
-					&& isPackageProperty(rules, existing.metatypeId(), definition)) {
+					&& lockedProperty(rules, existing.metatypeId(), definition)) {
 				MetatypeRules.Definition named = rules.definition(definition);
 				changes.add(new Locked("properties[" + definition + "]",
 						(named != null) ? named.name() : definition.toString()));
@@ -116,9 +120,19 @@ public class ImportedEntities {
 		return changes;
 	}
 
-	/** Whether the property is package content on the metatype: not one of the organization's own. */
-	public static boolean isPackageProperty(MetatypeRules rules, UUID metatypeId, UUID propertyDefId) {
-		return rules.packageProperty(metatypeId, propertyDefId);
+	/**
+	 * Whether the value of the property is locked on an imported entity of the metatype: the property is package
+	 * content, not one of the organization's own, and not one of the two properties of the TRM that stay writable on
+	 * an imported category, the evaluation criteria and the last review (design D4 of us-115-trm-categories; US-111
+	 * AC3). The one place that decides it for the batch, the diagram save, the solution deltas and the version restore.
+	 */
+	public boolean lockedProperty(MetatypeRules rules, UUID metatypeId, UUID propertyDefId) {
+		if (!rules.packageProperty(metatypeId, propertyDefId)) {
+			return false;
+		}
+		ContinuumModelStore.Parts parts = this.model.get().parts();
+		return !(rules.isA(metatypeId, parts.trmCategory())
+				&& (propertyDefId.equals(parts.evaluationCriteria()) || propertyDefId.equals(parts.lastReviewed())));
 	}
 
 	/**

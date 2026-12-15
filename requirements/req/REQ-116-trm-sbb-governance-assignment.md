@@ -4,9 +4,9 @@ title: SBB Governance Assignment per TRM Category
 type: functional
 priority: must
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-06-28
-last_updated: 2026-06-28
+last_updated: 2026-12-14
 author: requirements-engineer
 references:
   use_cases:
@@ -58,9 +58,12 @@ The SBB governance assignment is the core of the technology standards mechanism.
 - Mutually-exclusive validation: backend checks all three lists for overlaps before saving
 - Deviation note: calculation via JOIN on the entity table; asynchronous update possible after a `preferredStandard` change
 - UI: three separate dropdown fields per category; SBBs already in one list are grayed out in the others
+- Implemented by change `us-115-trm-categories`: the assignments are the connection types *Preferred Standard*, *Accepted Alternative* and *Deprecated Option*; an SBB is assigned at most once per category (`TRM_SBB_NOT_EXCLUSIVE`), one preferred standard at most (`TRM_PREFERRED_NOT_UNIQUE`).
+- Deviation (owner decision 2026-12-14): an accepted alternative conforms; an entity deviates when its SBB is a deprecated option or not listed in a category with a preferred standard or an accepted alternative; a category with neither defines no standard and produces no deviation. The notice is read when the entity is read.
 
 ## Change History
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-14 | fullstack-engineer | Implementation notes of change us-115-trm-categories |

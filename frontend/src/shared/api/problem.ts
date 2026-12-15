@@ -7,7 +7,7 @@ type Problem = components['schemas']['Problem'] & {
   secondFactors?: string[]
   count?: number
   currentVersion?: number
-  errors?: { field: string; message: string }[]
+  errors?: { field: string; message: string; code?: string }[]
   solutions?: AffectedSolution[]
   conflicts?: { entityId: number; currentVersion: number }[]
   entities?: BlockedEntity[]
@@ -49,7 +49,7 @@ export interface Rejection {
   /** `stale-version` (412): the version the element has now */
   currentVersion?: number
   /** `validation-failed` with a message per field, where the contract gives one */
-  errors?: { field: string; message: string }[]
+  errors?: { field: string; message: string; code?: string }[]
   /** `solution-decision-required`: the active solutions that need a decision */
   solutions?: AffectedSolution[]
   /** `entity-version-conflict` (409): the entities that have another version now */

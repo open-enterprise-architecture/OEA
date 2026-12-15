@@ -8,6 +8,7 @@ import io.oea.app.entity.EntityValidator;
 import io.oea.app.entity.EntityWriter;
 import io.oea.app.entity.Issue;
 import io.oea.app.entity.MetatypeRules;
+import io.oea.app.entity.TrmRules;
 import io.oea.app.history.PreconditionRequiredException;
 import io.oea.app.history.StaleEntityVersionException;
 import io.oea.app.security.OeaPrincipal;
@@ -86,10 +87,13 @@ public class EntityHierarchy {
 
 	private final ImportedEntities imported;
 
+	private final TrmRules trm;
+
 	EntityHierarchy(EntityStore entities, EntityHierarchyStore hierarchy, EntityBlocks blocks, EntityWriter writer,
 			EntityDeletion deletion, MetatypeRuleStore ruleStore, PropertyValueStore values, AuditWriter audit,
-			Clock clock, ImportedEntities imported) {
+			Clock clock, ImportedEntities imported, TrmRules trm) {
 		this.imported = imported;
+		this.trm = trm;
 		this.entities = entities;
 		this.hierarchy = hierarchy;
 		this.blocks = blocks;
@@ -171,7 +175,7 @@ public class EntityHierarchy {
 		}
 		StoredEntity parent = null;
 		if (parentId != null) {
-			parent = checkParent(rules, entity, parentId);
+			parent = checkParent(rules, entity, entity.metatypeId(), parentId);
 		}
 		if (Objects.equals(entity.parentEntityId(), parentId)) {
 			return new ParentResult(entity.id(), entity.version(), parentId,
@@ -206,13 +210,33 @@ public class EntityHierarchy {
 			throw new InvalidHierarchyException(issue.field(), issue.message());
 		}
 		if (parentId != null) {
-			checkParent(rules, null, parentId);
+			checkParent(rules, null, BuiltInMetatypes.STRUCTURING_AID, parentId);
 		}
 		EntityWriter.Written written = this.writer.write(principal, checked, null, Map.of(),
 				new EntityWriter.WriteContext(UUID.randomUUID(), AuditEvent.Agent.NONE));
 		this.entities.placeCreated(written.entityId(), parentId, true, false);
 		return new StructuringAid(written.entityId(), checked.fields().name(), checked.fields().description(),
 				parentId, written.version());
+	}
+
+	/**
+	 * Checks the parent of a new entity of {@code childMetatype} before it is written, with the checks of every parent
+	 * change (an element entity that is not deleted, at most {@link #MAX_LEVEL} levels, the rules of the TRM), and takes
+	 * the lock of the hierarchy (design D4 of us-115-trm-categories, as {@link #createStructuringAid}). The caller
+	 * writes the entity and places it with {@link #placeNew}.
+	 *
+	 * @throws InvalidHierarchyException naming {@code parentEntityId} (422)
+	 */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void checkNewParent(UUID childMetatype, int parentId) {
+		this.hierarchy.lock();
+		checkParent(rules(), null, childMetatype, parentId);
+	}
+
+	/** Places the entity the caller just created under the parent it checked; version 1 stays, no event is written. */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public void placeNew(int entityId, int parentId) {
+		this.entities.placeCreated(entityId, parentId, false, false);
 	}
 
 	/**
@@ -271,9 +295,10 @@ public class EntityHierarchy {
 	/**
 	 * The parent of a change or of a new aid: an element entity that is not deleted, not the child
 	 * or one of its descendants, and at most {@link #MAX_LEVEL} levels deep including the subtree
-	 * of the child ({@code null} for a new aid). The parent stays locked against changes.
+	 * of the child ({@code null} for a new aid), and follows the rules of the TRM ({@link TrmRules}). The parent
+	 * stays locked against changes.
 	 */
-	private StoredEntity checkParent(MetatypeRules rules, StoredEntity child, int parentId) {
+	private StoredEntity checkParent(MetatypeRules rules, StoredEntity child, UUID childMetatype, int parentId) {
 		StoredEntity parent = this.entities.lockForShare(parentId).filter((stored) -> !stored.deleted()).orElse(null);
 		if (parent == null) {
 			throw new InvalidHierarchyException("parentEntityId", "The parent does not exist or is deleted.");
@@ -287,6 +312,11 @@ public class EntityHierarchy {
 					"The parent is the entity itself or one of its descendants.");
 		}
 		int levels = (child != null) ? this.hierarchy.subtreeLevels(child.id()) : 1;
+		// the TRM: a category sits under a category, on at most level 5 (design D2 of us-115-trm-categories)
+		this.trm.checkParent(rules, childMetatype, parent.metatypeId(), ancestry.level(), levels)
+			.ifPresent((violation) -> {
+				throw new InvalidHierarchyException("parentEntityId", violation.code(), violation.message());
+			});
 		if (ancestry.level() + levels > MAX_LEVEL) {
 			throw new InvalidHierarchyException("parentEntityId",
 					"The hierarchy would be more than " + MAX_LEVEL + " levels deep.");

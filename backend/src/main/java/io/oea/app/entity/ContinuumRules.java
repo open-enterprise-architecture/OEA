@@ -20,7 +20,8 @@ import org.springframework.stereotype.Component;
  * the refines metatype of the continuum model, or a subtype, must not close a cycle of refinements. An
  * entity refines any number of entities, so the refinements form a directed graph that must stay acyclic.
  * A rule whose part of the continuum model is unset does not apply. The industry rule lives in
- * {@link EntityValidator}, which sees every entity write. The package is {@code app.entity} so that the
+ * {@link EntityValidator}, which sees every entity write; the assignment rules of the TRM categories are delegated
+ * to {@link TrmRules}. The package is {@code app.entity} so that the
  * library of {@code app.continuum}, which writes through {@link EntityBatch}, creates no cycle between
  * packages (ADR-028).
  */
@@ -40,19 +41,24 @@ public class ContinuumRules {
 
 	private final ContinuumStore store;
 
-	public ContinuumRules(ContinuumModelStore model, ContinuumStore store) {
+	private final TrmRules trm;
+
+	public ContinuumRules(ContinuumModelStore model, ContinuumStore store, TrmRules trm) {
 		this.model = model;
 		this.store = store;
+		this.trm = trm;
 	}
 
-	/** A violated rule: its code and its message. */
-	public record Violation(String code, String message) {
+	/** A violated rule: its code, its message and the reason a restore names for it. */
+	public record Violation(String code, String message, String restoreReason) {
+	}
 
-		/** The reason a restore names for this violation. */
-		public String restoreReason() {
-			return CYCLE_REASON;
-		}
-
+	/**
+	 * Whether a connection of this metatype is checked against the connections written before it, so that a
+	 * restored cascade restores each accepted one at once: a refinement or an assignment of a TRM category.
+	 */
+	public boolean restoresAtOnce(MetatypeRules rules, UUID connectionMetatype) {
+		return isRefinement(rules, connectionMetatype) || this.trm.isAssignment(rules, connectionMetatype);
 	}
 
 	/** Whether the metatype is the refines metatype of the continuum model or a subtype. */
@@ -71,13 +77,14 @@ public class ContinuumRules {
 	public Optional<Violation> check(MetatypeRules rules, UUID connectionMetatype, int sourceId, int targetId) {
 		UUID refines = this.model.get().parts().refines();
 		if (refines == null || !rules.isA(connectionMetatype, refines)) {
-			return Optional.empty();
+			// the assignments of a TRM category (design D3 of us-115-trm-categories) run at every call site of this rule
+			return this.trm.checkAssignment(rules, connectionMetatype, sourceId, targetId);
 		}
 		Set<UUID> family = rules.withSubtypes(refines);
 		this.store.lockRefinements();
 		List<Integer> cycle = cycle(family, sourceId, targetId);
 		if (cycle != null) {
-			return Optional.of(new Violation(CYCLE, "Cycle detected: " + describe(cycle)));
+			return Optional.of(new Violation(CYCLE, "Cycle detected: " + describe(cycle), CYCLE_REASON));
 		}
 		return Optional.empty();
 	}

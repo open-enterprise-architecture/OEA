@@ -2,10 +2,10 @@
   "formatVersion": "1.0",
   "exportedAt": "2026-12-11T00:00:00Z",
   "packageId": "oea-starter-continuum",
-  "packageVersion": "1.2.0",
+  "packageVersion": "1.3.0",
   "publisher": "OEA",
   "name": "Enterprise Continuum building blocks",
-  "description": "Architecture Building Blocks, Solution Building Blocks, Architecture Patterns and Reference Architectures as element types with continuum level, industry, maturity, governance status and the problem, solution, context and consequences of a pattern, and the connections Refines (ABB to ABB), Implements (SBB to ABB), Instance Of (any element to an SBB), Conforms To (any element to an ABB), Composed Of (reference architecture to ABBs and patterns) and Related To (pattern to pattern), the viewpoint \"Enterprise Continuum\" and the continuum model with the approved, prohibited and deprecated values the conformance analysis (ABB coverage and standards drift) reads. Types only, no building block entities.",
+  "description": "Architecture Building Blocks, Solution Building Blocks, Architecture Patterns and Reference Architectures as element types with continuum level, industry, maturity, governance status and the problem, solution, context and consequences of a pattern, and the connections Refines (ABB to ABB), Implements (SBB to ABB), Instance Of (any element to an SBB), Conforms To (any element to an ABB), Composed Of (reference architecture to ABBs and patterns) and Related To (pattern to pattern), the viewpoint \"Enterprise Continuum\" and the continuum model with the approved, prohibited and deprecated values the conformance analysis (ABB coverage and standards drift) reads. Change us-115-trm-categories adds the TRM Category element type with its Evaluation Criteria and Last Reviewed properties and the connections Preferred Standard, Accepted Alternative and Deprecated Option (TRM category to SBB) and Classified In (any element to a TRM category) of the Technical Reference Model. Types only, no entities.",
   "propertyCategories": [
     {
       "id": "fde12161-4cf8-5635-8c41-05ff7269aeed",
@@ -231,6 +231,27 @@
       "name": "Pattern Consequences",
       "dataType": "text",
       "maxLength": 2000,
+      "category": {
+        "id": "fde12161-4cf8-5635-8c41-05ff7269aeed",
+        "name": "Continuum",
+        "sortOrder": 0
+      }
+    },
+    {
+      "id": "1614bb71-5369-595b-9efd-b6da22a231f9",
+      "name": "Evaluation Criteria",
+      "dataType": "text",
+      "maxLength": 2000,
+      "category": {
+        "id": "fde12161-4cf8-5635-8c41-05ff7269aeed",
+        "name": "Continuum",
+        "sortOrder": 0
+      }
+    },
+    {
+      "id": "9ee88d42-5851-52b9-a489-1bbd58b96b51",
+      "name": "Last Reviewed",
+      "dataType": "date",
       "category": {
         "id": "fde12161-4cf8-5635-8c41-05ff7269aeed",
         "name": "Continuum",
@@ -653,6 +674,133 @@
           }
         }
       ]
+    },
+    {
+      "id": "9c05a037-4828-5c25-a51d-ed7c70a5dd33",
+      "name": "TRM Category",
+      "abbreviation": "TC",
+      "isConnection": false,
+      "sortOrder": 110,
+      "propertyMappings": [
+        {
+          "id": "60e7ae94-5c62-57a5-a44a-82d7eea4fde3",
+          "propertyDefinition": {
+            "id": "1614bb71-5369-595b-9efd-b6da22a231f9",
+            "name": "Evaluation Criteria",
+            "dataType": "text"
+          },
+          "necessity": "optional",
+          "validFrom": "2026-01-01",
+          "sortOrder": 0
+        },
+        {
+          "id": "140b930a-e269-5760-b36e-18d0e41f1c93",
+          "propertyDefinition": {
+            "id": "9ee88d42-5851-52b9-a489-1bbd58b96b51",
+            "name": "Last Reviewed",
+            "dataType": "date"
+          },
+          "necessity": "optional",
+          "validFrom": "2026-01-01",
+          "sortOrder": 1
+        }
+      ]
+    },
+    {
+      "id": "6fec9e4a-e4b7-5802-b5b5-d1a7a83c903c",
+      "name": "Preferred Standard",
+      "abbreviation": "PS",
+      "isConnection": true,
+      "sortOrder": 120,
+      "propertyMappings": [],
+      "connectionConstraints": [
+        {
+          "direction": "source",
+          "allowedMetatype": {
+            "id": "9c05a037-4828-5c25-a51d-ed7c70a5dd33",
+            "name": "TRM Category",
+            "abbreviation": "TC"
+          }
+        },
+        {
+          "direction": "target",
+          "allowedMetatype": {
+            "id": "f02d651f-16c2-51dd-9610-96e8cbbb21be",
+            "name": "Solution Building Block",
+            "abbreviation": "SBB"
+          }
+        }
+      ]
+    },
+    {
+      "id": "96344bee-0b03-532c-a577-48fad17486ce",
+      "name": "Accepted Alternative",
+      "abbreviation": "AA",
+      "isConnection": true,
+      "sortOrder": 130,
+      "propertyMappings": [],
+      "connectionConstraints": [
+        {
+          "direction": "source",
+          "allowedMetatype": {
+            "id": "9c05a037-4828-5c25-a51d-ed7c70a5dd33",
+            "name": "TRM Category",
+            "abbreviation": "TC"
+          }
+        },
+        {
+          "direction": "target",
+          "allowedMetatype": {
+            "id": "f02d651f-16c2-51dd-9610-96e8cbbb21be",
+            "name": "Solution Building Block",
+            "abbreviation": "SBB"
+          }
+        }
+      ]
+    },
+    {
+      "id": "0b583d89-6bca-5a8b-bc4d-96c26433fe62",
+      "name": "Deprecated Option",
+      "abbreviation": "DO",
+      "isConnection": true,
+      "sortOrder": 140,
+      "propertyMappings": [],
+      "connectionConstraints": [
+        {
+          "direction": "source",
+          "allowedMetatype": {
+            "id": "9c05a037-4828-5c25-a51d-ed7c70a5dd33",
+            "name": "TRM Category",
+            "abbreviation": "TC"
+          }
+        },
+        {
+          "direction": "target",
+          "allowedMetatype": {
+            "id": "f02d651f-16c2-51dd-9610-96e8cbbb21be",
+            "name": "Solution Building Block",
+            "abbreviation": "SBB"
+          }
+        }
+      ]
+    },
+    {
+      "id": "047aa15e-241c-5615-80df-7b99e4b53f81",
+      "name": "Classified In",
+      "abbreviation": "CI",
+      "isConnection": true,
+      "sortOrder": 150,
+      "propertyMappings": [],
+      "connectionConstraints": [
+        {
+          "direction": "target",
+          "allowedMetatype": {
+            "id": "9c05a037-4828-5c25-a51d-ed7c70a5dd33",
+            "name": "TRM Category",
+            "abbreviation": "TC"
+          }
+        }
+      ]
     }
   ],
   "viewpoints": [
@@ -665,13 +813,17 @@
         "8dbfedf6-0d96-5ca8-a8fa-72c392a0c1f8",
         "f02d651f-16c2-51dd-9610-96e8cbbb21be",
         "d526a60d-4950-5bad-9bad-4216c2649419",
-        "c8230aed-6585-5d3b-9f7c-4bd8a54429ee"
+        "c8230aed-6585-5d3b-9f7c-4bd8a54429ee",
+        "9c05a037-4828-5c25-a51d-ed7c70a5dd33"
       ],
       "connectionTypeIds": [
         "1a99fd85-a631-5023-88f1-eab9bc951dbb",
         "870b1b41-8dca-52df-ae2d-fcfe24a92728",
         "e06b72b9-11e4-52a9-8811-e3a09ac4b26c",
-        "587db23f-6acc-5765-815a-5dcdf0f06ae5"
+        "587db23f-6acc-5765-815a-5dcdf0f06ae5",
+        "6fec9e4a-e4b7-5802-b5b5-d1a7a83c903c",
+        "96344bee-0b03-532c-a577-48fad17486ce",
+        "0b583d89-6bca-5a8b-bc4d-96c26433fe62"
       ],
       "mappings": [
         {
@@ -709,6 +861,23 @@
         {
           "metatypeId": "587db23f-6acc-5765-815a-5dcdf0f06ae5",
           "notationElement": "archimate:Association"
+        },
+        {
+          "metatypeId": "9c05a037-4828-5c25-a51d-ed7c70a5dd33",
+          "notationElement": "generic:Box",
+          "visualHint": "#0e7490"
+        },
+        {
+          "metatypeId": "6fec9e4a-e4b7-5802-b5b5-d1a7a83c903c",
+          "notationElement": "archimate:Association"
+        },
+        {
+          "metatypeId": "96344bee-0b03-532c-a577-48fad17486ce",
+          "notationElement": "archimate:Association"
+        },
+        {
+          "metatypeId": "0b583d89-6bca-5a8b-bc4d-96c26433fe62",
+          "notationElement": "archimate:Association"
         }
       ]
     }
@@ -732,7 +901,14 @@
     "problem": "c4094970-8191-50fb-875e-1f879bbcc66e",
     "architectureGovernanceStatus": "2fbcc34e-1cc3-59a0-a4a6-f00cc6e4711b",
     "approvedStatus": "29888712-fe44-57d8-aec5-03326fbd995a",
-    "deprecatedStatus": "33d3d5cf-c695-5602-aaa4-ffaaa48f73b6"
+    "deprecatedStatus": "33d3d5cf-c695-5602-aaa4-ffaaa48f73b6",
+    "trmCategory": "9c05a037-4828-5c25-a51d-ed7c70a5dd33",
+    "classifiedIn": "047aa15e-241c-5615-80df-7b99e4b53f81",
+    "preferredStandard": "6fec9e4a-e4b7-5802-b5b5-d1a7a83c903c",
+    "acceptedAlternative": "96344bee-0b03-532c-a577-48fad17486ce",
+    "deprecatedOption": "0b583d89-6bca-5a8b-bc4d-96c26433fe62",
+    "evaluationCriteria": "1614bb71-5369-595b-9efd-b6da22a231f9",
+    "lastReviewed": "9ee88d42-5851-52b9-a489-1bbd58b96b51"
   },
   "i18nBundles": {
     "en": {
@@ -774,7 +950,14 @@
       "metatype.d526a60d-4950-5bad-9bad-4216c2649419.name": "Architecture Pattern",
       "metatype.c8230aed-6585-5d3b-9f7c-4bd8a54429ee.name": "Reference Architecture",
       "metatype.e06b72b9-11e4-52a9-8811-e3a09ac4b26c.name": "Composed Of",
-      "metatype.587db23f-6acc-5765-815a-5dcdf0f06ae5.name": "Related To"
+      "metatype.587db23f-6acc-5765-815a-5dcdf0f06ae5.name": "Related To",
+      "property-def.1614bb71-5369-595b-9efd-b6da22a231f9.label": "Evaluation Criteria",
+      "property-def.9ee88d42-5851-52b9-a489-1bbd58b96b51.label": "Last Reviewed",
+      "metatype.9c05a037-4828-5c25-a51d-ed7c70a5dd33.name": "TRM Category",
+      "metatype.6fec9e4a-e4b7-5802-b5b5-d1a7a83c903c.name": "Preferred Standard",
+      "metatype.96344bee-0b03-532c-a577-48fad17486ce.name": "Accepted Alternative",
+      "metatype.0b583d89-6bca-5a8b-bc4d-96c26433fe62.name": "Deprecated Option",
+      "metatype.047aa15e-241c-5615-80df-7b99e4b53f81.name": "Classified In"
     },
     "de": {
       "property-category.fde12161-4cf8-5635-8c41-05ff7269aeed.name": "Continuum",
@@ -815,7 +998,14 @@
       "metatype.d526a60d-4950-5bad-9bad-4216c2649419.name": "Architekturmuster",
       "metatype.c8230aed-6585-5d3b-9f7c-4bd8a54429ee.name": "Referenzarchitektur",
       "metatype.e06b72b9-11e4-52a9-8811-e3a09ac4b26c.name": "Besteht aus",
-      "metatype.587db23f-6acc-5765-815a-5dcdf0f06ae5.name": "Verwandt mit"
+      "metatype.587db23f-6acc-5765-815a-5dcdf0f06ae5.name": "Verwandt mit",
+      "property-def.1614bb71-5369-595b-9efd-b6da22a231f9.label": "Bewertungskriterien",
+      "property-def.9ee88d42-5851-52b9-a489-1bbd58b96b51.label": "Zuletzt geprüft",
+      "metatype.9c05a037-4828-5c25-a51d-ed7c70a5dd33.name": "TRM-Kategorie",
+      "metatype.6fec9e4a-e4b7-5802-b5b5-d1a7a83c903c.name": "Bevorzugter Standard",
+      "metatype.96344bee-0b03-532c-a577-48fad17486ce.name": "Akzeptierte Alternative",
+      "metatype.0b583d89-6bca-5a8b-bc4d-96c26433fe62.name": "Auslaufende Option",
+      "metatype.047aa15e-241c-5615-80df-7b99e4b53f81.name": "Klassifiziert in"
     }
   }
 }

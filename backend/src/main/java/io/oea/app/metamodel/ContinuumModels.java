@@ -27,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
  * conforms-to, composed-of and related-to, which properties play the continuum level, the industry,
  * the SBB governance status, the problem of a pattern and the architecture governance status, and
  * which values mean the industry level, prohibited, deprecated and approved (changes
- * us-109-patterns-reference-architectures D2 and us-118-abb-coverage D5: nineteen parts). A metamodel administrator sets the parts with {@code If-Match}; a
+ * us-109-patterns-reference-architectures D2, us-118-abb-coverage D5 and us-115-trm-categories D1: twenty-six parts). A metamodel administrator sets the parts with {@code If-Match}; a
  * package import fills the parts that are unset. The permissions are checked from the contract;
  * the metamodel lock mode applies to the write.
  */
@@ -37,7 +37,7 @@ public class ContinuumModels {
 	/** What a part names. */
 	public enum Kind {
 
-		ELEMENT_METATYPE, CONNECTION_METATYPE, ENUM_PROPERTY, TEXT_PROPERTY, ENUM_VALUE
+		ELEMENT_METATYPE, CONNECTION_METATYPE, ENUM_PROPERTY, TEXT_PROPERTY, DATE_PROPERTY, ENUM_VALUE
 
 	}
 
@@ -54,7 +54,12 @@ public class ContinuumModels {
 		COMPOSED_OF("composedOf", Kind.CONNECTION_METATYPE), RELATED_TO("relatedTo", Kind.CONNECTION_METATYPE),
 		PROBLEM("problem", Kind.TEXT_PROPERTY),
 		ARCHITECTURE_GOVERNANCE_STATUS("architectureGovernanceStatus", Kind.ENUM_PROPERTY),
-		APPROVED_STATUS("approvedStatus", Kind.ENUM_VALUE), DEPRECATED_STATUS("deprecatedStatus", Kind.ENUM_VALUE);
+		APPROVED_STATUS("approvedStatus", Kind.ENUM_VALUE), DEPRECATED_STATUS("deprecatedStatus", Kind.ENUM_VALUE),
+		TRM_CATEGORY("trmCategory", Kind.ELEMENT_METATYPE), CLASSIFIED_IN("classifiedIn", Kind.CONNECTION_METATYPE),
+		PREFERRED_STANDARD("preferredStandard", Kind.CONNECTION_METATYPE),
+		ACCEPTED_ALTERNATIVE("acceptedAlternative", Kind.CONNECTION_METATYPE),
+		DEPRECATED_OPTION("deprecatedOption", Kind.CONNECTION_METATYPE),
+		EVALUATION_CRITERIA("evaluationCriteria", Kind.TEXT_PROPERTY), LAST_REVIEWED("lastReviewed", Kind.DATE_PROPERTY);
 
 		private final String field;
 
@@ -107,6 +112,13 @@ public class ContinuumModels {
 				case ARCHITECTURE_GOVERNANCE_STATUS -> parts.architectureGovernanceStatus();
 				case APPROVED_STATUS -> parts.approvedStatus();
 				case DEPRECATED_STATUS -> parts.deprecatedStatus();
+				case TRM_CATEGORY -> parts.trmCategory();
+				case CLASSIFIED_IN -> parts.classifiedIn();
+				case PREFERRED_STANDARD -> parts.preferredStandard();
+				case ACCEPTED_ALTERNATIVE -> parts.acceptedAlternative();
+				case DEPRECATED_OPTION -> parts.deprecatedOption();
+				case EVALUATION_CRITERIA -> parts.evaluationCriteria();
+				case LAST_REVIEWED -> parts.lastReviewed();
 			};
 		}
 
@@ -141,14 +153,18 @@ public class ContinuumModels {
 	public record Parts(UUID abb, UUID sbb, UUID refines, UUID implementsType, UUID instanceOf, UUID conformsTo,
 			UUID continuumLevel, UUID industryLevel, UUID industry, UUID governanceStatus, UUID prohibitedStatus,
 			UUID pattern, UUID referenceArchitecture, UUID composedOf, UUID relatedTo, UUID problem,
-			UUID architectureGovernanceStatus, UUID approvedStatus, UUID deprecatedStatus) {
+			UUID architectureGovernanceStatus, UUID approvedStatus, UUID deprecatedStatus, UUID trmCategory,
+			UUID classifiedIn, UUID preferredStandard, UUID acceptedAlternative, UUID deprecatedOption,
+			UUID evaluationCriteria, UUID lastReviewed) {
 
 		static Parts of(ContinuumModelStore.Parts parts) {
 			return new Parts(parts.abb(), parts.sbb(), parts.refines(), parts.implementsType(), parts.instanceOf(),
 					parts.conformsTo(), parts.continuumLevel(), parts.industryLevel(), parts.industry(),
 					parts.governanceStatus(), parts.prohibitedStatus(), parts.pattern(), parts.referenceArchitecture(),
 					parts.composedOf(), parts.relatedTo(), parts.problem(), parts.architectureGovernanceStatus(),
-					parts.approvedStatus(), parts.deprecatedStatus());
+					parts.approvedStatus(), parts.deprecatedStatus(), parts.trmCategory(), parts.classifiedIn(),
+					parts.preferredStandard(), parts.acceptedAlternative(), parts.deprecatedOption(),
+					parts.evaluationCriteria(), parts.lastReviewed());
 		}
 
 		ContinuumModelStore.Parts toStore() {
@@ -156,7 +172,9 @@ public class ContinuumModels {
 					this.instanceOf, this.conformsTo, this.continuumLevel, this.industryLevel, this.industry,
 					this.governanceStatus, this.prohibitedStatus, this.pattern, this.referenceArchitecture,
 					this.composedOf, this.relatedTo, this.problem, this.architectureGovernanceStatus,
-					this.approvedStatus, this.deprecatedStatus);
+					this.approvedStatus, this.deprecatedStatus, this.trmCategory, this.classifiedIn,
+					this.preferredStandard, this.acceptedAlternative, this.deprecatedOption,
+					this.evaluationCriteria, this.lastReviewed);
 		}
 
 		/** The parts with the given part replaced. */
@@ -167,7 +185,8 @@ public class ContinuumModels {
 			}
 			return new Parts(values[0], values[1], values[2], values[3], values[4], values[5], values[6], values[7],
 					values[8], values[9], values[10], values[11], values[12], values[13], values[14], values[15],
-					values[16], values[17], values[18]);
+					values[16], values[17], values[18], values[19], values[20], values[21], values[22], values[23],
+					values[24], values[25]);
 		}
 
 	}
@@ -177,14 +196,17 @@ public class ContinuumModels {
 			String conformsTo, String continuumLevel, String industryLevel, String industry, String governanceStatus,
 			String prohibitedStatus, String pattern, String referenceArchitecture, String composedOf,
 			String relatedTo, String problem, String architectureGovernanceStatus, String approvedStatus,
-			String deprecatedStatus) {
+			String deprecatedStatus, String trmCategory, String classifiedIn, String preferredStandard,
+			String acceptedAlternative, String deprecatedOption, String evaluationCriteria, String lastReviewed) {
 
 		static Names of(ContinuumModelStore.Names names) {
 			return new Names(names.abb(), names.sbb(), names.refines(), names.implementsType(), names.instanceOf(),
 					names.conformsTo(), names.continuumLevel(), names.industryLevel(), names.industry(),
 					names.governanceStatus(), names.prohibitedStatus(), names.pattern(), names.referenceArchitecture(),
 					names.composedOf(), names.relatedTo(), names.problem(), names.architectureGovernanceStatus(),
-					names.approvedStatus(), names.deprecatedStatus());
+					names.approvedStatus(), names.deprecatedStatus(), names.trmCategory(), names.classifiedIn(),
+					names.preferredStandard(), names.acceptedAlternative(), names.deprecatedOption(),
+					names.evaluationCriteria(), names.lastReviewed());
 		}
 
 	}
@@ -310,6 +332,12 @@ public class ContinuumModels {
 								"The part " + part.field() + " must be an existing string or text property.");
 					}
 				}
+				case DATE_PROPERTY -> {
+					if (!propertyOfType(id, Set.of("date"))) {
+						throw MetamodelChangeException.invalid(part.field(),
+								"The part " + part.field() + " must be an existing date property.");
+					}
+				}
 				case ENUM_VALUE -> {
 					UUID property = part.property().of(requested);
 					if (property == null) {
@@ -327,15 +355,19 @@ public class ContinuumModels {
 			throw MetamodelChangeException.invalid(Part.DEPRECATED_STATUS.field(),
 					"The deprecated and the prohibited value must differ.");
 		}
-		// four distinct element metatypes; a repeated one is named at the later part in this order
-		Part[] elements = { Part.ABB, Part.SBB, Part.PATTERN, Part.REFERENCE_ARCHITECTURE };
-		for (int later = 1; later < elements.length; later++) {
-			UUID id = elements[later].of(requested);
+		// five distinct element metatypes and three distinct assignment connection metatypes; a repeated
+		// one is named at the later part in this order
+		distinct(requested, Part.ABB, Part.SBB, Part.PATTERN, Part.REFERENCE_ARCHITECTURE, Part.TRM_CATEGORY);
+		distinct(requested, Part.PREFERRED_STANDARD, Part.ACCEPTED_ALTERNATIVE, Part.DEPRECATED_OPTION);
+	}
+
+	private static void distinct(Parts requested, Part... group) {
+		for (int later = 1; later < group.length; later++) {
+			UUID id = group[later].of(requested);
 			for (int earlier = 0; id != null && earlier < later; earlier++) {
-				if (id.equals(elements[earlier].of(requested))) {
-					throw MetamodelChangeException.invalid(elements[later].field(), "The part "
-							+ elements[later].field() + " must not be the metatype of the part "
-							+ elements[earlier].field() + ".");
+				if (id.equals(group[earlier].of(requested))) {
+					throw MetamodelChangeException.invalid(group[later].field(), "The part " + group[later].field()
+							+ " must not be the metatype of the part " + group[earlier].field() + ".");
 				}
 			}
 		}

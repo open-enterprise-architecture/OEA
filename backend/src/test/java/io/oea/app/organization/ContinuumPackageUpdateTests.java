@@ -55,7 +55,8 @@ class ContinuumPackageUpdateTests {
 	private static final String CONTINUUM = ContinuumFixture.CONTINUUM;
 
 	private static final List<String> NEW_PARTS = List.of("pattern", "referenceArchitecture", "composedOf", "relatedTo",
-			"problem", "architectureGovernanceStatus", "approvedStatus", "deprecatedStatus");
+			"problem", "architectureGovernanceStatus", "approvedStatus", "deprecatedStatus", "trmCategory", "classifiedIn", "preferredStandard", "acceptedAlternative", "deprecatedOption",
+			"evaluationCriteria", "lastReviewed");
 
 	private static final Set<String> oldIds = new HashSet<>();
 
@@ -165,7 +166,7 @@ class ContinuumPackageUpdateTests {
 		int version = this.jdbc.queryForObject("SELECT version FROM diagrams WHERE id = ?::uuid", Integer.class, diagram);
 		JsonNode outcome = this.api.ok(this.api.post("/api/v1/metamodel/starter-packages/" + CONTINUUM + "/import", null,
 				this.admin));
-		assertThat(outcome.path("created").asInt()).isEqualTo(4);
+		assertThat(outcome.path("created").asInt()).isEqualTo(9);
 		assertThat(outcome.path("continuumModelFilled").valueStream().map(JsonNode::asString))
 			.containsExactlyElementsOf(NEW_PARTS);
 		for (String id : oldIds) {
@@ -173,7 +174,7 @@ class ContinuumPackageUpdateTests {
 					+ count("SELECT count(*) FROM property_definitions WHERE id = ?::uuid", id)
 					+ count("SELECT count(*) FROM viewpoints WHERE id = ?::uuid", id)).as(id).isOne();
 		}
-		assertThat(count("SELECT count(*) FROM metatypes WHERE source_package_id = ?", CONTINUUM)).isEqualTo(10);
+		assertThat(count("SELECT count(*) FROM metatypes WHERE source_package_id = ?", CONTINUUM)).isEqualTo(15);
 		assertThat(count("SELECT count(*) FROM property_definitions WHERE name LIKE 'Pattern %'")).isEqualTo(4);
 		assertThat(count("SELECT count(*) FROM entities")).isEqualTo(entities);
 		assertThat(this.jdbc.queryForObject("SELECT version FROM diagrams WHERE id = ?::uuid", Integer.class, diagram))
@@ -185,9 +186,9 @@ class ContinuumPackageUpdateTests {
 		assertThat(model.path("approvedStatus").path("value").asString()).isEqualTo("approved");
 		assertThat(model.path("deprecatedStatus").path("value").asString()).isEqualTo("deprecated");
 		assertThat(count("SELECT count(*) FROM viewpoint_metatypes vm JOIN viewpoints v ON v.id = vm.viewpoint_id "
-				+ "WHERE v.name = 'Enterprise Continuum'")).isEqualTo(4);
+				+ "WHERE v.name = 'Enterprise Continuum'")).isEqualTo(5);
 		assertThat(count("SELECT count(*) FROM viewpoint_connection_types vc JOIN viewpoints v ON v.id = vc.viewpoint_id "
-				+ "WHERE v.name = 'Enterprise Continuum'")).isEqualTo(4);
+				+ "WHERE v.name = 'Enterprise Continuum'")).isEqualTo(7);
 	}
 
 	@Test

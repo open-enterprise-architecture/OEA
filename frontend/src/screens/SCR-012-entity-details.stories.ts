@@ -149,6 +149,19 @@ export const EntityDetailsProhibitedProduct: Story = {
   },
 }
 
+/** "HR Portal" is classified in "Database" but implemented by a block that is not a standard of the category: the notice "Deviates from the Technical Reference Model" with the category (US-117). */
+export const EntityDetailsTrmDeviation: Story = {
+  render: host(
+    api({ details: { [SAP]: sapDetails({ name: 'HR Portal', trmDeviation: { categories: [{ id: 101, name: 'Database', metatype: { id: 'c1000000-0000-4000-8000-0000000000e2', name: 'TRM Category', abbreviation: 'TRM' } }], categoryCount: 1 } }) } }),
+    [{ id: SAP, name: 'HR Portal' }],
+  ),
+  play: async ({ canvasElement }) => {
+    const dialog = await open(canvasElement, 'HR Portal')
+    await expect(await dialog.findByTestId('trm-deviation-notice')).toBeInTheDocument()
+    await expect(dialog.getByTestId('trm-deviation-categories')).toHaveTextContent('Database')
+  },
+}
+
 /** An SBB without an implemented ABB: the permanent warning "SBB without ABB reference is only a product catalog entry" (US-108 AC3). */
 export const EntityDetailsSbbWithoutAbb: Story = {
   render: host(api({ details: { [SAP]: sapDetails({ name: 'Legacy FTP Server', withoutAbbReference: true }) } }), [{ id: SAP, name: 'Legacy FTP Server' }]),

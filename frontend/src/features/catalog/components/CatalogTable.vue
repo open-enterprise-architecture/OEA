@@ -49,7 +49,7 @@ function historyAction(row: CatalogRow) {
     },
     [h(UIcon, { name: 'i-lucide-history', class: 'size-4 shrink-0', 'aria-hidden': 'true' }), t('catalog.history')],
   )
-  if (!row.openIssues && !row.prohibitedProductInUse) return link
+  if (!row.openIssues && !row.prohibitedProductInUse && !row.trmDeviation) return link
   // an entity with open issues of a solution is blocked until they are resolved (US-153 AC5); its
   // change history names them with the solution
   // an entity that uses a prohibited product carries the notice of the continuum as a marker (US-108 AC2)
@@ -78,6 +78,20 @@ function historyAction(row: CatalogRow) {
             title: t('catalog.prohibitedProduct'),
           },
           [h(UIcon, { name: 'i-lucide-ban', class: 'size-4 shrink-0 text-error', 'aria-hidden': 'true' })],
+        )
+      : null,
+    // an entity that deviates from the standard of a TRM category carries the notice as a marker (US-117 AC3)
+    row.trmDeviation
+      ? h(
+          'span',
+          {
+            role: 'img',
+            class: 'inline-flex',
+            'data-testid': `trm-deviation-${row.entityId}`,
+            'aria-label': t('catalog.trmDeviation'),
+            title: t('catalog.trmDeviation'),
+          },
+          [h(UIcon, { name: 'i-lucide-split', class: 'size-4 shrink-0 text-warning', 'aria-hidden': 'true' })],
         )
       : null,
     link,

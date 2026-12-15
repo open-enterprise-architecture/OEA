@@ -24,7 +24,9 @@ import org.junit.jupiter.params.provider.CsvSource;
  * unsets its part. V68 (change us-109-patterns-reference-architectures D2) adds seven parts, null for the existing row, each
  * unset by the deletion of what it names, and the blueprint of a plateau. V69 (change us-118-abb-coverage D5) adds the
  * deprecated value: null for the existing row with its eighteen parts kept, set to an enum value ID, unset by the
- * deletion of that value, and updatable by the runtime role.
+ * deletion of that value, and updatable by the runtime role. V70 (change us-115-trm-categories D1) adds the seven
+ * parts of the TRM: null for the existing row with its nineteen parts kept, each taking an ID and unset by the
+ * deletion of what it names, and updatable by the runtime role.
  */
 class ContinuumModelMigrationTests {
 
@@ -179,6 +181,77 @@ class ContinuumModelMigrationTests {
 			statement.executeUpdate("DELETE FROM property_enum_values WHERE id = '" + id + "'");
 		}
 		assertThat(single(postgres, "SELECT deprecated_status_value_id IS NULL FROM continuum_model")).isEqualTo("t");
+	}
+
+	@Test
+	void theSevenTrmPartsOfV70StartNullAndTheNineteenPartsAreKept() throws Exception {
+		OeaDatabase old = OeaDatabases.freshProvisioned();
+		try {
+			MigrationSet.CORE.flyway()
+				.dataSource(old.getJdbcUrl(), "oea_owner", OeaPostgres.ROLE_PASSWORDS.get("oea_owner"))
+				.target("69")
+				.load()
+				.migrate();
+			String type = single(old, "INSERT INTO metatypes (config_id, name) VALUES ('" + INSTANCE_CONFIG + "', 'Kept "
+					+ UUID.randomUUID() + "') RETURNING id::text");
+			try (Connection owner = OeaDatabases.asSuperuser(old); Statement statement = owner.createStatement()) {
+				statement.executeUpdate("UPDATE continuum_model SET abb_metatype_id = '" + type
+						+ "', pattern_metatype_id = '" + type + "'");
+			}
+			MigrationSet.CORE.flyway()
+				.dataSource(old.getJdbcUrl(), "oea_owner", OeaPostgres.ROLE_PASSWORDS.get("oea_owner"))
+				.load()
+				.migrate();
+			assertThat(single(old, "SELECT abb_metatype_id::text FROM continuum_model")).isEqualTo(type);
+			assertThat(single(old, "SELECT pattern_metatype_id::text FROM continuum_model")).isEqualTo(type);
+			assertThat(single(old, "SELECT count(*) FROM continuum_model WHERE trm_category_metatype_id IS NULL "
+					+ "AND classified_in_metatype_id IS NULL AND preferred_standard_metatype_id IS NULL "
+					+ "AND accepted_alternative_metatype_id IS NULL AND deprecated_option_metatype_id IS NULL "
+					+ "AND evaluation_criteria_property_id IS NULL AND last_reviewed_property_id IS NULL "
+					+ "AND version = 1"))
+				.isEqualTo("1");
+		}
+		finally {
+			old.stop();
+		}
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "trm_category_metatype_id, metatype", "classified_in_metatype_id, metatype",
+			"preferred_standard_metatype_id, metatype", "accepted_alternative_metatype_id, metatype",
+			"deprecated_option_metatype_id, metatype", "evaluation_criteria_property_id, property",
+			"last_reviewed_property_id, property" })
+	void eachTrmPartTakesAnIdAndIsUnsetWhenWhatItNamesIsDeleted(String column, String kind) throws SQLException {
+		String id;
+		String delete;
+		if ("metatype".equals(kind)) {
+			id = single(postgres, "INSERT INTO metatypes (config_id, name) VALUES ('" + INSTANCE_CONFIG + "', 'Trm "
+					+ UUID.randomUUID() + "') RETURNING id::text");
+			delete = "DELETE FROM metatypes WHERE id = '" + id + "'";
+		}
+		else {
+			id = single(postgres, "INSERT INTO property_definitions (name, sql_column_name, data_type) VALUES ('Trm "
+					+ UUID.randomUUID() + "', 'p_" + UUID.randomUUID().toString().replace("-", "").substring(0, 10)
+					+ "', 'text') RETURNING id::text");
+			delete = "DELETE FROM property_definitions WHERE id = '" + id + "'";
+		}
+		try (Connection owner = OeaDatabases.asSuperuser(postgres); Statement statement = owner.createStatement()) {
+			statement.executeUpdate("UPDATE continuum_model SET " + column + " = '" + id + "'");
+			assertThat(single(postgres, "SELECT " + column + "::text FROM continuum_model")).isEqualTo(id);
+			statement.executeUpdate(delete);
+			assertThat(single(postgres, "SELECT " + column + " IS NULL FROM continuum_model")).isEqualTo("t");
+		}
+	}
+
+	@Test
+	void theRuntimeRoleUpdatesTheTrmColumns() throws SQLException {
+		try (Connection app = OeaDatabases.asRole(postgres, "oea_app"); Statement statement = app.createStatement()) {
+			assertThat(statement.executeUpdate("UPDATE continuum_model SET trm_category_metatype_id = NULL, "
+					+ "classified_in_metatype_id = NULL, preferred_standard_metatype_id = NULL, "
+					+ "accepted_alternative_metatype_id = NULL, deprecated_option_metatype_id = NULL, "
+					+ "evaluation_criteria_property_id = NULL, last_reviewed_property_id = NULL"))
+				.isOne();
+		}
 	}
 
 	@Test

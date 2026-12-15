@@ -87,6 +87,19 @@ export const ProhibitedAndImported: Story = {
   },
 }
 
+/** The notice of a deviation from the Technical Reference Model, with the category as a link to its view (US-117). */
+export const TrmDeviation: Story = {
+  ...screen(SAP, {
+    ...DATA,
+    details: { ...DATA.details, [SAP]: sapDetails({ name: 'Identity Provider', trmDeviation: { categories: [{ id: 101, name: 'Database', metatype: TYPE_SYSTEM }], categoryCount: 1 } }) },
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('trm-deviation-notice')).toBeInTheDocument()
+    await expect(canvas.getByTestId('trm-deviation-categories')).toHaveTextContent('Database')
+  },
+}
+
 /** The tab "Connections": one group per connection type and direction; the other ends are links to their views. */
 export const Connections: Story = {
   ...screen(SAP, DATA),

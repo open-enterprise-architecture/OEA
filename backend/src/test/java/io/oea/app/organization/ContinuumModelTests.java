@@ -54,7 +54,8 @@ class ContinuumModelTests {
 	private static final String[] PARTS = { "abb", "sbb", "refines", "implements", "instanceOf", "conformsTo",
 			"continuumLevel", "industryLevel", "industry", "governanceStatus", "prohibitedStatus", "pattern",
 			"referenceArchitecture", "composedOf", "relatedTo", "problem", "architectureGovernanceStatus",
-			"approvedStatus", "deprecatedStatus" };
+			"approvedStatus", "deprecatedStatus", "trmCategory", "classifiedIn", "preferredStandard", "acceptedAlternative",
+			"deprecatedOption", "evaluationCriteria", "lastReviewed" };
 
 	private static final AtomicInteger sequence = new AtomicInteger();
 
@@ -134,7 +135,9 @@ class ContinuumModelTests {
 			"instanceOf, connection", "conformsTo, connection", "continuumLevel, enum", "industry, string",
 			"industry, text", "governanceStatus, enum", "pattern, element", "referenceArchitecture, element",
 			"composedOf, connection", "relatedTo, connection", "problem, string", "problem, text",
-			"architectureGovernanceStatus, enum" })
+			"architectureGovernanceStatus, enum", "trmCategory, element", "classifiedIn, connection",
+			"preferredStandard, connection", "acceptedAlternative, connection", "deprecatedOption, connection",
+			"evaluationCriteria, string", "evaluationCriteria, text", "lastReviewed, date" })
 	@Order(4)
 	void eachPartTakesAnElementOfItsKind(String part, String kind) {
 		String id = element(kind, part + " " + kind);
@@ -151,7 +154,10 @@ class ContinuumModelTests {
 			"conformsTo, element", "continuumLevel, string", "continuumLevel, text", "industry, enum",
 			"industry, integer", "governanceStatus, string", "governanceStatus, text", "pattern, connection",
 			"referenceArchitecture, connection", "composedOf, element", "relatedTo, element", "problem, enum",
-			"problem, integer", "architectureGovernanceStatus, string", "architectureGovernanceStatus, text" })
+			"problem, integer", "architectureGovernanceStatus, string", "architectureGovernanceStatus, text",
+			"trmCategory, connection", "classifiedIn, element", "preferredStandard, element",
+			"acceptedAlternative, element", "deprecatedOption, element", "evaluationCriteria, enum",
+			"evaluationCriteria, integer", "lastReviewed, string", "lastReviewed, text", "lastReviewed, enum" })
 	@Order(5)
 	void anElementOfTheWrongKindIsRejectedNamingThePart(String part, String kind) {
 		int version = version();
@@ -165,7 +171,8 @@ class ContinuumModelTests {
 	@ParameterizedTest
 	@CsvSource({ "abb", "refines", "continuumLevel", "industry", "industryLevel", "prohibitedStatus", "pattern",
 			"referenceArchitecture", "composedOf", "relatedTo", "problem", "architectureGovernanceStatus",
-			"approvedStatus", "deprecatedStatus" })
+			"approvedStatus", "deprecatedStatus", "trmCategory", "classifiedIn", "preferredStandard",
+			"acceptedAlternative", "deprecatedOption", "evaluationCriteria", "lastReviewed" })
 	@Order(6)
 	void anUnknownIdIsRejectedNamingThePart(String part) {
 		int version = version();
@@ -254,6 +261,23 @@ class ContinuumModelTests {
 				"\"" + version + "\"");
 		assertThat(Api.status(result)).as(() -> Api.content(result)).isEqualTo(422);
 		assertThat(Api.body(result).path("invalidFields").valueStream().map(JsonNode::asString)).containsExactly(named);
+		assertThat(version()).isEqualTo(version);
+	}
+
+	/** the part that names the same metatype as another, and the part the 422 names (the later one) */
+	@ParameterizedTest
+	@CsvSource({ "abb, trmCategory", "sbb, trmCategory", "pattern, trmCategory", "referenceArchitecture, trmCategory",
+			"preferredStandard, acceptedAlternative", "preferredStandard, deprecatedOption",
+			"acceptedAlternative, deprecatedOption" })
+	@Order(9)
+	void aTrmPartEqualToAnotherOfItsGroupIsRejectedNamingTheLaterPart(String first, String second) {
+		boolean connections = first.endsWith("Standard") || first.endsWith("Alternative");
+		String type = element(connections ? "connection" : "element", "Shared " + first + " " + second);
+		int version = version();
+		MvcTestResult result = this.api.put(PATH, Api.object().put(first, type).put(second, type), this.admin,
+				"\"" + version + "\"");
+		assertThat(Api.status(result)).as(() -> Api.content(result)).isEqualTo(422);
+		assertThat(Api.body(result).path("invalidFields").valueStream().map(JsonNode::asString)).containsExactly(second);
 		assertThat(version()).isEqualTo(version);
 	}
 
@@ -453,7 +477,9 @@ class ContinuumModelTests {
 	/** the part, what it names (metatype, property) and the part that is unset with it */
 	@ParameterizedTest
 	@CsvSource({ "pattern, element", "referenceArchitecture, element", "composedOf, connection",
-			"relatedTo, connection", "problem, text", "architectureGovernanceStatus, enum" })
+			"relatedTo, connection", "problem, text", "architectureGovernanceStatus, enum", "trmCategory, element",
+			"classifiedIn, connection", "preferredStandard, connection", "acceptedAlternative, connection",
+			"deprecatedOption, connection", "evaluationCriteria, text", "lastReviewed, date" })
 	@Order(14)
 	void aNewPartBecomesUnsetWhenWhatItNamesIsDeleted(String part, String kind) throws Exception {
 		String id = element(kind, "Doomed " + part);
@@ -543,7 +569,10 @@ class ContinuumModelTests {
 				reference_architecture_metatype_id = NULL, composed_of_metatype_id = NULL,
 				related_to_metatype_id = NULL, problem_property_id = NULL,
 				architecture_governance_status_property_id = NULL, approved_status_value_id = NULL,
-				deprecated_status_value_id = NULL""");
+				deprecated_status_value_id = NULL, trm_category_metatype_id = NULL, classified_in_metatype_id = NULL,
+				preferred_standard_metatype_id = NULL, accepted_alternative_metatype_id = NULL,
+				deprecated_option_metatype_id = NULL, evaluation_criteria_property_id = NULL,
+				last_reviewed_property_id = NULL""");
 	}
 
 	/** A new element or connection metatype, or a property definition of the data type, as an ID. */

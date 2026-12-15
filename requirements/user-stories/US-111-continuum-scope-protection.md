@@ -34,7 +34,7 @@ As Kurt – Lead Enterprise Architect, I want imported and built-in continuum bu
 
 ## Status Note
 
-AC1 and AC2 are realized by change `us-108-sbb-governance-protection` (S20): the origin marking, the write protection and the badge are built now and filled by the content import of S21, which also realizes AC3 (TRM categories).
+AC1 and AC2 are realized by change `us-108-sbb-governance-protection` (S20): the origin marking, the write protection and the badge are built now and filled by the content import of S21, which also realizes AC3 (TRM categories). AC3 is realized by change `us-115-trm-categories` (S21): the evaluation criteria and the review date of an imported category and its SBB assignments stay writable; name, description, parent and deletion are `422 IMPORTED_READ_ONLY`.
 
 ## Definition of Done
 

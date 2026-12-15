@@ -243,6 +243,9 @@ public final class PackageValidator {
 					.stream()
 					.anyMatch((property) -> property.id().equals(id)
 							&& ("string".equals(property.dataType()) || "text".equals(property.dataType())));
+				case DATE_PROPERTY -> definition.properties()
+					.stream()
+					.anyMatch((property) -> property.id().equals(id) && "date".equals(property.dataType()));
 				case ENUM_VALUE -> {
 					UUID property = part.property().of(definition.continuumModel());
 					yield property != null && definition.properties()
@@ -258,6 +261,7 @@ public final class PackageValidator {
 				case CONNECTION_METATYPE -> "a connection metatype";
 				case ENUM_PROPERTY -> "an enum property";
 				case TEXT_PROPERTY -> "a string or text property";
+				case DATE_PROPERTY -> "a date property";
 				case ENUM_VALUE -> "a value of the property of " + part.property().field();
 			} + " of the package.");
 		}

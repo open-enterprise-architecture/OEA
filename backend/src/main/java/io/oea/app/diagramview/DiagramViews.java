@@ -495,7 +495,7 @@ public class DiagramViews {
 			metatype.mappings().keySet().forEach((definition) -> fields.add(new Field(definition,
 					snapshot.readableFor(definition, entityId),
 					mayWrite && PropertyWriteAccess.writer(snapshot).test(definition, entityId)
-							&& !(importedEntity && rules.packageProperty(entity.metatypeId(), definition)))));
+							&& !(importedEntity && this.imported.lockedProperty(rules, entity.metatypeId(), definition)))));
 		}
 		MetatypeStore.NameRow name = this.metatypes.nameAndAbbreviation(entity.metatypeId());
 		List<String> missing = missingMandatory(Map.of(entityId, entity.metatypeId()))
@@ -1491,7 +1491,8 @@ public class DiagramViews {
 		}
 		catch (InvalidHierarchyException ex) {
 			String field = ex.getInvalidFields().get(0);
-			throw invalid(List.of(new Issue(path + "." + field, "PARENT_INVALID", ex.getMessage())));
+			throw invalid(List.of(new Issue(path + "." + field,
+					(ex.getCode() != null) ? ex.getCode() : "PARENT_INVALID", ex.getMessage())));
 		}
 		catch (ImportedReadOnlyException ex) {
 			throw invalid(List.of(ex.at(path + ".entityId").issue()));

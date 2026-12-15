@@ -57,7 +57,8 @@ class ContinuumStarterPackageTests {
 	private static final List<String> PARTS = List.of("abb", "sbb", "refines", "implements", "instanceOf",
 			"conformsTo", "continuumLevel", "industryLevel", "industry", "governanceStatus", "prohibitedStatus", "pattern",
 			"referenceArchitecture", "composedOf", "relatedTo", "problem", "architectureGovernanceStatus",
-			"approvedStatus", "deprecatedStatus");
+			"approvedStatus", "deprecatedStatus", "trmCategory", "classifiedIn", "preferredStandard", "acceptedAlternative", "deprecatedOption",
+			"evaluationCriteria", "lastReviewed");
 
 	@DynamicPropertySource
 	static void database(DynamicPropertyRegistry registry) {
@@ -107,18 +108,19 @@ class ContinuumStarterPackageTests {
 
 	@Test
 	@Order(1)
-	void theShippedPackageHasTenMetatypesNextToTheOthersAndIsNotImported() {
+	void theShippedPackageHasFifteenMetatypesNextToTheOthersAndIsNotImported() {
 		JsonNode list = this.api.ok(this.api.get("/api/v1/metamodel/starter-packages", this.admin));
 		List<String> ids = list.valueStream().map((p) -> p.path("packageId").asString()).toList();
 		assertThat(ids).contains("oea-starter-togaf-classic", "oea-starter-bpmn", "oea-starter-organization", CONTINUUM);
 		JsonNode continuum = list.valueStream().filter((p) -> CONTINUUM.equals(p.path("packageId").asString()))
 			.findFirst().orElseThrow();
-		assertThat(continuum.path("version").asString()).isEqualTo("1.2.0");
-		assertThat(continuum.path("metatypeCount").asInt()).isEqualTo(10);
-		assertThat(continuum.path("propertyDefinitionCount").asInt()).isEqualTo(13);
+		assertThat(continuum.path("version").asString()).isEqualTo("1.3.0");
+		assertThat(continuum.path("metatypeCount").asInt()).isEqualTo(15);
+		assertThat(continuum.path("propertyDefinitionCount").asInt()).isEqualTo(15);
 		assertThat(continuum.path("metatypeNames").valueStream().map(JsonNode::asString))
 			.contains("Architecture Building Block", "Solution Building Block", "Refines", "Implements", "Instance Of",
-					"Conforms To", "Architecture Pattern", "Reference Architecture", "Composed Of", "Related To");
+					"Conforms To", "Architecture Pattern", "Reference Architecture", "Composed Of", "Related To",
+					"TRM Category", "Preferred Standard", "Accepted Alternative", "Deprecated Option", "Classified In");
 		assertThat(continuum.path("imported").asBoolean()).isFalse();
 	}
 
@@ -142,13 +144,13 @@ class ContinuumStarterPackageTests {
 
 	@Test
 	@Order(3)
-	void theImportAloneCreatesTenImportedMetatypesNoEntityAndFillsNineteenParts() {
+	void theImportAloneCreatesFifteenImportedMetatypesNoEntityAndFillsTwentySixParts() {
 		int entities = count("SELECT count(*) FROM entities");
 		JsonNode outcome = this.api.ok(this.api.post("/api/v1/metamodel/starter-packages/" + CONTINUUM + "/import",
 				null, this.admin));
-		assertThat(outcome.path("created").asInt()).isEqualTo(10);
+		assertThat(outcome.path("created").asInt()).isEqualTo(15);
 		assertThat(count("SELECT count(*) FROM metatypes WHERE scope = 'imported' AND source_package_id = '"
-				+ CONTINUUM + "'")).isEqualTo(10);
+				+ CONTINUUM + "'")).isEqualTo(15);
 		assertThat(count("SELECT count(*) FROM entities")).isEqualTo(entities);
 		assertThat(outcome.path("continuumModelFilled").valueStream().map(JsonNode::asString)).containsExactlyElementsOf(PARTS);
 		JsonNode model = this.api.ok(this.api.get(ContinuumFixture.MODEL, this.franz));
@@ -173,7 +175,7 @@ class ContinuumStarterPackageTests {
 		JsonNode audit = auditDetails();
 		assertThat(audit.path("cause").asString()).isEqualTo("package-import");
 		assertThat(audit.path("packageId").asString()).isEqualTo(CONTINUUM);
-		assertThat(audit.path("parts").size()).isEqualTo(19);
+		assertThat(audit.path("parts").size()).isEqualTo(26);
 		assertThat(count("SELECT count(*) FROM viewpoints WHERE name = 'Enterprise Continuum'")).isOne();
 	}
 
@@ -197,7 +199,7 @@ class ContinuumStarterPackageTests {
 		for (String id : List.of("oea-starter-togaf-classic", "oea-starter-bpmn", "oea-starter-organization")) {
 			this.api.ok(this.api.post("/api/v1/metamodel/starter-packages/" + id + "/import", null, this.admin));
 		}
-		assertThat(count("SELECT count(*) FROM metatypes WHERE source_package_id = '" + CONTINUUM + "'")).isEqualTo(10);
+		assertThat(count("SELECT count(*) FROM metatypes WHERE source_package_id = '" + CONTINUUM + "'")).isEqualTo(15);
 		assertThat(count("SELECT count(*) FROM metatypes WHERE source_package_id = 'oea-starter-togaf-classic'"))
 			.isEqualTo(10);
 	}
@@ -212,7 +214,10 @@ class ContinuumStarterPackageTests {
 				governance_status_property_id = NULL, prohibited_status_value_id = NULL, pattern_metatype_id = NULL,
 				reference_architecture_metatype_id = NULL, composed_of_metatype_id = NULL,
 				related_to_metatype_id = NULL, problem_property_id = NULL,
-				architecture_governance_status_property_id = NULL, approved_status_value_id = NULL""");
+				architecture_governance_status_property_id = NULL, approved_status_value_id = NULL,
+				trm_category_metatype_id = NULL, classified_in_metatype_id = NULL, preferred_standard_metatype_id = NULL,
+				accepted_alternative_metatype_id = NULL, deprecated_option_metatype_id = NULL,
+				evaluation_criteria_property_id = NULL, last_reviewed_property_id = NULL""");
 		String own = this.jdbc.queryForObject("""
 				INSERT INTO property_definitions (name, sql_column_name, data_type) VALUES ('Level', 'org_level', 'enum')
 				RETURNING id::text""", String.class);
@@ -222,7 +227,8 @@ class ContinuumStarterPackageTests {
 		assertThat(outcome.path("continuumModelFilled").valueStream().map(JsonNode::asString))
 			.containsExactly("abb", "sbb", "refines", "implements", "instanceOf", "conformsTo", "industry",
 					"governanceStatus", "prohibitedStatus", "pattern", "referenceArchitecture", "composedOf",
-					"relatedTo", "problem", "architectureGovernanceStatus", "approvedStatus");
+					"relatedTo", "problem", "architectureGovernanceStatus", "approvedStatus", "trmCategory", "classifiedIn",
+					"preferredStandard", "acceptedAlternative", "deprecatedOption", "evaluationCriteria", "lastReviewed");
 		JsonNode model = this.api.ok(this.api.get(ContinuumFixture.MODEL, this.franz));
 		assertThat(model.path("continuumLevel").path("propertyName").asString()).isEqualTo("Level");
 		assertThat(model.path("industryLevel").path("enumValueId").isNull()).isTrue();
@@ -240,7 +246,9 @@ class ContinuumStarterPackageTests {
 			"prohibitedStatus, own value of another property", "pattern, other element",
 			"referenceArchitecture, own connection", "composedOf, other element", "relatedTo, own element",
 			"problem, own enum property", "architectureGovernanceStatus, own string property",
-			"approvedStatus, own value of another property" })
+			"approvedStatus, own value of another property", "trmCategory, other element", "classifiedIn, own element",
+			"preferredStandard, other connection", "acceptedAlternative, own element", "deprecatedOption, other element",
+			"evaluationCriteria, own enum property", "lastReviewed, own string property" })
 	@Order(7)
 	void aPackageNamingAnElementOutsideItselfOrOfTheWrongKindIsRejected(String part, String what) {
 		int metatypes = count("SELECT count(*) FROM metatypes");
@@ -313,7 +321,20 @@ class ContinuumStarterPackageTests {
 			"Composed Of, Architecture Pattern, Architecture Building Block, 422, SOURCE_NOT_ALLOWED",
 			"Related To, Architecture Pattern, Architecture Pattern, 200, -",
 			"Related To, Architecture Building Block, Architecture Pattern, 422, SOURCE_NOT_ALLOWED",
-			"Related To, Architecture Pattern, Architecture Building Block, 422, TARGET_NOT_ALLOWED" })
+			"Related To, Architecture Pattern, Architecture Building Block, 422, TARGET_NOT_ALLOWED",
+			"Preferred Standard, TRM Category, Solution Building Block, 200, -",
+			"Preferred Standard, Application Component, Solution Building Block, 422, SOURCE_NOT_ALLOWED",
+			"Preferred Standard, TRM Category, Architecture Building Block, 422, TARGET_NOT_ALLOWED",
+			"Accepted Alternative, TRM Category, Solution Building Block, 200, -",
+			"Accepted Alternative, Application Component, Solution Building Block, 422, SOURCE_NOT_ALLOWED",
+			"Accepted Alternative, TRM Category, Architecture Building Block, 422, TARGET_NOT_ALLOWED",
+			"Deprecated Option, TRM Category, Solution Building Block, 200, -",
+			"Deprecated Option, Application Component, Solution Building Block, 422, SOURCE_NOT_ALLOWED",
+			"Deprecated Option, TRM Category, Architecture Building Block, 422, TARGET_NOT_ALLOWED",
+			"Classified In, Application Component, TRM Category, 200, -",
+			"Classified In, Architecture Building Block, TRM Category, 200, -",
+			"Classified In, Application Component, Architecture Building Block, 422, TARGET_NOT_ALLOWED",
+			"Classified In, Application Component, Solution Building Block, 422, TARGET_NOT_ALLOWED" })
 	@Order(8)
 	void theConnectionTypesAllowTheirEndpointsOnly(String connection, String source, String target, int status,
 			String code) {
@@ -343,11 +364,14 @@ class ContinuumStarterPackageTests {
 	@ParameterizedTest
 	@CsvSource({ "Industry, abb, 100", "Specifications, abb, 10000", "Vendor, sbb, 255", "Product Version, sbb, 100",
 			"Evaluation Notes, sbb, 3000", "Pattern Problem, pattern, 3000", "Pattern Solution, pattern, 5000",
-			"Pattern Context, pattern, 2000", "Pattern Consequences, pattern, 2000" })
+			"Pattern Context, pattern, 2000", "Pattern Consequences, pattern, 2000", "Evaluation Criteria, trm, 2000" })
 	@Order(10)
 	void theTextPropertiesTakeTheirLimitAndRefuseOneMoreCharacter(String property, String kind, int limit) {
 		for (int length : new int[] { limit, limit + 1 }) {
 			ObjectNode item = "abb".equals(kind) ? this.fixture.abbItem("Limit " + Api.id(), "organization", null)
+					: "trm".equals(kind) ? Api.object().put("name", "Limit " + Api.id()).put("metatypeId",
+							this.fixture.metatype("TRM Category")).<ObjectNode>set("properties",
+									JsonMapper.shared().createArrayNode())
 					: "pattern".equals(kind) ? this.fixture.patternItem("Limit " + Api.id(),
 							"Pattern Problem".equals(property) ? null : "problem", null)
 							: this.fixture.sbbItem("Limit " + Api.id(), "approved");

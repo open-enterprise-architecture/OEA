@@ -2,14 +2,15 @@
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
-// The two views of the Enterprise Continuum: "Library" (SCR-034) and "Conformance analysis" (SCR-036; design D9 of
-// us-118-abb-coverage). The pages show them to holders of entity:read.
+// The three views of the Enterprise Continuum: "Library" (SCR-034), "Conformance analysis" (SCR-036; design D9 of
+// us-118-abb-coverage) and "Technical Reference Model" (SCR-033; design D7 of us-115-trm-categories). The pages show them to holders of entity:read.
 const { t } = useI18n()
 const route = useRoute()
 
 const TABS = [
   { to: '/continuum', name: 'continuum', label: 'continuum.tabs.library' },
   { to: '/continuum/analysis', name: 'continuum-analysis', label: 'continuum.tabs.analysis' },
+  { to: '/continuum/trm', name: 'continuum-trm', label: 'continuum.tabs.trm' },
 ] as const
 </script>
 

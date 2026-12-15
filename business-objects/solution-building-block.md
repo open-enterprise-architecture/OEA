@@ -67,7 +67,7 @@ The `ArchitectureEntity` "acme-keycloak-prod" is an instance of the SBB "Keycloa
 |---|---|---|---|---|
 | implements | [architecture-building-block](./architecture-building-block.md) | n:m | yes | ABBs whose requirements this SBB satisfies |
 | instantiatedAs | [entity](./entity.md) | 1:n | yes | Concrete instances in the repository that reference this SBB (`entity.instanceOfSBBId`) |
-| trmCategories | [trm-category](./trm-category.md) | n:m | yes | TRM categories under which this SBB falls |
+| trmCategories | [trm-category](./trm-category.md) | n:m | yes | TRM categories under which this SBB falls: the category assigns the SBB as preferred standard, accepted alternative or deprecated option by a connection (at most once per category, us-115-trm-categories) |
 
 ## Business Rules
 

@@ -54,6 +54,7 @@ export const Default: Story = {
     await waitFor(() => expect(canvas.getByTestId('drift-prohibited-count')).toHaveTextContent('3'))
     await expect(canvas.getByTestId('drift-deprecated-count')).toHaveTextContent('2')
     await expect(canvas.getByRole('link', { name: 'Library' })).toHaveAttribute('href', '/continuum')
+    await expect(canvas.getByRole('link', { name: 'Technical Reference Model' })).toHaveAttribute('href', '/continuum/trm')
   },
 }
 

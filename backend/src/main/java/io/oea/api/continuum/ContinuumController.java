@@ -22,9 +22,18 @@ import io.oea.api.generated.model.ContinuumLevelValue;
 import io.oea.api.generated.model.MetatypeSummary;
 import io.oea.app.continuum.ContinuumAnalysis;
 import io.oea.app.continuum.ContinuumLibrary;
+import io.oea.app.continuum.TrmCategories;
+import io.oea.api.IfMatch;
+import io.oea.api.generated.model.TrmCategory;
+import io.oea.api.generated.model.TrmCategoryCreate;
+import io.oea.api.generated.model.TrmCategoryNode;
+import io.oea.api.generated.model.TrmCategoryTree;
+import io.oea.api.generated.model.TrmCategoryUpdate;
+import io.oea.api.generated.model.TrmSbbRef;
 import io.oea.app.entity.EntityInput;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.audit.AuditEvent;
+import io.oea.config.security.ConditionsEnforcedByHandler;
 import io.oea.config.security.OeaAuthentication;
 import java.math.BigDecimal;
 import java.util.List;
@@ -48,9 +57,12 @@ public class ContinuumController implements EnterpriseContinuumApi {
 
 	private final ContinuumAnalysis analysis;
 
-	public ContinuumController(ContinuumLibrary library, ContinuumAnalysis analysis) {
+	private final TrmCategories trm;
+
+	public ContinuumController(ContinuumLibrary library, ContinuumAnalysis analysis, TrmCategories trm) {
 		this.library = library;
 		this.analysis = analysis;
+		this.trm = trm;
 	}
 
 	/** Every interface declares this default; no example responses are rendered. */
@@ -82,6 +94,74 @@ public class ContinuumController implements EnterpriseContinuumApi {
 						AuditEvent.Agent.NONE));
 		return ResponseEntity.status(HttpStatus.CREATED)
 			.body(new ContinuumBuildingBlockCreated(created.entityId(), created.version(), created.connectionIds()));
+	}
+
+	@Override
+	public ResponseEntity<TrmCategoryTree> listTrmCategories(Integer staleMonths) {
+		TrmCategories.Tree tree = this.trm.list(principal(),
+				(staleMonths != null) ? staleMonths : TrmCategories.DEFAULT_STALE_MONTHS);
+		return ResponseEntity.ok(new TrmCategoryTree(tree.items().stream().map(ContinuumController::trmNode).toList(),
+				tree.truncated(), parts(tree.missingParts())));
+	}
+
+	@Override
+	public ResponseEntity<TrmCategory> getTrmCategory(Integer id) {
+		return trmCategory(HttpStatus.OK, this.trm.get(principal(), id));
+	}
+
+	@Override
+	public ResponseEntity<TrmCategory> createTrmCategory(TrmCategoryCreate request) {
+		return trmCategory(HttpStatus.CREATED, this.trm.create(principal(), new TrmCategories.Create(request.getName(),
+				request.getDescription(), request.getParentEntityId(), request.getEvaluationCriteria())));
+	}
+
+	@Override
+	@ConditionsEnforcedByHandler(value = "TrmCategories.update: a removed assignment needs entity:delete, a created or "
+			+ "removed connection of a scoping type needs visibility-scope:assign; both after the existence of the "
+			+ "category and before the version check and every 422",
+			probeRole = "integration-writer", probePath = "/api/v1/continuum/trm/2000000010",
+			probeBody = """
+					{"name": "Probe category", "description": "", "evaluationCriteria": "", "preferredStandardId": 2000000004,
+					 "acceptedAlternativeIds": [], "deprecatedOptionIds": []}""")
+	public ResponseEntity<TrmCategory> updateTrmCategory(Integer id, String ifMatch, TrmCategoryUpdate request) {
+		requireDistinct(request.getAcceptedAlternativeIds());
+		requireDistinct(request.getDeprecatedOptionIds());
+		return trmCategory(HttpStatus.OK, this.trm.update(principal(), id, IfMatch.expectedVersion(ifMatch),
+				new TrmCategories.Update(request.getName(), request.getDescription(), request.getEvaluationCriteria(),
+						request.getPreferredStandardId(), request.getAcceptedAlternativeIds(),
+						request.getDeprecatedOptionIds())));
+	}
+
+	/** The contract lists each ID at most once; a duplicate is a 400 of the request validation. */
+	private static void requireDistinct(java.util.Collection<Integer> ids) {
+		if (ids != null && new java.util.HashSet<>(ids).size() != ids.size()) {
+			throw new jakarta.validation.ConstraintViolationException("an ID twice in a list", java.util.Set.of());
+		}
+	}
+
+	private static TrmCategoryNode trmNode(TrmCategories.Node node) {
+		return new TrmCategoryNode(node.entityId(), node.name(), node.parentEntityId(), node.level(),
+				io.oea.api.EntityViewMapper.sourcePackage(node.sourcePackage()), trmRef(node.preferredStandard()),
+				node.acceptedAlternativeCount(), node.deprecatedOptionCount(), node.classifiedEntityCount(),
+				node.lastReviewed(), node.lastReviewedRestricted(), node.stale());
+	}
+
+	private static TrmSbbRef trmRef(TrmCategories.SbbRef ref) {
+		return (ref != null) ? new TrmSbbRef(ref.entityId(), ref.name(), ref.governanceStatus(),
+				ref.governanceStatusRestricted(), ref.imported()) : null;
+	}
+
+	private static ResponseEntity<TrmCategory> trmCategory(HttpStatus status, TrmCategories.Category category) {
+		TrmCategories.Node node = category.node();
+		TrmCategory body = new TrmCategory(node.entityId(), node.name(), node.parentEntityId(), node.level(),
+				io.oea.api.EntityViewMapper.sourcePackage(node.sourcePackage()), trmRef(node.preferredStandard()),
+				node.acceptedAlternativeCount(), node.deprecatedOptionCount(), node.classifiedEntityCount(),
+				node.lastReviewed(), node.lastReviewedRestricted(), node.stale(), category.description(),
+				category.evaluationCriteria(), category.evaluationCriteriaRestricted(),
+				category.acceptedAlternatives().stream().map(ContinuumController::trmRef).toList(),
+				category.deprecatedOptions().stream().map(ContinuumController::trmRef).toList(), category.version(),
+				parts(category.missingParts()));
+		return ResponseEntity.status(status).eTag("\"" + category.version() + "\"").body(body);
 	}
 
 	@Override

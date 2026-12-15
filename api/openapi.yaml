@@ -857,7 +857,7 @@ components:
 
     CatalogRow:
       type: object
-      required: [entityId, values, openIssues, prohibitedProductInUse]
+      required: [entityId, values, openIssues, prohibitedProductInUse, trmDeviation]
       properties:
         entityId: { type: integer }
         openIssues: { type: boolean, description: "The entity has an open issue of a solution and is blocked (US-153 AC5)" }
@@ -870,6 +870,15 @@ components:
             us-108-sbb-governance-protection, US-108 AC2). `false` for a join result row, for a
             connection and while a part of the continuum model is unset. Computed when the page is read;
             it never blocks a write.
+        trmDeviation:
+          type: boolean
+          description: |
+            The entity deviates from the TRM standard (change us-115-trm-categories, US-116 AC1): it
+            is an instance of an active SBB that is neither the preferred standard nor an accepted
+            alternative of a category it is classified in, and the category has at least one of
+            them (`EntityDetails.trmDeviation`). `false` for a join result row, for a connection
+            and while a part of the continuum model is unset. Computed when the page is read; it
+            never blocks a write.
         values:
           type: object
           description: Text form of the value per column key; `null` if the entity has no value
@@ -3491,7 +3500,7 @@ components:
         direction, and the number of diagrams that show it. `source` and `target` are set for a
         connection only. `deletedAt` is set for a deleted entity, which only holders of
         `entity:restore` read.
-      required: [id, name, description, metatype, connection, version, changedAt, properties, missingMandatory, deleted, deletedAt, source, target, connectionCounts, diagramCount, sourcePackage, prohibitedProducts, prohibitedProductCount, withoutAbbReference, withoutComposition]
+      required: [id, name, description, metatype, connection, version, changedAt, properties, missingMandatory, deleted, deletedAt, source, target, connectionCounts, diagramCount, sourcePackage, prohibitedProducts, prohibitedProductCount, withoutAbbReference, withoutComposition, trmDeviation]
       properties:
         id:          { type: integer, minimum: 1 }
         name:        { type: string }
@@ -3556,6 +3565,36 @@ components:
             architecture without ABBs and patterns is an empty blueprint"; change
             us-109-patterns-reference-architectures); false while the reference architecture or
             composed-of part is unset and in the portal view (SCR-051). Never blocks a write.
+        trmDeviation:
+          oneOf:
+            - $ref: '#/components/schemas/TrmDeviation'
+            - type: 'null'
+          description: |
+            The TRM categories in which the entity deviates from the standard (change
+            us-115-trm-categories, US-116 AC1); null when it deviates in none, for a connection, a
+            deleted entity and while a part of the continuum model is unset. Never blocks a write.
+
+    TrmDeviation:
+      type: object
+      required: [categories, categoryCount]
+      description: |
+        The TRM categories in which an active entity deviates from the standard. The entity is
+        classified in the category (an active "Classified In" connection), the category has at
+        least one active preferred standard or accepted alternative, and the entity is the source of
+        an active instance-of connection to an active SBB that is neither of them; a deprecated
+        option of the category deviates like an SBB not listed. A category without a preferred
+        standard and accepted alternatives defines no standard. No property value is used, so the
+        deviation is the same for every reader.
+      properties:
+        categories:
+          type: array
+          maxItems: 20
+          description: The categories by name ignoring case, then ID, at most 20
+          items: { $ref: '#/components/schemas/EntityEnd' }
+        categoryCount:
+          type: integer
+          minimum: 1
+          description: The number of categories, also beyond the 20 listed
 
     EntitySourcePackage:
       type: object
@@ -3750,9 +3789,14 @@ components:
         architecture governance status of ABBs and reference architectures
         (`architectureGovernanceStatus`) and its approved value (`approvedStatus`). Change
         us-118-abb-coverage adds the deprecated value of the SBB governance status
-        (`deprecatedStatus`), which the standards drift of SCR-036 needs. Each part may be unset;
-        nineteen parts in all.
-      required: [abb, sbb, refines, implements, instanceOf, conformsTo, continuumLevel, industryLevel, industry, governanceStatus, prohibitedStatus, pattern, referenceArchitecture, composedOf, relatedTo, problem, architectureGovernanceStatus, approvedStatus, deprecatedStatus, version]
+        (`deprecatedStatus`), which the standards drift of SCR-036 needs. Change
+        us-115-trm-categories adds the element metatype of the TRM category (`trmCategory`), the
+        connection metatypes classified-in, preferred standard, accepted alternative and
+        deprecated option (`classifiedIn`, `preferredStandard`, `acceptedAlternative`,
+        `deprecatedOption`), the property of the evaluation criteria (`evaluationCriteria`) and
+        the date property of the last review (`lastReviewed`). Each part may be unset; twenty-six
+        parts in all.
+      required: [abb, sbb, refines, implements, instanceOf, conformsTo, continuumLevel, industryLevel, industry, governanceStatus, prohibitedStatus, pattern, referenceArchitecture, composedOf, relatedTo, problem, architectureGovernanceStatus, approvedStatus, deprecatedStatus, trmCategory, classifiedIn, preferredStandard, acceptedAlternative, deprecatedOption, evaluationCriteria, lastReviewed, version]
       properties:
         abb:              { $ref: '#/components/schemas/ContinuumModelMetatypePart' }
         sbb:              { $ref: '#/components/schemas/ContinuumModelMetatypePart' }
@@ -3773,15 +3817,24 @@ components:
         architectureGovernanceStatus: { $ref: '#/components/schemas/ContinuumModelPropertyPart' }
         approvedStatus:   { $ref: '#/components/schemas/ContinuumModelValuePart' }
         deprecatedStatus: { $ref: '#/components/schemas/ContinuumModelValuePart' }
+        trmCategory:      { $ref: '#/components/schemas/ContinuumModelMetatypePart' }
+        classifiedIn:     { $ref: '#/components/schemas/ContinuumModelMetatypePart' }
+        preferredStandard: { $ref: '#/components/schemas/ContinuumModelMetatypePart' }
+        acceptedAlternative: { $ref: '#/components/schemas/ContinuumModelMetatypePart' }
+        deprecatedOption: { $ref: '#/components/schemas/ContinuumModelMetatypePart' }
+        evaluationCriteria: { $ref: '#/components/schemas/ContinuumModelPropertyPart' }
+        lastReviewed:     { $ref: '#/components/schemas/ContinuumModelPropertyPart' }
         version:          { type: integer, minimum: 1, readOnly: true }
 
     ContinuumModelWrite:
       type: object
       description: |
-        The whole setting of the nineteen parts; a part that is null or missing is unset. The
+        The whole setting of the twenty-six parts; a part that is null or missing is unset. The
         element metatypes `abb`, `sbb`, `pattern` and `referenceArchitecture` are four distinct
-        metatypes (422 naming the later part otherwise); `deprecatedStatus` differs from
-        `prohibitedStatus` (422 naming `deprecatedStatus`).
+        metatypes and `trmCategory` is none of them (422 naming the later part otherwise);
+        `deprecatedStatus` differs from `prohibitedStatus` (422 naming `deprecatedStatus`);
+        `preferredStandard`, `acceptedAlternative` and `deprecatedOption` are three distinct
+        connection metatypes (422 naming the later part).
       additionalProperties: false
       properties:
         abb:              { type: [string, 'null'], format: uuid, description: "An element metatype, not the one of `sbb`, `pattern` or `referenceArchitecture`" }
@@ -3803,6 +3856,138 @@ components:
         architectureGovernanceStatus: { type: [string, 'null'], format: uuid, description: "An enum property definition (the governance status of ABBs and reference architectures)" }
         approvedStatus:   { type: [string, 'null'], format: uuid, description: "An enum value of the architecture governance status; needs `architectureGovernanceStatus`; decides which reference architectures can be blueprints" }
         deprecatedStatus: { type: [string, 'null'], format: uuid, description: "An enum value of the SBB governance status, other than `prohibitedStatus`; needs `governanceStatus`; the standards drift lists the entities that use SBBs with this value" }
+        trmCategory:      { type: [string, 'null'], format: uuid, description: "An element metatype (the TRM category), distinct from `abb`, `sbb`, `pattern` and `referenceArchitecture`" }
+        classifiedIn:     { type: [string, 'null'], format: uuid, description: "A connection metatype from any entity to a TRM category" }
+        preferredStandard: { type: [string, 'null'], format: uuid, description: "A connection metatype from a TRM category to an SBB, distinct from `acceptedAlternative` and `deprecatedOption`" }
+        acceptedAlternative: { type: [string, 'null'], format: uuid, description: "A connection metatype from a TRM category to an SBB, distinct from `preferredStandard` and `deprecatedOption`" }
+        deprecatedOption: { type: [string, 'null'], format: uuid, description: "A connection metatype from a TRM category to an SBB, distinct from `preferredStandard` and `acceptedAlternative`" }
+        evaluationCriteria: { type: [string, 'null'], format: uuid, description: "A property definition of the type string or text (the evaluation criteria of a TRM category)" }
+        lastReviewed:     { type: [string, 'null'], format: uuid, description: "A property definition of the type date (the last review of a TRM category)" }
+
+    TrmSbbRef:
+      type: object
+      required: [entityId, name, governanceStatus, governanceStatusRestricted, imported]
+      description: An SBB assigned to a TRM category
+      properties:
+        entityId: { type: integer }
+        name:     { type: string }
+        governanceStatus:
+          type: [string, 'null']
+          description: The SBB governance status; null without a value and while `governanceStatusRestricted`
+        governanceStatusRestricted: { type: boolean, description: The reader may not read the governance status without an override role }
+        imported:
+          type: boolean
+          description: The assignment connection is imported (carries an origin marking), so that it cannot be removed
+
+    TrmCategoryNode:
+      type: object
+      required: [entityId, name, parentEntityId, level, sourcePackage, preferredStandard, acceptedAlternativeCount, deprecatedOptionCount, classifiedEntityCount, lastReviewed, lastReviewedRestricted, stale]
+      description: One node of the TRM tree (SCR-033)
+      properties:
+        entityId: { type: integer }
+        name:     { type: string }
+        parentEntityId: { type: [integer, 'null'], description: The parent category; null on the top level }
+        level:
+          type: integer
+          minimum: 1
+          maximum: 5
+          description: 1 plus the number of ancestors
+        sourcePackage:
+          oneOf:
+            - $ref: '#/components/schemas/EntitySourcePackage'
+            - type: 'null'
+          description: The package an imported category came from; null for an own one
+        preferredStandard:
+          oneOf:
+            - $ref: '#/components/schemas/TrmSbbRef'
+            - type: 'null'
+        acceptedAlternativeCount: { type: integer, minimum: 0 }
+        deprecatedOptionCount: { type: integer, minimum: 0 }
+        classifiedEntityCount:
+          type: integer
+          minimum: 0
+          description: The active entities with an active "Classified In" connection to the category
+        lastReviewed:
+          type: [string, 'null']
+          format: date
+          description: The date of the last review; null without one and while `lastReviewedRestricted`
+        lastReviewedRestricted: { type: boolean }
+        stale:
+          type: boolean
+          description: The category was never reviewed or last on a day before today (UTC) minus `staleMonths` months; also while `lastReviewedRestricted`, because it is computed from the shown date so that it hints at nothing the reader may not read
+
+    TrmCategoryTree:
+      type: object
+      required: [items, truncated, missingParts]
+      properties:
+        items:
+          type: array
+          maxItems: 5000
+          description: The categories in tree order, parents before their children
+          items: { $ref: '#/components/schemas/TrmCategoryNode' }
+        truncated: { type: boolean, description: There are more than 5000 categories and the rest is left out }
+        missingParts:
+          type: array
+          maxItems: 26
+          description: The parts of the continuum model the tree needs that are unset
+          items: { $ref: '#/components/schemas/ContinuumModelPartName' }
+
+    TrmCategory:
+      description: A TRM category with its description and assignments (SCR-033)
+      allOf:
+        - $ref: '#/components/schemas/TrmCategoryNode'
+        - type: object
+          required: [description, evaluationCriteria, evaluationCriteriaRestricted, acceptedAlternatives, deprecatedOptions, version, missingParts]
+          properties:
+            description: { type: string }
+            evaluationCriteria:
+              type: [string, 'null']
+              description: The evaluation criteria; null without a value and while `evaluationCriteriaRestricted`
+            evaluationCriteriaRestricted: { type: boolean }
+            acceptedAlternatives:
+              type: array
+              maxItems: 100
+              items: { $ref: '#/components/schemas/TrmSbbRef' }
+            deprecatedOptions:
+              type: array
+              maxItems: 100
+              items: { $ref: '#/components/schemas/TrmSbbRef' }
+            version: { type: integer, minimum: 1, description: "The entity version, also the `ETag`" }
+            missingParts:
+              type: array
+              maxItems: 26
+              items: { $ref: '#/components/schemas/ContinuumModelPartName' }
+
+    TrmCategoryCreate:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name:        { type: string, minLength: 1, maxLength: 255 }
+        description: { type: string, maxLength: 2000 }
+        parentEntityId: { type: [integer, 'null'], minimum: 1, description: The parent category; none or null for the top level }
+        evaluationCriteria: { type: string, maxLength: 2000 }
+
+    TrmCategoryUpdate:
+      type: object
+      required: [name, description, evaluationCriteria, preferredStandardId, acceptedAlternativeIds, deprecatedOptionIds]
+      additionalProperties: false
+      description: The whole content of the form; an empty text or list removes the value
+      properties:
+        name:        { type: string, minLength: 1, maxLength: 255 }
+        description: { type: string, maxLength: 2000 }
+        evaluationCriteria: { type: string, maxLength: 2000 }
+        preferredStandardId: { type: [integer, 'null'], minimum: 1, description: "An active SBB, or null for none" }
+        acceptedAlternativeIds:
+          type: array
+          maxItems: 100
+          description: Active SBBs, each at most once; an ID twice in the list → 400 (checked by the handler, so that the generated model keeps the order)
+          items: { type: integer, minimum: 1 }
+        deprecatedOptionIds:
+          type: array
+          maxItems: 100
+          description: Active SBBs, each at most once; an ID twice in the list → 400 (checked by the handler, so that the generated model keeps the order)
+          items: { type: integer, minimum: 1 }
 
     ContinuumBuildingBlockRef:
       type: object
@@ -3961,7 +4146,7 @@ components:
 
     ContinuumModelPartName:
       type: string
-      enum: [abb, sbb, refines, implements, instanceOf, conformsTo, continuumLevel, industryLevel, industry, governanceStatus, prohibitedStatus, pattern, referenceArchitecture, composedOf, relatedTo, problem, architectureGovernanceStatus, approvedStatus, deprecatedStatus]
+      enum: [abb, sbb, refines, implements, instanceOf, conformsTo, continuumLevel, industryLevel, industry, governanceStatus, prohibitedStatus, pattern, referenceArchitecture, composedOf, relatedTo, problem, architectureGovernanceStatus, approvedStatus, deprecatedStatus, trmCategory, classifiedIn, preferredStandard, acceptedAlternative, deprecatedOption, evaluationCriteria, lastReviewed]
 
     ContinuumCoverageRow:
       type: object
@@ -5002,8 +5187,8 @@ components:
         entityId: { type: integer }
         reason:
           type: string
-          enum: [endpoint-deleted, parent-changed, refinement-cycle]
-          description: "The other endpoint is still deleted (`endpoint-deleted`), the child of an automatic composition connection has another parent (`parent-changed`), or the connection of the refines type of the continuum model would close a cycle (`refinement-cycle`)"
+          enum: [endpoint-deleted, parent-changed, refinement-cycle, trm-preferred-not-unique, trm-sbb-not-exclusive]
+          description: "The other endpoint is still deleted (`endpoint-deleted`), the child of an automatic composition connection has another parent (`parent-changed`), the connection of the refines type of the continuum model would close a cycle (`refinement-cycle`), or the connection would give a TRM category a second preferred standard (`trm-preferred-not-unique`) or the same SBB twice (`trm-sbb-not-exclusive`)"
 
     ConnectionDetail:
       type: object
@@ -5223,8 +5408,11 @@ components:
             (element metatypes), `composedOf` and `relatedTo` (connection metatypes), `problem`
             (a string or text property), `architectureGovernanceStatus` (an enum property) and
             `approvedStatus` (an enum value of the architecture governance status), and change
-            us-118-abb-coverage `deprecatedStatus` (an enum value of the governance status),
-            nineteen parts in all. The import fills only
+            us-118-abb-coverage `deprecatedStatus` (an enum value of the governance status), and
+            change us-115-trm-categories `trmCategory` (an element metatype), `classifiedIn`,
+            `preferredStandard`, `acceptedAlternative` and `deprecatedOption` (connection
+            metatypes), `evaluationCriteria` (a string or text property) and `lastReviewed` (a
+            date property), twenty-six parts in all. The import fills only
             the parts that are unset, audits them as `metamodel.continuum-model-updated` with `cause`
             `package-import` and lists them as `continuumModelFilled`; a value part is filled only
             when its property part names the property of the value after the import.
@@ -5249,6 +5437,13 @@ components:
             architectureGovernanceStatus: { type: string, format: uuid }
             approvedStatus:   { type: string, format: uuid }
             deprecatedStatus: { type: string, format: uuid }
+            trmCategory:      { type: string, format: uuid }
+            classifiedIn:     { type: string, format: uuid }
+            preferredStandard: { type: string, format: uuid }
+            acceptedAlternative: { type: string, format: uuid }
+            deprecatedOption: { type: string, format: uuid }
+            evaluationCriteria: { type: string, format: uuid }
+            lastReviewed:     { type: string, format: uuid }
         shapeAssignments:
           type: array
           description: Not supported yet; a package with shape assignments is rejected with `unsupported-package-content`
@@ -7607,34 +7802,6 @@ components:
           enum: [invalid_request, invalid_client, invalid_grant, unauthorized_client, unsupported_grant_type]
         error_description: { type: string }
 
-    # ── Admin – TRM ───────────────────────────────────────────────────────────
-    TRMEntry:
-      type: object
-      required: [id, name, category, status]
-      properties:
-        id:          { type: string, format: uuid }
-        name:        { type: string }
-        category:    { type: string }
-        status:
-          type: string
-          enum: [approved, tolerated, prohibited, under-evaluation]
-        version:     { type: [string, 'null'] }
-        validUntil:  { type: [string, 'null'], format: date }
-        notes:       { type: [string, 'null'] }
-
-    TRMEntryWrite:
-      type: object
-      required: [name, category, status]
-      properties:
-        name:       { type: string }
-        category:   { type: string }
-        status:
-          type: string
-          enum: [approved, tolerated, prohibited, under-evaluation]
-        version:    { type: string }
-        validUntil: { type: string, format: date }
-        notes:      { type: string }
-
     # ── Admin – Conformance ────────────────────────────────────────────────────
     ConformanceViolation:
       type: object
@@ -7952,7 +8119,7 @@ components:
         continuumModelFilled:
           type: [array, 'null']
           description: The parts of the continuum model that a metamodel package import filled; null for other imports
-          items: { type: string, enum: [abb, sbb, refines, implements, instanceOf, conformsTo, continuumLevel, industryLevel, industry, governanceStatus, prohibitedStatus, pattern, referenceArchitecture, composedOf, relatedTo, problem, architectureGovernanceStatus, approvedStatus, deprecatedStatus] }
+          items: { type: string, enum: [abb, sbb, refines, implements, instanceOf, conformsTo, continuumLevel, industryLevel, industry, governanceStatus, prohibitedStatus, pattern, referenceArchitecture, composedOf, relatedTo, problem, architectureGovernanceStatus, approvedStatus, deprecatedStatus, trmCategory, classifiedIn, preferredStandard, acceptedAlternative, deprecatedOption, evaluationCriteria, lastReviewed] }
         layersUpdated:
           type: [integer, 'null']
           description: Architecture layers of the package a metamodel package import updated; null for other imports
@@ -10242,7 +10409,9 @@ paths:
 
         Each row carries `prohibitedProductInUse` (change us-108-sbb-governance-protection): the
         entity uses a prohibited product, under the rules of `EntityDetails.prohibitedProducts`;
-        a join result row carries no marker.
+        a join result row carries no marker. Each row also carries `trmDeviation` (change
+        us-115-trm-categories): the entity deviates from the TRM standard, under the rules of
+        `EntityDetails.trmDeviation`; `false` for a join result row and for a connection.
 
         Joins (US-048, US-050): every row carries `joinResults` per available join. A join's
         mode is `joinMode[{joinId}]`, else its `defaultJoinMode`, else the catalog's; the
@@ -11199,6 +11368,18 @@ paths:
         that no edge of the request or of the stored layout shows, `targetNewEntityKey` is 422
         `ASSIGNMENT_TARGET_INVALID`. `removedConnections` also takes such n-connections. The
         view carries the counts per edge (`nConnectionCount`, `nConnections`).
+
+        TRM rules (change us-115-trm-categories): the parent of a TRM category is a TRM category or
+        none and no other entity has a TRM category as parent (422 `TRM_PARENT_INVALID` naming
+        `parentEntityId`, `errors[].code`); a category that would end below level 5, as a subtree as
+        a whole, gives 422 `TRM_DEPTH_EXCEEDED` naming `parentEntityId`. The nesting of the diagram sets the parent, so that it follows both rules; nothing changes. While the
+        `trmCategory` part of the continuum model is unset no TRM rule applies.
+
+        TRM rules (change us-115-trm-categories): a category is the source of at most one active
+        preferred-standard connection (422 `TRM_PREFERRED_NOT_UNIQUE`) and an SBB the target of at
+        most one active connection of the preferred-standard, accepted-alternative and
+        deprecated-option types from the same category (422 `TRM_SBB_NOT_EXCLUSIVE`), checked
+        for every connection of these types; nothing changes.
       tags: [Diagrams]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write"], "conditions": [{"when": "a new connection of a type used as scopingConnectionType is written", "permissions": ["visibility-scope:assign"]}, {"when": "removedConnections is not empty", "permissions": ["entity:delete"]}]}
       parameters:
@@ -11953,7 +12134,8 @@ paths:
       description: |
         The data of one widget, for further pages of a table widget. `page` is 0-based as in
         `queryCatalog`; the page size is that of the widget. The rows of a table widget carry
-        `prohibitedProductInUse` as in `queryCatalog` (change us-108-sbb-governance-protection).
+        `prohibitedProductInUse` and `trmDeviation` as in `queryCatalog` (changes
+        us-108-sbb-governance-protection and us-115-trm-categories).
       tags: [Views – Editors]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
       parameters:
@@ -12033,7 +12215,9 @@ paths:
         an override role count, so the notice is not audited) and `withoutAbbReference` (an SBB
         without an active implements connection). `withoutComposition` (change
         us-109-patterns-reference-architectures) is the third notice: a reference architecture
-        without an active composed-of connection to an active ABB or pattern. They are computed
+        without an active composed-of connection to an active ABB or pattern. The fourth,
+        `trmDeviation` (change us-115-trm-categories), names the TRM categories in which the
+        entity deviates from the standard, at most 20 and their number. They are computed
         when read.
       tags: [Entity Details]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
@@ -13213,8 +13397,8 @@ paths:
       operationId: updateContinuumModel
       summary: Change the continuum model (SCR-030)
       description: |
-        Sets the nineteen parts (changes us-109-patterns-reference-architectures and
-        us-118-abb-coverage). Needs `If-Match`
+        Sets the twenty-six parts (changes us-109-patterns-reference-architectures,
+        us-118-abb-coverage and us-115-trm-categories). Needs `If-Match`
         with the version read (428 without, 412 when stale). `abb`, `sbb`, `pattern` and
         `referenceArchitecture` name four distinct existing element metatypes (a repeated one
         gives 422 naming the later part in this order), `refines`, `implements`, `instanceOf`,
@@ -13224,7 +13408,11 @@ paths:
         `industryLevel` an enum value of the continuum level, `prohibitedStatus` and `deprecatedStatus` two
         different enum values of the governance status and `approvedStatus` an enum value of the
         architecture governance status (422 `validation-failed` with `invalidFields` naming the part otherwise; a value
-        part needs its property part). A
+        part needs its property part). `trmCategory` is an element metatype other than the four
+        of the building blocks, `classifiedIn`, `preferredStandard`, `acceptedAlternative` and
+        `deprecatedOption` are connection metatypes of which the last three are distinct (422
+        naming the later part), `evaluationCriteria` a string or text property definition and
+        `lastReviewed` a date property definition. A
         change raises the version and audits `metamodel.continuum-model-updated` with the changed
         parts; a write that changes nothing keeps the version and audits nothing. In
         `import-only` the answer is 403 `metamodel-locked`.
@@ -15676,112 +15864,199 @@ paths:
         '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
-  /admin/trm:
+  /continuum/trm:
     get:
-      operationId: listTRMEntries
-      summary: Technology Reference Model (SCR-033)
-      description: 'Lists the entries of the Technology Reference Model. Not implemented yet. Requires entity:read.'
+      operationId: listTrmCategories
+      summary: The technical reference model as a tree (SCR-033)
+      description: |
+        The active TRM categories (entities of the `trmCategory` metatype of the continuum model
+        and its subtypes) as a flat list in tree order: depth first, siblings by name ignoring case
+        and then ID, at most 5000 with `truncated` (change us-115-trm-categories, US-115, US-117
+        AC2). Per category its parent, its level (1 plus the number of its ancestors), its origin
+        marking `sourcePackage` (null for an own one), the preferred standard, the numbers of
+        accepted alternatives, deprecated options and active entities classified in it, the date
+        of the last review and `stale`: the review is missing or lies before today (UTC) minus
+        `staleMonths` months (1 to 120, default 12; 400 otherwise). A value the reader may not
+        read without an override role (the last review, the governance status of an SBB) is null
+        and marked restricted; no override read is used and nothing is audited. While the
+        `trmCategory` part of the continuum model is unset the answer is 200 with no items and
+        `missingParts` naming it; an unset assignment, classification or property part leaves its
+        field null or 0 and is named in `missingParts`. Read only. Requires `entity:read`. Not part
+        of the web portal.
       tags: [Enterprise Continuum]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
-      x-oea-status: planned
       parameters:
-        - name: status
+        - name: staleMonths
           in: query
-          schema: { type: string, enum: [approved, tolerated, prohibited, under-evaluation] }
-        - name: category
-          in: query
-          schema: { type: string }
-        - $ref: '#/components/parameters/PageParam'
-        - $ref: '#/components/parameters/PageSizeParam'
+          description: A category is stale when it was last reviewed more than this many months ago
+          schema: { type: integer, minimum: 1, maximum: 120, default: 12 }
       responses:
         '200':
-          description: TRM entries
+          description: The categories in tree order
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  items:
-                    type: array
-                    items: { $ref: '#/components/schemas/TRMEntry' }
-                  page: { $ref: '#/components/schemas/PageMeta' }
+              schema: { $ref: '#/components/schemas/TrmCategoryTree' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
     post:
-      operationId: createTRMEntry
-      summary: Create TRM entry (SCR-033)
-      description: 'Creates an entry of the Technology Reference Model. Not implemented yet. Requires entity:write.'
+      operationId: createTrmCategory
+      summary: Create a TRM category (SCR-033)
+      description: |
+        Creates a TRM category, at the top level or under `parentEntityId`, with "Last Reviewed" set
+        to today (UTC) (change us-115-trm-categories, US-115 AC1, US-117 AC1), with the checks, rules
+        and audit of the batch: name 1 to 255 characters and not blank, description and evaluation
+        criteria at most 2000. The parent is checked as for `setEntityParent` (an element entity
+        that is not deleted, a TRM category, at most 5 levels): 422 naming `parentEntityId`, with
+        the code `TRM_PARENT_INVALID` or `TRM_DEPTH_EXCEEDED` for the TRM rules. The entity is
+        audited as `entity.created`, once, with the parent in its first version. A value of a
+        `role-restricted` property (the evaluation criteria, the last review) needs one of its
+        write roles, otherwise 403 (REQ-126). While the `trmCategory` or `lastReviewed` part of the
+        continuum model, or the `evaluationCriteria` part for a non-empty value, is unset the answer
+        is 422 with the code `CONTINUUM_MODEL_INCOMPLETE` naming the part. Nothing is stored on a
+        failure. Requires `entity:write`.
       tags: [Enterprise Continuum]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
-      x-oea-status: planned
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/TRMEntryWrite' }
+            schema: { $ref: '#/components/schemas/TrmCategoryCreate' }
       responses:
         '201':
           description: Created
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/TRMEntry' }
+              schema: { $ref: '#/components/schemas/TrmCategory' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
-        '422': { $ref: '#/components/responses/ValidationFailed' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
-
-  /admin/trm/{id}:
-    put:
-      operationId: updateTRMEntry
-      summary: Update TRM entry (SCR-033)
-      description: 'Updates one entry of the Technology Reference Model. Not implemented yet. Requires entity:write.'
-      tags: [Enterprise Continuum]
-      x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
-      x-oea-status: planned
-      parameters:
-        - $ref: '#/components/parameters/UuidIdParam'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/TRMEntryWrite' }
-      responses:
-        '200':
-          description: Updated
-          content:
-            application/json:
-              schema: { $ref: '#/components/schemas/TRMEntry' }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404':
-          description: Not found
+        '422':
+          description: |
+            A check failed (`errors[].field`, `errors[].code`: `TRM_PARENT_INVALID`,
+            `TRM_DEPTH_EXCEEDED`, `CONTINUUM_MODEL_INCOMPLETE`); nothing was stored
           content:
             application/problem+json:
-              schema: { $ref: '#/components/schemas/Problem' }
-        '413': { $ref: '#/components/responses/PayloadTooLarge' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
-    delete:
-      operationId: deleteTRMEntry
-      summary: Delete TRM entry (SCR-033)
-      description: 'Deletes one entry of the Technology Reference Model. Not implemented yet. Requires entity:write.'
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+                        items: { $ref: '#/components/schemas/ValidationError' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /continuum/trm/{id}:
+    get:
+      operationId: getTrmCategory
+      summary: One TRM category with its assignments (SCR-033)
+      description: |
+        The node fields of `listTrmCategories` (with the default `staleMonths` of 12) plus the
+        description, the evaluation criteria, the accepted alternatives and the deprecated
+        options, each list by name then ID, at most 100 with its number (change
+        us-115-trm-categories, US-116). Each SBB carries its governance status, null and marked
+        restricted when the reader may not read it without an override role, and whether the
+        connection is imported. The entity version is the `ETag`. Answers 404 for an unknown,
+        deleted or non-category entity and while the `trmCategory` part is unset. Nothing is
+        audited. Requires `entity:read`.
       tags: [Enterprise Continuum]
-      x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
-      x-oea-status: planned
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
       parameters:
-        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
       responses:
-        '204':
-          description: Deleted
+        '200':
+          description: The category
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TrmCategory' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    put:
+      operationId: updateTrmCategory
+      summary: Edit a TRM category and its assignments (SCR-033)
+      description: |
+        Writes the name, the description, the evaluation criteria and the three SBB lists of a
+        category in one transaction, with the checks, rules and audit of the batch, and sets "Last
+        Reviewed" to today (UTC) on every successful call, also when nothing else changes ("Mark as
+        reviewed", change us-115-trm-categories, US-115 AC1, US-116, US-117 AC1). The assignments
+        are compared with the active connections: missing ones are created (`connection.created`),
+        surplus ones soft-deleted (`entity.deleted`); the entity is audited as `entity.updated`.
+        `If-Match` with the current version of the category is required (428, 412). Needs
+        `entity:write`, and `entity:delete` when an assignment is removed (403); a created or
+        removed connection of a type that is the `scopingConnectionType` of a property definition
+        needs `visibility-scope:assign` and a value of a `role-restricted` property one of its write
+        roles (403). An ID that is no active SBB gives 422 naming the list or `preferredStandardId`;
+        the same ID in two lists gives 422 `TRM_SBB_NOT_EXCLUSIVE` naming the later list in the order
+        preferred standard, accepted alternatives, deprecated options; a list with a duplicate or
+        more than 100 entries gives 400. A second preferred standard or the same SBB twice from
+        the category gives 422 `TRM_PREFERRED_NOT_UNIQUE` or `TRM_SBB_NOT_EXCLUSIVE`.
+
+        For an imported category a changed `name` or `description` or a removed imported
+        assignment gives 422 `IMPORTED_READ_ONLY` (after 428 and 412, before 409); own
+        assignments, the evaluation criteria and the review date stay writable. An open issue of a
+        solution on the category gives 409 `entity-blocked`. While the `trmCategory`,
+        `lastReviewed`, `preferredStandard`, `acceptedAlternative` or `deprecatedOption` part of
+        the continuum model, or the `evaluationCriteria` part for a non-empty value, is unset the
+        answer is 422 with the code `CONTINUUM_MODEL_INCOMPLETE` naming each such part. 404 for an
+        unknown, deleted or non-category entity. Nothing is stored on a failure.
+      tags: [Enterprise Continuum]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:write"], "conditions": [{"when": "an assignment is removed", "permissions": ["entity:delete"]}, {"when": "a created or removed connection is of a type used as scopingConnectionType", "permissions": ["visibility-scope:assign"]}]}
+      parameters:
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TrmCategoryUpdate' }
+      responses:
+        '200':
+          description: The updated category
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TrmCategory' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: |
+            The category has an open issue of a solution (`urn:oea:problem:entity-blocked`,
+            US-153 AC1). Nothing changes.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422':
+          description: |
+            A check failed (`errors[].field`, `errors[].code`: `IMPORTED_READ_ONLY`,
+            `TRM_PREFERRED_NOT_UNIQUE`, `TRM_SBB_NOT_EXCLUSIVE`, `CONTINUUM_MODEL_INCOMPLETE`);
+            nothing was stored
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+                        items: { $ref: '#/components/schemas/ValidationError' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /continuum/building-blocks:
     get:
@@ -18372,6 +18647,13 @@ paths:
         `stale-version` when it differs. Restoring a set that holds a connection of a type used
         as `scopingConnectionType` also needs `visibility-scope:assign` (REQ-161). The version
         restore (`restoreEntity`) of a deleted entity answers 409 `entity-deleted`: undelete first.
+
+        TRM rules (change us-115-trm-categories): a restored TRM category whose subtree would end
+        below level 5 under its active parent goes to the top level with the reason "Hierarchy too
+        deep"; a connection of the cascade that would give a category a second preferred standard
+        or the same SBB twice stays deleted with the reason `trm-preferred-not-unique` or
+        `trm-sbb-not-exclusive`. A direct restore of such a connection gives 422 with the code
+        `TRM_PREFERRED_NOT_UNIQUE` or `TRM_SBB_NOT_EXCLUSIVE`.
       tags: [Entities – Write]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:restore"], "conditions": [{"when": "the restored set holds a connection of a type used as scopingConnectionType", "permissions": ["visibility-scope:assign"]}]}
       parameters:
@@ -18588,6 +18870,12 @@ paths:
         locked fields (at most 20). An item that changes only organization-own values is written with a
         new version, one that changes nothing is `unchanged`, so repeated upserts stay idempotent. The
         check comes after the permission checks and before `OPEN_ISSUES`.
+
+        TRM rules (change us-115-trm-categories): a category is the source of at most one active
+        preferred-standard connection (422 `TRM_PREFERRED_NOT_UNIQUE`) and an SBB the target of at
+        most one active connection of the preferred-standard, accepted-alternative and
+        deprecated-option types from the same category (422 `TRM_SBB_NOT_EXCLUSIVE`), checked
+        for every connection of these types; nothing changes.
       tags: [Entities – Write]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write"], "conditions": [{"when": "a connection of a type used as scopingConnectionType is written", "permissions": ["visibility-scope:assign"]}, {"when": "an upsert item names the external ID of a deleted entity", "permissions": ["entity:restore"]}]}
       parameters:
@@ -18653,6 +18941,12 @@ paths:
         (changes us-107-continuum-building-blocks and us-108-sbb-governance-protection). A new
         connection is always own (never imported), also at an imported source or target: the
         write protection of imported content does not apply to it (ADR-002).
+
+        TRM rules (change us-115-trm-categories): a category is the source of at most one active
+        preferred-standard connection (422 `TRM_PREFERRED_NOT_UNIQUE`) and an SBB the target of at
+        most one active connection of the preferred-standard, accepted-alternative and
+        deprecated-option types from the same category (422 `TRM_SBB_NOT_EXCLUSIVE`), checked
+        for every connection of these types; nothing changes.
       tags: [Entities – Write]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write"], "conditions": [{"when": "a connection of a type used as scopingConnectionType is written", "permissions": ["visibility-scope:assign"]}]}
       requestBody:
@@ -18729,6 +19023,12 @@ paths:
         The parent of an imported entity is locked (change us-108-sbb-governance-protection, ADR-002):
         changing it gives 422 `IMPORTED_READ_ONLY` naming `entityId`, after 428 and 412 and before 409;
         setting the parent it already has passes. An imported entity may be the parent of an own entity.
+
+        TRM rules (change us-115-trm-categories): the parent of a TRM category is a TRM category or
+        none and no other entity has a TRM category as parent (422 `TRM_PARENT_INVALID` naming
+        `parentEntityId`, `errors[].code`); a category that would end below level 5, as a subtree as
+        a whole, gives 422 `TRM_DEPTH_EXCEEDED` naming `parentEntityId`. Nothing changes. While the
+        `trmCategory` part of the continuum model is unset no TRM rule applies.
       tags: [Entities – Write]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
       parameters:
@@ -18787,6 +19087,11 @@ paths:
         name or description 422 naming `name` or `description`; a `parentEntityId` below 1 gives
         422 naming `parentEntityId` too. Writes version 1 and the audit event `entity.created`.
         Needs `entity:write`.
+
+        TRM rules (change us-115-trm-categories): no entity other than a TRM category has a TRM category as parent (422 `TRM_PARENT_INVALID` naming
+        `parentEntityId`, `errors[].code`); a category that would end below level 5, as a subtree as
+        a whole, gives 422 `TRM_DEPTH_EXCEEDED` naming `parentEntityId`. Nothing changes. While the
+        `trmCategory` part of the continuum model is unset no TRM rule applies.
       tags: [Entities – Write]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
       requestBody:
@@ -19201,7 +19506,8 @@ paths:
         through an override role. `sourcePackage`, `prohibitedProducts` and `prohibitedProductCount` are
         filled as in `getEntityDetails` with the portal reader's access (change
         us-108-sbb-governance-protection); `withoutAbbReference` and `withoutComposition` (change
-        us-109-patterns-reference-architectures) are always false in the portal.
+        us-109-patterns-reference-architectures) are always false in the portal; `trmDeviation`
+        (change us-115-trm-categories) is filled as in `getEntityDetails`.
       tags: [Portal]
       x-oea-authorization: {"access": "permission", "permissions": ["portal:read"]}
       parameters:
@@ -19812,7 +20118,7 @@ tags:
   - name: Metamodel Packages
     description: Starter packages and the import and export of metamodel packages (US-033, SCR-030)
   - name: Enterprise Continuum
-    description: Building block library of the Enterprise Continuum (SCR-034, changes us-107-continuum-building-blocks, us-108-sbb-governance-protection and us-109-patterns-reference-architectures) and its conformance analysis with the ABB coverage and the standards drift (SCR-036, change us-118-abb-coverage); technical reference model, continuum package import and metamodel rule conformance (planned)
+    description: Building block library of the Enterprise Continuum (SCR-034, changes us-107-continuum-building-blocks, us-108-sbb-governance-protection and us-109-patterns-reference-architectures) and its conformance analysis with the ABB coverage and the standards drift (SCR-036, change us-118-abb-coverage); the technical reference model (SCR-033, change us-115-trm-categories); continuum package import and metamodel rule conformance (planned)
   - name: System Settings
     description: Instance-wide system settings (planned, SCR-038)
   - name: Audit

@@ -146,6 +146,7 @@
     "actions": "Actions",
     "openIssues": "Open issues: resolve them on the page of the solution",
     "prohibitedProduct": "Product in use is prohibited – migration required",
+    "trmDeviation": "Deviates from the standard of a TRM category",
     "showDeleted": "Show deleted",
     "deletedMarker": "Deleted",
     "deletedAt": "Deleted {date}",
@@ -891,13 +892,21 @@
         "problem": "Problem of a pattern (property)",
         "architectureGovernanceStatus": "Architecture governance status (property)",
         "approvedStatus": "Value of an approved architecture",
+        "trmCategory": "Entity type of a TRM category",
+        "classifiedIn": "Connection type “classified in”",
+        "preferredStandard": "Connection type “preferred standard”",
+        "acceptedAlternative": "Connection type “accepted alternative”",
+        "deprecatedOption": "Connection type “deprecated option”",
+        "evaluationCriteria": "Property “evaluation criteria”",
+        "lastReviewed": "Property “last reviewed”",
         "deprecatedStatus": "Value of a deprecated SBB"
       },
       "stale": "The continuum model was saved by someone else after you opened it. Nothing was changed; reload to see the current state.",
       "groups": {
         "buildingBlocks": "Building blocks and connections",
         "patterns": "Patterns and reference architectures",
-        "governance": "Governance"
+        "governance": "Governance",
+        "trm": "Technical Reference Model"
       },
       "approvedHint": "The approved value decides which reference architectures can be chosen as the blueprint of a plateau."
     }
@@ -2707,6 +2716,8 @@
     "sides": "{solution} against {other}"
   },
   "governance": {
+    "trmDeviation": "Entity deviates from the standard of a TRM category",
+    "trmDeviationCategories": "TRM categories",
     "prohibited": "Product in use is prohibited – migration required",
     "prohibitedProducts": "Prohibited products",
     "more": "+{count}",
@@ -2715,6 +2726,104 @@
     "importedVersion": "Package version {version}",
     "importedReadOnly": "Imported – read-only",
     "withoutComposition": "Reference architecture without ABBs and patterns is an empty blueprint"
+  },
+  "trm": {
+    "title": "Technical Reference Model",
+    "intro": "The standards of the technology landscape as categories: for each one preferred standard, accepted alternatives and deprecated options, taken from the solution building blocks. The review date shows which categories are due for a check.",
+    "loading": "Loading the Technical Reference Model",
+    "loadFailed": "The Technical Reference Model could not be loaded.",
+    "retry": "Try again",
+    "empty": "No TRM categories yet.",
+    "emptyHint": "Create the first category, for example “Database management”, and assign solution building blocks to it.",
+    "incomplete": "The continuum model of the instance is incomplete: {parts} not set. A metamodel administrator sets them in the metamodel configuration.",
+    "truncated": "The tree shows the first {count} categories only.",
+    "treeLabel": "TRM categories",
+    "expand": "Expand {name}",
+    "collapse": "Collapse {name}",
+    "new": "New category",
+    "newSub": "New subcategory",
+    "newTitle": "New TRM category",
+    "created": "The category was created.",
+    "saved": "The category was saved.",
+    "reviewedSaved": "The category was marked as reviewed.",
+    "select": "Select a category to see its standards.",
+    "level": "Level {level}",
+    "imported": "Imported – {name}",
+    "importedHint": "The name, description and position of an imported category are read-only. Evaluation criteria, standards and the review date can be changed.",
+    "review": {
+      "label": "Review filter",
+      "off": "Show all categories",
+      "months": "Not reviewed for {months} months",
+      "due": "Review due",
+      "none": "No category is due for a review in this interval.",
+      "never": "Never reviewed",
+      "lastReviewed": "Last reviewed",
+      "restricted": "Restricted"
+    },
+    "badge": {
+      "preferred": "Preferred",
+      "accepted": "{count} accepted",
+      "deprecated": "{count} deprecated",
+      "classified": "{count} classified"
+    },
+    "detail": {
+      "description": "Description",
+      "criteria": "Evaluation criteria",
+      "criteriaEmpty": "No evaluation criteria.",
+      "preferred": "Preferred standard",
+      "accepted": "Accepted alternatives",
+      "deprecated": "Deprecated options",
+      "none": "None",
+      "classified": "Classified entities",
+      "edit": "Edit",
+      "markReviewed": "Mark as reviewed",
+      "delete": "Delete"
+    },
+    "form": {
+      "name": "Name",
+      "description": "Description",
+      "criteria": "Evaluation criteria",
+      "preferred": "Preferred standard",
+      "accepted": "Accepted alternatives",
+      "deprecated": "Deprecated options",
+      "parent": "Parent category",
+      "topLevel": "Top level",
+      "noPreferred": "None",
+      "searchSbb": "Search solution building blocks",
+      "tooMany": "At most {max} solution building blocks per list.",
+      "usedElsewhere": "Chosen in another list",
+      "save": "Save",
+      "create": "Create",
+      "cancel": "Cancel",
+      "invalid": "Check the marked fields.",
+      "forbidden": "You are not allowed to remove an assignment.",
+      "blocked": "The category has an open issue of a solution and cannot be changed until it is resolved.",
+      "stale": "Someone saved this category after you opened it. It was reloaded; check your input and save again.",
+      "incomplete": "The continuum model lacks the part “{part}”. A metamodel administrator sets it in the metamodel configuration.",
+      "failed": "The category could not be saved."
+    },
+    "move": {
+      "blocked": "This category cannot be dropped here.",
+      "self": "A category cannot be moved under itself.",
+      "descendant": "A category cannot be moved under one of its subcategories.",
+      "depth": "The tree has at most {max} levels; the category with its subcategories would be deeper.",
+      "imported": "An imported category cannot be moved.",
+      "failed": "The category could not be moved.",
+      "stale": "The category was changed meanwhile; the tree was reloaded.",
+      "topLevel": "Drop here to move the category to the top level",
+      "hint": "Drag a category onto another one to move it below."
+    },
+    "delete": {
+      "title": "Delete category “{name}”?",
+      "intro": "The category is deleted with its subcategories and their assignments. The classified entities and the solution building blocks stay.",
+      "children": "{count} subcategories are deleted too.",
+      "connections": "{count} connections are deleted with them.",
+      "classified": "{count} entities are classified in this category or its subcategories. They stay, but their classification is removed.",
+      "confirm": "Delete",
+      "failed": "The category could not be deleted.",
+      "blocked": "The category has an open issue of a solution and cannot be deleted.",
+      "forbidden": "You are not allowed to delete this category."
+    }
   },
   "continuum": {
     "title": "Enterprise Continuum",
@@ -2782,7 +2891,8 @@
     "tabs": {
       "label": "Views of the Enterprise Continuum",
       "library": "Library",
-      "analysis": "Conformance analysis"
+      "analysis": "Conformance analysis",
+      "trm": "Technical Reference Model"
     },
     "analysis": {
       "intro": "Which approved architecture building blocks have arrived in the landscape, and which entities still use prohibited or deprecated products. The figures are computed when the page is read.",

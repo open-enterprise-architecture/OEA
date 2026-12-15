@@ -11,7 +11,8 @@ import org.springframework.stereotype.Component;
 /**
  * The markers of a catalog page that are computed per page and not stored: the open issues of
  * solutions (US-153 AC5) and the use of a prohibited product (US-108 AC2, design D1 of
- * us-108-sbb-governance-protection). Shared by the catalog, the portal catalog and the table
+ * us-108-sbb-governance-protection) and the deviation from the TRM standard (US-116 AC1, design D5 of
+ * us-115-trm-categories). Shared by the catalog, the portal catalog and the table
  * widgets of the dashboards, so that all answer alike.
  */
 @Component
@@ -39,6 +40,11 @@ public class CatalogMarks {
 				return CatalogMarks.this.notices.prohibited(principal, entityIds).keySet().stream()
 					.collect(Collectors.toSet());
 			}
+
+			@Override
+			public Set<Integer> trmDeviation(Collection<Integer> entityIds) {
+				return CatalogMarks.this.notices.trmDeviation(entityIds).keySet();
+			}
 		};
 	}
 
@@ -50,6 +56,9 @@ public class CatalogMarks {
 
 		/** The entities among these that use a prohibited product the reader may see. */
 		Set<Integer> prohibitedProductInUse(Collection<Integer> entityIds);
+
+		/** The entities among these that deviate from the TRM standard (US-116 AC1). */
+		Set<Integer> trmDeviation(Collection<Integer> entityIds);
 
 	}
 

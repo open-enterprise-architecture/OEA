@@ -92,6 +92,36 @@ public class ContinuumNotices {
 		return result;
 	}
 
+	/** The TRM categories in which an entity deviates: the first ones by name, and how many there are. */
+	public record Deviation(List<Use> items, int count) {
+	}
+
+	/**
+	 * The TRM deviation of each entity among these that has one (design D5 of us-115-trm-categories); entities
+	 * without are left out. One query for all entities; no property value is used, so the result is the same for
+	 * every reader. Empty while the TRM category, classified-in or instance-of part is unset, or the preferred
+	 * standard and the accepted alternative parts both are.
+	 */
+	public Map<Integer, Deviation> trmDeviation(Collection<Integer> entityIds) {
+		ContinuumModelStore.Parts parts = this.model.get().parts();
+		if (entityIds.isEmpty() || parts.trmCategory() == null || parts.classifiedIn() == null
+				|| parts.instanceOf() == null || (parts.preferredStandard() == null && parts.acceptedAlternative() == null)) {
+			return Map.of();
+		}
+		Map<UUID, UUID> bases = this.metatypes.bases();
+		Set<UUID> standards = new HashSet<>(family(parts.preferredStandard(), bases));
+		standards.addAll(family(parts.acceptedAlternative(), bases));
+		Map<Integer, List<Use>> byEntity = new LinkedHashMap<>();
+		for (Use use : this.store.trmDeviations(new HashSet<>(entityIds), family(parts.classifiedIn(), bases),
+				family(parts.instanceOf(), bases), standards)) {
+			byEntity.computeIfAbsent(use.sourceId(), (id) -> new ArrayList<>()).add(use);
+		}
+		Map<Integer, Deviation> result = new LinkedHashMap<>();
+		byEntity.forEach((entity, items) -> result.put(entity,
+				new Deviation(List.copyOf(items.subList(0, Math.min(items.size(), NAMED_PRODUCTS))), items.size())));
+		return result;
+	}
+
 	/**
 	 * The SBBs among these that have no ABB reference: active, of an SBB metatype of the continuum model, and the
 	 * source of no active implements connection to an active entity; empty while the SBB or implements part is unset.

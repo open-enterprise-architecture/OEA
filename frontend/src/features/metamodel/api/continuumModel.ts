@@ -5,13 +5,13 @@ import type { WriteOutcome } from './organization'
 // The continuum model of the instance (change us-107-continuum-building-blocks; SCR-030): which metatypes play ABB, SBB,
 // refines, implements, instance-of and conforms-to, which properties play the continuum level, the industry and the SBB
 // governance status, and which values mean the industry level and prohibited; change us-109-patterns-reference-architectures adds the pattern, the reference
-// architecture, composed-of, related-to, the problem, the architecture governance status and its approved value, and change us-118-abb-coverage the deprecated value (nineteen parts).
+// architecture, composed-of, related-to, the problem, the architecture governance status and its approved value, and change us-118-abb-coverage the deprecated value (nineteen parts), and change us-115-trm-categories the TRM category, its classification and three assignment connections, the evaluation criteria and the review date (twenty-six parts).
 
 export type ContinuumModel = components['schemas']['ContinuumModel']
 export type ContinuumModelWrite = components['schemas']['ContinuumModelWrite']
 
 /** What a part names. */
-export type ContinuumPartKind = 'element' | 'connection' | 'enum-property' | 'text-property' | 'value'
+export type ContinuumPartKind = 'element' | 'connection' | 'enum-property' | 'text-property' | 'date-property' | 'value'
 
 /** The parts of the continuum model in the order of the section, as the API names them, with what each names. */
 export const CONTINUUM_PARTS = [
@@ -34,6 +34,13 @@ export const CONTINUUM_PARTS = [
   { part: 'architectureGovernanceStatus', kind: 'enum-property' },
   { part: 'approvedStatus', kind: 'value' },
   { part: 'deprecatedStatus', kind: 'value' },
+  { part: 'trmCategory', kind: 'element' },
+  { part: 'classifiedIn', kind: 'connection' },
+  { part: 'preferredStandard', kind: 'connection' },
+  { part: 'acceptedAlternative', kind: 'connection' },
+  { part: 'deprecatedOption', kind: 'connection' },
+  { part: 'evaluationCriteria', kind: 'text-property' },
+  { part: 'lastReviewed', kind: 'date-property' },
 ] as const satisfies readonly { part: keyof ContinuumModelWrite; kind: ContinuumPartKind }[]
 
 export type ContinuumPart = (typeof CONTINUUM_PARTS)[number]['part']
@@ -51,12 +58,19 @@ export function partId(model: ContinuumModel, part: ContinuumPart): string | nul
     case 'referenceArchitecture':
     case 'composedOf':
     case 'relatedTo':
+    case 'trmCategory':
+    case 'classifiedIn':
+    case 'preferredStandard':
+    case 'acceptedAlternative':
+    case 'deprecatedOption':
       return model[part].metatypeId ?? null
     case 'continuumLevel':
     case 'industry':
     case 'governanceStatus':
     case 'problem':
     case 'architectureGovernanceStatus':
+    case 'evaluationCriteria':
+    case 'lastReviewed':
       return model[part].propertyDefId ?? null
     case 'industryLevel':
     case 'prohibitedStatus':

@@ -214,6 +214,15 @@ describe('PortalEntityPage notices and badge', () => {
     expect(wrapper.find('[data-testid="without-composition-warning"]').exists()).toBe(false)
   })
 
+  it('shows the deviation notice of the TRM with the links to the portal view of the categories', async () => {
+    const category = { id: 31, name: 'Database Management', metatype: TYPE_SYSTEM }
+    const { wrapper } = await mountPage(
+      portalEntityApi({ details: { [SAP]: sapDetails({ trmDeviation: { categories: [category], categoryCount: 1 } }) } }),
+    )
+    expect(wrapper.get('[data-testid="trm-deviation-notice"]').text()).toContain('Entity deviates from the standard of a TRM category')
+    expect(wrapper.get('[data-testid="trm-deviation-categories"] a').attributes('href')).toBe('/portal/entities/31')
+  })
+
   it('shows neither notice nor badge for an own entity without a prohibited product', async () => {
     const { wrapper } = await mountPage(portalEntityApi({ details: { [SAP]: sapDetails() } }))
     expect(wrapper.find('[data-testid="prohibited-notice"]').exists()).toBe(false)
