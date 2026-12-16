@@ -21,7 +21,7 @@
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "typescript": "~7.0.2",
     "vitepress": "2.0.0-alpha.21",
     "vue": "^3.5.47",
