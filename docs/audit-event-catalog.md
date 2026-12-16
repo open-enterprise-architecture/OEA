@@ -523,6 +523,28 @@ A metamodel package was imported ([US-033](../requirements/user-stories/US-033-i
 | Target | `metamodel-package`, package identifier |
 | Details | `packageId`, `version`, `batchId`, `metatypesCreated`, `metatypesUpdated`, `labels` (package labels stored from `i18nBundles`, US-140), `entitiesWithRemovedValues`, `entitiesMarked`, `skippedPackageEntries` (IDs of package entries not stored because an organization entry has the same date, ADR-049); for a metamodel package also `viewpointsCreated` and `viewpointsUpdated` (the numbers of system-defined viewpoints of the package created and changed) and `viewpointsDeleted` (the IDs of the viewpoints of the package a re-import deleted because the package no longer carries them; [US-092](../requirements/user-stories/US-092-system-viewpoint-readonly.md), change us-091-viewpoint-notations D8); also `diagramsDeleted` (the number of diagrams that were not deleted before and were removed with the deleted viewpoints; change us-074-diagrams); also `architectureLayersCreated`, `architectureLayersUpdated` and `architectureLayersDeleted` (the numbers of architecture layers of the package created, renamed and deleted by a re-import) and `layerAssignmentsCleared` (the number of metatypes, of the package or of the organization, that had a layer the re-import deleted and lost it; change s17-architecture-layers). A layer written by an import has no event of its own |
 
+### `continuum.package-imported`
+
+A content package of the Enterprise Continuum was imported, shipped or uploaded ([US-112](../requirements/user-stories/US-112-activate-builtin-packages.md), [US-113](../requirements/user-stories/US-113-package-file-upload.md), [US-114](../requirements/user-stories/US-114-atomic-import-conflict-handling.md); change us-112-continuum-content-import D6). Previews are not audited. The entity events of the import carry the same batch ID.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `change` / `info` / `success` |
+| Actor | the person with `metamodel:write` |
+| Target | `continuum-package`, package ID |
+| Details | `batchId`, `packageId`, `version`, `source` (`shipped` or `upload`), `sha256` of the imported file and `counts` (per kind: `created`, `updated`, `unchanged`, `skipped`, `incomplete`, `noLongerInPackage`) |
+
+### `continuum.package-rejected`
+
+An import by an authorized person was rejected; the event is written independently of the rolled-back transaction (change us-112-continuum-content-import D6). A rejected preview and a 413 are not audited.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `change` / `warning` / `failure` |
+| Actor | the person with `metamodel:write` |
+| Target | `continuum-package`, package ID when known |
+| Details | `reason` (`invalid-package`, `update-not-allowed` or `conflict`), `packageId` when known and `errors`, the number of errors |
+
 ### `metamodel.metatype-imported`
 
 A metatype was created or changed by a package import; one event per metatype with the batch ID of the import (US-033 AC1).

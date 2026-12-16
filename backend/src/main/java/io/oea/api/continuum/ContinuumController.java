@@ -9,6 +9,14 @@ import io.oea.api.generated.model.ContinuumAnalysisPlateau;
 import io.oea.api.generated.model.ContinuumAnalysisPlateauList;
 import io.oea.api.generated.model.ContinuumAnalysisScope;
 import io.oea.api.generated.model.ContinuumBuildingBlockRef;
+import io.oea.api.generated.model.ContinuumPackageConflict;
+import io.oea.api.generated.model.ContinuumPackageCounts;
+import io.oea.api.generated.model.ContinuumPackageImportLog;
+import io.oea.api.generated.model.ContinuumPackageImportRequest;
+import io.oea.api.generated.model.ContinuumPackageKindCounts;
+import io.oea.api.generated.model.ContinuumPackagePreview;
+import io.oea.api.generated.model.ContinuumPackageSkipped;
+import io.oea.api.generated.model.ContinuumPackageSummary;
 import io.oea.api.generated.model.ContinuumCoverage;
 import io.oea.api.generated.model.ContinuumCoverageDetail;
 import io.oea.api.generated.model.ContinuumCoverageEntity;
@@ -22,7 +30,9 @@ import io.oea.api.generated.model.ContinuumLevelValue;
 import io.oea.api.generated.model.MetatypeSummary;
 import io.oea.app.continuum.ContinuumAnalysis;
 import io.oea.app.continuum.ContinuumLibrary;
+import io.oea.app.continuum.ContinuumPackages;
 import io.oea.app.continuum.TrmCategories;
+import io.oea.api.ContractViolationResponse;
 import io.oea.api.IfMatch;
 import io.oea.api.generated.model.TrmCategory;
 import io.oea.api.generated.model.TrmCategoryCreate;
@@ -41,6 +51,7 @@ import java.util.UUID;
 import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.request.NativeWebRequest;
@@ -59,10 +70,14 @@ public class ContinuumController implements EnterpriseContinuumApi {
 
 	private final TrmCategories trm;
 
-	public ContinuumController(ContinuumLibrary library, ContinuumAnalysis analysis, TrmCategories trm) {
+	private final ContinuumPackages packages;
+
+	public ContinuumController(ContinuumLibrary library, ContinuumAnalysis analysis, TrmCategories trm,
+			ContinuumPackages packages) {
 		this.library = library;
 		this.analysis = analysis;
 		this.trm = trm;
+		this.packages = packages;
 	}
 
 	/** Every interface declares this default; no example responses are rendered. */
@@ -222,6 +237,97 @@ public class ContinuumController implements EnterpriseContinuumApi {
 							entry.productCount()))
 					.toList(),
 				drift.nextCursor()));
+	}
+
+	@Override
+	public ResponseEntity<List<ContinuumPackageSummary>> listContinuumPackages() {
+		return ResponseEntity.ok(this.packages.list()
+			.stream()
+			.map((summary) -> new ContinuumPackageSummary(summary.shipped().packageId(), summary.shipped().name(),
+					summary.shipped().version(), summary.shipped().publisher(), summary.shipped().description(),
+					summary.shipped().source(), counts(summary.shipped().counts()), summary.shipped().mainCategories(),
+					summary.importedVersion()))
+			.toList());
+	}
+
+	@Override
+	@ContractViolationResponse(shape = ContractViolationResponse.Shape.CONTINUUM_PACKAGE, status = 422,
+			title = "Invalid package", detail = "The request is invalid.")
+	public ResponseEntity<ContinuumPackagePreview> previewShippedContinuumPackage(String packageId) {
+		return ResponseEntity.ok(preview(this.packages.previewShipped(principal(), packageId)));
+	}
+
+	@Override
+	@ContractViolationResponse(shape = ContractViolationResponse.Shape.CONTINUUM_PACKAGE, status = 422,
+			title = "Invalid package", detail = "The list update may contain at most 25000 IDs.")
+	public ResponseEntity<ContinuumPackageImportLog> importShippedContinuumPackage(String packageId,
+			ContinuumPackageImportRequest request) {
+		return ResponseEntity.ok(log(this.packages.importShipped(principal(), packageId, request.getUpdate())));
+	}
+
+	@Override
+	@ContractViolationResponse(shape = ContractViolationResponse.Shape.CONTINUUM_PACKAGE, status = 422,
+			title = "Invalid package", detail = "The request is invalid.")
+	public ResponseEntity<ContinuumPackagePreview> previewContinuumPackage(MultipartFile file) {
+		return ResponseEntity.ok(preview(this.packages.preview(principal(), bytes(file), file.getOriginalFilename())));
+	}
+
+	@Override
+	@ContractViolationResponse(shape = ContractViolationResponse.Shape.CONTINUUM_PACKAGE, status = 422,
+			title = "Invalid package", detail = "The list update may contain at most 25000 IDs.")
+	public ResponseEntity<ContinuumPackageImportLog> importContinuumPackage(MultipartFile file, List<UUID> update) {
+		return ResponseEntity.ok(log(this.packages.importUpload(principal(), bytes(file), file.getOriginalFilename(),
+				(update != null) ? new java.util.LinkedHashSet<>(update) : List.of())));
+	}
+
+	private static byte[] bytes(MultipartFile file) {
+		try {
+			return file.getBytes();
+		}
+		catch (java.io.IOException ex) {
+			throw new java.io.UncheckedIOException(ex);
+		}
+	}
+
+	private static ContinuumPackageCounts counts(ContinuumPackages.Counts counts) {
+		return new ContinuumPackageCounts(counts.abb(), counts.sbb(), counts.pattern(), counts.referenceArchitecture(),
+				counts.trmCategory(), counts.connections());
+	}
+
+	private static ContinuumPackagePreview preview(ContinuumPackages.Preview preview) {
+		return new ContinuumPackagePreview(preview.packageId(), preview.name(), preview.version(), preview.publisher(),
+				preview.description(), preview.source(),
+				ContinuumPackagePreview.SourceKindEnum.fromValue(preview.sourceKind()), preview.importedVersion(),
+				counts(preview.counts()), preview.mainCategories(), preview.conflictCount(),
+				preview.conflicts().stream().map(ContinuumController::conflict).toList(),
+				preview.noLongerInPackageCount(), preview.noLongerInPackage());
+	}
+
+	private static ContinuumPackageConflict conflict(ContinuumPackages.Conflict conflict) {
+		return new ContinuumPackageConflict(UUID.fromString(conflict.id()),
+				ContinuumPackageConflict.KindEnum.fromValue(conflict.kind()), conflict.name(), conflict.existingName(),
+				conflict.existingKind(), io.oea.api.EntityViewMapper.sourcePackage(conflict.existingSourcePackage()),
+				conflict.existingDeleted(), conflict.updatable(),
+				(conflict.reason() != null) ? ContinuumPackageConflict.ReasonEnum.fromValue(conflict.reason()) : null);
+	}
+
+	private static ContinuumPackageImportLog log(ContinuumPackages.ImportLog log) {
+		return new ContinuumPackageImportLog(log.packageId(), log.version(), log.name(),
+				ContinuumPackageImportLog.SourceEnum.fromValue(log.source()), log.batchId(),
+				log.kinds()
+					.stream()
+					.map((kind) -> new ContinuumPackageKindCounts(
+							ContinuumPackageKindCounts.KindEnum.fromValue(kind.kind()), kind.created(), kind.updated(),
+							kind.unchanged(), kind.skipped(), kind.incomplete(), kind.noLongerInPackage()))
+					.toList(),
+				log.skippedCount(),
+				log.skipped()
+					.stream()
+					.map((skipped) -> new ContinuumPackageSkipped(UUID.fromString(skipped.id()),
+							ContinuumPackageSkipped.KindEnum.fromValue(skipped.kind()), skipped.name(),
+							ContinuumPackageSkipped.ReasonEnum.fromValue(skipped.reason())))
+					.toList(),
+				log.noLongerInPackageCount(), log.noLongerInPackage());
 	}
 
 	private static ContinuumAnalysisScope scope(ContinuumAnalysis.ScopeView scope) {

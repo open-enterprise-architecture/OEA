@@ -26,7 +26,13 @@ public @interface ContractViolationResponse {
 		BATCH_ERRORS,
 
 		/** {@code invalid-package} with {@code pointer} or {@code location}; the rejection is audited (REQ-033). */
-		PACKAGE
+		PACKAGE,
+
+		/**
+		 * {@code invalid-package} with {@code errors} and {@code truncated} for a content package
+		 * (us-112-continuum-content-import): a list {@code update} above its limit answers 422 naming {@code update}.
+		 */
+		CONTINUUM_PACKAGE
 
 	}
 

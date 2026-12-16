@@ -208,7 +208,10 @@ onMounted(load)
         <h1 class="text-2xl font-semibold text-highlighted">{{ t('continuum.title') }}</h1>
         <p class="text-sm text-muted">{{ t('continuum.intro') }}</p>
       </div>
-      <UButton v-if="canWrite && complete" icon="i-lucide-plus" :label="t('continuum.new.open')" data-testid="block-new" @click="creating = true" />
+      <div class="flex flex-wrap gap-2">
+        <UButton v-if="canConfigure" to="/continuum/import" color="neutral" variant="outline" icon="i-lucide-package-plus" :label="t('packageImport.action')" data-testid="block-import" />
+        <UButton v-if="canWrite && complete" icon="i-lucide-plus" :label="t('continuum.new.open')" data-testid="block-new" @click="creating = true" />
+      </div>
     </div>
 
     <ContinuumTabs v-if="canRead" />

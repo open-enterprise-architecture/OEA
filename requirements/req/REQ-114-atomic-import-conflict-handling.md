@@ -68,3 +68,4 @@ A partial import creates inconsistent references between building blocks. Confli
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-16 | fullstack-engineer | Realized by change us-112-continuum-content-import: the import runs completely or not at all; a conflicting element is skipped unless the user chooses Update, which is possible for an element of the same package and replaces only the package content. |

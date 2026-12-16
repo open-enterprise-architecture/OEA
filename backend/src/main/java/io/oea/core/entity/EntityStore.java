@@ -100,6 +100,21 @@ public class EntityStore {
 		return origins;
 	}
 
+	/**
+	 * Sets the origin of the entities and connections among {@code ids} to the package it came from, or moves its version
+	 * (design D6 of us-112-continuum-content-import). The origin is no versioned field; no entity version is written.
+	 * Called only from {@code EntityBatch} for a content package import.
+	 */
+	public void markOrigin(java.util.Collection<Integer> ids, Origin origin) {
+		if (ids.isEmpty()) {
+			return;
+		}
+		this.jdbc.update("""
+				UPDATE entities SET source_package_id = ?, source_package_version = ?, source_package_name = ?
+				WHERE id = ANY(?)""", origin.packageId(), origin.version(), origin.name(),
+				(Object) ids.toArray(Integer[]::new));
+	}
+
 	/** The entity with this ID as endpoint. */
 	public Optional<Endpoint> endpoint(int id) {
 		return this.jdbc.query("SELECT id, metatype_id, name, deleted_at IS NOT NULL FROM entities WHERE id = ?",

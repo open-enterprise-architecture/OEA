@@ -349,6 +349,34 @@ components:
                       properties:
                         element: { type: string }
                         reason:  { type: string, enum: [other-package, organization, built-in] }
+    ContinuumPackageRejected:
+      description: |
+        The content package is rejected (problem type `urn:oea:problem:invalid-package`, change
+        us-112-continuum-content-import, D2, D3): the member `errors` lists at most 100 errors with
+        `line`, `field` (a JSON pointer such as `/elements/12/name`), `code` and `message`, and
+        `truncated` is true when there are more. Codes include the codes of the write path
+        (`REFINEMENT_CYCLE`, `TRM_DEPTH_EXCEEDED`, `SOURCE_NOT_ALLOWED`, `MANDATORY_MISSING`, ...),
+        `CONTINUUM_MODEL_INCOMPLETE` (a used part of the continuum model is unset),
+        `UNSUPPORTED_FILE_TYPE` (a file that is no `.json`, `.yaml` or `.yml`) and
+        `PACKAGE_UPDATE_NOT_ALLOWED` (an ID in `update` is a conflict that cannot be updated).
+        Nothing is stored.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ContinuumPackageProblem' }
+    ContinuumPackageTooLarge:
+      description: |
+        The uploaded file is larger than `oea.metamodel.import.max-size` (problem type
+        `urn:oea:problem:package-too-large`); the request is rejected before the file is parsed.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ContinuumPackageConflict:
+      description: |
+        An own write took an external ID of the package during the import (problem type
+        `urn:oea:problem:conflict`): nothing is stored, the import is to be repeated.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     PreconditionRequired:
       description: |
         The operation requires `If-Match` with the version the client has read and the header is
@@ -373,6 +401,12 @@ components:
 
   # ── Parameters ──────────────────────────────────────────────────────────────
   parameters:
+    ContinuumPackageIdParam:
+      name: packageId
+      in: path
+      required: true
+      description: The ID of a shipped content package, e.g. `oea-trm`
+      schema: { type: string, minLength: 2, maxLength: 63, pattern: '^[a-z0-9][a-z0-9-]{1,62}$' }
     PageParam:
       name: page
       in: query
@@ -3995,6 +4029,237 @@ components:
       properties:
         entityId: { type: integer }
         name:     { type: string }
+
+    ContinuumContentPackage:
+      type: object
+      description: |
+        The format of a content package, a JSON or YAML document (change us-112-continuum-content-import,
+        D1). Elements and connections name their part of the continuum model; their UUIDs are stored as
+        the external IDs of the entities. Parents (TRM categories only) and endpoints name elements of the
+        same package.
+      required: [formatVersion, kind, packageId, packageVersion, name, publisher, elements, connections]
+      additionalProperties: false
+      properties:
+        formatVersion: { type: string, enum: ['1'] }
+        kind:          { type: string, enum: [continuum-content] }
+        packageId:     { type: string, minLength: 2, maxLength: 63, pattern: '^[a-z0-9][a-z0-9-]{1,62}$' }
+        packageVersion: { type: string, minLength: 1, maxLength: 32 }
+        name:          { type: string, minLength: 1, maxLength: 200 }
+        publisher:     { type: string, minLength: 1, maxLength: 200 }
+        description:   { type: string, maxLength: 2000 }
+        source:        { type: string, maxLength: 2000, description: The attribution shown in the preview }
+        elements:
+          type: array
+          maxItems: 5000
+          items: { $ref: '#/components/schemas/ContinuumContentElement' }
+        connections:
+          type: array
+          maxItems: 20000
+          items: { $ref: '#/components/schemas/ContinuumContentConnection' }
+
+    ContinuumContentElement:
+      type: object
+      required: [id, part, name]
+      additionalProperties: false
+      properties:
+        id:   { type: string, format: uuid }
+        part: { type: string, enum: [abb, sbb, pattern, referenceArchitecture, trmCategory] }
+        name: { type: string, minLength: 1, maxLength: 255 }
+        description: { type: string, maxLength: 2000 }
+        parentId:
+          type: string
+          format: uuid
+          description: Only on a `trmCategory`; the ID of a `trmCategory` element of the same package
+        values:
+          type: object
+          maxProperties: 100
+          description: |
+            A continuum model value part (`continuumLevel`, `industry`, `governanceStatus`,
+            `architectureGovernanceStatus`, `problem`, `evaluationCriteria`) or a property definition ID,
+            mapped to the value as the entity batch writes it
+          additionalProperties: { type: string, maxLength: 10000 }
+
+    ContinuumContentConnection:
+      type: object
+      required: [id, part, sourceId, targetId]
+      additionalProperties: false
+      properties:
+        id:   { type: string, format: uuid }
+        part:
+          type: string
+          enum: [refines, implements, composedOf, relatedTo, classifiedIn, preferredStandard, acceptedAlternative, deprecatedOption]
+        sourceId: { type: string, format: uuid }
+        targetId: { type: string, format: uuid }
+        description: { type: string, maxLength: 2000 }
+        values:
+          type: object
+          maxProperties: 100
+          additionalProperties: { type: string, maxLength: 10000 }
+
+    ContinuumPackageCounts:
+      type: object
+      required: [abb, sbb, pattern, referenceArchitecture, trmCategory, connections]
+      properties:
+        abb:                   { type: integer, minimum: 0 }
+        sbb:                   { type: integer, minimum: 0 }
+        pattern:               { type: integer, minimum: 0 }
+        referenceArchitecture: { type: integer, minimum: 0 }
+        trmCategory:           { type: integer, minimum: 0 }
+        connections:           { type: integer, minimum: 0 }
+
+    ContinuumPackageSummary:
+      type: object
+      description: A shipped content package of the list (SCR-035)
+      required: [packageId, name, version, publisher, description, source, counts, mainCategories, importedVersion]
+      properties:
+        packageId:   { type: string }
+        name:        { type: string }
+        version:     { type: string }
+        publisher:   { type: string }
+        description: { type: string }
+        source:      { type: string }
+        counts:      { $ref: '#/components/schemas/ContinuumPackageCounts' }
+        mainCategories:
+          type: array
+          maxItems: 12
+          items: { type: string }
+          description: The names of the first 12 top-level TRM categories
+        importedVersion:
+          type: [string, 'null']
+          description: The version of the latest import of the package; null when it was never imported
+
+    ContinuumPackageConflict:
+      type: object
+      description: An element or connection of the package whose external ID exists in the repository
+      required: [id, kind, name, existingName, existingKind, existingSourcePackage, existingDeleted, updatable, reason]
+      properties:
+        id:   { type: string, format: uuid }
+        kind:
+          type: string
+          enum: [abb, sbb, pattern, referenceArchitecture, trmCategory, connection]
+        name: { type: string, description: The name in the package }
+        existingName: { type: string }
+        existingKind: { type: string, description: The name of the metatype of the existing entity }
+        existingSourcePackage:
+          oneOf:
+            - $ref: '#/components/schemas/EntitySourcePackage'
+            - type: 'null'
+          description: The origin of the existing entity; null for an own one
+        existingDeleted: { type: boolean }
+        updatable: { type: boolean }
+        reason:
+          type: [string, 'null']
+          enum: [own, other-package, deleted, other-type, other-endpoints, blocked, null]
+          description: Why the conflict is not updatable; null when it is
+
+    ContinuumPackagePreview:
+      type: object
+      required: [packageId, name, version, publisher, description, source, sourceKind, importedVersion, counts, mainCategories, conflictCount, conflicts, noLongerInPackageCount, noLongerInPackage]
+      properties:
+        packageId:   { type: string }
+        name:        { type: string }
+        version:     { type: string }
+        publisher:   { type: string }
+        description: { type: string }
+        source:      { type: string }
+        sourceKind:  { type: string, enum: [shipped, upload] }
+        importedVersion: { type: [string, 'null'] }
+        counts:      { $ref: '#/components/schemas/ContinuumPackageCounts' }
+        mainCategories:
+          type: array
+          maxItems: 12
+          items: { type: string }
+        conflictCount: { type: integer, minimum: 0 }
+        conflicts:
+          type: array
+          maxItems: 25000
+          items: { $ref: '#/components/schemas/ContinuumPackageConflict' }
+          description: Ordered by kind and name
+        noLongerInPackageCount: { type: integer, minimum: 0 }
+        noLongerInPackage:
+          type: array
+          maxItems: 100
+          items: { type: string }
+          description: The names of the imported entities of this package that the package does not contain
+
+    ContinuumPackageImportRequest:
+      type: object
+      required: [update]
+      properties:
+        update:
+          type: array
+          maxItems: 25000
+          uniqueItems: true
+          items: { type: string, format: uuid }
+          description: The IDs of the conflicts to update; every other conflict is skipped
+
+    ContinuumPackageKindCounts:
+      type: object
+      description: The counts of the import log for one kind
+      required: [kind, created, updated, unchanged, skipped, incomplete, noLongerInPackage]
+      properties:
+        kind: { type: string, enum: [abb, sbb, pattern, referenceArchitecture, trmCategory, connection] }
+        created:   { type: integer, minimum: 0 }
+        updated:   { type: integer, minimum: 0 }
+        unchanged: { type: integer, minimum: 0 }
+        skipped:   { type: integer, minimum: 0 }
+        incomplete: { type: integer, minimum: 0, description: Created entities with a missing property that only the organization makes mandatory }
+        noLongerInPackage: { type: integer, minimum: 0 }
+
+    ContinuumPackageSkipped:
+      type: object
+      required: [id, kind, name, reason]
+      properties:
+        id:   { type: string, format: uuid }
+        kind: { type: string, enum: [abb, sbb, pattern, referenceArchitecture, trmCategory, connection] }
+        name: { type: string }
+        reason: { type: string, enum: [conflict, endpoint-skipped, parent-skipped] }
+
+    ContinuumPackageImportLog:
+      type: object
+      required: [packageId, version, name, source, batchId, kinds, skippedCount, skipped, noLongerInPackageCount, noLongerInPackage]
+      properties:
+        packageId: { type: string }
+        version:   { type: string }
+        name:      { type: string }
+        source:    { type: string, enum: [shipped, upload] }
+        batchId:   { type: string, format: uuid }
+        kinds:
+          type: array
+          maxItems: 6
+          items: { $ref: '#/components/schemas/ContinuumPackageKindCounts' }
+        skippedCount: { type: integer, minimum: 0 }
+        skipped:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/ContinuumPackageSkipped' }
+        noLongerInPackageCount: { type: integer, minimum: 0 }
+        noLongerInPackage:
+          type: array
+          maxItems: 100
+          items: { type: string }
+
+    ContinuumPackageError:
+      type: object
+      required: [line, field, code, message]
+      properties:
+        line:    { type: [integer, 'null'], description: The line in the file; null when it has none }
+        field:   { type: string, description: 'A JSON pointer, e.g. `/elements/12/name`' }
+        code:    { type: string }
+        message: { type: string }
+
+    ContinuumPackageProblem:
+      description: Problem type `urn:oea:problem:invalid-package` of a rejected content package
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [errors, truncated]
+          properties:
+            errors:
+              type: array
+              maxItems: 100
+              items: { $ref: '#/components/schemas/ContinuumPackageError' }
+            truncated: { type: boolean, description: True when the package has more errors than listed }
 
     ContinuumLevelValue:
       type: object
@@ -16363,14 +16628,99 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
-  /admin/continuum/import:
-    post:
-      operationId: importContinuumPackage
-      summary: Import continuum package (SCR-035)
-      description: 'Imports a continuum package. Not implemented yet. Requires metamodel:write.'
+  /continuum/packages:
+    get:
+      operationId: listContinuumPackages
+      summary: Shipped content packages of the Enterprise Continuum (SCR-035)
+      description: |
+        Lists the content packages OEA ships (`packages/content/`), ordered by `packageId`, each with
+        its metadata, the source (attribution), the counts per kind, the first 12 top-level TRM
+        category names and `importedVersion`, the version of the latest import of the package, null
+        when it was never imported (change us-112-continuum-content-import, D5). Requires
+        `metamodel:write`. Nothing is audited.
       tags: [Enterprise Continuum]
       x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
-      x-oea-status: planned
+      responses:
+        '200':
+          description: The shipped content packages
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 100
+                items: { $ref: '#/components/schemas/ContinuumPackageSummary' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /continuum/packages/{packageId}/preview:
+    get:
+      operationId: previewShippedContinuumPackage
+      summary: Preview of a shipped content package (SCR-035)
+      description: |
+        Checks the shipped package against the rules checkable on the package (stage A, design D3)
+        and lists its conflicts with the repository and the building blocks no longer in the
+        package. Stores nothing and is not audited. Requires `metamodel:write`. Order of the
+        answers: 401, 403, 404 (unknown package ID), 422.
+      tags: [Enterprise Continuum]
+      x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
+      parameters:
+        - $ref: '#/components/parameters/ContinuumPackageIdParam'
+      responses:
+        '200':
+          description: The preview
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContinuumPackagePreview' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ContinuumPackageRejected' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /continuum/packages/{packageId}/import:
+    post:
+      operationId: importShippedContinuumPackage
+      summary: Import a shipped content package (SCR-035)
+      description: |
+        Imports the shipped package in one transaction through the write path of entities, with the
+        origin marking and one batch ID (design D6). A conflict is skipped unless its ID is named in
+        `update`; naming a conflict that is not updatable fails with 422 `PACKAGE_UPDATE_NOT_ALLOWED`.
+        Requires `metamodel:write`. Order of the answers: 401, 403, 404, 422, 409. Audited as
+        `continuum.package-imported`; a rejected import as `continuum.package-rejected`.
+      tags: [Enterprise Continuum]
+      x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
+      parameters:
+        - $ref: '#/components/parameters/ContinuumPackageIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ContinuumPackageImportRequest' }
+      responses:
+        '200':
+          description: The import log
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContinuumPackageImportLog' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/ContinuumPackageConflict' }
+        '422': { $ref: '#/components/responses/ContinuumPackageRejected' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /continuum/packages/preview:
+    post:
+      operationId: previewContinuumPackage
+      summary: Preview of an uploaded content package (SCR-035)
+      description: |
+        Reads the uploaded JSON or YAML file (`.json`, `.yaml`, `.yml`, at most
+        `oea.metamodel.import.max-size`) and answers as `previewShippedContinuumPackage`. A file above
+        the limit is answered 413 before it is parsed. Requires `metamodel:write`. Order of the
+        answers: 401, 403, 413, 422.
+      tags: [Enterprise Continuum]
+      x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
       requestBody:
         required: true
         content:
@@ -16382,26 +16732,64 @@ paths:
                 file:
                   type: string
                   format: binary
-                strategy:
-                  type: string
-                  enum: [merge, replace]
-                  default: merge
+                  contentSchema: { $ref: '#/components/schemas/ContinuumContentPackage' }
+                  description: The content package, a JSON or YAML document of `ContinuumContentPackage`
       responses:
         '200':
-          description: Import result
+          description: The preview
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/ImportResult' }
-        '400': { $ref: '#/components/responses/BadRequest' }
+              schema: { $ref: '#/components/schemas/ContinuumPackagePreview' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '413': { $ref: '#/components/responses/PayloadTooLarge' }
-        '422':
-          description: Invalid file
+        '413': { $ref: '#/components/responses/ContinuumPackageTooLarge' }
+        '422': { $ref: '#/components/responses/ContinuumPackageRejected' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /continuum/packages/import:
+    post:
+      operationId: importContinuumPackage
+      summary: Import an uploaded content package (SCR-035)
+      description: |
+        Imports the uploaded file like `importShippedContinuumPackage`. The server keeps no staged
+        package: the file is sent again with the import, and the conflicts are recomputed. The part
+        `update` is a JSON array of the IDs of the conflicts to update. Requires `metamodel:write`.
+        Order of the answers: 401, 403, 413, 422, 409.
+      tags: [Enterprise Continuum]
+      x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  contentSchema: { $ref: '#/components/schemas/ContinuumContentPackage' }
+                  description: The content package, a JSON or YAML document of `ContinuumContentPackage`
+                update:
+                  type: array
+                  maxItems: 25000
+                  items: { type: string, format: uuid }
+                  description: The IDs of the conflicts to update, without duplicates; every other conflict is skipped
+            encoding:
+              update:
+                contentType: application/json
+      responses:
+        '200':
+          description: The import log
           content:
-            application/problem+json:
-              schema: { $ref: '#/components/schemas/Problem' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
+            application/json:
+              schema: { $ref: '#/components/schemas/ContinuumPackageImportLog' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/ContinuumPackageConflict' }
+        '413': { $ref: '#/components/responses/ContinuumPackageTooLarge' }
+        '422': { $ref: '#/components/responses/ContinuumPackageRejected' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /admin/conformance:
     get:
@@ -20118,7 +20506,7 @@ tags:
   - name: Metamodel Packages
     description: Starter packages and the import and export of metamodel packages (US-033, SCR-030)
   - name: Enterprise Continuum
-    description: Building block library of the Enterprise Continuum (SCR-034, changes us-107-continuum-building-blocks, us-108-sbb-governance-protection and us-109-patterns-reference-architectures) and its conformance analysis with the ABB coverage and the standards drift (SCR-036, change us-118-abb-coverage); the technical reference model (SCR-033, change us-115-trm-categories); continuum package import and metamodel rule conformance (planned)
+    description: Building block library of the Enterprise Continuum (SCR-034, changes us-107-continuum-building-blocks, us-108-sbb-governance-protection and us-109-patterns-reference-architectures) and its conformance analysis with the ABB coverage and the standards drift (SCR-036, change us-118-abb-coverage); the technical reference model (SCR-033, change us-115-trm-categories); the import of content packages with the shipped OEA Technical Reference Model (SCR-035, change us-112-continuum-content-import); metamodel rule conformance (planned)
   - name: System Settings
     description: Instance-wide system settings (planned, SCR-038)
   - name: Audit

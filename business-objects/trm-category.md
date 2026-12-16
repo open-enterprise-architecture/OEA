@@ -2,7 +2,7 @@
 identifier: trm-category
 name_de: TRM-Kategorie
 name_en: TRM Category
-version: 0.2.0
+version: 0.3.0
 status: draft
 maturity: initial
 owner_role: Business Engineer
@@ -23,7 +23,7 @@ A `TRMCategory` is a node in the hierarchical classification of the **Technical 
 
 ## Implementation (change us-115-trm-categories)
 
-In the repository a TRM category is an **entity** of the metatype that plays the part *TRM category* of the continuum model. The attributes map as follows: `name`, `description` and `parentId` are those of the entity (`parent_entity_id`; the level is the depth, at most 5); `evaluationCriteria` (text, up to 2000) and `lastReviewedAt` (date, written as *Last Reviewed*) are property values; `scope` and `sourcePackage` are the origin marking of the entity. The relations are **connections**: `preferredStandard`, `acceptedAlternatives` and `deprecatedOptions` are the connection types of the same names from the category to an SBB, and the classification is the connection *Classified In* from any element to the category (`trmClassificationIds` of the entity is therefore not an attribute). Deleting a category deletes its children and connections (BR-05 below is replaced: the deletion cascades). An imported category keeps `evaluationCriteria` and `lastReviewedAt` writable. The review state is derived: a category is *stale* when `lastReviewedAt` is empty or older than the chosen interval (6, 12 or 24 months in the review filter). A category without a preferred standard and without accepted alternatives defines no standard, so it produces no deviation; accepted alternatives conform.
+In the repository a TRM category is an **entity** of the metatype that plays the part *TRM category* of the continuum model. The attributes map as follows: `name`, `description` and `parentId` are those of the entity (`parent_entity_id`; the level is the depth, at most 5); `evaluationCriteria` (text, up to 2000) and `lastReviewedAt` (date, written as *Last Reviewed*) are property values; `scope` and `sourcePackage` are the origin marking of the entity. The relations are **connections**: `preferredStandard`, `acceptedAlternatives` and `deprecatedOptions` are the connection types of the same names from the category to an SBB, and the classification is the connection *Classified In* from any element to the category (`trmClassificationIds` of the entity is therefore not an attribute). Deleting a category deletes its children and connections (BR-05 below is replaced: the deletion cascades). An imported category keeps `evaluationCriteria` and `lastReviewedAt` writable. The review state is derived: a category is *stale* when `lastReviewedAt` is empty or older than the chosen interval (6, 12 or 24 months in the review filter). A category without a preferred standard and without accepted alternatives defines no standard, so it produces no deviation; accepted alternatives conform. Since change us-112-continuum-content-import the content import sets the origin: the shipped package `oea-trm` and uploaded content packages create, and for the same package ID update, building blocks, TRM categories and their connections with an external ID (`entities.external_id`, the ID of the element in the package) and the origin marking; an entity not in a newer version of the package stays unchanged; imported TRM categories start never reviewed; `continuum_package_imports` records each import.
 
 ## Description
 
@@ -133,3 +133,4 @@ Entity "acme-db-prod":
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | Business Engineer | Initial draft; based on TOGAF TRM §4.6 (concept); hierarchy, SBB assignment, analyses |
 | 0.2.0 | 2026-12-14 | Fullstack Engineer | Implementation as entity and connections (us-115-trm-categories); BR-04 to BR-07 |
+| 0.3.0 | 2026-12-16 | Fullstack Engineer | Content import sets the origin; imported categories start never reviewed (us-112-continuum-content-import) |

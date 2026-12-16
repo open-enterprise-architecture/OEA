@@ -2,7 +2,7 @@
 
 **ID**: US-112
 **Story Points**: 3
-**Status**: backlog
+**Status**: done
 **Sprint**: unassigned
 
 ## Story

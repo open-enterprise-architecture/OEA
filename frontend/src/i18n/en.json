@@ -2825,6 +2825,123 @@
       "forbidden": "You are not allowed to delete this category."
     }
   },
+  "packageImport": {
+    "title": "Import package",
+    "action": "Import package",
+    "intro": "Import building blocks and Technical Reference Model categories from a package: a package shipped with OEA or a JSON or YAML file. Preview first; nothing is stored until the import.",
+    "back": "Back to the library",
+    "noPermission": "No permission. Importing a package needs the permission to change the metamodel.",
+    "loadFailed": "The packages could not be loaded.",
+    "retry": "Retry",
+    "steps": {
+      "label": "Steps",
+      "choose": "Choose",
+      "preview": "Preview",
+      "result": "Result"
+    },
+    "shipped": {
+      "title": "Shipped with OEA",
+      "counts": "{abb} building blocks, {trm} categories, {connections} connections",
+      "imported": "Already imported – version {version}",
+      "notImported": "Not imported yet",
+      "categories": "Main categories: {list}",
+      "source": "Source",
+      "preview": "Preview",
+      "none": "No package is shipped."
+    },
+    "upload": {
+      "title": "Upload a file",
+      "hint": "A JSON, YAML or YML file in the content package format. The limit of the file is set by the administrator.",
+      "choose": "Choose file",
+      "type": "Only .json, .yaml and .yml files can be imported.",
+      "loading": "Reading the file …"
+    },
+    "errors": {
+      "title": "The package cannot be imported",
+      "line": "Line",
+      "field": "Field",
+      "code": "Code",
+      "message": "Message",
+      "truncated": "More errors exist than the {count} listed. Fix these and upload the file again.",
+      "chooseOther": "Choose another file",
+      "unknownLine": "–"
+    },
+    "preview": {
+      "counts": "Contents",
+      "abb": "Architecture building blocks",
+      "sbb": "Solution building blocks",
+      "pattern": "Patterns",
+      "referenceArchitecture": "Reference architectures",
+      "trmCategory": "TRM categories",
+      "connections": "Connections",
+      "noConflicts": "No conflicts: everything in the package is new.",
+      "conflictsTitle": "Conflicts ({count})",
+      "conflictsHint": "These elements exist already. By default each is skipped and stays as it is. Update replaces the package content of an element of this package; your own values stay.",
+      "skipAll": "Skip all",
+      "updateAll": "Update all updatable",
+      "action": "Action",
+      "kind": "Kind",
+      "name": "Name",
+      "existing": "Existing",
+      "skip": "Skip",
+      "update": "Update",
+      "import": "Import",
+      "cancel": "Cancel",
+      "updatable": "{count} of them can be updated.",
+      "noLonger": "{count} imported elements are no longer in this version of the package; they stay unchanged.",
+      "noLongerNames": "No longer in the package",
+      "importedVersion": "Imported version: {version}",
+      "version": "Version {version}",
+      "publisher": "Publisher: {publisher}",
+      "source": "Source: {source}",
+      "importing": "Importing …"
+    },
+    "reason": {
+      "own": "An entity of your own has this ID",
+      "other-package": "Imported from another package",
+      "deleted": "Deleted",
+      "other-type": "Another type",
+      "other-endpoints": "Other connection ends",
+      "blocked": "Blocked: the content cannot be replaced"
+    },
+    "result": {
+      "title": "Import finished",
+      "summary": "{package} version {version} imported.",
+      "kind": "Kind",
+      "created": "Created",
+      "updated": "Updated",
+      "unchanged": "Unchanged",
+      "skipped": "Skipped",
+      "incomplete": "Incomplete",
+      "noLonger": "No longer in the package",
+      "skippedTitle": "Skipped ({count})",
+      "skippedReason": "Reason",
+      "skippedKinds": {
+        "conflict": "Conflict, skipped",
+        "endpoint-skipped": "A connected element was skipped",
+        "parent-skipped": "The parent category was skipped"
+      },
+      "another": "Import another package",
+      "toLibrary": "Open the library",
+      "batch": "Batch {batch}"
+    },
+    "kinds": {
+      "abb": "Architecture building block",
+      "sbb": "Solution building block",
+      "pattern": "Pattern",
+      "referenceArchitecture": "Reference architecture",
+      "trmCategory": "TRM category",
+      "connection": "Connection"
+    },
+    "failures": {
+      "tooLarge": "The file is larger than the limit of the import.",
+      "conflict": "Content was changed while the import ran. Nothing was stored; import again.",
+      "notFound": "This package is not shipped.",
+      "forbidden": "You may not import packages.",
+      "failed": "The request failed. Try again.",
+      "updateNotAllowed": "An element chosen for update cannot be updated. Preview the package again."
+    }
+  },
   "continuum": {
     "title": "Enterprise Continuum",
     "intro": "Architecture Building Blocks (ABB), Solution Building Blocks (SBB), architecture patterns and reference architectures by continuum level. Building blocks are entities: edit them in a diagram of the viewpoint “Enterprise Continuum”.",

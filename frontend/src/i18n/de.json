@@ -2825,6 +2825,123 @@
       "forbidden": "Du darfst diese Kategorie nicht löschen."
     }
   },
+  "packageImport": {
+    "title": "Paket importieren",
+    "action": "Paket importieren",
+    "intro": "Bausteine und Kategorien des Technical Reference Model aus einem Paket importieren: einem mit OEA gelieferten Paket oder einer JSON- oder YAML-Datei. Zuerst die Vorschau; bis zum Import wird nichts gespeichert.",
+    "back": "Zurück zur Bibliothek",
+    "noPermission": "Keine Berechtigung. Für den Import eines Pakets wird die Berechtigung zum Ändern des Metamodells benötigt.",
+    "loadFailed": "Die Pakete konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "steps": {
+      "label": "Schritte",
+      "choose": "Auswählen",
+      "preview": "Vorschau",
+      "result": "Ergebnis"
+    },
+    "shipped": {
+      "title": "Mit OEA geliefert",
+      "counts": "{abb} Bausteine, {trm} Kategorien, {connections} Verbindungen",
+      "imported": "Bereits importiert – Version {version}",
+      "notImported": "Noch nicht importiert",
+      "categories": "Hauptkategorien: {list}",
+      "source": "Quelle",
+      "preview": "Vorschau",
+      "none": "Es wird kein Paket geliefert."
+    },
+    "upload": {
+      "title": "Datei hochladen",
+      "hint": "Eine JSON-, YAML- oder YML-Datei im Format der Inhaltspakete. Die Größe der Datei begrenzt der Administrator.",
+      "choose": "Datei auswählen",
+      "type": "Nur .json-, .yaml- und .yml-Dateien können importiert werden.",
+      "loading": "Datei wird gelesen …"
+    },
+    "errors": {
+      "title": "Das Paket kann nicht importiert werden",
+      "line": "Zeile",
+      "field": "Feld",
+      "code": "Code",
+      "message": "Meldung",
+      "truncated": "Es gibt mehr Fehler als die {count} aufgeführten. Diese beheben und die Datei erneut hochladen.",
+      "chooseOther": "Andere Datei wählen",
+      "unknownLine": "–"
+    },
+    "preview": {
+      "counts": "Inhalt",
+      "abb": "Architecture Building Blocks",
+      "sbb": "Solution Building Blocks",
+      "pattern": "Muster",
+      "referenceArchitecture": "Referenzarchitekturen",
+      "trmCategory": "TRM-Kategorien",
+      "connections": "Verbindungen",
+      "noConflicts": "Keine Konflikte: Alles im Paket ist neu.",
+      "conflictsTitle": "Konflikte ({count})",
+      "conflictsHint": "Diese Elemente gibt es bereits. Standardmäßig wird jedes übersprungen und bleibt, wie es ist. „Aktualisieren“ ersetzt den Paketinhalt eines Elements dieses Pakets; eigene Werte bleiben.",
+      "skipAll": "Alle überspringen",
+      "updateAll": "Alle aktualisierbaren aktualisieren",
+      "action": "Aktion",
+      "kind": "Art",
+      "name": "Name",
+      "existing": "Vorhanden",
+      "skip": "Überspringen",
+      "update": "Aktualisieren",
+      "import": "Importieren",
+      "cancel": "Abbrechen",
+      "updatable": "{count} davon können aktualisiert werden.",
+      "noLonger": "{count} importierte Elemente sind in dieser Version des Pakets nicht mehr enthalten; sie bleiben unverändert.",
+      "noLongerNames": "Nicht mehr im Paket",
+      "importedVersion": "Importierte Version: {version}",
+      "version": "Version {version}",
+      "publisher": "Herausgeber: {publisher}",
+      "source": "Quelle: {source}",
+      "importing": "Import läuft …"
+    },
+    "reason": {
+      "own": "Eine eigene Entität hat diese ID",
+      "other-package": "Aus einem anderen Paket importiert",
+      "deleted": "Gelöscht",
+      "other-type": "Anderer Typ",
+      "other-endpoints": "Andere Verbindungsenden",
+      "blocked": "Gesperrt: Der Inhalt kann nicht ersetzt werden"
+    },
+    "result": {
+      "title": "Import abgeschlossen",
+      "summary": "{package} in Version {version} importiert.",
+      "kind": "Art",
+      "created": "Angelegt",
+      "updated": "Aktualisiert",
+      "unchanged": "Unverändert",
+      "skipped": "Übersprungen",
+      "incomplete": "Unvollständig",
+      "noLonger": "Nicht mehr im Paket",
+      "skippedTitle": "Übersprungen ({count})",
+      "skippedReason": "Grund",
+      "skippedKinds": {
+        "conflict": "Konflikt, übersprungen",
+        "endpoint-skipped": "Ein verbundenes Element wurde übersprungen",
+        "parent-skipped": "Die übergeordnete Kategorie wurde übersprungen"
+      },
+      "another": "Weiteres Paket importieren",
+      "toLibrary": "Bibliothek öffnen",
+      "batch": "Stapel {batch}"
+    },
+    "kinds": {
+      "abb": "Architecture Building Block",
+      "sbb": "Solution Building Block",
+      "pattern": "Muster",
+      "referenceArchitecture": "Referenzarchitektur",
+      "trmCategory": "TRM-Kategorie",
+      "connection": "Verbindung"
+    },
+    "failures": {
+      "tooLarge": "Die Datei ist größer als das Limit des Imports.",
+      "conflict": "Während des Imports wurden Inhalte geändert. Nichts wurde gespeichert; Import wiederholen.",
+      "notFound": "Dieses Paket wird nicht geliefert.",
+      "forbidden": "Du darfst keine Pakete importieren.",
+      "failed": "Die Anfrage ist fehlgeschlagen. Versuche es erneut.",
+      "updateNotAllowed": "Ein zum Aktualisieren gewähltes Element kann nicht aktualisiert werden. Vorschau des Pakets erneut öffnen."
+    }
+  },
   "continuum": {
     "title": "Enterprise Continuum",
     "intro": "Architektur-Bausteine (ABB), Lösungs-Bausteine (SBB), Architekturmuster und Referenzarchitekturen nach Continuum-Ebene. Bausteine sind Entitäten: Sie werden in einem Diagramm des Viewpoints „Enterprise Continuum“ bearbeitet.",

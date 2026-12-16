@@ -221,13 +221,22 @@ public class EntityBatch {
 	 * @throws io.oea.app.security.PermissionDeniedException for a restricted property the principal may not write
 	 */
 	public Result createInTransaction(OeaPrincipal principal, List<EntityInput> inputs, AuditEvent.Agent agent) {
+		return createInTransaction(principal, inputs, new EntityWriter.WriteContext(UUID.randomUUID(), agent), null);
+	}
+
+	/**
+	 * As {@link #createInTransaction(OeaPrincipal, List, AuditEvent.Agent)} with the batch ID and agent of the caller's
+	 * {@code context}, and, for a content package import, the {@code packageWrite} whose origin the created entities
+	 * get (design D6 of us-112-continuum-content-import); {@code null} writes own entities.
+	 */
+	public Result createInTransaction(OeaPrincipal principal, List<EntityInput> inputs,
+			EntityWriter.WriteContext context, PackageWrite packageWrite) {
 		if (!TransactionSynchronizationManager.isActualTransactionActive()) {
 			throw new IllegalTransactionStateException("The entities are created in the transaction of the caller.");
 		}
 		PropertyAccess.Snapshot access = this.writeAccess.require(principal, inputs);
 		MetatypeRules rules = MetatypeRules.load(this.ruleStore, LocalDate.now(this.clock))
 			.forWriter(PropertyWriteAccess.writer(access));
-		EntityWriter.WriteContext context = new EntityWriter.WriteContext(UUID.randomUUID(), agent);
 		List<EntityValidator.Checked> checked = new ArrayList<>();
 		List<Issue> errors = new ArrayList<>();
 		for (int i = 0; i < inputs.size(); i++) {
@@ -256,6 +265,7 @@ public class EntityBatch {
 			results.add(new ItemResult(i, ItemStatus.CREATED, written.entityId(), inputs.get(i).externalId(),
 					List.of(), checked.get(i).warnings()));
 		}
+		markOrigin(results, packageWrite);
 		return new Result(context.batchId(), results);
 	}
 
@@ -275,10 +285,20 @@ public class EntityBatch {
 	 */
 	public Result createConnectionsInTransaction(OeaPrincipal principal, List<ConnectionInput> inputs,
 			AuditEvent.Agent agent) {
+		return createConnectionsInTransaction(principal, inputs, new EntityWriter.WriteContext(UUID.randomUUID(), agent),
+				null);
+	}
+
+	/**
+	 * As {@link #createConnectionsInTransaction(OeaPrincipal, List, AuditEvent.Agent)} with the batch ID and agent of the
+	 * caller's {@code context} and the {@code packageWrite} of a content package import (design D6 of
+	 * us-112-continuum-content-import), whose origin the created connections get; {@code null} writes own connections.
+	 */
+	public Result createConnectionsInTransaction(OeaPrincipal principal, List<ConnectionInput> inputs,
+			EntityWriter.WriteContext context, PackageWrite packageWrite) {
 		if (!TransactionSynchronizationManager.isActualTransactionActive()) {
 			throw new IllegalTransactionStateException("The connections are created in the transaction of the caller.");
 		}
-		EntityWriter.WriteContext context = new EntityWriter.WriteContext(UUID.randomUUID(), agent);
 		if (inputs.isEmpty()) {
 			return new Result(context.batchId(), List.of());
 		}
@@ -313,7 +333,15 @@ public class EntityBatch {
 			}
 			results.add(writeConnection(principal, inputs.get(i), prepared.get(i), context));
 		}
+		markOrigin(results, packageWrite);
 		return new Result(context.batchId(), results);
+	}
+
+	/** Sets or moves the origin of the written entities when the write is a content package import. */
+	private void markOrigin(List<ItemResult> results, PackageWrite packageWrite) {
+		if (packageWrite != null) {
+			this.store.markOrigin(results.stream().map(ItemResult::entityId).toList(), packageWrite.origin());
+		}
 	}
 
 	/** A connection of {@link #createWithConnections} from the new entity to the entity {@code targetId}. */
@@ -438,6 +466,20 @@ public class EntityBatch {
 		return updateInTransaction(principal, updates, List.of(), agent);
 	}
 
+	/**
+	 * As {@link #updateInTransaction(OeaPrincipal, List, AuditEvent.Agent)} for a content package import (design D4 and
+	 * D6 of us-112-continuum-content-import): with the batch ID of the caller's {@code context}, the locked fields of an
+	 * entity whose origin has the package ID of {@code packageWrite} may change (an entity of another package and an own
+	 * entity answer {@code IMPORTED_READ_ONLY} as before), a mandatory property of the organization that has no value is
+	 * a warning, and the origin of every updated entity, changed or not, moves to the version of the package.
+	 */
+	public Result updateInTransaction(OeaPrincipal principal, List<EntityUpdate> updates,
+			EntityWriter.WriteContext context, PackageWrite packageWrite) {
+		Result result = updateInTransaction(principal, updates, List.of(), context, packageWrite);
+		markOrigin(result.items(), packageWrite);
+		return result;
+	}
+
 	/** The version of an entity whose parent a diagram save changes (design D3 of us-074-diagram-nesting). */
 	public record ParentTouch(int entityId, int expectedVersion, Integer parentEntityId, boolean newParent) {
 
@@ -458,10 +500,15 @@ public class EntityBatch {
 	 */
 	public Result updateInTransaction(OeaPrincipal principal, List<EntityUpdate> updates,
 			List<ParentTouch> parentTouches, AuditEvent.Agent agent) {
+		return updateInTransaction(principal, updates, parentTouches,
+				new EntityWriter.WriteContext(UUID.randomUUID(), agent), null);
+	}
+
+	private Result updateInTransaction(OeaPrincipal principal, List<EntityUpdate> updates,
+			List<ParentTouch> parentTouches, EntityWriter.WriteContext context, PackageWrite packageWrite) {
 		if (!TransactionSynchronizationManager.isActualTransactionActive()) {
 			throw new IllegalTransactionStateException("The entities are updated in the transaction of the caller.");
 		}
-		EntityWriter.WriteContext context = new EntityWriter.WriteContext(UUID.randomUUID(), agent);
 		if (updates.isEmpty() && parentTouches.isEmpty()) {
 			return new Result(context.batchId(), List.of());
 		}
@@ -497,7 +544,7 @@ public class EntityBatch {
 		if (!errors.isEmpty()) {
 			throw new AtomicBatchFailedException(errors);
 		}
-		checkImported(access, updates, parentTouches, locked);
+		checkImported(access, updates, parentTouches, locked, packageWrite);
 		List<EntityVersionConflictException.Conflict> conflicts = new ArrayList<>();
 		Set<Integer> named = new HashSet<>();
 		for (int i = 0; i < updates.size(); i++) {
@@ -541,7 +588,7 @@ public class EntityBatch {
 				MetatypeRules.Metatype current = rules.metatype(existing.metatypeId());
 				EntityValidator.Checked item = EntityValidator.check(input, rules, existing, values,
 						this.store::isActive, current != null && current.connection(),
-						EntityValidator.Necessity.ENFORCE);
+						(packageWrite != null) ? EntityValidator.Necessity.WARN : EntityValidator.Necessity.ENFORCE);
 				issues.addAll(item.errors());
 				checked.add(item);
 			}
@@ -570,8 +617,10 @@ public class EntityBatch {
 	 * issues. An update of organization-own values only, and an unchanged parent, pass.
 	 */
 	private void checkImported(PropertyAccess.Snapshot access, List<EntityUpdate> updates,
-			List<ParentTouch> parentTouches, Map<Integer, StoredEntity> locked) {
-		Map<Integer, EntityStore.Origin> origins = this.imported.origins(locked.keySet());
+			List<ParentTouch> parentTouches, Map<Integer, StoredEntity> locked, PackageWrite packageWrite) {
+		Map<Integer, EntityStore.Origin> origins = new HashMap<>(this.imported.origins(locked.keySet()));
+		// a content package import changes the content of its own package
+		origins.values().removeIf((origin) -> PackageWrite.owns(packageWrite, origin));
 		if (origins.isEmpty()) {
 			return;
 		}
