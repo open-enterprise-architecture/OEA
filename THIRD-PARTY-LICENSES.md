@@ -154,9 +154,9 @@ License texts and notices: the backend jar contains the license and notice files
 | @iconify/utils (`@iconify/utils`) | 3.1.7 | MIT | – | <https://github.com/iconify/iconify> |
 | @iconify/vue (`@iconify/vue`) | 5.0.5 | MIT | – | <https://github.com/iconify/iconify> |
 | @internationalized/number (`@internationalized/number`) | 3.6.9 | Apache-2.0 | – | <https://github.com/adobe/react-spectrum> |
-| @intlify/core-base (`@intlify/core-base`) | 11.4.24 | MIT | – | <https://github.com/intlify/vue-i18n> |
-| @intlify/message-compiler (`@intlify/message-compiler`) | 11.4.24 | MIT | – | <https://github.com/intlify/vue-i18n> |
-| @intlify/shared (`@intlify/shared`) | 11.4.24 | MIT | – | <https://github.com/intlify/vue-i18n> |
+| @intlify/core-base (`@intlify/core-base`) | 11.4.29 | MIT | – | <https://github.com/intlify/vue-i18n> |
+| @intlify/message-compiler (`@intlify/message-compiler`) | 11.4.29 | MIT | – | <https://github.com/intlify/vue-i18n> |
+| @intlify/shared (`@intlify/shared`) | 11.4.29 | MIT | – | <https://github.com/intlify/vue-i18n> |
 | @maxgraph/core (`@maxgraph/core`) | 0.25.2 | Apache-2.0 | – | <https://github.com/maxGraph/maxGraph> |
 | @mermaid-js/parser (`@mermaid-js/parser`) | 1.2.1 | MIT | – | <https://github.com/mermaid-js/mermaid> |
 | @nuxt/ui (`@nuxt/ui`) | 4.13.2 | MIT | – | <https://github.com/nuxt/ui> |
@@ -275,7 +275,7 @@ License texts and notices: the backend jar contains the license and notice files
 | unhead (`unhead`) | 3.4.3 | MIT | – | <https://github.com/unjs/unhead> |
 | uqr (`uqr`) | 0.1.3 | MIT | – | <https://github.com/unjs/uqr> |
 | uuid (`uuid`) | 14.0.3 | MIT | – | <https://github.com/uuidjs/uuid> |
-| vue-i18n (`vue-i18n`) | 11.4.24 | MIT | – | <https://github.com/intlify/vue-i18n> |
+| vue-i18n (`vue-i18n`) | 11.4.29 | MIT | – | <https://github.com/intlify/vue-i18n> |
 | vue-router (`vue-router`) | 5.5.3 | MIT | – | <https://github.com/vuejs/router> |
 | w3c-keyname (`w3c-keyname`) | 2.2.8 | MIT | – | <https://github.com/marijnh/w3c-keyname> |
 | zrender (`zrender`) | 6.1.0 | BSD-3-Clause | – | <https://github.com/ecomfe/zrender> |
