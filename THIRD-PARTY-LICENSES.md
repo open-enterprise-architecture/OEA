@@ -159,7 +159,7 @@ License texts and notices: the backend jar contains the license and notice files
 | @intlify/shared (`@intlify/shared`) | 11.4.24 | MIT | – | <https://github.com/intlify/vue-i18n> |
 | @maxgraph/core (`@maxgraph/core`) | 0.25.2 | Apache-2.0 | – | <https://github.com/maxGraph/maxGraph> |
 | @mermaid-js/parser (`@mermaid-js/parser`) | 1.2.1 | MIT | – | <https://github.com/mermaid-js/mermaid> |
-| @nuxt/ui (`@nuxt/ui`) | 4.13.1 | MIT | – | <https://github.com/nuxt/ui> |
+| @nuxt/ui (`@nuxt/ui`) | 4.13.2 | MIT | – | <https://github.com/nuxt/ui> |
 | @simplewebauthn/browser (`@simplewebauthn/browser`) | 14.0.0 | MIT | – | <https://github.com/MasterKale/SimpleWebAuthn> |
 | @tanstack/table-core (`@tanstack/table-core`) | 8.21.3 | MIT | – | <https://github.com/TanStack/table> |
 | @tanstack/virtual-core (`@tanstack/virtual-core`) | 3.19.11 | MIT | – | <https://github.com/TanStack/virtual> |
