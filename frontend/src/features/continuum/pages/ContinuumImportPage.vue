@@ -372,7 +372,7 @@ onMounted(() => {
           </table>
         </div>
         <section v-if="log.skippedCount > 0" class="flex flex-col gap-1" data-testid="import-skipped">
-          <h3 class="font-semibold text-highlighted">{{ t('packageImport.result.skippedTitle', { count: log.skippedCount }) }}</h3>
+          <h2 class="text-lg font-semibold text-highlighted">{{ t('packageImport.result.skippedTitle', { count: log.skippedCount }) }}</h2>
           <ul class="text-sm">
             <li v-for="item in log.skipped" :key="item.id">{{ kindLabel(item.kind) }} {{ item.name }} – {{ t(`packageImport.result.skippedKinds.${item.reason}`) }}</li>
           </ul>
