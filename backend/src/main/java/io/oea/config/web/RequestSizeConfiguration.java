@@ -1,10 +1,12 @@
 package io.oea.config.web;
 
+import jakarta.servlet.MultipartConfigElement;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.boot.servlet.MultipartConfigFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.util.unit.DataSize;
@@ -15,6 +17,14 @@ public class RequestSizeConfiguration {
 
 	/** Path that accepts metamodel packages. */
 	public static final String IMPORT_PATH = "/api/v1/metamodel/import";
+
+	/** The paths of the uploads of continuum content packages (us-112-continuum-content-import). */
+	public static final String CONTINUUM_PREVIEW_PATH = "/api/v1/continuum/packages/preview";
+
+	public static final String CONTINUUM_IMPORT_PATH = "/api/v1/continuum/packages/import";
+
+	/** What the multipart envelope and the part {@code update} of an upload may add to the file. */
+	static final long UPLOAD_ENVELOPE_BYTES = 1024 * 1024;
 
 	/** Path of the entity batch. */
 	public static final String BATCH_PATH = "/api/v1/entities/batch";
@@ -28,6 +38,8 @@ public class RequestSizeConfiguration {
 			@Value("${oea.web.request-size.entity-batch:10MB}") DataSize batchSize,
 			@Value("${oea.metamodel.import.max-size:10MB}") DataSize packageSize,
 			@Value("${oea.web.request-size.diagram-view:4MB}") DataSize diagramViewSize) {
+		RequestSizeLimitFilter.Limit uploadLimit = new RequestSizeLimitFilter.Limit(
+				packageSize.toBytes() + UPLOAD_ENVELOPE_BYTES, "package-too-large", "Package too large");
 		RequestSizeLimitFilter.Limit requestLimit = new RequestSizeLimitFilter.Limit(defaultSize.toBytes(),
 				"request-too-large", "Request too large");
 		FilterRegistrationBean<RequestSizeLimitFilter> registration = new FilterRegistrationBean<>(
@@ -36,7 +48,8 @@ public class RequestSizeConfiguration {
 								new RequestSizeLimitFilter.Limit(batchSize.toBytes(), "request-too-large",
 										"Request too large"),
 								IMPORT_PATH, new RequestSizeLimitFilter.Limit(packageSize.toBytes(), "package-too-large",
-										"Package too large")),
+										"Package too large"),
+								CONTINUUM_PREVIEW_PATH, uploadLimit, CONTINUUM_IMPORT_PATH, uploadLimit),
 						List.of(new RequestSizeLimitFilter.PatternLimit(DIAGRAM_VIEW_PATH,
 								new RequestSizeLimitFilter.Limit(diagramViewSize.toBytes(), "request-too-large",
 										"Request too large")))));
@@ -44,6 +57,19 @@ public class RequestSizeConfiguration {
 		// after the security filter chain: unauthenticated requests get 401 first
 		registration.setOrder(0);
 		return registration;
+	}
+
+	/**
+	 * The limits of the multipart resolver: the file part is limited to the import limit itself and the request to the
+	 * limit plus the envelope, answered 413 {@code package-too-large} (design D2 of us-112-continuum-content-import);
+	 * Spring's default of 1 MB per file would cut the limit.
+	 */
+	@Bean
+	MultipartConfigElement multipartConfigElement(@Value("${oea.metamodel.import.max-size:10MB}") DataSize packageSize) {
+		MultipartConfigFactory factory = new MultipartConfigFactory();
+		factory.setMaxFileSize(packageSize);
+		factory.setMaxRequestSize(DataSize.ofBytes(packageSize.toBytes() + UPLOAD_ENVELOPE_BYTES));
+		return factory.createMultipartConfig();
 	}
 
 }

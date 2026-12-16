@@ -17,6 +17,8 @@ import io.oea.app.diagramview.DiagramViewException;
 import io.oea.app.entity.AtomicBatchFailedException;
 import io.oea.app.entity.BatchRejectedException;
 import io.oea.app.entity.ConnectionRejectedException;
+import io.oea.app.continuum.ContinuumPackageConflictException;
+import io.oea.app.continuum.ContinuumPackageRejectedException;
 import io.oea.app.login.InvalidCredentialsException;
 import io.oea.app.login.InvalidPasskeyException;
 import io.oea.app.login.InvalidTotpCodeException;
@@ -53,12 +55,14 @@ import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.ElementKind;
 import jakarta.validation.Path;
 import java.net.URI;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.LinkedHashMap;
 import java.util.UUID;
 import java.util.stream.Stream;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.NestedExceptionUtils;
 import org.springframework.http.HttpHeaders;
@@ -525,6 +529,7 @@ public class ApiExceptionHandler {
 				}
 				yield packageRejected(response, problem);
 			}
+			case CONTINUUM_PACKAGE -> continuumPackageViolation(response);
 		};
 	}
 
@@ -572,6 +577,9 @@ public class ApiExceptionHandler {
 		if (response.shape() == ContractViolationResponse.Shape.PACKAGE) {
 			return packageRejected(response, declaredProblem(response, "invalid-package"));
 		}
+		if (response.shape() == ContractViolationResponse.Shape.CONTINUUM_PACKAGE) {
+			return continuumPackageViolation(response);
+		}
 		// the rejected parameters by their contract names
 		return invalidFields(response, fields(ex.getParameterValidationResults().stream().map((result) -> {
 			RequestParam param = result.getMethodParameter().getParameterAnnotation(RequestParam.class);
@@ -583,6 +591,9 @@ public class ApiExceptionHandler {
 	@ExceptionHandler(ConstraintViolationException.class)
 	ResponseEntity<ProblemDetail> constraintViolation(ConstraintViolationException ex, HttpServletRequest request) {
 		ContractViolationResponse response = declared(request);
+		if (response != null && response.shape() == ContractViolationResponse.Shape.CONTINUUM_PACKAGE) {
+			return continuumPackageViolation(response);
+		}
 		if (response == null || response.shape() != ContractViolationResponse.Shape.INVALID_FIELDS) {
 			return invalidRequest();
 		}
@@ -875,6 +886,49 @@ public class ApiExceptionHandler {
 		ProblemDetail problem = declaredProblem(response, "validation-failed");
 		problem.setProperty("invalidFields", fields);
 		return ResponseEntity.status(response.status()).body(problem);
+	}
+
+	/** A list {@code update} of a content package import above its limit: 422 {@code invalid-package} naming {@code update}. */
+	private static ResponseEntity<ProblemDetail> continuumPackageViolation(ContractViolationResponse response) {
+		ProblemDetail problem = declaredProblem(response, "invalid-package");
+		problem.setProperty("errors", List.of(Map.of("field", "update", "code", "INVALID_VALUE", "message",
+				"The list update may contain at most 25000 IDs.")));
+		problem.setProperty("truncated", false);
+		return ResponseEntity.status(response.status()).body(problem);
+	}
+
+	/** A rejected content package: 422 {@code invalid-package} with the errors (design D2 of us-112-continuum-content-import). */
+	@ExceptionHandler(ContinuumPackageRejectedException.class)
+	ResponseEntity<ProblemDetail> continuumPackageRejected(ContinuumPackageRejectedException ex) {
+		ProblemDetail problem = problem(HttpStatus.UNPROCESSABLE_CONTENT, "invalid-package", "Invalid package",
+				ex.getMessage());
+		List<Map<String, Object>> errors = new ArrayList<>();
+		for (ContinuumPackageRejectedException.PackageError error : ex.getErrors()) {
+			Map<String, Object> entry = new LinkedHashMap<>();
+			entry.put("line", error.line());
+			entry.put("field", error.field());
+			entry.put("code", error.code());
+			entry.put("message", error.message());
+			errors.add(entry);
+		}
+		problem.setProperty("errors", errors);
+		problem.setProperty("truncated", ex.isTruncated());
+		return ResponseEntity.unprocessableContent().body(problem);
+	}
+
+	/** An own write took part of a content package during its import: nothing is stored, the import is to be repeated. */
+	@ExceptionHandler(ContinuumPackageConflictException.class)
+	ResponseEntity<ProblemDetail> continuumPackageConflict(ContinuumPackageConflictException ex) {
+		return ResponseEntity.status(HttpStatus.CONFLICT)
+			.body(problem(HttpStatus.CONFLICT, "conflict", "Conflict", ex.getMessage()));
+	}
+
+	/** An uploaded content package larger than the import limit (413 before the file is parsed). */
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	ResponseEntity<ProblemDetail> uploadTooLarge(MaxUploadSizeExceededException ex) {
+		return ResponseEntity.status(HttpStatus.CONTENT_TOO_LARGE)
+			.body(problem(HttpStatus.CONTENT_TOO_LARGE, "package-too-large", "Package too large",
+					"The file is larger than the configured limit."));
 	}
 
 	private ResponseEntity<ProblemDetail> packageRejected(ContractViolationResponse response, ProblemDetail problem) {

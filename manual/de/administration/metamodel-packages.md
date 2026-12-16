@@ -87,6 +87,8 @@ Das Paket lässt sich allein oder neben den anderen Paketen importieren. Die Nam
 
 ## Eigenes Paket importieren
 
+Bausteine und TRM-Kategorien kommen in [Inhaltspaketen](./continuum-packages), nicht in Metamodell-Paketen.
+
 Eigene Pakete verwenden dasselbe JSON-Format (`MetamodelPackage`, mit `packageId`, `packageVersion`, `publisher` und stabilen UUIDs pro Element). Importiere sie mit `POST /metamodel/import`:
 
 - Ein Paket wird vollständig oder gar nicht importiert. Importierte Inhalte bekommen den Scope `imported` und das Paket als Herkunft.

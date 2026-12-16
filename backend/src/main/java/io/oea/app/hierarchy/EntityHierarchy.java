@@ -8,6 +8,7 @@ import io.oea.app.entity.EntityValidator;
 import io.oea.app.entity.EntityWriter;
 import io.oea.app.entity.Issue;
 import io.oea.app.entity.MetatypeRules;
+import io.oea.app.entity.PackageWrite;
 import io.oea.app.entity.TrmRules;
 import io.oea.app.history.PreconditionRequiredException;
 import io.oea.app.history.StaleEntityVersionException;
@@ -135,7 +136,7 @@ public class EntityHierarchy {
 		StoredEntity entity = this.entities.lock(entityId).filter((stored) -> !stored.deleted())
 			.orElseThrow(() -> new NoSuchElementException("no entity " + entityId));
 		checkVersion(entity, expectedVersion);
-		return change(principal, entity, parentId, AuditEvent.Agent.NONE, true);
+		return change(principal, entity, parentId, AuditEvent.Agent.NONE, true, null);
 	}
 
 	/**
@@ -154,21 +155,35 @@ public class EntityHierarchy {
 	@Transactional(propagation = Propagation.MANDATORY)
 	public ParentResult setParentInTransaction(OeaPrincipal principal, int entityId, Integer parentId,
 			AuditEvent.Agent agent) {
+		return setParentInTransaction(principal, entityId, parentId, agent, null);
+	}
+
+	/**
+	 * As {@link #setParentInTransaction(OeaPrincipal, int, Integer, AuditEvent.Agent)} for a content package import
+	 * (design D6 of us-112-continuum-content-import): the parent of an imported entity whose origin has the package ID of
+	 * {@code packageWrite} may change; an entity of another package and an own entity of a package still answer
+	 * {@code IMPORTED_READ_ONLY}.
+	 */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public ParentResult setParentInTransaction(OeaPrincipal principal, int entityId, Integer parentId,
+			AuditEvent.Agent agent, PackageWrite packageWrite) {
 		StoredEntity entity = this.entities.lock(entityId).filter((stored) -> !stored.deleted())
 			.orElseThrow(() -> new NoSuchElementException("no entity " + entityId));
-		return change(principal, entity, parentId, agent, false);
+		return change(principal, entity, parentId, agent, false, packageWrite);
 	}
 
 	/** The parent write shared by {@link #setParent} and {@link #setParentInTransaction}. */
 	private ParentResult change(OeaPrincipal principal, StoredEntity entity, Integer parentId, AuditEvent.Agent agent,
-			boolean checkBlocks) {
+			boolean checkBlocks, PackageWrite packageWrite) {
 		MetatypeRules rules = rules();
 		if (isConnection(rules, entity)) {
 			throw new InvalidHierarchyException("entityId", "A connection has no parent.");
 		}
 		if (!Objects.equals(entity.parentEntityId(), parentId)) {
 			// the parent of an imported entity is locked; an unchanged parent passes (design D5, A4 of us-108-sbb-governance-protection)
-			this.imported.reject(entity.id(), "entityId");
+			if (!PackageWrite.owns(packageWrite, this.imported.origins(List.of(entity.id())).get(entity.id()))) {
+				this.imported.reject(entity.id(), "entityId");
+			}
 		}
 		if (checkBlocks) {
 			this.blocks.check(principal, List.of(entity.id()));

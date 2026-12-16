@@ -70,3 +70,4 @@ Schema errors must be visible before the import so that the operator can correct
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-21: size limit and safe parsing referenced to REQ-184 |
+| 0.3.0 | 2026-12-16 | fullstack-engineer | Realized by change us-112-continuum-content-import: the uploaded `.json`, `.yaml` or `.yml` file is validated against the schema `ContinuumContentPackage` and the rules of the write path; errors name line, field and code (at most 100); the limit is `oea.metamodel.import.max-size`. |

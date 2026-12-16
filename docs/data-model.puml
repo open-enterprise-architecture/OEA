@@ -1543,7 +1543,7 @@ package "Repository" #FCE4EC {
     + source_package_name    : TEXT
     .. us-108-sbb-governance-protection: an entity or connection is imported when source_package_id is set; ..
     .. all three set or all NULL (CHECK); ID ^[a-z0-9][a-z0-9-]{1,62}$, version 1-32, name 1-200 characters. ..
-    .. Set only by the content import (S21), by no operation of the API; the package content of an imported ..
+    .. Set only by the content import (S21; change us-112-continuum-content-import: ContinuumPackages sets or moves it with PackageWrite), by no other operation; the package content of an imported ..
     .. entity is read-only on every write path (IMPORTED_READ_ONLY), organization-own values are not ..
   }
 
@@ -2202,6 +2202,26 @@ package "Settings" #F1F8E9 {
     + updated_at                    : TIMESTAMPTZ
     + updated_by                    : BIGINT     {FK→persons.id}
   }
+
+  ' The content package imports (V71, change us-112-continuum-content-import D6): one row per successful import of a shipped or uploaded package.
+  class continuum_package_imports <<Table>> #F8BBD9 {
+    + id               : BIGSERIAL  {PK}
+    + package_id       : TEXT       {NN}
+    .. CHECK ^[a-z0-9][a-z0-9-]{1,62}$ (as entities.source_package_id) ..
+    + package_version  : TEXT       {NN}
+    + package_name     : TEXT       {NN}
+    + source           : TEXT       {NN}
+    .. CHECK IN ('shipped', 'upload') ..
+    + sha256           : TEXT       {NN}
+    .. CHECK ^[0-9a-f]{64}$: the hash of the imported file ..
+    + imported_by      : BIGINT     {NN} {FK→persons.id}
+    + imported_at      : TIMESTAMPTZ {NN} DEFAULT now()
+    + batch_id         : UUID       {NN}
+    .. the batch ID of the audit event continuum.package-imported and of the entity events of the import ..
+    + counts           : JSONB      {NN}
+    .. INDEX (package_id, imported_at DESC); oea_app may only SELECT and INSERT ..
+  }
+  continuum_package_imports }o--|| persons
 
   ' The account mapping (V53, change us-075-lane-assignments D5): the property whose value links accounts to person elements; one row.
   class person_link_mapping <<Table>> #DCEDC8 {

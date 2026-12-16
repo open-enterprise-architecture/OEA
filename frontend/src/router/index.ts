@@ -12,6 +12,7 @@ import EntityDocumentationPage from '../features/documentation/pages/EntityDocum
 import EntityHistoryPage from '../features/entity/pages/EntityHistoryPage.vue'
 import ContinuumAnalysisPage from '../features/continuum/pages/ContinuumAnalysisPage.vue'
 import ContinuumLibraryPage from '../features/continuum/pages/ContinuumLibraryPage.vue'
+import ContinuumImportPage from '../features/continuum/pages/ContinuumImportPage.vue'
 import TrmPage from '../features/continuum/pages/TrmPage.vue'
 import ChangePasswordPage from '../features/identity/pages/ChangePasswordPage.vue'
 import LineagePage from '../features/lineage/pages/LineagePage.vue'
@@ -109,6 +110,8 @@ export const router = createRouter({
     { path: '/continuum/analysis', name: 'continuum-analysis', component: ContinuumAnalysisPage },
     // the Technical Reference Model: the tree of the TRM categories with their standards (SCR-033, us-115-trm-categories); not in the portal
     { path: '/continuum/trm', name: 'continuum-trm', component: TrmPage },
+    // import of content packages: the shipped TRM and uploaded files (SCR-035, us-112-continuum-content-import)
+    { path: '/continuum/import', name: 'continuum-import', component: ContinuumImportPage },
     // the deleted entities with their restore (SCR-068, s17-deleted-entities)
     { path: '/entities/deleted', name: 'deleted-entities', component: DeletedEntitiesPage },
   ],

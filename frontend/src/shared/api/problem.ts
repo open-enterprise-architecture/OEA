@@ -7,7 +7,8 @@ type Problem = components['schemas']['Problem'] & {
   secondFactors?: string[]
   count?: number
   currentVersion?: number
-  errors?: { field: string; message: string; code?: string }[]
+  errors?: { field: string; message: string; code?: string; line?: number }[]
+  truncated?: boolean
   solutions?: AffectedSolution[]
   conflicts?: { entityId: number; currentVersion: number }[]
   entities?: BlockedEntity[]
@@ -49,7 +50,9 @@ export interface Rejection {
   /** `stale-version` (412): the version the element has now */
   currentVersion?: number
   /** `validation-failed` with a message per field, where the contract gives one */
-  errors?: { field: string; message: string; code?: string }[]
+  errors?: { field: string; message: string; code?: string; line?: number }[]
+  /** `invalid-package` (422): more errors than the listed ones */
+  truncated?: boolean
   /** `solution-decision-required`: the active solutions that need a decision */
   solutions?: AffectedSolution[]
   /** `entity-version-conflict` (409): the entities that have another version now */
@@ -107,6 +110,7 @@ export async function readRejection(response: Response): Promise<Rejection> {
     count: problem?.count,
     currentVersion: problem?.currentVersion,
     errors: problem?.errors ?? [],
+    truncated: problem?.truncated,
     solutions: problem?.solutions,
     conflicts: problem?.conflicts,
     entities: problem?.entities,

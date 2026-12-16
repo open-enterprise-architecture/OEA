@@ -208,12 +208,13 @@
 					<include>openapi.yaml</include>
 				</includes>
 			</resource>
-			<!-- Starter metamodel packages shipped with OEA (ADR-005) -->
+			<!-- Starter metamodel packages shipped with OEA (ADR-005) and the continuum content packages (packages/content/) -->
 			<resource>
 				<directory>${project.basedir}/../packages</directory>
 				<targetPath>packages</targetPath>
 				<includes>
 					<include>*.json</include>
+					<include>content/*.json</include>
 				</includes>
 			</resource>
 		</resources>

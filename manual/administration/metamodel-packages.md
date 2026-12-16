@@ -87,6 +87,8 @@ The package can be imported alone or next to the other packages. The property na
 
 ## Import your own package
 
+Building blocks and TRM categories come in [content packages](./continuum-packages), not in metamodel packages.
+
 Packages of your own use the same JSON format (`MetamodelPackage`, with `packageId`, `packageVersion`, `publisher` and stable UUIDs per element). Import them with `POST /metamodel/import`:
 
 - A package is imported completely or not at all. Imported content gets the scope `imported` and the package as origin.

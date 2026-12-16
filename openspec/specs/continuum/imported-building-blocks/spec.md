@@ -8,9 +8,9 @@ The origin marking of entities imported from a package and their write protectio
 
 ### Requirement: Origin marking
 
-An entity or connection MAY carry the package it was imported from: ID, version and name. The entity details, the canvas details and the library SHALL answer it as `sourcePackage`, null for an own entity. No operation of the API SHALL set, change or clear it; an entity created by any write path SHALL be own, and a deleted entity SHALL keep it.
+An entity or connection MAY carry its source package (ID, version, name), answered as `sourcePackage` (null if own) in the details and the library. Only the content import SHALL set it or move its version, its update of the same package being no organization write; other write paths SHALL create own entities. A deleted entity SHALL keep it.
 
-Trace: US-111 AC1, AC2, REQ-111, ADR-002, owner decision 2026-12-10
+Trace: US-111 AC1, AC2, US-113 AC3, REQ-111, ADR-002, owner decision 2026-12-10, change us-112-continuum-content-import
 
 #### Scenario: Imported building block
 
@@ -22,6 +22,16 @@ Trace: US-111 AC1, AC2, REQ-111, ADR-002, owner decision 2026-12-10
 
 - **WHEN** Kurt creates the ABB "Enterprise IAM" with the form "New building block"
 - **THEN** its details answer `sourcePackage` null
+
+#### Scenario: Origin set by the content import
+
+- **WHEN** Kurt imports the package "OEA Technical Reference Model" 1.0.0
+- **THEN** every created entity and connection answers `sourcePackage` with the ID `oea-trm`, the version 1.0.0 and the name "OEA Technical Reference Model"
+
+#### Scenario: Batch with the external ID of a package element
+
+- **WHEN** a batch upserts an entity with the external ID of an element of `oea-trm` that no entity has yet
+- **THEN** the entity is created own, with `sourcePackage` null, and a later import of `oea-trm` lists it as a conflict with the reason `own`
 
 ### Requirement: Write protection of imported entities
 

@@ -1,0 +1,1172 @@
+{
+  "formatVersion": "1",
+  "kind": "continuum-content",
+  "packageId": "oea-trm",
+  "packageVersion": "1.0.0",
+  "name": "OEA Technical Reference Model",
+  "publisher": "OEA",
+  "description": "A technical reference model for the Enterprise Continuum: a taxonomy of platform service categories in up to three levels with generic architecture building blocks classified in them. The building blocks start as proposed, so that the organization decides which of them it approves.",
+  "source": "Structured after the Technical Reference Model of the TOGAF® Standard by The Open Group. Categories, names and descriptions are OEA's own. TOGAF is a registered trademark of The Open Group.",
+  "elements": [
+    {
+      "id": "336ed3c0-5f0e-5920-8091-ee8e115becf8",
+      "part": "trmCategory",
+      "name": "Data Management",
+      "description": "Services that store, organize, protect and retrieve the data of applications, independent of the product that provides them.",
+      "values": {
+        "evaluationCriteria": "Prefer standards with a documented data model, open interfaces and a defined exit path for the stored data."
+      }
+    },
+    {
+      "id": "a11b38f6-51c5-5099-84dd-6cfdc381a7ae",
+      "part": "trmCategory",
+      "name": "Relational Data Services",
+      "description": "Storage and retrieval of structured records with a query language, constraints and transactions.",
+      "values": {
+        "evaluationCriteria": "Check conformance to the SQL standard, transaction guarantees, backup tooling and the licence model."
+      },
+      "parentId": "336ed3c0-5f0e-5920-8091-ee8e115becf8"
+    },
+    {
+      "id": "d8a0f1a2-0309-5583-99c0-cf8bce883e0f",
+      "part": "trmCategory",
+      "name": "SQL Database Access",
+      "description": "Programmatic access to relational databases from applications through drivers and connection pooling.",
+      "values": {
+        "evaluationCriteria": "Check driver maturity, pooling behavior and support for the target platform versions."
+      },
+      "parentId": "a11b38f6-51c5-5099-84dd-6cfdc381a7ae"
+    },
+    {
+      "id": "c36ff8ae-5055-5fb8-b5af-c851df5f687c",
+      "part": "trmCategory",
+      "name": "Document and Content Services",
+      "description": "Storage, versioning and retrieval of unstructured content such as documents and media.",
+      "values": {
+        "evaluationCriteria": "Check versioning, retention rules, search capabilities and the support of open document formats."
+      },
+      "parentId": "336ed3c0-5f0e-5920-8091-ee8e115becf8"
+    },
+    {
+      "id": "8e2d205f-d1ab-54dc-9ac5-0ac2b095dbda",
+      "part": "trmCategory",
+      "name": "Data Dictionary and Metadata",
+      "description": "Description of the meaning, origin and structure of data elements.",
+      "values": {
+        "evaluationCriteria": "Check the support of business and technical metadata and the exchange of the catalog with other tools."
+      },
+      "parentId": "336ed3c0-5f0e-5920-8091-ee8e115becf8"
+    },
+    {
+      "id": "60d6055a-84f6-5970-bae0-fedbb86947e2",
+      "part": "trmCategory",
+      "name": "Data Integration and Replication",
+      "description": "Movement, transformation and synchronization of data between stores.",
+      "values": {
+        "evaluationCriteria": "Check delivery guarantees, latency, monitoring of failed transfers and the handling of schema changes."
+      },
+      "parentId": "336ed3c0-5f0e-5920-8091-ee8e115becf8"
+    },
+    {
+      "id": "141073a1-4623-549d-ad3b-ad76f4d6ed40",
+      "part": "trmCategory",
+      "name": "Data Interchange",
+      "description": "Formats and conventions with which applications exchange data with each other and with partners.",
+      "values": {
+        "evaluationCriteria": "Prefer open, versioned formats with a published schema and tooling in the languages in use."
+      }
+    },
+    {
+      "id": "64486073-c13d-5527-bbf6-0f499b03bdbe",
+      "part": "trmCategory",
+      "name": "Structured Data Formats",
+      "description": "Formats for machine-readable records, such as JSON, XML or CSV, and their schema languages.",
+      "values": {
+        "evaluationCriteria": "Check schema support, tooling and the handling of versions and unknown fields."
+      },
+      "parentId": "141073a1-4623-549d-ad3b-ad76f4d6ed40"
+    },
+    {
+      "id": "779e7455-a195-56a6-b8bf-7c795e3f43c9",
+      "part": "trmCategory",
+      "name": "Messaging and Event Streaming",
+      "description": "Asynchronous exchange of messages and events between components.",
+      "values": {
+        "evaluationCriteria": "Check delivery guarantees, ordering, retention and operational effort."
+      },
+      "parentId": "141073a1-4623-549d-ad3b-ad76f4d6ed40"
+    },
+    {
+      "id": "3831840c-16fe-5fdd-a061-dd79d0e29ee1",
+      "part": "trmCategory",
+      "name": "Asynchronous Messaging",
+      "description": "Queues and topics for decoupled communication between components.",
+      "values": {
+        "evaluationCriteria": "Check delivery semantics, dead-letter handling and the monitoring of backlogs."
+      },
+      "parentId": "779e7455-a195-56a6-b8bf-7c795e3f43c9"
+    },
+    {
+      "id": "061b0eb9-b168-5fcb-ac72-9a5d67a18760",
+      "part": "trmCategory",
+      "name": "Event Streaming",
+      "description": "Durable, replayable streams of events with multiple consumers.",
+      "values": {
+        "evaluationCriteria": "Check throughput, retention, replay support and the maturity of client libraries."
+      },
+      "parentId": "779e7455-a195-56a6-b8bf-7c795e3f43c9"
+    },
+    {
+      "id": "fbd671b4-e577-513b-8ab6-bad037db10da",
+      "part": "trmCategory",
+      "name": "User Interface",
+      "description": "Services through which people interact with applications.",
+      "values": {
+        "evaluationCriteria": "Prefer standards that work across devices and meet the accessibility requirements of the organization."
+      }
+    },
+    {
+      "id": "6efeed56-4235-57cd-bc34-ea6f29ea70ae",
+      "part": "trmCategory",
+      "name": "Web Presentation",
+      "description": "Presentation of applications in a web browser.",
+      "values": {
+        "evaluationCriteria": "Check browser support, accessibility conformance, performance budgets and the update cadence of the framework."
+      },
+      "parentId": "fbd671b4-e577-513b-8ab6-bad037db10da"
+    },
+    {
+      "id": "169a19a2-d05c-5de6-b2fd-3179469d9ea6",
+      "part": "trmCategory",
+      "name": "Client-Side Interaction",
+      "description": "Behavior of applications running on the device of the user, including desktop and mobile clients.",
+      "values": {
+        "evaluationCriteria": "Check platform coverage, offline behavior and the distribution and update mechanism."
+      },
+      "parentId": "fbd671b4-e577-513b-8ab6-bad037db10da"
+    },
+    {
+      "id": "1daba1ea-5861-51e7-874a-d311632afa2a",
+      "part": "trmCategory",
+      "name": "Security",
+      "description": "Services that protect the confidentiality, integrity and availability of applications and data.",
+      "values": {
+        "evaluationCriteria": "Prefer standards that are widely reviewed, supported by the platforms in use and certified where required."
+      }
+    },
+    {
+      "id": "27a9c268-1ed9-5203-83cc-86b1cd48c2ca",
+      "part": "trmCategory",
+      "name": "Identity and Access Management",
+      "description": "Services that establish who a person or system is and what it may do.",
+      "values": {
+        "evaluationCriteria": "Check support for open identity protocols, directory integration and the audit of access decisions."
+      },
+      "parentId": "1daba1ea-5861-51e7-874a-d311632afa2a"
+    },
+    {
+      "id": "636ff433-4bfc-5268-a1db-e11b19d73fea",
+      "part": "trmCategory",
+      "name": "Authentication",
+      "description": "Verification of the identity of persons and systems, including second factors.",
+      "values": {
+        "evaluationCriteria": "Check supported protocols, second factor options and the handling of credential recovery."
+      },
+      "parentId": "27a9c268-1ed9-5203-83cc-86b1cd48c2ca"
+    },
+    {
+      "id": "d6c52ac9-2d55-5a34-8d92-dbfb661502a8",
+      "part": "trmCategory",
+      "name": "Authorization",
+      "description": "Decisions about what an authenticated person or system may do.",
+      "values": {
+        "evaluationCriteria": "Check the model (roles, attributes, policies), the granularity of permissions and the administration effort."
+      },
+      "parentId": "27a9c268-1ed9-5203-83cc-86b1cd48c2ca"
+    },
+    {
+      "id": "4cc1d101-039b-504e-8075-ce2ffb28f1f0",
+      "part": "trmCategory",
+      "name": "Cryptography and Key Management",
+      "description": "Encryption, signatures and the lifecycle of keys and certificates.",
+      "values": {
+        "evaluationCriteria": "Check algorithm agility, key rotation, certification and the protection of key material."
+      },
+      "parentId": "1daba1ea-5861-51e7-874a-d311632afa2a"
+    },
+    {
+      "id": "d81fe8fd-110a-5dab-80d7-d7f59b49009f",
+      "part": "trmCategory",
+      "name": "Security Event Audit",
+      "description": "Recording and review of security-relevant events.",
+      "values": {
+        "evaluationCriteria": "Check the tamper resistance of the log, retention and the integration with monitoring."
+      },
+      "parentId": "1daba1ea-5861-51e7-874a-d311632afa2a"
+    },
+    {
+      "id": "b5f64503-6b63-5fa0-a181-8cda09b85588",
+      "part": "trmCategory",
+      "name": "Network Services",
+      "description": "Services that connect systems and let them find each other.",
+      "values": {
+        "evaluationCriteria": "Prefer protocols with broad platform support and a documented security model."
+      }
+    },
+    {
+      "id": "28d9c8f7-d1e0-50b1-b556-7e4690886a8f",
+      "part": "trmCategory",
+      "name": "Transport and Addressing",
+      "description": "Delivery of data between hosts, including addressing and routing.",
+      "values": {
+        "evaluationCriteria": "Check protocol support, latency characteristics and the management of address spaces."
+      },
+      "parentId": "b5f64503-6b63-5fa0-a181-8cda09b85588"
+    },
+    {
+      "id": "5ced660e-0156-5549-a894-e67c6dc54580",
+      "part": "trmCategory",
+      "name": "Name Resolution",
+      "description": "Translation of names to addresses and the discovery of services.",
+      "values": {
+        "evaluationCriteria": "Check resilience, caching behavior and the protection against spoofing."
+      },
+      "parentId": "b5f64503-6b63-5fa0-a181-8cda09b85588"
+    },
+    {
+      "id": "eb46bb3b-d828-5359-b254-188b7c1c716b",
+      "part": "trmCategory",
+      "name": "Operating System Services",
+      "description": "Services of the platform on which applications run.",
+      "values": {
+        "evaluationCriteria": "Prefer platforms with a published support lifecycle and a regular security patch cadence."
+      }
+    },
+    {
+      "id": "0d7fa66c-88b8-54c4-89ec-1c4320abbd65",
+      "part": "trmCategory",
+      "name": "Process and Resource Control",
+      "description": "Scheduling and limiting of processes, memory and other resources.",
+      "values": {
+        "evaluationCriteria": "Check isolation features, limits and the visibility of resource use."
+      },
+      "parentId": "eb46bb3b-d828-5359-b254-188b7c1c716b"
+    },
+    {
+      "id": "7e391c89-e757-54aa-aebe-7521452cf049",
+      "part": "trmCategory",
+      "name": "File and Storage Services",
+      "description": "Access to files, volumes and object storage.",
+      "values": {
+        "evaluationCriteria": "Check durability guarantees, performance classes and the options for encryption and snapshots."
+      },
+      "parentId": "eb46bb3b-d828-5359-b254-188b7c1c716b"
+    },
+    {
+      "id": "a15c232a-28b5-5af4-be00-6c9c05598c10",
+      "part": "trmCategory",
+      "name": "Virtualization and Containers",
+      "description": "Running workloads in virtual machines or containers.",
+      "values": {
+        "evaluationCriteria": "Check isolation, image supply chain controls, orchestration support and the update model."
+      },
+      "parentId": "eb46bb3b-d828-5359-b254-188b7c1c716b"
+    },
+    {
+      "id": "b27d926f-b997-5c8c-b87e-e7b56ad71305",
+      "part": "trmCategory",
+      "name": "System and Network Management",
+      "description": "Services that operate and observe systems and networks.",
+      "values": {
+        "evaluationCriteria": "Prefer solutions with open interfaces for data collection and automation."
+      }
+    },
+    {
+      "id": "d0395d61-c7ac-5d9d-95ed-33de5de79462",
+      "part": "trmCategory",
+      "name": "Configuration Management",
+      "description": "Definition, distribution and verification of the configuration of systems.",
+      "values": {
+        "evaluationCriteria": "Check support for declarative definitions, drift detection and the audit of changes."
+      },
+      "parentId": "b27d926f-b997-5c8c-b87e-e7b56ad71305"
+    },
+    {
+      "id": "12200d50-04af-58c1-81c9-282ff8d26909",
+      "part": "trmCategory",
+      "name": "Monitoring and Observability",
+      "description": "Collection and analysis of the operational state of systems.",
+      "values": {
+        "evaluationCriteria": "Check the support of open telemetry standards, retention and alerting capabilities."
+      },
+      "parentId": "b27d926f-b997-5c8c-b87e-e7b56ad71305"
+    },
+    {
+      "id": "b851b73a-02f4-5735-8dd7-68188929c46a",
+      "part": "trmCategory",
+      "name": "Logging",
+      "description": "Collection and search of log events.",
+      "values": {
+        "evaluationCriteria": "Check structured logging support, retention and the protection of sensitive content."
+      },
+      "parentId": "12200d50-04af-58c1-81c9-282ff8d26909"
+    },
+    {
+      "id": "687c0945-c8bf-58eb-a8de-0b500a7fb408",
+      "part": "trmCategory",
+      "name": "Metrics and Tracing",
+      "description": "Numeric measurements and request traces across components.",
+      "values": {
+        "evaluationCriteria": "Check the cardinality limits, sampling options and the correlation with logs."
+      },
+      "parentId": "12200d50-04af-58c1-81c9-282ff8d26909"
+    },
+    {
+      "id": "3808571e-ad98-5d59-acc7-1c286de2d968",
+      "part": "trmCategory",
+      "name": "Backup and Recovery",
+      "description": "Creation and restoration of copies of data and system state.",
+      "values": {
+        "evaluationCriteria": "Check recovery time and recovery point capabilities, immutability of copies and the test effort."
+      },
+      "parentId": "b27d926f-b997-5c8c-b87e-e7b56ad71305"
+    },
+    {
+      "id": "1c8994b9-f631-573f-a102-57b64ea10ede",
+      "part": "trmCategory",
+      "name": "Transaction Processing",
+      "description": "Services that execute business operations reliably as a unit.",
+      "values": {
+        "evaluationCriteria": "Prefer approaches with clear consistency guarantees and a defined behavior on failure."
+      }
+    },
+    {
+      "id": "12dce54e-f3ab-5363-bedf-04013ca2eb28",
+      "part": "trmCategory",
+      "name": "Transaction Coordination",
+      "description": "Coordination of operations across components so that they succeed or fail together.",
+      "values": {
+        "evaluationCriteria": "Check the consistency model, failure handling and the effort of compensation."
+      },
+      "parentId": "1c8994b9-f631-573f-a102-57b64ea10ede"
+    },
+    {
+      "id": "7d5bc94c-72ea-5917-837e-d1a2348286a8",
+      "part": "trmCategory",
+      "name": "Workflow Execution",
+      "description": "Execution and monitoring of long-running business processes.",
+      "values": {
+        "evaluationCriteria": "Check the support of open process notations, versioning of definitions and the audit of instances."
+      },
+      "parentId": "1c8994b9-f631-573f-a102-57b64ea10ede"
+    },
+    {
+      "id": "89312cc9-e355-5c70-9279-9bcc1cb4de09",
+      "part": "trmCategory",
+      "name": "Software Engineering",
+      "description": "Services used to build, deliver and run software.",
+      "values": {
+        "evaluationCriteria": "Prefer tools with an active community, reproducible results and open licences."
+      }
+    },
+    {
+      "id": "2167876c-4f0a-5057-b5f9-5020f349b06b",
+      "part": "trmCategory",
+      "name": "Build and Delivery",
+      "description": "Compilation, packaging, testing and release of software.",
+      "values": {
+        "evaluationCriteria": "Check reproducibility of builds, supply chain controls and the integration with the repository."
+      },
+      "parentId": "89312cc9-e355-5c70-9279-9bcc1cb4de09"
+    },
+    {
+      "id": "7ce994c4-b686-507d-b516-10a5cffedb11",
+      "part": "trmCategory",
+      "name": "Location and Directory",
+      "description": "Services that locate persons, resources and places.",
+      "values": {
+        "evaluationCriteria": "Prefer directory services with standard protocols and integration with identity management."
+      }
+    },
+    {
+      "id": "54d88225-b59c-5bd4-b207-9d2457c6955b",
+      "part": "trmCategory",
+      "name": "Directory Services",
+      "description": "Hierarchical stores of persons, groups and resources.",
+      "values": {
+        "evaluationCriteria": "Check protocol support, replication and the administration tooling."
+      },
+      "parentId": "7ce994c4-b686-507d-b516-10a5cffedb11"
+    },
+    {
+      "id": "12ca8a80-8f2a-5be1-9bd6-db5959092748",
+      "part": "trmCategory",
+      "name": "International Operation",
+      "description": "Services that let applications work across languages, regions and time zones.",
+      "values": {
+        "evaluationCriteria": "Prefer standard libraries and data sources with regular updates."
+      }
+    },
+    {
+      "id": "c9c67e53-3698-5e5a-ba19-96e04744152b",
+      "part": "trmCategory",
+      "name": "Localization",
+      "description": "Translation of texts and the adaptation of formats to a language and region.",
+      "values": {
+        "evaluationCriteria": "Check the support of plural rules, right-to-left scripts and the workflow for translators."
+      },
+      "parentId": "12ca8a80-8f2a-5be1-9bd6-db5959092748"
+    },
+    {
+      "id": "6294588c-f5bf-5a8a-8a33-eacf47a8460f",
+      "part": "trmCategory",
+      "name": "Character Encoding and Time",
+      "description": "Representation of text and the handling of dates, times and time zones.",
+      "values": {
+        "evaluationCriteria": "Check the support of the Unicode standard and the update process for time zone data."
+      },
+      "parentId": "12ca8a80-8f2a-5be1-9bd6-db5959092748"
+    },
+    {
+      "id": "65e73645-8463-59da-938f-a3c074275117",
+      "part": "abb",
+      "name": "Relational Database Service",
+      "description": "Stores structured records with constraints and transactions and answers queries in a standard query language.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "7f6ff879-27c6-5ed1-8cca-c3ceaa976030",
+      "part": "abb",
+      "name": "Database Access Layer",
+      "description": "Gives applications uniform, pooled access to relational databases.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "4897e6f2-a033-5acf-965a-43fab44a4c52",
+      "part": "abb",
+      "name": "Content Repository Service",
+      "description": "Stores documents and media with versions, metadata and retention rules.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "ec11e525-ffb3-585c-b5bf-73c6e55d9bd6",
+      "part": "abb",
+      "name": "Search and Indexing Service",
+      "description": "Builds and queries indexes over structured and unstructured content.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "138dfb77-bced-5397-9f61-0b043165ffc6",
+      "part": "abb",
+      "name": "Metadata Catalog Service",
+      "description": "Records the meaning, owner and origin of data elements and makes them searchable.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "6b4f3a5f-3744-5933-b113-06fba7df78b1",
+      "part": "abb",
+      "name": "Data Integration Service",
+      "description": "Moves and transforms data between stores on a schedule or on change.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "c19af047-440d-54af-b157-2e6c9622cc66",
+      "part": "abb",
+      "name": "Data Replication Service",
+      "description": "Keeps copies of a data store consistent with its source.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "bce0845d-aa81-5953-8ebc-59d0ca65a560",
+      "part": "abb",
+      "name": "Schema Validation Service",
+      "description": "Checks structured data against a published schema before it is accepted.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "b7f774af-5d1a-53b8-916f-ded657a8024e",
+      "part": "abb",
+      "name": "Messaging Service",
+      "description": "Delivers messages between components through queues and topics.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "cc781e54-81df-5533-997a-db6be7fb8c97",
+      "part": "abb",
+      "name": "Event Streaming Service",
+      "description": "Keeps a durable, replayable stream of events for several consumers.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "11a13b3e-7c7b-5f3f-8bff-00f52b011497",
+      "part": "abb",
+      "name": "Web Presentation Service",
+      "description": "Presents application functions in a web browser with a consistent design.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "474cb127-5059-5f08-8b7c-a86a7245ff46",
+      "part": "abb",
+      "name": "Client Application Runtime",
+      "description": "Runs application functions on the device of the user, online and offline.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "3ac819d0-7554-5a64-8b1a-fdbfdad04dc6",
+      "part": "abb",
+      "name": "Authentication Service",
+      "description": "Verifies the identity of persons and systems.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "5123d733-b9ce-5fec-8d8a-593ab733e23c",
+      "part": "abb",
+      "name": "Single Sign-On Service",
+      "description": "Lets a person authenticate once for several applications.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "5a8cbb5d-5a8d-5be1-9009-9cfc3e9ef6fc",
+      "part": "abb",
+      "name": "Multi-Factor Authentication Service",
+      "description": "Requires a second proof of identity for sensitive access.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "51837dd8-5c41-50d4-bfa5-47566d8e0fc4",
+      "part": "abb",
+      "name": "Authorization Service",
+      "description": "Decides what an authenticated person or system may do.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "b7adccdb-2715-5168-a3d9-f180a6703e44",
+      "part": "abb",
+      "name": "Key Management Service",
+      "description": "Creates, stores, rotates and retires cryptographic keys and certificates.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "b96c7e6c-901f-50c6-bb68-a07e945e020a",
+      "part": "abb",
+      "name": "Encryption Service",
+      "description": "Protects data at rest and in transit with approved algorithms.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "aabf0635-8b86-54b8-b00d-4180a27f2383",
+      "part": "abb",
+      "name": "Security Event Audit Service",
+      "description": "Records security-relevant events in a tamper-evident log.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "a0cfa977-b5b0-5a51-a6d4-3a36852bf526",
+      "part": "abb",
+      "name": "Secure Transport Service",
+      "description": "Delivers data between hosts with confidentiality and integrity.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "907e0b05-9add-52bc-9e2c-fbb5c44323b3",
+      "part": "abb",
+      "name": "Name Resolution Service",
+      "description": "Resolves names of services and hosts to addresses.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "d3fec20d-b0c6-58a4-8c59-c662e28278de",
+      "part": "abb",
+      "name": "Resource Control Service",
+      "description": "Limits and schedules the resources a workload may use.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "ccba585a-b5c4-5a57-a3af-785f88d1ffff",
+      "part": "abb",
+      "name": "File and Object Storage Service",
+      "description": "Stores files and objects durably with access control.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "15bfcef1-8c09-532b-901b-d4986e450876",
+      "part": "abb",
+      "name": "Container Runtime Service",
+      "description": "Runs workloads in isolated containers.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "bbbcddd4-d3f1-5b9d-9fa5-c24919d6a23a",
+      "part": "abb",
+      "name": "Configuration Management Service",
+      "description": "Applies and verifies the declared configuration of systems.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "4640458a-1841-583a-a263-62f13c4fea6a",
+      "part": "abb",
+      "name": "Log Management Service",
+      "description": "Collects, stores and searches log events.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "290dd8ca-687b-5a3c-bd15-aaa6d91ddddf",
+      "part": "abb",
+      "name": "Metrics and Tracing Service",
+      "description": "Collects measurements and request traces across components.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "6ed3d139-0e8e-56d5-977a-e9cca105c31a",
+      "part": "abb",
+      "name": "Backup and Restore Service",
+      "description": "Creates protected copies of data and restores them on demand.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "a35b7300-bd01-5db0-ba2a-1339edee85ba",
+      "part": "abb",
+      "name": "Transaction Coordination Service",
+      "description": "Makes operations across components succeed or fail together.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "1e9c06fb-8262-56be-83ff-1f854d0e05f2",
+      "part": "abb",
+      "name": "Workflow Execution Service",
+      "description": "Executes and monitors long-running business processes.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "1c81b9f3-6239-5abe-aa75-4cd702933125",
+      "part": "abb",
+      "name": "Build and Packaging Service",
+      "description": "Builds, tests and packages software reproducibly.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "93afd088-21e5-5043-9c44-f48fdad12844",
+      "part": "abb",
+      "name": "Release Delivery Service",
+      "description": "Delivers packaged software to environments with approval and rollback.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "441c0813-caa0-5cce-a3e3-b9e6ffbdef79",
+      "part": "abb",
+      "name": "Directory Service",
+      "description": "Stores persons, groups and resources hierarchically and serves lookups.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "f4933992-d0a5-5f48-8550-4272b85e4c0d",
+      "part": "abb",
+      "name": "Localization Service",
+      "description": "Provides translated texts and region-specific formats.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "84062a4d-7ab7-55e9-90f6-9f3e41b919ca",
+      "part": "abb",
+      "name": "Time and Encoding Service",
+      "description": "Handles character encodings, dates and time zones consistently.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "5ab4f89c-3c77-5eca-a83e-c7ef66d9f574",
+      "part": "abb",
+      "name": "Data Quality Service",
+      "description": "Measures and improves the completeness, accuracy and consistency of data.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "2b84e518-b155-5a15-849e-dc21ef7db2d5",
+      "part": "abb",
+      "name": "Identity Federation Service",
+      "description": "Lets persons of another organization or identity provider sign in with their own credentials.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "ce1426bc-6df1-5411-a01c-aa5592efbe0f",
+      "part": "abb",
+      "name": "Secrets Management Service",
+      "description": "Stores and hands out passwords, tokens and keys to authorized workloads only.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "6d923851-9f99-5908-807c-23ecb6ee138e",
+      "part": "abb",
+      "name": "Alerting Service",
+      "description": "Raises notifications when measurements or log events cross defined thresholds.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "64560697-5b4f-5d3c-a093-3c59331ebf25",
+      "part": "abb",
+      "name": "Service Discovery Service",
+      "description": "Lets components find the current address of the services they depend on.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    },
+    {
+      "id": "4ddd7671-fdbe-5878-bfd7-41444c859947",
+      "part": "abb",
+      "name": "Virtual Machine Service",
+      "description": "Runs workloads in virtual machines with defined resources.",
+      "values": {
+        "continuumLevel": "foundation",
+        "architectureGovernanceStatus": "proposed",
+        "89cb9355-6ca8-570a-81d7-0a16009f1d9b": "established"
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "80bb46fb-4d69-5be9-ac58-6ae766c7e091",
+      "part": "classifiedIn",
+      "sourceId": "65e73645-8463-59da-938f-a3c074275117",
+      "targetId": "a11b38f6-51c5-5099-84dd-6cfdc381a7ae"
+    },
+    {
+      "id": "c60cdcd4-f881-5451-83e4-766400298054",
+      "part": "classifiedIn",
+      "sourceId": "7f6ff879-27c6-5ed1-8cca-c3ceaa976030",
+      "targetId": "d8a0f1a2-0309-5583-99c0-cf8bce883e0f"
+    },
+    {
+      "id": "5b565c9c-ce29-54bb-8320-38acc3dcd73b",
+      "part": "classifiedIn",
+      "sourceId": "4897e6f2-a033-5acf-965a-43fab44a4c52",
+      "targetId": "c36ff8ae-5055-5fb8-b5af-c851df5f687c"
+    },
+    {
+      "id": "9726894d-d27d-5057-87a4-6485419d6c1d",
+      "part": "classifiedIn",
+      "sourceId": "ec11e525-ffb3-585c-b5bf-73c6e55d9bd6",
+      "targetId": "c36ff8ae-5055-5fb8-b5af-c851df5f687c"
+    },
+    {
+      "id": "88cc22b2-1614-5247-87dd-29d4fe396058",
+      "part": "classifiedIn",
+      "sourceId": "138dfb77-bced-5397-9f61-0b043165ffc6",
+      "targetId": "8e2d205f-d1ab-54dc-9ac5-0ac2b095dbda"
+    },
+    {
+      "id": "8baa16f9-f86e-5dbe-9bb9-42620525033c",
+      "part": "classifiedIn",
+      "sourceId": "6b4f3a5f-3744-5933-b113-06fba7df78b1",
+      "targetId": "60d6055a-84f6-5970-bae0-fedbb86947e2"
+    },
+    {
+      "id": "30e37882-8819-53a4-b261-a58c1daf86a6",
+      "part": "classifiedIn",
+      "sourceId": "c19af047-440d-54af-b157-2e6c9622cc66",
+      "targetId": "60d6055a-84f6-5970-bae0-fedbb86947e2"
+    },
+    {
+      "id": "d74b40eb-5a2e-5fb2-a134-bc9d112b9c88",
+      "part": "refines",
+      "sourceId": "c19af047-440d-54af-b157-2e6c9622cc66",
+      "targetId": "6b4f3a5f-3744-5933-b113-06fba7df78b1"
+    },
+    {
+      "id": "8791afef-249e-56b6-a2ef-0e9580edc725",
+      "part": "classifiedIn",
+      "sourceId": "bce0845d-aa81-5953-8ebc-59d0ca65a560",
+      "targetId": "64486073-c13d-5527-bbf6-0f499b03bdbe"
+    },
+    {
+      "id": "92da3a93-cad4-5313-8705-0d2b835eae6c",
+      "part": "classifiedIn",
+      "sourceId": "b7f774af-5d1a-53b8-916f-ded657a8024e",
+      "targetId": "3831840c-16fe-5fdd-a061-dd79d0e29ee1"
+    },
+    {
+      "id": "f086b672-d564-56c7-9b44-befc370cdb83",
+      "part": "classifiedIn",
+      "sourceId": "cc781e54-81df-5533-997a-db6be7fb8c97",
+      "targetId": "061b0eb9-b168-5fcb-ac72-9a5d67a18760"
+    },
+    {
+      "id": "4e9af2c5-e777-5a80-b057-68d8112d32cd",
+      "part": "refines",
+      "sourceId": "cc781e54-81df-5533-997a-db6be7fb8c97",
+      "targetId": "b7f774af-5d1a-53b8-916f-ded657a8024e"
+    },
+    {
+      "id": "ea2b1bfc-6376-5286-bffb-91a07b50f16e",
+      "part": "classifiedIn",
+      "sourceId": "11a13b3e-7c7b-5f3f-8bff-00f52b011497",
+      "targetId": "6efeed56-4235-57cd-bc34-ea6f29ea70ae"
+    },
+    {
+      "id": "5bbd5f54-1a8f-589e-9653-a881fa127cfe",
+      "part": "classifiedIn",
+      "sourceId": "474cb127-5059-5f08-8b7c-a86a7245ff46",
+      "targetId": "169a19a2-d05c-5de6-b2fd-3179469d9ea6"
+    },
+    {
+      "id": "82b14389-48fc-5c5a-a4c7-dba94dcefce0",
+      "part": "classifiedIn",
+      "sourceId": "3ac819d0-7554-5a64-8b1a-fdbfdad04dc6",
+      "targetId": "636ff433-4bfc-5268-a1db-e11b19d73fea"
+    },
+    {
+      "id": "7e4af6f4-3b4f-5981-8145-b48dda3f0071",
+      "part": "classifiedIn",
+      "sourceId": "5123d733-b9ce-5fec-8d8a-593ab733e23c",
+      "targetId": "636ff433-4bfc-5268-a1db-e11b19d73fea"
+    },
+    {
+      "id": "54e1596f-d97f-5c9b-90d8-b27eacfdf6c1",
+      "part": "refines",
+      "sourceId": "5123d733-b9ce-5fec-8d8a-593ab733e23c",
+      "targetId": "3ac819d0-7554-5a64-8b1a-fdbfdad04dc6"
+    },
+    {
+      "id": "446301b0-fb5b-5e74-b6f2-987030502b1b",
+      "part": "classifiedIn",
+      "sourceId": "5a8cbb5d-5a8d-5be1-9009-9cfc3e9ef6fc",
+      "targetId": "636ff433-4bfc-5268-a1db-e11b19d73fea"
+    },
+    {
+      "id": "871bf97d-11fc-5fc6-a4ae-6070c0fc61cf",
+      "part": "refines",
+      "sourceId": "5a8cbb5d-5a8d-5be1-9009-9cfc3e9ef6fc",
+      "targetId": "3ac819d0-7554-5a64-8b1a-fdbfdad04dc6"
+    },
+    {
+      "id": "93914c5b-bc81-54ae-833e-6e35f28b5330",
+      "part": "classifiedIn",
+      "sourceId": "51837dd8-5c41-50d4-bfa5-47566d8e0fc4",
+      "targetId": "d6c52ac9-2d55-5a34-8d92-dbfb661502a8"
+    },
+    {
+      "id": "1efeb916-251d-5b06-949e-170475a260e8",
+      "part": "classifiedIn",
+      "sourceId": "b7adccdb-2715-5168-a3d9-f180a6703e44",
+      "targetId": "4cc1d101-039b-504e-8075-ce2ffb28f1f0"
+    },
+    {
+      "id": "e371c1e2-cd9e-58ca-80ef-f5f787fd385f",
+      "part": "classifiedIn",
+      "sourceId": "b96c7e6c-901f-50c6-bb68-a07e945e020a",
+      "targetId": "4cc1d101-039b-504e-8075-ce2ffb28f1f0"
+    },
+    {
+      "id": "75997baa-c3a3-518a-9f16-0a08834c6555",
+      "part": "classifiedIn",
+      "sourceId": "aabf0635-8b86-54b8-b00d-4180a27f2383",
+      "targetId": "d81fe8fd-110a-5dab-80d7-d7f59b49009f"
+    },
+    {
+      "id": "98798d18-2582-5154-bee2-48cc9515de32",
+      "part": "classifiedIn",
+      "sourceId": "a0cfa977-b5b0-5a51-a6d4-3a36852bf526",
+      "targetId": "28d9c8f7-d1e0-50b1-b556-7e4690886a8f"
+    },
+    {
+      "id": "907a35ba-b97e-51e9-bf48-74a7e5fc3480",
+      "part": "classifiedIn",
+      "sourceId": "907e0b05-9add-52bc-9e2c-fbb5c44323b3",
+      "targetId": "5ced660e-0156-5549-a894-e67c6dc54580"
+    },
+    {
+      "id": "f316fdd6-61d5-5051-81ef-814ac595f131",
+      "part": "classifiedIn",
+      "sourceId": "d3fec20d-b0c6-58a4-8c59-c662e28278de",
+      "targetId": "0d7fa66c-88b8-54c4-89ec-1c4320abbd65"
+    },
+    {
+      "id": "68f0eebc-bb0c-561a-9e41-d157bb375d1a",
+      "part": "classifiedIn",
+      "sourceId": "ccba585a-b5c4-5a57-a3af-785f88d1ffff",
+      "targetId": "7e391c89-e757-54aa-aebe-7521452cf049"
+    },
+    {
+      "id": "3aa5a947-5658-50ba-bb84-d2199a6ca556",
+      "part": "classifiedIn",
+      "sourceId": "15bfcef1-8c09-532b-901b-d4986e450876",
+      "targetId": "a15c232a-28b5-5af4-be00-6c9c05598c10"
+    },
+    {
+      "id": "e3a42d5a-845c-5c80-8904-eff7e9a4a4de",
+      "part": "classifiedIn",
+      "sourceId": "bbbcddd4-d3f1-5b9d-9fa5-c24919d6a23a",
+      "targetId": "d0395d61-c7ac-5d9d-95ed-33de5de79462"
+    },
+    {
+      "id": "9e79b2bf-40ad-562f-b3e7-4f52d23fbb0b",
+      "part": "classifiedIn",
+      "sourceId": "4640458a-1841-583a-a263-62f13c4fea6a",
+      "targetId": "b851b73a-02f4-5735-8dd7-68188929c46a"
+    },
+    {
+      "id": "6e026333-5d5b-57cb-bf36-5fbc0542c577",
+      "part": "classifiedIn",
+      "sourceId": "290dd8ca-687b-5a3c-bd15-aaa6d91ddddf",
+      "targetId": "687c0945-c8bf-58eb-a8de-0b500a7fb408"
+    },
+    {
+      "id": "615107cd-f6bf-5848-8f1d-c6c283d900ea",
+      "part": "classifiedIn",
+      "sourceId": "6ed3d139-0e8e-56d5-977a-e9cca105c31a",
+      "targetId": "3808571e-ad98-5d59-acc7-1c286de2d968"
+    },
+    {
+      "id": "bc34d28b-41b5-5bf8-a851-68d626898ab0",
+      "part": "classifiedIn",
+      "sourceId": "a35b7300-bd01-5db0-ba2a-1339edee85ba",
+      "targetId": "12dce54e-f3ab-5363-bedf-04013ca2eb28"
+    },
+    {
+      "id": "6fe98251-2238-5ef0-b263-f91fd7d853e7",
+      "part": "classifiedIn",
+      "sourceId": "1e9c06fb-8262-56be-83ff-1f854d0e05f2",
+      "targetId": "7d5bc94c-72ea-5917-837e-d1a2348286a8"
+    },
+    {
+      "id": "0b194b2a-54a3-5c0e-b46f-6bb6af4faba1",
+      "part": "classifiedIn",
+      "sourceId": "1c81b9f3-6239-5abe-aa75-4cd702933125",
+      "targetId": "2167876c-4f0a-5057-b5f9-5020f349b06b"
+    },
+    {
+      "id": "f7d4abaf-8dd0-5221-998b-42eb003a8dfe",
+      "part": "classifiedIn",
+      "sourceId": "93afd088-21e5-5043-9c44-f48fdad12844",
+      "targetId": "2167876c-4f0a-5057-b5f9-5020f349b06b"
+    },
+    {
+      "id": "9c1ab88c-927d-5d8d-b944-0d28913665ff",
+      "part": "refines",
+      "sourceId": "93afd088-21e5-5043-9c44-f48fdad12844",
+      "targetId": "1c81b9f3-6239-5abe-aa75-4cd702933125"
+    },
+    {
+      "id": "102587e5-edaa-5175-a542-2ac2c912bf9d",
+      "part": "classifiedIn",
+      "sourceId": "441c0813-caa0-5cce-a3e3-b9e6ffbdef79",
+      "targetId": "54d88225-b59c-5bd4-b207-9d2457c6955b"
+    },
+    {
+      "id": "3fc0f434-e518-5369-87b6-85d2a8f6cd6c",
+      "part": "classifiedIn",
+      "sourceId": "f4933992-d0a5-5f48-8550-4272b85e4c0d",
+      "targetId": "c9c67e53-3698-5e5a-ba19-96e04744152b"
+    },
+    {
+      "id": "eba30bc5-9d50-5706-a204-4fbaf466d905",
+      "part": "classifiedIn",
+      "sourceId": "84062a4d-7ab7-55e9-90f6-9f3e41b919ca",
+      "targetId": "6294588c-f5bf-5a8a-8a33-eacf47a8460f"
+    },
+    {
+      "id": "8e3c86b5-72a6-5928-a148-b37e0ae16cb5",
+      "part": "classifiedIn",
+      "sourceId": "5ab4f89c-3c77-5eca-a83e-c7ef66d9f574",
+      "targetId": "60d6055a-84f6-5970-bae0-fedbb86947e2"
+    },
+    {
+      "id": "203b6077-f49e-57df-9b74-c25c181adf90",
+      "part": "classifiedIn",
+      "sourceId": "2b84e518-b155-5a15-849e-dc21ef7db2d5",
+      "targetId": "636ff433-4bfc-5268-a1db-e11b19d73fea"
+    },
+    {
+      "id": "a7d8cc68-5d7a-5ab2-9f81-733d49457268",
+      "part": "refines",
+      "sourceId": "2b84e518-b155-5a15-849e-dc21ef7db2d5",
+      "targetId": "3ac819d0-7554-5a64-8b1a-fdbfdad04dc6"
+    },
+    {
+      "id": "3b62a22f-c678-5f2a-a674-7dba5039bac9",
+      "part": "classifiedIn",
+      "sourceId": "ce1426bc-6df1-5411-a01c-aa5592efbe0f",
+      "targetId": "4cc1d101-039b-504e-8075-ce2ffb28f1f0"
+    },
+    {
+      "id": "662ede27-cefb-5f68-83aa-724ce6417db3",
+      "part": "refines",
+      "sourceId": "ce1426bc-6df1-5411-a01c-aa5592efbe0f",
+      "targetId": "b7adccdb-2715-5168-a3d9-f180a6703e44"
+    },
+    {
+      "id": "0258590a-e1f7-5166-8f18-f9779a76c464",
+      "part": "classifiedIn",
+      "sourceId": "6d923851-9f99-5908-807c-23ecb6ee138e",
+      "targetId": "687c0945-c8bf-58eb-a8de-0b500a7fb408"
+    },
+    {
+      "id": "fd7ca17a-2439-5a4a-a1ae-1f8d68196350",
+      "part": "classifiedIn",
+      "sourceId": "64560697-5b4f-5d3c-a093-3c59331ebf25",
+      "targetId": "5ced660e-0156-5549-a894-e67c6dc54580"
+    },
+    {
+      "id": "3989ae4e-f0f6-5e22-b304-52cd48d6608d",
+      "part": "classifiedIn",
+      "sourceId": "4ddd7671-fdbe-5878-bfd7-41444c859947",
+      "targetId": "a15c232a-28b5-5af4-be00-6c9c05598c10"
+    }
+  ]
+}

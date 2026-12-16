@@ -68,3 +68,4 @@ Manually recreating the TOGAF TRM would be prohibitively laborious for operators
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-16 | fullstack-engineer | Realized by change us-112-continuum-content-import: the shipped package is "OEA Technical Reference Model" (`oea-trm`) with OEA's own TRM categories and generic ABBs (continuum level `foundation`, governance status `proposed`), the operations are under `/continuum/packages`, imported building blocks carry the origin of the content import instead of a `scope` field. |

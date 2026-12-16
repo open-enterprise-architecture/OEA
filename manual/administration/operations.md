@@ -28,7 +28,7 @@ Request bodies are limited before they are parsed. A larger body is answered wit
 |---|---|---|
 | `oea.web.request-size.default` (`OEA_WEB_REQUESTSIZE_DEFAULT`) | `1MB` | every operation with a request body |
 | `oea.web.request-size.entity-batch` (`OEA_WEB_REQUESTSIZE_ENTITYBATCH`) | `10MB` | `POST /entities/batch` |
-| `oea.metamodel.import.max-size` (`OEA_METAMODEL_IMPORT_MAXSIZE`) | `10MB` | `POST /metamodel/import` |
+| `oea.metamodel.import.max-size` (`OEA_METAMODEL_IMPORT_MAXSIZE`) | `10MB` | `POST /metamodel/import`, `POST /continuum/packages/preview` and `POST /continuum/packages/import` (the two uploads: the limit plus 1 MiB for the multipart envelope) |
 
 A reverse proxy in front of OEA should allow at least the largest of these values.
 
