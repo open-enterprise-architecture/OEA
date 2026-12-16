@@ -169,7 +169,7 @@
   },
   {
     "name": "@tiptap/core",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
@@ -177,7 +177,7 @@
   },
   {
     "name": "@tiptap/extension-blockquote",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
@@ -185,7 +185,7 @@
   },
   {
     "name": "@tiptap/extension-bold",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
@@ -193,7 +193,7 @@
   },
   {
     "name": "@tiptap/extension-code",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
@@ -201,7 +201,7 @@
   },
   {
     "name": "@tiptap/extension-code-block",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
@@ -209,7 +209,7 @@
   },
   {
     "name": "@tiptap/extension-document",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
@@ -217,7 +217,7 @@
   },
   {
     "name": "@tiptap/extension-hard-break",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
@@ -225,7 +225,7 @@
   },
   {
     "name": "@tiptap/extension-heading",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
@@ -233,7 +233,7 @@
   },
   {
     "name": "@tiptap/extension-horizontal-rule",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
@@ -241,7 +241,7 @@
   },
   {
     "name": "@tiptap/extension-image",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
@@ -249,7 +249,7 @@
   },
   {
     "name": "@tiptap/extension-italic",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
@@ -257,7 +257,7 @@
   },
   {
     "name": "@tiptap/extension-link",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
@@ -265,7 +265,7 @@
   },
   {
     "name": "@tiptap/extension-list",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
@@ -273,7 +273,7 @@
   },
   {
     "name": "@tiptap/extension-mention",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
@@ -281,7 +281,7 @@
   },
   {
     "name": "@tiptap/extension-paragraph",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
@@ -289,7 +289,7 @@
   },
   {
     "name": "@tiptap/extension-placeholder",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
@@ -297,7 +297,7 @@
   },
   {
     "name": "@tiptap/extension-strike",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
@@ -305,7 +305,7 @@
   },
   {
     "name": "@tiptap/extension-table",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
@@ -313,7 +313,7 @@
   },
   {
     "name": "@tiptap/extension-text",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
@@ -321,7 +321,7 @@
   },
   {
     "name": "@tiptap/extension-underline",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
@@ -329,7 +329,7 @@
   },
   {
     "name": "@tiptap/extensions",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
@@ -337,7 +337,7 @@
   },
   {
     "name": "@tiptap/markdown",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
@@ -345,7 +345,7 @@
   },
   {
     "name": "@tiptap/pm",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
@@ -353,7 +353,7 @@
   },
   {
     "name": "@tiptap/starter-kit",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
@@ -361,7 +361,7 @@
   },
   {
     "name": "@tiptap/suggestion",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
@@ -369,7 +369,7 @@
   },
   {
     "name": "@tiptap/vue-3",
-    "version": "3.35.0",
+    "version": "3.35.2",
     "license": "MIT",
     "repository": "https://github.com/ueberdosis/tiptap",
     "licenseFile": true,
