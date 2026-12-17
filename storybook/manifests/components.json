@@ -11,6 +11,16 @@
         "$ref": "../services/core/story-docs/components-draw-io-viewer.json#/components/components-draw-io-viewer"
       }
     },
+    "collaboration-canvas-rebase": {
+      "id": "collaboration-canvas-rebase",
+      "name": "CollabCanvas",
+      "docgen": {
+        "$ref": "../services/core/docgen/collaboration-canvas-rebase.json#/components/collaboration-canvas-rebase"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/collaboration-canvas-rebase.json#/components/collaboration-canvas-rebase"
+      }
+    },
     "pages-startpage": {
       "id": "pages-startpage",
       "name": "StartPage",

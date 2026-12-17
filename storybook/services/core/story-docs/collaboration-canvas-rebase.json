@@ -1,0 +1,24 @@
+{
+  "components": {
+    "collaboration-canvas-rebase": {
+      "id": "collaboration-canvas-rebase",
+      "name": "CollabCanvas",
+      "path": "./src/features/diagram/collab/CollabCanvas.stories.ts",
+      "stories": {
+        "collaboration-canvas-rebase--drag-while-others-move": {
+          "id": "collaboration-canvas-rebase--drag-while-others-move",
+          "name": "Drag While Others Move",
+          "description": "Kurt drags SAP ERP while Franz and Michael move it and other shapes 20 times: the dragged shape stays under the pointer, the\nother shapes move, and after the release all participants show the same state, with the position of Kurt's release.",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "collaboration-canvas-rebase--remote-delete-during-drag": {
+          "id": "collaboration-canvas-rebase--remote-delete-during-drag",
+          "name": "Remote Delete During Drag",
+          "description": "Michael deletes the shape Kurt is dragging: it disappears for Kurt, the drag ends and no move of it is sent.",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}
