@@ -201,6 +201,16 @@
         "$ref": "../services/core/story-docs/screens-scr-034-enterprise-continuum.json#/components/screens-scr-034-enterprise-continuum"
       }
     },
+    "screens-scr-035-import-package": {
+      "id": "screens-scr-035-import-package",
+      "name": "ContinuumImportPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-035-import-package.json#/components/screens-scr-035-import-package"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-035-import-package.json#/components/screens-scr-035-import-package"
+      }
+    },
     "screens-scr-036-conformance-analysis": {
       "id": "screens-scr-036-conformance-analysis",
       "name": "ContinuumAnalysisPage",

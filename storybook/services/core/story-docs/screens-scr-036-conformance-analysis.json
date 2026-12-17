@@ -40,6 +40,24 @@
           "name": "Drift Filtered",
           "description": "The figure \"Entities with prohibited products\" chosen: only the entities that use a prohibited product.",
           "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-036-conformance-analysis--diversity": {
+          "id": "screens-scr-036-conformance-analysis--diversity",
+          "name": "Diversity",
+          "description": "The technology diversity: \"Relational\" with three SBBs is marked as standardization potential, its parent \"Data Management\" is not.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-036-conformance-analysis--diversity-detail": {
+          "id": "screens-scr-036-conformance-analysis--diversity-detail",
+          "name": "Diversity Detail",
+          "description": "\"Show SBBs\" on \"Relational\": the SBBs in use with their role and entities, and the entities without product.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-036-conformance-analysis--trm-deviation": {
+          "id": "screens-scr-036-conformance-analysis--trm-deviation",
+          "name": "Trm Deviation",
+          "description": "The drift filtered by the TRM deviation: the entity with the categories it deviates in.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
         }
       }
     }

@@ -1,0 +1,42 @@
+{
+  "components": {
+    "screens-scr-035-import-package": {
+      "id": "screens-scr-035-import-package",
+      "name": "ContinuumImportPage",
+      "path": "./src/screens/SCR-035-continuum-import.stories.ts",
+      "stories": {
+        "screens-scr-035-import-package--default": {
+          "id": "screens-scr-035-import-package--default",
+          "name": "Default",
+          "description": "Step Choose: the shipped package with its counts and the upload of a file.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-035-import-package--conflicts": {
+          "id": "screens-scr-035-import-package--conflicts",
+          "name": "Conflicts",
+          "description": "Step Preview with three conflicts: skipped by default, \"Update\" only where it is possible.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-035-import-package--errors": {
+          "id": "screens-scr-035-import-package--errors",
+          "name": "Errors",
+          "description": "A rejected package: the table of the errors with line, field and message.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-035-import-package--result": {
+          "id": "screens-scr-035-import-package--result",
+          "name": "Result",
+          "description": "Step Result: the log per kind and the skipped elements.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-035-import-package--no-permission": {
+          "id": "screens-scr-035-import-package--no-permission",
+          "name": "No Permission",
+          "description": "Without the permission to change the metamodel the page shows no action.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}
