@@ -3,6 +3,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import NewParentDialog from '../features/diagram/components/NewParentDialog.vue'
 import DiagramPage from '../features/diagram/pages/DiagramPage.vue'
 import { allowedDataConnections, assignment, assignmentTargets, bpmnEdge, entityStatesOf, bpmnShape, bpmnViewpoint, orgShape, organizationMetatypes, organizationModel, organizationViewpoint, withAssignments } from '../test/bpmn'
+import { fakeSession, PEOPLE } from '../test/collaboration'
 import { underlineOffset, underlineOnFirstLine } from '../test/spellStory'
 import { diagram, diagramApi, edge, ENTITIES, FINANCE_SUITE, METATYPE_CARRIES, METATYPE_COMPONENT, METATYPE_FLOW, METATYPE_PROCESS, METATYPE_SECURITY, ME_DIAGRAM_ARCHITECT, ME_DIAGRAM_READER, ME_DIAGRAM_WRITER, PROP_INVESTMENT, PROP_STATUS, shape, viewpointConfigs, type DiagramApi } from '../test/diagrams'
 
@@ -771,5 +772,28 @@ export const NConnections: Story = {
     await userEvent.click(await within(panel).findByTestId('n-add-option'))
     await expect(await within(panel).findByTestId('n-entry-added')).toHaveTextContent('Carries Data → Order Item')
     await expect(canvas.getByText('Unsaved changes')).toBeInTheDocument()
+  },
+}
+
+/** Live collaboration (US-161): three participants, the pointer of one and the selection of another on the canvas. */
+export const Collaboration: Story = {
+  args: {
+    id: ID,
+    fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES }),
+    startSession: () =>
+      fakeSession({
+        participants: PEOPLE.slice(0, 3),
+        pointers: { 'p-michael': { x: 150, y: 110 } },
+        selections: { 'p-franz': [SHAPES[1].id] },
+      }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText('SAP ERP')).toBeInTheDocument()
+    await expect(await canvas.findByRole('list', { name: 'Participants (3)' })).toBeInTheDocument()
+    await expect(canvas.getByRole('img', { name: 'Kurt Keller (you)' })).toBeInTheDocument()
+    await expect(canvas.getByRole('status')).toHaveTextContent('Live')
+    await expect(await canvas.findByTestId('presence-pointer-p-michael')).toBeInTheDocument()
+    await expect(canvas.getAllByTestId(/^presence-outline-/)).toHaveLength(1)
   },
 }

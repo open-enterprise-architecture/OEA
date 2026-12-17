@@ -36,7 +36,7 @@ More details: [business-analysis/vision.md](business-analysis/vision.md)
 | Stakeholder profiles | 8 |
 | Use Cases | 24 |
 | Requirements | 206 |
-| User Stories | 160 |
+| User Stories | 161 |
 | ADRs | 52 |
 | Business Objects | 33 |
 

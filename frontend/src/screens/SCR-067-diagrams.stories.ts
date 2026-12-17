@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
+import DiagramPage from '../features/diagram/pages/DiagramPage.vue'
 import DiagramsPage from '../features/diagram/pages/DiagramsPage.vue'
-import { deletedDiagram, diagramApi, ME_DIAGRAM_READER, ME_DIAGRAM_RESTORER, ME_DIAGRAM_WRITER } from '../test/diagrams'
+import { fakeSession, PEOPLE } from '../test/collaboration'
+import { deletedDiagram, diagram, diagramApi, ME_DIAGRAM_READER, ME_DIAGRAM_RESTORER, ME_DIAGRAM_WRITER } from '../test/diagrams'
 
 // SCR-067 Diagrams (UC-10, US-074; design D6 and D8 of us-074-diagrams): the diagrams with their
 // viewpoint and notation, the name filter, "Create diagram", and for holders of entity:restore the
@@ -69,5 +71,47 @@ export const ShowDeleted: Story = {
     await userEvent.click(await canvas.findByRole('switch', { name: 'Show deleted' }))
     await expect(await canvas.findByRole('button', { name: 'Restore Lead to Order' })).toBeInTheDocument()
     await expect(canvas.getByText(/Deleted by Kurt/)).toBeInTheDocument()
+  },
+}
+
+/** The header of a diagram page with live collaboration (US-161, SCR-021 shows the canvas),. */
+function diagramPage(status: 'live' | 'reconnecting' | 'withdrawn', count: number): Story {
+  return {
+    render: () => ({
+      components: { DiagramPage },
+      setup: () => ({
+        id: diagram().id,
+        fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER }),
+        startSession: () => fakeSession({ status, participants: PEOPLE.slice(0, count) }),
+      }),
+      template: '<DiagramPage :id="id" :fetch-fn="fetchFn" :start-session="startSession" />',
+    }),
+  }
+}
+
+/** Seven participants: five avatars and "+2", which lists all names. */
+export const ParticipantsOverflow: Story = {
+  ...diagramPage('live', 7),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole('list', { name: 'Participants (7)' })).toBeInTheDocument()
+    await expect(canvas.getAllByRole('img')).toHaveLength(5)
+    await userEvent.click(canvas.getByRole('button', { name: '+2 more participants' }))
+    const all = within(canvasElement.ownerDocument.body)
+    await expect(await all.findByText('Rita Roth')).toBeInTheDocument()
+  },
+}
+
+export const Reconnecting: Story = {
+  ...diagramPage('reconnecting', 0),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByText('Reconnecting…')).toBeInTheDocument()
+  },
+}
+
+export const AccessWithdrawn: Story = {
+  ...diagramPage('withdrawn', 0),
+  play: async ({ canvasElement }) => {
+    await expect(await within(canvasElement).findByText('Access to this diagram was withdrawn.')).toBeInTheDocument()
   },
 }

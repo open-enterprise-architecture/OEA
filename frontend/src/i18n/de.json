@@ -1993,6 +1993,22 @@
       "type": "Verbindungstyp",
       "target": "Ziel",
       "open": "Weitere Verbindungen …"
+    },
+    "collaboration": {
+      "participants": "Teilnehmende ({count})",
+      "you": "(du)",
+      "more": "+{count}",
+      "moreLabel": "+{count} weitere Teilnehmende",
+      "allParticipants": "Alle Teilnehmenden",
+      "status": {
+        "live": "Live",
+        "reconnecting": "Verbindung wird wiederhergestellt…",
+        "sessionEnded": "Deine Sitzung ist beendet.",
+        "withdrawn": "Der Zugriff auf dieses Diagramm wurde entzogen.",
+        "deleted": "Dieses Diagramm wurde gelöscht.",
+        "full": "Dieses Diagramm ist voll ({count} Teilnehmende).",
+        "unavailable": "Die Live-Zusammenarbeit ist nicht verfügbar."
+      }
     }
   },
   "dashboards": {

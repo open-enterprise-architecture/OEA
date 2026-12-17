@@ -124,11 +124,13 @@ Applies to the collaboration session (WebSocket) and to the live updates through
 ## Implementation
 
 - ADR(s): ADR-047, ADR-032
-- Implemented by: –
-- Tests: –
-- Verification status: not-verified
+- Implemented by: OpenSpec change `us-161-collaboration-presence` (US-161)
+- Tests: `CollaborationPresenceTests`, `CollaborationAccessTests`, `CollaborationHandshakeTests`, `collaboration-presence.feature`, `session.spec.ts`
+- Verification status: verified
 
 ## Notes
+
+Handshake and session part (authorization with `entity:read`, `Origin` check, withdrawal within 3 s to 5 s, idle timeout, no audit of presence) implemented by US-161; the audit events of live changes follow with later stories.
 
 Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the MVP; presence and live changes in every view; real co-editing with automatic merge; sticky notes and comment threads in diagrams.
 

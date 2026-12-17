@@ -122,6 +122,23 @@ server {
 }
 ```
 
+### WebSocket für die Live-Zusammenarbeit
+
+Die Anwesenheit von Teilnehmenden an einem Diagramm ([Diagramme](../usage/diagrams#collaboration)) läuft über einen WebSocket unter `/api/v1/diagrams/{id}/collaboration`. Der Proxy muss das Upgrade durchreichen und eine ruhige Verbindung mindestens 60 Sekunden offen halten (OEA sendet jede Sekunde einen Ping):
+
+```nginx
+    location /api/v1/diagrams/ {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 60s;
+        # und die X-Forwarded-* Header des Blocks darüber
+    }
+```
+
+OEA prüft den `Origin` des Upgrades wie den einer Änderung. Fehlen die Upgrade-Header am Proxy, funktionieren die Seiten und zeigen *Die Live-Zusammenarbeit ist nicht verfügbar.* Zum Abschalten setzt du `oea.collaboration.enabled=false` (Umgebungsvariable `OEA_COLLABORATION_ENABLED=false`); der Endpunkt antwortet dann mit 404.
+
 ## Eigenes PostgreSQL
 
 Wenn du eine verwaltete Cloud-Datenbank oder einen bestehenden Cluster verwendest, führst du Provisioning und Migration selbst aus.

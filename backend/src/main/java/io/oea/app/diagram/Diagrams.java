@@ -122,6 +122,12 @@ public class Diagrams {
 		return Diagram.of(row(id));
 	}
 
+	/** Whether a diagram that is not deleted has the ID. */
+	@Transactional(readOnly = true)
+	public boolean exists(UUID id) {
+		return this.store.existsActive(id);
+	}
+
 	/**
 	 * A diagram that is not deleted.
 	 *

@@ -161,6 +161,8 @@ import {
   type Point,
 } from '../state/edgeModel'
 import EntityShape from './EntityShape.vue'
+import CollabPresenceLayer from './CollabPresenceLayer.vue'
+import type { PresenceSource } from '../collab/session'
 
 // The canvas editor of a diagram (SCR-021, US-074; design D6 of us-074-diagram-canvas): pan and
 // zoom, the palette of the viewpoint, "Add existing", moving, resizing and removing shapes, and
@@ -177,7 +179,9 @@ import EntityShape from './EntityShape.vue'
 // web portal (design D4 of us-071-portal-entity-documentation): the shapes, edges, containers, hierarchy lines and assignments are
 // drawn as stored, with pan, zoom and "Fit" only. There is no selection, focus ring, context menu, details panel, panel of the
 // n-connections, "Show children", keyboard move or marker for incomplete, conflicting or warned items, and the canvas reads nothing.
-const props = withDefaults(defineProps<{ view: DiagramView; version: number; editable: boolean; canDelete?: boolean; fetchFn?: typeof fetch; interactive?: boolean }>(), { interactive: true })
+// `presence` is the collaboration session of the page (US-161, design D8 of us-161-collaboration-presence): the canvas shows the pointers and
+// selections of the others and tells the session about the own pointer and selection; without it the canvas works alone.
+const props = withDefaults(defineProps<{ view: DiagramView; version: number; editable: boolean; canDelete?: boolean; fetchFn?: typeof fetch; interactive?: boolean; presence?: PresenceSource }>(), { interactive: true })
 const emit = defineEmits<{ saved: [view: DiagramView]; reload: []; dirty: [dirty: boolean] }>()
 const { t } = useI18n()
 const router = useRouter()
@@ -267,6 +271,22 @@ watch([selectedId, selectedEdgeId], ([shape, edge]) => {
   panelOpen.value = shape !== undefined || edge !== undefined
 })
 watch(dirty, (value) => emit('dirty', value))
+watch(selectedId, (id) => props.presence?.selectionChanged(id ? [id] : []))
+
+/** The own pointer in pt on the canvas, for the other participants. */
+function presencePointer(event: PointerEvent) {
+  if (!props.presence) {
+    return
+  }
+  const point = screenToFlowCoordinate({ x: event.clientX, y: event.clientY })
+  props.presence.pointerMoved(pxToPt(point.x), pxToPt(point.y))
+}
+
+/** The box of a shape in pt for the outline of a selection of another participant. */
+function presenceBounds(shapeId: string) {
+  const shape = drawnShapes(shapes.value).find((entry) => entry.id === shapeId)
+  return shape && !hiddenIds.value.has(shape.id) ? { x: shape.x, y: shape.y, width: shape.width, height: shape.height } : undefined
+}
 
 watch(
   () => props.view,
@@ -1931,13 +1951,15 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu))
       <div class="min-w-0 flex-1">
         <div
           ref="surface"
-          class="h-[32rem] overflow-hidden rounded-md border border-accented"
+          class="relative h-[32rem] overflow-hidden rounded-md border border-accented"
           role="region"
           :aria-label="t('diagrams.canvas.label')"
           :aria-describedby="`${flowId}-hint`"
           data-testid="canvas-surface"
           @keydown="keydown"
           @focusin="focusIn"
+          @pointermove="presencePointer"
+          @pointerleave="presence?.pointerLeft()"
         >
           <VueFlow
             :id="flowId"
@@ -1969,6 +1991,14 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu))
               <ConnectionEdges :edges="edgeDraws" :editable="editable" :interactive="interactive" :to-flow="toFlow" :zoom="viewport.zoom" @indicator="openNPanel" @select="selectEdge" @context-menu="edgeMenu" @bend-added="bendAdded" @bend-moved="bendMoved" @bend-removed="bendRemoved" />
             </template>
           </VueFlow>
+          <CollabPresenceLayer
+            v-if="presence"
+            :participants="presence.state.participants"
+            :pointers="presence.state.pointers"
+            :selections="presence.state.selections"
+            :viewport="viewport"
+            :bounds="presenceBounds"
+          />
         </div>
 
       </div>

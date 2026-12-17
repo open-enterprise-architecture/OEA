@@ -8,14 +8,22 @@
 # operation-2xx-response: the OIDC login endpoints startOidcLogin and completeOidcLogin
 # answer browser navigations with redirects only (302 to the IdP or back to the portal,
 # design D3 of change us-001-oidc-login); there is no 2xx response by design.
+# operation-2xx-response: getDiagramCollaboration answers the WebSocket upgrade with 101
+# Switching Protocols only (US-161, design D1 of change us-161-collaboration-presence).
+# no-unused-components: CollaborationClientMessage and CollaborationServerMessage describe the
+# frames of the WebSocket session, which an HTTP response of the contract cannot reference.
 # operation-4xx-response: listLoginProviders is public and has no failure case besides
 # server errors; it returns the enabled providers or an empty list.
 api/openapi.yaml:
   operation-2xx-response:
     - '#/paths/~1auth~1oidc~1{providerId}~1start/get/responses'
     - '#/paths/~1auth~1oidc~1callback/get/responses'
+    - '#/paths/~1diagrams~1{id}~1collaboration/get/responses'
   operation-4xx-response:
     - '#/paths/~1auth~1oidc~1providers/get/responses'
   no-ambiguous-paths:
     - '#/paths/~1entities~1by-external-id~1{externalId}'
     - '#/paths/~1entities~1{id}~1parent'
+  no-unused-components:
+    - '#/components/schemas/CollaborationClientMessage'
+    - '#/components/schemas/CollaborationServerMessage'

@@ -122,6 +122,23 @@ server {
 }
 ```
 
+### WebSocket for live collaboration
+
+The presence of participants on a diagram ([Diagrams](../usage/diagrams#collaboration)) runs over a WebSocket at `/api/v1/diagrams/{id}/collaboration`. The proxy must pass the upgrade and keep an idle connection open for at least 60 seconds (OEA pings every second):
+
+```nginx
+    location /api/v1/diagrams/ {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 60s;
+        # and the X-Forwarded-* headers of the block above
+    }
+```
+
+OEA checks the `Origin` of the upgrade like that of a change. Without the upgrade headers at the proxy, the pages work and show *Live collaboration is not available.* To turn the feature off, set `oea.collaboration.enabled=false` (environment variable `OEA_COLLABORATION_ENABLED=false`); the endpoint then answers 404.
+
 ## Your own PostgreSQL
 
 If you use a managed cloud database or an existing cluster, you perform the provisioning and the migration yourself.

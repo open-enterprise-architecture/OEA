@@ -119,7 +119,8 @@ export default defineConfig({
   server: {
     proxy: {
       // Backend in compose.dev.yaml (service "backend") or a local ./mvnw spring-boot:run
-      '/api': process.env.OEA_API_PROXY_TARGET ?? 'http://localhost:8080',
+      // ws: true passes the WebSocket upgrade of the collaboration session (US-161)
+      '/api': { target: process.env.OEA_API_PROXY_TARGET ?? 'http://localhost:8080', ws: true },
     },
   },
   test: {

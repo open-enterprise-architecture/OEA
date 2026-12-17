@@ -2460,6 +2460,106 @@ components:
         description: { type: [string, 'null'], maxLength: 2000 }
         viewpointId: { type: string, format: uuid, description: "An existing viewpoint; it changes only through `changeDiagramViewpoint`" }
 
+    # ── Collaboration session (US-161, WebSocket of getDiagramCollaboration) ──
+    CollaborationPointerMessage:
+      type: object
+      required: [type, x, y]
+      description: "The pointer of the sender on the canvas; `null` for both coordinates when it leaves the canvas"
+      properties:
+        type: { type: string, enum: [pointer] }
+        x: { type: [number, 'null'], minimum: -100000, maximum: 100000, multipleOf: 0.01, description: "Canvas position in pt, at most two decimals" }
+        y: { type: [number, 'null'], minimum: -100000, maximum: 100000, multipleOf: 0.01, description: "Canvas position in pt, at most two decimals" }
+
+    CollaborationSelectionMessage:
+      type: object
+      required: [type, shapeIds]
+      description: The shapes the sender has selected on the canvas; an empty list clears the selection
+      properties:
+        type: { type: string, enum: [selection] }
+        shapeIds: { type: array, maxItems: 100, uniqueItems: false, items: { type: string, format: uuid } }
+
+    CollaborationClientMessage:
+      description: |
+        A message of the participant to the server (JSON text frame of at most 4096 bytes). An
+        invalid message is ignored; the 10th invalid one closes the connection with 1008.
+      oneOf:
+        - $ref: '#/components/schemas/CollaborationPointerMessage'
+        - $ref: '#/components/schemas/CollaborationSelectionMessage'
+      discriminator:
+        propertyName: type
+        mapping:
+          pointer: '#/components/schemas/CollaborationPointerMessage'
+          selection: '#/components/schemas/CollaborationSelectionMessage'
+
+    CollaborationParticipant:
+      type: object
+      required: [participantId, personId, displayName, colour]
+      description: One connection to the diagram; the same person in two tabs appears twice
+      properties:
+        participantId: { type: string, format: uuid }
+        personId: { type: [integer, 'null'], format: int64, description: "`null` for the local system admin account" }
+        displayName: { type: string, maxLength: 255 }
+        colour: { type: integer, minimum: 0, maximum: 11, description: "Index of the palette `--oea-collab-1` to `--oea-collab-12` (index + 1), stable per person while present" }
+
+    CollaborationWelcomeMessage:
+      type: object
+      required: [type, self, participants]
+      description: First message of the session; `self` is the own participant, `participants` the others present
+      properties:
+        type: { type: string, enum: [welcome] }
+        self: { $ref: '#/components/schemas/CollaborationParticipant' }
+        participants: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/CollaborationParticipant' } }
+
+    CollaborationJoinedMessage:
+      type: object
+      required: [type, participant]
+      properties:
+        type: { type: string, enum: [joined] }
+        participant: { $ref: '#/components/schemas/CollaborationParticipant' }
+
+    CollaborationLeftMessage:
+      type: object
+      required: [type, participantId]
+      properties:
+        type: { type: string, enum: [left] }
+        participantId: { type: string, format: uuid }
+
+    CollaborationPointerRelay:
+      type: object
+      required: [type, participantId, x, y]
+      description: The pointer of another participant; never sent back to its sender
+      properties:
+        type: { type: string, enum: [pointer] }
+        participantId: { type: string, format: uuid }
+        x: { type: [number, 'null'] }
+        y: { type: [number, 'null'] }
+
+    CollaborationSelectionRelay:
+      type: object
+      required: [type, participantId, shapeIds]
+      description: The selection of another participant; never sent back to its sender
+      properties:
+        type: { type: string, enum: [selection] }
+        participantId: { type: string, format: uuid }
+        shapeIds: { type: array, maxItems: 100, items: { type: string, format: uuid } }
+
+    CollaborationServerMessage:
+      description: A message of the server to the participant (JSON text frame)
+      oneOf:
+        - $ref: '#/components/schemas/CollaborationWelcomeMessage'
+        - $ref: '#/components/schemas/CollaborationJoinedMessage'
+        - $ref: '#/components/schemas/CollaborationLeftMessage'
+        - $ref: '#/components/schemas/CollaborationPointerRelay'
+        - $ref: '#/components/schemas/CollaborationSelectionRelay'
+      discriminator:
+        propertyName: type
+        mapping:
+          welcome: '#/components/schemas/CollaborationWelcomeMessage'
+          joined: '#/components/schemas/CollaborationJoinedMessage'
+          left: '#/components/schemas/CollaborationLeftMessage'
+          pointer: '#/components/schemas/CollaborationPointerRelay'
+          selection: '#/components/schemas/CollaborationSelectionRelay'
+
     DiagramUpdate:
       type: object
       description: Replaces name and description; the viewpoint changes only through `changeDiagramViewpoint` (a `viewpointId` in the body is an unknown field and changes nothing)
@@ -11662,6 +11762,48 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /diagrams/{id}/collaboration:
+    get:
+      operationId: getDiagramCollaboration
+      summary: Join the collaboration session of a diagram (US-161, REQ-197, REQ-203)
+      description: |
+        WebSocket upgrade of the collaboration session of a diagram (ADR-047). The browser opens it
+        with the subprotocol `oea.collaboration.v1` on the host of the page; the session cookie
+        authenticates it. Checks in this order: the filter chain (401, 429), `entity:read` (403),
+        a service account (403 `urn:oea:problem:forbidden`: presence is of persons and the local
+        system admin account), the `Origin` (403 `urn:oea:problem:csrf-rejected` when it is missing,
+        or neither the own origin nor one of `oea.security.cors.allowed-origins`), an unknown or
+        deleted diagram or `oea.collaboration.enabled=false` (404), a request without upgrade
+        headers or without the subprotocol (400 `urn:oea:problem:validation-failed`). Otherwise
+        101 Switching Protocols with `Sec-WebSocket-Protocol: oea.collaboration.v1`.
+
+        Messages are JSON text frames of at most 4096 bytes (a larger frame closes with 1009);
+        see `CollaborationClientMessage` and `CollaborationServerMessage`. An invalid client
+        message is ignored; the 10th invalid message of a connection closes it with 1008
+        `invalid-messages`. At most 30 pointer messages per second are relayed; the excess is
+        dropped. Presence is neither stored nor audited.
+
+        Close codes of the server: 1001 `timeout` (no frame for 3 s; the server pings every second,
+        browsers answer without script) and `shutdown`; 1008 `invalid-messages` and `slow-consumer`;
+        1009 frame too large; 1013 `diagram-full` (50 participants per diagram) and `instance-full`
+        (500 connections per instance); 4401 `session-ended` (session revoked, expired or idle);
+        4403 `access-withdrawn` (`entity:read` lost); 4404 `diagram-deleted`. A session that ends
+        or a permission that is withdrawn closes the connection within 5 s.
+      tags: [Collaboration]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+      responses:
+        '101':
+          description: Switching Protocols; the connection carries the collaboration session
+          headers:
+            Sec-WebSocket-Protocol: { schema: { type: string, enum: ['oea.collaboration.v1'] } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /diagrams/{id}/viewpoint:
@@ -21026,6 +21168,8 @@ paths:
 # TAGS
 # ═════════════════════════════════════════════════════════════════════════════
 tags:
+  - name: Collaboration
+    description: The real-time collaboration session of a diagram – a WebSocket with presence of participants, pointers and selections (US-161, ADR-047)
   - name: Spell Checking
     description: The spell checking of the chapter editor through an optional LanguageTool server and its settings (US-082, REQ-080)
   - name: Rendering

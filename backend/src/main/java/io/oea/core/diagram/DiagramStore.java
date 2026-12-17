@@ -6,9 +6,11 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -200,6 +202,19 @@ public class DiagramStore {
 	public boolean existsActive(UUID id) {
 		return Boolean.TRUE.equals(this.jdbc.queryForObject(
 				"SELECT EXISTS (SELECT 1 FROM diagrams WHERE id = ? AND deleted_at IS NULL)", Boolean.class, id));
+	}
+
+	/** The IDs among {@code ids} of diagrams that are not deleted, in one query. */
+	public Set<UUID> existingActive(Collection<UUID> ids) {
+		if (ids.isEmpty()) {
+			return Set.of();
+		}
+		Set<UUID> found = new HashSet<>();
+		this.jdbc.query("SELECT id FROM diagrams WHERE id = ANY (?::uuid[]) AND deleted_at IS NULL",
+				(rs) -> {
+					found.add(rs.getObject(1, UUID.class));
+				}, (Object) ids.stream().map(UUID::toString).toArray(String[]::new));
+		return found;
 	}
 
 	/** The number of diagrams that are not deleted, per viewpoint with at least one. */

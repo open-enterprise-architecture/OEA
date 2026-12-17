@@ -151,10 +151,9 @@
 			<scope>test</scope>
 		</dependency>
 		<dependency>
-			<!-- Relay prototype of the collaboration spike (US-160, design D5); test scope until the production endpoint -->
+			<!-- Collaboration session of a diagram (US-161, ADR-047) -->
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-websocket</artifactId>
-			<scope>test</scope>
 		</dependency>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

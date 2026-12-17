@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import type { Diagram } from '../api/diagrams'
 import { fetchDiagramView, type DiagramView } from '../api/diagramView'
 import { rateLimitMessage, RequestRejected } from '../../../shared/api/problem'
+import { createCollaborationSession, type CollaborationSession } from '../collab/session'
 import DiagramCanvas from '../components/DiagramCanvas.vue'
 import DiagramDelete from '../components/DiagramDelete.vue'
 import DiagramForm from '../components/DiagramForm.vue'
+import DiagramParticipants from '../components/DiagramParticipants.vue'
 import PlaceInNavigation from '../../../shared/components/PlaceInNavigation.vue'
 import { currentLanguage } from '../../../i18n'
 import { refreshSession, session } from '../../../shared/state/session'
@@ -15,7 +17,8 @@ import { refreshSession, session } from '../../../shared/state/session'
 // One diagram (UC-10, US-074; design D6 of us-074-diagrams and us-074-diagram-canvas): name,
 // description and viewpoint, and the canvas with its shapes (SCR-021). Leaving the page with unsaved
 // changes of the layout asks first.
-const props = defineProps<{ id: string; fetchFn?: typeof fetch }>()
+// `startSession` opens the collaboration session (US-161, design D7 of us-161-collaboration-presence); a story or a spec passes its own.
+const props = defineProps<{ id: string; fetchFn?: typeof fetch; startSession?: (diagramId: string) => CollaborationSession }>()
 const router = useRouter()
 const { t } = useI18n()
 
@@ -37,11 +40,21 @@ const canDelete = computed(() => granted.value.includes('entity:delete'))
 // placing the diagram in the navigation tree needs viewpoint:manage and entity:read (US-095; design D5 of us-074-diagrams)
 const canPlace = computed(() => granted.value.includes('viewpoint:manage') && granted.value.includes('entity:read'))
 
+// the live session of the diagram: participants, pointers and selections of the others
+const collaboration = shallowRef<CollaborationSession>()
+
+function startCollaboration() {
+  collaboration.value ??= props.startSession ? props.startSession(props.id) : createCollaborationSession({ diagramId: props.id, fetchFn: props.fetchFn })
+}
+
 async function load() {
   try {
     view.value = await fetchDiagramView(props.id, props.fetchFn)
     diagram.value = view.value?.diagram
     failure.value = undefined
+    if (diagram.value) {
+      startCollaboration()
+    }
   } catch (error) {
     failure.value = rateLimitMessage(error instanceof RequestRejected ? error.rejection : undefined) ?? t('diagrams.loadFailed')
   } finally {
@@ -71,7 +84,10 @@ function answer(leave: boolean) {
   decide = undefined
 }
 
-onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnload))
+onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', warnBeforeUnload)
+  collaboration.value?.close()
+})
 
 onMounted(async () => {
   window.addEventListener('beforeunload', warnBeforeUnload)
@@ -123,6 +139,7 @@ async function removed() {
       <div class="flex flex-wrap items-center gap-3">
         <h1 data-testid="diagram-title" class="text-2xl font-semibold text-highlighted">{{ diagram.name }}</h1>
         <div class="ms-auto flex flex-wrap items-center gap-2">
+          <DiagramParticipants v-if="collaboration" :participants="collaboration.state.participants" :status="collaboration.state.status" />
           <PlaceInNavigation
             v-if="canPlace"
             :placement="{ itemType: 'diagram', referenceId: diagram.id, name: diagram.name }"
@@ -154,6 +171,7 @@ async function removed() {
         :editable="canWrite"
         :can-delete="canDelete"
         :fetch-fn="fetchFn"
+        :presence="collaboration"
         @saved="saved"
         @reload="load"
         @dirty="dirty = $event"

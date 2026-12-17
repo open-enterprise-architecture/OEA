@@ -11,14 +11,14 @@ License texts and notices: the backend jar contains the license and notice files
 | License | Components |
 |---|---|
 | MIT | 113 |
-| Apache-2.0 | 105 |
+| Apache-2.0 | 109 |
 | BSD-3-Clause | 15 |
 | BSD-2-Clause | 3 |
 | ISC | 13 |
 | 0BSD | 1 |
 | EPL-2.0 | 5 |
 
-## Backend Runtime Libraries (122)
+## Backend Runtime Libraries (126)
 
 | Component | Version | License | Alternatives | Project |
 |---|---|---|---|---|
@@ -114,11 +114,13 @@ License texts and notices: the backend jar contains the license and notice files
 | spring-boot-starter-tomcat-runtime (`org.springframework.boot:spring-boot-starter-tomcat-runtime`) | 4.2.0 | Apache-2.0 | – | <https://spring.io/projects/spring-boot> |
 | spring-boot-starter-validation (`org.springframework.boot:spring-boot-starter-validation`) | 4.2.0 | Apache-2.0 | – | <https://spring.io/projects/spring-boot> |
 | spring-boot-starter-webmvc (`org.springframework.boot:spring-boot-starter-webmvc`) | 4.2.0 | Apache-2.0 | – | <https://spring.io/projects/spring-boot> |
+| spring-boot-starter-websocket (`org.springframework.boot:spring-boot-starter-websocket`) | 4.2.0 | Apache-2.0 | – | <https://spring.io/projects/spring-boot> |
 | spring-boot-tomcat (`org.springframework.boot:spring-boot-tomcat`) | 4.2.0 | Apache-2.0 | – | <https://spring.io/projects/spring-boot> |
 | spring-boot-transaction (`org.springframework.boot:spring-boot-transaction`) | 4.2.0 | Apache-2.0 | – | <https://spring.io/projects/spring-boot> |
 | spring-boot-validation (`org.springframework.boot:spring-boot-validation`) | 4.2.0 | Apache-2.0 | – | <https://spring.io/projects/spring-boot> |
 | spring-boot-web-server (`org.springframework.boot:spring-boot-web-server`) | 4.2.0 | Apache-2.0 | – | <https://spring.io/projects/spring-boot> |
 | spring-boot-webmvc (`org.springframework.boot:spring-boot-webmvc`) | 4.2.0 | Apache-2.0 | – | <https://spring.io/projects/spring-boot> |
+| spring-boot-websocket (`org.springframework.boot:spring-boot-websocket`) | 4.2.0 | Apache-2.0 | – | <https://spring.io/projects/spring-boot> |
 | Spring Data Core (`org.springframework.data:spring-data-commons`) | 4.2.0 | Apache-2.0 | – | <https://spring.io/projects/spring-data> |
 | Spring Data JPA (`org.springframework.data:spring-data-jpa`) | 4.2.0 | Apache-2.0 | – | <https://projects.spring.io/spring-data-jpa> |
 | spring-security-config (`org.springframework.security:spring-security-config`) | 7.2.0 | Apache-2.0 | – | <https://spring.io/projects/spring-security> |
@@ -135,10 +137,12 @@ License texts and notices: the backend jar contains the license and notice files
 | Spring Core (`org.springframework:spring-core`) | 7.1.0 | Apache-2.0 | – | <https://github.com/spring-projects/spring-framework> |
 | Spring Expression Language (SpEL) (`org.springframework:spring-expression`) | 7.1.0 | Apache-2.0 | – | <https://github.com/spring-projects/spring-framework> |
 | Spring JDBC (`org.springframework:spring-jdbc`) | 7.1.0 | Apache-2.0 | – | <https://github.com/spring-projects/spring-framework> |
+| Spring Messaging (`org.springframework:spring-messaging`) | 7.1.0 | Apache-2.0 | – | <https://github.com/spring-projects/spring-framework> |
 | Spring Object/Relational Mapping (`org.springframework:spring-orm`) | 7.1.0 | Apache-2.0 | – | <https://github.com/spring-projects/spring-framework> |
 | Spring Transaction (`org.springframework:spring-tx`) | 7.1.0 | Apache-2.0 | – | <https://github.com/spring-projects/spring-framework> |
 | Spring Web (`org.springframework:spring-web`) | 7.1.0 | Apache-2.0 | – | <https://github.com/spring-projects/spring-framework> |
 | Spring Web MVC (`org.springframework:spring-webmvc`) | 7.1.0 | Apache-2.0 | – | <https://github.com/spring-projects/spring-framework> |
+| Spring WebSocket (`org.springframework:spring-websocket`) | 7.1.0 | Apache-2.0 | – | <https://github.com/spring-projects/spring-framework> |
 | SnakeYAML (`org.yaml:snakeyaml`) | 2.7 | Apache-2.0 | – | <https://codeberg.org/snakeyaml/snakeyaml> |
 | Jackson-core (`tools.jackson.core:jackson-core`) | 3.1.7 | Apache-2.0 | – | <https://github.com/FasterXML/jackson-core> |
 | jackson-databind (`tools.jackson.core:jackson-databind`) | 3.1.7 | Apache-2.0 | – | <https://github.com/FasterXML/jackson> |
