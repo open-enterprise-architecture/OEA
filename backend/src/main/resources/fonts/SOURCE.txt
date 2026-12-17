@@ -1,0 +1,12 @@
+Bundled PDF fonts of the conformance export (change us-120-technology-diversity, design D5).
+
+Ubuntu-R.ttf (regular) and Ubuntu-B.ttf (bold) are unmodified files of the Ubuntu Font Family, version 0.83
+(2015-08-21), Copyright 2010,2011 Canonical Ltd., licensed under the Ubuntu Font Licence, Version 1.0
+(SPDX Ubuntu-font-1.0), see LICENCE.txt and copyright.txt.
+
+Official source: https://design.ubuntu.com/font, archive
+https://assets.ubuntu.com/v1/0cef8205-ubuntu-font-family-0.83.zip
+(SHA-256 61a2b342526fd552f19fef438bb9211a8212de19ad96e32a1209c039f1d68ecf, retrieved 2026-12-16).
+
+The licence text in LICENCE.txt was read in the archive: "UBUNTU FONT LICENCE Version 1.0". The fonts may be bundled
+and redistributed unmodified, provided the licence text is shipped with them; a modified font must be renamed.

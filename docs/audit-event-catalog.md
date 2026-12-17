@@ -99,7 +99,7 @@ A login name or a source address reached its throttling threshold (REQ-168), or 
 | Category / severity / outcome | `security` / `warning` / `denied` |
 | Actor | `unauthenticated` for the scopes `account` and `address`; the throttled principal for the scope `principal` |
 | Target | – |
-| Details | `scope` (`account`: 5 failures of one login name within 15 minutes; `address`: 100 failures of local logins and setup-token attempts from one source address within 10 minutes; `principal`: the principal reached a rate limit), for `principal` also `limit` (`requests` or `entity-batch`) and `limitPerMinute` |
+| Details | `scope` (`account`: 5 failures of one login name within 15 minutes; `address`: 100 failures of local logins and setup-token attempts from one source address within 10 minutes; `principal`: the principal reached a rate limit), for `principal` also `limit` (`requests`, `entity-batch` or `analysis-export`) and `limitPerMinute` |
 
 ### `auth.logout`
 
@@ -544,6 +544,17 @@ An import by an authorized person was rejected; the event is written independent
 | Actor | the person with `metamodel:write` |
 | Target | `continuum-package`, package ID when known |
 | Details | `reason` (`invalid-package`, `update-not-allowed` or `conflict`), `packageId` when known and `errors`, the number of errors |
+
+### `continuum.analysis-exported`
+
+The conformance analysis was exported as CSV or PDF ([US-119](../requirements/user-stories/US-119-standards-drift-analysis.md) AC2, [US-120](../requirements/user-stories/US-120-technology-diversity-analysis.md); change us-120-technology-diversity D4, D7). The event is written after the file is built and before it is sent; when it cannot be written, the answer is `500` and no file is sent. A rejected request (`400`, `403`, `422`, `429`) writes no event. The export contains only what the person may read; no override role is used.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `access` / `info` / `success` |
+| Actor | the exporting person |
+| Target | `continuum-analysis`, the plateau or solution ID, or `repository` |
+| Details | `format` (`csv` or `pdf`), `section` (`coverage`, `drift` or `diversity`; only for `csv`), `scopeKind` (`repository`, `plateau` or `solution`), `scopeId` (not for `repository`), `locale`, `rows` (per section the number of rows written) and `truncated` (a CSV or a table of the PDF was cut) |
 
 ### `metamodel.metatype-imported`
 

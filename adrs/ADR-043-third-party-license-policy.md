@@ -66,6 +66,29 @@ We choose **Option 1**.
 5. **Enforcement**: a CI job regenerates the list and fails if a component has a forbidden or unknown license or if `THIRD-PARTY-LICENSES.md` is outdated.
 6. **Licenses of OEA**: neither the AGPL-3.0 nor the Enterprise license extends to third-party components; both say so ([NOTICE](../NOTICE), [LICENSES/LICENSE-ENTERPRISE.md](../LICENSES/LICENSE-ENTERPRISE.md)).
 
+### Amendment: bundled fonts under the Ubuntu Font Licence 1.0 (2026-12-16)
+
+Decided by the repository owner on 2026-12-16 (change us-120-technology-diversity, US-120 AC3). The server-side PDF export of the conformance analysis embeds a font so that umlauts and names beyond Latin-1 render. OEA ships the Ubuntu font (regular and bold) as the default; the operator can configure another font file (`oea.export.font.regular`, `oea.export.font.bold`).
+
+Options considered:
+
+- **Ubuntu font, Ubuntu Font Licence 1.0 (chosen):** covers Latin, Greek and Cyrillic; the licence allows bundling with software under any licence and applies only to the font itself (a modified font must be renamed and keep the licence). Needs this amendment, as the licence was not allowed.
+- **A font under Apache-2.0 (e.g. Roboto 2.x):** allowed without amendment, but older releases only; current releases moved to the SIL OFL 1.1.
+- **A font under the SIL OFL 1.1 (e.g. Liberation Sans, Noto):** comparable obligations; would need the same kind of amendment.
+- **The PDF standard fonts without embedding:** no font file to license, but only the WinAnsi character set; names in other scripts would be lost.
+
+Decision:
+
+- `Ubuntu-font-1.0` is an allowed licence **for bundled fonts only**, unmodified; a library or package under it is still rejected. Further font licences need another amendment.
+- Bundled fonts are listed in `THIRD-PARTY-LICENSES.md` from a list of bundled backend resources in `scripts/generate_third_party_licenses.py` (name, version, licence, project), checked by CI like the libraries; the licence text is shipped next to the font in the backend jar.
+- A font configured by the operator is not distributed by OEA and is the operator's responsibility, like the helper service images of point 4.
+
+Consequences:
+
+- The list of allowed licences gains a font-specific entry; the script must keep it out of the library check
+- The backend jar grows by the font files (about 700 KB)
+- An operator who needs scripts the Ubuntu font lacks configures a font without a change of OEA
+
 ## Consequences
 
 ### Positive Consequences
@@ -103,6 +126,7 @@ Owner decision of 2026-10-15: "I would like a third-party license list that show
 
 Change history:
 
+- 2026-12-16, owner decision (change us-120-technology-diversity): amendment "bundled fonts under the Ubuntu Font Licence 1.0"; the licence is allowed for unmodified bundled fonts only.
 - 2026-12-05, owner decision (change us-078-plantuml-drawio): point 4 is clarified for helper service images such as `postgres`, `plantuml-server` and `drawio`. Licensing of these images is done on the customer side and is the responsibility of the operator; OEA does not distribute them and lists them for information only.
 
 The license texts of OEA are not legal advice; the wording should be reviewed by a lawyer specialized in open-source licensing.

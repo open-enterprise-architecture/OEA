@@ -3086,10 +3086,80 @@
         "columns": {
           "entity": "Entity",
           "type": "Entity type",
-          "products": "Products"
+          "products": "Products",
+          "status": "Findings",
+          "categories": "TRM categories"
         },
         "empty": "No entity uses a prohibited or deprecated product.",
-        "noMatch": "No entity matches the filters."
+        "noMatch": "No entity matches the filters.",
+        "trmDeviationFigure": "Entities deviating from the TRM",
+        "classifiedWithoutProductFigure": "Classified entities without product",
+        "trmDeviation": "TRM deviation",
+        "classifiedWithoutProduct": "Classified without product",
+        "filterStatus": "Drift status",
+        "categoriesMore": "+{count} more"
+      },
+      "diversity": {
+        "title": "Technology diversity",
+        "intro": "SBBs in use per TRM category, subcategories included. A leaf category with more than one SBB in use is a standardization potential.",
+        "failed": "The technology diversity could not be loaded.",
+        "loading": "Loading the technology diversity …",
+        "categories": "TRM categories",
+        "potential": "Standardization potential",
+        "missingStandards": "Without preferred standard",
+        "view": "View",
+        "views": {
+          "all": "All categories",
+          "potential": "Standardization potential",
+          "missing-standards": "Without preferred standard"
+        },
+        "missingFilter": "Missing standards",
+        "missingFilters": {
+          "in-use": "In use",
+          "all": "All"
+        },
+        "filterName": "Category name",
+        "columns": {
+          "category": "Category",
+          "sbbs": "SBBs in use",
+          "preferred": "Preferred standard",
+          "entities": "Classified entities",
+          "hints": "Hints",
+          "actions": "Actions"
+        },
+        "noStandard": "No standard",
+        "none": "None",
+        "show": "Show SBBs",
+        "showFor": "Show SBBs of {name}",
+        "empty": "No TRM categories yet. Create them on the TRM page first.",
+        "noMatch": "No category matches the filters.",
+        "truncated": "The list shows the first 5000 categories. Narrow it with the filters.",
+        "detail": {
+          "title": "SBBs in {name}",
+          "description": "The SBBs in use in this category and its subcategories, with the entities that use them.",
+          "failed": "The detail could not be loaded.",
+          "sbbs": "SBBs in use",
+          "withoutProduct": "Classified entities without product",
+          "roles": {
+            "preferred": "Preferred standard",
+            "accepted": "Accepted alternative",
+            "deprecated": "Deprecated option",
+            "not-listed": "Not listed"
+          },
+          "entities": "{count} entities",
+          "more": "+{count} more"
+        }
+      },
+      "export": {
+        "menu": "Export",
+        "menuLabel": "Export the conformance analysis",
+        "pdf": "PDF report",
+        "csvCoverage": "CSV: ABB coverage",
+        "csvDrift": "CSV: standards drift",
+        "csvDiversity": "CSV: technology diversity",
+        "failed": "The export failed.",
+        "throttled": "Too many exports. Please try again in a minute.",
+        "done": "{name} was downloaded."
       }
     }
   }

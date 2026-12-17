@@ -1,6 +1,7 @@
 package io.oea.config.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.oea.app.security.Sessions;
 import io.oea.config.security.CsrfOriginFilter;
@@ -19,6 +20,8 @@ import java.nio.file.Files;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -126,6 +129,67 @@ class BatchRateLimitTests {
 			.hasStatus(HttpStatus.TOO_MANY_REQUESTS);
 		assertThat(this.jdbc.queryForObject("SELECT count(*) FROM entities WHERE name LIKE ?", Integer.class,
 				marker + " %")).isEqualTo(10);
+	}
+
+	/** Spec platform/request-limits: Rate limit of conformance exports (us-120-technology-diversity). */
+	@Test
+	void eleventhExportWithinAMinuteIsRejectedAndAuditedAsThrottledWithoutAnExportEvent() {
+		TestPrincipals principals = new TestPrincipals(this.sessions, this.accounts, this.jdbc);
+		TestSession reader = principals.personWithIdpRole("viewer");
+		int before = exportEvents();
+		for (int i = 1; i <= 10; i++) {
+			assertThat(export(reader, "/api/v1/continuum/analysis/export?format=csv&section=drift"))
+				.as("export " + i)
+				.hasStatus(HttpStatus.OK);
+		}
+		assertThat(exportEvents()).isEqualTo(before + 10);
+		MvcTestResult rejected = export(reader, "/api/v1/continuum/analysis/export?format=csv&section=drift");
+		assertThat(rejected).hasStatus(HttpStatus.TOO_MANY_REQUESTS)
+			.bodyJson()
+			.extractingPath("$.type")
+			.isEqualTo("urn:oea:problem:too-many-requests");
+		assertThat(rejected.getResponse().getHeader("Retry-After")).isNotBlank();
+		assertThat(exportEvents()).isEqualTo(before + 10);
+		assertThat(this.jdbc.queryForObject("""
+				SELECT count(*) FROM audit.events e JOIN sessions s ON s.person_id = e.actor_person_id
+				WHERE e.event_type = 'auth.throttled' AND e.details ->> 'limit' = 'analysis-export' AND s.id = ?""",
+				Integer.class, reader.sessionId())).isOne();
+		assertThat(export(reader, "/api/v1/continuum/drift")).as("other operations stay within the request limit")
+			.hasStatus(HttpStatus.OK);
+		assertThat(export(reader, "/api/v1/continuum/analysis/export?format=pdf"))
+			.as("the percent-encoded and the plain path share the limit")
+			.hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+		assertThat(export(reader, "/api/v1/continuum/analysis/expo%72t?format=pdf"))
+			.hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+	}
+
+	private int exportEvents() {
+		return this.jdbc.queryForObject("SELECT count(*) FROM audit.events WHERE event_type = 'continuum.analysis-exported'",
+				Integer.class);
+	}
+
+	private MvcTestResult export(TestSession session, String path) {
+		return this.mvc.get()
+			.uri(java.net.URI.create(path))
+			.cookie(new Cookie(SessionCookie.NAME, session.token()))
+			.exchange();
+	}
+
+	/** the export limit and whether the application starts: 1 is the least, 0 is no limit */
+	@ParameterizedTest
+	@CsvSource({ "1, true", "10, true", "0, false", "-1, false" })
+	void theExportLimitIsAtLeast1OrTheStartFails(int limit, boolean starts) {
+		RateLimitConfiguration configuration = new RateLimitConfiguration();
+		if (starts) {
+			assertThat(configuration.rateLimitFilter(new RateLimiter(java.time.Clock.systemUTC()), null, 600, 10, limit))
+				.isNotNull();
+		}
+		else {
+			assertThatThrownBy(() -> configuration.rateLimitFilter(new RateLimiter(java.time.Clock.systemUTC()), null,
+					600, 10, limit))
+				.isInstanceOf(IllegalStateException.class)
+				.hasMessageContaining("oea.web.rate-limit.analysis-export-per-minute");
+		}
 	}
 
 	private UUID component(TestPrincipals principals) {

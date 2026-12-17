@@ -48,6 +48,26 @@ final class AnalysisFixture {
 				this.continuum.metatype("Architecture Pattern"), this.continuum.metatype("Reference Architecture"));
 	}
 
+	/** Soft-deletes every TRM category (change us-120-technology-diversity). */
+	void resetTrm() {
+		this.jdbc.update("UPDATE entities SET deleted_at = now(), deleted_by = ? WHERE deleted_at IS NULL "
+				+ "AND metatype_id = ?::uuid", person(), this.continuum.metatype("TRM Category"));
+	}
+
+	/** A TRM category under the parent (none when {@code null}); its ID. */
+	int category(String name, Integer parent) {
+		int id = entity("TRM Category", name);
+		if (parent != null) {
+			this.jdbc.update("UPDATE entities SET parent_entity_id = ? WHERE id = ?", parent, id);
+		}
+		return id;
+	}
+
+	/** Classifies the entity in the category; the ID of the connection. */
+	int classify(int entity, int category) {
+		return connect("Classified In", entity, category);
+	}
+
 	/** An entity of the metatype; its ID. */
 	int entity(String metatype, String name) {
 		return this.jdbc.queryForObject("INSERT INTO entities (metatype_id, name, created_by) VALUES (?::uuid, ?, ?) "
@@ -92,6 +112,25 @@ final class AnalysisFixture {
 		this.jdbc.update("INSERT INTO entity_connections (entity_id, source_entity_id, target_entity_id) VALUES (?, ?, ?)",
 				id, source, target);
 		return id;
+	}
+
+	/**
+	 * {@code count} application components named "prefix 000001" and so on, each an instance of the product, by SQL
+	 * (large counts, see the export limits); the instance-of connection entities are named "Link <id>".
+	 */
+	void bulkUses(String prefix, int count, int product) {
+		this.jdbc.update("INSERT INTO entities (metatype_id, name, created_by) SELECT ?::uuid, ? || ' ' || lpad(g::text, 6, '0'), ? "
+				+ "FROM generate_series(1, ?) g", this.continuum.metatype("Application Component"), prefix, person(),
+				count);
+		this.jdbc.update("INSERT INTO entities (metatype_id, name, created_by) SELECT ?::uuid, 'Link ' || e.id, ? "
+				+ "FROM entities e WHERE e.name LIKE ? AND e.deleted_at IS NULL AND e.metatype_id = ?::uuid",
+				this.continuum.metatype("Instance Of"), person(), prefix + " %",
+				this.continuum.metatype("Application Component"));
+		this.jdbc.update("INSERT INTO entity_connections (entity_id, source_entity_id, target_entity_id) "
+				+ "SELECT l.id, e.id, ? FROM entities e JOIN entities l ON l.name = 'Link ' || e.id "
+				+ "WHERE e.name LIKE ? AND e.metatype_id = ?::uuid AND e.deleted_at IS NULL "
+				+ "AND NOT EXISTS (SELECT 1 FROM entity_connections c WHERE c.entity_id = l.id)", product, prefix + " %",
+				this.continuum.metatype("Application Component"));
 	}
 
 	/** Soft-deletes an entity or a connection entity. */

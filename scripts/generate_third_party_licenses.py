@@ -42,6 +42,14 @@ WEAK_COPYLEFT = ["EPL-2.0", "EPL-1.0", "MPL-2.0", "LGPL-2.1-only", "LGPL-2.1-or-
                  "LGPL-3.0-or-later"]
 ALLOWED = PERMISSIVE + WEAK_COPYLEFT
 
+# Fonts bundled as resources of the backend (name, version, SPDX license, project, resource directory). The Ubuntu Font
+# Licence 1.0 is allowed for bundled fonts only: a library under it is still a violation (ADR-043 amendment).
+BUNDLED_FONT_LICENSES = ["Ubuntu-font-1.0"]
+BUNDLED_RESOURCES = [
+    ("Ubuntu Font Family", "0.83", "Ubuntu-font-1.0", "https://design.ubuntu.com/font",
+     "backend/src/main/resources/fonts"),
+]
+
 # License names as published in POMs, mapped to SPDX identifiers
 NAMES = {
     "apache license, version 2.0": "Apache-2.0",
@@ -168,6 +176,23 @@ def table(components: list[Component]) -> list[str]:
     return rows
 
 
+def bundled_problems() -> list[str]:
+    problems = []
+    for name, _, license_id, _, directory in BUNDLED_RESOURCES:
+        if license_id not in ALLOWED + BUNDLED_FONT_LICENSES:
+            problems.append(f"bundled resource {name}: {license_id} is not allowed (ADR-043)")
+        if not (ROOT / directory).is_dir():
+            problems.append(f"bundled resource {name}: {directory} is missing")
+    return problems
+
+
+def bundled_table() -> list[str]:
+    rows = ["| Resource | Version | License | Project | Location |", "|---|---|---|---|---|"]
+    for name, version, license_id, url, directory in BUNDLED_RESOURCES:
+        rows.append(f"| {name} | {version} | {license_id} | <{url}> | `{directory}` |")
+    return rows
+
+
 def render(backend: list[Component], frontend: list[Component], images: list[tuple[str, str, str]]) -> str:
     counts = Counter(c.chosen for c in backend + frontend)
     lines = [
@@ -196,6 +221,10 @@ def render(backend: list[Component], frontend: list[Component], images: list[tup
         if counts.get(license_id):
             lines.append(f"| {license_id} | {counts[license_id]} |")
     lines += ["", f"## Backend Runtime Libraries ({len(backend)})", ""] + table(backend)
+    lines += ["", f"## Bundled Backend Resources ({len(BUNDLED_RESOURCES)})", "",
+              "Fonts and other files the backend jar contains as resources; the license texts are part of the resource"
+              " directory. The Ubuntu Font Licence 1.0 allows bundling and embedding the font in documents; it is"
+              " allowed for bundled fonts only.", ""] + bundled_table()
     lines += ["", f"## Frontend Bundle ({len(frontend)})", ""] + table(frontend)
     lines += [
         "",
@@ -229,7 +258,7 @@ def main() -> int:
     backend = backend_components(args.backend_report)
     frontend = frontend_components(args.frontend_manifest)
     images = base_images()
-    problems = violations(backend + frontend)
+    problems = violations(backend + frontend) + bundled_problems()
     problems += [f"base image {reference}: no license entry" for _, reference, text in images if text == "UNKNOWN"]
     content = render(backend, frontend, images)
 

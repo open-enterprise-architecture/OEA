@@ -200,3 +200,23 @@ Feature: Conformance analysis of the Enterprise Continuum
     When Kurt lists the drift
     Then the drift names the missing part "deprecatedStatus"
     And the drift lists no deprecated product
+
+  @US-120 @AC2
+  Scenario: Classified without product
+    Given the TRM category "Dr Database"
+    And the application component "Dr Orphan"
+    And "Dr Orphan" is classified in "Dr Database"
+    When Kurt lists the TRM drift with the status "classified-without-product"
+    Then the drift lists "Dr Orphan" with the TRM category "Dr Database"
+
+  @US-120 @AC1
+  Scenario: Deviating entity
+    Given the TRM category "Tv Database"
+    And the SBB "Tv Postgres" with the status "approved"
+    And the SBB "Tv Oracle" with the status "approved"
+    And the TRM category "Tv Database" is the preferred standard "Tv Postgres"
+    And the application component "Tv Billing"
+    And "Tv Billing" is classified in "Tv Database"
+    And "Tv Billing" is an instance of "Tv Oracle"
+    When Kurt lists the TRM drift with the status "trm-deviation"
+    Then the drift lists "Tv Billing" with the TRM category "Tv Database"

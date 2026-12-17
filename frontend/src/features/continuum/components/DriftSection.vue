@@ -2,11 +2,11 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { CONTINUUM_LIMITS, fetchDrift, type AnalysisScope, type ContinuumDrift, type ContinuumDriftEntry } from '../api/continuum'
+import { CONTINUUM_LIMITS, fetchDrift, type AnalysisScope, type ContinuumDrift, type ContinuumDriftEntry, type DriftStatus } from '../api/continuum'
 import EntityLink from './EntityLink.vue'
 
 // The section "Standards drift" of SCR-036 (US-119 AC1, AC3; design D4 and D9 of us-118-abb-coverage): the number of entities with
-// prohibited and with deprecated products as two filters, a name filter, and the table of the entities with their entity type and
+// prohibited, deprecated, TRM-deviating and classified-without-product entities as four filters, a name filter, and the table of the entities with their entity type and
 // products, "Prohibited" in red and "Deprecated" in amber, each entity a link to its details. The counts cover the whole scope.
 const props = defineProps<{ scope: AnalysisScope; fetchFn?: typeof fetch }>()
 const emit = defineEmits<{ unavailable: [] }>()
@@ -14,14 +14,15 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
-type Status = 'prohibited' | 'deprecated'
+type Status = DriftStatus
+const STATUSES: Status[] = ['prohibited', 'deprecated', 'trm-deviation', 'classified-without-product']
 
 function text(value: unknown): string {
   const first = Array.isArray(value) ? value[0] : value
   return typeof first === 'string' ? first : ''
 }
 
-const status = ref<Status | undefined>(['prohibited', 'deprecated'].includes(text(route.query.drift)) ? (text(route.query.drift) as Status) : undefined)
+const status = ref<Status | undefined>((STATUSES as string[]).includes(text(route.query.drift)) ? (text(route.query.drift) as Status) : undefined)
 const nameText = ref(text(route.query.dq).slice(0, CONTINUUM_LIMITS.nameFilter))
 const nameKey = ref(0)
 
@@ -32,9 +33,21 @@ const loading = ref(false)
 const loadingMore = ref(false)
 const failed = ref(false)
 
-const none = computed(() => drift.value !== undefined && drift.value.prohibitedEntityCount === 0 && drift.value.deprecatedEntityCount === 0)
+const none = computed(
+  () =>
+    drift.value !== undefined &&
+    drift.value.prohibitedEntityCount === 0 &&
+    drift.value.deprecatedEntityCount === 0 &&
+    drift.value.trmDeviationEntityCount === 0 &&
+    drift.value.classifiedWithoutProductEntityCount === 0,
+)
 const filtered = computed(() => status.value !== undefined || nameText.value.length > 0)
-
+const figures = computed(() => [
+  { status: 'prohibited' as const, count: drift.value?.prohibitedEntityCount ?? 0, label: 'prohibitedFigure', color: 'error' },
+  { status: 'deprecated' as const, count: drift.value?.deprecatedEntityCount ?? 0, label: 'deprecatedFigure', color: 'warning' },
+  { status: 'trm-deviation' as const, count: drift.value?.trmDeviationEntityCount ?? 0, label: 'trmDeviationFigure', color: 'warning' },
+  { status: 'classified-without-product' as const, count: drift.value?.classifiedWithoutProductEntityCount ?? 0, label: 'classifiedWithoutProductFigure', color: 'warning' },
+])
 // a request of an older query must not overwrite the answer of the newer one
 let generation = 0
 
@@ -115,28 +128,19 @@ function more(entry: ContinuumDriftEntry): number {
     <UAlert v-if="failed" color="error" variant="subtle" data-testid="drift-failure" :description="t('continuum.analysis.drift.failed')" />
 
     <template v-if="drift">
-      <div class="grid gap-3 sm:grid-cols-2" data-testid="drift-figures">
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="drift-figures">
         <button
+          v-for="figure in figures"
+          :key="figure.status"
           type="button"
           class="rounded-md border p-3 text-start"
-          :class="status === 'prohibited' ? 'border-error bg-error/10' : 'border-default'"
-          :aria-pressed="status === 'prohibited'"
-          data-testid="drift-prohibited"
-          @click="toggle('prohibited')"
+          :class="status === figure.status ? (figure.color === 'error' ? 'border-error bg-error/10' : 'border-warning bg-warning/10') : 'border-default'"
+          :aria-pressed="status === figure.status"
+          :data-testid="`drift-${figure.status}`"
+          @click="toggle(figure.status)"
         >
-          <span class="block text-sm text-default">{{ t('continuum.analysis.drift.prohibitedFigure') }}</span>
-          <span class="block text-2xl font-semibold text-error" data-testid="drift-prohibited-count">{{ drift.prohibitedEntityCount }}</span>
-        </button>
-        <button
-          type="button"
-          class="rounded-md border p-3 text-start"
-          :class="status === 'deprecated' ? 'border-warning bg-warning/10' : 'border-default'"
-          :aria-pressed="status === 'deprecated'"
-          data-testid="drift-deprecated"
-          @click="toggle('deprecated')"
-        >
-          <span class="block text-sm text-default">{{ t('continuum.analysis.drift.deprecatedFigure') }}</span>
-          <span class="block text-2xl font-semibold text-warning" data-testid="drift-deprecated-count">{{ drift.deprecatedEntityCount }}</span>
+          <span class="block text-sm text-default">{{ t(`continuum.analysis.drift.${figure.label}`) }}</span>
+          <span class="block text-2xl font-semibold" :class="figure.color === 'error' ? 'text-error' : 'text-warning'" :data-testid="`drift-${figure.status}-count`">{{ figure.count }}</span>
         </button>
       </div>
 
@@ -149,12 +153,12 @@ function more(entry: ContinuumDriftEntry): number {
         :description="t('continuum.analysis.incomplete.description', { parts: drift.missingParts.join(', ') })"
       />
 
-      <p v-if="none && !filtered" class="text-muted" data-testid="drift-empty">{{ t('continuum.analysis.drift.empty') }}</p>
+      <p v-if="none && !filtered" class="text-toned" data-testid="drift-empty">{{ t('continuum.analysis.drift.empty') }}</p>
       <template v-else>
         <UFormField :label="t('continuum.analysis.drift.filterName')">
           <UInput :key="nameKey" v-model="nameText" class="w-64" :maxlength="CONTINUUM_LIMITS.nameFilter" data-testid="drift-name" />
         </UFormField>
-        <p v-if="entries.length === 0" class="text-muted" data-testid="drift-no-match">{{ t('continuum.analysis.drift.noMatch') }}</p>
+        <p v-if="entries.length === 0" class="text-toned" data-testid="drift-no-match">{{ t('continuum.analysis.drift.noMatch') }}</p>
         <div v-else class="overflow-x-auto rounded-lg border border-default">
           <table class="w-full text-left text-sm" data-testid="drift-table">
             <thead class="bg-elevated text-toned">
@@ -162,6 +166,7 @@ function more(entry: ContinuumDriftEntry): number {
                 <th class="px-3 py-2 font-medium">{{ t('continuum.analysis.drift.columns.entity') }}</th>
                 <th class="px-3 py-2 font-medium">{{ t('continuum.analysis.drift.columns.type') }}</th>
                 <th class="px-3 py-2 font-medium">{{ t('continuum.analysis.drift.columns.products') }}</th>
+                <th class="px-3 py-2 font-medium">{{ t('continuum.analysis.drift.columns.categories') }}</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-default">
@@ -180,7 +185,17 @@ function more(entry: ContinuumDriftEntry): number {
                         :data-testid="`drift-badge-${product.status}`"
                       />
                     </li>
-                    <li v-if="more(entry) > 0" class="text-muted" data-testid="drift-more">{{ t('continuum.card.more', { count: more(entry) }) }}</li>
+                    <li v-if="more(entry) > 0" class="text-toned" data-testid="drift-more">{{ t('continuum.card.more', { count: more(entry) }) }}</li>
+                  </ul>
+                </td>
+                <td class="px-3 py-2 align-top" data-testid="drift-categories">
+                  <ul class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <li v-for="category in entry.trmCategories" :key="category.entityId" data-testid="drift-category">
+                      <EntityLink :entity-id="category.entityId" :name="category.name" />
+                    </li>
+                    <li v-if="entry.trmCategoryCount > entry.trmCategories.length" class="text-toned" data-testid="drift-categories-more">
+                      {{ t('continuum.analysis.drift.categoriesMore', { count: entry.trmCategoryCount - entry.trmCategories.length }) }}
+                    </li>
                   </ul>
                 </td>
               </tr>
@@ -192,6 +207,6 @@ function more(entry: ContinuumDriftEntry): number {
         </div>
       </template>
     </template>
-    <p v-else-if="loading" class="text-sm text-muted">{{ t('continuum.analysis.loading') }}</p>
+    <p v-else-if="loading" class="text-sm text-toned">{{ t('continuum.analysis.loading') }}</p>
   </section>
 </template>

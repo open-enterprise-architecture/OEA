@@ -22,6 +22,11 @@ import io.oea.api.generated.model.ContinuumCoverageDetail;
 import io.oea.api.generated.model.ContinuumCoverageEntity;
 import io.oea.api.generated.model.ContinuumCoverageRow;
 import io.oea.api.generated.model.ContinuumCoverageSbb;
+import io.oea.api.generated.model.ContinuumDiversity;
+import io.oea.api.generated.model.ContinuumDiversityCategory;
+import io.oea.api.generated.model.ContinuumDiversityDetail;
+import io.oea.api.generated.model.ContinuumDiversityEntity;
+import io.oea.api.generated.model.ContinuumDiversitySbb;
 import io.oea.api.generated.model.ContinuumDrift;
 import io.oea.api.generated.model.ContinuumDriftEntry;
 import io.oea.api.generated.model.ContinuumDriftProduct;
@@ -29,6 +34,7 @@ import io.oea.api.generated.model.ContinuumModelPartName;
 import io.oea.api.generated.model.ContinuumLevelValue;
 import io.oea.api.generated.model.MetatypeSummary;
 import io.oea.app.continuum.ContinuumAnalysis;
+import io.oea.app.continuum.ContinuumAnalysisExport;
 import io.oea.app.continuum.ContinuumLibrary;
 import io.oea.app.continuum.ContinuumPackages;
 import io.oea.app.continuum.TrmCategories;
@@ -68,14 +74,17 @@ public class ContinuumController implements EnterpriseContinuumApi {
 
 	private final ContinuumAnalysis analysis;
 
+	private final ContinuumAnalysisExport export;
+
 	private final TrmCategories trm;
 
 	private final ContinuumPackages packages;
 
-	public ContinuumController(ContinuumLibrary library, ContinuumAnalysis analysis, TrmCategories trm,
-			ContinuumPackages packages) {
+	public ContinuumController(ContinuumLibrary library, ContinuumAnalysis analysis, ContinuumAnalysisExport export,
+			TrmCategories trm, ContinuumPackages packages) {
 		this.library = library;
 		this.analysis = analysis;
+		this.export = export;
 		this.trm = trm;
 		this.packages = packages;
 	}
@@ -224,7 +233,8 @@ public class ContinuumController implements EnterpriseContinuumApi {
 		ContinuumAnalysis.Drift drift = this.analysis.drift(principal(),
 				new ContinuumAnalysis.DriftQuery(plateauId, solutionId, status, q, pageSize, cursor));
 		return ResponseEntity.ok(new ContinuumDrift(scope(drift.scope()), parts(drift.missingParts()),
-				drift.prohibitedEntityCount(), drift.deprecatedEntityCount(),
+				drift.prohibitedEntityCount(), drift.deprecatedEntityCount(), drift.trmDeviationEntityCount(),
+				drift.classifiedWithoutProductEntityCount(),
 				drift.items()
 					.stream()
 					.map((entry) -> new ContinuumDriftEntry(entry.entityId(), entry.name(),
@@ -234,9 +244,67 @@ public class ContinuumController implements EnterpriseContinuumApi {
 								.map((product) -> new ContinuumDriftProduct(product.entityId(), product.name(),
 										ContinuumDriftProduct.StatusEnum.fromValue(product.status())))
 								.toList(),
-							entry.productCount()))
+							entry.productCount(), entry.trmCategories().stream().map(ContinuumController::ref).toList(),
+							entry.trmCategoryCount()))
 					.toList(),
 				drift.nextCursor()));
+	}
+
+	@Override
+	public ResponseEntity<ContinuumDiversity> getContinuumDiversity(UUID plateauId, UUID solutionId, String view,
+			String missingStandards, String q) {
+		ContinuumAnalysis.Diversity diversity = this.analysis
+			.diversity(new ContinuumAnalysis.DiversityQuery(plateauId, solutionId, view, missingStandards, q));
+		return ResponseEntity.ok(new ContinuumDiversity(scope(diversity.scope()), parts(diversity.missingParts()),
+				diversity.categoryCount(), diversity.potentialCount(), diversity.missingStandardInUseCount(),
+				diversity.missingStandardCount(),
+				diversity.categories()
+					.stream()
+					.map((category) -> new ContinuumDiversityCategory(category.entityId(), category.name(),
+							category.parentEntityId(), category.level(), category.leaf(), category.sbbCount(),
+							category.classifiedEntityCount(),
+							(category.preferredStandard() != null) ? ref(category.preferredStandard()) : null,
+							category.standardizationPotential(), category.missingStandard()))
+					.toList(),
+				diversity.truncated()));
+	}
+
+	@Override
+	public ResponseEntity<ContinuumDiversityDetail> getContinuumDiversityDetail(Integer id, UUID plateauId,
+			UUID solutionId) {
+		ContinuumAnalysis.DiversityDetail detail = this.analysis.diversityDetail(principal(), id, plateauId,
+				solutionId);
+		return ResponseEntity.ok(new ContinuumDiversityDetail(ref(detail.category()), scope(detail.scope()),
+				parts(detail.missingParts()),
+				detail.sbbs()
+					.stream()
+					.map((sbb) -> new ContinuumDiversitySbb(sbb.entityId(), sbb.name(), sbb.governanceStatus(),
+							sbb.governanceStatusRestricted(), ContinuumDiversitySbb.RoleEnum.fromValue(sbb.role()),
+							sbb.entities().stream().map(ContinuumController::diversityEntity).toList(),
+							sbb.entityCount()))
+					.toList(),
+				detail.sbbCount(), detail.withoutProduct().stream().map(ContinuumController::diversityEntity).toList(),
+				detail.withoutProductCount()));
+	}
+
+	@Override
+	public ResponseEntity<org.springframework.core.io.Resource> exportContinuumAnalysis(String format, UUID plateauId,
+			UUID solutionId, String section, String locale) {
+		ContinuumAnalysisExport.Result result = this.export.export(principal(), plateauId, solutionId, format, section,
+				locale);
+		return ResponseEntity.ok()
+			.contentType(org.springframework.http.MediaType.parseMediaType(result.contentType()))
+			.header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+					"attachment; filename=\"" + result.filename() + "\"")
+			.header(org.springframework.http.HttpHeaders.CACHE_CONTROL, "no-store")
+			.contentLength(result.body().length)
+			.body(new org.springframework.core.io.ByteArrayResource(result.body()));
+	}
+
+	private static ContinuumDiversityEntity diversityEntity(ContinuumAnalysis.DiversityEntityView entity) {
+		return new ContinuumDiversityEntity(entity.entityId(), entity.name(),
+				metatype(entity.metatypeId(), entity.metatypeName(), entity.metatypeAbbreviation()),
+				entity.categories().stream().map(ContinuumController::ref).toList(), entity.categoryCount());
 	}
 
 	@Override

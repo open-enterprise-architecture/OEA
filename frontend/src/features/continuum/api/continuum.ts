@@ -1,4 +1,5 @@
 import { api, type Outcome } from '../../../shared/api/client'
+import { readRejection } from '../../../shared/api/problem'
 import type { components } from '../../../shared/api/generated/schema'
 
 // The building block library of the Enterprise Continuum (UC-17, US-107, US-108; SCR-034; changes us-107-continuum-building-blocks and
@@ -19,6 +20,11 @@ export type ContinuumCoverageSbb = components['schemas']['ContinuumCoverageSbb']
 export type ContinuumCoverageEntity = components['schemas']['ContinuumCoverageEntity']
 export type ContinuumDrift = components['schemas']['ContinuumDrift']
 export type ContinuumDriftEntry = components['schemas']['ContinuumDriftEntry']
+export type ContinuumDiversity = components['schemas']['ContinuumDiversity']
+export type ContinuumDiversityCategory = components['schemas']['ContinuumDiversityCategory']
+export type ContinuumDiversityDetail = components['schemas']['ContinuumDiversityDetail']
+export type ContinuumDiversitySbb = components['schemas']['ContinuumDiversitySbb']
+export type ContinuumDiversityEntity = components['schemas']['ContinuumDiversityEntity']
 export type ContinuumAnalysisPlateau = components['schemas']['ContinuumAnalysisPlateau']
 export type ContinuumAnalysisScope = components['schemas']['ContinuumAnalysisScope']
 
@@ -47,6 +53,12 @@ export const CONTINUUM_LIMITS = {
   rowSbbs: 5,
   /** the products named per entity of the drift */
   driftProducts: 20,
+  /** the TRM categories named per entity of the drift */
+  driftCategories: 20,
+  /** the categories listed by the diversity, the SBBs and the entities of its detail */
+  diversityCategories: 5000,
+  diversitySbbs: 50,
+  diversityEntities: 200,
 } as const
 
 export interface LibraryQuery {
@@ -119,14 +131,16 @@ export function fetchCoverageDetail(id: number, scope: AnalysisScope, fetchFn: t
   return api(fetchFn).get('/continuum/coverage/{id}', { path: { id }, query: params })
 }
 
+export type DriftStatus = 'prohibited' | 'deprecated' | 'trm-deviation' | 'classified-without-product'
+
 export interface DriftQuery extends AnalysisScope {
-  status?: 'prohibited' | 'deprecated'
+  status?: DriftStatus
   q?: string
   cursor?: string
   pageSize?: number
 }
 
-/** GET /continuum/drift: the entities that use prohibited or deprecated products and the counts. */
+/** GET /continuum/drift: the entities with drift (prohibited, deprecated, TRM deviation, classified without product) and the counts. */
 export function fetchDrift(query: DriftQuery, fetchFn: typeof fetch = fetch): Promise<Outcome<ContinuumDrift>> {
   const params: Record<string, string | number | boolean> = { pageSize: query.pageSize ?? CONTINUUM_LIMITS.analysisPage }
   scopeParams(query, params)
@@ -141,4 +155,67 @@ export async function fetchAnalysisPlateaus(fetchFn: typeof fetch = fetch): Prom
   const outcome = await api(fetchFn).get('/continuum/analysis/plateaus')
   if (!outcome.ok) throw new Error('plateaus')
   return outcome.value.items
+}
+
+export type DiversityView = 'all' | 'potential' | 'missing-standards'
+export type MissingStandards = 'in-use' | 'all'
+
+export interface DiversityQuery extends AnalysisScope {
+  view?: DiversityView
+  missingStandards?: MissingStandards
+  q?: string
+}
+
+/** GET /continuum/diversity: the TRM categories with their SBBs in use (US-120); the summary ignores the view and the name filter. */
+export function fetchDiversity(query: DiversityQuery, fetchFn: typeof fetch = fetch): Promise<Outcome<ContinuumDiversity>> {
+  const params: Record<string, string | number | boolean> = {}
+  scopeParams(query, params)
+  if (query.view && query.view !== 'all') params.view = query.view
+  if (query.missingStandards && query.missingStandards !== 'in-use') params.missingStandards = query.missingStandards
+  if (query.q) params.q = query.q.slice(0, CONTINUUM_LIMITS.nameFilter)
+  return api(fetchFn).get('/continuum/diversity', { query: params })
+}
+
+/** GET /continuum/diversity/{id}: the SBBs in use in a category and its subcategories, grouped, with their entities. */
+export function fetchDiversityDetail(id: number, scope: AnalysisScope, fetchFn: typeof fetch = fetch): Promise<Outcome<ContinuumDiversityDetail>> {
+  const params: Record<string, string | number | boolean> = {}
+  scopeParams(scope, params)
+  return api(fetchFn).get('/continuum/diversity/{id}', { path: { id }, query: params })
+}
+
+export type ExportFormat = 'csv' | 'pdf'
+export type ExportSection = 'coverage' | 'drift' | 'diversity'
+
+export interface ExportRequest extends AnalysisScope {
+  format: ExportFormat
+  /** required for CSV, not allowed for PDF */
+  section?: ExportSection
+  locale?: 'en' | 'de' | 'fr' | 'it'
+}
+
+/** A downloaded file with the name the server gave it. */
+export interface Download {
+  blob: Blob
+  filename: string
+}
+
+/** The file name of a `Content-Disposition: attachment; filename="..."` header, or the fallback. */
+export function filenameOf(disposition: string | null, fallback: string): string {
+  const match = /filename="([^"\\]+)"/.exec(disposition ?? '')
+  return match?.[1] ?? fallback
+}
+
+/** GET /continuum/analysis/export: the CSV of a section or the PDF report; 400, 403, 422 and 429 come back as rejections. */
+export async function exportAnalysis(request: ExportRequest, fetchFn: typeof fetch = fetch): Promise<Outcome<Download>> {
+  const params: Record<string, string | number | boolean> = { format: request.format }
+  scopeParams(request, params)
+  if (request.section) params.section = request.section
+  if (request.locale) params.locale = request.locale
+  const response = await api(fetchFn).raw('get', '/continuum/analysis/export', {
+    query: params as never,
+    accept: 'text/csv, application/pdf, application/problem+json',
+  })
+  if (response.status < 200 || response.status > 299) return { ok: false, rejection: await readRejection(response) }
+  const fallback = request.format === 'pdf' ? 'conformance-report.pdf' : `conformance-${request.section ?? 'export'}.csv`
+  return { ok: true, value: { blob: await response.blob(), filename: filenameOf(response.headers.get('Content-Disposition'), fallback) } }
 }

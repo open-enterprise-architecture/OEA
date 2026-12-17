@@ -59,7 +59,7 @@ Standards drift silently renders defined governance ineffective. Automatic detec
 ## Implementation Notes
 
 - SQL: LEFT JOIN entity on solution_building_block; filter on `governance_status IN ('prohibited', 'deprecated')`
-- Deviation report: JOIN on trm_category via entity.trmCategoryId; comparison with `preferred_standard_sbb_id`
+- Deviation report (realized by change `us-120-technology-diversity`): an entity deviates when it is classified in a TRM category that has a recognized standard and is an instance of an SBB that is neither the preferred standard nor an accepted alternative of it; "classified without product" is its own filter; both are listed with the TRM categories concerned
 - Color coding: `prohibited` = red, `deprecated` = orange; controlled via CSS classes
 
 ## Change History
@@ -67,3 +67,4 @@ Standards drift silently renders defined governance ineffective. Automatic detec
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-16 | fullstack-engineer | AC2 realized by `us-120-technology-diversity`: TRM deviation and classified-without-product filters |

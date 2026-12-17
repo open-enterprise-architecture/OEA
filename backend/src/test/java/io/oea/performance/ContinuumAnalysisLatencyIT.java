@@ -175,7 +175,8 @@ class ContinuumAnalysisLatencyIT {
 		assertThat(Mockito.mockingDetails(this.store).getInvocations().size()).isLessThanOrEqualTo(4);
 		Mockito.clearInvocations(this.store);
 		ok("/api/v1/continuum/drift?pageSize=50");
-		assertThat(Mockito.mockingDetails(this.store).getInvocations().size()).isLessThanOrEqualTo(2);
+		// the governance kinds and the two TRM kinds each need a statement (us-120-technology-diversity D3)
+		assertThat(Mockito.mockingDetails(this.store).getInvocations().size()).isLessThanOrEqualTo(4);
 		Mockito.clearInvocations(this.store);
 		ok("/api/v1/continuum/coverage/" + seed.abb);
 		assertThat(Mockito.mockingDetails(this.store).getInvocations().size()).isLessThanOrEqualTo(5);

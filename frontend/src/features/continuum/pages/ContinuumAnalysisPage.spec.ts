@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import {
   ABBS,
   BASELINE,
+  CATEGORIES,
   DRIFT,
   ME_ANALYST,
   ME_ANALYST_ADMIN,
@@ -13,6 +14,7 @@ import {
   analysisApi,
   detailOf,
   driftEntry,
+  trmEntry,
   type AnalysisOptions,
   type FakeAbb,
 } from '../../../test/continuumAnalysis'
@@ -428,6 +430,243 @@ describe('the standards drift (US-119 AC1, AC3)', () => {
     await open('', { failDrift: true })
     expect(byId('drift-failure')).not.toBeNull()
     expect(all('coverage-row')).toHaveLength(5)
+  })
+})
+
+const diversityCalls = (recorded: RecordedRequest[]) => recorded.filter((request) => request.path.startsWith('/api/v1/continuum/diversity'))
+const rowOf = (name: string) => all('diversity-row').find((row) => row.querySelector('[data-testid="entity-link"]')?.textContent?.trim() === name)!
+
+describe('the technology diversity (US-120 AC1, AC2)', () => {
+  it('shows the figures of the scope and one row per category with the badge on the leaf category with potential only', async () => {
+    await open()
+    expect(text('diversity-category-count')).toBe('4')
+    expect(text('diversity-potential-count')).toBe('1')
+    expect(text('diversity-missing-count')).toBe('2')
+    expect(all('diversity-row')).toHaveLength(4)
+    expect(rowOf('Relational').querySelector('[data-testid="diversity-badge"]')).not.toBeNull()
+    expect(rowOf('Data Management').querySelector('[data-testid="diversity-badge"]')).toBeNull()
+    expect(rowOf('Document').querySelector('[data-testid="diversity-badge"]')).toBeNull()
+  })
+
+  it('shows the preferred standard, "No standard" and the counts of a category', async () => {
+    await open()
+    expect(rowOf('Relational').querySelector('[data-testid="diversity-preferred"]')?.textContent?.trim()).toBe('PostgreSQL')
+    expect(rowOf('Document').querySelector('[data-testid="diversity-preferred"]')?.textContent?.trim()).toBe('No standard')
+    expect(rowOf('Relational').querySelector('[data-testid="diversity-sbbs"]')?.textContent).toBe('3')
+    expect(rowOf('Relational').querySelector('[data-testid="diversity-entities"]')?.textContent).toBe('4')
+  })
+
+  it('indents a subcategory by its level', async () => {
+    await open()
+    const indent = (name: string) => parseFloat((rowOf(name).querySelector('td') as HTMLElement).style.paddingInlineStart)
+    expect(indent('Document')).toBeGreaterThan(indent('Data Management'))
+  })
+
+  it('sends view and filter only when they are not the defaults, keeps them in the URL and shows the count of all categories without standard', async () => {
+    const { wrapper, router, recorded } = await open()
+    expect(queryOf(diversityCalls(recorded)[0]?.path)).toEqual({})
+    // the selects of the page in order: the scope, the filter and the sort of the coverage, the view and the filter of the diversity
+    const selects = wrapper.findAllComponents(USelect)
+    await selects[3]!.setValue('potential')
+    await flushPromises()
+    expect(queryOf(diversityCalls(recorded).at(-1)?.path).view).toBe('potential')
+    expect(router.currentRoute.value.query.view).toBe('potential')
+    expect(all('diversity-row')).toHaveLength(1)
+    await selects[4]!.setValue('all')
+    await flushPromises()
+    expect(queryOf(diversityCalls(recorded).at(-1)?.path).missingStandards).toBe('all')
+    expect(router.currentRoute.value.query.missing).toBe('all')
+    expect(text('diversity-missing-count')).toBe('3')
+  })
+
+  it('takes the view and the filter from the URL', async () => {
+    const { recorded } = await open('?view=missing-standards&missing=all')
+    const query = queryOf(diversityCalls(recorded)[0]?.path)
+    expect(query.view).toBe('missing-standards')
+    expect(query.missingStandards).toBe('all')
+  })
+
+  it('ignores a view in the URL that is not a view', async () => {
+    const { recorded } = await open('?view=nonsense&missing=nonsense')
+    expect(queryOf(diversityCalls(recorded)[0]?.path)).toEqual({})
+  })
+
+  it('queries the name after a pause, refuses a 101st character and sends the scope', async () => {
+    const { recorded } = await open(`?plateau=${TARGET_2027.id}`)
+    expect(queryOf(diversityCalls(recorded)[0]?.path).plateauId).toBe(TARGET_2027.id)
+    await type('diversity-name', 'rel')
+    expect(queryOf(diversityCalls(recorded).at(-1)?.path).q).toBe('rel')
+    await type('diversity-name', 'a'.repeat(100))
+    expect(queryOf(diversityCalls(recorded).at(-1)?.path).q).toHaveLength(100)
+    await type('diversity-name', 'a'.repeat(101))
+    expect(queryOf(diversityCalls(recorded).at(-1)?.path).q).toHaveLength(100)
+  })
+
+  it('shows "No category matches the filters." for a name that matches nothing', async () => {
+    await open()
+    await type('diversity-name', 'zzz')
+    expect(byId('diversity-no-match')).not.toBeNull()
+  })
+
+  it('shows the empty text without TRM categories', async () => {
+    await open('', { categories: [] })
+    expect(byId('diversity-empty')).not.toBeNull()
+    expect(byId('diversity-table')).toBeNull()
+  })
+
+  it('names the missing part of the diversity', async () => {
+    await open('', { diversityMissingParts: ['trmCategory'] })
+    expect(byId('diversity-incomplete')?.textContent).toContain('trmCategory')
+  })
+
+  it('shows the failure of the diversity and keeps the coverage and the drift', async () => {
+    await open('', { failDiversity: true })
+    expect(byId('diversity-failure')).not.toBeNull()
+    expect(all('coverage-row')).toHaveLength(5)
+    expect(all('drift-row')).toHaveLength(4)
+  })
+
+  it('falls back to the repository when the server answers 422 for the scope', async () => {
+    const { router } = await open('?plateau=unknown')
+    expect(byId('analysis-scope-unavailable')).not.toBeNull()
+    expect(router.currentRoute.value.query.plateau).toBeUndefined()
+  })
+
+  it('opens the detail of a category with its SBBs, their role and entities and the entities without product', async () => {
+    await open()
+    ;(rowOf('Relational').querySelector('[data-testid="diversity-show"]') as HTMLElement).click()
+    await flushPromises()
+    await flushPromises()
+    const sbbs = all('diversity-detail-sbb')
+    expect(sbbs).toHaveLength(2)
+    expect(sbbs[0]!.textContent).toContain('PostgreSQL')
+    expect(sbbs[0]!.querySelector('[data-testid="diversity-detail-role"]')?.textContent?.trim()).toBe('Preferred standard')
+    expect(sbbs[0]!.querySelectorAll('[data-testid="diversity-detail-entity"]')).toHaveLength(2)
+    expect(sbbs[1]!.textContent).toContain('Restricted')
+    expect(text('diversity-detail-without-product')).toContain('Orphan')
+  })
+
+  it('shows the failure when the detail cannot be loaded', async () => {
+    await open('', { failDiversityDetail: true })
+    ;(rowOf('Relational').querySelector('[data-testid="diversity-show"]') as HTMLElement).click()
+    await flushPromises()
+    await flushPromises()
+    expect(byId('diversity-detail-failure')).not.toBeNull()
+  })
+
+  it('keeps the categories of the fake in step with the figures used above', () => {
+    expect(CATEGORIES.filter((category) => category.standardizationPotential)).toHaveLength(1)
+    expect(CATEGORIES.filter((category) => category.missingStandard)).toHaveLength(3)
+  })
+})
+
+describe('the TRM filters of the drift (US-120 AC3)', () => {
+  const deviations = [trmEntry(910, 'Billing', ['Database', 'Messaging'], [], 25)]
+  const orphans = [trmEntry(920, 'Orphan App', ['Database'])]
+
+  it('shows the four figures and the categories of an entity, with "+n more" beyond the listed ones', async () => {
+    await open('?drift=trm-deviation', { trmDeviations: deviations, withoutProduct: orphans })
+    expect(text('drift-trm-deviation-count')).toBe('1')
+    expect(text('drift-classified-without-product-count')).toBe('1')
+    const row = all('drift-row')[0]!
+    expect(row.textContent).toContain('Billing')
+    expect(row.querySelectorAll('[data-testid="drift-category"]')).toHaveLength(2)
+    expect(row.querySelector('[data-testid="drift-categories-more"]')?.textContent?.trim()).toBe('+23 more')
+  })
+
+  it('sends the status of a TRM figure and shows no "+n more" for an entity with all categories listed', async () => {
+    const { recorded } = await open('', { trmDeviations: deviations, withoutProduct: orphans })
+    byId('drift-classified-without-product')!.click()
+    await flushPromises()
+    expect(queryOf(driftCalls(recorded).at(-1)?.path).status).toBe('classified-without-product')
+    expect(all('drift-row')).toHaveLength(1)
+    expect(byId('drift-categories-more')).toBeNull()
+    expect(byId('drift-classified-without-product')!.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('shows the empty text only when all four counts are zero', async () => {
+    await open('', { drift: [] })
+    expect(byId('drift-empty')).not.toBeNull()
+    await open('', { drift: [], withoutProduct: orphans })
+    expect(all('drift-empty').length).toBe(1)
+  })
+
+  it('ignores a status in the URL that is none', async () => {
+    const { recorded } = await open('?drift=nonsense')
+    expect(queryOf(driftCalls(recorded)[0]?.path).status).toBeUndefined()
+  })
+})
+
+describe('the export menu (US-119 AC2, US-120)', () => {
+  const urls: string[] = []
+  const clicked: string[] = []
+
+  beforeEach(() => {
+    urls.length = 0
+    clicked.length = 0
+    URL.createObjectURL = () => {
+      urls.push('blob:x')
+      return 'blob:x'
+    }
+    URL.revokeObjectURL = () => undefined
+    HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+      clicked.push(this.download)
+    }
+  })
+
+  async function choose(index: number) {
+    byId('export-button')!.click()
+    await flushPromises()
+    const items = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')]
+    items[index]!.click()
+    await flushPromises()
+    await flushPromises()
+  }
+
+  const exportCalls = (recorded: RecordedRequest[]) => recorded.filter((request) => request.path.startsWith('/api/v1/continuum/analysis/export'))
+
+  it('offers the PDF report and the CSV of the three sections', async () => {
+    await open()
+    byId('export-button')!.click()
+    await flushPromises()
+    const labels = [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent?.trim())
+    expect(labels).toEqual(['PDF report', 'CSV: ABB coverage', 'CSV: standards drift', 'CSV: technology diversity'])
+  })
+
+  it.each([
+    { index: 0, query: { format: 'pdf' }, file: 'conformance-report-2026-12-16.pdf' },
+    { index: 1, query: { format: 'csv', section: 'coverage' }, file: 'conformance-coverage-2026-12-16.csv' },
+    { index: 2, query: { format: 'csv', section: 'drift' }, file: 'conformance-drift-2026-12-16.csv' },
+    { index: 3, query: { format: 'csv', section: 'diversity' }, file: 'conformance-diversity-2026-12-16.csv' },
+  ])('downloads $file for the whole repository in the language of the interface', async ({ index, query, file }) => {
+    const { recorded } = await open()
+    await choose(index)
+    const call = queryOf(exportCalls(recorded).at(-1)?.path)
+    expect(call).toMatchObject(query)
+    expect(call.locale).toMatch(/^(de|en|fr|it)$/)
+    expect(call.plateauId).toBeUndefined()
+    expect(clicked).toEqual([file])
+    expect(text('export-message')).toContain(file)
+  })
+
+  it('sends the scope of the analysis with the export', async () => {
+    const { recorded } = await open(`?plateau=${TARGET_2027.id}`)
+    await choose(0)
+    expect(queryOf(exportCalls(recorded).at(-1)?.path).plateauId).toBe(TARGET_2027.id)
+  })
+
+  it('shows the message of the throttle for a 429 and downloads nothing', async () => {
+    await open('', { exportStatus: 429 })
+    await choose(0)
+    expect(text('export-message')).toBe('Too many exports. Please try again in a minute.')
+    expect(clicked).toEqual([])
+  })
+
+  it('shows the failure for another rejection and downloads nothing', async () => {
+    await open('', { exportStatus: 500 })
+    await choose(2)
+    expect(text('export-message')).toBe('The export failed.')
+    expect(clicked).toEqual([])
   })
 })
 

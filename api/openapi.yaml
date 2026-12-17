@@ -4505,7 +4505,7 @@ components:
 
     ContinuumDriftEntry:
       type: object
-      required: [entityId, name, metatype, products, productCount]
+      required: [entityId, name, metatype, products, productCount, trmCategories, trmCategoryCount]
       properties:
         entityId: { type: integer }
         name:     { type: string }
@@ -4513,14 +4513,20 @@ components:
         products:
           type: array
           maxItems: 20
-          description: Prohibited first, then by name, at most 20
+          description: "Prohibited first, then by name, at most 20; under the statuses `trm-deviation` and `classified-without-product` all prohibited and deprecated products of the entity, possibly none"
           items: { $ref: '#/components/schemas/ContinuumDriftProduct' }
         productCount: { type: integer, minimum: 0 }
+        trmCategories:
+          type: array
+          maxItems: 20
+          description: "The TRM categories the entity deviates in, or, for a classified entity without product, the categories it is classified in; by name, at most 20; empty for an entity listed only for prohibited or deprecated products"
+          items: { $ref: '#/components/schemas/ContinuumBuildingBlockRef' }
+        trmCategoryCount: { type: integer, minimum: 0 }
 
     ContinuumDrift:
       type: object
-      required: [scope, missingParts, prohibitedEntityCount, deprecatedEntityCount, items, nextCursor]
-      description: The standards drift of a scope (change us-118-abb-coverage, D4)
+      required: [scope, missingParts, prohibitedEntityCount, deprecatedEntityCount, trmDeviationEntityCount, classifiedWithoutProductEntityCount, items, nextCursor]
+      description: The standards drift of a scope (changes us-118-abb-coverage, D4, and us-120-technology-diversity, D3)
       properties:
         scope: { $ref: '#/components/schemas/ContinuumAnalysisScope' }
         missingParts:
@@ -4529,6 +4535,8 @@ components:
           items: { $ref: '#/components/schemas/ContinuumModelPartName' }
         prohibitedEntityCount: { type: integer, minimum: 0 }
         deprecatedEntityCount: { type: integer, minimum: 0 }
+        trmDeviationEntityCount: { type: integer, minimum: 0, description: "Entities that deviate from the TRM standard in at least one category" }
+        classifiedWithoutProductEntityCount: { type: integer, minimum: 0, description: "Entities classified in a TRM category without an active instance-of connection to an active entity" }
         items:
           type: array
           maxItems: 200
@@ -4536,6 +4544,104 @@ components:
         nextCursor:
           type: [string, 'null']
           description: Opaque cursor of the following page; null on the last page
+
+    ContinuumDiversityCategory:
+      type: object
+      required: [entityId, name, parentEntityId, level, leaf, sbbCount, classifiedEntityCount, preferredStandard, standardizationPotential, missingStandard]
+      description: A TRM category with its technology diversity (change us-120-technology-diversity, D1); the counts cover the category and its subcategories
+      properties:
+        entityId: { type: integer }
+        name:     { type: string }
+        parentEntityId: { type: [integer, 'null'], description: "The parent category; null for a top-level category" }
+        level:    { type: integer, minimum: 1, maximum: 5 }
+        leaf:     { type: boolean, description: "No active subcategory in the scope" }
+        sbbCount: { type: integer, minimum: 0, description: "Distinct active SBBs in use in the category or a subcategory" }
+        classifiedEntityCount: { type: integer, minimum: 0, description: "Distinct classified entities in the category or a subcategory" }
+        preferredStandard:
+          oneOf: [ { $ref: '#/components/schemas/ContinuumBuildingBlockRef' }, { type: 'null' } ]
+          description: The preferred standard of the category itself; null without one
+        standardizationPotential: { type: boolean, description: "A leaf category with 2 or more SBBs in use; always false for a parent category" }
+        missingStandard: { type: boolean, description: "No active preferred standard" }
+
+    ContinuumDiversity:
+      type: object
+      required: [scope, missingParts, categoryCount, potentialCount, missingStandardInUseCount, missingStandardCount, categories, truncated]
+      description: The technology diversity of a scope (change us-120-technology-diversity, D1, D2)
+      properties:
+        scope: { $ref: '#/components/schemas/ContinuumAnalysisScope' }
+        missingParts:
+          type: array
+          maxItems: 20
+          items: { $ref: '#/components/schemas/ContinuumModelPartName' }
+        categoryCount:  { type: integer, minimum: 0, description: "All categories of the scope, whatever the view and `q`" }
+        potentialCount: { type: integer, minimum: 0, description: "Leaf categories with standardization potential" }
+        missingStandardInUseCount: { type: integer, minimum: 0, description: "Categories without preferred standard that have at least one classified entity in the subtree" }
+        missingStandardCount: { type: integer, minimum: 0, description: "All categories without preferred standard" }
+        categories:
+          type: array
+          maxItems: 5000
+          description: The categories of the view in tree order (depth first, siblings by name ignoring case, then ID)
+          items: { $ref: '#/components/schemas/ContinuumDiversityCategory' }
+        truncated: { type: boolean, description: "The view holds more than 5000 categories" }
+
+    ContinuumDiversityEntity:
+      type: object
+      required: [entityId, name, metatype, categories, categoryCount]
+      properties:
+        entityId: { type: integer }
+        name:     { type: string }
+        metatype: { $ref: '#/components/schemas/MetatypeSummary' }
+        categories:
+          type: array
+          maxItems: 5
+          description: The categories of the subtree the entity is classified in, by name, at most 5
+          items: { $ref: '#/components/schemas/ContinuumBuildingBlockRef' }
+        categoryCount: { type: integer, minimum: 0 }
+
+    ContinuumDiversitySbb:
+      type: object
+      required: [entityId, name, governanceStatus, governanceStatusRestricted, role, entities, entityCount]
+      properties:
+        entityId: { type: integer }
+        name:     { type: string }
+        governanceStatus:
+          type: [string, 'null']
+          description: The SBB governance status in the scope; null without one and while restricted
+        governanceStatusRestricted: { type: boolean }
+        role:
+          type: string
+          enum: [preferred, accepted, deprecated, not-listed]
+          description: The role of the SBB in this category (not in a subcategory)
+        entities:
+          type: array
+          maxItems: 200
+          description: The classified entities that are instances of the SBB, by name, then ID
+          items: { $ref: '#/components/schemas/ContinuumDiversityEntity' }
+        entityCount: { type: integer, minimum: 0 }
+
+    ContinuumDiversityDetail:
+      type: object
+      required: [category, scope, missingParts, sbbs, sbbCount, withoutProduct, withoutProductCount]
+      description: The SBBs in use in a TRM category and its subcategories, grouped by SBB (change us-120-technology-diversity, D2)
+      properties:
+        category: { $ref: '#/components/schemas/ContinuumBuildingBlockRef' }
+        scope:    { $ref: '#/components/schemas/ContinuumAnalysisScope' }
+        missingParts:
+          type: array
+          maxItems: 20
+          items: { $ref: '#/components/schemas/ContinuumModelPartName' }
+        sbbs:
+          type: array
+          maxItems: 50
+          description: By number of entities descending, then name
+          items: { $ref: '#/components/schemas/ContinuumDiversitySbb' }
+        sbbCount: { type: integer, minimum: 0 }
+        withoutProduct:
+          type: array
+          maxItems: 200
+          description: The classified entities of the subtree without product, by name, then ID
+          items: { $ref: '#/components/schemas/ContinuumDiversityEntity' }
+        withoutProductCount: { type: integer, minimum: 0 }
 
     ContinuumBuildingBlockCreate:
       type: object
@@ -16571,6 +16677,16 @@ paths:
         nothing and the part is named in `missingParts`. Sorted by entity name ignoring case,
         then ID; `pageSize` 1 to 200 (default 50), a cursor of another query gives 400. Requires
         `entity:read` for every scope. Not part of the web portal.
+
+        Change us-120-technology-diversity (D3): `status` also takes `trm-deviation`, the entities
+        that deviate from the TRM standard in the scope (`continuum/trm-deviation`), and
+        `classified-without-product`, the entities classified in a TRM category without an active
+        instance-of connection to an active entity. Each entry names `trmCategories` (the
+        deviating or classifying categories, at most 20 with `trmCategoryCount`); under these two
+        statuses `products` holds all prohibited and deprecated products of the entity, possibly
+        none. Without `status` an entity of several kinds is listed once and counted per kind. The
+        governance and the TRM kinds are evaluated independently; the unset parts are named in
+        `missingParts`, and an unset part makes only the counts that need it 0.
       tags: [Enterprise Continuum]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
       parameters:
@@ -16582,7 +16698,7 @@ paths:
           schema: { type: string, format: uuid }
         - name: status
           in: query
-          schema: { type: string, enum: [prohibited, deprecated] }
+          schema: { type: string, enum: [prohibited, deprecated, trm-deviation, classified-without-product] }
         - name: q
           in: query
           description: Part of the entity name, ignoring case, 0 to 100 characters
@@ -16600,6 +16716,159 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ContinuumDrift' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /continuum/diversity:
+    get:
+      operationId: getContinuumDiversity
+      summary: Technology diversity of the Enterprise Continuum (SCR-036)
+      description: |
+        The technology diversity per TRM category (change us-120-technology-diversity, US-120 AC1,
+        AC2). An SBB is in use in a category when an active entity classified in the category or in
+        one of its subcategories is the source of an active `instanceOf` connection to it; the
+        counts of a category cover its subtree. Only a leaf category (no active subcategory in the
+        scope) shows `standardizationPotential`, at 2 or more distinct SBBs in use. A category
+        without an active preferred standard is a missing standard. The scope parameters, the
+        planned values of a scope and the 422 and 400 answers follow `getContinuumCoverage`.
+        `view` `all` (default), `potential` (leaf categories with potential) or
+        `missing-standards`; `missingStandards` `in-use` (default, categories with at least one
+        classified entity in the subtree) or `all` applies to the view `missing-standards`; `q` is
+        part of the category name, ignoring case, 0 to 100 characters. The summary counts cover all
+        categories of the scope whatever `view` and `q`. The categories of the view come in tree
+        order, at most 5000 with `truncated`. A parent that does not match a filtered view is left
+        out. Without `trmCategory` or `classifiedIn` no category is listed. Reads no property
+        value, writes and audits nothing. Requires `entity:read` for every scope. Not part of the
+        web portal.
+      tags: [Enterprise Continuum]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - name: plateauId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: solutionId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: view
+          in: query
+          schema: { type: string, enum: [all, potential, missing-standards], default: all }
+        - name: missingStandards
+          in: query
+          schema: { type: string, enum: [in-use, all], default: in-use }
+        - name: q
+          in: query
+          description: Part of the category name, ignoring case, 0 to 100 characters
+          schema: { type: string, maxLength: 100 }
+      responses:
+        '200':
+          description: The summary and the categories of the view
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContinuumDiversity' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /continuum/diversity/{id}:
+    get:
+      operationId: getContinuumDiversityDetail
+      summary: Diversity detail of a TRM category (SCR-036)
+      description: |
+        The SBBs in use in the category and its subcategories, at most 50 by number of entities
+        descending, then name, with their number, each with its governance status in the scope
+        (null and restricted when the reader may not read it without an override role), its role in
+        this category (`preferred`, `accepted`, `deprecated`, `not-listed`) and its entities, at
+        most 200 with their number; and the classified entities of the subtree without product, at
+        most 200 with their number (change us-120-technology-diversity, UC-20 A3). The scope
+        parameters follow `getContinuumCoverage`. Answers 404 for an unknown, deleted or
+        non-category ID, a category retired in the scope and while `trmCategory` is unset, 400 for
+        an ID below 1. Nothing is audited. Requires `entity:read`.
+      tags: [Enterprise Continuum]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
+        - name: plateauId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: solutionId
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The diversity detail
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ContinuumDiversityDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /continuum/analysis/export:
+    get:
+      operationId: exportContinuumAnalysis
+      summary: Export of the conformance analysis as CSV or PDF (SCR-036)
+      description: |
+        Exports the conformance analysis of a scope (change us-120-technology-diversity, US-120
+        AC3, UC-20 A2): `format=csv` one section (`coverage`, `drift` or `diversity`, required) as
+        UTF-8 CSV with a byte order mark, comma, CRLF line ends and a header in the language of
+        `locale`, one row per ABB, drift entity or category (the view filters of the screen are
+        not applied), at most 10000 rows followed by one truncation line; a value starting with
+        `=`, `+`, `-`, `@`, tab or CR is prefixed with `'`. `format=pdf` a report with the scope,
+        the time of export, an executive summary (gap rate, drift counts, the top 3 risks) and a
+        table per section of at most 500 rows; `section` is not allowed with it. `locale` takes
+        `de`, `en`, `fr` and `it` (default `en`; `fr` and `it` write English). The content is what
+        the reader sees on SCR-036: the same scope, restricted values as "Restricted", no read
+        through an override role. The export is audited as `continuum.analysis-exported` before
+        the file is sent, and counts against its own rate limit of 10 per principal and minute
+        (`oea.web.rate-limit.analysis-export-per-minute`), `auth.throttled` naming the limit
+        `analysis-export`. Errors are `application/problem+json` whatever the `Accept` header: 400
+        for a missing or unknown `format`, a missing or unknown `section`, `section` with `pdf`,
+        an unknown `locale` or both scopes, 422 for a scope that cannot be analysed. Nothing is
+        cached. Requires `entity:read` for every scope. Not part of the web portal.
+      tags: [Enterprise Continuum]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - name: plateauId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: solutionId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: format
+          in: query
+          required: true
+          schema: { type: string, enum: [csv, pdf] }
+        - name: section
+          in: query
+          description: The section of a CSV; required with `csv`, not allowed with `pdf`
+          schema: { type: string, enum: [coverage, drift, diversity] }
+        - name: locale
+          in: query
+          description: Language of the headings, labels and notes; English without it
+          schema: { type: string, enum: [de, en, fr, it], default: en }
+      responses:
+        '200':
+          description: The CSV section or the PDF report as an attachment
+          headers:
+            Content-Disposition:
+              description: "`attachment; filename=\"conformance-<section>-<yyyy-mm-dd>.csv\"` or `conformance-report-<yyyy-mm-dd>.pdf` (date in UTC)"
+              schema: { type: string, maxLength: 200 }
+            Cache-Control:
+              description: "`no-store`"
+              schema: { type: string, maxLength: 50 }
+          content:
+            text/csv:
+              schema: { type: string, format: binary }
+            application/pdf:
+              schema: { type: string, format: binary }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }

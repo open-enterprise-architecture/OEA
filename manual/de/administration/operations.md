@@ -40,12 +40,24 @@ Jede angemeldete Person und jedes Systemadministrator-Konto darf pro Minute eine
 |---|---|---|
 | `oea.web.rate-limit.requests-per-minute` (`OEA_WEB_RATELIMIT_REQUESTSPERMINUTE`) | `600` | jeden Request eines angemeldeten Principals |
 | `oea.web.rate-limit.entity-batch-per-minute` (`OEA_WEB_RATELIMIT_ENTITYBATCHPERMINUTE`) | `10` | `POST /entities/batch`, zusätzlich zum Request-Limit |
+| `oea.web.rate-limit.analysis-export-per-minute` (`OEA_WEB_RATELIMIT_ANALYSISEXPORTPERMINUTE`) | `10` | `GET /continuum/analysis/export`, zusätzlich zum Request-Limit |
 
-Beide Werte müssen mindestens `1` sein, sonst startet das Backend nicht. Die erste Abweisung eines Principals innerhalb einer Minute wird im Audit-Trail als `auth.throttled` mit dem Scope `principal` festgehalten.
+Alle drei Werte müssen mindestens `1` sein, sonst startet das Backend nicht, und die Meldung nennt die drei Einstellungen. Die erste Abweisung eines Principals innerhalb einer Minute wird im Audit-Trail als `auth.throttled` mit dem Scope `principal` festgehalten; bei dem Limit eines einzelnen Endpunkts nennen die Details ihn in `limit` (`entity-batch` oder `analysis-export`).
 
 Die Zähler liegen im Speicher des Backends. Betreibst du mehrere Backend-Instanzen hinter einem Load Balancer, zählt jede Instanz für sich, sodass ein Principal bis zum Limit mal der Zahl der Instanzen senden kann. Nach einem Neustart beginnt die Zählung von vorn.
 
 Logins und die Setup-Seite werden getrennt davon pro Login-Name und Absenderadresse gedrosselt (100 Fehlversuche innerhalb von 10 Minuten). Ein Reverse Proxy mit eigenem Rate Limiting ist eine sinnvolle zusätzliche Schicht, wenn die Instanz aus dem Internet erreichbar ist; er ersetzt diese Limits nicht.
+
+## Schrift des PDF-Exports {#export-font}
+
+Der PDF-Bericht der [Konformitätsanalyse](../usage/continuum#conformance-analysis) bettet eine Schrift ein, damit er überall gleich aussieht und die Zeichen von Englisch, Deutsch, Französisch und Italienisch enthält. Standardmäßig verwendet OEA die Schriftfamilie Ubuntu (normal und fett, Version 0.83, unter der Ubuntu Font Licence 1.0, die das Bündeln und Einbetten erlaubt), die das Backend-Jar enthält. Du kannst eine andere TrueType-Schrift verwenden, zum Beispiel die Hausschrift deines Unternehmens:
+
+| Einstellung | Standard | Bedeutung |
+|---|---|---|
+| `oea.export.font.regular` (`OEA_EXPORT_FONT_REGULAR`) | die mitgelieferte Ubuntu normal | Pfad einer TrueType-Schriftdatei (`.ttf`) auf dem Server, für den Text |
+| `oea.export.font.bold` (`OEA_EXPORT_FONT_BOLD`) | die mitgelieferte Ubuntu fett, oder die normale Schrift, wenn nur `regular` gesetzt ist | Pfad einer TrueType-Schriftdatei, für Überschriften und Tabellenköpfe |
+
+Ein Pfad, der nicht existiert, nicht lesbar oder keine Schrift ist, lässt das Backend **nicht starten**; die Meldung nennt Einstellung und Pfad. Stelle sicher, dass deine Lizenz für die Schrift das Einbetten in Dokumente erlaubt. Ein Zeichen, das die Schrift nicht enthält, wird im PDF als `?` gedruckt; das CSV ist nicht betroffen.
 
 ## Key-Encryption-Key
 

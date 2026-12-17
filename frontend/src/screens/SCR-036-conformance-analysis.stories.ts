@@ -4,12 +4,13 @@ import { defineComponent, h, onBeforeMount, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ContinuumAnalysisPage from '../features/continuum/pages/ContinuumAnalysisPage.vue'
 import { session } from '../shared/state/session'
-import { ABBS, ME_ANALYST, ME_ANALYST_ADMIN, TARGET_2027, analysisApi, type AnalysisOptions } from '../test/continuumAnalysis'
+import { ABBS, ME_ANALYST, ME_ANALYST_ADMIN, TARGET_2027, analysisApi, trmEntry, type AnalysisOptions } from '../test/continuumAnalysis'
 
 // SCR-036 Conformance analysis (UC-20, US-118, US-119; design D9 of us-118-abb-coverage): the scope (whole repository, plateau or
 // solution), the section "ABB coverage" with the approved ABBs, those without coverage, the gap rate, the table and the detail
-// panel, and the section "Standards drift" with the entities that use prohibited or deprecated products. The first story is the
-// screen image.
+// panel, the section "Standards drift" with the entities that use prohibited or deprecated products or deviate from the TRM
+// (us-120-technology-diversity), the section "Technology diversity" with the TRM categories and their SBBs in use, and the menu
+// "Export". The first story is the screen image.
 const meta: Meta<typeof ContinuumAnalysisPage> = {
   title: 'Screens/SCR-036 Conformance analysis',
   component: ContinuumAnalysisPage,
@@ -60,7 +61,7 @@ export const Default: Story = {
 
 /** No ABB exists: the text and "Open library". */
 export const Empty: Story = {
-  ...page({ abbs: [], abbCount: 0, drift: [] }),
+  ...page({ abbs: [], abbCount: 0, drift: [], categories: [] }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByTestId('coverage-empty')).toHaveTextContent('No architecture building blocks yet. Create them in the Enterprise Continuum library first.')
@@ -115,5 +116,42 @@ export const DriftFiltered: Story = {
     await waitFor(() => expect(canvas.getAllByTestId('drift-row')).toHaveLength(3))
     await expect(canvas.getByTestId('drift-prohibited')).toHaveAttribute('aria-pressed', 'true')
     await expect(canvas.getAllByTestId('drift-badge-prohibited').length).toBeGreaterThan(0)
+  },
+}
+
+/** The technology diversity: "Relational" with three SBBs is marked as standardization potential, its parent "Data Management" is not. */
+export const Diversity: Story = {
+  ...page({}, '?view=all'),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(canvas.getAllByTestId('diversity-row')).toHaveLength(4))
+    await expect(canvas.getByTestId('diversity-potential-count')).toHaveTextContent('1')
+    await expect(canvas.getAllByTestId('diversity-badge')).toHaveLength(1)
+    await expect(canvas.getByTestId('export-button')).toBeVisible()
+  },
+}
+
+/** "Show SBBs" on "Relational": the SBBs in use with their role and entities, and the entities without product. */
+export const DiversityDetail: Story = {
+  ...page(),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByTestId('diversity-table')
+    const row = canvas.getAllByTestId('diversity-row').find((entry) => entry.textContent?.includes('Relational'))!
+    await userEvent.click(within(row).getByTestId('diversity-show'))
+    const body = within(canvasElement.ownerDocument.body)
+    await expect((await body.findAllByTestId('diversity-detail-sbb'))[0]).toHaveTextContent('PostgreSQL')
+    await expect(body.getByTestId('diversity-detail-without-product')).toHaveTextContent('Orphan')
+  },
+}
+
+/** The drift filtered by the TRM deviation: the entity with the categories it deviates in. */
+export const TrmDeviation: Story = {
+  ...page({ trmDeviations: [trmEntry(910, 'Billing', ['Relational'], [{ name: 'Oracle 11g', status: 'deprecated' }])], withoutProduct: [trmEntry(920, 'Orphan App', ['Document'])] }, '?drift=trm-deviation'),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(canvas.getAllByTestId('drift-row')).toHaveLength(1))
+    await expect(canvas.getByTestId('drift-trm-deviation')).toHaveAttribute('aria-pressed', 'true')
+    await expect(canvas.getByTestId('drift-category')).toHaveTextContent('Relational')
   },
 }

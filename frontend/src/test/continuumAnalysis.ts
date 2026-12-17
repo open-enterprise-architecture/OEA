@@ -13,6 +13,9 @@ type Drift = components['schemas']['ContinuumDrift']
 type DriftEntry = components['schemas']['ContinuumDriftEntry']
 type Scope = components['schemas']['ContinuumAnalysisScope']
 type Part = components['schemas']['ContinuumModelPartName']
+type Diversity = components['schemas']['ContinuumDiversity']
+type DiversityCategory = components['schemas']['ContinuumDiversityCategory']
+type DiversityDetail = components['schemas']['ContinuumDiversityDetail']
 
 function me(displayName: string, id: number, permissions: string[]) {
   return {
@@ -67,6 +70,37 @@ function entry(entityId: number, name: string, products: { name: string; status:
     metatype: { id: 'c2000000-0000-4000-8000-0000000000f1', name: 'Application Component', abbreviation: 'AC' },
     products: products.map((product, index) => ({ entityId: 950 + index, ...product })),
     productCount,
+    trmCategories: [],
+    trmCategoryCount: 0,
+  }
+}
+
+/** A drift entry of the TRM kinds: the categories it deviates in or is classified in. */
+export function trmEntry(entityId: number, name: string, categories: string[], products: { name: string; status: 'prohibited' | 'deprecated' }[] = [], categoryCount = categories.length): DriftEntry {
+  return { ...entry(entityId, name, products), trmCategories: categories.map((category, index) => ({ entityId: 700 + index, name: category })), trmCategoryCount: categoryCount }
+}
+
+/** The TRM categories of the diversity: Data Management (parent, 2 SBBs through its children), Relational (3 SBBs, potential), Document (1 SBB, no standard). */
+export const CATEGORIES: DiversityCategory[] = [
+  { entityId: 701, name: 'Data Management', parentEntityId: null, level: 1, leaf: false, sbbCount: 4, classifiedEntityCount: 5, preferredStandard: null, standardizationPotential: false, missingStandard: true },
+  { entityId: 702, name: 'Document', parentEntityId: 701, level: 2, leaf: true, sbbCount: 1, classifiedEntityCount: 1, preferredStandard: null, standardizationPotential: false, missingStandard: true },
+  { entityId: 703, name: 'Relational', parentEntityId: 701, level: 2, leaf: true, sbbCount: 3, classifiedEntityCount: 4, preferredStandard: { entityId: 810, name: 'PostgreSQL' }, standardizationPotential: true, missingStandard: false },
+  { entityId: 704, name: 'Messaging', parentEntityId: null, level: 1, leaf: true, sbbCount: 0, classifiedEntityCount: 0, preferredStandard: null, standardizationPotential: false, missingStandard: true },
+]
+
+export function diversityDetailOf(category: DiversityCategory, scope: Scope = { kind: 'repository', id: null, name: null }): DiversityDetail {
+  const metatype = { id: 'c2000000-0000-4000-8000-0000000000f1', name: 'Application Component', abbreviation: 'AC' }
+  return {
+    category: { entityId: category.entityId, name: category.name },
+    scope,
+    missingParts: [],
+    sbbs: [
+      { entityId: 810, name: 'PostgreSQL', governanceStatus: 'approved', governanceStatusRestricted: false, role: 'preferred', entityCount: 2, entities: [{ entityId: 1101, name: 'Billing', metatype, categories: [{ entityId: category.entityId, name: category.name }], categoryCount: 1 }, { entityId: 1102, name: 'Catalog', metatype, categories: [], categoryCount: 0 }] },
+      { entityId: 811, name: 'MariaDB', governanceStatus: null, governanceStatusRestricted: true, role: 'not-listed', entityCount: 1, entities: [{ entityId: 1103, name: 'Shop', metatype, categories: [], categoryCount: 0 }] },
+    ],
+    sbbCount: 2,
+    withoutProduct: [{ entityId: 1104, name: 'Orphan', metatype, categories: [], categoryCount: 0 }],
+    withoutProductCount: 1,
   }
 }
 
@@ -88,6 +122,15 @@ export interface AnalysisOptions {
   pageSize?: number
   failCoverage?: boolean
   failDrift?: boolean
+  /** the entities of the status `trm-deviation` and `classified-without-product` */
+  trmDeviations?: DriftEntry[]
+  withoutProduct?: DriftEntry[]
+  categories?: DiversityCategory[]
+  diversityMissingParts?: Part[]
+  failDiversity?: boolean
+  failDiversityDetail?: boolean
+  /** the status of the export answer (default 200) */
+  exportStatus?: number
   recorded?: RecordedRequest[]
 }
 
@@ -172,6 +215,8 @@ export function analysisApi(options: AnalysisOptions = {}): typeof fetch {
   const pageSize = options.pageSize ?? 50
   const missing = options.missingParts ?? []
   const entries = options.drift ?? DRIFT
+  const deviations = options.trmDeviations ?? []
+  const orphans = options.withoutProduct ?? []
   return async (input, init) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://fake')
     recorded.push({ path: url.pathname + url.search, init })
@@ -227,12 +272,13 @@ export function analysisApi(options: AnalysisOptions = {}): typeof fetch {
       if ('problem' in scoped) return scoped.problem
       const status = url.searchParams.get('status')
       const q = (url.searchParams.get('q') ?? '').toLowerCase()
-      const matching = [...entries]
+      const trmKind = status === 'trm-deviation' ? deviations : status === 'classified-without-product' ? orphans : undefined
+      const matching = trmKind ? [...trmKind].sort((a, b) => a.name.localeCompare(b.name)).filter((candidate) => candidate.name.toLowerCase().includes(q)) : [...entries]
         .sort((a, b) => a.name.localeCompare(b.name))
-        .filter((candidate) => !status || candidate.products.some((product) => product.status === status))
+        .filter((candidate) => !status || trmKind !== undefined || candidate.products.some((product) => product.status === status))
         .filter((candidate) => candidate.name.toLowerCase().includes(q))
         .map((candidate) => {
-          if (!status) return candidate
+          if (!status || trmKind) return candidate
           const products = candidate.products.filter((product) => product.status === status)
           return { ...candidate, products, productCount: Math.min(candidate.productCount, Math.max(products.length, candidate.productCount - (candidate.products.length - products.length))) }
         })
@@ -243,10 +289,52 @@ export function analysisApi(options: AnalysisOptions = {}): typeof fetch {
         missingParts: options.driftMissingParts ?? [],
         prohibitedEntityCount: entries.filter((candidate) => candidate.products.some((product) => product.status === 'prohibited')).length,
         deprecatedEntityCount: entries.filter((candidate) => candidate.products.some((product) => product.status === 'deprecated')).length,
+        trmDeviationEntityCount: deviations.length,
+        classifiedWithoutProductEntityCount: orphans.length,
         items: matching.slice(start, start + size),
         nextCursor: start + size < matching.length ? String(start + size) : null,
       }
       return json(200, body)
+    }
+    const diversityDetail = /^\/api\/v1\/continuum\/diversity\/(\d+)$/.exec(path)
+    if (diversityDetail) {
+      if (options.failDiversityDetail) return json(500, { type: 'urn:oea:problem:internal', title: 'Error', status: 500 }, 'application/problem+json')
+      const scoped = scopeOf(url, options)
+      if ('problem' in scoped) return scoped.problem
+      const found = (options.categories ?? CATEGORIES).find((category) => category.entityId === Number(diversityDetail[1]))
+      if (!found) return json(404, { type: 'urn:oea:problem:not-found', title: 'Not found', status: 404 }, 'application/problem+json')
+      return json(200, diversityDetailOf(found, scoped.scope))
+    }
+    if (path === '/api/v1/continuum/diversity') {
+      if (options.failDiversity) return json(500, { type: 'urn:oea:problem:internal', title: 'Error', status: 500 }, 'application/problem+json')
+      const scoped = scopeOf(url, options)
+      if ('problem' in scoped) return scoped.problem
+      const categories = options.categories ?? CATEGORIES
+      const view = url.searchParams.get('view') ?? 'all'
+      const missingFilter = url.searchParams.get('missingStandards') ?? 'in-use'
+      const q = (url.searchParams.get('q') ?? '').toLowerCase()
+      const listed = categories
+        .filter((category) => (view === 'potential' ? category.standardizationPotential : view === 'missing-standards' ? category.missingStandard && (missingFilter === 'all' || category.classifiedEntityCount > 0) : true))
+        .filter((category) => category.name.toLowerCase().includes(q))
+      const body: Diversity = {
+        scope: scoped.scope,
+        missingParts: options.diversityMissingParts ?? [],
+        categoryCount: categories.length,
+        potentialCount: categories.filter((category) => category.standardizationPotential).length,
+        missingStandardInUseCount: categories.filter((category) => category.missingStandard && category.classifiedEntityCount > 0).length,
+        missingStandardCount: categories.filter((category) => category.missingStandard).length,
+        categories: listed,
+        truncated: false,
+      }
+      return json(200, body)
+    }
+    if (path === '/api/v1/continuum/analysis/export') {
+      const status = options.exportStatus ?? 200
+      if (status !== 200) return json(status, { type: status === 429 ? 'urn:oea:problem:rate-limited' : 'urn:oea:problem:internal', title: 'Error', status }, 'application/problem+json')
+      const format = url.searchParams.get('format')
+      const section = url.searchParams.get('section')
+      const name = format === 'pdf' ? 'conformance-report-2026-12-16.pdf' : `conformance-${section}-2026-12-16.csv`
+      return new Response(format === 'pdf' ? '%PDF-1.7' : 'a,b', { status: 200, headers: { 'Content-Type': format === 'pdf' ? 'application/pdf' : 'text/csv', 'Content-Disposition': `attachment; filename="${name}"` } })
     }
     return json(404, { type: 'urn:oea:problem:not-found', title: 'Not found', status: 404 }, 'application/problem+json')
   }

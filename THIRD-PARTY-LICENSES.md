@@ -11,14 +11,14 @@ License texts and notices: the backend jar contains the license and notice files
 | License | Components |
 |---|---|
 | MIT | 113 |
-| Apache-2.0 | 102 |
+| Apache-2.0 | 105 |
 | BSD-3-Clause | 15 |
 | BSD-2-Clause | 3 |
 | ISC | 13 |
 | 0BSD | 1 |
 | EPL-2.0 | 5 |
 
-## Backend Runtime Libraries (119)
+## Backend Runtime Libraries (122)
 
 | Component | Version | License | Alternatives | Project |
 |---|---|---|---|---|
@@ -55,6 +55,9 @@ License texts and notices: the backend jar contains the license and notice files
 | Apache HttpComponents Core HTTP/2 (`org.apache.httpcomponents.core5:httpcore5-h2`) | 5.4.4 | Apache-2.0 | – | <https://hc.apache.org/httpcomponents-core-5.4.x/5.4.4/httpcore5-h2/> |
 | Apache Log4j API (`org.apache.logging.log4j:log4j-api`) | 2.26.1 | Apache-2.0 | – | <https://logging.apache.org/log4j/2.x/> |
 | Log4j API to SLF4J Adapter (`org.apache.logging.log4j:log4j-to-slf4j`) | 2.26.1 | Apache-2.0 | – | <https://logging.apache.org/log4j/2.x/> |
+| Apache FontBox (`org.apache.pdfbox:fontbox`) | 3.0.8 | Apache-2.0 | – | <http://pdfbox.apache.org/> |
+| Apache PDFBox (`org.apache.pdfbox:pdfbox`) | 3.0.8 | Apache-2.0 | – | <https://www.apache.org/pdfbox-parent/pdfbox/> |
+| Apache PDFBox io (`org.apache.pdfbox:pdfbox-io`) | 3.0.8 | Apache-2.0 | – | <https://www.apache.org/pdfbox-parent/pdfbox-io/> |
 | tomcat-embed-core (`org.apache.tomcat.embed:tomcat-embed-core`) | 11.0.27 | Apache-2.0 | – | <https://tomcat.apache.org/> |
 | tomcat-embed-el (`org.apache.tomcat.embed:tomcat-embed-el`) | 11.0.27 | Apache-2.0 | – | <https://tomcat.apache.org/> |
 | tomcat-embed-websocket (`org.apache.tomcat.embed:tomcat-embed-websocket`) | 11.0.27 | Apache-2.0 | – | <https://tomcat.apache.org/> |
@@ -141,6 +144,14 @@ License texts and notices: the backend jar contains the license and notice files
 | jackson-databind (`tools.jackson.core:jackson-databind`) | 3.1.7 | Apache-2.0 | – | <https://github.com/FasterXML/jackson> |
 | Jackson dataformat: CBOR (`tools.jackson.dataformat:jackson-dataformat-cbor`) | 3.1.7 | Apache-2.0 | – | <https://github.com/FasterXML/jackson-dataformats-binary> |
 | Jackson-dataformat-YAML (`tools.jackson.dataformat:jackson-dataformat-yaml`) | 3.1.7 | Apache-2.0 | – | <https://github.com/FasterXML/jackson-dataformats-text> |
+
+## Bundled Backend Resources (1)
+
+Fonts and other files the backend jar contains as resources; the license texts are part of the resource directory. The Ubuntu Font Licence 1.0 allows bundling and embedding the font in documents; it is allowed for bundled fonts only.
+
+| Resource | Version | License | Project | Location |
+|---|---|---|---|---|
+| Ubuntu Font Family | 0.83 | Ubuntu-font-1.0 | <https://design.ubuntu.com/font> | `backend/src/main/resources/fonts` |
 
 ## Frontend Bundle (133)
 
