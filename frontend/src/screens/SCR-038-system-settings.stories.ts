@@ -205,7 +205,7 @@ export const FourEyesApproval: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByRole('heading', { name: 'Four-eyes approval' })).toBeInTheDocument()
-    await expect(canvas.getByTestId('four-eyes-timeout')).toHaveValue(7)
+    await expect(await canvas.findByTestId('four-eyes-timeout')).toHaveValue(7)
     await expect(canvas.getByTestId('four-eyes-pending')).toHaveTextContent('3 pending requests.')
     await expect(canvas.getByTestId('four-eyes-save')).toBeDisabled()
   },
