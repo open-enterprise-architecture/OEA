@@ -19,6 +19,18 @@
           "id": "screens-scr-039-authorization-roles--rejected",
           "name": "Rejected",
           "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-039-authorization-roles--pending-permission": {
+          "id": "screens-scr-039-authorization-roles--pending-permission",
+          "name": "Pending Permission",
+          "description": "Four-eyes approval is on: an administrative permission of a new role waits for a second administrator (us-150-four-eyes-approval).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-039-authorization-roles--new-role-waits-for-approval": {
+          "id": "screens-scr-039-authorization-roles--new-role-waits-for-approval",
+          "name": "New Role Waits For Approval",
+          "description": "The 202 of \"New role\": the role exists, its administrative permissions wait for approval.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
         }
       }
     }

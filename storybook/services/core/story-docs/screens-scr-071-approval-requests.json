@@ -1,0 +1,47 @@
+{
+  "components": {
+    "screens-scr-071-approval-requests": {
+      "id": "screens-scr-071-approval-requests",
+      "name": "ApprovalRequestsPage",
+      "path": "./src/screens/SCR-071-approval-requests.stories.ts",
+      "stories": {
+        "screens-scr-071-approval-requests--pending": {
+          "id": "screens-scr-071-approval-requests--pending",
+          "name": "Pending",
+          "description": "The pending requests of the three kinds, with the SoD warning on one of them.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-071-approval-requests--own-request": {
+          "id": "screens-scr-071-approval-requests--own-request",
+          "name": "Own Request",
+          "description": "Max asked for two of the changes: \"Approve\" is disabled with the hint and \"Withdraw\" is offered.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-071-approval-requests--empty": {
+          "id": "screens-scr-071-approval-requests--empty",
+          "name": "Empty",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-071-approval-requests--rejected-filter": {
+          "id": "screens-scr-071-approval-requests--rejected-filter",
+          "name": "Rejected Filter",
+          "description": "A decided request is listed with its status, its decider and the reason.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-071-approval-requests--reject": {
+          "id": "screens-scr-071-approval-requests--reject",
+          "name": "Reject",
+          "description": "The dialog of a rejection: the reason is required.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-071-approval-requests--notification-bell": {
+          "id": "screens-scr-071-approval-requests--notification-bell",
+          "name": "Notification Bell",
+          "description": "The bell of the header with two unread notifications, opened.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

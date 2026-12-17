@@ -74,6 +74,24 @@
           "name": "Spell Checking Stale Version",
           "description": "Another administrator saved first: the dialog offers \"Reload\".",
           "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-038-system-settings--four-eyes-approval": {
+          "id": "screens-scr-038-system-settings--four-eyes-approval",
+          "name": "Four Eyes Approval",
+          "description": "The section \"Four-eyes approval\" (US-150, change us-150-four-eyes-approval): the switch, the timeout and the pending requests.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-038-system-settings--four-eyes-switch-off": {
+          "id": "screens-scr-038-system-settings--four-eyes-switch-off",
+          "name": "Four Eyes Switch Off",
+          "description": "Switching off asks first when requests are pending: they are cancelled.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-038-system-settings--four-eyes-needs-two-administrators": {
+          "id": "screens-scr-038-system-settings--four-eyes-needs-two-administrators",
+          "name": "Four Eyes Needs Two Administrators",
+          "description": "Enabling needs two administrators: the server answers 422.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
         }
       }
     }

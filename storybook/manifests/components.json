@@ -420,6 +420,16 @@
       "stories": {
         "$ref": "../services/core/story-docs/screens-scr-070-resolve-documentation-conflicts.json#/components/screens-scr-070-resolve-documentation-conflicts"
       }
+    },
+    "screens-scr-071-approval-requests": {
+      "id": "screens-scr-071-approval-requests",
+      "name": "ApprovalRequestsPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-071-approval-requests.json#/components/screens-scr-071-approval-requests"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-071-approval-requests.json#/components/screens-scr-071-approval-requests"
+      }
     }
   },
   "meta": {
