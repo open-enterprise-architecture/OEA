@@ -178,10 +178,10 @@ Architecture is shaped in workshops, reviews and parallel work of several archit
 ## Realizing Components
 
 - Requirements: REQ-197, REQ-198, REQ-199, REQ-200, REQ-201, REQ-202, REQ-203, REQ-204
-- User Stories: – (priority *should*; stories follow when the use case is planned)
+- User Stories: [US-160](../user-stories/US-160-collaboration-spike.md) (spike, implemented; `done` with change 3 of S22); further stories follow with the changes of S22
 - ADRs: ADR-047 (accepted)
 - Test Cases: –
-- Implementation: –
+- Implementation: OpenSpec change `us-160-collaboration-spike` (operation model, client rebase, relay prototype and latency test)
 
 ## Open Questions
 
