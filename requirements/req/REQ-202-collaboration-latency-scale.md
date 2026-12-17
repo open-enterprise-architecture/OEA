@@ -115,11 +115,13 @@ Measured between two clients in the same region as the server, from the action o
 ## Implementation
 
 - ADR(s): ADR-047
-- Implemented by: –
-- Tests: –
+- Implemented by: [US-160](../user-stories/US-160-collaboration-spike.md) (spike: relay prototype and latency measurement)
+- Tests: `io.oea.collab.spike.CollaborationRelayLatencyIT`, `convergence.spec.ts` (AC5)
 - Verification status: not-verified
 
 ## Notes
+
+Spike of 2026-12-17 (US-160): pointer and change latency of a relay prototype with 20 participants and 150 shapes on loopback, and the convergence of randomized operations; the values are in ADR-047 "Validation result". They cover server ordering and relay, not the network; the measurement on the reference hardware of REQ-074 stays with the planned nightly run (AC1 and AC2 remain not verified end to end).
 
 Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the MVP; presence and live changes in every view; real co-editing with automatic merge; sticky notes and comment threads in diagrams.
 
@@ -128,3 +130,4 @@ Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the M
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-10-28 | requirements-engineer | Initial draft (UC-24) |
+| 0.2.0 | 2026-12-17 | fullstack-engineer | Spike US-160: latency and convergence measured on a prototype (Notes) |

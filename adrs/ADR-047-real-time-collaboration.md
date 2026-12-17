@@ -94,6 +94,33 @@ Restoring sets the whole diagram to the state at a version boundary or checkpoin
 
 Commenting needs no separate permission: everyone who may read a diagram may open, answer and resolve comment threads (owner decision of 2026-10-28, BR-CT-01). Sticky notes are diagram content and need edit permission (BR-DN-02).
 
+### Validation Result
+
+The spike of US-160 (OpenSpec change `us-160-collaboration-spike`, 2026-12-17) ran the validation named above. Result: **the relay stays far below target on loopback; the convergence runs pass; the drag test awaits the CI story run (see below).**
+
+**Latency of the relay prototype** (20 participants, one diagram with 150 shapes; each participant sends 20 pointer positions per second and one `shape.move` per second for 10 s; measured from the time stamp of the sender to the receipt at every other participant, one JVM, loopback; test `io.oea.collab.spike.CollaborationRelayLatencyIT`, 76,000 pointer and 3,800 change deliveries per run, none lost):
+
+| Kind | Run | p50 | p95 | p99 | Target (p95) | Warning | Critical |
+|---|---|---|---|---|---|---|---|
+| Pointer | local run 1 (2026-12-17, test alone) | 0.69 ms | 1.23 ms | 2.00 ms | 150 ms | 300 ms | 500 ms |
+| Change | local run 1 (2026-12-17, test alone) | 1.09 ms | 7.66 ms | 9.10 ms | 500 ms | 1 s | 2 s |
+| Pointer | local run 2 (2026-12-17, in `./mvnw verify`) | 0.64 ms | 1.09 ms | 1.35 ms | 150 ms | 300 ms | 500 ms |
+| Change | local run 2 (2026-12-17, in `./mvnw verify`) | 0.95 ms | 4.70 ms | 8.63 ms | 500 ms | 1 s | 2 s |
+| Pointer | local run 3 (2026-12-17, in `./mvnw verify` from a clean target) | 0.63 ms | 1.17 ms | 2.16 ms | 150 ms | 300 ms | 500 ms |
+| Change | local run 3 (2026-12-17, in `./mvnw verify` from a clean target) | 0.97 ms | 7.34 ms | 8.69 ms | 500 ms | 1 s | 2 s |
+| Pointer | CI (job "Backend Cucumber") | **PENDING: CI run** | **PENDING: CI run** | **PENDING: CI run** | 150 ms | 300 ms | 500 ms |
+| Change | CI (job "Backend Cucumber") | **PENDING: CI run** | **PENDING: CI run** | **PENDING: CI run** | 500 ms | 1 s | 2 s |
+
+All six local p95 values are far below the target values of REQ-202 (pointer at most 1.23 ms against 150 ms, change at most 7.66 ms against 500 ms); no local p95 lies above the target, or between target and warning or critical threshold. The runs differ only in the load of the machine. The CI row is filled in from the log of the pull request run; per the gate of the change, a CI p95 above the target goes to the owner before change 2 starts.
+
+**What the numbers do not show**: the measurement covers the ordering and relay in the server on loopback. It contains no network, no TLS, no reverse proxy, no authorization, no persistence and no browser rendering, and the machine is a development machine, not the reference hardware of REQ-074. REQ-202 measures end to end; that measurement stays with the planned nightly run. The numbers therefore show that the relay design is not a bottleneck at this scale, not that REQ-202 is met in production. Change 3 adds persistence of the operations to the path, and its latency has to be measured again.
+
+**Convergence** (REQ-202 AC5, US-160 AC1): `convergence.spec.ts` runs 200 seeded runs of 20 simulated participants and 150 shapes, each with 500 random operations of all five kinds (invalid values, duplicate IDs, unknown and deleted targets included) and random delivery delays. All 200 runs end with identical displayed states at all participants, equal to the server state and to an independent last-writer fold of the accepted operations; every operation sequence is gap-free in `serverSeq`. Concurrent rename and move end with both values (US-160 AC2).
+
+**Client rebase in Vue Flow** (US-160 AC3): the adapter (`vueFlowAdapter.ts`) keeps the dragged shape at the position Vue Flow last reported and updates all others; its mapping is covered by unit tests. The drag with real pointer events runs as a story play function in Chromium (`CollabCanvas.stories.ts`: 20 remote moves during a drag, and a remote delete of the dragged shape). Chromium does not start in the development environment of the spike, so the result of the drag test is taken from the CI run of `npm run test:stories`: **PENDING: CI run** (the story run of the pull request). If it fails, the gate below stops the collaboration work.
+
+**Verdict**: the server-ordered operations with per-attribute last writer, tombstones and client rebase converge in randomized runs, and the relay stays far below the critical thresholds and below the target values locally. ADR-047 holds on this evidence, provided the drag test of the CI run passes and the CI latency stays at or below the target values; otherwise the result goes to the owner and the further changes of S22 wait.
+
 ## Consequences
 
 ### Positive Consequences

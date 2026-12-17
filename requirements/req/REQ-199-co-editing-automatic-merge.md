@@ -125,11 +125,13 @@ Applies to the layout and diagram-only elements of diagrams, to the entities and
 ## Implementation
 
 - ADR(s): ADR-047, ADR-007, ADR-009
-- Implemented by: –
-- Tests: –
+- Implemented by: [US-160](../user-stories/US-160-collaboration-spike.md) (spike: operation model and client rebase)
+- Tests: `frontend/src/features/diagram/collab/` (`apply.spec.ts`, `rebase.spec.ts`, `convergence.spec.ts`), `io.oea.collab.spike.DiagramSequencerTest`
 - Verification status: not-verified
 
 ## Notes
+
+Spike of 2026-12-17 (US-160, change `us-160-collaboration-spike`): the application per attribute in server order with tombstones (AC1, AC3 for diagrams) and the client rebase converge in 200 seeded runs of 20 participants and 150 shapes; the spike covers shapes of existing entities, not edges, nesting or documents. Result in ADR-047 "Validation result".
 
 Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the MVP; presence and live changes in every view; real co-editing with automatic merge; sticky notes and comment threads in diagrams.
 
@@ -139,3 +141,4 @@ Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the M
 |---|---|---|---|
 | 0.1.0 | 2026-10-28 | requirements-engineer | Initial draft (UC-24) |
 | 0.2.0 | 2026-10-28 | requirements-engineer | Version granularity set: one author per version, 2 minutes idle, 15 minutes at most (owner decision, ADR-047) |
+| 0.3.0 | 2026-12-17 | fullstack-engineer | Spike US-160: operation model and rebase validated for shapes (Notes) |
