@@ -620,7 +620,7 @@
 <header>
   <div class="wrap">
     <h1>Manifest Debugger</h1>
-    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/44 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">44/44 infos</a><span class="filter-pill ok" aria-disabled="true">419 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">386/419 incomplete snippets</a></div>
+    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/44 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">44/44 infos</a><span class="filter-pill ok" aria-disabled="true">423 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">390/423 incomplete snippets</a></div>
   </div>
 </header>
 <main>
@@ -2374,7 +2374,7 @@ export type CreateCatalogFormProps = {
 
 ```
 export type CreateCatalogFormEvents = {
-  created: [catalog: { version: number; id: string; name: string; primaryMetatypeId: string; primaryMetatypeName: string; scope: &quot;instance&quot; | &quot;personal&quot;; createdBy: { principalType: &quot;person&quot; | &quot;service-account&quot; | &quot;system-admin-account&quot;; id?: number | null | undefined; displayName: string; }; createdAt: string; } &amp; { description: string; defaultJoinMode: &quot;aggregate&quot; | &quot;rows&quot;; lastModifiedAt: string; columns: { endpoint?: &quot;source&quot; | &quot;target&quot; | null | undefined; field?: &quot;name&quot; | &quot;description&quot; | &quot;externalId&quot; | &quot;createdAt&quot; | &quot;updatedAt&quot; | &quot;entityVersion&quot; | undefined; propertyDefId?: string | undefined; displayLabel?: string | null | undefined; visible: boolean; sortable: boolean; defaultSortDirection?: &quot;asc&quot; | &quot;desc&quot; | null | undefined; readonly available?: boolean | undefined; }[]; readonly joinDefinitions: ({ name: string; connectionMetatypeId: string; joinDirection: &quot;outbound&quot; | &quot;inbound&quot; | &quot;both&quot;; targetMetatypeId: string; targetColumns: { endpoint?: &quot;source&quot; | &quot;target&quot; | null | undefined; field?: &quot;name&quot; | &quot;description&quot; | &quot;externalId&quot; | &quot;createdAt&quot; | &quot;updatedAt&quot; | &quot;entityVersion&quot; | undefined; propertyDefId?: string | undefined; displayLabel?: string | null | undefined; visible: boolean; sortable: boolean; defaultSortDirection?: &quot;asc&quot; | &quot;desc&quot; | null | undefined; readonly available?: boolean | undefined; }[]; defaultJoinMode?: &quot;aggregate&quot; | &quot;rows&quot; | null | undefined; } &amp; { readonly id: string; readonly available: boolean; })[]; readonly savedFilters: ({ name: string; description?: string | null | undefined; logicalOperator: &quot;and&quot; | &quot;or&quot;; expressions: { attributePath: string; operator: &quot;eq&quot; | &quot;neq&quot; | &quot;contains&quot; | &quot;startsWith&quot; | &quot;in&quot; | &quot;notIn&quot; | &quot;isNull&quot; | &quot;isNotNull&quot; | &quot;gt&quot; | &quot;lt&quot; | &quot;gte&quot; | &quot;lte&quot;; value?: unknown; }[]; } &amp; { readonly id: string; readonly available: boolean; })[]; readonly savedViews: ({ name: string; description?: string | null | undefined; columnOrder: string[]; filters?: { attributePath: string; operator: &quot;eq&quot; | &quot;neq&quot; | &quot;contains&quot; | &quot;startsWith&quot; | &quot;in&quot; | &quot;notIn&quot; | &quot;isNull&quot; | &quot;isNotNull&quot; | &quot;gt&quot; | &quot;lt&quot; | &quot;gte&quot; | &quot;lte&quot;; value?: unknown; }[] | undefined; filterMode?: &quot;and&quot; | &quot;or&quot; | undefined; joinModeOverrides?: { joinDefinitionId: string; joinMode: &quot;aggregate&quot; | &quot;rows&quot;; }[] | undefined; sort?: { column: string; direction: &quot;asc&quot; | &quot;desc&quot;; } | null | undefined; isDefault: boolean; } &amp; { readonly id: string; readonly available: boolean; })[]; }];
+  created: [catalog: { version: number; id: string; name: string; primaryMetatypeId: string; primaryMetatypeName: string; scope: &quot;instance&quot; | &quot;personal&quot;; createdBy: { principalType: &quot;person&quot; | &quot;service-account&quot; | &quot;system-admin-account&quot;; id?: number | null | undefined; displayName: string; }; createdAt: string; } &amp; { description: string; defaultJoinMode: &quot;aggregate&quot; | &quot;rows&quot;; lastModifiedAt: string; columns: { endpoint?: &quot;source&quot; | &quot;target&quot; | null | undefined; field?: &quot;description&quot; | &quot;name&quot; | &quot;externalId&quot; | &quot;createdAt&quot; | &quot;updatedAt&quot; | &quot;entityVersion&quot; | undefined; propertyDefId?: string | undefined; displayLabel?: string | null | undefined; visible: boolean; sortable: boolean; defaultSortDirection?: &quot;asc&quot; | &quot;desc&quot; | null | undefined; readonly available?: boolean | undefined; }[]; readonly joinDefinitions: ({ name: string; connectionMetatypeId: string; joinDirection: &quot;outbound&quot; | &quot;inbound&quot; | &quot;both&quot;; targetMetatypeId: string; targetColumns: { endpoint?: &quot;source&quot; | &quot;target&quot; | null | undefined; field?: &quot;description&quot; | &quot;name&quot; | &quot;externalId&quot; | &quot;createdAt&quot; | &quot;updatedAt&quot; | &quot;entityVersion&quot; | undefined; propertyDefId?: string | undefined; displayLabel?: string | null | undefined; visible: boolean; sortable: boolean; defaultSortDirection?: &quot;asc&quot; | &quot;desc&quot; | null | undefined; readonly available?: boolean | undefined; }[]; defaultJoinMode?: &quot;aggregate&quot; | &quot;rows&quot; | null | undefined; } &amp; { readonly id: string; readonly available: boolean; })[]; readonly savedFilters: ({ name: string; description?: string | null | undefined; logicalOperator: &quot;and&quot; | &quot;or&quot;; expressions: { attributePath: string; operator: &quot;startsWith&quot; | &quot;eq&quot; | &quot;neq&quot; | &quot;contains&quot; | &quot;in&quot; | &quot;notIn&quot; | &quot;isNull&quot; | &quot;isNotNull&quot; | &quot;gt&quot; | &quot;lt&quot; | &quot;gte&quot; | &quot;lte&quot;; value?: unknown; }[]; } &amp; { readonly id: string; readonly available: boolean; })[]; readonly savedViews: ({ name: string; description?: string | null | undefined; columnOrder: string[]; filters?: { attributePath: string; operator: &quot;startsWith&quot; | &quot;eq&quot; | &quot;neq&quot; | &quot;contains&quot; | &quot;in&quot; | &quot;notIn&quot; | &quot;isNull&quot; | &quot;isNotNull&quot; | &quot;gt&quot; | &quot;lt&quot; | &quot;gte&quot; | &quot;lte&quot;; value?: unknown; }[] | undefined; filterMode?: &quot;and&quot; | &quot;or&quot; | undefined; joinModeOverrides?: { joinDefinitionId: string; joinMode: &quot;aggregate&quot; | &quot;rows&quot;; }[] | undefined; sort?: { column: string; direction: &quot;asc&quot; | &quot;desc&quot;; } | null | undefined; isDefault: boolean; } &amp; { readonly id: string; readonly available: boolean; })[]; }];
   cancel: [];
 }
 ```</code></pre>
@@ -3214,7 +3214,7 @@ export type DeltaMergeDialogEvents = {
       <div class="badges">
         <label for="c-14-screens-scr-021-diagram-editor-props" class="badge ok as-toggle">API description</label>
         <label for="c-14-screens-scr-021-diagram-editor-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-14-screens-scr-021-diagram-editor-stories" class="badge ok as-toggle">38 stories · 37 incomplete</label>
+        <label for="c-14-screens-scr-021-diagram-editor-stories" class="badge ok as-toggle">39 stories · 38 incomplete</label>
         
         
       </div>
@@ -3260,6 +3260,7 @@ export type DeltaMergeDialogEvents = {
 export type DiagramPageProps = {
   id: string;
   fetchFn?: { (input: RequestInfo | URL, init?: RequestInit): Promise&lt;Response&gt;; (input: string | Request | URL, init?: RequestInit | undefined): Promise&lt;Response&gt;; } | undefined;
+  startSession?: ((diagramId: string) =&gt; { state: SessionState; pointerMoved: (x: number, y: number) =&gt; void; pointerLeft: () =&gt; void; selectionChanged: (shapeIds: string[]) =&gt; void; close: () =&gt; void; });
 }
 ```</code></pre>
           </div>
@@ -3693,6 +3694,21 @@ opens the panel with a double click; it lists the connections per type, &quot;Ad
   nTargets: [{ id: 77, name: &#39;Order Item&#39;, metatype: { id: &#39;c1000000-0000-4000-8000-0000000000a2&#39;, name: &#39;Data Object&#39;, abbreviation: &#39;DO&#39; }, childCount: 0, parentEntityId: null }],
 })`, `SHAPES`, `EDGES` could not be resolved statically.</div>
             </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Collaboration</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">Live collaboration (US-161): three participants, the pointer of one and the selection of another on the canvas.</div>
+              
+              <div class="snippet-warning">No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES })`, `startSession: () =&gt;
+fakeSession({
+  participants: PEOPLE.slice(0, 3),
+  pointers: { &#39;p-michael&#39;: { x: 150, y: 110 } },
+  selections: { &#39;p-franz&#39;: [SHAPES[1].id] },
+})`, `SHAPES`, `EDGES` could not be resolved statically.</div>
+            </div>
         </div>
     
     
@@ -3715,7 +3731,7 @@ opens the panel with a double click; it lists the connections per type, &quot;Ad
       <div class="badges">
         <label for="c-15-screens-scr-067-diagrams-props" class="badge ok as-toggle">API description</label>
         <label for="c-15-screens-scr-067-diagrams-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-15-screens-scr-067-diagrams-stories" class="badge ok as-toggle">5 stories · 5 incomplete</label>
+        <label for="c-15-screens-scr-067-diagrams-stories" class="badge ok as-toggle">8 stories · 8 incomplete</label>
         
         
       </div>
@@ -3821,6 +3837,36 @@ export type DiagramsPageProps = {
               <div class="hint">A holder of `entity:restore`: the switch &quot;Show deleted&quot; lists the deleted diagrams with &quot;Restore&quot;.</div>
               
               <div class="snippet-warning">No static snippet: `fetchFn: diagramApi({ me: ME_DIAGRAM_RESTORER, deleted: [deletedDiagram()] })` could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Participants Overflow</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">Seven participants: five avatars and &quot;+2&quot;, which lists all names.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Reconnecting</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Access Withdrawn</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
             </div>
         </div>
     

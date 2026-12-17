@@ -33,6 +33,22 @@
           "name": "Show Deleted",
           "description": "A holder of `entity:restore`: the switch \"Show deleted\" lists the deleted diagrams with \"Restore\".",
           "warning": "No static snippet: `fetchFn: diagramApi({ me: ME_DIAGRAM_RESTORER, deleted: [deletedDiagram()] })` could not be resolved statically."
+        },
+        "screens-scr-067-diagrams--participants-overflow": {
+          "id": "screens-scr-067-diagrams--participants-overflow",
+          "name": "Participants Overflow",
+          "description": "Seven participants: five avatars and \"+2\", which lists all names.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-067-diagrams--reconnecting": {
+          "id": "screens-scr-067-diagrams--reconnecting",
+          "name": "Reconnecting",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-067-diagrams--access-withdrawn": {
+          "id": "screens-scr-067-diagrams--access-withdrawn",
+          "name": "Access Withdrawn",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
         }
       }
     }

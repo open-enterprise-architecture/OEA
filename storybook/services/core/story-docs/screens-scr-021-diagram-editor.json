@@ -230,6 +230,12 @@
           "name": "N Connections",
           "description": "The edge of a data flow carries three further connections (n-connections, US-066, US-067): an indicator with the count\nopens the panel with a double click; it lists the connections per type, \"Add\" searches the targets and \"×\" removes one.",
           "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({\n  me: ME_DIAGRAM_ARCHITECT,\n  shapes: SHAPES,\n  edges: EDGES,\n  nEntries: [\n    { id: 103, edgeConnectionId: 21, metatypeId: METATYPE_CARRIES, metatypeName: 'Carries Data', targetId: 42, targetName: 'Customer Master', targetMetatypeName: 'Data Object' },\n    { id: 104, edgeConnectionId: 21, metatypeId: METATYPE_CARRIES, metatypeName: 'Carries Data', targetId: 43, targetName: 'Invoice', targetMetatypeName: 'Data Object' },\n    { id: 105, edgeConnectionId: 21, metatypeId: METATYPE_SECURITY, metatypeName: 'Security Control', targetId: 44, targetName: 'Firewall', targetMetatypeName: 'Control' },\n  ],\n  nTargets: [{ id: 77, name: 'Order Item', metatype: { id: 'c1000000-0000-4000-8000-0000000000a2', name: 'Data Object', abbreviation: 'DO' }, childCount: 0, parentEntityId: null }],\n})`, `SHAPES`, `EDGES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--collaboration": {
+          "id": "screens-scr-021-diagram-editor--collaboration",
+          "name": "Collaboration",
+          "description": "Live collaboration (US-161): three participants, the pointer of one and the selection of another on the canvas.",
+          "warning": "No static snippet: `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES })`, `startSession: () =>\nfakeSession({\n  participants: PEOPLE.slice(0, 3),\n  pointers: { 'p-michael': { x: 150, y: 110 } },\n  selections: { 'p-franz': [SHAPES[1].id] },\n})`, `SHAPES`, `EDGES` could not be resolved statically."
         }
       }
     }
