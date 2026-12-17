@@ -3130,7 +3130,7 @@
         "noStandard": "No standard",
         "none": "None",
         "show": "Show SBBs",
-        "showFor": "Show the SBBs of {name}",
+        "showFor": "Show SBBs of {name}",
         "empty": "No TRM categories yet. Create them on the TRM page first.",
         "noMatch": "No category matches the filters.",
         "truncated": "The list shows the first 5000 categories. Narrow it with the filters.",
