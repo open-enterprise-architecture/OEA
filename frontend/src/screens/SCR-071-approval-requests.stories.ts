@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import type { Me } from '../shared/api/session'
 import AppHeader from '../app/AppHeader.vue'
 import ApprovalRequestsPage from '../features/access/pages/ApprovalRequestsPage.vue'
@@ -79,7 +79,9 @@ export const RejectedFilter: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByRole('combobox', { name: 'Status' }))
-    await userEvent.click(await within(canvasElement.ownerDocument.body).findByRole('option', { name: 'Rejected' }))
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.click(await body.findByRole('option', { name: 'Rejected' }))
+    await waitFor(() => expect(body.queryByRole('listbox')).toBeNull())
     await expect(await canvas.findByText('Not needed')).toBeInTheDocument()
     await expect(canvas.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument()
   },
