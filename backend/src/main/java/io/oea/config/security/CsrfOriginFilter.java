@@ -32,7 +32,7 @@ public class CsrfOriginFilter extends OncePerRequestFilter {
 	private final List<String> allowedOrigins;
 
 	public CsrfOriginFilter(List<String> allowedOrigins) {
-		this.allowedOrigins = allowedOrigins.stream().map(CsrfOriginFilter::normalize).toList();
+		this.allowedOrigins = List.copyOf(allowedOrigins);
 	}
 
 	@Override
@@ -59,9 +59,19 @@ public class CsrfOriginFilter extends OncePerRequestFilter {
 	}
 
 	private boolean originAllowed(HttpServletRequest request, String origin) {
+		return originAllowed(request, origin, this.allowedOrigins);
+	}
+
+	/**
+	 * Whether the {@code Origin} is the own origin or one of the allowed ones; shared with the
+	 * collaboration handshake (design D1 of us-161-collaboration-presence).
+	 *
+	 * @param allowedOrigins origins as configured, normalized here
+	 */
+	public static boolean originAllowed(HttpServletRequest request, String origin, List<String> allowedOrigins) {
 		String normalized = normalize(origin);
 		String own = normalize(request.getScheme() + "://" + request.getServerName() + ":" + request.getServerPort());
-		return normalized.equals(own) || this.allowedOrigins.contains(normalized);
+		return normalized.equals(own) || allowedOrigins.stream().map(CsrfOriginFilter::normalize).anyMatch(normalized::equals);
 	}
 
 	private static boolean tokenMatches(HttpServletRequest request, OeaAuthentication session) {

@@ -23,6 +23,23 @@ globalThis.DOMMatrixReadOnly ??= class {
   m22 = 1
 } as unknown as typeof DOMMatrixReadOnly
 
+// jsdom opens real sockets: the collaboration session of a diagram page (US-161) stays at its first connection attempt in the specs,
+// which give the session their own socket where they test it
+class WebSocketStub {
+  static readonly CONNECTING = 0
+  static readonly OPEN = 1
+  static readonly CLOSING = 2
+  static readonly CLOSED = 3
+  readyState = 0
+  onopen = null
+  onmessage = null
+  onclose = null
+  onerror = null
+  send() {}
+  close() {}
+}
+globalThis.WebSocket = WebSocketStub as unknown as typeof WebSocket
+
 // Every spec mounts with the static texts in English unless it switches the language itself
 config.global.plugins.push(i18n)
 

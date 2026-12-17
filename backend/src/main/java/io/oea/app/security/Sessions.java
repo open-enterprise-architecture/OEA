@@ -16,8 +16,12 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -159,6 +163,72 @@ public class Sessions {
 		return this.accounts.findById(session.getSystemAdminAccountId())
 			.filter(SystemAdminAccount::canLogIn)
 			.map((account) -> principal(session, account));
+	}
+
+	/**
+	 * The login sessions among {@code sessionIds} that are no longer valid, by the rules of
+	 * {@link #authenticate} (not revoked, idle and absolute lifetime, IdP token, person active or
+	 * invited, account can log in), checked without side effects: the sessions are neither touched nor
+	 * refreshed at the IdP nor revoked (design D5 of us-161-collaboration-presence). One query per
+	 * kind of subject, independent of the number of sessions.
+	 */
+	@Transactional(readOnly = true)
+	public Set<UUID> invalid(Collection<UUID> sessionIds) {
+		if (sessionIds.isEmpty()) {
+			return Set.of();
+		}
+		Instant now = this.clock.instant();
+		Map<UUID, LoginSession> found = new HashMap<>();
+		for (LoginSession session : this.sessions.findAllById(sessionIds)) {
+			found.put(session.getId(), session);
+		}
+		Set<Long> personIds = new HashSet<>();
+		Set<UUID> accountIds = new HashSet<>();
+		for (LoginSession session : found.values()) {
+			if (session.getPersonId() != null) {
+				personIds.add(session.getPersonId());
+			}
+			else if (session.getSystemAdminAccountId() != null) {
+				accountIds.add(session.getSystemAdminAccountId());
+			}
+		}
+		Map<Long, Person> persons = new HashMap<>();
+		this.persons.findAllById(personIds).forEach((person) -> persons.put(person.getId(), person));
+		Map<UUID, SystemAdminAccount> accounts = new HashMap<>();
+		this.accounts.findAllById(accountIds).forEach((account) -> accounts.put(account.getId(), account));
+		Set<UUID> invalid = new HashSet<>();
+		for (UUID id : sessionIds) {
+			LoginSession session = found.get(id);
+			boolean valid = session != null && session.isActive(now, this.properties.idleTimeout())
+					&& !("oidc".equals(session.getAuthMethod()) && session.isIdpTokenExpired(now));
+			if (valid && session.getPersonId() != null) {
+				Person person = persons.get(session.getPersonId());
+				valid = person != null
+						&& (person.getStatus() == Person.Status.ACTIVE || person.getStatus() == Person.Status.INVITED);
+			}
+			else if (valid) {
+				SystemAdminAccount account = accounts.get(session.getSystemAdminAccountId());
+				valid = account != null && account.canLogIn();
+			}
+			if (!valid) {
+				invalid.add(id);
+			}
+		}
+		return invalid;
+	}
+
+	/**
+	 * Counts input in an open collaboration session as activity of the login sessions (REQ-165): each
+	 * session that is still active is touched, with the 60 s throttle of {@link LoginSession#touch}.
+	 */
+	@Transactional
+	public void recordActivity(Collection<UUID> sessionIds) {
+		Instant now = this.clock.instant();
+		for (LoginSession session : this.sessions.findAllById(sessionIds)) {
+			if (session.isActive(now, this.properties.idleTimeout())) {
+				session.touch(now);
+			}
+		}
 	}
 
 	private void end(LoginSession session, String reason, Instant now) {

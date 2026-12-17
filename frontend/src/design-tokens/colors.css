@@ -14,3 +14,39 @@
   --ui-warning: var(--ui-color-warning-800);
   --ui-error: var(--ui-color-error-700);
 }
+
+/*
+ * Participant colors of a collaboration session (US-161, design D8 of us-161-collaboration-presence; WCAG 1.4.11, 1.4.3).
+ * --oea-collab-N is the palette index N - 1 the server assigns. Each color reaches 3:1 against the canvas background
+ * (white, Nuxt UI neutral-900 in dark mode) for pointers and outlines, and 4.5:1 against its label text (--ui-text-inverted:
+ * white in light mode, neutral-900 in dark mode); colors.spec.ts checks both for light and dark mode.
+ */
+:root:not(.dark) {
+  --oea-collab-1: #b91c1c; /* red-700 */
+  --oea-collab-2: #c2410c; /* orange-700 */
+  --oea-collab-3: #92400e; /* amber-800 */
+  --oea-collab-4: #3f6212; /* lime-800 */
+  --oea-collab-5: #15803d; /* green-700 */
+  --oea-collab-6: #0f766e; /* teal-700 */
+  --oea-collab-7: #0e7490; /* cyan-700 */
+  --oea-collab-8: #0369a1; /* sky-700 */
+  --oea-collab-9: #1d4ed8; /* blue-700 */
+  --oea-collab-10: #6d28d9; /* violet-700 */
+  --oea-collab-11: #a21caf; /* fuchsia-700 */
+  --oea-collab-12: #be185d; /* pink-700 */
+}
+
+.dark {
+  --oea-collab-1: #f87171; /* red-400 */
+  --oea-collab-2: #fb923c; /* orange-400 */
+  --oea-collab-3: #fbbf24; /* amber-400 */
+  --oea-collab-4: #a3e635; /* lime-400 */
+  --oea-collab-5: #4ade80; /* green-400 */
+  --oea-collab-6: #2dd4bf; /* teal-400 */
+  --oea-collab-7: #22d3ee; /* cyan-400 */
+  --oea-collab-8: #38bdf8; /* sky-400 */
+  --oea-collab-9: #60a5fa; /* blue-400 */
+  --oea-collab-10: #a78bfa; /* violet-400 */
+  --oea-collab-11: #e879f9; /* fuchsia-400 */
+  --oea-collab-12: #f472b6; /* pink-400 */
+}

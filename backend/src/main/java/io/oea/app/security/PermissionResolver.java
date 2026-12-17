@@ -12,6 +12,8 @@ import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Roles and effective permissions of a principal (ADR-032 §7), cached for at most 60 seconds.
@@ -79,9 +81,22 @@ public class PermissionResolver {
 		this.cache.keySet().removeIf((key) -> key.contains(":" + sessionId + ":"));
 	}
 
-	/** Drops cached permission sets after changes of roles, mappings or assignments. */
+	/**
+	 * Drops cached permission sets after changes of roles, mappings or assignments. Inside a
+	 * transaction the cache is dropped again after the commit: a look-up between the eviction and the
+	 * commit (the collaboration sweep runs every second) would otherwise cache the old permissions
+	 * for up to 60 seconds (design D5 of us-161-collaboration-presence).
+	 */
 	public void evictAll() {
 		this.cache.clear();
+		if (TransactionSynchronizationManager.isSynchronizationActive()) {
+			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+				@Override
+				public void afterCommit() {
+					PermissionResolver.this.cache.clear();
+				}
+			});
+		}
 	}
 
 	private Cached resolve(OeaPrincipal principal) {

@@ -2,7 +2,7 @@
 title: Diagrams
 covers:
   screens: [SCR-021, SCR-067]
-  stories: [US-074, US-075, US-076, US-083, US-066, US-067]
+  stories: [US-074, US-075, US-076, US-083, US-066, US-067, US-161]
 ---
 
 # Diagrams
@@ -165,6 +165,18 @@ With `entity:write`, *Change viewpoint* above the canvas changes the viewpoint o
 **Conflicts.** A shape or edge whose type the diagram's viewpoint does not allow is a *conflict*. This happens after a change of the viewpoint, and also when an administrator removes the type from the viewpoint or a new version of a [metamodel package](../administration/metamodel-packages) does. OEA checks the exact type: a viewpoint that allows a type does not allow its subtypes. Conflicts are marked by a dashed border (or line) and the text *Conflict: type not allowed in this viewpoint*, not only by color. The list *Conflicts (N)* above the canvas names them; choosing a name selects the shape or edge. Shapes of a deleted entity are hidden and are no conflicts, but they can become conflicts when the entity is restored.
 
 **Resolve them.** *Remove from diagram* in the list removes one conflict with its edges and hierarchy lines (for a container with nested shapes, OEA asks first, because the nested shapes leave the diagram with it), and *Remove all conflicts* removes all. The entities stay in the repository. Or an administrator allows the type again in the viewpoint; the mark then disappears. **As long as a conflict is left, you cannot save the diagram:** *Save* answers *The diagram was not saved: it still has conflicts*, whatever else you changed, and keeps your changes. A reader sees the marks and the list without the buttons.
+
+## Work together on a diagram {#collaboration}
+
+When several people have a diagram open, each of you sees who else is there, where their pointers are and what they have selected. This needs only `entity:read` on the diagram: it shows presence, not changes. Edits are saved as before, with *Save*, and a diagram changed by someone else is reported as before; changes of others do not appear on your canvas while you work.
+
+- **Participants:** the header shows an avatar with the initials for each person, you first with *(you)* in the tooltip. A person who has the diagram open in two tabs appears once per tab but keeps the same color. After five avatars, *+N* opens the list of all names; it works with the keyboard. The list is named *Participants (N)*.
+- **Pointers:** the pointer of another person appears on the canvas as an arrow with their name, in their color, and disappears when they leave the canvas. It follows pan and zoom.
+- **Selections:** a shape that another person selected has an outline of their color with their name. If several people select one shape, the outlines are stacked. Pointers and selections are hidden from screen readers; the participant list carries the information.
+- **State:** next to the list, a status line shows *Live*, *Reconnecting…* (OEA reconnects after 1, 2, 4, 8, 16 and then every 30 seconds), *Your session has ended.*, *Access to this diagram was withdrawn.*, *This diagram was deleted.* (the three do not reconnect), *This diagram is full (50 participants).* (OEA retries every 30 seconds) or *Live collaboration is not available.* (the administrator turned it off, or the proxy does not pass it on; see [Installation](../setup/installation#reverse-proxy)).
+- **Limits:** a diagram has at most 50 participants and an instance at most 500 connections. Pointers are sent at most 20 times a second. A connection without any sign of life for 3 seconds is closed.
+
+Presence is kept in memory only: it is not stored and not audited, and it ends with your session.
 
 ## Rename and delete a diagram
 

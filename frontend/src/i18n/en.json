@@ -1993,6 +1993,22 @@
       "type": "Connection type",
       "target": "Target",
       "open": "Further connections…"
+    },
+    "collaboration": {
+      "participants": "Participants ({count})",
+      "you": "(you)",
+      "more": "+{count}",
+      "moreLabel": "+{count} more participants",
+      "allParticipants": "All participants",
+      "status": {
+        "live": "Live",
+        "reconnecting": "Reconnecting…",
+        "sessionEnded": "Your session has ended.",
+        "withdrawn": "Access to this diagram was withdrawn.",
+        "deleted": "This diagram was deleted.",
+        "full": "This diagram is full ({count} participants).",
+        "unavailable": "Live collaboration is not available."
+      }
     }
   },
   "dashboards": {

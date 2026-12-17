@@ -1,0 +1,96 @@
+## ADDED Requirements
+
+### Requirement: Join the collaboration session of a diagram
+
+A person or the local system admin account holding `entity:read` SHALL join the collaboration session of a diagram through `GET /diagrams/{id}/collaboration` with the subprotocol `oea.collaboration.v1`. The handshake SHALL get 401 without a valid session, 403 without `entity:read` or for a service account, 403 `csrf-rejected` when its `Origin` is missing or not allowed, 404 for an unknown or deleted diagram, and 400 without the subprotocol.
+
+Trace: US-161 AC4, AC5, REQ-203 AC1, AC6, REQ-187
+
+#### Scenario: Reader joins
+
+- **WHEN** Anna, holding `entity:read` but not `entity:write`, opens the diagram
+- **THEN** the handshake is upgraded, and Anna receives the welcome with the present participants
+
+#### Scenario: Without read permission
+
+- **WHEN** Franz, without `entity:read`, attempts the handshake
+- **THEN** the answer is 403, the denial is audited, and no participant or pointer is sent to him
+
+#### Scenario: Foreign origin
+
+- **WHEN** a page of another origin attempts the handshake with Kurt's session cookie, or the handshake has no `Origin`
+- **THEN** the answer is 403 `csrf-rejected`, and nobody sees Kurt join
+
+### Requirement: Presence of participants
+
+Every participant SHALL see the others with display name and a colour stable per person while present, their pointers in canvas coordinates and their selected shapes. Pointers SHALL lie within ±100000 pt with at most two decimals, selections SHALL hold at most 100 shapes; other messages SHALL be ignored, the 10th invalid one SHALL close the connection. Presence SHALL be neither stored nor audited.
+
+Trace: US-161 AC1, AC2, AC7, REQ-197 AC1, AC4
+
+#### Scenario: Pointer and selection
+
+- **WHEN** Michael moves his pointer and selects a shape
+- **THEN** Kurt sees Michael's pointer with his name in his colour at the same canvas position and the shape outlined in Michael's colour
+
+#### Scenario: Limits of a message
+
+- **WHEN** a participant sends pointers at x = 100000, x = 100000.01 and x = 12.345, and selections of 100 and of 101 shapes
+- **THEN** the pointer at 100000 and the selection of 100 are relayed, and the other three are ignored
+
+#### Scenario: Nothing persisted
+
+- **WHEN** a session with pointers and selections took place
+- **THEN** the audit trail and the database contain no pointer positions, selections or presence
+
+### Requirement: Limits of a session
+
+A diagram SHALL accept at most 50 participants and an instance at most 500 connections; a connection beyond either SHALL be closed right after the upgrade with the reason `diagram-full` or `instance-full`, and nobody SHALL see it join. A frame above 4096 bytes SHALL close the connection.
+
+Trace: US-161, REQ-202 (at least 20 per diagram, 200 per instance)
+
+#### Scenario: Full diagram
+
+- **WHEN** the 50th and the 51st participant join one diagram
+- **THEN** the 50th joins, and the 51st is closed with `diagram-full`
+
+### Requirement: Leaving and withdrawn access
+
+A participant who closes the diagram SHALL disappear for the others at once, and one whose connection is lost within at most 5 s. A participant whose session ends, who loses `entity:read`, or whose diagram is deleted SHALL be disconnected within 5 s with the reason `session-ended`, `access-withdrawn` or `diagram-deleted`. Keeping a diagram open SHALL NOT by itself keep the session from its idle timeout.
+
+Trace: US-161 AC3, AC6, REQ-197 AC3, REQ-203 AC4, REQ-164, REQ-165
+
+#### Scenario: Lost connection
+
+- **WHEN** one of three participants loses the connection
+- **THEN** the other two no longer see the participant after at most 5 s
+
+#### Scenario: Read permission withdrawn
+
+- **WHEN** Michael's last role with `entity:read` is revoked while he is in the session
+- **THEN** within 5 s his connection is closed with `access-withdrawn`, and he disappears for the others
+
+#### Scenario: Session ended
+
+- **WHEN** Michael's session is revoked while he is in the session
+- **THEN** within 5 s his connection is closed with `session-ended`, and he disappears for the others
+
+#### Scenario: Idle participant
+
+- **WHEN** Kurt keeps the diagram open without any input for longer than the idle timeout
+- **THEN** his session expires as without the open diagram, and his connection is closed with `session-ended`
+
+### Requirement: Display of presence
+
+The diagram page SHALL list the participants with their names accessible to assistive technology, the own participant first, and SHALL show the state of the session ("Live", "Reconnecting…" or the reason it ended) in a status region. Pointers and selection outlines SHALL be hidden from assistive technology and SHALL NOT block input on the canvas. Participant colours SHALL reach 3:1 against the canvas and their label text 4.5:1, in light and dark mode.
+
+Trace: US-161 AC1, AC2, REQ-130
+
+#### Scenario: More than five participants
+
+- **WHEN** Kurt is in a diagram with six other participants
+- **THEN** he sees himself first marked "(you)", five avatars in total, and "+2", which lists all names
+
+#### Scenario: Access withdrawn
+
+- **WHEN** Michael's connection is closed with `access-withdrawn`
+- **THEN** his page shows "Access to this diagram was withdrawn." and does not reconnect

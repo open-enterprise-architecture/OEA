@@ -2,7 +2,7 @@
 title: Diagramme
 covers:
   screens: [SCR-021, SCR-067]
-  stories: [US-074, US-075, US-076, US-083, US-066, US-067]
+  stories: [US-074, US-075, US-076, US-083, US-066, US-067, US-161]
 ---
 
 # Diagramme
@@ -165,6 +165,18 @@ Mit `entity:write` ändert *Viewpoint ändern* über der Zeichenfläche den View
 **Konflikte.** Eine Form oder Kante, deren Typ der Viewpoint des Diagramms nicht erlaubt, ist ein *Konflikt*. Das geschieht nach einer Änderung des Viewpoints, aber auch, wenn eine Administratorin den Typ aus dem Viewpoint entfernt oder eine neue Version eines [Metamodell-Pakets](../administration/metamodel-packages) es tut. OEA prüft den genauen Typ: Ein Viewpoint, der einen Typ erlaubt, erlaubt nicht dessen Untertypen. Konflikte sind durch einen gestrichelten Rand (oder eine gestrichelte Linie) und den Text *Konflikt: Typ in diesem Viewpoint nicht erlaubt* markiert, nicht nur durch die Farbe. Die Liste *Konflikte (N)* über der Zeichenfläche nennt sie; ein Klick auf einen Namen wählt die Form oder Kante aus. Formen einer gelöschten Entität sind ausgeblendet und keine Konflikte, können aber zu Konflikten werden, wenn die Entität wiederhergestellt wird.
 
 **Auflösen.** *Aus Diagramm entfernen* in der Liste entfernt einen Konflikt mit seinen Kanten und Hierarchielinien (bei einem Container mit verschachtelten Formen fragt OEA vorher, weil die verschachtelten Formen mit ihm das Diagramm verlassen), *Alle Konflikte entfernen* entfernt alle. Die Entitäten bleiben im Repository. Oder eine Administratorin erlaubt den Typ im Viewpoint wieder; die Markierung verschwindet dann. **Solange ein Konflikt übrig ist, kannst du das Diagramm nicht speichern:** *Speichern* antwortet *Das Diagramm wurde nicht gespeichert: Es hat noch Konflikte*, was du sonst auch geändert hast, und behält deine Änderungen. Wer nur lesen darf, sieht die Markierungen und die Liste ohne die Schaltflächen.
+
+## Gemeinsam an einem Diagramm arbeiten {#collaboration}
+
+Haben mehrere Personen ein Diagramm offen, siehst du, wer sonst noch da ist, wo deren Zeiger stehen und was sie markiert haben. Dafür genügt `entity:read` auf dem Diagramm: Es zeigt Anwesenheit, keine Änderungen. Änderungen speicherst du wie bisher mit *Speichern*, und ein von anderen geändertes Diagramm wird wie bisher gemeldet; Änderungen anderer erscheinen nicht auf deiner Zeichenfläche, während du arbeitest.
+
+- **Teilnehmende:** Die Kopfzeile zeigt für jede Person einen Avatar mit den Initialen, dich zuerst mit *(du)* im Tooltip. Wer das Diagramm in zwei Tabs offen hat, erscheint einmal pro Tab, behält aber dieselbe Farbe. Nach fünf Avataren öffnet *+N* die Liste aller Namen; sie lässt sich mit der Tastatur bedienen. Die Liste heißt *Teilnehmende (N)*.
+- **Zeiger:** Der Zeiger einer anderen Person erscheint auf der Zeichenfläche als Pfeil mit ihrem Namen in ihrer Farbe und verschwindet, wenn sie die Zeichenfläche verlässt. Er folgt Verschieben und Zoom.
+- **Markierungen:** Eine Form, die jemand anderes markiert hat, trägt einen Rahmen in deren Farbe mit dem Namen. Markieren mehrere Personen eine Form, liegen die Rahmen gestapelt. Zeiger und Markierungen sind für Screenreader ausgeblendet; die Liste der Teilnehmenden trägt die Information.
+- **Zustand:** Neben der Liste zeigt eine Statuszeile *Live*, *Verbindung wird wiederhergestellt…* (OEA verbindet nach 1, 2, 4, 8, 16 und dann alle 30 Sekunden neu), *Deine Sitzung ist beendet.*, *Der Zugriff auf dieses Diagramm wurde entzogen.*, *Dieses Diagramm wurde gelöscht.* (diese drei verbinden nicht neu), *Dieses Diagramm ist voll (50 Teilnehmende).* (OEA versucht es alle 30 Sekunden erneut) oder *Die Live-Zusammenarbeit ist nicht verfügbar.* (die Administration hat sie abgeschaltet, oder der Proxy leitet sie nicht weiter; siehe [Installation](../setup/installation#reverse-proxy)).
+- **Grenzen:** Ein Diagramm hat höchstens 50 Teilnehmende, eine Instanz höchstens 500 Verbindungen. Zeiger werden höchstens 20-mal pro Sekunde gesendet. Eine Verbindung ohne Lebenszeichen für 3 Sekunden wird geschlossen.
+
+Die Anwesenheit liegt nur im Arbeitsspeicher: Sie wird weder gespeichert noch auditiert und endet mit deiner Sitzung.
 
 ## Diagramm umbenennen und löschen
 
