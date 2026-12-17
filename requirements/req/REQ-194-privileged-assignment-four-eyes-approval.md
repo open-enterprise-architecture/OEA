@@ -3,10 +3,10 @@ id: REQ-194
 title: Optional four-eyes approval for privileged role assignments
 type: business-rule
 priority: should
-status: proposed
-version: 0.2.0
+status: realized
+version: 0.3.0
 created: 2026-10-13
-last_updated: 2026-10-13
+last_updated: 2026-12-17
 author: requirements-engineer
 references:
   use_cases:
@@ -182,12 +182,14 @@ on now >= a.requestedAt + approvalTimeout and a.state = pending:
 
 ## Notes
 
-Open points for owner/PO decision:
+Decided by the owner on 2026-12-17 (change `us-150-four-eyes-approval`):
 
-- Whether IdP group mappings to privileged roles and changes that add an admin-class permission to an existing custom role are subject to approval as well; both widen privileged access without a local assignment. This requirement covers local assignments only.
-- Approval timeout default (7 days proposed) and whether it is configurable.
-- Recipients of the notification when approval is disabled: proposed as all active persons holding `role:assign`; alternatively all holders of any privileged role.
-- Behavior of pending requests when the setting is disabled again: proposed that they remain pending and still require approval (no automatic activation).
+- IdP group mappings to privileged roles (new or widened) and the administrative permissions of new custom roles are subject to approval; a new role is created at once and only its administrative permissions wait in one request.
+- The timeout is configurable: 1 to 30 days, default 7.
+- Notifications are in-app only (no e-mail); recipients are all active persons holding `role:assign`, except the requester.
+- Switching the setting off cancels the pending requests.
+- The local system admin account can request and withdraw its own requests but never approves or rejects those of others.
+- A role whose administrative permissions are pending cannot be assigned or mapped (409 `role-approval-pending`) until the request is decided.
 
 ## Change History
 
@@ -195,3 +197,4 @@ Open points for owner/PO decision:
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from UC-23, ADR-032 §6 and owner decision Q15 |
 | 0.2.0 | 2026-10-13 | Lukas Mathis | Scope extended to IdP group mappings to privileged roles and admin-class permissions on custom roles (owner decision Q18); AC10, AC11 |
+| 0.3.0 | 2026-12-17 | Lukas Mathis | Realized by the change `us-150-four-eyes-approval`; the open points are decided (see Notes) |

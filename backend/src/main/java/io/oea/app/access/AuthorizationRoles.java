@@ -17,8 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Custom authorization roles (UC-23 A5, US-151; design D4 of us-128-override-role-list): a role
- * with an explicit permission list, possibly empty, next to the built-in roles. Four-eyes
- * approval of privileged roles follows with US-150.
+ * with an explicit permission list, possibly empty, next to the built-in roles. While four-eyes approval
+ * is on (US-150), administrative permissions wait for a second administrator.
  */
 @Service
 public class AuthorizationRoles {
@@ -33,10 +33,17 @@ public class AuthorizationRoles {
 
 	private final AuditWriter audit;
 
-	public AuthorizationRoles(RoleStore roles, AccessCatalog catalog, AuditWriter audit) {
+	private final ApprovalRequests approvals;
+
+	public AuthorizationRoles(RoleStore roles, AccessCatalog catalog, AuditWriter audit, ApprovalRequests approvals) {
 		this.roles = roles;
 		this.catalog = catalog;
 		this.audit = audit;
+		this.approvals = approvals;
+	}
+
+	/** The role, and the request that holds its administrative permissions back while four-eyes approval is on (D2). */
+	public record Created(AccessCatalog.RoleEntry role, ApprovalRequests.Request request) {
 	}
 
 	/** The definition of a new custom role; the contract checks ID pattern and lengths. */
@@ -45,13 +52,14 @@ public class AuthorizationRoles {
 	}
 
 	/**
-	 * Creates the role and audits {@code role.created}.
+	 * Creates the role and audits {@code role.created}. While four-eyes approval is on, the administrative permissions
+	 * are stored as pending and held by one request; the role and its other permissions are created at once.
 	 *
 	 * @throws AccessConflictException for an ID that is taken
 	 * @throws InvalidAccessRequestException for an unknown permission, SoD-2 or SoD-4
 	 */
 	@Transactional
-	public AccessCatalog.RoleEntry create(OeaPrincipal principal, NewRole role) {
+	public Created create(OeaPrincipal principal, NewRole role) {
 		Map<String, AccessCatalog.PermissionEntry> known = this.catalog.permissions()
 			.stream()
 			.collect(Collectors.toMap(AccessCatalog.PermissionEntry::id, (p) -> p));
@@ -75,19 +83,41 @@ public class AuthorizationRoles {
 		if (inserted == 0) {
 			throw new AccessConflictException("The role ID " + role.id() + " is already taken.");
 		}
-		for (String permission : permissions) {
+		ApprovalRequests.Setting setting = this.approvals.setting();
+		Set<String> pending = new TreeSet<>();
+		if (setting.enabled()) {
+			permissions.stream().filter((p) -> known.get(p).adminClass()).forEach(pending::add);
+		}
+		Set<String> approved = new TreeSet<>(permissions);
+		approved.removeAll(pending);
+		for (String permission : approved) {
 			this.roles.insertApprovedPermission(role.id(), permission, principal.personId(),
+					principal.systemAdminAccountId());
+		}
+		for (String permission : pending) {
+			this.roles.insertPendingPermission(role.id(), permission, principal.personId(),
 					principal.systemAdminAccountId());
 		}
 		Map<String, Object> details = new LinkedHashMap<>();
 		details.put("name", role.name());
-		details.put("permissions", List.copyOf(permissions));
+		details.put("permissions", List.copyOf(approved));
+		if (!pending.isEmpty()) {
+			details.put("pendingPermissions", List.copyOf(pending));
+		}
 		details.put("assignableToServiceAccounts", role.assignableToServiceAccounts());
 		details.put("privileged", privileged);
 		this.audit.append(new AuditEvent("role.created", AuditEvent.Category.SECURITY,
 				privileged ? AuditEvent.Severity.HIGH : AuditEvent.Severity.INFO, AuditEvent.Outcome.SUCCESS,
 				AuditEvent.Source.API, Sessions.actor(principal), "authorization-role", role.id(), details));
-		return this.catalog.role(role.id());
+		ApprovalRequests.Request request = null;
+		if (!pending.isEmpty()) {
+			request = this.approvals.requestPermissions(principal, setting, role.id(), pending);
+		}
+		else if (privileged) {
+			this.approvals.notifyPrivilegedChange(principal, ApprovalRequests.ROLE_PERMISSION, role.id(),
+					Map.of("permissions", List.copyOf(permissions)));
+		}
+		return new Created(this.catalog.role(role.id()), request);
 	}
 
 }

@@ -1,5 +1,6 @@
 package io.oea.app.access;
 
+import io.oea.core.access.ApprovalStore;
 import io.oea.core.access.RoleStore;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -8,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Set;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,16 +19,23 @@ public class AccessCatalog {
 
 	private final RoleStore roles;
 
-	public AccessCatalog(RoleStore roles) {
+	private final ApprovalStore approvals;
+
+	public AccessCatalog(RoleStore roles, ApprovalStore approvals) {
 		this.roles = roles;
+		this.approvals = approvals;
 	}
 
 	public record PermissionEntry(String id, String category, boolean adminClass) {
 	}
 
+	/**
+	 * A role; {@code privileged} counts the approved and the pending administrative permissions (design D2 of
+	 * us-150-four-eyes-approval), {@code pendingPermissions} waits for approval and grants nothing.
+	 */
 	public record RoleEntry(String id, String name, String description, boolean builtin,
 			boolean assignableToServiceAccounts, boolean overridesPropertyVisibility, Set<String> permissions,
-			boolean privileged) {
+			boolean privileged, Set<String> pendingPermissions, UUID approvalRequestId) {
 	}
 
 	@Transactional(readOnly = true)
@@ -41,12 +50,19 @@ public class AccessCatalog {
 		for (RoleStore.RolePermissionRow row : this.roles.approvedRolePermissions()) {
 			permissions.computeIfAbsent(row.roleId(), (k) -> new LinkedHashSet<>()).add(row.permissionId());
 		}
+		Map<String, Set<String>> pending = new LinkedHashMap<>();
+		for (RoleStore.PendingPermissionRow row : this.roles.pendingRolePermissions()) {
+			pending.computeIfAbsent(row.roleId(), (k) -> new LinkedHashSet<>()).add(row.permissionId());
+		}
+		Map<String, UUID> requests = this.approvals.pendingRequestIdsByRole();
 		List<RoleEntry> result = new ArrayList<>();
 		for (RoleStore.RoleRow row : this.roles.liveRoles()) {
 			Set<String> granted = permissions.getOrDefault(row.id(), Set.of());
+			Set<String> waiting = pending.getOrDefault(row.id(), Set.of());
 			RoleEntry role = new RoleEntry(row.id(), row.name(), row.description(), row.builtin(),
 					row.assignableToServiceAccounts(), row.overridesPropertyVisibility(), granted,
-					granted.stream().anyMatch(adminClass::contains));
+					!waiting.isEmpty() || granted.stream().anyMatch(adminClass::contains), waiting,
+					requests.get(row.id()));
 			if (assignableToServiceAccounts == null || assignableToServiceAccounts == role.assignableToServiceAccounts()) {
 				result.add(role);
 			}

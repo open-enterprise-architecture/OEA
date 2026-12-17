@@ -72,3 +72,30 @@ export const Rejected: Story = {
     await expect(await body.findByText(/combines metamodel administration/)).toBeInTheDocument()
   },
 }
+
+/** Four-eyes approval is on: an administrative permission of a new role waits for a second administrator (us-150-four-eyes-approval). */
+export const PendingPermission: Story = {
+  ...screen(visibilityApi({ customRoles: true, pendingRole: true }).fetch),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText('Data steward')).toBeInTheDocument()
+    await expect(canvas.getByText('visibility:configure – Waiting for approval')).toBeInTheDocument()
+    await expect(canvas.getByText('Privileged')).toBeInTheDocument()
+  },
+}
+
+/** The 202 of "New role": the role exists, its administrative permissions wait for approval. */
+export const NewRoleWaitsForApproval: Story = {
+  ...screen(visibilityApi({ approval: true }).fetch),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: 'New role' }))
+    const body = within(canvasElement.ownerDocument.body)
+    await userEvent.type(await body.findByRole('textbox', { name: /^ID/ }), 'data-steward')
+    await userEvent.type(body.getByRole('textbox', { name: /^Name/ }), 'Data steward')
+    await userEvent.click(body.getByTestId('role-permission-visibility:configure'))
+    await userEvent.click(body.getByRole('button', { name: 'Create role' }))
+    await expect(await canvas.findByTestId('role-pending-notice')).toHaveTextContent('wait for the approval of a second administrator')
+    await expect(await canvas.findByText('visibility:configure – Waiting for approval')).toBeInTheDocument()
+  },
+}

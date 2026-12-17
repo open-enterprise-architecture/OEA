@@ -99,6 +99,32 @@ describe('AuthorizationRolesPage', () => {
     expect(dialog().querySelector('[data-testid="role-failure"]')!.textContent).toContain(message)
   })
 
+  // spec identity/authorization-roles "Pending administrative permissions of a new role" (us-150-four-eyes-approval)
+  it('shows the notice and the badge when the administrative permissions wait for approval (202)', async () => {
+    const { wrapper } = await open({ approval: true })
+    await newRole(wrapper, 'data-steward', ['entity:read', 'visibility:configure'])
+    expect(dialog()).toBeNull()
+    expect(wrapper.get('[data-testid="role-pending-notice"]').text()).toContain('Its administrative permissions wait for the approval of a second administrator.')
+    const steward = row(wrapper, 'data-steward')
+    expect(steward.text()).toContain('entity:read')
+    expect(steward.get('[data-testid="role-pending-permission"]').text()).toBe('visibility:configure – Waiting for approval')
+    expect(steward.find('[data-testid="role-privileged"]').exists()).toBe(true)
+  })
+
+  it('shows no notice and no badge for a role without administrative permissions with approval on (201)', async () => {
+    const { wrapper } = await open({ approval: true })
+    await newRole(wrapper, 'reader', ['entity:read'])
+    expect(wrapper.find('[data-testid="role-pending-notice"]').exists()).toBe(false)
+    expect(row(wrapper, 'reader').find('[data-testid="role-pending-permission"]').exists()).toBe(false)
+  })
+
+  it('shows no notice after a 201 with approval off', async () => {
+    const { wrapper } = await open()
+    await newRole(wrapper, 'data-steward', ['entity:read', 'visibility:configure'])
+    expect(wrapper.find('[data-testid="role-pending-notice"]').exists()).toBe(false)
+    expect(row(wrapper, 'data-steward').find('[data-testid="role-pending-permission"]').exists()).toBe(false)
+  })
+
   it('does not send an invalid ID', async () => {
     const { wrapper, api } = await open()
     await newRole(wrapper, 'X')

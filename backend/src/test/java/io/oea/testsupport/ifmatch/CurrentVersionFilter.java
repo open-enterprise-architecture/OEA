@@ -90,6 +90,8 @@ public class CurrentVersionFilter extends OncePerRequestFilter implements Applic
 					"SELECT password_policy_version FROM system_settings WHERE id = 1", 0),
 			Rule.of("PUT", "/admin/settings/second-factor-policy",
 					"SELECT second_factor_policy_version FROM system_settings WHERE id = 1", 0),
+			Rule.of("PUT", "/admin/settings/privileged-change-approval",
+					"SELECT privileged_change_approval_version FROM system_settings WHERE id = 1", 0),
 			Rule.of("PUT", "/metamodel/settings/reimport-policy",
 					"SELECT version FROM metamodel_configurations WHERE id = '00000000-0000-0000-0000-000000000001'", 0),
 			Rule.of("PUT", "/metamodel/labels/" + ANY, "SELECT version FROM metamodel_label_versions WHERE locale = ?", 1),

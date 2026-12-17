@@ -38,6 +38,10 @@ public class IdpGroupMapping extends NewAwareEntity<UUID> {
 	@Column(nullable = false)
 	private boolean active;
 
+	/** {@code pending} while a new mapping to a privileged role waits for four-eyes approval; changed by SQL only. */
+	@Column(name = "approval_status", nullable = false, updatable = false)
+	private String approvalStatus = "approved";
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 
@@ -74,7 +78,14 @@ public class IdpGroupMapping extends NewAwareEntity<UUID> {
 
 	public static IdpGroupMapping create(AuthProvider provider, String groupIdentifier, String roleId, boolean active,
 			UUID byAdminId, Long byPersonId, Instant now) {
+		return create(provider, groupIdentifier, roleId, active, byAdminId, byPersonId, now, false);
+	}
+
+	/** A new mapping; {@code pending} stores it as waiting for four-eyes approval (US-150). */
+	public static IdpGroupMapping create(AuthProvider provider, String groupIdentifier, String roleId, boolean active,
+			UUID byAdminId, Long byPersonId, Instant now, boolean pending) {
 		IdpGroupMapping mapping = new IdpGroupMapping();
+		mapping.approvalStatus = pending ? "pending" : "approved";
 		mapping.id = UUID.randomUUID();
 		mapping.authProviderId = provider.getId();
 		mapping.issuer = provider.getIssuer();
@@ -128,6 +139,10 @@ public class IdpGroupMapping extends NewAwareEntity<UUID> {
 
 	public boolean isActive() {
 		return this.active;
+	}
+
+	public String getApprovalStatus() {
+		return this.approvalStatus;
 	}
 
 	public boolean isDeleted() {

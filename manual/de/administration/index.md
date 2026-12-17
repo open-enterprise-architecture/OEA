@@ -13,6 +13,7 @@ Abgesehen von der Metamodell-Konfiguration, der Sichtbarkeit von Eigenschaften, 
 - [Rollen und Berechtigungen](./roles-and-permissions): die eingebauten Rollen und wie du sie über IdP-Gruppen vergibst
 - [Metamodell-Pakete](./metamodel-packages): die Starterkonfiguration oder ein eigenes Metamodell importieren
 - [Sichtbarkeit von Eigenschaften](./property-visibility): festlegen, wer die Werte jeder Eigenschaft sehen und schreiben darf
+- [Vier-Augen-Genehmigung](./four-eyes-approval): einen zweiten Administrator für privilegierte Änderungen verlangen, über Anfragen entscheiden und Benachrichtigungen lesen
 - [Service-Accounts](./service-accounts): externen Systemen mit einem ablaufenden Client-Secret Zugriff auf die API geben
 - [Diagramm-Rendering](./diagram-rendering): die Dienste PlantUML und Draw.io in den Systemeinstellungen einschalten und testen
 - [Rechtschreibprüfung](./spell-checking): den optionalen Dienst LanguageTool starten und seine URL in den Systemeinstellungen eintragen

@@ -26,6 +26,12 @@ public class PermissionDenials {
 	/** Reason: separation-of-duties rule SoD-1 (US-147 AC5). */
 	public static final String SELF_ADMINISTRATION = "self-administration";
 
+	/** Reason: the approver requested the change or is concerned by it (US-150, four-eyes approval). */
+	public static final String SELF_APPROVAL = "self-approval";
+
+	/** Reason: the local system admin account cannot decide on the requests of others (US-150). */
+	public static final String APPROVER_NOT_PERSON = "approver-not-person";
+
 	private final AuditFloodGuard guard;
 
 	public PermissionDenials(AuditFloodGuard guard) {

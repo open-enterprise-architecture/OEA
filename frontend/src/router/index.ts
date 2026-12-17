@@ -20,6 +20,7 @@ import LoginPage from '../features/identity/pages/LoginPage.vue'
 import MetamodelPage from '../features/metamodel/pages/MetamodelPage.vue'
 import PropertyVisibilityPage from '../features/access/pages/PropertyVisibilityPage.vue'
 import OverrideRolesPage from '../features/access/pages/OverrideRolesPage.vue'
+import ApprovalRequestsPage from '../features/access/pages/ApprovalRequestsPage.vue'
 import AuthorizationRolesPage from '../features/access/pages/AuthorizationRolesPage.vue'
 import ServiceAccountsPage from '../features/access/pages/ServiceAccountsPage.vue'
 import SolutionDiffPage from '../features/solution/pages/SolutionDiffPage.vue'
@@ -67,6 +68,7 @@ export const router = createRouter({
     { path: '/admin/property-visibility', name: 'property-visibility', component: PropertyVisibilityPage },
     { path: '/admin/override-roles', name: 'override-roles', component: OverrideRolesPage },
     { path: '/admin/roles', name: 'authorization-roles', component: AuthorizationRolesPage },
+    { path: '/admin/approval-requests', name: 'approval-requests', component: ApprovalRequestsPage },
     { path: '/admin/service-accounts', name: 'service-accounts', component: ServiceAccountsPage },
     // the system settings with the section "Diagram rendering" (SCR-038, us-078-plantuml-drawio)
     { path: '/admin/settings', name: 'system-settings', component: SystemSettingsPage },

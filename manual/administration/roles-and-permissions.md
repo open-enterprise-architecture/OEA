@@ -87,6 +87,8 @@ You don't need the local system admin account once your administrators sign in t
 
 Besides IdP groups, you can assign a role to one person directly (you need `role:assign`). Read the role first to see what it grants: `GET /admin/roles/{roleId}` lists its permissions and whether it is privileged.
 
+With [four-eyes approval](./four-eyes-approval) switched on, assigning a privileged role, mapping an IdP group to one and the administrative permissions of a new role answer `202` with an approval request instead of taking effect; a second administrator decides on it.
+
 ```bash
 curl "${auth[@]}" "$OEA/admin/roles/enterprise-architect"
 curl "${auth[@]}" -d '{"roleId": "enterprise-architect", "validTo": "2027-06-30T23:59:59Z", "reason": "TICKET-123"}' \

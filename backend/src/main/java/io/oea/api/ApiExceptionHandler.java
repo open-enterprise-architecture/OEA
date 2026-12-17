@@ -244,6 +244,26 @@ public class ApiExceptionHandler {
 		return ResponseEntity.status(HttpStatus.FORBIDDEN).body(problem);
 	}
 
+	/** An approver who is not eligible (design D4 of us-150-four-eyes-approval); the denial is audited by the service. */
+	@ExceptionHandler(io.oea.app.access.ApprovalDeniedException.class)
+	ResponseEntity<ProblemDetail> approvalDenied(io.oea.app.access.ApprovalDeniedException ex) {
+		String detail = "approver-not-person".equals(ex.getReason())
+				? "The local system admin account cannot decide on the requests of others; dual control needs two persons."
+				: "You cannot approve a change that you requested or that concerns your own access (four-eyes approval).";
+		ProblemDetail problem = problem(HttpStatus.FORBIDDEN, "forbidden", "Forbidden", detail);
+		problem.setProperty("reason", ex.getReason());
+		return ResponseEntity.status(HttpStatus.FORBIDDEN).body(problem);
+	}
+
+	/** Four-eyes approval switched on with fewer than two administrators (design D1 of us-150-four-eyes-approval). */
+	@ExceptionHandler(io.oea.app.access.ApprovalNeedsTwoAdministratorsException.class)
+	ResponseEntity<ProblemDetail> approvalNeedsTwoAdministrators(
+			io.oea.app.access.ApprovalNeedsTwoAdministratorsException ex) {
+		ProblemDetail problem = problem(HttpStatus.UNPROCESSABLE_CONTENT, "approval-needs-two-administrators",
+				"Two administrators needed", "Four-eyes approval needs at least two administrators.");
+		return ResponseEntity.unprocessableContent().body(problem);
+	}
+
 	@ExceptionHandler(io.oea.app.rendering.DiagramRendering.RenderingFailedException.class)
 	ResponseEntity<ProblemDetail> renderingFailed(io.oea.app.rendering.DiagramRendering.RenderingFailedException ex) {
 		ProblemDetail problem = problem(HttpStatus.BAD_GATEWAY, "rendering-failed", "Rendering failed", ex.getMessage());

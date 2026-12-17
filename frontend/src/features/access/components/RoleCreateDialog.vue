@@ -2,13 +2,14 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { rateLimitMessage, type Rejection } from '../../../shared/api/problem'
-import { createAuthorizationRole, type AuthorizationRole, type Permission } from '../api/roles'
+import { createAuthorizationRole, type Permission } from '../api/roles'
 
 // The dialog "New role" of SCR-039 (US-151 AC1–AC4; design D5 of us-128-override-role-list): ID,
 // name, description, an explicit permission list and "assignable to service accounts". A
 // rejection keeps the dialog open and says why.
 const props = defineProps<{ permissions: Permission[]; fetchFn?: typeof fetch }>()
-const emit = defineEmits<{ created: [role: AuthorizationRole]; cancel: [] }>()
+// `created` carries whether the administrative permissions wait for approval (202, US-150)
+const emit = defineEmits<{ created: [pending: boolean]; cancel: [] }>()
 const { t } = useI18n()
 
 const ID_PATTERN = /^[a-z][a-z0-9-]{1,62}$/
@@ -64,7 +65,7 @@ async function save() {
       props.fetchFn,
     )
     if (outcome.ok) {
-      emit('created', outcome.value)
+      emit('created', outcome.value.kind === 'pending')
       return
     }
     failure.value = message(outcome.rejection)

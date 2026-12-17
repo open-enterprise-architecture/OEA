@@ -41,7 +41,11 @@ public class RoleStore {
 			String status, Instant validFrom, Instant validTo, String reason, Instant grantedAt, boolean sodConflict,
 			long grantedByPersonId, String grantedByPersonName, UUID grantedByAdminId, String grantedByAdminName,
 			Instant revokedAt, long revokedByPersonId, String revokedByPersonName, UUID revokedByAdminId,
-			String revokedByAdminName) {
+			String revokedByAdminName, UUID approvalRequestId, long approvedByPersonId, String approvedByPersonName) {
+	}
+
+	/** A pending permission of a role with the request that holds it. */
+	public record PendingPermissionRow(String roleId, String permissionId) {
 	}
 
 	/** An assignment whose expiry is not recorded yet. */
@@ -56,9 +60,13 @@ public class RoleStore {
 			       a.granted_by_person_id, gp.name AS granted_by_person, ga.login_name AS granted_by_admin,
 			       a.granted_by_admin_id,
 			       a.revoked_at, a.revoked_by_person_id, rpn.name AS revoked_by_person, ra.login_name AS revoked_by_admin,
-			       a.revoked_by_admin_id
+			       a.revoked_by_admin_id,
+			       ar.id AS approval_request_id, ar.decided_by_person_id AS approved_by_person_id,
+			       apn.name AS approved_by_person
 			FROM role_assignments a
 			JOIN authorization_roles r ON r.id = a.role_id
+			LEFT JOIN approval_requests ar ON ar.assignment_id = a.id AND ar.status IN ('pending', 'approved')
+			LEFT JOIN persons apn ON apn.id = ar.decided_by_person_id
 			LEFT JOIN persons gp ON gp.id = a.granted_by_person_id
 			LEFT JOIN system_admin_accounts ga ON ga.id = a.granted_by_admin_id
 			LEFT JOIN persons rpn ON rpn.id = a.revoked_by_person_id
@@ -85,6 +93,47 @@ public class RoleStore {
 	public List<RolePermissionRow> approvedRolePermissions() {
 		return this.jdbc.query("SELECT role_id, permission_id FROM role_permissions WHERE approval_status = 'approved' "
 				+ "ORDER BY role_id, permission_id", (rs, n) -> new RolePermissionRow(rs.getString(1), rs.getString(2)));
+	}
+
+	/** The pending administrative permissions of all roles. */
+	public List<PendingPermissionRow> pendingRolePermissions() {
+		return this.jdbc.query("SELECT role_id, permission_id FROM role_permissions WHERE approval_status = 'pending' "
+				+ "ORDER BY role_id, permission_id", (rs, n) -> new PendingPermissionRow(rs.getString(1), rs.getString(2)));
+	}
+
+	/** The pending permission IDs of a role. */
+	public List<String> pendingPermissionIds(String roleId) {
+		return this.jdbc.queryForList(
+				"SELECT permission_id FROM role_permissions WHERE role_id = ? AND approval_status = 'pending' "
+						+ "ORDER BY permission_id", String.class, roleId);
+	}
+
+	/** Whether administrative permissions of the role wait for approval; such a role is not assignable (D2). */
+	public boolean hasPendingPermissions(String roleId) {
+		return Boolean.TRUE.equals(this.jdbc.queryForObject(
+				"SELECT EXISTS (SELECT 1 FROM role_permissions WHERE role_id = ? AND approval_status = 'pending')",
+				Boolean.class, roleId));
+	}
+
+	/** Adds a permission that waits for approval; it grants nothing. */
+	public void insertPendingPermission(String roleId, String permissionId, Long addedByPersonId, UUID addedByAdminId) {
+		this.jdbc.update("""
+				INSERT INTO role_permissions (role_id, permission_id, added_by_person_id, added_by_admin_id,
+					approval_status) VALUES (?, ?, ?, ?, 'pending')""", roleId, permissionId, addedByPersonId,
+				addedByAdminId);
+	}
+
+	/** Approves the pending permissions of the role; returns their number. */
+	public int approvePendingPermissions(String roleId, Instant at, Long byPersonId, UUID byAdminId) {
+		return this.jdbc.update("""
+				UPDATE role_permissions SET approval_status = 'approved', decided_at = ?, decided_by_person_id = ?,
+				       decided_by_admin_id = ?
+				WHERE role_id = ? AND approval_status = 'pending'""", Timestamp.from(at), byPersonId, byAdminId, roleId);
+	}
+
+	/** Deletes the pending permissions of the role (rejection, expiry, cancellation); returns their number. */
+	public int deletePendingPermissions(String roleId) {
+		return this.jdbc.update("DELETE FROM role_permissions WHERE role_id = ? AND approval_status = 'pending'", roleId);
 	}
 
 	/** The live roles, built-in ones first. */
@@ -226,6 +275,38 @@ public class RoleStore {
 				grantedByPersonId, grantedByAdminId, sodConflict);
 	}
 
+	/** Inserts an assignment that waits for four-eyes approval; it grants nothing. */
+	public void insertPendingAssignment(UUID id, long personId, String roleId, Instant validFrom, Instant validTo,
+			String reason, Instant grantedAt, Long grantedByPersonId, UUID grantedByAdminId, boolean sodConflict) {
+		this.jdbc.update("""
+				INSERT INTO role_assignments (id, person_id, role_id, status, approval_required, valid_from, valid_to,
+				                              reason, granted_at, granted_by_person_id, granted_by_admin_id, sod_conflict)
+				VALUES (?, ?, ?, 'pending', true, ?, ?, ?, ?, ?, ?, ?)""", id, personId, roleId,
+				Timestamp.from(validFrom), (validTo != null) ? Timestamp.from(validTo) : null, reason,
+				Timestamp.from(grantedAt), grantedByPersonId, grantedByAdminId, sodConflict);
+	}
+
+	/**
+	 * Grants a pending assignment at the approval; {@code validFrom} stays or becomes the approval time, and
+	 * {@code granted_at} the approval time. Returns 0 if the assignment is not pending any more.
+	 */
+	public int grantPendingAssignment(UUID id, Instant validFrom, Instant at, Long byPersonId, UUID byAdminId,
+			String comment, boolean sodConflict) {
+		return this.jdbc.update("""
+				UPDATE role_assignments SET status = 'granted', valid_from = ?, granted_at = ?, decided_at = ?,
+				       decided_by_person_id = ?, decided_by_admin_id = ?, decision_comment = ?, sod_conflict = ?
+				WHERE id = ? AND status = 'pending'""", Timestamp.from(validFrom), Timestamp.from(at),
+				Timestamp.from(at), byPersonId, byAdminId, comment, sodConflict, id);
+	}
+
+	/** Rejects a pending assignment (rejection, withdrawal, expiry, cancellation). */
+	public int rejectPendingAssignment(UUID id, Instant at, Long byPersonId, UUID byAdminId, String comment) {
+		return this.jdbc.update("""
+				UPDATE role_assignments SET status = 'rejected', decided_at = ?, decided_by_person_id = ?,
+				       decided_by_admin_id = ?, decision_comment = ?
+				WHERE id = ? AND status = 'pending'""", Timestamp.from(at), byPersonId, byAdminId, comment, id);
+	}
+
 	/** Revokes an assignment. */
 	public void revokeAssignment(UUID id, Instant at, Long byPersonId, UUID byAdminId, String reason) {
 		this.jdbc.update("""
@@ -261,7 +342,8 @@ public class RoleStore {
 				rs.getObject("granted_by_admin_id", UUID.class), rs.getString("granted_by_admin"),
 				(revokedAt != null) ? revokedAt.toInstant() : null, rs.getLong("revoked_by_person_id"),
 				rs.getString("revoked_by_person"), rs.getObject("revoked_by_admin_id", UUID.class),
-				rs.getString("revoked_by_admin"));
+				rs.getString("revoked_by_admin"), rs.getObject("approval_request_id", UUID.class),
+				rs.getLong("approved_by_person_id"), rs.getString("approved_by_person"));
 	}
 
 }

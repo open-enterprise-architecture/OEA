@@ -7425,7 +7425,7 @@ components:
         privileged:
           type: boolean
           readOnly: true
-          description: Derived; `true` if the role contains an admin-class permission
+          description: Derived; `true` if the role contains an admin-class permission, approved or pending
         assignableToServiceAccounts: { type: boolean }
         overridesPropertyVisibility:
           type: boolean
@@ -7435,6 +7435,19 @@ components:
           type: array
           uniqueItems: true
           items: { $ref: '#/components/schemas/PermissionId' }
+        pendingPermissions:
+          type: array
+          readOnly: true
+          uniqueItems: true
+          description: |
+            Administrative permissions waiting for four-eyes approval (`approvalRequestId`); they grant
+            nothing. The role is not assignable or mappable (`409` `role-approval-pending`) while they wait.
+          items: { $ref: '#/components/schemas/PermissionId' }
+        approvalRequestId:
+          type: [string, 'null']
+          format: uuid
+          readOnly: true
+          description: The request of the pending permissions; `null` if none wait
         usage:
           type: object
           readOnly: true
@@ -7485,8 +7498,10 @@ components:
         source:      { type: string, enum: [local] }
         status:
           type: string
-          enum: [scheduled, active, expired, revoked]
-          description: "`scheduled` = `validFrom` in the future; assignments to `invited` persons become effective when the person is `active`"
+          enum: [pending, scheduled, active, expired, revoked]
+          description: |
+            `scheduled` = `validFrom` in the future; assignments to `invited` persons become effective when the person is `active`.
+            `pending` = waiting for four-eyes approval (`approvalRequestId`); it grants nothing.
         validFrom:   { type: string, format: date-time }
         validTo:     { type: [string, 'null'], format: date-time }
         reason:      { type: [string, 'null'] }
@@ -7497,6 +7512,11 @@ components:
             - $ref: '#/components/schemas/PrincipalRef'
             - type: 'null'
           description: Second administrator if the assignment went through four-eyes approval
+        approvalRequestId:
+          type: [string, 'null']
+          format: uuid
+          readOnly: true
+          description: The request of an assignment that waits for approval (`status` `pending`); `null` otherwise
         revokedBy:
           oneOf:
             - $ref: '#/components/schemas/PrincipalRef'
@@ -7529,12 +7549,13 @@ components:
 
     ApprovalRequest:
       type: object
-      required: [id, kind, status, requestedBy, requestedAt, sodConflict]
+      required: [id, kind, status, requestedBy, requestedAt, expiresAt, sodConflict]
       description: |
-        Privileged change awaiting four-eyes approval (setting `privilegedAssignmentApproval`,
-        owner decisions Q15/Q18). Kinds: assignment of a privileged role to a person
-        (`role-assignment`), IdP group mapping to a privileged role (`idp-group-mapping`),
-        and adding an admin-class permission to a custom role (`role-permission`).
+        Privileged change awaiting four-eyes approval (setting `PrivilegedChangeApproval`, US-150,
+        REQ-194). Kinds: assignment of a privileged role to a person (`role-assignment`), IdP
+        group mapping to a privileged role (`idp-group-mapping`), and the administrative
+        permissions of a new custom role (`role-permission`). A pending request has no effect.
+        It expires at `expiresAt`, which is `requestedAt` plus the timeout valid at its creation.
       properties:
         id:          { type: string, format: uuid }
         kind:        { type: string, enum: [role-assignment, idp-group-mapping, role-permission] }
@@ -7548,31 +7569,118 @@ components:
           type: [string, 'null']
           format: uuid
           description: Pending mapping (kind `idp-group-mapping` only)
-        permission:
-          type: [string, 'null']
-          description: Admin-class permission to be added to `role` (kind `role-permission` only)
-        status:      { type: string, enum: [pending, approved, rejected, expired] }
+        proposedMapping:
+          description: |
+            The values the mapping gets after the approval (kind `idp-group-mapping` only); for a
+            new mapping the stored values, for an update the values that wait.
+          oneOf:
+            - $ref: '#/components/schemas/ProposedMapping'
+            - type: 'null'
+        permissions:
+          type: array
+          maxItems: 50
+          uniqueItems: true
+          description: Administrative permissions to be added to `role` (kind `role-permission` only)
+          items: { $ref: '#/components/schemas/PermissionId' }
+        status:      { type: string, enum: [pending, approved, rejected, expired, cancelled] }
         validFrom:   { type: [string, 'null'], format: date-time }
         validTo:     { type: [string, 'null'], format: date-time }
         reason:      { type: [string, 'null'] }
         requestedBy: { $ref: '#/components/schemas/PrincipalRef' }
         requestedAt: { type: string, format: date-time }
+        expiresAt:   { type: string, format: date-time }
         decidedBy:
           oneOf:
             - $ref: '#/components/schemas/PrincipalRef'
             - type: 'null'
         decidedAt:      { type: [string, 'null'], format: date-time }
         decisionReason: { type: [string, 'null'] }
+        withdrawn:
+          type: boolean
+          description: "`true` if the requester rejected the own request"
         assignmentId:
           type: [string, 'null']
           format: uuid
-          description: Resulting assignment after approval (kind `role-assignment`)
+          description: The assignment of the request (kind `role-assignment`); effective after the approval
         sodConflict: { type: boolean }
+
+    ProposedMapping:
+      type: object
+      required: [authProviderId, groupIdentifier, roleId, active]
+      properties:
+        authProviderId:  { type: string, format: uuid }
+        groupIdentifier: { type: string, maxLength: 256 }
+        roleId:          { $ref: '#/components/schemas/RoleId' }
+        active:          { type: boolean }
 
     ApprovalDecision:
       type: object
+      description: Optional comment of an approval
       properties:
         reason: { type: [string, 'null'], maxLength: 500 }
+
+    ApprovalRejection:
+      type: object
+      required: [reason]
+      description: Rejection by an approver, or withdrawal by the requester
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 500, description: "Required; blank after trimming is rejected with `400`" }
+
+    PrivilegedChangeApproval:
+      type: object
+      required: [enabled, timeoutDays]
+      description: |
+        Four-eyes approval of privileged changes (US-150, REQ-194): off by default. Switching it
+        on needs at least two administrators; switching it off cancels every pending request.
+      properties:
+        version:     { type: integer, minimum: 1, readOnly: true, description: "Grows with every change (`ETag`, `If-Match`)" }
+        enabled:     { type: boolean }
+        timeoutDays: { type: integer, minimum: 1, maximum: 30, description: "Days until a new request expires (the default of a fresh instance is 7); existing requests keep their expiry" }
+        pendingCount: { type: integer, minimum: 0, readOnly: true, description: Number of pending requests }
+        cancelledCount: { type: integer, minimum: 0, readOnly: true, description: "Requests cancelled by this change (in the answer of a switch-off)" }
+
+    Notification:
+      type: object
+      required: [id, kind, createdAt, read, payload]
+      description: |
+        In-app notification of a person (US-150, REQ-194). The server stores no text; the client
+        localizes it from `kind` and `payload`.
+      properties:
+        id:        { type: integer, format: int64 }
+        kind:      { type: string, enum: [approval-requested, approval-approved, approval-rejected, approval-expired, approval-cancelled, privileged-change] }
+        approvalRequestId: { type: [string, 'null'], format: uuid }
+        createdAt: { type: string, format: date-time }
+        read:      { type: boolean }
+        payload:
+          type: object
+          description: "Snapshot names: `actor`, `assignee`, `role`, `group`, `permissions`, `requestKind`, `reason`, `cause`"
+          additionalProperties: true
+
+    NotificationPage:
+      type: object
+      required: [items, unreadCount, nextCursor]
+      properties:
+        items:
+          type: array
+          maxItems: 50
+          items: { $ref: '#/components/schemas/Notification' }
+        unreadCount: { type: integer, minimum: 0 }
+        nextCursor:
+          type: [string, 'null']
+          description: Opaque cursor to the following page, to be sent as `cursor`; `null` on the last page
+
+    NotificationsRead:
+      type: object
+      description: Exactly one of `ids` (1 to 100 IDs) and `all`; an empty `ids` counts as absent and is rejected with `400`
+      properties:
+        ids:
+          type: array
+          maxItems: 100
+          uniqueItems: true
+          items: { type: integer, format: int64 }
+        all:
+          type: boolean
+          description: "`true` marks every own notification as read"
 
     IdpGroupMapping:
       type: object
@@ -7590,6 +7698,16 @@ components:
         groupIdentifier: { type: string, description: "Entra ID group object ID or app role ID, Authentik group UUID; never a display name" }
         roleId:          { $ref: '#/components/schemas/RoleId' }
         active:          { type: boolean }
+        approvalStatus:
+          type: string
+          enum: [approved, pending]
+          readOnly: true
+          description: "`pending` for a new mapping to a privileged role that waits for four-eyes approval; it is not evaluated at login"
+        approvalRequestId:
+          type: [string, 'null']
+          format: uuid
+          readOnly: true
+          description: The pending request of the mapping (a new mapping or a proposed update); `null` if none
         createdBy:       { $ref: '#/components/schemas/PrincipalRef' }
         createdAt:       { type: string, format: date-time }
         updatedAt:       { type: [string, 'null'], format: date-time }
@@ -8334,21 +8452,13 @@ components:
       type: object
       description: |
         Generic instance settings. The audit retention is not part of them; it is changed
-        only through `/admin/audit/retention` (ADR-033 §4).
+        only through `/admin/audit/retention` (ADR-033 §4). Four-eyes approval of privileged
+        changes is the resource `/admin/settings/privileged-change-approval`.
       properties:
         instanceName:       { type: string }
         defaultLocale:      { type: string, enum: [de, en, fr, it] }
         sessionTimeoutMin:  { type: integer }
         maxUploadMb:        { type: integer }
-        privilegedAssignmentApproval:
-          type: boolean
-          default: false
-          description: |
-            Four-eyes approval for privileged changes (owner decisions Q15, Q18): assignments
-            of privileged roles, IdP group mappings to privileged roles, and adding an
-            admin-class permission to a custom role. When `true`, such changes stay pending
-            (`202` with an `ApprovalRequest`) until a second principal with `role:assign`, who
-            is neither the requester nor the assignee, approves them.
         allowReactivationOfOffboarded:
           type: boolean
           default: false
@@ -8986,6 +9096,59 @@ paths:
               schema: { $ref: '#/components/schemas/Me' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /me/notifications:
+    get:
+      operationId: listOwnNotifications
+      summary: Own in-app notifications (US-150, REQ-194)
+      description: |
+        The notifications of the caller, newest first, at most 50 per page, with the number of unread
+        ones. A system admin account or service account gets an empty list. The scope "own" is the
+        principal, never a parameter.
+      tags: [Notifications]
+      x-oea-authorization: {"access": "authenticated"}
+      parameters:
+        - name: unreadOnly
+          in: query
+          schema: { type: boolean, default: false }
+        - name: cursor
+          in: query
+          description: The `nextCursor` of the previous page
+          schema: { type: string, maxLength: 200 }
+      responses:
+        '200':
+          description: Notifications
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /me/notifications/read:
+    post:
+      operationId: markOwnNotificationsRead
+      summary: Mark own notifications as read (US-150)
+      description: |
+        Marks 1 to 100 notifications (`ids`) or all (`all: true`) of the caller as read; exactly one
+        of both, otherwise `400`. Foreign or unknown IDs are ignored and answered like own ones.
+        Not audited.
+      tags: [Notifications]
+      x-oea-authorization: {"access": "authenticated"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NotificationsRead' }
+      responses:
+        '204':
+          description: Marked
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /me/preferences:
@@ -17380,7 +17543,9 @@ paths:
       description: |
         Changes name, description and roles of an active service account. Added roles
         become local role assignments (`role.assigned`), removed roles revoke their
-        assignment (`role.revoked`). `secretValidityDays` is ignored. Audited as
+        assignment (`role.revoked`). A role whose administrative permissions wait for four-eyes
+        approval → `409` with problem type `urn:oea:problem:role-approval-pending` (as on
+        `createServiceAccount`). `secretValidityDays` is ignored. Audited as
         `service-account.updated`.
       tags: [Service Accounts]
       x-oea-authorization: {"access": "permission", "permissions": ["service-account:manage"], "conditions": [{"when": "request body sets or changes roles", "permissions": ["role:assign"]}]}
@@ -17596,6 +17761,65 @@ paths:
         '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /admin/settings/privileged-change-approval:
+    get:
+      operationId: getPrivilegedChangeApproval
+      summary: Four-eyes approval of privileged changes (US-150)
+      description: 'Returns whether four-eyes approval is on, the timeout of new requests and the number of pending requests. Requires settings:manage.'
+      tags: [Access Control]
+      x-oea-authorization: {"access": "permission", "permissions": ["settings:manage"]}
+      responses:
+        '200':
+          description: The setting
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PrivilegedChangeApproval' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    put:
+      operationId: updatePrivilegedChangeApproval
+      summary: Switch four-eyes approval on or off and set its timeout (US-150)
+      description: |
+        Switching on needs at least two administrators (active persons holding `role:assign`; the
+        local system admin account and service accounts do not count), otherwise `422` with problem
+        type `urn:oea:problem:approval-needs-two-administrators` and nothing changes. Switching off
+        cancels every pending request in the same transaction (`approval.cancelled`, notified to
+        its requester); the answer carries `cancelledCount`. A changed timeout applies to new requests
+        only. A change of a value is audited as `settings.privileged-change-approval-changed` with
+        the old and the new values; a PUT that changes nothing keeps the version and writes no event.
+      tags: [Access Control]
+      x-oea-authorization: {"access": "permission", "permissions": ["settings:manage"]}
+      parameters:
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PrivilegedChangeApproval' }
+      responses:
+        '200':
+          description: The setting
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PrivilegedChangeApproval' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422':
+          description: Fewer than two administrators (problem type `urn:oea:problem:approval-needs-two-administrators`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /admin/settings/password-policy:
     get:
       operationId: getPasswordPolicy
@@ -17759,8 +17983,11 @@ paths:
         A taken ID, built-in or custom, answers 409. An unknown permission and
         `metamodel:write` combined with `visibility:configure` or `visibility-scope:assign`
         (SoD-2) answer 422 naming `permissions`; an admin-class permission in a role assignable
-        to service accounts (SoD-4) answers 422 naming `assignableToServiceAccounts`. Audited as `role.created`, with severity `high` for a privileged role. Four-eyes
-        approval follows with US-150, which adds a `202` response; until then the role is created at once.
+        to service accounts (SoD-4) answers 422 naming `assignableToServiceAccounts`. Audited as `role.created`, with severity `high` for a privileged role.
+        While four-eyes approval is on, a role with administrative permissions is created at once
+        with its other permissions, and its administrative permissions wait in one request (`202`
+        with an `ApprovalRequest` of kind `role-permission`); the role is not assignable or mappable
+        until the request is decided (`409` `role-approval-pending`).
       tags: [Access Control]
       x-oea-authorization: {"access": "permission", "permissions": ["role:assign"]}
       requestBody:
@@ -17774,6 +18001,14 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AuthorizationRole' }
+        '202':
+          description: |
+            Accepted – the privileged change waits for four-eyes approval (setting
+            `PrivilegedChangeApproval`, US-150). The request has no effect until a second
+            administrator approves it.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApprovalRequest' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -17834,7 +18069,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/AuthorizationRole' }
         '202':
-          description: Accepted – change needs four-eyes approval (`privilegedAssignmentApproval`, Q18); the change takes effect after approval
+          description: Accepted – change needs four-eyes approval (setting `PrivilegedChangeApproval`, US-150); the change takes effect after approval
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ApprovalRequest' }
@@ -18215,10 +18450,10 @@ paths:
           in: query
           schema:
             type: array
-            items: { type: string, enum: [scheduled, active, expired, revoked] }
+            items: { type: string, enum: [pending, scheduled, active, expired, revoked] }
           style: form
           explode: false
-          description: "Default: `scheduled,active`"
+          description: "Default: `pending,scheduled,active`. An assignment of a rejected, expired or cancelled request has no status of its own and is never listed; the history is on the approval requests."
       responses:
         '200':
           description: Assignments
@@ -18243,8 +18478,13 @@ paths:
         - Service account target and role not flagged `assignableToServiceAccounts` → `422` (SoD-4)
         - SoD-3 combination without `acknowledgeSodConflict: true` → `409`
 
-        Four-eyes approval of privileged assignments (Q15) follows with US-150, which adds a
-        `202` response; until then the assignment is created at once.
+        Four-eyes approval (US-150): while it is on, an assignment of a privileged role runs all of
+        these checks first and is then stored as `pending` and answered with `202` and an
+        `ApprovalRequest`; it grants nothing until a second administrator approves it. A second
+        request for the same person and role while one is pending → `409`. A role whose
+        administrative permissions wait for approval → `409` with problem type
+        `urn:oea:problem:role-approval-pending`. With the setting off, the administrators are
+        notified of a privileged assignment.
       tags: [Access Control]
       x-oea-authorization: {"access": "permission", "permissions": ["role:assign"]}
       parameters:
@@ -18260,6 +18500,14 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/RoleAssignment' }
+        '202':
+          description: |
+            Accepted – the privileged change waits for four-eyes approval (setting
+            `PrivilegedChangeApproval`, US-150). The request has no effect until a second
+            administrator approves it.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApprovalRequest' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -18267,8 +18515,10 @@ paths:
         '409':
           description: |
             SoD-3 combination without `acknowledgeSodConflict` (problem type
-            `urn:oea:problem:sod-conflict`), or the role is already assigned and not expired
-            (problem type `urn:oea:problem:conflict`)
+            `urn:oea:problem:sod-conflict`), the role is already assigned and not expired, or a
+            request for it is pending (problem type `urn:oea:problem:conflict`), or the role
+            waits for the approval of its administrative permissions (problem type
+            `urn:oea:problem:role-approval-pending`)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -18287,8 +18537,8 @@ paths:
       description: |
         Sets `revokedAt`/`revokedBy` (no hard delete), revokes all sessions of the person
         (REQ-164) and is audited as `role.revoked`. Own assignment → `403` (SoD-1);
-        last administration path to `system-admin` → `409` (SoD-7); already revoked or
-        expired → `409`.
+        last administration path to `system-admin` → `409` (SoD-7); already revoked,
+        expired or still pending approval → `409` (a pending assignment ends by rejection or withdrawal).
       tags: [Access Control]
       x-oea-authorization: {"access": "permission", "permissions": ["role:assign"]}
       parameters:
@@ -18315,7 +18565,7 @@ paths:
         '409':
           description: |
             Last usable path to `system-admin` (problem type `urn:oea:problem:last-admin-path`,
-            SoD-7), or the assignment is already revoked or expired (problem type
+            SoD-7), or the assignment is already revoked, expired or pending (problem type
             `urn:oea:problem:conflict`)
           content:
             application/problem+json:
@@ -18326,15 +18576,16 @@ paths:
   /admin/approval-requests:
     get:
       operationId: listApprovalRequests
-      summary: Four-eyes requests for privileged changes (Q15, Q18)
-      description: 'Lists the open four-eyes requests for privileged changes. Not implemented yet. Requires role:assign.'
+      summary: Four-eyes requests for privileged changes (US-150, REQ-194)
+      description: |
+        Lists the requests by status (default `pending`) and kind, newest first and paged.
+        Requires role:assign.
       tags: [Access Control]
       x-oea-authorization: {"access": "permission", "permissions": ["role:assign"]}
-      x-oea-status: planned
       parameters:
         - name: status
           in: query
-          schema: { type: string, enum: [pending, approved, rejected, expired], default: pending }
+          schema: { type: string, enum: [pending, approved, rejected, expired, cancelled], default: pending }
         - name: kind
           in: query
           schema: { type: string, enum: [role-assignment, idp-group-mapping, role-permission] }
@@ -18351,26 +18602,34 @@ paths:
                 properties:
                   items:
                     type: array
+                    maxItems: 200
                     items: { $ref: '#/components/schemas/ApprovalRequest' }
                   page: { $ref: '#/components/schemas/PageMeta' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /admin/approval-requests/{requestId}/approve:
     post:
       operationId: approveApprovalRequest
-      summary: Approve a pending privileged change (four-eyes, Q15, Q18)
+      summary: Approve a pending privileged change (four-eyes, US-150)
       description: |
-        Applies the change: creates the role assignment, activates the IdP group mapping or
-        adds the permission to the custom role; the approver is recorded. The approver
-        must be neither the requester nor the assignee (also not via a linked local system
-        admin account) → otherwise `403`. Request no longer pending, or the assignment is
-        no longer valid (role or mapping deleted, target offboarded) → `409`.
+        Checks the rules again and applies the change: the assignment becomes granted (effective
+        within 60 s), the mapping approved (effective at the next re-evaluation) or the permissions
+        approved; the approver is recorded and `approval.approved` audited. The approver must be a
+        person (the local system admin account → `403`, reason `approver-not-person`) and neither
+        the requester, nor the assignee, nor a member of the mapped group in the own session, nor a
+        holder of the role of a `role-permission` request → `403` with problem type
+        `urn:oea:problem:forbidden` and reason `self-approval`; the request stays pending and
+        `authz.denied` is audited. Request not pending or past `expiresAt` (it becomes `expired`) →
+        `409`. The change is no longer valid (assignee offboarded, role deleted or no longer
+        privileged, assignment exists meanwhile, `validTo` passed, mapping or provider gone, SoD-2,
+        SoD-4) → `409` with problem type `urn:oea:problem:approval-no-longer-valid`; an approved
+        update that would take the last usable mapping off `system-admin` → `409` with problem type
+        `urn:oea:problem:last-admin-path`; the request stays pending in both cases.
       tags: [Access Control]
       x-oea-authorization: {"access": "permission", "permissions": ["role:assign"]}
-      x-oea-status: planned
       parameters:
         - name: requestId
           in: path
@@ -18383,7 +18642,7 @@ paths:
             schema: { $ref: '#/components/schemas/ApprovalDecision' }
       responses:
         '200':
-          description: Approved; the request references the created assignment
+          description: Approved
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ApprovalRequest' }
@@ -18391,30 +18650,40 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
+        '409':
+          description: |
+            The request is not pending (problem type `urn:oea:problem:conflict`), the change is no
+            longer valid (`urn:oea:problem:approval-no-longer-valid`) or it would remove the last
+            usable path to `system-admin` (`urn:oea:problem:last-admin-path`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /admin/approval-requests/{requestId}/reject:
     post:
       operationId: rejectApprovalRequest
       summary: Reject (or, as requester, withdraw) a pending privileged change
       description: |
-        The assignee cannot decide on their own request → `403` (SoD-1). Request no
-        longer pending → `409`.
+        The request becomes `rejected` and never grants anything; the reason is required. An
+        eligible approver rejects, the requester withdraws the own request (`withdrawn` is then
+        `true` in the audit event). The local system admin account can withdraw its own requests
+        only. Every other principal, such as the assignee who is not the requester → `403` with
+        reason `self-approval` or `approver-not-person`. A pending assignment becomes rejected, a
+        new mapping rejected and deleted, pending permissions are deleted. Request not pending → `409`.
       tags: [Access Control]
       x-oea-authorization: {"access": "permission", "permissions": ["role:assign"]}
-      x-oea-status: planned
       parameters:
         - name: requestId
           in: path
           required: true
           schema: { type: string, format: uuid }
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/ApprovalDecision' }
+            schema: { $ref: '#/components/schemas/ApprovalRejection' }
       responses:
         '200':
           description: Rejected
@@ -18427,7 +18696,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /admin/idp-group-mappings:
     get:
@@ -18460,7 +18729,12 @@ paths:
       summary: Map an IdP group to a role
       description: |
         Audited as `idp-mapping.created`; mappings to privileged roles with high severity.
-        Four-eyes approval follows with US-150, which adds a `202` response; until then the mapping is created at once.
+        While four-eyes approval is on, a mapping to a privileged role (active or not) is stored
+        with `approvalStatus` `pending` and answered with `202` and an `ApprovalRequest`; it is not
+        evaluated at login until approved. A second request for the mapping → `409`. A role whose
+        administrative permissions wait for approval → `409` with problem type
+        `urn:oea:problem:role-approval-pending`. With the setting off, the administrators are
+        notified of a mapping to a privileged role.
       tags: [Access Control]
       x-oea-authorization: {"access": "permission", "permissions": ["role:assign"]}
       requestBody:
@@ -18474,6 +18748,14 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/IdpGroupMapping' }
+        '202':
+          description: |
+            Accepted – the change waits for four-eyes approval (setting `PrivilegedChangeApproval`,
+            US-150); the mapping has `approvalStatus` `pending`, or keeps its old values and effect
+            until the approval
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApprovalRequest' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -18497,8 +18779,14 @@ paths:
       description: |
         Audited as `idp-mapping.changed`. Deactivating or changing the last usable
         administration path to `system-admin` → `409` with problem type
-        `urn:oea:problem:last-admin-path` (SoD-7). Four-eyes approval follows with US-150,
-        which adds a `202` response; until then the change takes effect at once.
+        `urn:oea:problem:last-admin-path` (SoD-7).
+        While four-eyes approval is on, an update whose result is an active mapping to a privileged
+        role, where the mapping was inactive or its provider, group or role changes, answers `202`
+        with an `ApprovalRequest`: the mapping keeps its stored values and effect until the
+        approval, and its version is raised. A deactivation or a change to a non-privileged role
+        takes effect at once and cancels a pending request of the mapping; any other update of a
+        mapping with a pending request → `409`. A role whose administrative permissions wait for
+        approval → `409` with problem type `urn:oea:problem:role-approval-pending`.
       tags: [Access Control]
       x-oea-authorization: {"access": "permission", "permissions": ["role:assign"]}
       parameters:
@@ -18520,6 +18808,16 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/IdpGroupMapping' }
+        '202':
+          description: |
+            Accepted – the change waits for four-eyes approval (setting `PrivilegedChangeApproval`,
+            US-150); the mapping has `approvalStatus` `pending`, or keeps its old values and effect
+            until the approval
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApprovalRequest' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -18539,6 +18837,7 @@ paths:
       summary: Delete an IdP group mapping
       description: |
         Audited as `idp-mapping.deleted`; effective for all affected sessions within 60 s.
+        A pending request of the mapping is cancelled (`approval.cancelled`, cause `mapping-deleted`).
         Last usable administration path to `system-admin` → `409` with problem type
         `urn:oea:problem:last-admin-path` (SoD-7).
       tags: [Access Control]
@@ -20789,7 +21088,9 @@ tags:
   - name: Analytics
     description: Secured raw SQL analytics on the masked reporting schema (ADR-034, REQ-179)
   - name: Access Control
-    description: Permission catalog, authorization roles, role assignments, four-eyes approval, IdP group mappings and access review (ADR-032, UC-23)
+    description: Permission catalog, authorization roles, role assignments, four-eyes approval and its setting, IdP group mappings and access review (ADR-032, UC-23)
+  - name: Notifications
+    description: In-app notifications of the logged-in person (US-150)
   - name: Identity
     description: Current principal and OAuth2 token endpoint for service accounts
   - name: Operations

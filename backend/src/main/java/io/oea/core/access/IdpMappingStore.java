@@ -15,6 +15,11 @@ public class IdpMappingStore {
 	public record MatchedMapping(UUID id, String roleId) {
 	}
 
+	/** A mapping as stored, with its approval status; {@code deleted} for a soft-deleted one. */
+	public record StoredMapping(UUID id, UUID authProviderId, String issuer, String groupIdentifier, String roleId,
+			boolean active, String approvalStatus, int version, boolean deleted) {
+	}
+
 	private final JdbcTemplate jdbc;
 
 	public IdpMappingStore(JdbcTemplate jdbc) {
@@ -47,6 +52,57 @@ public class IdpMappingStore {
 				  AND (? OR NOT EXISTS (SELECT 1 FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id
 				                        WHERE rp.role_id = m.role_id AND p.admin_class))""", Timestamp.from(now),
 				mappingId, Timestamp.from(matchedBefore), secondFactorVerified);
+	}
+
+	/** The mapping with its row locked ({@code FOR UPDATE}), also a deleted one. */
+	public java.util.Optional<StoredMapping> lock(UUID mappingId) {
+		return this.jdbc.query("""
+				SELECT id, auth_provider_id, issuer, group_identifier, role_id, active, approval_status, version,
+				       deleted_at IS NOT NULL
+				FROM idp_group_mappings WHERE id = ? FOR UPDATE""",
+				(rs, n) -> new StoredMapping(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class), rs.getString(3),
+						rs.getString(4), rs.getString(5), rs.getBoolean(6), rs.getString(7), rs.getInt(8),
+						rs.getBoolean(9)),
+				mappingId)
+			.stream()
+			.findFirst();
+	}
+
+	/**
+	 * Applies the values of an approved request to the mapping: the new values, the status {@code approved},
+	 * the decision, a raised version and, if the group or the role changed, no last match (D4).
+	 */
+	public void applyApproved(UUID mappingId, UUID authProviderId, String groupIdentifier, String roleId,
+			boolean active, Instant at, Long byPersonId, UUID byAdminId, boolean clearLastMatch) {
+		this.jdbc.update("""
+				UPDATE idp_group_mappings m SET auth_provider_id = ?, issuer = p.issuer, group_identifier = ?, role_id = ?,
+				       active = ?, approval_status = 'approved', decided_at = ?, decided_by_person_id = ?,
+				       decided_by_admin_id = ?, updated_at = ?, updated_by_person_id = ?, updated_by_admin_id = ?,
+				       version = m.version + 1,
+				       last_matched_at = CASE WHEN ? THEN NULL ELSE m.last_matched_at END
+				FROM auth_providers p WHERE m.id = ? AND p.id = ?""", authProviderId, groupIdentifier, roleId, active,
+				Timestamp.from(at), byPersonId, byAdminId, Timestamp.from(at), byPersonId, byAdminId, clearLastMatch,
+				mappingId, authProviderId);
+	}
+
+	/** Rejects a pending new mapping and soft-deletes it, so the same mapping can be requested again (D5). */
+	public void rejectNew(UUID mappingId, Instant at, Long byPersonId, UUID byAdminId) {
+		this.jdbc.update("""
+				UPDATE idp_group_mappings SET approval_status = 'rejected', decided_at = ?, decided_by_person_id = ?,
+				       decided_by_admin_id = ?, deleted_at = ?, deleted_by_person_id = ?, deleted_by_admin_id = ?
+				WHERE id = ? AND approval_status = 'pending' AND deleted_at IS NULL""", Timestamp.from(at), byPersonId,
+				byAdminId, Timestamp.from(at), byPersonId, byAdminId, mappingId);
+	}
+
+	/**
+	 * Settles a pending new mapping whose request is cancelled by a deactivation: it stays as an approved, inactive
+	 * mapping, which grants nothing (D2).
+	 */
+	public void settlePending(UUID mappingId, Instant at, Long byPersonId, UUID byAdminId) {
+		this.jdbc.update("""
+				UPDATE idp_group_mappings SET approval_status = 'approved', decided_at = ?, decided_by_person_id = ?,
+				       decided_by_admin_id = ?
+				WHERE id = ? AND approval_status = 'pending'""", Timestamp.from(at), byPersonId, byAdminId, mappingId);
 	}
 
 }

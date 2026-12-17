@@ -154,7 +154,7 @@ The API shows a derived `status`: `revoked` if revoked, `expired` once `validTo`
 
 Created for ADR-032 DM-4 and owner decision Q15. Replaces the table `person_roles` (composite key with `valid_from DATE`, `assignment_type`, `percentage`); `assignment_type` and `percentage` belong to the EA RoleAssignment connection. Approval is modeled on the assignment itself (status + decision fields) rather than a separate approval record because an assignment has at most one approval decision.
 
-Open: whether IdP group mappings to privileged roles also require four-eyes approval when `privilegedAssignmentApproval` is on.
+Implemented by the change `us-150-four-eyes-approval` (2026-12-17): a pending assignment is tied to a row of `approval_requests` (kind `role-assignment`); the approval grants it (`validFrom` as requested or now), the rejection, expiry or cancellation rejects it. The requester may withdraw the own request. The local system admin account may request and withdraw but never approve or reject the request of someone else. A role with a pending admin permission cannot be assigned (409 `role-approval-pending`). IdP group mappings to privileged roles require approval as well (see `idp-group-mapping.md`).
 
 ## Change History
 
@@ -162,3 +162,4 @@ Open: whether IdP group mappings to privileged roles also require four-eyes appr
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | Business Engineer | Initial draft from ADR-032 DM-4 and owner decision Q15 |
 | 0.2.0 | 2026-10-29 | Business Engineer | `sodConflict`, `expiryRecordedAt`; API status `scheduled`/`active`/`expired`/`revoked` derived from status and validity (change `us-144-local-role-assignments`) |
+| 0.3.0 | 2026-12-17 | Change us-150-four-eyes-approval | Pending assignments are decided through approval requests (V72, US-150, REQ-194); `decisionComment` holds the reason of the decision |

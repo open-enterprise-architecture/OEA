@@ -94,7 +94,8 @@ public class SessionStore {
 		return this.jdbc.query("""
 				SELECT r.idp_group_mapping_id, r.role_id FROM session_idp_roles r
 				JOIN idp_group_mappings m ON m.id = r.idp_group_mapping_id
-				WHERE r.session_id = ? AND m.active AND m.deleted_at IS NULL ORDER BY r.role_id""",
+				WHERE r.session_id = ? AND m.active AND m.deleted_at IS NULL AND m.approval_status = 'approved'
+				ORDER BY r.role_id""",
 				(rs, n) -> new DerivedRole(rs.getObject(1, UUID.class), rs.getString(2)), sessionId);
 	}
 

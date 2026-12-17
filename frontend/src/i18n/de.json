@@ -1149,7 +1149,9 @@
     "createFailed": "Die Rolle konnte nicht angelegt werden.",
     "idTaken": "Die ID {id} ist bereits vergeben.",
     "permissionsInvalid": "Eine Berechtigung ist unbekannt, oder die Rolle verbindet Metamodell-Administration mit Sichtbarkeits-Administration.",
-    "serviceAccountsPrivileged": "Eine Rolle mit einer Administrationsberechtigung kann Dienstkonten nicht zugewiesen werden."
+    "serviceAccountsPrivileged": "Eine Rolle mit einer Administrationsberechtigung kann Dienstkonten nicht zugewiesen werden.",
+    "pendingNotice": "Die Rolle wurde angelegt. Ihre administrativen Berechtigungen warten auf die Genehmigung einer zweiten Administratorin oder eines zweiten Administrators.",
+    "waitingForApproval": "Wartet auf Genehmigung"
   },
   "override": {
     "title": "Override-Rollen",
@@ -2658,6 +2660,26 @@
         "body": "Eine andere Administratorin oder ein anderer Administrator hat die Einstellungen gespeichert. Lade sie neu, um die aktuellen Werte zu sehen; deine Änderungen sind nicht gespeichert.",
         "reload": "Neu laden"
       }
+    },
+    "fourEyes": {
+      "title": "Vier-Augen-Genehmigung",
+      "description": "Bei eingeschalteter Vier-Augen-Genehmigung wird eine privilegierte Rolle, eine IdP-Gruppenzuordnung dazu oder eine administrative Berechtigung einer neuen Rolle erst wirksam, nachdem eine zweite Administratorin oder ein zweiter Administrator sie genehmigt hat. Entziehen und Deaktivieren werden nie verzögert.",
+      "manual": "Handbuch: Vier-Augen-Genehmigung",
+      "loadFailed": "Die Einstellung konnte nicht geladen werden.",
+      "enabled": "Genehmigung durch eine zweite Administratorin oder einen zweiten Administrator verlangen",
+      "timeout": "Frist der Genehmigung (Tage)",
+      "timeoutHint": "Eine Anfrage läuft nach dieser Frist ab. {min} bis {max} Tage; bestehende Anfragen behalten ihr Ablaufdatum.",
+      "timeoutInvalid": "Gib eine ganze Zahl von {min} bis {max} an.",
+      "pending": "Keine offenen Anfragen. | 1 offene Anfrage. | {count} offene Anfragen.",
+      "save": "Speichern",
+      "saving": "Speichert …",
+      "saved": "Gespeichert.",
+      "savedCancelled": "Gespeichert. 1 Anfrage wurde abgebrochen. | Gespeichert. {count} Anfragen wurden abgebrochen.",
+      "needsTwo": "Die Vier-Augen-Genehmigung braucht mindestens zwei Administratoren.",
+      "saveFailed": "Die Einstellung konnte nicht gespeichert werden.",
+      "confirmTitle": "Vier-Augen-Genehmigung ausschalten",
+      "confirm": "1 offene Anfrage wird abgebrochen. | {count} offene Anfragen werden abgebrochen.",
+      "confirmSwitchOff": "Ausschalten"
     }
   },
   "documentationConflicts": {
@@ -3161,6 +3183,99 @@
         "throttled": "Zu viele Exporte. Bitte versuche es in einer Minute erneut.",
         "done": "{name} wurde heruntergeladen."
       }
+    }
+  },
+  "approvals": {
+    "title": "Genehmigungsanfragen",
+    "intro": "Privilegierte Änderungen warten hier auf die Genehmigung einer zweiten Administratorin oder eines zweiten Administrators. Eine Anfrage läuft ab, wenn niemand rechtzeitig entscheidet.",
+    "noAccess": "Zum Entscheiden über Anfragen ist die Berechtigung zum Zuweisen von Rollen nötig.",
+    "loadFailed": "Die Anfragen konnten nicht geladen werden.",
+    "filters": "Filter",
+    "statusFilter": "Status",
+    "kindFilter": "Art",
+    "empty": "Keine offenen Anfragen.",
+    "emptyOther": "Keine Anfragen mit diesem Status.",
+    "inactive": "Inaktiv",
+    "sodConflict": "Konflikt der Funktionstrennung",
+    "approve": "Genehmigen",
+    "reject": "Ablehnen",
+    "withdraw": "Zurückziehen",
+    "loadMore": "Mehr laden",
+    "status": {
+      "pending": "Offen",
+      "approved": "Genehmigt",
+      "rejected": "Abgelehnt",
+      "expired": "Abgelaufen",
+      "cancelled": "Abgebrochen"
+    },
+    "kind": {
+      "all": "Alle Arten",
+      "role-assignment": "Rollenzuweisung",
+      "idp-group-mapping": "IdP-Gruppenzuordnung",
+      "role-permission": "Rollenberechtigungen"
+    },
+    "column": {
+      "kind": "Art",
+      "subject": "Gegenstand",
+      "role": "Rolle",
+      "requested": "Angefragt von",
+      "expires": "Läuft ab",
+      "actions": "Aktionen"
+    },
+    "hint": {
+      "own": "Du hast diese Änderung angefragt",
+      "concernsYou": "Diese Änderung betrifft dich"
+    },
+    "notice": {
+      "approved": "Genehmigt",
+      "rejected": "Abgelehnt",
+      "withdrawn": "Zurückgezogen"
+    },
+    "dialog": {
+      "approveTitle": "Anfrage genehmigen",
+      "approveBody": "Die Änderung wird sofort wirksam. Du kannst einen Kommentar hinzufügen.",
+      "comment": "Kommentar (optional)",
+      "rejectTitle": "Anfrage ablehnen",
+      "rejectBody": "Die Änderung wird nicht wirksam. Die anfragende Person sieht deine Begründung.",
+      "reason": "Begründung"
+    },
+    "errors": {
+      "selfApproval": "Du kannst keine Änderung genehmigen, die du angefragt hast oder die deinen eigenen Zugriff betrifft.",
+      "approverNotPerson": "Das lokale Systemadministrator-Konto kann nicht über Anfragen anderer entscheiden. Das Vier-Augen-Prinzip braucht zwei Personen.",
+      "forbidden": "Du darfst über diese Anfrage nicht entscheiden.",
+      "noLongerValid": "Die Änderung ist nicht mehr gültig, zum Beispiel weil sich die Person oder die Rolle geändert hat. Die Anfrage bleibt offen; lehne sie ab, um sie abzuschließen.",
+      "lastAdminPath": "Die Änderung ließe keinen nutzbaren Weg zur Systemadministration übrig. Sichere zuerst einen anderen Weg.",
+      "conflict": "Die Anfrage ist bereits entschieden oder abgelaufen.",
+      "notFound": "Die Anfrage existiert nicht.",
+      "approveFailed": "Die Anfrage konnte nicht genehmigt werden.",
+      "rejectFailed": "Die Anfrage konnte nicht abgelehnt werden."
+    }
+  },
+  "notifications": {
+    "bell": "Benachrichtigungen",
+    "bellUnread": "Benachrichtigungen, {count} ungelesen",
+    "title": "Benachrichtigungen",
+    "markAll": "Alle als gelesen markieren",
+    "empty": "Keine Benachrichtigungen.",
+    "loadFailed": "Die Benachrichtigungen konnten nicht geladen werden.",
+    "reason": "Begründung: {reason}",
+    "subject": {
+      "role-assignment": "{role} für {assignee}",
+      "idp-group-mapping": "die Zuordnung der Gruppe {group} zu {role}",
+      "role-permission": "die Berechtigungen {permissions} der Rolle {role}"
+    },
+    "kind": {
+      "approval-requested": "{actor} bittet um deine Genehmigung: {subject}.",
+      "approval-approved": "{actor} hat deine Anfrage genehmigt: {subject}.",
+      "approval-rejected": "{actor} hat deine Anfrage abgelehnt: {subject}.",
+      "approval-expired": "Deine Anfrage ist abgelaufen: {subject}.",
+      "approval-cancelled": "Deine Anfrage wurde abgebrochen: {subject}.",
+      "privileged-change": "{actor} hat eine privilegierte Änderung vorgenommen: {subject}."
+    },
+    "cause": {
+      "setting-off": "Das Vier-Augen-Prinzip wurde ausgeschaltet.",
+      "mapping-changed": "Die Zuordnung wurde geändert.",
+      "mapping-deleted": "Die Zuordnung wurde gelöscht."
     }
   }
 }

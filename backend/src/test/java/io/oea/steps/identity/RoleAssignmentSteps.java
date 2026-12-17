@@ -233,6 +233,11 @@ public class RoleAssignmentSteps {
 			.POST(HttpRequest.BodyPublishers.ofString(body)));
 	}
 
+	/** The ID of a person of the scenario. */
+	long personId(String name) {
+		return this.persons.get(name);
+	}
+
 	/** The session token of a person of the scenario. */
 	String sessionToken(String name) {
 		return this.sessions.get(name);

@@ -36,8 +36,22 @@ export const PERMISSIONS = [
   { id: 'person:manage', category: 'person', adminClass: true, description: 'Manage persons' },
 ]
 
+/** A role whose administrative permission waits for approval (us-150-four-eyes-approval). */
+export const PENDING_ROLE = {
+  id: 'data-steward',
+  name: 'Data steward',
+  description: 'Stewards of the master data',
+  isBuiltin: false,
+  privileged: true,
+  assignableToServiceAccounts: false,
+  overridesPropertyVisibility: false,
+  permissions: ['entity:read'],
+  pendingPermissions: ['visibility:configure'],
+}
+
 interface FakeRole {
   id: string
+  pendingPermissions?: string[]
   name: string
   description?: string | null
   isBuiltin: boolean
@@ -121,6 +135,10 @@ export function visibilityApi(
     personMetatype?: string | null
     connectionScoped?: boolean
     customRoles?: boolean
+    /** four-eyes approval is on (us-150-four-eyes-approval): the administrative permissions of a new role wait for approval (202) */
+    approval?: boolean
+    /** a custom role with one pending administrative permission (a story of SCR-039) */
+    pendingRole?: boolean
     overrideRoles?: string[]
     rejectOverride?: boolean
     historyVisibility?: HistoryVisibilityEntry[]
@@ -138,7 +156,11 @@ export function visibilityApi(
 ): VisibilityApi {
   let historyVisibility = [...(options.historyVisibility ?? [])]
   const historyPuts: HistoryVisibilityEntry[][] = []
-  const roles: FakeRole[] = [...ROLES, ...(options.customRoles ? [MIGRATION_SUPPORT] : [])]
+  const roles: FakeRole[] = [
+    ...ROLES,
+    ...(options.customRoles ? [MIGRATION_SUPPORT] : []),
+    ...(options.pendingRole ? [PENDING_ROLE] : []),
+  ]
   let overrideRoles = [...(options.overrideRoles ?? [])]
   const overridePuts: string[][] = []
   const rolePosts: Record<string, unknown>[] = []
@@ -207,6 +229,31 @@ export function visibilityApi(
       const privileged = role.permissions.some((id) => PERMISSIONS.find((permission) => permission.id === id)?.adminClass)
       if (privileged && role.assignableToServiceAccounts) {
         return json(problem(422, ['assignableToServiceAccounts']), 422)
+      }
+      if (options.approval && privileged) {
+        const admin = role.permissions.filter((id) => PERMISSIONS.find((permission) => permission.id === id)?.adminClass)
+        roles.push({
+          ...role,
+          permissions: role.permissions.filter((id) => !admin.includes(id)),
+          pendingPermissions: admin,
+          isBuiltin: false,
+          privileged,
+          overridesPropertyVisibility: false,
+        })
+        return json(
+          {
+            id: 'a1000000-0000-4000-8000-000000000003',
+            kind: 'role-permission',
+            status: 'pending',
+            role: { id: role.id, name: role.name, privileged: true },
+            permissions: admin,
+            requestedBy: { principalType: 'person', id: 7, displayName: 'Max' },
+            requestedAt: '2026-12-17T09:00:00Z',
+            expiresAt: '2026-12-24T09:00:00Z',
+            sodConflict: false,
+          },
+          202,
+        )
       }
       const created = { ...role, isBuiltin: false, privileged, overridesPropertyVisibility: false }
       roles.push(created)

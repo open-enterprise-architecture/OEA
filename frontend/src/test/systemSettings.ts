@@ -18,6 +18,8 @@ export interface Backend {
   stored: () => { plantumlServerUrl: string | null; allowedHosts: string[]; drawioEditorUrl: string | null; drawioEntitySearch: boolean }
   /** the stored settings of the spell checking (us-082-spell-checking) */
   spellStored: () => { languageToolUrl: string | null; allowedHosts: string[] }
+  /** the stored setting of the four-eyes approval (us-150-four-eyes-approval) */
+  fourEyesStored: () => { enabled: boolean; timeoutDays: number }
 }
 
 export function backend(
@@ -31,6 +33,9 @@ export function backend(
     spellPutProblem?: Response
     spellTest?: object
     spellTestProblem?: Response
+    /** the setting of the four-eyes approval at the start, with the number of pending requests */
+    fourEyes?: { enabled?: boolean; timeoutDays?: number; pendingCount?: number }
+    fourEyesPutProblem?: Response
   } = {},
 ): Backend {
   const recorded: RecordedRequest[] = []
@@ -38,6 +43,8 @@ export function backend(
   let version = 1
   let spellStored = { languageToolUrl: null as string | null, allowedHosts: [] as string[], ...options.spell }
   let spellVersion = 1
+  let fourEyes = { enabled: false, timeoutDays: 7, ...options.fourEyes }
+  let fourEyesVersion = 1
   const json = (body: unknown, headers: Record<string, string> = {}) =>
     new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json', ...headers } })
   const handler = async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -62,8 +69,25 @@ export function backend(
       return json(spellStored, { ETag: `"${spellVersion}"` })
     }
     if (path === '/api/v1/admin/spell-checking/test') return options.spellTestProblem ? options.spellTestProblem.clone() : json(options.spellTest ?? { ok: true })
+    if (path === '/api/v1/admin/settings/privileged-change-approval' && (init?.method ?? 'GET') === 'GET') {
+      return json({ ...fourEyes, version: fourEyesVersion }, { ETag: `"${fourEyesVersion}"` })
+    }
+    if (path === '/api/v1/admin/settings/privileged-change-approval' && init?.method === 'PUT') {
+      if (options.fourEyesPutProblem) return options.fourEyesPutProblem.clone()
+      const body = JSON.parse(String(init.body)) as { enabled: boolean; timeoutDays: number }
+      const cancelledCount = fourEyes.enabled && !body.enabled ? (fourEyes.pendingCount ?? 0) : 0
+      fourEyes = { enabled: body.enabled, timeoutDays: body.timeoutDays, pendingCount: cancelledCount > 0 ? 0 : fourEyes.pendingCount }
+      fourEyesVersion += 1
+      return json({ ...fourEyes, version: fourEyesVersion, cancelledCount }, { ETag: `"${fourEyesVersion}"` })
+    }
     return problem(404, 'not-found')
   }
-  return { fetch: handler as typeof fetch, recorded, stored: () => stored, spellStored: () => spellStored }
+  return {
+    fetch: handler as typeof fetch,
+    recorded,
+    stored: () => stored,
+    spellStored: () => spellStored,
+    fourEyesStored: () => ({ enabled: fourEyes.enabled, timeoutDays: fourEyes.timeoutDays }),
+  }
 }
 
