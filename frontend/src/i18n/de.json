@@ -3086,10 +3086,80 @@
         "columns": {
           "entity": "Entität",
           "type": "Entitätstyp",
-          "products": "Produkte"
+          "products": "Produkte",
+          "status": "Befunde",
+          "categories": "TRM-Kategorien"
         },
         "empty": "Keine Entität nutzt ein verbotenes oder veraltetes Produkt.",
-        "noMatch": "Keine Entität passt zu den Filtern."
+        "noMatch": "Keine Entität passt zu den Filtern.",
+        "trmDeviationFigure": "Entitäten mit TRM-Abweichung",
+        "classifiedWithoutProductFigure": "Klassifizierte Entitäten ohne Produkt",
+        "trmDeviation": "TRM-Abweichung",
+        "classifiedWithoutProduct": "Klassifiziert ohne Produkt",
+        "filterStatus": "Status der Abweichung",
+        "categoriesMore": "+{count} weitere"
+      },
+      "diversity": {
+        "title": "Technologievielfalt",
+        "intro": "SBBs im Einsatz je TRM-Kategorie, Unterkategorien eingeschlossen. Eine Blattkategorie mit mehr als einem SBB im Einsatz ist ein Standardisierungspotenzial.",
+        "failed": "Die Technologievielfalt konnte nicht geladen werden.",
+        "loading": "Technologievielfalt wird geladen …",
+        "categories": "TRM-Kategorien",
+        "potential": "Standardisierungspotenzial",
+        "missingStandards": "Ohne bevorzugten Standard",
+        "view": "Ansicht",
+        "views": {
+          "all": "Alle Kategorien",
+          "potential": "Standardisierungspotenzial",
+          "missing-standards": "Ohne bevorzugten Standard"
+        },
+        "missingFilter": "Fehlende Standards",
+        "missingFilters": {
+          "in-use": "Im Einsatz",
+          "all": "Alle"
+        },
+        "filterName": "Kategoriename",
+        "columns": {
+          "category": "Kategorie",
+          "sbbs": "SBBs im Einsatz",
+          "preferred": "Bevorzugter Standard",
+          "entities": "Klassifizierte Entitäten",
+          "hints": "Hinweise",
+          "actions": "Aktionen"
+        },
+        "noStandard": "Kein Standard",
+        "none": "Keine",
+        "show": "SBBs anzeigen",
+        "showFor": "SBBs von {name} anzeigen",
+        "empty": "Noch keine TRM-Kategorien. Lege sie zuerst auf der TRM-Seite an.",
+        "noMatch": "Keine Kategorie passt zu den Filtern.",
+        "truncated": "Die Liste zeigt die ersten 5000 Kategorien. Schränke sie mit den Filtern ein.",
+        "detail": {
+          "title": "SBBs in {name}",
+          "description": "Die SBBs im Einsatz in dieser Kategorie und ihren Unterkategorien, mit den Entitäten, die sie nutzen.",
+          "failed": "Das Detail konnte nicht geladen werden.",
+          "sbbs": "SBBs im Einsatz",
+          "withoutProduct": "Klassifizierte Entitäten ohne Produkt",
+          "roles": {
+            "preferred": "Bevorzugter Standard",
+            "accepted": "Akzeptierte Alternative",
+            "deprecated": "Veraltete Option",
+            "not-listed": "Nicht aufgeführt"
+          },
+          "entities": "{count} Entitäten",
+          "more": "+{count} weitere"
+        }
+      },
+      "export": {
+        "menu": "Exportieren",
+        "menuLabel": "Konformitätsanalyse exportieren",
+        "pdf": "PDF-Bericht",
+        "csvCoverage": "CSV: ABB-Abdeckung",
+        "csvDrift": "CSV: Abweichung von Standards",
+        "csvDiversity": "CSV: Technologievielfalt",
+        "failed": "Der Export ist fehlgeschlagen.",
+        "throttled": "Zu viele Exporte. Bitte versuche es in einer Minute erneut.",
+        "done": "{name} wurde heruntergeladen."
       }
     }
   }

@@ -114,6 +114,7 @@ public final class RepositoryInstance implements AutoCloseable {
 		List<String> raised = new ArrayList<>(List.of(arguments));
 		raised.add("--oea.web.rate-limit.requests-per-minute=100000");
 		raised.add("--oea.web.rate-limit.entity-batch-per-minute=100000");
+		raised.add("--oea.web.rate-limit.analysis-export-per-minute=100000");
 		return raised.toArray(String[]::new);
 	}
 
@@ -179,6 +180,18 @@ public final class RepositoryInstance implements AutoCloseable {
 					: HttpRequest.BodyPublishers.noBody());
 		headers.forEach(request::header);
 		return this.instance.send(request);
+	}
+
+	/** A GET whose body is read as bytes, for files such as a PDF. */
+	public java.net.http.HttpResponse<byte[]> getBytes(String path, Session session, Map<String, String> headers)
+			throws Exception {
+		HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(this.instance.url() + path))
+			.header("Cookie", "__Host-OEA_SESSION=" + session.token())
+			.header("X-XSRF-TOKEN", session.csrfToken())
+			.GET();
+		headers.forEach(request::header);
+		return java.net.http.HttpClient.newHttpClient()
+			.send(request.build(), java.net.http.HttpResponse.BodyHandlers.ofByteArray());
 	}
 
 	@Override

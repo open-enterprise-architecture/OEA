@@ -40,12 +40,24 @@ Every logged-in person and system admin account may send a limited number of req
 |---|---|---|
 | `oea.web.rate-limit.requests-per-minute` (`OEA_WEB_RATELIMIT_REQUESTSPERMINUTE`) | `600` | every request of a logged-in principal |
 | `oea.web.rate-limit.entity-batch-per-minute` (`OEA_WEB_RATELIMIT_ENTITYBATCHPERMINUTE`) | `10` | `POST /entities/batch`, in addition to the request limit |
+| `oea.web.rate-limit.analysis-export-per-minute` (`OEA_WEB_RATELIMIT_ANALYSISEXPORTPERMINUTE`) | `10` | `GET /continuum/analysis/export`, in addition to the request limit |
 
-Both values must be at least `1`; otherwise the backend does not start. The first rejection of a principal within a minute is recorded in the audit trail as `auth.throttled` with the scope `principal`.
+All three values must be at least `1`; otherwise the backend does not start and the message names the three settings. The first rejection of a principal within a minute is recorded in the audit trail as `auth.throttled` with the scope `principal`; for a limit of a single endpoint, the details name it in `limit` (`entity-batch` or `analysis-export`).
 
 The counters are kept in the memory of the backend. If you run several backend instances behind a load balancer, each instance counts on its own, so a principal can send up to the limit times the number of instances. After a restart, the counting starts again.
 
 Logins and the setup page are throttled separately per login name and source address (100 failed attempts within 10 minutes). A rate-limiting reverse proxy in front of OEA is a useful additional layer when the instance is reachable from the internet; it does not replace these limits.
+
+## Font of the PDF export {#export-font}
+
+The PDF report of the [conformance analysis](../usage/continuum#conformance-analysis) embeds a font, so that the report looks the same everywhere and contains the characters of English, German, French and Italian. By default OEA uses the Ubuntu font family (regular and bold, version 0.83, licensed under the Ubuntu Font Licence 1.0, which allows bundling and embedding), which the backend jar contains. You can use another TrueType font, for example your corporate font:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `oea.export.font.regular` (`OEA_EXPORT_FONT_REGULAR`) | the bundled Ubuntu regular | path of a TrueType font file (`.ttf`) on the server, for the text |
+| `oea.export.font.bold` (`OEA_EXPORT_FONT_BOLD`) | the bundled Ubuntu bold, or the regular font when only `regular` is set | path of a TrueType font file, for headings and table headers |
+
+A path that does not exist, is not readable or is no font makes the backend **not start**; the message names the setting and the path. Make sure that your licence for the font allows embedding it in documents. A character the font does not contain is printed as `?` in the PDF; the CSV is not affected.
 
 ## Key-encryption key
 

@@ -19,7 +19,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 /**
  * Per-principal rate limits (REQ-186 AC1; design D3 of s3-throttling-and-denials): every
  * request of an authenticated principal counts against the request limit, an entity batch
- * additionally against the batch limit. A request above a limit is answered with 429 and
+ * additionally against the batch limit and an export of the conformance analysis against the export limit. A request above a limit is answered with 429 and
  * {@code Retry-After} before its body is read; the first rejection of a window is audited as
  * {@code auth.throttled}. Unauthenticated requests are left to the security chain and the
  * login and setup throttling.
@@ -32,6 +32,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
 	/** Limit name of entity batches. */
 	static final String ENTITY_BATCH = "entity-batch";
 
+	/** Limit name of the exports of the conformance analysis (change us-120-technology-diversity). */
+	static final String ANALYSIS_EXPORT = "analysis-export";
+
+	/** The path of the conformance export, below the API prefix. */
+	static final String ANALYSIS_EXPORT_PATH = "/api/v1/continuum/analysis/export";
+
 	private final RateLimiter limiter;
 
 	private final AuditWriter audit;
@@ -40,11 +46,15 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
 	private final int batchesPerMinute;
 
-	public RateLimitFilter(RateLimiter limiter, AuditWriter audit, int requestsPerMinute, int batchesPerMinute) {
+	private final int exportsPerMinute;
+
+	public RateLimitFilter(RateLimiter limiter, AuditWriter audit, int requestsPerMinute, int batchesPerMinute,
+			int exportsPerMinute) {
 		this.limiter = limiter;
 		this.audit = audit;
 		this.requestsPerMinute = requestsPerMinute;
 		this.batchesPerMinute = batchesPerMinute;
+		this.exportsPerMinute = exportsPerMinute;
 	}
 
 	@Override
@@ -68,6 +78,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
 			decision = this.limiter.acquire(key, ENTITY_BATCH, this.batchesPerMinute);
 			limit = this.batchesPerMinute;
 			limitName = ENTITY_BATCH;
+		}
+		else if (decision.allowed() && "GET".equals(request.getMethod())
+				&& ANALYSIS_EXPORT_PATH.equals(RequestPaths.normalized(request))) {
+			decision = this.limiter.acquire(key, ANALYSIS_EXPORT, this.exportsPerMinute);
+			limit = this.exportsPerMinute;
+			limitName = ANALYSIS_EXPORT;
 		}
 		if (decision.allowed()) {
 			chain.doFilter(request, response);

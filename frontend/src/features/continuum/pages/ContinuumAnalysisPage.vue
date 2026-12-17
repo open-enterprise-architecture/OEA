@@ -8,11 +8,13 @@ import { session } from '../../../shared/state/session'
 import AnalysisScopeSelect from '../components/AnalysisScopeSelect.vue'
 import ContinuumTabs from '../components/ContinuumTabs.vue'
 import CoverageSection from '../components/CoverageSection.vue'
+import DiversitySection from '../components/DiversitySection.vue'
 import DriftSection from '../components/DriftSection.vue'
+import ExportMenu from '../components/ExportMenu.vue'
 
 // The conformance analysis of the Enterprise Continuum (SCR-036, UC-20, US-118, US-119; design D9 of us-118-abb-coverage): the scope
 // (whole repository, a plateau that is not realized, an active solution, kept in the URL), the section "ABB coverage" with its
-// detail and the section "Standards drift". Everyone with entity:read may use it; it is not part of the web portal.
+// detail and the sections "Standards drift" and "Technology diversity" (us-120-technology-diversity) and the export. Everyone with entity:read may use it; it is not part of the web portal.
 const props = defineProps<{ fetchFn?: typeof fetch }>()
 const { t } = useI18n()
 const route = useRoute()
@@ -74,9 +76,12 @@ onMounted(async () => {
 
 <template>
   <main class="mx-auto flex max-w-[90rem] flex-col gap-4 p-4 sm:p-8" data-testid="continuum-analysis">
-    <div class="flex flex-col gap-1">
-      <h1 class="text-2xl font-semibold text-highlighted">{{ t('continuum.title') }}</h1>
-      <p class="text-sm text-muted">{{ t('continuum.analysis.intro') }}</p>
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div class="flex flex-col gap-1">
+        <h1 class="text-2xl font-semibold text-highlighted">{{ t('continuum.title') }}</h1>
+        <p class="text-sm text-toned">{{ t('continuum.analysis.intro') }}</p>
+      </div>
+      <ExportMenu :scope="scope" :fetch-fn="fetchFn" />
     </div>
     <ContinuumTabs />
 
@@ -86,5 +91,6 @@ onMounted(async () => {
 
     <CoverageSection :scope="scope" :can-configure="canConfigure" :fetch-fn="fetchFn" @unavailable="fallBack" />
     <DriftSection :scope="scope" :fetch-fn="fetchFn" @unavailable="fallBack" />
+    <DiversitySection :scope="scope" :fetch-fn="fetchFn" @unavailable="fallBack" />
   </main>
 </template>

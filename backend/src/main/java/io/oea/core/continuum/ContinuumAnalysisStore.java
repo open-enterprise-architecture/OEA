@@ -349,6 +349,397 @@ public class ContinuumAnalysisStore {
 		return covered;
 	}
 
+	// ---------------------------------------------------------------------------------------------------------
+	// Technology diversity and the TRM kinds of the drift (change us-120-technology-diversity, D1 to D3)
+
+	/**
+	 * The metatypes (with their subtypes) a diversity statement reads, each an empty collection while its part is
+	 * unset: the categories, the classified-in and instance-of connections, the preferred-standard connections and
+	 * the metatypes of entities that are never counted as classified (the categories and the building blocks).
+	 */
+	public record DiversityTypes(Collection<UUID> categories, Collection<UUID> classifiedIn,
+			Collection<UUID> instanceOf, Collection<UUID> preferred, Collection<UUID> excluded) {
+	}
+
+	/** A TRM category with the counts of its subtree. */
+	public record CategoryRow(int id, String name, Integer parentId, int level, boolean leaf, int sbbCount,
+			int entityCount, Integer preferredId, String preferredName) {
+	}
+
+	/** The categories (the part of {@link #DIVERSITY_SQL} shared by the list and the detail). */
+	private static final String CATEGORY_TREE = """
+			WITH RECURSIVE cat(id, name, parent, level, path) AS (
+			    SELECT e.id, e.name, NULL::integer, 1, ARRAY[ROW(lower(e.name), e.name, e.id)]
+			    FROM entities e
+			    WHERE e.deleted_at IS NULL AND e.metatype_id = ANY(:categories) AND e.id <> ALL(:retired)
+			      AND (e.parent_entity_id IS NULL OR NOT EXISTS (
+			          SELECT 1 FROM entities p
+			          WHERE p.id = e.parent_entity_id AND p.deleted_at IS NULL AND p.metatype_id = ANY(:categories)
+			            AND p.id <> ALL(:retired)))
+			    UNION ALL
+			    SELECT e.id, e.name, cat.id, cat.level + 1, cat.path || ROW(lower(e.name), e.name, e.id)
+			    FROM entities e JOIN cat ON e.parent_entity_id = cat.id
+			    WHERE e.deleted_at IS NULL AND e.metatype_id = ANY(:categories) AND e.id <> ALL(:retired)
+			      AND cat.level < 20),
+			pairs(anc, des) AS (
+			    SELECT id, id FROM cat
+			    UNION ALL
+			    SELECT p.anc, c.id FROM pairs p JOIN cat c ON c.parent = p.des),
+			cls AS (
+			    SELECT DISTINCT c.source_entity_id AS ent, c.target_entity_id AS cat
+			    FROM entity_connections c
+			    JOIN entities ce ON ce.id = c.entity_id AND ce.deleted_at IS NULL AND ce.metatype_id = ANY(:classifiedIn)
+			         AND ce.id <> ALL(:retired)
+			    JOIN entities s ON s.id = c.source_entity_id AND s.deleted_at IS NULL AND s.id <> ALL(:retired)
+			         AND s.metatype_id <> ALL(:excluded)
+			    WHERE c.target_entity_id IN (SELECT id FROM cat)),
+			used AS (
+			    SELECT DISTINCT c.source_entity_id AS ent, c.target_entity_id AS sbb
+			    FROM entity_connections c
+			    JOIN entities ce ON ce.id = c.entity_id AND ce.deleted_at IS NULL AND ce.metatype_id = ANY(:instanceOf)
+			         AND ce.id <> ALL(:retired)
+			    JOIN entities t ON t.id = c.target_entity_id AND t.deleted_at IS NULL AND t.id <> ALL(:retired)
+			    WHERE c.source_entity_id IN (SELECT ent FROM cls))""";
+
+	private static final String DIVERSITY_SQL = CATEGORY_TREE + """
+
+			SELECT cat.id, cat.name, cat.parent, cat.level,
+			       NOT EXISTS (SELECT 1 FROM cat k WHERE k.parent = cat.id),
+			       (SELECT count(DISTINCT u.sbb) FROM pairs p JOIN cls ON cls.cat = p.des JOIN used u ON u.ent = cls.ent
+			        WHERE p.anc = cat.id),
+			       (SELECT count(DISTINCT cls.ent) FROM pairs p JOIN cls ON cls.cat = p.des WHERE p.anc = cat.id),
+			       ps.id, ps.name
+			FROM cat
+			LEFT JOIN LATERAL (
+			    SELECT t.id, t.name
+			    FROM entity_connections c
+			    JOIN entities ce ON ce.id = c.entity_id AND ce.deleted_at IS NULL AND ce.metatype_id = ANY(:preferred)
+			         AND ce.id <> ALL(:retired)
+			    JOIN entities t ON t.id = c.target_entity_id AND t.deleted_at IS NULL AND t.id <> ALL(:retired)
+			    WHERE c.source_entity_id = cat.id
+			    ORDER BY lower(t.name), t.id LIMIT 1) ps ON true
+			ORDER BY cat.path""";
+
+	/**
+	 * The active categories of the scope in tree order (depth first, siblings by name ignoring case, then ID) with
+	 * the numbers of the distinct SBBs in use and of the distinct classified entities in the category or one of its
+	 * subcategories, and the preferred standard of the category itself (design D1). One statement; a category whose
+	 * parent is no active category of the scope counts as a top-level one.
+	 */
+	public List<CategoryRow> diversity(DiversityTypes types, Collection<Integer> retired) {
+		if (types.categories().isEmpty()) {
+			return List.of();
+		}
+		Sql sql = sql(DIVERSITY_SQL, diversityParameters(types, retired));
+		return this.jdbc.query(sql.text(), (rs, n) -> {
+			int parent = rs.getInt(3);
+			Integer parentId = rs.wasNull() ? null : parent;
+			int preferred = rs.getInt(8);
+			Integer preferredId = rs.wasNull() ? null : preferred;
+			return new CategoryRow(rs.getInt(1), rs.getString(2), parentId, rs.getInt(4), rs.getBoolean(5),
+					rs.getInt(6), rs.getInt(7), preferredId, rs.getString(9));
+		}, sql.args());
+	}
+
+	/** The name of an active category of the scope, or empty. */
+	public java.util.Optional<String> category(int id, Collection<UUID> categories, Collection<Integer> retired) {
+		if (categories.isEmpty()) {
+			return java.util.Optional.empty();
+		}
+		return this.jdbc.queryForList("""
+				SELECT name FROM entities
+				WHERE id = ? AND deleted_at IS NULL AND metatype_id = ANY(?) AND id <> ALL(?)""", String.class, id,
+				(Object) categories.toArray(UUID[]::new), (Object) retired.toArray(Integer[]::new))
+			.stream()
+			.findFirst();
+	}
+
+	/** An entity of the detail with the categories of the subtree it is classified in. */
+	public record DiversityEntity(int id, String name, UUID metatypeId, String metatypeName, String abbreviation,
+			List<Ref> categories, int categoryCount) {
+	}
+
+	/** An SBB in use in a category with its status as stored, its role in the category and its entities. */
+	public record DiversitySbb(int id, String name, String status, String role, int entityCount,
+			List<DiversityEntity> entities) {
+	}
+
+	/**
+	 * The SBBs in use in the subtree of the category: the first {@code sbbLimit} by number of entities descending,
+	 * then name, with the first {@code entityLimit} entities of each (by name, then ID) and the number of all SBBs in
+	 * {@code Listed.count()}. {@code roles} maps the connection metatypes to their role (preferred, accepted,
+	 * deprecated). One statement.
+	 */
+	public Listed<DiversitySbb> diversitySbbs(int categoryId, DiversityTypes types, Map<UUID, String> roles,
+			UUID statusProperty, Collection<Integer> retired, int sbbLimit, int entityLimit, int categoryLimit) {
+		Map<String, Object> parameters = diversityParameters(types, retired);
+		parameters.put("category", categoryId);
+		parameters.put("status", statusProperty);
+		parameters.put("sbbLimit", sbbLimit);
+		parameters.put("entityLimit", entityLimit);
+		parameters.put("preferredRole", rolesOf(roles, "preferred").toArray(UUID[]::new));
+		parameters.put("acceptedRole", rolesOf(roles, "accepted").toArray(UUID[]::new));
+		parameters.put("deprecatedRole", rolesOf(roles, "deprecated").toArray(UUID[]::new));
+		Sql sql = sql("""
+				WITH RECURSIVE sub(id) AS (
+				    SELECT e.id FROM entities e
+				    WHERE e.id = :category AND e.deleted_at IS NULL AND e.metatype_id = ANY(:categories)
+				      AND e.id <> ALL(:retired)
+				    UNION ALL
+				    SELECT e.id FROM entities e JOIN sub ON e.parent_entity_id = sub.id
+				    WHERE e.deleted_at IS NULL AND e.metatype_id = ANY(:categories) AND e.id <> ALL(:retired)),
+				cls AS (
+				    SELECT DISTINCT c.source_entity_id AS ent, c.target_entity_id AS cat
+				    FROM entity_connections c
+				    JOIN entities ce ON ce.id = c.entity_id AND ce.deleted_at IS NULL
+				         AND ce.metatype_id = ANY(:classifiedIn) AND ce.id <> ALL(:retired)
+				    JOIN entities s ON s.id = c.source_entity_id AND s.deleted_at IS NULL AND s.id <> ALL(:retired)
+				         AND s.metatype_id <> ALL(:excluded)
+				    WHERE c.target_entity_id IN (SELECT id FROM sub)),
+				used AS (
+				    SELECT DISTINCT c.source_entity_id AS ent, c.target_entity_id AS sbb
+				    FROM entity_connections c
+				    JOIN entities ce ON ce.id = c.entity_id AND ce.deleted_at IS NULL
+				         AND ce.metatype_id = ANY(:instanceOf) AND ce.id <> ALL(:retired)
+				    JOIN entities t ON t.id = c.target_entity_id AND t.deleted_at IS NULL AND t.id <> ALL(:retired)
+				    WHERE c.source_entity_id IN (SELECT ent FROM cls)),
+				counted AS (
+				    SELECT u.sbb, count(DISTINCT u.ent) AS n FROM used u GROUP BY u.sbb),
+				ranked AS (
+				    SELECT k.sbb, k.n, t.name,
+				           row_number() OVER (ORDER BY k.n DESC, lower(t.name), t.id) AS rn, count(*) OVER () AS total
+				    FROM counted k JOIN entities t ON t.id = k.sbb),
+				top AS (SELECT * FROM ranked WHERE rn <= :sbbLimit),
+				ents AS (
+				    SELECT u.sbb, u.ent, row_number() OVER (PARTITION BY u.sbb ORDER BY lower(e.name), e.id) AS rn
+				    FROM used u JOIN top ON top.sbb = u.sbb JOIN entities e ON e.id = u.ent)
+				SELECT top.sbb, top.name, v.value_enum, top.n, top.total,
+				       (SELECT CASE WHEN ce.metatype_id = ANY(:preferredRole) THEN 'preferred'
+				                    WHEN ce.metatype_id = ANY(:acceptedRole) THEN 'accepted'
+				                    WHEN ce.metatype_id = ANY(:deprecatedRole) THEN 'deprecated' END
+				        FROM entity_connections c
+				        JOIN entities ce ON ce.id = c.entity_id AND ce.deleted_at IS NULL AND ce.id <> ALL(:retired)
+				             AND (ce.metatype_id = ANY(:preferredRole) OR ce.metatype_id = ANY(:acceptedRole)
+				                  OR ce.metatype_id = ANY(:deprecatedRole))
+				        WHERE c.source_entity_id = :category AND c.target_entity_id = top.sbb
+				        ORDER BY CASE WHEN ce.metatype_id = ANY(:preferredRole) THEN 0
+				                      WHEN ce.metatype_id = ANY(:acceptedRole) THEN 1 ELSE 2 END LIMIT 1),
+				       e.id, e.name, e.metatype_id, m.name, m.abbreviation,
+				       (SELECT array_agg(k.id ORDER BY lower(k.name), k.id) FROM cls JOIN entities k ON k.id = cls.cat
+				        WHERE cls.ent = e.id),
+				       (SELECT array_agg(k.name ORDER BY lower(k.name), k.id) FROM cls JOIN entities k ON k.id = cls.cat
+				        WHERE cls.ent = e.id)
+				FROM top
+				LEFT JOIN entity_property_values v ON v.entity_id = top.sbb AND v.property_def_id = :status
+				LEFT JOIN ents ON ents.sbb = top.sbb AND ents.rn <= :entityLimit
+				LEFT JOIN entities e ON e.id = ents.ent
+				LEFT JOIN metatypes m ON m.id = e.metatype_id
+				ORDER BY top.rn, ents.rn""", parameters);
+		Map<Integer, Object[]> sbbs = new LinkedHashMap<>();
+		Map<Integer, List<DiversityEntity>> entities = new LinkedHashMap<>();
+		int[] total = { 0 };
+		this.jdbc.query(sql.text(), (rs) -> {
+			int sbb = rs.getInt(1);
+			total[0] = rs.getInt(5);
+			sbbs.putIfAbsent(sbb, new Object[] { rs.getString(2), rs.getString(3), rs.getInt(4), rs.getString(6) });
+			List<DiversityEntity> list = entities.computeIfAbsent(sbb, (key) -> new ArrayList<>());
+			int entity = rs.getInt(7);
+			if (!rs.wasNull()) {
+				list.add(diversityEntity(rs, entity, 8, categoryLimit));
+			}
+		}, sql.args());
+		List<DiversitySbb> items = new ArrayList<>();
+		sbbs.forEach((id, row) -> items.add(new DiversitySbb(id, (String) row[0], (String) row[1],
+				(row[3] != null) ? (String) row[3] : "not-listed", (Integer) row[2], List.copyOf(entities.get(id)))));
+		return new Listed<>(items, total[0]);
+	}
+
+	/**
+	 * The classified entities of the subtree without product (design D2, D3): by name, then ID, at most {@code limit}
+	 * with their number, each with the categories of the subtree it is classified in.
+	 */
+	public Listed<DiversityEntity> withoutProductIn(int categoryId, DiversityTypes types, Collection<Integer> retired,
+			int limit, int categoryLimit) {
+		Map<String, Object> parameters = diversityParameters(types, retired);
+		parameters.put("category", categoryId);
+		parameters.put("limit", limit);
+		Sql sql = sql("""
+				WITH RECURSIVE sub(id) AS (
+				    SELECT e.id FROM entities e
+				    WHERE e.id = :category AND e.deleted_at IS NULL AND e.metatype_id = ANY(:categories)
+				      AND e.id <> ALL(:retired)
+				    UNION ALL
+				    SELECT e.id FROM entities e JOIN sub ON e.parent_entity_id = sub.id
+				    WHERE e.deleted_at IS NULL AND e.metatype_id = ANY(:categories) AND e.id <> ALL(:retired)),
+				cls AS (
+				    SELECT DISTINCT c.source_entity_id AS ent, c.target_entity_id AS cat
+				    FROM entity_connections c
+				    JOIN entities ce ON ce.id = c.entity_id AND ce.deleted_at IS NULL
+				         AND ce.metatype_id = ANY(:classifiedIn) AND ce.id <> ALL(:retired)
+				    JOIN entities s ON s.id = c.source_entity_id AND s.deleted_at IS NULL AND s.id <> ALL(:retired)
+				         AND s.metatype_id <> ALL(:excluded)
+				    WHERE c.target_entity_id IN (SELECT id FROM sub))
+				SELECT e.id, e.name, e.metatype_id, m.name, m.abbreviation,
+				       (SELECT array_agg(k.id ORDER BY lower(k.name), k.id) FROM cls JOIN entities k ON k.id = cls.cat
+				        WHERE cls.ent = e.id),
+				       (SELECT array_agg(k.name ORDER BY lower(k.name), k.id) FROM cls JOIN entities k ON k.id = cls.cat
+				        WHERE cls.ent = e.id),
+				       count(*) OVER ()
+				FROM (SELECT DISTINCT ent FROM cls) d
+				JOIN entities e ON e.id = d.ent
+				JOIN metatypes m ON m.id = e.metatype_id
+				WHERE NOT EXISTS (
+				    SELECT 1 FROM entity_connections c
+				    JOIN entities ce ON ce.id = c.entity_id AND ce.deleted_at IS NULL
+				         AND ce.metatype_id = ANY(:instanceOf) AND ce.id <> ALL(:retired)
+				    JOIN entities t ON t.id = c.target_entity_id AND t.deleted_at IS NULL AND t.id <> ALL(:retired)
+				    WHERE c.source_entity_id = e.id)
+				ORDER BY lower(e.name), e.id LIMIT :limit""", parameters);
+		List<DiversityEntity> items = new ArrayList<>();
+		int[] total = { 0 };
+		this.jdbc.query(sql.text(), (rs) -> {
+			total[0] = rs.getInt(8);
+			items.add(diversityEntity(rs, rs.getInt(1), 2, categoryLimit));
+		}, sql.args());
+		return new Listed<>(items, total[0]);
+	}
+
+	/** An entity read from the columns name, metatype ID, metatype name, abbreviation, category IDs and names. */
+	private static DiversityEntity diversityEntity(java.sql.ResultSet rs, int id, int column, int categoryLimit)
+			throws java.sql.SQLException {
+		Integer[] ids = (Integer[]) rs.getArray(column + 4).getArray();
+		String[] names = (String[]) rs.getArray(column + 5).getArray();
+		List<Ref> categories = new ArrayList<>();
+		for (int i = 0; i < Math.min(ids.length, categoryLimit); i++) {
+			categories.add(new Ref(ids[i], names[i]));
+		}
+		return new DiversityEntity(id, rs.getString(column), rs.getObject(column + 1, UUID.class),
+				rs.getString(column + 2), rs.getString(column + 3), List.copyOf(categories), ids.length);
+	}
+
+	private static Collection<UUID> rolesOf(Map<UUID, String> roles, String role) {
+		return roles.entrySet().stream().filter((entry) -> entry.getValue().equals(role)).map(Map.Entry::getKey).toList();
+	}
+
+	private static Map<String, Object> diversityParameters(DiversityTypes types, Collection<Integer> retired) {
+		Map<String, Object> parameters = new java.util.HashMap<>();
+		parameters.put("categories", types.categories().toArray(UUID[]::new));
+		parameters.put("classifiedIn", types.classifiedIn().toArray(UUID[]::new));
+		parameters.put("instanceOf", types.instanceOf().toArray(UUID[]::new));
+		parameters.put("preferred", types.preferred().toArray(UUID[]::new));
+		parameters.put("excluded", types.excluded().toArray(UUID[]::new));
+		parameters.put("retired", retired.toArray(Integer[]::new));
+		return parameters;
+	}
+
+	/** A statement with its positional arguments, built from named parameters. */
+	private record Sql(String text, Object[] args) {
+	}
+
+	private static final java.util.regex.Pattern NAMED = java.util.regex.Pattern.compile("(?<!:):([a-zA-Z]+)");
+
+	/** Replaces {@code :name} by {@code ?} and lists the arguments in the order of their use. */
+	private static Sql sql(String template, Map<String, Object> parameters) {
+		java.util.regex.Matcher matcher = NAMED.matcher(template);
+		StringBuilder text = new StringBuilder();
+		List<Object> args = new ArrayList<>();
+		while (matcher.find()) {
+			String name = matcher.group(1);
+			if (!parameters.containsKey(name)) {
+				throw new IllegalStateException("no value for :" + name);
+			}
+			args.add(parameters.get(name));
+			matcher.appendReplacement(text, "?");
+		}
+		matcher.appendTail(text);
+		return new Sql(text.toString(), args.toArray());
+	}
+
+	/** An entity that deviates from the TRM standard, or is classified without product, in a category. */
+	public record TrmUse(int sourceId, String sourceName, UUID sourceMetatypeId, String sourceMetatypeName,
+			String sourceAbbreviation, int categoryId, String categoryName) {
+	}
+
+	/**
+	 * The TRM deviations of the scope (design D3): the conditions of {@code ContinuumStore.trmDeviations}, over all
+	 * active entities, with the entities and connections of {@code retired} left out; by entity name (ignoring case),
+	 * ID, then category name, ID. One query. Empty while a type collection is empty.
+	 */
+	public List<TrmUse> trmDeviations(Collection<UUID> classifiedInTypes, Collection<UUID> instanceOfTypes,
+			Collection<UUID> standardTypes, Collection<Integer> retired) {
+		if (classifiedInTypes.isEmpty() || instanceOfTypes.isEmpty() || standardTypes.isEmpty()) {
+			return List.of();
+		}
+		Sql sql = sql("""
+				SELECT c.source_entity_id, src.name, src.metatype_id, sm.name, sm.abbreviation, cat.id, cat.name
+				FROM entity_connections c
+				JOIN entities ce ON ce.id = c.entity_id AND ce.deleted_at IS NULL AND ce.metatype_id = ANY(:classifiedIn)
+				     AND ce.id <> ALL(:retired)
+				JOIN entities src ON src.id = c.source_entity_id AND src.deleted_at IS NULL AND src.id <> ALL(:retired)
+				JOIN metatypes sm ON sm.id = src.metatype_id
+				JOIN entities cat ON cat.id = c.target_entity_id AND cat.deleted_at IS NULL AND cat.id <> ALL(:retired)
+				WHERE EXISTS (
+				      SELECT 1 FROM entity_connections a
+				      JOIN entities ae ON ae.id = a.entity_id AND ae.deleted_at IS NULL AND ae.metatype_id = ANY(:standards)
+				           AND ae.id <> ALL(:retired)
+				      JOIN entities at ON at.id = a.target_entity_id AND at.deleted_at IS NULL AND at.id <> ALL(:retired)
+				      WHERE a.source_entity_id = cat.id)
+				  AND EXISTS (
+				      SELECT 1 FROM entity_connections i
+				      JOIN entities ie ON ie.id = i.entity_id AND ie.deleted_at IS NULL AND ie.metatype_id = ANY(:instanceOf)
+				           AND ie.id <> ALL(:retired)
+				      JOIN entities it ON it.id = i.target_entity_id AND it.deleted_at IS NULL AND it.id <> ALL(:retired)
+				      WHERE i.source_entity_id = src.id
+				        AND NOT EXISTS (
+				            SELECT 1 FROM entity_connections a
+				            JOIN entities ae ON ae.id = a.entity_id AND ae.deleted_at IS NULL
+				                 AND ae.metatype_id = ANY(:standards) AND ae.id <> ALL(:retired)
+				            WHERE a.source_entity_id = cat.id AND a.target_entity_id = it.id))
+				ORDER BY lower(src.name), src.id, lower(cat.name), cat.name, cat.id""",
+				Map.of("classifiedIn", classifiedInTypes.toArray(UUID[]::new), "instanceOf",
+						instanceOfTypes.toArray(UUID[]::new), "standards", standardTypes.toArray(UUID[]::new),
+						"retired", retired.toArray(Integer[]::new)));
+		return this.jdbc.query(sql.text(), (rs, n) -> trmUse(rs), sql.args());
+	}
+
+	/**
+	 * The entities classified in an active TRM category of the scope that are the source of no active instance-of
+	 * connection to an active entity (design D3), with the categories; the entities of the {@code excluded}
+	 * metatypes (the categories and the building blocks, which are no users of a product) are left out. One query.
+	 */
+	public List<TrmUse> classifiedWithoutProduct(Collection<UUID> categoryTypes, Collection<UUID> classifiedInTypes,
+			Collection<UUID> instanceOfTypes, Collection<UUID> excluded, Collection<Integer> retired) {
+		if (categoryTypes.isEmpty() || classifiedInTypes.isEmpty() || instanceOfTypes.isEmpty()) {
+			return List.of();
+		}
+		Sql sql = sql("""
+				SELECT c.source_entity_id, src.name, src.metatype_id, sm.name, sm.abbreviation, cat.id, cat.name
+				FROM entity_connections c
+				JOIN entities ce ON ce.id = c.entity_id AND ce.deleted_at IS NULL AND ce.metatype_id = ANY(:classifiedIn)
+				     AND ce.id <> ALL(:retired)
+				JOIN entities src ON src.id = c.source_entity_id AND src.deleted_at IS NULL AND src.id <> ALL(:retired)
+				     AND src.metatype_id <> ALL(:excluded)
+				JOIN metatypes sm ON sm.id = src.metatype_id
+				JOIN entities cat ON cat.id = c.target_entity_id AND cat.deleted_at IS NULL AND cat.id <> ALL(:retired)
+				     AND cat.metatype_id = ANY(:categories)
+				WHERE NOT EXISTS (
+				    SELECT 1 FROM entity_connections i
+				    JOIN entities ie ON ie.id = i.entity_id AND ie.deleted_at IS NULL AND ie.metatype_id = ANY(:instanceOf)
+				         AND ie.id <> ALL(:retired)
+				    JOIN entities it ON it.id = i.target_entity_id AND it.deleted_at IS NULL AND it.id <> ALL(:retired)
+				    WHERE i.source_entity_id = src.id)
+				ORDER BY lower(src.name), src.id, lower(cat.name), cat.name, cat.id""",
+				Map.of("classifiedIn", classifiedInTypes.toArray(UUID[]::new), "instanceOf",
+						instanceOfTypes.toArray(UUID[]::new), "categories", categoryTypes.toArray(UUID[]::new),
+						"excluded", excluded.toArray(UUID[]::new), "retired", retired.toArray(Integer[]::new)));
+		return this.jdbc.query(sql.text(), (rs, n) -> trmUse(rs), sql.args());
+	}
+
+	private static TrmUse trmUse(java.sql.ResultSet rs) throws java.sql.SQLException {
+		return new TrmUse(rs.getInt(1), rs.getString(2), rs.getObject(3, UUID.class), rs.getString(4), rs.getString(5),
+				rs.getInt(6), rs.getString(7));
+	}
+
 	private static Object array(Collection<Integer> ids) {
 		return "{" + String.join(",", ids.stream().map(String::valueOf).toList()) + "}";
 	}

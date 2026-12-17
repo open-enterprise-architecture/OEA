@@ -14,6 +14,7 @@ import io.oea.core.continuum.ContinuumAnalysisStore.Counts;
 import io.oea.core.continuum.ContinuumAnalysisStore.Listed;
 import io.oea.core.continuum.ContinuumAnalysisStore.Member;
 import io.oea.core.continuum.ContinuumAnalysisStore.Sbb;
+import io.oea.core.continuum.ContinuumAnalysisStore.TrmUse;
 import io.oea.core.continuum.ContinuumAnalysisStore.Use;
 import io.oea.core.metamodel.MetatypeStore;
 import io.oea.core.solution.PlateauContentStore;
@@ -69,7 +70,23 @@ public class ContinuumAnalysis {
 	static final List<String> SORTS = List.of("name", "gaps");
 
 	/** The values of the filter {@code status} of the drift. */
-	static final List<String> STATUSES = List.of("prohibited", "deprecated");
+	static final List<String> STATUSES = List.of("prohibited", "deprecated", "trm-deviation",
+			"classified-without-product");
+
+	/** The values of the filter {@code view} of the diversity. */
+	static final List<String> VIEWS = List.of("all", "potential", "missing-standards");
+
+	/** The values of the filter {@code missingStandards} of the diversity. */
+	static final List<String> MISSING_STANDARDS = List.of("in-use", "all");
+
+	/** At most this many categories in a diversity answer (the limit of the TRM tree). */
+	public static final int MAX_CATEGORIES = 5000;
+
+	/** At most this many SBBs in the diversity detail. */
+	public static final int DETAIL_SBBS = 50;
+
+	/** The smallest number of SBBs in use that gives a leaf category standardization potential. */
+	public static final int POTENTIAL_SBBS = 2;
 
 	private static final UUID NIL = new UUID(0L, 0L);
 
@@ -152,14 +169,52 @@ public class ContinuumAnalysis {
 	public record Product(int entityId, String name, String status) {
 	}
 
-	/** An entity that uses prohibited or deprecated products. */
+	/**
+	 * An entity of the drift: with prohibited or deprecated products, a TRM deviation or without product; the flags
+	 * name the kinds, {@code trmCategories} the deviating or classifying categories.
+	 */
 	public record DriftEntry(int entityId, String name, UUID metatypeId, String metatypeName,
-			String metatypeAbbreviation, List<Product> products, int productCount) {
+			String metatypeAbbreviation, List<Product> products, int productCount, List<Ref> trmCategories,
+			int trmCategoryCount, boolean prohibited, boolean deprecated, boolean trmDeviation,
+			boolean classifiedWithoutProduct) {
 	}
 
 	/** The standards drift: the counts over the whole scope and one page of entities. */
 	public record Drift(ScopeView scope, List<String> missingParts, int prohibitedEntityCount,
-			int deprecatedEntityCount, List<DriftEntry> items, String nextCursor) {
+			int deprecatedEntityCount, int trmDeviationEntityCount, int classifiedWithoutProductEntityCount,
+			List<DriftEntry> items, String nextCursor) {
+	}
+
+	/** The request of the technology diversity. */
+	public record DiversityQuery(UUID plateauId, UUID solutionId, String view, String missingStandards, String q) {
+	}
+
+	/** A TRM category with its diversity, the counts of its subtree. */
+	public record DiversityCategory(int entityId, String name, Integer parentEntityId, int level, boolean leaf,
+			int sbbCount, int classifiedEntityCount, Ref preferredStandard, boolean standardizationPotential,
+			boolean missingStandard) {
+	}
+
+	/** The technology diversity: the summary over all categories and the categories of the view. */
+	public record Diversity(ScopeView scope, List<String> missingParts, int categoryCount, int potentialCount,
+			int missingStandardInUseCount, int missingStandardCount, List<DiversityCategory> categories,
+			boolean truncated) {
+	}
+
+	/** A classified entity of the diversity detail with the categories of the subtree it is classified in. */
+	public record DiversityEntityView(int entityId, String name, UUID metatypeId, String metatypeName,
+			String metatypeAbbreviation, List<Ref> categories, int categoryCount) {
+	}
+
+	/** An SBB in use in a category with its role there and its entities. */
+	public record DiversitySbbView(int entityId, String name, String governanceStatus,
+			boolean governanceStatusRestricted, String role, List<DiversityEntityView> entities, int entityCount) {
+	}
+
+	/** The diversity detail of a category. */
+	public record DiversityDetail(Ref category, ScopeView scope, List<String> missingParts,
+			List<DiversitySbbView> sbbs, int sbbCount, List<DiversityEntityView> withoutProduct,
+			int withoutProductCount) {
 	}
 
 	/** A plateau to choose as scope. */
@@ -220,10 +275,7 @@ public class ContinuumAnalysis {
 					candidate.abb().metatypeName(), candidate.abb().abbreviation(), null, false, counts.conforming(),
 					counts.viaSbb(), List.of(), counts.implementing(), covered));
 		}
-		Double gapRate = approved.isEmpty() ? null
-				: BigDecimal.valueOf(uncovered).multiply(BigDecimal.valueOf(100))
-					.divide(BigDecimal.valueOf(approved.size()), 1, RoundingMode.HALF_UP)
-					.doubleValue();
+		Double gapRate = gapRate(uncovered, approved.size());
 		String needle = q.toLowerCase(Locale.ROOT);
 		Comparator<Row> order = gaps ? GAPS_ORDER : NAME_ORDER;
 		List<Row> filtered = approved.stream()
@@ -240,6 +292,53 @@ public class ContinuumAnalysis {
 		}
 		boolean more = filtered.size() - start > pageSize;
 		List<Row> page = filtered.subList(start, Math.min(filtered.size(), start + pageSize));
+		List<Row> items = detailed(page, evaluated, parts, bases, scope);
+		String next = null;
+		if (more) {
+			next = this.cursors.encode(fingerprint, 0, key(page.get(page.size() - 1), gaps));
+		}
+		return new Coverage(view(scope), missing, evaluated.abbs().size(), approved.size(), uncovered, gapRate,
+				items, next);
+	}
+
+	/** The whole coverage of the scope, unfiltered, at most {@code limit} approved ABBs by name, for the export. */
+	@Transactional(readOnly = true)
+	public Coverage coverageAll(OeaPrincipal principal, UUID plateauId, UUID solutionId, int limit) {
+		AnalysisScopes.Scope scope = this.scopes.resolve(plateauId, solutionId);
+		ContinuumModels.Parts parts = this.models.get().parts();
+		List<String> missing = missing(parts, Part.ABB, Part.IMPLEMENTS, Part.INSTANCE_OF, Part.CONFORMS_TO,
+				Part.ARCHITECTURE_GOVERNANCE_STATUS, Part.APPROVED_STATUS);
+		if (parts.abb() == null) {
+			return new Coverage(view(scope), missing, 0, 0, 0, null, List.of(), null);
+		}
+		Map<UUID, UUID> bases = this.metatypes.bases();
+		Evaluated evaluated = evaluate(principal, scope, parts, bases);
+		List<Row> approved = new ArrayList<>();
+		int uncovered = 0;
+		for (Candidate candidate : evaluated.approved()) {
+			Counts counts = evaluated.counts().getOrDefault(candidate.abb().id(), Counts.NONE);
+			boolean covered = counts.conforming() + counts.viaSbb() > 0;
+			uncovered += covered ? 0 : 1;
+			approved.add(new Row(new Ref(candidate.abb().id(), candidate.abb().name()), candidate.abb().metatypeId(),
+					candidate.abb().metatypeName(), candidate.abb().abbreviation(), null, false, counts.conforming(),
+					counts.viaSbb(), List.of(), counts.implementing(), covered));
+		}
+		Double gapRate = gapRate(uncovered, approved.size());
+		List<Row> page = approved.stream().sorted(NAME_ORDER).limit(limit).toList();
+		return new Coverage(view(scope), missing, evaluated.abbs().size(), approved.size(), uncovered, gapRate,
+				detailed(page, evaluated, parts, bases, scope), null);
+	}
+
+	private static Double gapRate(int uncovered, int approved) {
+		return (approved == 0) ? null
+				: BigDecimal.valueOf(uncovered).multiply(BigDecimal.valueOf(100))
+					.divide(BigDecimal.valueOf(approved), 1, RoundingMode.HALF_UP)
+					.doubleValue();
+	}
+
+	/** The rows of a page with their implementing SBBs and the level the reader may read. */
+	private List<Row> detailed(List<Row> page, Evaluated evaluated, ContinuumModels.Parts parts, Map<UUID, UUID> bases,
+			AnalysisScopes.Scope scope) {
 		Map<Integer, List<ContinuumAnalysisStore.Ref>> sbbs = this.store.implementing(
 				page.stream().map((row) -> row.abb().entityId()).toList(),
 				ContinuumNotices.family(parts.implementsType(), bases), scope.retired(), LISTED_SBBS);
@@ -258,12 +357,7 @@ public class ContinuumAnalysis {
 						.toList(),
 					row.implementingSbbCount(), row.covered()));
 		}
-		String next = null;
-		if (more) {
-			next = this.cursors.encode(fingerprint, 0, key(page.get(page.size() - 1), gaps));
-		}
-		return new Coverage(view(scope), missing, evaluated.abbs().size(), approved.size(), uncovered, gapRate,
-				List.copyOf(items), next);
+		return List.copyOf(items);
 	}
 
 	/**
@@ -339,7 +433,8 @@ public class ContinuumAnalysis {
 	}
 
 	/**
-	 * The entities that use prohibited or deprecated products (design D4).
+	 * The entities of the standards drift (design D4 of us-118-abb-coverage, D3 of us-120-technology-diversity):
+	 * prohibited or deprecated products, a TRM deviation, classified without product.
 	 *
 	 * @throws ContinuumException for a value outside the parameters or a cursor of another query (400), for a
 	 *     scope that cannot be analysed (422)
@@ -349,103 +444,298 @@ public class ContinuumAnalysis {
 		String q = (query.q() != null) ? query.q() : "";
 		int pageSize = pageSize(query.pageSize());
 		require(query.status() == null || STATUSES.contains(query.status()), "status",
-				"The status must be prohibited or deprecated.");
+				"The status must be prohibited, deprecated, trm-deviation or classified-without-product.");
 		requireName(q);
 		String fingerprint = CatalogCursors.fingerprint(List.of("drift", String.valueOf(query.plateauId()),
 				String.valueOf(query.solutionId()), String.valueOf(query.status()), q.toLowerCase(Locale.ROOT)));
 		List<Object> after = decode(query.cursor(), fingerprint, NAME_KEY);
 		AnalysisScopes.Scope scope = this.scopes.resolve(query.plateauId(), query.solutionId());
-		ContinuumModels.Parts parts = this.models.get().parts();
-		List<String> missing = missing(parts, Part.INSTANCE_OF, Part.GOVERNANCE_STATUS, Part.PROHIBITED_STATUS,
-				Part.DEPRECATED_STATUS);
-		if (parts.instanceOf() == null || parts.governanceStatus() == null
-				|| (parts.prohibitedStatus() == null && parts.deprecatedStatus() == null)) {
-			return new Drift(view(scope), missing, 0, 0, List.of(), null);
-		}
-		UUID property = parts.governanceStatus();
-		List<UUID> valueIds = new ArrayList<>();
-		if (parts.prohibitedStatus() != null) {
-			valueIds.add(parts.prohibitedStatus());
-		}
-		if (parts.deprecatedStatus() != null) {
-			valueIds.add(parts.deprecatedStatus());
-		}
-		Map<UUID, String> texts = this.store.enumValues(valueIds);
-		String prohibited = texts.get(parts.prohibitedStatus());
-		String deprecated = texts.get(parts.deprecatedStatus());
-		Map<UUID, Map<Integer, String>> planned = planned(scope, Set.of(property));
-		Map<Integer, String> plannedStatuses = planned.getOrDefault(property, Map.of());
-		List<String> stored = new ArrayList<>();
-		if (prohibited != null) {
-			stored.add(prohibited);
-		}
-		if (deprecated != null) {
-			stored.add(deprecated);
-		}
-		List<Use> uses = this.store.uses(ContinuumNotices.family(parts.instanceOf(), this.metatypes.bases()),
-				scope.retired(), property, stored, plannedStatuses.keySet());
-		PropertyAccess.Snapshot snapshot = this.access.of(principal);
-		if (snapshot.restricted(property)) {
-			snapshot.prefetch(uses.stream().map(Use::productId).distinct().toList());
-		}
-		Map<Integer, Group> groups = new LinkedHashMap<>();
-		for (Use use : uses) {
-			String value = plannedStatuses.containsKey(use.productId()) ? plannedStatuses.get(use.productId())
-					: use.value();
-			String status = (value == null) ? null
-					: value.equals(prohibited) ? "prohibited" : value.equals(deprecated) ? "deprecated" : null;
-			// a status read through an override role is not counted and not audited (D7)
-			if (status == null || !readable(snapshot, property, use.productId())) {
-				continue;
-			}
-			Group group = groups.computeIfAbsent(use.sourceId(), (key) -> new Group(use));
-			group.products.put(use.productId(), new Product(use.productId(), use.productName(), status));
-		}
-		int prohibitedCount = 0;
-		int deprecatedCount = 0;
-		List<Group> listed = new ArrayList<>();
-		String needle = q.toLowerCase(Locale.ROOT);
-		for (Group group : groups.values()) {
-			boolean hasProhibited = group.products.values().stream().anyMatch((p) -> "prohibited".equals(p.status()));
-			boolean hasDeprecated = group.products.values().stream().anyMatch((p) -> "deprecated".equals(p.status()));
-			prohibitedCount += hasProhibited ? 1 : 0;
-			deprecatedCount += hasDeprecated ? 1 : 0;
-			boolean wanted = query.status() == null || ("prohibited".equals(query.status()) ? hasProhibited
-					: hasDeprecated);
-			if (wanted && (needle.isEmpty() || group.use.sourceName().toLowerCase(Locale.ROOT).contains(needle))) {
-				listed.add(group);
-			}
-		}
-		listed.sort(Comparator.comparing((Group group) -> group.use.sourceName().toLowerCase(Locale.ROOT))
-			.thenComparingInt((group) -> group.use.sourceId()));
+		DriftData data = driftData(principal, scope, query.status(), q);
+		List<DriftEntry> listed = data.listed();
 		int start = 0;
 		if (after != null) {
-			while (start < listed.size() && compareName(listed.get(start).use.sourceName(),
-					listed.get(start).use.sourceId(), after) <= 0) {
+			while (start < listed.size()
+					&& compareName(listed.get(start).name(), listed.get(start).entityId(), after) <= 0) {
 				start++;
 			}
 		}
 		boolean more = listed.size() - start > pageSize;
-		List<Group> page = listed.subList(start, Math.min(listed.size(), start + pageSize));
-		List<DriftEntry> items = new ArrayList<>();
-		for (Group group : page) {
-			List<Product> products = group.products.values()
-				.stream()
-				.filter((product) -> query.status() == null || query.status().equals(product.status()))
-				.sorted(Comparator.comparing((Product product) -> "prohibited".equals(product.status()) ? 0 : 1)
-					.thenComparing((product) -> product.name().toLowerCase(Locale.ROOT))
-					.thenComparingInt(Product::entityId))
-				.toList();
-			items.add(new DriftEntry(group.use.sourceId(), group.use.sourceName(), group.use.sourceMetatypeId(),
-					group.use.sourceMetatypeName(), group.use.sourceAbbreviation(),
-					List.copyOf(products.subList(0, Math.min(products.size(), LISTED_PRODUCTS))), products.size()));
-		}
+		List<DriftEntry> items = listed.subList(start, Math.min(listed.size(), start + pageSize));
 		String next = null;
 		if (more) {
 			DriftEntry last = items.get(items.size() - 1);
 			next = this.cursors.encode(fingerprint, 0, List.of(last.name().toLowerCase(Locale.ROOT), last.entityId()));
 		}
-		return new Drift(view(scope), missing, prohibitedCount, deprecatedCount, List.copyOf(items), next);
+		return new Drift(view(scope), data.missing(), data.prohibited(), data.deprecated(), data.deviation(),
+				data.withoutProduct(), List.copyOf(items), next);
+	}
+
+	/** The whole drift of the scope, unfiltered, for the export (design D4 of us-120-technology-diversity). */
+	@Transactional(readOnly = true)
+	public Drift driftAll(OeaPrincipal principal, UUID plateauId, UUID solutionId) {
+		AnalysisScopes.Scope scope = this.scopes.resolve(plateauId, solutionId);
+		DriftData data = driftData(principal, scope, null, "");
+		return new Drift(view(scope), data.missing(), data.prohibited(), data.deprecated(), data.deviation(),
+				data.withoutProduct(), data.listed(), null);
+	}
+
+	/** The result of reading the drift of a scope: the counts and the entities that match the filters, in order. */
+	private record DriftData(List<String> missing, int prohibited, int deprecated, int deviation, int withoutProduct,
+			List<DriftEntry> listed) {
+	}
+
+	private DriftData driftData(OeaPrincipal principal, AnalysisScopes.Scope scope, String status, String q) {
+		ContinuumModels.Parts parts = this.models.get().parts();
+		List<String> missing = missing(parts, Part.INSTANCE_OF, Part.GOVERNANCE_STATUS, Part.PROHIBITED_STATUS,
+				Part.DEPRECATED_STATUS, Part.TRM_CATEGORY, Part.CLASSIFIED_IN, Part.PREFERRED_STANDARD,
+				Part.ACCEPTED_ALTERNATIVE);
+		Map<UUID, UUID> bases = this.metatypes.bases();
+		Map<Integer, Group> groups = new LinkedHashMap<>();
+		boolean governance = parts.instanceOf() != null && parts.governanceStatus() != null
+				&& (parts.prohibitedStatus() != null || parts.deprecatedStatus() != null);
+		String prohibited = null;
+		String deprecated = null;
+		if (governance) {
+			UUID property = parts.governanceStatus();
+			List<UUID> valueIds = new ArrayList<>();
+			if (parts.prohibitedStatus() != null) {
+				valueIds.add(parts.prohibitedStatus());
+			}
+			if (parts.deprecatedStatus() != null) {
+				valueIds.add(parts.deprecatedStatus());
+			}
+			Map<UUID, String> texts = this.store.enumValues(valueIds);
+			prohibited = texts.get(parts.prohibitedStatus());
+			deprecated = texts.get(parts.deprecatedStatus());
+			Map<UUID, Map<Integer, String>> planned = planned(scope, Set.of(property));
+			Map<Integer, String> plannedStatuses = planned.getOrDefault(property, Map.of());
+			List<String> stored = new ArrayList<>();
+			if (prohibited != null) {
+				stored.add(prohibited);
+			}
+			if (deprecated != null) {
+				stored.add(deprecated);
+			}
+			List<Use> uses = this.store.uses(ContinuumNotices.family(parts.instanceOf(), bases), scope.retired(),
+					property, stored, plannedStatuses.keySet());
+			PropertyAccess.Snapshot snapshot = this.access.of(principal);
+			if (snapshot.restricted(property)) {
+				snapshot.prefetch(uses.stream().map(Use::productId).distinct().toList());
+			}
+			for (Use use : uses) {
+				String value = plannedStatuses.containsKey(use.productId()) ? plannedStatuses.get(use.productId())
+						: use.value();
+				String kind = (value == null) ? null
+						: value.equals(prohibited) ? "prohibited" : value.equals(deprecated) ? "deprecated" : null;
+				// a status read through an override role is not counted and not audited (D7)
+				if (kind == null || !readable(snapshot, property, use.productId())) {
+					continue;
+				}
+				Group group = groups.computeIfAbsent(use.sourceId(), (key) -> new Group(use.sourceId(),
+						use.sourceName(), use.sourceMetatypeId(), use.sourceMetatypeName(), use.sourceAbbreviation()));
+				group.products.put(use.productId(), new Product(use.productId(), use.productName(), kind));
+			}
+		}
+		boolean classified = parts.trmCategory() != null && parts.classifiedIn() != null && parts.instanceOf() != null;
+		if (classified) {
+			Set<UUID> classifiedIn = ContinuumNotices.family(parts.classifiedIn(), bases);
+			Set<UUID> instanceOf = ContinuumNotices.family(parts.instanceOf(), bases);
+			Set<UUID> standards = new HashSet<>(ContinuumNotices.family(parts.preferredStandard(), bases));
+			standards.addAll(ContinuumNotices.family(parts.acceptedAlternative(), bases));
+			for (TrmUse use : this.store.trmDeviations(classifiedIn, instanceOf, standards, scope.retired())) {
+				group(groups, use).deviation.add(new Ref(use.categoryId(), use.categoryName()));
+			}
+			for (TrmUse use : this.store.classifiedWithoutProduct(
+					ContinuumNotices.family(parts.trmCategory(), bases), classifiedIn, instanceOf,
+					excludedTypes(parts, bases), scope.retired())) {
+				group(groups, use).withoutProduct.add(new Ref(use.categoryId(), use.categoryName()));
+			}
+		}
+		int prohibitedCount = 0;
+		int deprecatedCount = 0;
+		int deviationCount = 0;
+		int withoutProductCount = 0;
+		List<Group> matching = new ArrayList<>();
+		String needle = q.toLowerCase(Locale.ROOT);
+		for (Group group : groups.values()) {
+			boolean hasProhibited = group.products.values().stream().anyMatch((p) -> "prohibited".equals(p.status()));
+			boolean hasDeprecated = group.products.values().stream().anyMatch((p) -> "deprecated".equals(p.status()));
+			boolean hasDeviation = !group.deviation.isEmpty();
+			boolean hasWithoutProduct = !group.withoutProduct.isEmpty();
+			prohibitedCount += hasProhibited ? 1 : 0;
+			deprecatedCount += hasDeprecated ? 1 : 0;
+			deviationCount += hasDeviation ? 1 : 0;
+			withoutProductCount += hasWithoutProduct ? 1 : 0;
+			group.flags(hasProhibited, hasDeprecated, hasDeviation, hasWithoutProduct);
+			boolean wanted = status == null || switch (status) {
+				case "prohibited" -> hasProhibited;
+				case "deprecated" -> hasDeprecated;
+				case "trm-deviation" -> hasDeviation;
+				default -> hasWithoutProduct;
+			};
+			if (wanted && (needle.isEmpty() || group.name.toLowerCase(Locale.ROOT).contains(needle))) {
+				matching.add(group);
+			}
+		}
+		matching.sort(Comparator.comparing((Group group) -> group.name.toLowerCase(Locale.ROOT))
+			.thenComparingInt((group) -> group.entityId));
+		List<DriftEntry> listed = new ArrayList<>();
+		for (Group group : matching) {
+			listed.add(group.entry(status));
+		}
+		return new DriftData(missing, prohibitedCount, deprecatedCount, deviationCount, withoutProductCount,
+				List.copyOf(listed));
+	}
+
+	private static Group group(Map<Integer, Group> groups, TrmUse use) {
+		return groups.computeIfAbsent(use.sourceId(), (key) -> new Group(use.sourceId(), use.sourceName(),
+				use.sourceMetatypeId(), use.sourceMetatypeName(), use.sourceAbbreviation()));
+	}
+
+	/** The metatypes whose entities are never counted as classified: the categories and the building blocks. */
+	private static Set<UUID> excludedTypes(ContinuumModels.Parts parts, Map<UUID, UUID> bases) {
+		Set<UUID> excluded = new HashSet<>();
+		for (UUID part : java.util.Arrays.asList(parts.trmCategory(), parts.sbb(), parts.abb(), parts.pattern(),
+				parts.referenceArchitecture())) {
+			excluded.addAll(ContinuumNotices.family(part, bases));
+		}
+		return excluded;
+	}
+
+	// ---------------------------------------------------------------------------------------------------------
+	// Technology diversity (change us-120-technology-diversity, D1, D2)
+
+	/**
+	 * The technology diversity per TRM category in the scope (design D1, D2).
+	 *
+	 * @throws ContinuumException for a value outside the parameters (400), for a scope that cannot be analysed (422)
+	 */
+	@Transactional(readOnly = true)
+	public Diversity diversity(DiversityQuery query) {
+		String view = (query.view() != null) ? query.view() : "all";
+		String missingStandards = (query.missingStandards() != null) ? query.missingStandards() : "in-use";
+		String q = (query.q() != null) ? query.q() : "";
+		require(VIEWS.contains(view), "view", "The view must be all, potential or missing-standards.");
+		require(MISSING_STANDARDS.contains(missingStandards), "missingStandards",
+				"The missing standards filter must be in-use or all.");
+		requireName(q);
+		AnalysisScopes.Scope scope = this.scopes.resolve(query.plateauId(), query.solutionId());
+		DiversityData data = diversityData(scope);
+		String needle = q.toLowerCase(Locale.ROOT);
+		List<DiversityCategory> view1 = data.categories()
+			.stream()
+			.filter((category) -> switch (view) {
+				case "potential" -> category.standardizationPotential();
+				case "missing-standards" -> category.missingStandard()
+						&& ("all".equals(missingStandards) || category.classifiedEntityCount() > 0);
+				default -> true;
+			})
+			.filter((category) -> needle.isEmpty() || category.name().toLowerCase(Locale.ROOT).contains(needle))
+			.toList();
+		boolean truncated = view1.size() > MAX_CATEGORIES;
+		return new Diversity(view(scope), data.missing(), data.categories().size(), data.potentialCount(),
+				data.missingInUseCount(), data.missingCount(),
+				truncated ? List.copyOf(view1.subList(0, MAX_CATEGORIES)) : view1, truncated);
+	}
+
+	/** The whole diversity of the scope, unfiltered and not truncated, for the export. */
+	@Transactional(readOnly = true)
+	public Diversity diversityAll(UUID plateauId, UUID solutionId) {
+		AnalysisScopes.Scope scope = this.scopes.resolve(plateauId, solutionId);
+		DiversityData data = diversityData(scope);
+		return new Diversity(view(scope), data.missing(), data.categories().size(), data.potentialCount(),
+				data.missingInUseCount(), data.missingCount(), data.categories(), false);
+	}
+
+	private record DiversityData(List<String> missing, List<DiversityCategory> categories, int potentialCount,
+			int missingInUseCount, int missingCount) {
+	}
+
+	private DiversityData diversityData(AnalysisScopes.Scope scope) {
+		ContinuumModels.Parts parts = this.models.get().parts();
+		List<String> missing = missing(parts, Part.TRM_CATEGORY, Part.CLASSIFIED_IN, Part.INSTANCE_OF,
+				Part.PREFERRED_STANDARD);
+		if (parts.trmCategory() == null || parts.classifiedIn() == null) {
+			return new DiversityData(missing, List.of(), 0, 0, 0);
+		}
+		List<ContinuumAnalysisStore.CategoryRow> rows = this.store.diversity(types(parts), scope.retired());
+		List<DiversityCategory> categories = new ArrayList<>();
+		int potential = 0;
+		int missingInUse = 0;
+		int missingTotal = 0;
+		for (ContinuumAnalysisStore.CategoryRow row : rows) {
+			boolean standardizationPotential = row.leaf() && row.sbbCount() >= POTENTIAL_SBBS;
+			boolean missingStandard = row.preferredId() == null;
+			potential += standardizationPotential ? 1 : 0;
+			missingTotal += missingStandard ? 1 : 0;
+			missingInUse += (missingStandard && row.entityCount() > 0) ? 1 : 0;
+			categories.add(new DiversityCategory(row.id(), row.name(), row.parentId(), row.level(), row.leaf(),
+					row.sbbCount(), row.entityCount(),
+					(row.preferredId() != null) ? new Ref(row.preferredId(), row.preferredName()) : null,
+					standardizationPotential, missingStandard));
+		}
+		return new DiversityData(missing, List.copyOf(categories), potential, missingInUse, missingTotal);
+	}
+
+	private ContinuumAnalysisStore.DiversityTypes types(ContinuumModels.Parts parts) {
+		Map<UUID, UUID> bases = this.metatypes.bases();
+		return new ContinuumAnalysisStore.DiversityTypes(ContinuumNotices.family(parts.trmCategory(), bases),
+				ContinuumNotices.family(parts.classifiedIn(), bases), ContinuumNotices.family(parts.instanceOf(), bases),
+				ContinuumNotices.family(parts.preferredStandard(), bases), excludedTypes(parts, bases));
+	}
+
+	/**
+	 * The SBBs in use in a TRM category and its subcategories, grouped by SBB, and the classified entities without
+	 * product (design D2).
+	 *
+	 * @throws NoSuchElementException for an unknown, deleted or non-category entity, a category retired in the scope
+	 *     and while the {@code trmCategory} part is unset (404)
+	 * @throws ContinuumException for an ID below 1 (400), for a scope that cannot be analysed (422)
+	 */
+	@Transactional(readOnly = true)
+	public DiversityDetail diversityDetail(OeaPrincipal principal, int id, UUID plateauId, UUID solutionId) {
+		require(id >= 1, "id", "The entity ID must be 1 or more.");
+		AnalysisScopes.Scope scope = this.scopes.resolve(plateauId, solutionId);
+		ContinuumModels.Parts parts = this.models.get().parts();
+		if (parts.trmCategory() == null) {
+			throw new NoSuchElementException("category " + id);
+		}
+		ContinuumAnalysisStore.DiversityTypes types = types(parts);
+		String name = this.store.category(id, types.categories(), scope.retired())
+			.orElseThrow(() -> new NoSuchElementException("category " + id));
+		Map<UUID, String> roles = new HashMap<>();
+		Map<UUID, UUID> bases = this.metatypes.bases();
+		ContinuumNotices.family(parts.deprecatedOption(), bases).forEach((type) -> roles.put(type, "deprecated"));
+		ContinuumNotices.family(parts.acceptedAlternative(), bases).forEach((type) -> roles.put(type, "accepted"));
+		ContinuumNotices.family(parts.preferredStandard(), bases).forEach((type) -> roles.put(type, "preferred"));
+		UUID governance = parts.governanceStatus();
+		Map<UUID, Map<Integer, String>> planned = (governance != null) ? planned(scope, Set.of(governance)) : Map.of();
+		Listed<ContinuumAnalysisStore.DiversitySbb> sbbs = this.store.diversitySbbs(id, types, roles,
+				(governance != null) ? governance : NIL, scope.retired(), DETAIL_SBBS, LISTED_DETAIL, LISTED_SBBS);
+		PropertyAccess.Snapshot snapshot = this.access.of(principal);
+		if (governance != null && snapshot.restricted(governance)) {
+			snapshot.prefetch(sbbs.items().stream().map(ContinuumAnalysisStore.DiversitySbb::id).toList());
+		}
+		List<DiversitySbbView> views = new ArrayList<>();
+		for (ContinuumAnalysisStore.DiversitySbb sbb : sbbs.items()) {
+			boolean readable = governance != null && readable(snapshot, governance, sbb.id());
+			String status = readable ? value(planned, governance, sbb.id(), sbb.status()) : null;
+			views.add(new DiversitySbbView(sbb.id(), sbb.name(), status, governance != null && !readable, sbb.role(),
+					sbb.entities().stream().map(ContinuumAnalysis::diversityEntity).toList(), sbb.entityCount()));
+		}
+		Listed<ContinuumAnalysisStore.DiversityEntity> without = this.store.withoutProductIn(id, types,
+				scope.retired(), LISTED_DETAIL, LISTED_SBBS);
+		return new DiversityDetail(new Ref(id, name), view(scope),
+				missing(parts, Part.TRM_CATEGORY, Part.CLASSIFIED_IN, Part.INSTANCE_OF, Part.PREFERRED_STANDARD),
+				List.copyOf(views), sbbs.count(),
+				without.items().stream().map(ContinuumAnalysis::diversityEntity).toList(), without.count());
+	}
+
+	private static DiversityEntityView diversityEntity(ContinuumAnalysisStore.DiversityEntity entity) {
+		return new DiversityEntityView(entity.id(), entity.name(), entity.metatypeId(), entity.metatypeName(),
+				entity.abbreviation(),
+				entity.categories().stream().map((ref) -> new Ref(ref.entityId(), ref.name())).toList(),
+				entity.categoryCount());
 	}
 
 	// ---------------------------------------------------------------------------------------------------------
@@ -472,14 +762,73 @@ public class ContinuumAnalysis {
 			PropertyAccess.Snapshot snapshot) {
 	}
 
+	/** An entity of the drift while it is collected: its products and TRM categories. */
 	private static final class Group {
 
-		private final Use use;
+		private final int entityId;
+
+		private final String name;
+
+		private final UUID metatypeId;
+
+		private final String metatypeName;
+
+		private final String abbreviation;
 
 		private final Map<Integer, Product> products = new LinkedHashMap<>();
 
-		private Group(Use use) {
-			this.use = use;
+		private final List<Ref> deviation = new ArrayList<>();
+
+		private final List<Ref> withoutProduct = new ArrayList<>();
+
+		private boolean prohibited;
+
+		private boolean deprecated;
+
+		private boolean trmDeviation;
+
+		private boolean classifiedWithoutProduct;
+
+		private Group(int entityId, String name, UUID metatypeId, String metatypeName, String abbreviation) {
+			this.entityId = entityId;
+			this.name = name;
+			this.metatypeId = metatypeId;
+			this.metatypeName = metatypeName;
+			this.abbreviation = abbreviation;
+		}
+
+		private void flags(boolean prohibited, boolean deprecated, boolean trmDeviation,
+				boolean classifiedWithoutProduct) {
+			this.prohibited = prohibited;
+			this.deprecated = deprecated;
+			this.trmDeviation = trmDeviation;
+			this.classifiedWithoutProduct = classifiedWithoutProduct;
+		}
+
+		/** The entry; {@code status} keeps the products of that status for the governance statuses. */
+		private DriftEntry entry(String status) {
+			boolean governanceStatus = "prohibited".equals(status) || "deprecated".equals(status);
+			List<Product> listedProducts = this.products.values()
+				.stream()
+				.filter((product) -> !governanceStatus || status.equals(product.status()))
+				.sorted(Comparator.comparing((Product product) -> "prohibited".equals(product.status()) ? 0 : 1)
+					.thenComparing((product) -> product.name().toLowerCase(Locale.ROOT))
+					.thenComparingInt(Product::entityId))
+				.toList();
+			Map<Integer, Ref> categories = new LinkedHashMap<>();
+			this.deviation.forEach((ref) -> categories.putIfAbsent(ref.entityId(), ref));
+			this.withoutProduct.forEach((ref) -> categories.putIfAbsent(ref.entityId(), ref));
+			List<Ref> listedCategories = categories.values()
+				.stream()
+				.sorted(Comparator.comparing((Ref ref) -> ref.name().toLowerCase(Locale.ROOT))
+					.thenComparingInt(Ref::entityId))
+				.toList();
+			return new DriftEntry(this.entityId, this.name, this.metatypeId, this.metatypeName, this.abbreviation,
+					List.copyOf(listedProducts.subList(0, Math.min(listedProducts.size(), LISTED_PRODUCTS))),
+					listedProducts.size(),
+					List.copyOf(listedCategories.subList(0, Math.min(listedCategories.size(), LISTED_PRODUCTS))),
+					listedCategories.size(), this.prohibited, this.deprecated, this.trmDeviation,
+					this.classifiedWithoutProduct);
 		}
 
 	}

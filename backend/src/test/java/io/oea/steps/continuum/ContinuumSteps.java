@@ -38,7 +38,7 @@ public class ContinuumSteps {
 	/** The last scenario of each feature that uses the instance: the instance is closed after it. */
 	private static final java.util.Set<String> LAST_SCENARIOS = java.util.Set.of(
 			"A part of the continuum model of the wrong kind", "Drift without the deprecated value", "Implements part unset",
-			"Documentation of an imported entity", "Preview and cascade");
+			"Documentation of an imported entity", "Preview and cascade", "Without entity:read", "Deviating entity");
 
 	private static final Map<String, Integer> ENTITIES = new HashMap<>();
 

@@ -68,6 +68,11 @@ class ContinuumDriftTests {
 	private ContinuumAnalysisStore store;
 
 	@Autowired
+	private io.oea.core.continuum.ContinuumStore continuumStore;
+
+	private ContinuumFixture continuum;
+
+	@Autowired
 	private MockMvcTester mvc;
 
 	@Autowired
@@ -97,10 +102,11 @@ class ContinuumDriftTests {
 		this.kurt = principals.personWithIdpRole("enterprise-architect");
 		this.viewer = principals.personWithIdpRole("viewer");
 		this.portal = principals.personWithIdpRole("portal-reader");
-		ContinuumFixture continuum = new ContinuumFixture(this.api, this.jdbc, admin, this.kurt);
-		continuum.importPackages();
-		this.data = new AnalysisFixture(continuum, this.jdbc);
+		this.continuum = new ContinuumFixture(this.api, this.jdbc, admin, this.kurt);
+		this.continuum.importPackages();
+		this.data = new AnalysisFixture(this.continuum, this.jdbc);
 		this.data.reset();
+		this.data.resetTrm();
 	}
 
 	// Requirement: Entities using prohibited or deprecated products
@@ -384,6 +390,268 @@ class ContinuumDriftTests {
 		}
 	}
 
+
+	// Requirement: TRM deviation and classified entities without product (us-120-technology-diversity D3)
+
+	/** the standing of the SBB of the entity in the category and whether it is a TRM deviation */
+	@ParameterizedTest
+	@CsvSource({ "unlisted, true", "deprecated, true", "preferred, false", "accepted, false" })
+	void anEntityDeviatesWhenItsSbbIsNeitherPreferredNorAccepted(String standing, boolean deviates) {
+		int category = this.data.category("Database Management", null);
+		int other = this.data.sbb("PostgreSQL 17", "approved");
+		int used = "preferred".equals(standing) ? other : this.data.sbb("Used", "approved");
+		this.data.connect("Preferred Standard", category, other);
+		switch (standing) {
+			case "accepted" -> this.data.connect("Accepted Alternative", category, used);
+			case "deprecated" -> this.data.connect("Deprecated Option", category, used);
+			default -> {
+			}
+		}
+		int app = this.data.app("HR Portal");
+		this.data.classify(app, category);
+		this.data.connect("Instance Of", app, used);
+		JsonNode drift = drift("status=trm-deviation");
+		assertThat(names(drift)).isEqualTo(deviates ? List.of("HR Portal") : List.of());
+		assertThat(drift.path("trmDeviationEntityCount").asInt()).isEqualTo(deviates ? 1 : 0);
+		if (deviates) {
+			JsonNode entry = drift.path("items").get(0);
+			assertThat(entry.path("trmCategories").get(0).path("name").asString()).isEqualTo("Database Management");
+			assertThat(entry.path("trmCategoryCount").asInt()).isOne();
+			assertThat(entry.path("products")).isEmpty();
+		}
+	}
+
+	@Test
+	void aCategoryWithoutPreferredStandardAndAcceptedAlternativeProducesNoDeviation() {
+		int category = this.data.category("Messaging", null);
+		int app = this.data.app("Order Service");
+		this.data.classify(app, category);
+		this.data.connect("Instance Of", app, this.data.sbb("ActiveMQ 5", "approved"));
+		assertThat(names(drift("status=trm-deviation"))).isEmpty();
+		this.data.connect("Deprecated Option", category, this.data.sbb("Old", "approved"));
+		assertThat(names(drift("status=trm-deviation"))).isEmpty();
+		assertThat(drift("").path("trmDeviationEntityCount").asInt()).isZero();
+	}
+
+	@Test
+	void aClassifiedEntityWithoutProductIsListedWithItsCategoriesAndDeletedThingsDoNotCount() {
+		int category = this.data.category("Database Management", null);
+		int postgresql = this.data.sbb("PostgreSQL 17", "approved");
+		int billing = this.data.app("Billing");
+		this.data.classify(billing, category);
+		int connection = this.data.connect("Instance Of", billing, postgresql);
+		assertThat(names(drift("status=classified-without-product"))).isEmpty();
+		this.data.delete(connection);
+		int declassified = this.data.app("Declassified");
+		int classification = this.data.classify(declassified, category);
+		this.data.delete(classification);
+		this.data.app("Unclassified");
+		JsonNode drift = drift("status=classified-without-product");
+		assertThat(names(drift)).containsExactly("Billing");
+		assertThat(drift.path("classifiedWithoutProductEntityCount").asInt()).isOne();
+		assertThat(drift.path("items").get(0).path("trmCategories").get(0).path("name").asString())
+			.isEqualTo("Database Management");
+	}
+
+	@Test
+	void buildingBlocksAndCategoriesAreNotClassifiedEntitiesWithoutProduct() {
+		int category = this.data.category("Messaging", null);
+		this.data.classify(this.data.abb("Messaging ABB", "approved"), category);
+		this.data.classify(this.data.sbb("RabbitMQ", "approved"), category);
+		assertThat(drift("").path("classifiedWithoutProductEntityCount").asInt()).isZero();
+	}
+
+	@Test
+	void anEntityOfSeveralKindsIsListedOnceWithItsProductsAndCategoriesAndCountedPerKind() {
+		int category = this.data.category("Database Management", null);
+		this.data.connect("Preferred Standard", category, this.data.sbb("PostgreSQL 17", "approved"));
+		int portal = this.data.app("HR Portal");
+		this.data.classify(portal, category);
+		this.data.connect("Instance Of", portal, this.data.sbb("Oracle 11g", "prohibited"));
+		JsonNode drift = drift("");
+		assertThat(names(drift)).containsExactly("HR Portal");
+		JsonNode entry = drift.path("items").get(0);
+		assertThat(entry.path("products").get(0).path("name").asString()).isEqualTo("Oracle 11g");
+		assertThat(entry.path("trmCategories").get(0).path("name").asString()).isEqualTo("Database Management");
+		assertThat(drift.path("prohibitedEntityCount").asInt()).isOne();
+		assertThat(drift.path("trmDeviationEntityCount").asInt()).isOne();
+		assertThat(drift.path("classifiedWithoutProductEntityCount").asInt()).isZero();
+		// with a deviation status the products are all prohibited and deprecated ones
+		assertThat(drift("status=trm-deviation").path("items").get(0).path("products")).hasSize(1);
+		assertThat(names(drift("status=deprecated"))).isEmpty();
+	}
+
+	/** the categories an entity deviates in, the number listed and the number answered */
+	@ParameterizedTest
+	@CsvSource({ "20, 20", "21, 20" })
+	void anEntityListsAtMost20CategoriesAndAnswersTheirNumber(int categories, int listed) {
+		int app = this.data.app("Many categories");
+		int used = this.data.sbb("Used", "approved");
+		int standard = this.data.sbb("Standard", "approved");
+		this.data.connect("Instance Of", app, used);
+		for (int i = 0; i < categories; i++) {
+			int category = this.data.category(String.format("Category %02d", i), null);
+			this.data.connect("Preferred Standard", category, standard);
+			this.data.classify(app, category);
+		}
+		JsonNode entry = drift("status=trm-deviation").path("items").get(0);
+		assertThat(entry.path("trmCategories")).hasSize(listed);
+		assertThat(entry.path("trmCategoryCount").asInt()).isEqualTo(categories);
+		assertThat(entry.path("trmCategories").get(0).path("name").asString()).isEqualTo("Category 00");
+	}
+
+	@Test
+	void aDeviationWithARetiredInstanceOfConnectionIsNoDeviationInThePlateauButIsInTheRepository() {
+		UUID plateau = this.data.plateau(AnalysisFixture.unique("Target 2027"), "target", this.data.baseline(),
+				"catalog");
+		UUID solution = this.data.solution(AnalysisFixture.unique("Mongo Exit"), "approved", this.data.baseline(),
+				plateau);
+		int category = this.data.category("Database Management", null);
+		this.data.connect("Preferred Standard", category, this.data.sbb("PostgreSQL 17", "approved"));
+		int portal = this.data.app("HR Portal");
+		this.data.classify(portal, category);
+		int connection = this.data.connect("Instance Of", portal, this.data.sbb("MongoDB 7", "approved"));
+		this.data.retire(solution, connection);
+		assertThat(names(drift("status=trm-deviation&plateauId=" + plateau))).isEmpty();
+		assertThat(names(drift("status=trm-deviation&solutionId=" + solution))).isEmpty();
+		assertThat(names(drift("status=trm-deviation"))).containsExactly("HR Portal");
+		// the entity has no product left in the scope
+		JsonNode without = drift("status=classified-without-product&plateauId=" + plateau);
+		assertThat(names(without)).containsExactly("HR Portal");
+	}
+
+	@Test
+	void withoutTheTrmPartsTheNewCountsAreZeroAndTheProhibitedEntitiesAreStillListed() {
+		int category = this.data.category("Database Management", null);
+		this.data.connect("Preferred Standard", category, this.data.sbb("PostgreSQL 17", "approved"));
+		int portal = this.data.app("HR Portal");
+		this.data.classify(portal, category);
+		this.data.connect("Instance Of", portal, this.data.sbb("Oracle 11g", "prohibited"));
+		String saved = this.jdbc.queryForObject("SELECT trm_category_metatype_id::text FROM continuum_model",
+				String.class);
+		this.jdbc.update("UPDATE continuum_model SET trm_category_metatype_id = NULL");
+		try {
+			JsonNode drift = drift("");
+			assertThat(drift.path("trmDeviationEntityCount").asInt()).isZero();
+			assertThat(drift.path("classifiedWithoutProductEntityCount").asInt()).isZero();
+			assertThat(strings(drift.path("missingParts"))).containsExactly("trmCategory");
+			assertThat(names(drift)).containsExactly("HR Portal");
+			assertThat(drift.path("prohibitedEntityCount").asInt()).isOne();
+		}
+		finally {
+			this.jdbc.update("UPDATE continuum_model SET trm_category_metatype_id = ?::uuid", saved);
+		}
+	}
+
+	@Test
+	void withoutThePreferredAndAcceptedPartsThereIsNoDeviation() {
+		int category = this.data.category("Database Management", null);
+		this.data.connect("Preferred Standard", category, this.data.sbb("PostgreSQL 17", "approved"));
+		int portal = this.data.app("HR Portal");
+		this.data.classify(portal, category);
+		this.data.connect("Instance Of", portal, this.data.sbb("MongoDB 7", "approved"));
+		String preferred = this.jdbc.queryForObject("SELECT preferred_standard_metatype_id::text FROM continuum_model",
+				String.class);
+		String accepted = this.jdbc.queryForObject("SELECT accepted_alternative_metatype_id::text FROM continuum_model",
+				String.class);
+		this.jdbc.update("UPDATE continuum_model SET preferred_standard_metatype_id = NULL");
+		try {
+			// the preferred standard is no standard of the model any more: the category has none
+			assertThat(names(drift("status=trm-deviation"))).isEmpty();
+			this.jdbc.update("UPDATE continuum_model SET accepted_alternative_metatype_id = NULL");
+			JsonNode drift = drift("");
+			assertThat(drift.path("trmDeviationEntityCount").asInt()).isZero();
+			assertThat(strings(drift.path("missingParts"))).contains("preferredStandard", "acceptedAlternative");
+		}
+		finally {
+			this.jdbc.update("UPDATE continuum_model SET preferred_standard_metatype_id = ?::uuid, "
+					+ "accepted_alternative_metatype_id = ?::uuid", preferred, accepted);
+		}
+	}
+
+	@Test
+	void withoutTheGovernanceStatusTheTrmKindsAreStillListed() {
+		int category = this.data.category("Database Management", null);
+		this.data.connect("Preferred Standard", category, this.data.sbb("PostgreSQL 17", "approved"));
+		int portal = this.data.app("HR Portal");
+		this.data.classify(portal, category);
+		this.data.connect("Instance Of", portal, this.data.sbb("Oracle 11g", "prohibited"));
+		String saved = this.jdbc.queryForObject("SELECT governance_status_property_id::text FROM continuum_model",
+				String.class);
+		this.jdbc.update("UPDATE continuum_model SET governance_status_property_id = NULL");
+		try {
+			JsonNode drift = drift("");
+			assertThat(drift.path("prohibitedEntityCount").asInt()).isZero();
+			assertThat(drift.path("deprecatedEntityCount").asInt()).isZero();
+			assertThat(drift.path("trmDeviationEntityCount").asInt()).isOne();
+			assertThat(names(drift)).containsExactly("HR Portal");
+			assertThat(strings(drift.path("missingParts"))).contains("governanceStatus");
+		}
+		finally {
+			this.jdbc.update("UPDATE continuum_model SET governance_status_property_id = ?::uuid", saved);
+		}
+	}
+
+	/** the status filter value and the answer */
+	@ParameterizedTest
+	@CsvSource({ "prohibited, 200", "deprecated, 200", "trm-deviation, 200", "classified-without-product, 200",
+			"unclassified-product, 400" })
+	void theStatusFilterHasTheFourKinds(String status, int answer) {
+		assertThat(Api.status(this.api.get(DRIFT + "?status=" + status, this.kurt))).isEqualTo(answer);
+	}
+
+	@Test
+	void theDeviationOfTheAnalysisIsTheDeviationOfTheEntityDetailsForTheWholeRepository() {
+		UUID classified = UUID.fromString(this.continuum.metatype("Classified In"));
+		UUID instanceOf = UUID.fromString(this.continuum.metatype("Instance Of"));
+		List<UUID> standards = List.of(UUID.fromString(this.continuum.metatype("Preferred Standard")),
+				UUID.fromString(this.continuum.metatype("Accepted Alternative")));
+		int database = this.data.category("Database Management", null);
+		int messaging = this.data.category("Messaging", null);
+		this.data.connect("Preferred Standard", database, this.data.sbb("PostgreSQL 17", "approved"));
+		this.data.connect("Accepted Alternative", messaging, this.data.sbb("RabbitMQ", "approved"));
+		int mongo = this.data.sbb("MongoDB 7", "approved");
+		int deleted = this.data.connect("Instance Of", this.data.app("Deleted use"), mongo);
+		List<Integer> entities = new ArrayList<>();
+		for (int i = 0; i < 12; i++) {
+			int app = this.data.app("App " + i);
+			entities.add(app);
+			this.data.classify(app, (i % 2 == 0) ? database : messaging);
+			if (i % 3 != 0) {
+				this.data.connect("Instance Of", app, (i % 4 == 0) ? mongo : this.data.sbb("Product " + i, "approved"));
+			}
+		}
+		this.data.delete(deleted);
+		List<String> inAnalysis = this.store.trmDeviations(List.of(classified), List.of(instanceOf), standards,
+				List.of())
+			.stream()
+			.map((use) -> use.sourceId() + ":" + use.categoryId() + ":" + use.categoryName())
+			.toList();
+		List<String> inDetails = this.continuumStore.trmDeviations(entities, List.of(classified), List.of(instanceOf),
+				standards)
+			.stream()
+			.map((use) -> use.sourceId() + ":" + use.targetId() + ":" + use.targetName())
+			.toList();
+		assertThat(inAnalysis).isNotEmpty().containsExactlyInAnyOrderElementsOf(inDetails);
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = { 1, 30 })
+	void theStatementCountDoesNotDependOnTheNumberOfEntities(int entities) {
+		int category = this.data.category("Database Management", null);
+		this.data.connect("Preferred Standard", category, this.data.sbb("PostgreSQL 17", "approved"));
+		for (int i = 0; i < entities; i++) {
+			int app = this.data.app("App " + i);
+			this.data.classify(app, category);
+			if (i % 2 == 0) {
+				this.data.connect("Instance Of", app, this.data.sbb("Other " + i, "prohibited"));
+			}
+		}
+		Mockito.clearInvocations(this.store);
+		drift("");
+		assertThat(Mockito.mockingDetails(this.store).getInvocations().size()).isEqualTo(4);
+	}
+
 	// Requirement: Drift under read restrictions
 
 	@Test
@@ -426,13 +694,13 @@ class ContinuumDriftTests {
 	}
 
 	@Test
-	void theDriftReadsOnlyAndWritesNothingAndUsesTwoStatements() {
+	void theDriftReadsOnlyAndWritesNothingAndUsesFourStatements() {
 		this.data.connect("Instance Of", this.data.app("Payroll"), this.data.sbb("Oracle 11g", "prohibited"));
 		int entities = count("SELECT count(*) FROM entities");
 		int audits = count("SELECT count(*) FROM audit.events");
 		Mockito.clearInvocations(this.store);
 		drift("");
-		assertThat(Mockito.mockingDetails(this.store).getInvocations().size()).isLessThanOrEqualTo(2);
+		assertThat(Mockito.mockingDetails(this.store).getInvocations().size()).isLessThanOrEqualTo(4);
 		assertThat(count("SELECT count(*) FROM entities")).isEqualTo(entities);
 		assertThat(count("SELECT count(*) FROM audit.events")).isEqualTo(audits);
 	}

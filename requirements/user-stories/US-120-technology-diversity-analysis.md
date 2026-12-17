@@ -2,8 +2,8 @@
 
 **ID**: US-120
 **Story Points**: 3
-**Status**: backlog
-**Sprint**: unassigned
+**Status**: done
+**Sprint**: S21
 
 ## Story
 
