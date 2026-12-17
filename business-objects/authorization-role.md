@@ -177,3 +177,4 @@ The history visibility per role and metatype (OpenSpec change `us-098-entity-his
 | 0.2.0 | 2026-10-13 | Lukas Mathis | BR-09: four-eyes approval for admin-class permissions on custom roles (owner decision Q18) |
 | 0.3.0 | 2026-11-11 | Change us-128-override-role-list | Notes on the implemented creation of custom roles and the override list |
 | 0.4.0 | 2026-11-14 | Change us-098-entity-history | Relationship and note on the history visibility per metatype |
+| 0.5.0 | 2026-12-17 | Change us-150-four-eyes-approval | BR-09 implemented: a new role with admin-class permissions is created at once, its admin permissions (`role_permissions.approval_status = pending`) wait in one approval request; they apply after the approval and are deleted when the request is rejected, expires or is cancelled (V72, US-150, REQ-194) |

@@ -198,3 +198,44 @@ export const SpellCheckingStaleVersion: Story = {
     await expect(dialog).toHaveTextContent('Another administrator saved the settings.')
   },
 }
+
+/** The section "Four-eyes approval" (US-150, change us-150-four-eyes-approval): the switch, the timeout and the pending requests. */
+export const FourEyesApproval: Story = {
+  ...screen(backend({ settings: CONFIGURED, spell: SPELL, fourEyes: { enabled: true, timeoutDays: 7, pendingCount: 3 } })),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole('heading', { name: 'Four-eyes approval' })).toBeInTheDocument()
+    await expect(await canvas.findByTestId('four-eyes-timeout')).toHaveValue(7)
+    await expect(canvas.getByTestId('four-eyes-pending')).toHaveTextContent('3 pending requests.')
+    await expect(canvas.getByTestId('four-eyes-save')).toBeDisabled()
+  },
+}
+
+/** Switching off asks first when requests are pending: they are cancelled. */
+export const FourEyesSwitchOff: Story = {
+  ...screen(backend({ settings: CONFIGURED, spell: SPELL, fourEyes: { enabled: true, timeoutDays: 7, pendingCount: 3 } })),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByTestId('four-eyes-enabled'))
+    await userEvent.click(canvas.getByTestId('four-eyes-save'))
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByTestId('four-eyes-confirm')).toHaveTextContent('3 pending requests will be cancelled.')
+  },
+}
+
+/** Enabling needs two administrators: the server answers 422. */
+export const FourEyesNeedsTwoAdministrators: Story = {
+  ...screen(
+    backend({
+      settings: CONFIGURED,
+      spell: SPELL,
+      fourEyesPutProblem: problem(422, 'approval-needs-two-administrators'),
+    }),
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByTestId('four-eyes-enabled'))
+    await userEvent.click(canvas.getByTestId('four-eyes-save'))
+    await expect(await canvas.findByText('Four-eyes approval needs at least two administrators.')).toBeInTheDocument()
+  },
+}

@@ -2,6 +2,7 @@
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import NotificationBell from '../features/notification/components/NotificationBell.vue'
 import { sidebar } from '../shared/state/navigation'
 import { endSession, refreshSession, session } from '../shared/state/session'
 
@@ -25,6 +26,7 @@ const canConfigureVisibility = computed(() =>
 // SCR-039 needs role:assign (design D5 of us-128-override-role-list)
 const canAssignRoles = computed(() => (session.me?.permissions ?? []).some((entry) => entry.permission === 'role:assign'))
 
+// SCR-071 needs role:assign (design D8 of us-150-four-eyes-approval); the bell is shown to persons only
 // SCR-041 needs service-account:manage (design D8 of us-142-service-accounts)
 const canManageServiceAccounts = computed(() =>
   (session.me?.permissions ?? []).some((entry) => entry.permission === 'service-account:manage'),
@@ -92,10 +94,12 @@ async function logOut() {
           t('override.title')
         }}</RouterLink>
         <RouterLink v-if="canAssignRoles" to="/admin/roles" data-testid="header-roles">{{ t('roles.title') }}</RouterLink>
+        <RouterLink v-if="canAssignRoles" to="/admin/approval-requests" data-testid="header-approvals">{{ t('approvals.title') }}</RouterLink>
         <RouterLink v-if="canManageServiceAccounts" to="/admin/service-accounts" data-testid="header-service-accounts">{{
           t('serviceAccounts.title')
         }}</RouterLink>
         <RouterLink v-if="canManageSettings" to="/admin/settings" data-testid="header-settings">{{ t('systemSettings.title') }}</RouterLink>
+        <NotificationBell :fetch-fn="fetchFn" />
         <RouterLink to="/me" data-testid="header-profile">{{ session.me.principal.displayName }}</RouterLink>
         <UButton
           data-testid="header-logout"

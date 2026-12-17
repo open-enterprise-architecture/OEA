@@ -87,6 +87,8 @@ Das lokale Systemadmin-Konto brauchst du nicht mehr, sobald sich deine Administr
 
 Neben IdP-Gruppen kannst du einer Person eine Rolle direkt zuweisen (du brauchst `role:assign`). Lies die Rolle vorher, um zu sehen, was sie gewährt: `GET /admin/roles/{roleId}` listet ihre Berechtigungen und ob sie privilegiert ist.
 
+Bei eingeschalteter [Vier-Augen-Genehmigung](./four-eyes-approval) antworten das Zuweisen einer privilegierten Rolle, die Zuordnung einer IdP-Gruppe dazu und die administrativen Berechtigungen einer neuen Rolle mit `202` und einer Genehmigungsanfrage, statt zu wirken; eine zweite Administratorin oder ein zweiter Administrator entscheidet darüber.
+
 ```bash
 curl "${auth[@]}" "$OEA/admin/roles/enterprise-architect"
 curl "${auth[@]}" -d '{"roleId": "enterprise-architect", "validTo": "2027-06-30T23:59:59Z", "reason": "TICKET-123"}' \

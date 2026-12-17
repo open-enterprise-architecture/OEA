@@ -2,6 +2,9 @@ package io.oea.api.access;
 
 import io.oea.api.IfMatch;
 import io.oea.api.generated.AccessControlApi;
+import io.oea.api.generated.model.ApprovalDecision;
+import io.oea.api.generated.model.ApprovalRejection;
+import io.oea.api.generated.model.ApprovalRequest;
 import io.oea.api.generated.model.AuthorizationRole;
 import io.oea.api.generated.model.AuthorizationRoleCreate;
 import io.oea.api.generated.model.GeneratedPassword;
@@ -19,7 +22,11 @@ import io.oea.api.generated.model.PersonIdentity;
 import io.oea.api.generated.model.PersonIdentityWrite;
 import io.oea.api.generated.model.PersonStatusChange;
 import io.oea.api.generated.model.PersonWrite;
+import io.oea.api.generated.model.ListApprovalRequests200Response;
+import io.oea.api.generated.model.PageMeta;
 import io.oea.api.generated.model.PrincipalRef;
+import io.oea.api.generated.model.PrivilegedChangeApproval;
+import io.oea.api.generated.model.ProposedMapping;
 import io.oea.api.generated.model.RoleAssignment;
 import io.oea.api.generated.model.RoleAssignmentRevoke;
 import io.oea.api.generated.model.RoleAssignmentWrite;
@@ -27,6 +34,9 @@ import io.oea.api.generated.model.RoleRef;
 import io.oea.api.generated.model.SecondFactorReset;
 import io.oea.api.generated.model.SecondFactorResetResult;
 import io.oea.app.access.AccessCatalog;
+import io.oea.app.access.ApprovalRequests;
+import io.oea.app.access.PrivilegedChangeApprovals;
+import io.oea.app.shared.InvalidRequestFieldException;
 import io.oea.app.access.AuthorizationRoles;
 import io.oea.app.access.IdpGroupMappings;
 import io.oea.app.access.PasswordResets;
@@ -83,10 +93,16 @@ public class AccessControlController implements AccessControlApi {
 
 	private final AuthorizationRoles roles;
 
+	private final ApprovalRequests approvals;
+
+	private final PrivilegedChangeApprovals approvalSetting;
+
 	public AccessControlController(AccessCatalog catalog, ContractAuthorizationRules rules, Persons persons,
 			IdpGroupMappings mappings, RoleAssignments assignments, PersonLifecycle lifecycle,
 			PersonPasswords passwords, PasswordResets resets, SecondFactors secondFactors, PersonEntityLinks links,
-			AuthorizationRoles roles) {
+			AuthorizationRoles roles, ApprovalRequests approvals, PrivilegedChangeApprovals approvalSetting) {
+		this.approvals = approvals;
+		this.approvalSetting = approvalSetting;
 		this.links = links;
 		this.roles = roles;
 		this.catalog = catalog;
@@ -130,11 +146,14 @@ public class AccessControlController implements AccessControlApi {
 
 	@Override
 	public ResponseEntity<AuthorizationRole> createAuthorizationRole(AuthorizationRoleCreate request) {
-		return ResponseEntity.status(HttpStatus.CREATED)
-			.body(role(this.roles.create(principal(),
-					new AuthorizationRoles.NewRole(request.getId(), request.getName(), request.getDescription(),
-							(request.getPermissions() != null) ? request.getPermissions() : Set.of(),
-							Boolean.TRUE.equals(request.getAssignableToServiceAccounts())))));
+		AuthorizationRoles.Created created = this.roles.create(principal(),
+				new AuthorizationRoles.NewRole(request.getId(), request.getName(), request.getDescription(),
+						(request.getPermissions() != null) ? request.getPermissions() : Set.of(),
+						Boolean.TRUE.equals(request.getAssignableToServiceAccounts())));
+		if (created.request() != null) {
+			return accepted(approvalRequest(created.request()));
+		}
+		return ResponseEntity.status(HttpStatus.CREATED).body(role(created.role()));
 	}
 
 	@Override
@@ -144,7 +163,8 @@ public class AccessControlController implements AccessControlApi {
 
 	@Override
 	public ResponseEntity<List<RoleAssignment>> listRoleAssignments(Integer personId, List<String> status) {
-		Set<String> statuses = (status == null || status.isEmpty()) ? Set.of("scheduled", "active") : Set.copyOf(status);
+		Set<String> statuses = (status == null || status.isEmpty()) ? Set.of("pending", "scheduled", "active")
+				: Set.copyOf(status);
 		return ResponseEntity.ok(this.assignments.list(personId, statuses)
 			.stream()
 			.map(AccessControlController::assignment)
@@ -153,11 +173,14 @@ public class AccessControlController implements AccessControlApi {
 
 	@Override
 	public ResponseEntity<RoleAssignment> createRoleAssignment(Integer personId, RoleAssignmentWrite request) {
-		return ResponseEntity.status(HttpStatus.CREATED)
-			.body(assignment(this.assignments.create(principal(), personId,
-					new RoleAssignments.NewAssignment(request.getRoleId(), instant(request.getValidFrom()),
-							instant(request.getValidTo()), request.getReason(),
-							Boolean.TRUE.equals(request.getAcknowledgeSodConflict())))));
+		RoleAssignments.Created created = this.assignments.createOrRequest(principal(), personId,
+				new RoleAssignments.NewAssignment(request.getRoleId(), instant(request.getValidFrom()),
+						instant(request.getValidTo()), request.getReason(),
+						Boolean.TRUE.equals(request.getAcknowledgeSodConflict())));
+		if (created.request() != null) {
+			return accepted(approvalRequest(created.request()));
+		}
+		return ResponseEntity.status(HttpStatus.CREATED).body(assignment(created.assignment()));
 	}
 
 	@Override
@@ -232,9 +255,12 @@ public class AccessControlController implements AccessControlApi {
 
 	@Override
 	public ResponseEntity<IdpGroupMapping> createIdpGroupMapping(IdpGroupMappingWrite request) {
-		return ResponseEntity.status(HttpStatus.CREATED)
-			.body(mapping(this.mappings.create(principal(), request.getAuthProviderId(), request.getGroupIdentifier(),
-					request.getRoleId(), !Boolean.FALSE.equals(request.getActive()))));
+		IdpGroupMappings.Result result = this.mappings.create(principal(), request.getAuthProviderId(),
+				request.getGroupIdentifier(), request.getRoleId(), !Boolean.FALSE.equals(request.getActive()));
+		if (result.request() != null) {
+			return accepted(approvalRequest(result.request()));
+		}
+		return ResponseEntity.status(HttpStatus.CREATED).body(mapping(result.mapping()));
 	}
 
 	@Override
@@ -245,10 +271,104 @@ public class AccessControlController implements AccessControlApi {
 	@Override
 	public ResponseEntity<IdpGroupMapping> updateIdpGroupMapping(UUID mappingId, String ifMatch,
 			IdpGroupMappingWrite request) {
-		IdpGroupMapping updated = mapping(this.mappings.update(principal(), mappingId, IfMatch.expectedVersion(ifMatch),
+		IdpGroupMappings.Result result = this.mappings.update(principal(), mappingId, IfMatch.expectedVersion(ifMatch),
 				request.getAuthProviderId(), request.getGroupIdentifier(), request.getRoleId(),
-				!Boolean.FALSE.equals(request.getActive())));
+				!Boolean.FALSE.equals(request.getActive()));
+		if (result.request() != null) {
+			// the version of the mapping is raised, so the client reads it again
+			return acceptedVersioned(approvalRequest(result.request()), result.mapping().version());
+		}
+		IdpGroupMapping updated = mapping(result.mapping());
 		return ResponseEntity.ok().eTag(IfMatch.etag(updated.getVersion())).body(updated);
+	}
+
+	@Override
+	public ResponseEntity<PrivilegedChangeApproval> getPrivilegedChangeApproval() {
+		return versionedSetting(this.approvalSetting.view());
+	}
+
+	@Override
+	public ResponseEntity<PrivilegedChangeApproval> updatePrivilegedChangeApproval(String ifMatch,
+			PrivilegedChangeApproval request) {
+		return versionedSetting(this.approvalSetting.update(principal(), IfMatch.expectedVersion(ifMatch),
+				request.getEnabled(), request.getTimeoutDays()));
+	}
+
+	@Override
+	public ResponseEntity<ListApprovalRequests200Response> listApprovalRequests(String status, String kind,
+			Integer page, Integer pageSize) {
+		if (!Set.of("pending", "approved", "rejected", "expired", "cancelled").contains(status)) {
+			throw new InvalidRequestFieldException("status", "The status is not known.");
+		}
+		if (kind != null && !Set.of(ApprovalRequests.ROLE_ASSIGNMENT, ApprovalRequests.IDP_GROUP_MAPPING,
+				ApprovalRequests.ROLE_PERMISSION).contains(kind)) {
+			throw new InvalidRequestFieldException("kind", "The kind is not known.");
+		}
+		ApprovalRequests.Page result = this.approvals.list(status, kind, page, pageSize);
+		int total = Math.toIntExact(result.totalElements());
+		return ResponseEntity.ok(new ListApprovalRequests200Response(
+				result.items().stream().map(AccessControlController::approvalRequest).toList(),
+				new PageMeta(page, pageSize, total, (total + pageSize - 1) / pageSize)));
+	}
+
+	@Override
+	public ResponseEntity<ApprovalRequest> approveApprovalRequest(UUID requestId, ApprovalDecision request) {
+		return ResponseEntity.ok(approvalRequest(this.approvals.approve(principal(), requestId,
+				(request != null) ? blankToNull(request.getReason()) : null)));
+	}
+
+	@Override
+	public ResponseEntity<ApprovalRequest> rejectApprovalRequest(UUID requestId, ApprovalRejection request) {
+		return ResponseEntity.ok(approvalRequest(this.approvals.reject(principal(), requestId, request.getReason())));
+	}
+
+	private static String blankToNull(String value) {
+		return (value == null || value.isBlank()) ? null : value.strip();
+	}
+
+	/** The {@code 202} of a change that waits for approval; the interface declares the type of the {@code 201}. */
+	@SuppressWarnings("unchecked")
+	private static <T> ResponseEntity<T> accepted(ApprovalRequest request) {
+		return (ResponseEntity<T>) ResponseEntity.status(HttpStatus.ACCEPTED).body(request);
+	}
+
+	@SuppressWarnings("unchecked")
+	private static <T> ResponseEntity<T> acceptedVersioned(ApprovalRequest request, int version) {
+		return (ResponseEntity<T>) ResponseEntity.status(HttpStatus.ACCEPTED).eTag(IfMatch.etag(version)).body(request);
+	}
+
+	private static ResponseEntity<PrivilegedChangeApproval> versionedSetting(PrivilegedChangeApprovals.View view) {
+		return ResponseEntity.ok()
+			.eTag(IfMatch.etag(view.version()))
+			.body(new PrivilegedChangeApproval(view.enabled(), view.timeoutDays()).version(view.version())
+				.pendingCount(view.pendingCount())
+				.cancelledCount(view.cancelledCount()));
+	}
+
+	private static ApprovalRequest approvalRequest(ApprovalRequests.Request r) {
+		ApprovalRequest result = new ApprovalRequest(r.id(), ApprovalRequest.KindEnum.fromValue(r.kind()),
+				ApprovalRequest.StatusEnum.fromValue(r.status()), principalRef(r.requestedBy()), time(r.requestedAt()),
+				time(r.expiresAt()), r.sodConflict())
+			.role(new RoleRef(r.roleId(), r.roleName(), r.rolePrivileged()))
+			.idpGroupMappingId(r.mappingId())
+			.validFrom(time(r.validFrom()))
+			.validTo(time(r.validTo()))
+			.reason(r.reason())
+			.decidedBy((r.decidedBy() != null) ? principalRef(r.decidedBy()) : null)
+			.decidedAt(time(r.decidedAt()))
+			.decisionReason(r.decisionReason())
+			.withdrawn(r.withdrawn())
+			.assignmentId(r.assignmentId());
+		if (r.personId() != null) {
+			result.person(new PrincipalRef(PrincipalRef.PrincipalTypeEnum.PERSON, r.personName())
+				.id(Math.toIntExact(r.personId())));
+		}
+		if (r.proposed() != null) {
+			result.proposedMapping(new ProposedMapping(r.proposed().authProviderId(), r.proposed().groupIdentifier(),
+					r.proposed().roleId(), r.proposed().active()));
+		}
+		result.permissions(new LinkedHashSet<>(r.permissions()));
+		return result;
 	}
 
 	@Override
@@ -290,6 +410,8 @@ public class AccessControlController implements AccessControlApi {
 				mapping.roleId(), mapping.active(), createdBy, time(mapping.createdAt()))
 			.updatedAt(time(mapping.updatedAt()))
 			.lastMatchedAt(time(mapping.lastMatchedAt()))
+			.approvalStatus(IdpGroupMapping.ApprovalStatusEnum.fromValue(mapping.approvalStatus()))
+			.approvalRequestId(mapping.approvalRequestId())
 			.warnings(mapping.warnings().stream().map(AccessControlController::warning).toList());
 	}
 
@@ -303,6 +425,8 @@ public class AccessControlController implements AccessControlApi {
 	private static AuthorizationRole role(AccessCatalog.RoleEntry r) {
 		return new AuthorizationRole(r.id(), r.name(), r.builtin(), r.privileged(), r.assignableToServiceAccounts(),
 				r.overridesPropertyVisibility(), new LinkedHashSet<>(r.permissions()))
+			.pendingPermissions(new LinkedHashSet<>(r.pendingPermissions()))
+			.approvalRequestId(r.approvalRequestId())
 			.description(r.description());
 	}
 
@@ -313,6 +437,8 @@ public class AccessControlController implements AccessControlApi {
 			.validTo(time(a.validTo()))
 			.reason(a.reason())
 			.revokedBy((a.revokedBy() != null) ? principalRef(a.revokedBy()) : null)
+			.approvedBy((a.approvedBy() != null) ? principalRef(a.approvedBy()) : null)
+			.approvalRequestId(a.approvalRequestId())
 			.revokedAt(time(a.revokedAt()));
 	}
 

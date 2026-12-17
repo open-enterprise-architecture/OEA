@@ -37,6 +37,7 @@ Settings that need protection against the administrators who manage them are del
 | instanceSlug | string | required | | `^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$` (3–63 characters); immutable after bootstrapping | Instance part of external URNs `urn:oea:{instance-slug}:{id}` (ADR-001); set once during bootstrapping (UC-02) |
 | setupPhaseEndedAt | datetime | optional | | set once, never reset | End of the setup phase ([ADR-042](../adrs/ADR-042-setup-phase-without-second-factor.md)); `null` while the system admin may log in with password only |
 | setupPhaseEndedByAction | enum | optional | | `[identity-binding, idp-group-mapping, role-assignment, person-credential, service-account]` | Action that ended the setup phase |
+| approvalTimeoutDays | integer | required | 7 | 1 to 30 | Timeout in days of a new approval request (US-150, V72); with `version` of the resource `/admin/settings/privileged-change-approval` (ADR-052) |
 | privilegedAssignmentApproval | boolean | required | false | | Four-eyes approval for privileged role assignments, permissions and IdP group mappings (owner decisions Q15, Q18) |
 | allowReactivationOfOffboarded | boolean | required | false | | Whether an `offboarded` person can be reactivated (owner decision Q19) |
 | sessionRetentionDays | integer | required | 30 | > 0 | Days an ended session record is kept (owner decision Q20, REQ-189 AC4) |
@@ -137,3 +138,4 @@ Resolved (change `us-013-local-bootstrapping`): the audit checkpoint interval (A
 | 0.5.0 | 2026-10-30 | Business Engineer | Second-factor policy (change `us-031-second-factor-enforcement`, REQ-020, REQ-029) |
 | 0.6.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Versions of the password policy and the second-factor policy (V60, ADR-052) |
 | 0.7.0 | 2026-12-10 | Change us-082-spell-checking | `spellChecking.languageToolUrl`, `allowedHosts` and `version` (V65, REQ-080 AC3 AC6, owner decisions 2026-12-07 and 2026-12-10) |
+| 0.8.0 | 2026-12-17 | Change us-150-four-eyes-approval | `approvalTimeoutDays` and the version of the setting "Four-eyes approval" (V72, US-150, REQ-194); switching off cancels pending requests; enabling needs two active administrators |

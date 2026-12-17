@@ -8,6 +8,7 @@ import io.oea.app.shared.InvalidAccessRequestException;
 import io.oea.app.shared.Versions;
 import io.oea.audit.AuditEvent;
 import io.oea.audit.AuditWriter;
+import io.oea.core.access.ApprovalStore;
 import io.oea.core.access.IdpMappingStore;
 import io.oea.core.access.PersonStore;
 import io.oea.core.access.RoleStore;
@@ -69,6 +70,10 @@ public class IdpGroupMappings {
 
 	private final AdministrationPaths paths;
 
+	private final ApprovalRequests approvals;
+
+	private final ApprovalStore approvalStore;
+
 	/** Who created a mapping, for {@code createdBy}. */
 	public record Creator(boolean systemAdminAccount, Long personId, String displayName) {
 	}
@@ -76,7 +81,11 @@ public class IdpGroupMappings {
 	/** A mapping as shown to administrators; {@code warnings} only after create and update (US-018). */
 	public record Mapping(UUID id, UUID authProviderId, String issuer, String groupIdentifier, String roleId,
 			boolean active, Creator createdBy, Instant createdAt, Instant updatedAt, Instant lastMatchedAt,
-			List<String> warnings, int version) {
+			List<String> warnings, int version, String approvalStatus, UUID approvalRequestId) {
+	}
+
+	/** The mapping, or the request while four-eyes approval holds the change back (design D2 of us-150-four-eyes-approval). */
+	public record Result(Mapping mapping, ApprovalRequests.Request request) {
 	}
 
 	/** Warning code of a mapping to {@code system-admin} without evidence of members (design D4). */
@@ -85,7 +94,10 @@ public class IdpGroupMappings {
 	public IdpGroupMappings(IdpGroupMappingRepository mappings, AuthProviderRepository providers,
 			SetupPhase setupPhase, AuditWriter audit, IdpMappingStore mappingStore, SessionStore sessionStore,
 			SystemAdminAccountStore adminAccounts, PersonStore persons, RoleStore roles, Clock clock,
-			PermissionDenials denials, AdministrationPaths paths, Versions versions) {
+			PermissionDenials denials, AdministrationPaths paths, Versions versions, ApprovalRequests approvals,
+			ApprovalStore approvalStore) {
+		this.approvals = approvals;
+		this.approvalStore = approvalStore;
 		this.versions = versions;
 		this.mappings = mappings;
 		this.providers = providers;
@@ -103,21 +115,20 @@ public class IdpGroupMappings {
 
 	@Transactional(readOnly = true)
 	public List<Mapping> list(UUID authProviderId, String roleId) {
-		return this.mappings.findLive(authProviderId, roleId).stream().map(this::view).toList();
+		Map<UUID, UUID> pending = this.approvalStore.pendingRequestIdsByMapping();
+		return this.mappings.findLive(authProviderId, roleId)
+			.stream()
+			.map((mapping) -> view(mapping, mapping.getLastMatchedAt(), List.of(), mapping.getVersion(),
+					pending.get(mapping.getId())))
+			.toList();
 	}
 
-	private Mapping view(IdpGroupMapping mapping) {
-		return view(mapping, mapping.getLastMatchedAt(), List.of());
-	}
-
-	private Mapping view(IdpGroupMapping mapping, Instant lastMatchedAt, List<String> warnings) {
-		return view(mapping, lastMatchedAt, warnings, mapping.getVersion());
-	}
-
-	private Mapping view(IdpGroupMapping mapping, Instant lastMatchedAt, List<String> warnings, int version) {
+	private Mapping view(IdpGroupMapping mapping, Instant lastMatchedAt, List<String> warnings, int version,
+			UUID approvalRequestId) {
 		return new Mapping(mapping.getId(), mapping.getAuthProviderId(), mapping.getIssuer(),
 				mapping.getGroupIdentifier(), mapping.getRoleId(), mapping.isActive(), creator(mapping),
-				mapping.getCreatedAt(), mapping.getUpdatedAt(), lastMatchedAt, warnings, version);
+				mapping.getCreatedAt(), mapping.getUpdatedAt(), lastMatchedAt, warnings, version,
+				mapping.getApprovalStatus(), approvalRequestId);
 	}
 
 	/**
@@ -136,7 +147,8 @@ public class IdpGroupMappings {
 				warnings.add(GROUP_NOT_SEEN);
 			}
 		}
-		return view(mapping, lastMatchedAt, List.copyOf(warnings), version);
+		return view(mapping, lastMatchedAt, List.copyOf(warnings), version,
+				this.approvalStore.pendingRequestIdsByMapping().get(mapping.getId()));
 	}
 
 	private Creator creator(IdpGroupMapping mapping) {
@@ -147,28 +159,43 @@ public class IdpGroupMappings {
 	}
 
 	@Transactional
-	public Mapping create(OeaPrincipal principal, UUID authProviderId, String groupIdentifier, String roleId,
+	public Result create(OeaPrincipal principal, UUID authProviderId, String groupIdentifier, String roleId,
 			boolean active) {
 		AuthProvider provider = validate(authProviderId, groupIdentifier, roleId);
+		requireAssignable(roleId);
 		String identifier = groupIdentifier.strip();
 		rejectSelfAdministration(principal, provider, identifier, "createIdpGroupMapping");
 		if (this.mappings.existsLive(provider.getIssuer(), identifier, roleId, new UUID(0, 0))) {
 			throw new AccessConflictException("This group is already mapped to the role.");
 		}
 		this.setupPhase.requireSecondFactorFor("idp-group-mapping", principal);
-		IdpGroupMapping mapping = this.mappings.save(IdpGroupMapping.create(provider, identifier, roleId, active,
-				principal.systemAdminAccountId(), principal.personId(), this.clock.instant()));
+		ApprovalRequests.Setting setting = this.approvals.setting();
+		boolean privileged = this.roles.summary(roleId).privileged();
+		boolean pending = setting.enabled() && privileged;
+		// flushed at once: the request references the mapping
+		IdpGroupMapping mapping = this.mappings.saveAndFlush(IdpGroupMapping.create(provider, identifier, roleId, active,
+				principal.systemAdminAccountId(), principal.personId(), this.clock.instant(), pending));
+		if (pending) {
+			ApprovalRequests.Request request = this.approvals.requestMapping(principal, setting, mapping.getId(),
+					new ApprovalRequests.Proposed(provider.getId(), identifier, roleId, active), false);
+			return new Result(viewWithWarnings(mapping, null), request);
+		}
 		append(principal, "idp-mapping.created", mapping);
-		return viewWithWarnings(mapping, null);
+		if (privileged) {
+			this.approvals.notifyPrivilegedChange(principal, ApprovalRequests.IDP_GROUP_MAPPING, roleId,
+					Map.of("group", identifier));
+		}
+		return new Result(viewWithWarnings(mapping, null), null);
 	}
 
 	@Transactional
-	public Mapping update(OeaPrincipal principal, UUID mappingId, Long expectedVersion, UUID authProviderId,
+	public Result update(OeaPrincipal principal, UUID mappingId, Long expectedVersion, UUID authProviderId,
 			String groupIdentifier, String roleId, boolean active) {
 		IdpGroupMapping mapping = live(mappingId);
 		int version = this.versions.checkAndRaise(RowVersions.Row.IDP_GROUP_MAPPING, mappingId, "group mapping",
 				expectedVersion);
 		AuthProvider provider = validate(authProviderId, groupIdentifier, roleId);
+		requireAssignable(roleId);
 		String identifier = groupIdentifier.strip();
 		rejectSelfAdministration(principal, provider, mapping.getGroupIdentifier(), "updateIdpGroupMapping");
 		rejectSelfAdministration(principal, provider, identifier, "updateIdpGroupMapping");
@@ -182,14 +209,37 @@ public class IdpGroupMappings {
 		if (this.paths.isUsableMapping(mappingId) && !(sameGroup && active && SYSTEM_ADMIN.equals(roleId))) {
 			this.paths.requireRemainingPath(AdministrationPaths.Removal.mapping(mappingId));
 		}
+		ApprovalRequests.Setting setting = this.approvals.setting();
+		boolean privileged = this.roles.summary(roleId).privileged();
+		// widening: an active mapping to a privileged role that was inactive or has another group or role (D2)
+		boolean widening = active && privileged && (!mapping.isActive() || !sameGroup);
+		boolean hasPendingRequest = this.approvalStore.pendingRequestIdsByMapping().containsKey(mappingId);
+		if (hasPendingRequest && active) {
+			throw new AccessConflictException("A request for this mapping is pending; deactivate or delete the mapping "
+					+ "or decide the request first.");
+		}
+		if (!hasPendingRequest && setting.enabled() && widening) {
+			// the mapping keeps its stored values and its effect until the approval; its version is raised
+			ApprovalRequests.Request request = this.approvals.requestMapping(principal, setting, mappingId,
+					new ApprovalRequests.Proposed(provider.getId(), identifier, roleId, active), true);
+			return new Result(viewWithWarnings(mapping, mapping.getLastMatchedAt(), version), request);
+		}
 		if (!sameGroup) {
 			// a match of another group or role is no evidence for the changed mapping (SoD-7 path)
 			this.mappingStore.clearLastMatch(mappingId);
 		}
 		mapping.change(provider, identifier, roleId, active, principal.systemAdminAccountId(), principal.personId(),
 				this.clock.instant());
+		if (hasPendingRequest) {
+			// a deactivation takes effect at once and cancels the request (REQ-194 AC9)
+			this.approvals.cancelForMapping(principal, mappingId, "mapping-changed");
+		}
 		append(principal, "idp-mapping.changed", mapping);
-		return viewWithWarnings(mapping, lastMatchedAt, version);
+		if (!setting.enabled() && widening) {
+			this.approvals.notifyPrivilegedChange(principal, ApprovalRequests.IDP_GROUP_MAPPING, roleId,
+					Map.of("group", identifier));
+		}
+		return new Result(viewWithWarnings(mapping, lastMatchedAt, version), null);
 	}
 
 	@Transactional
@@ -199,6 +249,7 @@ public class IdpGroupMappings {
 		if (this.paths.isUsableMapping(mappingId)) {
 			this.paths.requireRemainingPath(AdministrationPaths.Removal.mapping(mappingId));
 		}
+		this.approvals.cancelForMapping(principal, mappingId, "mapping-deleted");
 		mapping.delete(principal.systemAdminAccountId(), principal.personId(), this.clock.instant());
 		append(principal, "idp-mapping.deleted", mapping);
 	}
@@ -215,6 +266,13 @@ public class IdpGroupMappings {
 		if (this.sessionStore.sessionHasGroup(groupIdentifier, principal.sessionId(), provider.getIssuer())) {
 			this.denials.record(principal, operation, "idp-group-mapping", null, PermissionDenials.SELF_ADMINISTRATION);
 			throw new SelfAdministrationException();
+		}
+	}
+
+	/** A role whose administrative permissions wait for approval is not mappable (design D2). */
+	private void requireAssignable(String roleId) {
+		if (this.roles.hasPendingPermissions(roleId)) {
+			throw new RoleApprovalPendingException(roleId);
 		}
 	}
 

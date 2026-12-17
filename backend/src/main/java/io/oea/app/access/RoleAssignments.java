@@ -52,6 +52,8 @@ public class RoleAssignments {
 
 	private final SetupPhase setupPhase;
 
+	private final ApprovalRequests approvals;
+
 	private final AuditWriter audit;
 
 	private final Clock clock;
@@ -63,7 +65,11 @@ public class RoleAssignments {
 	/** An assignment as shown to administrators; {@code status} as in the API (design D1). */
 	public record Assignment(UUID id, long personId, String roleId, String roleName, boolean privileged,
 			String status, Instant validFrom, Instant validTo, String reason, Actor grantedBy, Instant grantedAt,
-			Actor revokedBy, Instant revokedAt, boolean sodConflict) {
+			Actor revokedBy, Instant revokedAt, boolean sodConflict, UUID approvalRequestId, Actor approvedBy) {
+	}
+
+	/** The result of an assignment: the assignment, or the request while four-eyes approval holds it back (D2). */
+	public record Created(Assignment assignment, ApprovalRequests.Request request) {
 	}
 
 	/** Input of an assignment. */
@@ -73,7 +79,8 @@ public class RoleAssignments {
 
 	public RoleAssignments(PersonStore persons, RoleStore roles, SessionStore sessionStore, AccessCatalog catalog, AdministrationPaths paths,
 			PermissionDenials denials, PermissionResolver permissions, SetupPhase setupPhase, AuditWriter audit,
-			Clock clock) {
+			Clock clock, ApprovalRequests approvals) {
+		this.approvals = approvals;
 		this.persons = persons;
 		this.roles = roles;
 		this.sessionStore = sessionStore;
@@ -87,7 +94,7 @@ public class RoleAssignments {
 	}
 
 	/**
-	 * Assignments of a person with one of the statuses ({@code scheduled}, {@code active},
+	 * Assignments of a person with one of the statuses ({@code pending}, {@code scheduled}, {@code active},
 	 * {@code expired}, {@code revoked}).
 	 * @throws NoSuchElementException for an unknown person
 	 */
@@ -113,6 +120,22 @@ public class RoleAssignments {
 	 */
 	@Transactional
 	public Assignment create(OeaPrincipal principal, long personId, NewAssignment request) {
+		Created created = createOrRequest(principal, personId, request);
+		if (created.request() != null) {
+			// only a privileged role waits for approval, and the callers of this method assign roles to service accounts
+			throw new IllegalStateException("the assignment waits for approval");
+		}
+		return created.assignment();
+	}
+
+	/**
+	 * Creates a local assignment, or, while four-eyes approval is on and the role is privileged, a pending assignment
+	 * with its request (design D2 of us-150-four-eyes-approval). All checks of an assignment run first.
+	 * @throws RoleApprovalPendingException if administrative permissions of the role wait for approval
+	 * @throws AccessConflictException also for a second pending request of the person and role
+	 */
+	@Transactional
+	public Created createOrRequest(OeaPrincipal principal, long personId, NewAssignment request) {
 		String personType = personType(personId);
 		rejectSelfAdministration(principal, personId, "createRoleAssignment");
 		AccessCatalog.RoleEntry role;
@@ -121,6 +144,9 @@ public class RoleAssignments {
 		}
 		catch (NoSuchElementException ex) {
 			throw new InvalidAccessRequestException("roleId", "The role does not exist.");
+		}
+		if (this.roles.hasPendingPermissions(role.id())) {
+			throw new RoleApprovalPendingException(role.id());
 		}
 		// PostgreSQL keeps microseconds and rounds; a default validFrom must not end up after now
 		Instant now = this.clock.instant().truncatedTo(ChronoUnit.MICROS);
@@ -140,7 +166,15 @@ public class RoleAssignments {
 			throw new SodConflictException();
 		}
 		this.setupPhase.requireSecondFactorFor("role-assignment", principal);
+		ApprovalRequests.Setting setting = this.approvals.setting();
 		UUID id = UUID.randomUUID();
+		if (setting.enabled() && role.privileged()) {
+			this.roles.insertPendingAssignment(id, personId, role.id(), validFrom, request.validTo(), request.reason(),
+					now, principal.personId(), principal.systemAdminAccountId(), sodConflict);
+			ApprovalRequests.Request pending = this.approvals.requestAssignment(principal, setting, personId, role.id(),
+					id, validFrom, request.validTo(), request.reason(), sodConflict);
+			return new Created(get(personId, id), pending);
+		}
 		this.roles.insertAssignment(id, personId, role.id(), validFrom, request.validTo(), request.reason(), now,
 				principal.personId(), principal.systemAdminAccountId(), sodConflict);
 		Map<String, Object> details = new LinkedHashMap<>();
@@ -157,7 +191,11 @@ public class RoleAssignments {
 		append(principal, "role.assigned", role.privileged() ? AuditEvent.Severity.HIGH : AuditEvent.Severity.INFO,
 				id, details);
 		this.permissions.evictAll();
-		return get(personId, id);
+		if (role.privileged()) {
+			this.approvals.notifyPrivilegedChange(principal, ApprovalRequests.ROLE_ASSIGNMENT, role.id(),
+					Map.of("assignee", this.persons.name(personId), "assigneeId", personId));
+		}
+		return new Created(get(personId, id), null);
 	}
 
 	/**
@@ -172,6 +210,7 @@ public class RoleAssignments {
 		personType(personId);
 		rejectSelfAdministration(principal, personId, "revokeRoleAssignment");
 		Assignment assignment = get(personId, assignmentId);
+		// a pending assignment ends by rejection or withdrawal of its request
 		if (!"active".equals(assignment.status()) && !"scheduled".equals(assignment.status())) {
 			throw new AccessConflictException("The assignment is already " + assignment.status() + ".");
 		}
@@ -266,6 +305,9 @@ public class RoleAssignments {
 		if ("revoked".equals(row.status())) {
 			status = "revoked";
 		}
+		else if ("pending".equals(row.status()) || "rejected".equals(row.status())) {
+			status = row.status();
+		}
 		else if (validTo != null && !validTo.isAfter(now)) {
 			status = "expired";
 		}
@@ -282,7 +324,9 @@ public class RoleAssignments {
 				row.grantedAt(),
 				(row.revokedAt() != null) ? actor(row.revokedByAdminId(), row.revokedByPersonId(),
 						row.revokedByPersonName(), row.revokedByAdminName()) : null,
-				row.revokedAt(), row.sodConflict());
+				row.revokedAt(), row.sodConflict(), "pending".equals(row.status()) ? row.approvalRequestId() : null,
+				(row.approvalRequestId() != null && "granted".equals(row.status()) && row.approvedByPersonId() != 0)
+						? new Actor(false, row.approvedByPersonId(), row.approvedByPersonName()) : null);
 	}
 
 	private static Actor actor(UUID adminId, long personId, String personName, String adminName) {

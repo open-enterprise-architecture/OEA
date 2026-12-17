@@ -17,6 +17,8 @@ const permissions = ref<Permission[]>([])
 const loaded = ref(false)
 const failure = ref<string>()
 const creating = ref(false)
+// after a 202 the notice says that the administrative permissions wait for a second administrator (US-150)
+const pendingNotice = ref(false)
 
 const canAssign = computed(() => (session.me?.permissions ?? []).some((entry) => entry.permission === 'role:assign'))
 
@@ -42,8 +44,9 @@ onMounted(async () => {
   await load()
 })
 
-async function created() {
+async function created(pending: boolean) {
   creating.value = false
+  pendingNotice.value = pending
   await load()
 }
 </script>
@@ -79,6 +82,13 @@ async function created() {
       variant="subtle"
       :description="t('roles.noAccess')"
     />
+    <UAlert
+      v-if="pendingNotice"
+      data-testid="role-pending-notice"
+      color="info"
+      variant="subtle"
+      :description="t('roles.pendingNotice')"
+    />
     <UAlert v-if="failure" data-testid="roles-load-failure" color="error" variant="subtle" :description="failure" />
 
     <div v-if="canAssign && loaded && !failure" class="overflow-x-auto rounded-lg border border-default">
@@ -98,7 +108,7 @@ async function created() {
               <div v-if="role.description" class="text-xs text-muted">{{ role.description }}</div>
             </td>
             <td class="px-3 py-2 align-top">
-              <span v-if="role.permissions.length === 0" class="text-muted">{{ t('roles.noPermissions') }}</span>
+              <span v-if="role.permissions.length === 0 && !role.pendingPermissions?.length" class="text-muted">{{ t('roles.noPermissions') }}</span>
               <span v-else class="flex flex-wrap gap-1">
                 <UBadge
                   v-for="permission in role.permissions"
@@ -107,6 +117,16 @@ async function created() {
                   color="neutral"
                   variant="subtle"
                   :label="permission"
+                />
+                <UBadge
+                  v-for="permission in role.pendingPermissions ?? []"
+                  :key="`pending-${permission}`"
+                  data-testid="role-pending-permission"
+                  size="sm"
+                  color="warning"
+                  variant="outline"
+                  icon="i-lucide-hourglass"
+                  :label="`${permission} – ${t('roles.waitingForApproval')}`"
                 />
               </span>
             </td>

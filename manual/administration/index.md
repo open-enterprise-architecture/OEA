@@ -13,6 +13,7 @@ Apart from the metamodel configuration, the property visibility, the roles, the 
 - [Roles and permissions](./roles-and-permissions): the built-in roles and how you grant them through IdP groups
 - [Metamodel packages](./metamodel-packages): import the starter configuration or your own metamodel
 - [Property visibility](./property-visibility): decide who may see and write the values of each property
+- [Four-eyes approval](./four-eyes-approval): require a second administrator for privileged changes, decide on requests and read the notifications
 - [Service accounts](./service-accounts): give external systems access to the API with a client secret that expires
 - [Diagram rendering](./diagram-rendering): switch on the PlantUML and Draw.io services and test them in the system settings
 - [Spell checking](./spell-checking): start the optional LanguageTool service and enter its URL in the system settings

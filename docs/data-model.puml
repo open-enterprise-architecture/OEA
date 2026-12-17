@@ -594,6 +594,55 @@ package "Authorization" #FFFDE7 {
     .. CHECK (version >= 1); raised by every change, also by a side effect (V60, ADR-052); the If-Match of every write ..
   }
 
+  class approval_requests <<Table>> #FFF59D {
+    + id                 : UUID           {PK}
+    --
+    + kind               : TEXT           {NN}
+    .. enum: role-assignment | idp-group-mapping | role-permission ..
+    + status             : TEXT           {NN} DEFAULT 'pending'
+    .. enum: pending | approved | rejected | expired | cancelled; never deleted ..
+    + role_id            : TEXT           {NN} {FK→authorization_roles.id}
+    + person_id          : BIGINT         {FK→persons.id}
+    .. assignee of a role-assignment ..
+    + assignment_id      : UUID           {FK→role_assignments.id}
+    + idp_group_mapping_id : UUID         {FK→idp_group_mappings.id}
+    + proposed_auth_provider_id / proposed_group_identifier / proposed_role_id / proposed_active
+    .. the proposed state of a mapping, applied at the approval ..
+    + permissions        : TEXT[]         {NN} DEFAULT '{}'
+    .. the pending administrative permissions of a role-permission request ..
+    + valid_from / valid_to / reason / sod_conflict
+    + requested_by_person_id / requested_by_admin_id
+    .. CHECK: exactly one set ..
+    + requested_at       : TIMESTAMPTZ    {NN}
+    + expires_at         : TIMESTAMPTZ    {NN}
+    .. CHECK > requested_at; requested_at + approval_timeout_days ..
+    + decided_by_person_id / decided_by_admin_id / decided_at / decision_reason
+    .. decided_at NULL exactly while pending; decider never the requester (SoD) ..
+    + cancel_cause       : TEXT
+    .. enum: setting-off | mapping-changed | mapping-deleted ..
+    + withdrawn          : BOOLEAN        {NN} DEFAULT false
+    .. the requester rejected the own request ..
+    .. UNIQUE pending per (person_id, role_id), per idp_group_mapping_id and per role_id of a role-permission ..
+  }
+
+  class notifications <<Table>> #FFF59D {
+    + id                 : BIGSERIAL      {PK}
+    --
+    + person_id          : BIGINT         {NN} {FK→persons.id}
+    + kind               : TEXT           {NN}
+    .. approval-requested | approval-approved | approval-rejected | approval-expired | approval-cancelled | privileged-change ..
+    + approval_request_id : UUID          {FK→approval_requests.id}
+    + payload            : JSONB          {NN} DEFAULT '{}'
+    .. the server stores no text; the client localizes kind and payload ..
+    + created_at         : TIMESTAMPTZ    {NN} DEFAULT NOW()
+    + read_at            : TIMESTAMPTZ
+    .. deleted by the retention job after 90 days ..
+  }
+
+  approval_requests "1" --o{ "0..*" notifications : announced by
+  persons           "1" --o{ "0..*" notifications : receives
+  authorization_roles "1" --o{ "0..*" approval_requests : concerns
+
   permissions         "1" --o{ "0..*" role_permissions   : granted by
   authorization_roles "1" --o{ "0..*" role_permissions   : contains
   authorization_roles "1" --o{ "0..*" role_assignments   : assigned via
@@ -2051,6 +2100,11 @@ package "Settings" #F1F8E9 {
     .. the row exists only after bootstrapping (marker "instance bootstrapped") ..
     == Authorization / sessions (ADR-032, Q15, Q18, Q19, Q20) ==
     + privileged_assignment_approval : BOOLEAN {NN} DEFAULT false
+    .. the switch of four-eyes approval (US-150); effective for role assignments, IdP group mappings and role permissions ..
+    + approval_timeout_days  : INTEGER    {NN} DEFAULT 7
+    .. V72; CHECK BETWEEN 1 AND 30; the timeout of new approval requests ..
+    + privileged_change_approval_version : INTEGER {NN} DEFAULT 1
+    .. V72; CHECK >= 1; the If-Match version of /admin/settings/privileged-change-approval (ADR-052) ..
     + allow_reactivation_of_offboarded : BOOLEAN {NN} DEFAULT false
     + session_retention_days : INTEGER    {NN} DEFAULT 30
     .. CHECK > 0 ..
@@ -3113,6 +3167,11 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   entities.parent_entity_id, at most 5 levels); the standards and the classification are entity_connections; the
 '   evaluation criteria and the review date are property values of the category. No new table; the tree is read with the
 '   existing indexes. Reason: US-115, US-116, US-117, REQ-115, REQ-116, REQ-117, ADR-002.
+' 2026-12-17 (us-150-four-eyes-approval):
+'   V72: system_settings gets approval_timeout_days (1..30, default 7) and privileged_change_approval_version; new tables
+'   approval_requests (the requests of four-eyes approval, never deleted, one pending per target) and notifications (in-app,
+'   retention 90 days); oea_app may delete role_permissions rows (pending permissions of a decided request). The switch is
+'   system_settings.privileged_assignment_approval (V2). Reason: US-150, REQ-194.
 ' ─────────────────────────────────────────────────────
 
 @enduml

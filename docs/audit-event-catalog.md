@@ -154,7 +154,7 @@ A request was refused with 403 by an authorization decision ([REQ-175](../requir
 | Category / severity / outcome | `security` / `warning` / `denied` |
 | Actor | the requesting principal |
 | Target | `target_id`: the path variable `id` of the request, or its only path variable, if any; `target_type`: the affected object type where the decision knows it, e.g. `idp-group-mapping` |
-| Details | `reason` (`missing-permission`, `condition`, `second-factor-required`, `self-administration`: SoD-1, US-147 AC5, `admin-reset-restricted`: a password or factor reset of an administrator by someone else than the system admin account, REQ-173 AC3, or `sod-4`: a role not assignable to service accounts in a service account request, with the 422 of that request, ADR-032 SoD-4), `operation` (operation ID of the contract); summary events additionally `summary`, `suppressedCount`, `windowStart`, `windowEnd` |
+| Details | `reason` (`missing-permission`, `condition`, `second-factor-required`, `self-administration`: SoD-1, US-147 AC5, `admin-reset-restricted`: a password or factor reset of an administrator by someone else than the system admin account, REQ-173 AC3, `sod-4`: a role not assignable to service accounts in a service account request, with the 422 of that request, ADR-032 SoD-4, `self-approval`: an approval or rejection of a four-eyes request by the requester, the assignee, a member of the mapped group or a holder of the role, or `approver-not-person`: the local system admin account deciding on a request of someone else, both with the target `approval-request` and the ID of the request, US-150), `operation` (operation ID of the contract); summary events additionally `summary`, `suppressedCount`, `windowStart`, `windowEnd` |
 
 ### `auth.factor-added`
 
@@ -232,7 +232,7 @@ A custom authorization role was created ([US-151](../requirements/user-stories/U
 | Category / severity / outcome | `security` / `high` for a privileged role, otherwise `info` / `success` |
 | Actor | the person with `role:assign` |
 | Target | `authorization-role`, ID of the role |
-| Details | `name`, `permissions`, `assignableToServiceAccounts`, `privileged` |
+| Details | `name`, `permissions` (the approved ones), `assignableToServiceAccounts`, `privileged`; `pendingPermissions` when administrative permissions wait for the approval of a second administrator (US-150) |
 
 ### `role.assigned`
 
@@ -243,7 +243,7 @@ A role was assigned locally to a person ([US-144](../requirements/user-stories/U
 | Category / severity / outcome | `security` / `high` for a privileged role, otherwise `info` / `success` |
 | Actor | the administrator |
 | Target | `role-assignment`, ID of the assignment |
-| Details | `personId`, `roleId`, `validFrom`, `validTo` if set, `reason` if set, `sodConflict` |
+| Details | `personId`, `roleId`, `validFrom`, `validTo` if set, `reason` if set, `sodConflict`; for an assignment approved by a second administrator also `approvalRequestId` and `approvedBy` (the event is written at the approval, the actor is the approver, US-150) |
 
 ### `role.revoked`
 
@@ -402,6 +402,84 @@ An administrator changed the LanguageTool server URL or its allowed internal hos
 | Target | `spell-checking`, `1` |
 | Details | `old`, `new`: each only with the changed fields of `languageToolUrl` and `allowedHosts`; the URL is not secret, because user info is rejected |
 
+### `settings.privileged-change-approval-changed`
+
+An administrator switched four-eyes approval on or off or changed its timeout (change us-150-four-eyes-approval, [US-150](../requirements/user-stories/US-150-four-eyes-approval-privileged-assignment.md), REQ-194). A write that changes nothing and a rejected write are not audited.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `security` / `high` / `success` |
+| Actor | the administrator with `settings:manage` |
+| Target | `settings`, `privileged-change-approval` |
+| Details | `old`, `new`: each with `enabled` and `timeoutDays`; `cancelledCount`: the pending requests cancelled by switching off (0 otherwise) |
+
+### `approval.requested`
+
+A privileged change waits for the approval of a second administrator: a role assignment, an IdP group mapping to a privileged role (new or widened) or the administrative permissions of a new role (US-150, REQ-194). The change itself writes no effect event until the approval.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `security` / `high` / `success` |
+| Actor | the requester (a person or the local system admin account) |
+| Target | `approval-request`, ID of the request |
+| Details | `kind` (`role-assignment`, `idp-group-mapping`, `role-permission`), `roleId`, `expiresAt`, `timeoutDays`; for an assignment `personId`, `assignmentId`, `validFrom`, `validTo`, `reason`, `sodConflict`; for a mapping `idpGroupMappingId`, `authProviderId`, `groupIdentifier`, `proposedRoleId`, `active`; for permissions `permissions` |
+
+### `approval.approved`
+
+A second administrator approved a request; the effect (`role.assigned`, `idp-mapping.created` or `idp-mapping.changed`, `role.permissions-approved`) is written in the same transaction with `approvalRequestId`.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `security` / `high` / `success` |
+| Actor | the approver (a person) |
+| Target | `approval-request`, ID of the request |
+| Details | the details of `approval.requested`, `requestedBy` (name), `reason` if given; for an assignment `sodConflict` as it is at the approval |
+
+### `approval.rejected`
+
+A request was rejected by an administrator, or withdrawn by its requester (US-150, REQ-194). The pending part of the change is removed: the assignment is rejected, the pending permissions are deleted, a new mapping is rejected and soft-deleted.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `security` / `high` / `success` |
+| Actor | the administrator or the requester |
+| Target | `approval-request`, ID of the request |
+| Details | the details of `approval.requested`, `requestedBy` (name), `withdrawn` (true if the requester rejected the own request), `reason` |
+
+### `approval.expired`
+
+A request was not decided before `expiresAt` (US-150, REQ-194). Written by the job that runs every minute, or by a decision that finds the request past its expiry; the decision itself is then refused with 409.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `security` / `high` / `success` |
+| Actor | `system` |
+| Source | `Job` |
+| Target | `approval-request`, ID of the request |
+| Details | the details of `approval.requested`, `requestedAt`, `expiresAt` |
+
+### `approval.cancelled`
+
+A pending request was cancelled without a decision (US-150, REQ-194): by switching four-eyes approval off, or because its IdP group mapping was deactivated or deleted meanwhile.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `security` / `high` / `success` |
+| Actor | the administrator who caused it |
+| Target | `approval-request`, ID of the request |
+| Details | the details of `approval.requested`, `cause` (`setting-off`, `mapping-changed`, `mapping-deleted`) |
+
+### `role.permissions-approved`
+
+The administrative permissions of a new role were approved by a second administrator (US-150, REQ-194); holders of the role gain them with the next permission evaluation.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `security` / `high` / `success` |
+| Actor | the approver |
+| Target | `authorization-role`, ID of the role |
+| Details | `roleId`, `permissions`, `approvalRequestId`, `approvedBy` |
+
 ### `auth.password-changed`
 
 A person or the system admin account changed the own local password (REQ-173 AC2); the other sessions of the principal were revoked.
@@ -433,7 +511,7 @@ An IdP group mapping was created, changed or (softly) deleted ([REQ-167](../requ
 | Category / severity / outcome | `security` / `high` / `success` |
 | Actor | the administrator |
 | Target | `idp-group-mapping`, ID of the mapping |
-| Details | `authProviderId`, `groupIdentifier`, `roleId`, `active` (state after the change) |
+| Details | `authProviderId`, `groupIdentifier`, `roleId`, `active` (state after the change); for a change approved by a second administrator also `approvalRequestId` and `approvedBy` (written at the approval, US-150) |
 
 ### `service-account.created`
 

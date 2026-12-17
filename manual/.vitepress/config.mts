@@ -48,6 +48,7 @@ const chapters: Chapter[] = [
       { path: 'continuum-packages', title: { en: 'Content packages', de: 'Inhaltspakete' } },
       { path: 'metamodel-editing', title: { en: 'Editing the metamodel', de: 'Metamodell bearbeiten' } },
       { path: 'property-visibility', title: { en: 'Property visibility', de: 'Sichtbarkeit von Eigenschaften' } },
+      { path: 'four-eyes-approval', title: { en: 'Four-eyes approval', de: 'Vier-Augen-Genehmigung' } },
       { path: 'service-accounts', title: { en: 'Service accounts', de: 'Service-Accounts' } },
       { path: 'diagram-rendering', title: { en: 'Diagram rendering', de: 'Diagramm-Rendering' } },
       { path: 'spell-checking', title: { en: 'Spell checking', de: 'Rechtschreibprüfung' } },

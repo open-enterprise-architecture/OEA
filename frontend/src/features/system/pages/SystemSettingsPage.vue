@@ -11,6 +11,7 @@ import {
 import { rateLimitMessage, type Rejection } from '../../../shared/api/problem'
 import { testDrawioEditor, type DrawioTestResult } from '../../documentation/state/drawio/connectionTest'
 import { refreshSession, session } from '../../../shared/state/session'
+import FourEyesApprovalSection from '../components/FourEyesApprovalSection.vue'
 import SpellCheckingSection from '../components/SpellCheckingSection.vue'
 
 // SCR-038 "System settings" (design D9 of us-078-plantuml-drawio): in this change the page holds the section "Diagram
@@ -18,7 +19,7 @@ import SpellCheckingSection from '../components/SpellCheckingSection.vue'
 // editor URL, a "Test connection" for each, "Save" and the dialog for a stale version. The PlantUML test runs in the
 // backend; the Draw.io test runs in the browser against the saved URL. A save that changes the Draw.io URL reloads the
 // page, so that the content security policy of the new URL applies. The section "Spell checking" of change us-082-spell-checking
-// follows below it (component `SpellCheckingSection`).
+// follows below it (component `SpellCheckingSection`), and the section "Four-eyes approval" of change us-150-four-eyes-approval (component `FourEyesApprovalSection`).
 const props = defineProps<{
   fetchFn?: typeof fetch
   /** reloads the page after a changed Draw.io URL */
@@ -237,6 +238,7 @@ async function reloadStale() {
     </section>
 
     <SpellCheckingSection v-if="status === 'ready' && canManage" :fetch-fn="fetchFn" />
+    <FourEyesApprovalSection v-if="status === 'ready' && canManage" :fetch-fn="fetchFn" />
 
     <UModal v-model:open="stale" :dismissible="false" :title="t('systemSettings.rendering.stale.title')" :description="t('systemSettings.rendering.stale.body')">
       <template #body>

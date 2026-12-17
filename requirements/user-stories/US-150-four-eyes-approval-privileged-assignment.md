@@ -2,8 +2,9 @@
 
 **ID**: US-150
 **Story Points**: 5
-**Status**: backlog
+**Status**: done
 **Sprint**: S21 ([#392](https://github.com/open-enterprise-architecture/OEA/issues/392))
+**Implementation**: OpenSpec change `us-150-four-eyes-approval` (owner decisions 2026-12-17) – the setting "Four-eyes approval" on SCR-038, requests for role assignments, IdP group mappings and the administrative permissions of new roles, the page SCR-071 and the notification bell of the header, expiry, cancellation and the audit events `approval.*`
 
 ## Story
 
@@ -57,8 +58,8 @@ As Max – Operator of a regulated instance with several administrators, I want 
 
 - Affected components: authorization module, settings, notification, admin UI (pending requests list)
 - Affected EntityTypes/Relations: `role_assignments` (state, requester, approver), instance settings
-- API endpoints: approval and rejection operations for pending assignments (contract to be defined); settings
-- Database changes: assignment state and approval attributes, setting `privilegedAssignmentApproval` and approval timeout – not yet in the data model (handover to the business engineer, see REQ-194 Implementation Notes)
+- API endpoints: `listApprovalRequests`, `approveApprovalRequest`, `rejectApprovalRequest`, `getPrivilegedChangeApproval`, `updatePrivilegedChangeApproval`, `listOwnNotifications`, `markOwnNotificationsRead`
+- Database changes: migration V72 (`approval_requests`, `notifications`, `system_settings.approval_timeout_days`), modeled in `docs/data-model.puml`
 
 ## Definition of Done
 
@@ -76,4 +77,4 @@ As Max – Operator of a regulated instance with several administrators, I want 
 
 ## Notes
 
-Not part of the walking skeleton. Open points (IdP group mappings to privileged roles, timeout default, notification recipients) are listed in REQ-194 Notes.
+Not part of the walking skeleton. Resolved by the owner decisions of 2026-12-17 (REQ-194 Notes): IdP group mappings and the administrative permissions of new roles are covered, the timeout is configurable (1 to 30 days, default 7), notifications are in-app only. The event names of the acceptance criteria are realized as `approval.requested`, `approval.approved`, `approval.rejected` and the effect events `role.assigned` and `idp-mapping.*` with `approvalRequestId` (audit event catalog).

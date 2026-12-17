@@ -45,6 +45,23 @@ describe('AppHeader', () => {
     expect(kurt.find('[data-testid="header-override"]').exists()).toBe(false)
   })
 
+  // spec identity/four-eyes-approval "Screen SCR-071" and identity/notifications "Notification bell" (us-150-four-eyes-approval D8)
+  it('links the approval requests for role:assign only and shows the bell for persons', async () => {
+    const admin = await header(ME_SECURITY_ADMIN)
+    expect(admin.find('[data-testid="header-approvals"]').exists()).toBe(true)
+    expect(admin.find('[data-testid="notification-bell"]').exists()).toBe(true)
+    session.me = undefined
+    session.loaded = false
+    const kurt = await header(ME_METAMODEL_ADMIN)
+    expect(kurt.find('[data-testid="header-approvals"]').exists()).toBe(false)
+    expect(kurt.find('[data-testid="notification-bell"]').exists()).toBe(true)
+  })
+
+  it('shows no bell for the local system admin account', async () => {
+    const account = { ...ME_SECURITY_ADMIN, principal: { principalType: 'system-admin-account', id: null, displayName: 'admin' } }
+    expect((await header(account)).find('[data-testid="notification-bell"]').exists()).toBe(false)
+  })
+
   it('offers the metamodel to readers', async () => {
     expect((await header(ME_READER)).find('[data-testid="header-metamodel"]').exists()).toBe(true)
   })

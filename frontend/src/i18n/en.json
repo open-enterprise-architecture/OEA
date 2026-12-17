@@ -1149,7 +1149,9 @@
     "createFailed": "The role could not be created.",
     "idTaken": "The ID {id} is already taken.",
     "permissionsInvalid": "A permission is unknown, or the role combines metamodel administration with visibility administration.",
-    "serviceAccountsPrivileged": "A role with an administration permission cannot be assignable to service accounts."
+    "serviceAccountsPrivileged": "A role with an administration permission cannot be assignable to service accounts.",
+    "pendingNotice": "The role was created. Its administrative permissions wait for the approval of a second administrator.",
+    "waitingForApproval": "Waiting for approval"
   },
   "override": {
     "title": "Override roles",
@@ -2658,6 +2660,26 @@
         "body": "Another administrator saved the settings. Reload them to see the current values; your changes are not saved.",
         "reload": "Reload"
       }
+    },
+    "fourEyes": {
+      "title": "Four-eyes approval",
+      "description": "With four-eyes approval on, a privileged role, an IdP group mapping to it or an administrative permission of a new role takes effect only after a second administrator approved it. Revoking and deactivating are never delayed.",
+      "manual": "Manual: Four-eyes approval",
+      "loadFailed": "The setting could not be loaded.",
+      "enabled": "Require approval by a second administrator",
+      "timeout": "Approval timeout (days)",
+      "timeoutHint": "A request expires after this time. {min} to {max} days; existing requests keep their expiry.",
+      "timeoutInvalid": "Use a whole number from {min} to {max}.",
+      "pending": "No pending requests. | 1 pending request. | {count} pending requests.",
+      "save": "Save",
+      "saving": "Saving …",
+      "saved": "Saved.",
+      "savedCancelled": "Saved. 1 request was cancelled. | Saved. {count} requests were cancelled.",
+      "needsTwo": "Four-eyes approval needs at least two administrators.",
+      "saveFailed": "The setting could not be saved.",
+      "confirmTitle": "Switch off four-eyes approval",
+      "confirm": "1 pending request will be cancelled. | {count} pending requests will be cancelled.",
+      "confirmSwitchOff": "Switch off"
     }
   },
   "documentationConflicts": {
@@ -3161,6 +3183,99 @@
         "throttled": "Too many exports. Please try again in a minute.",
         "done": "{name} was downloaded."
       }
+    }
+  },
+  "approvals": {
+    "title": "Approval requests",
+    "intro": "Privileged changes wait here for the approval of a second administrator. A request expires when nobody decides in time.",
+    "noAccess": "Deciding on requests needs the permission to assign roles.",
+    "loadFailed": "The requests could not be loaded.",
+    "filters": "Filters",
+    "statusFilter": "Status",
+    "kindFilter": "Kind",
+    "empty": "No pending requests.",
+    "emptyOther": "No requests with this status.",
+    "inactive": "Inactive",
+    "sodConflict": "Separation of duties conflict",
+    "approve": "Approve",
+    "reject": "Reject",
+    "withdraw": "Withdraw",
+    "loadMore": "Load more",
+    "status": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "expired": "Expired",
+      "cancelled": "Cancelled"
+    },
+    "kind": {
+      "all": "All kinds",
+      "role-assignment": "Role assignment",
+      "idp-group-mapping": "IdP group mapping",
+      "role-permission": "Role permissions"
+    },
+    "column": {
+      "kind": "Kind",
+      "subject": "Subject",
+      "role": "Role",
+      "requested": "Requested by",
+      "expires": "Expires",
+      "actions": "Actions"
+    },
+    "hint": {
+      "own": "You requested this change",
+      "concernsYou": "This change concerns you"
+    },
+    "notice": {
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "dialog": {
+      "approveTitle": "Approve the request",
+      "approveBody": "The change takes effect at once. You can add a comment.",
+      "comment": "Comment (optional)",
+      "rejectTitle": "Reject the request",
+      "rejectBody": "The change does not take effect. The requester sees your reason.",
+      "reason": "Reason"
+    },
+    "errors": {
+      "selfApproval": "You cannot approve a change that you requested or that concerns your own access.",
+      "approverNotPerson": "The local system admin account cannot decide on the requests of others. Dual control needs two persons.",
+      "forbidden": "You are not allowed to decide on this request.",
+      "noLongerValid": "The change is no longer valid, for example because the person or the role changed. The request stays pending; reject it to close it.",
+      "lastAdminPath": "The change would leave no usable path to system administration. Keep another path first.",
+      "conflict": "The request is already decided or has expired.",
+      "notFound": "The request does not exist.",
+      "approveFailed": "The request could not be approved.",
+      "rejectFailed": "The request could not be rejected."
+    }
+  },
+  "notifications": {
+    "bell": "Notifications",
+    "bellUnread": "Notifications, {count} unread",
+    "title": "Notifications",
+    "markAll": "Mark all as read",
+    "empty": "No notifications.",
+    "loadFailed": "The notifications could not be loaded.",
+    "reason": "Reason: {reason}",
+    "subject": {
+      "role-assignment": "{role} for {assignee}",
+      "idp-group-mapping": "the mapping of the group {group} to {role}",
+      "role-permission": "the permissions {permissions} of the role {role}"
+    },
+    "kind": {
+      "approval-requested": "{actor} asks for your approval: {subject}.",
+      "approval-approved": "{actor} approved your request: {subject}.",
+      "approval-rejected": "{actor} rejected your request: {subject}.",
+      "approval-expired": "Your request expired: {subject}.",
+      "approval-cancelled": "Your request was cancelled: {subject}.",
+      "privileged-change": "{actor} made a privileged change: {subject}."
+    },
+    "cause": {
+      "setting-off": "Four-eyes approval was switched off.",
+      "mapping-changed": "The mapping was changed.",
+      "mapping-deleted": "The mapping was deleted."
     }
   }
 }
