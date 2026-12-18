@@ -890,4 +890,119 @@ public class CollaborationEditingSteps {
 		assertThat(this.replayed.path("code").asString()).isEqualTo("forbidden");
 	}
 
+	// ---- US-165: sticky notes and comment threads ----
+
+	private UUID stickyNote;
+
+	private String entitiesBeforeNotes;
+
+	private JsonNode notesRejection;
+
+	private String threadId;
+
+	private String commentId;
+
+	private int lastStatus;
+
+	private HttpResponse<String> rest(String person, String method, String path, String body) throws Exception {
+		String session = token(person);
+		String csrf = JsonMapper.shared().readTree(this.instance.get("/api/v1/me", session).body()).path("csrfToken").asString();
+		return this.instance.send(HttpRequest.newBuilder(URI.create(this.instance.url() + "/api/v1" + path))
+			.header("Cookie", "__Host-OEA_SESSION=" + session)
+			.header("X-XSRF-TOKEN", csrf)
+			.header("Content-Type", "application/json")
+			.method(method, (body == null) ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body)));
+	}
+
+	@When("Kurt places a note {string}, links it to the shape {string} and colours it blue")
+	public void placesNote(String text, String shape) throws Exception {
+		this.entitiesBeforeNotes = this.instance.single("SELECT count(*)::text FROM entities");
+		this.stickyNote = UUID.randomUUID();
+		send("Kurt", "{\"kind\":\"note.add\",\"target\":\"" + this.stickyNote + "\",\"text\":\"" + text
+				+ "\",\"x\":300,\"y\":100,\"width\":160,\"height\":80}");
+		assertThat(answer("Kurt").path("type").asString()).isEqualTo("ack");
+		send("Kurt", "{\"kind\":\"note.link\",\"target\":\"" + this.stickyNote + "\",\"shapeId\":\"" + this.shapes.get(shape) + "\"}");
+		assertThat(answer("Kurt").path("type").asString()).isEqualTo("ack");
+		send("Kurt", "{\"kind\":\"note.set\",\"target\":\"" + this.stickyNote + "\",\"color\":\"blue\"}");
+		assertThat(answer("Kurt").path("type").asString()).isEqualTo("ack");
+	}
+
+	@Then("Michael sees the three changes of the note live")
+	public void michaelSeesNote() {
+		CollaborationClient michael = this.clients.get("Michael");
+		for (String kind : new String[] { "note.add", "note.link", "note.set" }) {
+			assertThat(michael.next("applied").path("op").path("kind").asString()).isEqualTo(kind);
+		}
+	}
+
+	@Then("the note is stored blue with a link to {string} and no entity was created")
+	public void noteStored(String shape) throws Exception {
+		assertThat(this.instance.single("SELECT color FROM diagram_notes WHERE id = '" + this.stickyNote + "'")).isEqualTo("blue");
+		assertThat(this.instance.single("SELECT count(*)::text FROM diagram_note_links WHERE note_id = '" + this.stickyNote + "' AND shape_id = '"
+				+ this.shapes.get(shape) + "'")).isEqualTo("1");
+		assertThat(this.instance.single("SELECT count(*)::text FROM entities")).isEqualTo(this.entitiesBeforeNotes);
+	}
+
+	@When("Michael tries to place a note")
+	public void michaelPlacesNote() {
+		send("Michael", "{\"kind\":\"note.add\",\"target\":\"" + UUID.randomUUID()
+				+ "\",\"text\":\"Nope\",\"x\":0,\"y\":0,\"width\":100,\"height\":50}");
+		this.notesRejection = answer("Michael");
+	}
+
+	@Then("the note is rejected as forbidden and no note exists")
+	public void noteForbidden() throws Exception {
+		assertThat(this.notesRejection.path("type").asString()).isEqualTo("reject");
+		assertThat(this.notesRejection.path("code").asString()).isEqualTo("forbidden");
+		assertThat(this.instance.single("SELECT count(*)::text FROM diagram_notes WHERE diagram_id = '" + this.diagram + "'")).isEqualTo("0");
+	}
+
+	@When("Michael opens a thread on the shape {string} with the text {string} and mentions Kurt")
+	public void opensThread(String shape, String text) throws Exception {
+		String kurt = this.instance.single("SELECT id::text FROM persons WHERE name = 'dev-architect'");
+		HttpResponse<String> response = rest("Michael", "POST", "/diagrams/" + this.diagram + "/threads",
+				"{\"anchor\":{\"kind\":\"shape\",\"targetId\":\"" + this.shapes.get(shape) + "\",\"x\":0,\"y\":0},\"text\":\"" + text
+						+ "\",\"mentions\":[" + kurt + "]}");
+		this.lastStatus = response.statusCode();
+		assertThat(this.lastStatus).as(response.body()).isEqualTo(201);
+		JsonNode thread = JsonMapper.shared().readTree(response.body());
+		this.threadId = thread.path("id").asString();
+		this.commentId = thread.path("comments").get(0).path("id").asString();
+	}
+
+	@Then("Kurt receives the thread live and a notification that he was mentioned")
+	public void kurtReceivesThread() throws Exception {
+		JsonNode message = this.clients.get("Kurt").next("thread");
+		assertThat(message.path("thread").path("id").asString()).isEqualTo(this.threadId);
+		assertThat(this.instance.single("SELECT count(*)::text FROM notifications WHERE kind = 'comment-mentioned' AND payload ->> 'threadId' = '"
+				+ this.threadId + "'")).isEqualTo("1");
+	}
+
+	@When("Kurt tries to edit the comment of Michael")
+	public void kurtEdits() throws Exception {
+		this.lastStatus = rest("Kurt", "POST", "/diagrams/" + this.diagram + "/threads/" + this.threadId + "/comments/" + this.commentId + "/edit",
+				"{\"text\":\"Hijacked\",\"mentions\":[]}").statusCode();
+	}
+
+	@Then("the edit is rejected with 403 and the comment keeps its text {string}")
+	public void editRejected(String text) throws Exception {
+		assertThat(this.lastStatus).isEqualTo(403);
+		assertThat(this.instance.single("SELECT text FROM thread_comments WHERE id = '" + this.commentId + "'")).isEqualTo(text);
+	}
+
+	@When("Kurt removes the shape {string} from the diagram")
+	public void kurtRemoves(String shape) {
+		send("Kurt", "{\"kind\":\"shape.remove\",\"target\":\"" + this.shapes.get(shape) + "\"}");
+		assertThat(answer("Kurt").path("type").asString()).isEqualTo("ack");
+	}
+
+	@Then("the thread of Michael stays at the top right corner of the removed shape marked detached")
+	public void threadDetached() throws Exception {
+		JsonNode thread = JsonMapper.shared()
+			.readTree(rest("Michael", "GET", "/diagrams/" + this.diagram + "/threads/" + this.threadId, null).body());
+		assertThat(thread.path("detached").asBoolean()).isTrue();
+		assertThat(thread.path("anchor").path("x").asDouble()).isEqualTo(100.0);
+		assertThat(thread.path("anchor").path("y").asDouble()).isEqualTo(0.0);
+	}
+
 }

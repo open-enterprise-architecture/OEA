@@ -2,6 +2,7 @@ import type { SubmitResult, WireOperation } from './session'
 import type { CanvasLine, CanvasShape } from '../state/canvasModel'
 import type { CanvasEdge } from '../state/edgeModel'
 import type { ShownState } from '../offline/offlineContent'
+import { inverseOfNote, linkOperations } from '../notes/noteModel'
 
 // The undo of the own gestures (design D9 of us-162-diagram-co-editing): the last 100 accepted own gestures are kept with the old
 // values of the acknowledgement; "Undo" sends the inverse as one batch whose operations carry `undoOf`, the `serverSeq` they undo.
@@ -69,7 +70,7 @@ export function inverseOf(op: Op, old: Op, serverSeq: number, created: Record<st
     case 'line.remove':
       return { kind: 'line.add', target, undoOf: serverSeq } as WireOperation
     default:
-      return undefined
+      return kind.startsWith('note.') ? inverseOfNote(op, old, serverSeq) : undefined
   }
 }
 
@@ -77,14 +78,33 @@ export function createUndoStack() {
   const entries: UndoEntry[] = []
 
   /** Keeps an accepted gesture; `ops` and the acknowledgement are those of one message. A gesture without an inverse is not kept. */
-  function record(ops: WireOperation[], result: Extract<SubmitResult, { ok: true }>, removed?: UndoEntry['removed']) {
+  function record(ops: WireOperation[], result: Extract<SubmitResult, { ok: true }>, removed?: UndoEntry['removed'], shapeExists: (id: string) => boolean = () => true) {
     const inverse: WireOperation[] = []
     for (let index = ops.length - 1; index >= 0; index--) {
-      const one = inverseOf(ops[index] as unknown as Op, (result.old[index] ?? {}) as Op, result.serverSeq + index, result.created)
+      const op = ops[index] as unknown as Op
+      let one = inverseOf(op, (result.old[index] ?? {}) as Op, result.serverSeq + index, result.created)
       if (!one) {
         return
       }
+      // the shape of a removal is added again with its place and size, which the server needs to place it (design D1 of us-165)
+      if (op.kind === 'shape.remove') {
+        const shape = removed?.shapes.find((candidate) => candidate.id === String(op.target))
+        if (shape && shape.entityId !== undefined) {
+          one = { ...(one as unknown as Op), entityId: shape.entityId, x: shape.x, y: shape.y, width: shape.width, height: shape.height, ...(shape.parentShapeId ? { parentShapeId: shape.parentShapeId } : {}), ...(shape.collapsed ? { collapsed: true } : {}), ...(shape.orientation ? { orientation: shape.orientation } : {}) } as unknown as WireOperation
+        }
+      }
       inverse.push(one)
+      // the undo of a note removal adds the note again and links the shapes that still exist (design D1 of us-165)
+      if (op.kind === 'note.remove') {
+        inverse.push(...linkOperations(String(op.target), (result.old[index] ?? {}) as Op, result.serverSeq + index, shapeExists))
+      }
+      // the undo of a shape removal links the notes again that pointed to the shape (`noteLinks` of the cascade, design D1 of us-165)
+      if (op.kind === 'shape.remove') {
+        const cascade = ((result.old[index] ?? {}) as { cascade?: { noteLinks?: { noteId: string; shapeId: string }[] } }).cascade
+        for (const link of cascade?.noteLinks ?? []) {
+          if (link.shapeId === String(op.target)) inverse.push({ kind: 'note.link', target: link.noteId, shapeId: link.shapeId, undoOf: result.serverSeq + index } as unknown as WireOperation)
+        }
+      }
     }
     push({ inverse, ...(removed ? { removed } : {}) })
   }

@@ -4,9 +4,9 @@ title: Sticky notes in diagrams
 type: functional
 priority: should
 status: proposed
-version: 0.1.0
+version: 0.3.0
 created: 2026-10-28
-last_updated: 2026-10-28
+last_updated: 2026-12-18
 author: requirements-engineer
 references:
   use_cases:
@@ -40,7 +40,7 @@ Workshops record assumptions and open points where they apply; without notes in 
 
 ## Context
 
-A note is a [DiagramNote](../../business-objects/diagram-note.md) with text (Markdown subset, at most 4000 characters), colour and optional visual links to shapes. Notes are co-edited like other shapes (REQ-199) and appear in exports unless hidden.
+A note is a [DiagramNote](../../business-objects/diagram-note.md) with text (Markdown subset, at most 4000 characters), colour and optional visual links to shapes. Notes are co-edited like other shapes (REQ-199) and appear in exports unless hidden. The export switch "Hide in exports" is stored with the note by US-165 and evaluated by the later diagram export (owner decision of 2026-12-18). A diagram has at most 500 notes and a note at most 20 links.
 
 ## Type-Specific Fields
 
@@ -104,7 +104,7 @@ A note is a [DiagramNote](../../business-objects/diagram-note.md) with text (Mar
 ## Implementation
 
 - ADR(s): ADR-047
-- Implemented by: –
+- Implemented by: [US-165](../user-stories/US-165-diagram-notes-and-threads.md), OpenSpec change `us-165-diagram-notes-and-threads`
 - Tests: –
 - Verification status: not-verified
 
@@ -117,3 +117,4 @@ Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the M
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-10-28 | requirements-engineer | Initial draft (UC-24) |
+| 0.3.0 | 2026-12-18 | fullstack-engineer | US-165: context of the export switch and the limits |

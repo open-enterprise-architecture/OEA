@@ -91,6 +91,7 @@ function text(notification: AppNotification): string {
     assignee: String(payload.assignee ?? ''),
     role: String(payload.role ?? ''),
     group: String(payload.group ?? ''),
+    diagram: String(payload.diagram ?? ''),
     permissions,
   }
   const kind = typeof payload.requestKind === 'string' ? payload.requestKind : 'role-assignment'
@@ -103,6 +104,16 @@ function text(notification: AppNotification): string {
     message += ` ${t('notifications.reason', { reason: payload.reason })}`
   }
   return message
+}
+
+/** The link of a notification: a thread notification opens the diagram with its thread (US-165), the others lead to SCR-071. */
+const THREAD_KINDS = ['comment-mentioned', 'comment-replied', 'thread-resolved', 'thread-reopened']
+function target(notification: AppNotification): string {
+  const payload = notification.payload as Record<string, unknown>
+  if (THREAD_KINDS.includes(notification.kind) && typeof payload.diagramId === 'string' && typeof payload.threadId === 'string') {
+    return `/diagrams/${encodeURIComponent(payload.diagramId)}?thread=${encodeURIComponent(payload.threadId)}`
+  }
+  return '/admin/approval-requests'
 }
 
 function when(value: string): string {
@@ -157,7 +168,7 @@ async function markAll() {
         <ul v-else class="flex max-h-96 flex-col divide-y divide-default overflow-y-auto">
           <li v-for="notification in items" :key="notification.id" data-testid="notification-item">
             <RouterLink
-              to="/admin/approval-requests"
+              :to="target(notification)"
               class="flex flex-col gap-0.5 px-1 py-2 text-sm hover:bg-elevated"
               :class="{ 'font-medium': !notification.read }"
               @click="opened(notification)"

@@ -1,1 +1,2 @@
 org.springframework.test.context.ContextCustomizerFactory=io.oea.testsupport.ifmatch.CurrentVersionContextCustomizerFactory
+org.springframework.test.context.TestExecutionListener=io.oea.testsupport.containers.FreshDatabaseListener

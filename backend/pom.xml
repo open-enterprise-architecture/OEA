@@ -22,6 +22,9 @@
 	</licenses>
 	<properties>
 		<java.version>25</java.version>
+		<!-- parallel JVMs of the unit tests and the heap of each (design D8 of us-165-diagram-notes-and-threads) -->
+		<oea.test.forks>2</oea.test.forks>
+		<oea.test.heap>3g</oea.test.heap>
 		<openapi-generator.version>7.28.0</openapi-generator.version>
 		<archunit.version>1.5.1</archunit.version>
 		<cucumber.version>8.1.0</cucumber.version>
@@ -267,6 +270,22 @@
 						</configuration>
 					</execution>
 				</executions>
+			</plugin>
+			<plugin>
+				<!-- Unit tests in parallel JVMs (design D8 of us-165-diagram-notes-and-threads): every fork starts its own PostgreSQL and
+				     Keycloak containers and its own template database (static holders in io.oea.testsupport.containers). Heap and
+				     forks fit the 16 GB of the CI runner; -Doea.test.forks=1 runs in one JVM. A connection that waits for a dropped
+				     database fails after 5 s instead of 30 s. -->
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<forkCount>${oea.test.forks}</forkCount>
+					<reuseForks>true</reuseForks>
+					<argLine>-Xmx${oea.test.heap}</argLine>
+					<systemPropertyVariables>
+						<spring.datasource.hikari.connection-timeout>5000</spring.datasource.hikari.connection-timeout>
+					</systemPropertyVariables>
+				</configuration>
 			</plugin>
 			<plugin>
 				<!-- Integration test runners (*IT), e.g. the Cucumber suite (ADR-029) -->

@@ -130,3 +130,25 @@ describe('paceDelay', () => {
     expect(paceDelay([...sent, { at: 19, operations: 1 }], 1, 50)).toBeGreaterThan(0)
   })
 })
+
+describe('groupOperations of notes (US-165)', () => {
+  it('groups the operations of one note, and keeps the notes apart', () => {
+    expect(group([
+      { kind: 'note.add', target: 'n1', text: 'a' },
+      { kind: 'note.set', target: 'n2', color: 'blue' },
+      { kind: 'note.link', target: 'n1', shapeId: 's-crm' },
+      { kind: 'shape.set', target: 's-crm', x: 3 },
+    ])).toEqual([['n1', 'n1'], ['n2'], ['s-crm']])
+  })
+
+  it('merges a note with the new shape it links to', () => {
+    const groups = groupOperations([
+      op({ kind: 'shape.add', target: 'new-shape', newEntityKey: 'k1' }),
+      op({ kind: 'entity.create', target: 'k1', newEntityKey: 'k1', name: 'Billing' }),
+      op({ kind: 'note.add', target: 'n1', text: 'a' }),
+      op({ kind: 'note.link', target: 'n1', shapeId: 'new-shape' }),
+    ], lookup)
+    expect(groups).toHaveLength(1)
+    expect(groups[0]).toHaveLength(4)
+  })
+})

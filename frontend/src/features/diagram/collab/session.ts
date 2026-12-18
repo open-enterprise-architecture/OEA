@@ -121,8 +121,13 @@ export interface SessionState {
   operationSeq: number
 }
 
+/** The message about a comment thread (US-165): the summary of the thread and the comment that changed, or `null` for a status or position change. */
+export type ThreadMessage = components['schemas']['CollaborationThreadMessage']
+
 /** Handlers of the editing messages; the canvas sets them. */
 export interface EditingHandlers {
+  /** a comment thread changed (design D3 of us-165) */
+  thread?: (message: ThreadMessage) => void
   applied?: (operation: AppliedOperation) => void
   /** the server asks for the view to be read again, or a number is missing */
   resync?: () => void
@@ -399,6 +404,9 @@ export function createCollaborationSession(options: SessionOptions) {
         handlers.applied?.(message as unknown as AppliedOperation)
         break
       }
+      case 'thread':
+        handlers.thread?.(message as unknown as ThreadMessage)
+        break
       case 'access':
         state.canEdit = message.canEdit === true
         break

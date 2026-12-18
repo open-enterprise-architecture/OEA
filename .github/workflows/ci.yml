@@ -190,7 +190,8 @@ jobs:
   backend:
     name: Backend unit and integration tests
     runs-on: ubuntu-latest
-    # about 14 minutes since #302 (finished test databases are dropped later)
+    # 29 minutes on #439; US-165 closes the context of each class with a database of its own, drops its database at once and
+    # runs two surefire forks (design D8 of us-165-diagram-notes-and-threads); the job time is recorded in its implementation notes
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

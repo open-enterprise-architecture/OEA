@@ -22,6 +22,8 @@ import io.oea.audit.AuditWriter;
 import io.oea.core.diagram.DiagramEdgeStore;
 import io.oea.core.diagram.DiagramEdgeStore.StoredEdge;
 import io.oea.core.diagram.DiagramHierarchyLineStore;
+import io.oea.core.diagram.DiagramNoteStore;
+import io.oea.core.diagram.DiagramNoteStore.StoredNote;
 import io.oea.core.diagram.DiagramOperationStore;
 import io.oea.core.diagram.DiagramShapeStore;
 import io.oea.core.diagram.DiagramShapeStore.StoredShape;
@@ -33,6 +35,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -72,6 +75,11 @@ public class DiagramOperations {
 
 	static final int MAX_LINES = 4000;
 
+	/** The most notes of a diagram and links of a note (change us-165-diagram-notes-and-threads D1). */
+	static final int MAX_NOTES = 500;
+
+	static final int MAX_NOTE_LINKS = 20;
+
 	/** The most operations in a batch. */
 	public static final int MAX_BATCH = 500;
 
@@ -88,6 +96,10 @@ public class DiagramOperations {
 	private final DiagramHierarchyLineStore lines;
 
 	private final DiagramEdgeStore edges;
+
+	private final DiagramNoteStore notes;
+
+	private final CommentThreads threads;
 
 	private final DiagramOperationStore log;
 
@@ -112,7 +124,8 @@ public class DiagramOperations {
 	private final TransactionTemplate transaction;
 
 	public DiagramOperations(Diagrams diagrams, DiagramViews views, DiagramShapeStore shapes,
-			DiagramHierarchyLineStore lines, DiagramEdgeStore edges, DiagramOperationStore log, DiagramVersions versions, EntityStore entityStore,
+			DiagramHierarchyLineStore lines, DiagramEdgeStore edges, DiagramNoteStore notes, CommentThreads threads, DiagramOperationStore log,
+			DiagramVersions versions, EntityStore entityStore,
 			EntityDeletions deletions, PropertyVisibility visibility, PermissionResolver permissions,
 			CollaborationValueTokens tokens, DiagramSequencer sequencer, AuditWriter audit, Clock clock,
 			PlatformTransactionManager transactions) {
@@ -121,6 +134,8 @@ public class DiagramOperations {
 		this.shapes = shapes;
 		this.lines = lines;
 		this.edges = edges;
+		this.notes = notes;
+		this.threads = threads;
 		this.log = log;
 		this.versions = versions;
 		this.entityStore = entityStore;
@@ -184,6 +199,9 @@ public class DiagramOperations {
 
 		ObjectNode extra = MAPPER.createObjectNode();
 
+		/** A link operation that changes nothing: acknowledged, not logged. */
+		boolean noop;
+
 		UUID entityKey;
 
 		UUID connectionKey;
@@ -236,6 +254,75 @@ public class DiagramOperations {
 
 		final Set<UUID> removedShapes = new HashSet<>();
 
+		/** The notes while the message is built, in drawing order; empty unless an operation touches notes or removes a shape. */
+		final LinkedHashMap<UUID, NoteState> notes = new LinkedHashMap<>();
+
+		/** The notes as stored before the message. */
+		final Map<UUID, NoteState> notesBefore = new HashMap<>();
+
+		boolean notesLoaded;
+
+	}
+
+	/** A note while a message is built: its attributes and all its links (those of hidden shapes included). */
+	private static final class NoteState {
+
+		final UUID id;
+
+		String text;
+
+		String color;
+
+		boolean hiddenInExport;
+
+		BigDecimal x;
+
+		BigDecimal y;
+
+		BigDecimal width;
+
+		BigDecimal height;
+
+		int z;
+
+		final LinkedHashSet<UUID> links;
+
+		NoteState(UUID id, String text, String color, boolean hiddenInExport, BigDecimal x, BigDecimal y, BigDecimal width,
+				BigDecimal height, int z, Set<UUID> links) {
+			this.id = id;
+			this.text = text;
+			this.color = color;
+			this.hiddenInExport = hiddenInExport;
+			this.x = x;
+			this.y = y;
+			this.width = width;
+			this.height = height;
+			this.z = z;
+			this.links = new LinkedHashSet<>(links);
+		}
+
+		static NoteState of(StoredNote note) {
+			return new NoteState(note.id(), note.text(), note.color(), note.hiddenInExport(), note.x(), note.y(), note.width(),
+					note.height(), note.z(), note.links());
+		}
+
+		boolean sameFields(NoteState other) {
+			return this.text.equals(other.text) && this.color.equals(other.color) && this.hiddenInExport == other.hiddenInExport
+					&& this.x.compareTo(other.x) == 0 && this.y.compareTo(other.y) == 0
+					&& this.width.compareTo(other.width) == 0 && this.height.compareTo(other.height) == 0 && this.z == other.z;
+		}
+
+		ObjectNode json(boolean withLinks) {
+			ObjectNode node = MAPPER.createObjectNode();
+			node.put("text", this.text).put("color", this.color).put("hiddenInExport", this.hiddenInExport);
+			node.put("x", this.x).put("y", this.y).put("width", this.width).put("height", this.height).put("z", this.z);
+			if (withLinks) {
+				var array = node.putArray("links");
+				this.links.forEach((link) -> array.add(link.toString()));
+			}
+			return node;
+		}
+
 	}
 
 	/** The pending write of one entity: the accumulated name, description and values with the operation that started it. */
@@ -282,9 +369,11 @@ public class DiagramOperations {
 		}
 		return this.sequencer.run(diagramId, () -> {
 			try {
-				Accepted accepted = this.transaction.execute((status) -> apply(principal, sessionId, diagramId, ops, keys));
+				List<UUID> moved = new ArrayList<>();
+				Accepted accepted = this.transaction.execute((status) -> apply(principal, sessionId, diagramId, ops, keys, moved));
 				consumeTokens(ops);
 				afterCommit.accept(accepted);
+				this.threads.publishMoved(diagramId, moved);
 				return accepted;
 			}
 			catch (Rejection rejection) {
@@ -391,7 +480,8 @@ public class DiagramOperations {
 
 	// ---- the transaction -------------------------------------------------------------------------------------------
 
-	private Accepted apply(OeaPrincipal principal, UUID sessionId, UUID diagramId, List<Operation> ops, Keys keys) {
+	private Accepted apply(OeaPrincipal principal, UUID sessionId, UUID diagramId, List<Operation> ops, Keys keys,
+			List<UUID> moved) {
 		MAPPED.remove();
 		Diagrams.Diagram diagram = this.diagrams.lockCurrent(diagramId);
 		State state = new State();
@@ -414,6 +504,13 @@ public class DiagramOperations {
 		for (DiagramHierarchyLineStore.Line line : this.lines.shown(diagramId)) {
 			state.lines.put(line.id(), new DiagramViews.LineInput(line.id(), line.parentShapeId(), line.childShapeId()));
 		}
+		if (ops.stream().anyMatch((op) -> op.kind().startsWith("note.") || "shape.remove".equals(op.kind()))) {
+			state.notesLoaded = true;
+			for (StoredNote note : this.notes.stored(diagramId)) {
+				state.notes.put(note.id(), NoteState.of(note));
+				state.notesBefore.put(note.id(), NoteState.of(note));
+			}
+		}
 		List<Planned> planned = new ArrayList<>();
 		for (Operation op : ops) {
 			Planned plan = new Planned(op);
@@ -421,22 +518,47 @@ public class DiagramOperations {
 			plan(principal, sessionId, diagramId, state, plan, keys);
 		}
 		undoChecks(principal, diagramId, planned);
-		Candidate candidate = candidate(state);
-		boolean removalsOnly = ops.stream().allMatch((op) -> "shape.remove".equals(op.kind()) || "edge.remove".equals(op.kind()));
+		boolean notesOnly = ops.stream().allMatch((op) -> op.kind().startsWith("note."));
 		DiagramViews.Applied applied;
-		try {
-			applied = this.views.apply(principal, diagram, candidate, DiagramViews.Mode.SESSION, removalsOnly,
-					new AuditEvent.Agent(null, null));
+		if (notesOnly) {
+			// notes touch no shape, edge, entity or connection: no layout check, but the lock and the version of the diagram
+			int version = planned.stream().allMatch((plan) -> plan.noop) ? diagram.version()
+					: this.diagrams.layoutSaved(principal, diagramId);
+			applied = new DiagramViews.Applied(Map.of(), Map.of(), version, null, null, 0, List.of(), List.of(), List.of(),
+					List.of(), Map.of());
 		}
-		catch (DiagramViewException ex) {
-			MAPPED.set(opOfIssue(ex, state, candidate));
-			throw ex;
+		else {
+			Candidate candidate = candidate(state);
+			boolean removalsOnly = ops.stream()
+				.allMatch((op) -> "shape.remove".equals(op.kind()) || "edge.remove".equals(op.kind()));
+			try {
+				applied = this.views.apply(principal, diagram, candidate, DiagramViews.Mode.SESSION, removalsOnly,
+						new AuditEvent.Agent(null, null));
+			}
+			catch (DiagramViewException ex) {
+				MAPPED.set(opOfIssue(ex, state, candidate));
+				throw ex;
+			}
+			catch (io.oea.app.entity.AtomicBatchFailedException ex) {
+				MAPPED.set(0);
+				throw ex;
+			}
 		}
-		catch (io.oea.app.entity.AtomicBatchFailedException ex) {
-			MAPPED.set(0);
-			throw ex;
-		}
+		moved.addAll(detach(diagramId, applied));
+		writeNotes(principal, diagramId, state);
 		return finish(principal, diagramId, diagram, planned, state, applied, keys);
+	}
+
+	/** Sets the last position of the threads of the shapes and edges the write removed (design D5 of us-165). */
+	private List<UUID> detach(UUID diagramId, DiagramViews.Applied applied) {
+		if (applied.storedShapes().isEmpty() && applied.storedEdges().isEmpty()) {
+			return List.of();
+		}
+		Set<UUID> keptShapes = new HashSet<>();
+		applied.shapeWrites().forEach((write) -> keptShapes.add(write.id()));
+		Set<UUID> keptEdges = new HashSet<>();
+		applied.edgeWrites().forEach((write) -> keptEdges.add(write.id()));
+		return this.threads.detach(diagramId, applied.storedShapes(), applied.storedEdges(), keptShapes, keptEdges);
 	}
 
 	private static int opOfIssue(DiagramViewException ex, State state, Candidate candidate) {
@@ -489,6 +611,11 @@ public class DiagramOperations {
 			case "edge.remove" -> edgeRemove(diagramId, state, plan);
 			case "line.add" -> lineAdd(diagramId, state, plan);
 			case "line.remove" -> lineRemove(diagramId, state, plan);
+			case "note.add" -> noteAdd(diagramId, state, plan);
+			case "note.set" -> noteSet(diagramId, state, plan);
+			case "note.remove" -> noteRemove(diagramId, state, plan);
+			case "note.link" -> noteLink(diagramId, state, plan, true);
+			case "note.unlink" -> noteLink(diagramId, state, plan, false);
 			case "entity.create" -> entityCreate(principal, sessionId, diagramId, state, plan, keys);
 			case "connection.create" -> connectionCreate(principal, sessionId, diagramId, state, plan, keys);
 			case "entity.set" -> entitySet(principal, sessionId, diagramId, state, plan);
@@ -698,9 +825,20 @@ public class DiagramOperations {
 				state.lines.remove(line.id());
 			}
 		}
+		var noteLinksNode = MAPPER.createArrayNode();
+		for (NoteState note : state.notes.values()) {
+			for (UUID removedShape : removed) {
+				if (note.links.remove(removedShape)) {
+					noteLinksNode.add(MAPPER.createObjectNode()
+						.put("noteId", note.id.toString())
+						.put("shapeId", removedShape.toString()));
+				}
+			}
+		}
 		plan.extra.set("cascade", MAPPER.createObjectNode().set("shapes", shapesNode));
 		((ObjectNode) plan.extra.get("cascade")).set("edges", edgesNode);
 		((ObjectNode) plan.extra.get("cascade")).set("lines", linesNode);
+		((ObjectNode) plan.extra.get("cascade")).set("noteLinks", noteLinksNode);
 		plan.old.set("cascade", plan.extra.get("cascade"));
 	}
 
@@ -804,6 +942,165 @@ public class DiagramOperations {
 			.put("parentShapeId", line.parentShapeId().toString())
 			.put("childShapeId", line.childShapeId().toString());
 		state.lines.remove(id);
+	}
+
+	// ---- sticky notes (change us-165-diagram-notes-and-threads D1) -------------------------------------------------------
+
+	private void noteAdd(UUID diagramId, State state, Planned plan) {
+		Operation op = plan.op;
+		UUID id = UUID.fromString(op.target());
+		plan.targetType = "note";
+		plan.targetId = op.target();
+		if (state.notes.containsKey(id)) {
+			throw OperationParser.invalid(op.index(), op.target(), "The note exists.");
+		}
+		Optional<DiagramOperationStore.Remover> remover = this.log.removedBy(diagramId, "note", op.target());
+		if (remover.isPresent() && op.undoOf() == null) {
+			throw new Rejection("deleted", op.index(), op.target(), "The note was removed.", remover.get().name());
+		}
+		if (state.notes.size() >= MAX_NOTES) {
+			throw new Rejection("limit", op.index(), op.target(), "A diagram has at most 500 notes.");
+		}
+		int z = op.has("z") ? op.integer("z")
+				: Math.min(OperationParser.MAX_Z, state.notes.values().stream().mapToInt((note) -> note.z + 1).max().orElse(0));
+		NoteState note = new NoteState(id, op.string("text"), op.has("color") ? op.string("color") : "yellow",
+				op.has("hiddenInExport") && op.json().get("hiddenInExport").asBoolean(), op.decimal("x"), op.decimal("y"),
+				op.decimal("width"), op.decimal("height"), z, Set.of());
+		state.notes.put(id, note);
+		plan.extra.put("z", z).put("color", note.color).put("hiddenInExport", note.hiddenInExport);
+		plan.attrs.add(new Attr(null, null, note.json(false)));
+	}
+
+	private void noteSet(UUID diagramId, State state, Planned plan) {
+		Operation op = plan.op;
+		UUID id = UUID.fromString(op.target());
+		plan.targetType = "note";
+		plan.targetId = op.target();
+		NoteState note = state.notes.get(id);
+		if (note == null) {
+			throw gone(diagramId, plan, "note", op.target());
+		}
+		if (op.has("text")) {
+			plan.attrs.add(new Attr("text", MAPPER.valueToTree(note.text), MAPPER.valueToTree(op.string("text"))));
+			note.text = op.string("text");
+		}
+		if (op.has("color")) {
+			plan.attrs.add(new Attr("color", MAPPER.valueToTree(note.color), MAPPER.valueToTree(op.string("color"))));
+			note.color = op.string("color");
+		}
+		if (op.has("hiddenInExport")) {
+			boolean value = op.json().get("hiddenInExport").asBoolean();
+			plan.attrs.add(new Attr("hiddenInExport", MAPPER.valueToTree(note.hiddenInExport), MAPPER.valueToTree(value)));
+			note.hiddenInExport = value;
+		}
+		if (op.has("x")) {
+			plan.attrs.add(new Attr("x", number(note.x), number(op.decimal("x"))));
+			note.x = op.decimal("x");
+		}
+		if (op.has("y")) {
+			plan.attrs.add(new Attr("y", number(note.y), number(op.decimal("y"))));
+			note.y = op.decimal("y");
+		}
+		if (op.has("width")) {
+			plan.attrs.add(new Attr("width", number(note.width), number(op.decimal("width"))));
+			note.width = op.decimal("width");
+		}
+		if (op.has("height")) {
+			plan.attrs.add(new Attr("height", number(note.height), number(op.decimal("height"))));
+			note.height = op.decimal("height");
+		}
+		if (op.has("z")) {
+			plan.attrs.add(new Attr("z", MAPPER.valueToTree(note.z), MAPPER.valueToTree(op.integer("z"))));
+			note.z = op.integer("z");
+		}
+	}
+
+	private void noteRemove(UUID diagramId, State state, Planned plan) {
+		Operation op = plan.op;
+		UUID id = UUID.fromString(op.target());
+		plan.targetType = "note";
+		plan.targetId = op.target();
+		NoteState note = state.notes.get(id);
+		if (note == null) {
+			throw gone(diagramId, plan, "note", op.target());
+		}
+		plan.old = note.json(true);
+		state.notes.remove(id);
+	}
+
+	private void noteLink(UUID diagramId, State state, Planned plan, boolean link) {
+		Operation op = plan.op;
+		UUID id = UUID.fromString(op.target());
+		UUID shape = op.uuid("shapeId");
+		plan.targetType = "note";
+		plan.targetId = op.target();
+		NoteState note = state.notes.get(id);
+		if (note == null) {
+			throw gone(diagramId, plan, "note", op.target());
+		}
+		String attribute = "link:" + shape;
+		if (link) {
+			if (!state.shapes.containsKey(shape)) {
+				Optional<DiagramOperationStore.Remover> remover = this.log.removedBy(diagramId, "shape", shape.toString());
+				if (remover.isPresent()) {
+					throw new Rejection("deleted", op.index(), op.target(), "The shape was removed.", remover.get().name());
+				}
+				throw OperationParser.invalid(op.index(), op.target(), "The shape is not shown in the diagram.");
+			}
+			if (note.links.contains(shape)) {
+				plan.noop = true;
+				return;
+			}
+			if (note.links.size() >= MAX_NOTE_LINKS) {
+				throw new Rejection("limit", op.index(), op.target(), "A note has at most 20 links.");
+			}
+			note.links.add(shape);
+			plan.attrs.add(new Attr(attribute, null, MAPPER.valueToTree(shape.toString())));
+		}
+		else {
+			if (!note.links.remove(shape)) {
+				plan.noop = true;
+				return;
+			}
+			plan.attrs.add(new Attr(attribute, MAPPER.valueToTree(shape.toString()), null));
+		}
+	}
+
+	/** Writes the difference between the notes as stored and as the message left them. */
+	private void writeNotes(OeaPrincipal principal, UUID diagramId, State state) {
+		if (!state.notesLoaded) {
+			return;
+		}
+		var now = this.clock.instant();
+		List<DiagramNoteStore.NoteWrite> inserts = new ArrayList<>();
+		List<DiagramNoteStore.NoteWrite> updates = new ArrayList<>();
+		List<DiagramNoteStore.Link> added = new ArrayList<>();
+		List<DiagramNoteStore.Link> removed = new ArrayList<>();
+		for (NoteState note : state.notes.values()) {
+			NoteState before = state.notesBefore.get(note.id);
+			var write = new DiagramNoteStore.NoteWrite(note.id, note.text, note.color, note.hiddenInExport, note.x, note.y,
+					note.width, note.height, note.z, principal.personId(), now);
+			if (before == null) {
+				inserts.add(write);
+				note.links.forEach((shape) -> added.add(new DiagramNoteStore.Link(note.id, shape)));
+				continue;
+			}
+			if (!before.sameFields(note)) {
+				updates.add(write);
+			}
+			note.links.stream()
+				.filter((shape) -> !before.links.contains(shape))
+				.forEach((shape) -> added.add(new DiagramNoteStore.Link(note.id, shape)));
+			before.links.stream()
+				.filter((shape) -> !note.links.contains(shape))
+				.forEach((shape) -> removed.add(new DiagramNoteStore.Link(note.id, shape)));
+		}
+		List<UUID> deleted = state.notesBefore.keySet().stream().filter((id) -> !state.notes.containsKey(id)).toList();
+		this.notes.delete(diagramId, deleted);
+		this.notes.insert(diagramId, inserts);
+		this.notes.update(diagramId, updates);
+		this.notes.removeLinks(removed);
+		this.notes.addLinks(added);
 	}
 
 	private void entityCreate(OeaPrincipal principal, UUID sessionId, UUID diagramId, State state, Planned plan, Keys keys) {
@@ -970,7 +1267,7 @@ public class DiagramOperations {
 	private void undoChecks(OeaPrincipal principal, UUID diagramId, List<Planned> planned) {
 		for (Planned plan : planned) {
 			Operation op = plan.op;
-			if (op.undoOf() == null) {
+			if (op.undoOf() == null || plan.noop) {
 				continue;
 			}
 			List<DiagramOperationStore.Row> undone = this.log.operation(diagramId, op.undoOf());
@@ -1035,7 +1332,14 @@ public class DiagramOperations {
 			List<Integer> deleted = this.deletions.delete(principal, id, expectedVersion(plan), extra);
 			deletedBy.put(plan.op.index(), deleted);
 		}
-		long first = this.log.reserve(diagramId, planned.size());
+		int logged = (int) planned.stream().filter((plan) -> !plan.noop).count();
+		if (logged == 0) {
+			// only no-op links: acknowledged with the current numbers, nothing logged, versioned or audited
+			long current = this.log.current(diagramId);
+			List<ObjectNode> none = planned.stream().map((plan) -> MAPPER.createObjectNode()).toList();
+			return new Accepted(current, current, applied.version(), none, new LinkedHashMap<>(), List.of());
+		}
+		long first = this.log.reserve(diagramId, logged);
 		DiagramVersions.Touch touch = this.versions.begin(diagramId, principal.personId());
 		List<DiagramOperationStore.Row> rows = new ArrayList<>();
 		List<ObjectNode> old = new ArrayList<>();
@@ -1043,9 +1347,14 @@ public class DiagramOperations {
 		Map<String, Integer> created = new LinkedHashMap<>();
 		var now = this.clock.instant();
 		long diagramVersion = applied.version();
+		long next = first;
 		for (int i = 0; i < planned.size(); i++) {
 			Planned plan = planned.get(i);
-			long seq = first + i;
+			if (plan.noop) {
+				old.add(MAPPER.createObjectNode());
+				continue;
+			}
+			long seq = next++;
 			ObjectNode op = (ObjectNode) plan.op.json().deepCopy();
 			if (op.has("valueRef") && !plan.attrs.isEmpty()) {
 				// the others receive the value itself, filtered per reader; the token stays between the sender and the server
@@ -1087,6 +1396,10 @@ public class DiagramOperations {
 			if (plan.extra.has("cascade")) {
 				op.set("cascade", plan.extra.get("cascade"));
 			}
+			if ("note.add".equals(plan.op.kind())) {
+				// the others draw the note as the server stored it
+				op.setAll(plan.extra);
+			}
 			op.put("serverSeq", seq);
 			long versionId = touch.of(plan.op.layoutKind() ? null : plan.objectId, seq);
 			List<Attr> attrs = plan.attrs.isEmpty() ? List.of(new Attr(null, plan.old.isEmpty() ? null : plan.old, null))
@@ -1110,7 +1423,7 @@ public class DiagramOperations {
 		this.log.append(diagramId, rows);
 		touch.flush();
 		keys.remember(createdEntities, createdConnections);
-		return new Accepted(first, first + planned.size() - 1, diagramVersion, old, created, appliedOps);
+		return new Accepted(first, first + logged - 1, diagramVersion, old, created, appliedOps);
 	}
 
 	private static Long expectedVersion(Planned plan) {
@@ -1155,9 +1468,13 @@ public class DiagramOperations {
 			AuditEvent.Agent agent) {
 		return this.sequencer.run(diagramId, () -> {
 			List<AppliedOp> pending = new ArrayList<>();
-			DiagramViews.View view = this.views.save(principal, diagramId, expectedVersion, candidate, agent,
-					(applied) -> pending.addAll(logSave(principal, diagramId, candidate, applied)));
+			List<UUID> moved = new ArrayList<>();
+			DiagramViews.View view = this.views.save(principal, diagramId, expectedVersion, candidate, agent, (applied) -> {
+				pending.addAll(logSave(principal, diagramId, candidate, applied));
+				moved.addAll(detach(diagramId, applied));
+			});
 			publish(principal, diagramId, pending);
+			this.threads.publishMoved(diagramId, moved);
 			return view;
 		});
 	}

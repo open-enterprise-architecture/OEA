@@ -111,10 +111,10 @@ export interface Mounted {
 
 const mounted: VueWrapper[] = []
 
-export async function mountOffline(server: Server, options: { shapes?: ReturnType<typeof shape>[]; edges?: ReturnType<typeof edge>[]; editable?: boolean; canDelete?: boolean; presence?: ReturnType<typeof editingSession>; me?: unknown; entities?: unknown } = {}): Promise<Mounted> {
+export async function mountOffline(server: Server, options: { shapes?: ReturnType<typeof shape>[]; edges?: ReturnType<typeof edge>[]; editable?: boolean; canDelete?: boolean; notes?: import('../features/diagram/api/diagramView').DiagramNote[]; presence?: ReturnType<typeof editingSession>; me?: unknown; entities?: unknown } = {}): Promise<Mounted> {
   const shapes = options.shapes ?? [shape()]
-  const api = serverFor(diagramApi({ relaxed: true, me: (options.me ?? ME_DIAGRAM_WRITER) as never, shapes, edges: options.edges ?? [], ...(options.entities ? { entities: options.entities as never } : {}) }), server)
-  const view = diagramView(shapes, {}, options.edges ?? [])
+  const api = serverFor(diagramApi({ relaxed: true, me: (options.me ?? ME_DIAGRAM_WRITER) as never, shapes, edges: options.edges ?? [], ...(options.notes ? { notes: options.notes } : {}), ...(options.entities ? { entities: options.entities as never } : {}) }), server)
+  const view = { ...diagramView(shapes, {}, options.edges ?? []), notes: options.notes ?? [] }
   const presence = options.presence ?? editingSession()
   const router = testRouter()
   const wrapper = mount(DiagramCanvas, {

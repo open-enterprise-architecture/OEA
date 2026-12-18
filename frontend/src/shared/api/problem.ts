@@ -13,6 +13,7 @@ type Problem = components['schemas']['Problem'] & {
   conflicts?: { entityId: number; currentVersion: number }[]
   entities?: BlockedEntity[]
   reason?: string
+  persons?: { id: number; displayName: string }[]
 }
 
 /** An entity with open issues of a solution (409 `entity-blocked`, US-153). */
@@ -62,6 +63,8 @@ export interface Rejection {
   /** `rendering-failed` (502): why the PlantUML server could not render */
   reason?: string
   detail?: string
+  /** `mention-not-allowed` (422): the mentioned persons who may not read the diagram (US-165) */
+  persons?: { id: number; displayName: string }[]
 }
 
 const PROBLEM_PREFIX = 'urn:oea:problem:'
@@ -116,5 +119,6 @@ export async function readRejection(response: Response): Promise<Rejection> {
     entities: problem?.entities,
     reason: problem?.reason,
     detail: problem?.detail,
+    persons: problem?.persons,
   }
 }

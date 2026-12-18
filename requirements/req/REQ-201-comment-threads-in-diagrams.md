@@ -4,9 +4,9 @@ title: Comment threads in diagrams
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-10-28
-last_updated: 2026-10-28
+last_updated: 2026-12-18
 author: requirements-engineer
 references:
   use_cases:
@@ -41,7 +41,7 @@ Reviews produce questions that need an answer from a specific person; a thread n
 
 ## Context
 
-A thread is a [CommentThread](../../business-objects/comment-thread.md); it is stored with the diagram but is not part of its content or exports. Resolved threads are hidden by default and can be shown.
+A thread is a [CommentThread](../../business-objects/comment-thread.md); it is stored with the diagram but is not part of its content or exports. Resolved threads are hidden by default and can be shown. Owner decisions of 2026-12-18: mentioned persons and everyone who wrote in the thread are notified of a new comment, a resolution and a reopening, never the actor; there is no moderation, only the author edits or deletes a comment. A thread has at most 200 comments and a diagram at most 500 threads.
 
 ## Type-Specific Fields
 
@@ -111,7 +111,7 @@ A thread is a [CommentThread](../../business-objects/comment-thread.md); it is s
 ## Implementation
 
 - ADR(s): ADR-047
-- Implemented by: –
+- Implemented by: [US-165](../user-stories/US-165-diagram-notes-and-threads.md), OpenSpec change `us-165-diagram-notes-and-threads`
 - Tests: –
 - Verification status: not-verified
 
@@ -125,3 +125,4 @@ Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the M
 |---|---|---|---|
 | 0.1.0 | 2026-10-28 | requirements-engineer | Initial draft (UC-24) |
 | 0.2.0 | 2026-10-28 | requirements-engineer | Commenting with read access, no separate permission (owner decision) |
+| 0.3.0 | 2026-12-18 | fullstack-engineer | US-165: recipients of the notifications, no moderation, limits |

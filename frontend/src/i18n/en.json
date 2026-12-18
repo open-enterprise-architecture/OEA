@@ -2089,7 +2089,10 @@
         "removed": "Removed",
         "created": "Created",
         "deleted": "Deleted from the repository",
-        "layout": "Layout changed"
+        "layout": "Layout changed",
+        "noteText": "Note text changed",
+        "noteColor": "Note colour changed",
+        "noteLink": "Note link changed"
       },
       "reason": {
         "conflict": "{person} changed it meanwhile",
@@ -2101,6 +2104,73 @@
       },
       "logoutTitle": "No changes made offline will be lost | 1 change made offline will be lost | {count} changes made offline will be lost",
       "logoutHint": "They are deleted from this device when you log out."
+    },
+    "notes": {
+      "label": "Note: {text}",
+      "text": "Note text",
+      "save": "Save",
+      "cancel": "Cancel",
+      "actions": "Note actions",
+      "edit": "Edit",
+      "colour": "Colour",
+      "colours": {
+        "yellow": "Yellow",
+        "blue": "Blue",
+        "green": "Green",
+        "pink": "Pink",
+        "grey": "Grey"
+      },
+      "hideInExports": "Hide in exports",
+      "hiddenInExport": "Hidden in exports",
+      "linkToShape": "Link to shape",
+      "removeLink": "Remove link",
+      "remove": "Remove from diagram",
+      "add": "Add note",
+      "newText": "New note",
+      "linking": "Click the shape to link the note to. Escape cancels.",
+      "limitNotes": "A diagram has at most 500 notes.",
+      "limitLinks": "A note has at most 20 links.",
+      "failed": "The note could not be changed."
+    },
+    "threads": {
+      "title": "Comments",
+      "panel": "Comment threads",
+      "comment": "Comment",
+      "commentHint": "Click a shape, a connection or a place on the canvas to comment there. Escape cancels.",
+      "close": "Close comments",
+      "back": "All threads",
+      "showResolved": "Show resolved",
+      "empty": "No comment threads.",
+      "count": "1 comment | {count} comments",
+      "marker": "Thread with 1 comment | Thread with {count} comments",
+      "detached": "Detached",
+      "resolved": "Resolved",
+      "resolve": "Resolve",
+      "reopen": "Reopen",
+      "reply": "Reply",
+      "newComment": "New comment",
+      "editComment": "Edit comment",
+      "send": "Send",
+      "save": "Save",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "delete": "Delete",
+      "edited": "(edited)",
+      "deleted": "This comment was deleted.",
+      "mentions": "Persons to mention",
+      "offline": "Comments need a connection.",
+      "loadFailed": "The comment threads could not be loaded.",
+      "gone": "The thread does not exist any more.",
+      "error": {
+        "invalid": "The comment is not valid: it has 1 to 4000 characters and mentions each person once.",
+        "forbidden": "You may not do this.",
+        "gone": "The thread or comment does not exist any more.",
+        "conflict": "The thread has this status already.",
+        "mention": "These persons cannot read the diagram: {names}.",
+        "anchor-not-found": "The shape or connection is not on the diagram any more.",
+        "limit-reached": "The limit of comments or threads is reached.",
+        "failed": "The action failed."
+      }
     }
   },
   "dashboards": {
@@ -3394,7 +3464,11 @@
       "approval-rejected": "{actor} rejected your request: {subject}.",
       "approval-expired": "Your request expired: {subject}.",
       "approval-cancelled": "Your request was cancelled: {subject}.",
-      "privileged-change": "{actor} made a privileged change: {subject}."
+      "privileged-change": "{actor} made a privileged change: {subject}.",
+      "comment-mentioned": "{actor} mentioned you in a comment on the diagram {diagram}.",
+      "comment-replied": "{actor} replied in a thread you took part in on the diagram {diagram}.",
+      "thread-resolved": "{actor} resolved a thread you took part in on the diagram {diagram}.",
+      "thread-reopened": "{actor} reopened a thread you took part in on the diagram {diagram}."
     },
     "cause": {
       "setting-off": "Four-eyes approval was switched off.",

@@ -61,7 +61,8 @@ public class DiagramReplayStore {
 		return this.jdbc.query("""
 				SELECT DISTINCT o.kind, o.target_id, o.server_seq FROM diagram_operations o
 				WHERE o.diagram_id = ? AND o.person_id = ? AND o.target_id = ANY (?)
-				  AND o.kind IN ('shape.add', 'edge.add', 'line.add', 'shape.remove', 'edge.remove', 'line.remove')""",
+				  AND o.kind IN ('shape.add', 'edge.add', 'line.add', 'note.add', 'shape.remove', 'edge.remove', 'line.remove',
+				                 'note.remove')""",
 				(rs, n) -> new OwnRow(rs.getString(1), rs.getString(2), rs.getLong(3)), diagramId, personId,
 				targetIds.toArray(String[]::new));
 	}

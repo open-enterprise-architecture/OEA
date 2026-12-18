@@ -5,6 +5,7 @@ import DiagramPage from '../features/diagram/pages/DiagramPage.vue'
 import { allowedDataConnections, assignment, assignmentTargets, bpmnEdge, entityStatesOf, bpmnShape, bpmnViewpoint, orgShape, organizationMetatypes, organizationModel, organizationViewpoint, withAssignments } from '../test/bpmn'
 import { editingSession, fakeSession, PEOPLE, waitingSession } from '../test/collaboration'
 import { underlineOffset, underlineOnFirstLine } from '../test/spellStory'
+import { comment, thread, withThreads } from '../test/threads'
 import { diagram, diagramApi, edge, ENTITIES, FINANCE_SUITE, METATYPE_CARRIES, METATYPE_COMPONENT, METATYPE_FLOW, METATYPE_PROCESS, METATYPE_SECURITY, ME_DIAGRAM_ARCHITECT, ME_DIAGRAM_READER, ME_DIAGRAM_WRITER, PROP_INVESTMENT, PROP_STATUS, shape, viewpointConfigs } from '../test/diagrams'
 
 // SCR-021 Diagram editor (UC-10, US-074; design D6 of us-074-diagram-canvas and D3 of
@@ -1007,5 +1008,99 @@ export const ChangesNotApplied: Story = {
     await expect(canvas.getByText('Kurt Keller changed it meanwhile')).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Apply SAP ERP' })).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Discard SAP ERP' })).toBeInTheDocument()
+  },
+}
+
+// ---- sticky notes and comment threads (US-165, design D7 of us-165-diagram-notes-and-threads) ----
+
+const NOTE_AUTHOR = { id: 21, name: 'Anna Alt' }
+const stickyNote = (id: string, text: string, color: 'yellow' | 'blue' | 'green' | 'pink' | 'grey', x: number, y: number, linkedShapeIds: string[] = []) => ({
+  id,
+  text,
+  color,
+  hiddenInExport: false,
+  x,
+  y,
+  width: 150,
+  height: 70,
+  z: 0,
+  linkedShapeIds,
+  createdBy: NOTE_AUTHOR,
+  createdAt: '2026-12-18T10:00:00Z',
+  updatedBy: NOTE_AUTHOR,
+  updatedAt: '2026-12-18T10:00:00Z',
+})
+const NOTES = [
+  stickyNote('e1000000-0000-4000-8000-000000000001', 'Interface to be **replaced** in Q3', 'yellow', 20, 260, [SHAPES[0].id]),
+  stickyNote('e1000000-0000-4000-8000-000000000002', 'Owner: Finance', 'blue', 260, 260),
+  stickyNote('e1000000-0000-4000-8000-000000000003', 'Decided in the board', 'green', 500, 260),
+  stickyNote('e1000000-0000-4000-8000-000000000004', 'Open question', 'pink', 20, 380),
+  stickyNote('e1000000-0000-4000-8000-000000000005', 'For the appendix', 'grey', 260, 380),
+]
+/** The diagram view of the stories with notes: the fake of the diagram gives them to the page. */
+const withNotes = (me = ME_DIAGRAM_WRITER) => diagramApi({ me, shapes: SHAPES, edges: EDGES, notes: NOTES })
+
+/** Sticky notes in the five colours, one linked to a shape with a dashed line; an editor adds a note, which appears at once. */
+export const StickyNotes: Story = {
+  args: { id: ID, fetchFn: withNotes() },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('note-text-e1000000-0000-4000-8000-000000000001')).toHaveTextContent('Interface to be replaced in Q3')
+    await expect(canvas.getByTestId('note-link-e1000000-0000-4000-8000-000000000001-' + SHAPES[0].id)).toBeInTheDocument()
+    await expect(canvas.getAllByRole('group', { name: /^Note: / })).toHaveLength(5)
+    await userEvent.click(canvas.getByTestId('canvas-add-note'))
+    await expect(await canvas.findByText('New note')).toBeInTheDocument()
+  },
+}
+
+/** A reader sees the notes and gets no actions on them. */
+export const StickyNotesReadOnly: Story = {
+  args: { id: ID, fetchFn: withNotes(ME_DIAGRAM_READER) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('note-text-e1000000-0000-4000-8000-000000000002')).toHaveTextContent('Owner: Finance')
+    await expect(canvas.queryByTestId('canvas-add-note')).toBeNull()
+    await expect(canvas.queryByTestId('note-actions-e1000000-0000-4000-8000-000000000002')).toBeNull()
+  },
+}
+
+const THREAD_OPEN = 't1000000-0000-4000-8000-000000000001'
+const THREAD_DETACHED = 't1000000-0000-4000-8000-000000000002'
+const THREAD_RESOLVED = 't1000000-0000-4000-8000-000000000003'
+const threadFixtures = () => [
+  thread(THREAD_OPEN, [comment('c1', 'Is this interface still in use?'), comment('c2', 'Yes, until Q3.')], { anchor: { kind: 'shape', targetId: SHAPES[0].id, x: 180, y: 60 }, commentCount: 2 }),
+  thread(THREAD_DETACHED, [comment('c3', 'This connection was removed.')], { anchor: { kind: 'shape', targetId: 'd1000000-0000-4000-8000-0000000000ff', x: 400, y: 100 }, detached: true }),
+  thread(THREAD_RESOLVED, [comment('c4', 'Name fixed.')], { anchor: { kind: 'position', x: 300, y: 200 }, status: 'resolved' }),
+]
+
+/** Markers with the count of comments on the canvas, one marked Detached; resolved threads stay hidden until "Show resolved". */
+export const CommentThreads: Story = {
+  args: { id: ID, fetchFn: withThreads(diagramApi({ me: ME_DIAGRAM_READER, shapes: SHAPES, edges: EDGES }), threadFixtures()).fetch },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('thread-marker-' + THREAD_OPEN)).toHaveTextContent('2')
+    await expect(canvas.getByTestId('thread-marker-' + THREAD_DETACHED)).toHaveAccessibleName(/Detached/)
+    await expect(canvas.queryByTestId('thread-marker-' + THREAD_RESOLVED)).toBeNull()
+    await userEvent.click(canvas.getByTestId('thread-marker-' + THREAD_OPEN))
+    await userEvent.click(await canvas.findByTestId('thread-back'))
+    await userEvent.click(await canvas.findByTestId('threads-show-resolved'))
+    await expect(await canvas.findByTestId('thread-item-' + THREAD_RESOLVED)).toBeInTheDocument()
+  },
+}
+
+/** The panel of a thread: the comments, a reply with a mention suggestion, "Resolve". A reader may comment. */
+export const ThreadPanel: Story = {
+  args: { id: ID, fetchFn: withThreads(diagramApi({ me: ME_DIAGRAM_READER, shapes: SHAPES, edges: EDGES }), threadFixtures()).fetch },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByTestId('thread-marker-' + THREAD_OPEN))
+    await expect(await canvas.findByTestId('comment-text-c1')).toHaveTextContent('Is this interface still in use?')
+    await userEvent.type(canvas.getByTestId('thread-reply-input'), 'Thanks @Eri')
+    await expect(await canvas.findByRole('option', { name: 'Erika Muster' }, { timeout: 3000 })).toBeInTheDocument()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.click(canvas.getByTestId('thread-reply-submit'))
+    await expect(await canvas.findByText(/Thanks @Erika Muster/)).toBeInTheDocument()
+    await userEvent.click(canvas.getByTestId('thread-resolve'))
+    await expect(await canvas.findByTestId('thread-reopen')).toBeInTheDocument()
   },
 }

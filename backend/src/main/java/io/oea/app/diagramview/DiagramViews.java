@@ -32,6 +32,7 @@ import io.oea.core.diagram.DiagramEdgeStore.EdgeWrite;
 import io.oea.core.diagram.DiagramEdgeStore.ShownEdge;
 import io.oea.core.diagram.DiagramEdgeStore.StoredEdge;
 import io.oea.core.diagram.DiagramHierarchyLineStore;
+import io.oea.core.diagram.DiagramNoteStore;
 import io.oea.core.diagram.DiagramShapeStore;
 import io.oea.core.diagram.DiagramShapeStore.EntityRef;
 import io.oea.core.diagram.DiagramShapeStore.ShapeWrite;
@@ -176,6 +177,8 @@ public class DiagramViews {
 
 	private final io.oea.core.diagram.DiagramOperationStore operations;
 
+	private final DiagramNoteStore notes;
+
 	DiagramViews(Diagrams diagrams, Viewpoints viewpoints, EntityBatch entities, DiagramShapeStore shapes,
 			DiagramEdgeStore edges, EntitySearchStore search, MetatypeRuleStore ruleStore, AuditWriter audit, Clock clock,
 			EntityStore entityStore, MetatypeStore metatypes, PropertyAccess access,
@@ -183,8 +186,10 @@ public class DiagramViews {
 			EntityHierarchy hierarchy, EntityHierarchyStore hierarchyStore, DiagramSettings settings,
 			OrganizationModels organizationModels, DiagramAssignmentStore assignmentStore,
 			EntityDeletions deletions, EntityValueRead valueRead, AllowedConnections allowedConnections,
-			ImportedEntities imported, io.oea.core.diagram.DiagramOperationStore operations) {
+			ImportedEntities imported, io.oea.core.diagram.DiagramOperationStore operations,
+			DiagramNoteStore notes) {
 		this.operations = operations;
+		this.notes = notes;
 		this.imported = imported;
 		this.valueRead = valueRead;
 		this.allowedConnections = allowedConnections;
@@ -261,8 +266,17 @@ public class DiagramViews {
 	 * edges that are conflicts (their type is not allowed by the viewpoint).
 	 */
 	public record View(Diagrams.Diagram diagram, Viewpoints.Viewpoint viewpoint, List<Shape> shapes,
-			List<Edge> edges, List<HierarchyLine> hierarchyLines, boolean askNewParent, int conflictCount,
-			long operationSeq) {
+			List<Edge> edges, List<HierarchyLine> hierarchyLines, List<Note> notes, boolean askNewParent,
+			int conflictCount, long operationSeq) {
+	}
+
+	/**
+	 * A sticky note of the view (change us-165-diagram-notes-and-threads D2): {@code linkedShapeIds} holds the shapes that are
+	 * shown, in the order of their IDs.
+	 */
+	public record Note(UUID id, String text, String color, boolean hiddenInExport, BigDecimal x, BigDecimal y,
+			BigDecimal width, BigDecimal height, int z, List<UUID> linkedShapeIds, long createdById, String createdByName,
+			java.time.Instant createdAt, long updatedById, String updatedByName, java.time.Instant updatedAt) {
 	}
 
 	/** A connection to offer when an entity is placed. */
@@ -2069,8 +2083,15 @@ public class DiagramViews {
 			.filter((line) -> shownIds.contains(line.parentShapeId()) && shownIds.contains(line.childShapeId()))
 			.map((line) -> new HierarchyLine(line.id(), line.parentShapeId(), line.childShapeId()))
 			.toList();
-		return new View(diagram, viewpoint, view, edgeView, lineView, this.settings.effective(viewpoint.askNewParent()),
-				conflicts, this.operations.current(diagram.id()));
+		Map<UUID, List<UUID>> noteLinks = this.notes.shownLinks(diagram.id());
+		List<Note> noteView = this.notes.stored(diagram.id())
+			.stream()
+			.map((note) -> new Note(note.id(), note.text(), note.color(), note.hiddenInExport(), note.x(), note.y(),
+					note.width(), note.height(), note.z(), noteLinks.getOrDefault(note.id(), List.of()), note.createdBy(),
+					note.createdByName(), note.createdAt(), note.updatedBy(), note.updatedByName(), note.updatedAt()))
+			.toList();
+		return new View(diagram, viewpoint, view, edgeView, lineView, noteView,
+				this.settings.effective(viewpoint.askNewParent()), conflicts, this.operations.current(diagram.id()));
 	}
 
 	/**

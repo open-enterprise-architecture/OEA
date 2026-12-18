@@ -1,5 +1,6 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import { operationsBetween } from '../collab/diffOperations'
+import { nameOf, noteOperationsBetween, type NoteModel } from '../notes/noteModel'
 import type { AppliedOperation, CollaborationSession, ReplayGroupResult, ReplayResult, SessionState, SubmitResult, WireOperation } from '../collab/session'
 import type { DiagramView, DiagramViewWrite } from '../api/diagramView'
 import type { CanvasShape } from '../state/canvasModel'
@@ -71,8 +72,15 @@ export interface OfflineContext {
 export const WRITE_DELAY_MS = 500
 
 /** The name of the element a group changes, for its entry. */
-function elementOfGroup(group: WireOperation[], shapes: CanvasShape[], edges: CanvasEdge[]): { element: string; entityId?: number; shapes: CanvasShape[] } {
+function elementOfGroup(group: WireOperation[], shapes: CanvasShape[], edges: CanvasEdge[], notes: NoteModel[] = []): { element: string; entityId?: number; shapes: CanvasShape[]; notes?: NoteModel[] } {
   const ops = group as unknown as Record<string, unknown>[]
+  const noteOp = ops.find((op) => String(op.kind).startsWith('note.'))
+  if (noteOp) {
+    // a note is named by the first 40 characters of its text (US-165)
+    const note = notes.find((entry) => entry.id === String(noteOp.target))
+    const text = note?.text ?? (typeof noteOp.text === 'string' ? noteOp.text : '')
+    return { element: nameOf(text) || '…', shapes: [], notes: notes.filter((entry) => entry.id === String(noteOp.target)) }
+  }
   let entityId: number | undefined
   let shape: CanvasShape | undefined
   let edge: CanvasEdge | undefined
@@ -165,9 +173,13 @@ export function useOfflineEditing(ctx: OfflineContext) {
       .map((entry) => ({ kind: 'entity.delete', target: String(entry.entityId), ...(entry.version !== undefined ? { expectedVersion: entry.version } : {}), ...(entry.undoOf !== undefined ? { undoOf: entry.undoOf } : {}) }) as unknown as WireOperation)
   }
 
+  const shownShape = (id: string) => ctx.shown().shapes.some((shape) => shape.id === id)
+  /** The key of the shown state: the candidate request and the notes. */
+  const stateKey = () => JSON.stringify(ctx.candidate()) + JSON.stringify(ctx.shown().notes ?? [])
+
   /** The operations between the base and the shown state (without the kept deletions). */
   function diff(): WireOperation[] {
-    return operationsBetween(ctx.confirmedRequest(kept.value), ctx.candidate())
+    return [...operationsBetween(ctx.confirmedRequest(kept.value), ctx.candidate()), ...noteOperationsBetween(ctx.confirmed().notes ?? [], ctx.shown().notes ?? [], shownShape)]
   }
 
   function recount(): number {
@@ -219,7 +231,7 @@ export function useOfflineEditing(ctx: OfflineContext) {
       blocked = false
       baseSeq.value = state()?.operationSeq ?? 0
       lastShown = copyOf(ctx.shown())
-      lastKey = JSON.stringify(ctx.candidate())
+      lastKey = stateKey()
       summary.value = undefined
       recount()
       // at the loss the record is written at once
@@ -229,7 +241,7 @@ export function useOfflineEditing(ctx: OfflineContext) {
 
   /** A gesture while offline: counts it, applies the limit of 5,000, records the undo entry and schedules the write (D1, D6, D9). */
   function gesture(): void {
-    const key = JSON.stringify(ctx.candidate())
+    const key = stateKey()
     if (key === lastKey) return
     const before = lastShown
     const total = diff().length + kept.value.length
@@ -267,7 +279,7 @@ export function useOfflineEditing(ctx: OfflineContext) {
     if (total > MAX_KEPT_OPERATIONS) return false
     if (recordUndo && lastShown) ctx.recordUndo(lastShown)
     lastShown = copyOf({ ...ctx.shown(), kept: kept.value })
-    lastKey = JSON.stringify(ctx.candidate())
+    lastKey = stateKey()
     operations.value = total
     limitReached.value = false
     scheduleWrite()
@@ -353,7 +365,7 @@ export function useOfflineEditing(ctx: OfflineContext) {
       kept.value = own.shown.kept ?? []
       holding.value = true
       lastShown = copyOf(snapshot())
-      lastKey = JSON.stringify(ctx.candidate())
+      lastKey = stateKey()
       recount()
     }
   }
@@ -433,10 +445,10 @@ export function useOfflineEditing(ctx: OfflineContext) {
   }
 
   /** Sends the groups of a base state in messages of whole groups; groups not applied become entries. */
-  async function sendGroups(base: number, groups: WireOperation[][], shapes: CanvasShape[], edges: CanvasEdge[]): Promise<Outcome> {
+  async function sendGroups(base: number, groups: WireOperation[][], shapes: CanvasShape[], edges: CanvasEdge[], notes: NoteModel[] = []): Promise<Outcome> {
     const session = ctx.session()!
     const packed = packGroups(base, groups)
-    const entries: NotAppliedEntry[] = packed.limited.map((group) => entryOf(crypto.randomUUID(), group, { outcome: 'limit' }, elementOfGroup(group, shapes, edges)))
+    const entries: NotAppliedEntry[] = packed.limited.map((group) => entryOf(crypto.randomUUID(), group, { outcome: 'limit' }, elementOfGroup(group, shapes, edges, notes)))
     let applied = 0
     mergingCount.value = groups.reduce((sum, group) => sum + group.length, 0)
     for (const message of packed.messages) {
@@ -450,7 +462,7 @@ export function useOfflineEditing(ctx: OfflineContext) {
       message.forEach((group, index) => {
         const answer = byIndex.get(index)
         if (answer?.outcome === 'applied') applied++
-        else entries.push(entryOf(crypto.randomUUID(), group, answer ?? { outcome: 'rejected', code: 'internal' }, elementOfGroup(group, shapes, edges)))
+        else entries.push(entryOf(crypto.randomUUID(), group, answer ?? { outcome: 'rejected', code: 'internal' }, elementOfGroup(group, shapes, edges, notes)))
       })
     }
     return { applied, entries }
@@ -497,7 +509,7 @@ export function useOfflineEditing(ctx: OfflineContext) {
     after.forEach((operation) => ctx.deliver(operation))
     summary.value = { saved: applied, notApplied: entries.length }
     lastShown = copyOf(snapshot())
-    lastKey = JSON.stringify(ctx.candidate())
+    lastKey = stateKey()
     recount()
     confirming.value = kept.value[0]
     await writeNow()
@@ -509,7 +521,7 @@ export function useOfflineEditing(ctx: OfflineContext) {
     const groupKept = kept.value
     const ops = [...diff(), ...keptOperations(groupKept)]
     const groups = ops.length > 0 ? groupOperations(ops, lookup()) : []
-    const outcome = groups.length > 0 ? await sendGroups(baseSeq.value, groups, shown.shapes, shown.edges) : { applied: 0, entries: [] as NotAppliedEntry[], stopped: undefined }
+    const outcome = groups.length > 0 ? await sendGroups(baseSeq.value, groups, shown.shapes, shown.edges, shown.notes ?? []) : { applied: 0, entries: [] as NotAppliedEntry[], stopped: undefined }
     if (outcome.stopped === 'connection-lost') return
     if (outcome.stopped === 'forbidden') return void (await lose())
     if (outcome.stopped === 'failed') {
@@ -536,7 +548,8 @@ export function useOfflineEditing(ctx: OfflineContext) {
       if (parsed.shown && parsed.base) {
         const requests = ctx.requestsOf(parsed)
         const keptOthers = parsed.shown.kept ?? []
-        const ops = [...operationsBetween(withKeptRequest(requests.base, keptOthers), requests.candidate), ...keptOperations(keptOthers)]
+        const shownShapeIds = new Set(parsed.shown.shapes.map((shape) => shape.id))
+        const ops = [...operationsBetween(withKeptRequest(requests.base, keptOthers), requests.candidate), ...noteOperationsBetween(parsed.base.notes ?? [], parsed.shown.notes ?? [], (id) => shownShapeIds.has(id)), ...keptOperations(keptOthers)]
         const lookupOthers: ElementLookup = {
           entityOfShape: (id) => {
             const shape = [...parsed.shown!.shapes, ...parsed.base!.shapes].find((entry) => entry.id === id)
@@ -549,7 +562,7 @@ export function useOfflineEditing(ctx: OfflineContext) {
         }
         const groups = ops.length > 0 ? groupOperations(ops, lookupOthers) : []
         if (groups.length > 0) {
-          const outcome = await sendGroups(parsed.baseSeq, groups, parsed.shown.shapes, parsed.shown.edges)
+          const outcome = await sendGroups(parsed.baseSeq, groups, parsed.shown.shapes, parsed.shown.edges, parsed.shown.notes ?? [])
           if (outcome.stopped) {
             others = [record, ...pendingRecords.slice(pendingRecords.indexOf(record) + 1)]
             return

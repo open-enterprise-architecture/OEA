@@ -1093,6 +1093,17 @@ The layout of a diagram was saved: all its shapes in drawing order and its edges
 
 Each parent the save changes (`parentChanges`, and the parent of a new entity) is audited as [`entity.parent-changed`](#entityparent-changed) with the agent of the save, in the same transaction; a new entity with a parent has `entity.created` and `entity.parent-changed`.
 
+### `comment-thread.created` / `comment.added` / `comment.edited` / `comment.deleted` / `comment-thread.resolved` / `comment-thread.reopened`
+
+A comment thread of a diagram was opened, resolved or reopened, or a comment was added, edited or deleted ([US-165](../requirements/user-stories/US-165-diagram-notes-and-threads.md); change us-165-diagram-notes-and-threads, business object [CommentThread](../business-objects/comment-thread.md), BR-CT-04). Opening a thread writes `comment-thread.created` and `comment.added` for its first comment; a reply that reopens a resolved thread writes `comment.added` and `comment-thread.reopened`. The events carry no comment text and no mentions. A rejected request (invalid text, anchor not found, mention not allowed, limit reached, another person's comment, unknown diagram) is not audited and changes nothing. Notes are changed by session operations and are audited with the operations of the diagram (see the history), not as events of their own.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `change` / `info` / `success` |
+| Actor | the person who acts (every person who may read the diagram; service accounts cannot comment) |
+| Target | `diagram`, ID of the diagram |
+| Details | `diagramId`, `threadId`; for the comment events also `commentId` |
+
 ### `diagram.settings-updated`
 
 The global setting "Ask for a new parent" of diagrams was changed ([US-074](../requirements/user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md), [US-135](../requirements/user-stories/US-135-place-component-hierarchically.md); change us-074-diagram-nesting, business object [Viewpoint](../business-objects/viewpoint.md), BR-14). A write of the value the setting has, a stale or missing version and a missing permission are not audited and change nothing.

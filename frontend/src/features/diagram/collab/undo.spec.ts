@@ -67,3 +67,22 @@ describe('the undo stack', () => {
     expect(stack.peek()).toBeUndefined()
   })
 })
+
+describe('the undo of a shape removal with note links (US-165)', () => {
+  it('adds the shape again and links the notes that pointed to it, each undoing the removal', () => {
+    const stack = createUndoStack()
+    const cascade = { shapes: [], edges: [], lines: [], noteLinks: [{ noteId: 'n1', shapeId: 's1' }, { noteId: 'n2', shapeId: 's1' }] }
+    stack.record([{ kind: 'shape.remove', target: 's1' } as unknown as WireOperation], ack(10, [{ cascade }]))
+    expect(stack.peek()?.inverse).toEqual([
+      { kind: 'shape.add', target: 's1', undoOf: 10 },
+      { kind: 'note.link', target: 'n1', shapeId: 's1', undoOf: 10 },
+      { kind: 'note.link', target: 'n2', shapeId: 's1', undoOf: 10 },
+    ])
+  })
+
+  it('adds only the shape when no note pointed to it', () => {
+    const stack = createUndoStack()
+    stack.record([{ kind: 'shape.remove', target: 's1' } as unknown as WireOperation], ack(10, [{ cascade: { shapes: [], edges: [], lines: [], noteLinks: [] } }]))
+    expect(stack.peek()?.inverse).toEqual([{ kind: 'shape.add', target: 's1', undoOf: 10 }])
+  })
+})

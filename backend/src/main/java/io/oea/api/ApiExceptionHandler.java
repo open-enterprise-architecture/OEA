@@ -885,6 +885,20 @@ public class ApiExceptionHandler {
 		return (request ? ResponseEntity.badRequest() : ResponseEntity.unprocessableContent()).body(problem);
 	}
 
+	/** A thread request that is valid but refused: the anchor, a mention or a limit (US-165, 422). */
+	@ExceptionHandler(io.oea.app.diagram.collaboration.CommentThreads.ThreadRejectedException.class)
+	ResponseEntity<ProblemDetail> threadRejected(io.oea.app.diagram.collaboration.CommentThreads.ThreadRejectedException ex) {
+		ProblemDetail problem = problem(HttpStatus.UNPROCESSABLE_CONTENT, ex.reason().type(), ex.reason().title(),
+				ex.getMessage());
+		if (!ex.persons().isEmpty()) {
+			problem.setProperty("persons", ex.persons()
+				.stream()
+				.map((person) -> Map.of("id", person.id(), "displayName", person.name()))
+				.toList());
+		}
+		return ResponseEntity.unprocessableContent().body(problem);
+	}
+
 	@ExceptionHandler(ConflictException.class)
 	ResponseEntity<ProblemDetail> conflict(ConflictException ex) {
 		return ResponseEntity.status(HttpStatus.CONFLICT)

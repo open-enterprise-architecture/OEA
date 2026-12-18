@@ -49,6 +49,11 @@ import ConnectionTypeDialog from './ConnectionTypeDialog.vue'
 import DeleteFromRepositoryDialog from './DeleteFromRepositoryDialog.vue'
 import EntityDetailsPanel from './EntityDetailsPanel.vue'
 import NConnectionPanel from './NConnectionPanel.vue'
+import NoteLayer from './NoteLayer.vue'
+import ThreadMarkers from '../threads/ThreadMarkers.vue'
+import type { ThreadAnchor, ThreadSummary } from '../threads/threadApi'
+import type { ThreadState } from '../threads/threadState'
+import { addOperation, applyOperation, fromView as noteFromView, NOTE_DEFAULT_SIZE, NOTE_LIMITS, touchesNotes, type NoteModel } from '../notes/noteModel'
 import NewParentDialog from './NewParentDialog.vue'
 import RemoveContainerDialog from './RemoveContainerDialog.vue'
 import ViewpointChangeDialog from './ViewpointChangeDialog.vue'
@@ -143,6 +148,7 @@ import {
   placementBlock,
   ptToPx,
   pxToPt,
+  PX_PER_PT,
   defaultSize,
   visualHint,
   writeRequest,
@@ -199,7 +205,7 @@ import type { PresenceSource } from '../collab/session'
 // n-connections, "Show children", keyboard move or marker for incomplete, conflicting or warned items, and the canvas reads nothing.
 // `presence` is the collaboration session of the page (US-161, design D8 of us-161-collaboration-presence): the canvas shows the pointers and
 // selections of the others and tells the session about the own pointer and selection; without it the canvas works alone.
-const props = withDefaults(defineProps<{ view: DiagramView; version: number; editable: boolean; canDelete?: boolean; fetchFn?: typeof fetch; interactive?: boolean; presence?: EditingSource }>(), { interactive: true })
+const props = withDefaults(defineProps<{ view: DiagramView; version: number; editable: boolean; canDelete?: boolean; fetchFn?: typeof fetch; interactive?: boolean; presence?: EditingSource; threads?: ThreadState; openThreadId?: string }>(), { interactive: true })
 /** The session as the canvas uses it: presence, and the editing part (absent in a canvas without a live session). */
 type EditingSource = PresenceSource & {
   submit?: (ops: WireOperation[]) => Promise<SubmitResult>
@@ -207,7 +213,7 @@ type EditingSource = PresenceSource & {
   viewRead?: (operationSeq: number) => void
   handlers?: { applied?: (operation: AppliedOperation) => void; resync?: () => void }
 }
-const emit = defineEmits<{ saved: [view: DiagramView]; reload: []; pending: [count: number, entries: string[]] }>()
+const emit = defineEmits<{ saved: [view: DiagramView]; reload: []; pending: [count: number, entries: string[]]; 'comment-at': [anchor: ThreadAnchor]; 'open-thread': [threadId: string] }>()
 const { t } = useI18n()
 const router = useRouter()
 const entityDetails = useEntityDetails()
@@ -223,6 +229,13 @@ function laidOut(view: DiagramView): CanvasShape[] {
   const list = view.shapes.map(fromView)
   return isBpmnView(view) ? layoutLanes(list, view.viewpoint.effectiveMappings) : list
 }
+
+// the sticky notes (US-165, design D1 and D7 of us-165-diagram-notes-and-threads): changed by operations of the session only
+const notes = ref<NoteModel[]>((props.view.notes ?? []).map(noteFromView))
+/** the confirmed notes: the state the server last confirmed, the base of the changes made offline */
+const savedNotes = ref<NoteModel[]>((props.view.notes ?? []).map(noteFromView))
+const linkingNote = ref<string>()
+const commentMode = ref(false)
 
 const shapes = ref<CanvasShape[]>(laidOut(props.view))
 const saved = ref<CanvasShape[]>(laidOut(props.view))
@@ -300,7 +313,7 @@ const mayKeepOffline = computed(() => personId() !== undefined && (appSession.me
 const canEdit = computed(() => props.editable && !offline.merging.value && !offline.restoring.value)
 
 function shownState(): ShownState {
-  return { shapes: shapes.value, edges: edges.value, lines: lines.value, edits: edits.value, parents: parents.value, assignmentEdits: assignmentEdits.value, nEdits: nEdits.value, incomplete: incomplete.value, kept: [] }
+  return { shapes: shapes.value, edges: edges.value, lines: lines.value, edits: edits.value, parents: parents.value, assignmentEdits: assignmentEdits.value, nEdits: nEdits.value, incomplete: incomplete.value, kept: [], notes: notes.value }
 }
 
 function setShownState(state: ShownState) {
@@ -312,6 +325,7 @@ function setShownState(state: ShownState) {
   assignmentEdits.value = state.assignmentEdits
   nEdits.value = state.nEdits
   incomplete.value = state.incomplete
+  notes.value = state.notes ?? notes.value
   if (selectedId.value && !shapes.value.some((shape) => shape.id === selectedId.value)) selectedId.value = undefined
   if (selectedEdgeId.value && !edges.value.some((edge) => edge.id === selectedEdgeId.value) && !lines.value.some((line) => line.id === selectedEdgeId.value)) selectedEdgeId.value = undefined
   reloadToken.value += 1
@@ -430,11 +444,12 @@ const offline = useOfflineEditing({
   session: () => props.presence as OfflineSession | undefined,
   shown: shownState,
   setShown: setShownState,
-  confirmed: () => ({ shapes: saved.value, edges: savedEdges.value, lines: savedLines.value }),
+  confirmed: () => ({ shapes: saved.value, edges: savedEdges.value, lines: savedLines.value, notes: savedNotes.value }),
   setConfirmed: (state) => {
     saved.value = state.shapes
     savedEdges.value = state.edges
     savedLines.value = state.lines
+    savedNotes.value = state.notes ?? savedNotes.value
   },
   candidate: () => candidate(),
   confirmedRequest: (kept) => confirmedWithout({ shapes: saved.value, edges: savedEdges.value, lines: savedLines.value }, kept),
@@ -497,6 +512,9 @@ watch(
 )
 
 function adopt(view: DiagramView) {
+  notes.value = (view.notes ?? []).map(noteFromView)
+  savedNotes.value = (view.notes ?? []).map(noteFromView)
+  linkingNote.value = undefined
   savedByShape.value = assignmentsOf(view)
   shapes.value = laidOut(view)
   saved.value = laidOut(view)
@@ -755,6 +773,11 @@ function selectShape(id: string | undefined) {
 
 function selectEdge(id: string | undefined) {
   if (!props.interactive) return
+  if (commentMode.value && id) {
+    const place = edgePlace(id)
+    commentAt({ kind: 'edge', targetId: id, x: place?.x ?? 0, y: place?.y ?? 0 })
+    return
+  }
   selectedEdgeId.value = id
   selectedId.value = undefined
   menu.value = undefined
@@ -1540,6 +1563,7 @@ async function applyEntry(entry: NotAppliedEntry) {
       shapes: new Set(saved.value.map((shape) => shape.id)),
       edges: new Set(savedEdges.value.map((edge) => edge.id)),
       lines: new Set(savedLines.value.map((line) => line.id)),
+      notes: new Set(savedNotes.value.map((note) => note.id)),
       gone,
       lastVersion: (id) => lastVersions.get(id),
       newId: () => crypto.randomUUID(),
@@ -2001,6 +2025,17 @@ function parentDeclined() {
 }
 
 function select(event: NodeMouseEvent) {
+  if (linkingNote.value) {
+    const note = linkingNote.value
+    linkingNote.value = undefined
+    void sendNotes([{ kind: 'note.link', target: note, shapeId: event.node.id } as unknown as WireOperation])
+    return
+  }
+  if (commentMode.value) {
+    const box = presenceBounds(event.node.id)
+    commentAt({ kind: 'shape', targetId: event.node.id, x: box ? box.x + box.width : 0, y: box?.y ?? 0 })
+    return
+  }
   selectShape(event.node.id)
   menu.value = undefined
 }
@@ -2089,6 +2124,11 @@ watch(edgeConnectionIds, (ids) => {
 
 function keydown(event: KeyboardEvent) {
   if (!props.interactive) return
+  if (event.key === 'Escape' && (linkingNote.value || commentMode.value)) {
+    linkingNote.value = undefined
+    commentMode.value = false
+    return
+  }
   // Shift+F10 and the context menu key open the menu of the selected shape or edge at the element (us-066-lineage-view D2)
   if ((event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) && (selectedId.value || selectedEdgeId.value)) {
     event.preventDefault()
@@ -2541,6 +2581,104 @@ function revertLocal() {
   reloadToken.value += 1
 }
 
+// ---- sticky notes and comment threads (US-165) ----
+
+/**
+ * Whether notes can be changed now: the person may edit, and either the session is open or the canvas is kept offline, where the changes
+ * are counted and replayed per note after the reconnect (US-165, design D1).
+ */
+const notesEditable = computed(() => canEdit.value && (offline.active.value ? mayKeepOffline.value : connected.value))
+
+/** Sends operations on notes as one gesture; what the server accepted is applied to the notes and kept for undo. Offline they are kept. */
+async function sendNotes(ops: WireOperation[]): Promise<boolean> {
+  if (offline.active.value) return keepNotes(ops)
+  const submit = props.presence?.submit
+  if (!submit || !notesEditable.value || inflight.value || offline.blocksLive.value) return false
+  inflight.value = true
+  failure.value = undefined
+  notice.value = undefined
+  try {
+    const result = await submit(ops)
+    if (result.ok) {
+      liveVersion.value = result.diagramVersion
+      undoStack.record(ops, result, undefined, (id) => shapes.value.some((shape) => shape.id === id))
+      undoCount.value = undoStack.size()
+      for (const op of ops) {
+        notes.value = applyOperation(notes.value, op as unknown as Record<string, unknown>)
+        savedNotes.value = applyOperation(savedNotes.value, op as unknown as Record<string, unknown>)
+      }
+      return true
+    }
+    if (result.code !== 'connection-lost') {
+      failure.value = REJECT_KEYS.has(result.code) ? t(`diagrams.collab.reject.${result.code}`, { person: result.person ?? '' }) : t('diagrams.notes.failed')
+    }
+    return false
+  } finally {
+    inflight.value = false
+  }
+}
+
+/** Offline: the operations change the shown notes only; the replay sends them as one group per note (design D1, D4). */
+function keepNotes(ops: WireOperation[]): boolean {
+  if (!notesEditable.value) return false
+  failure.value = undefined
+  notice.value = undefined
+  for (const op of ops) notes.value = applyOperation(notes.value, op as unknown as Record<string, unknown>)
+  offline.gesture()
+  return true
+}
+
+function noteAdd() {
+  const width = surface.value?.clientWidth ?? 0
+  const height = surface.value?.clientHeight ?? 0
+  const scale = PX_PER_PT * viewport.value.zoom
+  const x = Math.round(((width / 2 - viewport.value.x) / scale - NOTE_DEFAULT_SIZE.width / 2) * 100) / 100
+  const y = Math.round(((height / 2 - viewport.value.y) / scale - NOTE_DEFAULT_SIZE.height / 2) * 100) / 100
+  const limit = NOTE_LIMITS.position
+  void sendNotes([addOperation(crypto.randomUUID(), t('diagrams.notes.newText'), { x: Math.max(-limit, Math.min(limit, x)), y: Math.max(-limit, Math.min(limit, y)), ...NOTE_DEFAULT_SIZE })])
+}
+
+const noteChange = (id: string, patch: Record<string, unknown>) => void sendNotes([{ kind: 'note.set', target: id, ...patch } as unknown as WireOperation])
+const noteRemove = (id: string) => void sendNotes([{ kind: 'note.remove', target: id } as unknown as WireOperation])
+const noteUnlink = (id: string, shapeId: string) => void sendNotes([{ kind: 'note.unlink', target: id, shapeId } as unknown as WireOperation])
+
+/** The middle between the centres of the end shapes of an edge, in pt. */
+function edgePlace(edgeId: string): { x: number; y: number } | undefined {
+  const edge = edges.value.find((entry) => entry.id === edgeId)
+  const source = edge && presenceBounds(edge.sourceShapeId)
+  const target = edge && presenceBounds(edge.targetShapeId)
+  if (!source || !target) return undefined
+  return { x: Math.round(((source.x + source.width / 2 + target.x + target.width / 2) / 2) * 100) / 100, y: Math.round(((source.y + source.height / 2 + target.y + target.height / 2) / 2) * 100) / 100 }
+}
+
+/** Where the marker of a thread is drawn: at its shape or edge while it is on the canvas, else at the stored position. */
+function threadPlace(thread: ThreadSummary): { x: number; y: number } | undefined {
+  if (thread.detached || !thread.anchor.targetId) return undefined
+  if (thread.anchor.kind === 'shape') {
+    const box = presenceBounds(thread.anchor.targetId)
+    return box ? { x: box.x + box.width, y: box.y } : undefined
+  }
+  return edgePlace(thread.anchor.targetId)
+}
+
+function commentAt(anchor: ThreadAnchor) {
+  commentMode.value = false
+  emit('comment-at', anchor)
+}
+
+function paneClick(event: MouseEvent) {
+  if (commentMode.value) {
+    const point = screenToFlowCoordinate({ x: event.clientX, y: event.clientY })
+    commentAt({ kind: 'position', x: Math.max(-NOTE_LIMITS.position, Math.min(NOTE_LIMITS.position, pxToPt(point.x))), y: Math.max(-NOTE_LIMITS.position, Math.min(NOTE_LIMITS.position, pxToPt(point.y))) })
+    return
+  }
+  if (linkingNote.value) {
+    linkingNote.value = undefined
+    return
+  }
+  selectShape(undefined)
+}
+
 /** "Undo": the inverse of the last own gesture is sent as one batch (design D9). */
 async function undo() {
   const submit = submitFn.value
@@ -2655,6 +2793,10 @@ function appliedOperation(operation: AppliedOperation, scope?: ReadScope) {
   if (own && op.undoOf === undefined) return
   if (!scope && reading.active()) buffered.push(operation)
   const target = String(op.target)
+  if (!scope && touchesNotes(op)) {
+    notes.value = applyOperation(notes.value, op)
+    savedNotes.value = applyOperation(savedNotes.value, op)
+  }
   const inScope = (kind: 'shape' | 'edge' | 'line' | 'entity', id: string | number) => !scope || scope[kind].has(String(id))
   switch (op.kind) {
     case 'shape.set': {
@@ -3092,6 +3234,8 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu))
         <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-zoom-in" :aria-label="t('diagrams.canvas.zoomIn')" data-testid="canvas-zoom-in" @click="zoom(zoomIn)" />
         <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-zoom-out" :aria-label="t('diagrams.canvas.zoomOut')" data-testid="canvas-zoom-out" @click="zoom(zoomOut)" />
         <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-maximize" :aria-label="t('diagrams.canvas.fitView')" data-testid="canvas-fit-view" @click="zoom(fitView)" />
+        <UButton v-if="interactive && notesEditable" data-testid="canvas-add-note" size="xs" color="neutral" variant="outline" icon="i-lucide-sticky-note" :disabled="inflight || notes.length >= NOTE_LIMITS.notes" :label="t('diagrams.notes.add')" @click="noteAdd" />
+        <UButton v-if="interactive && threads" data-testid="canvas-comment" size="xs" color="neutral" :variant="commentMode ? 'solid' : 'outline'" icon="i-lucide-message-square-plus" :aria-pressed="commentMode" :label="t('diagrams.threads.comment')" @click="commentMode = !commentMode" />
         <UButton
           v-if="canEdit"
           data-testid="canvas-undo"
@@ -3107,6 +3251,8 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu))
       </div>
     </div>
 
+    <UAlert v-if="linkingNote" data-testid="canvas-note-linking" color="info" variant="subtle" role="status" :description="t('diagrams.notes.linking')" />
+    <UAlert v-if="commentMode" data-testid="canvas-commenting" color="info" variant="subtle" role="status" :description="t('diagrams.threads.commentHint')" />
     <UAlert v-if="notice" data-testid="canvas-notice" color="warning" variant="subtle" :description="notice" />
     <UAlert v-if="offer.length > 0" data-testid="canvas-offer" color="info" variant="subtle">
       <template #description>
@@ -3173,7 +3319,7 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu))
             @node-drag-stop="dragStop"
             @node-click="select"
             @node-context-menu="contextMenu"
-            @pane-click="selectShape(undefined)"
+            @pane-click="paneClick"
             @connect="connect"
             @dragover="dragOver"
             @drop="drop"
@@ -3185,6 +3331,21 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu))
               <ConnectionEdges :edges="edgeDraws" :editable="canEdit" :interactive="interactive" :to-flow="toFlow" :zoom="viewport.zoom" @indicator="openNPanel" @select="selectEdge" @context-menu="edgeMenu" @bend-added="bendAdded" @bend-moved="bendMoved" @bend-removed="bendRemoved" />
             </template>
           </VueFlow>
+          <NoteLayer
+            v-if="interactive"
+            :notes="notes"
+            :viewport="viewport"
+            :bounds="presenceBounds"
+            :editable="notesEditable"
+            :linking="linkingNote"
+            :busy="inflight"
+            @change="noteChange"
+            @remove="noteRemove"
+            @link-start="(id: string) => (linkingNote = id)"
+            @link-cancel="linkingNote = undefined"
+            @unlink="noteUnlink"
+          />
+          <ThreadMarkers v-if="interactive && threads" :threads="threads.list.value" :viewport="viewport" :place="threadPlace" :selected="openThreadId" @open="(id: string) => emit('open-thread', id)" />
           <CollabPresenceLayer
             v-if="presence"
             :participants="presence.state.participants"

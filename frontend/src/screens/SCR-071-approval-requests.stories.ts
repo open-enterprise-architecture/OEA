@@ -5,7 +5,7 @@ import AppHeader from '../app/AppHeader.vue'
 import ApprovalRequestsPage from '../features/access/pages/ApprovalRequestsPage.vue'
 import { session } from '../shared/state/session'
 import { backend as approvals, ME_APPROVER, me } from '../test/approvals'
-import { APPROVED, backend as notifications, REQUESTED } from '../test/notifications'
+import { APPROVED, backend as notifications, notification, REQUESTED } from '../test/notifications'
 
 // SCR-071 Approval requests (UC-23, US-150, REQ-194; design D8 of us-150-four-eyes-approval): the requests of four-eyes
 // approval by status and kind, "Approve" with an optional comment, "Reject" with a required reason, "Withdraw" for the own
@@ -108,5 +108,31 @@ export const NotificationBell: Story = {
     const body = within(canvasElement.ownerDocument.body)
     await expect(await body.findByText(/Max asks for your approval: System Admin for Erika\./)).toBeInTheDocument()
     await expect(body.getByRole('button', { name: 'Mark all as read' })).toBeInTheDocument()
+  },
+}
+
+const THREAD_PAYLOAD = { actor: 'Anna', diagram: 'Order to Cash', diagramId: 'd1000000-0000-4000-8000-000000000001', threadId: 't1000000-0000-4000-8000-000000000001' }
+
+/** The notifications of comment threads (US-165): mention, reply, resolved and reopened, each linking to the diagram with its thread. */
+export const NotificationBellThreads: Story = {
+  ...screen(
+    both(
+      approvals(),
+      notifications({
+        items: [
+          notification(14, 'comment-mentioned', THREAD_PAYLOAD),
+          notification(13, 'comment-replied', THREAD_PAYLOAD),
+          notification(12, 'thread-resolved', THREAD_PAYLOAD),
+          notification(11, 'thread-reopened', THREAD_PAYLOAD),
+        ],
+      }),
+    ),
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: 'Notifications, 4 unread' }))
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByText(/Anna mentioned you in a comment on the diagram Order to Cash\./)).toBeInTheDocument()
+    await expect(body.getByText(/Anna resolved a thread you took part in on the diagram Order to Cash\./)).toBeInTheDocument()
   },
 }

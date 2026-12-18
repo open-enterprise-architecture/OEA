@@ -2,6 +2,7 @@ import type { WireOperation } from '../collab/session'
 import type { UndoEntry } from '../collab/undo'
 import type { CanvasLine, CanvasShape } from '../state/canvasModel'
 import type { CanvasEdge } from '../state/edgeModel'
+import { applyOperation as applyNoteOperation } from '../notes/noteModel'
 import type { KeptDeletion, ShownState } from './offlineContent'
 
 // Changes of the shown state that are made locally while the session is lost (US-164, design D9 and D10 of us-164-offline-diagram-editing):
@@ -134,6 +135,13 @@ export function applyInverse(state: ShownState, entry: UndoEntry): InverseResult
         if (!next.lines.some((candidate) => candidate.id === target)) next = { ...next, lines: [...next.lines, line] }
         break
       }
+      case 'note.add':
+      case 'note.set':
+      case 'note.remove':
+      case 'note.link':
+      case 'note.unlink':
+        next = { ...next, notes: applyNoteOperation(next.notes ?? [], op) }
+        break
       case 'entity.delete': {
         // the undo of an own creation: removed locally, kept as `entity.delete` with `undoOf`
         const id = Number(target)

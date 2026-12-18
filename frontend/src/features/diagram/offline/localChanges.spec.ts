@@ -137,3 +137,24 @@ describe('applyInverse', () => {
     expect(base.shapes).toHaveLength(3)
   })
 })
+
+describe('applyInverse of notes (US-165)', () => {
+  const note = { id: 'n1', text: 'Check', color: 'yellow', hiddenInExport: false, x: 1, y: 2, width: 160, height: 100, z: 0, links: ['a'] }
+  const withNotes = (): ShownState => ({ ...state(), notes: [note as never] })
+
+  it('restores the colour, removes an added note and brings a removed note back', () => {
+    const set = applyInverse({ ...withNotes(), notes: [{ ...note, color: 'blue' } as never] }, entry([{ kind: 'note.set', target: 'n1', color: 'yellow' }]))
+    expect(set.ok && set.state.notes?.[0]?.color).toBe('yellow')
+    const removed = applyInverse(withNotes(), entry([{ kind: 'note.remove', target: 'n1' }]))
+    expect(removed.ok && removed.state.notes).toEqual([])
+    const added = applyInverse({ ...withNotes(), notes: [] }, entry([{ kind: 'note.add', target: 'n1', text: 'Check', color: 'yellow', hiddenInExport: false, x: 1, y: 2, width: 160, height: 100, z: 0 }, { kind: 'note.link', target: 'n1', shapeId: 'a' }]))
+    expect(added.ok && added.state.notes?.[0]).toMatchObject({ id: 'n1', links: ['a'] })
+  })
+
+  it('links and unlinks', () => {
+    const unlinked = applyInverse(withNotes(), entry([{ kind: 'note.unlink', target: 'n1', shapeId: 'a' }]))
+    expect(unlinked.ok && unlinked.state.notes?.[0]?.links).toEqual([])
+    const linked = applyInverse(withNotes(), entry([{ kind: 'note.link', target: 'n1', shapeId: 'c' }]))
+    expect(linked.ok && linked.state.notes?.[0]?.links).toEqual(['a', 'c'])
+  })
+})

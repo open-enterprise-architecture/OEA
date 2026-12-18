@@ -2,7 +2,7 @@
 identifier: comment-thread
 name_de: Kommentar-Thread
 name_en: Comment Thread
-version: 0.2.0
+version: 0.3.0
 status: draft
 maturity: initial
 owner_role: Business Engineer
@@ -39,7 +39,7 @@ If the anchored shape is removed from the diagram, the thread keeps its last pos
 | status | enum | required | `open` | `[open, resolved]` | State of the discussion |
 | resolvedBy | reference | optional | – | target: person; set with `resolved` | Person who resolved the thread |
 | resolvedAt | datetime | optional | – | set with `resolved` | Time of resolution |
-| comments | list of Comment | required | – | at least one | Comments in order of creation |
+| comments | list of Comment | required | – | at least one, at most 200 (deleted ones counted) | Comments in order of creation |
 | createdAt | datetime | required | now | immutable | Creation time |
 
 ### Anchor (composite)
@@ -48,8 +48,8 @@ If the anchored shape is removed from the diagram, the thread keeps its last pos
 |---|---|---|---|---|
 | kind | enum | required | `[shape, edge, position]` | Type of anchor |
 | targetId | string | optional | shapeId or edgeId of the diagram; required for `shape`, `edge` | Anchored element |
-| x, y | decimal | required | – | Canvas position (last position for detached threads) |
-| detached | boolean | required | false | The anchored element no longer exists |
+| x, y | decimal | required | – | −100,000 to 100,000 pt, two decimals; canvas position (the last position, set when the element is removed, for detached threads) |
+| detached | boolean | computed | false | The anchored element is no longer shown in the diagram (removed, or its entity deleted); computed on reading, not stored |
 
 ### Comment (composite)
 
@@ -58,7 +58,7 @@ If the anchored shape is removed from the diagram, the thread keeps its last pos
 | commentId | string (UUID) | required | unique | Identity |
 | author | reference | required | target: person | Author |
 | text | string | required | 1–4000 characters; Markdown subset | Content |
-| mentions | list of reference | optional | target: person | Mentioned persons (notified) |
+| mentions | list of reference | optional | target: person who may read the diagram; at most 20, each once | Mentioned persons (notified) |
 | createdAt | datetime | required | immutable | Creation time |
 | editedAt | datetime | optional | – | Time of the last edit by the author |
 | deleted | boolean | required | default false | Deleted by the author; text no longer shown |
@@ -80,6 +80,8 @@ open ⇄ resolved
 - `open → resolved`: by any person who may read the diagram
 - `resolved → open`: reopened by a new reply or explicitly
 
+A diagram has at most 500 threads. Persons are found for a mention by a part of their name among those who hold `entity:read`, through a local assignment or the roles of their most recent login; inactive persons cannot be mentioned.
+
 ## Business Rules
 
 | Rule ID | Statement | Trigger | Compliance Reference |
@@ -87,7 +89,8 @@ open ⇄ resolved
 | BR-CT-01 | Reading, opening, answering, resolving and reopening a thread requires read permission on the diagram; there is no separate permission to comment | onRead, onCreate, onUpdate | – |
 | BR-CT-02 | Only the author may edit or delete their comment; deleting keeps a placeholder so replies stay understandable | onUpdate, onDelete | – |
 | BR-CT-03 | Only persons who may read the diagram can be mentioned | onCreate | – |
-| BR-CT-04 | Creating, resolving and deleting is recorded in the audit trail | onCreate, onUpdate, onDelete | §21.8 |
+| BR-CT-04 | Opening a thread, adding, editing and deleting a comment, resolving and reopening are recorded in the audit trail, without the text and the mentions | onCreate, onUpdate, onDelete | §21.8 |
+| BR-CT-06 | Mentioned persons are notified; so are the other authors of the thread about replies, resolution and reopening, never the actor and never a person who may no longer read the diagram. There is no moderation: only the author changes a comment (owner decision of 2026-12-18) | onCreate, onUpdate | – |
 | BR-CT-05 | A thread whose anchored element disappears is marked detached, not deleted | onDiagramUpdate | – |
 
 ## Examples
@@ -124,3 +127,4 @@ Owner decisions of 2026-10-28: comment threads in diagrams; commenting needs no 
 |---|---|---|---|
 | 0.1.0 | 2026-10-28 | Business Engineer | Initial draft (UC-24) |
 | 0.2.0 | 2026-10-28 | Business Engineer | BR-CT-01: commenting with read access, no separate permission (owner decision) |
+| 0.3.0 | 2026-12-18 | Fullstack Engineer | US-165: limits (200 comments, 500 threads, 20 mentions), detachment computed, notification recipients and no moderation (owner decision of 2026-12-18), audit of every comment action |
