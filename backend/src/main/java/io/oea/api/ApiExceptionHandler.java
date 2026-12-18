@@ -857,6 +857,13 @@ public class ApiExceptionHandler {
 				"The resource does not support " + ex.getMethod() + "."));
 	}
 
+	@ExceptionHandler(io.oea.infrastructure.secrets.NoKeyEncryptionKeyException.class)
+	ResponseEntity<ProblemDetail> noKeyEncryptionKey(io.oea.infrastructure.secrets.NoKeyEncryptionKeyException ex) {
+		return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+			.contentType(MediaType.APPLICATION_PROBLEM_JSON)
+			.body(problem(HttpStatus.SERVICE_UNAVAILABLE, "unavailable", "Service unavailable", ex.getMessage()));
+	}
+
 	@ExceptionHandler(NoSuchElementException.class)
 	ResponseEntity<ProblemDetail> notFound(NoSuchElementException ex) {
 		return ResponseEntity.status(HttpStatus.NOT_FOUND)

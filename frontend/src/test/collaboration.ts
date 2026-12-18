@@ -1,10 +1,10 @@
 import { reactive } from 'vue'
-import type { CollaborationSession, DragShape, Participant, Pointer, RemoteDrag, SessionState, SessionStatus, SubmitResult, WireOperation } from '../features/diagram/collab/session'
+import type { CollaborationSession, DragShape, Participant, Pointer, RemoteDrag, ReplayResult, SessionState, SessionStatus, SubmitResult, WireOperation } from '../features/diagram/collab/session'
 
 // A collaboration session without a socket for stories and specs (US-161): the state is given, the input of the page goes nowhere.
 export function fakeSession(state: { status?: SessionStatus; participants: Participant[]; pointers?: Record<string, Pointer>; selections?: Record<string, string[]>; drags?: Record<string, RemoteDrag> }): CollaborationSession {
-  const full = reactive<SessionState>({ status: state.status ?? 'live', pointers: state.pointers ?? {}, selections: state.selections ?? {}, drags: state.drags ?? {}, participants: state.participants, canEdit: true, operationSeq: 0 })
-  return { state: full, handlers: {}, submit: async () => ({ ok: false as const, code: 'connection-lost', target: null, index: null, message: '' }), viewRead: () => undefined, pointerMoved: () => undefined, pointerLeft: () => undefined, selectionChanged: () => undefined, dragMoved: () => undefined, dragEnded: () => undefined, close: () => undefined }
+  const full = reactive<SessionState>({ status: state.status ?? 'live', pointers: state.pointers ?? {}, selections: state.selections ?? {}, drags: state.drags ?? {}, participants: state.participants, canEdit: true, offlineEditing: false, operationSeq: 0 })
+  return { state: full, handlers: {}, replay: async () => ({ ok: false as const, code: 'connection-lost', message: '' }), submit: async () => ({ ok: false as const, code: 'connection-lost', target: null, index: null, message: '' }), viewRead: () => undefined, pointerMoved: () => undefined, pointerLeft: () => undefined, selectionChanged: () => undefined, dragMoved: () => undefined, dragEnded: () => undefined, close: () => undefined }
 }
 
 export const PEOPLE: Participant[] = [
@@ -35,6 +35,18 @@ export function editingSession(answer?: (ops: WireOperation[]) => SubmitResult |
   session.dragEnded = () => {
     events.push('end')
   }
+  /** the replays the canvas sent after an offline phase, and what `answerReplay` returns (by default every group is applied) */
+  const replays: { baseSeq: number; groups: WireOperation[][] }[] = []
+  const reads: number[] = []
+  const handle = { answerReplay: undefined as ((baseSeq: number, groups: WireOperation[][]) => ReplayResult | Promise<ReplayResult>) | undefined }
+  session.replay = async (baseSeq: number, groups: WireOperation[][]): Promise<ReplayResult> => {
+    replays.push({ baseSeq, groups })
+    return handle.answerReplay ? handle.answerReplay(baseSeq, groups) : { ok: true, results: groups.map((_, index) => ({ index, outcome: 'applied' as const, serverSeq: 1000 + index })) }
+  }
+  session.viewRead = (operationSeq: number) => {
+    reads.push(operationSeq)
+    ;(session.state as { operationSeq: number }).operationSeq = operationSeq
+  }
   let seq = 0
   let counter = 900
   session.submit = async (ops: WireOperation[]): Promise<SubmitResult> => {
@@ -51,7 +63,7 @@ export function editingSession(answer?: (ops: WireOperation[]) => SubmitResult |
     seq += ops.length
     return { ok: true, serverSeq, lastServerSeq: seq, diagramVersion: seq, old: ops.map(() => ({})), created }
   }
-  return Object.assign(session, { sent, events, drags })
+  return Object.assign(session, { sent, events, drags, replays, reads, handle })
 }
 
 /**

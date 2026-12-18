@@ -7,7 +7,8 @@ import type { Participant, SessionStatus } from '../collab/session'
 // The participants of the diagram in its header and the state of the session (US-161, design D8 of us-161-collaboration-presence;
 // SCR-067): up to five avatars with the initials on the participant's color, "+N" with the list of all names, and the status
 // in a polite live region. Joins and leaves are not announced, to keep the region quiet.
-const props = defineProps<{ participants: Participant[]; status: SessionStatus }>()
+// An editor who lost the connection keeps editing: the region says "Offline" for them (US-164, display of presence); readers keep "Reconnecting…".
+const props = defineProps<{ participants: Participant[]; status: SessionStatus; offline?: boolean }>()
 const { t } = useI18n()
 
 /** The own participant is the first one of the list (the welcome of the server). */
@@ -18,6 +19,7 @@ function name(participant: Participant, index: number): string {
 const shown = computed(() => props.participants.slice(0, MAX_AVATARS))
 const rest = computed(() => props.participants.length - shown.value.length)
 const text = computed(() => {
+  if (props.offline && ['reconnecting', 'unavailable', 'full'].includes(props.status)) return t('diagrams.offline.statusRegion')
   const key = statusKey(props.status)
   return key ? t(key, { count: PARTICIPANT_LIMIT }) : ''
 })

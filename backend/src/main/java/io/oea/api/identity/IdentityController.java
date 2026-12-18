@@ -95,11 +95,15 @@ public class IdentityController implements IdentityApi {
 
 	private final AccessTokens accessTokens;
 
+	private final io.oea.infrastructure.secrets.OfflineKeys offlineKeys;
+
 	public IdentityController(Sessions sessions, PermissionResolver permissions, LocalLogin localLogin,
 			io.oea.app.login.TotpEnrollment enrollment, OidcLoginFlow oidcLogin,
 			io.oea.app.login.PasswordChange passwordChange, SecondFactors secondFactors,
 			io.oea.app.login.PasskeyRegistration passkeyRegistration, PasskeyLogin passkeyLogin,
-			LanguagePreferences languages, SpellCheckPreferences spellCheckPreferences, AccessTokens accessTokens) {
+			LanguagePreferences languages, SpellCheckPreferences spellCheckPreferences, AccessTokens accessTokens,
+			io.oea.infrastructure.secrets.OfflineKeys offlineKeys) {
+		this.offlineKeys = offlineKeys;
 		this.languages = languages;
 		this.spellCheckPreferences = spellCheckPreferences;
 		this.accessTokens = accessTokens;
@@ -112,6 +116,24 @@ public class IdentityController implements IdentityApi {
 		this.secondFactors = secondFactors;
 		this.passkeyRegistration = passkeyRegistration;
 		this.passkeyLogin = passkeyLogin;
+	}
+
+	@Override
+	public ResponseEntity<io.oea.api.generated.model.OfflineKey> getOfflineKey(String keyId) {
+		OeaPrincipal principal = ((OeaAuthentication) SecurityContextHolder.getContext().getAuthentication())
+			.getPrincipal();
+		if (principal.type() != OeaPrincipal.Type.PERSON || principal.personId() == null) {
+			throw new io.oea.app.security.PermissionDeniedException();
+		}
+		if (!this.offlineKeys.isConfigured()) {
+			throw new io.oea.infrastructure.secrets.NoKeyEncryptionKeyException();
+		}
+		io.oea.infrastructure.secrets.OfflineKeys.Derived derived = this.offlineKeys.derive(principal.personId(), keyId)
+			.orElseThrow(() -> new java.util.NoSuchElementException("key-encryption key " + keyId));
+		return ResponseEntity.ok()
+			.header(HttpHeaders.CACHE_CONTROL, "no-store")
+			.body(new io.oea.api.generated.model.OfflineKey(derived.keyId(),
+					Base64.getUrlEncoder().withoutPadding().encodeToString(derived.key())));
 	}
 
 	@Override

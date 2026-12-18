@@ -78,6 +78,22 @@ export const DRAG_REPEAT_MS = 1000
 /** Shapes of a drag message (contract). */
 export const MAX_DRAG_SHAPES = 100
 
+/** The result of one group of a replay (contract `CollaborationReplayedMessage`). */
+export interface ReplayGroupResult {
+  index: number
+  outcome: 'applied' | 'conflict' | 'rejected'
+  serverSeq?: number
+  created?: Record<string, number>
+  person?: string | null
+  code?: string
+  current?: Record<string, unknown>
+}
+
+/** The answer of the server to a replay: the results per group, or the refusal of the whole message. */
+export type ReplayResult =
+  | { ok: true; results: ReplayGroupResult[] }
+  | { ok: false; code: string; message: string }
+
 /** The most operations of one message. */
 export const MAX_BATCH = 500
 
@@ -99,6 +115,8 @@ export interface SessionState {
   drags: Record<string, RemoteDrag>
   /** whether the person may change the diagram; changes with the `access` message */
   canEdit: boolean
+  /** the connection was lost while the person could edit and the end was not a withdrawal or deletion: the canvas keeps editing (US-164) */
+  offlineEditing: boolean
   /** the last `serverSeq` the session has seen: the view read after it carries this number or a higher one */
   operationSeq: number
 }
@@ -125,10 +143,13 @@ export function socketUrl(diagramId: string, location: { protocol: string; host:
 export function createCollaborationSession(options: SessionOptions) {
   const location = options.location ?? window.location
   let viewSeq: number | undefined
-  const state = reactive<SessionState>({ status: 'connecting', participants: [], pointers: {}, selections: {}, drags: {}, canEdit: false, operationSeq: 0 })
+  const state = reactive<SessionState>({ status: 'connecting', participants: [], pointers: {}, selections: {}, drags: {}, canEdit: false, offlineEditing: false, operationSeq: 0 })
   const handlers: EditingHandlers = {}
   const waiting = new Map<number, (result: SubmitResult) => void>()
+  const waitingReplay = new Map<number, (result: ReplayResult) => void>()
   let clientSeq = 0
+  /** the person could edit when the connection was lost, and has not been told otherwise since */
+  let couldEdit = false
   const create = options.createSocket ?? ((url: string, protocols: string[]) => new WebSocket(url, protocols) as unknown as SocketLike)
 
   let socket: SocketLike | undefined
@@ -169,11 +190,20 @@ export function createCollaborationSession(options: SessionOptions) {
     // changes without an answer are lost with the connection (the canvas says so after the reconnect)
     waiting.forEach((resolve) => resolve({ ok: false, code: 'connection-lost', target: null, index: null, message: '' }))
     waiting.clear()
+    waitingReplay.forEach((resolve) => resolve({ ok: false, code: 'connection-lost', message: '' }))
+    waitingReplay.clear()
     state.canEdit = false
     state.participants = []
     state.pointers = {}
     state.selections = {}
     state.drags = {}
+  }
+
+  /** The end that takes the right to edit away: nothing is kept for a replay. */
+  function ended(status: SessionStatus) {
+    couldEdit = false
+    state.offlineEditing = false
+    stop(status)
   }
 
   function stop(status: SessionStatus) {
@@ -207,13 +237,15 @@ export function createCollaborationSession(options: SessionOptions) {
       return
     }
     socket = undefined
+    couldEdit = couldEdit || state.canEdit
     reset()
+    state.offlineEditing = couldEdit
     lastPointer = undefined
     pendingPointer = undefined
     hasPending = false
     if (code === 4401) return stop('session-ended')
-    if (code === 4403) return stop('withdrawn')
-    if (code === 4404) return stop('deleted')
+    if (code === 4403) return ended('withdrawn')
+    if (code === 4404) return ended('deleted')
     if (code === 1013) {
       state.status = 'full'
       return schedule(FULL_RETRY_SECONDS)
@@ -245,8 +277,8 @@ export function createCollaborationSession(options: SessionOptions) {
     if (!outcome.ok) {
       const status = outcome.rejection.status
       if (status === 401) return stop('session-ended')
-      if (status === 403) return stop('withdrawn')
-      if (status === 404) return stop('deleted')
+      if (status === 403) return ended('withdrawn')
+      if (status === 404) return ended('deleted')
     } else {
       state.status = 'unavailable'
     }
@@ -270,6 +302,8 @@ export function createCollaborationSession(options: SessionOptions) {
         state.status = 'live'
         state.participants = [message.self as Participant, ...(message.participants as Participant[])]
         state.canEdit = message.canEdit === true
+        couldEdit = false
+        state.offlineEditing = false
         state.operationSeq = typeof message.operationSeq === 'number' ? message.operationSeq : 0
         // the view the page holds is older than the session: operations in between were missed, the view is read again
         if (viewSeq !== undefined && viewSeq !== state.operationSeq) {
@@ -327,6 +361,12 @@ export function createCollaborationSession(options: SessionOptions) {
         break
       }
       case 'reject': {
+        const replayWaiting = waitingReplay.get(message.clientSeq as number)
+        if (replayWaiting) {
+          waitingReplay.delete(message.clientSeq as number)
+          replayWaiting({ ok: false, code: message.code as string, message: (message.message as string) ?? '' })
+          break
+        }
         const resolve = waiting.get(message.clientSeq as number)
         waiting.delete(message.clientSeq as number)
         resolve?.({
@@ -337,6 +377,12 @@ export function createCollaborationSession(options: SessionOptions) {
           message: (message.message as string) ?? '',
           person: message.person as string | undefined,
         })
+        break
+      }
+      case 'replayed': {
+        const resolve = waitingReplay.get(message.clientSeq as number)
+        waitingReplay.delete(message.clientSeq as number)
+        resolve?.({ ok: true, results: (message.results as ReplayGroupResult[]) ?? [] })
         break
       }
       case 'applied': {
@@ -378,6 +424,22 @@ export function createCollaborationSession(options: SessionOptions) {
       return Promise.resolve({ ok: false, code: 'connection-lost', target: null, index: null, message: '' })
     }
     return new Promise((resolve) => waiting.set(seq, resolve))
+  }
+
+  /**
+   * Sends the changes made offline as groups per element (at most 500 groups, 500 operations in all) with the `serverSeq` of the
+   * state they were made on, and resolves with the results of the server; a connection that is not open answers `connection-lost`.
+   */
+  function replay(baseSeq: number, groups: WireOperation[][]): Promise<ReplayResult> {
+    const total = groups.reduce((sum, group) => sum + group.length, 0)
+    if (groups.length === 0 || groups.length > MAX_BATCH || total > MAX_BATCH || groups.some((group) => group.length === 0) || !state.canEdit) {
+      return Promise.resolve({ ok: false, code: state.canEdit ? 'invalid' : 'forbidden', message: '' })
+    }
+    const seq = ++clientSeq
+    if (!send({ type: 'replay', clientSeq: seq, baseSeq, groups: groups.map((ops) => ({ ops })) })) {
+      return Promise.resolve({ ok: false, code: 'connection-lost', message: '' })
+    }
+    return new Promise((resolve) => waitingReplay.set(seq, resolve))
   }
 
   /** Where the view that the page has read stands: the session applies only the operations above it. */
@@ -501,7 +563,7 @@ export function createCollaborationSession(options: SessionOptions) {
 
   connect()
 
-  return { state: readonly(state) as SessionState, handlers, submit, viewRead, pointerMoved, pointerLeft, selectionChanged, dragMoved, dragEnded, close }
+  return { state: readonly(state) as SessionState, handlers, submit, replay, viewRead, pointerMoved, pointerLeft, selectionChanged, dragMoved, dragEnded, close }
 }
 
 export type CollaborationSession = ReturnType<typeof createCollaborationSession>

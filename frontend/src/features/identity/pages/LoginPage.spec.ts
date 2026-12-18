@@ -208,4 +208,22 @@ describe('LoginPage', () => {
     expect(wrapper.get('h1').text()).toBe('Bei OEA anmelden')
     expect(wrapper.get('[data-testid="submit"]').text()).toBe('Anmelden')
   })
+
+  // US-164: "Log in again" returns to the diagram; only a path of this application is accepted (no open redirect)
+  describe('returnTo', () => {
+    const login = async (returnTo: string) => {
+      const fetchFn = routedFetch({ '/api/v1/auth/local/login': { status: 201, body: LOGIN_RESULT }, '/api/v1/me': { body: ME } })
+      const { wrapper, router } = await mountPage(fetchFn, `/login?returnTo=${encodeURIComponent(returnTo)}`)
+      await submitPassword(wrapper)
+      return router.currentRoute.value
+    }
+
+    it.each(['/diagrams/a1000000-0000-4000-8000-000000000001', '/diagrams'])('goes back to the relative path %s', async (target) => {
+      expect((await login(target)).path).toBe(target)
+    })
+
+    it.each(['//evil.example', '//evil.example/x', 'https://evil.example/x', 'http://evil.example', '/\\evil.example', 'javascript:alert(1)', 'diagrams/1', ''])('ignores %s and opens the profile', async (target) => {
+      expect((await login(target)).path).toBe('/me')
+    })
+  })
 })

@@ -14,6 +14,11 @@ public class SecretsConfiguration {
 	}
 
 	@Bean
+	OfflineKeys offlineKeys(KeyRing keyRing) {
+		return new OfflineKeys(keyRing);
+	}
+
+	@Bean
 	SecretCipher secretCipher(KeyRing keyRing) {
 		return new SecretCipher(keyRing);
 	}

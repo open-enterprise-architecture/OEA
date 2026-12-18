@@ -2,6 +2,7 @@
 import AppHeader from './AppHeader.vue'
 import AppSidebar from './AppSidebar.vue'
 import EntityDetailsModal from '../features/entity/components/EntityDetailsModal.vue'
+import LogoutOfflineDialog from '../features/diagram/offline/LogoutOfflineDialog.vue'
 </script>
 
 <template>
@@ -14,5 +15,6 @@ import EntityDetailsModal from '../features/entity/components/EntityDetailsModal
       </div>
     </div>
     <EntityDetailsModal />
+    <LogoutOfflineDialog />
   </UApp>
 </template>

@@ -2,7 +2,7 @@
 title: Diagrams
 covers:
   screens: [SCR-021, SCR-067, SCR-072]
-  stories: [US-074, US-075, US-076, US-083, US-066, US-067, US-160, US-161, US-162, US-163]
+  stories: [US-074, US-075, US-076, US-083, US-066, US-067, US-160, US-161, US-162, US-163, US-164]
 ---
 
 # Diagrams
@@ -180,10 +180,22 @@ When several people have a diagram open, each of you sees who else is there, whe
 - **Additions and deletions of others:** a shape, an edge or a connection that another person adds appears after a moment without a reload. What you have selected, the open details panel with the text you are typing, and your own unsent changes stay as they are. A deletion from the repository by another person removes the shapes and edges of everything it deleted.
 - **Changes of others:** a shape that another person moves, renames or changes shows an outline of their color for a moment; a shape they remove disappears with a notice. Your own change that the server has not confirmed yet stays on your canvas until it answers.
 - **Rights:** readers see every change live and cannot change anything. If your permission `entity:write` ends, the canvas becomes read-only within 5 seconds (*You can no longer edit this diagram.*). A value that you may not read arrives as *Restricted*, never as text.
-- **Lost connection:** while *Reconnecting…* shows, the canvas is read-only. When the connection returns, it shows the saved state and names the changes that were not saved (*N changes were not saved: …*).
+- **Lost connection:** while *Reconnecting…* shows, a reader's canvas is read-only. If you may edit, you keep editing; see [Edit without a connection](#offline).
 - **Limits:** a diagram has at most 50 participants and an instance at most 500 connections. Pointers are sent at most 20 times a second, the positions of a drag at most 20 times a second (the server relays at most 30 a second). A connection without any sign of life for 3 seconds is closed.
 
 Presence – participants, pointers, selections and the positions of a drag – is kept in memory only: it is not stored and not audited, and it ends with your session. The changes themselves are stored and audited.
+
+## Edit without a connection {#offline}
+
+If the connection or your session is lost while you may edit a diagram, the canvas stays editable, and the status line shows *Offline – N changes kept on this device* (*Session ended – N changes kept on this device* if your session has ended). You can move, resize, add, remove and connect elements, use *Undo*, use *Add existing* (the search then offers only the elements this device knows) and *Delete from repository* (the confirmation then cannot list the effects on active solutions; it shows the last known state of the element). At most 5,000 changes are kept; a change that would pass the limit is taken back with a notice.
+
+- **Kept on this device:** OEA keeps the changes encrypted in the browser, so that they survive closing the tab or the browser. If they cannot be kept (for example because the storage is full), a notice says so and the changes stay in this tab only.
+- **Merge on reconnect:** when the connection returns, the canvas is read-only for a moment (*Merging N changes…*), your changes are applied element by element, and the result is shown (*N changes saved, M not applied*). If you have to log in again, log in and open the diagram: the changes are merged then. *Log in again* in the status line takes you to the login and back.
+- **Changes not applied:** an element that someone else changed meanwhile keeps their change. Your change appears in the list *Changes not applied* with the person, your value and the current one. *Apply* sends your values again; *Discard* removes the entry.
+- **Deleted from the repository meanwhile:** if the element was deleted, *Apply* creates it anew with the values of its last version and your changes.
+- **Deletion pending:** an element you deleted from the repository offline is greyed with *(Deletion pending)* and cannot be placed or connected until the merge decides.
+- **Log out:** if changes are kept on this device, logging out asks for confirmation (*N changes made offline will be lost*).
+- **Ends of access:** if your permission to edit or to see the diagram ends, or the diagram is deleted, the changes kept are deleted and the canvas names how many were lost and why.
 
 ## Diagram history {#history}
 

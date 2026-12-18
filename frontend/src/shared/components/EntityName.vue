@@ -17,6 +17,7 @@ import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { routerKey } from 'vue-router'
 import { detailsState, useEntityDetails, type SolutionContext } from '../state/entityDetails'
+import { isDeletionPending } from '../state/pendingDeletion'
 
 // The name of an entity with its context menu (SCR-012, design D2 of us-066-lineage-view): a right click, Shift+F10
 // or the context menu key on the focused name offers "Show details" and, for an element, "Show lineage"; callers add
@@ -59,6 +60,8 @@ const portalLink = inject(PORTAL_ENTITY_LINK, false)
 const link = computed(() => portalLink && props.entityId !== undefined && props.deltaId === undefined)
 const enabled = computed(() => !link.value && (props.details ?? injected) && (props.entityId !== undefined || props.deltaId !== undefined))
 const trigger = ref<HTMLElement>()
+/** the deletion of the entity from the repository was chosen offline on this device and is not decided yet (US-164, design D10) */
+const pending = computed(() => props.entityId !== undefined && props.deltaId === undefined && isDeletionPending(props.entityId))
 
 const items = computed(() => {
   const entries: MenuEntry[] = [
@@ -108,10 +111,15 @@ function keydown(event: KeyboardEvent) {
       data-testid="entity-name"
       :tabindex="focusable ? 0 : undefined"
       :aria-haspopup="'menu'"
+      :class="pending ? 'text-muted opacity-60' : undefined"
       @keydown="keydown"
     >
       <slot>{{ name }}</slot>
+      <span v-if="pending" class="ms-1 text-xs" data-testid="entity-name-pending">({{ t('diagrams.offline.deletionPending') }})</span>
     </span>
   </UContextMenu>
-  <span v-else v-bind="$attrs" data-testid="entity-name-plain"><slot>{{ name }}</slot></span>
+  <span v-else v-bind="$attrs" data-testid="entity-name-plain" :class="pending ? 'text-muted opacity-60' : undefined">
+    <slot>{{ name }}</slot>
+    <span v-if="pending" class="ms-1 text-xs" data-testid="entity-name-pending">({{ t('diagrams.offline.deletionPending') }})</span>
+  </span>
 </template>

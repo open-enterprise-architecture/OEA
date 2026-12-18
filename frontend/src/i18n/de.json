@@ -2049,6 +2049,58 @@
         "limit": "Eine Grenze ist überschritten.",
         "internal": "Die Änderung konnte nicht angewendet werden."
       }
+    },
+    "offline": {
+      "status": "Offline – keine Änderungen auf diesem Gerät gesichert | Offline – 1 Änderung auf diesem Gerät gesichert | Offline – {count} Änderungen auf diesem Gerät gesichert",
+      "statusEmpty": "Offline",
+      "statusRegion": "Offline",
+      "sessionEnded": "Sitzung beendet – keine Änderungen auf diesem Gerät gesichert | Sitzung beendet – 1 Änderung auf diesem Gerät gesichert | Sitzung beendet – {count} Änderungen auf diesem Gerät gesichert",
+      "loginAgain": "Erneut anmelden",
+      "merging": "Zusammenführen… | 1 Änderung wird zusammengeführt… | {count} Änderungen werden zusammengeführt…",
+      "merged": "Keine Änderungen gespeichert, {notApplied} nicht übernommen | 1 Änderung gespeichert, {notApplied} nicht übernommen | {saved} Änderungen gespeichert, {notApplied} nicht übernommen",
+      "showList": "Anzeigen",
+      "limit": "Das Limit von {limit} Änderungen ohne Verbindung ist erreicht. Diese Änderung wurde nicht vorgenommen.",
+      "cannotKeep": "Änderungen können nicht auf diesem Gerät gesichert werden. Sie bleiben auf dieser Seite, bis die Verbindung zurückkehrt.",
+      "tampered": "Ein auf diesem Gerät gesicherter Datensatz mit Änderungen konnte nicht gelesen werden und wurde gelöscht.",
+      "lost": "Keine offline vorgenommenen Änderungen konnten nicht gespeichert werden. | 1 offline vorgenommene Änderung konnte nicht gespeichert werden. | {count} offline vorgenommene Änderungen konnten nicht gespeichert werden.",
+      "replayFailed": "Deine Änderungen konnten nicht zusammengeführt werden. Sie bleiben auf diesem Gerät gesichert; lade die Seite neu, um es erneut zu versuchen.",
+      "pendingRefused": "„{name}“ wird gerade gelöscht und kann im Diagramm nicht verwendet werden.",
+      "deletionPending": "Löschung ausstehend",
+      "noPreview": "Die Auswirkungen auf andere Diagramme werden geprüft, wenn deine Änderungen zusammengeführt werden.",
+      "previewOld": "Diese Vorschau wurde früher gelesen. Die Auswirkungen werden beim Zusammenführen deiner Änderungen erneut geprüft.",
+      "knownOnly": "Offline: nur auf dieser Seite bekannte Elemente werden aufgelistet",
+      "panelTitle": "Nicht übernommene Änderungen ({count})",
+      "panelHint": "Diese Änderungen wurden nicht gespeichert, weil jemand das Element inzwischen geändert hat oder der Server sie nicht angenommen hat. „Übernehmen“ sendet deine Werte erneut, „Verwerfen“ entfernt den Eintrag.",
+      "apply": "Übernehmen",
+      "applyNamed": "{name} übernehmen",
+      "discard": "Verwerfen",
+      "discardNamed": "{name} verwerfen",
+      "own": "deins",
+      "current": "jetzt",
+      "removed": "entfernt",
+      "what": {
+        "moved": "Verschoben",
+        "resized": "Größe geändert",
+        "renamed": "Umbenannt",
+        "description": "Beschreibung geändert",
+        "property": "Eigenschaft geändert",
+        "parent": "Übergeordnetes Element geändert",
+        "added": "Hinzugefügt",
+        "removed": "Entfernt",
+        "created": "Angelegt",
+        "deleted": "Aus dem Repository gelöscht",
+        "layout": "Anordnung geändert"
+      },
+      "reason": {
+        "conflict": "{person} hat es inzwischen geändert",
+        "deleted": "{person} hat es aus dem Repository gelöscht",
+        "limit": "Zu groß für eine Nachricht",
+        "unconfirmed": "Löschung nicht bestätigt",
+        "rejected": "Der Server hat es nicht angenommen",
+        "undoSuperseded": "Nicht rückgängig gemacht: {person} hat es seitdem geändert."
+      },
+      "logoutTitle": "Keine offline vorgenommenen Änderungen gehen verloren | 1 offline vorgenommene Änderung geht verloren | {count} offline vorgenommene Änderungen gehen verloren",
+      "logoutHint": "Sie werden von diesem Gerät gelöscht, wenn du dich abmeldest."
     }
   },
   "dashboards": {

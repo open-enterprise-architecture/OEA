@@ -18,8 +18,8 @@ function people(count: number): Participant[] {
   }))
 }
 
-async function participants(list: Participant[], status: SessionStatus = 'live') {
-  const wrapper = mount(DiagramParticipants, { props: { participants: list, status }, global: { plugins: [ui] }, attachTo: document.body })
+async function participants(list: Participant[], status: SessionStatus = 'live', offline?: boolean) {
+  const wrapper = mount(DiagramParticipants, { props: { participants: list, status, offline }, global: { plugins: [ui] }, attachTo: document.body })
   mounted.push(wrapper)
   await flushPromises()
   return wrapper
@@ -143,5 +143,26 @@ describe('the participant colors', () => {
       expect(contrast(colour, modes[mode].canvas), `--oea-collab-${index + 1} on the canvas`).toBeGreaterThanOrEqual(3)
       expect(contrast(colour, modes[mode].label), `label on --oea-collab-${index + 1}`).toBeGreaterThanOrEqual(4.5)
     }
+  })
+
+  // US-164: an editor keeps editing while the connection is lost; a reader keeps "Reconnecting…"
+  it.each([
+    ['reconnecting', true, 'Offline'],
+    ['unavailable', true, 'Offline'],
+    ['full', true, 'Offline'],
+    ['reconnecting', false, 'Reconnecting…'],
+    ['unavailable', false, 'Live collaboration is not available.'],
+    ['live', true, 'Live'],
+    ['withdrawn', true, 'Access to this diagram was withdrawn.'],
+    ['deleted', true, 'This diagram was deleted.'],
+  ] as [SessionStatus, boolean, string][])('shows %s with offline=%s as "%s"', async (status, offline, text) => {
+    const wrapper = await participants(people(2), status, offline)
+    expect(wrapper.get('[role="status"]').text()).toBe(text)
+  })
+
+  it('shows "Offline" in German as "Offline"', async () => {
+    setLanguage('de')
+    const wrapper = await participants(people(2), 'reconnecting', true)
+    expect(wrapper.get('[role="status"]').text()).toBe('Offline')
   })
 })

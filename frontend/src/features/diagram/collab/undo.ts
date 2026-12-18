@@ -1,4 +1,7 @@
 import type { SubmitResult, WireOperation } from './session'
+import type { CanvasLine, CanvasShape } from '../state/canvasModel'
+import type { CanvasEdge } from '../state/edgeModel'
+import type { ShownState } from '../offline/offlineContent'
 
 // The undo of the own gestures (design D9 of us-162-diagram-co-editing): the last 100 accepted own gestures are kept with the old
 // values of the acknowledgement; "Undo" sends the inverse as one batch whose operations carry `undoOf`, the `serverSeq` they undo.
@@ -9,6 +12,12 @@ export const MAX_UNDO = 100
 export interface UndoEntry {
   /** the inverse operations, each already carrying `undoOf` */
   inverse: WireOperation[]
+  /** an entry made while offline (US-164, design D9): the shown state before the gesture, which the undo restores */
+  offline?: ShownState
+  /** a gesture that stays not undoable (a deletion from the repository): it takes its place in the history and says so when it is undone */
+  blocked?: boolean
+  /** what the gesture removed, to bring it back when its inverse is applied to the shown state offline */
+  removed?: { shapes: CanvasShape[]; edges: CanvasEdge[]; lines: CanvasLine[] }
 }
 
 type Op = Record<string, unknown>
@@ -68,7 +77,7 @@ export function createUndoStack() {
   const entries: UndoEntry[] = []
 
   /** Keeps an accepted gesture; `ops` and the acknowledgement are those of one message. A gesture without an inverse is not kept. */
-  function record(ops: WireOperation[], result: Extract<SubmitResult, { ok: true }>) {
+  function record(ops: WireOperation[], result: Extract<SubmitResult, { ok: true }>, removed?: UndoEntry['removed']) {
     const inverse: WireOperation[] = []
     for (let index = ops.length - 1; index >= 0; index--) {
       const one = inverseOf(ops[index] as unknown as Op, (result.old[index] ?? {}) as Op, result.serverSeq + index, result.created)
@@ -77,10 +86,30 @@ export function createUndoStack() {
       }
       inverse.push(one)
     }
-    entries.push({ inverse })
+    push({ inverse, ...(removed ? { removed } : {}) })
+  }
+
+  function push(entry: UndoEntry) {
+    entries.push(entry)
     if (entries.length > MAX_UNDO) {
       entries.shift()
     }
+  }
+
+  /** Keeps a gesture made offline: the shown state before it. */
+  function recordOffline(state: ShownState) {
+    push({ inverse: [], offline: state })
+  }
+
+  /** Keeps a gesture that cannot be undone, so that it stands between the gestures before and after it. */
+  function recordBlocked() {
+    push({ inverse: [], blocked: true })
+  }
+
+  /** After the merge the offline entries are gone: the replay sends groups per element, not gestures (design D9). */
+  function dropOffline() {
+    const kept = entries.filter((entry) => entry.offline === undefined)
+    entries.splice(0, entries.length, ...kept)
   }
 
   function peek(): UndoEntry | undefined {
@@ -92,7 +121,7 @@ export function createUndoStack() {
     return entries.pop()
   }
 
-  return { record, peek, drop, size: () => entries.length, clear: () => (entries.length = 0) }
+  return { record, recordOffline, recordBlocked, dropOffline, peek, drop, size: () => entries.length, clear: () => (entries.length = 0) }
 }
 
 export type UndoStack = ReturnType<typeof createUndoStack>

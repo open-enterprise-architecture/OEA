@@ -11,9 +11,11 @@ import type { SubmitResult, WireOperation } from '../collab/session'
 // the entity since then (412) offers to read the preview again.
 // In a live collaboration session the deletion is an operation of the session (`entity.delete`, design D5 of us-163-live-shape-movement), so
 // that the others see it at once; `submit` is the session's. A version conflict (`entity-version-conflict`) is the 412 of the REST call.
-const props = defineProps<{ entityId: number | undefined; fetchFn?: typeof fetch; submit?: (ops: WireOperation[]) => Promise<SubmitResult> }>()
+// Without a connection (US-164, design D10 of us-164-offline-diagram-editing) the dialog shows the last preview read on the page (`cached`),
+// or says that the effects are checked at the merge, and "Delete" hands the deletion to the canvas (`keep`) instead of sending it.
+const props = defineProps<{ entityId: number | undefined; fetchFn?: typeof fetch; submit?: (ops: WireOperation[]) => Promise<SubmitResult>; offline?: boolean; cached?: EntityDeletionPreview }>()
 const open = defineModel<boolean>('open', { required: true })
-const emit = defineEmits<{ deleted: [ids: number[]] }>()
+const emit = defineEmits<{ deleted: [ids: number[]]; preview: [preview: EntityDeletionPreview]; keep: [entityId: number] }>()
 const { t } = useI18n()
 
 const preview = ref<EntityDeletionPreview>()
@@ -29,10 +31,16 @@ async function load() {
   loading.value = true
   failure.value = undefined
   preview.value = undefined
+  if (props.offline) {
+    preview.value = props.cached
+    loading.value = false
+    return
+  }
   try {
     const outcome = await fetchDeletionPreview(props.entityId, props.fetchFn)
     if (outcome.ok) {
       preview.value = outcome.value
+      emit('preview', outcome.value)
     } else {
       const rejection = outcome.rejection
       failure.value = {
@@ -99,6 +107,11 @@ watch(
 )
 
 async function confirm() {
+  if (props.offline && props.entityId !== undefined) {
+    open.value = false
+    emit('keep', props.entityId)
+    return
+  }
   if (!preview.value) {
     return
   }
@@ -146,6 +159,7 @@ async function confirm() {
   >
     <template #body>
       <div class="flex flex-col gap-4" data-testid="repository-delete-dialog">
+        <UAlert v-if="offline" data-testid="repository-delete-offline" color="warning" variant="subtle" role="status" :description="preview ? t('diagrams.offline.previewOld') : t('diagrams.offline.noPreview')" />
         <p v-if="loading" data-testid="repository-delete-loading" class="text-sm text-muted" role="status">{{ t('diagrams.repositoryDelete.loading') }}</p>
         <template v-if="preview">
           <ul class="flex flex-col gap-1 text-sm" data-testid="repository-delete-counts">
@@ -178,7 +192,7 @@ async function confirm() {
             data-testid="repository-delete-confirm"
             color="error"
             icon="i-lucide-trash-2"
-            :disabled="!preview || failure?.again"
+            :disabled="(!preview && !offline) || failure?.again"
             :loading="submitting"
             :label="t('diagrams.repositoryDelete.action')"
             @click="confirm"
