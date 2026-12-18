@@ -148,6 +148,10 @@ Run the checks locally the way CI runs them; the plain variants pass where CI fa
 - **Markdown lint**: a current markdownlint-cli2 with `--config .markdownlint.json`; older versions miss rules that CI applies (e.g. MD038).
 - **Contract**: after changing `api/openapi.yaml` (operations, `x-oea-status` markers, security schemes), run the Redocly lint, `python3 scripts/check_openapi_authorization.py` **and** its test `python3 scripts/test_check_openapi_authorization.py`, which asserts the summary line of the check.
 
+### CI Failures Outside the Code
+
+When a CI job fails for a reason outside the code (e.g. a rate limit of Maven Central, a registry or network outage), do **not** retrigger the checks with an empty or otherwise unneeded commit: a push reruns every check (about 35 minutes). Report the failed job and its cause to the repository owner instead; the owner reruns the single job and gets in touch if it fails repeatedly (owner decision 2026-12-18).
+
 ## Versioning
 
 ### Concept Paper

@@ -85,6 +85,9 @@ function failureMessage(
   return t('login.failed')
 }
 
+/** Where to go after the login: the page the person came from, e.g. the diagram whose session ended with changes kept offline (US-164). */
+const returnTo = computed(() => (typeof route.query.returnTo === 'string' && /^\/(?![/\\])/.test(route.query.returnTo) ? route.query.returnTo : undefined))
+
 async function handle(outcome: PasskeyLoginOutcome, step: 'password' | 'code' | 'passkey') {
   if (outcome.kind === 'cancelled') {
     return
@@ -97,9 +100,9 @@ async function handle(outcome: PasskeyLoginOutcome, step: 'password' | 'code' | 
     } else if (result.requiredAction === 'enroll-second-factor') {
       await router.push('/me/second-factor')
     } else if (result.principal.principalType === 'person' && !result.mfaSatisfied) {
-      await router.push(await afterPasswordLogin('/me', props.fetchFn))
+      await router.push(await afterPasswordLogin(returnTo.value ?? '/me', props.fetchFn))
     } else {
-      await router.push('/me')
+      await router.push(returnTo.value ?? '/me')
     }
   } else if (outcome.kind === 'second-factor') {
     loginTransaction.value = outcome.loginTransaction

@@ -58,6 +58,7 @@
     "@vitest/browser-playwright": "^5.1.2",
     "@vue/test-utils": "^2.6.0",
     "@vue/tsconfig": "^0.9.1",
+    "fake-indexeddb": "^6.2.9",
     "jsdom": "^31.0.0",
     "openapi-typescript": "^7.13.0",
     "playwright": "^1.65.1",

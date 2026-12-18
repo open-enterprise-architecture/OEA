@@ -2602,6 +2602,47 @@ components:
         clientSeq: { type: integer, format: int64, minimum: 1 }
         ops: { type: array, minItems: 1, maxItems: 500, items: { $ref: '#/components/schemas/CollaborationOperation' } }
 
+    CollaborationReplayGroup:
+      type: object
+      required: [ops]
+      additionalProperties: false
+      description: The operations of one element (an entity with its shapes, a connection with its edges, a line), dependent groups merged
+      properties:
+        ops: { type: array, minItems: 1, maxItems: 500, items: { $ref: '#/components/schemas/CollaborationOperation' } }
+
+    CollaborationReplayMessage:
+      type: object
+      required: [type, clientSeq, baseSeq, groups]
+      description: |
+        The changes a participant made without connection (US-164, design D4), as groups per element.
+        Answered with `replayed`, or with `reject` when the message is forbidden, invalid or
+        `rate-limited`. `baseSeq` is the `serverSeq` of the state the changes were made on, an integer
+        from 0 to the current `serverSeq` of the diagram (else `invalid`); `groups` holds 1 to 500
+        groups with at least one operation each and at most 500 operations in all. `undoOf` is allowed
+        only on an `entity.delete` (the undo of an own creation). Every operation is as valid as in an
+        `ops` message; an invalid message counts toward the 10 invalid messages.
+
+        The server checks, in this order: the participant may edit (else `reject` `forbidden`); the
+        limits above (else `reject` `invalid`, nothing applied); the rate (the message counts as one
+        `op`/`ops` message and its operations toward the 20 messages and 500 operations per second,
+        else `rate-limited`); then per group, in the order of the message: the conflict check, and the
+        path of an `ops` batch. A group is `conflict` when another person (compared by person, so the
+        same person in another tab is none) changed or removed one of its elements - the entity of a
+        shape, the connection of an edge, the shape, edge or line itself, also through a removal of a
+        container or an `entity.delete` - after `baseSeq`, or wrote an entity version or a deletion of
+        one of its entities or connections after the base time. The base time is the time of the
+        operation `baseSeq`, or the creation of the diagram for `baseSeq` 0. New entities and
+        connections are no element of the check. A group is applied whole or not at all, with
+        consecutive `serverSeq`, and the others receive `applied` as for `ops`. A shape, edge or line
+        the same person already added (a batch applied but not acknowledged before the loss), a
+        removal the same person already made, and the creations bound to such an add are answered as
+        applied with the existing IDs.
+      properties:
+        type: { type: string, enum: [replay] }
+        clientSeq: { type: integer, format: int64, minimum: 1 }
+        baseSeq: { type: integer, format: int64, minimum: 0 }
+        groups: { type: array, minItems: 1, maxItems: 500, items: { $ref: '#/components/schemas/CollaborationReplayGroup' } }
+
     CollaborationClientMessage:
       description: |
         A message of the participant to the server (JSON text frame of at most 262,144 bytes). An
@@ -2614,6 +2655,7 @@ components:
         - $ref: '#/components/schemas/CollaborationDragMessage'
         - $ref: '#/components/schemas/CollaborationOperationMessage'
         - $ref: '#/components/schemas/CollaborationOperationsMessage'
+        - $ref: '#/components/schemas/CollaborationReplayMessage'
       discriminator:
         propertyName: type
         mapping:
@@ -2622,6 +2664,7 @@ components:
           drag: '#/components/schemas/CollaborationDragMessage'
           op: '#/components/schemas/CollaborationOperationMessage'
           ops: '#/components/schemas/CollaborationOperationsMessage'
+          replay: '#/components/schemas/CollaborationReplayMessage'
 
     CollaborationParticipant:
       type: object
@@ -2745,6 +2788,36 @@ components:
         author: { type: object, required: [participantId, personId, displayName], properties: { participantId: { type: string, format: uuid }, personId: { type: [integer, 'null'], format: int64 }, displayName: { type: string } } }
         op: { type: object, additionalProperties: true, description: "The operation as sent, with the IDs the server named (`created`) and, for `entity.delete`, the `deleted` entities and connections" }
 
+    CollaborationReplayedMessage:
+      type: object
+      required: [type, clientSeq, results]
+      description: |
+        The answer to `replay` (US-164, design D4): one result per group, in the order of the message.
+        `applied`: `serverSeq` is that of the first operation of the group and `created` the IDs the
+        server named (also the existing ones of an add already applied before the loss). `conflict`:
+        nothing of the group was applied; `person` names the last other person who changed or removed
+        an element of it and `current` holds the current values of the attributes the group changes
+        (`null` for a removed element, `{"restricted":true}` for a value the participant may not
+        read). `rejected`: a rule of an operation refused the group (`code` as in `reject`, with
+        `person` where it names one); nothing of it was applied.
+      properties:
+        type: { type: string, enum: [replayed] }
+        clientSeq: { type: integer, format: int64 }
+        results:
+          type: array
+          maxItems: 500
+          items:
+            type: object
+            required: [index, outcome]
+            properties:
+              index: { type: integer, minimum: 0, description: "The index of the group in the message" }
+              outcome: { type: string, enum: [applied, conflict, rejected] }
+              serverSeq: { type: integer, format: int64 }
+              created: { type: object, additionalProperties: { type: integer } }
+              person: { type: [string, 'null'] }
+              code: { type: string }
+              current: { type: object, additionalProperties: true }
+
     CollaborationAccessMessage:
       type: object
       required: [type, canEdit]
@@ -2771,6 +2844,7 @@ components:
         - $ref: '#/components/schemas/CollaborationDragRelay'
         - $ref: '#/components/schemas/CollaborationAckMessage'
         - $ref: '#/components/schemas/CollaborationRejectMessage'
+        - $ref: '#/components/schemas/CollaborationReplayedMessage'
         - $ref: '#/components/schemas/CollaborationAppliedMessage'
         - $ref: '#/components/schemas/CollaborationAccessMessage'
         - $ref: '#/components/schemas/CollaborationResyncMessage'
@@ -2785,6 +2859,7 @@ components:
           drag: '#/components/schemas/CollaborationDragRelay'
           ack: '#/components/schemas/CollaborationAckMessage'
           reject: '#/components/schemas/CollaborationRejectMessage'
+          replayed: '#/components/schemas/CollaborationReplayedMessage'
           applied: '#/components/schemas/CollaborationAppliedMessage'
           access: '#/components/schemas/CollaborationAccessMessage'
           resync: '#/components/schemas/CollaborationResyncMessage'
@@ -8078,6 +8153,14 @@ components:
           description: "Snapshot names: `actor`, `assignee`, `role`, `group`, `permissions`, `requestKind`, `reason`, `cause`"
           additionalProperties: true
 
+    OfflineKey:
+      type: object
+      required: [keyId, key]
+      description: The key for the changes of the caller kept offline on the device (`getOfflineKey`)
+      properties:
+        keyId: { type: string, pattern: '^[0-9a-f]{16}$', description: "ID of the key-encryption key the key was derived from" }
+        key: { type: string, pattern: '^[A-Za-z0-9_-]{43}$', description: "Base64url (no padding) of 32 bytes" }
+
     NotificationPage:
       type: object
       required: [items, unreadCount, nextCursor]
@@ -9519,6 +9602,53 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /me/offline-key:
+    get:
+      operationId: getOfflineKey
+      summary: Key for the changes kept offline on the device (US-164, REQ-203)
+      description: |
+        The key that encrypts the changes a person made offline in a diagram and keeps in the browser
+        (US-164). It is 32 bytes, derived with HKDF-SHA256 from the key-encryption key (ikm), the
+        salt `oea-offline-v1` and the info `person:<person ID as decimal>`, so it is bound to the
+        person: the same person gets the same key after a new login, another person another key, and
+        a copy of the browser storage is useless without a login. `keyId` is the ID of the
+        key-encryption key used. Without `keyId` the current key-encryption key is used; with the
+        `keyId` of a former key-encryption key that is still configured, that one (a record written
+        before a rotation). The response is never cached (`Cache-Control: no-store`). Not audited:
+        it reads nothing of others, and the key opens only the caller's own records. The general
+        rate limit of the API applies.
+
+        Answers 400 for a `keyId` that does not have exactly 16 lowercase hex digits, 401 without a
+        session, 403 for a person without `entity:write`, a service account and the local system
+        admin account (they keep no offline changes), 404 for a `keyId` the instance does not hold,
+        and 503 when no key-encryption key is configured (the client then keeps changes in memory
+        only).
+      tags: [Identity]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
+      parameters:
+        - name: keyId
+          in: query
+          description: ID of a key-encryption key (16 lowercase hex digits); default the current one
+          schema: { type: string, pattern: '^[0-9a-f]{16}$', minLength: 16, maxLength: 16 }
+      responses:
+        '200':
+          description: The offline key
+          headers:
+            Cache-Control: { schema: { type: string, const: no-store } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OfflineKey' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503':
+          description: No key-encryption key is configured
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
 
   /me/notifications:
     get:
@@ -12126,6 +12256,10 @@ paths:
         the login session. The local system admin account joins as a reader (`canEdit` false).
         Every accepted operation is audited (`diagram.operation-applied`, or the event of the entity
         write); presence is neither stored nor audited.
+
+        Offline changes (US-164, ADR-047): a participant who could edit keeps editing when the
+        session is lost and sends the changes on reconnect as one or more `replay` messages (see
+        `CollaborationReplayMessage`), answered with `replayed`.
 
         Close codes of the server: 1001 `timeout` (no frame for 3 s; the server pings every second,
         browsers answer without script) and `shutdown`; 1008 `invalid-messages` and `slow-consumer`;

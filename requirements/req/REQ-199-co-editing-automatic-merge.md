@@ -127,7 +127,7 @@ Applies to the layout and diagram-only elements of diagrams, to the entities and
 - ADR(s): ADR-047, ADR-007, ADR-009
 - Implemented by: [US-160](../user-stories/US-160-collaboration-spike.md) (spike: operation model and client rebase, replaced by the diff of the canvas); [US-162](../user-stories/US-162-diagram-co-editing.md) (server side: operations of the session, merge per attribute, tombstones, undo; canvas: the client of the session)
 - Tests: `CollaborationEditingTests`, `CollaborationRepositoryTests`, `CollaborationUndoTests`, `collaboration-editing.feature` (AC1 to AC13 of US-162), `frontend/src/features/diagram/collab/` (`diffOperations.spec.ts`, `undo.spec.ts`, `session`), `DiagramCanvasEditing.spec.ts`; US-163: `CollaborationDragTests`, `CollaborationDragMessageTests`, `collaboration-drag.feature`, `DiagramCanvasLive.spec.ts`, `DeleteFromRepository.spec.ts`
-- Verification status: verified for diagrams (AC1 to AC3 and AC5 to AC7 on the server and in the canvas of SCR-021); documents are covered by a later change
+- Verification status: verified for diagrams (AC1 to AC3 and AC5 to AC7 on the server and in the canvas of SCR-021; AC4 by US-164: edits made offline merge on reconnect, the online change wins and the offline change stays in the list "Changes not applied"); documents are covered by a later change
 
 ## Notes
 

@@ -2049,6 +2049,58 @@
         "limit": "A limit is exceeded.",
         "internal": "The change could not be applied."
       }
+    },
+    "offline": {
+      "status": "Offline – no changes kept on this device | Offline – 1 change kept on this device | Offline – {count} changes kept on this device",
+      "statusEmpty": "Offline",
+      "statusRegion": "Offline",
+      "sessionEnded": "Session ended – no changes kept on this device | Session ended – 1 change kept on this device | Session ended – {count} changes kept on this device",
+      "loginAgain": "Log in again",
+      "merging": "Merging… | Merging 1 change… | Merging {count} changes…",
+      "merged": "No changes saved, {notApplied} not applied | 1 change saved, {notApplied} not applied | {saved} changes saved, {notApplied} not applied",
+      "showList": "Show",
+      "limit": "The limit of {limit} changes without connection is reached. This change was not made.",
+      "cannotKeep": "Changes cannot be kept on this device. They stay on this page until the connection returns.",
+      "tampered": "A record of changes kept on this device could not be read and was deleted.",
+      "lost": "No changes made offline could not be saved. | 1 change made offline could not be saved. | {count} changes made offline could not be saved.",
+      "replayFailed": "Your changes could not be merged. They are kept on this device; reload the page to try again.",
+      "pendingRefused": "“{name}” is deletion pending and cannot be used in the diagram.",
+      "deletionPending": "Deletion pending",
+      "noPreview": "The effects on other diagrams are checked when your changes are merged.",
+      "previewOld": "This preview was read earlier. The effects are checked again when your changes are merged.",
+      "knownOnly": "Offline: only entities known on this page are listed",
+      "panelTitle": "Changes not applied ({count})",
+      "panelHint": "These changes were not saved, because someone changed the element meanwhile or the server did not accept them. “Apply” sends your values again, “Discard” removes the entry.",
+      "apply": "Apply",
+      "applyNamed": "Apply {name}",
+      "discard": "Discard",
+      "discardNamed": "Discard {name}",
+      "own": "yours",
+      "current": "now",
+      "removed": "removed",
+      "what": {
+        "moved": "Moved",
+        "resized": "Resized",
+        "renamed": "Renamed",
+        "description": "Description changed",
+        "property": "Property changed",
+        "parent": "Parent changed",
+        "added": "Added",
+        "removed": "Removed",
+        "created": "Created",
+        "deleted": "Deleted from the repository",
+        "layout": "Layout changed"
+      },
+      "reason": {
+        "conflict": "{person} changed it meanwhile",
+        "deleted": "{person} deleted it from the repository",
+        "limit": "Too large to send in one message",
+        "unconfirmed": "Deletion not confirmed",
+        "rejected": "The server did not accept it",
+        "undoSuperseded": "Not undone: {person} changed it since."
+      },
+      "logoutTitle": "No changes made offline will be lost | 1 change made offline will be lost | {count} changes made offline will be lost",
+      "logoutHint": "They are deleted from this device when you log out."
     }
   },
   "dashboards": {

@@ -783,4 +783,111 @@ public class CollaborationEditingSteps {
 		assertThat(this.clients.get("Michael").closeCode()).isEqualTo(-1);
 	}
 
+	// ---- US-164: the replay of changes made offline ----
+
+	private long offlineBase;
+
+	private JsonNode replayed;
+
+	@Given("the connection of Franz is lost")
+	public void connectionLost() throws Exception {
+		this.offlineBase = Long.parseLong(this.instance.single("SELECT operation_seq::text FROM diagrams WHERE id = '" + this.diagram + "'"));
+		this.clients.get("Franz").close();
+	}
+
+	@When("Kurt renames the entity {string} to {string} meanwhile")
+	public void kurtRenamesMeanwhile(String entity, String name) {
+		send("Kurt", rename(this.entities.get(entity), name));
+		assertThat(answer("Kurt").path("type").asString()).isEqualTo("ack");
+	}
+
+	@When("Kurt moves the shape {string} to {int} and {int} meanwhile")
+	public void kurtMovesMeanwhile(String name, int x, int y) {
+		send("Kurt", move(this.shapes.get(name), x, y, null));
+		assertThat(answer("Kurt").path("type").asString()).isEqualTo("ack");
+	}
+
+	private JsonNode replay(CollaborationClient client, long clientSeq, String... groups) {
+		StringBuilder list = new StringBuilder();
+		for (String group : groups) {
+			list.append(list.isEmpty() ? "" : ",").append("{\"ops\":[").append(group).append("]}");
+		}
+		client.send("{\"type\":\"replay\",\"clientSeq\":" + clientSeq + ",\"baseSeq\":" + this.offlineBase + ",\"groups\":[" + list + "]}");
+		long end = System.nanoTime() + 10_000_000_000L;
+		while (System.nanoTime() < end) {
+			JsonNode message = client.next(java.time.Duration.ofMillis(200));
+			if (message != null && ("replayed".equals(message.path("type").asString()) || "reject".equals(message.path("type").asString()))) {
+				return message;
+			}
+		}
+		throw new AssertionError("no answer to the replay");
+	}
+
+	private CollaborationClient franzAgain() {
+		this.reconnected = CollaborationClient.connect(Options.of(URI.create(this.instance.url()).getPort(), this.diagram, token("Franz")));
+		this.reconnected.next("welcome");
+		return this.reconnected;
+	}
+
+	@When("the connection of Franz returns and he replays his move of {string} to {int} and {int} and his new entity {string}")
+	public void replayMoveAndEntity(String name, int x, int y, String entity) throws Exception {
+		CollaborationClient franz = franzAgain();
+		UUID key = UUID.randomUUID();
+		String metatype = this.instance.single("SELECT id::text FROM metatypes WHERE name = '" + this.editingMetatype + "'");
+		String create = "{\"kind\":\"entity.create\",\"target\":\"" + key + "\",\"newEntityKey\":\"" + key + "\",\"metatypeId\":\""
+				+ metatype + "\",\"name\":\"" + entity + "\"},{\"kind\":\"shape.add\",\"target\":\"" + UUID.randomUUID()
+				+ "\",\"newEntityKey\":\"" + key + "\",\"x\":0,\"y\":0,\"width\":100,\"height\":40}";
+		this.replayed = replay(franz, 1, move(this.shapes.get(name), x, y, null), create);
+	}
+
+	@When("the connection of Franz returns and he replays his rename of the entity {string} to {string}")
+	public void replayRename(String entity, String name) {
+		this.replayed = replay(franzAgain(), 1, rename(this.entities.get(entity), name));
+	}
+
+	@Then("the replay applies both groups")
+	public void bothApplied() {
+		assertThat(this.replayed.path("type").asString()).as(this.replayed.toString()).isEqualTo("replayed");
+		assertThat(this.replayed.path("results")).hasSize(2);
+		this.replayed.path("results").forEach((result) -> assertThat(result.path("outcome").asString()).isEqualTo("applied"));
+	}
+
+	@Then("the entity {string} exists once")
+	public void existsOnce(String name) throws Exception {
+		assertThat(this.instance.single("SELECT count(*)::text FROM entities WHERE name = '" + name + "' AND metatype_id = (SELECT id FROM metatypes WHERE name = '"
+				+ this.editingMetatype + "')")).isEqualTo("1");
+	}
+
+	@Then("the entity {string} is now named {string}")
+	public void isNowNamed(String entity, String name) throws Exception {
+		assertThat(this.instance.single("SELECT name FROM entities WHERE id = " + this.entities.get(entity))).isEqualTo(name);
+	}
+
+	@Then("the replay does not apply the group and names Kurt")
+	public void notApplied() throws Exception {
+		JsonNode result = this.replayed.path("results").get(0);
+		assertThat(result.path("outcome").asString()).as(this.replayed.toString()).isEqualTo("conflict");
+		String kurt = this.instance.single("""
+				SELECT p.name FROM diagram_operations o JOIN persons p ON p.id = o.person_id
+				WHERE o.diagram_id = '%s' AND o.kind = 'shape.set' ORDER BY o.server_seq DESC LIMIT 1""".formatted(this.diagram));
+		assertThat(result.path("person").asString()).isEqualTo(kurt);
+	}
+
+	@Then("the entity {string} keeps the name {string}")
+	public void keepsName(String entity, String name) throws Exception {
+		isNowNamed(entity, name);
+	}
+
+	@When("Michael sends a replay of a move of the shape {string} to {int} and {int}")
+	public void michaelReplays(String name, int x, int y) throws Exception {
+		this.offlineBase = 0;
+		this.replayed = replay(this.clients.get("Michael"), 1, move(this.shapes.get(name), x, y, null));
+	}
+
+	@Then("his replay is rejected as forbidden")
+	public void replayForbidden() {
+		assertThat(this.replayed.path("type").asString()).isEqualTo("reject");
+		assertThat(this.replayed.path("code").asString()).isEqualTo("forbidden");
+	}
+
 }

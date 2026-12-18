@@ -1,5 +1,8 @@
 package io.oea.testsupport.containers;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.UUID;
@@ -7,11 +10,15 @@ import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.MountableFile;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * JVM-wide Keycloak singleton with the development realm {@code dev/keycloak/realm-oea-dev.json}
  * (ADR-036 §4-§5). Tests obtain tokens only through real flows, see
- * {@link io.oea.testsupport.auth.OidcLogin}.
+ * {@link io.oea.testsupport.auth.OidcLogin}. The container imports the realm with one test setting, see
+ * {@link #testRealm(JsonNode)}.
  */
 public final class OeaKeycloak {
 
@@ -33,12 +40,38 @@ public final class OeaKeycloak {
 		.withEnv("KC_HEALTH_ENABLED", "true")
 		.withEnv("KC_BOOTSTRAP_ADMIN_USERNAME", ADMIN_USER)
 		.withEnv("KC_BOOTSTRAP_ADMIN_PASSWORD", ADMIN_PASSWORD)
-		.withCopyFileToContainer(MountableFile.forHostPath(REALM_FILE, 0644),
+		.withCopyFileToContainer(MountableFile.forHostPath(testRealmFile(), 0644),
 				"/opt/keycloak/data/import/realm-oea-dev.json")
 		.withExposedPorts(8080, 9000)
 		.waitingFor(Wait.forHttp("/health/ready").forPort(9000).withStartupTimeout(Duration.ofMinutes(3)));
 
 	private OeaKeycloak() {
+	}
+
+	/**
+	 * The development realm as the tests import it: a TOTP code may be used again within its time step
+	 * ({@code otpPolicyCodeReusable}). Scenarios log the same person in several times within 30 seconds, and with single-use
+	 * codes every further login waited for the next step (design D8 of us-164-offline-diagram-editing). The replay protection
+	 * of codes is a property of the IdP, not of OEA; the OEA tests of its own TOTP replay protection (REQ-170) are unaffected.
+	 * Everything else of the realm stays as in {@link #REALM_FILE}.
+	 */
+	static ObjectNode testRealm(JsonNode realm) {
+		ObjectNode copy = (ObjectNode) realm.deepCopy();
+		copy.put("otpPolicyCodeReusable", true);
+		return copy;
+	}
+
+	private static Path testRealmFile() {
+		try {
+			Path file = Files.createTempFile("realm-oea-dev", ".json");
+			file.toFile().deleteOnExit();
+			JsonMapper mapper = JsonMapper.shared();
+			Files.writeString(file, mapper.writeValueAsString(testRealm(mapper.readTree(Files.readString(REALM_FILE)))));
+			return file;
+		}
+		catch (IOException ex) {
+			throw new UncheckedIOException(ex);
+		}
 	}
 
 	public static synchronized GenericContainer<?> started() {

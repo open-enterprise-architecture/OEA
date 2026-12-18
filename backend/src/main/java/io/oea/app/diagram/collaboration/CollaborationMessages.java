@@ -39,11 +39,20 @@ final class CollaborationMessages {
 	}
 
 	/** A valid message of a participant. */
-	sealed interface Incoming permits Pointer, Selection, Drag, Operations, BadOperations {
+	sealed interface Incoming permits Pointer, Selection, Drag, Operations, Replay, BadOperations {
 	}
 
 	/** An {@code op} or {@code ops} message: the operations as sent, checked by the service. */
 	record Operations(long clientSeq, List<JsonNode> ops, boolean batch) implements Incoming {
+	}
+
+	/** A {@code replay} message (US-164): the operations as sent, per group; checked by the replay service. */
+	record Replay(long clientSeq, long baseSeq, List<List<JsonNode>> groups) implements Incoming {
+
+		int operations() {
+			return this.groups.stream().mapToInt(List::size).sum();
+		}
+
 	}
 
 	/** An {@code op} or {@code ops} message that cannot be read; {@code clientSeq} is null when that is missing too. */
@@ -88,6 +97,7 @@ final class CollaborationMessages {
 			case "selection" -> selection(root);
 			case "drag" -> drag(root);
 			case "op", "ops" -> operations(root, type);
+			case "replay" -> replay(root);
 			default -> Optional.empty();
 		};
 	}
@@ -110,6 +120,39 @@ final class CollaborationMessages {
 		List<JsonNode> list = new ArrayList<>();
 		ops.forEach(list::add);
 		return Optional.of(new Operations(clientSeq, list, true));
+	}
+
+	/** The limits of D4 that need no state: 1 to 500 groups of 1 to 500 operations, at most 500 in all, {@code baseSeq} from 0. */
+	private static Optional<Incoming> replay(JsonNode root) {
+		JsonNode seq = root.get("clientSeq");
+		Long clientSeq = (seq != null && seq.isIntegralNumber() && seq.asLong() >= 1) ? seq.asLong() : null;
+		if (clientSeq == null) {
+			return Optional.of(new BadOperations(null, "clientSeq is a number from 1."));
+		}
+		JsonNode base = root.get("baseSeq");
+		if (base == null || !base.isIntegralNumber() || base.asLong() < 0) {
+			return Optional.of(new BadOperations(clientSeq, "baseSeq is an integer from 0."));
+		}
+		JsonNode groups = root.get("groups");
+		if (groups == null || !groups.isArray() || groups.isEmpty() || groups.size() > DiagramReplay.MAX_OPERATIONS) {
+			return Optional.of(new BadOperations(clientSeq, "groups is a list of 1 to 500 groups."));
+		}
+		List<List<JsonNode>> list = new ArrayList<>();
+		int total = 0;
+		for (JsonNode group : groups) {
+			JsonNode ops = group.isObject() ? group.get("ops") : null;
+			if (ops == null || !ops.isArray() || ops.isEmpty() || ops.size() > DiagramOperations.MAX_BATCH) {
+				return Optional.of(new BadOperations(clientSeq, "a group is a list of 1 to 500 operations."));
+			}
+			total += ops.size();
+			if (total > DiagramReplay.MAX_OPERATIONS) {
+				return Optional.of(new BadOperations(clientSeq, "a replay has at most 500 operations."));
+			}
+			List<JsonNode> operations = new ArrayList<>();
+			ops.forEach(operations::add);
+			list.add(List.copyOf(operations));
+		}
+		return Optional.of(new Replay(clientSeq, base.asLong(), List.copyOf(list)));
 	}
 
 	private static Optional<Incoming> pointer(JsonNode root) {
@@ -232,6 +275,33 @@ final class CollaborationMessages {
 		old.forEach(array::add);
 		ObjectNode created = node.putObject("created");
 		accepted.created().forEach(created::put);
+		return MAPPER.writeValueAsString(node);
+	}
+
+	static String replayed(long clientSeq, List<DiagramReplay.GroupResult> results) {
+		ObjectNode node = MAPPER.createObjectNode();
+		node.put("type", "replayed").put("clientSeq", clientSeq);
+		var array = node.putArray("results");
+		for (DiagramReplay.GroupResult result : results) {
+			ObjectNode item = array.addObject();
+			item.put("index", result.index()).put("outcome", result.outcome());
+			if (result.serverSeq() != null) {
+				item.put("serverSeq", result.serverSeq());
+			}
+			if (result.created() != null) {
+				ObjectNode created = item.putObject("created");
+				result.created().forEach(created::put);
+			}
+			if ("conflict".equals(result.outcome()) || result.person() != null) {
+				item.put("person", result.person());
+			}
+			if (result.code() != null) {
+				item.put("code", result.code());
+			}
+			if (result.current() != null) {
+				item.set("current", result.current());
+			}
+		}
 		return MAPPER.writeValueAsString(node);
 	}
 

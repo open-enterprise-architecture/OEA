@@ -149,7 +149,7 @@ async function removed() {
       <div class="flex flex-wrap items-center gap-3">
         <h1 data-testid="diagram-title" class="text-2xl font-semibold text-highlighted">{{ diagram.name }}</h1>
         <div class="ms-auto flex flex-wrap items-center gap-2">
-          <DiagramParticipants v-if="collaboration" :participants="collaboration.state.participants" :status="collaboration.state.status" />
+          <DiagramParticipants v-if="collaboration" :participants="collaboration.state.participants" :status="collaboration.state.status" :offline="collaboration.state.offlineEditing" />
           <PlaceInNavigation
             v-if="canPlace"
             :placement="{ itemType: 'diagram', referenceId: diagram.id, name: diagram.name }"
@@ -180,7 +180,7 @@ async function removed() {
         v-if="view"
         :view="view"
         :version="diagram.version"
-        :editable="canWrite && (collaboration ? collaboration.state.canEdit && collaboration.state.status === 'live' : true)"
+        :editable="canWrite && (collaboration ? (collaboration.state.canEdit && collaboration.state.status === 'live') || collaboration.state.offlineEditing : true)"
         :can-delete="canDelete"
         :fetch-fn="fetchFn"
         :presence="collaboration"

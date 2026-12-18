@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import NotificationBell from '../features/notification/components/NotificationBell.vue'
 import { sidebar } from '../shared/state/navigation'
 import { endSession, refreshSession, session } from '../shared/state/session'
+import { confirmLogout } from '../features/diagram/offline/logout'
 
 const props = defineProps<{ fetchFn?: typeof fetch }>()
 const router = useRouter()
@@ -54,6 +55,9 @@ onMounted(() => {
 })
 
 async function logOut() {
+  // changes made offline are lost with the logout: the person is asked first (US-164 AC7)
+  const principal = session.me?.principal
+  if (!(await confirmLogout(principal?.principalType === 'person' ? (principal.id ?? undefined) : undefined))) return
   await endSession(props.fetchFn)
   await router.push('/login')
 }

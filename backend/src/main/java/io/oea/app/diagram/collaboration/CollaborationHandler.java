@@ -58,9 +58,12 @@ public class CollaborationHandler extends TextWebSocketHandler {
 
 	private final PermissionResolver permissions;
 
+	private final DiagramReplay replay;
+
 	public CollaborationHandler(PresenceRegistry registry, CollaborationProperties properties, Clock clock,
 			DiagramOperations operations, AppliedFilter filter, DiagramOperationStore log,
-			PermissionResolver permissions) {
+			PermissionResolver permissions, DiagramReplay replay) {
+		this.replay = replay;
 		this.registry = registry;
 		this.properties = properties;
 		this.clock = clock;
@@ -136,6 +139,7 @@ public class CollaborationHandler extends TextWebSocketHandler {
 			}
 			case CollaborationMessages.Drag drag -> drag(connection, drag);
 			case CollaborationMessages.Operations ops -> operations(connection, ops);
+			case CollaborationMessages.Replay replay -> replay(connection, replay);
 			case CollaborationMessages.BadOperations bad -> {
 				if (bad.clientSeq() != null) {
 					this.registry.send(connection, CollaborationMessages.reject(bad.clientSeq(),
@@ -185,6 +189,61 @@ public class CollaborationHandler extends TextWebSocketHandler {
 				message.ops(), connection.keys(), (accepted) -> deliver(connection, message.clientSeq(), accepted));
 		if (outcome instanceof DiagramOperations.Rejected rejected) {
 			this.registry.send(connection, CollaborationMessages.reject(message.clientSeq(), rejected));
+		}
+	}
+
+	/** A replay (design D4 of us-164-offline-diagram-editing): the checks of the message, then the groups. */
+	private void replay(CollaborationConnection connection, CollaborationMessages.Replay message) {
+		if (!connection.clientSeq(message.clientSeq())) {
+			this.registry.send(connection, CollaborationMessages.reject(message.clientSeq(),
+					new DiagramOperations.Rejected("duplicate", null, null, "The client sequence number is not greater.", null)));
+			return;
+		}
+		OeaPrincipal principal = connection.principal();
+		Object checked = this.replay.validate(principal, connection.diagramId(), message.baseSeq(), message.groups());
+		if (checked instanceof DiagramReplay.Refused refused) {
+			this.registry.send(connection, CollaborationMessages.reject(message.clientSeq(), refused.rejected()));
+			if (refused.counts() && connection.invalidMessage()) {
+				this.registry.close(connection, new CloseStatus(CloseStatus.POLICY_VIOLATION.getCode(), "invalid-messages"));
+			}
+			return;
+		}
+		DiagramReplay.Valid valid = (DiagramReplay.Valid) checked;
+		if (!connection.operationsAllowed(this.clock.instant(), valid.operations())) {
+			this.registry.send(connection, CollaborationMessages.reject(message.clientSeq(),
+					new DiagramOperations.Rejected("rate-limited", null, null, "Too many operations per second.", null)));
+			return;
+		}
+		List<DiagramReplay.GroupResult> results;
+		try {
+			results = this.replay.apply(principal, principal.sessionId(), connection.diagramId(), message.baseSeq(),
+					valid.groups(), connection.keys(), (accepted) -> deliverToOthers(connection, accepted));
+		}
+		catch (RuntimeException ex) {
+			LOG.warn("A replay of a collaboration session failed: {}", ex.toString(), ex);
+			this.registry.send(connection, CollaborationMessages.reject(message.clientSeq(),
+					new DiagramOperations.Rejected("internal", null, null, "The replay could not be applied.", null)));
+			return;
+		}
+		this.registry.send(connection, CollaborationMessages.replayed(message.clientSeq(), results));
+	}
+
+	/** The {@code applied} messages of a replayed group to everybody but the sender, whose {@code replayed} names the result. */
+	private void deliverToOthers(CollaborationConnection connection, DiagramOperations.Accepted accepted) {
+		for (DiagramOperations.AppliedOp applied : accepted.applied()) {
+			this.registry.broadcast(connection.diagramId(), (recipient) -> {
+				if (recipient == connection) {
+					return null;
+				}
+				try {
+					return CollaborationMessages.applied(connection.participant(), applied,
+							this.filter.forRecipient(recipient.principal(), connection.diagramId(), applied));
+				}
+				catch (RuntimeException ex) {
+					LOG.warn("An applied operation could not be prepared for a participant: {}", ex.toString());
+					return null;
+				}
+			});
 		}
 	}
 

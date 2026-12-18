@@ -2,7 +2,7 @@
 title: Diagramme
 covers:
   screens: [SCR-021, SCR-067, SCR-072]
-  stories: [US-074, US-075, US-076, US-083, US-066, US-067, US-160, US-161, US-162, US-163]
+  stories: [US-074, US-075, US-076, US-083, US-066, US-067, US-160, US-161, US-162, US-163, US-164]
 ---
 
 # Diagramme
@@ -180,10 +180,22 @@ Haben mehrere Personen ein Diagramm offen, siehst du, wer sonst noch da ist, wo 
 - **Hinzufügen und Löschen anderer:** Eine Form, eine Kante oder eine Verbindung, die eine andere Person hinzufügt, erscheint nach einem Moment ohne Neuladen. Was du markiert hast, das geöffnete Detailpanel mit dem Text, den du gerade tippst, und deine eigenen noch nicht gesendeten Änderungen bleiben unverändert. Löscht eine andere Person aus dem Repository, verschwinden die Formen und Kanten von allem, was dabei gelöscht wurde.
 - **Änderungen anderer:** Eine Form, die eine andere Person verschiebt, umbenennt oder ändert, zeigt kurz einen Rahmen in deren Farbe; eine Form, die sie entfernt, verschwindet mit einem Hinweis. Deine eigene Änderung, die der Server noch nicht bestätigt hat, bleibt auf deiner Zeichenfläche, bis er antwortet.
 - **Rechte:** Lesende sehen jede Änderung live und können nichts ändern. Endet deine Berechtigung `entity:write`, wird die Zeichenfläche innerhalb von 5 Sekunden schreibgeschützt (*Du kannst dieses Diagramm nicht mehr bearbeiten.*). Einen Wert, den du nicht lesen darfst, erhältst du als *Eingeschränkt*, nie als Text.
-- **Verbindung verloren:** Solange *Verbindung wird wiederhergestellt…* erscheint, ist die Zeichenfläche schreibgeschützt. Kehrt die Verbindung zurück, zeigt sie den gespeicherten Stand und nennt die Änderungen, die nicht gespeichert wurden (*N Änderungen wurden nicht gespeichert: …*).
+- **Verbindung verloren:** Solange *Verbindung wird wiederhergestellt…* erscheint, ist die Zeichenfläche für Lesende schreibgeschützt. Darfst du bearbeiten, arbeitest du weiter; siehe [Ohne Verbindung bearbeiten](#offline).
 - **Grenzen:** Ein Diagramm hat höchstens 50 Teilnehmende, eine Instanz höchstens 500 Verbindungen. Zeiger werden höchstens 20-mal pro Sekunde gesendet, die Positionen eines Ziehens höchstens 20-mal pro Sekunde (der Server leitet höchstens 30 pro Sekunde weiter). Eine Verbindung ohne Lebenszeichen für 3 Sekunden wird geschlossen.
 
 Die Anwesenheit – Teilnehmende, Zeiger, Markierungen und die Positionen eines Ziehens – liegt nur im Arbeitsspeicher: Sie wird weder gespeichert noch auditiert und endet mit deiner Sitzung. Die Änderungen selbst werden gespeichert und auditiert.
+
+## Ohne Verbindung bearbeiten {#offline}
+
+Geht die Verbindung oder deine Sitzung verloren, während du ein Diagramm bearbeiten darfst, bleibt die Zeichenfläche bearbeitbar, und die Statuszeile zeigt *Offline – N Änderungen auf diesem Gerät gesichert* (*Sitzung beendet – N Änderungen auf diesem Gerät gesichert*, wenn deine Sitzung beendet ist). Du kannst Elemente verschieben, in der Größe ändern, hinzufügen, entfernen und verbinden, *Rückgängig*, *Vorhandenes hinzufügen* (die Suche bietet dann nur Elemente an, die dieses Gerät kennt) und *Aus dem Repository löschen* nutzen (die Bestätigung kann dann die Folgen für aktive Lösungen nicht auflisten; sie zeigt den zuletzt bekannten Stand des Elements). Höchstens 5.000 Änderungen werden behalten; eine Änderung, die die Grenze überschreiten würde, wird mit einem Hinweis zurückgenommen.
+
+- **Auf diesem Gerät behalten:** OEA behält die Änderungen verschlüsselt im Browser, damit sie das Schließen des Tabs oder des Browsers überstehen. Können sie nicht behalten werden (zum Beispiel weil der Speicher voll ist), sagt das ein Hinweis, und die Änderungen bleiben nur in diesem Tab.
+- **Zusammenführen bei Wiederverbindung:** Kehrt die Verbindung zurück, ist die Zeichenfläche kurz schreibgeschützt (*N Änderungen werden zusammengeführt…*), deine Änderungen werden Element für Element angewendet, und das Ergebnis erscheint (*N Änderungen gespeichert, M nicht übernommen*). Musst du dich neu anmelden, melde dich an und öffne das Diagramm: Die Änderungen werden dann zusammengeführt. *Erneut anmelden* in der Statuszeile führt zur Anmeldung und zurück.
+- **Nicht übernommene Änderungen:** Ein Element, das jemand anderes inzwischen geändert hat, behält deren Änderung. Deine Änderung steht in der Liste *Nicht übernommene Änderungen* mit der Person, deinem Wert und dem aktuellen. *Übernehmen* sendet deine Werte erneut; *Verwerfen* entfernt den Eintrag.
+- **Inzwischen aus dem Repository gelöscht:** Wurde das Element gelöscht, legt *Übernehmen* es mit den Werten seiner letzten Version und deinen Änderungen neu an.
+- **Löschung ausstehend:** Ein Element, das du offline aus dem Repository gelöscht hast, ist ausgegraut mit *(Löschung ausstehend)* und kann nicht platziert oder verbunden werden, bis das Zusammenführen entscheidet.
+- **Abmelden:** Sind Änderungen auf diesem Gerät behalten, fragt das Abmelden nach (*N offline vorgenommene Änderungen gehen verloren*).
+- **Ende des Zugriffs:** Endet deine Berechtigung zum Bearbeiten oder Ansehen oder wird das Diagramm gelöscht, werden die behaltenen Änderungen gelöscht, und die Zeichenfläche nennt, wie viele verloren gingen und warum.
 
 ## Diagrammverlauf {#history}
 

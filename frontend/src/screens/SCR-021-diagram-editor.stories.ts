@@ -930,3 +930,82 @@ export const WriteAccessEnded: Story = {
     await expect(canvas.queryByRole('button', { name: 'Undo' })).toBeNull()
   },
 }
+
+/** The API of the diagram with the key of the device store of offline changes (US-164). */
+function withOfflineKey(api: ReturnType<typeof diagramApi>): ReturnType<typeof diagramApi> {
+  const wrapped = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost')
+    if (url.pathname === '/api/v1/me/offline-key') {
+      const key = btoa(String.fromCharCode(...new Uint8Array(32).fill(1))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+      return new Response(JSON.stringify({ keyId: 'aaaaaaaaaaaaaaaa', key }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }
+    return api(input, init)
+  }) as typeof api
+  wrapped.state = api.state
+  return wrapped
+}
+
+const FIRST = 'd1000000-0000-4000-8000-000000000001'
+
+/** The session is lost: the palette stays, a move is kept on this device and the status counts the changes. */
+export const OfflineEditing: Story = {
+  args: {
+    id: ID,
+    fetchFn: withOfflineKey(diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES })),
+    startSession: () => {
+      const presence = editingSession()
+      setTimeout(() => {
+        presence.state.canEdit = false
+        presence.state.offlineEditing = true
+        presence.state.status = 'reconnecting'
+      }, 300)
+      return presence
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText('SAP ERP')).toBeInTheDocument()
+    await waitFor(() => expect(canvas.getByTestId('collaboration-status')).toHaveTextContent('Offline'))
+    await expect(canvas.getByRole('button', { name: 'Add Application Component' })).toBeInTheDocument()
+    await userEvent.click(await canvas.findByText('SAP ERP'))
+    await userEvent.keyboard('{ArrowRight}')
+    await expect(await canvas.findByText('Offline – 1 change kept on this device')).toBeInTheDocument()
+  },
+}
+
+/** The connection returned and one change was not applied, because another person moved the element meanwhile. */
+export const ChangesNotApplied: Story = {
+  args: {
+    id: ID,
+    fetchFn: withOfflineKey(diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES })),
+    startSession: () => {
+      const presence = editingSession()
+      presence.handle.answerReplay = (_base, groups) => ({
+        ok: true,
+        results: groups.map((_, index) => ({ index, outcome: 'conflict' as const, person: 'Kurt Keller', current: { [`shape:${FIRST}`]: { x: 300, y: 60, width: 120, height: 40 } } })),
+      })
+      setTimeout(() => {
+        presence.state.canEdit = false
+        presence.state.offlineEditing = true
+        presence.state.status = 'reconnecting'
+      }, 300)
+      setTimeout(() => {
+        presence.state.status = 'live'
+        presence.state.canEdit = true
+        presence.state.offlineEditing = false
+        presence.handlers.resync?.()
+      }, 3000)
+      return presence
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(canvas.getByTestId('collaboration-status')).toHaveTextContent('Offline'))
+    await userEvent.click(await canvas.findByText('SAP ERP'))
+    await userEvent.keyboard('{ArrowRight}')
+    await expect(await canvas.findByText('Changes not applied (1)', undefined, { timeout: 8000 })).toBeInTheDocument()
+    await expect(canvas.getByText('Kurt Keller changed it meanwhile')).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Apply SAP ERP' })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Discard SAP ERP' })).toBeInTheDocument()
+  },
+}
