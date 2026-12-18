@@ -105,7 +105,7 @@ export const ParticipantsOverflow: Story = {
 export const Reconnecting: Story = {
   ...diagramPage('reconnecting', 0),
   play: async ({ canvasElement }) => {
-    await expect(await within(canvasElement).findByText('Reconnecting…')).toBeInTheDocument()
+    await expect(await within(canvasElement).findByTestId('collaboration-status')).toHaveTextContent('Reconnecting…')
   },
 }
 

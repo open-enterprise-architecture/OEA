@@ -43,6 +43,19 @@ export function editingSession(answer?: (ops: WireOperation[]) => SubmitResult |
   return Object.assign(session, { sent })
 }
 
+/**
+ * A session whose server has not answered yet: the canvas shows its changes and keeps them, and the view is not read again (the
+ * fixtures of the stories do not keep what the session writes).
+ */
+export function waitingSession() {
+  const session = editingSession()
+  session.submit = (ops: WireOperation[]) => {
+    session.sent.push(ops)
+    return new Promise<SubmitResult>(() => {})
+  }
+  return session
+}
+
 /** The recording session a canvas under test was mounted with. */
 export function presenceOf(wrapper: { props: () => unknown }): ReturnType<typeof editingSession> {
   return (wrapper.props() as { presence: ReturnType<typeof editingSession> }).presence

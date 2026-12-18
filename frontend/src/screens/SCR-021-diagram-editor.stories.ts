@@ -3,7 +3,7 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import NewParentDialog from '../features/diagram/components/NewParentDialog.vue'
 import DiagramPage from '../features/diagram/pages/DiagramPage.vue'
 import { allowedDataConnections, assignment, assignmentTargets, bpmnEdge, entityStatesOf, bpmnShape, bpmnViewpoint, orgShape, organizationMetatypes, organizationModel, organizationViewpoint, withAssignments } from '../test/bpmn'
-import { editingSession, fakeSession, PEOPLE } from '../test/collaboration'
+import { editingSession, fakeSession, PEOPLE, waitingSession } from '../test/collaboration'
 import { underlineOffset, underlineOnFirstLine } from '../test/spellStory'
 import { diagram, diagramApi, edge, ENTITIES, FINANCE_SUITE, METATYPE_CARRIES, METATYPE_COMPONENT, METATYPE_FLOW, METATYPE_PROCESS, METATYPE_SECURITY, ME_DIAGRAM_ARCHITECT, ME_DIAGRAM_READER, ME_DIAGRAM_WRITER, PROP_INVESTMENT, PROP_STATUS, shape, viewpointConfigs } from '../test/diagrams'
 
@@ -78,7 +78,8 @@ export const PendingInput: Story = {
 
 /** A new element without required values is sent as soon as it is named: the shape is not marked, "Undo" takes it back. */
 export const NewElementSent: Story = {
-  args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES }) },
+  // the server numbers the new entity: the undo of the creation deletes it again
+  args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES }), startSession: () => editingSession(undefined, { numbering: true }) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByRole('button', { name: 'Add Application Component' }))
@@ -161,7 +162,8 @@ export const ImportedShapeReadOnly: Story = {
  * description is underlined after a pause, the underline lies under its word, and a click opens the suggestions in the field.
  */
 export const DetailsSpellChecking: Story = {
-  args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, spellChecking: true }) },
+  // the description stays in the field while it is sent: the server has not answered yet
+  args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, spellChecking: true }), startSession: () => waitingSession() },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByText('SAP ERP'))
@@ -578,7 +580,8 @@ const ASSIGNMENT_ARGS = {
 
 /** A lane shows the badge of its organizational unit and the chips of its roles, a user task the avatar of its person. */
 export const LaneAssignments: Story = {
-  args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: ASSIGNED, ...ASSIGNMENT_ARGS }) },
+  // the assignment shows while it is sent: the server has not answered yet
+  args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: ASSIGNED, ...ASSIGNMENT_ARGS }), startSession: () => waitingSession() },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText('Purchasing Department')).toBeInTheDocument()
@@ -709,7 +712,8 @@ export const DataObjects: Story = {
 
 /** "Realized by…" on the context menu of a data store searches any element and shows it as a badge; a reader sees the badge only. */
 export const RealizedBy: Story = {
-  args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, ...DATA_ARGS }) },
+  // the badge shows while the realization is sent: the server has not answered yet
+  args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, ...DATA_ARGS }), startSession: () => waitingSession() },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.pointer({ keys: '[MouseRight]', target: await canvas.findByRole('group', { name: 'BPMN Data Store: Order DB' }) })
