@@ -134,6 +134,7 @@ public class CollaborationHandler extends TextWebSocketHandler {
 				connection.selection(selection.shapeIds());
 				this.registry.relay(connection, CollaborationMessages.selection(self, selection.shapeIds()));
 			}
+			case CollaborationMessages.Drag drag -> drag(connection, drag);
 			case CollaborationMessages.Operations ops -> operations(connection, ops);
 			case CollaborationMessages.BadOperations bad -> {
 				if (bad.clientSeq() != null) {
@@ -146,6 +147,26 @@ public class CollaborationHandler extends TextWebSocketHandler {
 				}
 			}
 		}
+	}
+
+	/**
+	 * Relays a drag position to the others (design D1, D2 of us-163). The end message of a relayed drag always passes, also after
+	 * the loss of edit access; any other end message is dropped. A non-empty one passes for a participant who may edit, within
+	 * 30 per second. Nothing is read from the database or stored.
+	 */
+	private void drag(CollaborationConnection connection, CollaborationMessages.Drag drag) {
+		UUID self = connection.participant().participantId();
+		if (drag.end()) {
+			if (connection.dragEnded()) {
+				this.registry.relay(connection, CollaborationMessages.drag(self, drag.shapes()));
+			}
+			return;
+		}
+		if (!connection.canEdit() || !connection.dragAllowed(this.clock.instant())) {
+			return;
+		}
+		connection.dragRelayed();
+		this.registry.relay(connection, CollaborationMessages.drag(self, drag.shapes()));
 	}
 
 	private void operations(CollaborationConnection connection, CollaborationMessages.Operations message) {

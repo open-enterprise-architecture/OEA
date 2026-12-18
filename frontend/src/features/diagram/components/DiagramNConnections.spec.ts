@@ -207,6 +207,8 @@ describe('adding and removing n-connections', () => {
     expect(byId('n-entry-added')!.textContent).toContain('Carries Data → Order Item (Data Object, ID 77)')
     expect(byId('n-entry-added')!.getAttribute('data-unsaved')).toBe('true')
     expect(indicator(wrapper).get('[data-testid="edge-indicator-count"]').text()).toBe('4')
+    // the server stores it: the canvas reads the view in the background and shows the connection as saved (design D5 of us-163-live-shape-movement)
+    fetchFn.state.nEntries.push({ ...carries(900, 77, 'Order Item'), targetMetatypeName: 'Data Object' })
     await save(wrapper)
     const request = fetchFn.state.saves.at(-1)!
     expect(request.newConnections).toEqual([
@@ -225,6 +227,7 @@ describe('adding and removing n-connections', () => {
     await flushPromises()
     expect(all('n-entry')[0]!.getAttribute('data-removed')).toBe('true')
     expect(indicator(wrapper).get('[data-testid="edge-indicator-count"]').text()).toBe('2')
+    fetchFn.state.nEntries = fetchFn.state.nEntries.filter((entry) => entry.id !== 103)
     await save(wrapper)
     expect(fetchFn.state.saves.at(-1)!.removedConnections).toEqual([{ connectionId: 103, expectedVersion: 1 }])
     expect(indicator(wrapper).get('[data-testid="edge-indicator-count"]').text()).toBe('2')

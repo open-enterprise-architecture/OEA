@@ -62,6 +62,22 @@ export interface AppliedOperation {
   op: Record<string, unknown>
 }
 
+/** The geometry of one shape during a gesture: absolute canvas position and size in pt (contract `CollaborationDragShape`). */
+export type DragShape = components['schemas']['CollaborationDragShape']
+
+/** The drag of another participant: the shapes it moves or resizes, and when the last message arrived (ms, `Date.now()`). */
+export interface RemoteDrag {
+  shapes: DragShape[]
+  at: number
+}
+
+/** The shortest time between two drag messages (US-163, design D1 of us-163-live-shape-movement). */
+export const DRAG_INTERVAL_MS = 50
+/** While a gesture stands still, the last geometry is sent again after this time, so that receivers keep the drag. */
+export const DRAG_REPEAT_MS = 1000
+/** Shapes of a drag message (contract). */
+export const MAX_DRAG_SHAPES = 100
+
 /** The most operations of one message. */
 export const MAX_BATCH = 500
 
@@ -79,6 +95,8 @@ export interface SessionState {
   participants: Participant[]
   pointers: Record<string, Pointer>
   selections: Record<string, string[]>
+  /** the drags of the others by participant: the geometry of the shapes they move or resize right now (US-163) */
+  drags: Record<string, RemoteDrag>
   /** whether the person may change the diagram; changes with the `access` message */
   canEdit: boolean
   /** the last `serverSeq` the session has seen: the view read after it carries this number or a higher one */
@@ -107,7 +125,7 @@ export function socketUrl(diagramId: string, location: { protocol: string; host:
 export function createCollaborationSession(options: SessionOptions) {
   const location = options.location ?? window.location
   let viewSeq: number | undefined
-  const state = reactive<SessionState>({ status: 'connecting', participants: [], pointers: {}, selections: {}, canEdit: false, operationSeq: 0 })
+  const state = reactive<SessionState>({ status: 'connecting', participants: [], pointers: {}, selections: {}, drags: {}, canEdit: false, operationSeq: 0 })
   const handlers: EditingHandlers = {}
   const waiting = new Map<number, (result: SubmitResult) => void>()
   let clientSeq = 0
@@ -130,8 +148,24 @@ export function createCollaborationSession(options: SessionOptions) {
   let windowStart = 0
   let sentInWindow = 0
   let flush: ReturnType<typeof setTimeout> | undefined
+  // the own drag (US-163): the latest geometry, the time of the last message and the timers of the 50 ms limit and the repetition
+  let dragLatest: DragShape[] = []
+  let dragLastSent = -Infinity
+  let dragWaiting: ReturnType<typeof setTimeout> | undefined
+  let dragRepeat: ReturnType<typeof setTimeout> | undefined
+  let dragOpen = false
+
+  function dragReset() {
+    clearTimeout(dragWaiting)
+    clearTimeout(dragRepeat)
+    dragWaiting = undefined
+    dragRepeat = undefined
+    dragOpen = false
+    dragLatest = []
+  }
 
   function reset() {
+    dragReset()
     // changes without an answer are lost with the connection (the canvas says so after the reconnect)
     waiting.forEach((resolve) => resolve({ ok: false, code: 'connection-lost', target: null, index: null, message: '' }))
     waiting.clear()
@@ -139,6 +173,7 @@ export function createCollaborationSession(options: SessionOptions) {
     state.participants = []
     state.pointers = {}
     state.selections = {}
+    state.drags = {}
   }
 
   function stop(status: SessionStatus) {
@@ -242,6 +277,7 @@ export function createCollaborationSession(options: SessionOptions) {
         }
         state.pointers = {}
         state.selections = {}
+        state.drags = {}
         if (selection.length > 0) {
           send({ type: 'selection', shapeIds: selection })
         }
@@ -255,6 +291,7 @@ export function createCollaborationSession(options: SessionOptions) {
         state.participants = state.participants.filter((participant) => participant.participantId !== id)
         delete state.pointers[id]
         delete state.selections[id]
+        delete state.drags[id]
         break
       }
       case 'pointer': {
@@ -265,6 +302,17 @@ export function createCollaborationSession(options: SessionOptions) {
       case 'selection':
         state.selections[message.participantId as string] = message.shapeIds as string[]
         break
+      case 'drag': {
+        const id = message.participantId as string
+        const shapes = Array.isArray(message.shapes) ? (message.shapes as DragShape[]) : []
+        if (typeof id !== 'string') break
+        if (shapes.length === 0) {
+          delete state.drags[id]
+        } else {
+          state.drags[id] = { shapes, at: Date.now() }
+        }
+        break
+      }
       case 'ack': {
         const resolve = waiting.get(message.clientSeq as number)
         waiting.delete(message.clientSeq as number)
@@ -401,11 +449,50 @@ export function createCollaborationSession(options: SessionOptions) {
     send({ type: 'selection', shapeIds: next })
   }
 
+  function sendDrag() {
+    clearTimeout(dragWaiting)
+    dragWaiting = undefined
+    dragLastSent = Date.now()
+    dragOpen = true
+    send({ type: 'drag', shapes: dragLatest })
+    // nothing changes for a second: the same geometry again, so that the others keep the drag
+    clearTimeout(dragRepeat)
+    dragRepeat = setTimeout(sendDrag, DRAG_REPEAT_MS)
+  }
+
+  /**
+   * The geometry of the shapes the own gesture moves or resizes (absolute, in pt; rounded to two decimals). At most one message per
+   * 50 ms is sent, with the latest geometry; `immediate` sends it at once (the last geometry at the drop). Without edit access
+   * nothing is sent.
+   */
+  function dragMoved(shapes: DragShape[], immediate = false) {
+    if (!state.canEdit || shapes.length === 0) {
+      return
+    }
+    dragLatest = shapes.slice(0, MAX_DRAG_SHAPES).map((shape) => ({ id: shape.id, x: round2(shape.x), y: round2(shape.y), width: round2(shape.width), height: round2(shape.height) }))
+    const wait = DRAG_INTERVAL_MS - (Date.now() - dragLastSent)
+    if (immediate || wait <= 0) {
+      sendDrag()
+    } else {
+      dragWaiting ??= setTimeout(sendDrag, wait)
+    }
+  }
+
+  /** The own gesture ended or was cancelled: the others show the shapes at their confirmed geometry again. */
+  function dragEnded() {
+    const was = dragOpen
+    dragReset()
+    if (was) {
+      send({ type: 'drag', shapes: [] })
+    }
+  }
+
   /** Ends the session and clears the state, when the page leaves. */
   function close() {
     closed = true
     clearTimeout(retry)
     clearTimeout(flush)
+    dragReset()
     const current = socket
     socket = undefined
     current?.close(1000)
@@ -414,10 +501,10 @@ export function createCollaborationSession(options: SessionOptions) {
 
   connect()
 
-  return { state: readonly(state) as SessionState, handlers, submit, viewRead, pointerMoved, pointerLeft, selectionChanged, close }
+  return { state: readonly(state) as SessionState, handlers, submit, viewRead, pointerMoved, pointerLeft, selectionChanged, dragMoved, dragEnded, close }
 }
 
 export type CollaborationSession = ReturnType<typeof createCollaborationSession>
 
 /** What the canvas needs of a session (a story or a test can provide it without a socket). */
-export type PresenceSource = Pick<CollaborationSession, 'state' | 'pointerMoved' | 'pointerLeft' | 'selectionChanged'>
+export type PresenceSource = Pick<CollaborationSession, 'state' | 'pointerMoved' | 'pointerLeft' | 'selectionChanged' | 'dragMoved' | 'dragEnded'>

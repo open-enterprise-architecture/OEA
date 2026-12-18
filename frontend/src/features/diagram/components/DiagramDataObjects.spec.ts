@@ -371,12 +371,14 @@ describe('data objects on the canvas', () => {
       await flushPromises()
       expect(wrapper.get('[data-testid="shape-orderDb"] [data-testid="realizer-badge"]').text()).toContain('PostgreSQL')
       expect(wrapper.get('[data-testid="shape-orderDb"] [data-testid="realizer-badge"]').attributes('data-pending')).toBe('true')
+      // the server stores the connection: the canvas reads it in the background, which shows the badge as saved (design D5 of us-163-live-shape-movement)
+      fetchFn.state.shapes = fetchFn.state.shapes.map((entry) => (entry.id === 'orderDb' ? withAssignments(entry, { realizedBy: [assignment('PostgreSQL', 801, 3)] }) : entry))
       const request = await save(wrapper, fetchFn)
       expect(request.newConnections).toEqual([{ key: expect.any(String), metatypeId: REALIZED_BY_ID, sourceShapeId: 'orderDb', targetEntityId: 801 }])
       expect(request.edges ?? []).toEqual([])
       expect(wrapper.get('[data-testid="shape-orderDb"] [data-testid="realizer-badge"]').text()).toContain('PostgreSQL')
-      // the connection has an ID now: the view is read again, which shows the badge as saved
-      expect(wrapper.emitted('reload')).toHaveLength(1)
+      expect(wrapper.get('[data-testid="shape-orderDb"] [data-testid="realizer-badge"]').attributes('data-pending')).toBeUndefined()
+      expect(wrapper.emitted('reload')).toBeUndefined()
     })
 
     it('searches with part=realizer', async () => {

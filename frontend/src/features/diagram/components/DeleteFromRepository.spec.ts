@@ -13,6 +13,7 @@ import {
   type DiagramApiOptions, saveCanvas } from '../../../test/diagrams'
 import { testRouter } from '../../../test/router'
 import { editingSession, presenceOf } from '../../../test/collaboration'
+import type { SubmitResult, WireOperation } from '../collab/session'
 import DiagramCanvas from './DiagramCanvas.vue'
 import EntityShape from './EntityShape.vue'
 
@@ -29,17 +30,19 @@ const SHAPES = () => [
   shape({ id: OTHER, entity: { id: 14, name: 'Invoice Approval', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null, imported: false }, x: 400, y: 300 }),
 ]
 
-async function mountCanvas(canDelete: boolean, options: Partial<DiagramApiOptions> = {}) {
+/** `live` is a session that is connected: the deletion goes through it; otherwise (a lost connection) it is the request of the repository. */
+async function mountCanvas(canDelete: boolean, options: Partial<DiagramApiOptions> = {}, live: { answer?: (ops: WireOperation[]) => SubmitResult | undefined } | false = false) {
   const shapes = SHAPES()
   const edges = [edge()]
   const fetchFn = diagramApi({ relaxed: true, me: ME_DIAGRAM_ARCHITECT, shapes, edges, ...options })
   const view = diagramView(shapes, {}, edges)
   const wrapper = mount(DiagramCanvas, {
-    props: { view, version: view.diagram.version, editable: true, canDelete, fetchFn, presence: editingSession() },
+    props: { view, version: view.diagram.version, editable: true, canDelete, fetchFn, presence: editingSession(live ? live.answer : undefined, { numbering: false }) },
     global: { plugins: [ui, testRouter()] },
     attachTo: document.body,
   })
   mounted.push(wrapper)
+  if (!live) (presenceOf(wrapper).state as { status: string }).status = 'reconnecting'
   await flushPromises()
   return { wrapper, fetchFn }
 }
@@ -213,5 +216,65 @@ describe('Delete from repository', () => {
     expect(wrapper.find('[data-testid="canvas-menu-delete-repository"]').exists()).toBe(false)
     await menu(wrapper, CRM)
     expect(wrapper.find('[data-testid="canvas-menu-delete-repository"]').exists()).toBe(true)
+  })
+
+  // spec diagram/diagram-canvas "Delete from repository on the canvas": in a live session the deletion is an operation of the session (US-163, design D5 of us-163-live-shape-movement)
+  describe('through the live session', () => {
+    const accepted = (deleted: number[]) => (): SubmitResult => ({ ok: true, serverSeq: 3, lastServerSeq: 3, diagramVersion: 4, old: [{ deleted }], created: {} })
+    const refused = (code: string, message = ''): (() => SubmitResult) => () => ({ ok: false, code, target: '12', index: 0, message })
+
+    it('sends one entity.delete with the version of the preview, makes no request to the repository and removes what the acknowledgement lists', async () => {
+      const recorded: { path: string; init?: RequestInit }[] = []
+      const { wrapper } = await mountCanvas(true, { recorded, deletion: { previews: { 12: { childCount: 0, connectionCount: 1, cascade: [21] } } } }, { answer: accepted([12, 21]) })
+      await openDialog(wrapper)
+      body('repository-delete-confirm')!.click()
+      await vi.waitFor(() => expect(names(wrapper)).toEqual(['Salesforce', 'Invoice Approval']))
+      expect(presenceOf(wrapper).sent).toEqual([[{ kind: 'entity.delete', target: '12', expectedVersion: 4 }]])
+      expect(recorded.filter((entry) => entry.init?.method === 'DELETE')).toEqual([])
+      expect(wrapper.find(`[data-testid="edge-hit-${EDGE}"]`).exists()).toBe(false)
+      expect(body('repository-delete-dialog')).toBeNull()
+    })
+
+    it('deletes nothing on a version conflict, says that the entity changed and reads the preview again on request', async () => {
+      const recorded: { path: string; init?: RequestInit }[] = []
+      const { wrapper } = await mountCanvas(true, { recorded }, { answer: refused('entity-version-conflict') })
+      await openDialog(wrapper)
+      body('repository-delete-confirm')!.click()
+      await vi.waitFor(() => expect(body('repository-delete-failure')).not.toBeNull())
+      expect(body('repository-delete-failure')!.textContent).toContain('was changed')
+      expect(names(wrapper)).toHaveLength(3)
+      const reads = () => recorded.filter((entry) => entry.path.endsWith('/deletion')).length
+      expect(reads()).toBe(1)
+      body('repository-delete-again')!.click()
+      await vi.waitFor(() => expect(reads()).toBe(2))
+    })
+
+    it.each([
+      ['forbidden', '', 'You may not delete'],
+      ['entity-blocked', 'SAP ERP', 'SAP ERP has open issues'],
+      ['deleted', '', 'does not exist or was already deleted'],
+      ['connection-lost', '', 'backend'],
+      ['MANDATORY_MISSING', '', 'cannot be deleted here'],
+      ['rate-limited', '', 'could not be deleted'],
+    ])('shows the reason of the rejection %s and keeps the shapes', async (code, message, text) => {
+      const { wrapper } = await mountCanvas(true, {}, { answer: refused(code, message) })
+      await openDialog(wrapper)
+      body('repository-delete-confirm')!.click()
+      await vi.waitFor(() => expect(body('repository-delete-failure')!.textContent!.toLowerCase()).toContain(text.toLowerCase()))
+      expect(names(wrapper)).toHaveLength(3)
+    })
+
+    it('hides what another person deleted from the repository, with its shapes and edges, without a read of the view', async () => {
+      const recorded: { path: string; init?: RequestInit }[] = []
+      const { wrapper } = await mountCanvas(true, { recorded })
+      const reads = () => recorded.filter((entry) => entry.path.endsWith(`/views/diagrams/${wrapper.props('view').diagram.id}`)).length
+      const before = reads()
+      presenceOf(wrapper).handlers.applied?.({ serverSeq: 5, diagramVersion: 5, author: { participantId: 'p-michael', personId: 2, displayName: 'Michael Meier' }, op: { kind: 'entity.delete', target: '12', expectedVersion: 4, deleted: [12, 21] } })
+      await flushPromises()
+      expect(names(wrapper)).toEqual(['Salesforce', 'Invoice Approval'])
+      expect(wrapper.find(`[data-testid="edge-hit-${EDGE}"]`).exists()).toBe(false)
+      expect(reads()).toBe(before)
+      expect(wrapper.emitted('reload')).toBeUndefined()
+    })
   })
 })

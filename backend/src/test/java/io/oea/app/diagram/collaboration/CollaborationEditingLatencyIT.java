@@ -26,11 +26,13 @@ import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Spec diagram/diagram-co-editing (US-162, REQ-202 AC1 and AC2; design D12 of us-162-diagram-co-editing): 20 participants on one
- * diagram of 150 shapes, each sending one {@code shape.set} and 20 pointers per second for 10 s through the real session with
- * persistence and audit. The latency of a pointer is the time from its send to its receipt at each other participant; the
+ * Spec diagram/diagram-co-editing (US-162, REQ-202 AC1 and AC2; design D12 of us-162-diagram-co-editing) and diagram/collaboration-editing
+ * (US-163, design D6 of us-163-live-shape-movement): 20 participants on one
+ * diagram of 150 shapes, each sending one {@code shape.set}, 20 pointers and 20 drag messages per second for 10 s through the real
+ * session with persistence and audit. The clock of the test moves by one second every second, as the rate windows of the
+ * connections need; 20 messages per second stay below the relay limit of 30, so every pointer and every drag message is delivered. The latency of a pointer or a drag message is the time from its send to its receipt at each other participant; the
  * latency of a change the time from the send of the operation to the {@code applied} message at each other participant (one
- * JVM clock, loopback). p95 of changes at most 500 ms and of pointers at most 150 ms; no operation is lost. The percentiles are
+ * JVM clock, loopback). p95 of changes at most 500 ms and of pointers and drag messages at most 150 ms; no operation and no drag message is lost. The percentiles are
  * printed and recorded in ADR-047 "Validation Result".
  */
 class CollaborationEditingLatencyIT extends CollaborationSessionTestBase {
@@ -45,6 +47,8 @@ class CollaborationEditingLatencyIT extends CollaborationSessionTestBase {
 
 	private static final int POINTERS_PER_SECOND = 20;
 
+	private static final int DRAGS_PER_SECOND = 20;
+
 	@DynamicPropertySource
 	static void database(DynamicPropertyRegistry registry) {
 		CollaborationFixtures.properties(registry, postgres);
@@ -58,6 +62,8 @@ class CollaborationEditingLatencyIT extends CollaborationSessionTestBase {
 	private final ConcurrentHashMap<String, Long> sent = new ConcurrentHashMap<>();
 
 	private final ConcurrentLinkedQueue<Long> pointerNanos = new ConcurrentLinkedQueue<>();
+
+	private final ConcurrentLinkedQueue<Long> dragNanos = new ConcurrentLinkedQueue<>();
 
 	private final ConcurrentLinkedQueue<Long> changeNanos = new ConcurrentLinkedQueue<>();
 
@@ -110,6 +116,13 @@ class CollaborationEditingLatencyIT extends CollaborationSessionTestBase {
 								this.pointerNanos.add(received - at);
 							}
 						}
+						case "drag" -> {
+							JsonNode first = message.path("shapes").path(0);
+							Long at = this.sent.get("d" + first.path("y").asInt() + ":" + first.path("x").asInt());
+							if (at != null) {
+								this.dragNanos.add(received - at);
+							}
+						}
 						case "applied" -> {
 							JsonNode op = message.path("op");
 							int author = shapes.indexOf(UUID.fromString(op.path("target").asString()));
@@ -126,14 +139,31 @@ class CollaborationEditingLatencyIT extends CollaborationSessionTestBase {
 				}
 			});
 		}
-		ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(8);
-		CountDownLatch done = new CountDownLatch(CLIENTS * 2);
+		ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(12);
+		CountDownLatch done = new CountDownLatch(CLIENTS * 3);
 		int pointers = SECONDS * POINTERS_PER_SECOND;
+		int drags = SECONDS * DRAGS_PER_SECOND;
+		// the rate windows of the connections follow the clock of the test: a new window every second
+		scheduler.scheduleAtFixedRate(() -> this.clock.advance(Duration.ofSeconds(1)), 1000, 1000, TimeUnit.MILLISECONDS);
 		for (int c = 0; c < CLIENTS; c++) {
 			int self = c;
 			CollaborationClient client = clients.get(c);
 			AtomicInteger pointerCount = new AtomicInteger();
 			AtomicInteger changeCount = new AtomicInteger();
+			AtomicInteger dragCount = new AtomicInteger();
+			scheduler.scheduleAtFixedRate(() -> {
+				int n = dragCount.incrementAndGet();
+				if (n > drags) {
+					return;
+				}
+				this.sent.put("d" + self + ":" + n, System.nanoTime());
+				client.send("{\"type\":\"drag\",\"shapes\":[{\"id\":\"" + shapes.get(self) + "\",\"x\":" + n + ",\"y\":" + self
+						+ ",\"width\":100,\"height\":40}]}");
+				if (n == drags) {
+					client.send("{\"type\":\"drag\",\"shapes\":[]}");
+					done.countDown();
+				}
+			}, c * 3L, 1000 / DRAGS_PER_SECOND, TimeUnit.MILLISECONDS);
 			scheduler.scheduleAtFixedRate(() -> {
 				int n = pointerCount.incrementAndGet();
 				if (n > pointers) {
@@ -150,7 +180,6 @@ class CollaborationEditingLatencyIT extends CollaborationSessionTestBase {
 				if (n > SECONDS) {
 					return;
 				}
-				// the clock of the test is frozen, so the rate window of the connection is not left: one operation per message
 				this.sent.put("c" + self + ":" + n, System.nanoTime());
 				client.send("{\"type\":\"op\",\"clientSeq\":" + (n + 1) + ",\"op\":{\"kind\":\"shape.set\",\"target\":\""
 						+ shapes.get(self) + "\",\"x\":" + n + "}}");
@@ -162,8 +191,9 @@ class CollaborationEditingLatencyIT extends CollaborationSessionTestBase {
 		assertThat(done.await(SECONDS + 20L, TimeUnit.SECONDS)).as("all messages sent").isTrue();
 		scheduler.shutdownNow();
 		int expectedChanges = CLIENTS * SECONDS * (CLIENTS - 1);
+		int expectedDrags = CLIENTS * drags * (CLIENTS - 1);
 		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15);
-		while (this.changeNanos.size() < expectedChanges && System.nanoTime() < deadline) {
+		while ((this.changeNanos.size() < expectedChanges || this.dragNanos.size() < expectedDrags) && System.nanoTime() < deadline) {
 			Thread.sleep(50);
 		}
 		reading.set(false);
@@ -171,18 +201,22 @@ class CollaborationEditingLatencyIT extends CollaborationSessionTestBase {
 		readers.awaitTermination(5, TimeUnit.SECONDS);
 
 		long[] pointer = sorted(this.pointerNanos);
+		long[] drag = sorted(this.dragNanos);
 		long[] change = sorted(this.changeNanos);
 		System.out.println("EDITING-LATENCY " + CLIENTS + " participants, " + SHAPES + " shapes" + System.lineSeparator()
 				+ report("pointer", pointer, CLIENTS * pointers * (CLIENTS - 1)) + System.lineSeparator()
+				+ report("drag", drag, expectedDrags) + System.lineSeparator()
 				+ report("change", change, expectedChanges) + System.lineSeparator() + "  acks=" + this.acks.get()
 				+ " rejects=" + this.rejects.get());
 		assertThat(this.rejects.get()).as("rejected operations").isZero();
 		assertThat(this.acks.get()).as("acknowledged operations").isEqualTo(CLIENTS * SECONDS);
 		assertThat(change.length).as("change deliveries").isEqualTo(expectedChanges);
+		assertThat(drag.length).as("drag deliveries").isEqualTo(expectedDrags);
 		assertThat(this.jdbc.queryForObject("SELECT operation_seq FROM diagrams WHERE id = ?", Long.class, this.diagram))
 			.as("every operation is in the log, gap-free").isEqualTo((long) SHAPES + CLIENTS * SECONDS);
 		assertThat(percentileMs(change, 95)).as("change p95 (ms)").isLessThanOrEqualTo(500.0);
 		assertThat(percentileMs(pointer, 95)).as("pointer p95 (ms)").isLessThanOrEqualTo(150.0);
+		assertThat(percentileMs(drag, 95)).as("drag p95 (ms)").isLessThanOrEqualTo(150.0);
 	}
 
 	private static long[] sorted(ConcurrentLinkedQueue<Long> values) {

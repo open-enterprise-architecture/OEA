@@ -123,6 +123,8 @@ export interface ShapeData {
   unsaved: boolean
   /** the palette colour of the participant who changed the shape a moment ago: a short outline, hidden from assistive technology (UC-24 step 4) */
   remoteColour?: number
+  /** another participant drags or resizes the shape right now (US-163): drawn at the relayed geometry with the outline in the colour of the person */
+  remoteDrag?: boolean
   missingMandatory: string[]
   error?: string
   /** the shape is a conflict: the viewpoint does not allow its type */
@@ -152,6 +154,9 @@ export interface ShapeData {
   assignments?: ShapeAssignments
   rename: (name: string) => void
   resized: (params: { x: number; y: number; width: number; height: number }) => void
+  /** a resize starts and moves: the others see the new box while the handle is dragged (US-163) */
+  resizeStart?: () => void
+  resizing?: (params: { x: number; y: number; width: number; height: number }) => void
 }
 
 /** pt to px of the canvas. */

@@ -39,7 +39,7 @@ final class CollaborationMessages {
 	}
 
 	/** A valid message of a participant. */
-	sealed interface Incoming permits Pointer, Selection, Operations, BadOperations {
+	sealed interface Incoming permits Pointer, Selection, Drag, Operations, BadOperations {
 	}
 
 	/** An {@code op} or {@code ops} message: the operations as sent, checked by the service. */
@@ -55,6 +55,19 @@ final class CollaborationMessages {
 	}
 
 	record Selection(List<UUID> shapeIds) implements Incoming {
+	}
+
+	/** The geometry of one shape during a gesture: absolute canvas position and size in pt. */
+	record DragShape(UUID id, BigDecimal x, BigDecimal y, BigDecimal width, BigDecimal height) {
+	}
+
+	/** The geometry of the shapes a gesture moves or resizes (design D1 of us-163); an empty list ends the drag. */
+	record Drag(List<DragShape> shapes) implements Incoming {
+
+		boolean end() {
+			return this.shapes.isEmpty();
+		}
+
 	}
 
 	/** The message, or empty if it is malformed, of an unknown type or outside the limits. */
@@ -73,6 +86,7 @@ final class CollaborationMessages {
 		return switch (type) {
 			case "pointer" -> pointer(root);
 			case "selection" -> selection(root);
+			case "drag" -> drag(root);
 			case "op", "ops" -> operations(root, type);
 			default -> Optional.empty();
 		};
@@ -136,6 +150,41 @@ final class CollaborationMessages {
 			shapes.add(UUID.fromString(id.asString()));
 		}
 		return Optional.of(new Selection(List.copyOf(shapes)));
+	}
+
+	private static final BigDecimal MAX_SIZE = new BigDecimal("10000");
+
+	private static Optional<Incoming> drag(JsonNode root) {
+		JsonNode shapes = root.get("shapes");
+		if (shapes == null || !shapes.isArray() || shapes.size() > MAX_SHAPES) {
+			return Optional.empty();
+		}
+		List<DragShape> list = new ArrayList<>();
+		for (JsonNode shape : shapes) {
+			if (!shape.isObject() || !shape.path("id").isString() || !UUID_FORM.matcher(shape.path("id").asString()).matches()) {
+				return Optional.empty();
+			}
+			BigDecimal x = number(shape.get("x"));
+			BigDecimal y = number(shape.get("y"));
+			BigDecimal width = number(shape.get("width"));
+			BigDecimal height = number(shape.get("height"));
+			if (x == null || y == null || width == null || height == null || !coordinate(x) || !coordinate(y)
+					|| !size(width) || !size(height)) {
+				return Optional.empty();
+			}
+			list.add(new DragShape(UUID.fromString(shape.path("id").asString()), x, y, width, height));
+		}
+		return Optional.of(new Drag(List.copyOf(list)));
+	}
+
+	private static BigDecimal number(JsonNode value) {
+		return (value != null && value.isNumber()) ? value.decimalValue() : null;
+	}
+
+	/** From 1 to 10000 with at most two decimals. */
+	private static boolean size(BigDecimal value) {
+		return value.compareTo(BigDecimal.ONE) >= 0 && value.compareTo(MAX_SIZE) <= 0
+				&& value.stripTrailingZeros().scale() <= 2;
 	}
 
 	static int bytes(String payload) {
@@ -220,6 +269,18 @@ final class CollaborationMessages {
 			.append("\",\"shapeIds\":[");
 		for (int i = 0; i < shapeIds.size(); i++) {
 			text.append((i == 0) ? "" : ",").append('"').append(shapeIds.get(i)).append('"');
+		}
+		return text.append("]}").toString();
+	}
+
+	static String drag(UUID participantId, List<DragShape> shapes) {
+		StringBuilder text = new StringBuilder("{\"type\":\"drag\",\"participantId\":\"").append(participantId)
+			.append("\",\"shapes\":[");
+		for (int i = 0; i < shapes.size(); i++) {
+			DragShape shape = shapes.get(i);
+			text.append((i == 0) ? "" : ",").append("{\"id\":\"").append(shape.id()).append("\",\"x\":")
+				.append(number(shape.x())).append(",\"y\":").append(number(shape.y())).append(",\"width\":")
+				.append(number(shape.width())).append(",\"height\":").append(number(shape.height())).append('}');
 		}
 		return text.append("]}").toString();
 	}

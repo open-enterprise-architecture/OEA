@@ -2,7 +2,7 @@
 import { ConnectionMode, VueFlow, useVueFlow, type NodeDragEvent, type NodeMouseEvent } from '@vue-flow/core'
 import '@vue-flow/core/dist/style.css'
 import '@vue-flow/node-resizer/dist/style.css'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useEntityDetails } from '../../../shared/state/entityDetails'
@@ -10,6 +10,7 @@ import {
   CANVAS_LIMITS,
   fetchAllowedConnections,
   fetchDiagramEntityChildren,
+  fetchDiagramView,
   findDiagramConnections,
   type AllowedConnectionResult,
   type DiagramEntity,
@@ -27,7 +28,7 @@ import { createUndoStack } from '../collab/undo'
 const MAX_FRAME_BYTES = 250_000
 /** A change typed into a field is sent after this pause in the typing. */
 const TYPING_PAUSE_MS = 400
-import type { AppliedOperation, SubmitResult, WireOperation } from '../collab/session'
+import type { AppliedOperation, DragShape, SubmitResult, WireOperation } from '../collab/session'
 import AddExistingDialog from './AddExistingDialog.vue'
 import AssignmentDialog from './AssignmentDialog.vue'
 import ConnectedElementDialog from './ConnectedElementDialog.vue'
@@ -295,7 +296,7 @@ function presencePointer(event: PointerEvent) {
 
 /** The box of a shape in pt for the outline of a selection of another participant. */
 function presenceBounds(shapeId: string) {
-  const shape = drawnShapes(shapes.value).find((entry) => entry.id === shapeId)
+  const shape = drawnShapes(shownShapes.value).find((entry) => entry.id === shapeId)
   return shape && !hiddenIds.value.has(shape.id) ? { x: shape.x, y: shape.y, width: shape.width, height: shape.height } : undefined
 }
 
@@ -449,16 +450,41 @@ function rename(id: string, name: string) {
   update(id, (entry) => ({ ...entry, name: trimmed, editing: false, error: undefined }))
 }
 
-function resized(id: string, params: { x: number; y: number; width: number; height: number }) {
-  // the position of a nested shape is relative to its container: the model keeps it absolute
+/** The absolute box in pt of a resize event: the position of a nested shape is relative to its container, the model keeps it absolute. */
+function resizeBox(id: string, params: { x: number; y: number; width: number; height: number }) {
   const shape = shapes.value.find((entry) => entry.id === id)
   const container = shape?.parentShapeId ? shapes.value.find((entry) => entry.id === shape.parentShapeId) : undefined
-  const box = {
+  return {
     x: limitPosition(pxToPt(params.x) + (container?.x ?? 0)),
     y: limitPosition(pxToPt(params.y) + (container?.y ?? 0)),
     width: limitSize(pxToPt(params.width)),
     height: limitSize(pxToPt(params.height)),
   }
+}
+
+/** The handle of a resize moves: the others see the new box while the handle is dragged (US-163, D1). */
+function resizing(id: string, params: { x: number; y: number; width: number; height: number }) {
+  const gesture = ownDrag.value
+  if (!props.presence || !gesture || gesture.cancelled || gesture.id !== id) return
+  gesture.sent = true
+  props.presence.dragMoved([{ id, ...resizeBox(id, params) }])
+}
+
+function resized(id: string, params: { x: number; y: number; width: number; height: number }) {
+  const gesture = ownDrag.value?.id === id ? ownDrag.value : undefined
+  if (gesture?.cancelled) {
+    // a resize that was cancelled (Escape, lost focus): the shape returns to its confirmed box
+    ownDrag.value = undefined
+    setNodes(nodes.value)
+    return
+  }
+  const box = resizeBox(id, params)
+  if (gesture?.sent) props.presence?.dragMoved([{ id, ...box }], true)
+  resizeTo(id, box)
+  if (gesture) finishGesture()
+}
+
+function resizeTo(id: string, box: { x: number; y: number; width: number; height: number }) {
   const role = bpmn.value ? laneRoles(shapes.value, mappings.value).get(id) : undefined
   if (role) {
     // a lane changes its extent along the lanes only; a pool or lane with lanes also its extent across them (design D1, D5)
@@ -543,9 +569,136 @@ function selectEdge(id: string | undefined) {
   menu.value = undefined
 }
 
+// ---- drags of others and the own drag (US-163, design D1, D3, D4 of us-163-live-shape-movement) ----
+
+/** A drag without a message for this long has ended: the shape shows its confirmed geometry again (D3). */
+const REMOTE_DRAG_MS = 2000
+/** The gesture of the person: the shape and what is nested in it, until the drop; `live` is the place Vue Flow reported last (px). */
+const ownDrag = shallowRef<{ id: string; ids: Set<string>; cancelled: boolean; sent: boolean; live?: { x: number; y: number } }>()
+/** whether the end of the drag is still to be sent: after the operations of the drop */
+let dropPending = false
+const reducedMotion = ref(false)
+/** the time of the last message of a drag that timed out, by participant */
+const timedOut = ref<Record<string, number>>({})
+const dragTimers = new Map<string, { at: number; timer: ReturnType<typeof setTimeout> }>()
+
+/** The drags of the others that count: not timed out, of a shape this canvas shows, not of the own gesture; the last message wins. */
+const remoteDrags = computed(() => {
+  const out = new Map<string, { geometry: DragShape; participantId: string }>()
+  const drags = props.presence?.state.drags
+  if (!drags) return out
+  const own = ownDrag.value?.ids
+  const known = new Set(shapes.value.map((shape) => shape.id))
+  const live = Object.entries(drags)
+    .filter(([id, drag]) => timedOut.value[id] !== drag.at)
+    .sort((a, b) => a[1].at - b[1].at)
+  for (const [participantId, drag] of live) {
+    for (const geometry of drag.shapes) {
+      if (known.has(geometry.id) && !hiddenIds.value.has(geometry.id) && !own?.has(geometry.id)) out.set(geometry.id, { geometry, participantId })
+    }
+  }
+  return out
+})
+
+/** The shapes with the geometry of the remote drags: for drawing only, never the shown, confirmed or candidate state. */
+const shownShapes = computed(() => {
+  if (remoteDrags.value.size === 0) return shapes.value
+  let list = shapes.value
+  for (const [id, { geometry }] of remoteDrags.value) {
+    const current = list.find((shape) => shape.id === id)
+    if (!current) continue
+    list = moveTree(list, id, round(geometry.x - current.x), round(geometry.y - current.y)).map((shape) =>
+      shape.id === id ? { ...shape, width: geometry.width, height: geometry.height } : shape,
+    )
+  }
+  return list
+})
+
+const dragColour = (participantId: string): number => props.presence?.state.participants.find((participant) => participant.participantId === participantId)?.colour ?? 1
+
+function syncDragTimers() {
+  const drags = props.presence?.state.drags ?? {}
+  for (const [id, entry] of dragTimers) {
+    if (!drags[id]) {
+      clearTimeout(entry.timer)
+      dragTimers.delete(id)
+    }
+  }
+  for (const id of Object.keys(timedOut.value)) {
+    if (!drags[id]) {
+      const { [id]: _gone, ...rest } = timedOut.value
+      timedOut.value = rest
+    }
+  }
+  for (const [id, drag] of Object.entries(drags)) {
+    if (dragTimers.get(id)?.at === drag.at) continue
+    clearTimeout(dragTimers.get(id)?.timer)
+    const wait = Math.max(0, REMOTE_DRAG_MS - (Date.now() - drag.at))
+    dragTimers.set(id, { at: drag.at, timer: setTimeout(() => (timedOut.value = { ...timedOut.value, [id]: drag.at }), wait) })
+  }
+}
+watch(() => Object.entries(props.presence?.state.drags ?? {}).map(([id, drag]) => `${id}@${drag.at}`).join('|'), syncDragTimers, { immediate: true })
+
+/** The shape the person starts to drag or resize, with what is nested in it: remote geometry does not move it (D4). */
+function beginGesture(id: string) {
+  if (!props.editable) return
+  ownDrag.value = { id, ids: new Set([id, ...descendantsOf(shapes.value, id).map((shape) => shape.id)]), cancelled: false, sent: false }
+}
+
+function dragStart(event: NodeDragEvent) {
+  beginGesture(event.node.id)
+}
+
+/** The shape follows the pointer: the others get its absolute geometry (D1). */
+function dragging(event: NodeDragEvent) {
+  const gesture = ownDrag.value
+  if (!gesture || gesture.id !== event.node.id) return
+  gesture.live = { x: event.node.computedPosition.x, y: event.node.computedPosition.y }
+  if (!props.presence || gesture.cancelled) return
+  const box = drawnShapes(shapes.value).find((shape) => shape.id === gesture.id)
+  if (!box) return
+  gesture.sent = true
+  props.presence.dragMoved([{ id: gesture.id, x: limitPosition(pxToPt(event.node.computedPosition.x)), y: limitPosition(pxToPt(event.node.computedPosition.y)), width: box.width, height: box.height }])
+}
+
+/** The end of the drag goes out once the operations of the drop have been sent (or at once, when there are none). */
+function finishDrop() {
+  if (!dropPending) return
+  dropPending = false
+  props.presence?.dragEnded()
+}
+
+/** The drop is made: the end follows the operations that the next flush sends; where nothing will be sent it follows at once. */
+function finishGesture() {
+  const sentGeometry = ownDrag.value?.sent === true
+  ownDrag.value = undefined
+  // a press that never moved told the others nothing: it has no end either
+  dropPending = sentGeometry
+  if (parentOpen.value || !submitFn.value) {
+    finishDrop()
+    return
+  }
+  void nextTick().then(() => schedule())
+}
+
+/** Escape, a lost focus or lost edit access: the drag ends for the others at once and the drop sends nothing (D1). */
+function cancelGesture() {
+  const gesture = ownDrag.value
+  if (!gesture || gesture.cancelled) return
+  gesture.cancelled = true
+  dropPending = false
+  props.presence?.dragEnded()
+}
+
+function gestureKey(event: KeyboardEvent) {
+  if (event.key === 'Escape') cancelGesture()
+}
+
 const nodes = computed(() => {
-  const byId = new Map(shapes.value.map((shape) => [shape.id, shape]))
-  const drawn = new Map(drawnShapes(shapes.value).map((shape) => [shape.id, shape]))
+  // the geometry of a shape under a remote drag is drawn at the relayed place; the shapes themselves stay as they are (US-163, D3)
+  const byId = new Map(shownShapes.value.map((shape) => [shape.id, shape]))
+  const drawn = new Map(drawnShapes(shownShapes.value).map((shape) => [shape.id, shape]))
+  const live = ownDrag.value?.live
   const roles = bpmn.value ? laneRoles(shapes.value, mappings.value) : new Map()
   return shapes.value.flatMap((shape, index) => {
     if (hiddenIds.value.has(shape.id)) {
@@ -554,6 +707,8 @@ const nodes = computed(() => {
     // the canvas takes the position of a nested shape relative to its container
     const container = shape.parentShapeId ? byId.get(shape.parentShapeId) : undefined
     const box = drawn.get(shape.id)!
+    const shownAt = byId.get(shape.id) ?? shape
+    const dragged = remoteDrags.value.get(shape.id)
     const symbol = bpmnSymbol(notation.value, notationElementOf(props.view, shape.metatypeId))
     const role = roles.get(shape.id)
     const data: ShapeData = {
@@ -564,7 +719,8 @@ const nodes = computed(() => {
       connectable: props.editable,
       editing: shape.editing === true,
       unsaved: isUnsaved(shape, saved.value, edits.value, parents.value) || hasPendingAssignments(assignmentEdits.value, shape.id),
-      remoteColour: outlines.value[shape.id],
+      remoteColour: dragged ? dragColour(dragged.participantId) : outlines.value[shape.id],
+      remoteDrag: dragged !== undefined,
       missingMandatory: props.interactive ? shape.missingMandatory : [],
       error: props.interactive ? shape.error : undefined,
       conflict: props.interactive && isConflict(shape),
@@ -585,13 +741,17 @@ const nodes = computed(() => {
         shape.newEntity?.description ?? (shape.entityId !== undefined ? (edits.value[shape.entityId]?.description ?? descriptions.value[shape.entityId]) : undefined),
       rename: (name) => rename(shape.id, name),
       resized: (params) => resized(shape.id, params),
+      resizeStart: () => beginGesture(shape.id),
+      resizing: (params) => resizing(shape.id, params),
     }
     return [
       {
         id: shape.id,
         type: 'entity',
-        position: { x: ptToPx(shape.x - (container?.x ?? 0)), y: ptToPx(shape.y - (container?.y ?? 0)) },
+        // an own drag keeps the place Vue Flow reported, whatever else makes the nodes new (US-163, D4)
+        position: live && ownDrag.value?.id === shape.id ? { x: live.x - ptToPx(container?.x ?? 0), y: live.y - ptToPx(container?.y ?? 0) } : { x: ptToPx(shownAt.x - (container?.x ?? 0)), y: ptToPx(shownAt.y - (container?.y ?? 0)) },
         ...(container ? { parentNode: container.id } : {}),
+        ...(dragged && !reducedMotion.value ? { class: 'oea-remote-drag' } : {}),
         style: { width: `${ptToPx(box.width)}px`, height: `${ptToPx(box.height)}px` },
         draggable: props.editable,
         selected: shape.id === selectedId.value,
@@ -629,7 +789,7 @@ const lineDraws = computed<EdgeDraw[]>(() =>
     if (hiddenIds.value.has(line.parentShapeId) || hiddenIds.value.has(line.childShapeId)) {
       return []
     }
-    const path = hierarchyPath(line, drawnShapes(shapes.value))
+    const path = hierarchyPath(line, drawnShapes(shownShapes.value))
     const parent = shapes.value.find((shape) => shape.id === line.parentShapeId)
     const child = shapes.value.find((shape) => shape.id === line.childShapeId)
     return path
@@ -652,7 +812,7 @@ const lineDraws = computed<EdgeDraw[]>(() =>
 const edgeDraws = computed<EdgeDraw[]>(() => [
   ...lineDraws.value,
   ...visibleEdges.value.flatMap((edge) => {
-    const line = edgeLine(edge, drawnShapes(shapes.value))
+    const line = edgeLine(edge, drawnShapes(shownShapes.value))
     return line
       ? [
           {
@@ -1061,9 +1221,11 @@ function startRepositoryDelete() {
  * and unsaved connections that end at them and the unsaved changes of those entities. The other
  * unsaved changes stay; the stored shapes stay hidden in the repository and show again after a restore.
  */
-function repositoryDeleted(ids: number[]) {
+function repositoryDeleted(ids: number[], author?: AppliedOperation['author']) {
   const gone = new Set(ids)
   const removed = new Set(shapes.value.filter((shape) => shape.entityId !== undefined && gone.has(shape.entityId)).map((shape) => shape.id))
+  // another person deleted what the own drag holds: the drag ends without an operation and the canvas says who (D4)
+  if (author) removedRemotely(removed, author)
   const keepShape = (shape: CanvasShape) => !removed.has(shape.id)
   // what was nested in a deleted shape stays on the canvas, without a container
   const free = (shape: CanvasShape): CanvasShape => (shape.parentShapeId && removed.has(shape.parentShapeId) ? { ...shape, parentShapeId: undefined } : shape)
@@ -1084,8 +1246,8 @@ function repositoryDeleted(ids: number[]) {
   if (selectedEdgeId.value && !edges.value.some((edge) => edge.id === selectedEdgeId.value) && !lines.value.some((line) => line.id === selectedEdgeId.value)) {
     selectedEdgeId.value = undefined
   }
-  deleting.value = undefined
-  notice.value = undefined
+  if (deleting.value !== undefined && gone.has(deleting.value)) deleting.value = undefined
+  if (!author) notice.value = undefined
 }
 
 function removeSelected() {
@@ -1319,14 +1481,28 @@ function viewpointChanged(next: DiagramView) {
 }
 
 function dragStop(event: NodeDragEvent) {
+  const gesture = ownDrag.value
+  if (gesture?.cancelled) {
+    // the drag was cancelled: the shape returns to its confirmed place and nothing is sent
+    ownDrag.value = undefined
+    setNodes(nodes.value)
+    return
+  }
   const shape = shapes.value.find((entry) => entry.id === event.node.id)
   if (!shape) {
+    ownDrag.value = undefined
+    if (gesture) props.presence?.dragEnded()
     return
   }
   // the canvas names the position of a nested shape relative to its container; the computed one is absolute
   const x = limitPosition(pxToPt(event.node.computedPosition.x))
   const y = limitPosition(pxToPt(event.node.computedPosition.y))
+  if (gesture?.sent) {
+    const box = drawnShapes(shapes.value).find((entry) => entry.id === shape.id)
+    if (box) props.presence?.dragMoved([{ id: shape.id, x, y, width: box.width, height: box.height }], true)
+  }
   settle(x !== shape.x || y !== shape.y ? moveTree(shapes.value, shape.id, round(x - shape.x), round(y - shape.y)) : shapes.value, shape.id)
+  if (gesture) finishGesture()
 }
 
 function round(value: number): number {
@@ -1727,7 +1903,10 @@ const lostWrite = ref(false)
 watch(
   () => props.presence?.state.canEdit,
   (can, was) => {
-    if (can === false && was === true) lostWrite.value = true
+    if (can === false && was === true) {
+      lostWrite.value = true
+      cancelGesture()
+    }
     if (can === true) lostWrite.value = false
   },
 )
@@ -1737,7 +1916,6 @@ const sentLog: DiagramViewWrite[] = []
 defineExpose({ sentRequests: () => sentLog })
 let again = false
 let typing: ReturnType<typeof setTimeout> | undefined
-let reloadWanted = false
 
 const submitFn = computed(() => (props.editable ? props.presence?.submit : undefined))
 const connected = computed(() => props.presence?.state.status === 'live')
@@ -1839,18 +2017,32 @@ async function withUploads(ops: WireOperation[]): Promise<WireOperation[]> {
 
 async function flush() {
   const submit = submitFn.value
-  if (!submit) return
+  if (!submit) {
+    finishDrop()
+    return
+  }
   if (inflight.value) {
     again = true
     return
   }
   await nextTick()
+  // a second flush may have started while this one waited: it takes the changes of both
+  if (inflight.value) {
+    again = true
+    return
+  }
   const next = candidate()
+  // a drop that has been made by now is part of this candidate: its end follows the operations of this flush
+  const covers = dropPending
   const key = JSON.stringify(next)
-  if (key === attempted) return
+  if (key === attempted) {
+    if (covers) finishDrop()
+    return
+  }
   let ops = operationsBetween(confirmedRequest(), next)
   if (ops.length === 0) {
     attempted = key
+    if (covers) finishDrop()
     return
   }
   inflight.value = true
@@ -1863,7 +2055,10 @@ async function flush() {
     ops = await withUploads(ops)
     let first = true
     for (const batch of inBatches(ops)) {
-      const result = await submit(batch)
+      const answer = submit(batch)
+      // the operations of a drop are on their way: the others show the drop until the `applied` of it, so the end follows now (D1)
+      if (covers) finishDrop()
+      const result = await answer
       if (!result.ok) {
         if (!first) emit('reload')
         refused(result, batch, next)
@@ -1884,9 +2079,8 @@ async function flush() {
     if (again) {
       again = false
       schedule()
-    } else if (reloadWanted && pendingInputs.value.length === 0 && Object.keys(edits.value).length === 0) {
-      reloadWanted = false
-      emit('reload')
+    } else if (covers) {
+      finishDrop()
     }
   }
 }
@@ -1941,8 +2135,9 @@ function accepted(next: DiagramViewWrite, key: string, sent: { shapes: CanvasSha
   }
   parents.value = { ...keptParents, ...lateParents }
   if ((assignmentEdits.value === sent.assignments && assignmentsEdited(sent.assignments)) || (nEdits.value === sent.n && nConnectionsEdited(sent.n))) {
-    // an assignment or n-connection has new connection IDs: the view is read again
-    reloadWanted = true
+    // an assignment or n-connection has new connection IDs: they come with a background read of the view (D5)
+    ownRefresh = { assignments: sent.assignments, n: sent.n }
+    requestRead()
   }
   if (Object.keys(created).length > 0 || cleared) reloadToken.value += 1
 }
@@ -1989,6 +2184,8 @@ function refused(result: Extract<SubmitResult, { ok: false }>, batch: WireOperat
   for (const shape of shapes.value) if (shape.error) names.add(shape.name)
   failure.value = reason
   markRejected(result, batch)
+  // the changes revert: a flush that waited meanwhile has nothing left to send
+  again = false
   window.setTimeout(() => {
     if (!inflight.value) revertLocal()
   }, 0)
@@ -2062,15 +2259,29 @@ function outline(shapeId: string, author: AppliedOperation['author']) {
   }, 1500)
 }
 
-/** A change of another participant (or the echo of an undo): merged into the confirmed state, and into the shown state where nothing differs. */
-function appliedOperation(operation: AppliedOperation) {
-  liveVersion.value = operation.diagramVersion
+/** The element is gone because another person removed it: an own drag of it ends without an operation, and the canvas says who (D4). */
+function removedRemotely(shapeIds: Set<string>, author: AppliedOperation['author']) {
+  const gesture = ownDrag.value
+  if (!gesture || !shapeIds.has(gesture.id)) return
+  cancelGesture()
+  notice.value = t('diagrams.collab.removedElement', { person: author.displayName })
+}
+
+/**
+ * A change of another participant (or the echo of an undo): merged into the confirmed state, and into the shown state where nothing
+ * differs. `scope` limits a replay of buffered changes to the elements a background read brought (D5).
+ */
+function appliedOperation(operation: AppliedOperation, scope?: ReadScope) {
+  if (!scope) liveVersion.value = operation.diagramVersion
   const own = operation.author.participantId !== null && operation.author.participantId === props.presence?.state.participants[0]?.participantId
   const op = operation.op as Record<string, unknown>
   if (own && op.undoOf === undefined) return
+  if (!scope && reading.active()) buffered.push(operation)
   const target = String(op.target)
+  const inScope = (kind: 'shape' | 'edge' | 'line' | 'entity', id: string | number) => !scope || scope[kind].has(String(id))
   switch (op.kind) {
     case 'shape.set': {
+      if (!inScope('shape', target)) return
       const apply = (list: CanvasShape[], keep: boolean) =>
         list.map((shape) => {
           if (shape.id !== target) return shape
@@ -2084,12 +2295,15 @@ function appliedOperation(operation: AppliedOperation) {
           }
           return next as unknown as CanvasShape
         })
-      shapes.value = apply(shapes.value, true)
+      // during an own drag of the shape (or its container) only the confirmed state changes: the shape stays under the pointer (D4)
+      if (!ownDrag.value?.ids.has(target)) shapes.value = apply(shapes.value, true)
       saved.value = apply(saved.value, false)
       outline(target, operation.author)
       return
     }
     case 'shape.remove':
+      if (!inScope('shape', target)) return
+      removedRemotely(new Set([target]), operation.author)
       shapes.value = shapes.value.filter((shape) => shape.id !== target)
       saved.value = saved.value.filter((shape) => shape.id !== target)
       edges.value = edges.value.filter((edge) => edge.sourceShapeId !== target && edge.targetShapeId !== target)
@@ -2097,10 +2311,12 @@ function appliedOperation(operation: AppliedOperation) {
       if (selectedId.value === target) selectedId.value = undefined
       return
     case 'edge.remove':
+      if (!inScope('edge', target)) return
       edges.value = edges.value.filter((edge) => edge.id !== target)
       savedEdges.value = savedEdges.value.filter((edge) => edge.id !== target)
       return
     case 'edge.set': {
+      if (!inScope('edge', target)) return
       const points = (op.points as { x: number; y: number }[] | undefined) ?? []
       const apply = (list: CanvasEdge[]) => list.map((edge) => (edge.id === target ? { ...edge, points } : edge))
       edges.value = apply(edges.value)
@@ -2108,9 +2324,38 @@ function appliedOperation(operation: AppliedOperation) {
       return
     }
     case 'line.remove':
+      if (!inScope('line', target)) return
       lines.value = lines.value.filter((line) => line.id !== target)
       savedLines.value = savedLines.value.filter((line) => line.id !== target)
       return
+    case 'line.add': {
+      if (!inScope('line', target) || typeof op.parentShapeId !== 'string' || typeof op.childShapeId !== 'string') return
+      const line: CanvasLine = { id: target, parentShapeId: op.parentShapeId, childShapeId: op.childShapeId }
+      if (!lines.value.some((entry) => entry.id === target)) lines.value = [...lines.value, line]
+      if (!savedLines.value.some((entry) => entry.id === target)) savedLines.value = [...savedLines.value, line]
+      return
+    }
+    case 'entity.parent': {
+      const entityId = Number(target)
+      if (typeof op.parentNewEntityKey === 'string') {
+        // the new parent is an entity created in the same message: its display data comes with a read
+        requestRead()
+        return
+      }
+      if (!inScope('entity', entityId)) return
+      const parent = typeof op.parentEntityId === 'number' ? op.parentEntityId : null
+      const apply = (list: CanvasShape[], keep: boolean) =>
+        list.map((shape) => (shape.entityId === entityId && !(keep && parents.value[entityId]) ? { ...shape, parentEntityId: parent } : shape))
+      shapes.value = apply(shapes.value, true)
+      saved.value = apply(saved.value, false)
+      return
+    }
+    case 'entity.delete': {
+      if (!Array.isArray(op.deleted)) return
+      const ids = (op.deleted as unknown[]).filter((id): id is number => typeof id === 'number' && inScope('entity', id))
+      if (ids.length > 0) repositoryDeleted(ids, operation.author)
+      return
+    }
     case 'entity.set':
       if (op.attribute === 'name' && typeof op.value === 'string') {
         const entityId = Number(target)
@@ -2123,24 +2368,188 @@ function appliedOperation(operation: AppliedOperation) {
       }
       reloadToken.value += 1
       return
+    case 'shape.add':
+      // a shape the canvas shows already (a read brought it) needs no read
+      if (scope || shapes.value.some((shape) => shape.id === target) || saved.value.some((shape) => shape.id === target)) return
+      requestRead()
+      return
+    case 'edge.add':
+      if (scope || edges.value.some((edge) => edge.id === target) || savedEdges.value.some((edge) => edge.id === target)) return
+      requestRead()
+      return
     default:
-      // an entity or connection that appears or goes, a shape or edge that is added: the view is read again as soon as no own input is open
-      requestReload()
+      // an entity or connection that appears, or a kind this canvas does not merge: the display data comes with a background read
+      if (!scope) requestRead()
   }
 }
 
-/** The view is read again; while own changes are on the way or inputs are open, after them (no input of the person is lost). */
-function requestReload() {
-  if (inflight.value || pendingInputs.value.length > 0 || Object.keys(edits.value).length > 0) {
-    reloadWanted = true
+// ---- the background read (design D5 of us-163-live-shape-movement) ----
+// An element that appears needs display data the operation does not carry. The first such `applied` schedules one read of the view 250 ms
+// later; those that come before it joins it, one after its start schedules the next. The canvas keeps what it shows and takes the new
+// elements and the display data; the `applied` messages from the scheduling to the merge are replayed on the new elements. The session
+// keeps its position: nothing is skipped and no `resync` follows.
+
+/** The IDs of what a read brought, as the scope of the replay of buffered changes. */
+interface ReadScope {
+  shape: Set<string>
+  edge: Set<string>
+  line: Set<string>
+  entity: Set<string>
+}
+
+const READ_DELAY_MS = 250
+const buffered: AppliedOperation[] = []
+let readTimer: ReturnType<typeof setTimeout> | undefined
+let readRunning = false
+let readQueued = false
+/** the assignments and n-connections the last own message sent: their new connection IDs come with the next read */
+let ownRefresh: { assignments: AssignmentEdits; n: NConnectionEdits } | undefined
+const reading = { active: () => readTimer !== undefined || readRunning || readQueued }
+
+function requestRead() {
+  if (readTimer !== undefined) return
+  readTimer = setTimeout(startRead, READ_DELAY_MS)
+}
+
+function startRead() {
+  readTimer = undefined
+  if (readRunning) {
+    readQueued = true
     return
   }
-  reloadWanted = false
-  emit('reload')
+  void backgroundRead()
+}
+
+async function backgroundRead() {
+  readRunning = true
+  try {
+    const read = await fetchDiagramView(props.view.diagram.id, props.fetchFn)
+    if (!read) throw new Error('no view')
+    mergeRead(read)
+  } catch {
+    // the canvas cannot be brought up to date this way: the page reads the view again
+    buffered.length = 0
+    emit('reload')
+  } finally {
+    readRunning = false
+    if (readQueued) {
+      readQueued = false
+      startRead()
+    } else if (readTimer === undefined) {
+      buffered.length = 0
+    }
+  }
+}
+
+/** Shapes parents first: a shape the read brought may be the container of one the canvas shows. */
+function parentsFirst(list: CanvasShape[]): CanvasShape[] {
+  const byId = new Map(list.map((shape) => [shape.id, shape]))
+  const done = new Set<string>()
+  const out: CanvasShape[] = []
+  const place = (shape: CanvasShape, depth = 0) => {
+    if (done.has(shape.id)) return
+    done.add(shape.id)
+    const parent = shape.parentShapeId ? byId.get(shape.parentShapeId) : undefined
+    if (parent && depth < CANVAS_LIMITS.nesting + 1) place(parent, depth + 1)
+    out.push(shape)
+  }
+  list.forEach((shape) => place(shape))
+  return out
+}
+
+const SHAPE_DISPLAY = ['name', 'metatypeId', 'childCount', 'missingMandatory', 'conflict', 'imported', 'collection'] as const
+const EDGE_DISPLAY = ['name', 'metatypeId', 'missingMandatory', 'conflict', 'imported'] as const
+
+/**
+ * Takes the new shapes, edges and lines from the read and the display data of the shown ones where no own unconfirmed change
+ * stands. Geometry, parent and points stay as they are: their `applied` has reached the canvas.
+ */
+function mergeRead(read: DiagramView) {
+  const sameValue = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+  const readShapes = isBpmnView(read) ? layoutLanes(read.shapes.map(fromView), read.viewpoint.effectiveMappings) : read.shapes.map(fromView)
+  const readEdges = read.edges.map(fromViewEdge)
+  const readLines = read.hierarchyLines.map(fromViewLine)
+  const shapeKnown = new Set([...shapes.value, ...saved.value].map((shape) => shape.id))
+  const edgeKnown = new Set([...edges.value, ...savedEdges.value].map((edge) => edge.id))
+  const lineKnown = new Set([...lines.value, ...savedLines.value].map((line) => line.id))
+  const freshShapes = readShapes.filter((shape) => !shapeKnown.has(shape.id))
+  const reachable = new Set([...shapeKnown, ...freshShapes.map((shape) => shape.id)])
+  const freshEdges = readEdges.filter((edge) => !edgeKnown.has(edge.id) && reachable.has(edge.sourceShapeId) && reachable.has(edge.targetShapeId))
+  const freshLines = readLines.filter((line) => !lineKnown.has(line.id) && reachable.has(line.parentShapeId) && reachable.has(line.childShapeId))
+
+  // the display data of what the canvas shows; an own unconfirmed change of the same field stays
+  const byShape = new Map(readShapes.map((shape) => [shape.id, shape]))
+  const refreshShapes = (list: CanvasShape[], confirmed?: CanvasShape[]) =>
+    list.map((shape) => {
+      const fresh = byShape.get(shape.id)
+      if (!fresh || shape.entityId === undefined || edits.value[shape.entityId] !== undefined) return shape
+      const base = confirmed?.find((entry) => entry.id === shape.id)
+      const next = { ...shape } as Record<string, unknown>
+      for (const field of SHAPE_DISPLAY) {
+        if (confirmed && base && !sameValue(base[field], shape[field])) continue
+        if (fresh[field] === undefined) delete next[field]
+        else next[field] = fresh[field]
+      }
+      return next as unknown as CanvasShape
+    })
+  const byEdge = new Map(readEdges.map((edge) => [edge.id, edge]))
+  const nOwn = (edge: CanvasEdge) => nEdits.value.added.some((entry) => entry.edgeConnectionId === edge.connectionId) || nEdits.value.removed.some((entry) => entry.edgeConnectionId === edge.connectionId)
+  const refreshEdges = (list: CanvasEdge[], confirmed?: CanvasEdge[]) =>
+    list.map((edge) => {
+      const fresh = byEdge.get(edge.id)
+      if (!fresh || edge.connectionId === undefined || edits.value[edge.connectionId] !== undefined) return edge
+      const base = confirmed?.find((entry) => entry.id === edge.id)
+      const next = { ...edge } as Record<string, unknown>
+      for (const field of EDGE_DISPLAY) {
+        if (confirmed && base && !sameValue(base[field], edge[field])) continue
+        if (fresh[field] === undefined) delete next[field]
+        else next[field] = fresh[field]
+      }
+      if (!nOwn(edge) || (ownRefresh && nEdits.value === ownRefresh.n)) {
+        if (fresh.nConnections === undefined) delete next.nConnections
+        else next.nConnections = fresh.nConnections
+      }
+      return next as unknown as CanvasEdge
+    })
+
+  const arrange = (list: CanvasShape[]) => parentsFirst(isBpmnView(read) ? layoutLanes(list, read.viewpoint.effectiveMappings) : list)
+  const confirmedShapes = saved.value
+  const confirmedEdges = savedEdges.value
+  shapes.value = arrange([...refreshShapes(shapes.value, confirmedShapes), ...freshShapes])
+  saved.value = arrange([...refreshShapes(saved.value), ...freshShapes])
+  edges.value = [...refreshEdges(edges.value, confirmedEdges), ...freshEdges]
+  savedEdges.value = [...refreshEdges(savedEdges.value), ...freshEdges]
+  lines.value = [...lines.value, ...freshLines]
+  savedLines.value = [...savedLines.value, ...freshLines]
+
+  // the assignments of the shapes: the saved ones come from the read, where no own change of the shape is open
+  const resetAssignments = ownRefresh !== undefined && assignmentEdits.value === ownRefresh.assignments
+  if (resetAssignments) assignmentEdits.value = NO_ASSIGNMENT_EDITS
+  const assignments = new Map(savedByShape.value)
+  for (const [id, list] of assignmentsOf(read)) {
+    if (resetAssignments || !hasPendingAssignments(assignmentEdits.value, id)) assignments.set(id, list)
+  }
+  savedByShape.value = assignments
+  if (ownRefresh !== undefined && nEdits.value === ownRefresh.n) nEdits.value = NO_N_EDITS
+  ownRefresh = undefined
+  if (read.diagram.version > liveVersion.value) liveVersion.value = read.diagram.version
+
+  // what happened after the read (a later change or removal of a new element) is applied to the new elements
+  const scope: ReadScope = {
+    shape: new Set(freshShapes.map((shape) => shape.id)),
+    edge: new Set(freshEdges.map((edge) => edge.id)),
+    line: new Set(freshLines.map((line) => line.id)),
+    entity: new Set([...freshShapes.flatMap((shape) => (shape.entityId === undefined ? [] : [String(shape.entityId)])), ...freshEdges.flatMap((edge) => (edge.connectionId === undefined ? [] : [String(edge.connectionId)]))]),
+  }
+  const after = buffered.filter((operation) => operation.serverSeq > read.operationSeq)
+  buffered.splice(0, buffered.length, ...(readTimer !== undefined || readQueued ? after : []))
+  const replay = ['shape.set', 'shape.remove', 'edge.set', 'edge.remove', 'line.remove', 'entity.parent', 'entity.delete', 'entity.set']
+  for (const operation of after) {
+    if (replay.includes(String(operation.op.kind))) appliedOperation(operation, scope)
+  }
 }
 
 function resynced() {
-  reloadWanted = false
   emit('reload')
 }
 
@@ -2171,13 +2580,32 @@ function zoom(action: () => Promise<unknown>) {
 onMounted(() => document.addEventListener('click', closeMenu))
 onMounted(() => document.addEventListener('keydown', undoKey))
 onMounted(() => {
+  document.addEventListener('keydown', gestureKey)
+  window.addEventListener('blur', cancelGesture)
+  // reduced motion: remote geometry is shown without a transition (AC8)
+  const query = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : undefined
+  reducedMotion.value = query?.matches === true
+  query?.addEventListener?.('change', motionChanged)
+  motionQuery = query
+})
+onMounted(() => {
   if (props.presence?.handlers) {
     props.presence.handlers.applied = appliedOperation
     props.presence.handlers.resync = resynced
   }
 })
+let motionQuery: MediaQueryList | undefined
+function motionChanged(event: MediaQueryListEvent) {
+  reducedMotion.value = event.matches
+}
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', undoKey)
+  document.removeEventListener('keydown', gestureKey)
+  window.removeEventListener('blur', cancelGesture)
+  motionQuery?.removeEventListener?.('change', motionChanged)
+  clearTimeout(readTimer)
+  dragTimers.forEach((entry) => clearTimeout(entry.timer))
+  dragTimers.clear()
   if (typing) clearTimeout(typing)
   if (props.presence?.handlers) {
     props.presence.handlers.applied = undefined
@@ -2336,6 +2764,8 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu))
             :min-zoom="0.1"
             :max-zoom="4"
             :fit-view-on-init="view.shapes.length > 0"
+            @node-drag-start="dragStart"
+            @node-drag="dragging"
             @node-drag-stop="dragStop"
             @node-click="select"
             @node-context-menu="contextMenu"
@@ -2443,7 +2873,7 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu))
       </button>
     </div>
 
-    <DeleteFromRepositoryDialog v-if="canDelete" v-model:open="deleteOpen" :entity-id="deleting" :fetch-fn="fetchFn" @deleted="repositoryDeleted" />
+    <DeleteFromRepositoryDialog v-if="canDelete" v-model:open="deleteOpen" :entity-id="deleting" :fetch-fn="fetchFn" :submit="connected ? submitFn : undefined" @deleted="(ids: number[]) => repositoryDeleted(ids)" />
     <AssignmentDialog
       v-if="editable"
       v-model:open="assignOpen"
@@ -2481,3 +2911,13 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu))
     <RemoveContainerDialog v-if="editable" v-model:open="removeOpen" :name="removeAsk?.name ?? ''" :count="removeAsk?.count ?? 0" @confirm="removeConfirmed" />
   </div>
 </template>
+
+<style>
+/* a shape under a remote drag moves between the received positions in 60 ms (US-163, D3); the class is left out with reduced motion */
+.vue-flow__node.oea-remote-drag {
+  transition:
+    transform 60ms linear,
+    width 60ms linear,
+    height 60ms linear;
+}
+</style>

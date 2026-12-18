@@ -3,12 +3,15 @@ import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { deleteEntityFromRepository, fetchDeletionPreview, type EntityDeletionPreview } from '../../entity/api/entityDeletion'
 import { rateLimitMessage } from '../../../shared/api/problem'
+import type { SubmitResult, WireOperation } from '../collab/session'
 
 // "Delete from repository" (SCR-021, REQ-146, US-074; design D6 of s17-entity-delete): the
 // confirmation shows what the deletion takes along - children, connections and the active solutions
 // whose deltas become conflicts - and deletes at once with the version of the preview. A change of
 // the entity since then (412) offers to read the preview again.
-const props = defineProps<{ entityId: number | undefined; fetchFn?: typeof fetch }>()
+// In a live collaboration session the deletion is an operation of the session (`entity.delete`, design D5 of us-163-live-shape-movement), so
+// that the others see it at once; `submit` is the session's. A version conflict (`entity-version-conflict`) is the 412 of the REST call.
+const props = defineProps<{ entityId: number | undefined; fetchFn?: typeof fetch; submit?: (ops: WireOperation[]) => Promise<SubmitResult> }>()
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ deleted: [ids: number[]] }>()
 const { t } = useI18n()
@@ -52,6 +55,39 @@ async function load() {
   }
 }
 
+/** The deletion as an operation of the session: `ack` lists what was deleted, `reject` says why not. */
+async function confirmThroughSession(submit: (ops: WireOperation[]) => Promise<SubmitResult>, id: number, version: number, name: string) {
+  const result = await submit([{ kind: 'entity.delete', target: String(id), expectedVersion: version }])
+  if (result.ok) {
+    const deleted = (result.old[0] as { deleted?: unknown } | undefined)?.deleted
+    open.value = false
+    emit('deleted', Array.isArray(deleted) ? deleted.filter((entry): entry is number => typeof entry === 'number') : [id])
+    return
+  }
+  switch (result.code) {
+    case 'entity-version-conflict':
+      failure.value = { text: t('diagrams.repositoryDelete.changed', { name }), again: true }
+      break
+    case 'entity-blocked':
+      failure.value = { text: t('diagrams.repositoryDelete.blocked', { names: result.message }), again: false }
+      break
+    case 'forbidden':
+      failure.value = { text: t('diagrams.repositoryDelete.forbidden'), again: false }
+      break
+    case 'deleted':
+      failure.value = { text: t('diagrams.repositoryDelete.gone'), again: false }
+      break
+    case 'connection-lost':
+      failure.value = { text: t('common.backendUnreachable'), again: false }
+      break
+    case 'rate-limited':
+      failure.value = { text: t('diagrams.repositoryDelete.failed'), again: false }
+      break
+    default:
+      failure.value = { text: /^[A-Z_]+$/.test(result.code) ? t('diagrams.repositoryDelete.notDeletable') : t('diagrams.repositoryDelete.failed'), again: false }
+  }
+}
+
 watch(
   () => [open.value, props.entityId] as const,
   ([isOpen]) => {
@@ -69,6 +105,10 @@ async function confirm() {
   submitting.value = true
   failure.value = undefined
   try {
+    if (props.submit) {
+      await confirmThroughSession(props.submit, preview.value.entity.id, preview.value.entity.version, preview.value.entity.name)
+      return
+    }
     const outcome = await deleteEntityFromRepository(preview.value.entity.id, preview.value.entity.version, props.fetchFn)
     if (outcome.ok) {
       open.value = false

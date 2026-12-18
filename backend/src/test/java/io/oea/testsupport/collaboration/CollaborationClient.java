@@ -226,7 +226,8 @@ public final class CollaborationClient implements AutoCloseable {
 		return this.protocol;
 	}
 
-	public void send(String text) {
+	/** One send at a time: the socket refuses a second one while the first is pending, and tests send from several threads. */
+	public synchronized void send(String text) {
 		try {
 			this.socket.sendText(text, true).get(10, TimeUnit.SECONDS);
 		}
