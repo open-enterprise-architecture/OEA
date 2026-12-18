@@ -335,3 +335,10 @@ Frontend deviations and interpretations (tasks 3.2 to 3.8):
 - The undo records no entry for the commit of a new shape's name or the completion of its unfinished input (`sameBesidesNaming`), and the state kept before a gesture is a deep copy, because shapes are changed in place; both were found by the undo specs.
 - `replayOthers` ran only while the merge flag was set, which the end of the own replay cleared; records of closed tabs were therefore never replayed. It now runs after the own replay while the session is live.
 - `returnTo` of the login refuses a path that starts with `//` or `/\` (open redirect).
+
+Fixes after the first CI run of the pull request:
+
+- Opening the canvas blocked editing until the offline key and the device store had answered, also when nothing was kept: the palette was missing for a moment, and story play functions that query it right after the first render failed. The canvas is now blocked only while a kept record is read back (`OfflineKeeper.hasRecords`, read without the key).
+- Every story gets its own IndexedDB database (`StoreOptions.database`, set in `.storybook/preview.ts`), so a record kept by one story is not read by another in the shared browser of the story tests.
+- `offlineHarness.ts` moved to `frontend/src/test/`: as a file under `src/features` it was part of the image build, which excludes the test helpers it imports.
+

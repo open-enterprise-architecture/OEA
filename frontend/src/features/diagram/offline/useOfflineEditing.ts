@@ -315,23 +315,33 @@ export function useOfflineEditing(ctx: OfflineContext) {
   async function open(): Promise<void> {
     const id = person()
     if (id === undefined) return
-    restoring.value = true
     try {
       const keeper = (ctx.createKeeper ?? createOfflineKeeper)({ personId: id, diagramId: ctx.diagramId, fetchFn: ctx.fetchFn })
       keeperRef.value = keeper
-      await keeper.start()
-      const loaded = await keeper.load()
-      if (loaded.discarded > 0) ctx.tell('diagrams.offline.tampered', { count: loaded.discarded })
-      others = loaded.others
-      const own = loaded.own ? parse(loaded.own.content) : undefined
-      if (loaded.own && !own) await keeper.clear()
-      if (own) restore(own)
+      const started = keeper.start()
+      // the canvas is blocked only while a kept record is read back; without one, editing starts at once
+      if (await keeper.hasRecords()) {
+        restoring.value = true
+        await started
+        await loadRecords(keeper)
+      } else {
+        await started
+      }
     } catch {
       // the device cannot be read: the canvas goes on without kept changes
     } finally {
       restoring.value = false
     }
     void whenLive()
+  }
+
+  async function loadRecords(keeper: OfflineKeeper) {
+    const loaded = await keeper.load()
+    if (loaded.discarded > 0) ctx.tell('diagrams.offline.tampered', { count: loaded.discarded })
+    others = loaded.others
+    const own = loaded.own ? parse(loaded.own.content) : undefined
+    if (loaded.own && !own) await keeper.clear()
+    if (own) restore(own)
   }
 
   function restore(own: OfflineContent) {

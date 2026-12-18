@@ -6,7 +6,7 @@ import { editingSession } from '../../../test/collaboration'
 import { open } from '../offline/offlineCrypto'
 import { parse } from '../offline/offlineContent'
 import { fetchOfflineKey } from '../offline/offlineCrypto'
-import { harness, KEY_ID, loseConnection, mountOffline, move, reconnect, reset, serverFor, settle, SHAPE, unmountAll, type Server } from './offlineHarness'
+import { harness, KEY_ID, loseConnection, mountOffline, move, reconnect, reset, serverFor, settle, SHAPE, unmountAll, type Server } from '../../../test/offlineHarness'
 import type { OfflineStore } from '../offline/offlineStore'
 
 // spec diagram/collaboration-editing "Editing without connection" (US-164 AC1, AC5 to AC9, design D1 of us-164-offline-diagram-editing)

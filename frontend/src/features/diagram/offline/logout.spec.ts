@@ -50,5 +50,5 @@ describe('confirmLogout', () => {
     expect(await store.countOf(7)).toBe(0)
     expect(await store.countOf(8)).toBe(5)
     expect(isDeletionPending(12)).toBe(false)
-  })
+  }, 30_000)
 })

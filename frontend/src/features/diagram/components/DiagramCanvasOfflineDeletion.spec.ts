@@ -5,7 +5,7 @@ import { isDeletionPending } from '../../../shared/state/pendingDeletion'
 import { edge, ME_DIAGRAM_ARCHITECT, METATYPE_COMPONENT, shape } from '../../../test/diagrams'
 import type { ReplayResult, WireOperation } from '../collab/session'
 import AddExistingDialog from './AddExistingDialog.vue'
-import { harness, loseConnection, mountOffline, reconnect, reset, settle, SHAPE, unmountAll, type Mounted, type Server } from './offlineHarness'
+import { harness, loseConnection, mountOffline, reconnect, reset, settle, SHAPE, unmountAll, type Mounted, type Server } from '../../../test/offlineHarness'
 
 // spec diagram/collaboration-editing "Delete from repository offline" (US-164 AC11, design D10 of us-164-offline-diagram-editing)
 

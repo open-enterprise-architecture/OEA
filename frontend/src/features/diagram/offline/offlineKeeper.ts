@@ -138,7 +138,16 @@ export function createOfflineKeeper(options: KeeperOptions) {
     return result
   }
 
-  return { start, write, flushed, clear, discard, load, hasKey: () => current !== undefined }
+  /** Whether the device holds a record of the person for the diagram, of any tab; read without the key. */
+  async function hasRecords(): Promise<boolean> {
+    try {
+      return (await store().recordsOf(options.personId, options.diagramId)).length > 0
+    } catch {
+      return false
+    }
+  }
+
+  return { start, write, flushed, clear, discard, load, hasRecords, hasKey: () => current !== undefined }
 }
 
 export type OfflineKeeper = ReturnType<typeof createOfflineKeeper>

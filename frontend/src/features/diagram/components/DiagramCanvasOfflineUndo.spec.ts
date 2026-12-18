@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { isDeletionPending } from '../../../shared/state/pendingDeletion'
 import { edge, ME_DIAGRAM_ARCHITECT, METATYPE_PROCESS, shape } from '../../../test/diagrams'
 import type { WireOperation } from '../collab/session'
-import { harness, loseConnection, mountOffline, placeOf, reconnect, reset, selectShape, settle, SHAPE, unmountAll, type Mounted, type Server } from './offlineHarness'
+import { harness, loseConnection, mountOffline, placeOf, reconnect, reset, selectShape, settle, SHAPE, unmountAll, type Mounted, type Server } from '../../../test/offlineHarness'
 
 // spec diagram/collaboration-editing "Undo offline" (US-164 AC10, design D9 of us-164-offline-diagram-editing)
 

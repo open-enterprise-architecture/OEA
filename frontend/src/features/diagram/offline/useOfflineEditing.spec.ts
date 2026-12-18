@@ -35,8 +35,9 @@ function requestOf(shapes: CanvasShape[]): DiagramViewWrite {
   return { shapes: shapes.map((entry) => ({ id: entry.id, entityId: entry.entityId, x: entry.x, y: entry.y, width: entry.width, height: entry.height })), edges: [], hierarchyLines: [] } as unknown as DiagramViewWrite
 }
 
-function keeperStub() {
+function keeperStub(records = true) {
   const writes: { text: string; count: number }[] = []
+  const loads: number[] = []
   const keeper = {
     start: async () => undefined,
     write: async (text: string, count: number) => {
@@ -46,13 +47,17 @@ function keeperStub() {
     flushed: async () => undefined,
     clear: async () => undefined,
     discard: async () => undefined,
-    load: async () => ({ others: [], discarded: 0 }),
+    load: async () => {
+      loads.push(1)
+      return { others: [], discarded: 0 }
+    },
+    hasRecords: async () => records,
     hasKey: () => true,
   } satisfies OfflineKeeper
-  return { keeper, writes }
+  return { keeper, writes, loads }
 }
 
-function setup(options: { confirmed?: DiagramViewWrite; candidate?: DiagramViewWrite; shapes?: CanvasShape[]; answer?: (groups: WireOperation[][]) => ReplayResult } = {}) {
+function setup(options: { confirmed?: DiagramViewWrite; candidate?: DiagramViewWrite; shapes?: CanvasShape[]; answer?: (groups: WireOperation[][]) => ReplayResult; records?: boolean } = {}) {
   let current = options.shapes ? { ...stateWith(0), shapes: options.shapes } : stateWith(0)
   const replays: WireOperation[][][] = []
   const delays: number[] = []
@@ -68,7 +73,7 @@ function setup(options: { confirmed?: DiagramViewWrite; candidate?: DiagramViewW
     },
     viewRead: () => undefined,
   }
-  const { keeper, writes } = keeperStub()
+  const { keeper, writes, loads } = keeperStub(options.records ?? true)
   const ctx: OfflineContext = {
     diagramId: 'd1',
     personId: () => 3,
@@ -103,6 +108,7 @@ function setup(options: { confirmed?: DiagramViewWrite; candidate?: DiagramViewW
   const offline = useOfflineEditing(ctx)
   return {
     offline,
+    loads,
     told,
     undo,
     writes,
@@ -119,6 +125,30 @@ function setup(options: { confirmed?: DiagramViewWrite; candidate?: DiagramViewW
     },
   }
 }
+
+describe('opening the canvas', () => {
+  it('does not block editing when the device holds no record, and reads none', async () => {
+    const t = setup({ records: false })
+    const seen: boolean[] = []
+    const opening = t.offline.open()
+    seen.push(t.offline.restoring.value)
+    await opening
+    seen.push(t.offline.restoring.value)
+    expect(seen).toEqual([false, false])
+    expect(t.loads).toHaveLength(0)
+  })
+
+  it('blocks editing while a kept record is read back, and not after it', async () => {
+    const t = setup({ records: true })
+    const opening = t.offline.open()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(t.offline.restoring.value).toBe(true)
+    await opening
+    expect(t.offline.restoring.value).toBe(false)
+    expect(t.loads).toHaveLength(1)
+  })
+})
 
 describe('offline editing without a connection', () => {
   beforeEach(() => vi.useFakeTimers())

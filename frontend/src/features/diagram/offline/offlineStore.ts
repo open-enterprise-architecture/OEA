@@ -29,6 +29,8 @@ export interface LocksLike {
 
 export interface StoreOptions {
   idb?: IDBFactory
+  /** the name of the IndexedDB database; stories give each story its own */
+  database?: string
   locks?: LocksLike
   storage?: Pick<Storage, 'getItem' | 'setItem'>
 }
@@ -56,7 +58,7 @@ export function createOfflineStore(options: StoreOptions = {}) {
 
   function db(): Promise<IDBDatabase> {
     database ??= new Promise((resolve, reject) => {
-      const request = factory().open(DATABASE, 1)
+      const request = factory().open(options.database ?? DATABASE, 1)
       request.onupgradeneeded = () => {
         request.result.createObjectStore(STORE, { keyPath: ['personId', 'diagramId', 'tabId'] })
       }

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { ReplayResult, WireOperation } from '../collab/session'
 import { METATYPE_PROCESS, shape } from '../../../test/diagrams'
-import { asTab, harness, loseConnection, mountOffline, move, placeOf, reconnect, reset, settle, SHAPE, unmountAll, type Server } from './offlineHarness'
+import { asTab, harness, loseConnection, mountOffline, move, placeOf, reconnect, reset, settle, SHAPE, unmountAll, type Server } from '../../../test/offlineHarness'
 import type { OfflineStore } from '../offline/offlineStore'
 
 // spec diagram/collaboration-editing "Merge on reconnect" and "Changes not applied" (US-164 AC2 to AC5, design D4 and D5 of

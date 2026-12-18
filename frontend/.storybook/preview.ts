@@ -8,6 +8,7 @@ import { i18n, setLanguage } from '../src/i18n'
 import { clearLabels } from '../src/i18n/labels'
 import { resetCapabilities } from '../src/features/documentation/state/rendering/capabilities'
 import { resetSpellScheduler } from '../src/features/documentation/state/spellScheduler'
+import { createOfflineStore, useOfflineStore } from '../src/features/diagram/offline/offlineStore'
 import '../src/style.css'
 
 setup((app) => {
@@ -33,6 +34,9 @@ const preview: Preview = {
       // the capabilities and the spell checking scheduler are read again by every story (us-082-spell-checking-text-fields)
       resetCapabilities()
       resetSpellScheduler()
+      // every story gets its own device store of offline changes, so that a record kept by one story is not read by another (US-164)
+      const tab = crypto.randomUUID()
+      useOfflineStore(createOfflineStore({ database: `oea-offline-story-${tab}`, storage: { getItem: () => tab, setItem: () => undefined } }))
       // the one details modal of the application (SCR-012), opened by "Show details" in every story
       detailsState.stack = []
       detailsState.fetchFn = undefined

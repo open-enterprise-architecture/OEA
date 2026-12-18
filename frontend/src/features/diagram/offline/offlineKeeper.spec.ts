@@ -102,6 +102,20 @@ describe('offline keeper', () => {
     expect(loaded.discarded).toBe(0)
   })
 
+  it('knows without the key whether the device holds a record of the person for the diagram, of any tab', async () => {
+    const store = makeStore('tab-1')
+    expect(await keeperFor(store, keyEndpoint({ status: 503 }).fetchFn).hasRecords()).toBe(false)
+    await keeperFor(makeStore('tab-2'), keyEndpoint().fetchFn).write('kept in another tab', 1)
+    expect(await keeperFor(store, keyEndpoint({ status: 503 }).fetchFn).hasRecords()).toBe(true)
+    expect(await keeperFor(store, keyEndpoint().fetchFn, PERSON + 1).hasRecords()).toBe(false)
+    expect(await keeperFor(store, keyEndpoint().fetchFn, PERSON, 'd2').hasRecords()).toBe(false)
+  })
+
+  it('answers no record when the device cannot be read', async () => {
+    const failing = { ...makeStore('tab-1'), recordsOf: async () => Promise.reject(new Error('blocked')) } as OfflineStore
+    expect(await keeperFor(failing, keyEndpoint().fetchFn).hasRecords()).toBe(false)
+  })
+
   it('keeps the last of several writes', async () => {
     const store = makeStore('tab-1')
     const keeper = keeperFor(store, keyEndpoint().fetchFn)
@@ -211,6 +225,15 @@ describe('offline keeper', () => {
 })
 
 describe('offline store', () => {
+  it('keeps the records of a named database apart from those of the default database', async () => {
+    const storage = { getItem: () => 'tab-1', setItem: () => undefined }
+    const named = createOfflineStore({ idb, locks: locks(held), storage, database: 'oea-offline-story-1' })
+    const key = await importKey(1, 'aaaaaaaaaaaaaaaa')
+    await named.put({ personId: PERSON, diagramId: DIAGRAM, tabId: 'tab-1', keyId: 'aaaaaaaaaaaaaaaa', count: 2, ...(await seal(key, PERSON, DIAGRAM, 'x')), updatedAt: 1 })
+    expect(await named.countOf(PERSON)).toBe(2)
+    expect(await makeStore('tab-1').countOf(PERSON)).toBe(0)
+  })
+
   it('sums the changes of a person and removes only the records of that person', async () => {
     const store = makeStore('tab-1')
     const key = await importKey(1, 'aaaaaaaaaaaaaaaa')
