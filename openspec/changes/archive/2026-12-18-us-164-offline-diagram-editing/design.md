@@ -341,4 +341,3 @@ Fixes after the first CI run of the pull request:
 - Opening the canvas blocked editing until the offline key and the device store had answered, also when nothing was kept: the palette was missing for a moment, and story play functions that query it right after the first render failed. The canvas is now blocked only while a kept record is read back (`OfflineKeeper.hasRecords`, read without the key).
 - Every story gets its own IndexedDB database (`StoreOptions.database`, set in `.storybook/preview.ts`), so a record kept by one story is not read by another in the shared browser of the story tests.
 - `offlineHarness.ts` moved to `frontend/src/test/`: as a file under `src/features` it was part of the image build, which excludes the test helpers it imports.
-
