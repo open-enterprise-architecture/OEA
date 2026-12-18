@@ -53,10 +53,10 @@
             "description": "The versions of the history, newest first; every one but the current one can be the source.",
             "tags": [],
             "required": true,
-            "type": "{ version: number; changedAt: string; changedBy: { id: number; name: string; }; changes: { field: string; label: string; isSystemField: boolean; restricted: boolean; }[]; restoredFromVersion: number | null; reason: string | null; restoredFields: { field: string; label: string; restricted: boolean; }[] | null; }[]",
+            "type": "{ version: number; changedAt: string; changedBy: { id: number; name: string; }; changes: { field: string; label: string; isSystemField: boolean; restricted: boolean; }[]; restoredFromVersion: number | null; reason: string | null; restoredFields: { field: string; label: string; restricted: boolean; }[] | null; sessionGroup: { id: number; versionCount: number; diagramId: string | null; diagramName: string | null; } | null; }[]",
             "schema": {
               "kind": "array",
-              "type": "{ version: number; changedAt: string; changedBy: { id: number; name: string; }; changes: { field: string; label: string; isSystemField: boolean; restricted: boolean; }[]; restoredFromVersion: number | null; reason: string | null; restoredFields: { field: string; label: string; restricted: boolean; }[] | null; }[]"
+              "type": "{ version: number; changedAt: string; changedBy: { id: number; name: string; }; changes: { field: string; label: string; isSystemField: boolean; restricted: boolean; }[]; restoredFromVersion: number | null; reason: string | null; restoredFields: { field: string; label: string; restricted: boolean; }[] | null; sessionGroup: { id: number; versionCount: number; diagramId: string | null; diagramName: string | null; } | null; }[]"
             },
             "declarations": []
           },
@@ -414,12 +414,12 @@
           "description": "The versions of the history, newest first; every one but the current one can be the source.",
           "type": {
             "name": "other",
-            "value": "{ version: number; changedAt: string; changedBy: { id: number; name: string; }; changes: { field: string; label: string; isSystemField: boolean; restricted: boolean; }[]; restoredFromVersion: number | null; reason: string | null; restoredFields: { field: string; label: string; restricted: boolean; }[] | null; }[]",
+            "value": "{ version: number; changedAt: string; changedBy: { id: number; name: string; }; changes: { field: string; label: string; isSystemField: boolean; restricted: boolean; }[]; restoredFromVersion: number | null; reason: string | null; restoredFields: { field: string; label: string; restricted: boolean; }[] | null; sessionGroup: { id: number; versionCount: number; diagramId: string | null; diagramName: string | null; } | null; }[]",
             "required": true
           },
           "table": {
             "type": {
-              "summary": "{ version: number; changedAt: string; changedBy: { id: number; name: string; }; changes: { field: string; label: string; isSystemField: boolean; restricted: boolean; }[]; restoredFromVersion: number | null; reason: string | null; restoredFields: { field: string; label: string; restricted: boolean; }[] | null; }[]"
+              "summary": "{ version: number; changedAt: string; changedBy: { id: number; name: string; }; changes: { field: string; label: string; isSystemField: boolean; restricted: boolean; }[]; restoredFromVersion: number | null; reason: string | null; restoredFields: { field: string; label: string; restricted: boolean; }[] | null; sessionGroup: { id: number; versionCount: number; diagramId: string | null; diagramName: string | null; } | null; }[]"
             },
             "category": "props"
           }
@@ -488,7 +488,7 @@
           }
         }
       },
-      "apiDescription": "## Models\n\nTwo-way bindings. Bind each one with the `v-model` syntax shown next to it — do not pass the prop and listen to its `update:` event separately.\n\n```\nexport type PartialRestoreWizardModels = {\n  open: boolean; // v-model:open=\"...\"\n}\n```\n\n## Props\n\n```\nexport type PartialRestoreWizardProps = {\n  entityId: number;\n  sourceVersion: number;\n  /** The versions of the history, newest first; every one but the current one can be the source. */\n  versions: { version: number; changedAt: string; changedBy: { id: number; name: string; }; changes: { field: string; label: string; isSystemField: boolean; restricted: boolean; }[]; restoredFromVersion: number | null; reason: string | null; restoredFields: { field: string; label: string; restricted: boolean; }[] | null; }[];\n  currentVersion: number;\n  fetchFn?: { (input: RequestInfo | URL, init?: RequestInit): Promise<Response>; (input: string | Request | URL, init?: RequestInit | undefined): Promise<Response>; } | undefined;\n}\n```\n\n## Events\n\n```\nexport type PartialRestoreWizardEvents = {\n  \"update:open\": [open: boolean];\n  restored: [result: { entityId: number; version: number; restoredFromVersion: number; restored: { field: string; label: string; reason: \"write-protected\" | \"not-mapped\" | \"invalid-value\" | \"not-in-source\" | \"imported\" | null; }[]; notRestored: { field: string; label: string; reason: \"write-protected\" | \"not-mapped\" | \"invalid-value\" | \"not-in-source\" | \"imported\" | null; }[]; warnings: { field: string; message: string; code?: string | undefined; }[]; }];\n}\n```",
+      "apiDescription": "## Models\n\nTwo-way bindings. Bind each one with the `v-model` syntax shown next to it — do not pass the prop and listen to its `update:` event separately.\n\n```\nexport type PartialRestoreWizardModels = {\n  open: boolean; // v-model:open=\"...\"\n}\n```\n\n## Props\n\n```\nexport type PartialRestoreWizardProps = {\n  entityId: number;\n  sourceVersion: number;\n  /** The versions of the history, newest first; every one but the current one can be the source. */\n  versions: { version: number; changedAt: string; changedBy: { id: number; name: string; }; changes: { field: string; label: string; isSystemField: boolean; restricted: boolean; }[]; restoredFromVersion: number | null; reason: string | null; restoredFields: { field: string; label: string; restricted: boolean; }[] | null; sessionGroup: { id: number; versionCount: number; diagramId: string | null; diagramName: string | null; } | null; }[];\n  currentVersion: number;\n  fetchFn?: { (input: RequestInfo | URL, init?: RequestInit): Promise<Response>; (input: string | Request | URL, init?: RequestInit | undefined): Promise<Response>; } | undefined;\n}\n```\n\n## Events\n\n```\nexport type PartialRestoreWizardEvents = {\n  \"update:open\": [open: boolean];\n  restored: [result: { entityId: number; version: number; restoredFromVersion: number; restored: { field: string; label: string; reason: \"write-protected\" | \"not-mapped\" | \"invalid-value\" | \"not-in-source\" | \"imported\" | null; }[]; notRestored: { field: string; label: string; reason: \"write-protected\" | \"not-mapped\" | \"invalid-value\" | \"not-in-source\" | \"imported\" | null; }[]; warnings: { field: string; message: string; code?: string | undefined; }[]; }];\n}\n```",
       "renderer": "vue3"
     }
   }

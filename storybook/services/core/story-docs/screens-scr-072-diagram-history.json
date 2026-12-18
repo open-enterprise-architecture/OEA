@@ -1,0 +1,92 @@
+{
+  "components": {
+    "screens-scr-072-diagram-history": {
+      "id": "screens-scr-072-diagram-history",
+      "name": "DiagramHistoryPanel",
+      "path": "./src/screens/SCR-072-diagram-history.stories.ts",
+      "stories": {
+        "screens-scr-072-diagram-history--versions": {
+          "id": "screens-scr-072-diagram-history--versions",
+          "name": "Versions",
+          "description": "The versions of two authors, newest first, one still open.",
+          "snippet": "<script lang=\"ts\" setup>\nimport DiagramHistoryPanel from '../features/diagram/components/DiagramHistoryPanel.vue';\n</script>\n\n<template>\n  <main class=\"mx-auto max-w-4xl p-8\"><DiagramHistoryPanel diagramId=\"d1000000-0000-4000-8000-000000000001\" /></main>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport DiagramHistoryPanel from '../features/diagram/components/DiagramHistoryPanel.vue';\n</script>\n\n<template>\n  <main class=\"mx-auto max-w-4xl p-8\"><DiagramHistoryPanel",
+            {
+              "kind": "attr",
+              "arg": "diagramId",
+              "text": " diagramId=\"d1000000-0000-4000-8000-000000000001\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "diagramId"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " /></main>\n</template>"
+          ],
+          "warning": "Incomplete snippet: `fetchFn: backend(VERSIONS)`, `backend`, `VERSIONS` could not be resolved statically."
+        },
+        "screens-scr-072-diagram-history--operations": {
+          "id": "screens-scr-072-diagram-history--operations",
+          "name": "Operations",
+          "description": "A version expanded to its operations; the restricted value is named, not shown.",
+          "snippet": "<script lang=\"ts\" setup>\nimport DiagramHistoryPanel from '../features/diagram/components/DiagramHistoryPanel.vue';\n</script>\n\n<template>\n  <main class=\"mx-auto max-w-4xl p-8\"><DiagramHistoryPanel diagramId=\"d1000000-0000-4000-8000-000000000001\" /></main>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport DiagramHistoryPanel from '../features/diagram/components/DiagramHistoryPanel.vue';\n</script>\n\n<template>\n  <main class=\"mx-auto max-w-4xl p-8\"><DiagramHistoryPanel",
+            {
+              "kind": "attr",
+              "arg": "diagramId",
+              "text": " diagramId=\"d1000000-0000-4000-8000-000000000001\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "diagramId"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " /></main>\n</template>"
+          ],
+          "warning": "Incomplete snippet: `fetchFn: backend(VERSIONS)`, `backend`, `VERSIONS` could not be resolved statically."
+        },
+        "screens-scr-072-diagram-history--empty": {
+          "id": "screens-scr-072-diagram-history--empty",
+          "name": "Empty",
+          "snippet": "<script lang=\"ts\" setup>\nimport DiagramHistoryPanel from '../features/diagram/components/DiagramHistoryPanel.vue';\n</script>\n\n<template>\n  <main class=\"mx-auto max-w-4xl p-8\"><DiagramHistoryPanel diagramId=\"d1000000-0000-4000-8000-000000000001\" /></main>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport DiagramHistoryPanel from '../features/diagram/components/DiagramHistoryPanel.vue';\n</script>\n\n<template>\n  <main class=\"mx-auto max-w-4xl p-8\"><DiagramHistoryPanel",
+            {
+              "kind": "attr",
+              "arg": "diagramId",
+              "text": " diagramId=\"d1000000-0000-4000-8000-000000000001\"",
+              "space": " "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "diagramId"
+              ],
+              "separator": " ",
+              "spread": true,
+              "text": "",
+              "space": " "
+            },
+            " /></main>\n</template>"
+          ],
+          "warning": "Incomplete snippet: `fetchFn: backend([])`, `backend` could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}
