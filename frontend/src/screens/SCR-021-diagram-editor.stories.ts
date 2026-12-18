@@ -967,8 +967,7 @@ export const OfflineEditing: Story = {
     await expect(await canvas.findByText('SAP ERP')).toBeInTheDocument()
     await waitFor(() => expect(canvas.getByTestId('collaboration-status')).toHaveTextContent('Offline'))
     await expect(canvas.getByRole('button', { name: 'Add Application Component' })).toBeInTheDocument()
-    const node = canvasElement.querySelector(`[data-testid="shape-${FIRST}"]`)!
-    node.closest('.vue-flow__node')!.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+    await userEvent.click(await canvas.findByText('SAP ERP'))
     await userEvent.keyboard('{ArrowRight}')
     await expect(await canvas.findByText('Offline – 1 change kept on this device')).toBeInTheDocument()
   },
@@ -1002,7 +1001,7 @@ export const ChangesNotApplied: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await waitFor(() => expect(canvas.getByTestId('collaboration-status')).toHaveTextContent('Offline'))
-    canvasElement.querySelector(`[data-testid="shape-${FIRST}"]`)!.closest('.vue-flow__node')!.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+    await userEvent.click(await canvas.findByText('SAP ERP'))
     await userEvent.keyboard('{ArrowRight}')
     await expect(await canvas.findByText('Changes not applied (1)', undefined, { timeout: 8000 })).toBeInTheDocument()
     await expect(canvas.getByText('Kurt Keller changed it meanwhile')).toBeInTheDocument()
