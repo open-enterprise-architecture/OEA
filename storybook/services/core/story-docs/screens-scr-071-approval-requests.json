@@ -39,6 +39,12 @@
           "name": "Notification Bell",
           "description": "The bell of the header with two unread notifications, opened.",
           "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-071-approval-requests--notification-bell-threads": {
+          "id": "screens-scr-071-approval-requests--notification-bell-threads",
+          "name": "Notification Bell Threads",
+          "description": "The notifications of comment threads (US-165): mention, reply, resolved and reopened, each linking to the diagram with its thread.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
         }
       }
     }

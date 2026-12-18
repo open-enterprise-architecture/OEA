@@ -281,6 +281,42 @@
           "name": "Write Access Ended",
           "description": "The write access ended: the canvas becomes read-only and says so.",
           "warning": "No static snippet: `startSession: () => {\n  const session = fakeSession({ participants: PEOPLE.slice(0, 1) })\n  setTimeout(() => ((session.state as { canEdit: boolean }).canEdit = false), 300)\n  return session\n}`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES })`, `SHAPES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--offline-editing": {
+          "id": "screens-scr-021-diagram-editor--offline-editing",
+          "name": "Offline Editing",
+          "description": "The session is lost: the palette stays, a move is kept on this device and the status counts the changes.",
+          "warning": "No static snippet: `startSession: () => {\n  const presence = editingSession()\n  setTimeout(() => {\n    presence.state.canEdit = false\n    presence.state.offlineEditing = true\n    presence.state.status = 'reconnecting'\n  }, 300)\n  return presence\n}`, `id: diagram().id`, `fetchFn: withOfflineKey(diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES }))`, `withOfflineKey`, `SHAPES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--changes-not-applied": {
+          "id": "screens-scr-021-diagram-editor--changes-not-applied",
+          "name": "Changes Not Applied",
+          "description": "The connection returned and one change was not applied, because another person moved the element meanwhile.",
+          "warning": "No static snippet: `startSession: () => {\n  const presence = editingSession()\n  presence.handle.answerReplay = (_base, groups) => ({\n    ok: true,\n    results: groups.map((_, index) => ({ index, outcome: 'conflict' as const, person: 'Kurt Keller', current: { [`shape:${FIRST}`]: { x: 300, y: 60, width: 120, height: 40 } } })),\n  })\n  setTimeout(() => {\n    presence.state.canEdit = false\n    presence.state.offlineEditing = true\n    presence.state.status = 'reconnecting'\n  }, 300)\n  setTimeout(() => {\n    presence.state.status = 'live'\n    presence.state.canEdit = true\n    presence.state.offlineEditing = false\n    presence.handlers.resync?.()\n  }, 3000)\n  return presence\n}`, `id: diagram().id`, `fetchFn: withOfflineKey(diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES }))`, `FIRST`, `withOfflineKey`, `SHAPES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--sticky-notes": {
+          "id": "screens-scr-021-diagram-editor--sticky-notes",
+          "name": "Sticky Notes",
+          "description": "Sticky notes in the five colours, one linked to a shape with a dashed line; an editor adds a note, which appears at once.",
+          "warning": "No static snippet: `startSession: () => editingSession()`, `id: diagram().id`, `fetchFn: withNotes()`, `withNotes` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--sticky-notes-read-only": {
+          "id": "screens-scr-021-diagram-editor--sticky-notes-read-only",
+          "name": "Sticky Notes Read Only",
+          "description": "A reader sees the notes and gets no actions on them.",
+          "warning": "No static snippet: `startSession: () => editingSession()`, `id: diagram().id`, `fetchFn: withNotes(ME_DIAGRAM_READER)`, `withNotes` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--comment-threads": {
+          "id": "screens-scr-021-diagram-editor--comment-threads",
+          "name": "Comment Threads",
+          "description": "Markers with the count of comments on the canvas, one marked Detached; resolved threads stay hidden until \"Show resolved\".",
+          "warning": "No static snippet: `startSession: () => editingSession()`, `id: diagram().id`, `fetchFn: withThreads(diagramApi({ me: ME_DIAGRAM_READER, shapes: SHAPES, edges: EDGES }), threadFixtures()).fetch`, `SHAPES`, `EDGES`, `threadFixtures` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--thread-panel": {
+          "id": "screens-scr-021-diagram-editor--thread-panel",
+          "name": "Thread Panel",
+          "description": "The panel of a thread: the comments, a reply with a mention suggestion, \"Resolve\". A reader may comment.",
+          "warning": "No static snippet: `startSession: () => editingSession()`, `id: diagram().id`, `fetchFn: withThreads(diagramApi({ me: ME_DIAGRAM_READER, shapes: SHAPES, edges: EDGES }), threadFixtures()).fetch`, `SHAPES`, `EDGES`, `threadFixtures` could not be resolved statically."
         }
       }
     }
