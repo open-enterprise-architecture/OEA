@@ -240,6 +240,18 @@
           "description": "Live collaboration (US-161): three participants, the pointer of one and the selection of another on the canvas.",
           "warning": "No static snippet: `startSession: () =>\nfakeSession({\n  participants: PEOPLE.slice(0, 3),\n  pointers: { 'p-michael': { x: 150, y: 110 } },\n  selections: { 'p-franz': [SHAPES[1].id] },\n})`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES })`, `SHAPES`, `EDGES` could not be resolved statically."
         },
+        "screens-scr-021-diagram-editor--remote-drag": {
+          "id": "screens-scr-021-diagram-editor--remote-drag",
+          "name": "Remote Drag",
+          "description": "Another person moves a shape (US-163): it is drawn at the relayed place with an outline in the colour of the person; the saved place is unchanged.",
+          "warning": "No static snippet: `startSession: () =>\nfakeSession({\n  participants: PEOPLE.slice(0, 2),\n  // the drag does not time out while the story is shown\n  drags: { 'p-michael': { shapes: [{ id: SHAPES[1].id, x: 300, y: 260, width: 120, height: 40 }], at: Date.now() + 3_600_000 } },\n})`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES })`, `SHAPES`, `EDGES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--remote-shape-added": {
+          "id": "screens-scr-021-diagram-editor--remote-shape-added",
+          "name": "Remote Shape Added",
+          "description": "Another person adds a shape (US-163): it appears without a reload while the details panel stays open with the input typed so far.",
+          "warning": "No static snippet: `startSession: () => addedSession`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES })`, `addedSession`, `SHAPES`, `EDGES` could not be resolved statically."
+        },
         "screens-scr-021-diagram-editor--undo": {
           "id": "screens-scr-021-diagram-editor--undo",
           "name": "Undo",
