@@ -174,6 +174,8 @@ public class DiagramViews {
 
 	private final ImportedEntities imported;
 
+	private final io.oea.core.diagram.DiagramOperationStore operations;
+
 	DiagramViews(Diagrams diagrams, Viewpoints viewpoints, EntityBatch entities, DiagramShapeStore shapes,
 			DiagramEdgeStore edges, EntitySearchStore search, MetatypeRuleStore ruleStore, AuditWriter audit, Clock clock,
 			EntityStore entityStore, MetatypeStore metatypes, PropertyAccess access,
@@ -181,7 +183,8 @@ public class DiagramViews {
 			EntityHierarchy hierarchy, EntityHierarchyStore hierarchyStore, DiagramSettings settings,
 			OrganizationModels organizationModels, DiagramAssignmentStore assignmentStore,
 			EntityDeletions deletions, EntityValueRead valueRead, AllowedConnections allowedConnections,
-			ImportedEntities imported) {
+			ImportedEntities imported, io.oea.core.diagram.DiagramOperationStore operations) {
+		this.operations = operations;
 		this.imported = imported;
 		this.valueRead = valueRead;
 		this.allowedConnections = allowedConnections;
@@ -258,7 +261,8 @@ public class DiagramViews {
 	 * edges that are conflicts (their type is not allowed by the viewpoint).
 	 */
 	public record View(Diagrams.Diagram diagram, Viewpoints.Viewpoint viewpoint, List<Shape> shapes,
-			List<Edge> edges, List<HierarchyLine> hierarchyLines, boolean askNewParent, int conflictCount) {
+			List<Edge> edges, List<HierarchyLine> hierarchyLines, boolean askNewParent, int conflictCount,
+			long operationSeq) {
 	}
 
 	/** A connection to offer when an entity is placed. */
@@ -385,7 +389,7 @@ public class DiagramViews {
 	 *
 	 * @throws NoSuchElementException for an unknown or deleted diagram (404)
 	 */
-	@Transactional(readOnly = true)
+	@Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
 	public View view(OeaPrincipal principal, UUID id) {
 		return buildView(principal, this.diagrams.get(id));
 	}
@@ -637,12 +641,80 @@ public class DiagramViews {
 			List<NewEntityInput> newEntities, List<EntityUpdateInput> updates, List<EdgeInput> edgeInputs,
 			List<NewConnectionInput> newConnections, List<LineInput> lineInputs,
 			List<ParentChangeInput> parentChanges, List<RemovedConnectionInput> removed, AuditEvent.Agent agent) {
+		return save(principal, id, expectedVersion, new Candidate(shapeInputs, newEntities, updates, edgeInputs,
+				newConnections, lineInputs, parentChanges, removed), agent, null);
+	}
+
+	/**
+	 * The save of {@link #save(OeaPrincipal, UUID, Long, List, List, List, List, List, List, List, List, AuditEvent.Agent)}
+	 * with the hook of the operation log: {@code logger} receives the stored layout before and the outcome after the write,
+	 * inside the transaction, so that the changes of an accepted save are logged as operations (change
+	 * us-162-diagram-co-editing D4).
+	 */
+	@Transactional
+	public View save(OeaPrincipal principal, UUID id, Long expectedVersion, Candidate candidate, AuditEvent.Agent agent,
+			SaveLogger logger) {
 		if (principal.personId() == null) {
 			throw new PermissionDeniedException();
 		}
-		checkNumbers(shapeInputs, edgeInputs);
-		requireRemoval(principal, removed);
+		checkNumbers(candidate.shapes(), candidate.edges());
+		requireRemoval(principal, candidate.removed());
 		Diagrams.Diagram diagram = this.diagrams.lockForLayout(id, expectedVersion);
+		Applied applied = apply(principal, diagram, candidate, Mode.SAVE, false, agent);
+		if (logger != null) {
+			logger.logged(applied);
+		}
+		audit(principal, id, diagram.name(), applied.version(), applied.counts(), applied.edgeCounts(),
+				applied.createdEntities().size(), applied.createdConnections().size(), applied.parentsChanged(),
+				candidate.removed().size());
+		return buildView(principal, this.diagrams.get(id));
+	}
+
+	/** Receives the result of an accepted save for the operation log. */
+	public interface SaveLogger {
+
+		void logged(Applied applied);
+
+	}
+
+	/** The layout and the repository changes to check and write: the request of a save, or the state after an operation. */
+	public record Candidate(List<ShapeInput> shapes, List<NewEntityInput> newEntities, List<EntityUpdateInput> updates,
+			List<EdgeInput> edges, List<NewConnectionInput> newConnections, List<LineInput> lines,
+			List<ParentChangeInput> parentChanges, List<RemovedConnectionInput> removed) {
+	}
+
+	/** How {@link #apply} runs: a save of the API, or an operation of the collaboration session. */
+	public enum Mode {
+
+		SAVE, SESSION
+
+	}
+
+	/** What an accepted change wrote; {@code stored*} is the layout before it. */
+	public record Applied(Map<UUID, Integer> createdEntities, Map<UUID, Integer> createdConnections, int version,
+			Counts counts, EdgeCounts edgeCounts, int parentsChanged, List<StoredShape> storedShapes,
+			List<StoredEdge> storedEdges, List<ShapeWrite> shapeWrites, List<EdgeWrite> edgeWrites,
+			Map<Integer, Integer> entityVersions) {
+	}
+
+	/**
+	 * Checks the candidate against the stored layout with the validators of the save and writes the difference (design D3
+	 * of us-162-diagram-co-editing). The caller holds the row lock of the diagram. In the mode {@code SESSION} the current
+	 * entity versions are the expected ones and only the changed rows are written; {@code removalsOnly} lets a diagram with
+	 * conflicts of the viewpoint change by removals.
+	 */
+	@Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+	public Applied apply(OeaPrincipal principal, Diagrams.Diagram diagram, Candidate candidate, Mode mode,
+			boolean removalsOnly, AuditEvent.Agent agent) {
+		UUID id = diagram.id();
+		List<ShapeInput> shapeInputs = candidate.shapes();
+		List<NewEntityInput> newEntities = candidate.newEntities();
+		List<EntityUpdateInput> updates = candidate.updates();
+		List<EdgeInput> edgeInputs = candidate.edges();
+		List<NewConnectionInput> newConnections = candidate.newConnections();
+		List<LineInput> lineInputs = candidate.lines();
+		List<ParentChangeInput> parentChanges = candidate.parentChanges();
+		List<RemovedConnectionInput> removed = candidate.removed();
 		// the hierarchy lock comes before any entity lock, as in setEntityParent (design D3 step 1);
 		// the removal of connections takes it as the deletion does
 		boolean parents = !parentChanges.isEmpty() || !removed.isEmpty()
@@ -672,7 +744,7 @@ public class DiagramViews {
 		if (!errors.isEmpty()) {
 			throw invalid(errors);
 		}
-		if (!conflicts.isEmpty()) {
+		if (!conflicts.isEmpty() && !removalsOnly) {
 			// after the 422 of the layout, before the entity writes and their 403 (design D3)
 			throw new DiagramViewException(DiagramViewException.Reason.CONFLICTS,
 					conflicts.size() + " shape(s) or edge(s) of the layout are conflicts: the viewpoint does not allow "
@@ -682,6 +754,7 @@ public class DiagramViews {
 								"The viewpoint of the diagram does not allow the type."))
 						.toList());
 		}
+		Map<Integer, Integer> entityVersions = new HashMap<>();
 		update(principal, updates, parentChanges, agent);
 		Map<UUID, Integer> created = create(principal, newEntities, agent);
 		int parentsChanged = writeParents(principal, newEntities, parentChanges, created, agent);
@@ -703,16 +776,80 @@ public class DiagramViews {
 			edgeWrites.add(new EdgeWrite(edge.id(), connectionId, edge.sourceShapeId(), edge.targetShapeId(),
 					edge.points().stream().map((point) -> new DiagramEdgeStore.Point(point.x(), point.y())).toList()));
 		}
-		this.edges.deleteExcept(id, keptEdges(stored, storedEdges, writes, edgeWrites));
-		this.shapes.replace(id, writes);
-		this.lines.replace(id, lineInputs.stream()
+		if (mode == Mode.SESSION) {
+			writeChanges(id, stored, storedEdges, writes, edgeWrites, lineInputs);
+		}
+		else {
+			this.edges.deleteExcept(id, keptEdges(stored, storedEdges, writes, edgeWrites));
+			this.shapes.replace(id, writes);
+			this.lines.replace(id, lineInputs.stream()
+				.map((line) -> new DiagramHierarchyLineStore.Line(line.id(), line.parentShapeId(), line.childShapeId()))
+				.toList());
+			this.edges.upsert(id, edgeWrites);
+		}
+		int version = this.diagrams.layoutSaved(principal, id);
+		return new Applied(created, createdConnections, version, count(stored, writes), countEdges(storedEdges, edgeWrites),
+				parentsChanged, stored, storedEdges, writes, edgeWrites, entityVersions);
+	}
+
+	/** Writes only the shapes, edges and lines that differ from the stored ones (design D3 of us-162-diagram-co-editing). */
+	private void writeChanges(UUID id, List<StoredShape> stored, List<StoredEdge> storedEdges, List<ShapeWrite> writes,
+			List<EdgeWrite> edgeWrites, List<LineInput> lineInputs) {
+		Map<UUID, Integer> storedIndex = new HashMap<>();
+		Map<UUID, StoredShape> storedById = new HashMap<>();
+		int position = 0;
+		for (StoredShape shape : stored) {
+			storedById.put(shape.id(), shape);
+			if (!shape.hidden()) {
+				storedIndex.put(shape.id(), position++);
+			}
+		}
+		Set<UUID> keepShapes = new HashSet<>();
+		List<DiagramShapeStore.IndexedShape> changed = new ArrayList<>();
+		for (int i = 0; i < writes.size(); i++) {
+			ShapeWrite write = writes.get(i);
+			keepShapes.add(write.id());
+			StoredShape before = storedById.get(write.id());
+			if (before == null || before.hidden() || !Objects.equals(storedIndex.get(write.id()), i)
+					|| !sameShape(before, write)) {
+				changed.add(new DiagramShapeStore.IndexedShape(i, write));
+			}
+		}
+		List<UUID> deletedShapes = stored.stream()
+			.filter((shape) -> !shape.hidden() && !keepShapes.contains(shape.id()))
+			.map(StoredShape::id)
+			.toList();
+		Set<UUID> keepEdges = keptEdges(stored, storedEdges, writes, edgeWrites);
+		Map<UUID, StoredEdge> edgesById = new HashMap<>();
+		storedEdges.forEach((edge) -> edgesById.put(edge.id(), edge));
+		this.edges.delete(id, storedEdges.stream().map(StoredEdge::id).filter((edge) -> !keepEdges.contains(edge)).toList());
+		this.shapes.writeChanges(id, deletedShapes, changed);
+		Set<UUID> wanted = new HashSet<>();
+		lineInputs.forEach((line) -> wanted.add(line.id()));
+		// the candidate holds the lines that were shown; of those, the ones it no longer holds are removed
+		this.lines.delete(id, this.lines.shown(id)
+			.stream()
+			.map(DiagramHierarchyLineStore.Line::id)
+			.filter((line) -> !wanted.contains(line))
+			.toList());
+		this.lines.insert(id, lineInputs.stream()
 			.map((line) -> new DiagramHierarchyLineStore.Line(line.id(), line.parentShapeId(), line.childShapeId()))
 			.toList());
-		this.edges.upsert(id, edgeWrites);
-		int version = this.diagrams.layoutSaved(principal, id);
-		audit(principal, id, diagram.name(), version, count(stored, writes), countEdges(storedEdges, edgeWrites),
-				created.size(), createdConnections.size(), parentsChanged, removed.size());
-		return buildView(principal, this.diagrams.get(id));
+		List<EdgeWrite> changedEdges = edgeWrites.stream().filter((edge) -> {
+			StoredEdge before = edgesById.get(edge.id());
+			return before == null || before.connectionId() != edge.connectionId()
+					|| !before.sourceShapeId().equals(edge.sourceShapeId())
+					|| !before.targetShapeId().equals(edge.targetShapeId()) || !samePoints(before.points(), edge.points());
+		}).toList();
+		this.edges.upsert(id, changedEdges);
+	}
+
+	private static boolean sameShape(StoredShape before, ShapeWrite write) {
+		return before.entityId() == write.entityId() && before.x().compareTo(write.x()) == 0
+				&& before.y().compareTo(write.y()) == 0 && before.width().compareTo(write.width()) == 0
+				&& before.height().compareTo(write.height()) == 0
+				&& Objects.equals(before.parentShapeId(), write.parentShapeId()) && before.collapsed() == write.collapsed()
+				&& Objects.equals(before.orientation(), write.orientation());
 	}
 
 	/**
@@ -1661,7 +1798,7 @@ public class DiagramViews {
 		return (write != null) ? write.entityId() == old.entityId() : old.hidden();
 	}
 
-	private record EdgeCounts(int added, int changed, int removed) {
+	public record EdgeCounts(int added, int changed, int removed) {
 	}
 
 	/** The added, changed and removed edges; the hidden stored edges are not part of the view. */
@@ -1704,7 +1841,7 @@ public class DiagramViews {
 						+ "nothing was saved.", errors);
 	}
 
-	private record Counts(int added, int changed, int removed) {
+	public record Counts(int added, int changed, int removed) {
 	}
 
 	/** The added, changed and removed shapes; the hidden stored shapes are not part of the view. */
@@ -1933,7 +2070,7 @@ public class DiagramViews {
 			.map((line) -> new HierarchyLine(line.id(), line.parentShapeId(), line.childShapeId()))
 			.toList();
 		return new View(diagram, viewpoint, view, edgeView, lineView, this.settings.effective(viewpoint.askNewParent()),
-				conflicts);
+				conflicts, this.operations.current(diagram.id()));
 	}
 
 	/**

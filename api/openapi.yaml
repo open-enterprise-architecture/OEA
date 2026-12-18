@@ -2478,18 +2478,119 @@ components:
         type: { type: string, enum: [selection] }
         shapeIds: { type: array, maxItems: 100, uniqueItems: false, items: { type: string, format: uuid } }
 
+    CollaborationOperation:
+      type: object
+      required: [kind]
+      additionalProperties: false
+      description: |
+        One operation on one target (US-162, design D2). `kind` is one of `shape.add`, `shape.set`,
+        `shape.remove`, `edge.add`, `edge.set`, `edge.remove`, `line.add`, `line.remove`,
+        `entity.create`, `connection.create`, `entity.set`, `entity.parent` and `entity.delete`.
+        `target` names the shape, edge or line (a UUID chosen by the client for an added one) or the
+        entity or connection (its number); `entity.create` and `connection.create` name the new
+        one by `newEntityKey` or `newConnectionKey`, which later operations of the connection may
+        use for 60 s. `shape.set` carries any of `x`, `y`, `width`, `height`, `parentShapeId`,
+        `collapsed`, `orientation` and `after` (the drawing position), `shape.add` all of them with
+        `entityId` or `newEntityKey`. `edge.add` carries `connectionId` or `newConnectionKey`,
+        `sourceShapeId`, `targetShapeId` and `points`, `edge.set` `points`. `line.add` carries
+        `parentShapeId` and `childShapeId`. `entity.create` carries `metatypeId`, `name`,
+        `description`, `values` and `parentEntityId` or `parentNewEntityKey`; `connection.create`
+        the same without a parent, and for a connection without an edge `sourceShapeId` or
+        `sourceEdgeConnectionId` and `targetEntityId` or `targetNewEntityKey`. `entity.set`
+        carries `attribute` (`name`, `description` or `value:<propertyDefId>`) and `value` (text;
+        an empty value removes) or `valueRef` (the token of `uploadCollaborationValue`, for a value
+        over 16,384 bytes). `entity.parent` carries `parentEntityId`, `parentNewEntityKey` or neither
+        (no parent). `entity.delete` carries `expectedVersion`. `undoOf` names the `serverSeq` an
+        undo takes back. Limits as of `saveDiagramView`: positions within ±100,000 pt, sizes 1 to
+        10,000 pt, two decimals, at most 50 points, name 255 and description 2000 characters.
+      properties:
+        kind:
+          type: string
+          enum: [shape.add, shape.set, shape.remove, edge.add, edge.set, edge.remove, line.add, line.remove, entity.create, connection.create, entity.set, entity.parent, entity.delete]
+        target: { type: string, maxLength: 64 }
+        undoOf: { type: integer, format: int64, minimum: 1 }
+        entityId: { type: integer }
+        newEntityKey: { type: string, format: uuid }
+        connectionId: { type: integer }
+        newConnectionKey: { type: string, format: uuid }
+        x: { type: number, minimum: -100000, maximum: 100000, multipleOf: 0.01 }
+        y: { type: number, minimum: -100000, maximum: 100000, multipleOf: 0.01 }
+        width: { type: number, minimum: 1, maximum: 10000, multipleOf: 0.01 }
+        height: { type: number, minimum: 1, maximum: 10000, multipleOf: 0.01 }
+        parentShapeId: { type: [string, 'null'], format: uuid }
+        childShapeId: { type: string, format: uuid }
+        collapsed: { type: boolean }
+        orientation: { type: string, enum: [horizontal, vertical] }
+        after: { type: [string, 'null'], format: uuid, description: "The shape after which this one is drawn; `null` for the first" }
+        sourceShapeId: { type: string, format: uuid }
+        targetShapeId: { type: string, format: uuid }
+        sourceEdgeConnectionId: { type: integer }
+        targetEntityId: { type: integer }
+        targetNewEntityKey: { type: string, format: uuid }
+        points:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            required: [x, y]
+            properties:
+              x: { type: number, minimum: -100000, maximum: 100000, multipleOf: 0.01 }
+              y: { type: number, minimum: -100000, maximum: 100000, multipleOf: 0.01 }
+        metatypeId: { type: string, format: uuid }
+        name: { type: string, maxLength: 255 }
+        description: { type: [string, 'null'], maxLength: 2000 }
+        values:
+          type: array
+          items:
+            type: object
+            required: [propertyDefId]
+            properties:
+              propertyDefId: { type: string, format: uuid }
+              value: { type: [string, 'null'] }
+              valueRef: { type: string, maxLength: 200 }
+        parentEntityId: { type: [integer, 'null'] }
+        parentNewEntityKey: { type: string, format: uuid }
+        attribute: { type: string, maxLength: 80 }
+        value: { type: [string, 'null'] }
+        valueRef: { type: string, maxLength: 200 }
+        expectedVersion: { type: integer }
+
+    CollaborationOperationMessage:
+      type: object
+      required: [type, clientSeq, op]
+      description: One operation; answered with `ack` or `reject`
+      properties:
+        type: { type: string, enum: [op] }
+        clientSeq: { type: integer, format: int64, minimum: 1, description: "Counts from 1 per connection; one not greater than the last one is rejected `duplicate`" }
+        op: { $ref: '#/components/schemas/CollaborationOperation' }
+
+    CollaborationOperationsMessage:
+      type: object
+      required: [type, clientSeq, ops]
+      description: A batch of the operations of one gesture, applied in one transaction, all or none
+      properties:
+        type: { type: string, enum: [ops] }
+        clientSeq: { type: integer, format: int64, minimum: 1 }
+        ops: { type: array, minItems: 1, maxItems: 500, items: { $ref: '#/components/schemas/CollaborationOperation' } }
+
     CollaborationClientMessage:
       description: |
-        A message of the participant to the server (JSON text frame of at most 4096 bytes). An
-        invalid message is ignored; the 10th invalid one closes the connection with 1008.
+        A message of the participant to the server (JSON text frame of at most 262,144 bytes). An
+        invalid pointer or selection message is ignored; the 10th invalid message closes the
+        connection with 1008. A connection sends at most 20 `op` or `ops` messages and at most
+        500 operations per second (fixed one-second windows), else `reject` `rate-limited`.
       oneOf:
         - $ref: '#/components/schemas/CollaborationPointerMessage'
         - $ref: '#/components/schemas/CollaborationSelectionMessage'
+        - $ref: '#/components/schemas/CollaborationOperationMessage'
+        - $ref: '#/components/schemas/CollaborationOperationsMessage'
       discriminator:
         propertyName: type
         mapping:
           pointer: '#/components/schemas/CollaborationPointerMessage'
           selection: '#/components/schemas/CollaborationSelectionMessage'
+          op: '#/components/schemas/CollaborationOperationMessage'
+          ops: '#/components/schemas/CollaborationOperationsMessage'
 
     CollaborationParticipant:
       type: object
@@ -2503,10 +2604,15 @@ components:
 
     CollaborationWelcomeMessage:
       type: object
-      required: [type, self, participants]
-      description: First message of the session; `self` is the own participant, `participants` the others present
+      required: [type, self, participants, operationSeq, canEdit]
+      description: |
+        First message of the session; `self` is the own participant, `participants` the others
+        present, `operationSeq` the last `serverSeq` of the diagram and `canEdit` whether the
+        participant holds `entity:write` and is a person (the local system admin account joins as a reader)
       properties:
         type: { type: string, enum: [welcome] }
+        operationSeq: { type: integer, format: int64, minimum: 0 }
+        canEdit: { type: boolean }
         self: { $ref: '#/components/schemas/CollaborationParticipant' }
         participants: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/CollaborationParticipant' } }
 
@@ -2543,6 +2649,77 @@ components:
         participantId: { type: string, format: uuid }
         shapeIds: { type: array, maxItems: 100, items: { type: string, format: uuid } }
 
+    CollaborationAckMessage:
+      type: object
+      required: [type, clientSeq, serverSeq, lastServerSeq, diagramVersion, old]
+      description: |
+        The operation or batch of `clientSeq` was applied. `serverSeq` is that of the first operation
+        and `lastServerSeq` that of the last (equal for one operation); `old` holds, per operation of
+        the message in order, the old values per attribute (restricted values as `{"restricted":true}`).
+      properties:
+        type: { type: string, enum: [ack] }
+        clientSeq: { type: integer, format: int64 }
+        serverSeq: { type: integer, format: int64 }
+        lastServerSeq: { type: integer, format: int64 }
+        diagramVersion: { type: integer, format: int64, description: "The version of the diagram after the message; the `If-Match` of `updateDiagram` and `changeDiagramViewpoint`" }
+        old:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        created:
+          type: object
+          description: "The IDs the server gave to `newEntityKey` and `newConnectionKey` of the message"
+          additionalProperties: { type: integer }
+
+    CollaborationRejectMessage:
+      type: object
+      required: [type, clientSeq, code]
+      description: |
+        The operation or batch was rejected and changed nothing. `code` is one of `invalid`, `limit`,
+        `forbidden`, `deleted`, `diagram-conflicts`, `IMPORTED_READ_ONLY`, `entity-version-conflict`,
+        `entity-blocked`, `not-undoable`, `undo-superseded`, `value-ref-invalid`, `duplicate`,
+        `rate-limited`, `internal` or a 422 code of the layout and the changes (`METATYPE_NOT_ALLOWED`,
+        `MANDATORY_MISSING`, ...). The first failing check of the order of the design decides
+        (invalid, forbidden, deleted, the 422 codes of the layout, diagram-conflicts, property
+        access, deleted entity, imported, version, blocked, the other 422 codes, undo).
+      properties:
+        type: { type: string, enum: [reject] }
+        clientSeq: { type: integer, format: int64 }
+        code: { type: string }
+        target: { type: [string, 'null'] }
+        index: { type: [integer, 'null'], description: "The index of the failing operation of a batch" }
+        message: { type: [string, 'null'] }
+        person: { type: [string, 'null'], description: "The display name of the person who removed the target (`deleted`) or changed it since (`undo-superseded`)" }
+
+    CollaborationAppliedMessage:
+      type: object
+      required: [type, serverSeq, diagramVersion, author, op]
+      description: |
+        An applied operation, to every participant including the sender, in the order of `serverSeq`
+        (gap-free per diagram). A value the recipient may not read is `{"restricted":true}`.
+      properties:
+        type: { type: string, enum: [applied] }
+        serverSeq: { type: integer, format: int64 }
+        diagramVersion: { type: integer, format: int64 }
+        author: { type: object, required: [participantId, personId, displayName], properties: { participantId: { type: string, format: uuid }, personId: { type: [integer, 'null'], format: int64 }, displayName: { type: string } } }
+        op: { type: object, additionalProperties: true, description: "The operation as sent, with the IDs the server named (`created`) and, for `entity.delete`, the `deleted` entities and connections" }
+
+    CollaborationAccessMessage:
+      type: object
+      required: [type, canEdit]
+      description: The participant lost (`false`) or got back (`true`) `entity:write`; sent within 5 s
+      properties:
+        type: { type: string, enum: [access] }
+        canEdit: { type: boolean }
+
+    CollaborationResyncMessage:
+      type: object
+      required: [type]
+      description: The diagram changed in a way that every participant has to read the view again (a change of the viewpoint)
+      properties:
+        type: { type: string, enum: [resync] }
+
     CollaborationServerMessage:
       description: A message of the server to the participant (JSON text frame)
       oneOf:
@@ -2551,6 +2728,11 @@ components:
         - $ref: '#/components/schemas/CollaborationLeftMessage'
         - $ref: '#/components/schemas/CollaborationPointerRelay'
         - $ref: '#/components/schemas/CollaborationSelectionRelay'
+        - $ref: '#/components/schemas/CollaborationAckMessage'
+        - $ref: '#/components/schemas/CollaborationRejectMessage'
+        - $ref: '#/components/schemas/CollaborationAppliedMessage'
+        - $ref: '#/components/schemas/CollaborationAccessMessage'
+        - $ref: '#/components/schemas/CollaborationResyncMessage'
       discriminator:
         propertyName: type
         mapping:
@@ -2559,6 +2741,98 @@ components:
           left: '#/components/schemas/CollaborationLeftMessage'
           pointer: '#/components/schemas/CollaborationPointerRelay'
           selection: '#/components/schemas/CollaborationSelectionRelay'
+          ack: '#/components/schemas/CollaborationAckMessage'
+          reject: '#/components/schemas/CollaborationRejectMessage'
+          applied: '#/components/schemas/CollaborationAppliedMessage'
+          access: '#/components/schemas/CollaborationAccessMessage'
+          resync: '#/components/schemas/CollaborationResyncMessage'
+
+    CollaborationVersionSettings:
+      type: object
+      required: [idleMinutes, maxMinutes]
+      description: |
+        The windows of the versions per author of a diagram (US-162, design D7): operations of one author on
+        one object join a version while the last one is less than `idleMinutes` ago and the version is less
+        than `maxMinutes` old. A change applies to versions opened afterwards.
+      properties:
+        idleMinutes: { type: integer, minimum: 1, maximum: 60, default: 2 }
+        maxMinutes: { type: integer, minimum: 5, maximum: 240, default: 15, description: "Not below `idleMinutes` (400 otherwise)" }
+        version: { type: integer, minimum: 1, readOnly: true, description: "Grows with every change (`ETag`, `If-Match`)" }
+
+    CollaborationValueUpload:
+      type: object
+      required: [entityId, propertyDefId, value]
+      properties:
+        entityId: { type: integer }
+        propertyDefId: { type: string, format: uuid }
+        value: { type: string, maxLength: 4194304, description: "The value as text; the body is at most 4,194,304 bytes" }
+
+    CollaborationValueToken:
+      type: object
+      required: [token, expiresAt]
+      properties:
+        token: { type: string, description: "Random, single use, valid for 60 s; the `valueRef` of an `entity.set`" }
+        expiresAt: { type: string, format: date-time }
+
+    DiagramHistoryVersion:
+      type: object
+      required: [id, author, openedAt, lastOperationAt, closedAt, objectType, objectId, objectName, operationCount, open, firstSeq, lastSeq]
+      description: The operations of one author on one object (the layout, an entity or a connection) of the diagram
+      properties:
+        id: { type: integer, format: int64 }
+        author: { $ref: '#/components/schemas/EntityHistoryActor' }
+        openedAt: { type: string, format: date-time }
+        lastOperationAt: { type: string, format: date-time }
+        closedAt: { type: [string, 'null'], format: date-time }
+        objectType: { type: string, enum: [layout, entity] }
+        objectId: { type: [integer, 'null'] }
+        objectName: { type: [string, 'null'], description: "The name of the entity or connection; `null` for the layout" }
+        operationCount: { type: integer, minimum: 1 }
+        open: { type: boolean }
+        firstSeq: { type: integer, format: int64 }
+        lastSeq: { type: integer, format: int64 }
+
+    DiagramHistoryPage:
+      type: object
+      required: [versions, nextCursor]
+      properties:
+        versions: { type: array, maxItems: 100, items: { $ref: '#/components/schemas/DiagramHistoryVersion' } }
+        nextCursor: { type: [string, 'null'] }
+
+    DiagramHistoryOperation:
+      type: object
+      required: [serverSeq, kind, targetType, targetId, attribute, oldValue, newValue, appliedAt, undoOf]
+      properties:
+        serverSeq: { type: integer, format: int64 }
+        kind: { type: string }
+        targetType: { type: string, enum: [shape, edge, line, entity, connection] }
+        targetId: { type: string }
+        attribute: { type: [string, 'null'] }
+        oldValue: { description: "A JSON value, `{\"restricted\":true}` when the reader may not read it; absent when hidden" }
+        newValue: { description: "A JSON value, `{\"restricted\":true}` when the reader may not read it; absent when hidden" }
+        appliedAt: { type: string, format: date-time }
+        undoOf: { type: [integer, 'null'], format: int64 }
+
+    DiagramHistoryVersionDetail:
+      type: object
+      required: [version, operations, nextCursor]
+      properties:
+        version: { $ref: '#/components/schemas/DiagramHistoryVersion' }
+        operations: { type: array, maxItems: 1000, items: { $ref: '#/components/schemas/DiagramHistoryOperation' } }
+        nextCursor: { type: [string, 'null'] }
+
+    EntitySessionGroup:
+      type: object
+      required: [id, versionCount, diagramId, diagramName]
+      description: |
+        The group of entity versions that one author wrote through the same diagram session version.
+        `versionCount` counts the entity versions of the group, independent of filters and paging;
+        the diagram fields are `null` in the portal.
+      properties:
+        id: { type: integer, format: int64 }
+        versionCount: { type: integer, minimum: 1 }
+        diagramId: { type: [string, 'null'], format: uuid }
+        diagramName: { type: [string, 'null'] }
 
     DiagramUpdate:
       type: object
@@ -2854,8 +3128,9 @@ components:
         "Ask for a new parent": the value of the viewpoint, or the global one when the viewpoint
         stores none. A shown shape or edge whose type the viewpoint does not allow is a conflict
         (`conflict`); `conflictCount` is their number. The `ETag` is the version of the diagram.
-      required: [diagram, viewpoint, shapes, edges, hierarchyLines, askNewParent, conflictCount]
+      required: [diagram, viewpoint, shapes, edges, hierarchyLines, askNewParent, conflictCount, operationSeq]
       properties:
+        operationSeq: { type: integer, format: int64, minimum: 0, description: "The last `serverSeq` of the operations of the diagram that the view contains; the view is read in one consistent state with it (US-162)" }
         diagram:   { $ref: '#/components/schemas/Diagram' }
         viewpoint: { $ref: '#/components/schemas/ViewpointConfig' }
         shapes:
@@ -5279,7 +5554,7 @@ components:
 
     EntityVersionSummary:
       type: object
-      required: [version, changedAt, changedBy, changes, restoredFromVersion, reason, restoredFields]
+      required: [version, changedAt, changedBy, changes, restoredFromVersion, reason, restoredFields, sessionGroup]
       properties:
         version:    { type: integer }
         changedAt:  { type: string, format: date-time }
@@ -5301,6 +5576,11 @@ components:
             for a full restore and every other version. A property the reader may not read is
             `restricted`; a hidden one is left out.
           items: { $ref: '#/components/schemas/RestoredField' }
+        sessionGroup:
+          oneOf:
+            - $ref: '#/components/schemas/EntitySessionGroup'
+            - type: 'null'
+          description: "`null` for a version not written through a diagram session (US-162, design D7)"
 
     EntityHistoryResponse:
       type: object
@@ -11779,11 +12059,29 @@ paths:
         headers or without the subprotocol (400 `urn:oea:problem:validation-failed`). Otherwise
         101 Switching Protocols with `Sec-WebSocket-Protocol: oea.collaboration.v1`.
 
-        Messages are JSON text frames of at most 4096 bytes (a larger frame closes with 1009);
-        see `CollaborationClientMessage` and `CollaborationServerMessage`. An invalid client
-        message is ignored; the 10th invalid message of a connection closes it with 1008
-        `invalid-messages`. At most 30 pointer messages per second are relayed; the excess is
-        dropped. Presence is neither stored nor audited.
+        Messages are JSON text frames of at most 262,144 bytes (262,144 is processed, a larger
+        frame closes with 1009; enough for a batch of 500 operations, values larger than a frame
+        travel through `uploadCollaborationValue` first); see `CollaborationClientMessage` and
+        `CollaborationServerMessage`. An invalid client message is ignored; the 10th invalid message
+        of a connection closes it with 1008 `invalid-messages`. At most 30 pointer messages per
+        second are relayed; the excess is dropped. Presence is neither stored nor audited.
+
+        Editing (US-162, ADR-047): a person with `entity:write` sends operations (`op`, or `ops`
+        for the gesture as a batch of at most 500, all or none). The server checks each against the
+        current state with the rules of `saveDiagramView`, applies it in its own transaction under
+        the per-diagram sequencer, numbers it gap-free per diagram from 1 (`serverSeq`, stored in the
+        operation log), answers the sender with `ack` (with `diagramVersion` and the old values) or
+        `reject` (code, target, index), and sends every participant, the sender included, `applied`
+        per operation in the order of `serverSeq`. At most 20 `op` or `ops` messages and at most 500
+        operations per second and connection are accepted (fixed one-second windows), the excess is
+        rejected `rate-limited`. `clientSeq` counts from 1 per connection; one not greater than the
+        last is rejected `duplicate`. `welcome` carries `operationSeq` and `canEdit`; when
+        `entity:write` is lost or granted again the server sends `access` within 5 s, and every
+        operation is checked with the current permissions. A change of the viewpoint through
+        `changeDiagramViewpoint` sends `resync` to every participant. Operations count as activity of
+        the login session. The local system admin account joins as a reader (`canEdit` false).
+        Every accepted operation is audited (`diagram.operation-applied`, or the event of the entity
+        write); presence is neither stored nor audited.
 
         Close codes of the server: 1001 `timeout` (no frame for 3 s; the server pings every second,
         browsers answer without script) and `shutdown`; 1008 `invalid-messages` and `slow-consumer`;
@@ -11806,6 +12104,107 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /diagrams/{id}/collaboration/values:
+    post:
+      operationId: uploadCollaborationValue
+      summary: Upload a value larger than a frame (US-162, design D13)
+      description: |
+        A value of an `entity.set` whose UTF-8 size exceeds 16,384 bytes is uploaded first; the
+        operation then carries the token as `valueRef`. The body is at most 4,194,304 bytes (413
+        above). The server checks that the principal is a person (403), the diagram exists (404), the
+        entity is shown by a shape or edge of the diagram (422), the property is on the metatype and
+        writable for the principal (403) and the value is valid for its definition (422), and answers
+        201 with a token: random, single use, bound to the person, the login session, the diagram, the
+        entity and the property, valid for 60 s and held in memory. A person holds at most 5 unused
+        tokens (429 for the 6th). The upload changes nothing and is not audited; a refused upload
+        (403) is audited as every denied write. The token is consumed only when the operation is
+        applied; the operation log stores the value.
+      tags: [Collaboration]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CollaborationValueUpload' }
+      responses:
+        '201':
+          description: The token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CollaborationValueToken' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /diagrams/{id}/history:
+    get:
+      operationId: listDiagramHistory
+      summary: Versions of a diagram per author (US-162, SCR-072)
+      description: |
+        The versions of the diagram layout and of the entities and connections changed through it,
+        newest first, each with author, time span, object (kind and name), open or closed and the
+        number of operations. `limit` 1 to 100 (default 50; 400 otherwise) with a `cursor`. A deleted
+        or unknown diagram answers 404. Restoring a version belongs to a later change.
+      tags: [Collaboration]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - name: cursor
+          in: query
+          schema: { type: string, maxLength: 200 }
+      responses:
+        '200':
+          description: One page of versions
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DiagramHistoryPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /diagrams/{id}/history/{versionId}:
+    get:
+      operationId: getDiagramHistoryVersion
+      summary: Operations of a version of a diagram (US-162, SCR-072)
+      description: |
+        The operations of one version with attribute, old and new value, at most 1000 per page with a
+        `cursor`. A value the reader may not read is `{"restricted":true}`; one that every role of the
+        reader hides is left out, as in `getEntityHistory`. An unknown version, one of another diagram
+        or a deleted diagram answers 404.
+      tags: [Collaboration]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - name: versionId
+          in: path
+          required: true
+          schema: { type: integer, format: int64, minimum: 1 }
+        - name: cursor
+          in: query
+          schema: { type: string, maxLength: 200 }
+      responses:
+        '200':
+          description: The version with a page of its operations
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DiagramHistoryVersionDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /diagrams/{id}/viewpoint:
     put:
       operationId: changeDiagramViewpoint
@@ -11819,7 +12218,9 @@ paths:
         `saveDiagramView` until they are resolved. The same viewpoint answers 200 with the
         unchanged diagram: no new version, no audit. Otherwise the version is raised and
         `diagram.viewpoint-changed` is audited with `fromViewpointId`, `toViewpointId` and
-        `conflicts`. An unknown viewpoint answers 422 naming `viewpointId`; an unknown or deleted
+        `conflicts`. The version is the one every operation of an open collaboration session raises
+        (`diagramVersion` of `ack` and `applied`); a change of the viewpoint sends `resync` to the
+        open sessions of the diagram. An unknown viewpoint answers 422 naming `viewpointId`; an unknown or deleted
         diagram 404. The principal rules of `createDiagram` apply (403 for the local system admin
         account). Order of the answers: 400, 403, 404, 428, 412, 422.
       tags: [Diagrams]
@@ -11908,6 +12309,13 @@ paths:
         sizes 1 to 10 000 pt, both with at most two decimals (400 otherwise). At most 2000 shapes and
         500 new entities. The 422 names the shapes, edges, new entities and new connections with
         their reasons. `X-Agent-Id` and `X-Agent-Run` are informational (ADR-033 §7).
+
+        Operation log (US-162): the canvas saves through the operations of the collaboration session
+        (`getDiagramCollaboration`); this operation stays for API clients and agents. An accepted save
+        is logged as operations of its principal (one per changed target and attribute), reaches the
+        open sessions of the diagram as `applied` messages in order, and keeps its audit
+        `diagram.layout-saved` (the operations it logs are not audited a second time); its `If-Match`
+        compares the version that every operation raises.
 
         The save also writes the changes of shown entities (`entityUpdates`, at most 500: entity,
         expected version, optionally name, description and values) and the description and values
@@ -17903,6 +18311,56 @@ paths:
         '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /admin/settings/collaboration-versions:
+    get:
+      operationId: getCollaborationVersionSettings
+      summary: Windows of the versions of a diagram (US-162, SCR-038)
+      description: 'Returns the idle and the maximum window of the versions per author of a diagram; the `ETag` is the version. Requires settings:manage.'
+      tags: [Collaboration]
+      x-oea-authorization: {"access": "permission", "permissions": ["settings:manage"]}
+      responses:
+        '200':
+          description: The settings
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CollaborationVersionSettings' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    put:
+      operationId: updateCollaborationVersionSettings
+      summary: Change the windows of the versions of a diagram (US-162, SCR-038)
+      description: |
+        Sets both windows: idle 1 to 60 minutes, maximum 5 to 240 minutes, the maximum not below the idle
+        window (400 naming the field otherwise). Needs `If-Match` (428 without, 412 when stale). A change
+        raises the version and audits `settings.collaboration-versions-changed` with the old and new
+        values; a PUT that changes nothing keeps the version and audits nothing. Requires settings:manage.
+      tags: [Collaboration]
+      x-oea-authorization: {"access": "permission", "permissions": ["settings:manage"]}
+      parameters:
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CollaborationVersionSettings' }
+      responses:
+        '200':
+          description: Updated
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CollaborationVersionSettings' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /admin/settings/privileged-change-approval:
     get:
       operationId: getPrivilegedChangeApproval
@@ -20676,7 +21134,8 @@ paths:
         history visibility), read only, with `openIssues` always empty so that no solution name
         reaches a portal reader. A deleted or unknown entity answers 404, also for holders of
         `entity:restore`; an ID below 1, a page size outside 1-200, `from` after `to`, an `actorId`
-        below 1 and a cursor of another query answer 400. Not audited.
+        below 1 and a cursor of another query answer 400. Not audited. `sessionGroup` as in
+        `getEntityHistory`, with `diagramId` and `diagramName` always `null` (the portal shows no diagrams).
       tags: [Portal]
       x-oea-authorization: {"access": "permission", "permissions": ["portal:read"]}
       parameters:

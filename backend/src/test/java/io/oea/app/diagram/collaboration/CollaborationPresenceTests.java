@@ -241,14 +241,14 @@ class CollaborationPresenceTests extends CollaborationSessionTestBase {
 	}
 
 	@Test
-	void aFrameOf4096BytesIsAcceptedAndOneOf4097BytesClosesTheConnection() {
+	void aFrameOf262144BytesIsAcceptedAndOneOf262145BytesClosesTheConnection() {
 		CollaborationClient sender = joinAndWelcome(viewer());
 		CollaborationClient receiver = joinAndWelcome(viewer());
 		sender.next("joined");
-		sender.send(paddedPointer(4096));
+		sender.send(paddedPointer(262_144));
 		assertThat(receiver.next("pointer").path("x").asInt()).isEqualTo(7);
 		assertThat(sender.closeCode()).isEqualTo(-1);
-		sender.send(paddedPointer(4097));
+		sender.send(paddedPointer(262_145));
 		assertThat(sender.awaitClose(Duration.ofSeconds(10))).isEqualTo(1009);
 		assertThat(receiver.next("left")).isNotNull();
 	}

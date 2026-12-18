@@ -48,6 +48,8 @@ const emit = defineEmits<{
   loaded: [details: DiagramEntityDetails | undefined]
   assign: [part: AssignmentField['part']]
   unassign: [assignment: ShownAssignment]
+  /** the required values still missing and the fields that hold an input, of the entity of the panel (pending inputs, design D11 of us-162-diagram-co-editing) */
+  completeness: [owner: string, missing: string[], fields: string[]]
 }>()
 const { t } = useI18n()
 
@@ -161,6 +163,25 @@ function missing(mapping: PropertyMapping): boolean {
 
 const missingNames = computed(() => mappings.value.filter(missing).map(definitionLabel))
 
+/** The fields that hold an input, by name: what the person entered and the diagram has not stored yet. */
+const enteredFields = computed(() => {
+  const fields: string[] = []
+  if (saved.value ? props.edit?.name !== undefined : props.shape.name.trim() !== '') fields.push(t('diagrams.details.name'))
+  if (saved.value ? props.edit?.description !== undefined : (props.shape.newEntity?.description ?? '') !== '') fields.push(t('diagrams.details.description'))
+  for (const mapping of mappings.value) {
+    const text = entered(mapping.propertyDefinition.id)
+    if (text !== undefined && text !== '') fields.push(definitionLabel(mapping))
+  }
+  return fields
+})
+/** Nothing is stored while a mandatory value is missing: the inputs stay on the page until the last one is filled (design D11). */
+const pending = computed(() => missingNames.value.length > 0 && enteredFields.value.length > 0)
+watch(
+  [missingNames, enteredFields, owner, state],
+  () => emit('completeness', owner.value, !saved.value && state.value === 'loading' ? [t('diagrams.collab.pendingLoading')] : missingNames.value, enteredFields.value),
+  { immediate: true },
+)
+
 function error(field: string): string | undefined {
   return props.errors?.get(`${owner.value}|${field}`)
 }
@@ -212,6 +233,7 @@ const metatypeName = computed(() => details.value?.metatype.name ?? '')
         <UIcon name="i-lucide-triangle-alert" class="size-4 shrink-0" />
         <span>{{ t('diagrams.details.missing', { properties: missingNames.join(', ') }) }}</span>
       </p>
+      <p v-if="pending && canEdit" class="text-xs text-warning" role="status" data-testid="details-pending">{{ t('diagrams.collab.pendingNote') }}</p>
       <p v-if="!canEdit" class="text-xs text-muted" data-testid="details-read-only">{{ t('diagrams.details.readOnly') }}</p>
       <p v-else-if="details?.sourcePackage" class="text-xs text-muted" data-testid="details-imported-hint">{{ t('governance.importedReadOnly') }}</p>
 

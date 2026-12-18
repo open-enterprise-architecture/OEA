@@ -47,6 +47,31 @@ public class DiagramHierarchyLineStore {
 				diagramId);
 	}
 
+	/** The IDs of all stored lines of the diagram. */
+	public List<UUID> storedIds(UUID diagramId) {
+		return this.jdbc.query("SELECT id FROM diagram_hierarchy_lines WHERE diagram_id = ?",
+				(rs, n) -> rs.getObject(1, UUID.class), diagramId);
+	}
+
+	/** Removes the lines with these IDs of the diagram (a collaboration operation). */
+	public void delete(UUID diagramId, Collection<UUID> ids) {
+		if (!ids.isEmpty()) {
+			this.jdbc.update("DELETE FROM diagram_hierarchy_lines WHERE diagram_id = ? AND id = ANY (?::uuid[])", diagramId,
+					ids.stream().map(UUID::toString).toArray(String[]::new));
+		}
+	}
+
+	/** Adds the lines; a line that exists stays. */
+	public void insert(UUID diagramId, List<Line> lines) {
+		List<Object[]> rows = new ArrayList<>();
+		for (Line line : lines) {
+			rows.add(new Object[] { line.id(), diagramId, line.parentShapeId(), line.childShapeId() });
+		}
+		this.jdbc.batchUpdate("""
+				INSERT INTO diagram_hierarchy_lines (id, diagram_id, parent_shape_id, child_shape_id)
+				VALUES (?, ?, ?, ?) ON CONFLICT (id) DO NOTHING""", rows);
+	}
+
 	/** The IDs among the given ones that are lines of another diagram. */
 	public Set<UUID> idsOfOtherDiagrams(UUID diagramId, Collection<UUID> ids) {
 		if (ids.isEmpty()) {

@@ -15,9 +15,9 @@ import {
   PROP_OWNER,
   PROP_STATUS,
   shape,
-  type DiagramApiOptions,
-} from '../../../test/diagrams'
+  type DiagramApiOptions, saveCanvas } from '../../../test/diagrams'
 import { testRouter } from '../../../test/router'
+import { editingSession, presenceOf } from '../../../test/collaboration'
 import DiagramCanvas from './DiagramCanvas.vue'
 import EntityShape from './EntityShape.vue'
 
@@ -25,11 +25,11 @@ const SHAPE = 'd1000000-0000-4000-8000-000000000001'
 
 const mounted: VueWrapper[] = []
 
-async function mountCanvas(shapes: DiagramShape[] = [shape()], editable = true, options: Partial<DiagramApiOptions> = {}) {
-  const fetchFn = diagramApi({ me: ME_DIAGRAM_WRITER, shapes, ...options })
+async function mountCanvas(shapes: DiagramShape[] = [shape()], editable = true, options: Partial<DiagramApiOptions> = {}, answer?: Parameters<typeof editingSession>[0]) {
+  const fetchFn = diagramApi({ relaxed: true, me: ME_DIAGRAM_WRITER, shapes, ...options })
   const view = diagramView(shapes)
   const wrapper = mount(DiagramCanvas, {
-    props: { view, version: view.diagram.version, editable, fetchFn },
+    props: { view, version: view.diagram.version, editable, fetchFn, presence: editingSession(answer) },
     global: { plugins: [ui, testRouter()] },
     attachTo: document.body,
   })
@@ -65,6 +65,11 @@ async function place(wrapper: VueWrapper, metatypeId: string, name: string) {
   await flushPromises()
 }
 
+/** The kinds of the operations of each message the canvas sent. */
+function sentKinds(wrapper: VueWrapper) {
+  return presenceOf(wrapper).sent.map((batch) => batch.map((op) => (op as unknown as { kind: string }).kind))
+}
+
 function body(fetchFn: ReturnType<typeof diagramApi>) {
   return fetchFn.state.saves.at(-1)!
 }
@@ -86,21 +91,23 @@ describe('DiagramCanvas', () => {
     expect(wrapper.find('[data-testid="shape-unsaved"]').exists()).toBe(false)
   })
 
-  it('places new entities from the palette with the default size of the viewpoint and marks them as unsaved', async () => {
+  it('places new entities from the palette with the default size of the viewpoint and sends each at once', async () => {
     const { wrapper, fetchFn } = await mountCanvas([])
     await place(wrapper, METATYPE_COMPONENT, 'CRM Cloud')
     await place(wrapper, METATYPE_PROCESS, 'Invoice Approval')
     expect(data(wrapper).map((entry) => entry.name)).toEqual(['CRM Cloud', 'Invoice Approval'])
-    expect(wrapper.findAll('[data-testid="shape-unsaved"]')).toHaveLength(2)
-    expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(true)
-    await wrapper.get('[data-testid="canvas-save"]').trigger('click')
+    await saveCanvas(wrapper)
     await flushPromises()
     // 120 x 40 pt stored for "Application Component", 90 x 30 pt for "Business Process" (no stored size)
     expect(body(fetchFn).shapes.map((entry) => [entry.width, entry.height])).toEqual([
       [120, 40],
       [90, 30],
     ])
-    expect(body(fetchFn).newEntities?.map((entry) => entry.name)).toEqual(['CRM Cloud', 'Invoice Approval'])
+    // each entity is sent when it is named: one message each, entity first
+    expect(sentKinds(wrapper)).toEqual([
+      ['entity.create', 'shape.add'],
+      ['entity.create', 'shape.add'],
+    ])
   })
 
   it('places a new entity where a palette entry is dropped', async () => {
@@ -112,7 +119,7 @@ describe('DiagramCanvas', () => {
     await flushPromises()
     await wrapper.get('[data-testid="shape-name-input"]').setValue('Dropped')
     await wrapper.get('[data-testid="shape-name-input"]').trigger('keydown', { key: 'Enter' })
-    await wrapper.get('[data-testid="canvas-save"]').trigger('click')
+    await saveCanvas(wrapper)
     await flushPromises()
     // the center of the shape is at the drop position: 400 px and 200 px are 300 pt and 150 pt
     expect(body(fetchFn).shapes[0]).toMatchObject({ x: 255, y: 135, width: 90, height: 30 })
@@ -152,8 +159,8 @@ describe('DiagramCanvas', () => {
     document.body.querySelector<HTMLButtonElement>('[data-testid="add-existing-12"]')!.click()
     await flushPromises()
     expect(data(wrapper)).toHaveLength(1)
-    expect(data(wrapper)[0]).toMatchObject({ name: 'SAP ERP', unsaved: true })
-    await wrapper.get('[data-testid="canvas-save"]').trigger('click')
+    expect(data(wrapper)[0]).toMatchObject({ name: 'SAP ERP' })
+    await saveCanvas(wrapper)
     await flushPromises()
     expect(body(fetchFn).shapes[0]).toMatchObject({ entityId: 12, width: 120, height: 40 })
     expect(body(fetchFn).newEntities).toEqual([])
@@ -173,18 +180,17 @@ describe('DiagramCanvas', () => {
   })
 
   it('moves a selected shape with the arrow keys by 1 pt, and by 10 pt with Shift', async () => {
-    const { wrapper } = await mountCanvas()
+    const { wrapper, fetchFn } = await mountCanvas()
     await selectShape(wrapper, SHAPE)
     await press(wrapper, 'ArrowRight')
     await press(wrapper, 'ArrowDown')
     await press(wrapper, 'ArrowDown', true)
     await press(wrapper, 'ArrowLeft', true)
     await press(wrapper, 'ArrowUp')
-    await wrapper.get('[data-testid="canvas-save"]').trigger('click')
+    await saveCanvas(wrapper)
     await flushPromises()
-    const saved = (wrapper.emitted('saved')?.[0]?.[0] as { shapes: DiagramShape[] }).shapes[0]!
-    // 100 + 1 - 10 and 50 + 1 + 10 - 1
-    expect(saved).toMatchObject({ x: 91, y: 60 })
+    // 100 + 1 - 10 and 50 + 1 + 10 - 1: one change per key, each sent as the operations of its gesture
+    expect(body(fetchFn).shapes[0]).toMatchObject({ x: 91, y: 60 })
   })
 
   it('does not move a shape with the arrow keys of an input or without a selection', async () => {
@@ -197,7 +203,7 @@ describe('DiagramCanvas', () => {
     const { wrapper, fetchFn } = await mountCanvas()
     wrapper.findComponent(VueFlow).vm.$emit('node-drag-stop', { node: { id: SHAPE, position: { x: 400.1, y: 200 }, computedPosition: { x: 400.1, y: 200 } } })
     await flushPromises()
-    await wrapper.get('[data-testid="canvas-save"]').trigger('click')
+    await saveCanvas(wrapper)
     await flushPromises()
     expect(body(fetchFn).shapes[0]).toMatchObject({ id: SHAPE, x: 300.08, y: 150, width: 120, height: 40 })
   })
@@ -206,7 +212,7 @@ describe('DiagramCanvas', () => {
     const { wrapper, fetchFn } = await mountCanvas()
     wrapper.findComponent(EntityShape).props('data').resized({ x: 160, y: 80, width: 200, height: 100 })
     await flushPromises()
-    await wrapper.get('[data-testid="canvas-save"]').trigger('click')
+    await saveCanvas(wrapper)
     await flushPromises()
     expect(body(fetchFn).shapes[0]).toMatchObject({ x: 120, y: 60, width: 150, height: 75 })
   })
@@ -215,7 +221,7 @@ describe('DiagramCanvas', () => {
     const { wrapper, fetchFn } = await mountCanvas()
     wrapper.findComponent(EntityShape).props('data').resized({ x: 0, y: 0, width: 0.5, height: 20_000 })
     await flushPromises()
-    await wrapper.get('[data-testid="canvas-save"]').trigger('click')
+    await saveCanvas(wrapper)
     await flushPromises()
     expect(body(fetchFn).shapes[0]).toMatchObject({ width: 1, height: 10_000 })
   })
@@ -235,32 +241,32 @@ describe('DiagramCanvas', () => {
     await flushPromises()
     await wrapper.get('[data-testid="canvas-menu-remove"]').trigger('click')
     expect(data(wrapper)).toHaveLength(0)
-    await wrapper.get('[data-testid="canvas-save"]').trigger('click')
+    await saveCanvas(wrapper)
     await flushPromises()
     expect(body(fetchFn).shapes).toEqual([])
   })
 
-  it('saves all shapes in drawing order and shows the saved view without the unsaved marks', async () => {
+  it('sends a new entity at once as entity.create and shape.add and shows it without the unsaved mark', async () => {
     const second = shape({ id: 'd1000000-0000-4000-8000-000000000002', entity: { id: 13, name: 'Salesforce', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null, imported: false }, x: 5, y: 6 })
     const { wrapper, fetchFn } = await mountCanvas([shape(), second])
     await place(wrapper, METATYPE_PROCESS, 'Invoice Approval')
-    expect(wrapper.find('[data-testid="canvas-save"]').attributes('disabled')).toBeUndefined()
-    await wrapper.get('[data-testid="canvas-save"]').trigger('click')
+    await saveCanvas(wrapper)
     await flushPromises()
     expect(body(fetchFn).shapes.map((entry) => entry.entityId ?? 'new')).toEqual([12, 13, 'new'])
-    expect(fetchFn.state.saves).toHaveLength(1)
-    expect(wrapper.emitted('saved')).toHaveLength(1)
-    // the saved view carries the new entity: no unsaved marks, and "Save" is disabled again
-    expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(false)
-    expect(wrapper.get('[data-testid="canvas-save"]').attributes('disabled')).toBeDefined()
+    expect(sentKinds(wrapper)).toEqual([['entity.create', 'shape.add']])
+    // the server numbered the entity: the shape is a saved one and nothing is marked unsaved
+    expect(wrapper.find('[data-testid="shape-unsaved"]').exists()).toBe(false)
+    expect(data(wrapper).at(-1)).toMatchObject({ name: 'Invoice Approval' })
+    expect(wrapper.find('[data-testid="canvas-save"]').exists()).toBe(false)
   })
 
-  it('marks a new entity with a missing mandatory property as incomplete after the save', async () => {
-    const { wrapper } = await mountCanvas([], true, { missingMandatory: { [METATYPE_PROCESS]: ['Process Owner'] } })
+  it('holds back a new entity with a missing mandatory property until the value is filled, then sends it as one batch', async () => {
+    const { wrapper } = await mountCanvas([], true, { relaxed: false })
     await place(wrapper, METATYPE_PROCESS, 'Invoice Approval')
-    await wrapper.get('[data-testid="canvas-save"]').trigger('click')
-    await flushPromises()
-    expect(wrapper.get('[data-testid="shape-incomplete"]').text()).toContain('Incomplete: Process Owner')
+    await saveCanvas(wrapper)
+    expect(sentKinds(wrapper)).toEqual([])
+    expect(wrapper.find('[data-testid="details-pending"]').exists()).toBe(true)
+    expect(wrapper.emitted('pending')?.at(-1)).toEqual([1, ['Invoice Approval: Name']])
   })
 
   it('marks the shape of an incomplete entity of the view', async () => {
@@ -268,59 +274,61 @@ describe('DiagramCanvas', () => {
     expect(wrapper.get('[data-testid="shape-incomplete"]').text()).toBe('Incomplete: Process Owner, Cost Center')
   })
 
-  it('offers a reload that discards the changes when the diagram was changed by someone else (412)', async () => {
-    const { wrapper, fetchFn, view } = await mountCanvas()
-    fetchFn.state.diagrams.find((entry) => entry.id === view.diagram.id)!.version += 1
+  it('marks the shape the server refuses with its reason and keeps the input, until the next change of the shape', async () => {
+    const { wrapper } = await mountCanvas([shape()], true, {}, (ops) => ({ ok: false, code: 'invalid', target: (ops[0] as unknown as { target: string }).target, index: 0, message: 'The entity does not exist or is deleted.' }))
     await selectShape(wrapper, SHAPE)
     await press(wrapper, 'ArrowRight')
-    await wrapper.get('[data-testid="canvas-save"]').trigger('click')
-    await flushPromises()
-    expect(document.body.textContent).toContain('The diagram was changed by someone else')
-    expect(wrapper.emitted('saved')).toBeUndefined()
-    document.body.querySelector<HTMLButtonElement>('[data-testid="canvas-conflict-reload"]')!.click()
-    await flushPromises()
-    expect(wrapper.emitted('reload')).toHaveLength(1)
-  })
-
-  it('keeps all changes when the dialog of the conflict is closed with "Keep editing"', async () => {
-    const { wrapper, fetchFn, view } = await mountCanvas()
-    fetchFn.state.diagrams.find((entry) => entry.id === view.diagram.id)!.version += 1
-    await selectShape(wrapper, SHAPE)
-    await press(wrapper, 'ArrowRight')
-    await wrapper.get('[data-testid="canvas-save"]').trigger('click')
-    await flushPromises()
-    document.body.querySelector<HTMLButtonElement>('[data-testid="canvas-conflict-keep"]')!.click()
-    await flushPromises()
-    expect(wrapper.emitted('reload')).toBeUndefined()
-    expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(true)
-  })
-
-  it('marks the shape a 422 names with its reason and keeps all changes', async () => {
-    const { wrapper } = await mountCanvas([shape()], true, {
-      rejectSave: { status: 422, errors: [{ field: 'shapes[0].entityId', code: 'ENTITY_NOT_FOUND', message: 'The entity does not exist or is deleted.' }] },
-    })
-    await selectShape(wrapper, SHAPE)
-    await press(wrapper, 'ArrowRight')
-    await wrapper.get('[data-testid="canvas-save"]').trigger('click')
-    await flushPromises()
+    await saveCanvas(wrapper)
     expect(wrapper.get('[data-testid="shape-error"]').text()).toBe('The entity does not exist or is deleted.')
     expect(wrapper.find('[data-testid="canvas-rejected"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(true)
     // a change of the shape clears its mark
     await selectShape(wrapper, SHAPE)
     await press(wrapper, 'ArrowRight')
     expect(wrapper.find('[data-testid="shape-error"]').exists()).toBe(false)
   })
 
-  it('marks the shape of a new entity a 422 names by the index of the new entity', async () => {
-    const { wrapper } = await mountCanvas([], true, {
-      rejectSave: { status: 422, errors: [{ field: 'newEntities[0].metatypeId', code: 'METATYPE_NOT_ALLOWED', message: 'The viewpoint does not allow this metatype.' }] },
-    })
+  it('marks the shape of a new entity the server refuses', async () => {
+    const { wrapper } = await mountCanvas([], true, {}, (ops) => ({ ok: false, code: 'invalid', target: (ops[0] as unknown as { target: string }).target, index: 0, message: 'The viewpoint does not allow this metatype.' }))
     await place(wrapper, METATYPE_COMPONENT, 'CRM Cloud')
-    await wrapper.get('[data-testid="canvas-save"]').trigger('click')
-    await flushPromises()
+    await saveCanvas(wrapper)
     expect(wrapper.get('[data-testid="shape-error"]').text()).toBe('The viewpoint does not allow this metatype.')
     expect(data(wrapper)[0]).toMatchObject({ name: 'CRM Cloud' })
+  })
+
+  // every other refusal takes the unconfirmed changes back and names the reason (design D11)
+  it.each([
+    ['forbidden', undefined, 'You may not change this diagram.'],
+    ['deleted', 'Kurt', 'Kurt removed it meanwhile.'],
+    ['rate-limited', undefined, 'Too many changes at once. Wait a moment.'],
+    ['entity-version-conflict', 'Kurt', 'Kurt changed it meanwhile.'],
+    ['entity-blocked', undefined, 'The entity has open issues of a solution and cannot be changed.'],
+    ['value-ref-invalid', undefined, 'The uploaded value is no longer valid. Enter it again.'],
+    ['limit', undefined, 'A limit is exceeded.'],
+    ['internal', undefined, 'The change could not be applied.'],
+  ])('takes the change back and says why after the refusal "%s"', async (code, person, message) => {
+    const { wrapper } = await mountCanvas([shape()], true, {}, () => ({ ok: false, code, target: SHAPE, index: 0, message: 'x', person }))
+    await selectShape(wrapper, SHAPE)
+    await press(wrapper, 'ArrowRight')
+    await saveCanvas(wrapper)
+    await flushPromises()
+    expect(wrapper.get('[data-testid="canvas-failure"]').text()).toBe(message)
+    // the shape is back where the server has it
+    expect(data(wrapper)[0]).toMatchObject({ unsaved: false })
+  })
+
+  it('shows "Reconnecting…" and names the changes that were not saved after the connection was lost', async () => {
+    const { wrapper } = await mountCanvas([shape()], true, {}, () => ({ ok: false, code: 'connection-lost', target: null, index: null, message: '' }))
+    await selectShape(wrapper, SHAPE)
+    await press(wrapper, 'ArrowRight')
+    await saveCanvas(wrapper)
+    expect(wrapper.get('[data-testid="canvas-lost"]').text()).toBe('1 changes were not saved: SAP ERP.')
+    const presence = wrapper.props('presence') as ReturnType<typeof editingSession>
+    ;(presence.state as { status: string }).status = 'reconnecting'
+    await flushPromises()
+    expect(wrapper.find('[data-testid="canvas-reconnecting"]').text()).toBe('Reconnecting…')
+    ;(presence.state as { status: string }).status = 'live'
+    await flushPromises()
+    expect(wrapper.emitted('reload')).toHaveLength(1)
   })
 
   it('shows a reader the shapes read-only: no palette, no "Add existing", no "Save", no resizing', async () => {
@@ -369,30 +377,6 @@ describe('DiagramCanvas', () => {
     }
   })
 
-  it('allows the last new entity of a save and rejects the next one with a notice', async () => {
-    // the real limit of 500 is checked in canvasModel.spec.ts; a small one keeps this spec fast
-    const limits = CANVAS_LIMITS as { newEntities: number }
-    const original = limits.newEntities
-    limits.newEntities = 2
-    try {
-      const { wrapper } = await mountCanvas([])
-      await place(wrapper, METATYPE_PROCESS, 'New 1')
-      await place(wrapper, METATYPE_PROCESS, 'New 2')
-      expect(data(wrapper)).toHaveLength(2)
-      await wrapper.get(`[data-testid="palette-${METATYPE_PROCESS}"]`).trigger('click')
-      expect(data(wrapper)).toHaveLength(2)
-      expect(wrapper.get('[data-testid="canvas-notice"]').text()).toContain('2')
-      // an existing entity may still be added
-      await wrapper.get('[data-testid="canvas-add-existing"]').trigger('click')
-      await vi.waitFor(() => expect(document.body.querySelector('[data-testid="add-existing-12"]')).not.toBeNull())
-      document.body.querySelector<HTMLButtonElement>('[data-testid="add-existing-12"]')!.click()
-      await flushPromises()
-      expect(data(wrapper)).toHaveLength(3)
-    } finally {
-      limits.newEntities = original
-    }
-  })
-
   it('accepts a name of 255 characters in the input and no more', async () => {
     const { wrapper } = await mountCanvas([])
     await wrapper.get(`[data-testid="palette-${METATYPE_PROCESS}"]`).trigger('click')
@@ -426,7 +410,7 @@ describe('DiagramCanvas', () => {
     }
 
     async function save(wrapper: VueWrapper) {
-      await wrapper.get('[data-testid="canvas-save"]').trigger('click')
+      await saveCanvas(wrapper)
       await flushPromises()
     }
 
@@ -441,19 +425,18 @@ describe('DiagramCanvas', () => {
       await vi.waitFor(() => expect(wrapper.get('[data-testid="details-title"]').text()).toBe('Salesforce'))
     })
 
-    it('counts the change of a field as an unsaved change and saves it with the entity version read', async () => {
-      const { wrapper, fetchFn } = await mountCanvas(SHAPES)
+    it('sends the change of a field as entity.set when the typing pauses, and marks nothing unsaved afterwards', async () => {
+      const { wrapper } = await mountCanvas(SHAPES)
       await opened(wrapper, SHAPE, 'SAP ERP')
-      expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(false)
+      expect(node(wrapper, SHAPE).attributes('data-unsaved')).toBeUndefined()
       await describe_(wrapper, 'Renamed ERP')
-      expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(true)
+      // the typing has not paused yet: nothing is sent, and the shape is marked
+      expect(sentKinds(wrapper)).toEqual([])
       expect(node(wrapper, SHAPE).attributes('data-unsaved')).toBe('true')
-      await save(wrapper)
-      expect(body(fetchFn).entityUpdates).toEqual([{ entityId: 12, expectedVersion: 4, description: 'Renamed ERP' }])
-      expect(fetchFn.state.entities[12]).toMatchObject({ version: 5, description: 'Renamed ERP' })
-      // the changes are cleared, and the panel shows the new version
-      expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(false)
-      await vi.waitFor(() => expect(wrapper.get('[data-testid="details-meta"]').text()).toContain('Version 5'))
+      await saveCanvas(wrapper)
+      expect(sentKinds(wrapper)).toEqual([['entity.set']])
+      expect(presenceOf(wrapper).sent[0]).toEqual([{ kind: 'entity.set', target: '12', attribute: 'description', value: 'Renamed ERP' }])
+      expect(node(wrapper, SHAPE).attributes('data-unsaved')).toBeUndefined()
     })
 
     it('sends only the changed fields: a value changed and one changed back is not sent', async () => {
@@ -470,93 +453,57 @@ describe('DiagramCanvas', () => {
       expect(body(fetchFn).entityUpdates).toEqual([{ entityId: 12, expectedVersion: 4, properties: [{ propertyDefId: PROP_STATUS, value: 'retiring' }] }])
     })
 
-    it('sends the description and values of a new entity with it', async () => {
-      const { wrapper, fetchFn } = await mountCanvas([])
+    it('holds the inputs of a new entity with a missing required value and sends them as one batch when it is filled', async () => {
+      const { wrapper } = await mountCanvas([], true, { relaxed: false })
       await place(wrapper, METATYPE_PROCESS, 'Order Entry')
       await vi.waitFor(() => expect(wrapper.find('[data-testid="details-field-Process Owner"]').exists()).toBe(true))
       expect(wrapper.get('[data-testid="details-missing"]').text()).toContain('Process Owner')
-      wrapper.get('[data-testid="details-field-Process Owner"]').findComponent({ name: 'PropertyInput' }).vm.$emit('update:modelValue', 'Anna')
-      await flushPromises()
       await describe_(wrapper, 'Takes orders')
-      await save(wrapper)
-      expect(body(fetchFn).newEntities?.[0]).toMatchObject({ name: 'Order Entry', description: 'Takes orders', properties: [{ propertyDefId: PROP_OWNER, value: 'Anna' }] })
-      expect(body(fetchFn)).not.toHaveProperty('entityUpdates')
-      // the new entity is not incomplete
-      expect(wrapper.find('[data-testid="shape-incomplete"]').exists()).toBe(false)
+      await saveCanvas(wrapper)
+      // nothing is sent, the inputs wait and the leave dialog would name them
+      expect(sentKinds(wrapper)).toEqual([])
+      expect(wrapper.get('[data-testid="details-pending"]').text()).toContain('Not saved yet')
+      expect(wrapper.emitted('pending')?.at(-1)).toEqual([2, ['Order Entry: Name', 'Order Entry: Description']])
+      wrapper.get('[data-testid="details-field-Process Owner"]').findComponent({ name: 'PropertyInput' }).vm.$emit('update:modelValue', 'Anna')
+      await saveCanvas(wrapper)
+      expect(sentKinds(wrapper)).toEqual([['entity.create', 'shape.add']])
+      expect(presenceOf(wrapper).sent[0]![0]).toMatchObject({
+        kind: 'entity.create',
+        name: 'Order Entry',
+        description: 'Takes orders',
+        values: [{ propertyDefId: PROP_OWNER, value: 'Anna' }],
+      })
+      expect(wrapper.emitted('pending')?.at(-1)).toEqual([0, []])
     })
 
-    it('completes an incomplete entity and its shape is no longer marked', async () => {
-      const { wrapper, fetchFn } = await mountCanvas(SHAPES)
+    it('completes an incomplete entity: the required value is sent as entity.set', async () => {
+      const { wrapper } = await mountCanvas(SHAPES, true, { relaxed: false })
       expect(wrapper.find('[data-testid="shape-incomplete"]').exists()).toBe(true)
       await opened(wrapper, APPROVAL, 'Invoice Approval')
       expect(wrapper.get('[data-testid="details-missing"]').text()).toContain('Process Owner')
       wrapper.get('[data-testid="details-field-Process Owner"]').findComponent({ name: 'PropertyInput' }).vm.$emit('update:modelValue', 'Anna')
       await flushPromises()
       expect(wrapper.find('[data-testid="details-missing"]').exists()).toBe(false)
-      await save(wrapper)
-      expect(body(fetchFn).entityUpdates).toEqual([{ entityId: 14, expectedVersion: 1, properties: [{ propertyDefId: PROP_OWNER, value: 'Anna' }] }])
-      expect(wrapper.find('[data-testid="shape-incomplete"]').exists()).toBe(false)
+      await saveCanvas(wrapper)
+      expect(presenceOf(wrapper).sent.at(-1)).toEqual([{ kind: 'entity.set', target: '14', attribute: `value:${PROP_OWNER}`, value: 'Anna' }])
     })
 
-    it('marks the field and the shape a 422 names, and keeps the changes', async () => {
-      const { wrapper } = await mountCanvas(SHAPES)
+    it('holds the input of an incomplete saved entity until the last required value is filled', async () => {
+      const { wrapper } = await mountCanvas(SHAPES, true, { relaxed: false })
       await opened(wrapper, APPROVAL, 'Invoice Approval')
       await describe_(wrapper, 'Only a description')
-      await save(wrapper)
-      expect(wrapper.get('[data-testid="details-error"]').text()).toContain('Process Owner has no value')
-      expect(node(wrapper, APPROVAL).get('[data-testid="shape-error"]').text()).toContain('Process Owner has no value')
-      expect(wrapper.find('[data-testid="canvas-rejected"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(true)
-      // a change of the entity clears the message of its fields
-      await describe_(wrapper, 'Another description')
-      expect(wrapper.find('[data-testid="details-error"]').exists()).toBe(false)
+      await saveCanvas(wrapper)
+      expect(sentKinds(wrapper)).toEqual([])
+      expect(wrapper.emitted('pending')?.at(-1)).toEqual([1, ['Invoice Approval: Description']])
     })
 
-    it('names the entity changed meanwhile on a 409 and reloads it without losing the other changes', async () => {
-      const { wrapper, fetchFn } = await mountCanvas(SHAPES)
-      await opened(wrapper, SHAPE, 'SAP ERP')
-      await describe_(wrapper, 'My text for ERP')
-      await opened(wrapper, CRM, 'Salesforce')
-      await describe_(wrapper, 'My text for CRM')
-      // someone else changes SAP ERP meanwhile
-      fetchFn.state.entities[12]!.version = 5
-      fetchFn.state.entities[12]!.description = 'From someone else'
-      await save(wrapper)
-      const alert = wrapper.get('[data-testid="canvas-entity-conflict"]')
-      expect(alert.text()).toContain('SAP ERP was changed by someone else')
-      expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(true)
-      expect(fetchFn.state.entities[13]!.version).toBe(1)
-      await wrapper.get('[data-testid="canvas-entity-reload-12"]').trigger('click')
-      await flushPromises()
-      await vi.waitFor(() => expect(wrapper.get('[data-testid="details-meta"]').text()).toContain('Version 5'))
-      expect(wrapper.find('[data-testid="canvas-entity-conflict"]').exists()).toBe(false)
-      // only the changes of SAP ERP are discarded: its panel shows the other user's text
-      expect((wrapper.get('[data-testid="details-field-description"] textarea').element as HTMLTextAreaElement).value).toBe('From someone else')
-      await save(wrapper)
-      expect(body(fetchFn).entityUpdates).toEqual([{ entityId: 13, expectedVersion: 1, description: 'My text for CRM' }])
-      expect(fetchFn.state.entities[13]).toMatchObject({ version: 2, description: 'My text for CRM' })
-    })
-
-    it('names the entity with open issues on a 409 and keeps the changes', async () => {
-      const { wrapper } = await mountCanvas(SHAPES, true, { blockedEntities: [12] })
+    it('takes the input back when the server refuses the entity change and names the entity', async () => {
+      const { wrapper } = await mountCanvas(SHAPES, true, {}, () => ({ ok: false, code: 'entity-blocked', target: '12', index: 0, message: 'x' }))
       await opened(wrapper, SHAPE, 'SAP ERP')
       await describe_(wrapper, 'Blocked change')
-      await save(wrapper)
-      expect(wrapper.get('[data-testid="canvas-entity-blocked"]').text()).toContain('SAP ERP has open issues')
-      expect(wrapper.get('[data-testid="canvas-entity-blocked"]').text()).toContain('CRM Replacement')
-      expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(true)
-    })
-
-    it.each([
-      [403, 'You may not change the layout of diagrams.'],
-      [413, 'The save is too large. Save fewer changes at once.'],
-    ])('shows a general message for %i and keeps the changes', async (status, message) => {
-      const { wrapper } = await mountCanvas(SHAPES, true, { rejectSave: { status, type: status === 413 ? 'request-too-large' : 'forbidden' } })
-      await opened(wrapper, SHAPE, 'SAP ERP')
-      await describe_(wrapper, 'Changed')
-      await save(wrapper)
-      expect(wrapper.get('[data-testid="canvas-failure"]').text()).toBe(message)
-      expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(true)
+      await saveCanvas(wrapper)
+      await flushPromises()
+      expect(wrapper.get('[data-testid="canvas-failure"]').text()).toContain('open issues')
     })
 
     it('shows a reader the panel read-only and marks nothing as changed', async () => {
@@ -565,29 +512,6 @@ describe('DiagramCanvas', () => {
       expect(wrapper.find('[data-testid="details-read-only"]').exists()).toBe(true)
       expect(panel(wrapper).find('input, textarea').exists()).toBe(false)
       expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(false)
-    })
-
-    it('accepts the change of the last entity of a save and refuses the next one with a notice', async () => {
-      // the real limit of 500 is checked in canvasModel.spec.ts; a small one keeps this spec fast
-      const limits = CANVAS_LIMITS as { entityUpdates: number }
-      const original = limits.entityUpdates
-      limits.entityUpdates = 1
-      try {
-        const { wrapper, fetchFn } = await mountCanvas(SHAPES)
-        await opened(wrapper, SHAPE, 'SAP ERP')
-        await describe_(wrapper, 'First')
-        await opened(wrapper, CRM, 'Salesforce')
-        await describe_(wrapper, 'Second')
-        expect(wrapper.get('[data-testid="canvas-notice"]').text()).toContain('1')
-        await save(wrapper)
-        expect(body(fetchFn).entityUpdates?.map((entry) => entry.entityId)).toEqual([12])
-        // a further change of the entity that already has changes is fine
-        await opened(wrapper, CRM, 'Salesforce')
-        await describe_(wrapper, 'Second')
-        expect(wrapper.find('[data-testid="canvas-notice"]').exists()).toBe(false)
-      } finally {
-        limits.entityUpdates = original
-      }
     })
 
     it('shows the restricted property read-only and still saves the other changes', async () => {

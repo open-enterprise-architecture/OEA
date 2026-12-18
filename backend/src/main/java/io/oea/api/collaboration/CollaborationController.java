@@ -1,6 +1,19 @@
 package io.oea.api.collaboration;
 
+import io.oea.api.IfMatch;
 import io.oea.api.generated.CollaborationApi;
+import io.oea.api.generated.model.CollaborationValueToken;
+import io.oea.api.generated.model.CollaborationValueUpload;
+import io.oea.api.generated.model.CollaborationVersionSettings;
+import io.oea.api.generated.model.DiagramHistoryOperation;
+import io.oea.api.generated.model.DiagramHistoryPage;
+import io.oea.api.generated.model.DiagramHistoryVersionDetail;
+import io.oea.api.generated.model.EntityHistoryActor;
+import io.oea.app.diagram.collaboration.CollaborationValueTokens;
+import io.oea.app.diagram.collaboration.CollaborationValues;
+import io.oea.app.diagram.collaboration.CollaborationVersionWindows;
+import io.oea.app.diagram.collaboration.DiagramHistory;
+import java.time.ZoneOffset;
 import io.oea.app.diagram.Diagrams;
 import io.oea.app.diagram.collaboration.CollaborationHandler;
 import io.oea.app.diagram.collaboration.CollaborationProperties;
@@ -50,8 +63,18 @@ public class CollaborationController implements CollaborationApi {
 
 	private final DefaultHandshakeHandler handshake = new DefaultHandshakeHandler();
 
+	private final CollaborationValues values;
+
+	private final DiagramHistory history;
+
+	private final CollaborationVersionWindows settings;
+
 	public CollaborationController(Diagrams diagrams, CollaborationProperties properties,
-			CollaborationHandler handler, @Value("${oea.security.cors.allowed-origins:}") List<String> allowedOrigins) {
+			CollaborationHandler handler, @Value("${oea.security.cors.allowed-origins:}") List<String> allowedOrigins,
+			CollaborationValues values, DiagramHistory history, CollaborationVersionWindows settings) {
+		this.values = values;
+		this.history = history;
+		this.settings = settings;
 		this.diagrams = diagrams;
 		this.properties = properties;
 		this.handler = handler;
@@ -78,6 +101,66 @@ public class CollaborationController implements CollaborationApi {
 		}
 		// the response is written; a null entity tells Spring MVC that the request is handled
 		return null;
+	}
+
+	@Override
+	public ResponseEntity<CollaborationValueToken> uploadCollaborationValue(UUID id, CollaborationValueUpload request) {
+		CollaborationValueTokens.Issued issued = this.values.upload(principal(), id, request.getEntityId(),
+				request.getPropertyDefId(), request.getValue());
+		return ResponseEntity.status(201)
+			.body(new CollaborationValueToken(issued.token(), issued.expiresAt().atOffset(ZoneOffset.UTC)));
+	}
+
+	@Override
+	public ResponseEntity<DiagramHistoryPage> listDiagramHistory(UUID id, Integer limit, String cursor) {
+		DiagramHistory.VersionPage page = this.history.list(id, limit, cursor);
+		return ResponseEntity.ok(new DiagramHistoryPage(page.versions().stream().map(CollaborationController::version).toList(),
+				page.nextCursor()));
+	}
+
+	@Override
+	public ResponseEntity<DiagramHistoryVersionDetail> getDiagramHistoryVersion(UUID id, Long versionId, String cursor) {
+		DiagramHistory.VersionDetail detail = this.history.version(principal(), id, versionId, cursor);
+		return ResponseEntity.ok(new DiagramHistoryVersionDetail(version(detail.version()),
+				detail.operations().stream().map((operation) -> {
+					DiagramHistoryOperation result = new DiagramHistoryOperation(operation.serverSeq(), operation.kind(),
+							DiagramHistoryOperation.TargetTypeEnum.fromValue(operation.targetType()), operation.targetId(),
+							operation.attribute(), operation.oldValue(), operation.newValue(),
+							operation.appliedAt().atOffset(ZoneOffset.UTC), operation.undoOf());
+					return result;
+				}).toList(), detail.nextCursor()));
+	}
+
+	@Override
+	public ResponseEntity<CollaborationVersionSettings> getCollaborationVersionSettings() {
+		return settingsResponse(this.settings.view());
+	}
+
+	@Override
+	public ResponseEntity<CollaborationVersionSettings> updateCollaborationVersionSettings(String ifMatch,
+			CollaborationVersionSettings request) {
+		return settingsResponse(this.settings.update(principal(), IfMatch.expectedVersion(ifMatch),
+				request.getIdleMinutes(), request.getMaxMinutes()));
+	}
+
+	private static ResponseEntity<CollaborationVersionSettings> settingsResponse(CollaborationVersionWindows.Windows settings) {
+		return ResponseEntity.ok()
+			.eTag(IfMatch.etag(settings.version()))
+			.body(new CollaborationVersionSettings(settings.idleMinutes(), settings.maxMinutes()).version(settings.version()));
+	}
+
+	private static io.oea.api.generated.model.DiagramHistoryVersion version(DiagramHistory.Version version) {
+		return new io.oea.api.generated.model.DiagramHistoryVersion(version.id(),
+				new EntityHistoryActor(version.personId(), version.personName()),
+				version.openedAt().atOffset(ZoneOffset.UTC), version.lastOperationAt().atOffset(ZoneOffset.UTC),
+				(version.closedAt() == null) ? null : version.closedAt().atOffset(ZoneOffset.UTC),
+				io.oea.api.generated.model.DiagramHistoryVersion.ObjectTypeEnum.fromValue(version.objectType()),
+				version.objectId(), version.objectName(), version.operationCount(), version.open(), version.firstSeq(),
+				version.lastSeq());
+	}
+
+	private static OeaPrincipal principal() {
+		return ((OeaAuthentication) SecurityContextHolder.getContext().getAuthentication()).getPrincipal();
 	}
 
 	private void handshake(UUID id, HttpServletRequest request, HttpServletResponse response) throws IOException {

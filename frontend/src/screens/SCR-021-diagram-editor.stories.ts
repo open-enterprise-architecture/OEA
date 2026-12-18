@@ -3,19 +3,21 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import NewParentDialog from '../features/diagram/components/NewParentDialog.vue'
 import DiagramPage from '../features/diagram/pages/DiagramPage.vue'
 import { allowedDataConnections, assignment, assignmentTargets, bpmnEdge, entityStatesOf, bpmnShape, bpmnViewpoint, orgShape, organizationMetatypes, organizationModel, organizationViewpoint, withAssignments } from '../test/bpmn'
-import { fakeSession, PEOPLE } from '../test/collaboration'
+import { editingSession, fakeSession, PEOPLE } from '../test/collaboration'
 import { underlineOffset, underlineOnFirstLine } from '../test/spellStory'
-import { diagram, diagramApi, edge, ENTITIES, FINANCE_SUITE, METATYPE_CARRIES, METATYPE_COMPONENT, METATYPE_FLOW, METATYPE_PROCESS, METATYPE_SECURITY, ME_DIAGRAM_ARCHITECT, ME_DIAGRAM_READER, ME_DIAGRAM_WRITER, PROP_INVESTMENT, PROP_STATUS, shape, viewpointConfigs, type DiagramApi } from '../test/diagrams'
+import { diagram, diagramApi, edge, ENTITIES, FINANCE_SUITE, METATYPE_CARRIES, METATYPE_COMPONENT, METATYPE_FLOW, METATYPE_PROCESS, METATYPE_SECURITY, ME_DIAGRAM_ARCHITECT, ME_DIAGRAM_READER, ME_DIAGRAM_WRITER, PROP_INVESTMENT, PROP_STATUS, shape, viewpointConfigs } from '../test/diagrams'
 
 // SCR-021 Diagram editor (UC-10, US-074; design D6 of us-074-diagram-canvas and D3 of
 // us-074-diagram-entity-details and D5 of us-074-diagram-connections): the canvas of a diagram with the
 // palette of its viewpoint, "Add existing", moving, resizing and removing shapes, the edges between
-// them, the offer of existing connections, "Add connected element", "Save", the details panel of the
+// them, the offer of existing connections, "Add connected element", "Undo", the details panel of the
 // selected shape or edge and the read-only view of a reader (docs/screens/SCREENS.md). The first story
 // is the screen image.
 const meta: Meta<typeof DiagramPage> = {
   title: 'Screens/SCR-021 Diagram editor',
   component: DiagramPage,
+  // a session that accepts every change: the canvas sends its operations at once, there is no "Save"
+  args: { startSession: () => editingSession() },
 }
 
 export default meta
@@ -32,7 +34,7 @@ const SHAPES = [
 /** The connection "SAP ERP → Salesforce" with a bend point, shown as an edge between the two shapes. */
 const EDGES = [edge({ points: [{ x: 200, y: 120 }] })]
 
-/** A holder of `entity:write`: the palette, "Add existing", "Remove from diagram" and "Save" around the shapes and edges. */
+/** A holder of `entity:write`: the palette, "Add existing", "Remove from diagram" and "Undo" around the shapes and edges. */
 export const Canvas: Story = {
   args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES }) },
   play: async ({ canvasElement }) => {
@@ -40,7 +42,8 @@ export const Canvas: Story = {
     await expect(await canvas.findByText('SAP ERP')).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Add Application Component' })).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Add existing' })).toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await expect(canvas.getByRole('button', { name: 'Undo' })).toBeDisabled()
+    await expect(canvas.queryByRole('button', { name: 'Save' })).toBeNull()
     await expect(canvas.getByRole('button', { name: 'Connection SAP ERP → Salesforce' })).toBeInTheDocument()
     await expect(canvas.getByText('Incomplete: Process Owner')).toBeInTheDocument()
     // the details panel of the selected shape names the missing value
@@ -59,41 +62,50 @@ export const Empty: Story = {
   },
 }
 
-/** A new shape is named in the shape itself and is marked as unsaved until "Save". */
-export const Unsaved: Story = {
+/** A new element with a missing required value keeps its inputs on the page: "Not saved yet", and nothing is sent until the value is filled. */
+export const PendingInput: Story = {
+  args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: 'Add Business Process' }))
+    await userEvent.type(await canvas.findByRole('textbox', { name: 'Name of the new Business Process' }), 'Order Entry{Enter}')
+    // the name is in the shape and in the details panel of the new entity
+    await expect((await canvas.findAllByText('Order Entry')).length).toBeGreaterThan(0)
+    await expect(await canvas.findByText('Not saved yet – fill the required fields')).toBeInTheDocument()
+    await expect(canvas.queryByRole('button', { name: 'Save' })).toBeNull()
+  },
+}
+
+/** A new element without required values is sent as soon as it is named: the shape is not marked, "Undo" takes it back. */
+export const NewElementSent: Story = {
   args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES }) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByRole('button', { name: 'Add Application Component' }))
     await userEvent.type(await canvas.findByRole('textbox', { name: 'Name of the new Application Component' }), 'CRM Cloud{Enter}')
-    // the name is in the shape and in the details panel of the new entity
     await expect((await canvas.findAllByText('CRM Cloud')).length).toBeGreaterThan(0)
-    await expect(canvas.getByText('Unsaved changes')).toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: 'Save' })).toBeEnabled()
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Undo' })).toBeEnabled())
   },
 }
 
-/** A save the server rejects marks the shape with the reason and keeps all changes. */
+/** An operation the server refuses marks the shape with the reason and keeps the input. */
 export const RejectedShape: Story = {
   args: {
     id: ID,
-    fetchFn: diagramApi({
-      me: ME_DIAGRAM_WRITER,
-      shapes: SHAPES,
-      rejectSave: { status: 422, errors: [{ field: 'shapes[1].entityId', code: 'ENTITY_NOT_FOUND', message: 'The entity does not exist or is deleted.' }] },
-    }),
+    fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES }),
+    startSession: () =>
+      editingSession((ops) => ({ ok: false, code: 'invalid', target: (ops[0] as unknown as { target: string }).target, index: 0, message: 'The entity does not exist or is deleted.' })),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(await canvas.findByRole('button', { name: 'Add Business Process' }))
-    await userEvent.type(await canvas.findByRole('textbox', { name: 'Name of the new Business Process' }), 'Order Entry{Enter}')
-    await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
+    await userEvent.click(await canvas.findByRole('button', { name: 'Add Application Component' }))
+    await userEvent.type(await canvas.findByRole('textbox', { name: 'Name of the new Application Component' }), 'CRM Cloud{Enter}')
     await waitFor(() => expect(canvas.getByText('The entity does not exist or is deleted.')).toBeInTheDocument())
     await expect(canvas.getByText(/Some shapes were rejected/)).toBeInTheDocument()
   },
 }
 
-/** A reader sees the shapes, can pan and zoom, and has no palette, no "Add existing" and no "Save". */
+/** A reader sees the shapes, can pan and zoom, and has no palette, no "Add existing" and no "Undo". */
 export const ReadOnly: Story = {
   args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_READER, shapes: SHAPES }) },
   play: async ({ canvasElement }) => {
@@ -101,12 +113,12 @@ export const ReadOnly: Story = {
     await expect(await canvas.findByText('SAP ERP')).toBeInTheDocument()
     await expect(canvas.getByText('Read-only')).toBeInTheDocument()
     await expect(canvas.queryByRole('button', { name: 'Add existing' })).toBeNull()
-    await expect(canvas.queryByRole('button', { name: 'Save' })).toBeNull()
+    await expect(canvas.queryByRole('button', { name: 'Undo' })).toBeNull()
     await expect(canvas.getByRole('button', { name: 'Zoom in' })).toBeInTheDocument()
   },
 }
 
-/** The details panel of a shape shows the values in the form of the metatype; changing one is an unsaved change. */
+/** The details panel of a shape shows the values in the form of the metatype; changing one is sent when the typing pauses. */
 export const DetailsEditing: Story = {
   args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES }) },
   play: async ({ canvasElement }) => {
@@ -117,8 +129,7 @@ export const DetailsEditing: Story = {
     const description = await canvas.findByDisplayValue('Core ERP for finance and logistics')
     await userEvent.clear(description)
     await userEvent.type(description, 'Core ERP, retiring in 2028')
-    await expect(canvas.getByText('Unsaved changes')).toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: 'Save' })).toBeEnabled()
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Undo' })).toBeEnabled())
   },
 }
 
@@ -180,8 +191,7 @@ export const DetailsIncomplete: Story = {
     await expect(await canvas.findByText('Required values missing: Process Owner')).toBeInTheDocument()
     await userEvent.type(await canvas.findByLabelText(/Process Owner/), 'Anna')
     await waitFor(() => expect(canvas.queryByText('Required values missing: Process Owner')).toBeNull())
-    await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
-    await waitFor(() => expect(canvas.queryByText('Incomplete: Process Owner')).toBeNull())
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Undo' })).toBeEnabled())
   },
 }
 
@@ -197,20 +207,19 @@ export const DetailsReadOnly: Story = {
   },
 }
 
-/** Someone else changed the entity meanwhile: the save names it, keeps the changes and offers to reload it. */
+/** Someone else changed the entity meanwhile: the change is taken back and the reason names the person. */
 export const VersionConflict: Story = {
-  args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES }) },
-  play: async ({ canvasElement, args }) => {
+  args: {
+    id: ID,
+    fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES }),
+    startSession: () => editingSession(() => ({ ok: false, code: 'entity-version-conflict', target: '12', index: 0, message: 'x', person: 'Michael Meier' })),
+  },
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByText('SAP ERP'))
     const description = await canvas.findByDisplayValue('Core ERP for finance and logistics')
     await userEvent.type(description, ' (mine)')
-    const api = args.fetchFn as DiagramApi
-    api.state.entities[12]!.version = 5
-    await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
-    await expect(await canvas.findByText(/SAP ERP was changed by someone else/)).toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: 'Reload SAP ERP and discard my changes of it' })).toBeInTheDocument()
-    await expect(canvas.getByText('Unsaved changes')).toBeInTheDocument()
+    await expect(await canvas.findByText('Michael Meier changed it meanwhile.')).toBeInTheDocument()
   },
 }
 
@@ -247,7 +256,6 @@ export const OfferedConnections: Story = {
     await expect(canvas.queryByRole('button', { name: 'Connection SAP ERP → Salesforce' })).toBeNull()
     await userEvent.click(await canvas.findByRole('button', { name: 'Show all' }))
     await expect(await canvas.findByRole('button', { name: 'Connection SAP ERP → Salesforce' })).toBeInTheDocument()
-    await expect(canvas.getByText('Unsaved changes')).toBeInTheDocument()
   },
 }
 
@@ -263,7 +271,6 @@ export const ConnectedElement: Story = {
     await userEvent.click(dialog.getByRole('button', { name: 'Add' }))
     await userEvent.type(await canvas.findByRole('textbox', { name: /Name of the new/ }), 'Billing{Enter}')
     await expect(await canvas.findByRole('button', { name: 'Connection SAP ERP → Billing' })).toBeInTheDocument()
-    await expect(canvas.getByText('Unsaved changes')).toBeInTheDocument()
   },
 }
 
@@ -318,7 +325,7 @@ export const NestedShapes: Story = {
     await expect(await canvas.findByText('Finance Suite')).toBeInTheDocument()
     await expect(canvas.getByText('Billing')).toBeInTheDocument()
     await expect(canvas.getByText('Invoicing')).toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await expect(canvas.getByRole('button', { name: 'Undo' })).toBeDisabled()
   },
 }
 
@@ -338,7 +345,6 @@ export const ShowChildren: Story = {
     await expect(canvas.getByText('Invoicing')).toBeInTheDocument()
     // a child of a type the viewpoint does not allow is named, not placed
     await expect(canvas.getByText(/Not placed, because the viewpoint does not allow their type: Ledger/)).toBeInTheDocument()
-    await expect(canvas.getByText('Unsaved changes')).toBeInTheDocument()
   },
 }
 
@@ -388,22 +394,20 @@ export const Conflicts: Story = {
     await expect(canvas.getByRole('button', { name: 'Remove from diagram: Invoice Approval' })).toBeInTheDocument()
     await userEvent.click(canvas.getByRole('button', { name: 'Remove all conflicts' }))
     await waitFor(() => expect(canvas.queryByText(/^Conflicts \(/)).toBeNull())
-    await expect(canvas.getByRole('button', { name: 'Save' })).toBeEnabled()
   },
 }
 
-/** A save with conflicts left is refused: the list stays and says what to do. */
+/** A change refused because conflicts are left: the list stays and says what to do. */
 export const ConflictsBlockSave: Story = {
   args: {
     id: ID,
     fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: CONFLICT_SHAPES, edges: CONFLICT_EDGES }),
+    startSession: () => editingSession(() => ({ ok: false, code: 'diagram-conflicts', target: SHAPES[2]!.id, index: 0, message: 'conflict' })),
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByRole('button', { name: 'Remove from diagram: Invoice Approval' }))
-    await userEvent.click(canvas.getByRole('button', { name: 'Save' }))
     await expect(await canvas.findByText(/The diagram was not saved: it still has conflicts/)).toBeInTheDocument()
-    await expect(canvas.getByText('Conflicts (1)')).toBeInTheDocument()
   },
 }
 
@@ -587,7 +591,6 @@ export const LaneAssignments: Story = {
     const dialog = within(await within(document.body).findByRole('dialog'))
     await userEvent.click(await dialog.findByRole('button', { name: /Sales Division/ }))
     await waitFor(() => expect(canvas.getByText('Sales Division')).toBeInTheDocument())
-    await expect(canvas.getByText('Unsaved changes')).toBeInTheDocument()
   },
 }
 
@@ -641,7 +644,6 @@ export const RoleLanes: Story = {
       { target: task, coords: { clientX: from.clientX, clientY: from.clientY + 140 } },
       { keys: '[/MouseLeft]', target: task, coords: { clientX: from.clientX, clientY: from.clientY + 140 } },
     ])
-    await waitFor(() => expect(canvas.getByText('Unsaved changes')).toBeInTheDocument())
     await expect(within(document.body).queryByRole('button', { name: 'Yes' })).toBeNull()
   },
 }
@@ -651,7 +653,6 @@ export const RoleLanesReadOnly: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByRole('group', { name: 'Role: Approver' })).toBeInTheDocument()
-    await expect(canvas.queryByText('Unsaved changes')).toBeNull()
   },
 }
 
@@ -703,7 +704,6 @@ export const DataObjects: Story = {
     const attributes = within(await canvas.findByTestId('tag-input'))
     await userEvent.type(attributes.getByRole('textbox'), 'status{Enter}reviewedBy{Enter}')
     await expect(await canvas.findByText('reviewedBy')).toBeInTheDocument()
-    await expect(canvas.getByText('Unsaved changes')).toBeInTheDocument()
   },
 }
 
@@ -718,7 +718,6 @@ export const RealizedBy: Story = {
     await expect(dialog.queryByRole('button', { name: /Create new/ })).toBeNull()
     await userEvent.click(await dialog.findByRole('button', { name: /Redis/ }))
     await waitFor(() => expect(canvas.getAllByTestId('realizer-badge')).toHaveLength(2))
-    await expect(canvas.getByText('Unsaved changes')).toBeInTheDocument()
   },
 }
 
@@ -771,7 +770,6 @@ export const NConnections: Story = {
     await userEvent.type(await within(panel).findByTestId('n-add-search'), 'order')
     await userEvent.click(await within(panel).findByTestId('n-add-option'))
     await expect(await within(panel).findByTestId('n-entry-added')).toHaveTextContent('Carries Data → Order Item')
-    await expect(canvas.getByText('Unsaved changes')).toBeInTheDocument()
   },
 }
 
@@ -795,5 +793,93 @@ export const Collaboration: Story = {
     await expect(canvas.getByRole('status')).toHaveTextContent('Live')
     await expect(await canvas.findByTestId('presence-pointer-p-michael')).toBeInTheDocument()
     await expect(canvas.getAllByTestId(/^presence-outline-/)).toHaveLength(1)
+  },
+}
+
+/** "Undo" takes back the last own gesture; the button names the shortcut. */
+export const Undo: Story = {
+  args: {
+    id: ID,
+    fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES }),
+    startSession: () => editingSession((ops) => ((ops[0] as unknown as { undoOf?: number }).undoOf === undefined ? { ok: true, serverSeq: 3, lastServerSeq: 3, diagramVersion: 3, old: ops.map(() => ({ x: 60 })), created: {} } : undefined)),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole('button', { name: 'Undo' })).toBeDisabled()
+    await userEvent.click(await canvas.findByText('SAP ERP'))
+    await userEvent.keyboard('{ArrowRight}')
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Undo' })).toBeEnabled())
+    await userEvent.click(canvas.getByRole('button', { name: 'Undo' }))
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Undo' })).toBeDisabled())
+  },
+}
+
+/** The undo of a change another person changed since is refused and says who changed it. */
+export const UndoSuperseded: Story = {
+  args: {
+    id: ID,
+    fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES }),
+    startSession: () =>
+      editingSession((ops) =>
+        (ops[0] as unknown as { undoOf?: number }).undoOf === undefined
+          ? { ok: true, serverSeq: 3, lastServerSeq: 3, diagramVersion: 3, old: ops.map(() => ({ x: 60 })), created: {} }
+          : { ok: false, code: 'undo-superseded', target: null, index: 0, message: 'x', person: 'Michael Meier' },
+      ),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByText('SAP ERP'))
+    await userEvent.keyboard('{ArrowRight}')
+    await waitFor(() => expect(canvas.getByRole('button', { name: 'Undo' })).toBeEnabled())
+    await userEvent.click(canvas.getByRole('button', { name: 'Undo' }))
+    await expect(await canvas.findByText('Not undone: Michael Meier changed it since.')).toBeInTheDocument()
+  },
+}
+
+/** The connection dropped: the canvas is read-only and says "Reconnecting…". */
+export const Reconnecting: Story = {
+  args: {
+    id: ID,
+    fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES }),
+    startSession: () => fakeSession({ status: 'reconnecting', participants: PEOPLE.slice(0, 1) }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText('SAP ERP')).toBeInTheDocument()
+    await expect((await canvas.findAllByText('Reconnecting…')).length).toBeGreaterThan(0)
+    await expect(canvas.queryByRole('button', { name: 'Undo' })).toBeNull()
+  },
+}
+
+/** Changes that were on the way when the connection dropped are named after the reconnect. */
+export const ChangesNotSaved: Story = {
+  args: {
+    id: ID,
+    fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES }),
+    startSession: () => editingSession(() => ({ ok: false, code: 'connection-lost', target: null, index: null, message: '' })),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByText('SAP ERP'))
+    await userEvent.keyboard('{ArrowRight}')
+    await expect(await canvas.findByText('1 changes were not saved: SAP ERP.')).toBeInTheDocument()
+  },
+}
+
+/** The write access ended: the canvas becomes read-only and says so. */
+export const WriteAccessEnded: Story = {
+  args: {
+    id: ID,
+    fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES }),
+    startSession: () => {
+      const session = fakeSession({ participants: PEOPLE.slice(0, 1) })
+      setTimeout(() => ((session.state as { canEdit: boolean }).canEdit = false), 300)
+      return session
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText('You can no longer edit this diagram.')).toBeInTheDocument()
+    await expect(canvas.queryByRole('button', { name: 'Undo' })).toBeNull()
   },
 }

@@ -142,6 +142,54 @@ public class DiagramShapeStore {
 				WHERE diagram_shapes.diagram_id = EXCLUDED.diagram_id""", rows);
 	}
 
+	/** A shape row to write with its drawing position (the {@code z_order}). */
+	public record IndexedShape(int zOrder, ShapeWrite shape) {
+	}
+
+	/**
+	 * Writes only the changed shapes of a collaboration operation (design D3 of us-162-diagram-co-editing): deletes the shapes
+	 * with the given IDs and inserts or updates the others by ID, in the order given (a container before its children).
+	 */
+	public void writeChanges(UUID diagramId, Collection<UUID> deleted, List<IndexedShape> changed) {
+		if (!deleted.isEmpty()) {
+			this.jdbc.update("DELETE FROM diagram_shapes WHERE diagram_id = ? AND id = ANY (?::uuid[])", diagramId,
+					deleted.stream().map(UUID::toString).toArray(String[]::new));
+		}
+		List<Object[]> rows = new ArrayList<>();
+		for (IndexedShape indexed : changed) {
+			ShapeWrite shape = indexed.shape();
+			rows.add(new Object[] { shape.id(), diagramId, shape.entityId(), shape.x(), shape.y(), shape.width(),
+					shape.height(), indexed.zOrder(), shape.parentShapeId(), shape.collapsed(), shape.orientation() });
+		}
+		this.jdbc.batchUpdate("""
+				INSERT INTO diagram_shapes (id, diagram_id, entity_id, x_pt, y_pt, width_pt, height_pt, z_order,
+				    parent_shape_id, collapsed, orientation)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+				ON CONFLICT (id) DO UPDATE SET entity_id = EXCLUDED.entity_id, x_pt = EXCLUDED.x_pt,
+				    y_pt = EXCLUDED.y_pt, width_pt = EXCLUDED.width_pt, height_pt = EXCLUDED.height_pt,
+				    z_order = EXCLUDED.z_order, parent_shape_id = EXCLUDED.parent_shape_id,
+				    collapsed = EXCLUDED.collapsed, orientation = EXCLUDED.orientation
+				WHERE diagram_shapes.diagram_id = EXCLUDED.diagram_id""", rows);
+	}
+
+	/** The number of shapes of the diagram, the hidden ones included. */
+	public int count(UUID diagramId) {
+		return this.jdbc.queryForObject("SELECT count(*) FROM diagram_shapes WHERE diagram_id = ?", Integer.class,
+				diagramId);
+	}
+
+	/** The IDs of the shapes of the diagram that show the entity. */
+	public List<UUID> shapesOfEntity(UUID diagramId, int entityId) {
+		return this.jdbc.query("SELECT id FROM diagram_shapes WHERE diagram_id = ? AND entity_id = ?",
+				(rs, n) -> rs.getObject(1, UUID.class), diagramId, entityId);
+	}
+
+	/** The IDs of the diagrams other than the given one that show the entity with a shape. */
+	public int shapesInOtherDiagrams(UUID diagramId, int entityId) {
+		return this.jdbc.queryForObject("SELECT count(*) FROM diagram_shapes WHERE diagram_id <> ? AND entity_id = ?",
+				Integer.class, diagramId, entityId);
+	}
+
 	/**
 	 * The direct children of the element entity that are not deleted, by name ignoring case, then ID,
 	 * at most {@code limit}.

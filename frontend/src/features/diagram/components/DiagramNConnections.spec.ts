@@ -17,9 +17,9 @@ import {
   METATYPE_SECURITY,
   shape,
   type DiagramApiOptions,
-  type NEntry,
-} from '../../../test/diagrams'
+  type NEntry, saveCanvas } from '../../../test/diagrams'
 import { testRouter } from '../../../test/router'
+import { editingSession } from '../../../test/collaboration'
 import DiagramCanvas from './DiagramCanvas.vue'
 
 const ERP = 'd1000000-0000-4000-8000-000000000001'
@@ -46,10 +46,10 @@ async function mountCanvas(options: Partial<DiagramApiOptions> = {}, role: 'read
   const me = role === 'reader' ? ME_DIAGRAM_READER : role === 'architect' ? ME_DIAGRAM_ARCHITECT : ME_DIAGRAM_WRITER
   const router = testRouter()
   await router.push('/')
-  const fetchFn = diagramApi({ me, shapes: SHAPES, edges, nEntries: N_ENTRIES, nTargets: [ORDER_ITEM], ...options })
+  const fetchFn = diagramApi({ relaxed: true, me, shapes: SHAPES, edges, nEntries: N_ENTRIES, nTargets: [ORDER_ITEM], ...options })
   const view = diagramView(SHAPES, {}, fetchFn.state.edges.length > 0 ? (await (await fetchFn(`/api/v1/views/diagrams/${diagramView(SHAPES).diagram.id}`)).json()).edges : edges)
   const wrapper = mount(DiagramCanvas, {
-    props: { view, version: view.diagram.version, editable: role !== 'reader', canDelete: role === 'architect', fetchFn },
+    props: { view, version: view.diagram.version, editable: role !== 'reader', canDelete: role === 'architect', fetchFn, presence: editingSession() },
     global: { plugins: [ui, router] },
     attachTo: document.body,
   })
@@ -73,7 +73,7 @@ async function openPanel(wrapper: VueWrapper) {
 }
 
 async function save(wrapper: VueWrapper) {
-  await wrapper.get('[data-testid="canvas-save"]').trigger('click')
+  await saveCanvas(wrapper)
   await flushPromises()
 }
 
@@ -206,7 +206,6 @@ describe('adding and removing n-connections', () => {
     await flushPromises()
     expect(byId('n-entry-added')!.textContent).toContain('Carries Data → Order Item (Data Object, ID 77)')
     expect(byId('n-entry-added')!.getAttribute('data-unsaved')).toBe('true')
-    expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(true)
     expect(indicator(wrapper).get('[data-testid="edge-indicator-count"]').text()).toBe('4')
     await save(wrapper)
     const request = fetchFn.state.saves.at(-1)!

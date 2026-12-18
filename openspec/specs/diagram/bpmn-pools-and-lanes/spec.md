@@ -77,7 +77,7 @@ Trace: US-074 AC3, owner decision 2026-11-27
 
 A shape of a sub-process SHALL be collapsed and expanded per diagram (`collapsed`, saved with the layout): collapsed, it SHALL be drawn at 90 × 60 pt with the "+" marker, its nested shapes and the edges and hierarchy lines touching them SHALL be hidden, and its stored size and the repository SHALL be unchanged. `collapsed` on a shape that is not a sub-process SHALL be rejected with 422.
 
-Trace: US-074, REQ-076 AC8, owner decision 2026-11-27
+Trace: US-074, REQ-076 AC8, owner decision 2026-11-27, US-162
 
 #### Scenario: Collapse
 
@@ -110,8 +110,8 @@ Trace: US-074, REQ-076 AC8, owner decision 2026-11-27
 
 #### Scenario: Collapse audited
 
-- **WHEN** Anna collapses "Check credit" and saves without other changes
-- **THEN** `diagram.layout-saved` is audited with 1 changed shape
+- **WHEN** Anna collapses "Check credit" without other changes
+- **THEN** `diagram.operation-applied` is audited once for the `collapsed` of its shape
 
 #### Scenario: Flow to a hidden shape
 

@@ -32,6 +32,9 @@ public class RequestSizeConfiguration {
 	/** The layout save of a diagram (design D5 of us-074-diagram-canvas). */
 	static final Pattern DIAGRAM_VIEW_PATH = Pattern.compile("/api/v1/views/diagrams/[^/]+");
 
+	/** The upload of a collaboration value (design D13 of us-162-diagram-co-editing): 4,194,304 bytes. */
+	static final Pattern COLLABORATION_VALUE_PATH = Pattern.compile("/api/v1/diagrams/[^/]+/collaboration/values");
+
 	@Bean
 	FilterRegistrationBean<RequestSizeLimitFilter> requestSizeLimitFilter(
 			@Value("${oea.web.request-size.default:1MB}") DataSize defaultSize,
@@ -52,7 +55,10 @@ public class RequestSizeConfiguration {
 								CONTINUUM_PREVIEW_PATH, uploadLimit, CONTINUUM_IMPORT_PATH, uploadLimit),
 						List.of(new RequestSizeLimitFilter.PatternLimit(DIAGRAM_VIEW_PATH,
 								new RequestSizeLimitFilter.Limit(diagramViewSize.toBytes(), "request-too-large",
-										"Request too large")))));
+										"Request too large")),
+								new RequestSizeLimitFilter.PatternLimit(COLLABORATION_VALUE_PATH,
+										new RequestSizeLimitFilter.Limit(4_194_304L, "request-too-large",
+												"Request too large")))));
 		registration.addUrlPatterns("/api/v1/*");
 		// after the security filter chain: unauthenticated requests get 401 first
 		registration.setOrder(0);

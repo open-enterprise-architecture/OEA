@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -60,9 +61,12 @@ public class EntityHistory {
 
 	private final CatalogCursors cursors;
 
+	private final io.oea.core.diagram.DiagramOperationStore operations;
+
 	public EntityHistory(EntityHistoryStore store, PropertyAccess access, PermissionResolver permissions,
 			HistoryVisibility visibility, MetamodelLabels labels, LanguagePreferences languages,
-			CatalogCursors cursors) {
+			CatalogCursors cursors, io.oea.core.diagram.DiagramOperationStore operations) {
+		this.operations = operations;
 		this.store = store;
 		this.access = access;
 		this.permissions = permissions;
@@ -95,7 +99,14 @@ public class EntityHistory {
 
 	/** A version with the person who made it and its listed fields. */
 	public record Version(int version, Instant changedAt, Actor changedBy, List<Change> changes,
-			Integer restoredFromVersion, String reason, List<Change> restoredFields) {
+			Integer restoredFromVersion, String reason, List<Change> restoredFields, SessionGroup sessionGroup) {
+	}
+
+	/**
+	 * The group of entity versions that one author wrote through one version of a diagram (design D7 of
+	 * us-162-diagram-co-editing); {@code versionCount} is independent of filters and paging.
+	 */
+	public record SessionGroup(long id, int versionCount, java.util.UUID diagramId, String diagramName) {
 	}
 
 	/** The creation of the entity: version 1. */
@@ -158,6 +169,7 @@ public class EntityHistory {
 		HistoryAccess rule = new HistoryAccess(access,
 				!properties.isEmpty() && this.visibility.hidden(new HashSet<>(roles), entity.metatypeId()));
 
+		Map<Integer, SessionGroup> groups = sessionGroups(entityId, headers);
 		List<Version> versions = new ArrayList<>(headers.size());
 		for (EntityHistoryStore.Version header : headers) {
 			List<Change> changes = new ArrayList<>();
@@ -183,7 +195,8 @@ public class EntityHistory {
 			changes.addAll(propertyChanges);
 			versions.add(new Version(header.version(), header.changedAt(), Actor.of(header.changedBy()),
 					List.copyOf(changes), header.restoredFromVersion(), header.reason(),
-					restoredFields(header.restoredFields(), propertyLabels, rule, entityId)));
+					restoredFields(header.restoredFields(), propertyLabels, rule, entityId),
+					groups.get(header.version())));
 		}
 
 		String nextCursor = null;
@@ -198,6 +211,21 @@ public class EntityHistory {
 		return new Page(entity.id(), entity.name(), entity.version(), created,
 				this.store.actors(entityId).stream().map(Actor::of).toList(), List.copyOf(versions),
 				query.page(), query.pageSize(), total, totalPages, nextCursor);
+	}
+
+	/** The session group of each listed version that a diagram session wrote, with the size of the whole group. */
+	private Map<Integer, SessionGroup> sessionGroups(int entityId, List<EntityHistoryStore.Version> headers) {
+		Map<Integer, SessionGroup> groups = new HashMap<>();
+		var found = this.operations.groupsOf(entityId, headers.stream().map(EntityHistoryStore.Version::version).toList());
+		if (found.isEmpty()) {
+			return groups;
+		}
+		Map<Long, Integer> counts = this.operations.groupSizes(entityId, found.stream().map((group) -> group.versionId()).distinct().toList());
+		for (var group : found) {
+			groups.put(group.entityVersion(), new SessionGroup(group.versionId(), counts.getOrDefault(group.versionId(), 1),
+					group.diagramId(), group.diagramName()));
+		}
+		return groups;
 	}
 
 	private static int systemOrder(String key) {

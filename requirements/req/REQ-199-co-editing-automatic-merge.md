@@ -125,15 +125,17 @@ Applies to the layout and diagram-only elements of diagrams, to the entities and
 ## Implementation
 
 - ADR(s): ADR-047, ADR-007, ADR-009
-- Implemented by: [US-160](../user-stories/US-160-collaboration-spike.md) (spike: operation model and client rebase)
-- Tests: `frontend/src/features/diagram/collab/` (`apply.spec.ts`, `rebase.spec.ts`, `convergence.spec.ts`), `io.oea.collab.spike.DiagramSequencerTest`
-- Verification status: not-verified
+- Implemented by: [US-160](../user-stories/US-160-collaboration-spike.md) (spike: operation model and client rebase, replaced by the diff of the canvas); [US-162](../user-stories/US-162-diagram-co-editing.md) (server side: operations of the session, merge per attribute, tombstones, undo; canvas: the client of the session)
+- Tests: `CollaborationEditingTests`, `CollaborationRepositoryTests`, `CollaborationUndoTests`, `collaboration-editing.feature` (AC1 to AC13 of US-162), `frontend/src/features/diagram/collab/` (`diffOperations.spec.ts`, `undo.spec.ts`, `session`), `DiagramCanvasEditing.spec.ts`
+- Verification status: verified for diagrams (AC1 to AC3 and AC5 to AC7 on the server and in the canvas of SCR-021); documents are covered by a later change
 
 ## Notes
 
 Spike of 2026-12-17 (US-160, change `us-160-collaboration-spike`): the application per attribute in server order with tombstones (AC1, AC3 for diagrams) and the client rebase converge in 200 seeded runs of 20 participants and 150 shapes; the spike covers shapes of existing entities, not edges, nesting or documents. Result in ADR-047 "Validation result".
 
 Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the MVP; presence and live changes in every view; real co-editing with automatic merge; sticky notes and comment threads in diagrams.
+
+Change 2 of S22 (US-162, 2026-12-17): the server applies the operations of the session per attribute in server order with tombstones (AC1 to AC3), merges concurrent renames and moves, rejects `undo-superseded` (AC5) and keeps the versions per author (AC6); the canvas of the page still saves the layout as a whole, so AC1 to AC3 are verified for the API and the session, not yet for the browser.
 
 ## Change History
 
@@ -142,3 +144,4 @@ Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the M
 | 0.1.0 | 2026-10-28 | requirements-engineer | Initial draft (UC-24) |
 | 0.2.0 | 2026-10-28 | requirements-engineer | Version granularity set: one author per version, 2 minutes idle, 15 minutes at most (owner decision, ADR-047) |
 | 0.3.0 | 2026-12-17 | fullstack-engineer | Spike US-160: operation model and rebase validated for shapes (Notes) |
+| 0.4.0 | 2026-12-17 | fullstack-engineer | US-162: implementation of the server side (Notes) |

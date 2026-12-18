@@ -20,6 +20,7 @@ export interface Backend {
   spellStored: () => { languageToolUrl: string | null; allowedHosts: string[] }
   /** the stored setting of the four-eyes approval (us-150-four-eyes-approval) */
   fourEyesStored: () => { enabled: boolean; timeoutDays: number }
+  versionsStored: () => { idleMinutes: number; maxMinutes: number }
 }
 
 export function backend(
@@ -36,6 +37,8 @@ export function backend(
     /** the setting of the four-eyes approval at the start, with the number of pending requests */
     fourEyes?: { enabled?: boolean; timeoutDays?: number; pendingCount?: number }
     fourEyesPutProblem?: Response
+    versions?: { idleMinutes?: number; maxMinutes?: number }
+    versionsPutProblem?: Response
   } = {},
 ): Backend {
   const recorded: RecordedRequest[] = []
@@ -45,6 +48,8 @@ export function backend(
   let spellVersion = 1
   let fourEyes = { enabled: false, timeoutDays: 7, ...options.fourEyes }
   let fourEyesVersion = 1
+  let versions = { idleMinutes: 2, maxMinutes: 15, ...options.versions }
+  let versionsVersion = 1
   const json = (body: unknown, headers: Record<string, string> = {}) =>
     new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json', ...headers } })
   const handler = async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -80,6 +85,15 @@ export function backend(
       fourEyesVersion += 1
       return json({ ...fourEyes, version: fourEyesVersion, cancelledCount }, { ETag: `"${fourEyesVersion}"` })
     }
+    if (path === '/api/v1/admin/settings/collaboration-versions' && (init?.method ?? 'GET') === 'GET') {
+      return json({ ...versions, version: versionsVersion }, { ETag: `"${versionsVersion}"` })
+    }
+    if (path === '/api/v1/admin/settings/collaboration-versions' && init?.method === 'PUT') {
+      if (options.versionsPutProblem) return options.versionsPutProblem.clone()
+      versions = JSON.parse(String(init.body)) as { idleMinutes: number; maxMinutes: number }
+      versionsVersion += 1
+      return json({ ...versions, version: versionsVersion }, { ETag: `"${versionsVersion}"` })
+    }
     return problem(404, 'not-found')
   }
   return {
@@ -88,6 +102,7 @@ export function backend(
     stored: () => stored,
     spellStored: () => spellStored,
     fourEyesStored: () => ({ enabled: fourEyes.enabled, timeoutDays: fourEyes.timeoutDays }),
+    versionsStored: () => ({ idleMinutes: versions.idleMinutes, maxMinutes: versions.maxMinutes }),
   }
 }
 

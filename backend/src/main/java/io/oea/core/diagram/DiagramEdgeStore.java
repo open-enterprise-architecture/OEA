@@ -165,6 +165,33 @@ public class DiagramEdgeStore {
 				keep.stream().map(UUID::toString).toArray(String[]::new));
 	}
 
+	/** Removes the edges with these IDs of the diagram (a collaboration operation). */
+	public void delete(UUID diagramId, Collection<UUID> ids) {
+		if (!ids.isEmpty()) {
+			this.jdbc.update("DELETE FROM diagram_edges WHERE diagram_id = ? AND id = ANY (?::uuid[])", diagramId,
+					ids.stream().map(UUID::toString).toArray(String[]::new));
+		}
+	}
+
+	/** Whether an edge of the diagram shows the connection. */
+	public boolean shownConnection(UUID diagramId, int connectionId) {
+		return Boolean.TRUE.equals(this.jdbc.queryForObject(
+				"SELECT EXISTS (SELECT 1 FROM diagram_edges WHERE diagram_id = ? AND connection_id = ?)", Boolean.class,
+				diagramId, connectionId));
+	}
+
+	/** The number of edges of the diagram. */
+	public int count(UUID diagramId) {
+		return this.jdbc.queryForObject("SELECT count(*) FROM diagram_edges WHERE diagram_id = ?", Integer.class,
+				diagramId);
+	}
+
+	/** The number of edges of the connection in other diagrams, or in this one with another ID than the given ones. */
+	public int edgesOfConnectionElsewhere(UUID diagramId, int connectionId) {
+		return this.jdbc.queryForObject("SELECT count(*) FROM diagram_edges WHERE connection_id = ? AND diagram_id <> ?",
+				Integer.class, connectionId, diagramId);
+	}
+
 	/** Inserts or updates the edges by ID; the shapes they join must be stored. */
 	public void upsert(UUID diagramId, List<EdgeWrite> edges) {
 		List<Object[]> rows = new ArrayList<>();

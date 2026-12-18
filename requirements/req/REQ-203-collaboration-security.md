@@ -4,7 +4,7 @@ title: Authorization and audit of collaboration sessions
 type: non-functional
 priority: should
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-10-28
 last_updated: 2026-10-28
 author: requirements-engineer
@@ -124,13 +124,13 @@ Applies to the collaboration session (WebSocket) and to the live updates through
 ## Implementation
 
 - ADR(s): ADR-047, ADR-032
-- Implemented by: OpenSpec change `us-161-collaboration-presence` (US-161)
+- Implemented by: OpenSpec changes `us-161-collaboration-presence` (US-161) and `us-162-diagram-co-editing` (US-162: authorization per operation, audit of operations, values filtered per reader, end of write access, only persons)
 - Tests: `CollaborationPresenceTests`, `CollaborationAccessTests`, `CollaborationHandshakeTests`, `collaboration-presence.feature`, `session.spec.ts`
 - Verification status: verified
 
 ## Notes
 
-Handshake and session part (authorization with `entity:read`, `Origin` check, withdrawal within 3 s to 5 s, idle timeout, no audit of presence) implemented by US-161; the audit events of live changes follow with later stories.
+Handshake and session part (authorization with `entity:read`, `Origin` check, withdrawal within 3 s to 5 s, idle timeout, no audit of presence) implemented by US-161; US-162 adds the check of `entity:write` per operation, `access` messages within 5 s of a change of permission, the audit of every accepted operation (`diagram.operation-applied` and the events of the repository), the filtering of values per reader (`restricted`) and the refusal of service accounts (403).
 
 Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the MVP; presence and live changes in every view; real co-editing with automatic merge; sticky notes and comment threads in diagrams.
 
@@ -139,3 +139,4 @@ Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the M
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-10-28 | requirements-engineer | Initial draft (UC-24) |
+| 0.2.0 | 2026-12-17 | fullstack-engineer | US-162: authorization and audit of operations (Notes) |

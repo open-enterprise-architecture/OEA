@@ -1446,6 +1446,12 @@
     "openIssues": {
       "title": "Offene Punkte",
       "intro": "Diese Entität kann erst geändert werden, wenn diese Punkte einer Lösung aufgelöst sind."
+    },
+    "sessionGroup": {
+      "inDiagram": "Eine von {count} Versionen aus einer Bearbeitungssitzung im Diagramm „{diagram}“",
+      "inSession": "Eine von {count} Versionen aus einer Bearbeitungssitzung in einem Diagramm",
+      "show": "Alle {count} zeigen",
+      "hide": "Weniger zeigen"
     }
   },
   "serviceAccounts": {
@@ -1893,7 +1899,7 @@
     },
     "viewpointChange": {
       "action": "Viewpoint ändern",
-      "saveFirst": "Speichere oder verwirf zuerst deine Änderungen.",
+      "saveFirst": "Warte, bis deine Änderungen angewendet sind.",
       "title": "Viewpoint ändern",
       "hint": "Die Änderung wird sofort gespeichert. Shapes und Kanten von Typen, die der neue Viewpoint nicht erlaubt, bleiben als Konflikte bestehen, bis du sie entfernst oder der Typ erlaubt wird.",
       "current": "Aktueller Viewpoint",
@@ -2008,6 +2014,39 @@
         "deleted": "Dieses Diagramm wurde gelöscht.",
         "full": "Dieses Diagramm ist voll ({count} Teilnehmende).",
         "unavailable": "Die Live-Zusammenarbeit ist nicht verfügbar."
+      }
+    },
+    "history": "Verlauf",
+    "collab": {
+      "undo": "Rückgängig",
+      "undoTitle": "Rückgängig (Strg+Z)",
+      "undoTitleMac": "Rückgängig (⌘Z)",
+      "notUndone": "Nicht rückgängig gemacht: {person} hat es seitdem geändert.",
+      "someone": "jemand",
+      "reconnecting": "Verbindung wird wiederhergestellt…",
+      "noAccess": "Du kannst dieses Diagramm nicht mehr bearbeiten.",
+      "lost": "{count} Änderungen wurden nicht gespeichert: {names}.",
+      "uploadFailed": "Ein großer Wert konnte nicht hochgeladen werden. Die Änderung wurde nicht gespeichert.",
+      "pendingNote": "Noch nicht gespeichert – fülle die Pflichtfelder aus",
+      "pendingLoading": "…",
+      "unnamed": "Neues Element",
+      "leaveTitle": "{count} Eingaben sind noch nicht gespeichert",
+      "leave": "Diese Eingaben liegen nur auf dieser Seite, bis die Pflichtwerte ausgefüllt sind: {entries}. Trotzdem verlassen?",
+      "stay": "Bleiben",
+      "leaveAnyway": "Verlassen",
+      "reject": {
+        "forbidden": "Du darfst dieses Diagramm nicht ändern.",
+        "deleted": "{person} hat es inzwischen entfernt.",
+        "duplicate": "Das wurde schon angewendet.",
+        "rate-limited": "Zu viele Änderungen auf einmal. Warte einen Moment.",
+        "undo-superseded": "Nicht rückgängig gemacht: {person} hat es seitdem geändert.",
+        "not-undoable": "Diese Änderung kann nicht rückgängig gemacht werden.",
+        "entity-version-conflict": "{person} hat es inzwischen geändert.",
+        "entity-blocked": "Das Element hat offene Punkte einer Lösung und kann nicht geändert werden.",
+        "diagram-conflicts": "Der Viewpoint erlaubt das nicht.",
+        "value-ref-invalid": "Der hochgeladene Wert ist nicht mehr gültig. Gib ihn erneut ein.",
+        "limit": "Eine Grenze ist überschritten.",
+        "internal": "Die Änderung konnte nicht angewendet werden."
       }
     }
   },
@@ -2696,6 +2735,22 @@
       "confirmTitle": "Vier-Augen-Genehmigung ausschalten",
       "confirm": "1 offene Anfrage wird abgebrochen. | {count} offene Anfragen werden abgebrochen.",
       "confirmSwitchOff": "Ausschalten"
+    },
+    "collaborationVersions": {
+      "title": "Versionen des Diagrammverlaufs",
+      "description": "Änderungen einer Person an einem Diagramm oder einer Entität gehören zu einer Version, solange die Pausen unter dem Ruhefenster bleiben und die Version unter dem Höchstfenster bleibt. Eine Änderung gilt für Versionen, die danach beginnen.",
+      "loadFailed": "Die Einstellung konnte nicht geladen werden.",
+      "idle": "Ruhefenster (Minuten)",
+      "idleHint": "Eine längere Pause beginnt eine neue Version. {min} bis {max} Minuten.",
+      "idleInvalid": "Gib eine ganze Zahl von {min} bis {max} ein.",
+      "max": "Höchstfenster (Minuten)",
+      "maxHint": "Eine Version wächst nie über diese Zeit hinaus. {min} bis {max} Minuten, nicht unter dem Ruhefenster.",
+      "maxInvalid": "Gib eine ganze Zahl von {min} bis {max} ein, nicht unter dem Ruhefenster.",
+      "invalid": "Die Fenster sind nicht gültig.",
+      "save": "Speichern",
+      "saving": "Speichern …",
+      "saved": "Gespeichert.",
+      "saveFailed": "Die Einstellung konnte nicht gespeichert werden."
     }
   },
   "documentationConflicts": {
@@ -3293,5 +3348,22 @@
       "mapping-changed": "Die Zuordnung wurde geändert.",
       "mapping-deleted": "Die Zuordnung wurde gelöscht."
     }
+  },
+  "diagramHistory": {
+    "title": "Diagrammverlauf",
+    "loading": "Lädt …",
+    "loadFailed": "Der Verlauf konnte nicht geladen werden.",
+    "operationsFailed": "Die Operationen konnten nicht geladen werden.",
+    "empty": "Noch niemand hat dieses Diagramm in einer Sitzung geändert.",
+    "layout": "Layout",
+    "entity": "Entität {id}",
+    "open": "Offen",
+    "operations": "Keine Operationen | 1 Operation | {count} Operationen",
+    "show": "Operationen zeigen",
+    "hide": "Operationen ausblenden",
+    "value": "Wert",
+    "restricted": "eingeschränkt",
+    "undo": "Rückgängig von #{seq}",
+    "more": "Ältere Versionen zeigen"
   }
 }

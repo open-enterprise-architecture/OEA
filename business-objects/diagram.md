@@ -2,7 +2,7 @@
 identifier: diagram
 name_de: Diagramm
 name_en: Diagram
-version: 0.7.0
+version: 0.8.0
 status: draft
 maturity: initial
 owner_role: Business Engineer
@@ -107,7 +107,7 @@ An edge is **hidden** while its connection is deleted or one of its shapes shows
 Continuous co-editing is recorded on two levels ([ADR-047](../adrs/ADR-047-real-time-collaboration.md), owner decision of 2026-10-28):
 
 - **Operation log**: every operation the server accepts, in server order, with author, time, element, attribute and old and new value. A gesture is one operation (a drag records the final position). It serves resynchronisation after reconnects and point-in-time reconstruction; each operation is also recorded in the audit trail.
-- **Versions**: a version groups the operations of one author on the diagram. It closes after 2 minutes without a further operation of that author, after 15 minutes at the latest, or when the author leaves the diagram or loses the connection (defaults, configurable by the administrator). Entities and connections changed through the diagram get their own versions with the same rule.
+- **Versions**: a version groups the operations of one author on the diagram. It closes after 2 minutes without a further operation of that author, after 15 minutes at the latest, or when the author leaves the diagram or loses the connection (defaults, configurable by the administrator: idle window 1 to 60 minutes, maximum window 5 to 240 minutes and not below the idle window; a change applies to versions opened afterwards). Entities and connections changed through the diagram get their own versions with the same rule. Implemented with change us-162-diagram-co-editing: tables `diagram_versions` and `diagram_operations` (one row per attribute written, `server_seq` gap-free per diagram from the counter `diagrams.operation_seq`), the windows in `system_settings`. The entity versions written through one diagram version form one group in the history of the entity.
 - **Checkpoints**: named states of the whole diagram; restoring a version or checkpoint sets the whole diagram to that state.
 
 ## Relationships
@@ -200,3 +200,4 @@ Modeled on 2026-10-28 because sticky notes and comment threads (UC-24) need an o
 | 0.7.0 | 2026-11-26 | Fullstack Engineer | Nested shapes and hierarchy lines (change us-074-diagram-nesting): `parentShapeId` of a shape, sizes up to 10 000 pt, table `diagram_hierarchy_lines`, parent changes with the save, BR-DG-11 to BR-DG-13 |
 | 0.8.0 | 2026-11-26 | Fullstack Engineer | Viewpoint change and conflicts (change us-074-diagram-viewpoint-change): the viewpoint changes through `changeDiagramViewpoint`, conflicts are computed (no new column), the save is blocked while a conflict is left, BR-DG-14 |
 | 0.9.0 | 2026-11-27 | Fullstack Engineer | Lanes and collapsed sub-processes (change us-074-bpmn-pools-and-lanes): the per-diagram attributes `collapsed` (sub-process) and `orientation` (pool) of a shape, stored in `diagram_shapes` (V52) |
+| 0.10.0 | 2026-12-17 | Fullstack Engineer | Versions and operation log implemented (change us-162-diagram-co-editing): `diagram_versions`, `diagram_operations`, `diagrams.operation_seq`, the windows in `system_settings`; checkpoints stay planned |

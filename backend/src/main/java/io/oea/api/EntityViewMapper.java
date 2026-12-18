@@ -161,6 +161,12 @@ public final class EntityViewMapper {
 
 	/** The history of an entity as the contract has it, with the given open issues (empty in the portal). */
 	public static EntityHistoryResponse history(EntityHistory.Page result, List<EntityOpenIssue> openIssues) {
+		return history(result, openIssues, false);
+	}
+
+	/** As above; {@code portal} leaves the diagram of a session group out (the portal shows no diagrams). */
+	public static EntityHistoryResponse history(EntityHistory.Page result, List<EntityOpenIssue> openIssues,
+			boolean portal) {
 		EntityHistoryResponse response = new EntityHistoryResponse().entityId(result.entityId())
 			.entityName(result.entityName())
 			.openIssues(openIssues)
@@ -179,6 +185,11 @@ public final class EntityViewMapper {
 					.reason(version.reason())
 					.changedAt(time(version.changedAt()))
 					.changedBy(actor(version.changedBy()))
+					.sessionGroup((version.sessionGroup() == null) ? null
+							: new io.oea.api.generated.model.EntitySessionGroup(version.sessionGroup().id(),
+									version.sessionGroup().versionCount(),
+									portal ? null : version.sessionGroup().diagramId(),
+									portal ? null : version.sessionGroup().diagramName()))
 					.changes(version.changes()
 						.stream()
 						.map((change) -> new EntityVersionChange().field(change.field())

@@ -121,6 +121,8 @@ export interface ShapeData {
   connectable: boolean
   editing: boolean
   unsaved: boolean
+  /** the palette colour of the participant who changed the shape a moment ago: a short outline, hidden from assistive technology (UC-24 step 4) */
+  remoteColour?: number
   missingMandatory: string[]
   error?: string
   /** the shape is a conflict: the viewpoint does not allow its type */

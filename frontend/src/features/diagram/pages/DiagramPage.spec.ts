@@ -6,7 +6,8 @@ import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import DiagramCanvas from '../components/DiagramCanvas.vue'
 import PlaceInNavigation from '../../../shared/components/PlaceInNavigation.vue'
 import { session } from '../../../shared/state/session'
-import { diagram, diagramApi, ME_DIAGRAM_MANAGER, ME_DIAGRAM_READER, ME_DIAGRAM_WRITER, shape, VIEWPOINT_INTEGRATION, viewpointConfigs, type DiagramApiOptions } from '../../../test/diagrams'
+import { editingSession } from '../../../test/collaboration'
+import { diagram, diagramApi, METATYPE_PROCESS, ME_DIAGRAM_MANAGER, ME_DIAGRAM_READER, ME_DIAGRAM_WRITER, shape, VIEWPOINT_INTEGRATION, viewpointConfigs, type DiagramApiOptions, saveCanvas } from '../../../test/diagrams'
 import DiagramPage from './DiagramPage.vue'
 
 const ID = diagram().id
@@ -14,6 +15,7 @@ const ID = diagram().id
 const mounted: { unmount: () => void }[] = []
 
 async function mountPage(me: unknown, id = ID, options: Partial<DiagramApiOptions> = {}) {
+  const presence = editingSession()
   const fetchFn = diagramApi({ me, diagrams: [diagram({ description: 'From order to payment.' })], shapes: [shape()], ...options })
   // the page runs in a router view, as in the application (its guard for unsaved changes needs the route)
   const placeholder = { template: '<div />' }
@@ -21,14 +23,23 @@ async function mountPage(me: unknown, id = ID, options: Partial<DiagramApiOption
     history: createMemoryHistory(),
     routes: [
       { path: '/diagrams', component: placeholder },
-      { path: '/diagrams/:id', component: DiagramPage, props: (route) => ({ id: route.params.id, fetchFn }) },
+      { path: '/diagrams/:id', component: DiagramPage, props: (route) => ({ id: route.params.id, fetchFn, startSession: () => presence }) },
     ],
   })
   await router.push(`/diagrams/${id}`)
   const wrapper = mount(defineComponent({ render: () => h(RouterView) }), { global: { plugins: [ui, router] }, attachTo: document.body })
   mounted.push(wrapper)
   await flushPromises()
-  return { wrapper, router, fetchFn }
+  return { wrapper, router, fetchFn, presence }
+}
+
+/** A new process with a name and a missing required value: its input stays on the page, the only change a leave can lose. */
+async function holdInput(wrapper: ReturnType<typeof mount>) {
+  await wrapper.get(`[data-testid="palette-${METATYPE_PROCESS}"]`).trigger('click')
+  const input = wrapper.get('[data-testid="shape-name-input"]')
+  await input.setValue('Order Entry')
+  await input.trigger('keydown', { key: 'Enter' })
+  await flushPromises()
 }
 
 // spec diagram/diagrams "Diagrams page": the page of a diagram shows name, description and viewpoint (SCR-067)
@@ -116,56 +127,60 @@ describe('DiagramPage', () => {
     expect(wrapper.find('[data-testid="no-diagram-access"]').exists()).toBe(true)
   })
 
-  it('saves the layout and uses the new version for the next save', async () => {
-    const { wrapper, fetchFn } = await mountPage(ME_DIAGRAM_WRITER)
+  it('sends each change of the layout at once as operations, without a "Save"', async () => {
+    const { wrapper, presence } = await mountPage(ME_DIAGRAM_WRITER)
     const node = wrapper.get('[data-testid="shape-d1000000-0000-4000-8000-000000000001"]').element.closest('.vue-flow__node')!
     node.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
     await wrapper.get('[data-testid="canvas-surface"]').trigger('keydown', { key: 'ArrowRight' })
-    await wrapper.get('[data-testid="canvas-save"]').trigger('click')
-    await flushPromises()
-    expect(fetchFn.state.diagrams[0]!.version).toBe(2)
+    await saveCanvas(wrapper.getComponent(DiagramCanvas))
     await wrapper.get('[data-testid="canvas-surface"]').trigger('keydown', { key: 'ArrowRight' })
-    await wrapper.get('[data-testid="canvas-save"]').trigger('click')
-    await flushPromises()
-    expect(fetchFn.state.diagrams[0]!.version).toBe(3)
-    expect(fetchFn.state.saves).toHaveLength(2)
+    await saveCanvas(wrapper.getComponent(DiagramCanvas))
+    expect(presence.sent).toEqual([
+      [{ kind: 'shape.set', target: 'd1000000-0000-4000-8000-000000000001', x: 101 }],
+      [{ kind: 'shape.set', target: 'd1000000-0000-4000-8000-000000000001', x: 102 }],
+    ])
+    expect(wrapper.find('[data-testid="canvas-save"]').exists()).toBe(false)
   })
 
-  it('reloads the diagram after a conflict and drops the changes', async () => {
-    const { wrapper, fetchFn } = await mountPage(ME_DIAGRAM_WRITER)
-    fetchFn.state.diagrams[0]!.version += 1
-    const node = wrapper.get('[data-testid="shape-d1000000-0000-4000-8000-000000000001"]').element.closest('.vue-flow__node')!
-    node.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
-    await wrapper.get('[data-testid="canvas-surface"]').trigger('keydown', { key: 'ArrowRight' })
-    await wrapper.get('[data-testid="canvas-save"]').trigger('click')
+  it('reads the view again when the server asks for it and tells the session where the view stands', async () => {
+    const { wrapper, presence } = await mountPage(ME_DIAGRAM_WRITER)
+    const read = vi.spyOn(presence, 'viewRead')
+    presence.handlers.resync?.()
     await flushPromises()
-    document.body.querySelector<HTMLButtonElement>('[data-testid="canvas-conflict-reload"]')!.click()
-    await vi.waitFor(() => expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(false))
-    // the next save uses the version that was read again
-    await wrapper.get('[data-testid="canvas-surface"]').trigger('keydown', { key: 'ArrowRight' })
-    await wrapper.get('[data-testid="canvas-save"]').trigger('click')
-    await flushPromises()
-    expect(fetchFn.state.diagrams[0]!.version).toBe(3)
+    expect(read).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('[data-testid="diagram-canvas"]').exists()).toBe(true)
   })
 
-  // spec diagram/diagram-canvas "Unsaved changes"
-  it('asks before leaving the page with unsaved changes and stays when asked to', async () => {
+  it('makes the canvas read-only while the session reconnects or the write access is gone', async () => {
+    const { wrapper, presence } = await mountPage(ME_DIAGRAM_WRITER)
+    expect(wrapper.findComponent(DiagramCanvas).props('editable')).toBe(true)
+    ;(presence.state as { canEdit: boolean }).canEdit = false
+    await flushPromises()
+    expect(wrapper.findComponent(DiagramCanvas).props('editable')).toBe(false)
+    expect(wrapper.find('[data-testid="canvas-no-access"]').text()).toBe('You can no longer edit this diagram.')
+    ;(presence.state as { canEdit: boolean }).canEdit = true
+    ;(presence.state as { status: string }).status = 'reconnecting'
+    await flushPromises()
+    expect(wrapper.findComponent(DiagramCanvas).props('editable')).toBe(false)
+    expect(wrapper.get('[data-testid="canvas-reconnecting"]').text()).toBe('Reconnecting…')
+  })
+
+  // the only leave dialog that stays: inputs of an incomplete entity (design D11 of us-162-diagram-co-editing)
+  it('asks before leaving the page with inputs that are not saved yet and stays when asked to', async () => {
     const { wrapper, router } = await mountPage(ME_DIAGRAM_WRITER)
-    const node = wrapper.get('[data-testid="shape-d1000000-0000-4000-8000-000000000001"]').element.closest('.vue-flow__node')!
-    node.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
-    await wrapper.get('[data-testid="canvas-surface"]').trigger('keydown', { key: 'ArrowRight' })
+    await holdInput(wrapper)
     const leaving = router.push('/diagrams')
     await vi.waitFor(() => expect(document.body.querySelector('[data-testid="diagram-leave"]')).not.toBeNull())
+    expect(document.body.textContent).toContain('1 inputs are not saved yet')
+    expect(document.body.textContent).toContain('Order Entry: Name')
     document.body.querySelector<HTMLButtonElement>('[data-testid="diagram-leave-stay"]')!.click()
     await leaving
     expect(router.currentRoute.value.path).toBe(`/diagrams/${ID}`)
   })
 
-  it('leaves the page with unsaved changes when asked to discard them', async () => {
+  it('leaves the page with inputs that are not saved yet when asked to leave', async () => {
     const { wrapper, router } = await mountPage(ME_DIAGRAM_WRITER)
-    const node = wrapper.get('[data-testid="shape-d1000000-0000-4000-8000-000000000001"]').element.closest('.vue-flow__node')!
-    node.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
-    await wrapper.get('[data-testid="canvas-surface"]').trigger('keydown', { key: 'ArrowRight' })
+    await holdInput(wrapper)
     const leaving = router.push('/diagrams')
     await vi.waitFor(() => expect(document.body.querySelector('[data-testid="diagram-leave"]')).not.toBeNull())
     document.body.querySelector<HTMLButtonElement>('[data-testid="diagram-leave-discard"]')!.click()
@@ -173,26 +188,23 @@ describe('DiagramPage', () => {
     expect(router.currentRoute.value.path).toBe('/diagrams')
   })
 
-  it('leaves the page without asking when nothing changed or the changes are saved', async () => {
+  it('leaves the page without asking after a change: it is applied at once', async () => {
     const { wrapper, router } = await mountPage(ME_DIAGRAM_WRITER)
     const node = wrapper.get('[data-testid="shape-d1000000-0000-4000-8000-000000000001"]').element.closest('.vue-flow__node')!
     node.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
     await wrapper.get('[data-testid="canvas-surface"]').trigger('keydown', { key: 'ArrowRight' })
-    await wrapper.get('[data-testid="canvas-save"]').trigger('click')
-    await flushPromises()
+    await saveCanvas(wrapper.getComponent(DiagramCanvas))
     await router.push('/diagrams')
     expect(document.body.querySelector('[data-testid="diagram-leave"]')).toBeNull()
     expect(router.currentRoute.value.path).toBe('/diagrams')
   })
 
-  it('warns the browser before it closes the page with unsaved changes', async () => {
+  it('warns the browser before it closes the page with inputs that are not saved yet', async () => {
     const { wrapper } = await mountPage(ME_DIAGRAM_WRITER)
     const clean = new Event('beforeunload', { cancelable: true })
     window.dispatchEvent(clean)
     expect(clean.defaultPrevented).toBe(false)
-    const node = wrapper.get('[data-testid="shape-d1000000-0000-4000-8000-000000000001"]').element.closest('.vue-flow__node')!
-    node.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
-    await wrapper.get('[data-testid="canvas-surface"]').trigger('keydown', { key: 'ArrowRight' })
+    await holdInput(wrapper)
     const dirty = new Event('beforeunload', { cancelable: true })
     window.dispatchEvent(dirty)
     expect(dirty.defaultPrevented).toBe(true)

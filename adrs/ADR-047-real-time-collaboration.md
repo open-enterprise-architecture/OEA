@@ -119,6 +119,17 @@ All six local p95 values are far below the target values of REQ-202 (pointer at 
 
 **Client rebase in Vue Flow** (US-160 AC3): the adapter (`vueFlowAdapter.ts`) keeps the dragged shape at the position Vue Flow last reported and updates all others; its mapping is covered by unit tests. The drag with real pointer events runs as a story play function in Chromium (`CollabCanvas.stories.ts`: 20 remote moves during a drag, and a remote delete of the dragged shape). Chromium does not start in the development environment of the spike, so the result is taken from the CI run of `npm run test:stories` of PR #435: both stories (`DragWhileOthersMove`, `RemoteDeleteDuringDrag`) passed.
 
+**Latency with persistence (US-162, change `us-162-diagram-co-editing`, 2026-12-17).** `CollaborationEditingLatencyIT` replaces the relay prototype of the spike (its test-scope package was removed): 20 participants on one diagram of 150 shapes, each sending one `shape.set` and 20 pointers per second for 10 s through the real session with persistence (operation log, versions) and audit, authorization per operation and the check of the complete candidate layout. The latency of a change runs from the send of the operation to its `applied` message at each other participant; one JVM, loopback, database in a container.
+
+| Kind | Run | p50 | p95 | p99 | Target (p95) |
+|---|---|---|---|---|---|
+| Pointer | local run (2026-12-17, `./mvnw verify`, test alone) | 0.44 ms | 0.82 ms | 8.20 ms | 150 ms |
+| Change | local run (2026-12-17, `./mvnw verify`, test alone) | 22.07 ms | 50.57 ms | 55.49 ms | 500 ms |
+
+All 3,800 change deliveries to the other participants arrived, the 200 operations were acknowledged without a rejection, and the log is gap-free (`operation_seq` = 150 + 200). With persistence the change latency is about 50 times that of the relay, and p95 stays at a tenth of the target. The server relays at most 30 pointers per second per participant (US-161), so 11,400 of 76,000 possible pointer deliveries are measured. The numbers show no network, no TLS and no reverse proxy, and the machine is a development machine, not the reference hardware of REQ-074.
+
+**Frame limit and batch size (D1, D2 of the change).** The frame limit rises from 4,096 to 262,144 bytes (262,144 accepted, 262,145 closes with 1009) and a batch has at most 500 operations (500 accepted, 501 `invalid`); values larger than a frame go through the upload endpoint and `valueRef`. The rate limit is 20 messages and 500 operations per connection and second.
+
 **Verdict**: the server-ordered operations with per-attribute last writer, tombstones and client rebase converge in randomized runs, and the relay stays far below the critical thresholds and below the target values locally. ADR-047 holds on this evidence: the drag tests of the CI run pass and the CI latency is far below the target values, so the further changes of S22 can start.
 
 ## Consequences

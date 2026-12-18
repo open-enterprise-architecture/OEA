@@ -39,6 +39,23 @@ final class CollaborationConnection {
 
 	private int windowCount;
 
+	/** Messages and operations per second (design D1 of us-162-diagram-co-editing). */
+	static final int MESSAGES_PER_SECOND = 20;
+
+	static final int OPERATIONS_PER_SECOND = 500;
+
+	private long opWindowSecond = Long.MIN_VALUE;
+
+	private int opMessages;
+
+	private int opCount;
+
+	private long lastClientSeq;
+
+	private volatile boolean canEdit;
+
+	private final Keys keys = new Keys();
+
 	CollaborationConnection(WebSocketSession raw, WebSocketSession out, UUID diagramId, OeaPrincipal principal,
 			Participant participant, Instant now) {
 		this.raw = raw;
@@ -102,6 +119,90 @@ final class CollaborationConnection {
 
 	void selection(List<UUID> shapes) {
 		this.selection = shapes;
+	}
+
+	boolean canEdit() {
+		return this.canEdit;
+	}
+
+	void canEdit(boolean value) {
+		this.canEdit = value;
+	}
+
+	Keys keys() {
+		return this.keys;
+	}
+
+	/** Accepts a client sequence number greater than the last one; false for one that is not. */
+	synchronized boolean clientSeq(long seq) {
+		if (seq <= this.lastClientSeq) {
+			return false;
+		}
+		this.lastClientSeq = seq;
+		return true;
+	}
+
+	/** Whether an {@code op} or {@code ops} message with this many operations fits into the current second. */
+	synchronized boolean operationsAllowed(Instant now, int operations) {
+		long second = now.getEpochSecond();
+		if (second != this.opWindowSecond) {
+			this.opWindowSecond = second;
+			this.opMessages = 0;
+			this.opCount = 0;
+		}
+		if (this.opMessages >= MESSAGES_PER_SECOND || this.opCount + operations > OPERATIONS_PER_SECOND) {
+			return false;
+		}
+		this.opMessages++;
+		this.opCount += operations;
+		return true;
+	}
+
+	/** The IDs the server named for the keys of this connection, valid for 60 s (design D2). */
+	static final class Keys implements DiagramOperations.Keys {
+
+		private record Entry(int id, Instant at) {
+		}
+
+		private final java.util.Map<UUID, Entry> entities = new java.util.concurrent.ConcurrentHashMap<>();
+
+		private final java.util.Map<UUID, Entry> connections = new java.util.concurrent.ConcurrentHashMap<>();
+
+		private volatile java.time.Clock clock = java.time.Clock.systemUTC();
+
+		void clock(java.time.Clock value) {
+			this.clock = value;
+		}
+
+		private Integer find(java.util.Map<UUID, Entry> map, UUID key) {
+			Entry entry = map.get(key);
+			if (entry == null) {
+				return null;
+			}
+			if (!this.clock.instant().isBefore(entry.at().plus(java.time.Duration.ofSeconds(60)))) {
+				map.remove(key);
+				return null;
+			}
+			return entry.id();
+		}
+
+		@Override
+		public Integer entity(UUID key) {
+			return find(this.entities, key);
+		}
+
+		@Override
+		public Integer connection(UUID key) {
+			return find(this.connections, key);
+		}
+
+		@Override
+		public void remember(java.util.Map<UUID, Integer> newEntities, java.util.Map<UUID, Integer> newConnections) {
+			Instant now = this.clock.instant();
+			newEntities.forEach((key, id) -> this.entities.put(key, new Entry(id, now)));
+			newConnections.forEach((key, id) -> this.connections.put(key, new Entry(id, now)));
+		}
+
 	}
 
 	/** Whether another pointer message fits into the current second (a window by the injected clock). */

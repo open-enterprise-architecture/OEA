@@ -46,6 +46,25 @@ export interface SocketLike {
   onerror: ((event: unknown) => void) | null
 }
 
+/** An operation as the wire carries it (contract schema `CollaborationOperation`). */
+export type WireOperation = components['schemas']['CollaborationOperation']
+
+/** The answer of the server to one message of operations. */
+export type SubmitResult =
+  | { ok: true; serverSeq: number; lastServerSeq: number; diagramVersion: number; old: unknown[]; created: Record<string, number> }
+  | { ok: false; code: string; target: string | null; index: number | null; message: string; person?: string }
+
+/** An accepted operation of any participant, in the order of `serverSeq` (design D2 of us-162-diagram-co-editing). */
+export interface AppliedOperation {
+  serverSeq: number
+  diagramVersion: number
+  author: { participantId: string | null; personId: number | null; displayName: string }
+  op: Record<string, unknown>
+}
+
+/** The most operations of one message. */
+export const MAX_BATCH = 500
+
 export interface SessionOptions {
   diagramId: string
   /** `location` of the page: the scheme and host of the WebSocket follow it */
@@ -60,6 +79,17 @@ export interface SessionState {
   participants: Participant[]
   pointers: Record<string, Pointer>
   selections: Record<string, string[]>
+  /** whether the person may change the diagram; changes with the `access` message */
+  canEdit: boolean
+  /** the last `serverSeq` the session has seen: the view read after it carries this number or a higher one */
+  operationSeq: number
+}
+
+/** Handlers of the editing messages; the canvas sets them. */
+export interface EditingHandlers {
+  applied?: (operation: AppliedOperation) => void
+  /** the server asks for the view to be read again, or a number is missing */
+  resync?: () => void
 }
 
 const OPEN = 1
@@ -76,7 +106,11 @@ export function socketUrl(diagramId: string, location: { protocol: string; host:
 
 export function createCollaborationSession(options: SessionOptions) {
   const location = options.location ?? window.location
-  const state = reactive<SessionState>({ status: 'connecting', participants: [], pointers: {}, selections: {} })
+  let viewSeq: number | undefined
+  const state = reactive<SessionState>({ status: 'connecting', participants: [], pointers: {}, selections: {}, canEdit: false, operationSeq: 0 })
+  const handlers: EditingHandlers = {}
+  const waiting = new Map<number, (result: SubmitResult) => void>()
+  let clientSeq = 0
   const create = options.createSocket ?? ((url: string, protocols: string[]) => new WebSocket(url, protocols) as unknown as SocketLike)
 
   let socket: SocketLike | undefined
@@ -98,6 +132,10 @@ export function createCollaborationSession(options: SessionOptions) {
   let flush: ReturnType<typeof setTimeout> | undefined
 
   function reset() {
+    // changes without an answer are lost with the connection (the canvas says so after the reconnect)
+    waiting.forEach((resolve) => resolve({ ok: false, code: 'connection-lost', target: null, index: null, message: '' }))
+    waiting.clear()
+    state.canEdit = false
     state.participants = []
     state.pointers = {}
     state.selections = {}
@@ -196,6 +234,12 @@ export function createCollaborationSession(options: SessionOptions) {
         refused = 0
         state.status = 'live'
         state.participants = [message.self as Participant, ...(message.participants as Participant[])]
+        state.canEdit = message.canEdit === true
+        state.operationSeq = typeof message.operationSeq === 'number' ? message.operationSeq : 0
+        // the view the page holds is older than the session: operations in between were missed, the view is read again
+        if (viewSeq !== undefined && viewSeq !== state.operationSeq) {
+          handlers.resync?.()
+        }
         state.pointers = {}
         state.selections = {}
         if (selection.length > 0) {
@@ -221,9 +265,77 @@ export function createCollaborationSession(options: SessionOptions) {
       case 'selection':
         state.selections[message.participantId as string] = message.shapeIds as string[]
         break
+      case 'ack': {
+        const resolve = waiting.get(message.clientSeq as number)
+        waiting.delete(message.clientSeq as number)
+        resolve?.({
+          ok: true,
+          serverSeq: message.serverSeq as number,
+          lastServerSeq: message.lastServerSeq as number,
+          diagramVersion: message.diagramVersion as number,
+          old: (message.old as unknown[]) ?? [],
+          created: (message.created as Record<string, number>) ?? {},
+        })
+        break
+      }
+      case 'reject': {
+        const resolve = waiting.get(message.clientSeq as number)
+        waiting.delete(message.clientSeq as number)
+        resolve?.({
+          ok: false,
+          code: message.code as string,
+          target: (message.target as string | null) ?? null,
+          index: (message.index as number | null) ?? null,
+          message: (message.message as string) ?? '',
+          person: message.person as string | undefined,
+        })
+        break
+      }
+      case 'applied': {
+        const seq = message.serverSeq as number
+        if (seq <= state.operationSeq) {
+          break
+        }
+        if (seq !== state.operationSeq + 1) {
+          // a number is missing: the view is read again
+          handlers.resync?.()
+          break
+        }
+        state.operationSeq = seq
+        handlers.applied?.(message as unknown as AppliedOperation)
+        break
+      }
+      case 'access':
+        state.canEdit = message.canEdit === true
+        break
+      case 'resync':
+        handlers.resync?.()
+        break
       default:
         break
     }
+  }
+
+  /**
+   * Sends one operation or a batch of at most 500 (one gesture) and resolves with the answer of the server; a connection that is
+   * not open answers `connection-lost` without sending.
+   */
+  function submit(ops: WireOperation[]): Promise<SubmitResult> {
+    if (ops.length === 0 || ops.length > MAX_BATCH || !state.canEdit) {
+      return Promise.resolve({ ok: false, code: ops.length > MAX_BATCH ? 'invalid' : 'forbidden', target: null, index: null, message: '' })
+    }
+    const seq = ++clientSeq
+    const sent = send(ops.length === 1 ? { type: 'op', clientSeq: seq, op: ops[0] } : { type: 'ops', clientSeq: seq, ops })
+    if (!sent) {
+      return Promise.resolve({ ok: false, code: 'connection-lost', target: null, index: null, message: '' })
+    }
+    return new Promise((resolve) => waiting.set(seq, resolve))
+  }
+
+  /** Where the view that the page has read stands: the session applies only the operations above it. */
+  function viewRead(operationSeq: number) {
+    viewSeq = operationSeq
+    state.operationSeq = operationSeq
   }
 
   function send(message: object): boolean {
@@ -302,7 +414,7 @@ export function createCollaborationSession(options: SessionOptions) {
 
   connect()
 
-  return { state: readonly(state) as SessionState, pointerMoved, pointerLeft, selectionChanged, close }
+  return { state: readonly(state) as SessionState, handlers, submit, viewRead, pointerMoved, pointerLeft, selectionChanged, close }
 }
 
 export type CollaborationSession = ReturnType<typeof createCollaborationSession>

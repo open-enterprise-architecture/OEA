@@ -33,6 +33,8 @@ public class CollaborationSweep {
 
 	private static final String READ = "entity:read";
 
+	private static final String WRITE = "entity:write";
+
 	private static final Logger LOG = LoggerFactory.getLogger(CollaborationSweep.class);
 
 	private final PresenceRegistry registry;
@@ -45,8 +47,14 @@ public class CollaborationSweep {
 
 	private final Clock clock;
 
+	private final DiagramVersions versions;
+
+	private final CollaborationValueTokens tokens;
+
 	public CollaborationSweep(PresenceRegistry registry, Sessions sessions, PermissionResolver permissions,
-			DiagramStore diagrams, Clock clock) {
+			DiagramStore diagrams, Clock clock, DiagramVersions versions, CollaborationValueTokens tokens) {
+		this.versions = versions;
+		this.tokens = tokens;
 		this.registry = registry;
 		this.sessions = sessions;
 		this.permissions = permissions;
@@ -66,6 +74,7 @@ public class CollaborationSweep {
 	}
 
 	private void run() {
+		this.tokens.dropExpired();
 		Instant now = this.clock.instant();
 		List<CollaborationConnection> alive = new ArrayList<>();
 		for (CollaborationConnection connection : this.registry.connections()) {
@@ -83,6 +92,8 @@ public class CollaborationSweep {
 		for (CollaborationConnection connection : alive) {
 			ping(connection);
 		}
+		// the versions per author whose idle or maximum window ended close (design D7 of us-162-diagram-co-editing)
+		this.versions.closeDue();
 		// input counts as activity before the session is checked, so a participant at work keeps its session
 		Set<UUID> active = new HashSet<>();
 		for (CollaborationConnection connection : alive) {
@@ -105,11 +116,22 @@ public class CollaborationSweep {
 			if (ended.contains(connection.principal().sessionId())) {
 				this.registry.close(connection, new CloseStatus(4401, "session-ended"));
 			}
-			else if (!this.permissions.permissions(connection.principal()).contains(READ)) {
-				this.registry.close(connection, new CloseStatus(4403, "access-withdrawn"));
-			}
-			else if (!existing.contains(connection.diagramId())) {
-				this.registry.close(connection, new CloseStatus(4404, "diagram-deleted"));
+			else {
+				Set<String> granted = this.permissions.permissions(connection.principal());
+				if (!granted.contains(READ)) {
+					this.registry.close(connection, new CloseStatus(4403, "access-withdrawn"));
+				}
+				else if (!existing.contains(connection.diagramId())) {
+					this.registry.close(connection, new CloseStatus(4404, "diagram-deleted"));
+				}
+				else {
+					// the end of write access within 5 s, and its return (design D10 of us-162-diagram-co-editing)
+					boolean canEdit = connection.principal().personId() != null && granted.contains(WRITE);
+					if (canEdit != connection.canEdit()) {
+						connection.canEdit(canEdit);
+						this.registry.send(connection, CollaborationMessages.access(canEdit));
+					}
+				}
 			}
 		}
 	}

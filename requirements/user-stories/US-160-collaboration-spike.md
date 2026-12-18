@@ -2,7 +2,7 @@
 
 **ID**: US-160
 **Story Points**: 5
-**Status**: ready
+**Status**: done
 **Sprint**: S22
 **Implementation**: OpenSpec change `us-160-collaboration-spike` (change 1 of S22, owner decision 2026-12-17); implemented and validated, the status moves to `done` with change 3 of S22, whose manual page on co-editing covers this story (owner decision 2026-12-17: the spike has no user-visible behavior of its own)
 

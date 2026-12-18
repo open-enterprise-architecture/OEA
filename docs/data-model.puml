@@ -2101,6 +2101,12 @@ package "Settings" #F1F8E9 {
     == Authorization / sessions (ADR-032, Q15, Q18, Q19, Q20) ==
     + privileged_assignment_approval : BOOLEAN {NN} DEFAULT false
     .. the switch of four-eyes approval (US-150); effective for role assignments, IdP group mappings and role permissions ..
+    + collaboration_version_idle_minutes : INTEGER {NN} DEFAULT 2
+    .. CHECK 1–60; the idle window of a diagram version (V73, us-162-diagram-co-editing) ..
+    + collaboration_version_max_minutes  : INTEGER {NN} DEFAULT 15
+    .. CHECK 5–240 and not below the idle window ..
+    + collaboration_versions_version     : INTEGER {NN} DEFAULT 1
+    .. grows with every change of the two windows (ETag, If-Match) ..
     + approval_timeout_days  : INTEGER    {NN} DEFAULT 7
     .. V72; CHECK BETWEEN 1 AND 30; the timeout of new approval requests ..
     + privileged_change_approval_version : INTEGER {NN} DEFAULT 1
@@ -2619,6 +2625,8 @@ package "Navigation & Presentation" #EDE7F6 {
     + plateau_id        : UUID          {FK→plateaus.id}
     .. planned; NULL = current state ..
     + version           : INTEGER       {NN} DEFAULT 1
+    + operation_seq     : BIGINT        {NN} DEFAULT 0
+    .. the last server_seq of diagram_operations (V73, us-162-diagram-co-editing); gap-free ..
     + deleted_at        : TIMESTAMPTZ
     + deleted_by        : BIGINT        {FK→persons.id}
     .. CHECK ((deleted_at IS NULL) = (deleted_by IS NULL)); a deleted diagram is restorable ..
@@ -2743,54 +2751,63 @@ package "Navigation & Presentation" #EDE7F6 {
     + deleted           : BOOLEAN       {NN} DEFAULT false
   }
 
-  ' Versions, operation log and checkpoints of co-edited diagrams (ADR-047,
-  ' owner decision 2026-10-28; REQ-199, REQ-204). Planned, not migrated.
+  ' Versions and operation log of co-edited diagrams (ADR-047, REQ-199; V73, change us-162-diagram-co-editing).
+  ' The checkpoints below stay planned (REQ-204).
   class diagram_versions <<Table>> #D1C4E9 {
     + id                : BIGSERIAL     {PK}
     --
-    + diagram_id        : UUID          {NN} {FK→diagrams.id}
-    + version           : INTEGER       {NN}
-    .. UNIQUE(diagram_id, version); assigned when the version opens ..
-    + author_id         : BIGINT        {NN} {FK→persons.id}
+    + diagram_id        : UUID          {NN} {FK→diagrams.id} ON DELETE CASCADE
+    + person_id         : BIGINT        {NN} {FK→persons.id}
     .. exactly one author per version (BR-DG-05) ..
-    + opened_at         : TIMESTAMPTZ   {NN} DEFAULT NOW()
+    + object_type       : TEXT          {NN}
+    .. 'layout' | 'entity' (an entity or a connection changed through the diagram) ..
+    + object_id         : INTEGER       {FK→entities.id}
+    .. NULL exactly for the layout ..
+    + opened_at         : TIMESTAMPTZ   {NN}
+    + last_operation_at : TIMESTAMPTZ   {NN}
     + closed_at         : TIMESTAMPTZ
-    .. NULL while open; closed after 2 min idle, 15 min at most, ..
-    .. or when the author leaves/disconnects (defaults, configurable) ..
-    + restored_from_checkpoint_id : UUID {FK→diagram_checkpoints.id}
-    .. set when the version is a restore (REQ-204) ..
+    + close_reason      : TEXT
+    .. 'idle' | 'max' | 'left'; NULL while open (CHECK closed_at, close_reason together) ..
+    + first_seq         : BIGINT        {NN}
+    + last_seq          : BIGINT        {NN}
+    + operation_count   : INTEGER       {NN}
+    .. at least 1 ..
+    + idle_minutes      : INTEGER       {NN}
+    + max_minutes       : INTEGER       {NN}
+    .. the windows when the version opened (system_settings, 1–60 and 5–240) ..
+    .. UNIQUE INDEX diagram_versions_open on (diagram_id, person_id, COALESCE(object_id, 0)) WHERE closed_at IS NULL ..
   }
 
   class diagram_operations <<Table>> #D1C4E9 {
     + id                : BIGSERIAL     {PK}
     --
     + diagram_id        : UUID          {NN} {FK→diagrams.id}
-    + seq               : BIGINT        {NN}
-    .. server order; UNIQUE(diagram_id, seq) ..
-    + version_id        : BIGINT        {NN} {FK→diagram_versions.id}
-    + author_id         : BIGINT        {NN} {FK→persons.id}
+    + server_seq        : BIGINT        {NN}
+    .. gap-free per diagram from 1 (diagrams.operation_seq); one row per attribute written ..
+    .. UNIQUE(diagram_id, server_seq, COALESCE(attribute, ''), target_id) ..
     + kind              : TEXT          {NN}
-    .. e.g. shape.add | shape.update | shape.delete | edge.add | ..
-    .. edge.update | edge.delete | note.add | note.update | note.delete ..
-    + target_id         : UUID          {NN}
-    .. shapeId, edgeId or noteId ..
+    .. shape.add | shape.set | shape.remove | edge.* | line.* | entity.create | connection.create | entity.set | entity.parent | entity.delete ..
+    + target_type       : TEXT          {NN}
+    .. shape | edge | line | entity | connection ..
+    + target_id         : TEXT          {NN}
     + attribute         : TEXT
-    .. changed attribute for *.update (x, y, width, name, …) ..
     + old_value         : JSONB
     + new_value         : JSONB
-    + applied_at        : TIMESTAMPTZ   {NN} DEFAULT NOW()
+    + entity_version    : INTEGER
+    .. the entity version an entity operation wrote ..
+    + person_id         : BIGINT        {NN} {FK→persons.id}
+    + applied_at        : TIMESTAMPTZ   {NN}
+    + version_id        : BIGINT        {NN} {FK→diagram_versions.id}
+    + undo_of           : BIGINT
+    .. the server_seq an undo takes back ..
   }
 
   note right of diagram_operations
     Append-only for oea_app (INSERT + SELECT).
-    One row per accepted operation; a gesture is
-    one operation (drag = final position).
     Pointer, selection and presence are not stored.
     Lifecycle follows the diagram; the matching
     audit.events follow the audit retention.
-    Entity and connection changes made through the
-    diagram go to the entity history tables, grouped
-    into versions with the same window rule.
+    Reads filter values per reader (restricted/hidden).
   end note
 
   class diagram_checkpoints <<Table>> #D1C4E9 {

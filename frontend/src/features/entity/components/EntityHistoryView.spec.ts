@@ -1,7 +1,7 @@
 import ui from '@nuxt/ui/vue-plugin'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
-import { HISTORY_IDS, crmState, historyApi, restoredVersions } from '../../../test/history'
+import { CRM_VERSIONS, HISTORY_IDS, crmState, historyApi, restoredVersions } from '../../../test/history'
 import { testRouter } from '../../../test/router'
 import { workHistoryReader } from '../api/history'
 import EntityHistoryView from './EntityHistoryView.vue'
@@ -69,5 +69,30 @@ describe('EntityHistoryView', () => {
     expect((wrapper.get('[data-testid="history-from"]').element as HTMLInputElement).value).toBe('2026-11-02')
     await (wrapper.vm as unknown as { reload: () => Promise<void> }).reload()
     expect(wrapper.emitted('loaded')!.length).toBeGreaterThan(1)
+  })
+
+  // spec diagram/diagram-co-editing "History of an entity groups session versions" (US-162; design D7)
+  it('shows the versions of one diagram session as one entry that expands to the single versions', async () => {
+    const group = { id: 9, versionCount: 3, diagramId: 'd1000000-0000-4000-8000-000000000001', diagramName: 'CRM migration' }
+    const versions = CRM_VERSIONS.map((version) => (version.version >= 3 && version.version <= 5 ? { ...version, sessionGroup: group } : version))
+    const api = historyApi({ entities: { [HISTORY_IDS.crm]: { name: 'CRM System', versions, state: crmState, openIssues: [] } } })
+    const wrapper = mount(EntityHistoryView, {
+      props: { entityId: HISTORY_IDS.crm, reader: workHistoryReader(api.fetch), actions: true, canRestore: true },
+      global: { plugins: [ui, testRouter()] },
+    })
+    await flushPromises()
+    expect(wrapper.get('[data-testid="history-group-9"]').text()).toContain('One of 3 versions from one editing session in the diagram "CRM migration"')
+    // the newest of the group is shown, the other two are hidden until "Show all"
+    const visible = (number: number) => (wrapper.get(`[data-testid="history-version-${number}"]`).element.closest('li') as HTMLElement).style.display !== 'none'
+    expect([visible(5), visible(4), visible(3)]).toEqual([true, false, false])
+    await wrapper.get('[data-testid="history-group-toggle-9"]').trigger('click')
+    expect([visible(5), visible(4), visible(3)]).toEqual([true, true, true])
+    // the single versions can still be restored
+    expect(wrapper.find('[data-testid="history-restore-4"]').exists()).toBe(true)
+  })
+
+  it('shows no group line for a version without a session or for a group of one', async () => {
+    const wrapper = await view({ actions: true, canRestore: true })
+    expect(wrapper.find('[data-testid^="history-group-"]').exists()).toBe(false)
   })
 })

@@ -36,11 +36,11 @@ More details: [business-analysis/vision.md](business-analysis/vision.md)
 | Stakeholder profiles | 8 |
 | Use Cases | 24 |
 | Requirements | 206 |
-| User Stories | 161 |
+| User Stories | 162 |
 | ADRs | 52 |
 | Business Objects | 33 |
 
-_Concept: v0.20.1 · Last update: 2026-12-17._
+_Concept: v0.20.1 · Last update: 2026-12-18._
 <!-- /AUTO-GENERATED: stats -->
 
 **Next step**: the go-live of solutions in project mode and the plateaus with their go-live (S14), which completes Milestone 2.

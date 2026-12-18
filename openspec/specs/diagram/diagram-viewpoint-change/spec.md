@@ -8,14 +8,14 @@ Changing the viewpoint of an existing diagram, and the conflicts that arise when
 
 ### Requirement: Change the viewpoint of a diagram
 
-A principal with `entity:write` SHALL change the viewpoint of a diagram to another existing viewpoint with `changeDiagramViewpoint`; the change SHALL be saved at once with `If-Match` (428, 412), SHALL raise the version, SHALL keep all shapes, edges and hierarchy lines as they are, and SHALL be audited as `diagram.viewpoint-changed` with the old and new viewpoint and the number of conflicts.
+A principal with `entity:write` SHALL change the viewpoint of a diagram to another existing viewpoint with `changeDiagramViewpoint`; the change SHALL be saved at once with `If-Match` (428, 412), SHALL raise the version, SHALL keep all shapes, edges and hierarchy lines as they are, SHALL make every participant of its session read the view again, and SHALL be audited as `diagram.viewpoint-changed`.
 
-Trace: US-074, UC-10, owner decisions 2026-11-19
+Trace: US-074, UC-10, US-162, owner decisions 2026-11-19
 
 #### Scenario: Viewpoint changed
 
 - **WHEN** Anna changes "Order to Cash" from "Application Landscape" to "Integration View" with its current version
-- **THEN** the response is 200 with the new viewpoint, the next version and the number of conflicts, every shape and edge is kept, and `diagram.viewpoint-changed` is audited
+- **THEN** the response is 200 with the new viewpoint, the next version and the number of conflicts, every shape and edge is kept, `diagram.viewpoint-changed` is audited with the old and new viewpoint and the number of conflicts, and Kurt's open canvas shows the new viewpoint
 
 #### Scenario: Same viewpoint
 
@@ -29,9 +29,9 @@ Trace: US-074, UC-10, owner decisions 2026-11-19
 
 #### Scenario: Unsaved changes on the canvas
 
-- **GIVEN** Anna has unsaved changes on the canvas
-- **WHEN** she chooses "Change viewpoint"
-- **THEN** she is asked to save or discard them first
+- **GIVEN** an operation of Anna waits for the confirmation of the server
+- **WHEN** she wants to choose "Change viewpoint"
+- **THEN** the action is offered only once the operation is confirmed or rejected
 
 ### Requirement: Conflicts of a diagram
 
@@ -70,15 +70,15 @@ Trace: US-074, owner decisions 2026-11-19 and 2026-11-26
 
 ### Requirement: Saving only without conflicts
 
-`saveDiagramView` SHALL answer 409 `diagram-conflicts`, after the 422 of the layout and before the 403 of the visibility, naming every shape and edge of the saved layout that is a conflict, whatever else the save changes, and SHALL change nothing; a save without a conflict left SHALL be accepted. The editor SHALL list the conflicts with "Remove from diagram" for each and for all.
+`saveDiagramView` SHALL answer 409 `diagram-conflicts`, after the 422 of the layout and before the 403 of the visibility, naming every conflict of the saved layout, and change nothing. In the session, a diagram with conflicts SHALL accept only removals of shapes and edges and reject other operations with `diagram-conflicts`. The editor SHALL list the conflicts with "Remove from diagram".
 
-Trace: US-074, owner decisions 2026-11-19
+Trace: US-074, US-162, owner decisions 2026-11-19, design D3
 
 #### Scenario: Save blocked
 
 - **GIVEN** "Order to Cash" has 2 conflicts
-- **WHEN** Anna moves another shape and saves, and then saves without any change
-- **THEN** both responses are 409 `diagram-conflicts` naming the 2 shapes, and nothing changes
+- **WHEN** Anna moves another shape, and an API call saves the layout without any change
+- **THEN** the move is rejected with `diagram-conflicts`, the save answers 409 `diagram-conflicts` naming the 2 shapes, and nothing changes
 
 #### Scenario: Layout error first
 
@@ -89,26 +89,26 @@ Trace: US-074, owner decisions 2026-11-19
 #### Scenario: Conflicts removed
 
 - **GIVEN** "Order to Cash" has 2 conflicts
-- **WHEN** Anna chooses "Remove all conflicts", moves another shape and saves
-- **THEN** the save is accepted, and the diagram has no conflict
+- **WHEN** Anna chooses "Remove all conflicts" and then moves another shape
+- **THEN** both are applied, and the diagram has no conflict
 
 #### Scenario: One conflict left
 
 - **GIVEN** "Order to Cash" has 2 conflicts
-- **WHEN** Anna removes one of them and saves
-- **THEN** the response is 409 `diagram-conflicts` naming the other one, and nothing changes
+- **WHEN** Anna removes one of them, and then moves another shape
+- **THEN** the removal is applied, and the move is rejected with `diagram-conflicts` while the other conflict is left
 
 #### Scenario: Conflict of an entity update
 
 - **GIVEN** "Order to Cash" has a conflict
-- **WHEN** Anna changes the description of a shown entity in the details panel and saves
-- **THEN** the response is 409 `diagram-conflicts`, and the entity is unchanged
+- **WHEN** Anna changes the description of a shown entity in the details panel
+- **THEN** the operation is rejected with `diagram-conflicts`, and the entity is unchanged
 
 #### Scenario: Container with a conflict
 
 - **GIVEN** a container shape is a conflict and holds 2 nested shapes of allowed types
-- **WHEN** Anna removes the container with "Remove from diagram" and saves
-- **THEN** the container and its nested shapes are gone, and the save is accepted
+- **WHEN** Anna removes the container with "Remove from diagram"
+- **THEN** the container and its nested shapes are gone, and the removal is applied
 
 #### Scenario: Read-only reader
 
