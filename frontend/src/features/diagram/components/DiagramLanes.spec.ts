@@ -5,8 +5,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { DiagramShape, DiagramView, DiagramViewWrite } from '../api/diagramView'
 import { session } from '../../../shared/state/session'
 import { BPMN_TYPES, bpmnEdge, bpmnShape, bpmnView } from '../../../test/bpmn'
-import { diagramApi, ME_DIAGRAM_READER, ME_DIAGRAM_WRITER } from '../../../test/diagrams'
+import { diagramApi, ME_DIAGRAM_READER, ME_DIAGRAM_WRITER, saveCanvas } from '../../../test/diagrams'
 import { testRouter } from '../../../test/router'
+import { editingSession, presenceOf } from '../../../test/collaboration'
 import { ptToPx } from '../state/canvasModel'
 import DiagramCanvas from './DiagramCanvas.vue'
 import EntityShape from './EntityShape.vue'
@@ -17,9 +18,9 @@ import EntityShape from './EntityShape.vue'
 const mounted: VueWrapper[] = []
 
 async function mountCanvas(view: DiagramView, editable = true) {
-  const fetchFn = diagramApi({ me: editable ? ME_DIAGRAM_WRITER : ME_DIAGRAM_READER, shapes: view.shapes, edges: view.edges })
+  const fetchFn = diagramApi({ relaxed: true, me: editable ? ME_DIAGRAM_WRITER : ME_DIAGRAM_READER, shapes: view.shapes, edges: view.edges })
   const wrapper = mount(DiagramCanvas, {
-    props: { view, version: view.diagram.version, editable, fetchFn },
+    props: { view, version: view.diagram.version, editable, fetchFn, presence: editingSession() },
     global: { plugins: [ui, testRouter()] },
     attachTo: document.body,
   })
@@ -52,7 +53,7 @@ async function nameNew(wrapper: VueWrapper, name: string) {
 }
 
 async function save(wrapper: VueWrapper, fetchFn: ReturnType<typeof diagramApi>): Promise<DiagramViewWrite> {
-  await wrapper.get('[data-testid="canvas-save"]').trigger('click')
+  await saveCanvas(wrapper)
   await flushPromises()
   return fetchFn.state.saves.at(-1)!
 }
@@ -98,7 +99,8 @@ describe('DiagramCanvas lanes', () => {
       expect(style(wrapper, 'shipping')).toContain(`height: ${px(190)}`)
       expect(style(wrapper, 'customer')).toContain(`height: ${px(370)}`)
       expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(false)
-      expect(wrapper.get('[data-testid="canvas-save"]').attributes('disabled')).toBeDefined()
+      // loading restacked the lanes: nothing is sent
+      expect(presenceOf(wrapper).sent).toEqual([])
     })
 
     it.each([
@@ -231,7 +233,6 @@ describe('DiagramCanvas lanes', () => {
       expect(document.body.querySelector('[data-testid="canvas-menu-orientation"]')!.textContent).toContain('Vertical')
       ;(document.body.querySelector('[data-testid="canvas-menu-orientation"]') as HTMLElement).click()
       await flushPromises()
-      expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(true)
       const request = await save(wrapper, fetchFn)
       expect(written(request, 'customer')).toMatchObject({ orientation: 'vertical', width: 200, height: 600 })
       expect(written(request, 'sales')).toMatchObject({ x: 0, y: 30, width: 100, height: 570 })
@@ -288,7 +289,6 @@ describe('DiagramCanvas lanes', () => {
       await wrapper.get(`[data-testid="lane-insert-${side}"]`).trigger('click')
       await flushPromises()
       expect(wrapper.find('[data-testid="shape-name-input"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(true)
       await nameNew(wrapper, 'Billing')
       const request = await save(wrapper, fetchFn)
       const created = request.newEntities![0]!
@@ -367,7 +367,6 @@ describe('DiagramCanvas lanes', () => {
       expect(wrapper.find('[data-testid="shape-outside"]').exists()).toBe(true)
       // the flows inside and from outside to inside are hidden
       expect(wrapper.findAll('[data-testid^="edge-"]').length).toBe(0)
-      expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(true)
       const request = await save(wrapper, fetchFn)
       expect(written(request, 'credit')).toMatchObject({ collapsed: true, width: 270, height: 150 })
       // what is inside and the hidden flows are kept

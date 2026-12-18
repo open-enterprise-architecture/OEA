@@ -116,6 +116,12 @@ public class ApiExceptionHandler {
 		return oauthError(HttpStatus.UNAUTHORIZED, "invalid_client");
 	}
 
+	@ExceptionHandler(io.oea.app.diagram.collaboration.TooManyValueTokensException.class)
+	ResponseEntity<ProblemDetail> tooManyValueTokens(io.oea.app.diagram.collaboration.TooManyValueTokensException ex) {
+		return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+			.body(problem(HttpStatus.TOO_MANY_REQUESTS, "too-many-requests", "Too many requests", ex.getMessage()));
+	}
+
 	@ExceptionHandler(AccessTokens.ThrottledException.class)
 	ResponseEntity<ProblemDetail> tokenThrottled(AccessTokens.ThrottledException ex) {
 		return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)

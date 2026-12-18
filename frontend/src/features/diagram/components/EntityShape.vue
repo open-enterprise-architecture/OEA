@@ -7,6 +7,7 @@ import { CANVAS_LIMITS } from '../api/diagramView'
 import { BAND_WIDTH, eventRings, eventStroke, MARKER_PATHS, type MarkerPath } from '../state/bpmnSymbols'
 import { initials, roleChips } from '../state/assignments'
 import { ptToPx, type ShapeData } from '../state/canvasModel'
+import { colourVar } from '../collab/presence'
 
 // A shape of the canvas (SCR-021; design D6 of us-074-diagram-canvas, design D3 of
 // us-074-bpmn-process-diagrams): a box with the name, the abbreviation of the metatype and the visual hint of
@@ -72,9 +73,10 @@ const complaint = computed(
           ]
     "
     :data-container="data.container ? 'true' : undefined"
-    :style="!symbol && data.hint && !data.error && !data.conflict ? { borderColor: data.hint } : undefined"
+    :style="[!symbol && data.hint && !data.error && !data.conflict ? { borderColor: data.hint } : {}, data.remoteColour !== undefined ? { outline: `3px solid ${colourVar(data.remoteColour)}`, outlineOffset: '2px' } : {}]"
     :data-testid="`shape-${id}`"
     :data-symbol="symbol?.kind"
+    :data-remote-change="data.remoteColour !== undefined ? 'true' : undefined"
     :data-unsaved="data.unsaved ? 'true' : undefined"
     :data-incomplete="data.missingMandatory.length > 0 ? 'true' : undefined"
     :data-conflict="data.conflict ? 'true' : undefined"

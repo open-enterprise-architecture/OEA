@@ -64,7 +64,7 @@ function version(
   reason: string | null = null,
   restoredFields: RestoredField[] | null = null,
 ): EntityVersion {
-  return { version: number, changedAt: at(number), changedBy: actor, changes, restoredFromVersion, reason, restoredFields }
+  return { version: number, changedAt: at(number), changedBy: actor, changes, restoredFromVersion, reason, restoredFields, sessionGroup: null }
 }
 
 /** CRM System after a partial restore: version 6 restores Description and Owner of version 4. */

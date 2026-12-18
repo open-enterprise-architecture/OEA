@@ -11,6 +11,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * The JSON messages of the collaboration session (design D2 of us-161-collaboration-presence): strict
@@ -20,7 +21,7 @@ import tools.jackson.databind.json.JsonMapper;
 final class CollaborationMessages {
 
 	/** Largest frame in bytes; a larger one closes the connection with 1009. */
-	static final int MAX_FRAME_BYTES = 4096;
+	static final int MAX_FRAME_BYTES = 262_144;
 
 	static final int MAX_SHAPES = 100;
 
@@ -38,7 +39,15 @@ final class CollaborationMessages {
 	}
 
 	/** A valid message of a participant. */
-	sealed interface Incoming permits Pointer, Selection {
+	sealed interface Incoming permits Pointer, Selection, Operations, BadOperations {
+	}
+
+	/** An {@code op} or {@code ops} message: the operations as sent, checked by the service. */
+	record Operations(long clientSeq, List<JsonNode> ops, boolean batch) implements Incoming {
+	}
+
+	/** An {@code op} or {@code ops} message that cannot be read; {@code clientSeq} is null when that is missing too. */
+	record BadOperations(Long clientSeq, String reason) implements Incoming {
 	}
 
 	/** The pointer of the sender; {@code x} and {@code y} are both null when it left the canvas. */
@@ -64,8 +73,29 @@ final class CollaborationMessages {
 		return switch (type) {
 			case "pointer" -> pointer(root);
 			case "selection" -> selection(root);
+			case "op", "ops" -> operations(root, type);
 			default -> Optional.empty();
 		};
+	}
+
+	private static Optional<Incoming> operations(JsonNode root, String type) {
+		JsonNode seq = root.get("clientSeq");
+		Long clientSeq = (seq != null && seq.isIntegralNumber() && seq.asLong() >= 1) ? seq.asLong() : null;
+		if (clientSeq == null) {
+			return Optional.of(new BadOperations(null, "clientSeq is a number from 1."));
+		}
+		if ("op".equals(type)) {
+			JsonNode op = root.get("op");
+			return (op == null || !op.isObject()) ? Optional.of(new BadOperations(clientSeq, "op is an object."))
+					: Optional.of(new Operations(clientSeq, List.of(op), false));
+		}
+		JsonNode ops = root.get("ops");
+		if (ops == null || !ops.isArray() || ops.isEmpty() || ops.size() > DiagramOperations.MAX_BATCH) {
+			return Optional.of(new BadOperations(clientSeq, "ops is a list of 1 to 500 operations."));
+		}
+		List<JsonNode> list = new ArrayList<>();
+		ops.forEach(list::add);
+		return Optional.of(new Operations(clientSeq, list, true));
 	}
 
 	private static Optional<Incoming> pointer(JsonNode root) {
@@ -114,13 +144,62 @@ final class CollaborationMessages {
 
 	// Server to client
 
-	static String welcome(Participant self, List<Participant> others) {
+	static String welcome(Participant self, List<Participant> others, long operationSeq, boolean canEdit) {
 		StringBuilder text = new StringBuilder("{\"type\":\"welcome\",\"self\":").append(participant(self))
 			.append(",\"participants\":[");
 		for (int i = 0; i < others.size(); i++) {
 			text.append((i == 0) ? "" : ",").append(participant(others.get(i)));
 		}
-		return text.append("]}").toString();
+		return text.append("],\"operationSeq\":").append(operationSeq).append(",\"canEdit\":").append(canEdit).append('}').toString();
+	}
+
+	static String access(boolean canEdit) {
+		return "{\"type\":\"access\",\"canEdit\":" + canEdit + "}";
+	}
+
+	static String resync() {
+		return "{\"type\":\"resync\"}";
+	}
+
+	static String reject(long clientSeq, DiagramOperations.Rejected rejected) {
+		ObjectNode node = MAPPER.createObjectNode();
+		node.put("type", "reject").put("clientSeq", clientSeq).put("code", rejected.code());
+		node.put("target", rejected.target());
+		if (rejected.index() != null) {
+			node.put("index", rejected.index());
+		}
+		node.put("message", rejected.message());
+		if (rejected.person() != null) {
+			node.put("person", rejected.person());
+		}
+		return MAPPER.writeValueAsString(node);
+	}
+
+	static String ack(long clientSeq, DiagramOperations.Accepted accepted, List<ObjectNode> old) {
+		ObjectNode node = MAPPER.createObjectNode();
+		node.put("type", "ack").put("clientSeq", clientSeq).put("serverSeq", accepted.firstSeq());
+		node.put("lastServerSeq", accepted.lastSeq()).put("diagramVersion", accepted.diagramVersion());
+		var array = node.putArray("old");
+		old.forEach(array::add);
+		ObjectNode created = node.putObject("created");
+		accepted.created().forEach(created::put);
+		return MAPPER.writeValueAsString(node);
+	}
+
+	static String applied(Participant author, DiagramOperations.AppliedOp applied, ObjectNode op) {
+		ObjectNode node = MAPPER.createObjectNode();
+		node.put("type", "applied").put("serverSeq", applied.serverSeq()).put("diagramVersion", applied.diagramVersion());
+		ObjectNode who = node.putObject("author");
+		who.put("participantId", (author == null) ? null : author.participantId().toString());
+		if (author == null || author.personId() == null) {
+			who.putNull("personId");
+		}
+		else {
+			who.put("personId", author.personId());
+		}
+		who.put("displayName", (author == null) ? "" : author.displayName());
+		node.set("op", op);
+		return MAPPER.writeValueAsString(node);
 	}
 
 	static String joined(Participant participant) {

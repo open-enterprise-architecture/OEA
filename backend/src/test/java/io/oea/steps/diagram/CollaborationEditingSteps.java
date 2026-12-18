@@ -1,0 +1,661 @@
+package io.oea.steps.diagram;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.cucumber.java.After;
+import io.cucumber.java.en.Given;
+import io.cucumber.java.en.Then;
+import io.cucumber.java.en.When;
+import io.oea.testsupport.auth.OidcTestInstance;
+import io.oea.testsupport.collaboration.CollaborationClient;
+import io.oea.testsupport.collaboration.CollaborationClient.Options;
+import java.net.URI;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Steps for features/diagram/collaboration-editing.feature (us-162-diagram-co-editing): real WebSocket clients against the
+ * instance of the collaboration features. Kurt is {@code dev-architect}, Franz {@code dev-architect-metamodel} (both hold
+ * {@code entity:write}), Michael {@code dev-viewer} (reads only).
+ */
+public class CollaborationEditingSteps {
+
+	private static final Map<String, String> USERS = Map.of("Kurt", "dev-architect", "Franz", "dev-architect-metamodel",
+			"Michael", "dev-viewer");
+
+	private static final Map<String, String> TOKENS = new HashMap<>();
+
+	private OidcTestInstance instance;
+
+	private UUID diagram;
+
+	private final Map<String, CollaborationClient> clients = new LinkedHashMap<>();
+
+	private final Map<String, UUID> shapes = new HashMap<>();
+
+	private final Map<String, Integer> entities = new HashMap<>();
+
+	private final Map<String, Integer> clientSeq = new HashMap<>();
+
+	private long lastMoveSeq;
+
+	private JsonNode lastReject;
+
+	private String suffix;
+
+	private UUID note;
+
+	private UUID secret;
+
+	private UUID owner;
+
+	private UUID steward;
+
+	private String strictMetatype;
+
+	private String editingMetatype;
+
+	private String sessionRevoked;
+
+	private CollaborationClient reconnected;
+
+	@After
+	public void closeClients() throws Exception {
+		this.clients.values().forEach(CollaborationClient::close);
+		if (this.reconnected != null) {
+			this.reconnected.close();
+		}
+		if (this.sessionRevoked != null) {
+			// the sessions are shared by the scenarios of the run: give the role back
+			this.instance.update("UPDATE session_idp_roles SET role_id = 'enterprise-architect' WHERE session_id = '" + this.sessionRevoked
+					+ "'::uuid AND role_id = 'viewer'");
+			this.instance.application().getBean(io.oea.app.security.PermissionResolver.class).evictAll();
+		}
+	}
+
+	private synchronized String token(String name) {
+		return TOKENS.computeIfAbsent(name, (key) -> {
+			String token = this.instance.login(USERS.get(key)).sessionToken();
+			assertThat(token).as("login of " + key).isNotNull();
+			return token;
+		});
+	}
+
+	private void send(String name, String op) {
+		int seq = this.clientSeq.merge(name, 1, Integer::sum);
+		this.clients.get(name).send("{\"type\":\"op\",\"clientSeq\":" + seq + ",\"op\":" + op + "}");
+	}
+
+	private static String move(UUID shape, int x, int y, Long undoOf) {
+		return "{\"kind\":\"shape.set\",\"target\":\"" + shape + "\",\"x\":" + x + ",\"y\":" + y
+				+ ((undoOf == null) ? "" : ",\"undoOf\":" + undoOf) + "}";
+	}
+
+	private JsonNode answer(String name) {
+		CollaborationClient client = this.clients.get(name);
+		long end = System.nanoTime() + 10_000_000_000L;
+		while (System.nanoTime() < end) {
+			JsonNode message = client.next(java.time.Duration.ofMillis(200));
+			if (message != null && ("ack".equals(message.path("type").asString()) || "reject".equals(message.path("type").asString()))) {
+				return message;
+			}
+		}
+		throw new AssertionError("no answer for " + name);
+	}
+
+	@Given("a diagram with the shapes {string} and {string} exists")
+	public void diagram(String first, String second) throws Exception {
+		this.instance = CollaborationPresenceSteps.shared();
+		synchronized (CollaborationEditingSteps.class) {
+			if (this.instance.single("SELECT count(*)::text FROM persons WHERE name = 'dev-architect-metamodel'").equals("0")) {
+				this.instance.person("dev-architect-metamodel", "active");
+			}
+		}
+		String suffix = UUID.randomUUID().toString();
+		this.instance.update("""
+				INSERT INTO metatypes (config_id, name, abbreviation) VALUES ('00000000-0000-0000-0000-000000000001'::uuid,
+				'Editing %s', 'ED')""".formatted(suffix));
+		this.instance.update("""
+				INSERT INTO viewpoints (id, name, notation, created_by) VALUES (gen_random_uuid(), 'Editing %s', 'bpmn2',
+				(SELECT min(id) FROM persons))""".formatted(suffix));
+		this.instance.update("""
+				INSERT INTO viewpoint_metatypes (viewpoint_id, metatype_id) VALUES
+				((SELECT id FROM viewpoints WHERE name = 'Editing %1$s'), (SELECT id FROM metatypes WHERE name = 'Editing %1$s'))"""
+			.formatted(suffix));
+		this.suffix = suffix;
+		this.editingMetatype = "Editing " + suffix;
+		this.strictMetatype = "Strict " + suffix;
+		this.instance.update("""
+				INSERT INTO metatypes (config_id, name, abbreviation) VALUES ('00000000-0000-0000-0000-000000000001'::uuid,
+				'Strict %s', 'ST')""".formatted(suffix));
+		this.instance.update("""
+				INSERT INTO viewpoint_metatypes (viewpoint_id, metatype_id) VALUES
+				((SELECT id FROM viewpoints WHERE name = 'Editing %1$s'), (SELECT id FROM metatypes WHERE name = 'Strict %1$s'))"""
+			.formatted(suffix));
+		this.note = property("Note", "text", this.editingMetatype, "optional");
+		this.secret = property("Secret", "text", this.editingMetatype, "optional");
+		this.instance.update("UPDATE property_definitions SET visibility_mode = 'role-restricted' WHERE id = '" + this.secret + "'");
+		this.instance.update("INSERT INTO property_visibility_roles VALUES ('" + this.secret + "', 'enterprise-architect', 'read'), ('"
+				+ this.secret + "', 'enterprise-architect', 'write')");
+		this.owner = property("Owner", "string", this.strictMetatype, "mandatory");
+		this.steward = property("Steward", "string", this.strictMetatype, "mandatory");
+		for (String name : new String[] { first, second }) {
+			this.instance.update("""
+					INSERT INTO entities (metatype_id, name, created_by) VALUES ((SELECT id FROM metatypes WHERE name = 'Editing %s'),
+					'%s', (SELECT min(id) FROM persons))""".formatted(suffix, name));
+			this.entities.put(name, Integer.parseInt(this.instance.single(
+					"SELECT max(id)::text FROM entities WHERE name = '" + name + "' AND metatype_id = (SELECT id FROM metatypes WHERE name = 'Editing "
+							+ suffix + "')")));
+		}
+		String diagramName = "Editing " + suffix;
+		this.instance.update("""
+				INSERT INTO diagrams (name, viewpoint_id, created_by, updated_by) VALUES ('%s',
+				(SELECT id FROM viewpoints WHERE name = 'Editing %s'), (SELECT min(id) FROM persons), (SELECT min(id) FROM persons))"""
+			.formatted(diagramName, suffix));
+		this.diagram = UUID.fromString(this.instance.single("SELECT id::text FROM diagrams WHERE name = '" + diagramName + "'"));
+	}
+
+	private UUID property(String name, String type, String metatype, String necessity) throws Exception {
+		String id = this.instance.single("""
+				INSERT INTO property_definitions (name, sql_column_name, data_type)
+				VALUES ('%1$s %2$s', 'p_' || substr(md5('%1$s%2$s'), 1, 12), '%3$s') RETURNING id::text""".formatted(name, this.suffix, type));
+		this.instance.update("""
+				INSERT INTO metatype_property_mappings (metatype_id, property_def_id, necessity, valid_from, scope)
+				VALUES ((SELECT id FROM metatypes WHERE name = '%s'), '%s', '%s', DATE '2026-01-01', 'organization')"""
+			.formatted(metatype, id, necessity));
+		return UUID.fromString(id);
+	}
+
+	@Given("Kurt, Franz and Michael have the diagram open for editing")
+	public void open() {
+		int port = URI.create(this.instance.url()).getPort();
+		for (String name : new String[] { "Kurt", "Franz", "Michael" }) {
+			CollaborationClient client = CollaborationClient.connect(Options.of(port, this.diagram, token(name)));
+			this.clients.put(name, client);
+			client.next("welcome");
+		}
+		StringBuilder ops = new StringBuilder();
+		for (var entity : this.entities.entrySet()) {
+			UUID shape = UUID.randomUUID();
+			this.shapes.put(entity.getKey(), shape);
+			ops.append(ops.isEmpty() ? "" : ",").append("{\"kind\":\"shape.add\",\"target\":\"").append(shape)
+				.append("\",\"entityId\":").append(entity.getValue()).append(",\"x\":0,\"y\":0,\"width\":100,\"height\":40}");
+		}
+		int seq = this.clientSeq.merge("Kurt", 1, Integer::sum);
+		this.clients.get("Kurt").send("{\"type\":\"ops\",\"clientSeq\":" + seq + ",\"ops\":[" + ops + "]}");
+		assertThat(answer("Kurt").path("type").asString()).isEqualTo("ack");
+		// every participant has seen the two shapes
+		for (CollaborationClient client : this.clients.values()) {
+			client.next("applied");
+			client.next("applied");
+		}
+	}
+
+	// When
+
+	@When("Franz moves the shape {string} to {int} and {int}")
+	public void franzMoves(String name, int x, int y) {
+		send("Franz", move(this.shapes.get(name), x, y, null));
+		assertThat(answer("Franz").path("type").asString()).isEqualTo("ack");
+	}
+
+	@When("Franz renames the entity {string} to {string} and Kurt moves its shape to {int} and {int}")
+	public void renameAndMove(String entity, String newName, int x, int y) {
+		send("Franz", rename(this.entities.get(entity), newName));
+		send("Kurt", move(this.shapes.get(entity), x, y, null));
+		assertThat(answer("Franz").path("type").asString()).isEqualTo("ack");
+		assertThat(answer("Kurt").path("type").asString()).isEqualTo("ack");
+	}
+
+	private static String rename(int entityId, String name) {
+		return "{\"kind\":\"entity.set\",\"target\":\"" + entityId + "\",\"attribute\":\"name\",\"value\":\"" + name + "\"}";
+	}
+
+	@When("Franz renames the entity {string} to {string} and then Kurt renames it to {string}")
+	public void renameTwice(String entity, String first, String second) {
+		send("Franz", rename(this.entities.get(entity), first));
+		assertThat(answer("Franz").path("type").asString()).isEqualTo("ack");
+		send("Kurt", rename(this.entities.get(entity), second));
+		assertThat(answer("Kurt").path("type").asString()).isEqualTo("ack");
+	}
+
+	@When("Franz removes the shape {string} and Kurt then moves it to {int} and {int}")
+	public void removeThenMove(String name, int x, int y) {
+		send("Franz", "{\"kind\":\"shape.remove\",\"target\":\"" + this.shapes.get(name) + "\"}");
+		assertThat(answer("Franz").path("type").asString()).isEqualTo("ack");
+		send("Kurt", move(this.shapes.get(name), x, y, null));
+		this.lastReject = answer("Kurt");
+	}
+
+	@When("Kurt moves the shape {string} to {int} and {int} and Franz moves it to {int} and {int}")
+	public void movedByBoth(String name, int kx, int ky, int fx, int fy) {
+		send("Kurt", move(this.shapes.get(name), kx, ky, null));
+		this.lastMoveSeq = answer("Kurt").path("serverSeq").asLong();
+		franzMoves(name, fx, fy);
+	}
+
+	@When("Kurt undoes his move")
+	public void undo() {
+		send("Kurt", move(this.shapes.get("CRM"), 0, 0, this.lastMoveSeq));
+		this.lastReject = answer("Kurt");
+	}
+
+	@When("Kurt moves the shape {string} to {int} and {int} and undoes it")
+	public void moveAndUndo(String name, int x, int y) {
+		send("Kurt", move(this.shapes.get(name), x, y, null));
+		this.lastMoveSeq = answer("Kurt").path("serverSeq").asLong();
+		send("Kurt", move(this.shapes.get(name), 0, 0, this.lastMoveSeq));
+		assertThat(answer("Kurt").path("type").asString()).isEqualTo("ack");
+	}
+
+	// Then
+
+	private void sees(String name, int x, int y) {
+		CollaborationClient client = this.clients.get(name);
+		for (int i = 0; i < 20; i++) {
+			JsonNode applied = client.next("applied");
+			assertThat(applied).as("an applied message").isNotNull();
+			JsonNode op = applied.path("op");
+			if ("shape.set".equals(op.path("kind").asString()) && op.path("x").asInt() == x && op.path("y").asInt() == y) {
+				return;
+			}
+		}
+		throw new AssertionError(name + " did not see the move to " + x + " and " + y);
+	}
+
+	@Then("Kurt sees the move of {string} to {int} and {int} without reloading")
+	public void kurtSees(String ignored, int x, int y) {
+		sees("Kurt", x, y);
+	}
+
+	@Then("Michael sees the move of {string} to {int} and {int} without reloading")
+	public void michaelSees(String ignored, int x, int y) {
+		sees("Michael", x, y);
+	}
+
+	private String position(String name) throws Exception {
+		return this.instance.single("SELECT x_pt::text || '/' || y_pt::text FROM diagram_shapes WHERE id = '" + this.shapes.get(name) + "'");
+	}
+
+	@Then("the position of {string} is stored as {int} and {int}")
+	public void stored(String name, int x, int y) throws Exception {
+		assertThat(position(name)).isEqualTo(x + ".00/" + y + ".00");
+	}
+
+	@Then("the entity {string} has the position {int} and {int}")
+	public void entityPosition(String name, int x, int y) throws Exception {
+		assertThat(this.instance.single("SELECT name FROM entities WHERE id = " + this.entities.get("ERP"))).isEqualTo(name);
+		assertThat(position("ERP")).isEqualTo(x + ".00/" + y + ".00");
+	}
+
+	@Then("the entity is named {string} and the name {string} is in the operation log")
+	public void named(String name, String logged) throws Exception {
+		assertThat(this.instance.single("SELECT name FROM entities WHERE id = " + this.entities.get("ERP"))).isEqualTo(name);
+		assertThat(this.instance.single("SELECT count(*)::text FROM diagram_operations WHERE target_id = '" + this.entities.get("ERP")
+				+ "' AND attribute = 'name' AND new_value::text = '\"" + logged + "\"'")).isEqualTo("1");
+	}
+
+	@Then("the move of Kurt is rejected as deleted")
+	public void rejectedAsDeleted() {
+		assertThat(this.lastReject.path("type").asString()).isEqualTo("reject");
+		assertThat(this.lastReject.path("code").asString()).isEqualTo("deleted");
+	}
+
+	@Then("the shape {string} no longer exists")
+	public void gone(String name) throws Exception {
+		assertThat(this.instance.single("SELECT count(*)::text FROM diagram_shapes WHERE id = '" + this.shapes.get(name)
+				+ "'")).isEqualTo("0");
+	}
+
+	@Then("the undo is rejected as superseded")
+	public void superseded() {
+		assertThat(this.lastReject.path("code").asString()).isEqualTo("undo-superseded");
+	}
+
+	@Then("the shape {string} is at {int} and {int}")
+	public void at(String name, int x, int y) throws Exception {
+		stored(name, x, y);
+	}
+
+	@Then("the shape {string} is back at its first position")
+	public void back(String name) throws Exception {
+		stored(name, 0, 0);
+	}
+
+	@Then("when Michael tries to move the shape {string} his operation is rejected as forbidden")
+	public void readerRejected(String name) {
+		send("Michael", move(this.shapes.get(name), 5, 5, null));
+		assertThat(answer("Michael").path("code").asString()).isEqualTo("forbidden");
+	}
+
+	// ---- AC6 ----
+
+	private long personId(String name) throws Exception {
+		return Long.parseLong(this.instance.single("SELECT id::text FROM persons WHERE name = '" + USERS.get(name) + "'"));
+	}
+
+	@When("Kurt moves the shape {string} three times within one minute, pauses for 3 minutes and then renames the entity {string} to {string}")
+	public void threeMovesAndPause(String shape, String entity, String newName) throws Exception {
+		// the placing of the shapes was the setup: its version is closed and left out of the history of the scenario
+		this.setupSeq = Long.parseLong(this.instance.single("SELECT max(server_seq)::text FROM diagram_operations WHERE diagram_id = '" + this.diagram + "'"));
+		this.instance.update("UPDATE diagram_versions SET closed_at = now(), close_reason = 'left' WHERE diagram_id = '" + this.diagram + "' AND closed_at IS NULL");
+		for (int x : new int[] { 10, 20, 30 }) {
+			send("Kurt", move(this.shapes.get(shape), x, x, null));
+			assertThat(answer("Kurt").path("type").asString()).isEqualTo("ack");
+		}
+		// the pause: the open versions are as old as after 3 minutes without input
+		this.instance.update("UPDATE diagram_versions SET opened_at = opened_at - interval '4 minutes', last_operation_at = last_operation_at - interval '4 minutes' WHERE diagram_id = '"
+				+ this.diagram + "'");
+		send("Kurt", rename(this.entities.get(entity), newName));
+		assertThat(answer("Kurt").path("type").asString()).isEqualTo("ack");
+	}
+
+	private JsonNode history() throws Exception {
+		HttpResponse<String> response = this.instance.get("/api/v1/diagrams/" + this.diagram + "/history", token("Kurt"));
+		assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+		return JsonMapper.shared().readTree(response.body()).path("versions");
+	}
+
+	@Then("the history of the diagram shows two versions by Kurt, one with {int} operations and one with {int}")
+	public void kurtVersions(int first, int second) throws Exception {
+		long kurt = personId("Kurt");
+		java.util.List<Integer> counts = new java.util.ArrayList<>();
+		for (JsonNode version : history()) {
+			if (version.path("author").path("id").asLong() == kurt && version.path("firstSeq").asLong() > this.setupSeq) {
+				counts.add(version.path("operationCount").asInt());
+			}
+		}
+		assertThat(counts).containsExactlyInAnyOrder(first, second);
+	}
+
+	@Then("the history of the diagram shows a version by Franz")
+	public void franzVersion() throws Exception {
+		long franz = personId("Franz");
+		boolean found = false;
+		for (JsonNode version : history()) {
+			found |= version.path("author").path("id").asLong() == franz;
+		}
+		assertThat(found).isTrue();
+	}
+
+	@Then("the audit trail holds {int} operations of Kurt on the diagram")
+	public void audit(int count) throws Exception {
+		long kurt = personId("Kurt");
+		int layout = Integer.parseInt(this.instance.single("SELECT count(*)::text FROM audit.events WHERE event_type = 'diagram.operation-applied' AND actor_person_id = "
+				+ kurt + " AND details ->> 'diagramId' = '" + this.diagram + "' AND (details ->> 'serverSeq')::bigint > " + this.setupSeq));
+		int entity = Integer.parseInt(this.instance.single("SELECT count(*)::text FROM audit.events WHERE event_type = 'entity.updated' AND actor_person_id = "
+				+ kurt + " AND target_id = '" + this.entities.get("ERP") + "'"));
+		assertThat(layout + entity).isEqualTo(count);
+	}
+
+	// ---- AC8 ----
+
+	@When("the last role with write permission of Franz is revoked")
+	public void revoke() throws Exception {
+		token("Franz");
+		this.sessionRevoked = this.instance.single("SELECT s.id::text FROM sessions s JOIN persons p ON p.id = s.person_id WHERE p.name = '"
+				+ USERS.get("Franz") + "' ORDER BY s.authenticated_at DESC LIMIT 1");
+		this.instance.update("UPDATE session_idp_roles SET role_id = 'viewer' WHERE session_id = '" + this.sessionRevoked
+				+ "'::uuid AND role_id = 'enterprise-architect'");
+		this.instance.application().getBean(io.oea.app.security.PermissionResolver.class).evictAll();
+	}
+
+	@Then("Franz is told within {int} seconds that the canvas is read-only")
+	public void readOnly(int seconds) {
+		CollaborationClient client = this.clients.get("Franz");
+		long end = System.nanoTime() + seconds * 1_000_000_000L;
+		while (System.nanoTime() < end) {
+			JsonNode message = client.next(java.time.Duration.ofMillis(200));
+			if (message != null && "access".equals(message.path("type").asString())) {
+				assertThat(message.path("canEdit").asBoolean()).isFalse();
+				return;
+			}
+		}
+		throw new AssertionError("no access message");
+	}
+
+	@Then("an operation Franz sends afterwards is rejected as forbidden and the shape {string} stays at its position")
+	public void forbidden(String name) throws Exception {
+		send("Franz", move(this.shapes.get(name), 9, 9, null));
+		assertThat(answer("Franz").path("code").asString()).isEqualTo("forbidden");
+		assertThat(position(name)).isEqualTo("0.00/0.00");
+	}
+
+	// ---- AC9 ----
+
+	private String setSecret(int entityId, String value) {
+		return "{\"kind\":\"entity.set\",\"target\":\"" + entityId + "\",\"attribute\":\"value:" + this.secret + "\",\"value\":\"" + value + "\"}";
+	}
+
+	@When("Kurt sets the secret value {string} of the entity {string}")
+	public void setSecretValue(String value, String entity) {
+		send("Kurt", setSecret(this.entities.get(entity), value));
+		assertThat(answer("Kurt").path("type").asString()).isEqualTo("ack");
+	}
+
+	private JsonNode appliedValue(String name) {
+		CollaborationClient client = this.clients.get(name);
+		for (int i = 0; i < 20; i++) {
+			JsonNode applied = client.next("applied");
+			assertThat(applied).as("an applied message for " + name).isNotNull();
+			if ("entity.set".equals(applied.path("op").path("kind").asString())) {
+				return applied;
+			}
+		}
+		throw new AssertionError("no entity.set for " + name);
+	}
+
+	@Then("Franz receives the value {string}")
+	public void franzReceives(String value) {
+		assertThat(appliedValue("Franz").path("op").path("value").asString()).isEqualTo(value);
+	}
+
+	@Then("Michael receives the secret value of {string} as restricted and the text {string} never reaches him")
+	public void michaelRestricted(String entity, String text) {
+		JsonNode applied = appliedValue("Michael");
+		assertThat(applied.path("op").path("value").path("restricted").asBoolean()).isTrue();
+		assertThat(applied.toString()).doesNotContain(text);
+	}
+
+	// ---- AC10 ----
+
+	@When("the connection of Franz drops after he moved the shape {string} to {int} and {int}")
+	public void drops(String name, int x, int y) {
+		franzMoves(name, x, y);
+		this.clients.get("Franz").close();
+	}
+
+	@When("Franz sends a move to {int} and {int} that never reaches the server")
+	public void neverSent(int x, int y) {
+		// the frame is lost with the connection: nothing is sent
+	}
+
+	@When("the connection of Franz returns")
+	public void returns() throws Exception {
+		this.reconnected = CollaborationClient.connect(Options.of(URI.create(this.instance.url()).getPort(), this.diagram, token("Franz")));
+	}
+
+	@Then("the welcome of Franz names the last operation stored for the diagram")
+	public void welcome() throws Exception {
+		JsonNode welcome = this.reconnected.next("welcome");
+		assertThat(welcome.path("operationSeq").asLong()).isEqualTo(Long.parseLong(this.instance.single(
+				"SELECT max(server_seq)::text FROM diagram_operations WHERE diagram_id = '" + this.diagram + "'")));
+	}
+
+	// ---- AC11 ----
+
+	private UUID creationKey;
+
+	private UUID creationShape;
+
+	private int creationEntity;
+
+	private long creationSeq;
+
+	private long shapeSeq;
+
+	private void createBilling(String name) {
+		this.creationKey = UUID.randomUUID();
+		this.creationShape = UUID.randomUUID();
+		int seq = this.clientSeq.merge("Kurt", 1, Integer::sum);
+		this.clients.get("Kurt").send("{\"type\":\"ops\",\"clientSeq\":" + seq + ",\"ops\":[{\"kind\":\"entity.create\",\"target\":\""
+				+ this.creationKey + "\",\"newEntityKey\":\"" + this.creationKey + "\",\"metatypeId\":\"" + metatypeId(this.editingMetatype)
+				+ "\",\"name\":\"" + name + "\"},{\"kind\":\"shape.add\",\"target\":\"" + this.creationShape + "\",\"newEntityKey\":\""
+				+ this.creationKey + "\",\"x\":300,\"y\":300,\"width\":100,\"height\":40}]}");
+		JsonNode ack = answer("Kurt");
+		assertThat(ack.path("type").asString()).isEqualTo("ack");
+		this.creationEntity = ack.path("created").path(this.creationKey.toString()).asInt();
+		this.creationSeq = ack.path("serverSeq").asLong();
+		this.shapeSeq = this.creationSeq + 1;
+	}
+
+	private String metatypeId(String name) {
+		try {
+			return this.instance.single("SELECT id::text FROM metatypes WHERE name = '" + name + "'");
+		}
+		catch (java.sql.SQLException ex) {
+			throw new IllegalStateException(ex);
+		}
+	}
+
+	private void undoCreation() {
+		int seq = this.clientSeq.merge("Kurt", 1, Integer::sum);
+		this.clients.get("Kurt").send("{\"type\":\"ops\",\"clientSeq\":" + seq + ",\"ops\":[{\"kind\":\"shape.remove\",\"target\":\""
+				+ this.creationShape + "\",\"undoOf\":" + this.shapeSeq + "},{\"kind\":\"entity.delete\",\"target\":\"" + this.creationEntity
+				+ "\",\"undoOf\":" + this.creationSeq + "}]}");
+		this.lastReject = answer("Kurt");
+	}
+
+	@When("Kurt creates the entity {string} on the canvas and undoes the creation")
+	public void createAndUndo(String name) {
+		createBilling(name);
+		undoCreation();
+		assertThat(this.lastReject.path("type").asString()).isEqualTo("ack");
+	}
+
+	@Then("the entity {string} is deleted and has no shape")
+	public void deletedWithoutShape(String name) throws Exception {
+		assertThat(this.instance.single("SELECT (deleted_at IS NOT NULL)::text FROM entities WHERE id = " + this.creationEntity)).isEqualTo("true");
+		assertThat(this.instance.single("SELECT count(*)::text FROM diagram_shapes WHERE id = '" + this.creationShape + "'")).isEqualTo("0");
+	}
+
+	@When("Kurt creates the entity {string} on the canvas and Franz renames it to {string}")
+	public void createAndRename(String name, String other) {
+		createBilling(name);
+		send("Franz", rename(this.creationEntity, other));
+		assertThat(answer("Franz").path("type").asString()).isEqualTo("ack");
+	}
+
+	@When("Kurt undoes the creation")
+	public void kurtUndoesCreation() {
+		undoCreation();
+	}
+
+	@Then("the entity {string} still exists with its shape")
+	public void stillExists(String name) throws Exception {
+		assertThat(this.instance.single("SELECT name FROM entities WHERE id = " + this.creationEntity + " AND deleted_at IS NULL")).isEqualTo(name);
+		assertThat(this.instance.single("SELECT count(*)::text FROM diagram_shapes WHERE id = '" + this.creationShape + "'")).isEqualTo("1");
+	}
+
+	// ---- AC12 ----
+
+	private int payroll;
+
+	private long setupSeq;
+
+	@Given("the entity {string} misses its two mandatory values")
+	public void incomplete(String name) throws Exception {
+		this.instance.update("INSERT INTO entities (metatype_id, name, created_by) VALUES ((SELECT id FROM metatypes WHERE name = '" + this.strictMetatype
+				+ "'), '" + name + "', (SELECT min(id) FROM persons))");
+		this.payroll = Integer.parseInt(this.instance.single("SELECT max(id)::text FROM entities WHERE name = '" + name + "'"));
+		int seq = this.clientSeq.merge("Kurt", 1, Integer::sum);
+		this.clients.get("Kurt").send("{\"type\":\"op\",\"clientSeq\":" + seq + ",\"op\":{\"kind\":\"shape.add\",\"target\":\"" + UUID.randomUUID()
+				+ "\",\"entityId\":" + this.payroll + ",\"x\":400,\"y\":0,\"width\":100,\"height\":40}}");
+		assertThat(answer("Kurt").path("type").asString()).isEqualTo("ack");
+		for (CollaborationClient client : this.clients.values()) {
+			client.next("applied");
+		}
+	}
+
+	private String setValue(UUID property, String value) {
+		return "{\"kind\":\"entity.set\",\"target\":\"" + this.payroll + "\",\"attribute\":\"value:" + property + "\",\"value\":\"" + value + "\"}";
+	}
+
+	@When("Franz sends the owner of {string} alone")
+	public void ownerAlone(String name) {
+		send("Franz", setValue(this.owner, "Anna"));
+		this.lastReject = answer("Franz");
+	}
+
+	@Then("the request is rejected and {string} has no owner")
+	public void noOwner(String name) throws Exception {
+		assertThat(this.lastReject.path("type").asString()).isEqualTo("reject");
+		assertThat(this.instance.single("SELECT count(*)::text FROM entity_property_values WHERE entity_id = " + this.payroll)).isEqualTo("0");
+	}
+
+	@When("Franz sends the owner and the steward of {string} in one batch")
+	public void ownerAndSteward(String name) {
+		int seq = this.clientSeq.merge("Franz", 1, Integer::sum);
+		this.clients.get("Franz").send("{\"type\":\"ops\",\"clientSeq\":" + seq + ",\"ops\":[" + setValue(this.owner, "Anna") + ","
+				+ setValue(this.steward, "Berta") + "]}");
+		this.lastReject = answer("Franz");
+	}
+
+	@Then("both values of {string} are stored and Kurt sees them")
+	public void bothStored(String name) throws Exception {
+		assertThat(this.lastReject.path("type").asString()).isEqualTo("ack");
+		assertThat(this.instance.single("SELECT count(*)::text FROM entity_property_values WHERE entity_id = " + this.payroll)).isEqualTo("2");
+		CollaborationClient kurt = this.clients.get("Kurt");
+		int seen = 0;
+		for (int i = 0; i < 20 && seen < 2; i++) {
+			JsonNode applied = kurt.next("applied");
+			assertThat(applied).as("an applied message").isNotNull();
+			if ("entity.set".equals(applied.path("op").path("kind").asString())) {
+				seen++;
+			}
+		}
+		assertThat(seen).isEqualTo(2);
+	}
+
+	// ---- AC13 ----
+
+	private String tokenOfUpload;
+
+	@When("Kurt uploads a note of {int} characters for the entity {string} and sets it by its token")
+	public void upload(int length, String entity) throws Exception {
+		String kurt = token("Kurt");
+		String csrf = JsonMapper.shared().readTree(this.instance.get("/api/v1/me", kurt).body()).path("csrfToken").asString();
+		String body = "{\"entityId\":" + this.entities.get(entity) + ",\"propertyDefId\":\"" + this.note + "\",\"value\":\"" + "n".repeat(length) + "\"}";
+		HttpResponse<String> response = this.instance.send(HttpRequest.newBuilder(URI.create(this.instance.url() + "/api/v1/diagrams/" + this.diagram
+				+ "/collaboration/values"))
+			.header("Cookie", "__Host-OEA_SESSION=" + kurt)
+			.header("X-XSRF-TOKEN", csrf)
+			.header("Content-Type", "application/json")
+			.POST(HttpRequest.BodyPublishers.ofString(body)));
+		assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
+		this.tokenOfUpload = JsonMapper.shared().readTree(response.body()).path("token").asString();
+		send("Kurt", "{\"kind\":\"entity.set\",\"target\":\"" + this.entities.get(entity) + "\",\"attribute\":\"value:" + this.note
+				+ "\",\"valueRef\":\"" + this.tokenOfUpload + "\"}");
+		assertThat(answer("Kurt").path("type").asString()).isEqualTo("ack");
+	}
+
+	@Then("the note of {string} has {int} characters")
+	public void noteLength(String entity, int length) throws Exception {
+		assertThat(this.instance.single("SELECT length(value_text)::text FROM entity_property_values WHERE entity_id = " + this.entities.get(entity)
+				+ " AND property_def_id = '" + this.note + "'")).isEqualTo(Integer.toString(length));
+	}
+
+	@Then("Franz sees the change of the note of {string} without the text")
+	public void franzSeesNote(String entity) {
+		JsonNode applied = appliedValue("Franz");
+		assertThat(applied.path("op").path("value").asString()).hasSize(50000);
+		assertThat(applied.path("op").has("valueRef")).isFalse();
+	}
+
+}

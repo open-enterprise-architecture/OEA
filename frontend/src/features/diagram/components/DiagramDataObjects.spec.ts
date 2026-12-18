@@ -20,8 +20,9 @@ import {
   organizationViewpoint,
   withAssignments,
 } from '../../../test/bpmn'
-import { diagramApi, ME_DIAGRAM_ARCHITECT, ME_DIAGRAM_READER, ME_DIAGRAM_WRITER, type DiagramApiOptions } from '../../../test/diagrams'
+import { diagramApi, ME_DIAGRAM_ARCHITECT, ME_DIAGRAM_READER, ME_DIAGRAM_WRITER, type DiagramApiOptions, saveCanvas } from '../../../test/diagrams'
 import { testRouter } from '../../../test/router'
+import { editingSession } from '../../../test/collaboration'
 import { ptToPx } from '../state/canvasModel'
 import { COLLECTION_ID, REALIZED_BY_ID } from '../state/dataObjects'
 import DiagramCanvas from './DiagramCanvas.vue'
@@ -42,6 +43,7 @@ interface MountOptions {
   organization?: boolean
   metatypes?: unknown[]
   api?: Partial<DiagramApiOptions>
+  answer?: Parameters<typeof editingSession>[0]
 }
 
 async function mountCanvas(view: DiagramView, options: MountOptions = {}) {
@@ -59,7 +61,7 @@ async function mountCanvas(view: DiagramView, options: MountOptions = {}) {
     ...options.api,
   })
   const wrapper = mount(DiagramCanvas, {
-    props: { view, version: view.diagram.version, editable, canDelete: options.canDelete ?? false, fetchFn },
+    props: { view, version: view.diagram.version, editable, canDelete: options.canDelete ?? false, fetchFn, presence: editingSession(options.answer) },
     global: { plugins: [ui, testRouter()] },
     attachTo: document.body,
   })
@@ -109,7 +111,7 @@ async function nameNew(wrapper: VueWrapper, name: string) {
 }
 
 async function save(wrapper: VueWrapper, fetchFn: ReturnType<typeof diagramApi>): Promise<DiagramViewWrite> {
-  await wrapper.get('[data-testid="canvas-save"]').trigger('click')
+  await saveCanvas(wrapper)
   await flushPromises()
   return fetchFn.state.saves.at(-1)!
 }
@@ -229,9 +231,12 @@ describe('data objects on the canvas', () => {
       expect(request.edges![0]).toMatchObject({ sourceShapeId: 'orderDb', targetShapeId: 'postgres' })
     })
 
-    it('shows a rejected direction on the shape the save names', async () => {
+    it('shows a refused direction on the shape the server names', async () => {
       const { wrapper, fetchFn } = await mountCanvas(bpmnView(process()), {
-        api: { rejectSave: { status: 422, errors: [{ field: 'newConnections[0]', code: 'DATA_ASSOCIATION_DIRECTION', message: 'A "Realized By" starts at a data store.' }] } },
+        answer: (ops) => {
+          const index = ops.findIndex((op) => (op as unknown as { kind: string }).kind === 'connection.create')
+          return { ok: false, code: 'invalid', target: 'orderDb', index, message: 'A "Realized By" starts at a data store.' }
+        },
       })
       await contextMenu(wrapper, 'orderDb')
       await wrapper.get('[data-testid="canvas-menu-assign-realizer"]').trigger('click')
@@ -366,12 +371,12 @@ describe('data objects on the canvas', () => {
       await flushPromises()
       expect(wrapper.get('[data-testid="shape-orderDb"] [data-testid="realizer-badge"]').text()).toContain('PostgreSQL')
       expect(wrapper.get('[data-testid="shape-orderDb"] [data-testid="realizer-badge"]').attributes('data-pending')).toBe('true')
-      expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(true)
       const request = await save(wrapper, fetchFn)
       expect(request.newConnections).toEqual([{ key: expect.any(String), metatypeId: REALIZED_BY_ID, sourceShapeId: 'orderDb', targetEntityId: 801 }])
       expect(request.edges ?? []).toEqual([])
       expect(wrapper.get('[data-testid="shape-orderDb"] [data-testid="realizer-badge"]').text()).toContain('PostgreSQL')
-      expect(wrapper.get('[data-testid="shape-orderDb"] [data-testid="realizer-badge"]').attributes('data-pending')).toBeUndefined()
+      // the connection has an ID now: the view is read again, which shows the badge as saved
+      expect(wrapper.emitted('reload')).toHaveLength(1)
     })
 
     it('searches with part=realizer', async () => {

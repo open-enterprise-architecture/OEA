@@ -115,8 +115,8 @@ Measured between two clients in the same region as the server, from the action o
 ## Implementation
 
 - ADR(s): ADR-047
-- Implemented by: [US-160](../user-stories/US-160-collaboration-spike.md) (spike: relay prototype and latency measurement)
-- Tests: `io.oea.collab.spike.CollaborationRelayLatencyIT`, `convergence.spec.ts` (AC5)
+- Implemented by: [US-160](../user-stories/US-160-collaboration-spike.md) (spike: relay prototype and latency measurement); [US-162](../user-stories/US-162-diagram-co-editing.md) (latency with persistence)
+- Tests: `CollaborationEditingLatencyIT` (with persistence and audit), `convergence.spec.ts` (AC5)
 - Verification status: not-verified
 
 ## Notes
@@ -125,9 +125,12 @@ Spike of 2026-12-17 (US-160): pointer and change latency of a relay prototype wi
 
 Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the MVP; presence and live changes in every view; real co-editing with automatic merge; sticky notes and comment threads in diagrams.
 
+US-162 (2026-12-17): `CollaborationEditingLatencyIT` measures 20 participants and 150 shapes with persistence and audit: change p95 50.57 ms against 500 ms, pointer p95 0.82 ms against 150 ms (ADR-047 "Validation Result"); loopback, not the reference hardware.
+
 ## Change History
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-10-28 | requirements-engineer | Initial draft (UC-24) |
 | 0.2.0 | 2026-12-17 | fullstack-engineer | Spike US-160: latency and convergence measured on a prototype (Notes) |
+| 0.3.0 | 2026-12-17 | fullstack-engineer | US-162: latency with persistence (Notes) |

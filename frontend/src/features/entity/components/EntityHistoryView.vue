@@ -241,6 +241,26 @@ function day(value: string): string {
   const date = new Date(value)
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
+
+// The versions that one author wrote through one version of a diagram form one entry (US-162, design D7 of
+// us-162-diagram-co-editing): the newest one shows with a group line; the others show on "Show".
+const groupOpen = reactive<Record<number, boolean>>({})
+
+function firstOfGroup(version: EntityVersion): boolean {
+  return versions.value.find((entry) => entry.sessionGroup?.id === version.sessionGroup?.id) === version
+}
+
+function hiddenInGroup(version: EntityVersion): boolean {
+  const group = version.sessionGroup
+  return group != null && group.versionCount > 1 && !groupOpen[group.id] && !firstOfGroup(version)
+}
+
+function groupLabel(version: EntityVersion): string {
+  const group = version.sessionGroup!
+  return group.diagramName
+    ? t('history.sessionGroup.inDiagram', { count: group.versionCount, diagram: group.diagramName })
+    : t('history.sessionGroup.inSession', { count: group.versionCount })
+}
 </script>
 
 <template>
@@ -324,7 +344,20 @@ function day(value: string): string {
     />
 
     <ol v-else class="flex flex-col gap-3 border-s-2 border-default ps-4" data-testid="history-versions">
-      <li v-for="version in versions" :key="version.version">
+      <li v-for="version in versions" v-show="!hiddenInGroup(version)" :key="version.version">
+        <div v-if="version.sessionGroup && firstOfGroup(version) && version.sessionGroup.versionCount > 1" class="mb-2 flex flex-wrap items-center gap-2" :data-testid="`history-group-${version.sessionGroup.id}`">
+          <UBadge color="info" variant="subtle" icon="i-lucide-users" :label="groupLabel(version)" />
+          <UButton
+            color="neutral"
+            variant="ghost"
+            size="xs"
+            :icon="groupOpen[version.sessionGroup.id] ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
+            :aria-expanded="groupOpen[version.sessionGroup.id] === true"
+            :label="groupOpen[version.sessionGroup.id] ? t('history.sessionGroup.hide') : t('history.sessionGroup.show', { count: version.sessionGroup.versionCount })"
+            :data-testid="`history-group-toggle-${version.sessionGroup.id}`"
+            @click="groupOpen[version.sessionGroup.id] = !groupOpen[version.sessionGroup.id]"
+          />
+        </div>
         <article :data-testid="`history-version-${version.version}`" class="flex flex-col gap-2 rounded-lg border border-default bg-default p-4">
           <header class="flex flex-wrap items-center gap-x-3 gap-y-1">
             <UCheckbox

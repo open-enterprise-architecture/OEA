@@ -5,8 +5,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { DiagramShape, DiagramView, DiagramViewWrite } from '../api/diagramView'
 import { session } from '../../../shared/state/session'
 import { assignment, assignmentTargets, BPMN_TYPES, entityStatesOf, bpmnShape, bpmnView, ORG_TYPES, orgShape, organizationMetatypes, organizationModel, organizationViewpoint, withAssignments } from '../../../test/bpmn'
-import { diagramApi, ME_DIAGRAM_ARCHITECT, ME_DIAGRAM_READER, ME_DIAGRAM_WRITER } from '../../../test/diagrams'
+import { diagramApi, ME_DIAGRAM_ARCHITECT, ME_DIAGRAM_READER, ME_DIAGRAM_WRITER, saveCanvas } from '../../../test/diagrams'
 import { testRouter } from '../../../test/router'
+import { editingSession } from '../../../test/collaboration'
 import { ptToPx } from '../state/canvasModel'
 import DiagramCanvas from './DiagramCanvas.vue'
 
@@ -29,7 +30,7 @@ async function mountCanvas(view: DiagramView, options: { me?: unknown; canDelete
     entityStates: entityStatesOf(view.shapes),
   })
   const wrapper = mount(DiagramCanvas, {
-    props: { view, version: view.diagram.version, editable, canDelete: options.canDelete ?? false, fetchFn },
+    props: { view, version: view.diagram.version, editable, canDelete: options.canDelete ?? false, fetchFn, presence: editingSession() },
     global: { plugins: [ui, testRouter()] },
     attachTo: document.body,
   })
@@ -49,7 +50,7 @@ async function contextMenu(wrapper: VueWrapper, id: string) {
 }
 
 async function save(wrapper: VueWrapper, fetchFn: ReturnType<typeof diagramApi>): Promise<DiagramViewWrite> {
-  await wrapper.get('[data-testid="canvas-save"]').trigger('click')
+  await saveCanvas(wrapper)
   await flushPromises()
   return fetchFn.state.saves.at(-1)!
 }
@@ -179,7 +180,6 @@ describe('assignments on the canvas', () => {
       const { wrapper, fetchFn } = await mountCanvas(view)
       await chooseAssignment(wrapper, 'orgUnit', 'lane', 702)
       expect(wrapper.get('[data-testid="shape-lane"] [data-testid="assignment-badge"]').text()).toContain('Sales Division')
-      expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(true)
       const request = await save(wrapper, fetchFn)
       expect(request.newConnections).toEqual([{ key: expect.any(String), metatypeId: ORG_TYPES.belongsTo, sourceShapeId: 'lane', targetEntityId: 702 }])
       expect(request.edges).toEqual([])

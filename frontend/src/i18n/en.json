@@ -1446,6 +1446,12 @@
     "openIssues": {
       "title": "Open issues",
       "intro": "This entity cannot be changed until these issues of a solution are resolved."
+    },
+    "sessionGroup": {
+      "inDiagram": "One of {count} versions from one editing session in the diagram \"{diagram}\"",
+      "inSession": "One of {count} versions from one editing session in a diagram",
+      "show": "Show all {count}",
+      "hide": "Show fewer"
     }
   },
   "serviceAccounts": {
@@ -1893,7 +1899,7 @@
     },
     "viewpointChange": {
       "action": "Change viewpoint",
-      "saveFirst": "Save or discard your changes first.",
+      "saveFirst": "Wait until your changes are applied.",
       "title": "Change viewpoint",
       "hint": "The change is saved at once. Shapes and edges of types the new viewpoint does not allow stay as conflicts until you remove them or the type is allowed.",
       "current": "Current viewpoint",
@@ -2008,6 +2014,39 @@
         "deleted": "This diagram was deleted.",
         "full": "This diagram is full ({count} participants).",
         "unavailable": "Live collaboration is not available."
+      }
+    },
+    "history": "History",
+    "collab": {
+      "undo": "Undo",
+      "undoTitle": "Undo (Ctrl+Z)",
+      "undoTitleMac": "Undo (⌘Z)",
+      "notUndone": "Not undone: {person} changed it since.",
+      "someone": "someone",
+      "reconnecting": "Reconnecting…",
+      "noAccess": "You can no longer edit this diagram.",
+      "lost": "{count} changes were not saved: {names}.",
+      "uploadFailed": "A large value could not be uploaded. The change was not saved.",
+      "pendingNote": "Not saved yet – fill the required fields",
+      "pendingLoading": "…",
+      "unnamed": "New entity",
+      "leaveTitle": "{count} inputs are not saved yet",
+      "leave": "These inputs are only on this page until the required values are filled: {entries}. Leave anyway?",
+      "stay": "Stay",
+      "leaveAnyway": "Leave",
+      "reject": {
+        "forbidden": "You may not change this diagram.",
+        "deleted": "{person} removed it meanwhile.",
+        "duplicate": "This was already applied.",
+        "rate-limited": "Too many changes at once. Wait a moment.",
+        "undo-superseded": "Not undone: {person} changed it since.",
+        "not-undoable": "This change cannot be undone.",
+        "entity-version-conflict": "{person} changed it meanwhile.",
+        "entity-blocked": "The entity has open issues of a solution and cannot be changed.",
+        "diagram-conflicts": "The viewpoint does not allow this.",
+        "value-ref-invalid": "The uploaded value is no longer valid. Enter it again.",
+        "limit": "A limit is exceeded.",
+        "internal": "The change could not be applied."
       }
     }
   },
@@ -2696,6 +2735,22 @@
       "confirmTitle": "Switch off four-eyes approval",
       "confirm": "1 pending request will be cancelled. | {count} pending requests will be cancelled.",
       "confirmSwitchOff": "Switch off"
+    },
+    "collaborationVersions": {
+      "title": "Versions of the diagram history",
+      "description": "Changes of one person to one diagram or entity join one version while the pauses stay below the idle window and the version stays below the maximum window. A change applies to versions opened afterwards.",
+      "loadFailed": "The setting could not be loaded.",
+      "idle": "Idle window (minutes)",
+      "idleHint": "A pause longer than this starts a new version. {min} to {max} minutes.",
+      "idleInvalid": "Use a whole number from {min} to {max}.",
+      "max": "Maximum window (minutes)",
+      "maxHint": "A version never grows beyond this time. {min} to {max} minutes, not below the idle window.",
+      "maxInvalid": "Use a whole number from {min} to {max}, not below the idle window.",
+      "invalid": "The windows are not valid.",
+      "save": "Save",
+      "saving": "Saving …",
+      "saved": "Saved.",
+      "saveFailed": "The setting could not be saved."
     }
   },
   "documentationConflicts": {
@@ -3293,5 +3348,22 @@
       "mapping-changed": "The mapping was changed.",
       "mapping-deleted": "The mapping was deleted."
     }
+  },
+  "diagramHistory": {
+    "title": "Diagram history",
+    "loading": "Loading …",
+    "loadFailed": "The history could not be loaded.",
+    "operationsFailed": "The operations could not be loaded.",
+    "empty": "Nobody has changed this diagram in a session yet.",
+    "layout": "Layout",
+    "entity": "Entity {id}",
+    "open": "Open",
+    "operations": "No operations | 1 operation | {count} operations",
+    "show": "Show operations",
+    "hide": "Hide operations",
+    "value": "value",
+    "restricted": "restricted",
+    "undo": "Undo of #{seq}",
+    "more": "Show older versions"
   }
 }

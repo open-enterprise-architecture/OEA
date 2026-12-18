@@ -357,7 +357,7 @@ export function diagramView(
   askNewParent = true,
 ): DiagramView {
   const conflictCount = shapes.filter((entry) => entry.conflict).length + edges.filter((entry) => entry.conflict).length
-  return { diagram: diagram(overrides), viewpoint: viewpointConfig(), shapes, edges, hierarchyLines, askNewParent, conflictCount }
+  return { operationSeq: 0, diagram: diagram(overrides), viewpoint: viewpointConfig(), shapes, edges, hierarchyLines, askNewParent, conflictCount }
 }
 
 function respond(status: number, body: unknown, headers: Record<string, string> = {}): Response {
@@ -407,6 +407,8 @@ export interface DiagramApiOptions {
   allowed?: (source: string, target: string) => AllowedConnectionResult
   /** the entities "Add existing" finds */
   entities?: DiagramEntity[]
+  /** the mandatory properties of the metatypes are optional: a new entity on the canvas is complete and is sent at once (pending inputs are tested apart) */
+  relaxed?: boolean
   /** the names of the mandatory properties a new entity of a metatype misses (an entity created on the canvas is incomplete) */
   missingMandatory?: Record<string, string[]>
   /** a save answers this status instead of saving (412, 422 with `errors`, 403, 413, or 409 with the members of its problem) */
@@ -471,6 +473,24 @@ export type DiagramApi = typeof fetch & {
  * filtered by `q`, the writes check `If-Match`, names are unique, and a deleted diagram moves to
  * the deleted list until it is restored.
  */
+let activeState: { saves: DiagramViewWrite[] } | undefined
+
+/**
+ * Lets the canvas send what it has to send (the typing pause included) and then records the candidate layouts it submitted as
+ * `state.saves` of the last mock, so that the specs read what the canvas writes. `wrapper` is the mounted canvas.
+ */
+export async function saveCanvas(wrapper: { vm: unknown }) {
+  const { flushPromises } = await import('@vue/test-utils')
+  await flushPromises()
+  await new Promise((resolve) => setTimeout(resolve, 450))
+  await flushPromises()
+  const sent = (wrapper.vm as unknown as { sentRequests: () => DiagramViewWrite[] }).sentRequests()
+  const known = recorded.get(wrapper.vm as object) ?? 0
+  for (const request of sent.slice(known)) activeState?.saves.push(structuredClone(request))
+  recorded.set(wrapper.vm as object, sent.length)
+}
+const recorded = new WeakMap<object, number>()
+
 export function diagramApi(options: DiagramApiOptions): DiagramApi {
   const state = {
     diagrams: (options.diagrams ?? DIAGRAMS).map((entry) => structuredClone(entry)),
@@ -484,6 +504,7 @@ export function diagramApi(options: DiagramApiOptions): DiagramApi {
     nEntries: structuredClone(options.nEntries ?? []),
     viewpoint: options.viewpoint,
   }
+  activeState = state
   let counter = 100
   let entityCounter = 200
   const sorted = <T extends Diagram>(list: T[]) => [...list].sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()))
@@ -521,7 +542,7 @@ export function diagramApi(options: DiagramApiOptions): DiagramApi {
     const shapes = state.shapes.map((entry) => ({ ...entry, conflict: shapeConflict(entry) }))
     const edges = state.edges.map((entry) => ({ ...entry, conflict: edgeConflict(entry), ...nCounts(entry.connection.id) }))
     const conflictCount = shapes.filter((entry) => entry.conflict).length + edges.filter((entry) => entry.conflict).length
-    return { diagram: found, viewpoint: state.viewpoint ?? viewpointConfig(), shapes, edges, hierarchyLines: state.lines, askNewParent: options.askNewParent ?? true, conflictCount }
+    return { operationSeq: 0, diagram: found, viewpoint: state.viewpoint ?? viewpointConfig(), shapes, edges, hierarchyLines: state.lines, askNewParent: options.askNewParent ?? true, conflictCount }
   }
   const api = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost')
@@ -916,7 +937,7 @@ export function diagramApi(options: DiagramApiOptions): DiagramApi {
     if (metatype && method === 'GET') {
       const known = [...(state.viewpoint ?? viewpointConfig()).allowedMetatypes, ...(state.viewpoint ?? viewpointConfig()).allowedRelations, ...viewpointConfig().allowedMetatypes, ...viewpointConfig().allowedRelations]
       const type = known.find((candidate) => candidate.id === metatype[1])
-      return type ? respond(200, { ...type, propertyMappings: MAPPINGS[type.id] ?? [] }) : problem(404, 'not-found')
+      return type ? respond(200, { ...type, propertyMappings: (MAPPINGS[type.id] ?? []).map((entry) => (options.relaxed && entry.necessity === 'mandatory' ? { ...entry, necessity: 'optional' } : entry)) }) : problem(404, 'not-found')
     }
     const search = /^\/api\/v1\/views\/diagrams\/([^/]+)\/entities$/.exec(path)
     if (search && method === 'GET') {

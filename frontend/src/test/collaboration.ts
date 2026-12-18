@@ -1,10 +1,10 @@
 import { reactive } from 'vue'
-import type { CollaborationSession, Participant, Pointer, SessionState, SessionStatus } from '../features/diagram/collab/session'
+import type { CollaborationSession, Participant, Pointer, SessionState, SessionStatus, SubmitResult, WireOperation } from '../features/diagram/collab/session'
 
 // A collaboration session without a socket for stories and specs (US-161): the state is given, the input of the page goes nowhere.
 export function fakeSession(state: { status?: SessionStatus; participants: Participant[]; pointers?: Record<string, Pointer>; selections?: Record<string, string[]> }): CollaborationSession {
-  const full = reactive<SessionState>({ status: state.status ?? 'live', pointers: state.pointers ?? {}, selections: state.selections ?? {}, participants: state.participants })
-  return { state: full, pointerMoved: () => undefined, pointerLeft: () => undefined, selectionChanged: () => undefined, close: () => undefined }
+  const full = reactive<SessionState>({ status: state.status ?? 'live', pointers: state.pointers ?? {}, selections: state.selections ?? {}, participants: state.participants, canEdit: true, operationSeq: 0 })
+  return { state: full, handlers: {}, submit: async () => ({ ok: false as const, code: 'connection-lost', target: null, index: null, message: '' }), viewRead: () => undefined, pointerMoved: () => undefined, pointerLeft: () => undefined, selectionChanged: () => undefined, close: () => undefined }
 }
 
 export const PEOPLE: Participant[] = [
@@ -16,3 +16,47 @@ export const PEOPLE: Participant[] = [
   { participantId: 'p-paul', personId: 6, displayName: 'Paul Pfister', colour: 10 },
   { participantId: 'p-rita', personId: 7, displayName: 'Rita Roth', colour: 11 },
 ]
+
+/**
+
+ * A session that accepts every message: the operations sent are recorded, with `numbering` a new entity or connection gets the next number as its
+ * ID, and each message advances the server number. `answer` replaces the answer (a rejection, a lost connection).
+ */
+export function editingSession(answer?: (ops: WireOperation[]) => SubmitResult | undefined, options: { numbering?: boolean } = { numbering: false }) {
+  const session = fakeSession({ participants: [PEOPLE[0]!] })
+  const sent: WireOperation[][] = []
+  let seq = 0
+  let counter = 900
+  session.submit = async (ops: WireOperation[]): Promise<SubmitResult> => {
+    sent.push(ops)
+    const custom = answer?.(ops)
+    if (custom) return custom
+    const created: Record<string, number> = {}
+    for (const op of ops as unknown as Record<string, unknown>[]) {
+      const key = (op.newEntityKey ?? op.newConnectionKey) as string | undefined
+      if (options.numbering && key && (op.kind === 'entity.create' || op.kind === 'connection.create')) created[key] = ++counter
+    }
+    const serverSeq = seq + 1
+    seq += ops.length
+    return { ok: true, serverSeq, lastServerSeq: seq, diagramVersion: seq, old: ops.map(() => ({})), created }
+  }
+  return Object.assign(session, { sent })
+}
+
+/**
+ * A session whose server has not answered yet: the canvas shows its changes and keeps them, and the view is not read again (the
+ * fixtures of the stories do not keep what the session writes).
+ */
+export function waitingSession() {
+  const session = editingSession()
+  session.submit = (ops: WireOperation[]) => {
+    session.sent.push(ops)
+    return new Promise<SubmitResult>(() => {})
+  }
+  return session
+}
+
+/** The recording session a canvas under test was mounted with. */
+export function presenceOf(wrapper: { props: () => unknown }): ReturnType<typeof editingSession> {
+  return (wrapper.props() as { presence: ReturnType<typeof editingSession> }).presence
+}

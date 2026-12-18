@@ -36,7 +36,7 @@ class PresenceRegistryTests {
 		OeaPrincipal principal = new OeaPrincipal(OeaPrincipal.Type.PERSON, null, personId, "Person " + personId,
 				UUID.randomUUID(), false, Instant.EPOCH);
 		CollaborationConnection[] created = new CollaborationConnection[1];
-		this.registry.join(diagram, personId, personId, (colour) -> {
+		this.registry.join(diagram, personId, personId, 0L, true, (colour) -> {
 			created[0] = new CollaborationConnection(raw, out, diagram, principal,
 					new Participant(UUID.randomUUID(), personId, "Person " + personId, colour), Instant.EPOCH);
 			return created[0];

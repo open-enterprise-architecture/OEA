@@ -6,6 +6,7 @@ import type { DiagramEdge, DiagramShape, DiagramView } from '../api/diagramView'
 import { assignment, bpmnShape, bpmnView, withAssignments } from '../../../test/bpmn'
 import { diagramView, edge, METATYPE_COMPONENT, shape } from '../../../test/diagrams'
 import { testRouter } from '../../../test/router'
+import { editingSession } from '../../../test/collaboration'
 import { session } from '../../../shared/state/session'
 import DiagramCanvas from './DiagramCanvas.vue'
 import EntityDetailsPanel from './EntityDetailsPanel.vue'
@@ -38,7 +39,7 @@ async function mountCanvas(view: DiagramView, interactive: boolean | undefined) 
   const router = testRouter()
   await router.push('/')
   const wrapper = mount(DiagramCanvas, {
-    props: { view, version: view.diagram.version, editable: false, fetchFn, ...(interactive === undefined ? {} : { interactive }) },
+    props: { view, version: view.diagram.version, editable: false, fetchFn, presence: editingSession(), ...(interactive === undefined ? {} : { interactive }) },
     global: { plugins: [ui, router] },
     attachTo: document.body,
   })

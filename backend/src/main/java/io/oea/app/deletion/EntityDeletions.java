@@ -142,6 +142,15 @@ public class EntityDeletions {
 	 */
 	@Transactional
 	public List<Integer> delete(OeaPrincipal principal, int entityId, Long expectedVersion) {
+		return delete(principal, entityId, expectedVersion, Map.of());
+	}
+
+	/**
+	 * Deletes the entity as {@link #delete(OeaPrincipal, int, Long)} does; {@code extraDetails} are added to the details of
+	 * {@code entity.deleted} (the undo of a creation names {@code undoOf} and the reason {@code undo-of-creation}).
+	 */
+	@Transactional
+	public List<Integer> delete(OeaPrincipal principal, int entityId, Long expectedVersion, Map<String, Object> extraDetails) {
 		this.hierarchy.lock();
 		StoredEntity entity = this.entities.lock(entityId)
 			.filter((stored) -> !stored.deleted())
@@ -153,7 +162,7 @@ public class EntityDeletions {
 		if (expectedVersion != entity.version()) {
 			throw new StaleEntityVersionException(entity.version());
 		}
-		return cascadeDelete(principal, entityId, row);
+		return cascadeDelete(principal, entityId, row, extraDetails);
 	}
 
 	/** A connection to delete with the version the client read; {@code path} names it in a conflict. */
@@ -188,7 +197,7 @@ public class EntityDeletions {
 		}
 		for (Removal removal : removals) {
 			try {
-				cascadeDelete(principal, removal.connectionId(), deletable(removal.connectionId()));
+				cascadeDelete(principal, removal.connectionId(), deletable(removal.connectionId()), Map.of());
 			}
 			catch (ImportedReadOnlyException ex) {
 				throw ex.at(removal.path() + ".connectionId");
@@ -196,7 +205,7 @@ public class EntityDeletions {
 		}
 	}
 
-	private List<Integer> cascadeDelete(OeaPrincipal principal, int entityId, Row row) {
+	private List<Integer> cascadeDelete(OeaPrincipal principal, int entityId, Row row, Map<String, Object> extraDetails) {
 		Cascade cascade = cascade(row);
 		this.entities.lockAll(cascade.all());
 		List<Row> rows = this.deletions.findAll(cascade.all());
@@ -218,6 +227,7 @@ public class EntityDeletions {
 		details.put("version", row.version());
 		details.put("childCount", cascade.children().size());
 		details.put("connectionCount", cascade.connections().size());
+		details.putAll(extraDetails);
 		audit("entity.deleted", principal, row, details, rules);
 		for (int id : cascaded) {
 			Row cascadedRow = byId.get(id);

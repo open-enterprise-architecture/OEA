@@ -89,6 +89,12 @@ public class CollaborationPresenceSteps {
 		}
 	}
 
+	/** The instance of the collaboration features, started on first use; shared with the steps of the editing feature. */
+	static OidcTestInstance shared() throws Exception {
+		new CollaborationPresenceSteps().instance();
+		return instance;
+	}
+
 	@Given("a diagram exists")
 	public void diagram() throws Exception {
 		String name = "Collaboration " + UUID.randomUUID();

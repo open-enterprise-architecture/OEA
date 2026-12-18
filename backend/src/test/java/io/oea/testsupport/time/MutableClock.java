@@ -5,11 +5,13 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 
 /** A clock tests can move forward (throttling, timeouts). */
 public final class MutableClock extends Clock {
 
-	private Instant now = Instant.now();
+	// microseconds, as PostgreSQL stores them: a time read back from the database equals the clock's time
+	private Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
 
 	public synchronized void advance(Duration duration) {
 		this.now = this.now.plus(duration);

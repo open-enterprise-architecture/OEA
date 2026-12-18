@@ -60,7 +60,7 @@ public class PresenceRegistry {
 	 * Adds the connection and tells it who is there and the others that it joined. The limits are
 	 * checked here; a refused connection is not registered and nobody hears of it.
 	 */
-	synchronized JoinResult join(UUID diagramId, Object identity, Long personId,
+	synchronized JoinResult join(UUID diagramId, Object identity, Long personId, long operationSeq, boolean canEdit,
 			IntFunction<CollaborationConnection> factory) {
 		List<CollaborationConnection> present = present(diagramId);
 		if (present.size() >= this.properties.maxParticipantsPerDiagram()) {
@@ -74,8 +74,9 @@ public class PresenceRegistry {
 		List<CollaborationConnection> others = List.copyOf(present);
 		this.byDiagram.computeIfAbsent(connection.diagramId(), (id) -> new CopyOnWriteArrayList<>()).add(connection);
 		this.total++;
+		connection.canEdit(canEdit);
 		send(connection, CollaborationMessages.welcome(connection.participant(),
-				others.stream().map(CollaborationConnection::participant).toList()));
+				others.stream().map(CollaborationConnection::participant).toList(), operationSeq, canEdit));
 		for (CollaborationConnection other : others) {
 			if (!other.selection().isEmpty()) {
 				send(connection, CollaborationMessages.selection(other.participant().participantId(), other.selection()));
@@ -86,8 +87,35 @@ public class PresenceRegistry {
 		return JoinResult.JOINED;
 	}
 
+	private volatile java.util.function.BiConsumer<UUID, Long> authorLeft = (diagram, person) -> {
+	};
+
+	/** Registers what happens when the last connection of a person to a diagram ended (closes its versions). */
+	public void onAuthorLeft(java.util.function.BiConsumer<UUID, Long> action) {
+		this.authorLeft = action;
+	}
+
 	/** Removes the connection and tells the others; false if it was not registered (again). */
-	synchronized boolean leave(CollaborationConnection connection) {
+	boolean leave(CollaborationConnection connection) {
+		boolean left = leaveRegistered(connection);
+		Long person = connection.principal().personId();
+		if (left && person != null && !isPresent(connection.diagramId(), person)) {
+			try {
+				this.authorLeft.accept(connection.diagramId(), person);
+			}
+			catch (RuntimeException ex) {
+				LOG.warn("The versions of a person who left a diagram were not closed: {}", ex.toString());
+			}
+		}
+		return left;
+	}
+
+	private synchronized boolean isPresent(UUID diagramId, long personId) {
+		return present(diagramId).stream().anyMatch((other) -> other.principal().personId() != null
+				&& other.principal().personId() == personId);
+	}
+
+	private synchronized boolean leaveRegistered(CollaborationConnection connection) {
 		List<CollaborationConnection> present = this.byDiagram.get(connection.diagramId());
 		if (present == null || !present.remove(connection)) {
 			return false;
@@ -119,6 +147,31 @@ public class PresenceRegistry {
 		List<CollaborationConnection> all = new ArrayList<>();
 		this.byDiagram.values().forEach(all::addAll);
 		return all;
+	}
+
+	/** Sends to every connection of the diagram, the sender included, the text the function gives for it ({@code null}: none). */
+	void broadcast(UUID diagramId, java.util.function.Function<CollaborationConnection, String> text) {
+		List<CollaborationConnection> present;
+		synchronized (this) {
+			present = List.copyOf(present(diagramId));
+		}
+		for (CollaborationConnection connection : present) {
+			String message = text.apply(connection);
+			if (message != null) {
+				send(connection, message);
+			}
+		}
+	}
+
+	/** Tells every participant of the diagram to read the view again (a change of the viewpoint). */
+	public void resync(UUID diagramId) {
+		String text = CollaborationMessages.resync();
+		broadcast(diagramId, (connection) -> text);
+	}
+
+	/** The connections of the diagram. */
+	synchronized List<CollaborationConnection> connectionsOf(UUID diagramId) {
+		return List.copyOf(present(diagramId));
 	}
 
 	/** Sends the text to every other connection of the diagram. */

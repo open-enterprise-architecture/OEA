@@ -5,8 +5,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { DiagramEdge, DiagramShape, DiagramView, DiagramViewWrite } from '../api/diagramView'
 import { session } from '../../../shared/state/session'
 import { BPMN_TYPES, bpmnEdge, bpmnShape, bpmnView } from '../../../test/bpmn'
-import { diagramApi, ENTITIES, FINANCE_SUITE, METATYPE_COMPONENT, ME_DIAGRAM_READER, ME_DIAGRAM_WRITER } from '../../../test/diagrams'
+import { diagramApi, ENTITIES, FINANCE_SUITE, METATYPE_COMPONENT, ME_DIAGRAM_READER, ME_DIAGRAM_WRITER, saveCanvas } from '../../../test/diagrams'
 import { testRouter } from '../../../test/router'
+import { editingSession } from '../../../test/collaboration'
 import { bpmnSymbol } from '../state/bpmnSymbols'
 import { ptToPx, type ShapeData } from '../state/canvasModel'
 import DiagramCanvas from './DiagramCanvas.vue'
@@ -33,9 +34,9 @@ function process(): DiagramShape[] {
 const mounted: VueWrapper[] = []
 
 async function mountCanvas(view: DiagramView, editable = true, options: Parameters<typeof diagramApi>[0] extends infer T ? Partial<T> : never = {}) {
-  const fetchFn = diagramApi({ me: editable ? ME_DIAGRAM_WRITER : ME_DIAGRAM_READER, shapes: view.shapes, edges: view.edges, ...options })
+  const fetchFn = diagramApi({ relaxed: true, me: editable ? ME_DIAGRAM_WRITER : ME_DIAGRAM_READER, shapes: view.shapes, edges: view.edges, ...options })
   const wrapper = mount(DiagramCanvas, {
-    props: { view, version: view.diagram.version, editable, fetchFn },
+    props: { view, version: view.diagram.version, editable, fetchFn, presence: editingSession() },
     global: { plugins: [ui, testRouter()] },
     attachTo: document.body,
   })
@@ -74,7 +75,7 @@ async function nameNew(wrapper: VueWrapper, name: string) {
 }
 
 async function save(wrapper: VueWrapper) {
-  await wrapper.get('[data-testid="canvas-save"]').trigger('click')
+  await saveCanvas(wrapper)
   await flushPromises()
 }
 

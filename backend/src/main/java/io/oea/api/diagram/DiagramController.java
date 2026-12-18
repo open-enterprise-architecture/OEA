@@ -67,7 +67,15 @@ public class DiagramController implements DiagramsApi {
 
 	private final PropertyVisibility visibility;
 
-	public DiagramController(Diagrams diagrams, DiagramViews views, PropertyVisibility visibility) {
+	private final io.oea.app.diagram.collaboration.DiagramOperations operations;
+
+	private final io.oea.app.diagram.collaboration.PresenceRegistry registry;
+
+	public DiagramController(Diagrams diagrams, DiagramViews views, PropertyVisibility visibility,
+			io.oea.app.diagram.collaboration.DiagramOperations operations,
+			io.oea.app.diagram.collaboration.PresenceRegistry registry) {
+		this.operations = operations;
+		this.registry = registry;
 		this.diagrams = diagrams;
 		this.views = views;
 		this.visibility = visibility;
@@ -116,6 +124,8 @@ public class DiagramController implements DiagramsApi {
 		Diagrams.ViewpointChange changed = this.diagrams.changeViewpoint(principal(), id, request.getViewpointId(),
 				IfMatch.expectedVersion(ifMatch));
 		Diagram diagram = diagram(changed.diagram());
+		// every open session reads the view again (design D11 of us-162-diagram-co-editing)
+		this.registry.resync(id);
 		return ResponseEntity.ok()
 			.eTag(etag(diagram.getVersion()))
 			.body(new DiagramViewpointChanged(diagram.getId(), diagram.getName(), diagram.getDescription(),
@@ -212,8 +222,9 @@ public class DiagramController implements DiagramsApi {
 		this.visibility.requireScopeAssignment(principal(),
 				newConnections.stream().map(DiagramViews.NewConnectionInput::metatypeId).toList());
 		this.views.requireRemoval(principal(), removed);
-		return view(this.views.save(principal(), id, IfMatch.expectedVersion(ifMatch), shapes, newEntities, updates, edges,
-				newConnections, lines, parentChanges, removed, new AuditEvent.Agent(EntityBatchController.informational(xAgentId),
+		return view(this.operations.save(principal(), id, IfMatch.expectedVersion(ifMatch),
+				new DiagramViews.Candidate(shapes, newEntities, updates, edges, newConnections, lines, parentChanges, removed),
+				new AuditEvent.Agent(EntityBatchController.informational(xAgentId),
 						EntityBatchController.informational(xAgentRun))));
 	}
 
@@ -303,7 +314,7 @@ public class DiagramController implements DiagramsApi {
 	/** The view as the contract has it; shared with the portal (us-071-portal-entity-documentation). */
 	public static DiagramView viewBody(DiagramViews.View view) {
 		Diagram diagram = diagram(view.diagram());
-		return (new DiagramView(diagram, ViewpointController.viewpoint(view.viewpoint()),
+		return (new DiagramView(view.operationSeq(), diagram, ViewpointController.viewpoint(view.viewpoint()),
 					view.shapes()
 						.stream()
 						.map((shape) -> new DiagramShape(shape.id(),

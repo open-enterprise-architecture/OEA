@@ -16,9 +16,9 @@ import {
   VIEWPOINT_INTEGRATION,
   viewpointConfig,
   viewpointConfigs,
-  type DiagramApiOptions,
-} from '../../../test/diagrams'
+  type DiagramApiOptions, saveCanvas } from '../../../test/diagrams'
 import { testRouter } from '../../../test/router'
+import { editingSession, presenceOf } from '../../../test/collaboration'
 import DiagramCanvas from './DiagramCanvas.vue'
 import EntityShape from './EntityShape.vue'
 
@@ -44,12 +44,12 @@ function layout(conflict: boolean): { shapes: DiagramShape[]; edges: DiagramEdge
 
 const mounted: VueWrapper[] = []
 
-async function mountCanvas(conflict = false, options: Partial<DiagramApiOptions> = {}, editable = true) {
+async function mountCanvas(conflict = false, options: Partial<DiagramApiOptions> = {}, editable = true, presence = editingSession()) {
   const { shapes, edges } = layout(conflict)
-  const fetchFn = diagramApi({ me: editable ? ME_DIAGRAM_WRITER : ME_DIAGRAM_READER, shapes, edges, ...options })
+  const fetchFn = diagramApi({ relaxed: true, me: editable ? ME_DIAGRAM_WRITER : ME_DIAGRAM_READER, shapes, edges, ...options })
   const view = diagramView(shapes, {}, edges)
   const wrapper = mount(DiagramCanvas, {
-    props: { view, version: view.diagram.version, editable, fetchFn },
+    props: { view, version: view.diagram.version, editable, fetchFn, presence },
     global: { plugins: [ui, testRouter()] },
     attachTo: document.body,
   })
@@ -78,7 +78,7 @@ async function openDialog(wrapper: VueWrapper) {
 }
 
 async function save(wrapper: VueWrapper) {
-  await wrapper.get('[data-testid="canvas-save"]').trigger('click')
+  await saveCanvas(wrapper)
   await flushPromises()
 }
 
@@ -167,17 +167,23 @@ describe('DiagramCanvas viewpoint change', () => {
       expect(dialog('viewpoint-change-failure')!.textContent).toContain('The viewpoint does not exist.')
     })
 
-    it('asks to save or discard unsaved changes first', async () => {
-      const { wrapper } = await mountCanvas()
+    it('is disabled while an own change waits for the server and says so', async () => {
+      const presence = editingSession()
+      const accept = presence.submit
+      let release: (() => void) | undefined
+      presence.submit = (ops) => new Promise((resolve) => (release = () => resolve(accept(ops))))
+      const { wrapper } = await mountCanvas(false, {}, true, presence)
       expect(wrapper.find('[data-testid="canvas-change-viewpoint-hint"]').exists()).toBe(false)
       expect(wrapper.get('[data-testid="canvas-change-viewpoint"]').attributes('disabled')).toBeUndefined()
       await wrapper.get('[data-testid="canvas-palette"] button').trigger('click')
       await flushPromises()
       await wrapper.get('[data-testid="shape-name-input"]').setValue('New element')
       await wrapper.get('[data-testid="shape-name-input"]').trigger('keydown', { key: 'Enter' })
-      await flushPromises()
+      await vi.waitFor(() => expect(release).toBeDefined())
       expect(wrapper.get('[data-testid="canvas-change-viewpoint"]').attributes('disabled')).toBeDefined()
-      expect(wrapper.get('[data-testid="canvas-change-viewpoint-hint"]').text()).toBe('Save or discard your changes first.')
+      expect(wrapper.get('[data-testid="canvas-change-viewpoint-hint"]').text()).toBe('Wait until your changes are applied.')
+      release!()
+      await vi.waitFor(() => expect(wrapper.get('[data-testid="canvas-change-viewpoint"]').attributes('disabled')).toBeUndefined())
     })
 
     it('is offered only to those who may write', async () => {
@@ -225,18 +231,20 @@ describe('DiagramCanvas viewpoint change', () => {
 
   describe('resolving conflicts', () => {
     it('removes one conflict from the diagram with its edges and keeps the others', async () => {
-      const { wrapper, fetchFn } = await mountCanvas(true)
+      const { wrapper } = await mountCanvas(true)
       await wrapper.get(`[data-testid="conflict-remove-${APPROVAL}"]`).trigger('click')
       await flushPromises()
       expect(wrapper.get('[data-testid="conflicts-title"]').text()).toBe('Conflicts (1)')
       expect(wrapper.find(`[data-testid="shape-${APPROVAL}"]`).exists()).toBe(false)
       expect(wrapper.find(`[data-testid="edge-${EDGE}"]`).exists()).toBe(false)
       expect(wrapper.find(`[data-testid="shape-${REVIEW}"]`).exists()).toBe(true)
-      // one conflict is left: the save is refused and names it
+      // the removal is sent: the edge first, then the shape
       await save(wrapper)
-      expect(fetchFn.state.saves).toHaveLength(0)
-      expect(wrapper.get('[data-testid="canvas-conflicts-blocked"]').text()).toContain('still has conflicts')
-      expect(wrapper.get('[data-testid="conflicts-title"]').text()).toBe('Conflicts (1)')
+      const sent = presenceOf(wrapper).sent.flat() as unknown as { kind: string; target: string }[]
+      expect(sent.map((op) => [op.kind, op.target])).toEqual([
+        ['edge.remove', EDGE],
+        ['shape.remove', APPROVAL],
+      ])
     })
 
     it('removes an edge that is a conflict without its shapes', async () => {
@@ -259,7 +267,6 @@ describe('DiagramCanvas viewpoint change', () => {
       expect(request.shapes.map((entry) => entry.id)).toEqual([ERP])
       expect(request.edges ?? []).toHaveLength(0)
       expect(wrapper.find('[data-testid="canvas-conflicts-blocked"]').exists()).toBe(false)
-      expect((wrapper.emitted('saved')!.at(-1)![0] as { conflictCount: number }).conflictCount).toBe(0)
     })
 
     it('asks before a container that is a conflict goes with its nested shapes, which are of an allowed type', async () => {
@@ -267,7 +274,7 @@ describe('DiagramCanvas viewpoint change', () => {
       const nested = shape({ id: REVIEW, entity: { id: 13, name: 'Salesforce', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null, imported: false }, parentShapeId: APPROVAL, x: 310, y: 60, width: 90, height: 30 })
       const fetchFn = diagramApi({ me: ME_DIAGRAM_WRITER, shapes: [shape({ id: ERP }), container, nested] })
       const view = diagramView([shape({ id: ERP }), container, nested])
-      const wrapper = mount(DiagramCanvas, { props: { view, version: 1, editable: true, fetchFn }, global: { plugins: [ui, testRouter()] }, attachTo: document.body })
+      const wrapper = mount(DiagramCanvas, { props: { view, version: 1, editable: true, fetchFn, presence: editingSession() }, global: { plugins: [ui, testRouter()] }, attachTo: document.body })
       mounted.push(wrapper)
       await flushPromises()
       expect(wrapper.get('[data-testid="conflicts-title"]').text()).toBe('Conflicts (1)')
@@ -283,19 +290,17 @@ describe('DiagramCanvas viewpoint change', () => {
       expect(fetchFn.state.saves.at(-1)!.shapes.map((entry) => entry.id)).toEqual([ERP])
     })
 
-    it('names the shapes and edges a refused save reports, even when the view did not mark them', async () => {
-      const { wrapper } = await mountCanvas(false, {
-        rejectSave: { status: 409, type: 'diagram-conflicts', errors: [{ field: 'shapes[1]', code: 'DIAGRAM_CONFLICT', message: 'conflict' }, { field: 'edges[0]', code: 'DIAGRAM_CONFLICT', message: 'conflict' }] },
-      })
+    it('marks the shape the server names when it refuses a change because of conflicts, even when the view did not mark it', async () => {
+      const presence = editingSession(() => ({ ok: false, code: 'diagram-conflicts', target: APPROVAL, index: 0, message: 'conflict' }))
+      const { wrapper } = await mountCanvas(false, {}, true, presence)
       await wrapper.get('[data-testid="canvas-palette"] button').trigger('click')
       await flushPromises()
       await wrapper.get('[data-testid="shape-name-input"]').setValue('New element')
       await wrapper.get('[data-testid="shape-name-input"]').trigger('keydown', { key: 'Enter' })
       await save(wrapper)
       expect(wrapper.find('[data-testid="canvas-conflicts-blocked"]').exists()).toBe(true)
-      expect(wrapper.get('[data-testid="conflicts-title"]').text()).toBe('Conflicts (2)')
+      expect(wrapper.get('[data-testid="conflicts-title"]').text()).toBe('Conflicts (1)')
       expect(shapeNode(wrapper, APPROVAL).props('data').conflict).toBe(true)
-      expect(wrapper.get(`[data-testid="edge-${EDGE}"]`).attributes('data-conflict')).toBe('true')
       expect(wrapper.find('[data-testid="canvas-rejected"]').exists()).toBe(false)
     })
   })

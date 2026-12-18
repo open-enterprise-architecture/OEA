@@ -169,7 +169,7 @@ public class PortalController implements PortalApi {
 		EntityHistory.Page result = this.entities.history(principal(), id,
 				new EntityHistory.Query((from != null) ? from.toInstant() : null, (to != null) ? to.toInstant() : null,
 						actorId, (page != null) ? page : 0, (pageSize != null) ? pageSize : 50, cursor));
-		return ResponseEntity.ok(EntityViewMapper.history(result, List.of()));
+		return ResponseEntity.ok(EntityViewMapper.history(result, List.of(), true));
 	}
 
 	@Override

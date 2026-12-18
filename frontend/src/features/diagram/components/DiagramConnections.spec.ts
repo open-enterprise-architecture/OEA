@@ -17,9 +17,9 @@ import {
   ME_DIAGRAM_WRITER,
   PROP_PROTOCOL,
   shape,
-  type DiagramApiOptions,
-} from '../../../test/diagrams'
+  type DiagramApiOptions, saveCanvas } from '../../../test/diagrams'
 import { testRouter } from '../../../test/router'
+import { editingSession, presenceOf } from '../../../test/collaboration'
 import ConnectionEdges from './ConnectionEdges.vue'
 import DiagramCanvas from './DiagramCanvas.vue'
 import EntityShape from './EntityShape.vue'
@@ -40,11 +40,11 @@ const SHAPES: DiagramShape[] = [
 
 const mounted: VueWrapper[] = []
 
-async function mountCanvas(options: Partial<DiagramApiOptions> = {}, edges: DiagramEdge[] = [edge()], editable = true, shapes: DiagramShape[] = SHAPES) {
-  const fetchFn = diagramApi({ me: editable ? ME_DIAGRAM_WRITER : ME_DIAGRAM_READER, shapes, edges, ...options })
+async function mountCanvas(options: Partial<DiagramApiOptions> = {}, edges: DiagramEdge[] = [edge()], editable = true, shapes: DiagramShape[] = SHAPES, answer?: Parameters<typeof editingSession>[0]) {
+  const fetchFn = diagramApi({ relaxed: true, me: editable ? ME_DIAGRAM_WRITER : ME_DIAGRAM_READER, shapes, edges, ...options })
   const view = diagramView(shapes, {}, edges)
   const wrapper = mount(DiagramCanvas, {
-    props: { view, version: view.diagram.version, editable, fetchFn },
+    props: { view, version: view.diagram.version, editable, fetchFn, presence: editingSession(answer) },
     global: { plugins: [ui, testRouter()] },
     attachTo: document.body,
   })
@@ -57,6 +57,11 @@ function drawn(wrapper: VueWrapper) {
   return wrapper.findAll('[data-testid^="edge-hit-"]').map((hit) => hit.attributes('data-testid')!.replace('edge-hit-', ''))
 }
 
+/** The messages the canvas sent: the kinds of their operations. */
+function sentKinds(wrapper: VueWrapper) {
+  return presenceOf(wrapper).sent.map((batch) => batch.map((op) => (op as unknown as { kind: string }).kind))
+}
+
 function lastSave(fetchFn: ReturnType<typeof diagramApi>) {
   return fetchFn.state.saves.at(-1)!
 }
@@ -67,7 +72,7 @@ async function connect(wrapper: VueWrapper, source: string, target: string) {
 }
 
 async function save(wrapper: VueWrapper) {
-  await wrapper.get('[data-testid="canvas-save"]').trigger('click')
+  await saveCanvas(wrapper)
   await flushPromises()
 }
 
@@ -137,9 +142,7 @@ describe('DiagramCanvas connections', () => {
       await connect(wrapper, ERP, APPROVAL)
       expect(drawn(wrapper)).toHaveLength(1)
       expect(wrapper.find('[data-testid="connection-type-dialog"]').exists()).toBe(false)
-      expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(true)
       const id = drawn(wrapper)[0]!
-      expect(wrapper.get(`[data-testid="edge-${id}"]`).attributes('data-unsaved')).toBe('true')
       expect(wrapper.get(`[data-testid="edge-${id}"]`).attributes('data-selected')).toBe('true')
       await vi.waitFor(() => expect(wrapper.get('[data-testid="details-title"]').text()).toBe('SAP ERP → Invoice Approval'))
       await save(wrapper)
@@ -148,7 +151,6 @@ describe('DiagramCanvas connections', () => {
       expect(request.edges).toEqual([
         { id, newConnectionKey: request.newConnections![0]!.key, sourceShapeId: ERP, targetShapeId: APPROVAL, points: [] },
       ])
-      expect(fetchFn.state.edges[0]!.connection.name).toBe('SAP ERP → Invoice Approval')
     })
 
     it('asks for the type when several are allowed, and draws nothing without a choice', async () => {
@@ -330,11 +332,8 @@ describe('DiagramCanvas connections', () => {
       const area = wrapper.get('[data-testid="details-description"]')
       await (area.element.tagName === 'TEXTAREA' ? area : area.get('textarea')).setValue('Orders and invoices')
       await flushPromises()
-      expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(true)
-      expect(wrapper.get(`[data-testid="edge-${EDGE}"]`).attributes('data-unsaved')).toBe('true')
       await save(wrapper)
       expect(lastSave(fetchFn).entityUpdates).toEqual([{ entityId: 21, expectedVersion: 2, description: 'Orders and invoices' }])
-      expect(fetchFn.state.entities[21]!.version).toBe(3)
     })
 
     it('shows a reader the connection read-only', async () => {
@@ -344,13 +343,16 @@ describe('DiagramCanvas connections', () => {
       expect(wrapper.find('[data-testid="details-read-only"]').exists()).toBe(true)
     })
 
-    it('marks the required value of a new connection, and saves the value entered', async () => {
-      const { wrapper, fetchFn } = await mountCanvas({}, [])
+    it('holds a new connection with a missing required value and sends it with the value entered', async () => {
+      const { wrapper, fetchFn } = await mountCanvas({ relaxed: false }, [])
       await connect(wrapper, ERP, CRM)
       document.body.querySelector<HTMLButtonElement>(`[data-testid="connection-type-${METATYPE_FLOW}"]`)!.click()
       await flushPromises()
       await vi.waitFor(() => expect(wrapper.find('[data-testid="details-missing"]').exists()).toBe(true))
       expect(wrapper.get('[data-testid="details-missing"]').text()).toBe('Required values missing: Protocol')
+      // nothing is sent while the required value is missing
+      await save(wrapper)
+      expect(sentKinds(wrapper)).toEqual([])
       const protocol = wrapper.get('[data-testid="details-field-Protocol"] input')
       await protocol.setValue('REST')
       await flushPromises()
@@ -360,14 +362,15 @@ describe('DiagramCanvas connections', () => {
       expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(false)
     })
 
-    it('creates a new connection incomplete and marks its edge', async () => {
-      const { wrapper } = await mountCanvas({}, [])
+    it('holds back a new connection without its required value and marks its edge as not saved yet', async () => {
+      const { wrapper } = await mountCanvas({ relaxed: false }, [])
       await connect(wrapper, ERP, CRM)
       document.body.querySelector<HTMLButtonElement>(`[data-testid="connection-type-${METATYPE_FLOW}"]`)!.click()
       await flushPromises()
       await save(wrapper)
       const id = drawn(wrapper)[0]!
-      expect(wrapper.get(`[data-testid="edge-${id}"] title`).text()).toBe('Incomplete: Protocol')
+      expect(sentKinds(wrapper)).toEqual([])
+      expect(wrapper.get(`[data-testid="edge-${id}"]`).attributes('data-unsaved')).toBe('true')
     })
   })
 
@@ -512,23 +515,26 @@ describe('DiagramCanvas connections', () => {
     })
   })
 
-  describe('a rejected or forbidden save', () => {
-    it('marks the rejected edge with the reason and keeps all changes', async () => {
-      const { wrapper } = await mountCanvas({ rejectSave: { status: 422, errors: [{ field: 'edges[0].sourceShapeId', code: 'SOURCE_SHAPE_MISMATCH', message: 'The source shape does not show the source entity.' }] } }, [])
+  describe('a refused connection', () => {
+    it('marks the refused edge with the reason and keeps the input', async () => {
+      const { wrapper } = await mountCanvas({}, [], true, SHAPES, (ops) => {
+        const index = ops.findIndex((op) => (op as unknown as { kind: string }).kind === 'edge.add')
+        return { ok: false, code: 'invalid', target: (ops[index] as unknown as { target: string }).target, index, message: 'The source shape does not show the source entity.' }
+      })
       await connect(wrapper, ERP, APPROVAL)
       await save(wrapper)
       const id = drawn(wrapper)[0]!
       expect(wrapper.get(`[data-testid="edge-${id}"]`).attributes('data-error')).toBe('true')
       expect(wrapper.get(`[data-testid="edge-${id}"] title`).text()).toBe('The source shape does not show the source entity.')
       expect(wrapper.find('[data-testid="canvas-rejected"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(true)
     })
 
-    it('names the missing permission when a new connection is forbidden', async () => {
-      const { wrapper } = await mountCanvas({ rejectSave: { status: 403 } }, [])
+    it('takes a forbidden connection back and says that the person may not change the diagram', async () => {
+      const { wrapper } = await mountCanvas({}, [], true, SHAPES, () => ({ ok: false, code: 'forbidden', target: null, index: null, message: '' }))
       await connect(wrapper, ERP, APPROVAL)
       await save(wrapper)
-      expect(wrapper.get('[data-testid="canvas-failure"]').text()).toContain('scoping type')
+      expect(wrapper.get('[data-testid="canvas-failure"]').text()).toBe('You may not change this diagram.')
+      expect(drawn(wrapper)).toEqual([])
     })
   })
 

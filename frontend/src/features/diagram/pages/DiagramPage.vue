@@ -9,6 +9,7 @@ import { createCollaborationSession, type CollaborationSession } from '../collab
 import DiagramCanvas from '../components/DiagramCanvas.vue'
 import DiagramDelete from '../components/DiagramDelete.vue'
 import DiagramForm from '../components/DiagramForm.vue'
+import DiagramHistoryPanel from '../components/DiagramHistoryPanel.vue'
 import DiagramParticipants from '../components/DiagramParticipants.vue'
 import PlaceInNavigation from '../../../shared/components/PlaceInNavigation.vue'
 import { currentLanguage } from '../../../i18n'
@@ -24,12 +25,15 @@ const { t } = useI18n()
 
 const diagram = ref<Diagram>()
 const view = ref<DiagramView>()
-const dirty = ref(false)
+/** the inputs of incomplete entities that were not stored: the only changes a leave can lose (design D11 of us-162-diagram-co-editing) */
+const pendingEntries = ref<string[]>([])
+const dirty = computed(() => pendingEntries.value.length > 0)
 const leaving = ref(false)
 let decide: ((leave: boolean) => void) | undefined
 const loaded = ref(false)
 const failure = ref<string>()
 const renaming = ref(false)
+const showHistory = ref(false)
 const deleting = ref(false)
 
 const granted = computed(() => (session.me?.permissions ?? []).map((entry) => entry.permission))
@@ -49,11 +53,13 @@ function startCollaboration() {
 
 async function load() {
   try {
-    view.value = await fetchDiagramView(props.id, props.fetchFn)
+    const read = await fetchDiagramView(props.id, props.fetchFn)
+    view.value = read
     diagram.value = view.value?.diagram
     failure.value = undefined
     if (diagram.value) {
       startCollaboration()
+      collaboration.value?.viewRead(read?.operationSeq ?? 0)
     }
   } catch (error) {
     failure.value = rateLimitMessage(error instanceof RequestRejected ? error.rejection : undefined) ?? t('diagrams.loadFailed')
@@ -108,13 +114,17 @@ async function renamed(updated: Diagram) {
   diagram.value = updated
 }
 
+function pendingChanged(_count: number, entries: string[]) {
+  pendingEntries.value = entries
+}
+
 function saved(next: DiagramView) {
   view.value = next
   diagram.value = next.diagram
 }
 
 async function removed() {
-  dirty.value = false
+  pendingEntries.value = []
   await router.push('/diagrams')
 }
 </script>
@@ -145,6 +155,7 @@ async function removed() {
             :placement="{ itemType: 'diagram', referenceId: diagram.id, name: diagram.name }"
             :fetch-fn="fetchFn"
           />
+          <UButton data-testid="diagram-history-toggle" color="neutral" variant="outline" icon="i-lucide-history" :aria-expanded="showHistory" :label="t('diagrams.history')" @click="showHistory = !showHistory" />
           <template v-if="canWrite">
             <UButton data-testid="diagram-rename" color="neutral" variant="outline" icon="i-lucide-pencil" :label="t('diagrams.renameAction')" @click="renaming = true" />
             <UButton data-testid="diagram-delete" color="error" variant="outline" icon="i-lucide-trash-2" :label="t('diagrams.delete')" @click="deleting = true" />
@@ -164,17 +175,18 @@ async function removed() {
         <dt class="text-muted">{{ t('diagrams.lastChange') }}</dt>
         <dd>{{ shown(diagram.updatedAt) }}</dd>
       </dl>
+      <DiagramHistoryPanel v-if="showHistory" :diagram-id="diagram.id" :fetch-fn="fetchFn" />
       <DiagramCanvas
         v-if="view"
         :view="view"
         :version="diagram.version"
-        :editable="canWrite"
+        :editable="canWrite && (collaboration ? collaboration.state.canEdit && collaboration.state.status === 'live' : true)"
         :can-delete="canDelete"
         :fetch-fn="fetchFn"
         :presence="collaboration"
         @saved="saved"
         @reload="load"
-        @dirty="dirty = $event"
+        @pending="pendingChanged"
       />
     </template>
 
@@ -184,11 +196,11 @@ async function removed() {
       </template>
     </UModal>
     <DiagramDelete v-model:open="deleting" :diagram="diagram" :fetch-fn="fetchFn" @done="removed" @stale="load" />
-    <UModal :open="leaving" :title="t('diagrams.canvas.leaveTitle')" :description="t('diagrams.canvas.leave')" @update:open="(value: boolean) => !value && answer(false)">
+    <UModal :open="leaving" :title="t('diagrams.collab.leaveTitle', { count: pendingEntries.length })" :description="t('diagrams.collab.leave', { entries: pendingEntries.join('; ') })" @update:open="(value: boolean) => !value && answer(false)">
       <template #body>
         <div class="flex justify-end gap-2" data-testid="diagram-leave">
-          <UButton data-testid="diagram-leave-stay" color="neutral" variant="ghost" :label="t('diagrams.canvas.keepEditing')" @click="answer(false)" />
-          <UButton data-testid="diagram-leave-discard" color="error" :label="t('diagrams.canvas.discard')" @click="answer(true)" />
+          <UButton data-testid="diagram-leave-stay" color="neutral" variant="ghost" :label="t('diagrams.collab.stay')" @click="answer(false)" />
+          <UButton data-testid="diagram-leave-discard" color="error" :label="t('diagrams.collab.leaveAnyway')" @click="answer(true)" />
         </div>
       </template>
     </UModal>

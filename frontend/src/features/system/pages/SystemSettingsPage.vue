@@ -11,6 +11,7 @@ import {
 import { rateLimitMessage, type Rejection } from '../../../shared/api/problem'
 import { testDrawioEditor, type DrawioTestResult } from '../../documentation/state/drawio/connectionTest'
 import { refreshSession, session } from '../../../shared/state/session'
+import CollaborationVersionsSection from '../components/CollaborationVersionsSection.vue'
 import FourEyesApprovalSection from '../components/FourEyesApprovalSection.vue'
 import SpellCheckingSection from '../components/SpellCheckingSection.vue'
 
@@ -239,6 +240,7 @@ async function reloadStale() {
 
     <SpellCheckingSection v-if="status === 'ready' && canManage" :fetch-fn="fetchFn" />
     <FourEyesApprovalSection v-if="status === 'ready' && canManage" :fetch-fn="fetchFn" />
+    <CollaborationVersionsSection v-if="status === 'ready' && canManage" :fetch-fn="fetchFn" />
 
     <UModal v-model:open="stale" :dismissible="false" :title="t('systemSettings.rendering.stale.title')" :description="t('systemSettings.rendering.stale.body')">
       <template #body>

@@ -2,7 +2,7 @@
 import { ConnectionMode, VueFlow, useVueFlow, type NodeDragEvent, type NodeMouseEvent } from '@vue-flow/core'
 import '@vue-flow/core/dist/style.css'
 import '@vue-flow/node-resizer/dist/style.css'
-import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useEntityDetails } from '../../../shared/state/entityDetails'
@@ -10,17 +10,24 @@ import {
   CANVAS_LIMITS,
   fetchAllowedConnections,
   fetchDiagramEntityChildren,
-  fetchDiagramEntityDetails,
   findDiagramConnections,
-  saveDiagramView,
   type AllowedConnectionResult,
   type DiagramEntity,
   type DiagramEntityDetails,
   type DiagramView,
+  type DiagramViewWrite,
 } from '../api/diagramView'
 import { fetchMetatypes } from '../../metamodel/api/metamodel'
 import { fetchOrganizationModel } from '../../metamodel/api/organization'
-import { rateLimitMessage, type BlockedEntity } from '../../../shared/api/problem'
+import { uploadCollaborationValue } from '../api/collaborationValues'
+import { inBatches, INLINE_VALUE_BYTES, operationsBetween, utf8Bytes } from '../collab/diffOperations'
+import { createUndoStack } from '../collab/undo'
+
+/** The most bytes of a message the server takes (262,144) with room for the envelope. */
+const MAX_FRAME_BYTES = 250_000
+/** A change typed into a field is sent after this pause in the typing. */
+const TYPING_PAUSE_MS = 400
+import type { AppliedOperation, SubmitResult, WireOperation } from '../collab/session'
 import AddExistingDialog from './AddExistingDialog.vue'
 import AssignmentDialog from './AssignmentDialog.vue'
 import ConnectedElementDialog from './ConnectedElementDialog.vue'
@@ -40,6 +47,7 @@ import {
   dropAddedNConnection,
   keepNConnection,
   NO_N_EDITS,
+  nConnectionsEdited,
   pruneNConnections,
   removeNConnection,
   shownCount,
@@ -57,6 +65,7 @@ import {
   hasPendingAssignments,
   markContained,
   NO_ASSIGNMENT_EDITS,
+  assignmentsEdited,
   organizationContext,
   parentContainer,
   pruneAssignments,
@@ -125,7 +134,6 @@ import {
   ptToPx,
   pxToPt,
   defaultSize,
-  rejectedShapes,
   visualHint,
   writeRequest,
   type CanvasLine,
@@ -181,8 +189,13 @@ import type { PresenceSource } from '../collab/session'
 // n-connections, "Show children", keyboard move or marker for incomplete, conflicting or warned items, and the canvas reads nothing.
 // `presence` is the collaboration session of the page (US-161, design D8 of us-161-collaboration-presence): the canvas shows the pointers and
 // selections of the others and tells the session about the own pointer and selection; without it the canvas works alone.
-const props = withDefaults(defineProps<{ view: DiagramView; version: number; editable: boolean; canDelete?: boolean; fetchFn?: typeof fetch; interactive?: boolean; presence?: PresenceSource }>(), { interactive: true })
-const emit = defineEmits<{ saved: [view: DiagramView]; reload: []; dirty: [dirty: boolean] }>()
+const props = withDefaults(defineProps<{ view: DiagramView; version: number; editable: boolean; canDelete?: boolean; fetchFn?: typeof fetch; interactive?: boolean; presence?: EditingSource }>(), { interactive: true })
+/** The session as the canvas uses it: presence, and the editing part (absent in a canvas without a live session). */
+type EditingSource = PresenceSource & {
+  submit?: (ops: WireOperation[]) => Promise<SubmitResult>
+  handlers?: { applied?: (operation: AppliedOperation) => void; resync?: () => void }
+}
+const emit = defineEmits<{ saved: [view: DiagramView]; reload: []; pending: [count: number, entries: string[]] }>()
 const { t } = useI18n()
 const router = useRouter()
 const entityDetails = useEntityDetails()
@@ -234,8 +247,6 @@ const selectedId = ref<string>()
 const selectedEdgeId = ref<string>()
 const surface = ref<HTMLElement>()
 const adding = ref(false)
-const saving = ref(false)
-const conflict = ref(false)
 const failure = ref<string>()
 const rejected = ref(false)
 const notice = ref<string>()
@@ -256,21 +267,21 @@ const deleteOpen = ref(false)
 const allowedCache = new Map<string, AllowedConnectionResult>()
 // the details panel: the changes of the saved entities, the messages of a rejected save, and what a save answered 409
 const edits = ref<EntityEdits>({})
+/** A short outline in the colour of the author on a shape that someone else changed (UC-24 step 4). */
+const outlines = ref<Record<string, number>>({})
 const panelOpen = ref(false)
 const reloadToken = ref(0)
 const fieldErrors = ref(new Map<string, string>())
-const staleEntities = ref<{ entityId: number; name: string; currentVersion: number }[]>([])
-const blockedEntities = ref<BlockedEntity[]>([])
 
 const selectedShape = computed(() => shapes.value.find((shape) => shape.id === selectedId.value))
 const selectedEdge = computed(() => edges.value.find((edge) => edge.id === selectedEdgeId.value))
 const selectedSymbol = computed(() => (selectedShape.value ? bpmnSymbol(notation.value, notationElementOf(props.view, selectedShape.value.metatypeId))?.kind : undefined))
 const subject = computed(() => selectedShape.value ?? (selectedEdge.value ? edgeSubject(selectedEdge.value, shapes.value) : undefined))
-const dirty = computed(() => hasUnsavedChanges(shapes.value, saved.value, edits.value, edges.value, savedEdges.value, lines.value, savedLines.value, parents.value, assignmentEdits.value, nEdits.value))
+/** Own changes are not confirmed yet: the viewpoint cannot change meanwhile (design D11). */
+const dirty = computed(() => inflight.value || hasUnsavedChanges(shapes.value, saved.value, edits.value, edges.value, savedEdges.value, lines.value, savedLines.value, parents.value, assignmentEdits.value, nEdits.value))
 watch([selectedId, selectedEdgeId], ([shape, edge]) => {
   panelOpen.value = shape !== undefined || edge !== undefined
 })
-watch(dirty, (value) => emit('dirty', value))
 watch(selectedId, (id) => props.presence?.selectionChanged(id ? [id] : []))
 
 /** The own pointer in pt on the canvas, for the other participants. */
@@ -315,8 +326,8 @@ function adopt(view: DiagramView) {
   blockedByConflicts.value = false
   edits.value = {}
   fieldErrors.value = new Map()
-  staleEntities.value = []
-  blockedEntities.value = []
+  attempted = ''
+  liveVersion.value = props.version
   // an open panel reads its entity again: it has a new version after a save
   reloadToken.value += 1
 }
@@ -553,6 +564,7 @@ const nodes = computed(() => {
       connectable: props.editable,
       editing: shape.editing === true,
       unsaved: isUnsaved(shape, saved.value, edits.value, parents.value) || hasPendingAssignments(assignmentEdits.value, shape.id),
+      remoteColour: outlines.value[shape.id],
       missingMandatory: props.interactive ? shape.missingMandatory : [],
       error: props.interactive ? shape.error : undefined,
       conflict: props.interactive && isConflict(shape),
@@ -1463,7 +1475,7 @@ function askParent(id: string, container: CanvasShape | undefined) {
 }
 
 /** "Yes": the parent of the entity changes with the next save; the version is the one the editor read. */
-async function parentConfirmed() {
+function parentConfirmed() {
   const ask = parentAsk.value
   parentOpen.value = false
   parentAsk.value = undefined
@@ -1484,18 +1496,8 @@ async function parentConfirmed() {
     return
   }
   const entityId = shape.entityId!
-  let version: number | undefined = edits.value[entityId]?.version ?? parents.value[entityId]?.version
-  if (version === undefined) {
-    try {
-      version = (await fetchDiagramEntityDetails(props.view.diagram.id, entityId, props.fetchFn))?.version
-    } catch {
-      version = undefined
-    }
-  }
-  if (version === undefined) {
-    notice.value = t('diagrams.nesting.parentFailed')
-    return
-  }
+  // the operation names no version (the last writer wins); the request keeps the field for the entity versions of the contract
+  const version = edits.value[entityId]?.version ?? parents.value[entityId]?.version ?? 0
   const original: ParentTarget = shape.parentEntityId ? { entityId: shape.parentEntityId } : null
   const { [entityId]: _previous, ...rest } = parents.value
   // the parent of the view again: nothing to save
@@ -1676,6 +1678,8 @@ function changed(change: FieldChange, version: number) {
   }
   notice.value = undefined
   edits.value = applyEdit(edits.value, entityId, version, change)
+  // a text is sent when the typing pauses, not with every key
+  schedule(TYPING_PAUSE_MS)
   if (change.field === 'name') {
     // the shapes and edges of the entity show the name entered, and the saved one again when it is back
     const name =
@@ -1705,91 +1709,439 @@ function loaded(details: DiagramEntityDetails | undefined) {
   savedEdges.value = savedEdges.value.map(refreshEdge)
 }
 
-/** "Reload entity" after a version conflict: the changes of this entity are discarded, the others stay. */
-function reloadEntity(entityId: number) {
-  if (assignmentEdits.value.removed.some((removal) => removal.connectionId === entityId)) {
-    // an assignment changed meanwhile: the view is read again, which has its new version
-    emit('reload')
+// ---- operations through the session (design D2, D9, D11, D13 of us-162-diagram-co-editing) ----
+// The canvas keeps its editing model. After a gesture, the candidate layout (what the old save wrote) is compared with the state the
+// server confirmed (`saved`), and the difference is sent as operations: nothing but "what changed" is written, so concurrent
+// changes of other attributes stay. The server's `applied` of the others is merged into both the shown and the confirmed state.
+
+const undoStack = createUndoStack()
+const undoCount = ref(0)
+const inflight = ref(false)
+/** the targets of changes that were not saved because the connection was lost (AC10) */
+const lostNames = ref<string[]>([])
+/** pending inputs of incomplete entities: by entity ID or new entity key, the required values missing and the fields with an input */
+const incomplete = ref<Record<string, { missing: string[]; fields: string[] }>>({})
+const liveVersion = ref(props.version)
+/** the person could edit and can not any more (design D10): the canvas says so */
+const lostWrite = ref(false)
+watch(
+  () => props.presence?.state.canEdit,
+  (can, was) => {
+    if (can === false && was === true) lostWrite.value = true
+    if (can === true) lostWrite.value = false
+  },
+)
+let attempted = ''
+/** the layouts submitted so far, for the specs */
+const sentLog: DiagramViewWrite[] = []
+defineExpose({ sentRequests: () => sentLog })
+let again = false
+let typing: ReturnType<typeof setTimeout> | undefined
+let reloadWanted = false
+
+const submitFn = computed(() => (props.editable ? props.presence?.submit : undefined))
+const connected = computed(() => props.presence?.state.status === 'live')
+
+function currentRequest(): DiagramViewWrite {
+  return writeRequest(shapes.value, edits.value, edges.value, lines.value, parents.value, assignmentEdits.value, organization.value?.ids ?? {}, nEdits.value)
+}
+
+/** The confirmed state as the request that would write it. */
+function confirmedRequest(): DiagramViewWrite {
+  return writeRequest(saved.value, {}, savedEdges.value, savedLines.value, {}, NO_ASSIGNMENT_EDITS, {}, NO_N_EDITS)
+}
+
+/** The request without the inputs of incomplete entities: those stay on the page until the last required value is filled. */
+function candidate(): DiagramViewWrite {
+  const request = currentRequest()
+  const keys = new Set(Object.entries(incomplete.value).filter(([, entry]) => entry.missing.length > 0).map(([key]) => key))
+  if (keys.size === 0) return request
+  const held = new Set(request.shapes.filter((shape) => shape.newEntityKey && keys.has(shape.newEntityKey)).map((shape) => shape.id))
+  let grown = true
+  while (grown) {
+    grown = false
+    for (const shape of request.shapes) {
+      if (!held.has(shape.id) && shape.parentShapeId && held.has(shape.parentShapeId)) {
+        held.add(shape.id)
+        grown = true
+      }
+    }
+  }
+  const heldConnections = new Set(
+    (request.newConnections ?? [])
+      .filter((c) => keys.has(c.key) || (c.sourceShapeId && held.has(c.sourceShapeId)) || (c.targetNewEntityKey && keys.has(c.targetNewEntityKey)))
+      .map((c) => c.key),
+  )
+  return {
+    ...request,
+    shapes: request.shapes.filter((shape) => !held.has(shape.id)),
+    newEntities: (request.newEntities ?? []).filter((entity) => !keys.has(entity.key) && !(entity.parentNewEntityKey && keys.has(entity.parentNewEntityKey))),
+    edges: (request.edges ?? []).filter((edge) => !held.has(edge.sourceShapeId) && !held.has(edge.targetShapeId) && !(edge.newConnectionKey && heldConnections.has(edge.newConnectionKey))),
+    newConnections: (request.newConnections ?? []).filter((c) => !heldConnections.has(c.key)),
+    hierarchyLines: (request.hierarchyLines ?? []).filter((line) => !held.has(line.parentShapeId) && !held.has(line.childShapeId)),
+    entityUpdates: (request.entityUpdates ?? []).filter((update) => !keys.has(String(update.entityId))),
+    parentChanges: (request.parentChanges ?? []).filter((change) => !(change.parentNewEntityKey && keys.has(change.parentNewEntityKey))),
+  }
+}
+
+/** The number of inputs held back and their names ("Process: Name, Owner"), for the leave dialog. */
+const pendingInputs = computed(() => {
+  const entries: string[] = []
+  for (const [key, entry] of Object.entries(incomplete.value)) {
+    if (entry.missing.length === 0 || entry.fields.length === 0) continue
+    const shape = shapes.value.find((item) => String(item.entityId ?? item.newEntity?.key) === key)
+    const edge = edges.value.find((item) => String(item.connectionId ?? item.newConnection?.key) === key)
+    const name = shape?.name || edge?.name
+    if (name === undefined && !shape && !edge) continue
+    entries.push(...entry.fields.map((field) => `${name || t('diagrams.collab.unnamed')}: ${field}`))
+  }
+  return entries
+})
+watch(pendingInputs, (entries) => emit('pending', entries.length, entries), { immediate: true })
+
+function completeness(owner: string, missing: string[], fields: string[]) {
+  const before = incomplete.value[owner]
+  if (before && before.missing.join('|') === missing.join('|') && before.fields.join('|') === fields.join('|')) return
+  const { [owner]: _removed, ...rest } = incomplete.value
+  incomplete.value = missing.length === 0 && fields.length === 0 ? rest : { ...rest, [owner]: { missing, fields } }
+}
+
+function schedule(delay = 0) {
+  if (typing) clearTimeout(typing)
+  if (delay === 0) {
+    typing = undefined
+    void flush()
     return
   }
-  const { [entityId]: _discarded, ...rest } = edits.value
-  edits.value = rest
-  const { [entityId]: _parent, ...otherParents } = parents.value
-  parents.value = otherParents
-  staleEntities.value = staleEntities.value.filter((entry) => entry.entityId !== entityId)
-  fieldErrors.value = new Map([...fieldErrors.value].filter(([key]) => !key.startsWith(`${entityId}|`)))
-  const shape = shapes.value.find((entry) => entry.entityId === entityId)
-  const edge = edges.value.find((entry) => entry.connectionId === entityId)
-  if (shape) {
-    selectShape(shape.id)
-    panelOpen.value = true
-  } else if (edge) {
-    selectEdge(edge.id)
-    panelOpen.value = true
+  typing = setTimeout(() => {
+    typing = undefined
+    void flush()
+  }, delay)
+}
+
+/** The values larger than a frame are uploaded and sent as `valueRef`: first those over 16,384 bytes, then the largest until the message fits. */
+async function withUploads(ops: WireOperation[]): Promise<WireOperation[]> {
+  const list = ops.map((op) => ({ ...(op as unknown as Record<string, unknown>) }))
+  const frame = () => utf8Bytes(JSON.stringify({ type: 'ops', clientSeq: 1, ops: list }))
+  const values = list
+    .filter((op) => op.kind === 'entity.set' && typeof op.value === 'string' && String(op.attribute).startsWith('value:') && /^[0-9]+$/.test(String(op.target)))
+    .sort((a, b) => utf8Bytes(String(b.value)) - utf8Bytes(String(a.value)))
+  for (const op of values) {
+    const text = String(op.value)
+    if (utf8Bytes(text) <= INLINE_VALUE_BYTES && frame() <= MAX_FRAME_BYTES) break
+    const outcome = await uploadCollaborationValue(props.view.diagram.id, Number(op.target), String(op.attribute).slice('value:'.length), text, props.fetchFn)
+    if (!outcome.ok) throw new Error(String(outcome.rejection.status))
+    delete op.value
+    op.valueRef = outcome.value.token
   }
+  return list as unknown as WireOperation[]
+}
+
+async function flush() {
+  const submit = submitFn.value
+  if (!submit) return
+  if (inflight.value) {
+    again = true
+    return
+  }
+  await nextTick()
+  const next = candidate()
+  const key = JSON.stringify(next)
+  if (key === attempted) return
+  let ops = operationsBetween(confirmedRequest(), next)
+  if (ops.length === 0) {
+    attempted = key
+    return
+  }
+  inflight.value = true
+  failure.value = undefined
+  rejected.value = false
+  sentLog.push(next)
+  const sent = { shapes: shapes.value, edges: edges.value, lines: lines.value, edits: edits.value, parents: parents.value, assignments: assignmentEdits.value, n: nEdits.value }
+  const created: Record<string, number> = {}
+  try {
+    ops = await withUploads(ops)
+    let first = true
+    for (const batch of inBatches(ops)) {
+      const result = await submit(batch)
+      if (!result.ok) {
+        if (!first) emit('reload')
+        refused(result, batch, next)
+        return
+      }
+      first = false
+      Object.assign(created, result.created)
+      liveVersion.value = result.diagramVersion
+      undoStack.record(batch, result)
+      undoCount.value = undoStack.size()
+    }
+    accepted(next, key, sent, created)
+  } catch {
+    failure.value = t('diagrams.collab.uploadFailed')
+    attempted = key
+  } finally {
+    inflight.value = false
+    if (again) {
+      again = false
+      schedule()
+    } else if (reloadWanted && pendingInputs.value.length === 0 && Object.keys(edits.value).length === 0) {
+      reloadWanted = false
+      emit('reload')
+    }
+  }
+}
+
+/** The server confirmed the candidate: it is the new baseline, the entities created get their IDs, the sent edits are done. */
+function accepted(next: DiagramViewWrite, key: string, sent: { shapes: CanvasShape[]; edges: CanvasEdge[]; lines: CanvasLine[]; edits: EntityEdits; parents: ParentChanges; assignments: AssignmentEdits; n: NConnectionEdits }, created: Record<string, number>) {
+  attempted = key
+  blockedByConflicts.value = false
+  const shapeIds = new Set(next.shapes.map((shape) => shape.id))
+  const edgeIds = new Set((next.edges ?? []).map((edge) => edge.id))
+  const lineIds = new Set((next.hierarchyLines ?? []).map((line) => line.id))
+  const bind = (shape: CanvasShape): CanvasShape => {
+    const id = shape.newEntity ? created[shape.newEntity.key] : undefined
+    return id === undefined ? shape : { ...shape, entityId: id, newEntity: undefined, error: undefined }
+  }
+  const bindEdge = (edge: CanvasEdge): CanvasEdge => {
+    const id = edge.newConnection ? created[edge.newConnection.key] : undefined
+    return id === undefined ? edge : { ...edge, connectionId: id, newConnection: undefined, error: undefined }
+  }
+  // a parent chosen while the entity was being created is sent as a parent change of the numbered entity
+  const lateParents: ParentChanges = {}
+  for (const shape of shapes.value) {
+    const id = shape.newEntity ? created[shape.newEntity.key] : undefined
+    const was = sent.shapes.find((entry) => entry.id === shape.id)?.newEntity
+    if (id === undefined || !shape.newEntity || !was) continue
+    if (shape.newEntity.parentEntityId !== was.parentEntityId || shape.newEntity.parentNewEntityKey !== was.parentNewEntityKey) {
+      const key = shape.newEntity.parentNewEntityKey
+      const parent: ParentTarget = shape.newEntity.parentEntityId !== undefined ? { entityId: shape.newEntity.parentEntityId } : key && created[key] !== undefined ? { entityId: created[key]! } : null
+      lateParents[id] = { version: 1, parent }
+    }
+  }
+  const moved = new Map((next.parentChanges ?? []).map((change) => [change.entityId, change.parentEntityId ?? null]))
+  const reparent = (shape: CanvasShape): CanvasShape => (shape.entityId !== undefined && moved.has(shape.entityId) ? { ...shape, parentEntityId: moved.get(shape.entityId) } : shape)
+  saved.value = sent.shapes.filter((shape) => shapeIds.has(shape.id)).map(bind).map(reparent)
+  savedEdges.value = sent.edges.filter((edge) => edgeIds.has(edge.id)).map(bindEdge)
+  savedLines.value = sent.lines.filter((line) => lineIds.has(line.id))
+  shapes.value = shapes.value.map(bind).map(reparent)
+  edges.value = edges.value.map(bindEdge)
+  const updated = new Set((next.entityUpdates ?? []).map((update) => update.entityId))
+  let cleared = false
+  const keptEdits = { ...edits.value }
+  for (const id of updated) {
+    if (edits.value[id] === sent.edits[id]) {
+      delete keptEdits[id]
+      cleared = true
+    }
+  }
+  edits.value = keptEdits
+  const keptParents = { ...parents.value }
+  for (const change of next.parentChanges ?? []) {
+    if (parents.value[change.entityId] === sent.parents[change.entityId]) delete keptParents[change.entityId]
+  }
+  parents.value = { ...keptParents, ...lateParents }
+  if ((assignmentEdits.value === sent.assignments && assignmentsEdited(sent.assignments)) || (nEdits.value === sent.n && nConnectionsEdited(sent.n))) {
+    // an assignment or n-connection has new connection IDs: the view is read again
+    reloadWanted = true
+  }
+  if (Object.keys(created).length > 0 || cleared) reloadToken.value += 1
+}
+
+const REJECT_KEYS = new Set(['forbidden', 'deleted', 'duplicate', 'rate-limited', 'undo-superseded', 'not-undoable', 'entity-version-conflict', 'entity-blocked', 'diagram-conflicts', 'value-ref-invalid', 'limit', 'internal'])
+
+/** The target of a rejected operation: the shape (or edge) it names, for the mark. */
+function markRejected(result: Extract<SubmitResult, { ok: false }>, batch: WireOperation[]) {
+  const op = (result.index !== null ? batch[result.index] : undefined) as unknown as Record<string, unknown> | undefined
+  const target = result.target ?? (op?.target as string | undefined)
+  const entityId = op?.kind?.toString().startsWith('entity.') ? Number(op.target) : undefined
+  const shapeId = op?.kind?.toString().startsWith('shape.') ? target : undefined
+  shapes.value = shapes.value.map((shape) =>
+    (target !== undefined && shape.id === target) || (shapeId !== undefined && shape.id === shapeId) || (entityId !== undefined && shape.entityId === entityId) || (target !== undefined && shape.newEntity?.key === target)
+      ? { ...shape, error: result.message }
+      : shape,
+  )
+  edges.value = edges.value.map((edge) => (target !== undefined && (edge.id === target || edge.newConnection?.key === target) ? { ...edge, error: result.message } : edge))
+}
+
+/** A message was refused: the changes revert locally (as the rejected marks always did) and the reason is shown. */
+function refused(result: Extract<SubmitResult, { ok: false }>, batch: WireOperation[], next: DiagramViewWrite) {
+  if (result.code === 'connection-lost') {
+    lostNames.value = [...new Set(batch.map((op) => String((op as unknown as Record<string, unknown>).target)).map((target) => shapes.value.find((shape) => shape.id === target || String(shape.entityId) === target)?.name ?? target))]
+    attempted = ''
+    return
+  }
+  if (result.code === 'diagram-conflicts') {
+    // the layout still holds shapes or edges of a type the viewpoint does not allow: the one named is marked, the list opens
+    flagged.value = new Set([...flagged.value, ...(result.target ? [result.target] : [])])
+    blockedByConflicts.value = true
+    attempted = JSON.stringify(next)
+    return
+  }
+  if (result.code === 'invalid') {
+    // an input the server does not accept (a value outside the limits): the marks stay at the target and the input is kept
+    markRejected(result, batch)
+    rejected.value = true
+    attempted = JSON.stringify(next)
+    return
+  }
+  const reason = REJECT_KEYS.has(result.code) ? t(`diagrams.collab.reject.${result.code}`, { person: result.person ?? '' }) : t('diagrams.canvas.saveFailed')
+  const names = new Set<string>()
+  for (const shape of shapes.value) if (shape.error) names.add(shape.name)
+  failure.value = reason
+  markRejected(result, batch)
+  window.setTimeout(() => {
+    if (!inflight.value) revertLocal()
+  }, 0)
+  attempted = ''
+}
+
+/** Back to the confirmed state: the unconfirmed changes are dropped. */
+function revertLocal() {
+  const marked = new Map(shapes.value.filter((shape) => shape.error).map((shape) => [shape.id, shape.error]))
+  shapes.value = saved.value.map((shape) => ({ ...shape, error: marked.get(shape.id) }))
+  edges.value = savedEdges.value.map((edge) => ({ ...edge }))
+  lines.value = savedLines.value.map((line) => ({ ...line }))
+  edits.value = {}
+  parents.value = {}
+  assignmentEdits.value = NO_ASSIGNMENT_EDITS
+  nEdits.value = NO_N_EDITS
+  incomplete.value = {}
   reloadToken.value += 1
 }
 
-async function save() {
-  const request = writeRequest(shapes.value, edits.value, edges.value, lines.value, parents.value, assignmentEdits.value, organization.value?.ids ?? {}, nEdits.value)
-  saving.value = true
+/** "Undo": the inverse of the last own gesture is sent as one batch (design D9). */
+async function undo() {
+  const submit = submitFn.value
+  const entry = undoStack.peek()
+  if (!submit || !entry || inflight.value) return
+  inflight.value = true
+  notice.value = undefined
   failure.value = undefined
-  rejected.value = false
-  staleEntities.value = []
-  blockedEntities.value = []
   try {
-    const outcome = await saveDiagramView(props.view.diagram.id, request, props.version, props.fetchFn)
-    if (outcome.ok) {
-      adopt(outcome.value.view)
-      emit('saved', outcome.value.view)
+    const result = await submit(entry.inverse)
+    undoStack.drop()
+    undoCount.value = undoStack.size()
+    if (result.ok) {
+      liveVersion.value = result.diagramVersion
+      reloadToken.value += 1
+    } else if (result.code === 'undo-superseded' || result.code === 'not-undoable' || result.code === 'entity-blocked') {
+      notice.value = t('diagrams.collab.notUndone', { person: result.person ?? t('diagrams.collab.someone') })
+    } else if (result.code !== 'connection-lost') {
+      failure.value = REJECT_KEYS.has(result.code) ? t(`diagrams.collab.reject.${result.code}`, { person: result.person ?? '' }) : t('diagrams.canvas.saveFailed')
+    }
+  } finally {
+    inflight.value = false
+    if (again) {
+      again = false
+      schedule()
+    }
+  }
+}
+
+/** Ctrl+Z / Cmd+Z undoes the last own gesture; in a text field the key stays with the field. */
+function undoKey(event: KeyboardEvent) {
+  if (event.key.toLowerCase() !== 'z' || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return
+  const target = event.target
+  if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return
+  if (!props.interactive || !props.editable) return
+  event.preventDefault()
+  void undo()
+}
+
+const undoTitle = computed(() => t(/Mac|iPhone|iPad/.test(navigator.platform) ? 'diagrams.collab.undoTitleMac' : 'diagrams.collab.undoTitle'))
+
+/** The attributes of a shape that `shape.set` writes. */
+const SHAPE_ATTRIBUTES = ['x', 'y', 'width', 'height', 'parentShapeId', 'collapsed', 'orientation'] as const
+
+function outline(shapeId: string, author: AppliedOperation['author']) {
+  const colour = props.presence?.state.participants.find((participant) => participant.participantId === author.participantId)?.colour ?? 1
+  outlines.value = { ...outlines.value, [shapeId]: colour }
+  setTimeout(() => {
+    const { [shapeId]: _gone, ...rest } = outlines.value
+    outlines.value = rest
+  }, 1500)
+}
+
+/** A change of another participant (or the echo of an undo): merged into the confirmed state, and into the shown state where nothing differs. */
+function appliedOperation(operation: AppliedOperation) {
+  liveVersion.value = operation.diagramVersion
+  const own = operation.author.participantId !== null && operation.author.participantId === props.presence?.state.participants[0]?.participantId
+  const op = operation.op as Record<string, unknown>
+  if (own && op.undoOf === undefined) return
+  const target = String(op.target)
+  switch (op.kind) {
+    case 'shape.set': {
+      const apply = (list: CanvasShape[], keep: boolean) =>
+        list.map((shape) => {
+          if (shape.id !== target) return shape
+          const next: Record<string, unknown> = { ...shape }
+          for (const attribute of SHAPE_ATTRIBUTES) {
+            if (!(attribute in op)) continue
+            const baseline = saved.value.find((entry) => entry.id === target)?.[attribute]
+            if (keep && (shape as unknown as Record<string, unknown>)[attribute] !== baseline) continue
+            const value = op[attribute]
+            next[attribute] = value === null ? undefined : value
+          }
+          return next as unknown as CanvasShape
+        })
+      shapes.value = apply(shapes.value, true)
+      saved.value = apply(saved.value, false)
+      outline(target, operation.author)
       return
     }
-    const rejection = outcome.rejection
-    if (rejection.status === 412) {
-      conflict.value = true
-    } else if (rejection.status === 409 && rejection.problemType === 'diagram-conflicts') {
-      // the layout still holds shapes or edges of a type the viewpoint does not allow: they are named, the list opens
-      const named = new Set<string>()
-      for (const field of rejection.invalidFields) {
-        const shape = /^shapes\[(\d+)]/.exec(field)
-        const edge = /^edges\[(\d+)]/.exec(field)
-        const id = shape ? request.shapes[Number(shape[1])]?.id : edge ? request.edges?.[Number(edge[1])]?.id : undefined
-        if (id) named.add(id)
-      }
-      flagged.value = named
-      blockedByConflicts.value = true
-    } else if (rejection.status === 409 && rejection.problemType === 'entity-version-conflict') {
-      staleEntities.value = (rejection.conflicts ?? []).map((entry) => ({
-        entityId: entry.entityId,
-        name:
-          shapes.value.find((shape) => shape.entityId === entry.entityId)?.name ??
-          assignmentEdits.value.removed.find((removal) => removal.connectionId === entry.entityId)?.name ??
-          nEdits.value.removed.find((removal) => removal.connectionId === entry.entityId)?.name ??
-          String(entry.entityId),
-        currentVersion: entry.currentVersion,
-      }))
-    } else if (rejection.status === 409 && rejection.problemType === 'entity-blocked') {
-      blockedEntities.value = rejection.entities ?? []
-    } else if (rejection.status === 422) {
-      const marks = rejectedShapes(rejection.errors ?? [], request, shapes.value, edges.value)
-      shapes.value = shapes.value.map((shape) => (marks.shapes.has(shape.id) ? { ...shape, error: marks.shapes.get(shape.id) } : shape))
-      edges.value = edges.value.map((edge) => (marks.edges.has(edge.id) ? { ...edge, error: marks.edges.get(edge.id) } : edge))
-      fieldErrors.value = marks.fields
-      rejected.value = true
-    } else if (rejection.status === 403) {
-      failure.value = (request.newConnections?.length ?? 0) > 0 ? t('diagrams.canvas.forbiddenConnection') : t('diagrams.canvas.forbidden')
-    } else if (rejection.status === 413) {
-      failure.value = t('diagrams.canvas.tooLarge')
-    } else if (rejection.status === 404) {
-      failure.value = t('diagrams.gone')
-    } else {
-      failure.value = rateLimitMessage(rejection) ?? t('diagrams.canvas.saveFailed')
+    case 'shape.remove':
+      shapes.value = shapes.value.filter((shape) => shape.id !== target)
+      saved.value = saved.value.filter((shape) => shape.id !== target)
+      edges.value = edges.value.filter((edge) => edge.sourceShapeId !== target && edge.targetShapeId !== target)
+      savedEdges.value = savedEdges.value.filter((edge) => edge.sourceShapeId !== target && edge.targetShapeId !== target)
+      if (selectedId.value === target) selectedId.value = undefined
+      return
+    case 'edge.remove':
+      edges.value = edges.value.filter((edge) => edge.id !== target)
+      savedEdges.value = savedEdges.value.filter((edge) => edge.id !== target)
+      return
+    case 'edge.set': {
+      const points = (op.points as { x: number; y: number }[] | undefined) ?? []
+      const apply = (list: CanvasEdge[]) => list.map((edge) => (edge.id === target ? { ...edge, points } : edge))
+      edges.value = apply(edges.value)
+      savedEdges.value = apply(savedEdges.value)
+      return
     }
-  } catch {
-    failure.value = t('common.backendUnreachable')
-  } finally {
-    saving.value = false
+    case 'line.remove':
+      lines.value = lines.value.filter((line) => line.id !== target)
+      savedLines.value = savedLines.value.filter((line) => line.id !== target)
+      return
+    case 'entity.set':
+      if (op.attribute === 'name' && typeof op.value === 'string') {
+        const entityId = Number(target)
+        const rename = <T extends { entityId?: number; connectionId?: number; name: string }>(list: T[]) =>
+          list.map((entry) => ((entry.entityId ?? entry.connectionId) === entityId && edits.value[entityId]?.name === undefined ? { ...entry, name: op.value as string } : entry))
+        shapes.value = rename(shapes.value)
+        saved.value = rename(saved.value)
+        edges.value = rename(edges.value)
+        savedEdges.value = rename(savedEdges.value)
+      }
+      reloadToken.value += 1
+      return
+    default:
+      // an entity or connection that appears or goes, a shape or edge that is added: the view is read again as soon as no own input is open
+      requestReload()
   }
+}
+
+/** The view is read again; while own changes are on the way or inputs are open, after them (no input of the person is lost). */
+function requestReload() {
+  if (inflight.value || pendingInputs.value.length > 0 || Object.keys(edits.value).length > 0) {
+    reloadWanted = true
+    return
+  }
+  reloadWanted = false
+  emit('reload')
+}
+
+function resynced() {
+  reloadWanted = false
+  emit('reload')
 }
 
 function removeConfirmed() {
@@ -1808,11 +2160,6 @@ function removeConfirmed() {
   notice.value = undefined
 }
 
-function reload() {
-  conflict.value = false
-  emit('reload')
-}
-
 function closeMenu() {
   menu.value = undefined
 }
@@ -1822,6 +2169,32 @@ function zoom(action: () => Promise<unknown>) {
 }
 
 onMounted(() => document.addEventListener('click', closeMenu))
+onMounted(() => document.addEventListener('keydown', undoKey))
+onMounted(() => {
+  if (props.presence?.handlers) {
+    props.presence.handlers.applied = appliedOperation
+    props.presence.handlers.resync = resynced
+  }
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('keydown', undoKey)
+  if (typing) clearTimeout(typing)
+  if (props.presence?.handlers) {
+    props.presence.handlers.applied = undefined
+    props.presence.handlers.resync = undefined
+  }
+})
+// every change of the candidate is sent; after a lost connection the view is read again and the lost changes are named
+watch(
+  () => (submitFn.value ? JSON.stringify(candidate()) : ''),
+  () => {
+    if (!typing) schedule()
+  },
+  { flush: 'post' },
+)
+watch(connected, (live) => {
+  if (live && lostNames.value.length > 0) emit('reload')
+})
 onMounted(async () => {
   // the organization model of the instance: without it (or in a diagram of another notation) no assignment is offered
   if (!props.interactive || !bpmn.value) return
@@ -1893,12 +2266,23 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu))
           :label="t('diagrams.bpmn.warnings', flowWarnings.size)"
           @click="selectFirstWarning"
         />
-        <UBadge v-if="dirty" data-testid="canvas-unsaved" color="warning" variant="subtle" :label="t('diagrams.canvas.unsavedChanges')" />
+        <UBadge v-if="presence && presence.state.status === 'reconnecting'" data-testid="canvas-reconnecting" color="warning" variant="subtle" role="status" :label="t('diagrams.collab.reconnecting')" />
         <UBadge v-else-if="!editable" data-testid="canvas-read-only" color="neutral" variant="subtle" :label="t('diagrams.canvas.readOnly')" />
         <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-zoom-in" :aria-label="t('diagrams.canvas.zoomIn')" data-testid="canvas-zoom-in" @click="zoom(zoomIn)" />
         <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-zoom-out" :aria-label="t('diagrams.canvas.zoomOut')" data-testid="canvas-zoom-out" @click="zoom(zoomOut)" />
         <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-maximize" :aria-label="t('diagrams.canvas.fitView')" data-testid="canvas-fit-view" @click="zoom(fitView)" />
-        <UButton v-if="editable" data-testid="canvas-save" size="sm" icon="i-lucide-save" :loading="saving" :disabled="!dirty" :label="t('diagrams.canvas.save')" @click="save" />
+        <UButton
+          v-if="editable"
+          data-testid="canvas-undo"
+          size="sm"
+          color="neutral"
+          variant="outline"
+          icon="i-lucide-undo-2"
+          :title="undoTitle"
+          :disabled="undoCount === 0 || inflight"
+          :label="t('diagrams.collab.undo')"
+          @click="undo"
+        />
       </div>
     </div>
 
@@ -1916,33 +2300,9 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu))
     <UAlert v-if="blockedByConflicts && conflictItems.length > 0" data-testid="canvas-conflicts-blocked" color="warning" variant="subtle" :description="t('diagrams.viewpointChange.blocked')" />
     <ConflictsPanel v-if="interactive" :items="conflictItems" :editable="editable" :selected-id="selectedId ?? selectedEdgeId" @select="selectConflict" @remove="removeConflict" @remove-all="removeAllConflicts" />
     <UAlert v-if="failure" data-testid="canvas-failure" color="error" variant="subtle" :description="failure" />
+    <UAlert v-if="lostWrite" data-testid="canvas-no-access" color="warning" variant="subtle" role="status" :description="t('diagrams.collab.noAccess')" />
+    <UAlert v-if="lostNames.length > 0" data-testid="canvas-lost" color="warning" variant="subtle" role="status" :description="t('diagrams.collab.lost', { count: lostNames.length, names: lostNames.join(', ') })" />
     <UAlert v-if="rejected" data-testid="canvas-rejected" color="error" variant="subtle" :description="t('diagrams.canvas.rejected')" />
-    <UAlert v-if="staleEntities.length > 0" data-testid="canvas-entity-conflict" color="error" variant="subtle" :title="t('diagrams.canvas.entityConflictTitle')">
-      <template #description>
-        <p>{{ t('diagrams.canvas.entityConflict', { names: staleEntities.map((entry) => entry.name).join(', ') }) }}</p>
-        <div class="mt-2 flex flex-wrap gap-2">
-          <UButton
-            v-for="entry in staleEntities"
-            :key="entry.entityId"
-            size="xs"
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-refresh-cw"
-            :label="t('diagrams.canvas.reloadEntity', { name: entry.name })"
-            :data-testid="`canvas-entity-reload-${entry.entityId}`"
-            @click="reloadEntity(entry.entityId)"
-          />
-        </div>
-      </template>
-    </UAlert>
-    <UAlert v-if="blockedEntities.length > 0" data-testid="canvas-entity-blocked" color="error" variant="subtle" :title="t('diagrams.canvas.blockedTitle')">
-      <template #description>
-        <p v-for="entry in blockedEntities" :key="entry.entityId">
-          {{ t('diagrams.canvas.blocked', { name: entry.entityName, issues: entry.issues.map((issue) => `${issue.label} (${issue.solutionName})`).join(', ') }) }}
-        </p>
-      </template>
-    </UAlert>
-
     <p :id="`${flowId}-hint`" class="sr-only">
       {{ editable ? `${t('diagrams.canvas.hint')} ${t('diagrams.canvas.hintEdges')}` : t('diagrams.canvas.hintReadOnly') }}
       {{ canDelete ? t('diagrams.canvas.hintDelete') : '' }}
@@ -2035,6 +2395,7 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu))
         @change="changed"
         @close="panelOpen = false"
         @loaded="loaded"
+        @completeness="completeness"
       />
     </div>
 
@@ -2116,16 +2477,7 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu))
       @yes="parentConfirmed"
       @no="parentDeclined"
     />
-    <ViewpointChangeDialog v-if="editable" v-model:open="changeOpen" :view="view" :fetch-fn="fetchFn" @changed="viewpointChanged" @stale="reload" />
+    <ViewpointChangeDialog v-if="editable" v-model:open="changeOpen" :view="{ ...view, diagram: { ...view.diagram, version: liveVersion } }" :fetch-fn="fetchFn" @changed="viewpointChanged" @stale="emit('reload')" />
     <RemoveContainerDialog v-if="editable" v-model:open="removeOpen" :name="removeAsk?.name ?? ''" :count="removeAsk?.count ?? 0" @confirm="removeConfirmed" />
-
-    <UModal v-model:open="conflict" :title="t('diagrams.canvas.conflictTitle')" :description="t('diagrams.canvas.conflict')">
-      <template #body>
-        <div class="flex justify-end gap-2" data-testid="canvas-conflict">
-          <UButton data-testid="canvas-conflict-keep" color="neutral" variant="ghost" :label="t('diagrams.canvas.keepEditing')" @click="conflict = false" />
-          <UButton data-testid="canvas-conflict-reload" color="error" :label="t('diagrams.canvas.reload')" @click="reload" />
-        </div>
-      </template>
-    </UModal>
   </div>
 </template>

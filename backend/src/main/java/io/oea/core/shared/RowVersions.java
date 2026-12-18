@@ -32,6 +32,7 @@ public class RowVersions {
 		PASSWORD_POLICY("system_settings", "id", "password_policy_version"),
 		SECOND_FACTOR_POLICY("system_settings", "id", "second_factor_policy_version"),
 		PRIVILEGED_CHANGE_APPROVAL("system_settings", "id", "privileged_change_approval_version"),
+		COLLABORATION_VERSIONS("system_settings", "id", "collaboration_versions_version"),
 		CONFIGURATION("metamodel_configurations", "id", "version"),
 		LABELS("metamodel_label_versions", "locale", "version");
 

@@ -15,9 +15,9 @@ import {
   ME_DIAGRAM_READER,
   ME_DIAGRAM_WRITER,
   shape,
-  type DiagramApiOptions,
-} from '../../../test/diagrams'
+  type DiagramApiOptions, saveCanvas } from '../../../test/diagrams'
 import { testRouter } from '../../../test/router'
+import { editingSession, presenceOf } from '../../../test/collaboration'
 import { ptToPx } from '../state/canvasModel'
 import DiagramCanvas from './DiagramCanvas.vue'
 import EntityShape from './EntityShape.vue'
@@ -37,13 +37,13 @@ const NESTED: DiagramShape[] = [
 
 const mounted: VueWrapper[] = []
 
-async function mountCanvas(shapes: DiagramShape[] = NESTED, options: Partial<DiagramApiOptions> = {}, editable = true, lines: DiagramHierarchyLine[] = []) {
-  const fetchFn = diagramApi({ me: editable ? ME_DIAGRAM_WRITER : ME_DIAGRAM_READER, shapes, lines, entities: [...ENTITIES, FINANCE_SUITE], ...options })
+async function mountCanvas(shapes: DiagramShape[] = NESTED, options: Partial<DiagramApiOptions> = {}, editable = true, lines: DiagramHierarchyLine[] = [], session = editingSession()) {
+  const fetchFn = diagramApi({ relaxed: true, me: editable ? ME_DIAGRAM_WRITER : ME_DIAGRAM_READER, shapes, lines, entities: [...ENTITIES, FINANCE_SUITE], ...options })
   // any shape is a container in the notations other than `bpmn2` (design D5 of us-074-bpmn-process-diagrams); DiagramBpmn.spec.ts has the BPMN rule
   const base = diagramView(shapes, {}, [], lines, options.askNewParent ?? true)
   const view = { ...base, viewpoint: { ...base.viewpoint, notation: 'generic' as const } }
   const wrapper = mount(DiagramCanvas, {
-    props: { view, version: view.diagram.version, editable, fetchFn },
+    props: { view, version: view.diagram.version, editable, fetchFn, presence: session },
     global: { plugins: [ui, testRouter()] },
     attachTo: document.body,
   })
@@ -61,7 +61,7 @@ async function drop(wrapper: VueWrapper, id: string, x: number, y: number) {
 }
 
 async function save(wrapper: VueWrapper) {
-  await wrapper.get('[data-testid="canvas-save"]').trigger('click')
+  await saveCanvas(wrapper)
   await flushPromises()
 }
 
@@ -316,9 +316,9 @@ describe('DiagramCanvas nesting', () => {
       expect(document.body.textContent).toContain('Make Finance Suite the parent of SAP ERP?')
       await click('new-parent-yes')
       await save(wrapper)
-      expect(lastSave(fetchFn).parentChanges).toEqual([{ entityId: 12, expectedVersion: 4, parentEntityId: 15 }])
+      expect(lastSave(fetchFn).parentChanges).toEqual([{ entityId: 12, expectedVersion: 0, parentEntityId: 15 }])
       expect(lastSave(fetchFn).shapes.find((entry) => entry.id === ERP)).toMatchObject({ parentShapeId: SUITE, x: 200, y: 100 })
-      expect(fetchFn.state.entities[12]!.parentEntityId).toBe(15)
+      expect(presenceOf(wrapper).sent.flat()).toContainEqual({ kind: 'entity.parent', target: '12', parentEntityId: 15 })
     })
 
     it('changes only the picture after "No" and after closing the dialog', async () => {
@@ -337,7 +337,7 @@ describe('DiagramCanvas nesting', () => {
       expect(document.body.textContent).toContain('Remove the parent of Billing')
       await click('new-parent-yes')
       await save(wrapper)
-      expect(lastSave(fetchFn).parentChanges).toEqual([{ entityId: 16, expectedVersion: 3 }])
+      expect(lastSave(fetchFn).parentChanges).toEqual([{ entityId: 16, expectedVersion: 0 }])
       const billing = lastSave(fetchFn).shapes.find((entry) => entry.id === BILLING)!
       expect(billing.parentShapeId).toBeUndefined()
       // the container did not grow towards the shape that left
@@ -364,15 +364,20 @@ describe('DiagramCanvas nesting', () => {
       expect(dialog('new-parent-dialog')).toBeNull()
     })
 
-    it('takes the parent change back when the shape returns to the parent the entity had', async () => {
-      const { wrapper, fetchFn } = await mountCanvas()
+    it('sends the parent again when the shape returns to the parent the entity had: each answer is a change of its own', async () => {
+      const { wrapper } = await mountCanvas()
       await drop(wrapper, BILLING, 700, 400)
       await click('new-parent-yes')
+      await save(wrapper)
       await drop(wrapper, BILLING, 100, 100)
       expect(document.body.textContent).toContain('Make Finance Suite the parent of Billing?')
       await click('new-parent-yes')
       await save(wrapper)
-      expect(lastSave(fetchFn).parentChanges).toBeUndefined()
+      const sent = presenceOf(wrapper).sent.flat() as unknown as { kind: string; target: string; parentEntityId?: number }[]
+      expect(sent.filter((op) => op.kind === 'entity.parent').map((op) => [op.target, op.parentEntityId])).toEqual([
+        ['16', undefined],
+        ['16', 15],
+      ])
     })
 
     it('refuses to nest deeper than 10 levels', async () => {
@@ -397,8 +402,9 @@ describe('DiagramCanvas nesting', () => {
       expect(lastSave(fetchFn).shapes.find((entry) => entry.id === ERP)?.parentShapeId).toBeUndefined()
     })
 
-    it('shows the entity of a new shape the question too and keeps its parent in the new entity', async () => {
-      const { wrapper, fetchFn } = await mountCanvas([NESTED[0]!])
+    it('shows the entity of a new shape the question too and sends its parent once the entity has a number', async () => {
+      const session = editingSession(undefined, { numbering: true })
+      const { wrapper } = await mountCanvas([NESTED[0]!], {}, true, [], session)
       await wrapper.get(`[data-testid="palette-${METATYPE_COMPONENT}"]`).trigger('click')
       await nameNew(wrapper, 'Payments')
       const created = wrapper.findAllComponents(EntityShape).find((node) => node.props('data').name === 'Payments')!
@@ -406,39 +412,22 @@ describe('DiagramCanvas nesting', () => {
       expect(document.body.textContent).toContain('Make Finance Suite the parent of Payments?')
       await click('new-parent-yes')
       await save(wrapper)
-      expect(lastSave(fetchFn).newEntities?.[0]).toMatchObject({ name: 'Payments', parentEntityId: 15 })
-      expect(lastSave(fetchFn).parentChanges).toBeUndefined()
+      const sent = session.sent.flat() as unknown as { kind: string; target: string; parentEntityId?: number }[]
+      expect(sent.map((op) => op.kind)).toEqual(['entity.create', 'shape.add', 'shape.set', 'entity.parent'])
+      expect(sent.at(-1)).toMatchObject({ kind: 'entity.parent', target: '901', parentEntityId: 15 })
     })
 
-    it('shows the 409 of a stale parent change with the entity and discards the change with "Reload"', async () => {
-      const { wrapper, fetchFn } = await mountCanvas()
-      await drop(wrapper, ERP, 200, 100)
-      await click('new-parent-yes')
-      fetchFn.state.entities[12]!.version += 1
-      await save(wrapper)
-      expect(wrapper.get('[data-testid="canvas-entity-conflict"]').text()).toContain('SAP ERP')
-      await wrapper.get('[data-testid="canvas-entity-reload-12"]').trigger('click')
-      await flushPromises()
-      await save(wrapper)
-      expect(lastSave(fetchFn).parentChanges).toBeUndefined()
-    })
-
-    it('marks the shape a 422 of a parent change names', async () => {
-      const { wrapper } = await mountCanvas(NESTED, {
-        rejectSave: { status: 422, errors: [{ field: 'parentChanges[0].parentEntityId', code: 'PARENT_INVALID', message: 'The parent is the entity itself or one of its descendants.' }] },
+    it('marks the shape the server refuses a parent change for', async () => {
+      const session = editingSession((ops) => {
+        const index = ops.findIndex((op) => (op as unknown as { kind: string }).kind === 'entity.parent')
+        return index < 0 ? undefined : { ok: false, code: 'invalid', target: '12', index, message: 'The parent is the entity itself or one of its descendants.' }
       })
+      const { wrapper } = await mountCanvas(NESTED, {}, true, [], session)
       await drop(wrapper, ERP, 200, 100)
       await click('new-parent-yes')
       await save(wrapper)
       expect(wrapper.find('[data-testid="canvas-rejected"]').exists()).toBe(true)
       expect(wrapper.get(`[data-testid="shape-${ERP}"] [data-testid="shape-error"]`).text()).toContain('descendants')
-    })
-
-    it('shows the unsaved parent change as unsaved changes', async () => {
-      const { wrapper } = await mountCanvas()
-      await drop(wrapper, ERP, 200, 100)
-      await click('new-parent-yes')
-      expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(true)
     })
   })
 
@@ -451,7 +440,6 @@ describe('DiagramCanvas nesting', () => {
       await save(wrapper)
       expect(lastSave(fetchFn).shapes[1]).toMatchObject({ parentShapeId: SUITE })
       expect(lastSave(fetchFn).newEntities).toEqual([expect.objectContaining({ name: 'Payments', parentEntityId: 15 })])
-      expect(fetchFn.state.entities[Object.keys(fetchFn.state.entities).map(Number).at(-1)!]).toMatchObject({ name: 'Payments', parentEntityId: 15 })
     })
 
     it('asks nothing for a new element dropped into a container, whatever the setting says', async () => {

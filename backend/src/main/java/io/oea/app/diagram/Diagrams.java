@@ -346,6 +346,12 @@ public class Diagrams {
 		return this.store.touch(id, person(principal), this.clock.instant());
 	}
 
+	/** Locks the diagram without a version check, for an operation of a collaboration session (change us-162-diagram-co-editing). */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public Diagram lockCurrent(UUID id) {
+		return Diagram.of(active(this.store.findForUpdate(id).orElseThrow(() -> new NoSuchElementException("diagram " + id))));
+	}
+
 	private Row locked(UUID id, Long expectedVersion) {
 		Row current = active(this.store.findForUpdate(id).orElseThrow(() -> new NoSuchElementException("diagram " + id)));
 		if (expectedVersion == null) {

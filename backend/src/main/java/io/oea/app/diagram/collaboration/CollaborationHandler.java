@@ -3,7 +3,12 @@ package io.oea.app.diagram.collaboration;
 import io.oea.app.security.OeaPrincipal;
 import java.io.IOException;
 import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import tools.jackson.databind.node.ObjectNode;
+import io.oea.app.security.PermissionResolver;
+import io.oea.core.diagram.DiagramOperationStore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -45,10 +50,24 @@ public class CollaborationHandler extends TextWebSocketHandler {
 
 	private final Clock clock;
 
-	public CollaborationHandler(PresenceRegistry registry, CollaborationProperties properties, Clock clock) {
+	private final DiagramOperations operations;
+
+	private final AppliedFilter filter;
+
+	private final DiagramOperationStore log;
+
+	private final PermissionResolver permissions;
+
+	public CollaborationHandler(PresenceRegistry registry, CollaborationProperties properties, Clock clock,
+			DiagramOperations operations, AppliedFilter filter, DiagramOperationStore log,
+			PermissionResolver permissions) {
 		this.registry = registry;
 		this.properties = properties;
 		this.clock = clock;
+		this.operations = operations;
+		this.filter = filter;
+		this.log = log;
+		this.permissions = permissions;
 	}
 
 	@Override
@@ -65,10 +84,13 @@ public class CollaborationHandler extends TextWebSocketHandler {
 				(int) this.properties.sendTimeLimit().toMillis(), (int) this.properties.sendBufferLimit().toBytes());
 		Long personId = principal.personId();
 		Object identity = (personId != null) ? personId : principal.systemAdminAccountId();
-		PresenceRegistry.JoinResult result = this.registry.join(diagramId, identity, personId, (colour) -> {
+		boolean canEdit = personId != null && this.permissions.permissions(principal).contains("entity:write");
+		long operationSeq = this.log.current(diagramId);
+		PresenceRegistry.JoinResult result = this.registry.join(diagramId, identity, personId, operationSeq, canEdit, (colour) -> {
 			CollaborationConnection connection = new CollaborationConnection(session, out, diagramId, principal,
 					new Participant(UUID.randomUUID(), personId, principal.displayName(), colour),
 					this.clock.instant());
+			connection.keys().clock(this.clock);
 			session.getAttributes().put(CONNECTION, connection);
 			return connection;
 		});
@@ -112,6 +134,58 @@ public class CollaborationHandler extends TextWebSocketHandler {
 				connection.selection(selection.shapeIds());
 				this.registry.relay(connection, CollaborationMessages.selection(self, selection.shapeIds()));
 			}
+			case CollaborationMessages.Operations ops -> operations(connection, ops);
+			case CollaborationMessages.BadOperations bad -> {
+				if (bad.clientSeq() != null) {
+					this.registry.send(connection, CollaborationMessages.reject(bad.clientSeq(),
+							new DiagramOperations.Rejected("invalid", null, null, bad.reason(), null)));
+				}
+				if (connection.invalidMessage()) {
+					this.registry.close(connection, new CloseStatus(CloseStatus.POLICY_VIOLATION.getCode(),
+							"invalid-messages"));
+				}
+			}
+		}
+	}
+
+	private void operations(CollaborationConnection connection, CollaborationMessages.Operations message) {
+		if (!connection.clientSeq(message.clientSeq())) {
+			this.registry.send(connection, CollaborationMessages.reject(message.clientSeq(),
+					new DiagramOperations.Rejected("duplicate", null, null, "The client sequence number is not greater.", null)));
+			return;
+		}
+		if (!connection.operationsAllowed(this.clock.instant(), message.ops().size())) {
+			this.registry.send(connection, CollaborationMessages.reject(message.clientSeq(),
+					new DiagramOperations.Rejected("rate-limited", null, null, "Too many operations per second.", null)));
+			return;
+		}
+		OeaPrincipal principal = connection.principal();
+		DiagramOperations.Outcome outcome = this.operations.submit(principal, principal.sessionId(), connection.diagramId(),
+				message.ops(), connection.keys(), (accepted) -> deliver(connection, message.clientSeq(), accepted));
+		if (outcome instanceof DiagramOperations.Rejected rejected) {
+			this.registry.send(connection, CollaborationMessages.reject(message.clientSeq(), rejected));
+		}
+	}
+
+	/** The {@code ack} to the sender and the {@code applied} messages to everybody, in the order of the numbers. */
+	private void deliver(CollaborationConnection connection, long clientSeq, DiagramOperations.Accepted accepted) {
+		OeaPrincipal principal = connection.principal();
+		List<ObjectNode> old = new ArrayList<>();
+		for (int i = 0; i < accepted.old().size(); i++) {
+			old.add(this.filter.forSender(principal, accepted.old().get(i), accepted.applied().get(i).entityId()));
+		}
+		this.registry.send(connection, CollaborationMessages.ack(clientSeq, accepted, old));
+		for (DiagramOperations.AppliedOp applied : accepted.applied()) {
+			this.registry.broadcast(connection.diagramId(), (recipient) -> {
+				try {
+					return CollaborationMessages.applied(connection.participant(), applied,
+							this.filter.forRecipient(recipient.principal(), connection.diagramId(), applied));
+				}
+				catch (RuntimeException ex) {
+					LOG.warn("An applied operation could not be prepared for a participant: {}", ex.toString());
+					return null;
+				}
+			});
 		}
 	}
 
