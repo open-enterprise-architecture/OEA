@@ -44,8 +44,9 @@ public final class OeaDatabase {
 	}
 
 	/**
-	 * Retires the database: it is dropped, with its open connections terminated, after two later
-	 * test classes finished, so that the pause of the Spring context still reaches it.
+	 * Retires the database: it is dropped, with its open connections terminated, when the Spring
+	 * context of the test class is closed ({@link FreshDatabaseListener}), so that the stop of the
+	 * context still reaches it.
 	 */
 	public void stop() {
 		OeaDatabases.drop(this.name);

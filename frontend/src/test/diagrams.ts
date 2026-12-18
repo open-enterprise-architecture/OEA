@@ -357,7 +357,7 @@ export function diagramView(
   askNewParent = true,
 ): DiagramView {
   const conflictCount = shapes.filter((entry) => entry.conflict).length + edges.filter((entry) => entry.conflict).length
-  return { operationSeq: 0, diagram: diagram(overrides), viewpoint: viewpointConfig(), shapes, edges, hierarchyLines, askNewParent, conflictCount }
+  return { notes: [], operationSeq: 0, diagram: diagram(overrides), viewpoint: viewpointConfig(), shapes, edges, hierarchyLines, askNewParent, conflictCount }
 }
 
 function respond(status: number, body: unknown, headers: Record<string, string> = {}): Response {
@@ -395,6 +395,8 @@ export interface DiagramApiOptions {
   /** the hierarchy lines of the diagram and the effective setting "Ask for a new parent" (us-074-diagram-nesting) */
   lines?: DiagramHierarchyLine[]
   askNewParent?: boolean
+  /** the sticky notes the view carries (US-165) */
+  notes?: import('../features/diagram/api/diagramView').DiagramNote[]
   /** the viewpoint of the diagram, default the one of {@link viewpointConfig} (us-074-bpmn-process-diagrams) */
   viewpoint?: Viewpoint
   /** the direct children of an entity by its ID, as `listDiagramEntityChildren` answers; default the children of "Finance Suite" */
@@ -542,7 +544,7 @@ export function diagramApi(options: DiagramApiOptions): DiagramApi {
     const shapes = state.shapes.map((entry) => ({ ...entry, conflict: shapeConflict(entry) }))
     const edges = state.edges.map((entry) => ({ ...entry, conflict: edgeConflict(entry), ...nCounts(entry.connection.id) }))
     const conflictCount = shapes.filter((entry) => entry.conflict).length + edges.filter((entry) => entry.conflict).length
-    return { operationSeq: 0, diagram: found, viewpoint: state.viewpoint ?? viewpointConfig(), shapes, edges, hierarchyLines: state.lines, askNewParent: options.askNewParent ?? true, conflictCount }
+    return { notes: options.notes ?? [], operationSeq: 0, diagram: found, viewpoint: state.viewpoint ?? viewpointConfig(), shapes, edges, hierarchyLines: state.lines, askNewParent: options.askNewParent ?? true, conflictCount }
   }
   const api = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost')

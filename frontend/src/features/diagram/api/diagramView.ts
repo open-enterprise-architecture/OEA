@@ -5,6 +5,7 @@ import { api, orThrow, type Outcome } from '../../../shared/api/client'
 // shapes in drawing order, the entity search of "Add existing" and the atomic save of the layout.
 
 export type DiagramView = components['schemas']['DiagramView']
+export type DiagramNote = components['schemas']['DiagramNote']
 export type DiagramShape = components['schemas']['DiagramShape']
 export type DiagramViewWrite = components['schemas']['DiagramViewWrite']
 export type DiagramShapeWrite = components['schemas']['DiagramShapeWrite']

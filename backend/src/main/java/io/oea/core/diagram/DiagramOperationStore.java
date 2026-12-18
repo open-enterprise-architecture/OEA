@@ -60,7 +60,7 @@ public class DiagramOperationStore {
 		return this.jdbc.query("""
 				SELECT o.server_seq, o.person_id, p.name FROM diagram_operations o JOIN persons p ON p.id = o.person_id
 				WHERE o.diagram_id = ? AND o.target_type = ? AND o.target_id = ? AND o.kind IN ('shape.remove', 'edge.remove',
-				    'line.remove', 'entity.delete')
+				    'line.remove', 'note.remove', 'entity.delete')
 				ORDER BY o.server_seq DESC LIMIT 1""",
 				(rs, n) -> new Remover(rs.getLong(1), rs.getLong(2), rs.getString(3)), diagramId, targetType, targetId)
 			.stream()

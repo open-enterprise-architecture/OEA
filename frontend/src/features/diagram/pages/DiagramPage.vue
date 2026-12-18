@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { onBeforeRouteLeave, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import type { Diagram } from '../api/diagrams'
 import { fetchDiagramView, type DiagramView } from '../api/diagramView'
 import { rateLimitMessage, RequestRejected } from '../../../shared/api/problem'
@@ -11,6 +11,9 @@ import DiagramDelete from '../components/DiagramDelete.vue'
 import DiagramForm from '../components/DiagramForm.vue'
 import DiagramHistoryPanel from '../components/DiagramHistoryPanel.vue'
 import DiagramParticipants from '../components/DiagramParticipants.vue'
+import ThreadPanel from '../threads/ThreadPanel.vue'
+import type { ThreadAnchor } from '../threads/threadApi'
+import { createThreadState } from '../threads/threadState'
 import PlaceInNavigation from '../../../shared/components/PlaceInNavigation.vue'
 import { currentLanguage } from '../../../i18n'
 import { refreshSession, session } from '../../../shared/state/session'
@@ -21,6 +24,7 @@ import { refreshSession, session } from '../../../shared/state/session'
 // `startSession` opens the collaboration session (US-161, design D7 of us-161-collaboration-presence); a story or a spec passes its own.
 const props = defineProps<{ id: string; fetchFn?: typeof fetch; startSession?: (diagramId: string) => CollaborationSession }>()
 const router = useRouter()
+const route = useRoute()
 const { t } = useI18n()
 
 const diagram = ref<Diagram>()
@@ -47,9 +51,52 @@ const canPlace = computed(() => granted.value.includes('viewpoint:manage') && gr
 // the live session of the diagram: participants, pointers and selections of the others
 const collaboration = shallowRef<CollaborationSession>()
 
+// the comment threads (US-165, design D3 and D7 of us-165-diagram-notes-and-threads): the summaries follow the `thread` messages of the session
+const threads = createThreadState(props.id, props.fetchFn)
+const panelOpen = ref(false)
+const newAnchor = ref<ThreadAnchor>()
+const online = computed(() => collaboration.value?.state.status === 'live')
+const selfId = computed(() => (session.me?.principal.principalType === 'person' ? (session.me.principal.id ?? undefined) : undefined))
+
 function startCollaboration() {
   collaboration.value ??= props.startSession ? props.startSession(props.id) : createCollaborationSession({ diagramId: props.id, fetchFn: props.fetchFn })
+  collaboration.value.handlers.thread = (message) => threads.handle(message)
 }
+
+/** The thread of the query `thread` (a link of a notification) opens in the panel. */
+async function openQueried() {
+  const id = typeof route.query.thread === 'string' ? route.query.thread : undefined
+  if (!id) return
+  panelOpen.value = true
+  await threads.openThread(id)
+}
+
+function commentAt(anchor: ThreadAnchor) {
+  newAnchor.value = anchor
+  threads.close()
+  panelOpen.value = true
+}
+
+async function openThread(id: string) {
+  newAnchor.value = undefined
+  panelOpen.value = true
+  await threads.openThread(id)
+}
+
+function closePanel() {
+  panelOpen.value = false
+  newAnchor.value = undefined
+  threads.close()
+}
+
+// after a reconnect the threads are read again: messages in between were missed
+watch(
+  () => collaboration.value?.state.status,
+  (status, before) => {
+    if (status === 'live' && before !== undefined && before !== 'live') void threads.load()
+  },
+)
+watch(() => route.query.thread, () => void openQueried())
 
 async function load() {
   try {
@@ -60,6 +107,8 @@ async function load() {
     if (diagram.value) {
       startCollaboration()
       collaboration.value?.viewRead(read?.operationSeq ?? 0)
+      await threads.load()
+      await openQueried()
     }
   } catch (error) {
     failure.value = rateLimitMessage(error instanceof RequestRejected ? error.rejection : undefined) ?? t('diagrams.loadFailed')
@@ -176,18 +225,25 @@ async function removed() {
         <dd>{{ shown(diagram.updatedAt) }}</dd>
       </dl>
       <DiagramHistoryPanel v-if="showHistory" :diagram-id="diagram.id" :fetch-fn="fetchFn" />
+      <div v-if="view" class="flex flex-col gap-4 lg:flex-row">
       <DiagramCanvas
-        v-if="view"
+        class="min-w-0 flex-1"
         :view="view"
         :version="diagram.version"
         :editable="canWrite && (collaboration ? (collaboration.state.canEdit && collaboration.state.status === 'live') || collaboration.state.offlineEditing : true)"
         :can-delete="canDelete"
         :fetch-fn="fetchFn"
         :presence="collaboration"
+        :threads="threads"
+        :open-thread-id="threads.open.value?.summary.id"
         @saved="saved"
         @reload="load"
         @pending="pendingChanged"
+        @comment-at="commentAt"
+        @open-thread="openThread"
       />
+      <ThreadPanel v-if="panelOpen" :diagram-id="diagram.id" :state="threads" :fetch-fn="fetchFn" :online="online" :self-id="selfId" :new-anchor="newAnchor" @close="closePanel" @new-done="newAnchor = undefined" @new-cancel="newAnchor = undefined" />
+      </div>
     </template>
 
     <UModal v-model:open="renaming" :title="t('diagrams.renameTitle')">

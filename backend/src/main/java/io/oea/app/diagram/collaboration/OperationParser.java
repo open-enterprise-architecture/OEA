@@ -24,7 +24,16 @@ final class OperationParser {
 
 	static final Set<String> KINDS = Set.of("shape.add", "shape.set", "shape.remove", "edge.add", "edge.set",
 			"edge.remove", "line.add", "line.remove", "entity.create", "connection.create", "entity.set", "entity.parent",
-			"entity.delete");
+			"entity.delete", "note.add", "note.set", "note.remove", "note.link", "note.unlink");
+
+	static final int MAX_NOTE_TEXT = 4000;
+
+	static final int MAX_Z = 100000;
+
+	static final Set<String> NOTE_COLORS = Set.of("yellow", "blue", "green", "pink", "grey");
+
+	private static final Set<String> NOTE_SET_FIELDS = Set.of("kind", "target", "undoOf", "text", "color", "hiddenInExport",
+			"x", "y", "width", "height", "z");
 
 	private static final Pattern UUID_FORM = Pattern
 		.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
@@ -105,7 +114,8 @@ final class OperationParser {
 		}
 
 		boolean layoutKind() {
-			return this.kind.startsWith("shape.") || this.kind.startsWith("edge.") || this.kind.startsWith("line.");
+			return this.kind.startsWith("shape.") || this.kind.startsWith("edge.") || this.kind.startsWith("line.")
+					|| this.kind.startsWith("note.");
 		}
 
 		/** The property of an {@code entity.set} of a value, or {@code null} for name and description. */
@@ -152,6 +162,13 @@ final class OperationParser {
 				requireUuid(op, "parentShapeId");
 				requireUuid(op, "childShapeId");
 			}
+			case "note.add" -> noteAdd(op);
+			case "note.set" -> noteSet(op);
+			case "note.remove" -> uuidTarget(op);
+			case "note.link", "note.unlink" -> {
+				uuidTarget(op);
+				requireUuid(op, "shapeId");
+			}
 			case "entity.create" -> entityCreate(op);
 			case "connection.create" -> connectionCreate(op);
 			case "entity.set" -> entitySet(op);
@@ -168,6 +185,83 @@ final class OperationParser {
 			}
 		}
 		return op;
+	}
+
+	private static void noteAdd(Operation op) {
+		uuidTarget(op);
+		noteText(op, true);
+		for (String field : new String[] { "x", "y" }) {
+			position(op, field, true);
+		}
+		for (String field : new String[] { "width", "height" }) {
+			size(op, field, true);
+		}
+		noteOptionals(op);
+	}
+
+	private static void noteSet(Operation op) {
+		uuidTarget(op);
+		for (var entry : op.json().properties()) {
+			if (!NOTE_SET_FIELDS.contains(entry.getKey())) {
+				throw invalid(op.index(), op.target(), "note.set does not know the field " + entry.getKey() + ".");
+			}
+		}
+		boolean any = noteText(op, false);
+		for (String field : new String[] { "x", "y" }) {
+			any |= position(op, field, false);
+		}
+		for (String field : new String[] { "width", "height" }) {
+			any |= size(op, field, false);
+		}
+		any |= noteOptionals(op);
+		if (!any) {
+			throw invalid(op.index(), op.target(), "note.set names no attribute.");
+		}
+	}
+
+	private static boolean noteText(Operation op, boolean required) {
+		JsonNode node = op.json().get("text");
+		if (node == null) {
+			if (required) {
+				throw invalid(op.index(), op.target(), "The text is required.");
+			}
+			return false;
+		}
+		if (!node.isString() || !validNoteText(node.asString())) {
+			throw invalid(op.index(), op.target(), "The text of a note has 1 to 4000 characters and is not only white space.");
+		}
+		return true;
+	}
+
+	/** A note text: 1 to 4000 code points, not only white space. */
+	static boolean validNoteText(String text) {
+		int length = text.codePointCount(0, text.length());
+		return length >= 1 && length <= MAX_NOTE_TEXT && !text.isBlank();
+	}
+
+	private static boolean noteOptionals(Operation op) {
+		boolean any = false;
+		if (op.has("color")) {
+			JsonNode node = op.json().get("color");
+			if (!node.isString() || !NOTE_COLORS.contains(node.asString())) {
+				throw invalid(op.index(), op.target(), "The colour is yellow, blue, green, pink or grey.");
+			}
+			any = true;
+		}
+		if (op.has("hiddenInExport")) {
+			if (!op.json().get("hiddenInExport").isBoolean()) {
+				throw invalid(op.index(), op.target(), "hiddenInExport is no boolean.");
+			}
+			any = true;
+		}
+		if (op.has("z")) {
+			JsonNode node = op.json().get("z");
+			if (!node.isIntegralNumber() || node.asLong() < 0 || node.asLong() > MAX_Z) {
+				throw invalid(op.index(), op.target(), "z is a number from 0 to 100000.");
+			}
+			any = true;
+		}
+		return any;
 	}
 
 	private static void shapeAdd(Operation op) {

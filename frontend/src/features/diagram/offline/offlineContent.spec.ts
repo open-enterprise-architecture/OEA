@@ -74,3 +74,38 @@ describe('describeChanges and entryOf', () => {
     expect(entryOf('n8', [], { outcome: 'limit' }, { element: 'X', shapes: [] }).reason).toBe('limit')
   })
 })
+
+describe('notes in the list and in "Apply" (US-165)', () => {
+  const ownNote = { id: 'n1', text: 'Own text', color: 'blue', hiddenInExport: false, x: 1, y: 2, width: 160, height: 100, z: 3, links: ['s1', 'x'] }
+  const noteEntry = (ops: unknown[]) => entry(ops, { element: 'Own text', shapes: [], entityId: undefined, notes: [ownNote as never] })
+
+  it('describes a text change with the own and the current text, and a removed note as removed meanwhile', () => {
+    const ops = [{ kind: 'note.set', target: 'n1', text: 'Own text', color: 'blue' }] as unknown as WireOperation[]
+    expect(describeChanges(ops, { 'note:n1': { text: 'Theirs', color: 'green' } })).toEqual([
+      { what: 'noteText', own: 'Own text', current: 'Theirs' },
+      { what: 'noteColor', own: 'blue', current: 'green' },
+    ])
+    expect(describeChanges(ops, { 'note:n1': null })).toEqual([
+      { what: 'noteText', own: 'Own text', current: '' },
+      { what: 'noteColor', own: 'blue', current: '' },
+    ])
+  })
+
+  it('sends the operations of a note that still exists unchanged', () => {
+    const ops = [{ kind: 'note.set', target: 'n1', color: 'blue' }]
+    expect(applyPlan(noteEntry(ops), world({ notes: new Set(['n1']) }))).toEqual(ops)
+  })
+
+  it('adds a note removed meanwhile again with its own state and the links of shapes that exist', () => {
+    const plan = applyPlan(noteEntry([{ kind: 'note.set', target: 'n1', color: 'blue' }, { kind: 'note.link', target: 'n1', shapeId: 's1' }]), world({ notes: new Set() })) as unknown as Record<string, unknown>[]
+    expect(plan.map((op) => op.kind)).toEqual(['note.add', 'note.link'])
+    expect(plan[0]).toMatchObject({ target: 'n1', text: 'Own text', color: 'blue', z: 3 })
+    expect(plan[1]).toMatchObject({ shapeId: 's1' })
+  })
+
+  it('names a note by its text: the first 40 characters are used by the list', () => {
+    const named = entryOf('x', [{ kind: 'note.set', target: 'n1', color: 'blue' } as unknown as WireOperation], { outcome: 'conflict', person: 'Michael', current: {} }, { element: 'Own text', shapes: [] })
+    expect(named.element).toBe('Own text')
+    expect(named.reason).toBe('conflict')
+  })
+})

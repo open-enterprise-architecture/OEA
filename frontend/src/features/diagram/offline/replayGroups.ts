@@ -52,6 +52,12 @@ function elementOf(op: Op, lookup: ElementLookup): string {
     case 'line.add':
     case 'line.remove':
       return `line:${target}`
+    case 'note.add':
+    case 'note.set':
+    case 'note.remove':
+    case 'note.link':
+    case 'note.unlink':
+      return `note:${target}`
     default:
       // entity.set, entity.parent, entity.delete: the target is the entity or connection ID
       return keyOf(target)
@@ -60,7 +66,7 @@ function elementOf(op: Op, lookup: ElementLookup): string {
 
 /** The things an operation points at that another group may create: new entity keys, new connection keys, shape and edge IDs. */
 function references(op: Op): string[] {
-  const refs = [op.parentShapeId, op.sourceShapeId, op.targetShapeId, op.childShapeId, op.parentNewEntityKey, op.targetNewEntityKey, op.newEntityKey, op.newConnectionKey]
+  const refs = [op.shapeId, op.parentShapeId, op.sourceShapeId, op.targetShapeId, op.childShapeId, op.parentNewEntityKey, op.targetNewEntityKey, op.newEntityKey, op.newConnectionKey]
   return refs.flatMap((ref) => (typeof ref === 'string' ? [ref] : []))
 }
 

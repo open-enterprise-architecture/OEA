@@ -398,9 +398,30 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+    ThreadUnprocessable:
+      description: |
+        The request is valid but refused (US-165): `urn:oea:problem:anchor-not-found` (the shape or edge
+        is not shown in the diagram), `urn:oea:problem:mention-not-allowed` (`persons` names the persons
+        who are inactive or may not read the diagram) or `urn:oea:problem:limit-reached` (the 201st
+        comment of a thread or the 501st thread of a diagram). Nothing is changed.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/ThreadProblem' }
 
   # ── Parameters ──────────────────────────────────────────────────────────────
   parameters:
+    ThreadIdParam:
+      name: threadId
+      in: path
+      required: true
+      description: The ID of a comment thread of the diagram
+      schema: { type: string, format: uuid }
+    CommentIdParam:
+      name: commentId
+      in: path
+      required: true
+      description: The ID of a comment of the thread
+      schema: { type: string, format: uuid }
     ContinuumPackageIdParam:
       name: packageId
       in: path
@@ -2514,7 +2535,8 @@ components:
       description: |
         One operation on one target (US-162, design D2). `kind` is one of `shape.add`, `shape.set`,
         `shape.remove`, `edge.add`, `edge.set`, `edge.remove`, `line.add`, `line.remove`,
-        `entity.create`, `connection.create`, `entity.set`, `entity.parent` and `entity.delete`.
+        `entity.create`, `connection.create`, `entity.set`, `entity.parent`, `entity.delete`,
+        `note.add`, `note.set`, `note.remove`, `note.link` and `note.unlink`.
         `target` names the shape, edge or line (a UUID chosen by the client for an added one) or the
         entity or connection (its number); `entity.create` and `connection.create` name the new
         one by `newEntityKey` or `newConnectionKey`, which later operations of the connection may
@@ -2532,10 +2554,25 @@ components:
         (no parent). `entity.delete` carries `expectedVersion`. `undoOf` names the `serverSeq` an
         undo takes back. Limits as of `saveDiagramView`: positions within ±100,000 pt, sizes 1 to
         10,000 pt, two decimals, at most 50 points, name 255 and description 2000 characters.
+
+        Sticky notes (US-165, design D1): `note.add` names the new note by `target` (a UUID chosen by
+        the client) and carries `text`, `x`, `y`, `width` and `height`, optionally `color` (default
+        `yellow`), `hiddenInExport` (default false) and `z` (default above the highest note);
+        `note.set` carries one or more of `text`, `color`, `hiddenInExport`, `x`, `y`, `width`,
+        `height` and `z` (none, or a field of another kind, is `invalid`); `note.remove` only the
+        target; `note.link` and `note.unlink` the `shapeId` of a shown shape of the same diagram.
+        `text` has 1 to 4000 characters (code points, not only white space), `z` is 0 to 100,000,
+        `color` one of `yellow`, `blue`, `green`, `pink` and `grey`; position and size limits are
+        those of shapes. A note has at most 20 links and a diagram at most 500 notes (`limit`);
+        linking a linked shape and unlinking a link that is gone are acknowledged and change
+        nothing. Note operations are layout operations (`entity:write`, rate limits, version of the
+        diagram, audit `diagram.operation-applied` without text); they never create or change an
+        entity or a connection. The `applied` message of a `shape.remove` carries `noteLinks` (note
+        and shape ID of the links the removal took with it); the undo restores them.
       properties:
         kind:
           type: string
-          enum: [shape.add, shape.set, shape.remove, edge.add, edge.set, edge.remove, line.add, line.remove, entity.create, connection.create, entity.set, entity.parent, entity.delete]
+          enum: [shape.add, shape.set, shape.remove, edge.add, edge.set, edge.remove, line.add, line.remove, entity.create, connection.create, entity.set, entity.parent, entity.delete, note.add, note.set, note.remove, note.link, note.unlink]
         target: { type: string, maxLength: 64 }
         undoOf: { type: integer, format: int64, minimum: 1 }
         entityId: { type: integer }
@@ -2583,6 +2620,11 @@ components:
         value: { type: [string, 'null'] }
         valueRef: { type: string, maxLength: 200 }
         expectedVersion: { type: integer }
+        text: { type: string, maxLength: 4000, description: "`note.add`, `note.set`: the Markdown text of a note, 1 to 4000 characters, not only white space" }
+        color: { type: string, enum: [yellow, blue, green, pink, grey], description: "`note.add`, `note.set`" }
+        hiddenInExport: { type: boolean, description: "`note.add`, `note.set`: the note is left out of exports" }
+        z: { type: integer, minimum: 0, maximum: 100000, description: "`note.add`, `note.set`: the drawing order of the note among the notes" }
+        shapeId: { type: string, format: uuid, description: "`note.link`, `note.unlink`: the linked shape" }
 
     CollaborationOperationMessage:
       type: object
@@ -2833,6 +2875,19 @@ components:
       properties:
         type: { type: string, enum: [resync] }
 
+    CollaborationThreadMessage:
+      type: object
+      required: [type, thread]
+      description: |
+        A comment thread changed (US-165, design D3): sent after the commit to every connection of the
+        diagram, the sender's included, with the summary of the thread and, if a comment changed, that
+        comment (`deleted` true without text for a deleted one). Never the whole thread. A client keys
+        threads and comments by ID and keeps the newer `updatedAt`.
+      properties:
+        type: { type: string, enum: [thread] }
+        thread: { $ref: '#/components/schemas/CommentThreadSummary' }
+        comment: { oneOf: [ { $ref: '#/components/schemas/ThreadComment' }, { type: 'null' } ] }
+
     CollaborationServerMessage:
       description: A message of the server to the participant (JSON text frame)
       oneOf:
@@ -2848,6 +2903,7 @@ components:
         - $ref: '#/components/schemas/CollaborationAppliedMessage'
         - $ref: '#/components/schemas/CollaborationAccessMessage'
         - $ref: '#/components/schemas/CollaborationResyncMessage'
+        - $ref: '#/components/schemas/CollaborationThreadMessage'
       discriminator:
         propertyName: type
         mapping:
@@ -2863,6 +2919,126 @@ components:
           applied: '#/components/schemas/CollaborationAppliedMessage'
           access: '#/components/schemas/CollaborationAccessMessage'
           resync: '#/components/schemas/CollaborationResyncMessage'
+          thread: '#/components/schemas/CollaborationThreadMessage'
+
+    # ── Comment threads (US-165, REQ-201) ──
+    ThreadAnchor:
+      type: object
+      required: [kind, x, y]
+      description: |
+        Where a thread sits (US-165, design D3): on a shape or an edge (`targetId`, required) or at a
+        position (`targetId` absent). `x` and `y` are within ±100,000 pt with two decimals; for a
+        shape or an edge they are the place of the element at creation, set by the client and
+        checked only for range. In an answer they are the current place of the thread: a thread
+        whose element was removed from the diagram keeps the last position (`detached`).
+      properties:
+        kind:     { type: string, enum: [shape, edge, position] }
+        targetId: { type: string, format: uuid, description: "The ID of the shape or edge; absent for `position`" }
+        x:        { type: number, minimum: -100000, maximum: 100000, multipleOf: 0.01 }
+        y:        { type: number, minimum: -100000, maximum: 100000, multipleOf: 0.01 }
+
+    MentionablePerson:
+      type: object
+      required: [id, displayName]
+      description: A person who may read the diagram (no e-mail)
+      properties:
+        id:          { type: integer, format: int64 }
+        displayName: { type: string }
+
+    MentionablePersonList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/MentionablePerson' } }
+
+    ThreadComment:
+      type: object
+      required: [id, author, text, mentions, createdAt, editedAt, deleted]
+      description: |
+        One comment of a thread. A deleted comment keeps its place and has `deleted` true, no text
+        (`null`) and no mentions.
+      properties:
+        id:        { type: string, format: uuid }
+        author:    { $ref: '#/components/schemas/EntityHistoryActor' }
+        text:      { type: [string, 'null'], maxLength: 4000 }
+        mentions:  { type: array, maxItems: 20, items: { $ref: '#/components/schemas/MentionablePerson' } }
+        createdAt: { type: string, format: date-time }
+        editedAt:  { type: [string, 'null'], format: date-time }
+        deleted:   { type: boolean }
+
+    ThreadCommentInput:
+      type: object
+      required: [text]
+      description: A comment to add or to replace the own one
+      properties:
+        text:     { type: string, minLength: 1, maxLength: 4000, description: "1 to 4000 characters, not only white space (400 otherwise)" }
+        mentions: { type: array, maxItems: 20, default: [], items: { type: integer, format: int64 }, description: "Person IDs; at most 20, each person once: a repeated person is answered with 400 by the service, because the generated server code reads a set and would drop it silently" }
+
+    ThreadCreate:
+      type: object
+      required: [anchor, text]
+      description: A thread with its first comment
+      properties:
+        anchor:   { $ref: '#/components/schemas/ThreadAnchor' }
+        text:     { type: string, minLength: 1, maxLength: 4000, description: "1 to 4000 characters, not only white space (400 otherwise)" }
+        mentions: { type: array, maxItems: 20, default: [], items: { type: integer, format: int64 }, description: "Person IDs; at most 20, each person once (400 otherwise)" }
+
+    ThreadStatusChange:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [open, resolved] }
+
+    CommentThreadSummary:
+      type: object
+      required: [id, anchor, detached, status, resolvedBy, resolvedAt, author, firstCommentAt, commentCount, createdAt, updatedAt]
+      description: |
+        A thread without its comment texts (US-165). `detached` is computed: true while the anchored
+        shape or edge is not shown in the diagram (also while it is hidden because its entity is
+        deleted). `author` and `firstCommentAt` belong to the first comment; `commentCount` counts
+        the comments that are not deleted. Every change of the thread or of a comment sets `updatedAt`.
+      properties:
+        id:             { type: string, format: uuid }
+        anchor:         { $ref: '#/components/schemas/ThreadAnchor' }
+        detached:       { type: boolean }
+        status:         { type: string, enum: [open, resolved] }
+        resolvedBy:     { oneOf: [ { $ref: '#/components/schemas/EntityHistoryActor' }, { type: 'null' } ] }
+        resolvedAt:     { type: [string, 'null'], format: date-time }
+        author:         { $ref: '#/components/schemas/EntityHistoryActor' }
+        firstCommentAt: { type: string, format: date-time }
+        commentCount:   { type: integer, minimum: 0, maximum: 200 }
+        createdAt:      { type: string, format: date-time }
+        updatedAt:      { type: string, format: date-time }
+
+    CommentThreadList:
+      type: object
+      required: [items]
+      properties:
+        items: { type: array, maxItems: 500, items: { $ref: '#/components/schemas/CommentThreadSummary' } }
+
+    CommentThread:
+      description: A thread with its comments in order of creation
+      allOf:
+        - $ref: '#/components/schemas/CommentThreadSummary'
+        - type: object
+          required: [comments]
+          properties:
+            comments: { type: array, maxItems: 200, items: { $ref: '#/components/schemas/ThreadComment' } }
+
+    ThreadProblem:
+      description: |
+        A 409 or 422 of the thread operations. Problem types: `urn:oea:problem:invalid-status-transition`
+        (409, the thread already has the status), `urn:oea:problem:anchor-not-found` (422),
+        `urn:oea:problem:mention-not-allowed` (422, `persons` names the persons concerned) and
+        `urn:oea:problem:limit-reached` (422, the 201st comment of a thread or the 501st thread of a diagram).
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          properties:
+            persons:
+              type: array
+              maxItems: 20
+              items: { $ref: '#/components/schemas/MentionablePerson' }
 
     CollaborationVersionSettings:
       type: object
@@ -2922,7 +3098,7 @@ components:
       properties:
         serverSeq: { type: integer, format: int64 }
         kind: { type: string }
-        targetType: { type: string, enum: [shape, edge, line, entity, connection] }
+        targetType: { type: string, enum: [shape, edge, line, entity, connection, note] }
         targetId: { type: string }
         attribute: { type: [string, 'null'] }
         oldValue: { description: "A JSON value, `{\"restricted\":true}` when the reader may not read it; absent when hidden" }
@@ -3245,8 +3421,12 @@ components:
         "Ask for a new parent": the value of the viewpoint, or the global one when the viewpoint
         stores none. A shown shape or edge whose type the viewpoint does not allow is a conflict
         (`conflict`); `conflictCount` is their number. The `ETag` is the version of the diagram.
-      required: [diagram, viewpoint, shapes, edges, hierarchyLines, askNewParent, conflictCount, operationSeq]
+      required: [diagram, viewpoint, shapes, edges, hierarchyLines, notes, askNewParent, conflictCount, operationSeq]
       properties:
+        notes:
+          type: array
+          description: "The sticky notes (US-165) in drawing order (`z`, then ID); every reader sees them. They count toward no limit of `saveDiagramView`."
+          items: { $ref: '#/components/schemas/DiagramNote' }
         operationSeq: { type: integer, format: int64, minimum: 0, description: "The last `serverSeq` of the operations of the diagram that the view contains; the view is read in one consistent state with it (US-162)" }
         diagram:   { $ref: '#/components/schemas/Diagram' }
         viewpoint: { $ref: '#/components/schemas/ViewpointConfig' }
@@ -3261,6 +3441,30 @@ components:
           items: { $ref: '#/components/schemas/DiagramHierarchyLine' }
         askNewParent: { type: boolean, description: "The effective setting: ask \"New parent?\" when a shape moves into or out of a container" }
         conflictCount: { type: integer, minimum: 0, description: "The number of shown shapes and edges with `conflict` true" }
+
+    DiagramNote:
+      type: object
+      description: |
+        A sticky note of a diagram (US-165, REQ-200): Markdown text, colour, position and size in pt,
+        drawing order among the notes and the shown shapes it is linked to by a line without
+        semantics. A link to a shape that is hidden because its entity is deleted is not returned
+        until the entity is restored. `hiddenInExport` marks the note for the later export.
+      required: [id, text, color, hiddenInExport, x, y, width, height, z, linkedShapeIds, createdBy, createdAt, updatedBy, updatedAt]
+      properties:
+        id:             { type: string, format: uuid }
+        text:           { type: string, minLength: 1, maxLength: 4000 }
+        color:          { type: string, enum: [yellow, blue, green, pink, grey] }
+        hiddenInExport: { type: boolean }
+        x:              { type: number, minimum: -100000, maximum: 100000, multipleOf: 0.01 }
+        y:              { type: number, minimum: -100000, maximum: 100000, multipleOf: 0.01 }
+        width:          { type: number, minimum: 1, maximum: 10000, multipleOf: 0.01 }
+        height:         { type: number, minimum: 1, maximum: 10000, multipleOf: 0.01 }
+        z:              { type: integer, minimum: 0, maximum: 100000 }
+        linkedShapeIds: { type: array, maxItems: 20, items: { type: string, format: uuid } }
+        createdBy:      { $ref: '#/components/schemas/EntityHistoryActor' }
+        createdAt:      { type: string, format: date-time }
+        updatedBy:      { $ref: '#/components/schemas/EntityHistoryActor' }
+        updatedAt:      { type: string, format: date-time }
 
     DiagramHierarchyLine:
       type: object
@@ -8144,13 +8348,13 @@ components:
         localizes it from `kind` and `payload`.
       properties:
         id:        { type: integer, format: int64 }
-        kind:      { type: string, enum: [approval-requested, approval-approved, approval-rejected, approval-expired, approval-cancelled, privileged-change] }
+        kind:      { type: string, enum: [approval-requested, approval-approved, approval-rejected, approval-expired, approval-cancelled, privileged-change, comment-mentioned, comment-replied, thread-resolved, thread-reopened] }
         approvalRequestId: { type: [string, 'null'], format: uuid }
         createdAt: { type: string, format: date-time }
         read:      { type: boolean }
         payload:
           type: object
-          description: "Snapshot names: `actor`, `assignee`, `role`, `group`, `permissions`, `requestKind`, `reason`, `cause`"
+          description: "Snapshot names: `actor`, `assignee`, `role`, `group`, `permissions`, `requestKind`, `reason`, `cause`; of a comment thread (US-165, no text): `actor`, `diagram` (name), `diagramId`, `threadId`"
           additionalProperties: true
 
     OfflineKey:
@@ -12320,6 +12524,249 @@ paths:
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /diagrams/{id}/threads:
+    get:
+      operationId: listDiagramThreads
+      summary: List the comment threads of a diagram (US-165, SCR-021)
+      description: |
+        The summaries of at most 500 threads, without comment texts, in order of creation.
+        `status` `open` or `all` (default `all`; 400 otherwise). Needs `entity:read` and a person (403 for a
+        service account and for the local system admin account); an unknown or deleted diagram
+        answers 404. Read only, not audited.
+      tags: [Collaboration]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - name: status
+          in: query
+          schema: { type: string, enum: [open, all], default: all }
+      responses:
+        '200':
+          description: The threads
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommentThreadList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    post:
+      operationId: createDiagramThread
+      summary: Open a comment thread (US-165, REQ-201)
+      description: |
+        Opens a thread on a shape, an edge or a position of the diagram with its first comment. Threads
+        are not part of the content, version, operation log or exports of the diagram. Checks in this
+        order: 401, 403 (no `entity:read`, no person), 404 (diagram), 400 (`urn:oea:problem:validation-failed`:
+        a text that is empty, only white space or over 4000 characters, more than 20 or a repeated
+        mention, an anchor outside the schema), 422 (`urn:oea:problem:anchor-not-found`: the shape or
+        edge is not shown in the diagram; `urn:oea:problem:mention-not-allowed` with `persons`;
+        `urn:oea:problem:limit-reached`: the 501st thread of the diagram, counted under the lock of the
+        diagram). Audited as `comment-thread.created` and `comment.added` without text. Notifies the
+        mentioned persons and sends `thread` to the session of the diagram.
+      tags: [Collaboration]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ThreadCreate' }
+      responses:
+        '201':
+          description: The thread with its first comment
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommentThread' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ThreadUnprocessable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /diagrams/{id}/threads/{threadId}:
+    get:
+      operationId: getDiagramThread
+      summary: Read a comment thread with its comments (US-165)
+      description: |
+        The thread with its comments in order of creation; deleted comments are placeholders without text.
+        An unknown or deleted diagram, or a thread the diagram does not have, answers 404.
+      tags: [Collaboration]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/ThreadIdParam'
+      responses:
+        '200':
+          description: The thread
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommentThread' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /diagrams/{id}/threads/{threadId}/status:
+    post:
+      operationId: setDiagramThreadStatus
+      summary: Resolve or reopen a comment thread (US-165, REQ-201)
+      description: |
+        Sets the status of the thread. A thread that already has the status answers 409
+        `urn:oea:problem:invalid-status-transition` and stays unchanged. Audited as
+        `comment-thread.resolved` or `comment-thread.reopened`; notifies the authors of the thread
+        (not the actor) with `thread-resolved` or `thread-reopened` and sends `thread` to the session.
+        A `POST` action: the thread is no shared resource with a version (ADR-052), the state
+        check of the status is its protection against a concurrent change.
+      tags: [Collaboration]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/ThreadIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ThreadStatusChange' }
+      responses:
+        '200':
+          description: The thread with its new status
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CommentThreadSummary' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: The thread already has the status (`urn:oea:problem:invalid-status-transition`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ThreadProblem' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /diagrams/{id}/threads/{threadId}/comments:
+    post:
+      operationId: addThreadComment
+      summary: Reply to a comment thread (US-165, REQ-201)
+      description: |
+        Adds a comment; a reply to a resolved thread reopens it (one action, audited as `comment.added`
+        and `comment-thread.reopened`). Limits and errors as of `createDiagramThread`; the 201st
+        comment of a thread (deleted ones counted) answers 422 `urn:oea:problem:limit-reached`. Notifies
+        the mentioned persons and the authors of the thread; sends `thread` to the session.
+      tags: [Collaboration]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/ThreadIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ThreadCommentInput' }
+      responses:
+        '201':
+          description: The comment
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ThreadComment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ThreadUnprocessable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /diagrams/{id}/threads/{threadId}/comments/{commentId}/edit:
+    post:
+      operationId: editThreadComment
+      summary: Edit the own comment of a thread (US-165, REQ-201)
+      description: |
+        Replaces the text and the mentions of a comment and sets its time of edit. Only the author
+        (403 for another person); a deleted or unknown comment answers 404. Limits and errors as of
+        `createDiagramThread`. Audited as `comment.edited`; notifies no one, also for a mention added by
+        the edit. A `POST` action, because the comment is owned by its author and has no version
+        (ADR-052).
+      tags: [Collaboration]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/ThreadIdParam'
+        - $ref: '#/components/parameters/CommentIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ThreadCommentInput' }
+      responses:
+        '200':
+          description: The comment
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ThreadComment' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ThreadUnprocessable' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /diagrams/{id}/threads/{threadId}/comments/{commentId}/delete:
+    post:
+      operationId: deleteThreadComment
+      summary: Delete the own comment of a thread (US-165, REQ-201)
+      description: |
+        Removes the text and the mentions of a comment and keeps a placeholder in its place; the
+        comment still counts toward the 200 of the thread. Only the author (403 for another person);
+        a deleted or unknown comment answers 404. Audited as `comment.deleted`; notifies no one. A
+        `POST` action, because the comment is owned by its author and has no version (ADR-052).
+      tags: [Collaboration]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/ThreadIdParam'
+        - $ref: '#/components/parameters/CommentIdParam'
+      responses:
+        '204': { description: Comment deleted }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /diagrams/{id}/mentionable-persons:
+    get:
+      operationId: listMentionablePersons
+      summary: Search the persons who may be mentioned in a thread (US-165, REQ-201)
+      description: |
+        At most 20 active persons who may read the diagram (`entity:read` through a valid local role
+        assignment or the IdP roles of their most recent login), ordered by display name. `q` is a name
+        part of 1 to 100 characters, matched case-insensitively and literally (`%`, `_` and `\` are
+        characters); an empty or longer one answers 400. ID and display name only, no e-mail. Needs
+        `entity:read` and a person; an unknown or deleted diagram answers 404. Read only, not audited.
+      tags: [Collaboration]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 100 }
+      responses:
+        '200':
+          description: The persons
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MentionablePersonList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /diagrams/{id}/history:
     get:
       operationId: listDiagramHistory
@@ -12472,6 +12919,9 @@ paths:
       operationId: saveDiagramView
       summary: Save the layout of a diagram (US-074, SCR-021)
       description: |
+        Sticky notes (US-165) are not part of the request: a save keeps them, removes their links to
+        the shapes it removes, and counts them toward no limit.
+
         Saves the whole layout in one request: all shapes in drawing order and the new entities of
         the canvas. The save is atomic. The new entities are created with the checks and the audit
         of an entity write (`entity.created`, as in the batch); a mandatory property without

@@ -3,6 +3,17 @@ package io.oea.api.collaboration;
 import io.oea.api.IfMatch;
 import io.oea.api.generated.CollaborationApi;
 import io.oea.api.generated.model.CollaborationValueToken;
+import io.oea.api.generated.model.CommentThread;
+import io.oea.api.generated.model.CommentThreadList;
+import io.oea.api.generated.model.CommentThreadSummary;
+import io.oea.api.generated.model.MentionablePerson;
+import io.oea.api.generated.model.MentionablePersonList;
+import io.oea.api.generated.model.ThreadAnchor;
+import io.oea.api.generated.model.ThreadComment;
+import io.oea.api.generated.model.ThreadCommentInput;
+import io.oea.api.generated.model.ThreadCreate;
+import io.oea.api.generated.model.ThreadStatusChange;
+import io.oea.app.diagram.collaboration.CommentThreads;
 import io.oea.api.generated.model.CollaborationValueUpload;
 import io.oea.api.generated.model.CollaborationVersionSettings;
 import io.oea.api.generated.model.DiagramHistoryOperation;
@@ -69,9 +80,13 @@ public class CollaborationController implements CollaborationApi {
 
 	private final CollaborationVersionWindows settings;
 
+	private final CommentThreads threads;
+
 	public CollaborationController(Diagrams diagrams, CollaborationProperties properties,
 			CollaborationHandler handler, @Value("${oea.security.cors.allowed-origins:}") List<String> allowedOrigins,
-			CollaborationValues values, DiagramHistory history, CollaborationVersionWindows settings) {
+			CollaborationValues values, DiagramHistory history, CollaborationVersionWindows settings,
+			CommentThreads threads) {
+		this.threads = threads;
 		this.values = values;
 		this.history = history;
 		this.settings = settings;
@@ -157,6 +172,101 @@ public class CollaborationController implements CollaborationApi {
 				io.oea.api.generated.model.DiagramHistoryVersion.ObjectTypeEnum.fromValue(version.objectType()),
 				version.objectId(), version.objectName(), version.operationCount(), version.open(), version.firstSeq(),
 				version.lastSeq());
+	}
+
+	// ---- comment threads (US-165) -------------------------------------------------------------------------------------
+
+	@Override
+	public ResponseEntity<CommentThreadList> listDiagramThreads(UUID id, String status) {
+		if (!"open".equals(status) && !"all".equals(status)) {
+			throw new io.oea.app.shared.InvalidRequestFieldException("status", "The status is open or all.");
+		}
+		return ResponseEntity.ok(new CommentThreadList(
+				this.threads.list(principal(), id, "open".equals(status)).stream().map(CollaborationController::summary).toList()));
+	}
+
+	@Override
+	public ResponseEntity<CommentThread> getDiagramThread(UUID id, UUID threadId) {
+		return ResponseEntity.ok(thread(this.threads.get(principal(), id, threadId)));
+	}
+
+	@Override
+	public ResponseEntity<CommentThread> createDiagramThread(UUID id, ThreadCreate request) {
+		ThreadAnchor anchor = request.getAnchor();
+		CommentThreads.Thread created = this.threads.create(principal(), id, anchor.getKind().getValue(), anchor.getTargetId(),
+				anchor.getX(), anchor.getY(), request.getText(), mentions(request.getMentions()));
+		return ResponseEntity.status(201).body(thread(created));
+	}
+
+	@Override
+	public ResponseEntity<ThreadComment> addThreadComment(UUID id, UUID threadId, ThreadCommentInput request) {
+		return ResponseEntity.status(201)
+			.body(comment(this.threads.addComment(principal(), id, threadId, request.getText(), mentions(request.getMentions()))));
+	}
+
+	@Override
+	public ResponseEntity<ThreadComment> editThreadComment(UUID id, UUID threadId, UUID commentId, ThreadCommentInput request) {
+		return ResponseEntity.ok(comment(this.threads.editComment(principal(), id, threadId, commentId, request.getText(),
+				mentions(request.getMentions()))));
+	}
+
+	@Override
+	public ResponseEntity<Void> deleteThreadComment(UUID id, UUID threadId, UUID commentId) {
+		this.threads.deleteComment(principal(), id, threadId, commentId);
+		return ResponseEntity.noContent().build();
+	}
+
+	@Override
+	public ResponseEntity<CommentThreadSummary> setDiagramThreadStatus(UUID id, UUID threadId, ThreadStatusChange request) {
+		return ResponseEntity.ok(summary(this.threads.setStatus(principal(), id, threadId, request.getStatus().getValue())));
+	}
+
+	@Override
+	public ResponseEntity<MentionablePersonList> listMentionablePersons(UUID id, String q) {
+		return ResponseEntity.ok(new MentionablePersonList(
+				this.threads.mentionable(principal(), id, q).stream().map(CollaborationController::mentionable).toList()));
+	}
+
+	private static List<Long> mentions(java.util.Collection<Long> mentions) {
+		return (mentions == null) ? List.of() : List.copyOf(mentions);
+	}
+
+	private static MentionablePerson mentionable(CommentThreads.Person person) {
+		return new MentionablePerson(person.id(), person.name());
+	}
+
+	private static EntityHistoryActor actor(CommentThreads.Person person) {
+		return (person == null) ? null : new EntityHistoryActor(person.id(), person.name());
+	}
+
+	private static CommentThreadSummary summary(CommentThreads.Summary summary) {
+		return new CommentThreadSummary(summary.id(), anchor(summary.anchor()), summary.detached(),
+				CommentThreadSummary.StatusEnum.fromValue(summary.status()), actor(summary.resolvedBy()),
+				(summary.resolvedAt() == null) ? null : summary.resolvedAt().atOffset(ZoneOffset.UTC), actor(summary.author()),
+				summary.firstCommentAt().atOffset(ZoneOffset.UTC), summary.commentCount(), summary.createdAt().atOffset(ZoneOffset.UTC),
+				summary.updatedAt().atOffset(ZoneOffset.UTC));
+	}
+
+	private static ThreadAnchor anchor(CommentThreads.Anchor anchor) {
+		return new ThreadAnchor(ThreadAnchor.KindEnum.fromValue(anchor.kind()), anchor.x(), anchor.y())
+			.targetId(anchor.targetId());
+	}
+
+	private static ThreadComment comment(CommentThreads.Comment comment) {
+		return new ThreadComment(comment.id(), actor(comment.author()), comment.text(),
+				comment.mentions().stream().map(CollaborationController::mentionable).toList(),
+				comment.createdAt().atOffset(ZoneOffset.UTC),
+				(comment.editedAt() == null) ? null : comment.editedAt().atOffset(ZoneOffset.UTC), comment.deleted());
+	}
+
+	private static CommentThread thread(CommentThreads.Thread thread) {
+		CommentThreads.Summary summary = thread.summary();
+		return new CommentThread(summary.id(), anchor(summary.anchor()), summary.detached(),
+				CommentThread.StatusEnum.fromValue(summary.status()), actor(summary.resolvedBy()),
+				(summary.resolvedAt() == null) ? null : summary.resolvedAt().atOffset(ZoneOffset.UTC), actor(summary.author()),
+				summary.firstCommentAt().atOffset(ZoneOffset.UTC), summary.commentCount(), summary.createdAt().atOffset(ZoneOffset.UTC),
+				summary.updatedAt().atOffset(ZoneOffset.UTC),
+				thread.comments().stream().map(CollaborationController::comment).toList());
 	}
 
 	private static OeaPrincipal principal() {

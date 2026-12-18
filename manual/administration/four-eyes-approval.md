@@ -56,7 +56,7 @@ A request not decided before its expiry is set to **Expired** by a job that runs
 
 ## Notifications
 
-The bell in the header shows the number of unread notifications for persons (not for the local system admin account). It opens the latest ones: a request waits for your decision, your request was approved, rejected, expired or cancelled, or a privileged change was applied. Each links to the page *Approval requests*. **Mark all as read** clears the count. Notifications are kept for 90 days. There is no e-mail in this version.
+The bell in the header shows the number of unread notifications for persons (not for the local system admin account). It opens the latest ones: a request waits for your decision, your request was approved, rejected, expired or cancelled, or a privileged change was applied. Each links to the page *Approval requests*. **Mark all as read** clears the count. Notifications are kept for 90 days. Comment threads of diagrams use the same bell (a mention, or a reply, resolution or reopening in a thread you wrote in); these notifications open the diagram with the thread, see [Comment threads](../usage/diagrams#comment-threads). There is no e-mail in this version.
 
 ## Audit
 

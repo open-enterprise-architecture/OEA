@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '../../../i18n'
 import { session } from '../../../shared/state/session'
 import { testRouter } from '../../../test/router'
-import { backend, ME_PERSON, ME_SYSTEM_ADMIN, type Backend } from '../../../test/notifications'
+import { backend, ME_PERSON, ME_SYSTEM_ADMIN, notification, type Backend } from '../../../test/notifications'
 import NotificationBell from './NotificationBell.vue'
 
 // spec identity/notifications "Notification bell" (design D7 and D8 of us-150-four-eyes-approval)
@@ -127,6 +127,44 @@ describe('NotificationBell', () => {
     await flushPromises()
     expect(api.marked).toEqual([{ ids: [3] }])
     expect(wrapper.get(id('notification-count')).text()).toBe('1')
+  })
+
+  // US-165: the four kinds of the comment threads, localized, linking to the diagram with the thread
+  const THREAD_PAYLOAD = { actor: 'Anna', diagram: 'Billing', diagramId: 'd1000000-0000-4000-8000-000000000001', threadId: 't1000000-0000-4000-8000-000000000002' }
+  const threadItems = () => [
+    notification(14, 'comment-mentioned', THREAD_PAYLOAD),
+    notification(15, 'comment-replied', THREAD_PAYLOAD),
+    notification(16, 'thread-resolved', THREAD_PAYLOAD),
+    notification(17, 'thread-reopened', THREAD_PAYLOAD),
+  ]
+
+  it.each([
+    [0, 'Anna mentioned you in a comment on the diagram Billing.'],
+    [1, 'Anna replied in a thread you took part in on the diagram Billing.'],
+    [2, 'Anna resolved a thread you took part in on the diagram Billing.'],
+    [3, 'Anna reopened a thread you took part in on the diagram Billing.'],
+  ])('localizes the thread notification %i in English', async (index, text) => {
+    const wrapper = await bell(backend({ items: threadItems() }))
+    await wrapper.get(id('notification-bell')).trigger('click')
+    await flushPromises()
+    expect(items()[index]).toContain(text)
+  })
+
+  it('localizes a thread notification in German', async () => {
+    setLanguage('de')
+    const wrapper = await bell(backend({ items: threadItems() }))
+    await wrapper.get(id('notification-bell')).trigger('click')
+    await flushPromises()
+    expect(items()[0]).toContain('Anna hat dich in einem Kommentar im Diagramm Billing erwähnt.')
+  })
+
+  it('links a thread notification to the diagram with the thread and an approval notification to SCR-071', async () => {
+    const wrapper = await bell(backend({ items: [...threadItems(), notification(18, 'approval-requested', { actor: 'Max' })] }))
+    await wrapper.get(id('notification-bell')).trigger('click')
+    await flushPromises()
+    const links = Array.from(document.body.querySelectorAll(`${id('notification-item')} a`)).map((link) => link.getAttribute('href'))
+    expect(links[0]).toBe('/diagrams/d1000000-0000-4000-8000-000000000001?thread=t1000000-0000-4000-8000-000000000002')
+    expect(links[4]).toBe('/admin/approval-requests')
   })
 
   it('does not mark an already read notification again', async () => {

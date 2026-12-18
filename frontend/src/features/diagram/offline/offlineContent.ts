@@ -4,6 +4,7 @@ import type { CanvasLine, CanvasShape, EntityEdit, EntityEdits, ParentChanges } 
 import type { CanvasEdge } from '../state/edgeModel'
 import type { NConnectionEdits } from '../state/nConnections'
 import type { ReplayGroupResult, WireOperation } from '../collab/session'
+import type { NoteModel } from '../notes/noteModel'
 
 // What the canvas keeps while it is offline and what the device store holds (US-164, design D1, D5 and D10 of us-164-offline-diagram-editing):
 // the confirmed (base) state, the shown state with the own changes, the deletions the difference of the two cannot express, and the list
@@ -44,12 +45,15 @@ export interface ShownState {
   nEdits: NConnectionEdits
   incomplete: Record<string, { missing: string[]; fields: string[] }>
   kept: KeptDeletion[]
+  /** the sticky notes (US-165); absent in records made before */
+  notes?: NoteModel[]
 }
 
 export interface ConfirmedState {
   shapes: CanvasShape[]
   edges: CanvasEdge[]
   lines: CanvasLine[]
+  notes?: NoteModel[]
 }
 
 /** One line of an entry of the list: what changed, with the own and the current value. */
@@ -77,6 +81,8 @@ export interface NotAppliedEntry {
   ops: WireOperation[]
   /** the own shapes of the entity, to add them again */
   shapes: CanvasShape[]
+  /** the own state of the note a group of note operations changes, to add it again when it was removed meanwhile (US-165) */
+  notes?: NoteModel[]
   /** the entity the group changes (stored entities) */
   entityId?: number
   /** the deletion from the repository the entry holds (`unconfirmed`, or a rejected deletion) */
@@ -187,6 +193,24 @@ export function describeChanges(ops: WireOperation[], current: Record<string, un
       case 'entity.delete':
         push({ what: 'deleted' })
         break
+      case 'note.add':
+        push({ what: 'added' })
+        break
+      case 'note.remove':
+        push({ what: 'removed' })
+        break
+      case 'note.link':
+      case 'note.unlink':
+        push({ what: 'noteLink' })
+        break
+      case 'note.set': {
+        const now = current?.[`note:${target}`] as Record<string, unknown> | null | undefined
+        const gone = current !== undefined && now === null
+        if ('text' in op) push({ what: 'noteText', own: String(op.text ?? ''), current: gone ? '' : typeof now?.text === 'string' ? now.text : undefined })
+        if ('color' in op) push({ what: 'noteColor', own: String(op.color), current: gone ? '' : typeof now?.color === 'string' ? now.color : undefined })
+        if (['x', 'y', 'width', 'height', 'z', 'hiddenInExport'].some((key) => key in op)) push({ what: 'layout' })
+        break
+      }
       default:
         break
     }
@@ -195,7 +219,7 @@ export function describeChanges(ops: WireOperation[], current: Record<string, un
 }
 
 /** The outcome of a group the server did not apply, as an entry of the list. */
-export function entryOf(id: string, group: WireOperation[], result: Pick<ReplayGroupResult, 'outcome' | 'person' | 'code' | 'current'> | { outcome: 'limit' }, names: { element: string; entityId?: number; shapes: CanvasShape[] }): NotAppliedEntry {
+export function entryOf(id: string, group: WireOperation[], result: Pick<ReplayGroupResult, 'outcome' | 'person' | 'code' | 'current'> | { outcome: 'limit' }, names: { element: string; entityId?: number; shapes: CanvasShape[]; notes?: NoteModel[] }): NotAppliedEntry {
   const current = 'current' in result ? result.current : undefined
   const entityGone = names.entityId !== undefined && current !== undefined && (current[`entity:${names.entityId}`] === null)
   const reason: EntryReason =
@@ -209,6 +233,7 @@ export function entryOf(id: string, group: WireOperation[], result: Pick<ReplayG
     changes: describeChanges(group, current, names.shapes),
     ops: group,
     shapes: names.shapes,
+    ...(names.notes && names.notes.length > 0 ? { notes: names.notes } : {}),
     ...(names.entityId !== undefined ? { entityId: names.entityId } : {}),
     ...((group as unknown as { kind: string }[]).some((op) => op.kind === 'entity.delete') ? { deletion: true } : {}),
   }
@@ -223,6 +248,8 @@ export interface World {
   lines: Set<string>
   /** stored entities that were deleted from the repository */
   gone: Set<number>
+  /** the notes of the current state (US-165) */
+  notes?: Set<string>
   /** the last version of a deleted entity: metatype, name, description and values (restricted values left out) */
   lastVersion?: (entityId: number) => { metatypeId: string; name: string; description?: string; values: { propertyDefId: string; value: string }[] } | undefined
   newId: () => string
@@ -240,6 +267,7 @@ export function applyPlan(entry: NotAppliedEntry, world: World): WireOperation[]
   const entityGone = entityId !== undefined && world.gone.has(entityId)
   const ownShapes = new Map(entry.shapes.map((shape) => [shape.id, shape]))
   const readded = new Map<string, string>()
+  const addedNotes = new Set<string>()
   const shapeAdd = (shape: CanvasShape, key?: string): Record<string, unknown> => {
     const id = world.newId()
     readded.set(shape.id, id)
@@ -312,6 +340,28 @@ export function applyPlan(entry: NotAppliedEntry, world: World): WireOperation[]
       case 'shape.add': {
         const shape = ownShapes.get(target)
         out.push(shape && !world.shapes.has(target) ? { ...op } : shape ? shapeAdd(shape) : op)
+        break
+      }
+      case 'note.add':
+        if (!world.notes?.has(target)) out.push(op)
+        break
+      case 'note.set':
+      case 'note.link':
+      case 'note.unlink':
+      case 'note.remove': {
+        if (world.notes === undefined || world.notes.has(target)) {
+          // a link to a shape that is gone is left out
+          if ((op.kind === 'note.link') && typeof op.shapeId === 'string' && !world.shapes.has(op.shapeId) && !readded.has(op.shapeId)) break
+          out.push(op)
+        } else if (op.kind !== 'note.remove' && !addedNotes.has(target)) {
+          // the note was removed meanwhile: it is added again with its own state
+          const own = entry.notes?.find((note) => note.id === target)
+          if (own) {
+            addedNotes.add(target)
+            out.push({ kind: 'note.add', target, text: own.text, color: own.color, hiddenInExport: own.hiddenInExport, x: own.x, y: own.y, width: own.width, height: own.height, z: own.z })
+            own.links.filter((id) => world.shapes.has(id)).forEach((shapeId) => out.push({ kind: 'note.link', target, shapeId }))
+          }
+        }
         break
       }
       default:

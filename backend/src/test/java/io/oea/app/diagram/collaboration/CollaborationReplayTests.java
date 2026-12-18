@@ -214,6 +214,46 @@ class CollaborationReplayTests extends CollaborationSessionTestBase {
 
 	// Online wins
 
+	private static String noteAdd(UUID note) {
+		return "{\"kind\":\"note.add\",\"target\":\"" + note + "\",\"text\":\"First\",\"x\":10,\"y\":20,\"width\":100,\"height\":50}";
+	}
+
+	private static String noteText(UUID note, String text) {
+		return "{\"kind\":\"note.set\",\"target\":\"" + note + "\",\"text\":\"" + text + "\"}";
+	}
+
+	@Test
+	void anOfflineTextChangeOfANoteMeetingAnOnlineColourChangeIsAConflictWithThePerson() {
+		CollaborationClient franz = joinAndWelcome(editor("Franz"));
+		CollaborationClient kurt = joinAndWelcome(editor("Kurt Keller"));
+		UUID note = UUID.randomUUID();
+		kurt.send(op(1, noteAdd(note)));
+		kurt.next("ack");
+		long base = seq();
+		kurt.send(op(2, "{\"kind\":\"note.set\",\"target\":\"" + note + "\",\"color\":\"green\"}"));
+		kurt.next("ack");
+		long before = seq();
+		JsonNode answer = replayed(franz, 1, base, noteText(note, "Offline text"));
+		assertThat(outcome(answer, 0)).isEqualTo("conflict");
+		assertThat(answer.path("results").get(0).path("person").asString()).isEqualTo("Kurt Keller");
+		assertThat(this.jdbc.queryForObject("SELECT text FROM diagram_notes WHERE id = ?", String.class, note)).isEqualTo("First");
+		assertThat(seq()).as("nothing applied").isEqualTo(before);
+	}
+
+	@Test
+	void anOfflineTextChangeOfANoteWithoutAMeanwhileChangeIsApplied() {
+		CollaborationClient franz = joinAndWelcome(editor("Franz"));
+		CollaborationClient kurt = joinAndWelcome(editor("Kurt Keller"));
+		UUID note = UUID.randomUUID();
+		kurt.send(op(1, noteAdd(note)));
+		kurt.next("ack");
+		long base = seq();
+		JsonNode answer = replayed(franz, 1, base, noteText(note, "Offline text"));
+		assertThat(outcome(answer, 0)).isEqualTo("applied");
+		assertThat(this.jdbc.queryForObject("SELECT text FROM diagram_notes WHERE id = ?", String.class, note)).isEqualTo("Offline text");
+	}
+
+
 	@Test
 	void aGroupOnAnElementAnotherPersonChangedSinceTheBaseIsAConflictWithThePersonAndTheCurrentValues() {
 		CollaborationClient franz = joinAndWelcome(editor("Franz"));

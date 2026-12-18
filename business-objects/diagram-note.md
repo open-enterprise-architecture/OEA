@@ -2,7 +2,7 @@
 identifier: diagram-note
 name_de: Diagrammnotiz (Haftnotiz)
 name_en: Diagram Note
-version: 0.1.0
+version: 0.2.0
 status: draft
 maturity: initial
 owner_role: Business Engineer
@@ -33,16 +33,19 @@ Unlike a [CommentThread](./comment-thread.md), a note is *content of the diagram
 |---|---|---|---|---|---|
 | id | string (UUID) | required | generated | immutable | Stable identity |
 | diagramId | reference | required | – | target: diagram; immutable | Diagram the note belongs to |
-| text | string | required | – | 1–4000 characters; Markdown subset (emphasis, lists, links) | Content |
+| text | string | required | – | 1–4000 characters (code points), not only white space; Markdown subset (emphasis, lists, links http, https, mailto), raw HTML is shown as text | Content |
 | color | enum | required | `yellow` | `[yellow, blue, green, pink, grey]` | Background colour |
-| linkedShapeIds | list of string | optional | empty | shapes of the same diagram | Shapes the note points to visually |
+| x, y | decimal | required | – | −100,000 to 100,000 pt, two decimals | Position on the canvas |
+| width, height | decimal | required | – | 1 to 10,000 pt, two decimals | Size on the canvas |
+| z | integer | required | above the others | 0 to 100,000 | Drawing order among the notes |
+| linkedShapeIds | list of string | optional | empty | shapes of the same diagram; at most 20 per note | Shapes the note points to visually |
 | hiddenInExport | boolean | required | false | – | Leaves the note out of exports |
 | createdBy | reference | required | – | target: person | Author |
 | createdAt | datetime | required | now | immutable | Creation time |
 | updatedBy | reference | required | – | target: person | Last editor |
 | updatedAt | datetime | required | now | – | Time of the last change |
 
-Position and size are part of the diagram layout (`DiagramShape` with `kind = note`).
+A diagram has at most 500 notes. Position and size are columns of the note itself (table `diagram_notes`, links in `diagram_note_links`), not shapes of the layout: shapes always show an entity, a note does not. Removing a shape removes the links to it; the note stays. Notes are changed by the `note.*` operations of the collaboration session and are not part of the layout save, which keeps them.
 
 ## Relationships
 
@@ -97,3 +100,4 @@ Owner decision of 2026-10-28: diagrams offer both sticky notes and comment threa
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-10-28 | Business Engineer | Initial draft (UC-24) |
+| 0.2.0 | 2026-12-18 | Fullstack Engineer | US-165: position, size and drawing order as attributes of the note, limits of 20 links and 500 notes, text unit (code points) |

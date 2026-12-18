@@ -9,6 +9,7 @@ import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.PermissionResolver;
 import io.oea.core.diagram.DiagramEdgeStore;
 import io.oea.core.diagram.DiagramHierarchyLineStore;
+import io.oea.core.diagram.DiagramNoteStore;
 import io.oea.core.diagram.DiagramOperationStore;
 import io.oea.core.diagram.DiagramReplayStore;
 import io.oea.core.diagram.DiagramReplayStore.LogRow;
@@ -60,6 +61,8 @@ public class DiagramReplay {
 
 	private final DiagramHierarchyLineStore lines;
 
+	private final DiagramNoteStore notes;
+
 	private final EntityStore entityStore;
 
 	private final PermissionResolver permissions;
@@ -68,7 +71,7 @@ public class DiagramReplay {
 
 	public DiagramReplay(DiagramOperations operations, DiagramSequencer sequencer, DiagramOperationStore log,
 			DiagramReplayStore store, DiagramShapeStore shapes, DiagramEdgeStore edges, DiagramHierarchyLineStore lines,
-			EntityStore entityStore, PermissionResolver permissions, PropertyAccess access) {
+			DiagramNoteStore notes, EntityStore entityStore, PermissionResolver permissions, PropertyAccess access) {
 		this.operations = operations;
 		this.sequencer = sequencer;
 		this.log = log;
@@ -76,6 +79,7 @@ public class DiagramReplay {
 		this.shapes = shapes;
 		this.edges = edges;
 		this.lines = lines;
+		this.notes = notes;
 		this.entityStore = entityStore;
 		this.permissions = permissions;
 		this.access = access;
@@ -154,6 +158,8 @@ public class DiagramReplay {
 
 		final Set<UUID> lines = new HashSet<>();
 
+		final Map<UUID, DiagramNoteStore.StoredNote> notes = new HashMap<>();
+
 		/** The entity of a shape, also of a removed one (from the log). */
 		final Map<String, Integer> shapeEntity = new HashMap<>();
 
@@ -225,6 +231,7 @@ public class DiagramReplay {
 			snapshot.edgeConnection.put(edge.id().toString(), edge.connectionId());
 		}
 		this.lines.shown(diagramId).forEach((line) -> snapshot.lines.add(line.id()));
+		this.notes.stored(diagramId).forEach((note) -> snapshot.notes.put(note.id(), note));
 		readOthers(snapshot, this.store.changedByOthers(diagramId, baseSeq, person));
 
 		// operations already applied before the loss (an add or a removal of the same person)
@@ -297,6 +304,8 @@ public class DiagramReplay {
 				case "shape.remove" -> skip = ownRemoved.containsKey(key) && !snapshot.shapes.containsKey(UUID.fromString(op.target()));
 				case "edge.remove" -> skip = ownRemoved.containsKey(key) && !snapshot.edges.containsKey(UUID.fromString(op.target()));
 				case "line.remove" -> skip = ownRemoved.containsKey(key) && !snapshot.lines.contains(UUID.fromString(op.target()));
+				case "note.add" -> skip = ownAdded.containsKey(key) && snapshot.notes.containsKey(UUID.fromString(op.target()));
+				case "note.remove" -> skip = ownRemoved.containsKey(key) && !snapshot.notes.containsKey(UUID.fromString(op.target()));
 				default -> {
 				}
 			}
@@ -441,6 +450,7 @@ public class DiagramReplay {
 					}
 				}
 				case "line" -> changed(snapshot, "line:" + row.targetId(), hit);
+				case "note" -> changed(snapshot, "note:" + row.targetId(), hit);
 				default -> {
 					changed(snapshot, "object:" + row.targetId(), hit);
 					if ("entity.delete".equals(row.kind()) && old != null) {
@@ -505,6 +515,12 @@ public class DiagramReplay {
 					ref(shapeRefs, op.string("childShapeId"));
 				}
 				case "line.remove" -> elements.add("line:" + op.target());
+			case "note.add", "note.set", "note.remove", "note.link", "note.unlink" -> {
+				elements.add("note:" + op.target());
+				if ("note.link".equals(op.kind())) {
+					ref(shapeRefs, op.string("shapeId"));
+				}
+			}
 				case "entity.set", "entity.parent", "entity.delete" -> object(elements, objects, Integer.parseInt(op.target()));
 				default -> {
 				}
@@ -596,6 +612,21 @@ public class DiagramReplay {
 				case "line.remove" -> {
 					if (!snapshot.lines.contains(UUID.fromString(op.target()))) {
 						current.putNull("line:" + op.target());
+					}
+				}
+				case "note.add", "note.set", "note.remove", "note.link", "note.unlink" -> {
+					DiagramNoteStore.StoredNote note = snapshot.notes.get(UUID.fromString(op.target()));
+					String key = "note:" + op.target();
+					if (note == null) {
+						current.putNull(key);
+					}
+					else {
+						ObjectNode node = current.putObject(key);
+						node.put("text", note.text()).put("color", note.color()).put("hiddenInExport", note.hiddenInExport());
+						node.put("x", note.x()).put("y", note.y()).put("width", note.width()).put("height", note.height());
+						node.put("z", note.z());
+						ArrayNode links = node.putArray("links");
+						note.links().forEach((link) -> links.add(link.toString()));
 					}
 				}
 				case "entity.set", "entity.parent", "entity.delete" -> {

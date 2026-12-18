@@ -14,9 +14,13 @@ const ID = diagram().id
 
 const mounted: { unmount: () => void }[] = []
 
-async function mountPage(me: unknown, id = ID, options: Partial<DiagramApiOptions> = {}) {
+async function mountPage(me: unknown, id = ID, options: Partial<DiagramApiOptions> = {}, query = '', threads?: (path: string) => Response | undefined) {
   const presence = editingSession()
-  const fetchFn = diagramApi({ me, diagrams: [diagram({ description: 'From order to payment.' })], shapes: [shape()], ...options })
+  const base = diagramApi({ me, diagrams: [diagram({ description: 'From order to payment.' })], shapes: [shape()], ...options })
+  const fetchFn = Object.assign(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const path = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost').pathname
+    return (path.includes('/threads') ? threads?.(path) : undefined) ?? base(input, init)
+  }, base) as typeof base
   // the page runs in a router view, as in the application (its guard for unsaved changes needs the route)
   const placeholder = { template: '<div />' }
   const router = createRouter({
@@ -26,7 +30,7 @@ async function mountPage(me: unknown, id = ID, options: Partial<DiagramApiOption
       { path: '/diagrams/:id', component: DiagramPage, props: (route) => ({ id: route.params.id, fetchFn, startSession: () => presence }) },
     ],
   })
-  await router.push(`/diagrams/${id}`)
+  await router.push(`/diagrams/${id}${query}`)
   const wrapper = mount(defineComponent({ render: () => h(RouterView) }), { global: { plugins: [ui, router] }, attachTo: document.body })
   mounted.push(wrapper)
   await flushPromises()
@@ -241,5 +245,55 @@ describe('DiagramPage', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/diagrams'))
     expect(fetchFn.state.diagrams).toHaveLength(0)
     expect(fetchFn.state.deleted).toHaveLength(1)
+  })
+
+  // spec diagram/comment-threads "Thread links": the query `thread` of a notification opens the panel with the thread (US-165, design D7)
+  describe('comment threads', () => {
+    const thread = {
+      id: 't1000000-0000-4000-8000-000000000002',
+      anchor: { kind: 'position', x: 1, y: 2 },
+      detached: false,
+      status: 'open',
+      resolvedBy: null,
+      resolvedAt: null,
+      author: { id: 1, name: 'Anna' },
+      firstCommentAt: '2026-12-18T10:00:00Z',
+      commentCount: 1,
+      createdAt: '2026-12-18T10:00:00Z',
+      updatedAt: '2026-12-18T10:00:00Z',
+    }
+    const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
+    const answers = (path: string) =>
+      path.endsWith(`/threads/${thread.id}`)
+        ? json({ ...thread, comments: [{ id: 'c1', author: { id: 1, name: 'Anna' }, text: 'Please check', mentions: [], createdAt: '2026-12-18T10:00:00Z', editedAt: null, deleted: false }] })
+        : path.endsWith('/threads')
+          ? json({ items: [thread] })
+          : undefined
+
+    it('opens the thread of the query in the panel', async () => {
+      const { wrapper } = await mountPage(ME_DIAGRAM_READER, ID, {}, `?thread=${thread.id}`, answers)
+      expect(wrapper.find('[data-testid="thread-panel"]').exists()).toBe(true)
+      expect(wrapper.get('[data-testid="comment-text-c1"]').text()).toBe('Please check')
+    })
+
+    it('shows no panel without the query, and the marker opens the thread', async () => {
+      const { wrapper } = await mountPage(ME_DIAGRAM_READER, ID, {}, '', answers)
+      expect(wrapper.find('[data-testid="thread-panel"]').exists()).toBe(false)
+      await wrapper.get(`[data-testid="thread-marker-${thread.id}"]`).trigger('click')
+      await flushPromises()
+      expect(wrapper.get('[data-testid="comment-text-c1"]').text()).toBe('Please check')
+    })
+
+    it('lets a reader start a comment on the canvas', async () => {
+      const { wrapper } = await mountPage(ME_DIAGRAM_READER, ID, {}, '', answers)
+      await wrapper.get('[data-testid="canvas-comment"]').trigger('click')
+      expect(wrapper.find('[data-testid="canvas-commenting"]').exists()).toBe(true)
+    })
+
+    it('shows a thread that is gone without a panel content', async () => {
+      const { wrapper } = await mountPage(ME_DIAGRAM_READER, ID, {}, '?thread=t1000000-0000-4000-8000-0000000000ff', (path) => (path.endsWith('/threads') ? json({ items: [] }) : undefined))
+      expect(wrapper.find('[data-testid="thread-panel"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="thread-comments"]').exists()).toBe(false)
+    })
   })
 })

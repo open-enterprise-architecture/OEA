@@ -76,26 +76,37 @@ public final class OeaDatabases {
 	}
 
 	/**
-	 * Databases whose test class finished, dropped only after the next test class started its
-	 * context: Spring pauses the context of a finished class when the next one starts, which stops
-	 * its lifecycle beans, and the audit checkpoint then still writes to the database. Dropping it
-	 * earlier made that write wait for the connection timeout of 30 seconds per class.
+	 * Databases that were retired with {@link OeaDatabase#stop()} and are not dropped yet. A Spring context that used one is closed
+	 * first ({@link FreshDatabaseListener} closes it at the end of its test class and then calls {@link #dropRetired()}), so that its
+	 * lifecycle beans, the audit checkpoint among them, never wait for a connection to a dropped database (design D8 of
+	 * us-165-diagram-notes-and-threads). Classes without a Spring context, and classes that create many databases, are flushed when
+	 * the queue is long or when the next database is created.
 	 */
 	private static final java.util.Deque<String> retired = new java.util.ArrayDeque<>();
 
-	/**
-	 * How many finished databases stay until a later class drops them. Classes that create a
-	 * database per test push them out sooner, which leaves a few waits; a larger margin keeps the
-	 * connection pools of the paused contexts alive and exhausts the connections of the test
-	 * server (tried with 16).
-	 */
-	private static final int KEEP = 2;
+	/** The most retired databases that wait for the end of their test class. */
+	private static final int MAX_RETIRED = 16;
 
 	static void drop(String name) {
-		List<String> due = new ArrayList<>();
 		synchronized (retired) {
 			retired.addLast(name);
-			while (retired.size() > KEEP) {
+		}
+		if (retiredCount() >= MAX_RETIRED) {
+			dropRetired();
+		}
+	}
+
+	private static int retiredCount() {
+		synchronized (retired) {
+			return retired.size();
+		}
+	}
+
+	/** Drops every retired database; the contexts that used them are closed. */
+	public static void dropRetired() {
+		List<String> due = new ArrayList<>();
+		synchronized (retired) {
+			while (!retired.isEmpty()) {
 				due.add(retired.removeFirst());
 			}
 		}

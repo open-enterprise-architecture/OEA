@@ -314,7 +314,17 @@ public class DiagramController implements DiagramsApi {
 	/** The view as the contract has it; shared with the portal (us-071-portal-entity-documentation). */
 	public static DiagramView viewBody(DiagramViews.View view) {
 		Diagram diagram = diagram(view.diagram());
-		return (new DiagramView(view.operationSeq(), diagram, ViewpointController.viewpoint(view.viewpoint()),
+		return (new DiagramView(view.notes()
+						.stream()
+						.map((note) -> new io.oea.api.generated.model.DiagramNote(note.id(), note.text(),
+								io.oea.api.generated.model.DiagramNote.ColorEnum.fromValue(note.color()),
+								note.hiddenInExport(), note.x(), note.y(), note.width(), note.height(), note.z(),
+								note.linkedShapeIds(), new io.oea.api.generated.model.EntityHistoryActor(note.createdById(),
+										note.createdByName()),
+								note.createdAt().atOffset(java.time.ZoneOffset.UTC),
+								new io.oea.api.generated.model.EntityHistoryActor(note.updatedById(), note.updatedByName()),
+								note.updatedAt().atOffset(java.time.ZoneOffset.UTC)))
+						.toList(), view.operationSeq(), diagram, ViewpointController.viewpoint(view.viewpoint()),
 					view.shapes()
 						.stream()
 						.map((shape) -> new DiagramShape(shape.id(),
