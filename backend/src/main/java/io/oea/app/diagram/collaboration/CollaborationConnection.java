@@ -14,6 +14,9 @@ final class CollaborationConnection {
 	/** Pointer messages relayed per connection and second. */
 	static final int POINTERS_PER_SECOND = 30;
 
+	/** Non-empty drag messages relayed per connection and second (design D2 of us-163). */
+	static final int DRAGS_PER_SECOND = 30;
+
 	/** Invalid messages that close the connection. */
 	static final int INVALID_LIMIT = 10;
 
@@ -38,6 +41,12 @@ final class CollaborationConnection {
 	private long windowSecond = Long.MIN_VALUE;
 
 	private int windowCount;
+
+	private long dragWindowSecond = Long.MIN_VALUE;
+
+	private int dragWindowCount;
+
+	private boolean dragging;
 
 	/** Messages and operations per second (design D1 of us-162-diagram-co-editing). */
 	static final int MESSAGES_PER_SECOND = 20;
@@ -217,6 +226,32 @@ final class CollaborationConnection {
 		}
 		this.windowCount++;
 		return true;
+	}
+
+	/** Whether another non-empty drag message fits into the current second; a counter of its own beside the pointer counter. */
+	synchronized boolean dragAllowed(Instant now) {
+		long second = now.getEpochSecond();
+		if (second != this.dragWindowSecond) {
+			this.dragWindowSecond = second;
+			this.dragWindowCount = 0;
+		}
+		if (this.dragWindowCount >= DRAGS_PER_SECOND) {
+			return false;
+		}
+		this.dragWindowCount++;
+		return true;
+	}
+
+	/** Remembers that a drag was relayed and has not ended. */
+	synchronized void dragRelayed() {
+		this.dragging = true;
+	}
+
+	/** Whether a relayed drag was open; clears it, so a second end message finds none. */
+	synchronized boolean dragEnded() {
+		boolean was = this.dragging;
+		this.dragging = false;
+		return was;
 	}
 
 }

@@ -800,6 +800,49 @@ export const Collaboration: Story = {
   },
 }
 
+/** Another person moves a shape (US-163): it is drawn at the relayed place with an outline in the colour of the person; the saved place is unchanged. */
+export const RemoteDrag: Story = {
+  args: {
+    id: ID,
+    fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES }),
+    startSession: () =>
+      fakeSession({
+        participants: PEOPLE.slice(0, 2),
+        // the drag does not time out while the story is shown
+        drags: { 'p-michael': { shapes: [{ id: SHAPES[1].id, x: 300, y: 260, width: 120, height: 40 }], at: Date.now() + 3_600_000 } },
+      }),
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const moved = (await canvas.findByText('Salesforce')).closest('[data-remote-drag]') as HTMLElement
+    await expect(moved).not.toBeNull()
+    await expect(moved).toHaveAttribute('data-remote-drag', 'true')
+    // the other shapes are not marked
+    await expect(canvas.getByTestId(`shape-${SHAPES[0].id}`)).not.toHaveAttribute('data-remote-drag')
+  },
+}
+
+const ADDED_SHAPE = shape({ id: 'd1000000-0000-4000-8000-0000000000a1', entity: { id: 40, name: 'CRM Cloud', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null, imported: false }, x: 420, y: 180 })
+const addedApi = diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES })
+const addedSession = fakeSession({ participants: PEOPLE.slice(0, 2) })
+
+/** Another person adds a shape (US-163): it appears without a reload while the details panel stays open with the input typed so far. */
+export const RemoteShapeAdded: Story = {
+  args: { id: ID, fetchFn: addedApi, startSession: () => addedSession },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByText('SAP ERP'))
+    const input = await canvas.findByTestId('details-name')
+    await userEvent.clear(input)
+    await userEvent.type(input, 'SAP ERP 2')
+    await expect(canvas.queryByText('CRM Cloud')).toBeNull()
+    addedApi.state.shapes.push(structuredClone(ADDED_SHAPE))
+    addedSession.handlers.applied?.({ serverSeq: 3, diagramVersion: 3, author: { participantId: 'p-michael', personId: 2, displayName: 'Michael Meier' }, op: { kind: 'shape.add', target: ADDED_SHAPE.id, entityId: 40 } })
+    await expect(await canvas.findByText('CRM Cloud')).toBeInTheDocument()
+    await expect(canvas.getByTestId('details-name')).toHaveValue('SAP ERP 2')
+  },
+}
+
 /** "Undo" takes back the last own gesture; the button names the shortcut. */
 export const Undo: Story = {
   args: {

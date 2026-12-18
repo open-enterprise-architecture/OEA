@@ -2478,6 +2478,35 @@ components:
         type: { type: string, enum: [selection] }
         shapeIds: { type: array, maxItems: 100, uniqueItems: false, items: { type: string, format: uuid } }
 
+    CollaborationDragShape:
+      type: object
+      required: [id, x, y, width, height]
+      description: The geometry of one shape during a gesture, absolute on the canvas in pt
+      properties:
+        id: { type: string, format: uuid, description: "Not checked against the diagram; a receiver ignores an ID it does not show" }
+        x: { type: number, minimum: -100000, maximum: 100000, multipleOf: 0.01 }
+        y: { type: number, minimum: -100000, maximum: 100000, multipleOf: 0.01 }
+        width: { type: number, minimum: 1, maximum: 10000, multipleOf: 0.01 }
+        height: { type: number, minimum: 1, maximum: 10000, multipleOf: 0.01 }
+
+    CollaborationDragMessage:
+      type: object
+      required: [type, shapes]
+      description: |
+        The geometry of the shapes the sender moves or resizes during a gesture (US-163, design D1, D2);
+        an empty list ends the drag. The client sends at most one message every 50 ms while the geometry
+        changes and repeats the last geometry every 1000 ms while it stands still. The server checks, in
+        this order: a malformed message or one beyond a limit is ignored and counts as invalid; a valid
+        one of a participant without edit access (`canEdit` false) is ignored without counting; at most 30
+        non-empty messages per second and connection are relayed (fixed one-second windows), the excess is
+        dropped without counting; the end message is relayed only after a relayed drag that has not ended,
+        outside the rate limit and also after the loss of edit access, any other end message is dropped
+        without counting. The IDs are not checked against the diagram. Nothing is stored, logged,
+        versioned or audited.
+      properties:
+        type: { type: string, enum: [drag] }
+        shapes: { type: array, maxItems: 100, items: { $ref: '#/components/schemas/CollaborationDragShape' } }
+
     CollaborationOperation:
       type: object
       required: [kind]
@@ -2576,12 +2605,13 @@ components:
     CollaborationClientMessage:
       description: |
         A message of the participant to the server (JSON text frame of at most 262,144 bytes). An
-        invalid pointer or selection message is ignored; the 10th invalid message closes the
+        invalid pointer, selection or drag message is ignored; the 10th invalid message closes the
         connection with 1008. A connection sends at most 20 `op` or `ops` messages and at most
         500 operations per second (fixed one-second windows), else `reject` `rate-limited`.
       oneOf:
         - $ref: '#/components/schemas/CollaborationPointerMessage'
         - $ref: '#/components/schemas/CollaborationSelectionMessage'
+        - $ref: '#/components/schemas/CollaborationDragMessage'
         - $ref: '#/components/schemas/CollaborationOperationMessage'
         - $ref: '#/components/schemas/CollaborationOperationsMessage'
       discriminator:
@@ -2589,6 +2619,7 @@ components:
         mapping:
           pointer: '#/components/schemas/CollaborationPointerMessage'
           selection: '#/components/schemas/CollaborationSelectionMessage'
+          drag: '#/components/schemas/CollaborationDragMessage'
           op: '#/components/schemas/CollaborationOperationMessage'
           ops: '#/components/schemas/CollaborationOperationsMessage'
 
@@ -2648,6 +2679,15 @@ components:
         type: { type: string, enum: [selection] }
         participantId: { type: string, format: uuid }
         shapeIds: { type: array, maxItems: 100, items: { type: string, format: uuid } }
+
+    CollaborationDragRelay:
+      type: object
+      required: [type, participantId, shapes]
+      description: The drag of another participant (US-163); an empty list ends it; never sent back to its sender
+      properties:
+        type: { type: string, enum: [drag] }
+        participantId: { type: string, format: uuid }
+        shapes: { type: array, maxItems: 100, items: { $ref: '#/components/schemas/CollaborationDragShape' } }
 
     CollaborationAckMessage:
       type: object
@@ -2728,6 +2768,7 @@ components:
         - $ref: '#/components/schemas/CollaborationLeftMessage'
         - $ref: '#/components/schemas/CollaborationPointerRelay'
         - $ref: '#/components/schemas/CollaborationSelectionRelay'
+        - $ref: '#/components/schemas/CollaborationDragRelay'
         - $ref: '#/components/schemas/CollaborationAckMessage'
         - $ref: '#/components/schemas/CollaborationRejectMessage'
         - $ref: '#/components/schemas/CollaborationAppliedMessage'
@@ -2741,6 +2782,7 @@ components:
           left: '#/components/schemas/CollaborationLeftMessage'
           pointer: '#/components/schemas/CollaborationPointerRelay'
           selection: '#/components/schemas/CollaborationSelectionRelay'
+          drag: '#/components/schemas/CollaborationDragRelay'
           ack: '#/components/schemas/CollaborationAckMessage'
           reject: '#/components/schemas/CollaborationRejectMessage'
           applied: '#/components/schemas/CollaborationAppliedMessage'
@@ -12064,7 +12106,9 @@ paths:
         travel through `uploadCollaborationValue` first); see `CollaborationClientMessage` and
         `CollaborationServerMessage`. An invalid client message is ignored; the 10th invalid message
         of a connection closes it with 1008 `invalid-messages`. At most 30 pointer messages per
-        second are relayed; the excess is dropped. Presence is neither stored nor audited.
+        second are relayed; the excess is dropped. Presence is neither stored nor audited. Drag positions
+        (`drag`, US-163) are relayed to the others, at most 30 non-empty ones per second; they are
+        neither stored nor audited.
 
         Editing (US-162, ADR-047): a person with `entity:write` sends operations (`op`, or `ops`
         for the gesture as a batch of at most 500, all or none). The server checks each against the

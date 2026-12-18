@@ -2022,6 +2022,7 @@
       "undoTitle": "Rückgängig (Strg+Z)",
       "undoTitleMac": "Rückgängig (⌘Z)",
       "notUndone": "Nicht rückgängig gemacht: {person} hat es seitdem geändert.",
+      "removedElement": "{person} hat dieses Element entfernt.",
       "someone": "jemand",
       "reconnecting": "Verbindung wird wiederhergestellt…",
       "noAccess": "Du kannst dieses Diagramm nicht mehr bearbeiten.",

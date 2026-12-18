@@ -151,6 +151,29 @@ describe('DiagramPage', () => {
     expect(wrapper.find('[data-testid="diagram-canvas"]').exists()).toBe(true)
   })
 
+  // spec diagram/collaboration-editing "Structural changes of others without reload" (US-163, design D5)
+  it('shows a shape added by another person through a background read: the page is not loaded again and the session keeps its position', async () => {
+    const recorded: { path: string; init?: RequestInit }[] = []
+    const { wrapper, presence, fetchFn } = await mountPage(ME_DIAGRAM_WRITER, ID, { recorded })
+    const read = vi.spyOn(presence, 'viewRead')
+    const views = () => recorded.filter((entry) => entry.path === `/api/v1/views/diagrams/${ID}` && (entry.init?.method ?? 'GET') === 'GET').length
+    const before = views()
+    const added = shape({ id: 'd1000000-0000-4000-8000-0000000000a1', entity: { id: 40, name: 'CRM Cloud', metatypeId: METATYPE_PROCESS, childCount: 0, parentEntityId: null, imported: false }, x: 300, y: 50 })
+    fetchFn.state.shapes.push(added)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      presence.handlers.applied?.({ serverSeq: 3, diagramVersion: 3, author: { participantId: 'p', personId: 2, displayName: 'Michael Meier' }, op: { kind: 'shape.add', target: added.id, entityId: 40 } })
+      await vi.advanceTimersByTimeAsync(250)
+    } finally {
+      vi.useRealTimers()
+    }
+    await flushPromises()
+    expect(views()).toBe(before + 1)
+    expect(wrapper.text()).toContain('CRM Cloud')
+    expect(read).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-testid="diagram-canvas"]').exists()).toBe(true)
+  })
+
   it('makes the canvas read-only while the session reconnects or the write access is gone', async () => {
     const { wrapper, presence } = await mountPage(ME_DIAGRAM_WRITER)
     expect(wrapper.findComponent(DiagramCanvas).props('editable')).toBe(true)

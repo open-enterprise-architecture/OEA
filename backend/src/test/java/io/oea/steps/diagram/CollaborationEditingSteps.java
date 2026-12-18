@@ -658,4 +658,129 @@ public class CollaborationEditingSteps {
 		assertThat(applied.path("op").has("valueRef")).isFalse();
 	}
 
+
+	// ---- US-163: drag positions (us-163-live-shape-movement) ----
+
+	private static String dragMessage(UUID shape, String x, String y, String width, String height) {
+		return "{\"type\":\"drag\",\"shapes\":[{\"id\":\"" + shape + "\",\"x\":" + x + ",\"y\":" + y + ",\"width\":" + width
+				+ ",\"height\":" + height + "}]}";
+	}
+
+	/** The drag messages and the applied messages one participant received until the end of the drag, in order. */
+	private final java.util.List<String> received = new java.util.ArrayList<>();
+
+	private final java.util.List<JsonNode> relayed = new java.util.ArrayList<>();
+
+	private void collect(String name) {
+		this.received.clear();
+		this.relayed.clear();
+		CollaborationClient client = this.clients.get(name);
+		for (int i = 0; i < 50; i++) {
+			JsonNode message = client.next(java.time.Duration.ofSeconds(5));
+			assertThat(message).as("a message before the end of the drag").isNotNull();
+			String type = message.path("type").asString();
+			if ("drag".equals(type)) {
+				this.relayed.add(message);
+				this.received.add(message.path("shapes").isEmpty() ? "end" : "drag");
+				if (message.path("shapes").isEmpty()) {
+					return;
+				}
+			}
+			else if ("applied".equals(type)) {
+				this.received.add("applied");
+			}
+		}
+		throw new AssertionError("no end of the drag");
+	}
+
+	@When("Franz drags the shape {string} to 50 and 25, then to 150 and 75 and drops it at 200 and 100")
+	public void franzDragsAndDrops(String name) {
+		UUID shape = this.shapes.get(name);
+		this.clients.get("Franz").send(dragMessage(shape, "50", "25", "100", "40"));
+		this.clients.get("Franz").send(dragMessage(shape, "150", "75", "100", "40"));
+		this.clients.get("Franz").send(dragMessage(shape, "200", "100", "100", "40"));
+		send("Franz", move(shape, 200, 100, null));
+		assertThat(answer("Franz").path("type").asString()).isEqualTo("ack");
+		this.clients.get("Franz").send("{\"type\":\"drag\",\"shapes\":[]}");
+	}
+
+	@When("Franz resizes the shape {string} from the left edge to x 20 and width 180 and releases the handle")
+	public void franzResizes(String name) {
+		UUID shape = this.shapes.get(name);
+		this.clients.get("Franz").send(dragMessage(shape, "-30", "0", "150", "40"));
+		this.clients.get("Franz").send(dragMessage(shape, "20", "0", "180", "40"));
+		send("Franz", "{\"kind\":\"shape.set\",\"target\":\"" + shape + "\",\"x\":20,\"width\":180}");
+		assertThat(answer("Franz").path("type").asString()).isEqualTo("ack");
+		this.clients.get("Franz").send("{\"type\":\"drag\",\"shapes\":[]}");
+	}
+
+	@Then("Kurt receives the geometry of {string} with the participant of Franz while Franz drags, then the move, then the end of the drag")
+	public void kurtReceivesDrag(String name) {
+		collect("Kurt");
+		assertThat(this.received).containsExactly("drag", "drag", "drag", "applied", "end");
+		assertThat(this.relayed.get(0).path("shapes").get(0).path("x").asInt()).isEqualTo(50);
+		assertThat(this.relayed.get(1).path("shapes").get(0).path("x").asInt()).isEqualTo(150);
+		assertThat(this.relayed.get(1).path("shapes").get(0).path("y").asInt()).isEqualTo(75);
+		assertThat(this.relayed.get(1).path("shapes").get(0).path("id").asString()).isEqualTo(this.shapes.get(name).toString());
+		assertThat(this.relayed.get(0).path("participantId").asString()).isNotEmpty();
+	}
+
+	@Then("Kurt receives the changed size of {string} during the drag of the handle")
+	public void kurtReceivesResize(String name) {
+		collect("Kurt");
+		assertThat(this.received).containsExactly("drag", "drag", "applied", "end");
+		JsonNode last = this.relayed.get(1).path("shapes").get(0);
+		assertThat(last.path("x").asInt()).isEqualTo(20);
+		assertThat(last.path("width").asInt()).isEqualTo(180);
+	}
+
+	@When("Franz sends 45 drag positions of the shape {string} over 2 seconds and drops it at 200 and 100")
+	public void franzSendsMany(String name) throws Exception {
+		UUID shape = this.shapes.get(name);
+		this.operationsBefore = Integer.parseInt(this.instance.single("SELECT count(*)::text FROM diagram_operations WHERE diagram_id = '" + this.diagram + "'"));
+		this.auditBefore = Integer.parseInt(this.instance.single("SELECT count(*)::text FROM audit.events"));
+		for (int i = 1; i <= 45; i++) {
+			this.clients.get("Franz").send(dragMessage(shape, String.valueOf(i * 4), "25", "100", "40"));
+			if (i % 20 == 0) {
+				Thread.sleep(1000);
+			}
+		}
+		send("Franz", move(shape, 200, 100, null));
+		assertThat(answer("Franz").path("type").asString()).isEqualTo("ack");
+		this.clients.get("Franz").send("{\"type\":\"drag\",\"shapes\":[]}");
+	}
+
+	private int operationsBefore;
+
+	private int auditBefore;
+
+	@Then("the operation log holds only the two attributes of the drop and the audit trail one event for it")
+	public void onlyTheDrop() throws Exception {
+		// a message that is not rate limited, so the server has handled the drags before the check
+		this.clients.get("Kurt").send("{\"type\":\"selection\",\"shapeIds\":[]}");
+		assertThat(this.clients.get("Franz").next("selection")).isNotNull();
+		assertThat(Integer.parseInt(this.instance.single("SELECT count(*)::text FROM diagram_operations WHERE diagram_id = '" + this.diagram + "'"))
+				- this.operationsBefore).isEqualTo(2);
+		assertThat(Integer.parseInt(this.instance.single("SELECT count(*)::text FROM audit.events")) - this.auditBefore).isEqualTo(1);
+	}
+
+	@When("Michael sends 12 valid drag positions of the shape {string}")
+	public void michaelDrags(String name) {
+		for (int i = 0; i < 12; i++) {
+			this.clients.get("Michael").send(dragMessage(this.shapes.get(name), String.valueOf(i), "0", "100", "40"));
+		}
+		this.clients.get("Michael").send("{\"type\":\"drag\",\"shapes\":[]}");
+		// a message that is not rate limited, so the server has handled the drags before the check
+		this.clients.get("Michael").send("{\"type\":\"selection\",\"shapeIds\":[]}");
+	}
+
+	@Then("Kurt and Franz receive no drag position and the connection of Michael stays open")
+	public void nobodyReceives() {
+		for (String name : new String[] { "Kurt", "Franz" }) {
+			CollaborationClient client = this.clients.get(name);
+			assertThat(client.next("selection")).as("the marker reached " + name).isNotNull();
+		}
+		assertThat(this.clients.get("Michael").closeCode()).isEqualTo(-1);
+	}
+
 }

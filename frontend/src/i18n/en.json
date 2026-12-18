@@ -2022,6 +2022,7 @@
       "undoTitle": "Undo (Ctrl+Z)",
       "undoTitleMac": "Undo (⌘Z)",
       "notUndone": "Not undone: {person} changed it since.",
+      "removedElement": "{person} removed this element.",
       "someone": "someone",
       "reconnecting": "Reconnecting…",
       "noAccess": "You can no longer edit this diagram.",

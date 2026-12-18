@@ -130,6 +130,16 @@ All 3,800 change deliveries to the other participants arrived, the 200 operation
 
 **Frame limit and batch size (D1, D2 of the change).** The frame limit rises from 4,096 to 262,144 bytes (262,144 accepted, 262,145 closes with 1009) and a batch has at most 500 operations (500 accepted, 501 `invalid`); values larger than a frame go through the upload endpoint and `valueRef`. The rate limit is 20 messages and 500 operations per connection and second.
 
+**Latency with drag positions (US-163, change `us-163-live-shape-movement`, 2026-12-18).** `CollaborationEditingLatencyIT` adds 20 `drag` messages per second per participant to the load of US-162 (20 participants, 150 shapes, one `shape.set` and 20 pointers per second, 10 s, persistence and audit). The clock of the test now moves by one second every second, because the rate windows of the connections follow it; with the earlier frozen clock the pointer limit of 30 per second cut the measured pointers to 11,400 of 76,000. Every pointer and every drag message is now delivered (20 per second stay below the relay limit of 30). The latency of a drag message runs from its send to its receipt at each other participant.
+
+| Kind | Run | Deliveries | p50 | p95 | p99 | Target (p95) |
+|---|---|---|---|---|---|---|
+| Drag | local run (2026-12-18, `./mvnw verify`, test alone) | 76,000 of 76,000 | 0.39 ms | 1.31 ms | 17.03 ms | 150 ms |
+| Pointer | local run (2026-12-18, `./mvnw verify`, test alone) | 76,000 of 76,000 | 0.37 ms | 1.23 ms | 15.14 ms | 150 ms |
+| Change | local run (2026-12-18, `./mvnw verify`, test alone) | 3,800 of 3,800 | 17.64 ms | 74.26 ms | 155.40 ms | 500 ms |
+
+The 200 operations were acknowledged without a rejection. The added load of 400 drag messages per second (7,600 deliveries per second) leaves the targets of pointers and changes intact. The same limits of the measurement hold: loopback, no TLS, no reverse proxy, a development machine.
+
 **Verdict**: the server-ordered operations with per-attribute last writer, tombstones and client rebase converge in randomized runs, and the relay stays far below the critical thresholds and below the target values locally. ADR-047 holds on this evidence: the drag tests of the CI run pass and the CI latency is far below the target values, so the further changes of S22 can start.
 
 ## Consequences

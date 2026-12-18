@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Handle, Position } from '@vue-flow/core'
-import { NodeResizeControl, NodeResizer, ResizeControlVariant, type OnResizeEnd } from '@vue-flow/node-resizer'
+import { NodeResizeControl, NodeResizer, ResizeControlVariant, type OnResize, type OnResizeEnd } from '@vue-flow/node-resizer'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CANVAS_LIMITS } from '../api/diagramView'
@@ -33,6 +33,10 @@ function commit() {
 
 function resizeEnd(event: OnResizeEnd) {
   props.data.resized(event.params)
+}
+
+function resizeMove(event: OnResize) {
+  props.data.resizing?.(event.params)
 }
 
 const symbol = computed(() => props.data.symbol)
@@ -76,7 +80,8 @@ const complaint = computed(
     :style="[!symbol && data.hint && !data.error && !data.conflict ? { borderColor: data.hint } : {}, data.remoteColour !== undefined ? { outline: `3px solid ${colourVar(data.remoteColour)}`, outlineOffset: '2px' } : {}]"
     :data-testid="`shape-${id}`"
     :data-symbol="symbol?.kind"
-    :data-remote-change="data.remoteColour !== undefined ? 'true' : undefined"
+    :data-remote-change="data.remoteColour !== undefined && !data.remoteDrag ? 'true' : undefined"
+    :data-remote-drag="data.remoteDrag ? 'true' : undefined"
     :data-unsaved="data.unsaved ? 'true' : undefined"
     :data-incomplete="data.missingMandatory.length > 0 ? 'true' : undefined"
     :data-conflict="data.conflict ? 'true' : undefined"
@@ -89,7 +94,7 @@ const complaint = computed(
       <Handle id="right" type="source" :position="Position.Right" class="size-2.5! border-default! bg-primary!" aria-hidden="true" :title="t('diagrams.canvas.connectFrom')" />
     </template>
     <template v-if="data.editable && !data.editing">
-      <NodeResizer v-if="data.resizeEdges === 'all'" :min-width="24" :min-height="16" :is-visible="selected" @resize-end="resizeEnd" />
+      <NodeResizer v-if="data.resizeEdges === 'all'" :min-width="24" :min-height="16" :is-visible="selected" @resize-start="data.resizeStart?.()" @resize="resizeMove" @resize-end="resizeEnd" />
       <template v-else-if="selected">
         <NodeResizeControl
           v-for="edge in data.resizeEdges"
@@ -99,6 +104,8 @@ const complaint = computed(
           :min-width="24"
           :min-height="16"
           :data-testid="`resize-${edge}`"
+          @resize-start="data.resizeStart?.()"
+          @resize="resizeMove"
           @resize-end="resizeEnd"
         />
       </template>

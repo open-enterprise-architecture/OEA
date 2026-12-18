@@ -126,7 +126,7 @@ Applies to the layout and diagram-only elements of diagrams, to the entities and
 
 - ADR(s): ADR-047, ADR-007, ADR-009
 - Implemented by: [US-160](../user-stories/US-160-collaboration-spike.md) (spike: operation model and client rebase, replaced by the diff of the canvas); [US-162](../user-stories/US-162-diagram-co-editing.md) (server side: operations of the session, merge per attribute, tombstones, undo; canvas: the client of the session)
-- Tests: `CollaborationEditingTests`, `CollaborationRepositoryTests`, `CollaborationUndoTests`, `collaboration-editing.feature` (AC1 to AC13 of US-162), `frontend/src/features/diagram/collab/` (`diffOperations.spec.ts`, `undo.spec.ts`, `session`), `DiagramCanvasEditing.spec.ts`
+- Tests: `CollaborationEditingTests`, `CollaborationRepositoryTests`, `CollaborationUndoTests`, `collaboration-editing.feature` (AC1 to AC13 of US-162), `frontend/src/features/diagram/collab/` (`diffOperations.spec.ts`, `undo.spec.ts`, `session`), `DiagramCanvasEditing.spec.ts`; US-163: `CollaborationDragTests`, `CollaborationDragMessageTests`, `collaboration-drag.feature`, `DiagramCanvasLive.spec.ts`, `DeleteFromRepository.spec.ts`
 - Verification status: verified for diagrams (AC1 to AC3 and AC5 to AC7 on the server and in the canvas of SCR-021); documents are covered by a later change
 
 ## Notes
@@ -137,6 +137,8 @@ Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the M
 
 Change 2 of S22 (US-162, 2026-12-17): the server applies the operations of the session per attribute in server order with tombstones (AC1 to AC3), merges concurrent renames and moves, rejects `undo-superseded` (AC5) and keeps the versions per author (AC6); the canvas of the page still saves the layout as a whole, so AC1 to AC3 are verified for the API and the session, not yet for the browser.
 
+US-163 (2026-12-18): the canvas merges `line.add`, `entity.parent` and `entity.delete` of others directly and brings new shapes, edges and connections of others through a background read of the view instead of a reload; an own drag keeps its shape until the drop (AC3 to AC5 of US-163).
+
 ## Change History
 
 | Version | Date | Author | Change |
@@ -145,3 +147,4 @@ Change 2 of S22 (US-162, 2026-12-17): the server applies the operations of the s
 | 0.2.0 | 2026-10-28 | requirements-engineer | Version granularity set: one author per version, 2 minutes idle, 15 minutes at most (owner decision, ADR-047) |
 | 0.3.0 | 2026-12-17 | fullstack-engineer | Spike US-160: operation model and rebase validated for shapes (Notes) |
 | 0.4.0 | 2026-12-17 | fullstack-engineer | US-162: implementation of the server side (Notes) |
+| 0.5.0 | 2026-12-18 | fullstack-engineer | US-163: structural changes of others without a reload (Notes) |
