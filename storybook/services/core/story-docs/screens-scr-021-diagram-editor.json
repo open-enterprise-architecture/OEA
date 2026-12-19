@@ -317,6 +317,18 @@
           "name": "Thread Panel",
           "description": "The panel of a thread: the comments, a reply with a mention suggestion, \"Resolve\". A reader may comment.",
           "warning": "No static snippet: `startSession: () => editingSession()`, `id: diagram().id`, `fetchFn: withThreads(diagramApi({ me: ME_DIAGRAM_READER, shapes: SHAPES, edges: EDGES }), threadFixtures()).fetch`, `SHAPES`, `EDGES`, `threadFixtures` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--comparison": {
+          "id": "screens-scr-021-diagram-editor--comparison",
+          "name": "Comparison",
+          "description": "The comparison with a checkpoint (US-166): read-only canvas, marks with icon and text, the list of the differences, \"Close comparison\".",
+          "warning": "No static snippet: `startSession: () => editingSession()`, `id: diagram().id`, `fetchFn: withHistory()`, `withHistory` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--restore-preview": {
+          "id": "screens-scr-021-diagram-editor--restore-preview",
+          "name": "Restore Preview",
+          "description": "The restore dialog (US-166): the preview in sections and \"Restore\" as the primary action.",
+          "warning": "No static snippet: `startSession: () => editingSession()`, `id: diagram().id`, `fetchFn: withHistory()`, `withHistory` could not be resolved statically."
         }
       }
     }

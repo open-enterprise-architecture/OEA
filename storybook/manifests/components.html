@@ -620,7 +620,7 @@
 <header>
   <div class="wrap">
     <h1>Manifest Debugger</h1>
-    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/44 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">44/44 infos</a><span class="filter-pill ok" aria-disabled="true">439 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">407/439 incomplete snippets</a></div>
+    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/44 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">44/44 infos</a><span class="filter-pill ok" aria-disabled="true">444 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">412/444 incomplete snippets</a></div>
   </div>
 </header>
 <main>
@@ -3123,7 +3123,7 @@ export type DeltaMergeDialogEvents = {
       <div class="badges">
         <label for="c-13-screens-scr-072-diagram-history-props" class="badge ok as-toggle">API description</label>
         <label for="c-13-screens-scr-072-diagram-history-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-13-screens-scr-072-diagram-history-stories" class="badge ok as-toggle">3 stories · 3 incomplete</label>
+        <label for="c-13-screens-scr-072-diagram-history-stories" class="badge ok as-toggle">6 stories · 6 incomplete</label>
         
         
       </div>
@@ -3168,7 +3168,17 @@ export type DeltaMergeDialogEvents = {
 ```
 export type DiagramHistoryPanelProps = {
   diagramId: string;
+  canWrite?: boolean;
   fetchFn?: { (input: RequestInfo | URL, init?: RequestInit): Promise&lt;Response&gt;; (input: string | Request | URL, init?: RequestInit | undefined): Promise&lt;Response&gt;; } | undefined;
+}
+```
+
+## Events
+
+```
+export type DiagramHistoryPanelEvents = {
+  compare: [state: StateRef, name: string];
+  restore: [state: StateRef, name: string];
 }
 ```</code></pre>
           </div>
@@ -3229,6 +3239,63 @@ import DiagramHistoryPanel from &#39;../features/diagram/components/DiagramHisto
 &lt;/template&gt;</code></pre>
               <div class="snippet-warning">Incomplete snippet: `fetchFn: backend([])`, `backend` could not be resolved statically.</div>
             </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Checkpoints</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The checkpoints between the versions by position, a version of a restore with its mark, and &quot;Compare&quot;, &quot;Restore…&quot; and &quot;Rename&quot; (US-166).</div>
+              <pre><code>&lt;script lang=&quot;ts&quot; setup&gt;
+import DiagramHistoryPanel from &#39;../features/diagram/components/DiagramHistoryPanel.vue&#39;;
+&lt;/script&gt;
+
+&lt;template&gt;
+  &lt;main class=&quot;mx-auto max-w-4xl p-8&quot;&gt;&lt;DiagramHistoryPanel
+    canWrite
+    diagramId=&quot;d1000000-0000-4000-8000-000000000001&quot;
+  /&gt;&lt;/main&gt;
+&lt;/template&gt;</code></pre>
+              <div class="snippet-warning">Incomplete snippet: `fetchFn: withNothingElse(DIAGRAM)`, `withNothingElse`, `DIAGRAM` could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Name Checkpoint</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">&quot;Name current state&quot;: the dialog with the counter of 200 characters; a name in use is answered at the field.</div>
+              <pre><code>&lt;script lang=&quot;ts&quot; setup&gt;
+import DiagramHistoryPanel from &#39;../features/diagram/components/DiagramHistoryPanel.vue&#39;;
+&lt;/script&gt;
+
+&lt;template&gt;
+  &lt;main class=&quot;mx-auto max-w-4xl p-8&quot;&gt;&lt;DiagramHistoryPanel
+    canWrite
+    diagramId=&quot;d1000000-0000-4000-8000-000000000001&quot;
+  /&gt;&lt;/main&gt;
+&lt;/template&gt;</code></pre>
+              <div class="snippet-warning">Incomplete snippet: `fetchFn: withNothingElse(DIAGRAM)`, `withNothingElse`, `DIAGRAM` could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Checkpoints Read Only</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">A reader compares only: no &quot;Restore…&quot;, no &quot;Rename&quot;, no &quot;Name current state&quot;.</div>
+              <pre><code>&lt;script lang=&quot;ts&quot; setup&gt;
+import DiagramHistoryPanel from &#39;../features/diagram/components/DiagramHistoryPanel.vue&#39;;
+&lt;/script&gt;
+
+&lt;template&gt;
+  &lt;main class=&quot;mx-auto max-w-4xl p-8&quot;&gt;&lt;DiagramHistoryPanel
+    :canWrite=&quot;false&quot;
+    diagramId=&quot;d1000000-0000-4000-8000-000000000001&quot;
+  /&gt;&lt;/main&gt;
+&lt;/template&gt;</code></pre>
+              <div class="snippet-warning">Incomplete snippet: `fetchFn: withNothingElse(DIAGRAM)`, `withNothingElse`, `DIAGRAM` could not be resolved statically.</div>
+            </div>
         </div>
     
     
@@ -3251,7 +3318,7 @@ import DiagramHistoryPanel from &#39;../features/diagram/components/DiagramHisto
       <div class="badges">
         <label for="c-14-screens-scr-021-diagram-editor-props" class="badge ok as-toggle">API description</label>
         <label for="c-14-screens-scr-021-diagram-editor-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-14-screens-scr-021-diagram-editor-stories" class="badge ok as-toggle">53 stories · 53 incomplete</label>
+        <label for="c-14-screens-scr-021-diagram-editor-stories" class="badge ok as-toggle">55 stories · 55 incomplete</label>
         
         
       </div>
@@ -3916,6 +3983,26 @@ editingSession((ops) =&gt;
               <div class="hint">The panel of a thread: the comments, a reply with a mention suggestion, &quot;Resolve&quot;. A reader may comment.</div>
               
               <div class="snippet-warning">No static snippet: `startSession: () =&gt; editingSession()`, `id: diagram().id`, `fetchFn: withThreads(diagramApi({ me: ME_DIAGRAM_READER, shapes: SHAPES, edges: EDGES }), threadFixtures()).fetch`, `SHAPES`, `EDGES`, `threadFixtures` could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Comparison</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The comparison with a checkpoint (US-166): read-only canvas, marks with icon and text, the list of the differences, &quot;Close comparison&quot;.</div>
+              
+              <div class="snippet-warning">No static snippet: `startSession: () =&gt; editingSession()`, `id: diagram().id`, `fetchFn: withHistory()`, `withHistory` could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Restore Preview</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The restore dialog (US-166): the preview in sections and &quot;Restore&quot; as the primary action.</div>
+              
+              <div class="snippet-warning">No static snippet: `startSession: () =&gt; editingSession()`, `id: diagram().id`, `fetchFn: withHistory()`, `withHistory` could not be resolved statically.</div>
             </div>
         </div>
     

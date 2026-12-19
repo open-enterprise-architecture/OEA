@@ -84,6 +84,108 @@
             " /></main>\n</template>"
           ],
           "warning": "Incomplete snippet: `fetchFn: backend([])`, `backend` could not be resolved statically."
+        },
+        "screens-scr-072-diagram-history--checkpoints": {
+          "id": "screens-scr-072-diagram-history--checkpoints",
+          "name": "Checkpoints",
+          "description": "The checkpoints between the versions by position, a version of a restore with its mark, and \"Compare\", \"Restore…\" and \"Rename\" (US-166).",
+          "snippet": "<script lang=\"ts\" setup>\nimport DiagramHistoryPanel from '../features/diagram/components/DiagramHistoryPanel.vue';\n</script>\n\n<template>\n  <main class=\"mx-auto max-w-4xl p-8\"><DiagramHistoryPanel\n    canWrite\n    diagramId=\"d1000000-0000-4000-8000-000000000001\"\n  /></main>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport DiagramHistoryPanel from '../features/diagram/components/DiagramHistoryPanel.vue';\n</script>\n\n<template>\n  <main class=\"mx-auto max-w-4xl p-8\"><DiagramHistoryPanel",
+            {
+              "kind": "attr",
+              "arg": "canWrite",
+              "text": "\n    canWrite",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "diagramId",
+              "text": "\n    diagramId=\"d1000000-0000-4000-8000-000000000001\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "diagramId",
+                "canWrite"
+              ],
+              "separator": "\n    ",
+              "spread": true,
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  /></main>\n</template>"
+          ],
+          "warning": "Incomplete snippet: `fetchFn: withNothingElse(DIAGRAM)`, `withNothingElse`, `DIAGRAM` could not be resolved statically."
+        },
+        "screens-scr-072-diagram-history--name-checkpoint": {
+          "id": "screens-scr-072-diagram-history--name-checkpoint",
+          "name": "Name Checkpoint",
+          "description": "\"Name current state\": the dialog with the counter of 200 characters; a name in use is answered at the field.",
+          "snippet": "<script lang=\"ts\" setup>\nimport DiagramHistoryPanel from '../features/diagram/components/DiagramHistoryPanel.vue';\n</script>\n\n<template>\n  <main class=\"mx-auto max-w-4xl p-8\"><DiagramHistoryPanel\n    canWrite\n    diagramId=\"d1000000-0000-4000-8000-000000000001\"\n  /></main>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport DiagramHistoryPanel from '../features/diagram/components/DiagramHistoryPanel.vue';\n</script>\n\n<template>\n  <main class=\"mx-auto max-w-4xl p-8\"><DiagramHistoryPanel",
+            {
+              "kind": "attr",
+              "arg": "canWrite",
+              "text": "\n    canWrite",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "diagramId",
+              "text": "\n    diagramId=\"d1000000-0000-4000-8000-000000000001\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "diagramId",
+                "canWrite"
+              ],
+              "separator": "\n    ",
+              "spread": true,
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  /></main>\n</template>"
+          ],
+          "warning": "Incomplete snippet: `fetchFn: withNothingElse(DIAGRAM)`, `withNothingElse`, `DIAGRAM` could not be resolved statically."
+        },
+        "screens-scr-072-diagram-history--checkpoints-read-only": {
+          "id": "screens-scr-072-diagram-history--checkpoints-read-only",
+          "name": "Checkpoints Read Only",
+          "description": "A reader compares only: no \"Restore…\", no \"Rename\", no \"Name current state\".",
+          "snippet": "<script lang=\"ts\" setup>\nimport DiagramHistoryPanel from '../features/diagram/components/DiagramHistoryPanel.vue';\n</script>\n\n<template>\n  <main class=\"mx-auto max-w-4xl p-8\"><DiagramHistoryPanel\n    :canWrite=\"false\"\n    diagramId=\"d1000000-0000-4000-8000-000000000001\"\n  /></main>\n</template>",
+          "template": [
+            "<script lang=\"ts\" setup>\nimport DiagramHistoryPanel from '../features/diagram/components/DiagramHistoryPanel.vue';\n</script>\n\n<template>\n  <main class=\"mx-auto max-w-4xl p-8\"><DiagramHistoryPanel",
+            {
+              "kind": "attr",
+              "arg": "canWrite",
+              "text": "\n    :canWrite=\"false\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "attr",
+              "arg": "diagramId",
+              "text": "\n    diagramId=\"d1000000-0000-4000-8000-000000000001\"",
+              "space": "\n    "
+            },
+            {
+              "kind": "props",
+              "except": [
+                "diagramId",
+                "canWrite"
+              ],
+              "separator": "\n    ",
+              "spread": true,
+              "text": "",
+              "space": "\n    "
+            },
+            "\n  /></main>\n</template>"
+          ],
+          "warning": "Incomplete snippet: `fetchFn: withNothingElse(DIAGRAM)`, `withNothingElse`, `DIAGRAM` could not be resolved statically."
         }
       }
     }

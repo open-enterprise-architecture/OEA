@@ -21,6 +21,24 @@
             "declarations": []
           },
           {
+            "name": "canWrite",
+            "global": false,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "boolean | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "boolean | undefined",
+              "schema": [
+                "undefined",
+                "false",
+                "true"
+              ]
+            },
+            "declarations": []
+          },
+          {
             "name": "fetchFn",
             "global": false,
             "description": "",
@@ -278,7 +296,58 @@
             "declarations": []
           }
         ],
-        "events": [],
+        "events": [
+          {
+            "name": "compare",
+            "description": "",
+            "tags": [],
+            "type": "[state: StateRef, name: string]",
+            "signature": "(event: \"compare\", state: StateRef, name: string): void",
+            "schema": [
+              {
+                "kind": "enum",
+                "type": "StateRef",
+                "schema": [
+                  {
+                    "kind": "object",
+                    "type": "{ checkpointId: string; versionId?: undefined; }"
+                  },
+                  {
+                    "kind": "object",
+                    "type": "{ versionId: number; checkpointId?: undefined; }"
+                  }
+                ]
+              },
+              "string"
+            ],
+            "declarations": []
+          },
+          {
+            "name": "restore",
+            "description": "",
+            "tags": [],
+            "type": "[state: StateRef, name: string]",
+            "signature": "(event: \"restore\", state: StateRef, name: string): void",
+            "schema": [
+              {
+                "kind": "enum",
+                "type": "StateRef",
+                "schema": [
+                  {
+                    "kind": "object",
+                    "type": "{ checkpointId: string; versionId?: undefined; }"
+                  },
+                  {
+                    "kind": "object",
+                    "type": "{ versionId: number; checkpointId?: undefined; }"
+                  }
+                ]
+              },
+              "string"
+            ],
+            "declarations": []
+          }
+        ],
         "slots": [],
         "exposed": [],
         "sourceFiles": "src/features/diagram/components/DiagramHistoryPanel.vue"
@@ -298,6 +367,20 @@
             "category": "props"
           }
         },
+        "canWrite": {
+          "name": "canWrite",
+          "description": "",
+          "type": {
+            "name": "boolean",
+            "required": false
+          },
+          "table": {
+            "type": {
+              "summary": "boolean"
+            },
+            "category": "props"
+          }
+        },
         "fetchFn": {
           "name": "fetchFn",
           "description": "",
@@ -312,9 +395,43 @@
             },
             "category": "props"
           }
+        },
+        "compare": {
+          "name": "compare",
+          "description": "",
+          "type": {
+            "name": "other",
+            "value": "[state: StateRef, name: string]"
+          },
+          "table": {
+            "type": {
+              "summary": "[state: StateRef, name: string]"
+            },
+            "category": "events"
+          },
+          "control": {
+            "disable": true
+          }
+        },
+        "restore": {
+          "name": "restore",
+          "description": "",
+          "type": {
+            "name": "other",
+            "value": "[state: StateRef, name: string]"
+          },
+          "table": {
+            "type": {
+              "summary": "[state: StateRef, name: string]"
+            },
+            "category": "events"
+          },
+          "control": {
+            "disable": true
+          }
         }
       },
-      "apiDescription": "## Props\n\n```\nexport type DiagramHistoryPanelProps = {\n  diagramId: string;\n  fetchFn?: { (input: RequestInfo | URL, init?: RequestInit): Promise<Response>; (input: string | Request | URL, init?: RequestInit | undefined): Promise<Response>; } | undefined;\n}\n```",
+      "apiDescription": "## Props\n\n```\nexport type DiagramHistoryPanelProps = {\n  diagramId: string;\n  canWrite?: boolean;\n  fetchFn?: { (input: RequestInfo | URL, init?: RequestInit): Promise<Response>; (input: string | Request | URL, init?: RequestInit | undefined): Promise<Response>; } | undefined;\n}\n```\n\n## Events\n\n```\nexport type DiagramHistoryPanelEvents = {\n  compare: [state: StateRef, name: string];\n  restore: [state: StateRef, name: string];\n}\n```",
       "renderer": "vue3"
     }
   }
