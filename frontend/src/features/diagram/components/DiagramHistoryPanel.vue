@@ -135,7 +135,7 @@ function valueText(value: unknown): string {
           <UIcon name="i-lucide-flag" class="size-4 text-primary" aria-hidden="true" />
           <span class="font-semibold text-highlighted" data-testid="checkpoint-title">{{ entry.checkpoint.name }}</span>
           <span class="text-sm">{{ entry.checkpoint.createdBy.name }}</span>
-          <time class="text-sm text-muted" :datetime="entry.checkpoint.createdAt">{{ time(entry.checkpoint.createdAt) }}</time>
+          <time class="text-sm text-toned" :datetime="entry.checkpoint.createdAt">{{ time(entry.checkpoint.createdAt) }}</time>
           <span class="ms-auto flex flex-wrap gap-2">
             <UButton v-if="comparable(entry.position)" color="neutral" variant="outline" size="xs" icon="i-lucide-git-compare" :label="t('checkpoints.compare')" :data-testid="`checkpoint-compare-${entry.checkpoint.id}`" @click="emit('compare', { checkpointId: entry.checkpoint.id }, entry.checkpoint.name)" />
             <UButton v-if="canWrite && comparable(entry.position)" color="neutral" variant="outline" size="xs" icon="i-lucide-history" :label="t('checkpoints.restore')" :data-testid="`checkpoint-restore-${entry.checkpoint.id}`" @click="emit('restore', { checkpointId: entry.checkpoint.id }, entry.checkpoint.name)" />

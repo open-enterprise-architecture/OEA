@@ -44,6 +44,7 @@ function backend(versions: unknown[]): typeof fetch {
     const path = (typeof input === 'string' ? input : input instanceof URL ? input.pathname : input.url).replace(/^.*\/api\/v1/, '')
     const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
     if (/\/history\/\d+/.test(path)) return json({ version: versions[0], operations: OPERATIONS, nextCursor: null })
+    if (path.endsWith('/checkpoints')) return json({ items: [], reconstructableFromSeq: 0 })
     return json({ versions, nextCursor: null })
   }) as typeof fetch
 }

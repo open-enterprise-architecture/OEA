@@ -419,7 +419,9 @@ public class DeltaSteps {
 		assertThat(node.path("deltaType").asString()).isEqualTo(type);
 		assertThat(node.path("name").asString()).isEqualTo(named(name));
 		assertThat(node.path("metatypeId").asString()).isEqualTo(this.applications.toString());
-		assertThat(details).doesNotContain("250").doesNotContain("\"Sales\"");
+		// The values must not appear as a whole JSON value anywhere in the event; a generated ID may contain the
+		// digits 250, so a plain substring check would fail at random
+		assertThat(details).doesNotContainPattern("[:\\[,]\\s*\"?250\"?\\s*[,}\\]]").doesNotContain("\"Sales\"");
 	}
 
 	@Then("the audit log holds {string} of type {string} naming the entity of {string}")
