@@ -80,6 +80,18 @@ public class CollaborationEditingSteps {
 	}
 
 	private synchronized String token(String name) {
+		String cached = TOKENS.get(name);
+		if (cached != null) {
+			try {
+				// an earlier scenario may have ended or revoked the session
+				if (this.instance.get("/api/v1/me", cached).statusCode() == 401) {
+					TOKENS.remove(name);
+				}
+			}
+			catch (Exception ex) {
+				TOKENS.remove(name);
+			}
+		}
 		return TOKENS.computeIfAbsent(name, (key) -> {
 			String token = this.instance.login(USERS.get(key)).sessionToken();
 			assertThat(token).as("login of " + key).isNotNull();
@@ -1005,4 +1017,132 @@ public class CollaborationEditingSteps {
 		assertThat(thread.path("anchor").path("y").asDouble()).isEqualTo(0.0);
 	}
 
+	// ---- US-166 checkpoints ----
+
+	private final Map<String, String> checkpointIds = new HashMap<>();
+
+	private HttpResponse<String> checkpointResponse;
+
+	private HttpResponse<String> staleResponse;
+
+	private String stalePreviewBody;
+
+	private String stalePreviewVersion;
+
+	private HttpResponse<String> checkpoint(String person, String name) throws Exception {
+		this.checkpointResponse = rest(person, "POST", "/diagrams/" + this.diagram + "/checkpoints",
+				"{\"name\":\"" + name + "\"}");
+		if (this.checkpointResponse.statusCode() == 201) {
+			this.checkpointIds.put(name, JsonMapper.shared().readTree(this.checkpointResponse.body()).path("id").asString());
+		}
+		return this.checkpointResponse;
+	}
+
+	@When("Kurt names the current state {string}")
+	public void kurtNames(String name) throws Exception {
+		checkpoint("Kurt", name);
+	}
+
+	@When("Michael names the current state {string}")
+	public void michaelNames(String name) throws Exception {
+		checkpoint("Michael", name);
+	}
+
+	@Then("the checkpoint answer is {int}")
+	public void checkpointAnswer(int status) {
+		assertThat((this.staleResponse != null) ? this.staleResponse.statusCode() : this.checkpointResponse.statusCode())
+			.as((this.staleResponse != null) ? this.staleResponse.body() : this.checkpointResponse.body())
+			.isEqualTo(status);
+	}
+
+	@Then("the checkpoint list names {string} with the position of the state")
+	public void checkpointListed(String name) throws Exception {
+		JsonNode list = JsonMapper.shared().readTree(rest("Kurt", "GET", "/diagrams/" + this.diagram + "/checkpoints", null).body());
+		JsonNode items = list.has("items") ? list.path("items") : list;
+		boolean found = false;
+		for (JsonNode item : items) {
+			if (name.equals(item.path("name").asString())) {
+				found = true;
+				assertThat(item.path("operationSeq").asLong()).isGreaterThan(0);
+			}
+		}
+		assertThat(found).as(list.toString()).isTrue();
+	}
+
+	@Then("one {string} audit event exists for the diagram")
+	public void auditEvent(String type) throws Exception {
+		assertThat(this.instance.single("SELECT count(*)::text FROM audit.events WHERE event_type = '" + type + "' AND target_id = '"
+				+ this.diagram + "'")).isEqualTo("1");
+	}
+
+	@Then("Michael compares the checkpoint {string} and gets {int}")
+	public void michaelCompares(String name, int status) throws Exception {
+		assertThat(rest("Michael", "GET", "/diagrams/" + this.diagram + "/comparison?checkpointId=" + this.checkpointIds.get(name), null)
+			.statusCode()).isEqualTo(status);
+	}
+
+	private JsonNode comparison;
+
+	@When("Michael compares the checkpoint {string}")
+	public void compare(String name) throws Exception {
+		HttpResponse<String> response = rest("Michael", "GET", "/diagrams/" + this.diagram + "/comparison?checkpointId="
+				+ this.checkpointIds.get(name), null);
+		assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+		this.comparison = JsonMapper.shared().readTree(response.body());
+	}
+
+	@Then("the comparison names one moved shape")
+	public void comparisonMoved() {
+		assertThat(this.comparison.path("shapes")).hasSize(1);
+		assertThat(this.comparison.path("shapes").get(0).path("change").asString()).isEqualTo("moved");
+	}
+
+	private JsonNode preview(String name) throws Exception {
+		HttpResponse<String> response = rest("Kurt", "POST", "/diagrams/" + this.diagram + "/restore-state/preview",
+				"{\"checkpointId\":\"" + this.checkpointIds.get(name) + "\"}");
+		assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+		return JsonMapper.shared().readTree(response.body());
+	}
+
+	private HttpResponse<String> restoreWith(String name, JsonNode preview) throws Exception {
+		String csrf = JsonMapper.shared().readTree(this.instance.get("/api/v1/me", token("Kurt")).body()).path("csrfToken").asString();
+		return this.instance.send(HttpRequest.newBuilder(URI.create(this.instance.url() + "/api/v1/diagrams/" + this.diagram
+				+ "/restore-state"))
+			.header("Cookie", "__Host-OEA_SESSION=" + token("Kurt"))
+			.header("X-XSRF-TOKEN", csrf)
+			.header("Content-Type", "application/json")
+			.header("If-Match", "\"" + preview.path("diagramVersion").asLong() + "\"")
+			.POST(HttpRequest.BodyPublishers.ofString("{\"checkpointId\":\"" + this.checkpointIds.get(name) + "\",\"previewDigest\":\""
+					+ preview.path("previewDigest").asString() + "\"}")));
+	}
+
+	@When("Kurt restores the checkpoint {string} after its preview")
+	public void restore(String name) throws Exception {
+		HttpResponse<String> response = restoreWith(name, preview(name));
+		assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+	}
+
+	private JsonNode oldPreview;
+
+	@When("Kurt previews the checkpoint {string} and Franz moves the shape {string} to {int} and {int}")
+	public void previewThenMove(String name, String shape, int x, int y) throws Exception {
+		this.oldPreview = preview(name);
+		franzMoves(shape, x, y);
+	}
+
+	@When("Kurt restores with the old preview")
+	public void restoreOld() throws Exception {
+		this.staleResponse = restoreWith(this.checkpointIds.keySet().iterator().next(), this.oldPreview);
+	}
+
+	@Then("the shape {string} is stored at {int} and {int}")
+	public void shapeStored(String shape, int x, int y) throws Exception {
+		assertThat(this.instance.single("SELECT x_pt::int || ',' || y_pt::int FROM diagram_shapes WHERE id = '" + this.shapes.get(shape) + "'"))
+			.isEqualTo(x + "," + y);
+	}
+
+	@Then("Michael receives the restored message")
+	public void michaelRestored() {
+		assertThat(this.clients.get("Michael").next("restored").path("type").asString()).isEqualTo("restored");
+	}
 }

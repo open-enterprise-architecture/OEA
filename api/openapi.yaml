@@ -410,6 +410,12 @@ components:
 
   # ── Parameters ──────────────────────────────────────────────────────────────
   parameters:
+    CheckpointIdParam:
+      name: checkpointId
+      in: path
+      required: true
+      description: The ID of a checkpoint of the diagram
+      schema: { type: string, format: uuid }
     ThreadIdParam:
       name: threadId
       in: path
@@ -2903,6 +2909,7 @@ components:
         - $ref: '#/components/schemas/CollaborationAppliedMessage'
         - $ref: '#/components/schemas/CollaborationAccessMessage'
         - $ref: '#/components/schemas/CollaborationResyncMessage'
+        - $ref: '#/components/schemas/CollaborationRestoredMessage'
         - $ref: '#/components/schemas/CollaborationThreadMessage'
       discriminator:
         propertyName: type
@@ -2919,7 +2926,196 @@ components:
           applied: '#/components/schemas/CollaborationAppliedMessage'
           access: '#/components/schemas/CollaborationAccessMessage'
           resync: '#/components/schemas/CollaborationResyncMessage'
+          restored: '#/components/schemas/CollaborationRestoredMessage'
           thread: '#/components/schemas/CollaborationThreadMessage'
+
+    # ── Checkpoints, comparison and restore of diagrams (US-166, REQ-204) ──
+    DiagramCheckpoint:
+      type: object
+      required: [id, name, operationSeq, version, createdBy, createdAt, renamedBy, renamedAt]
+      description: |
+        A named state of a diagram: the position of the operation log after the last applied operation
+        when it was named. `version` grows with every rename (`ETag`, `If-Match`).
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        operationSeq: { type: integer, format: int64, minimum: 0 }
+        version: { type: integer, minimum: 1 }
+        createdBy: { $ref: '#/components/schemas/EntityHistoryActor' }
+        createdAt: { type: string, format: date-time }
+        renamedBy: { oneOf: [ { $ref: '#/components/schemas/EntityHistoryActor' }, { type: 'null' } ] }
+        renamedAt: { type: [string, 'null'], format: date-time }
+
+    DiagramCheckpointInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200, description: "Trimmed; 1 to 200 characters, not white space only; unique in the diagram regardless of case" }
+
+    DiagramCheckpointList:
+      type: object
+      required: [items, reconstructableFromSeq]
+      properties:
+        items: { type: array, maxItems: 1000, items: { $ref: '#/components/schemas/DiagramCheckpoint' } }
+        reconstructableFromSeq: { type: integer, format: int64, minimum: 0, description: "The position of the operation log from which states can be compared and restored" }
+
+    DiagramAttributeDifference:
+      type: object
+      required: [attribute, oldValue, newValue, throughDiagram]
+      description: |
+        One changed attribute: `name`, `description`, `parent` or `value:<propertyDefId>` of an entity or
+        connection; `x`, `y`, `width`, `height`, `parentShapeId`, `collapsed`, `orientation` of a shape;
+        `points` of an edge; `text`, `color`, `hiddenInExport`, `z` and the geometry of a note. A value
+        the reader may not read is `{"restricted":true}`.
+      properties:
+        attribute: { type: string }
+        oldValue: { description: "The value at the state; `null` for none" }
+        newValue: { description: "The current value; `null` for none" }
+        throughDiagram: { type: boolean }
+
+    DiagramLayoutDifference:
+      type: object
+      required: [id, kind, change, label, entityId, throughDiagram, old, current, attributes]
+      description: |
+        A shape, edge, hierarchy line or note that differs. `old` is the element at the state (`null` when it
+        did not exist) and `current` the element now (`null` when it was removed); both hold the geometry and
+        the values of the element.
+      properties:
+        id: { type: string, description: "The ID of the shape, edge, hierarchy line or note" }
+        kind: { type: string, enum: [shape, edge, hierarchy-line, note] }
+        change: { type: string, enum: [added, removed, moved, resized, changed] }
+        label: { type: [string, 'null'], description: "The name of the entity or connection; the text of a note" }
+        entityId: { type: [integer, 'null'], description: "The entity of a shape or the connection of an edge" }
+        throughDiagram: { type: boolean }
+        old: { type: [object, 'null'], additionalProperties: true }
+        current: { type: [object, 'null'], additionalProperties: true }
+        attributes: { type: array, maxItems: 20, items: { $ref: '#/components/schemas/DiagramAttributeDifference' } }
+
+    DiagramEntityDifference:
+      type: object
+      required: [id, kind, change, name, throughDiagram, attributes]
+      description: |
+        An entity or connection shown in either state whose attributes differ. `change` is `created` when it
+        did not exist at the state (it was created through the diagram), `deleted` when it was deleted through
+        the diagram since, otherwise `changed`.
+      properties:
+        id: { type: integer }
+        kind: { type: string, enum: [entity, connection] }
+        change: { type: string, enum: [created, deleted, changed] }
+        name: { type: string }
+        throughDiagram: { type: boolean }
+        attributes: { type: array, maxItems: 1000, items: { $ref: '#/components/schemas/DiagramAttributeDifference' } }
+
+    DiagramComparison:
+      type: object
+      required: [operationSeq, differenceCount, shapes, edges, hierarchyLines, notes, entities]
+      description: The differences between the state at `operationSeq` and the current state; `differenceCount` is at most 20,000
+      properties:
+        operationSeq: { type: integer, format: int64, minimum: 0 }
+        differenceCount: { type: integer, minimum: 0, maximum: 20000 }
+        shapes: { type: array, maxItems: 20000, items: { $ref: '#/components/schemas/DiagramLayoutDifference' } }
+        edges: { type: array, maxItems: 20000, items: { $ref: '#/components/schemas/DiagramLayoutDifference' } }
+        hierarchyLines: { type: array, maxItems: 20000, items: { $ref: '#/components/schemas/DiagramLayoutDifference' } }
+        notes: { type: array, maxItems: 20000, items: { $ref: '#/components/schemas/DiagramLayoutDifference' } }
+        entities: { type: array, maxItems: 20000, items: { $ref: '#/components/schemas/DiagramEntityDifference' } }
+
+    DiagramRestoreRequest:
+      type: object
+      description: Exactly one of `checkpointId` and `versionId`; the restore also needs the `previewDigest` of its preview
+      properties:
+        checkpointId: { type: [string, 'null'], format: uuid }
+        versionId: { type: [integer, 'null'], format: int64, minimum: 1 }
+        previewDigest: { type: [string, 'null'], maxLength: 64 }
+
+    DiagramRestoreSkipReason:
+      type: string
+      enum: [changed-elsewhere, deleted-elsewhere, used-elsewhere, forbidden-delete, forbidden-restore, forbidden-property, read-only, blocked, not-in-viewpoint]
+
+    DiagramRestoreSkipped:
+      type: object
+      required: [reason, entityId, name, attribute]
+      properties:
+        reason: { $ref: '#/components/schemas/DiagramRestoreSkipReason' }
+        entityId: { type: [integer, 'null'] }
+        name: { type: string, description: "The name of the entity or connection, or of the element" }
+        attribute: { type: [string, 'null'], description: "The attribute of a `changed-elsewhere` or `forbidden-property` item" }
+
+    DiagramRestoreAttribute:
+      type: object
+      required: [entityId, name, kind, attribute, currentValue, restoredValue]
+      properties:
+        entityId: { type: integer }
+        name: { type: string }
+        kind: { type: string, enum: [entity, connection] }
+        attribute: { type: string }
+        currentValue: { description: "The value now; `{\"restricted\":true}` when the reader may not read it" }
+        restoredValue: { description: "The value after the restore" }
+
+    DiagramRestoreEntity:
+      type: object
+      required: [entityId, name, kind]
+      properties:
+        entityId: { type: integer }
+        name: { type: string }
+        kind: { type: string, enum: [entity, connection] }
+
+    DiagramRestoreLayoutCount:
+      type: object
+      required: [kind, added, removed, changed]
+      description: The layout elements of one kind that the restore brings back (`added`), removes or changes
+      properties:
+        kind: { type: string, enum: [shape, edge, hierarchy-line, note, note-link] }
+        added: { type: integer, minimum: 0 }
+        removed: { type: integer, minimum: 0 }
+        changed: { type: integer, minimum: 0 }
+
+    DiagramRestoreOtherDiagram:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+
+    DiagramRestorePreview:
+      type: object
+      required: [diagramVersion, previewDigest, operationCount, layout, layoutElements, attributes, deletions, restorations, otherDiagrams, otherDiagramCount, skipped]
+      properties:
+        diagramVersion: { type: integer, format: int64, description: "The `If-Match` of the restore; also the `ETag`" }
+        previewDigest: { type: string, maxLength: 64, description: "SHA-256 over the planned operations and the skipped items, as hexadecimal text" }
+        operationCount: { type: integer, minimum: 0, maximum: 5000 }
+        layout: { type: array, maxItems: 5, items: { $ref: '#/components/schemas/DiagramRestoreLayoutCount' } }
+        layoutElements: { type: array, maxItems: 5000, description: "The layout elements that differ; `old` is the state restored to, `current` the state now", items: { $ref: '#/components/schemas/DiagramLayoutDifference' } }
+        attributes: { type: array, maxItems: 5000, items: { $ref: '#/components/schemas/DiagramRestoreAttribute' } }
+        deletions: { type: array, maxItems: 5000, items: { $ref: '#/components/schemas/DiagramRestoreEntity' } }
+        restorations: { type: array, maxItems: 5000, items: { $ref: '#/components/schemas/DiagramRestoreEntity' } }
+        otherDiagrams: { type: array, maxItems: 100, items: { $ref: '#/components/schemas/DiagramRestoreOtherDiagram' } }
+        otherDiagramCount: { type: integer, minimum: 0 }
+        skipped: { type: array, maxItems: 5000, items: { $ref: '#/components/schemas/DiagramRestoreSkipped' } }
+
+    DiagramRestoreResult:
+      type: object
+      required: [diagramVersion, firstSeq, lastSeq, operationCount, skipped]
+      properties:
+        diagramVersion: { type: integer, format: int64 }
+        firstSeq: { type: [integer, 'null'], format: int64 }
+        lastSeq: { type: [integer, 'null'], format: int64 }
+        operationCount: { type: integer, minimum: 0, maximum: 5000 }
+        skipped: { type: array, maxItems: 5000, items: { $ref: '#/components/schemas/DiagramRestoreSkipped' } }
+
+    CollaborationRestoredMessage:
+      type: object
+      required: [type, serverSeq, person, checkpointName, versionId]
+      description: |
+        A restore was applied (US-166, design D5): sent after the commit to every connection of the diagram,
+        the sender's included, instead of `applied` messages. `serverSeq` is the last position of the restore.
+        A client sets its `operationSeq` to it, reads the view and the threads again, clears its undo stack and
+        handles the message like `resync` otherwise. `checkpointName` or `versionId` names the state restored.
+      properties:
+        type: { type: string, enum: [restored] }
+        serverSeq: { type: integer, format: int64 }
+        person: { type: object, required: [personId, displayName], properties: { personId: { type: integer, format: int64 }, displayName: { type: string } } }
+        checkpointName: { type: [string, 'null'] }
+        versionId: { type: [integer, 'null'], format: int64 }
 
     # ── Comment threads (US-165, REQ-201) ──
     ThreadAnchor:
@@ -3069,7 +3265,7 @@ components:
 
     DiagramHistoryVersion:
       type: object
-      required: [id, author, openedAt, lastOperationAt, closedAt, objectType, objectId, objectName, operationCount, open, firstSeq, lastSeq]
+      required: [id, author, openedAt, lastOperationAt, closedAt, objectType, objectId, objectName, operationCount, open, firstSeq, lastSeq, restore]
       description: The operations of one author on one object (the layout, an entity or a connection) of the diagram
       properties:
         id: { type: integer, format: int64 }
@@ -3084,6 +3280,15 @@ components:
         open: { type: boolean }
         firstSeq: { type: integer, format: int64 }
         lastSeq: { type: integer, format: int64 }
+        restore:
+          description: "`null`, or for the versions of a restore (US-166) the state restored to: the checkpoint name, or the version"
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [checkpointName, versionId]
+              properties:
+                checkpointName: { type: [string, 'null'] }
+                versionId: { type: [integer, 'null'], format: int64 }
 
     DiagramHistoryPage:
       type: object
@@ -12456,7 +12661,9 @@ paths:
         last is rejected `duplicate`. `welcome` carries `operationSeq` and `canEdit`; when
         `entity:write` is lost or granted again the server sends `access` within 5 s, and every
         operation is checked with the current permissions. A change of the viewpoint through
-        `changeDiagramViewpoint` sends `resync` to every participant. Operations count as activity of
+        `changeDiagramViewpoint` sends `resync` to every participant, and a restore (`restoreDiagramState`,
+        US-166) sends `restored` instead of `applied` messages (see `CollaborationRestoredMessage`); an undo of
+        an operation at or below the latest restore of the diagram is rejected `not-undoable`. Operations count as activity of
         the login session. The local system admin account joins as a reader (`canEdit` false).
         Every accepted operation is audited (`diagram.operation-applied`, or the event of the entity
         write); presence is neither stored nor audited.
@@ -12775,7 +12982,7 @@ paths:
         The versions of the diagram layout and of the entities and connections changed through it,
         newest first, each with author, time span, object (kind and name), open or closed and the
         number of operations. `limit` 1 to 100 (default 50; 400 otherwise) with a `cursor`. A deleted
-        or unknown diagram answers 404. Restoring a version belongs to a later change.
+        or unknown diagram answers 404. A version of a restore (US-166) carries `restore`.
       tags: [Collaboration]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
       parameters:
@@ -12828,6 +13035,270 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /diagrams/{id}/checkpoints:
+    get:
+      operationId: listDiagramCheckpoints
+      summary: List the named checkpoints of a diagram (US-166, SCR-072)
+      description: |
+        All checkpoints of the diagram (at most 1000), newest position first, with
+        `reconstructableFromSeq`, the position of the operation log from which a state can be compared
+        and restored (an earlier state answers 422 `urn:oea:problem:state-not-reconstructable`). No
+        paging: the list is bounded by the limit. A deleted or unknown diagram answers 404.
+      tags: [Collaboration]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+      responses:
+        '200':
+          description: The checkpoints
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DiagramCheckpointList' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    post:
+      operationId: createDiagramCheckpoint
+      summary: Name the current state of a diagram (US-166, REQ-204)
+      description: |
+        Names the state after the last applied operation of the diagram as a checkpoint. The name is
+        trimmed, 1 to 200 characters (400 otherwise, also for white space only) and unique in the
+        diagram regardless of case (409 `urn:oea:problem:name-taken`); a diagram holds at most 1000
+        checkpoints (422 `urn:oea:problem:limit-reached` for the 1001st). Needs `entity:write` and a
+        person: the local system admin account and service accounts get 403. The POST creates an
+        independent resource and needs no `If-Match` of the diagram (ADR-052). Audited as
+        `diagram.checkpoint-created`. A checkpoint is never deleted.
+      tags: [Collaboration]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DiagramCheckpointInput' }
+      responses:
+        '201':
+          description: The checkpoint
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DiagramCheckpoint' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: The name is used in the diagram (`urn:oea:problem:name-taken`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          description: The diagram holds 1000 checkpoints (`urn:oea:problem:limit-reached`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /diagrams/{id}/checkpoints/{checkpointId}:
+    patch:
+      operationId: renameDiagramCheckpoint
+      summary: Rename a checkpoint of a diagram (US-166, REQ-204)
+      description: |
+        Renames the checkpoint with the rules of the name of `createDiagramCheckpoint`. Needs
+        `entity:write` and a person (403 otherwise) and `If-Match` with the version of the
+        checkpoint (428 without, 412 `stale-version` when stale). The checkpoint keeps its position;
+        its version is raised. A rename to the same name answers 200 without a new version and
+        without audit. Audited as `diagram.checkpoint-renamed` with the old and the new name. A
+        checkpoint of another diagram, an unknown one or one of a deleted diagram answers 404.
+      tags: [Collaboration]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/CheckpointIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DiagramCheckpointInput' }
+      responses:
+        '200':
+          description: The renamed checkpoint
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DiagramCheckpoint' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: The name is used in the diagram (`urn:oea:problem:name-taken`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /diagrams/{id}/comparison:
+    get:
+      operationId: compareDiagramState
+      summary: Compare a state of a diagram with the current state (US-166, SCR-021)
+      description: |
+        Compares the state at a checkpoint (`checkpointId`) or at the end of a version (`versionId`),
+        exactly one of them (400 for none or both), with the current state. The state is
+        reconstructed from the operation log. The answer lists the shapes, edges, hierarchy lines and
+        notes added, removed, moved, resized or changed, and the entities and connections whose name,
+        description, parent or readable property values differ, each with old and new value and
+        `throughDiagram`: true when an operation of this diagram caused the difference, false when
+        the attribute was changed elsewhere since. A value the reader may not read is
+        `{"restricted":true}`; one that every role of the reader hides is left out; a value read only
+        through an override role is audited as `property-override-access`. The comparison is not
+        audited otherwise. A difference is one added or removed element, or one changed attribute of
+        an element, entity or connection; at most 20,000 are answered (422
+        `urn:oea:problem:comparison-too-large` above). A state below `reconstructableFromSeq` answers
+        422 `urn:oea:problem:state-not-reconstructable`. A checkpoint or version of another diagram,
+        an unknown one or one of a deleted diagram answers 404.
+      tags: [Collaboration]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - name: checkpointId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: versionId
+          in: query
+          schema: { type: integer, format: int64, minimum: 1 }
+      responses:
+        '200':
+          description: The differences
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DiagramComparison' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: |
+            The state cannot be compared: `urn:oea:problem:comparison-too-large` (more than 20,000
+            differences) or `urn:oea:problem:state-not-reconstructable`
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /diagrams/{id}/restore-state/preview:
+    post:
+      operationId: previewDiagramRestore
+      summary: Preview the restore of a state of a diagram (US-166, SCR-021)
+      description: |
+        Plans the restore of the state of `checkpointId` or `versionId` (exactly one, 400 otherwise;
+        `previewDigest` is ignored) and changes nothing. The answer carries the version of the diagram
+        (also as `ETag`), a digest of the plan and the number of operation log rows the restore would
+        write, and lists the layout changes by kind, each reset of an entity or connection attribute
+        with old and new value (filtered per reader), the entities and connections that are deleted
+        softly or restored, the other diagrams readable by the caller that show an entity or
+        connection concerned (at most 100 with their total count) and every skipped item with its
+        reason (`changed-elsewhere`, `deleted-elsewhere`, `used-elsewhere`, `forbidden-delete`,
+        `forbidden-restore`, `forbidden-property`, `read-only`, `blocked`, `not-in-viewpoint`). A
+        POST because the body selects a state and the answer is computed; not audited. Needs
+        `entity:write` and a person (403 otherwise). 422 `urn:oea:problem:restore-too-large` for more
+        than 5,000 operation log rows and 422 `urn:oea:problem:state-not-reconstructable`.
+      tags: [Collaboration]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DiagramRestoreRequest' }
+      responses:
+        '200':
+          description: The plan
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DiagramRestorePreview' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: |
+            `urn:oea:problem:restore-too-large` or `urn:oea:problem:state-not-reconstructable`
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /diagrams/{id}/restore-state:
+    post:
+      operationId: restoreDiagramState
+      summary: Restore a state of a diagram (US-166, REQ-204)
+      description: |
+        Restores the layout of the state of `checkpointId` or `versionId` (exactly one, 400
+        otherwise) and resets the changes of entities and connections made through this diagram
+        since then, as planned in the preview; attributes changed elsewhere stay, created entities
+        and connections are deleted softly, deleted ones are restored. Needs `entity:write` and a
+        person (403 otherwise), `If-Match` with the `diagramVersion` of the preview (428 without, 412
+        `stale-version` when another operation, save or change of the viewpoint came in between) and
+        the `previewDigest` of the preview: when the plan differs the answer is 409
+        `urn:oea:problem:restore-preview-outdated`, and nothing changes. The restore is one
+        transaction under the sequencer of the diagram, applied as operations of the caller through
+        the checks of the operation path, logged, audited as `diagram.state-restored` (and with the
+        events of every entity write and layout operation), and sent to every participant of the
+        session as `restored`. It is a new version of the caller in the history; earlier versions are
+        kept. More than 5,000 operation log rows answer 422 `urn:oea:problem:restore-too-large`; an
+        operation the planner did not foresee refused by the operation path answers 422
+        `urn:oea:problem:restore-failed` naming the target and the code, and rolls everything back. A
+        restore cannot be undone.
+      tags: [Collaboration]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DiagramRestoreRequest' }
+      responses:
+        '200':
+          description: The restore
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DiagramRestoreResult' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: The plan differs from the preview (`urn:oea:problem:restore-preview-outdated`)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '422':
+          description: |
+            `urn:oea:problem:restore-too-large`, `urn:oea:problem:restore-failed` (with `target` and
+            `code`) or `urn:oea:problem:state-not-reconstructable`
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /diagrams/{id}/viewpoint:

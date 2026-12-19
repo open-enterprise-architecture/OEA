@@ -68,7 +68,17 @@ public class PropertyWriteAccess {
 	 */
 	public PropertyAccess.Snapshot require(OeaPrincipal principal, List<EntityInput.PropertyInput> properties,
 			int entityId) {
-		PropertyAccess.Snapshot snapshot = this.access.of(principal);
+		return require(this.access.of(principal), properties, entityId);
+	}
+
+	/** As {@link #require(OeaPrincipal, List, int)} with the access read once for many entities. */
+	public PropertyAccess.Snapshot snapshot(OeaPrincipal principal) {
+		return this.access.of(principal);
+	}
+
+	/** As {@link #require(OeaPrincipal, List, int)} for a snapshot that is already read. */
+	public PropertyAccess.Snapshot require(PropertyAccess.Snapshot snapshot, List<EntityInput.PropertyInput> properties,
+			int entityId) {
 		for (EntityInput.PropertyInput property : properties) {
 			UUID id = property.propertyDefId();
 			if (id == null || !snapshot.restricted(id)) {

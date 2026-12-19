@@ -513,18 +513,21 @@ public class EntityBatch {
 			return new Result(context.batchId(), List.of());
 		}
 		PropertyAccess.Snapshot access = null;
-		for (EntityUpdate update : updates) {
-			access = this.writeAccess.require(principal, update.properties(), update.entityId());
+		if (!updates.isEmpty()) {
+			access = this.writeAccess.snapshot(principal);
+			for (EntityUpdate update : updates) {
+				this.writeAccess.require(access, update.properties(), update.entityId());
+			}
 		}
 		// lock in ascending ID order, so that two saves cannot wait for each other
 		Map<Integer, StoredEntity> locked = new HashMap<>();
-		java.util.stream.Stream
-			.concat(updates.stream().map(EntityUpdate::entityId), parentTouches.stream().map(ParentTouch::entityId))
-			.distinct()
-			.sorted()
-			.forEach((id) -> {
-				StoredEntity entity = this.store.lock(id).orElse(null);
-				if (entity != null && !entity.deleted()) {
+		this.store
+			.lockById(java.util.stream.Stream
+				.concat(updates.stream().map(EntityUpdate::entityId), parentTouches.stream().map(ParentTouch::entityId))
+				.distinct()
+				.toList())
+			.forEach((id, entity) -> {
+				if (!entity.deleted()) {
 					locked.put(id, entity);
 				}
 			});
@@ -571,10 +574,12 @@ public class EntityBatch {
 			.forWriter(PropertyWriteAccess.writer(access));
 		List<EntityValidator.Checked> checked = new ArrayList<>();
 		List<Map<UUID, TypedValue>> stored = new ArrayList<>();
+		Map<Integer, Map<UUID, TypedValue>> storedValues = this.store
+			.valuesOf(updates.stream().map(EntityUpdate::entityId).distinct().toList());
 		for (int i = 0; i < updates.size(); i++) {
 			EntityUpdate update = updates.get(i);
 			StoredEntity existing = locked.get(update.entityId());
-			Map<UUID, TypedValue> values = this.store.values(existing.id());
+			Map<UUID, TypedValue> values = storedValues.get(existing.id());
 			stored.add(values);
 			List<Issue> issues = new ArrayList<>();
 			if (BuiltInMetatypes.STRUCTURING_AID.equals(existing.metatypeId())) {
@@ -599,15 +604,38 @@ public class EntityBatch {
 			throw new AtomicBatchFailedException(errors);
 		}
 		List<ItemResult> results = new ArrayList<>();
+		List<EntityWriter.Written> writes = writeUpdates(principal, updates, locked, checked, stored, context);
 		for (int i = 0; i < updates.size(); i++) {
-			StoredEntity existing = locked.get(updates.get(i).entityId());
-			EntityWriter.Written written = this.writer.write(principal, checked.get(i), existing, stored.get(i),
-					context);
+			EntityWriter.Written written = writes.get(i);
 			results.add(new ItemResult(i,
 					(written.status() == EntityWriter.Status.UPDATED) ? ItemStatus.UPDATED : ItemStatus.UNCHANGED,
 					written.entityId(), null, List.of(), checked.get(i).warnings()));
 		}
 		return new Result(context.batchId(), results);
+	}
+
+	/**
+	 * Writes the updates; the entities that appear once go as one batch, an entity named twice is written in turn after
+	 * them (the second write reads the stored values of the first).
+	 */
+	private List<EntityWriter.Written> writeUpdates(OeaPrincipal principal, List<EntityUpdate> updates,
+			Map<Integer, StoredEntity> locked, List<EntityValidator.Checked> checked, List<Map<UUID, TypedValue>> stored,
+			EntityWriter.WriteContext context) {
+		Set<Integer> seen = new HashSet<>();
+		boolean distinct = updates.stream().allMatch((update) -> seen.add(update.entityId()));
+		List<EntityWriter.Written> writes = new ArrayList<>();
+		if (distinct && context.restore() == null) {
+			List<EntityWriter.UpdateItem> items = new ArrayList<>();
+			for (int i = 0; i < updates.size(); i++) {
+				items.add(new EntityWriter.UpdateItem(checked.get(i), locked.get(updates.get(i).entityId()), stored.get(i)));
+			}
+			return this.writer.writeAll(principal, items, context);
+		}
+		for (int i = 0; i < updates.size(); i++) {
+			writes.add(this.writer.write(principal, checked.get(i), locked.get(updates.get(i).entityId()), stored.get(i),
+					context));
+		}
+		return writes;
 	}
 
 	/**

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
 import DiagramHistoryPanel from '../features/diagram/components/DiagramHistoryPanel.vue'
+import { CHECKPOINT_BEFORE, withCheckpoints } from '../test/checkpoints'
 
 // SCR-072 Diagram history (UC-24, US-162; design D7 and D8 of us-162-diagram-co-editing): the versions per author of the
 // diagram and of the entities changed through it, each expandable to its operations (docs/screens/SCREENS.md). The first story
@@ -82,5 +83,46 @@ export const Empty: Story = {
   args: { diagramId: DIAGRAM, fetchFn: backend([]) },
   play: async ({ canvasElement }) => {
     await expect(await within(canvasElement).findByText('Nobody has changed this diagram in a session yet.')).toBeInTheDocument()
+  },
+}
+
+const withNothingElse = (diagramId: string): typeof fetch => withCheckpoints((async () => new Response('{}', { status: 404 })) as typeof fetch, diagramId)
+
+/** The checkpoints between the versions by position, a version of a restore with its mark, and "Compare", "Restore…" and "Rename" (US-166). */
+export const Checkpoints: Story = {
+  args: { diagramId: DIAGRAM, canWrite: true, fetchFn: withNothingElse(DIAGRAM) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('diagram-checkpoint-' + CHECKPOINT_BEFORE)).toHaveTextContent('Before the merge')
+    await expect(canvas.getByTestId('diagram-version-restore')).toHaveTextContent('Restore to “Before the merge”')
+    await expect(canvas.getByTestId('checkpoint-compare-' + CHECKPOINT_BEFORE)).toBeInTheDocument()
+    await expect(canvas.getByTestId('checkpoint-restore-' + CHECKPOINT_BEFORE)).toBeInTheDocument()
+    await expect(canvas.getByTestId('checkpoint-rename-' + CHECKPOINT_BEFORE)).toBeInTheDocument()
+  },
+}
+
+/** "Name current state": the dialog with the counter of 200 characters; a name in use is answered at the field. */
+export const NameCheckpoint: Story = {
+  args: { diagramId: DIAGRAM, canWrite: true, fetchFn: withNothingElse(DIAGRAM) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByTestId('checkpoint-name-current'))
+    const dialog = within(canvasElement.ownerDocument.body)
+    const input = await dialog.findByTestId('checkpoint-name')
+    await userEvent.type(input, 'before the merge')
+    await expect(dialog.getByTestId('checkpoint-counter')).toHaveTextContent('16 / 200')
+    await userEvent.click(dialog.getByTestId('checkpoint-submit'))
+    await expect(await dialog.findByText('This name is already used in this diagram.')).toBeInTheDocument()
+  },
+}
+
+/** A reader compares only: no "Restore…", no "Rename", no "Name current state". */
+export const CheckpointsReadOnly: Story = {
+  args: { diagramId: DIAGRAM, canWrite: false, fetchFn: withNothingElse(DIAGRAM) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('checkpoint-compare-' + CHECKPOINT_BEFORE)).toBeInTheDocument()
+    await expect(canvas.queryByTestId('checkpoint-restore-' + CHECKPOINT_BEFORE)).toBeNull()
+    await expect(canvas.queryByTestId('checkpoint-name-current')).toBeNull()
   },
 }

@@ -253,6 +253,21 @@ final class CollaborationMessages {
 		return "{\"type\":\"resync\"}";
 	}
 
+	/** A restore was applied (change us-166-diagram-checkpoints D5): the last position, the person and the state restored to. */
+	static String restored(long serverSeq, long personId, String displayName, String checkpointName, Long versionId) {
+		ObjectNode node = MAPPER.createObjectNode();
+		node.put("type", "restored").put("serverSeq", serverSeq);
+		node.putObject("person").put("personId", personId).put("displayName", displayName);
+		node.put("checkpointName", checkpointName);
+		if (versionId == null) {
+			node.putNull("versionId");
+		}
+		else {
+			node.put("versionId", versionId);
+		}
+		return MAPPER.writeValueAsString(node);
+	}
+
 	static String reject(long clientSeq, DiagramOperations.Rejected rejected) {
 		ObjectNode node = MAPPER.createObjectNode();
 		node.put("type", "reject").put("clientSeq", clientSeq).put("code", rejected.code());

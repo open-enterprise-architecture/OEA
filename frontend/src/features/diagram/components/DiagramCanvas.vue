@@ -28,7 +28,7 @@ import { createUndoStack } from '../collab/undo'
 const MAX_FRAME_BYTES = 250_000
 /** A change typed into a field is sent after this pause in the typing. */
 const TYPING_PAUSE_MS = 400
-import type { AppliedOperation, DragShape, SubmitResult, WireOperation } from '../collab/session'
+import type { AppliedOperation, DragShape, RestoredMessage, SubmitResult, WireOperation } from '../collab/session'
 import { useOfflineEditing, type OfflineSession } from '../offline/useOfflineEditing'
 import { applyInverse, removeEntity } from '../offline/localChanges'
 import { applyPlan, MAX_KEPT_OPERATIONS, type KeptDeletion, type NotAppliedEntry, type ShownState } from '../offline/offlineContent'
@@ -211,7 +211,7 @@ type EditingSource = PresenceSource & {
   submit?: (ops: WireOperation[]) => Promise<SubmitResult>
   replay?: (baseSeq: number, groups: WireOperation[][]) => ReturnType<NonNullable<OfflineSession['replay']>>
   viewRead?: (operationSeq: number) => void
-  handlers?: { applied?: (operation: AppliedOperation) => void; resync?: () => void }
+  handlers?: { applied?: (operation: AppliedOperation) => void; resync?: () => void; restored?: (message: RestoredMessage) => void }
 }
 const emit = defineEmits<{ saved: [view: DiagramView]; reload: []; pending: [count: number, entries: string[]]; 'comment-at': [anchor: ThreadAnchor]; 'open-thread': [threadId: string] }>()
 const { t } = useI18n()
@@ -222,7 +222,7 @@ const entityDetails = useEntityDetails()
 const PALETTE_TYPE = 'application/x-oea-metatype'
 
 const flowId = `diagram-canvas-${useId()}`
-const { screenToFlowCoordinate, zoomIn, zoomOut, fitView, setNodes, viewport } = useVueFlow(flowId)
+const { screenToFlowCoordinate, zoomIn, zoomOut, fitView, setNodes, setCenter, viewport } = useVueFlow(flowId)
 
 /** The shapes of a view, with the lanes stacked: the restacked shapes are the baseline, so that loading is no unsaved change (design D1 of us-074-bpmn-pools-and-lanes). */
 function laidOut(view: DiagramView): CanvasShape[] {
@@ -2268,7 +2268,11 @@ watch(
 let attempted = ''
 /** the layouts submitted so far, for the specs */
 const sentLog: DiagramViewWrite[] = []
-defineExpose({ sentRequests: () => sentLog })
+/** Centres the canvas on a box in pt (the comparison of a state, US-166, design D6 of us-166-diagram-checkpoints). */
+function centreOn(box: { x: number; y: number; width: number; height: number }) {
+  void setCenter((box.x + box.width / 2) * PX_PER_PT, (box.y + box.height / 2) * PX_PER_PT, { zoom: viewport.value.zoom, duration: reducedMotion.value ? 0 : 200 })
+}
+defineExpose({ sentRequests: () => sentLog, centreOn })
 let again = false
 let typing: ReturnType<typeof setTimeout> | undefined
 
@@ -3068,6 +3072,14 @@ function mergeRead(read: DiagramView) {
   }
 }
 
+/** A restore was applied (US-166, design D5 of us-166-diagram-checkpoints): nothing made before it can be undone, and the view is read again. */
+function restoredByOthers() {
+  undoStack.clear()
+  undoStack.recordBlocked()
+  undoCount.value = undoStack.size()
+  resynced()
+}
+
 function resynced() {
   // after an offline phase the replay brings the canvas up to date; it does not read the view over the page (US-164, design D4)
   if (offline.onResync()) return
@@ -3113,6 +3125,7 @@ onMounted(() => {
   if (props.presence?.handlers) {
     props.presence.handlers.applied = appliedOperation
     props.presence.handlers.resync = resynced
+    props.presence.handlers.restored = restoredByOthers
   }
   // the changes kept on the device by an earlier page or tab (US-164 AC5)
   if (props.interactive && props.presence && mayKeepOffline.value) void offline.open()
@@ -3133,6 +3146,7 @@ onBeforeUnmount(() => {
   if (props.presence?.handlers) {
     props.presence.handlers.applied = undefined
     props.presence.handlers.resync = undefined
+    props.presence.handlers.restored = undefined
   }
 })
 // every change of the candidate is sent; after a lost connection the view is read again and the lost changes are named
@@ -3354,6 +3368,7 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu))
             :viewport="viewport"
             :bounds="presenceBounds"
           />
+          <slot name="overlay" :viewport="viewport" />
         </div>
 
       </div>

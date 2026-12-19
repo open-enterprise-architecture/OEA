@@ -4,9 +4,9 @@ title: Named checkpoints of diagrams
 type: functional
 priority: should
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-10-28
-last_updated: 2026-10-28
+last_updated: 2026-12-18
 author: requirements-engineer
 references:
   use_cases:
@@ -43,6 +43,8 @@ Continuous co-editing removes the explicit save in the canvas (UC-10 step 9). A 
 ## Context
 
 A checkpoint is a `DiagramCheckpoint` of the [Diagram](../../business-objects/diagram.md) and refers to a position in the diagram's operation log, not to one author's version. Versions themselves are formed automatically per author and time window (REQ-199); checkpoints are the only states a person names deliberately.
+
+Owner decisions of 2026-12-18 (change us-166-diagram-checkpoints): every state of the history can be compared and restored, a named checkpoint or the end of an automatic version, and checkpoints are highlighted. A restore resets the diagram and the entity and connection changes made through this diagram since that state, as a whiteboard restores its own board; changes made elsewhere stay and are named. Entities and connections created through the diagram since that state are deleted softly, and those deleted through it are restored. A preview lists every change, the other diagrams concerned and what is skipped, before the restore. Checkpoints are only renamed, never deleted. The comparison is marked on the read-only canvas, with a list of the differences.
 
 ## Type-Specific Fields
 

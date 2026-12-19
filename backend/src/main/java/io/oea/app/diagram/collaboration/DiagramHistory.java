@@ -7,6 +7,7 @@ import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.PermissionResolver;
 import io.oea.app.shared.InvalidRequestFieldException;
 import io.oea.core.diagram.DiagramOperationStore;
+import io.oea.core.diagram.DiagramRestoreStore;
 import io.oea.core.diagram.DiagramVersionStore;
 import io.oea.core.entity.EntityStore;
 import java.time.Clock;
@@ -50,8 +51,12 @@ public class DiagramHistory {
 
 	private final Clock clock;
 
+	private final DiagramRestoreStore restores;
+
 	public DiagramHistory(Diagrams diagrams, DiagramVersionStore versions, DiagramOperationStore log, PropertyAccess access,
-			PermissionResolver permissions, HistoryVisibility visibility, EntityStore entities, Clock clock) {
+			PermissionResolver permissions, HistoryVisibility visibility, EntityStore entities, Clock clock,
+			DiagramRestoreStore restores) {
+		this.restores = restores;
 		this.diagrams = diagrams;
 		this.versions = versions;
 		this.log = log;
@@ -65,7 +70,11 @@ public class DiagramHistory {
 	/** A version of the history; {@code open} is false once its window ended, even before the sweep closed it. */
 	public record Version(long id, long personId, String personName, String objectType, Integer objectId, String objectName,
 			Instant openedAt, Instant lastOperationAt, Instant closedAt, long firstSeq, long lastSeq, int operationCount,
-			boolean open) {
+			boolean open, RestoreMark restore) {
+	}
+
+	/** The state a version of a restore restored to: the checkpoint name, or the version ({@code null} otherwise). */
+	public record RestoreMark(String checkpointName, Long versionId) {
 	}
 
 	public record VersionPage(List<Version> versions, String nextCursor) {
@@ -86,7 +95,10 @@ public class DiagramHistory {
 		List<DiagramVersionStore.Version> found = this.versions.list(diagramId, before, limit + 1);
 		boolean more = found.size() > limit;
 		List<DiagramVersionStore.Version> page = more ? found.subList(0, limit) : found;
-		return new VersionPage(page.stream().map(this::view).toList(),
+		List<DiagramRestoreStore.Restore> marks = page.isEmpty() ? List.of()
+				: this.restores.inRange(diagramId, page.stream().mapToLong(DiagramVersionStore.Version::firstSeq).min().getAsLong(),
+						page.stream().mapToLong(DiagramVersionStore.Version::lastSeq).max().getAsLong());
+		return new VersionPage(page.stream().map((version) -> view(version, marks)).toList(),
 				more ? Long.toString(page.get(page.size() - 1).id()) : null);
 	}
 
@@ -126,17 +138,23 @@ public class DiagramHistory {
 			operations.add(new Operation(row.serverSeq(), row.kind(), row.targetType(), row.targetId(), row.attribute(),
 					oldValue, newValue, row.appliedAt(), row.undoOf()));
 		}
-		return new VersionDetail(view(version), operations, more ? Long.toString(page.get(page.size() - 1).id()) : null);
+		return new VersionDetail(view(version, this.restores.inRange(diagramId, version.firstSeq(), version.lastSeq())), operations, more ? Long.toString(page.get(page.size() - 1).id()) : null);
 	}
 
-	private Version view(DiagramVersionStore.Version version) {
+	private Version view(DiagramVersionStore.Version version, List<DiagramRestoreStore.Restore> marks) {
+		RestoreMark mark = marks.stream()
+			.filter((restore) -> restore.personId() == version.personId() && version.firstSeq() >= restore.firstSeq()
+					&& version.lastSeq() <= restore.lastSeq())
+			.findFirst()
+			.map((restore) -> new RestoreMark(restore.checkpointName(), restore.stateVersionId()))
+			.orElse(null);
 		Instant now = this.clock.instant();
 		boolean open = version.open()
 				&& now.isBefore(version.lastOperationAt().plus(Duration.ofMinutes(version.idleMinutes())))
 				&& now.isBefore(version.openedAt().plus(Duration.ofMinutes(version.maxMinutes())));
 		return new Version(version.id(), version.personId(), version.personName(), version.objectType(), version.objectId(),
 				version.objectName(), version.openedAt(), version.lastOperationAt(), version.closedAt(), version.firstSeq(),
-				version.lastSeq(), version.operationCount(), open);
+				version.lastSeq(), version.operationCount(), open, mark);
 	}
 
 	private static long cursor(String cursor, long none) {

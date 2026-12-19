@@ -101,6 +101,19 @@ An edge is **hidden** while its connection is deleted or one of its shapes shows
 | operationSeq | integer | required | position in the diagram's operation log; immutable | State the checkpoint refers to |
 | createdBy | reference | required | target: person | Person who named the state |
 | createdAt | datetime | required | immutable | Time of naming |
+| version | integer | required | starts at 1; raised by a rename that changes the name (ADR-052, `If-Match`) | Version of the checkpoint |
+| renamedBy | reference | optional | target: person | Person who renamed it last |
+| renamedAt | datetime | optional | | Time of the last rename |
+
+A diagram has at most 1000 checkpoints. A checkpoint is only renamed, never deleted (BR-DG-06).
+
+### DiagramRestore (composite)
+
+The marker of one restore of a state (change us-166-diagram-checkpoints): the person, the time, the position of the state restored to and whether it is a checkpoint or the end of a version, the range `firstSeq` to `lastSeq` of the operations the restore wrote, their number (at most 5,000) and what it left as it was with the reason (`skipped`). Immutable; it shows as "Restore to …" in the history and holds the barrier of the undo (BR-DG-15).
+
+### Reconstructable range
+
+`Diagram.reconstructableFromSeq` is the position of the operation log from which a state can be read. It is the `operationSeq` of the diagram at the migration of change us-166-diagram-checkpoints for existing diagrams and 0 for new ones: the rows before it lack the old values a reconstruction needs. A comparison or restore of a state below it is refused (422 `state-not-reconstructable`).
 
 ## Versions and Checkpoints
 
@@ -108,7 +121,7 @@ Continuous co-editing is recorded on two levels ([ADR-047](../adrs/ADR-047-real-
 
 - **Operation log**: every operation the server accepts, in server order, with author, time, element, attribute and old and new value. A gesture is one operation (a drag records the final position). It serves resynchronisation after reconnects and point-in-time reconstruction; each operation is also recorded in the audit trail.
 - **Versions**: a version groups the operations of one author on the diagram. It closes after 2 minutes without a further operation of that author, after 15 minutes at the latest, or when the author leaves the diagram or loses the connection (defaults, configurable by the administrator: idle window 1 to 60 minutes, maximum window 5 to 240 minutes and not below the idle window; a change applies to versions opened afterwards). Entities and connections changed through the diagram get their own versions with the same rule. Implemented with change us-162-diagram-co-editing: tables `diagram_versions` and `diagram_operations` (one row per attribute written, `server_seq` gap-free per diagram from the counter `diagrams.operation_seq`), the windows in `system_settings`. The entity versions written through one diagram version form one group in the history of the entity.
-- **Checkpoints**: named states of the whole diagram; restoring a version or checkpoint sets the whole diagram to that state.
+- **Checkpoints**: named states of the diagram. Every state of the history, a checkpoint or the end of a version, can be compared with the current state and restored (owner decisions of 2026-12-18, change us-166-diagram-checkpoints). A restore resets the layout and the entity and connection changes made **through this diagram** since that state, as a whiteboard restores its own board; changes made elsewhere stay and are named. Entities and connections created through the diagram since then are deleted softly, and those deleted through it are restored, each only where the person may and where nothing else uses it. A preview lists every change, the other diagrams concerned and what is skipped, before the restore. The restore is applied as operations of the restoring person: it is a new version, the versions of others stay, all participants see it live, and it is audited (`diagram.state-restored`).
 
 ## Relationships
 
@@ -149,6 +162,7 @@ active → deleted (soft delete, restorable)
 | BR-DG-12 | The parent of an element entity MAY be changed with the layout (`parentChanges`, and the parent of a new entity): in the transaction of the save, with the entity version read, the rules of `setEntityParent` (cycle, at most 10 levels, no connection or deleted parent), the automatic composition connection and the audit `entity.parent-changed`; a hierarchy line MUST hold after these changes | onUpdate | UC-13, ADR-021 |
 | BR-DG-13 | A new element dropped into a container MUST be created as a child of the container's entity; moving a shape into or out of a container asks "New parent?" when the effective setting `askNewParent` is true: the value of the viewpoint, or the global one when the viewpoint stores none | onUpdate | – |
 | BR-DG-14 | The viewpoint of a diagram MAY be changed (`changeDiagramViewpoint`, `entity:write`, `If-Match`): saved at once, the version raised, audited as `diagram.viewpoint-changed`; shapes, edges and hierarchy lines stay. A shown shape or edge whose exact metatype the viewpoint does not allow is a **conflict**, however it arose (a viewpoint change or edit, a package re-import); conflicts are computed when the view is read and never stored, hidden shapes of deleted entities are none while hidden. A save whose layout still contains a stored shape or edge that is a conflict MUST be rejected (409 `diagram-conflicts`), whatever else it changes; removing the conflicting shapes and edges in the same save is accepted (owner decisions 2026-11-19 and 2026-11-26) | onUpdate, onViewpointChange | – |
+| BR-DG-15 | A restore of a state MUST be previewed and applied in one transaction as operations of the restoring person (`entity:write`, a person, `If-Match` with the diagram version and the digest of the preview); it MUST reset only what was changed through the diagram, leave and name what was changed elsewhere, delete softly only what the diagram created and nothing else uses, and restore only what the diagram deleted and nothing deleted elsewhere since; it MUST NOT be undone, and no undo reaches across it; a replay of offline changes over it is a conflict | onUpdate | REQ-204 |
 | BR-DG-10 | A connection drawn on the canvas MUST be created in the transaction of the save, after the new entities, with the checks and the audit of a connection write (endpoints by the shapes of its first edge, endpoint codes `SOURCE_NOT_ALLOWED` and `TARGET_NOT_ALLOWED`, the name "Source → Target" when blank); a missing mandatory value does not block it (created incomplete); a connection type used as scoping connection type needs `visibility-scope:assign` (403 for the whole save) | onUpdate | ADR-032, ADR-033 |
 
 ## Examples
@@ -201,3 +215,4 @@ Modeled on 2026-10-28 because sticky notes and comment threads (UC-24) need an o
 | 0.8.0 | 2026-11-26 | Fullstack Engineer | Viewpoint change and conflicts (change us-074-diagram-viewpoint-change): the viewpoint changes through `changeDiagramViewpoint`, conflicts are computed (no new column), the save is blocked while a conflict is left, BR-DG-14 |
 | 0.9.0 | 2026-11-27 | Fullstack Engineer | Lanes and collapsed sub-processes (change us-074-bpmn-pools-and-lanes): the per-diagram attributes `collapsed` (sub-process) and `orientation` (pool) of a shape, stored in `diagram_shapes` (V52) |
 | 0.10.0 | 2026-12-17 | Fullstack Engineer | Versions and operation log implemented (change us-162-diagram-co-editing): `diagram_versions`, `diagram_operations`, `diagrams.operation_seq`, the windows in `system_settings`; checkpoints stay planned |
+| 0.11.0 | 2026-12-18 | Fullstack Engineer | Checkpoints, comparison and restore implemented (change us-166-diagram-checkpoints): `diagram_checkpoints` with version and rename, `diagram_restores`, `diagrams.reconstructable_from_seq`, the close reason `restore`, the complete operation log, BR-DG-15 |

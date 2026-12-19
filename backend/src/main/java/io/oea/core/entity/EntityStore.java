@@ -186,6 +186,148 @@ public class EntityStore {
 		return this.jdbc.query(SELECT + " WHERE id = ?", EntityStore::entity, id).stream().findFirst();
 	}
 
+	/** The entities with these IDs, without a lock; unknown IDs are absent. */
+	public Map<Integer, StoredEntity> findAll(java.util.Collection<Integer> ids) {
+		Map<Integer, StoredEntity> found = new HashMap<>();
+		if (ids.isEmpty()) {
+			return found;
+		}
+		this.jdbc.query(SELECT + " WHERE id = ANY (?)", (rs) -> {
+			StoredEntity entity = entity(rs, 0);
+			found.put(entity.id(), entity);
+		}, (Object) ids.toArray(Integer[]::new));
+		return found;
+	}
+
+	/** The entities with these IDs in one statement, locked for the rest of the transaction in ascending ID order. */
+	public Map<Integer, StoredEntity> lockById(java.util.Collection<Integer> ids) {
+		Map<Integer, StoredEntity> found = new HashMap<>();
+		if (ids.isEmpty()) {
+			return found;
+		}
+		this.jdbc.query(SELECT + " WHERE id = ANY (?) ORDER BY id FOR UPDATE", (rs) -> {
+			StoredEntity entity = entity(rs, 0);
+			found.put(entity.id(), entity);
+		}, (Object) ids.toArray(Integer[]::new));
+		return found;
+	}
+
+	/** The current property values of these entities by entity and property definition. */
+	public Map<Integer, Map<UUID, TypedValue>> valuesOf(java.util.Collection<Integer> entityIds) {
+		Map<Integer, Map<UUID, TypedValue>> values = new HashMap<>();
+		entityIds.forEach((id) -> values.put(id, new HashMap<>()));
+		if (entityIds.isEmpty()) {
+			return values;
+		}
+		this.jdbc.query("""
+				SELECT entity_id, property_def_id, value_text, value_int, value_bool, value_date, value_ref, value_enum
+				FROM entity_property_values WHERE entity_id = ANY (?)""", (rs) -> {
+			values.computeIfAbsent(rs.getInt(1), (id) -> new HashMap<>()).put(rs.getObject(2, UUID.class), value(rs, 3));
+		}, (Object) entityIds.toArray(Integer[]::new));
+		return values;
+	}
+
+	/** One entity of {@link #updateAll}. */
+	public record UpdateRow(StoredEntity entity, Fields fields, List<FieldChange> fieldChanges,
+			Map<UUID, TypedValue> previousValues, Map<UUID, TypedValue> newValues) {
+	}
+
+	/**
+	 * As {@link #update(StoredEntity, Fields, List, Map, Map, long, Instant)} for many entities, each statement
+	 * sent once as a batch (a restore of a diagram writes thousands of entities in one transaction).
+	 *
+	 * @return the new versions in the order of the rows
+	 */
+	public List<Integer> updateAll(List<UpdateRow> rows, long personId, Instant now) {
+		Timestamp at = Timestamp.from(now);
+		List<Integer> versions = new java.util.ArrayList<>();
+		List<Object[]> systemHistory = new java.util.ArrayList<>();
+		List<Object[]> valueHistory = new java.util.ArrayList<>();
+		List<Object[]> deleted = new java.util.ArrayList<>();
+		List<Object[]> inserted = new java.util.ArrayList<>();
+		for (UpdateRow row : rows) {
+			int id = row.entity().id();
+			int version = row.entity().version() + 1;
+			versions.add(version);
+			for (FieldChange change : row.fieldChanges()) {
+				systemHistory.add(new Object[] { id, version, change.field(), change.oldValue(), change.newValue(), at, personId });
+			}
+			for (Map.Entry<UUID, TypedValue> change : row.newValues().entrySet()) {
+				UUID definition = change.getKey();
+				this.links.valueChanged(definition);
+				TypedValue before = row.previousValues().get(definition);
+				valueHistory.add(new Object[] { id, definition, version, (before != null) ? before.text() : null,
+						(before != null) ? before.integer() : null, (before != null) ? before.bool() : null,
+						(before != null) ? sqlDate(before) : null, (before != null) ? before.reference() : null,
+						(before != null) ? before.enumValue() : null, at, personId });
+				deleted.add(new Object[] { id, definition });
+				TypedValue value = change.getValue();
+				if (value != null) {
+					inserted.add(new Object[] { id, definition, value.text(), value.integer(), value.bool(), sqlDate(value),
+							value.reference(), value.enumValue() });
+				}
+			}
+		}
+		int n = rows.size();
+		String[] names = new String[n];
+		String[] descriptions = new String[n];
+		Boolean[] logicals = new Boolean[n];
+		Integer[] ids = new Integer[n];
+		Integer[] newVersions = new Integer[n];
+		for (int i = 0; i < n; i++) {
+			UpdateRow row = rows.get(i);
+			names[i] = row.fields().name();
+			descriptions[i] = row.fields().description();
+			logicals[i] = row.fields().logical();
+			ids[i] = row.entity().id();
+			newVersions[i] = versions.get(i);
+		}
+		this.jdbc.update("""
+				UPDATE entities e SET name = t.name, description = t.description, is_logical = t.logical, version = t.version,
+				    updated_at = ?, updated_by = ?
+				FROM unnest(?::text[], ?::text[], ?::boolean[], ?::int[], ?::int[]) AS t(name, description, logical, version, id)
+				WHERE e.id = t.id""", at, personId, names, descriptions, logicals, newVersions, ids);
+		this.jdbc.update("""
+				INSERT INTO entity_version_headers (entity_id, version, changed_by, changed_at)
+				SELECT t.id, t.version, ?, ? FROM unnest(?::int[], ?::int[]) AS t(id, version)""", personId, at, ids, newVersions);
+		if (!systemHistory.isEmpty()) {
+			int m = systemHistory.size();
+			Integer[] hid = new Integer[m];
+			Integer[] hver = new Integer[m];
+			String[] hfield = new String[m];
+			String[] hold = new String[m];
+			String[] hnew = new String[m];
+			for (int i = 0; i < m; i++) {
+				Object[] row = systemHistory.get(i);
+				hid[i] = (Integer) row[0];
+				hver[i] = (Integer) row[1];
+				hfield[i] = (String) row[2];
+				hold[i] = (String) row[3];
+				hnew[i] = (String) row[4];
+			}
+			this.jdbc.update("""
+					INSERT INTO entity_system_field_history (entity_id, entity_version, field_name, old_value, new_value,
+					    changed_at, changed_by)
+					SELECT t.id, t.version, t.field, t.old_value, t.new_value, ?, ?
+					FROM unnest(?::int[], ?::int[], ?::text[], ?::text[], ?::text[]) AS t(id, version, field, old_value, new_value)""",
+					at, personId, hid, hver, hfield, hold, hnew);
+		}
+		if (!valueHistory.isEmpty()) {
+			this.jdbc.batchUpdate("""
+					INSERT INTO entity_property_value_history (entity_id, property_def_id, entity_version, value_text,
+					    value_int, value_bool, value_date, value_ref, value_enum, changed_at, changed_by)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", valueHistory);
+			this.jdbc.batchUpdate("DELETE FROM entity_property_values WHERE entity_id = ? AND property_def_id = ?", deleted);
+		}
+		if (!inserted.isEmpty()) {
+			this.jdbc.batchUpdate("""
+					INSERT INTO entity_property_values (entity_id, property_def_id, value_text, value_int, value_bool,
+					    value_date, value_ref, value_enum)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?)""", inserted);
+		}
+		return versions;
+	}
+
 	/** The entity with this ID, locked for the rest of the transaction (FOR UPDATE, us-101 D1). */
 	public Optional<StoredEntity> lock(int id) {
 		return this.jdbc.query(SELECT + " WHERE id = ? FOR UPDATE", EntityStore::entity, id).stream().findFirst();

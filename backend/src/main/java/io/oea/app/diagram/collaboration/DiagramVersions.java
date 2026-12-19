@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -80,9 +81,25 @@ public class DiagramVersions {
 					this.windows.idleMinutes(), this.windows.maxMinutes()), 1 };
 		}
 
+		/**
+		 * Opens the versions of many entities in one statement, those that have no open version of this author; the
+		 * first operation of each version is counted (a restore opens one version per entity it changes).
+		 */
+		public void prepare(Map<Integer, Long> firstSeqByObject) {
+			Set<Integer> open = DiagramVersions.this.store.openObjects(this.diagramId, this.personId, firstSeqByObject.keySet());
+			Map<Integer, Long> fresh = new HashMap<>(firstSeqByObject);
+			fresh.keySet().removeAll(open);
+			DiagramVersions.this.store
+				.openAll(this.diagramId, this.personId, fresh, this.now, this.windows.idleMinutes(), this.windows.maxMinutes())
+				.forEach((object, id) -> this.byObject.put(object, new long[] { id, 0, 0, 1 }));
+		}
+
 		/** Writes the operations of the message to their versions. */
 		public void flush() {
-			this.byObject.values().forEach((entry) -> DiagramVersions.this.store.join(entry[0], this.now, entry[1], (int) (entry[2] - entry[3])));
+			DiagramVersions.this.store.joinAll(this.now, this.byObject.values()
+				.stream()
+				.map((entry) -> new long[] { entry[0], entry[1], entry[2] - entry[3] })
+				.toList());
 		}
 
 	}
@@ -96,6 +113,12 @@ public class DiagramVersions {
 	@Transactional
 	public int closeDue() {
 		return this.store.closeDue(this.clock.instant());
+	}
+
+	/** Closes the open versions of the author on the diagram with {@code restore}: before a restore and after it. */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public int closeForRestore(UUID diagramId, long personId) {
+		return this.store.closeOfAuthor(diagramId, personId, this.clock.instant(), "restore");
 	}
 
 	/** Closes the open versions of the author when its last connection to the diagram ended. */

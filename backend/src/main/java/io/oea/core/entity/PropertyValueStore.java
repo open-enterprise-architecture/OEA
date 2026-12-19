@@ -144,6 +144,20 @@ public class PropertyValueStore {
 		}
 	}
 
+	/** Clears the marks of each entity for the properties it now has a value for (one batch). */
+	public void clearMarks(Map<Integer, Set<UUID>> propertiesWithValueByEntity) {
+		List<Object[]> rows = new ArrayList<>();
+		propertiesWithValueByEntity.forEach((entityId, properties) -> {
+			if (!properties.isEmpty()) {
+				rows.add(new Object[] { entityId, uuidArray(properties) });
+			}
+		});
+		if (!rows.isEmpty()) {
+			this.jdbc.batchUpdate("DELETE FROM entity_mandatory_marks WHERE entity_id = ? AND property_def_id = ANY (?::uuid[])",
+					rows);
+		}
+	}
+
 	/** Clears the marks of the entity for the properties it now has a value for. */
 	public void clearMarks(int entityId, Set<UUID> propertiesWithValue) {
 		if (!propertiesWithValue.isEmpty()) {

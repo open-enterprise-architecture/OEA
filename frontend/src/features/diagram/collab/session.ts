@@ -119,13 +119,20 @@ export interface SessionState {
   offlineEditing: boolean
   /** the last `serverSeq` the session has seen: the view read after it carries this number or a higher one */
   operationSeq: number
+  /** the last restore a `restored` message announced; the page ends a comparison and reads the threads again on a change */
+  lastRestore?: RestoredMessage
 }
 
 /** The message about a comment thread (US-165): the summary of the thread and the comment that changed, or `null` for a status or position change. */
 export type ThreadMessage = components['schemas']['CollaborationThreadMessage']
 
+/** A restore of a state was applied (US-166, design D5 of us-166-diagram-checkpoints): the last position, the person and the state. */
+export type RestoredMessage = components['schemas']['CollaborationRestoredMessage']
+
 /** Handlers of the editing messages; the canvas sets them. */
 export interface EditingHandlers {
+  /** a restore was applied: the view is read again and the undo stack cleared */
+  restored?: (message: RestoredMessage) => void
   /** a comment thread changed (design D3 of us-165) */
   thread?: (message: ThreadMessage) => void
   applied?: (operation: AppliedOperation) => void
@@ -402,6 +409,15 @@ export function createCollaborationSession(options: SessionOptions) {
         }
         state.operationSeq = seq
         handlers.applied?.(message as unknown as AppliedOperation)
+        break
+      }
+      case 'restored': {
+        const restored = message as unknown as RestoredMessage
+        if (restored.serverSeq > state.operationSeq) {
+          state.operationSeq = restored.serverSeq
+        }
+        state.lastRestore = restored
+        handlers.restored?.(restored)
         break
       }
       case 'thread':

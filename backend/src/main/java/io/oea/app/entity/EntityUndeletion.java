@@ -107,6 +107,24 @@ public class EntityUndeletion {
 	 */
 	@Transactional
 	public Result restore(OeaPrincipal principal, int entityId, UUID batchId) {
+		return restore(principal, entityId, batchId, Map.of());
+	}
+
+	/** As {@link #restore(OeaPrincipal, int, UUID)}; {@code extraDetails} are added to the details of {@code entity.undeleted}. */
+	@Transactional
+	public Result restore(OeaPrincipal principal, int entityId, UUID batchId, Map<String, Object> extraDetails) {
+		this.extraDetails.set(extraDetails);
+		try {
+			return restoreAll(principal, entityId, batchId);
+		}
+		finally {
+			this.extraDetails.remove();
+		}
+	}
+
+	private final ThreadLocal<Map<String, Object>> extraDetails = new ThreadLocal<>();
+
+	private Result restoreAll(OeaPrincipal principal, int entityId, UUID batchId) {
 		this.hierarchy.lock();
 		Row root = this.deletions.find(entityId).orElseThrow(() -> new NoSuchElementException("no entity " + entityId));
 		if (!root.deleted()) {
@@ -289,6 +307,9 @@ public class EntityUndeletion {
 		details.put("version", version);
 		if (row.id() != root.id()) {
 			details.put("triggeredByEntityId", root.id());
+		}
+		if (this.extraDetails.get() != null) {
+			details.putAll(this.extraDetails.get());
 		}
 		this.audit.append(new AuditEvent("entity.undeleted", AuditEvent.Category.CHANGE, AuditEvent.Severity.INFO,
 				AuditEvent.Outcome.SUCCESS, AuditEvent.Source.API, Sessions.actor(principal), "entity",
