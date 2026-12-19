@@ -3492,5 +3492,109 @@
     "restricted": "eingeschränkt",
     "undo": "Rückgängig von #{seq}",
     "more": "Ältere Versionen zeigen"
+  },
+  "checkpoints": {
+    "nameCurrent": "Aktuellen Stand benennen",
+    "nameTitle": "Aktuellen Stand benennen",
+    "renameTitle": "Checkpoint umbenennen",
+    "nameDescription": "Ein Checkpoint markiert den Stand des Diagramms jetzt, damit er später verglichen oder wiederhergestellt werden kann.",
+    "name": "Name",
+    "nameSubmit": "Checkpoint anlegen",
+    "renameSubmit": "Umbenennen",
+    "nameInvalid": "Der Name hat 1 bis {max} Zeichen.",
+    "nameTaken": "Dieser Name wird in diesem Diagramm schon verwendet.",
+    "stale": "Der Checkpoint hat sich zwischenzeitlich geändert. Die Liste wurde neu gelesen.",
+    "limitReached": "Ein Diagramm hat höchstens 1000 Checkpoints.",
+    "failed": "Der Checkpoint konnte nicht gespeichert werden.",
+    "listFailed": "Die Checkpoints konnten nicht geladen werden.",
+    "compare": "Vergleichen",
+    "restore": "Wiederherstellen …",
+    "rename": "Umbenennen",
+    "restoreTo": "Wiederherstellung auf „{name}“",
+    "restoreToVersion": "Wiederherstellung auf Version {id}"
+  },
+  "comparison": {
+    "title": "Vergleich",
+    "heading": "Vergleich mit {name}",
+    "close": "Vergleich schließen",
+    "readOnly": "Das Diagramm ist beim Vergleich schreibgeschützt.",
+    "count": "Keine Unterschiede | 1 Unterschied | {count} Unterschiede",
+    "none": "Das Diagramm ist in diesem Stand.",
+    "element": "Element",
+    "elsewhere": "außerhalb des Diagramms",
+    "changedAgain": "Das Diagramm hat sich geändert – vergleiche erneut.",
+    "failed": "Der Vergleich konnte nicht geladen werden.",
+    "tooLarge": "Dieser Stand unterscheidet sich in mehr als 20.000 Attributen und Elementen und kann nicht verglichen werden.",
+    "notReconstructable": "Dieser Stand kann nicht mehr aus dem Verlauf gelesen werden.",
+    "forbidden": "Du darfst Stände dieses Diagramms nicht vergleichen.",
+    "version": "Version {id}",
+    "mark": {
+      "added": "Hinzugefügt",
+      "removed": "Entfernt",
+      "moved": "Verschoben",
+      "resized": "Größe geändert",
+      "changed": "Geändert",
+      "renamed": "Umbenannt",
+      "created": "Angelegt",
+      "deleted": "Gelöscht"
+    },
+    "markNamed": {
+      "added": "{name}: hinzugefügt",
+      "removed": "{name}: entfernt",
+      "moved": "{name}: verschoben",
+      "resized": "{name}: Größe geändert",
+      "changed": "{name}: geändert",
+      "renamed": "{name}: umbenannt",
+      "created": "{name}: angelegt",
+      "deleted": "{name}: gelöscht"
+    },
+    "group": {
+      "shapes": "Formen",
+      "edges": "Kanten",
+      "hierarchyLines": "Hierarchielinien",
+      "notes": "Notizen",
+      "entities": "Entitäten und Verbindungen"
+    }
+  },
+  "diagramRestore": {
+    "title": "{name} wiederherstellen",
+    "description": "Prüfe, was die Wiederherstellung ändert. Änderungen außerhalb dieses Diagramms bleiben erhalten.",
+    "tooLarge": "Dieser Stand unterscheidet sich in mehr als 5.000 Änderungen und kann nicht auf einmal wiederhergestellt werden. Stelle in Schritten über Zwischenstände des Verlaufs wieder her.",
+    "notReconstructable": "Dieser Stand kann nicht mehr aus dem Verlauf gelesen werden.",
+    "forbidden": "Du darfst Stände dieses Diagramms nicht wiederherstellen.",
+    "gone": "Der Stand oder das Diagramm existiert nicht mehr.",
+    "failed": "Die Wiederherstellung konnte nicht vorbereitet werden.",
+    "refused": "Die Wiederherstellung wurde abgelehnt, nichts wurde geändert.",
+    "changed": "Das Diagramm hat sich geändert – prüfe die Vorschau erneut.",
+    "nothing": "Das Diagramm ist schon in diesem Stand; nichts würde sich ändern.",
+    "count": "Keine Änderungen | 1 Änderung | {count} Änderungen",
+    "layoutCounts": "{added} hinzugefügt, {removed} entfernt, {changed} geändert",
+    "submit": "Wiederherstellen",
+    "section": {
+      "layout": "Layout",
+      "attributes": "Zurückgesetzte Attribute",
+      "deletions": "Wieder gelöscht",
+      "restorations": "Wiederhergestellt",
+      "others": "Auch in 1 anderen Diagramm gezeigt | Auch in {count} anderen Diagrammen gezeigt",
+      "skipped": "Bleibt, wie es ist"
+    },
+    "kind": {
+      "shape": "Formen",
+      "edge": "Kanten",
+      "hierarchy-line": "Hierarchielinien",
+      "note": "Notizen",
+      "note-link": "Notizverknüpfungen"
+    },
+    "skip": {
+      "changed-elsewhere": "seitdem anderswo geändert",
+      "deleted-elsewhere": "anderswo gelöscht",
+      "used-elsewhere": "anderswo verwendet",
+      "forbidden-delete": "du darfst es nicht löschen",
+      "forbidden-restore": "du darfst es nicht wiederherstellen",
+      "forbidden-property": "du darfst diese Eigenschaft nicht schreiben",
+      "read-only": "importiert und schreibgeschützt",
+      "blocked": "durch eine offene Änderung blockiert",
+      "not-in-viewpoint": "vom Viewpoint nicht erlaubt"
+    }
   }
 }

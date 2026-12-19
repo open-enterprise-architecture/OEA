@@ -1104,6 +1104,28 @@ A comment thread of a diagram was opened, resolved or reopened, or a comment was
 | Target | `diagram`, ID of the diagram |
 | Details | `diagramId`, `threadId`; for the comment events also `commentId` |
 
+### `diagram.checkpoint-created` / `diagram.checkpoint-renamed`
+
+The current state of a diagram was named as a checkpoint, or a checkpoint was renamed ([US-166](../requirements/user-stories/US-166-diagram-checkpoints.md), [REQ-204](../requirements/req/REQ-204-diagram-checkpoints.md); change us-166-diagram-checkpoints, business object [Diagram](../business-objects/diagram.md), BR-DG-06). A rename to the name the checkpoint already has changes nothing and is not audited. A rejected request (invalid name, name in use, limit of 1000 checkpoints, stale version, unknown diagram or checkpoint, a reader, the local system admin account or a service account) is not audited and changes nothing. A checkpoint is never deleted.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `change` / `info` / `success` |
+| Actor | the person with `entity:write` |
+| Target | `diagram`, ID of the diagram |
+| Details | `diagramId`, `checkpointId`, for the creation `name` and `operationSeq` (the position of the state named), for the rename `oldName` and `newName` |
+
+### `diagram.state-restored`
+
+A state of a diagram was restored ([US-166](../requirements/user-stories/US-166-diagram-checkpoints.md), [REQ-204](../requirements/req/REQ-204-diagram-checkpoints.md); change us-166-diagram-checkpoints, BR-DG-15). Written in the transaction of the restore, which is applied as operations of the restoring person: each layout operation is audited as `diagram.operation-applied`, each entity or connection the restore deletes softly as `entity.deleted` and each one it restores as `entity.undeleted`, both with the reason `diagram-restore`. A rejected restore (stale version, outdated preview, 5,000 operations exceeded, refused operation, no permission, unknown state) is not audited and changes nothing.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `change` / `info` / `success` |
+| Actor | the person with `entity:write` (a person; the local system admin account and service accounts cannot restore) |
+| Target | `diagram`, ID of the diagram |
+| Details | `diagramId`, `checkpointId` and `checkpointName` or `versionId` (the state restored to), `restoredSeq` (its position), `operationCount`, `firstSeq` and `lastSeq` of the operations written, `skipped` (per item: `reason`, `entityId`, `attribute`) |
+
 ### `diagram.settings-updated`
 
 The global setting "Ask for a new parent" of diagrams was changed ([US-074](../requirements/user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md), [US-135](../requirements/user-stories/US-135-place-component-hierarchically.md); change us-074-diagram-nesting, business object [Viewpoint](../business-objects/viewpoint.md), BR-14). A write of the value the setting has, a stale or missing version and a missing permission are not audited and change nothing.
@@ -1214,7 +1236,7 @@ An entity was soft-deleted (ADR-019): directly with "Delete from repository" (`d
 | Category / severity / outcome | `change` / `info` / `success` |
 | Actor | the person who took the solution live, changed the parent or deleted the structuring aid |
 | Target | `entity`, ID of the entity; `entity_id` and `entity_name` |
-| Details | `solutionId` (go-live) or `cause`: `parent-changed` (the connection of the previous parent) or `structuring-aid-deleted`, none for the direct deletion, which names `childCount` and `connectionCount` instead; `metatypeId`, `version` (the last version, unchanged) |
+| Details | `solutionId` (go-live) or `cause`: `parent-changed` (the connection of the previous parent) or `structuring-aid-deleted`, none for the direct deletion, which names `childCount` and `connectionCount` instead; `reason`: `diagram-restore` and `diagramId` when the deletion is part of the restore of a state of a diagram (change us-166-diagram-checkpoints), or `undo-of-creation` for the undo of a creation; `metatypeId`, `version` (the last version, unchanged) |
 
 ### `entity.cascade-deleted`
 
@@ -1236,7 +1258,7 @@ A deleted entity was restored with its cascade, by `restoreDeletedEntity` or by 
 | Category / severity / outcome | `change` / `info` / `success` |
 | Actor | the restoring person (`entity:restore`) |
 | Target | `entity`, ID of the restored entity; `entity_id` and `entity_name` (empty for modeled persons) |
-| Details | `batchId` for a batch upsert, `metatypeId`, `version` (unchanged, or the new version when the restore placed the entity at the top level), `triggeredByEntityId` for the rows restored with another entity |
+| Details | `batchId` for a batch upsert, `metatypeId`, `version` (unchanged, or the new version when the restore placed the entity at the top level), `triggeredByEntityId` for the rows restored with another entity, `reason`: `diagram-restore` and `diagramId` when the restoration is part of the restore of a state of a diagram (change us-166-diagram-checkpoints) |
 
 ### `entity.parent-changed`
 

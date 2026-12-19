@@ -25,12 +25,15 @@ import io.oea.core.diagram.DiagramHierarchyLineStore;
 import io.oea.core.diagram.DiagramNoteStore;
 import io.oea.core.diagram.DiagramNoteStore.StoredNote;
 import io.oea.core.diagram.DiagramOperationStore;
+import io.oea.core.diagram.DiagramRestoreStore;
 import io.oea.core.diagram.DiagramShapeStore;
 import io.oea.core.diagram.DiagramShapeStore.StoredShape;
 import io.oea.core.entity.EntityStore;
+import io.oea.core.entity.EntityVersionStore;
 import io.oea.core.entity.TypedValue;
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -62,7 +65,7 @@ import tools.jackson.databind.node.ObjectNode;
 @Service
 public class DiagramOperations {
 
-	static final JsonMapper MAPPER = JsonMapper.builder()
+	public static final JsonMapper MAPPER = JsonMapper.builder()
 		.enable(tools.jackson.databind.DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
 		.build();
 
@@ -123,12 +126,18 @@ public class DiagramOperations {
 
 	private final TransactionTemplate transaction;
 
+	private final EntityVersionStore entityVersions;
+
+	private final DiagramRestoreStore restoreStore;
+
 	public DiagramOperations(Diagrams diagrams, DiagramViews views, DiagramShapeStore shapes,
 			DiagramHierarchyLineStore lines, DiagramEdgeStore edges, DiagramNoteStore notes, CommentThreads threads, DiagramOperationStore log,
 			DiagramVersions versions, EntityStore entityStore,
 			EntityDeletions deletions, PropertyVisibility visibility, PermissionResolver permissions,
 			CollaborationValueTokens tokens, DiagramSequencer sequencer, AuditWriter audit, Clock clock,
-			PlatformTransactionManager transactions) {
+			PlatformTransactionManager transactions, EntityVersionStore entityVersions, DiagramRestoreStore restoreStore) {
+		this.entityVersions = entityVersions;
+		this.restoreStore = restoreStore;
 		this.diagrams = diagrams;
 		this.views = views;
 		this.shapes = shapes;
@@ -262,6 +271,16 @@ public class DiagramOperations {
 
 		boolean notesLoaded;
 
+		/** A restore of a state (change us-166-diagram-checkpoints D5): an add may re-use the ID of a removed element. */
+		boolean internal;
+
+		/** A restore reads the entities of its operations once: the entities, their kind and their stored values. */
+		Map<Integer, EntityStore.StoredEntity> entityCache;
+
+		Map<Integer, io.oea.core.diagram.DiagramShapeStore.EntityRef> refCache;
+
+		Map<Integer, Map<UUID, io.oea.core.entity.TypedValue>> valueCache;
+
 	}
 
 	/** A note while a message is built: its attributes and all its links (those of hidden shapes included). */
@@ -370,7 +389,7 @@ public class DiagramOperations {
 		return this.sequencer.run(diagramId, () -> {
 			try {
 				List<UUID> moved = new ArrayList<>();
-				Accepted accepted = this.transaction.execute((status) -> apply(principal, sessionId, diagramId, ops, keys, moved));
+				Accepted accepted = this.transaction.execute((status) -> apply(principal, sessionId, diagramId, ops, keys, moved, false));
 				consumeTokens(ops);
 				afterCommit.accept(accepted);
 				this.threads.publishMoved(diagramId, moved);
@@ -481,10 +500,22 @@ public class DiagramOperations {
 	// ---- the transaction -------------------------------------------------------------------------------------------
 
 	private Accepted apply(OeaPrincipal principal, UUID sessionId, UUID diagramId, List<Operation> ops, Keys keys,
-			List<UUID> moved) {
+			List<UUID> moved, boolean internal) {
 		MAPPED.remove();
 		Diagrams.Diagram diagram = this.diagrams.lockCurrent(diagramId);
 		State state = new State();
+		state.internal = internal;
+		if (internal) {
+			Set<Integer> targets = new HashSet<>();
+			for (Operation op : ops) {
+				if (op.kind().startsWith("entity.") && !op.kind().equals("entity.create")) {
+					targets.add(Integer.parseInt(op.target()));
+				}
+			}
+			state.entityCache = this.entityStore.findAll(targets);
+			state.refCache = this.shapes.entities(targets);
+			state.valueCache = this.entityStore.valuesOf(targets);
+		}
 		for (StoredShape shape : this.shapes.stored(diagramId)) {
 			if (!shape.hidden()) {
 				state.shapes.put(shape.id(), new DiagramViews.ShapeInput(shape.id(), shape.entityId(), null, shape.x(),
@@ -525,14 +556,15 @@ public class DiagramOperations {
 			int version = planned.stream().allMatch((plan) -> plan.noop) ? diagram.version()
 					: this.diagrams.layoutSaved(principal, diagramId);
 			applied = new DiagramViews.Applied(Map.of(), Map.of(), version, null, null, 0, List.of(), List.of(), List.of(),
-					List.of(), Map.of());
+					List.of(), Map.of(), List.of(), List.of());
 		}
 		else {
 			Candidate candidate = candidate(state);
 			boolean removalsOnly = ops.stream()
 				.allMatch((op) -> "shape.remove".equals(op.kind()) || "edge.remove".equals(op.kind()));
 			try {
-				applied = this.views.apply(principal, diagram, candidate, DiagramViews.Mode.SESSION, removalsOnly,
+				applied = this.views.apply(principal, diagram, candidate,
+						state.internal ? DiagramViews.Mode.RESTORE : DiagramViews.Mode.SESSION, removalsOnly,
 						new AuditEvent.Agent(null, null));
 			}
 			catch (DiagramViewException ex) {
@@ -646,7 +678,7 @@ public class DiagramOperations {
 			throw OperationParser.invalid(op.index(), op.target(), "The shape exists.");
 		}
 		Optional<DiagramOperationStore.Remover> remover = this.log.removedBy(diagramId, "shape", op.target());
-		if (remover.isPresent() && op.undoOf() == null) {
+		if (remover.isPresent() && op.undoOf() == null && !state.internal) {
 			throw new Rejection("deleted", op.index(), op.target(), "The shape was removed.", remover.get().name());
 		}
 		if (state.shapes.size() >= MAX_SHAPES) {
@@ -851,7 +883,7 @@ public class DiagramOperations {
 			throw OperationParser.invalid(op.index(), op.target(), "The edge exists.");
 		}
 		Optional<DiagramOperationStore.Remover> remover = this.log.removedBy(diagramId, "edge", op.target());
-		if (remover.isPresent() && op.undoOf() == null) {
+		if (remover.isPresent() && op.undoOf() == null && !state.internal) {
 			throw new Rejection("deleted", op.index(), op.target(), "The edge was removed.", remover.get().name());
 		}
 		if (state.edges.size() >= MAX_EDGES) {
@@ -919,7 +951,7 @@ public class DiagramOperations {
 			throw OperationParser.invalid(op.index(), op.target(), "The line exists.");
 		}
 		Optional<DiagramOperationStore.Remover> remover = this.log.removedBy(diagramId, "line", op.target());
-		if (remover.isPresent() && op.undoOf() == null) {
+		if (remover.isPresent() && op.undoOf() == null && !state.internal) {
 			throw new Rejection("deleted", op.index(), op.target(), "The line was removed.", remover.get().name());
 		}
 		if (state.lines.size() >= MAX_LINES) {
@@ -955,7 +987,7 @@ public class DiagramOperations {
 			throw OperationParser.invalid(op.index(), op.target(), "The note exists.");
 		}
 		Optional<DiagramOperationStore.Remover> remover = this.log.removedBy(diagramId, "note", op.target());
-		if (remover.isPresent() && op.undoOf() == null) {
+		if (remover.isPresent() && op.undoOf() == null && !state.internal) {
 			throw new Rejection("deleted", op.index(), op.target(), "The note was removed.", remover.get().name());
 		}
 		if (state.notes.size() >= MAX_NOTES) {
@@ -1153,7 +1185,8 @@ public class DiagramOperations {
 		int entityId = Integer.parseInt(op.target());
 		plan.targetId = op.target();
 		plan.objectId = entityId;
-		Optional<EntityStore.StoredEntity> stored = this.entityStore.find(entityId);
+		Optional<EntityStore.StoredEntity> stored = (state.entityCache != null)
+				? Optional.ofNullable(state.entityCache.get(entityId)) : this.entityStore.find(entityId);
 		if (stored.isEmpty()) {
 			throw OperationParser.invalid(op.index(), op.target(), "The entity is unknown.");
 		}
@@ -1161,8 +1194,8 @@ public class DiagramOperations {
 		if (entity.deleted()) {
 			throw gone(diagramId, plan, "entity", op.target());
 		}
-		plan.targetType = (this.shapes.entities(List.of(entityId)).get(entityId) != null
-				&& this.shapes.entities(List.of(entityId)).get(entityId).connection()) ? "connection" : "entity";
+		var ref = (state.refCache != null) ? state.refCache.get(entityId) : this.shapes.entities(List.of(entityId)).get(entityId);
+		plan.targetType = (ref != null && ref.connection()) ? "connection" : "entity";
 		Update update = state.updates.computeIfAbsent(entityId, (id) -> new Update(id, entity.version(), op.index()));
 		String attribute = op.string("attribute");
 		switch (attribute) {
@@ -1181,7 +1214,8 @@ public class DiagramOperations {
 				UUID property = op.valueProperty();
 				String value = valueText(principal, sessionId, diagramId, op, property);
 				String old = update.values.containsKey(property) ? update.values.get(property)
-						: text(this.entityStore.values(entityId).get(property));
+						: text(((state.valueCache != null) ? state.valueCache.get(entityId) : this.entityStore.values(entityId))
+							.get(property));
 				plan.attrs.add(new Attr(attribute, (old == null || old.isEmpty()) ? null : MAPPER.valueToTree(old),
 						value.isEmpty() ? null : MAPPER.valueToTree(value)));
 				update.values.put(property, value);
@@ -1265,10 +1299,16 @@ public class DiagramOperations {
 	// ---- undo (D9) --------------------------------------------------------------------------------------------------------
 
 	private void undoChecks(OeaPrincipal principal, UUID diagramId, List<Planned> planned) {
+		java.util.OptionalLong barrier = planned.stream().anyMatch((plan) -> plan.op.undoOf() != null)
+				? this.restoreStore.latestBarrier(diagramId) : java.util.OptionalLong.empty();
 		for (Planned plan : planned) {
 			Operation op = plan.op;
 			if (op.undoOf() == null || plan.noop) {
 				continue;
+			}
+			// a restore cannot be undone, and no undo reaches back across it (design D5 of us-166-diagram-checkpoints)
+			if (barrier.isPresent() && op.undoOf() <= barrier.getAsLong()) {
+				throw new Rejection("not-undoable", op.index(), op.target(), "This change cannot be undone.");
 			}
 			List<DiagramOperationStore.Row> undone = this.log.operation(diagramId, op.undoOf());
 			if (undone.isEmpty() || undone.get(0).personId() != principal.personId()
@@ -1327,7 +1367,9 @@ public class DiagramOperations {
 			if (plan.op.undoOf() != null) {
 				creationUndoChecks(principal, diagramId, plan);
 			}
-			Map<String, Object> extra = (plan.op.undoOf() == null) ? Map.of()
+			Map<String, Object> extra = (plan.op.undoOf() == null)
+					? (state.internal ? Map.<String, Object>of("reason", "diagram-restore", "diagramId", diagramId.toString())
+							: Map.<String, Object>of())
 					: Map.of("undoOf", plan.op.undoOf(), "reason", "undo-of-creation");
 			List<Integer> deleted = this.deletions.delete(principal, id, expectedVersion(plan), extra);
 			deletedBy.put(plan.op.index(), deleted);
@@ -1341,6 +1383,30 @@ public class DiagramOperations {
 		}
 		long first = this.log.reserve(diagramId, logged);
 		DiagramVersions.Touch touch = this.versions.begin(diagramId, principal.personId());
+		// the versions of the entities the operations change, read once after the write
+		Set<Integer> versionOf = new HashSet<>(createdEntities.values());
+		versionOf.addAll(createdConnections.values());
+		Map<Integer, Long> firstSeqOf = new LinkedHashMap<>();
+		long counted = first;
+		for (Planned plan : planned) {
+			if (plan.noop) {
+				continue;
+			}
+			long at = counted++;
+			if (plan.op.kind().equals("entity.set") || plan.op.kind().equals("entity.parent")) {
+				versionOf.add(Integer.parseInt(plan.op.target()));
+			}
+			if (state.internal && plan.objectId != null && !plan.op.layoutKind()) {
+				firstSeqOf.putIfAbsent(plan.objectId, at);
+			}
+		}
+		Map<Integer, EntityStore.StoredEntity> versionsAfter = this.entityStore.findAll(versionOf);
+		if (state.internal) {
+			touch.prepare(firstSeqOf);
+		}
+		Map<Integer, Instant> deletedAtOf = this.restoreStore.deletedAt(state.deletes.stream()
+			.map((plan) -> Integer.parseInt(plan.op.target()))
+			.toList());
 		List<DiagramOperationStore.Row> rows = new ArrayList<>();
 		List<ObjectNode> old = new ArrayList<>();
 		List<AppliedOp> appliedOps = new ArrayList<>();
@@ -1371,7 +1437,7 @@ public class DiagramOperations {
 				op.set("created", MAPPER.createObjectNode().put("entityId", id));
 				created.put(plan.entityKey.toString(), id);
 				entityOfOp = id;
-				entityVersion = this.entityStore.find(id).map(EntityStore.StoredEntity::version).orElse(null);
+				entityVersion = Optional.ofNullable(versionsAfter.get(id)).map(EntityStore.StoredEntity::version).orElse(null);
 			}
 			else if (plan.connectionKey != null) {
 				int id = createdConnections.get(plan.connectionKey);
@@ -1380,11 +1446,11 @@ public class DiagramOperations {
 				op.set("created", MAPPER.createObjectNode().put("connectionId", id));
 				created.put(plan.connectionKey.toString(), id);
 				entityOfOp = id;
-				entityVersion = this.entityStore.find(id).map(EntityStore.StoredEntity::version).orElse(null);
+				entityVersion = Optional.ofNullable(versionsAfter.get(id)).map(EntityStore.StoredEntity::version).orElse(null);
 			}
 			else if (plan.op.kind().equals("entity.set") || plan.op.kind().equals("entity.parent")) {
 				entityOfOp = Integer.parseInt(plan.op.target());
-				entityVersion = this.entityStore.find(entityOfOp).map(EntityStore.StoredEntity::version).orElse(null);
+				entityVersion = Optional.ofNullable(versionsAfter.get(entityOfOp)).map(EntityStore.StoredEntity::version).orElse(null);
 			}
 			else if (plan.op.kind().equals("entity.delete")) {
 				List<Integer> deleted = deletedBy.get(plan.op.index());
@@ -1392,6 +1458,11 @@ public class DiagramOperations {
 				deleted.forEach(list::add);
 				op.set("deleted", list);
 				plan.old.set("deleted", list);
+				// the time of the soft deletion tells a later deletion elsewhere apart (design D7 of us-166-diagram-checkpoints)
+				Instant deletedAt = deletedAtOf.get(Integer.parseInt(plan.op.target()));
+				if (deletedAt != null) {
+					plan.old.put("deletedAt", deletedAt.toString());
+				}
 			}
 			if (plan.extra.has("cascade")) {
 				op.set("cascade", plan.extra.get("cascade"));
@@ -1444,6 +1515,117 @@ public class DiagramOperations {
 		this.audit.append(new AuditEvent("diagram.operation-applied", AuditEvent.Category.CHANGE, AuditEvent.Severity.INFO,
 				AuditEvent.Outcome.SUCCESS, AuditEvent.Source.API, Sessions.actor(principal), "diagram",
 				diagramId.toString(), details));
+	}
+
+	// ---- the restore of a state (change us-166-diagram-checkpoints D5) -------------------------------------------------
+
+	/** An entity or connection the restore deletes softly no more: it is restored with the version read under the lock. */
+	public record Undelete(int entityId, long version) {
+	}
+
+	/** The outcome of a restore: its positions, the number of rows it wrote and the threads that moved. */
+	public record RestoreApplied(long firstSeq, long lastSeq, int rows, long diagramVersion, List<UUID> moved) {
+	}
+
+	private static final Keys NO_KEYS = new Keys() {
+
+		@Override
+		public Integer entity(UUID key) {
+			return null;
+		}
+
+		@Override
+		public Integer connection(UUID key) {
+			return null;
+		}
+
+		@Override
+		public void remember(Map<UUID, Integer> entities, Map<UUID, Integer> connections) {
+		}
+
+	};
+
+	/**
+	 * Applies the planned operations of a restore as operations of the person: the versions of the person are closed
+	 * ({@code restore}) first and at the end, the entities to restore come back, then the operations run through the checks of
+	 * the operation path with the relaxations of a restore (no limit of 500, an add may re-use a removed ID, the soft deletions
+	 * after the layout with the reason {@code diagram-restore}). The caller holds the sequencer and runs in a transaction; an
+	 * operation the path refuses throws {@link DiagramStateException} {@code RESTORE_FAILED} and the caller rolls back.
+	 */
+	@org.springframework.transaction.annotation.Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+	public RestoreApplied applyRestore(OeaPrincipal principal, UUID diagramId, List<Undelete> undeletes, List<JsonNode> nodes) {
+		this.versions.closeForRestore(diagramId, principal.personId());
+		long start = this.log.current(diagramId);
+		Map<Integer, Instant> deletedAt = this.restoreStore.deletedAt(undeletes.stream().map(Undelete::entityId).toList());
+		for (Undelete undelete : undeletes) {
+			try {
+				this.deletions.undelete(principal, undelete.entityId(), undelete.version(),
+						Map.of("reason", "diagram-restore", "diagramId", diagramId.toString()));
+			}
+			catch (RuntimeException ex) {
+				throw failed(Integer.toString(undelete.entityId()), ex);
+			}
+		}
+		List<Operation> ops = new ArrayList<>();
+		List<UUID> moved = new ArrayList<>();
+		Accepted accepted = null;
+		try {
+			for (int i = 0; i < nodes.size(); i++) {
+				ops.add(OperationParser.parse(nodes.get(i), i));
+			}
+			if (!ops.isEmpty()) {
+				accepted = apply(principal, null, diagramId, ops, NO_KEYS, moved, true);
+			}
+		}
+		catch (Rejection rejection) {
+			throw new DiagramStateException(DiagramStateException.Reason.RESTORE_FAILED,
+					"The operation path refused " + rejection.target() + ": " + rejection.getMessage(), rejection.target(),
+					rejection.code());
+		}
+		catch (RuntimeException ex) {
+			Rejected rejected = map(ex, ops);
+			throw new DiagramStateException(DiagramStateException.Reason.RESTORE_FAILED,
+					"The operation path refused " + rejected.target() + ": " + rejected.message(), rejected.target(), rejected.code());
+		}
+		long first = (accepted == null) ? 0 : accepted.firstSeq();
+		long last = (accepted == null) ? 0 : accepted.lastSeq();
+		long version = (accepted == null) ? this.diagrams.lockCurrent(diagramId).version() : accepted.diagramVersion();
+		if (!undeletes.isEmpty()) {
+			long reserved = this.log.reserve(diagramId, undeletes.size());
+			DiagramVersions.Touch touch = this.versions.begin(diagramId, principal.personId());
+			List<DiagramOperationStore.Row> rows = new ArrayList<>();
+			var now = this.clock.instant();
+			long seq = reserved;
+			for (Undelete undelete : undeletes) {
+				ObjectNode old = MAPPER.createObjectNode();
+				Instant was = deletedAt.get(undelete.entityId());
+				if (was != null) {
+					old.put("deletedAt", was.toString());
+				}
+				var ref = this.shapes.entities(List.of(undelete.entityId())).get(undelete.entityId());
+				Integer entityVersion = this.entityStore.find(undelete.entityId()).map(EntityStore.StoredEntity::version).orElse(null);
+				rows.add(new DiagramOperationStore.Row(seq, "entity.undelete", (ref != null && ref.connection()) ? "connection" : "entity",
+						Integer.toString(undelete.entityId()), null, json(old), null, entityVersion, principal.personId(), now,
+						touch.of(undelete.entityId(), seq), null));
+				seq++;
+			}
+			this.log.append(diagramId, rows);
+			touch.flush();
+			first = (accepted == null) ? reserved : Math.min(first, reserved);
+			last = seq - 1;
+		}
+		this.versions.closeForRestore(diagramId, principal.personId());
+		if (accepted == null && undeletes.isEmpty()) {
+			first = start;
+			last = start;
+		}
+		return new RestoreApplied(first, last, 0, version, moved);
+	}
+
+	private DiagramStateException failed(String target, RuntimeException ex) {
+		LOG.debug("A restore could not restore {}: {}", target, ex.toString());
+		return new DiagramStateException(DiagramStateException.Reason.RESTORE_FAILED,
+				"The restore of " + target + " was refused: " + ex.getMessage(), target, ex.getClass().getSimpleName());
 	}
 
 	// ---- the save through the API (design D4) -------------------------------------------------------------------------
@@ -1529,7 +1711,22 @@ public class DiagramOperations {
 		}
 		for (StoredShape before : applied.storedShapes()) {
 			if (!before.hidden() && !kept.contains(before.id())) {
-				logged.add(saved("shape.remove", "shape", before.id().toString()));
+				Planned plan = saved("shape.remove", "shape", before.id().toString());
+				plan.old = storedShapeJson(before);
+				// the nested shapes, edges and lines are logged as removals of their own; the note links go with the shape
+				ObjectNode cascade = MAPPER.createObjectNode();
+				cascade.putArray("shapes");
+				cascade.putArray("edges");
+				cascade.putArray("lines");
+				var links = cascade.putArray("noteLinks");
+				applied.removedNoteLinks()
+					.stream()
+					.filter((link) -> link.shapeId().equals(before.id()))
+					.forEach((link) -> links.add(MAPPER.createObjectNode()
+						.put("noteId", link.noteId().toString())
+						.put("shapeId", link.shapeId().toString())));
+				plan.old.set("cascade", cascade);
+				logged.add(plan);
 			}
 		}
 		Map<UUID, StoredEdge> storedEdges = new HashMap<>();
@@ -1560,7 +1757,34 @@ public class DiagramOperations {
 		}
 		for (StoredEdge before : applied.storedEdges()) {
 			if (!before.hidden() && !keptEdges.contains(before.id())) {
-				logged.add(saved("edge.remove", "edge", before.id().toString()));
+				Planned plan = saved("edge.remove", "edge", before.id().toString());
+				plan.old = MAPPER.createObjectNode();
+				plan.old.put("connectionId", before.connectionId());
+				plan.old.put("sourceShapeId", before.sourceShapeId().toString());
+				plan.old.put("targetShapeId", before.targetShapeId().toString());
+				plan.old.set("points", pointsJson(before.points().stream().map((p) -> new DiagramViews.Point(p.x(), p.y())).toList()));
+				logged.add(plan);
+			}
+		}
+		Set<UUID> candidateLines = new HashSet<>();
+		candidate.lines().forEach((line) -> candidateLines.add(line.id()));
+		Set<UUID> storedLines = new HashSet<>();
+		for (DiagramHierarchyLineStore.Line before : applied.storedLines()) {
+			storedLines.add(before.id());
+			if (!candidateLines.contains(before.id())) {
+				Planned plan = saved("line.remove", "line", before.id().toString());
+				plan.old = MAPPER.createObjectNode()
+					.put("parentShapeId", before.parentShapeId().toString())
+					.put("childShapeId", before.childShapeId().toString());
+				logged.add(plan);
+			}
+		}
+		for (DiagramViews.LineInput line : candidate.lines()) {
+			if (!storedLines.contains(line.id())) {
+				Planned plan = saved("line.add", "line", line.id().toString());
+				plan.json.put("parentShapeId", line.parentShapeId().toString()).put("childShapeId", line.childShapeId().toString());
+				plan.attrs.add(new Attr(null, null, plan.json.deepCopy()));
+				logged.add(plan);
 			}
 		}
 		for (var entry : applied.createdEntities().entrySet()) {
@@ -1578,20 +1802,43 @@ public class DiagramOperations {
 		for (var update : candidate.updates()) {
 			Planned plan = saved("entity.set", "entity", Integer.toString(update.entityId()));
 			plan.objectId = update.entityId();
+			// the state the entity had at the version the save read: the old values of the operations (design D7)
+			Optional<EntityVersionStore.State> before = this.entityVersions.state(update.entityId(), update.expectedVersion());
 			if (update.name() != null) {
-				plan.attrs.add(new Attr("name", null, MAPPER.valueToTree(update.name())));
+				plan.attrs.add(new Attr("name", before.map((state) -> oldText(state.systemFields().get(EntityVersionStore.NAME)))
+					.orElse(null), MAPPER.valueToTree(update.name())));
 			}
 			if (update.description() != null) {
-				plan.attrs.add(new Attr("description", null, MAPPER.valueToTree(update.description())));
+				plan.attrs.add(new Attr("description",
+						before.map((state) -> oldText(state.systemFields().get(EntityVersionStore.DESCRIPTION))).orElse(null),
+						MAPPER.valueToTree(update.description())));
 			}
-			update.properties().forEach((property) -> plan.attrs.add(new Attr("value:" + property.propertyDefId(), null,
+			update.properties().forEach((property) -> plan.attrs.add(new Attr("value:" + property.propertyDefId(),
+					before.map((state) -> oldText(text(state.values().get(property.propertyDefId())))).orElse(null),
 					property.value().isEmpty() ? null : MAPPER.valueToTree(property.value()))));
 			logged.add(plan);
 		}
 		for (var change : candidate.parentChanges()) {
 			Planned plan = saved("entity.parent", "entity", Integer.toString(change.entityId()));
 			plan.objectId = change.entityId();
-			plan.attrs.add(new Attr("parent", null, (change.parentEntityId() == null) ? null : MAPPER.valueToTree(change.parentEntityId())));
+			String was = this.entityVersions.state(change.entityId(), change.expectedVersion())
+				.map((state) -> state.systemFields().get(EntityVersionStore.PARENT))
+				.orElse(null);
+			plan.attrs.add(new Attr("parent", (was == null) ? null : MAPPER.valueToTree(Integer.parseInt(was)),
+					(change.parentEntityId() == null) ? null : MAPPER.valueToTree(change.parentEntityId())));
+			logged.add(plan);
+		}
+		for (var removal : candidate.removed()) {
+			Planned plan = saved("entity.delete", "connection", Integer.toString(removal.connectionId()));
+			plan.objectId = removal.connectionId();
+			plan.old.put("name", this.entityStore.find(removal.connectionId()).map(EntityStore.StoredEntity::name).orElse(null))
+				.put("version", removal.expectedVersion());
+			plan.old.putArray("deleted").add(removal.connectionId());
+			Instant deletedAt = this.restoreStore.deletedAt(List.of(removal.connectionId())).get(removal.connectionId());
+			if (deletedAt != null) {
+				plan.old.put("deletedAt", deletedAt.toString());
+			}
+			plan.json.putArray("deleted").add(removal.connectionId());
 			logged.add(plan);
 		}
 		if (logged.isEmpty()) {
@@ -1605,10 +1852,12 @@ public class DiagramOperations {
 		for (int i = 0; i < logged.size(); i++) {
 			Planned plan = logged.get(i);
 			long seq = first + i;
-			long versionId = touch.of(plan.kind.startsWith("shape.") || plan.kind.startsWith("edge.") ? null : plan.objectId, seq);
+			long versionId = touch.of(plan.kind.startsWith("shape.") || plan.kind.startsWith("edge.")
+					|| plan.kind.startsWith("line.") ? null : plan.objectId, seq);
 			Integer entityVersion = (plan.objectId == null) ? null
 					: this.entityStore.find(plan.objectId).map(EntityStore.StoredEntity::version).orElse(null);
-			List<Attr> attrs = plan.attrs.isEmpty() ? List.of(new Attr(null, null, null)) : plan.attrs;
+			List<Attr> attrs = plan.attrs.isEmpty() ? List.of(new Attr(null, plan.old.isEmpty() ? null : plan.old, null))
+					: plan.attrs;
 			for (Attr attr : attrs) {
 				rows.add(new DiagramOperationStore.Row(seq, plan.kind, plan.targetType, plan.targetId, attr.attribute(),
 						json(attr.oldValue()), json(attr.newValue()), entityVersion, principal.personId(), now, versionId, null));
@@ -1626,6 +1875,19 @@ public class DiagramOperations {
 		this.log.append(diagramId, rows);
 		touch.flush();
 		return result;
+	}
+
+	private static JsonNode oldText(String value) {
+		return (value == null || value.isEmpty()) ? null : MAPPER.valueToTree(value);
+	}
+
+	private static ObjectNode storedShapeJson(StoredShape shape) {
+		ObjectNode node = MAPPER.createObjectNode();
+		node.put("entityId", shape.entityId());
+		node.put("x", shape.x()).put("y", shape.y()).put("width", shape.width()).put("height", shape.height());
+		node.put("parentShapeId", (shape.parentShapeId() == null) ? null : shape.parentShapeId().toString());
+		node.put("collapsed", shape.collapsed()).put("orientation", shape.orientation());
+		return node;
 	}
 
 	private static Planned saved(String kind, String targetType, String targetId) {
@@ -1662,7 +1924,7 @@ public class DiagramOperations {
 		return (value == null) ? null : MAPPER.valueToTree(value.toString());
 	}
 
-	private static String text(TypedValue value) {
+	static String text(TypedValue value) {
 		if (value == null) {
 			return null;
 		}

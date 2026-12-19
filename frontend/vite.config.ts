@@ -88,7 +88,15 @@ export default defineConfig({
         colors: { primary: 'blue', neutral: 'slate' },
       },
       // Offline at runtime (REQ-075): icons are bundled at build time, never fetched from the Iconify API
-      icon: { clientBundle: { scan: true } },
+      // The scan also reads the TypeScript of src/ (not specs and stories), as the check of the bundled icons does
+      icon: {
+        clientBundle: {
+          scan: {
+            globInclude: ['**/*.{vue,jsx,tsx,md,mdc,mdx,yml,yaml}', 'src/**/*.ts'],
+            globExclude: ['node_modules', 'dist', 'build', 'coverage', 'test', 'tests', '.*', '**/*.spec.ts', '**/*.stories.ts', 'src/test/**', 'src/api/generated/**'],
+          },
+        },
+      },
     }),
     // ADR-043: list and license texts of the bundled third-party packages
     drawioViewer(),

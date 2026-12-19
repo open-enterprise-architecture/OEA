@@ -3492,5 +3492,109 @@
     "restricted": "restricted",
     "undo": "Undo of #{seq}",
     "more": "Show older versions"
+  },
+  "checkpoints": {
+    "nameCurrent": "Name current state",
+    "nameTitle": "Name the current state",
+    "renameTitle": "Rename checkpoint",
+    "nameDescription": "A checkpoint marks the state of the diagram now, so that it can be compared with or restored later.",
+    "name": "Name",
+    "nameSubmit": "Create checkpoint",
+    "renameSubmit": "Rename",
+    "nameInvalid": "The name has 1 to {max} characters.",
+    "nameTaken": "This name is already used in this diagram.",
+    "stale": "The checkpoint changed meanwhile. The list was read again.",
+    "limitReached": "A diagram has at most 1000 checkpoints.",
+    "failed": "The checkpoint could not be saved.",
+    "listFailed": "The checkpoints could not be loaded.",
+    "compare": "Compare",
+    "restore": "Restore…",
+    "rename": "Rename",
+    "restoreTo": "Restore to “{name}”",
+    "restoreToVersion": "Restore to version {id}"
+  },
+  "comparison": {
+    "title": "Comparison",
+    "heading": "Compared with {name}",
+    "close": "Close comparison",
+    "readOnly": "The diagram is read-only while you compare.",
+    "count": "No differences | 1 difference | {count} differences",
+    "none": "The diagram is in this state.",
+    "element": "element",
+    "elsewhere": "outside the diagram",
+    "changedAgain": "The diagram changed – compare again.",
+    "failed": "The comparison could not be loaded.",
+    "tooLarge": "This state differs in more than 20,000 attributes and elements and cannot be compared.",
+    "notReconstructable": "This state can no longer be read from the history.",
+    "forbidden": "You may not compare states of this diagram.",
+    "version": "version {id}",
+    "mark": {
+      "added": "Added",
+      "removed": "Removed",
+      "moved": "Moved",
+      "resized": "Resized",
+      "changed": "Changed",
+      "renamed": "Renamed",
+      "created": "Created",
+      "deleted": "Deleted"
+    },
+    "markNamed": {
+      "added": "{name}: added",
+      "removed": "{name}: removed",
+      "moved": "{name}: moved",
+      "resized": "{name}: resized",
+      "changed": "{name}: changed",
+      "renamed": "{name}: renamed",
+      "created": "{name}: created",
+      "deleted": "{name}: deleted"
+    },
+    "group": {
+      "shapes": "Shapes",
+      "edges": "Edges",
+      "hierarchyLines": "Hierarchy lines",
+      "notes": "Notes",
+      "entities": "Entities and connections"
+    }
+  },
+  "diagramRestore": {
+    "title": "Restore {name}",
+    "description": "Review what the restore changes. Changes made outside this diagram are kept.",
+    "tooLarge": "This state differs in more than 5,000 changes and cannot be restored at once. Restore in steps over intermediate states of the history.",
+    "notReconstructable": "This state can no longer be read from the history.",
+    "forbidden": "You may not restore states of this diagram.",
+    "gone": "The state or the diagram no longer exists.",
+    "failed": "The restore could not be prepared.",
+    "refused": "The restore was refused and nothing was changed.",
+    "changed": "The diagram changed – check the preview again.",
+    "nothing": "The diagram is already in this state; nothing would change.",
+    "count": "No changes | 1 change | {count} changes",
+    "layoutCounts": "{added} added, {removed} removed, {changed} changed",
+    "submit": "Restore",
+    "section": {
+      "layout": "Layout",
+      "attributes": "Attributes reset",
+      "deletions": "Deleted again",
+      "restorations": "Restored",
+      "others": "Also shown in 1 other diagram | Also shown in {count} other diagrams",
+      "skipped": "Left as it is"
+    },
+    "kind": {
+      "shape": "Shapes",
+      "edge": "Edges",
+      "hierarchy-line": "Hierarchy lines",
+      "note": "Notes",
+      "note-link": "Note links"
+    },
+    "skip": {
+      "changed-elsewhere": "changed elsewhere since",
+      "deleted-elsewhere": "deleted elsewhere",
+      "used-elsewhere": "used elsewhere",
+      "forbidden-delete": "you may not delete it",
+      "forbidden-restore": "you may not restore it",
+      "forbidden-property": "you may not write this property",
+      "read-only": "imported and read-only",
+      "blocked": "blocked by an open change",
+      "not-in-viewpoint": "not allowed by the viewpoint"
+    }
   }
 }

@@ -5,6 +5,7 @@ import DiagramPage from '../features/diagram/pages/DiagramPage.vue'
 import { allowedDataConnections, assignment, assignmentTargets, bpmnEdge, entityStatesOf, bpmnShape, bpmnViewpoint, orgShape, organizationMetatypes, organizationModel, organizationViewpoint, withAssignments } from '../test/bpmn'
 import { editingSession, fakeSession, PEOPLE, waitingSession } from '../test/collaboration'
 import { underlineOffset, underlineOnFirstLine } from '../test/spellStory'
+import { CHECKPOINT_BEFORE, withCheckpoints } from '../test/checkpoints'
 import { comment, thread, withThreads } from '../test/threads'
 import { diagram, diagramApi, edge, ENTITIES, FINANCE_SUITE, METATYPE_CARRIES, METATYPE_COMPONENT, METATYPE_FLOW, METATYPE_PROCESS, METATYPE_SECURITY, ME_DIAGRAM_ARCHITECT, ME_DIAGRAM_READER, ME_DIAGRAM_WRITER, PROP_INVESTMENT, PROP_STATUS, shape, viewpointConfigs } from '../test/diagrams'
 
@@ -1102,5 +1103,42 @@ export const ThreadPanel: Story = {
     await expect(await canvas.findByText(/Thanks @Erika Muster/)).toBeInTheDocument()
     await userEvent.click(canvas.getByTestId('thread-resolve'))
     await expect(await canvas.findByTestId('thread-reopen')).toBeInTheDocument()
+  },
+}
+
+const withHistory = (me = ME_DIAGRAM_WRITER) => withCheckpoints(diagramApi({ me, shapes: SHAPES, edges: EDGES }), ID)
+
+/** The comparison with a checkpoint (US-166): read-only canvas, marks with icon and text, the list of the differences, "Close comparison". */
+export const Comparison: Story = {
+  args: { id: ID, fetchFn: withHistory() },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByTestId('diagram-history-toggle'))
+    await userEvent.click(await canvas.findByTestId('checkpoint-compare-' + CHECKPOINT_BEFORE))
+    await expect(await canvas.findByTestId('comparison-panel')).toHaveTextContent('Compared with Before the merge')
+    await expect(canvas.getByTestId('comparison-mark-shapes-d1000000-0000-4000-8000-000000000009')).toHaveAccessibleName('Ledger: removed')
+    await expect(canvas.getByTestId('comparison-mark-shapes-d1000000-0000-4000-8000-000000000001')).toHaveTextContent('Moved')
+    await expect(canvas.queryByRole('button', { name: 'Add existing' })).toBeNull()
+    await userEvent.click(canvas.getByTestId('comparison-item-entities-13'))
+    await expect(canvas.getByTestId('comparison-item-entities-13')).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(canvas.getByTestId('comparison-close'))
+    await waitFor(() => expect(canvas.queryByTestId('comparison-panel')).toBeNull())
+  },
+}
+
+/** The restore dialog (US-166): the preview in sections and "Restore" as the primary action. */
+export const RestorePreview: Story = {
+  args: { id: ID, fetchFn: withHistory() },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByTestId('diagram-history-toggle'))
+    await userEvent.click(await canvas.findByTestId('checkpoint-restore-' + CHECKPOINT_BEFORE))
+    const dialog = within(canvasElement.ownerDocument.body)
+    await expect(await dialog.findByTestId('restore-section-attributes')).toHaveTextContent('Invoicing → Billing')
+    await expect(dialog.getByTestId('restore-section-deletions')).toHaveTextContent('Archive')
+    await expect(dialog.getByTestId('restore-section-restorations')).toHaveTextContent('Ledger')
+    await expect(dialog.getByTestId('restore-section-others')).toHaveTextContent('Landscape')
+    await expect(dialog.getByTestId('restore-section-skipped')).toHaveTextContent('changed elsewhere since')
+    await expect(dialog.getByTestId('restore-submit')).toBeEnabled()
   },
 }

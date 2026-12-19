@@ -119,6 +119,81 @@ public class AuditWriter {
 		return link;
 	}
 
+	/** One event about an entity with its changes, for {@link #appendAll}. */
+	public record EntityEvent(AuditEvent event, AuditEvent.EntityTarget entity, AuditEvent.Agent agent,
+			List<AuditEvent.Change> changes) {
+	}
+
+	/**
+	 * As {@link #append(AuditEvent, AuditEvent.EntityTarget, AuditEvent.Agent, List)} for many events: the events go in
+	 * multi-row statements, the changes in batches. The chain links follow the order of the list.
+	 */
+	@Transactional(propagation = Propagation.REQUIRED)
+	public List<AppendedLink> appendAll(List<EntityEvent> events) {
+		List<AppendedLink> links = new ArrayList<>();
+		String ip = sourceIp();
+		String requestId = MDC.get(REQUEST_ID);
+		int chunk = 500;
+		for (int from = 0; from < events.size(); from += chunk) {
+			List<EntityEvent> part = events.subList(from, Math.min(events.size(), from + chunk));
+			StringBuilder sql = new StringBuilder("""
+					INSERT INTO audit.events (event_type, event_category, severity, outcome, source, source_ip, request_id,
+					                          actor_type, actor_person_id, actor_admin_id, agent_id, target_type, target_id,
+					                          details, entity_id, entity_name, agent_label, agent_run)
+					VALUES\s""");
+			List<Object> args = new ArrayList<>();
+			for (int i = 0; i < part.size(); i++) {
+				EntityEvent item = part.get(i);
+				AuditEvent event = item.event();
+				sql.append((i == 0) ? "" : ", ").append("(?, ?, ?, ?, ?, ?::inet, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?)");
+				args.addAll(java.util.Arrays.asList(event.eventType(), event.category().dbValue(), event.severity().dbValue(),
+						event.outcome().dbValue(), event.source().dbValue(), ip, requestId, event.actor().type(),
+						event.actor().personId(), event.actor().adminId(), event.actor().agentId(), event.targetType(),
+						event.targetId(), event.details().isEmpty() ? null : this.json.writeValueAsString(event.details()),
+						item.entity().entityId(), item.entity().entityName(), item.agent().label(), item.agent().run()));
+			}
+			sql.append(" RETURNING id, chain_seq, record_hash");
+			links.addAll(this.jdbc.query(sql.toString(),
+					(ResultSet rs, int rowNum) -> new AppendedLink(rs.getLong(1), rs.getLong(2), rs.getBytes(3)),
+					args.toArray()));
+		}
+		List<UUID> properties = events.stream()
+			.flatMap((item) -> item.changes().stream())
+			.map(AuditEvent.Change::propertyDefId)
+			.filter(Objects::nonNull)
+			.distinct()
+			.toList();
+		Set<UUID> restricted = properties.isEmpty() ? Set.of()
+				: new HashSet<>(this.jdbc.queryForList(
+						"SELECT id FROM property_definitions WHERE id = ANY (?) AND visibility_mode <> 'public'", UUID.class,
+						(Object) properties.toArray(UUID[]::new)));
+		String keyId = restricted.isEmpty() ? null : this.values.currentKeyId();
+		List<Object[]> plain = new ArrayList<>();
+		List<Object[]> encrypted = new ArrayList<>();
+		for (int i = 0; i < events.size(); i++) {
+			AppendedLink link = links.get(i);
+			for (AuditEvent.Change change : events.get(i).changes()) {
+				if (change.propertyDefId() != null && restricted.contains(change.propertyDefId())) {
+					encrypted.add(new Object[] { link.id(), change.propertyDefId(), change.propertyName(),
+							seal(keyId, change.oldValue(), AuditValueCipher.context(link.id(), change.propertyDefId(), true)),
+							seal(keyId, change.newValue(), AuditValueCipher.context(link.id(), change.propertyDefId(), false)),
+							keyId });
+				}
+				else {
+					plain.add(new Object[] { link.id(), change.propertyDefId(), change.propertyName(), change.systemField(),
+							change.oldValue(), change.newValue() });
+				}
+			}
+		}
+		if (!plain.isEmpty()) {
+			this.jdbc.batchUpdate(INSERT_CHANGE, plain);
+		}
+		if (!encrypted.isEmpty()) {
+			this.jdbc.batchUpdate(INSERT_PROTECTED_CHANGE, encrypted);
+		}
+		return links;
+	}
+
 	/** The ciphertext of a value, {@code null} for no value. */
 	private byte[] seal(String keyId, String value, String context) {
 		return (value != null) ? this.values.encrypt(keyId, value, context) : null;

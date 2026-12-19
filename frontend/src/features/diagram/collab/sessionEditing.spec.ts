@@ -87,3 +87,38 @@ describe('editing messages', () => {
     expect(await waiting).toMatchObject({ ok: false, code: 'connection-lost' })
   })
 })
+
+// spec diagram/diagram-checkpoints "Apply a restore" (US-166; design D5 of us-166-diagram-checkpoints): the `restored` message
+describe('restored message', () => {
+  const restored = (serverSeq: number) => ({ type: 'restored', serverSeq, person: { personId: 2, displayName: 'Michael' }, checkpointName: 'Before the merge', versionId: null })
+
+  it('sets the number, keeps the restore and tells the canvas', () => {
+    const { socket, session } = start(true, 3)
+    const handler = vi.fn()
+    session.handlers.restored = handler
+    socket.message(restored(40))
+    expect(session.state.operationSeq).toBe(40)
+    expect(session.state.lastRestore).toMatchObject({ serverSeq: 40, checkpointName: 'Before the merge' })
+    expect(handler).toHaveBeenCalledOnce()
+  })
+
+  it('lets the next applied operation through without a resync, and ignores one at or below the restore', () => {
+    const { socket, session } = start(true, 3)
+    const applied = vi.fn()
+    const resync = vi.fn()
+    session.handlers.applied = applied
+    session.handlers.resync = resync
+    socket.message(restored(40))
+    socket.message({ type: 'applied', serverSeq: 41, op: { kind: 'shape.set', target: 's1', x: 1 }, person: { personId: 2, displayName: 'Michael' } })
+    socket.message({ type: 'applied', serverSeq: 40, op: { kind: 'shape.set', target: 's1', x: 2 }, person: { personId: 2, displayName: 'Michael' } })
+    expect(applied).toHaveBeenCalledOnce()
+    expect(resync).not.toHaveBeenCalled()
+    expect(session.state.operationSeq).toBe(41)
+  })
+
+  it('does not lower the number for an older restore', () => {
+    const { socket, session } = start(true, 50)
+    socket.message(restored(40))
+    expect(session.state.operationSeq).toBe(50)
+  })
+})

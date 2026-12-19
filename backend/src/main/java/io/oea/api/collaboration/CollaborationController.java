@@ -1,6 +1,8 @@
 package io.oea.api.collaboration;
 
 import io.oea.api.IfMatch;
+import io.oea.api.generated.model.*;
+import io.oea.app.diagram.collaboration.*;
 import io.oea.api.generated.CollaborationApi;
 import io.oea.api.generated.model.CollaborationValueToken;
 import io.oea.api.generated.model.CommentThread;
@@ -82,10 +84,19 @@ public class CollaborationController implements CollaborationApi {
 
 	private final CommentThreads threads;
 
+	private final DiagramCheckpoints checkpoints;
+
+	private final DiagramComparisons comparisons;
+
+	private final DiagramRestores restores;
+
 	public CollaborationController(Diagrams diagrams, CollaborationProperties properties,
 			CollaborationHandler handler, @Value("${oea.security.cors.allowed-origins:}") List<String> allowedOrigins,
 			CollaborationValues values, DiagramHistory history, CollaborationVersionWindows settings,
-			CommentThreads threads) {
+			CommentThreads threads, DiagramCheckpoints checkpoints, DiagramComparisons comparisons, DiagramRestores restores) {
+		this.checkpoints = checkpoints;
+		this.comparisons = comparisons;
+		this.restores = restores;
 		this.threads = threads;
 		this.values = values;
 		this.history = history;
@@ -124,6 +135,103 @@ public class CollaborationController implements CollaborationApi {
 				request.getPropertyDefId(), request.getValue());
 		return ResponseEntity.status(201)
 			.body(new CollaborationValueToken(issued.token(), issued.expiresAt().atOffset(ZoneOffset.UTC)));
+	}
+
+	@Override
+	public ResponseEntity<DiagramCheckpointList> listDiagramCheckpoints(UUID id) {
+		DiagramCheckpoints.Listing listing = this.checkpoints.list(id);
+		return ResponseEntity.ok(new DiagramCheckpointList(listing.items().stream().map(CollaborationController::checkpoint).toList(),
+				listing.reconstructableFromSeq()));
+	}
+
+	@Override
+	public ResponseEntity<DiagramCheckpoint> createDiagramCheckpoint(UUID id, DiagramCheckpointInput input) {
+		DiagramCheckpoints.Item created = this.checkpoints.create(principal(), id, input.getName());
+		return ResponseEntity.status(201).eTag(IfMatch.etag(created.version())).body(checkpoint(created));
+	}
+
+	@Override
+	public ResponseEntity<DiagramCheckpoint> renameDiagramCheckpoint(UUID id, UUID checkpointId, String ifMatch,
+			DiagramCheckpointInput input) {
+		DiagramCheckpoints.Item renamed = this.checkpoints.rename(principal(), id, checkpointId, IfMatch.expectedVersion(ifMatch),
+				input.getName());
+		return ResponseEntity.ok().eTag(IfMatch.etag(renamed.version())).body(checkpoint(renamed));
+	}
+
+	@Override
+	public ResponseEntity<DiagramComparison> compareDiagramState(UUID id, UUID checkpointId, Long versionId) {
+		DiagramComparisons.Comparison result = this.comparisons.compare(principal(), id, checkpointId, versionId);
+		return ResponseEntity.ok(new DiagramComparison(result.operationSeq(), result.differenceCount(),
+				result.shapes().stream().map(CollaborationController::layout).toList(),
+				result.edges().stream().map(CollaborationController::layout).toList(),
+				result.lines().stream().map(CollaborationController::layout).toList(),
+				result.notes().stream().map(CollaborationController::layout).toList(),
+				result.entities().stream().map(CollaborationController::entity).toList()));
+	}
+
+	@Override
+	public ResponseEntity<DiagramRestorePreview> previewDiagramRestore(UUID id, DiagramRestoreRequest request) {
+		DiagramRestores.Preview p = this.restores.preview(principal(), id, request.getCheckpointId(), request.getVersionId());
+		return ResponseEntity.ok(new DiagramRestorePreview(p.diagramVersion(), p.previewDigest(), p.operationCount(),
+				p.layout().stream().map((count) -> new DiagramRestoreLayoutCount(
+						DiagramRestoreLayoutCount.KindEnum.fromValue(count.kind()), count.added(), count.removed(), count.changed())).toList(),
+				p.layoutElements().stream().map(CollaborationController::layout).toList(),
+				p.attributes().stream().map((a) -> new DiagramRestoreAttribute(a.entityId(), a.name(),
+						DiagramRestoreAttribute.KindEnum.fromValue(a.kind()), a.attribute(), plain(a.currentValue()),
+						plain(a.restoredValue()))).toList(),
+				p.deletions().stream().map(CollaborationController::restoreEntity).toList(),
+				p.restorations().stream().map(CollaborationController::restoreEntity).toList(),
+				p.otherDiagrams().stream().map((d) -> new DiagramRestoreOtherDiagram(d.id(), d.name())).toList(),
+				p.otherDiagramCount(), p.skipped().stream().map(CollaborationController::skipped).toList()));
+	}
+
+	@Override
+	public ResponseEntity<DiagramRestoreResult> restoreDiagramState(UUID id, String ifMatch, DiagramRestoreRequest request) {
+		DiagramRestores.Result r = this.restores.restore(principal(), id, request.getCheckpointId(), request.getVersionId(),
+				IfMatch.expectedVersion(ifMatch), request.getPreviewDigest());
+		return ResponseEntity.ok().eTag(IfMatch.etag((int) r.diagramVersion()))
+			.body(new DiagramRestoreResult(r.diagramVersion(), r.firstSeq(), r.lastSeq(), r.operationCount(),
+					r.skipped().stream().map(CollaborationController::skipped).toList()));
+	}
+
+	private static DiagramCheckpoint checkpoint(DiagramCheckpoints.Item c) {
+		return new DiagramCheckpoint(c.id(), c.name(), c.operationSeq(), c.version(),
+				new EntityHistoryActor(c.createdBy(), c.createdByName()), c.createdAt().atOffset(ZoneOffset.UTC),
+				(c.renamedBy() == null) ? null : new EntityHistoryActor(c.renamedBy(), c.renamedByName()),
+				(c.renamedAt() == null) ? null : c.renamedAt().atOffset(ZoneOffset.UTC));
+	}
+
+	private static Object plain(tools.jackson.databind.JsonNode node) {
+		return (node == null || node.isNull()) ? null : DiagramOperations.MAPPER.convertValue(node, Object.class);
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Map<String, Object> plainMap(tools.jackson.databind.JsonNode node) {
+		return (node == null) ? null : DiagramOperations.MAPPER.convertValue(node, Map.class);
+	}
+
+	private static DiagramAttributeDifference attribute(DiagramComparisons.AttrDiff a) {
+		return new DiagramAttributeDifference(a.attribute(), plain(a.oldValue()), plain(a.newValue()), a.throughDiagram());
+	}
+
+	private static DiagramLayoutDifference layout(DiagramComparisons.LayoutDiff d) {
+		return new DiagramLayoutDifference(d.id(), DiagramLayoutDifference.KindEnum.fromValue(d.kind()),
+				DiagramLayoutDifference.ChangeEnum.fromValue(d.change()), d.label(), d.entityId(), d.throughDiagram(),
+				plainMap(d.old()), plainMap(d.current()), d.attributes().stream().map(CollaborationController::attribute).toList());
+	}
+
+	private static DiagramEntityDifference entity(DiagramComparisons.EntityDiff d) {
+		return new DiagramEntityDifference(d.id(), DiagramEntityDifference.KindEnum.fromValue(d.kind()),
+				DiagramEntityDifference.ChangeEnum.fromValue(d.change()), d.name(), d.throughDiagram(),
+				d.attributes().stream().map(CollaborationController::attribute).toList());
+	}
+
+	private static DiagramRestoreEntity restoreEntity(DiagramRestores.EntityRef e) {
+		return new DiagramRestoreEntity(e.entityId(), e.name(), DiagramRestoreEntity.KindEnum.fromValue(e.kind()));
+	}
+
+	private static DiagramRestoreSkipped skipped(DiagramRestores.Skipped s) {
+		return new DiagramRestoreSkipped(DiagramRestoreSkipReason.fromValue(s.reason()), s.entityId(), s.name(), s.attribute());
 	}
 
 	@Override
@@ -171,7 +279,9 @@ public class CollaborationController implements CollaborationApi {
 				(version.closedAt() == null) ? null : version.closedAt().atOffset(ZoneOffset.UTC),
 				io.oea.api.generated.model.DiagramHistoryVersion.ObjectTypeEnum.fromValue(version.objectType()),
 				version.objectId(), version.objectName(), version.operationCount(), version.open(), version.firstSeq(),
-				version.lastSeq());
+				version.lastSeq(), (version.restore() == null) ? null
+						: new io.oea.api.generated.model.DiagramHistoryVersionRestore(version.restore().checkpointName(),
+								version.restore().versionId()));
 	}
 
 	// ---- comment threads (US-165) -------------------------------------------------------------------------------------

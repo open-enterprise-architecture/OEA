@@ -10,6 +10,11 @@ import DiagramCanvas from '../components/DiagramCanvas.vue'
 import DiagramDelete from '../components/DiagramDelete.vue'
 import DiagramForm from '../components/DiagramForm.vue'
 import DiagramHistoryPanel from '../components/DiagramHistoryPanel.vue'
+import DiagramRestoreDialog from '../components/DiagramRestoreDialog.vue'
+import DiagramComparisonMarks from '../comparison/DiagramComparisonMarks.vue'
+import DiagramComparisonPanel from '../comparison/DiagramComparisonPanel.vue'
+import { itemsOf, type Item } from '../comparison/comparisonModel'
+import { compareState, type DiagramComparison, type StateRef } from '../api/diagramCheckpoints'
 import DiagramParticipants from '../components/DiagramParticipants.vue'
 import ThreadPanel from '../threads/ThreadPanel.vue'
 import type { ThreadAnchor } from '../threads/threadApi'
@@ -39,6 +44,59 @@ const failure = ref<string>()
 const renaming = ref(false)
 const showHistory = ref(false)
 const deleting = ref(false)
+
+// the comparison of a state with the current state and the restore of a state (US-166, design D5 and D6 of us-166-diagram-checkpoints)
+const canvas = ref<InstanceType<typeof DiagramCanvas>>()
+const comparing = ref<{ state: StateRef; name: string; seq: number }>()
+const comparison = ref<DiagramComparison>()
+const comparisonItems = computed<Item[]>(() => {
+  if (!comparison.value) return []
+  const boxes = new Map((view.value?.shapes ?? []).map((shape) => [shape.entity.id, { x: shape.x, y: shape.y, width: shape.width, height: shape.height }]))
+  return itemsOf(comparison.value, (id) => boxes.get(id))
+})
+const chosen = ref<string>()
+const compareNotice = ref<string>()
+const compareFailure = ref<string>()
+const restoring = ref<{ state: StateRef; name: string }>()
+const restoreOpen = ref(false)
+
+async function startCompare(state: StateRef, name: string) {
+  compareFailure.value = undefined
+  compareNotice.value = undefined
+  const seq = collaboration.value?.state.operationSeq ?? 0
+  try {
+    const outcome = await compareState(props.id, state, props.fetchFn)
+    if (!outcome.ok) {
+      const type = outcome.rejection.problemType
+      compareFailure.value =
+        type === 'comparison-too-large' ? t('comparison.tooLarge') : type === 'state-not-reconstructable' ? t('comparison.notReconstructable') : outcome.rejection.status === 403 ? t('comparison.forbidden') : (rateLimitMessage(outcome.rejection) ?? t('comparison.failed'))
+      return
+    }
+    comparison.value = outcome.value
+    comparing.value = { state, name, seq }
+    chosen.value = undefined
+  } catch {
+    compareFailure.value = t('comparison.failed')
+  }
+}
+
+function endComparison(notice?: string) {
+  comparing.value = undefined
+  comparison.value = undefined
+  chosen.value = undefined
+  compareNotice.value = notice
+}
+
+function choose(item: Item) {
+  chosen.value = item.key
+  if (item.box) canvas.value?.centreOn(item.box)
+}
+
+function askRestore(state: StateRef, name: string) {
+  restoring.value = { state, name }
+  restoreOpen.value = true
+}
+
 
 const granted = computed(() => (session.me?.permissions ?? []).map((entry) => entry.permission))
 const canRead = computed(() => granted.value.includes('entity:read'))
@@ -97,6 +155,21 @@ watch(
   },
 )
 watch(() => route.query.thread, () => void openQueried())
+
+// another person's change, or a restore, ends the comparison: it shows a state that is no longer the current one
+watch(
+  () => collaboration.value?.state.operationSeq,
+  (seq) => {
+    if (comparing.value && seq !== undefined && seq > comparing.value.seq) endComparison(t('comparison.changedAgain'))
+  },
+)
+// after a restore the threads are read again: the restore moved or detached some of them
+watch(
+  () => collaboration.value?.state.lastRestore,
+  (restored) => {
+    if (restored) void threads.load()
+  },
+)
 
 async function load() {
   try {
@@ -224,13 +297,17 @@ async function removed() {
         <dt class="text-muted">{{ t('diagrams.lastChange') }}</dt>
         <dd>{{ shown(diagram.updatedAt) }}</dd>
       </dl>
-      <DiagramHistoryPanel v-if="showHistory" :diagram-id="diagram.id" :fetch-fn="fetchFn" />
+      <UAlert v-if="compareFailure" color="error" variant="subtle" :description="compareFailure" data-testid="comparison-failure" />
+      <UAlert v-if="compareNotice && !comparing" color="warning" variant="subtle" :description="compareNotice" data-testid="comparison-ended" />
+      <DiagramHistoryPanel v-if="showHistory" :diagram-id="diagram.id" :can-write="canWrite" :fetch-fn="fetchFn" @compare="startCompare" @restore="askRestore" />
       <div v-if="view" class="flex flex-col gap-4 lg:flex-row">
       <DiagramCanvas
+        ref="canvas"
         class="min-w-0 flex-1"
         :view="view"
         :version="diagram.version"
-        :editable="canWrite && (collaboration ? (collaboration.state.canEdit && collaboration.state.status === 'live') || collaboration.state.offlineEditing : true)"
+        :interactive="!comparing"
+        :editable="!comparing && canWrite && (collaboration ? (collaboration.state.canEdit && collaboration.state.status === 'live') || collaboration.state.offlineEditing : true)"
         :can-delete="canDelete"
         :fetch-fn="fetchFn"
         :presence="collaboration"
@@ -241,7 +318,12 @@ async function removed() {
         @pending="pendingChanged"
         @comment-at="commentAt"
         @open-thread="openThread"
-      />
+      >
+        <template #overlay="{ viewport }">
+          <DiagramComparisonMarks v-if="comparing" :items="comparisonItems" :viewport="viewport" :selected="chosen" />
+        </template>
+      </DiagramCanvas>
+      <DiagramComparisonPanel v-if="comparing && comparison" :title="comparing.name" :count="comparison.differenceCount" :items="comparisonItems" :selected="chosen" :notice="compareNotice" @choose="choose" @close="endComparison()" />
       <ThreadPanel v-if="panelOpen" :diagram-id="diagram.id" :state="threads" :fetch-fn="fetchFn" :online="online" :self-id="selfId" :new-anchor="newAnchor" @close="closePanel" @new-done="newAnchor = undefined" @new-cancel="newAnchor = undefined" />
       </div>
     </template>
@@ -251,6 +333,7 @@ async function removed() {
         <DiagramForm v-if="renaming && diagram" :diagram="diagram" :fetch-fn="fetchFn" @saved="renamed" @cancel="renaming = false" />
       </template>
     </UModal>
+    <DiagramRestoreDialog v-model:open="restoreOpen" :diagram-id="id" :state="restoring?.state" :name="restoring?.name ?? ''" :fetch-fn="fetchFn" @restored="endComparison()" />
     <DiagramDelete v-model:open="deleting" :diagram="diagram" :fetch-fn="fetchFn" @done="removed" @stale="load" />
     <UModal :open="leaving" :title="t('diagrams.collab.leaveTitle', { count: pendingEntries.length })" :description="t('diagrams.collab.leave', { entries: pendingEntries.join('; ') })" @update:open="(value: boolean) => !value && answer(false)">
       <template #body>

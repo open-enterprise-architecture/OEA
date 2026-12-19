@@ -36,14 +36,20 @@ public class DiagramReplayStore {
 			String person, Instant appliedAt) {
 	}
 
-	/** The rows with a {@code serverSeq} above {@code baseSeq} written by other persons, in the order of the numbers. */
+	/**
+	 * The rows with a {@code serverSeq} above {@code baseSeq} written by other persons, in the order of the numbers; the rows of a
+	 * restore count as written by others, whoever restored (design D5 of us-166-diagram-checkpoints).
+	 */
 	public List<LogRow> changedByOthers(UUID diagramId, long baseSeq, long personId) {
 		return this.jdbc.query("""
 				SELECT o.server_seq, o.kind, o.target_type, o.target_id,
 				       CASE WHEN o.kind IN ('shape.remove', 'edge.remove', 'entity.delete') THEN o.old_value::text END,
 				       o.person_id, p.name, o.applied_at
 				FROM diagram_operations o JOIN persons p ON p.id = o.person_id
-				WHERE o.diagram_id = ? AND o.server_seq > ? AND o.person_id <> ? ORDER BY o.server_seq, o.id""",
+				WHERE o.diagram_id = ? AND o.server_seq > ?
+				  AND (o.person_id <> ? OR EXISTS (SELECT 1 FROM diagram_restores r WHERE r.diagram_id = o.diagram_id
+				                                   AND o.server_seq BETWEEN r.first_seq AND r.last_seq))
+				ORDER BY o.server_seq, o.id""",
 				(rs, n) -> new LogRow(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5),
 						rs.getLong(6), rs.getString(7), rs.getTimestamp(8).toInstant()),
 				diagramId, baseSeq, personId);

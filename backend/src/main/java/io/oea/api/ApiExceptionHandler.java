@@ -899,6 +899,17 @@ public class ApiExceptionHandler {
 		return ResponseEntity.unprocessableContent().body(problem);
 	}
 
+	@ExceptionHandler(io.oea.app.diagram.collaboration.DiagramStateException.class)
+	ResponseEntity<ProblemDetail> diagramState(io.oea.app.diagram.collaboration.DiagramStateException ex) {
+		ProblemDetail problem = problem(HttpStatus.valueOf(ex.reason().status()), ex.reason().type(), ex.reason().title(),
+				ex.getMessage());
+		if (ex.target() != null) {
+			problem.setProperty("target", ex.target());
+			problem.setProperty("code", ex.code());
+		}
+		return ResponseEntity.status(ex.reason().status()).body(problem);
+	}
+
 	@ExceptionHandler(ConflictException.class)
 	ResponseEntity<ProblemDetail> conflict(ConflictException ex) {
 		return ResponseEntity.status(HttpStatus.CONFLICT)

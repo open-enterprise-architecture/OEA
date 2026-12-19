@@ -2628,6 +2628,8 @@ package "Navigation & Presentation" #EDE7F6 {
     + version           : INTEGER       {NN} DEFAULT 1
     + operation_seq     : BIGINT        {NN} DEFAULT 0
     .. the last server_seq of diagram_operations (V73, us-162-diagram-co-editing); gap-free ..
+    + reconstructable_from_seq : BIGINT {NN} DEFAULT 0
+    .. V75 (us-166-diagram-checkpoints): the position from which the operation log is complete; a state below it cannot be read. Existing diagrams: their operation_seq at the migration; new ones: 0 ..
     + deleted_at        : TIMESTAMPTZ
     + deleted_by        : BIGINT        {FK→persons.id}
     .. CHECK ((deleted_at IS NULL) = (deleted_by IS NULL)); a deleted diagram is restorable ..
@@ -2784,7 +2786,7 @@ package "Navigation & Presentation" #EDE7F6 {
   }
 
   ' Versions and operation log of co-edited diagrams (ADR-047, REQ-199; V73, change us-162-diagram-co-editing).
-  ' The checkpoints below stay planned (REQ-204).
+  ' The checkpoints and restores below were migrated with V75 (change us-166-diagram-checkpoints, REQ-204).
   class diagram_versions <<Table>> #D1C4E9 {
     + id                : BIGSERIAL     {PK}
     --
@@ -2799,7 +2801,7 @@ package "Navigation & Presentation" #EDE7F6 {
     + last_operation_at : TIMESTAMPTZ   {NN}
     + closed_at         : TIMESTAMPTZ
     + close_reason      : TEXT
-    .. 'idle' | 'max' | 'left'; NULL while open (CHECK closed_at, close_reason together) ..
+    .. 'idle' | 'max' | 'left' | 'restore' (V75: the versions a restore closes before and after its operations); NULL while open (CHECK closed_at, close_reason together) ..
     + first_seq         : BIGINT        {NN}
     + last_seq          : BIGINT        {NN}
     + operation_count   : INTEGER       {NN}
@@ -2821,6 +2823,7 @@ package "Navigation & Presentation" #EDE7F6 {
     .. shape.add | shape.set | shape.remove | edge.* | line.* | note.add | note.set | note.remove | note.link | note.unlink | entity.create | connection.create | entity.set | entity.parent | entity.delete ..
     + target_type       : TEXT          {NN}
     .. shape | edge | line | note | entity | connection (V74 added note) ..
+    .. from V75 on (US-166) a row is complete: shape.remove and edge.remove hold the full old state (shape.remove with the cascade of nested shapes, edges, lines and note links), line.add and line.remove are logged, entity.set and entity.parent hold the old value, entity.delete holds deletedAt in its old value, and a restoration is logged as entity.undelete ..
     + target_id         : TEXT          {NN}
     + attribute         : TEXT
     + old_value         : JSONB
@@ -2845,14 +2848,41 @@ package "Navigation & Presentation" #EDE7F6 {
   class diagram_checkpoints <<Table>> #D1C4E9 {
     + id                : UUID          {PK}
     --
-    + diagram_id        : UUID          {NN} {FK→diagrams.id}
+    + diagram_id        : UUID          {NN} {FK→diagrams.id} ON DELETE CASCADE
     + name              : TEXT          {NN}
-    .. 1–200 characters; UNIQUE INDEX on (diagram_id, lower(btrim(name))) ..
+    .. stored trimmed, 1–200 characters (CHECK); UNIQUE INDEX on (diagram_id, lower(name)); at most 1000 per diagram (service) ..
     + operation_seq     : BIGINT        {NN}
-    .. diagram_operations.seq of the state; immutable ..
+    .. diagrams.operation_seq when the state was named; immutable; no delete (BR-DG-06) ..
+    + version           : INTEGER       {NN} DEFAULT 1
+    .. ADR-052; raised by a rename that changes the name ..
     + created_by        : BIGINT        {NN} {FK→persons.id}
-    + created_at        : TIMESTAMPTZ   {NN} DEFAULT NOW()
+    + created_at        : TIMESTAMPTZ   {NN}
+    + renamed_by        : BIGINT        {FK→persons.id}
+    + renamed_at        : TIMESTAMPTZ
   }
+
+  ' The marker of a restore (V75, change us-166-diagram-checkpoints D5): the operations of the restore lie between first_seq and last_seq;
+  ' it drives "Restore to ..." in the history, the undo barrier and the rule that a replay over a restore is a conflict.
+  class diagram_restores <<Table>> #D1C4E9 {
+    + id                : UUID          {PK}
+    --
+    + diagram_id        : UUID          {NN} {FK→diagrams.id} ON DELETE CASCADE
+    + person_id         : BIGINT        {NN} {FK→persons.id}
+    + restored_at       : TIMESTAMPTZ   {NN}
+    + restored_seq      : BIGINT        {NN}
+    .. the position of the state restored to ..
+    + checkpoint_id     : UUID          {FK→diagram_checkpoints.id}
+    + state_version_id  : BIGINT        {FK→diagram_versions.id}
+    .. exactly one of the two (CHECK) ..
+    + checkpoint_name   : TEXT
+    + first_seq         : BIGINT        {NN}
+    + last_seq          : BIGINT        {NN}
+    + operation_count   : INTEGER       {NN}
+    .. 0 to 20000 (CHECK) ..
+    + skipped           : JSONB         {NN}
+    .. what the restore left as it was, with the reason (D4) ..
+  }
+
 
   diagrams        "1"    --o{ "0..*" diagram_shapes  : lays out (ON DELETE CASCADE)
   entities        "1"    --o{ "0..*" diagram_shapes  : shown by
@@ -2872,7 +2902,10 @@ package "Navigation & Presentation" #EDE7F6 {
   diagrams        "1"    --o{ "0..*" diagram_versions    : version log
   diagrams        "1"    --o{ "0..*" diagram_operations  : operation log
   diagram_versions "1"   --o{ "1..*" diagram_operations  : groups
-  diagrams        "1"    --o{ "0..*" diagram_checkpoints : named states
+  diagrams        "1"    --o{ "0..*" diagram_checkpoints : named states (ON DELETE CASCADE)
+  diagrams        "1"    --o{ "0..*" diagram_restores    : restores (ON DELETE CASCADE)
+  diagram_checkpoints "0..1" --o{ "0..*" diagram_restores : restored to
+  persons         "1"    --o{ "0..*" diagram_checkpoints : created_by / renamed_by
   plateaus        "0..1" --o{ "0..*" diagrams        : plateau_id
 
   metatypes       "1"    --o{ "0..*" catalogs        : primary_metatype_id
@@ -3226,5 +3259,11 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   retention 90 days); oea_app may delete role_permissions rows (pending permissions of a decided request). The switch is
 '   system_settings.privileged_assignment_approval (V2). Reason: US-150, REQ-194.
 ' ─────────────────────────────────────────────────────
+
+'
+' 2026-12-18 (us-166-diagram-checkpoints, V75):
+'   diagram_checkpoints migrated with the rename columns and the version (ADR-052), new diagram_restores (the marker of a restore),
+'   diagrams.reconstructable_from_seq, close reason 'restore' on diagram_versions, completed rows of diagram_operations.
+'   Reason: US-166, REQ-204, BR-DG-06, BR-DG-15.
 
 @enduml

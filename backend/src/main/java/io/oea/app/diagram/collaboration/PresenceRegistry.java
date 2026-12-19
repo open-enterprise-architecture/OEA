@@ -169,6 +169,12 @@ public class PresenceRegistry {
 		broadcast(diagramId, (connection) -> text);
 	}
 
+	/** Tells every participant of the diagram that a restore was applied (change us-166-diagram-checkpoints D5). */
+	public void restored(UUID diagramId, long serverSeq, long personId, String displayName, String checkpointName, Long versionId) {
+		String text = CollaborationMessages.restored(serverSeq, personId, displayName, checkpointName, versionId);
+		broadcast(diagramId, (connection) -> text);
+	}
+
 	/** The connections of the diagram. */
 	synchronized List<CollaborationConnection> connectionsOf(UUID diagramId) {
 		return List.copyOf(present(diagramId));

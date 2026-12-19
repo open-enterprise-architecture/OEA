@@ -151,6 +151,12 @@ public class EntityWriter {
 
 	private void audit(String eventType, OeaPrincipal principal, EntityValidator.Checked checked, int entityId,
 			int version, WriteContext context, List<AuditEvent.Change> changes, Endpoints endpoints) {
+		AuditWriter.EntityEvent event = auditOf(eventType, principal, checked, entityId, version, context, changes, endpoints);
+		this.audit.append(event.event(), event.entity(), event.agent(), event.changes());
+	}
+
+	private AuditWriter.EntityEvent auditOf(String eventType, OeaPrincipal principal, EntityValidator.Checked checked,
+			int entityId, int version, WriteContext context, List<AuditEvent.Change> changes, Endpoints endpoints) {
 		Map<String, Object> details = new LinkedHashMap<>();
 		details.put("batchId", context.batchId().toString());
 		details.put("metatypeId", checked.metatype().id().toString());
@@ -173,10 +179,90 @@ public class EntityWriter {
 		}
 		// ADR-033 §3: no names of modeled persons in the audit schema
 		String entityName = "person".equalsIgnoreCase(checked.metatype().name()) ? null : checked.fields().name();
-		this.audit.append(new AuditEvent(eventType, AuditEvent.Category.CHANGE, AuditEvent.Severity.INFO,
+		return new AuditWriter.EntityEvent(new AuditEvent(eventType, AuditEvent.Category.CHANGE, AuditEvent.Severity.INFO,
 				AuditEvent.Outcome.SUCCESS, AuditEvent.Source.API, Sessions.actor(principal), "entity",
-				Integer.toString(entityId), details), new AuditEvent.EntityTarget(entityId, entityName),
-				context.agent(), changes);
+				Integer.toString(entityId), details), new AuditEvent.EntityTarget(entityId, entityName), context.agent(), changes);
+	}
+
+	/** An existing entity to write with {@link #writeAll}. */
+	public record UpdateItem(EntityValidator.Checked checked, StoredEntity existing, Map<UUID, TypedValue> stored) {
+	}
+
+	/**
+	 * Writes valid, existing entities as {@link #write} does, with the statements of all entities sent as batches
+	 * (a restore of a diagram changes thousands of entities in one transaction). Not for a restore of a version.
+	 */
+	public List<Written> writeAll(OeaPrincipal principal, List<UpdateItem> items, WriteContext context) {
+		if (context.restore() != null) {
+			throw new IllegalArgumentException("a restore of a version is written one by one");
+		}
+		Instant now = this.clock.instant();
+		List<Written> written = new ArrayList<>();
+		List<EntityStore.UpdateRow> rows = new ArrayList<>();
+		List<List<AuditEvent.Change>> changed = new ArrayList<>();
+		List<UpdateItem> updated = new ArrayList<>();
+		Map<Integer, Set<UUID>> properties = new LinkedHashMap<>();
+		for (UpdateItem item : items) {
+			EntityValidator.Checked checked = item.checked();
+			if (!checked.valid()) {
+				throw new IllegalArgumentException("entity is not valid");
+			}
+			StoredEntity existing = item.existing();
+			Fields fields = checked.fields();
+			Map<UUID, String> names = new HashMap<>();
+			checked.metatype().mappings().forEach((id, mapping) -> names.put(id, mapping.definition().name()));
+			List<FieldChange> fieldChanges = new ArrayList<>();
+			compare(fieldChanges, "name", existing.name(), fields.name());
+			compare(fieldChanges, "description", existing.description(), fields.description());
+			compare(fieldChanges, "is_logical", Boolean.toString(existing.logical()), Boolean.toString(fields.logical()));
+			Map<UUID, TypedValue> newValues = new LinkedHashMap<>();
+			Set<UUID> definitions = new HashSet<>(item.stored().keySet());
+			definitions.addAll(checked.values().keySet());
+			for (UUID definition : definitions) {
+				TypedValue after = checked.values().get(definition);
+				if (!Objects.equals(item.stored().get(definition), after)) {
+					newValues.put(definition, after);
+				}
+			}
+			if (fieldChanges.isEmpty() && newValues.isEmpty()) {
+				written.add(new Written(Status.UNCHANGED, existing.id(), existing.version()));
+				continue;
+			}
+			List<AuditEvent.Change> changes = new ArrayList<>();
+			fieldChanges.forEach((change) -> changes
+				.add(new AuditEvent.Change(null, change.field(), true, change.oldValue(), change.newValue())));
+			newValues.forEach((definition, value) -> {
+				TypedValue before = item.stored().get(definition);
+				changes.add(new AuditEvent.Change(definition, names.getOrDefault(definition, definition.toString()), false,
+						(before != null) ? before.asText() : null, (value != null) ? value.asText() : null));
+			});
+			rows.add(new EntityStore.UpdateRow(existing, fields, fieldChanges, item.stored(), newValues));
+			changed.add(changes);
+			updated.add(item);
+			properties.put(existing.id(), checked.values().keySet());
+			written.add(null);
+		}
+		if (rows.isEmpty()) {
+			return written;
+		}
+		List<Integer> versions = this.store.updateAll(rows, principal.personId(), now);
+		// a value clears the mark of a missing mandatory property (us-032-metatype-editing D7)
+		this.values.clearMarks(properties);
+		List<AuditWriter.EntityEvent> events = new ArrayList<>();
+		for (int i = 0; i < rows.size(); i++) {
+			UpdateItem item = updated.get(i);
+			events.add(auditOf("entity.updated", principal, item.checked(), item.existing().id(), versions.get(i), context,
+					changed.get(i), null));
+		}
+		this.audit.appendAll(events);
+		int next = 0;
+		for (int i = 0; i < written.size(); i++) {
+			if (written.get(i) == null) {
+				written.set(i, new Written(Status.UPDATED, updated.get(next).existing().id(), versions.get(next)));
+				next++;
+			}
+		}
+		return written;
 	}
 
 	private static void compare(List<FieldChange> changes, String field, String before, String after) {

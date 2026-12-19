@@ -697,10 +697,14 @@ public class DiagramViews {
 			List<ParentChangeInput> parentChanges, List<RemovedConnectionInput> removed) {
 	}
 
-	/** How {@link #apply} runs: a save of the API, or an operation of the collaboration session. */
+	/**
+	 * How {@link #apply} runs: a save of the API, an operation of the collaboration session, or the operations of a restore of a
+	 * state, which run as the session and may reset the attributes of entities that no shape of the diagram shows any more
+	 * (change us-166-diagram-checkpoints D5).
+	 */
 	public enum Mode {
 
-		SAVE, SESSION
+		SAVE, SESSION, RESTORE
 
 	}
 
@@ -708,7 +712,8 @@ public class DiagramViews {
 	public record Applied(Map<UUID, Integer> createdEntities, Map<UUID, Integer> createdConnections, int version,
 			Counts counts, EdgeCounts edgeCounts, int parentsChanged, List<StoredShape> storedShapes,
 			List<StoredEdge> storedEdges, List<ShapeWrite> shapeWrites, List<EdgeWrite> edgeWrites,
-			Map<Integer, Integer> entityVersions) {
+			Map<Integer, Integer> entityVersions, List<DiagramHierarchyLineStore.Line> storedLines,
+			List<DiagramNoteStore.Link> removedNoteLinks) {
 	}
 
 	/**
@@ -752,7 +757,9 @@ public class DiagramViews {
 		errors.addAll(validateEdges(id, shapeInputs, edgeInputs, newConnections, newEntities, allowedConnections,
 				rules, data, storedEdges, conflicts));
 		errors.addAll(validateRemovals(removed, shapeInputs, stored, edgeInputs, storedEdges, rules));
-		errors.addAll(validateUpdates(updates, shapeInputs, edgeInputs));
+		if (mode != Mode.RESTORE) {
+			errors.addAll(validateUpdates(updates, shapeInputs, edgeInputs));
+		}
 		errors.addAll(validateLines(id, shapeInputs, lineInputs));
 		errors.addAll(validateParentChanges(parentChanges, shapeInputs, newEntities, data));
 		if (!errors.isEmpty()) {
@@ -790,7 +797,17 @@ public class DiagramViews {
 			edgeWrites.add(new EdgeWrite(edge.id(), connectionId, edge.sourceShapeId(), edge.targetShapeId(),
 					edge.points().stream().map((point) -> new DiagramEdgeStore.Point(point.x(), point.y())).toList()));
 		}
-		if (mode == Mode.SESSION) {
+		// the lines and the note links the write takes away, for the operation log (design D7 of us-166-diagram-checkpoints)
+		List<DiagramHierarchyLineStore.Line> storedLines = this.lines.shown(id);
+		Set<UUID> keptShapeIds = new HashSet<>();
+		writes.forEach((write) -> keptShapeIds.add(write.id()));
+		List<DiagramNoteStore.Link> removedNoteLinks = (mode == Mode.SAVE)
+				? this.notes.linksOfShapes(id, stored.stream()
+					.map(StoredShape::id)
+					.filter((shape) -> !keptShapeIds.contains(shape))
+					.toList())
+				: List.of();
+		if (mode != Mode.SAVE) {
 			writeChanges(id, stored, storedEdges, writes, edgeWrites, lineInputs);
 		}
 		else {
@@ -803,7 +820,8 @@ public class DiagramViews {
 		}
 		int version = this.diagrams.layoutSaved(principal, id);
 		return new Applied(created, createdConnections, version, count(stored, writes), countEdges(storedEdges, edgeWrites),
-				parentsChanged, stored, storedEdges, writes, edgeWrites, entityVersions);
+				parentsChanged, stored, storedEdges, writes, edgeWrites, entityVersions, storedLines,
+				removedNoteLinks);
 	}
 
 	/** Writes only the shapes, edges and lines that differ from the stored ones (design D3 of us-162-diagram-co-editing). */

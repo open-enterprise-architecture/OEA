@@ -63,6 +63,60 @@ public class DiagramVersionStore {
 				idleMinutes, maxMinutes);
 	}
 
+	/** The objects among these that have an open version of the author on the diagram, locked for the write. */
+	public java.util.Set<Integer> openObjects(UUID diagramId, long personId, java.util.Collection<Integer> objectIds) {
+		if (objectIds.isEmpty()) {
+			return java.util.Set.of();
+		}
+		return new java.util.HashSet<>(this.jdbc.queryForList("""
+				SELECT object_id FROM diagram_versions WHERE diagram_id = ? AND person_id = ? AND closed_at IS NULL
+				AND object_id = ANY (?) FOR UPDATE""", Integer.class, diagramId, personId,
+				(Object) objectIds.toArray(Integer[]::new)));
+	}
+
+	/** Opens one version per entity in a single statement; the first operation of each is counted. */
+	public java.util.Map<Integer, Long> openAll(UUID diagramId, long personId, java.util.Map<Integer, Long> firstSeqByObject,
+			Instant now, int idleMinutes, int maxMinutes) {
+		java.util.Map<Integer, Long> ids = new java.util.HashMap<>();
+		if (firstSeqByObject.isEmpty()) {
+			return ids;
+		}
+		Integer[] objects = firstSeqByObject.keySet().toArray(Integer[]::new);
+		Long[] seqs = new Long[objects.length];
+		for (int i = 0; i < objects.length; i++) {
+			seqs[i] = firstSeqByObject.get(objects[i]);
+		}
+		Timestamp at = Timestamp.from(now);
+		this.jdbc.query("""
+				INSERT INTO diagram_versions (diagram_id, person_id, object_type, object_id, opened_at, last_operation_at,
+				    first_seq, last_seq, operation_count, idle_minutes, max_minutes)
+				SELECT ?, ?, 'entity', t.object_id, ?, ?, t.seq, t.seq, 1, ?, ? FROM unnest(?::int[], ?::bigint[]) AS t(object_id, seq)
+				RETURNING id, object_id""", (rs) -> {
+			ids.put(rs.getInt(2), rs.getLong(1));
+		}, diagramId, personId, at, at, idleMinutes, maxMinutes, objects, seqs);
+		return ids;
+	}
+
+	/** {@link #join} for many versions: each row is the version, the last sequence number and the count of added operations. */
+	public void joinAll(Instant now, java.util.List<long[]> rows) {
+		if (rows.isEmpty()) {
+			return;
+		}
+		Timestamp at = Timestamp.from(now);
+		Long[] ids = new Long[rows.size()];
+		Long[] seqs = new Long[rows.size()];
+		Integer[] counts = new Integer[rows.size()];
+		for (int i = 0; i < rows.size(); i++) {
+			ids[i] = rows.get(i)[0];
+			seqs[i] = rows.get(i)[1];
+			counts[i] = (int) rows.get(i)[2];
+		}
+		this.jdbc.update("""
+				UPDATE diagram_versions v SET last_operation_at = ?, last_seq = GREATEST(v.last_seq, t.seq),
+				    operation_count = v.operation_count + t.count
+				FROM unnest(?::bigint[], ?::bigint[], ?::int[]) AS t(id, seq, count) WHERE v.id = t.id""", at, ids, seqs, counts);
+	}
+
 	/** Adds {@code count} operations, the last one with number {@code seq}, to an open version. */
 	public void join(long id, Instant now, long seq, int count) {
 		this.jdbc.update("""
@@ -92,6 +146,14 @@ public class DiagramVersionStore {
 		return this.jdbc.update("""
 				UPDATE diagram_versions SET closed_at = ?, close_reason = 'left'
 				WHERE diagram_id = ? AND person_id = ? AND closed_at IS NULL""", Timestamp.from(now), diagramId,
+				personId);
+	}
+
+	/** Closes the open versions of the author on the diagram with the reason (a restore closes the versions it opens). */
+	public int closeOfAuthor(UUID diagramId, long personId, Instant now, String reason) {
+		return this.jdbc.update("""
+				UPDATE diagram_versions SET closed_at = ?, close_reason = ?
+				WHERE diagram_id = ? AND person_id = ? AND closed_at IS NULL""", Timestamp.from(now), reason, diagramId,
 				personId);
 	}
 

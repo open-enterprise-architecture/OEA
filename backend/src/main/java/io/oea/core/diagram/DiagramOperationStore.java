@@ -125,6 +125,30 @@ public class DiagramOperationStore {
 		return Optional.empty();
 	}
 
+	/**
+	 * The rows after {@code seq} in the order of the unique index {@code diagram_operations_seq}: one range scan, streamed to the
+	 * consumer (design D2 of us-166-diagram-checkpoints).
+	 */
+	public static final String AFTER_SQL = """
+			SELECT o.server_seq, o.kind, o.target_type, o.target_id, o.attribute, o.old_value::text, o.new_value::text,
+			       o.entity_version, o.person_id, o.applied_at, o.version_id, o.undo_of
+			FROM diagram_operations o WHERE o.diagram_id = ? AND o.server_seq > ?
+			ORDER BY o.server_seq, COALESCE(o.attribute, ''), o.target_id""";
+
+	/** Streams the rows with {@code serverSeq} above {@code seq} to the consumer, in the order of {@link #AFTER_SQL}. */
+	public void forEachAfter(UUID diagramId, long seq, java.util.function.Consumer<Row> consumer) {
+		this.jdbc.query((connection) -> {
+			var statement = connection.prepareStatement(AFTER_SQL, java.sql.ResultSet.TYPE_FORWARD_ONLY,
+					java.sql.ResultSet.CONCUR_READ_ONLY);
+			statement.setFetchSize(2000);
+			statement.setObject(1, diagramId);
+			statement.setLong(2, seq);
+			return statement;
+		}, (rs) -> {
+			consumer.accept(MAPPER.mapRow(rs, rs.getRow()));
+		});
+	}
+
 	/** The rows of the operation {@code seq} of the diagram (all of its attributes). */
 	public List<Row> operation(UUID diagramId, long seq) {
 		return this.jdbc.query(ROWS + " WHERE o.diagram_id = ? AND o.server_seq = ? ORDER BY o.id", MAPPER, diagramId, seq);

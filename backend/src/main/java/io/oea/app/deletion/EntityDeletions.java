@@ -251,6 +251,13 @@ public class EntityDeletions {
 	 */
 	@Transactional
 	public EntityUndeletion.Result undelete(OeaPrincipal principal, int entityId, Long expectedVersion) {
+		return undelete(principal, entityId, expectedVersion, Map.of());
+	}
+
+	/** As {@link #undelete(OeaPrincipal, int, Long)}; {@code extraDetails} are added to the details of {@code entity.undeleted}. */
+	@Transactional
+	public EntityUndeletion.Result undelete(OeaPrincipal principal, int entityId, Long expectedVersion,
+			Map<String, Object> extraDetails) {
 		this.hierarchy.lock();
 		StoredEntity entity = this.entities.lock(entityId)
 			.orElseThrow(() -> new NoSuchElementException("no entity " + entityId));
@@ -263,7 +270,7 @@ public class EntityDeletions {
 		if (expectedVersion != entity.version()) {
 			throw new StaleEntityVersionException(entity.version());
 		}
-		return this.undeletion.restore(principal, entityId, null);
+		return this.undeletion.restore(principal, entityId, null, extraDetails);
 	}
 
 	/** The row of an entity that can be deleted: it exists, is active, and is neither a structuring aid nor an automatic connection. */
