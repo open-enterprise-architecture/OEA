@@ -252,10 +252,10 @@ Fonts and other files the backend jar contains as resources; the license texts a
 | khroma (`khroma`) | 2.1.0 | MIT | – | github:fabiospampinato/khroma |
 | layout-base (`layout-base`) | 1.0.2 | MIT | – | <https://github.com/iVis-at-Bilkent/layout-base> |
 | layout-base (`layout-base`) | 2.0.1 | MIT | – | <https://github.com/iVis-at-Bilkent/layout-base> |
-| linkify-it (`linkify-it`) | 6.1.0 | MIT | – | <https://github.com/markdown-it/linkify-it> |
+| linkify-it (`linkify-it`) | 6.1.2 | MIT | – | <https://github.com/markdown-it/linkify-it> |
 | linkifyjs (`linkifyjs`) | 4.4.0 | MIT | – | <https://github.com/nfrasser/linkifyjs> |
 | lodash-es (`lodash-es`) | 4.18.1 | MIT | – | lodash/lodash |
-| markdown-it (`markdown-it`) | 15.0.3 | MIT | – | markdown-it/markdown-it |
+| markdown-it (`markdown-it`) | 15.1.1 | MIT | – | markdown-it/markdown-it |
 | marked (`marked`) | 16.4.2 | MIT | – | git://github.com/markedjs/marked |
 | marked (`marked`) | 17.0.6 | MIT | – | git://github.com/markedjs/marked |
 | mdurl (`mdurl`) | 2.1.0 | MIT | – | <https://github.com/markdown-it/mdurl> |

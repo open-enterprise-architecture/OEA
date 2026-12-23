@@ -38,7 +38,7 @@
     "@vue-flow/node-resizer": "^1.5.1",
     "dompurify": "^3.5.2",
     "echarts": "^6.1.0",
-    "markdown-it": "^15.0.3",
+    "markdown-it": "^15.1.1",
     "marked": "^17.0.6",
     "mermaid": "^11.17.2",
     "node-diff3": "4.0.0",
