@@ -5,7 +5,7 @@
 Traceability from use cases through requirements to user stories, derived from the
 frontmatter and reference sections of the artifacts.
 
-**Total UCs**: 24 | **Total REQs**: 206 | **Total USs**: 174
+**Total UCs**: 24 | **Total REQs**: 206 | **Total USs**: 175
 
 ---
 
@@ -295,12 +295,12 @@ frontmatter and reference sections of the artifacts.
 | REQ | Title | Type | Priority | USs |
 |---|---|---|---|---|
 | [REQ-050](req/REQ-050-catalog-navigation-tree.md) | Place a catalog in the navigation tree | functional | should | [US-054](user-stories/US-054-catalog-navigation-tree.md) |
-| [REQ-094](req/REQ-094-navigation-tree-folder-crud.md) | Navigation tree folder CRUD | functional | must | [US-094](user-stories/US-094-navigation-tree-folder-crud.md) |
+| [REQ-094](req/REQ-094-navigation-tree-folder-crud.md) | Navigation tree folder CRUD | functional | must | [US-094](user-stories/US-094-navigation-tree-folder-crud.md), [US-176](user-stories/US-176-dashboards-in-explorer.md) |
 | [REQ-095](req/REQ-095-navigation-tree-item-soft-reference.md) | Navigation tree items as soft references | functional | must | [US-095](user-stories/US-095-navigation-tree-item-soft-reference.md) |
 | [REQ-096](req/REQ-096-navigation-tree-drag-drop.md) | Navigation tree drag & drop with cycle protection | functional | must | [US-096](user-stories/US-096-navigation-tree-drag-drop.md) |
 | [REQ-097](req/REQ-097-navigation-tree-multiple-placement.md) | Navigation tree multiple placement of objects | functional | must | [US-097](user-stories/US-097-navigation-tree-multiple-placement.md) |
 | [REQ-138](req/REQ-138-explorer-solution-navigation.md) | Browser Panel Shows Solutions as the Primary Navigation Level | functional | must | [US-132](user-stories/US-132-solution-browser-as-default-tab.md) |
-| [REQ-139](req/REQ-139-solution-base-structure-explorer.md) | Every Solution Has an Auto-Generated Base Structure in the Explorer | functional | must | [US-133](user-stories/US-133-solution-base-structure-explorer.md) |
+| [REQ-139](req/REQ-139-solution-base-structure-explorer.md) | Every Solution Has an Auto-Generated Base Structure in the Explorer | functional | must | [US-133](user-stories/US-133-solution-base-structure-explorer.md), [US-176](user-stories/US-176-dashboards-in-explorer.md) |
 | [REQ-140](req/REQ-140-plateau-free-solutions-current-state.md) | Plateau-Free Solutions Visible Only in the Current State Node | functional | must | [US-134](user-stories/US-134-current-state-node.md) |
 | [REQ-141](req/REQ-141-component-hierarchy-explorer.md) | Components Can Be Nested Hierarchically in the Browser | functional | should | [US-135](user-stories/US-135-place-component-hierarchically.md), [US-136](user-stories/US-136-structuring-aid-without-connection.md) |
 | [REQ-142](req/REQ-142-implicit-parent-child-connection.md) | Implicit Composition Connection When Nesting Instantiated Components | functional | should | [US-135](user-stories/US-135-place-component-hierarchically.md), [US-136](user-stories/US-136-structuring-aid-without-connection.md) |
@@ -508,13 +508,13 @@ frontmatter and reference sections of the artifacts.
 | UC-04 | 14 | 60 |
 | UC-05 | 17 | 92 |
 | UC-06 | 17 | 102 |
-| UC-07 | 9 | 39 |
+| UC-07 | 10 | 44 |
 | UC-08 | 6 | 24 |
 | UC-09 | 11 | 62 |
 | UC-10 | 6 | 40 |
 | UC-11 | 12 | 61 |
 | UC-12 | 4 | 15 |
-| UC-13 | 10 | 60 |
+| UC-13 | 11 | 65 |
 | UC-14 | 3 | 13 |
 | UC-15 | 3 | 11 |
 | UC-16 | 3 | 16 |
@@ -526,7 +526,7 @@ frontmatter and reference sections of the artifacts.
 | UC-22 | 1 | 5 |
 | UC-23 | 9 | 35 |
 | UC-24 | 9 | 123 |
-| **Total** | | **941** |
+| **Total** | | **951** |
 
 ## 5. Coverage Gaps
 
