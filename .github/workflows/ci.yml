@@ -202,6 +202,8 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+          cache-dependency-path: backend/pom.xml
+          cache-read-only: true # written by the job backend-cucumber only
       - name: Build and test (unit, Testcontainers, ArchUnit, Enforcer)
         working-directory: backend
         run: ./mvnw -B -ntp verify -DskipITs 2>&1 | tee ../backend-build.log; exit "${PIPESTATUS[0]}"
@@ -221,11 +223,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # The only job that writes the shared Maven cache: a cache key is written once, so the first job to finish decides its
+      # content, and the license job left out the plugins of the build. All jobs with `cache: maven` use the same key.
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        id: java
         with:
           distribution: temurin
           java-version: '25'
           cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Artifacts of the license report for the Maven cache (used by the license jobs)
+        if: steps.java.outputs.cache-hit != 'true'
+        working-directory: backend
+        run: ./mvnw -B -ntp license:add-third-party
       - name: Cucumber scenarios (ADR-029)
         working-directory: backend
         run: ./mvnw -B -ntp verify -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false 2>&1 | tee ../backend-cucumber.log; exit "${PIPESTATUS[0]}"
@@ -251,6 +261,8 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+          cache-dependency-path: backend/pom.xml
+          cache-read-only: true # written by the job backend-cucumber only
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
@@ -343,6 +355,8 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+          cache-dependency-path: backend/pom.xml
+          cache-read-only: true # written by the job backend-cucumber only
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
