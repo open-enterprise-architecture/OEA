@@ -21,7 +21,7 @@ As Kurt – Lead Enterprise Architect, I want what I open to appear in a new tab
 
 - Given: Kurt has a catalog open
 - When: he opens an entity with a double click
-- Then: it opens in a new tab of the work area in the same browser tab, and the catalog stays open in its tab
+- Then: its change history opens in a new tab of the work area in the same browser tab, the catalog stays open in its tab, and the properties panel shows the current state of the entity
 
 **AC2** (Already open):
 

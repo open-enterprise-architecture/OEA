@@ -57,7 +57,7 @@ As Kurt – Lead Enterprise Architect, I want a menu at the top, the explorer on
 
 - Given: an entity is listed in the explorer
 - When: Kurt clicks it once, and then double-clicks it or presses Enter
-- Then: the click only selects it, the double click or Enter opens it in the work area; catalogs, dashboards and diagrams open with one click as today
+- Then: the click only selects it, the double click or Enter opens its change history in the work area, while the panel shows its current state; catalogs, dashboards and diagrams open with one click as today
 
 **AC8** (Grouped menus):
 
@@ -65,9 +65,15 @@ As Kurt – Lead Enterprise Architect, I want a menu at the top, the explorer on
 - When: he looks at the menu bar
 - Then: the entries of today are in a few menus that open with a click or the keyboard; an entry without permission and an empty menu are not shown; notifications, profile and logout stay on the right
 
+**AC9** (History in the work area):
+
+- Given: "SAP ERP" has several versions
+- When: Kurt opens it with a double click and chooses a version
+- Then: the versions stand on the right of the work area and the complete state at the chosen point in time on the left, at first of the newest version; an entity only proposed in a solution has exactly one entry, which is shown
+
 ## Technical Notes
 
-- Owner decisions 2026-12-23: one click selects and a double click opens (AC7); grouped menus (AC8); the panel follows the last click (AC2)
+- Owner decisions 2026-12-23: one click selects and a double click opens the change history (AC7), with the versions on the right and the state on the left (AC9); grouped menus (AC8); the panel follows the last click (AC2)
 - Not part of this story: tabs in the work area (US-173), editing outside a diagram (US-174), the frame in the web portal (US-175)
 
 - Affected screens: SCR-010 (main window, `legacy-mockup` until now), SCR-011, SCR-055, every page of the client

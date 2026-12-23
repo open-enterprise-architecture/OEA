@@ -19,7 +19,7 @@ As Kurt – Lead Enterprise Architect, I want to change the properties of the se
 
 **AC1** (Edit from any view):
 
-- Given: Kurt holds `entity:write` and selected an entity in the explorer, a catalog, a table of a dashboard or the lineage
+- Given: Kurt holds `entity:write` and selected an entity in the explorer, a catalog, a table of a dashboard or the lineage, or opened its change history
 - When: he changes a value in the panel and saves
 - Then: the entity has the new value in a new version, and the view shows it without a reload
 
@@ -61,9 +61,10 @@ As Kurt – Lead Enterprise Architect, I want to change the properties of the se
 
 ## Technical Notes
 
-- Owner decision 2026-12-23: the panel can be edited everywhere, not only in a diagram
+- Owner decision 2026-12-23: the panel can be edited everywhere, not only in a diagram, also next to the open change history of the entity
 - In a diagram the panel keeps its rules of today (inputs, checks, offline, saved with the diagram)
 - In a solution the panel writes through the deltas of US-041; the merge of the dialog "Modify entity" (US-168) is reused
+- An entity only proposed in a solution cannot be changed today: `updateSolutionDelta` accepts deltas `modified` only. The change extends it, including the creator of the delta in the answer, because the history of a proposed entity (US-170) names who proposed it
 - For an entity of the repository, `patchEntity` is only planned in the contract; the change implements it or uses `batchWriteEntities`, with the checks, the version history and the optimistic locking of today (ADR-052)
 - Affected screens: SCR-010, SCR-020, SCR-055, SCR-061
 - Database changes: none expected
