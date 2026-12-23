@@ -54,6 +54,20 @@ const meta: Meta<typeof DashboardPage> = {
 export default meta
 type Story = StoryObj<typeof meta>
 
+/** The edit mode: the handle of each widget, its corner for resizing, and the arrangement buttons. */
+export const EditMode: Story = {
+  ...page(ME_MANAGER, FILLED_DASHBOARD),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: 'Edit' }))
+    await expect(await canvas.findByRole('button', { name: 'Move widget Methodological Notes' })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Add widget' })).toBeInTheDocument()
+  },
+}
+
+/** The view mode of a text and a table widget. */
+export const TextAndTable: Story = page(ME_MANAGER, FILLED_DASHBOARD)
+
 /** US-167: the figures of a widget change without a reload and are highlighted; the page says when live updates are interrupted. */
 let liveTweak = false
 export const LiveUpdate: Story = {
@@ -100,20 +114,6 @@ export const LiveInterrupted: Story = {
     }
   },
 }
-
-/** The edit mode: the handle of each widget, its corner for resizing, and the arrangement buttons. */
-export const EditMode: Story = {
-  ...page(ME_MANAGER, FILLED_DASHBOARD),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement)
-    await userEvent.click(await canvas.findByRole('button', { name: 'Edit' }))
-    await expect(await canvas.findByRole('button', { name: 'Move widget Methodological Notes' })).toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: 'Add widget' })).toBeInTheDocument()
-  },
-}
-
-/** The view mode of a text and a table widget. */
-export const TextAndTable: Story = page(ME_MANAGER, FILLED_DASHBOARD)
 
 /** A new dashboard: "No widgets yet. Add widget." */
 export const Empty: Story = page(ME_MANAGER, EMPTY_DASHBOARD)
