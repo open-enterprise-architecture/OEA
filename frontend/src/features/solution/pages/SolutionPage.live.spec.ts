@@ -18,6 +18,9 @@ async function mountPage(me: unknown = ME_SOLUTION_ARCHITECT) {
   return Object.assign(wrapper, { api })
 }
 
+// real timers: the waits of the view apply
+const WAIT = { timeout: 8000, interval: 20 }
+
 async function settle() {
   await new Promise((resolve) => setTimeout(resolve, 20))
   await flushPromises()
@@ -99,25 +102,31 @@ describe('the page "Solution" on hints', () => {
     const search = wrapper.get('[data-testid="baseline-search"]')
     const field = search.element.tagName === 'INPUT' ? search : search.get('input')
     await field.setValue('ERP')
-    await new Promise((resolve) => setTimeout(resolve, 350))
-    await flushPromises()
+    await vi.waitFor(() => expect(wrapper.api.landscapeQueries.at(-1)!.get('q')).toBe('ERP'), WAIT)
     for (let i = 0; i < 60; i++) {
       wrapper.api.deltas.push({ ...structuredClone(MODIFIED_ERP), id: `ae000000-0000-4000-8000-0000000010${String(i).padStart(2, '0')}`, entityId: 2000 + i, name: `App ${String(i).padStart(2, '0')}` })
     }
+    const list = () => wrapper.findComponent({ name: 'SolutionDeltas' })
     await hint([ERP])
-    wrapper.findComponent({ name: 'SolutionDeltas' }).vm.$emit('more')
-    await flushPromises()
-    expect(wrapper.findComponent({ name: 'SolutionDeltas' }).props('deltas')).toHaveLength(61)
-    wrapper.api.deltas[5]!.version += 1
-    await new Promise((resolve) => setTimeout(resolve, 2000))
+    await vi.waitFor(() => expect(list().props('deltas')).toHaveLength(50), WAIT)
+    list().vm.$emit('more')
+    await vi.waitFor(() => expect(list().props('deltas')).toHaveLength(61), WAIT)
+    // the original delta was there from the start and "App 59" came with "Load more": neither is tinted
+    const untouched = (list().props('deltas') as { id: string }[]).at(-2)!.id
+    const tinted = () => list().props('highlighted') as Set<string>
+    expect([tinted().has(MODIFIED_ERP.id), tinted().has(untouched)]).toEqual([false, false])
+    wrapper.api.deltas[0]!.version += 1
+    const queries = wrapper.api.landscapeQueries.length
+    // the next read follows after the cycle of 2 s
     await hint([ERP])
-    expect(wrapper.findComponent({ name: 'SolutionDeltas' }).props('deltas')).toHaveLength(61)
-    expect((wrapper.findComponent({ name: 'SolutionDeltas' }).props('highlighted') as Set<string>).has(wrapper.api.deltas[5]!.id)).toBe(true)
-    expect((wrapper.findComponent({ name: 'SolutionDeltas' }).props('highlighted') as Set<string>).has(wrapper.api.deltas[0]!.id)).toBe(false)
+    await vi.waitFor(() => expect(tinted().has(MODIFIED_ERP.id)).toBe(true), WAIT)
+    expect(tinted().has(untouched)).toBe(false)
+    expect(list().props('deltas')).toHaveLength(61)
+    await vi.waitFor(() => expect(wrapper.api.landscapeQueries.length).toBe(queries + 1), WAIT)
     expect((field.element as HTMLInputElement).value).toBe('ERP')
     expect(wrapper.api.landscapeQueries.at(-1)!.get('q')).toBe('ERP')
     wrapper.unmount()
-  })
+  }, 20_000)
 
   it('does not read for a person who may not read entities', async () => {
     const wrapper = await mountPage({ ...(ME_SOLUTION_VIEWER as object), permissions: [] })
