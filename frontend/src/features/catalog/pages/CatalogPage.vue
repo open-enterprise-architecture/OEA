@@ -15,7 +15,13 @@ import {
   type CatalogSavedView,
 } from '../api/catalogs'
 import { rateLimitMessage, RequestRejected } from '../../../shared/api/problem'
-import { fetchPropertyDefinitions, type PropertyDefinitionDetail } from '../../metamodel/api/metamodel'
+import { fetchMetatypes, fetchPropertyDefinitions, type PropertyDefinitionDetail } from '../../metamodel/api/metamodel'
+import { backgroundFetch } from '../../../shared/live/backgroundFetch'
+import { changedKeys, useLiveHighlight } from '../../../shared/live/highlight'
+import { familyOf } from '../../../shared/live/metatypes'
+import { RetryLater, useLiveView } from '../../../shared/live/useLiveView'
+import { detailsState } from '../../../shared/state/entityDetails'
+import LiveStatus from '../../../shared/live/LiveStatus.vue'
 import { summarize, type EntityUndeleteResult, type RestoreNoticeData, type RestoreTarget } from '../../entity/api/deletedEntities'
 import CatalogColumnsDialog from '../components/CatalogColumnsDialog.vue'
 import CatalogFilterBar, { type FilterColumn } from '../components/CatalogFilterBar.vue'
@@ -79,6 +85,7 @@ const {
   hasViewState,
   defaultMode,
   loadRows,
+  reloadRows,
   reset,
 } = useCatalogQuery({
   catalogId: () => props.id,
@@ -320,6 +327,7 @@ async function loadCatalog() {
   }
   if (state.value === 'loaded') {
     await loadDefinitions()
+    await loadFamily()
     await loadRows()
   }
 }
@@ -360,6 +368,102 @@ async function joinsChanged(changed: Catalog) {
   }
 }
 
+// Live update (US-167, design D7 and D8): the entity types the catalog lists or joins, the rows shown, and the read
+// again that keeps filter, sort, page and cursors. The catalog definition is read again only for a hint for the
+// catalog itself (columns, joins, name) or after a change of the metamodel.
+const family = ref(new Set<string>())
+let definitionStale = false
+const highlight = useLiveHighlight()
+
+async function loadFamily(fetchFn = props.fetchFn) {
+  const current = catalog.value
+  if (!current) {
+    return
+  }
+  try {
+    const metatypes = await fetchMetatypes(fetchFn)
+    const roots = [current.primaryMetatypeId]
+    for (const join of current.joinDefinitions) {
+      roots.push(join.targetMetatypeId, join.connectionMetatypeId)
+    }
+    family.value = familyOf(roots, metatypes)
+  } catch {
+    // without the types the catalog reads again for every entity hint
+    family.value = new Set()
+  }
+}
+
+function fingerprints(rows: CatalogRow[]): Map<string, string> {
+  return new Map(rows.map((row) => [String(row.entityId), JSON.stringify([row.values, row.joinResults, row.deleted, row.version])]))
+}
+
+function busy(): boolean {
+  return configuring.value || joining.value || restoreOpen.value || detailsState.stack.length > 0 || querying.value
+}
+
+useLiveView({
+  concerns(event) {
+    if (state.value !== 'loaded') {
+      return false
+    }
+    if (event.type === 'changes') {
+      if (event.all || event.catalogs.includes(props.id)) {
+        definitionStale = definitionStale || event.all || event.catalogs.includes(props.id)
+        return true
+      }
+      const shown = new Set((result.value?.rows ?? []).map((row) => row.entityId))
+      return event.entities.some(
+        (entity) => shown.has(entity.id) || family.value.size === 0 || family.value.has(entity.metatypeId),
+      )
+    }
+    if (event.type === 'metamodel_updated' || event.type === 'access_changed' || event.type === 'resync') {
+      definitionStale = true
+      return true
+    }
+    return false
+  },
+  async reload() {
+    let requests = 0
+    if (definitionStale) {
+      const id = props.id
+      const fetchFn = backgroundFetch(props.fetchFn)
+      definitionStale = false
+      let current
+      try {
+        current = await fetchCatalog(id, fetchFn)
+      } catch (error) {
+        definitionStale = true
+        throw error
+      }
+      requests += 1
+      if (id !== props.id) {
+        return requests
+      }
+      if (busy()) {
+        // a dialog was opened meanwhile: it keeps the definition it started with
+        definitionStale = true
+        throw new RetryLater(0)
+      }
+      if (!current) {
+        state.value = 'not-found'
+        return requests
+      }
+      catalog.value = current
+      await loadFamily(fetchFn)
+      requests += 1
+    }
+    const before = fingerprints(result.value?.rows ?? [])
+    requests += await reloadRows()
+    const changed = changedKeys(before, fingerprints(result.value?.rows ?? []))
+    // the first rows of the table are no news, and a removed row is simply gone
+    highlight.mark(changed)
+    if (changed.length > 0) {
+      highlight.announce(t('live.updated', { count: changed.length }, changed.length))
+    }
+    return requests
+  },
+  busy,
+})
 onMounted(loadCatalog)
 watch(() => props.id, loadCatalog)
 </script>
@@ -393,6 +497,7 @@ watch(() => props.id, loadCatalog)
     />
 
     <template v-if="state === 'loaded' && catalog">
+      <LiveStatus :announcement="highlight.announcement.value" />
       <header class="flex flex-col gap-2">
         <div class="flex flex-wrap items-center gap-3">
           <h1 data-testid="catalog-title" class="text-2xl font-semibold text-highlighted">{{ catalog.name }}</h1>
@@ -481,6 +586,7 @@ watch(() => props.id, loadCatalog)
         :primary-label="metatypeName"
         :placeable="placeableRows"
         :restorable="canRestore"
+        :highlighted="highlight.marked"
         @restore="askRestore"
         @place="placeRow"
         @sort="(sort) => showView(sort, 0)"

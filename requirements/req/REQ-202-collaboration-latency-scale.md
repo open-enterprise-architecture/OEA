@@ -98,6 +98,7 @@ Measured between two clients in the same region as the server, from the action o
 - [x] Measuring tool: k6 or Playwright with timestamps per operation
 - [x] Pass criterion: target values of the table
 - [ ] Integrated in CI: nightly performance run (planned)
+- Implementation: AC3 by OpenSpec change `us-167-live-views` (`LiveLatencyIT`: 200 streams, 10 changes per second for 10 s, p95 at most 1 s from commit to hint, none lost; values in ADR-047 "Validation Result")
 
 ## Dependencies
 

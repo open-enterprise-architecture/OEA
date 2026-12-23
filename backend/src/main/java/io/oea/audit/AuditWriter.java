@@ -8,7 +8,11 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -53,11 +57,34 @@ public class AuditWriter {
 
 	private final JsonMapper json = JsonMapper.shared();
 
+	private static final Logger LOG = LoggerFactory.getLogger(AuditWriter.class);
+
 	private final AuditValueCipher values;
 
+	private final ApplicationEventPublisher publisher;
+
 	public AuditWriter(JdbcTemplate jdbc, AuditValueCipher values) {
+		this(jdbc, values, null);
+	}
+
+	@Autowired
+	public AuditWriter(JdbcTemplate jdbc, AuditValueCipher values, ApplicationEventPublisher publisher) {
 		this.jdbc = jdbc;
 		this.values = values;
+		this.publisher = publisher;
+	}
+
+	/** Tells the live views about an appended event; a failure of a listener never reaches the write. */
+	private void publish(AuditEvent event, Integer entityId) {
+		if (this.publisher == null) {
+			return;
+		}
+		try {
+			this.publisher.publishEvent(AuditAppended.of(event, entityId));
+		}
+		catch (RuntimeException ex) {
+			LOG.warn("A listener of an appended audit event failed: {}", ex.toString());
+		}
 	}
 
 	/** Appends the event in the current transaction, or in a new one if none is active. */
@@ -83,6 +110,7 @@ public class AuditWriter {
 				event.targetId(),
 				event.details().isEmpty() ? null : this.json.writeValueAsString(event.details()), entity.entityId(),
 				entity.entityName(), agent.label(), agent.run());
+		publish(event, entity.entityId());
 		if (changes.isEmpty()) {
 			return link;
 		}
@@ -157,6 +185,9 @@ public class AuditWriter {
 					(ResultSet rs, int rowNum) -> new AppendedLink(rs.getLong(1), rs.getLong(2), rs.getBytes(3)),
 					args.toArray()));
 		}
+		for (EntityEvent item : events) {
+			publish(item.event(), item.entity().entityId());
+		}
 		List<UUID> properties = events.stream()
 			.flatMap((item) -> item.changes().stream())
 			.map(AuditEvent.Change::propertyDefId)
@@ -215,6 +246,12 @@ public class AuditWriter {
 	}
 
 	private AppendedLink insert(AuditEvent event, String sourceAddress, String requestId) {
+		AppendedLink link = insertRow(event, sourceAddress, requestId);
+		publish(event, null);
+		return link;
+	}
+
+	private AppendedLink insertRow(AuditEvent event, String sourceAddress, String requestId) {
 		return this.jdbc.queryForObject(INSERT, (ResultSet rs, int rowNum) -> new AppendedLink(rs.getLong(1),
 				rs.getLong(2), rs.getBytes(3)), event.eventType(), event.category().dbValue(),
 				event.severity().dbValue(), event.outcome().dbValue(), event.source().dbValue(), sourceAddress,

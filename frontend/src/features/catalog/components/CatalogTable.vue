@@ -23,7 +23,7 @@ import { session } from '../../../shared/state/session'
 // A deleted row (query with includeDeleted, design D3 of s17-deleted-entities) is greyed and marked
 // "Deleted" with its deletion time as text; with `restorable` it has the action "Restore" instead
 // of the other row actions.
-const props = defineProps<{ result: CatalogQueryResult; loading?: boolean; primaryLabel?: string; readOnly?: boolean; placeable?: boolean; restorable?: boolean }>()
+const props = defineProps<{ result: CatalogQueryResult; loading?: boolean; primaryLabel?: string; readOnly?: boolean; placeable?: boolean; restorable?: boolean; highlighted?: ReadonlySet<string> }>()
 const emit = defineEmits<{ place: [entityId: number, name: string]; restore: [row: CatalogRow]; sort: [sort: CatalogSort | undefined]; page: [page: number]; mode: [joinId: string, mode: JoinMode] }>()
 const { t } = useI18n()
 const route = useRoute()
@@ -288,6 +288,7 @@ const page = computed(() => props.result.page)
       :sorting="sorting"
       :sorting-options="{ manualSorting: true }"
       :loading="props.loading"
+      :meta="{ class: { tr: (row: { original: CatalogRow }) => (props.highlighted?.has(String(row.original.entityId)) ? 'oea-live-changed' : '') } }"
       :get-row-id="(row: CatalogRow, index: number) => `${row.entityId}-${index}`"
       class="rounded-lg border border-default"
     />

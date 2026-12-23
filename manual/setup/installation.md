@@ -139,6 +139,23 @@ The presence of participants on a diagram ([Diagrams](../usage/diagrams#collabor
 
 OEA checks the `Origin` of the upgrade like that of a change. Without the upgrade headers at the proxy, the pages work and show *Live collaboration is not available.* To turn the feature off, set `oea.collaboration.enabled=false` (environment variable `OEA_COLLABORATION_ENABLED=false`); the endpoint then answers 404.
 
+### Live updates {#live-updates}
+
+Open catalogs, dashboards, entity details and portal pages learn of changes through an event stream: one long-lived `GET /api/v1/events/stream` per browser, which carries identifiers only. The proxy must not buffer the response and must keep the connection open; the backend sends a comment line every 15 seconds, so a read timeout of 60 seconds suffices:
+
+```nginx
+    location = /api/v1/events/stream {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_buffering off;
+        proxy_read_timeout 60s;
+        # and the X-Forwarded-* headers of the block above
+    }
+```
+
+The backend also sends `X-Accel-Buffering: no`, which nginx honors. Without the stream, the pages work and show changes of others only after a reload. A person may hold 10 streams at once (a browser uses one for all its tabs); the 11th answers 429 with `Retry-After: 30`. The instance accepts 1,000 streams by default: set `oea.sse.max-streams` (environment variable `OEA_SSE_MAX_STREAMS`, 1 to 10,000; another value stops the start); above the limit a stream answers 503 with `Retry-After: 30`. To turn the feature off, set `oea.sse.enabled=false` (`OEA_SSE_ENABLED=false`); the endpoint then answers 404. A stream is opened by the browser only for a signed-in person, and ends with the session.
+
 ## Your own PostgreSQL
 
 If you use a managed cloud database or an existing cluster, you perform the provisioning and the migration yourself.

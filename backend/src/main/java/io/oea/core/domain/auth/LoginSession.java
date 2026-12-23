@@ -271,6 +271,14 @@ public class LoginSession extends NewAwareEntity<UUID> {
 		return this.authMethod;
 	}
 
+	public String getRevokedReason() {
+		return this.revokedReason;
+	}
+
+	public Instant getAbsoluteExpiresAt() {
+		return this.absoluteExpiresAt;
+	}
+
 	public Instant getRevokedAt() {
 		return this.revokedAt;
 	}

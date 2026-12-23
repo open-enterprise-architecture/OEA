@@ -202,4 +202,32 @@ describe('NotificationBell', () => {
     await flushPromises()
     expect(document.body.querySelector(id('notification-failed'))).not.toBeNull()
   })
+
+  // spec identity/sessions "Background reads" (US-167, design D5): the poll is no activity of the session, the user's actions are
+  it('sends OEA-Background on the poll and on a window that becomes visible, not on the first load or on opening the bell', async () => {
+    vi.useFakeTimers()
+    const api = backend()
+    const headers: Array<string | undefined> = []
+    const recording = { ...api, fetch: (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes('/me/notifications')) headers.push((init?.headers as Record<string, string> | undefined)?.['OEA-Background'])
+      return api.fetch(input, init)
+    }) as typeof fetch }
+    session.me = ME_PERSON as never
+    session.loaded = true
+    const router = testRouter()
+    await router.push('/')
+    const wrapper = mount(NotificationBell, { props: { fetchFn: recording.fetch }, global: { plugins: [ui, router] }, attachTo: document.body })
+    mounted.push(wrapper)
+    await flushPromises()
+    expect(headers).toEqual([undefined])
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(headers).toEqual([undefined, 'true'])
+    visibility('hidden')
+    visibility('visible')
+    await vi.advanceTimersByTimeAsync(0)
+    expect(headers).toEqual([undefined, 'true', 'true'])
+    await wrapper.get(id('notification-bell')).trigger('click')
+    await flushPromises()
+    expect(headers.at(-1)).toBeUndefined()
+  })
 })

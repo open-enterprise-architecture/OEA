@@ -139,6 +139,23 @@ Die Anwesenheit von Teilnehmenden an einem Diagramm ([Diagramme](../usage/diagra
 
 OEA prüft den `Origin` des Upgrades wie den einer Änderung. Fehlen die Upgrade-Header am Proxy, funktionieren die Seiten und zeigen *Die Live-Zusammenarbeit ist nicht verfügbar.* Zum Abschalten setzt du `oea.collaboration.enabled=false` (Umgebungsvariable `OEA_COLLABORATION_ENABLED=false`); der Endpunkt antwortet dann mit 404.
 
+### Live-Aktualisierung {#live-updates}
+
+Geöffnete Kataloge, Dashboards, Entitätsdetails und Portalseiten erfahren von Änderungen über einen Ereignisstrom: ein langlebiges `GET /api/v1/events/stream` pro Browser, das nur Kennungen überträgt. Der Proxy darf die Antwort nicht puffern und muss die Verbindung offen halten; das Backend sendet alle 15 Sekunden eine Kommentarzeile, ein Lese-Timeout von 60 Sekunden genügt:
+
+```nginx
+    location = /api/v1/events/stream {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_buffering off;
+        proxy_read_timeout 60s;
+        # und die X-Forwarded-*-Header des Blocks oben
+    }
+```
+
+Das Backend sendet außerdem `X-Accel-Buffering: no`, das nginx beachtet. Ohne den Strom funktionieren die Seiten und zeigen Änderungen anderer erst nach dem Neuladen. Eine Person darf 10 Ströme gleichzeitig halten (ein Browser nutzt einen für alle seine Tabs); der 11. wird mit 429 und `Retry-After: 30` beantwortet. Die Instanz nimmt standardmäßig 1.000 Ströme an: Setze `oea.sse.max-streams` (Umgebungsvariable `OEA_SSE_MAX_STREAMS`, 1 bis 10.000; ein anderer Wert verhindert den Start); über dem Limit antwortet ein Strom mit 503 und `Retry-After: 30`. Zum Abschalten setze `oea.sse.enabled=false` (`OEA_SSE_ENABLED=false`); der Endpunkt antwortet dann mit 404. Der Browser öffnet einen Strom nur für eine angemeldete Person, und er endet mit der Sitzung.
+
 ## Eigenes PostgreSQL
 
 Wenn du eine verwaltete Cloud-Datenbank oder einen bestehenden Cluster verwendest, führst du Provisioning und Migration selbst aus.

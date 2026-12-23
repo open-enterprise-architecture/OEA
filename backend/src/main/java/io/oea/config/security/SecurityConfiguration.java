@@ -186,7 +186,8 @@ public class SecurityConfiguration implements WebMvcConfigurer {
 			CorsConfiguration configuration = new CorsConfiguration();
 			configuration.setAllowedOrigins(allowedOrigins);
 			configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE"));
-			configuration.setAllowedHeaders(List.of("Content-Type", CsrfOriginFilter.HEADER, "X-Request-Id"));
+			configuration.setAllowedHeaders(List.of("Content-Type", CsrfOriginFilter.HEADER, "X-Request-Id",
+					OeaSessionFilter.BACKGROUND_HEADER));
 			configuration.setAllowCredentials(true);
 			source.registerCorsConfiguration("/**", configuration);
 		}

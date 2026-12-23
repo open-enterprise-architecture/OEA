@@ -14,6 +14,8 @@ import {
 } from '../api/catalogs'
 import { PageCursors, rejectsCursor } from '../../../shared/api/cursors'
 import { queryTimeoutMessage, rateLimitMessage } from '../../../shared/api/problem'
+import { backgroundFetch } from '../../../shared/live/backgroundFetch'
+import { RetryLater } from '../../../shared/live/useLiveView'
 
 // The query state of one catalog (UC-06, US-049, ADR-044): the view state in the URL (sort, page, join modes, filters,
 // saved view, "Show deleted"), the page cursors and the loading of the rows. Moved out of `CatalogPage.vue`
@@ -300,6 +302,35 @@ export function useCatalogQuery(options: CatalogQueryOptions) {
     }
   }
 
+  /**
+   * Reads the current page again without a loading state (design D7 of us-167-live-views): by page number with the
+   * same sort, filters and joins, never through `loadCatalog`, so the cursors stay; the shown rows stay when it
+   * fails. A catalog that no longer exists is shown as missing. Returns the number of requests it sent.
+   */
+  async function reloadRows(): Promise<number> {
+    const { deleted, sort, page, modes, filters, filterMode, viewId, invalid } = view.value
+    if (invalid.length > 0) {
+      return 0
+    }
+    const current = ++latestQuery
+    const query = { sort, joinModes: modes, filters: filters.map(filterText), filterMode, view: viewId, includeDeleted: deleted || undefined }
+    const outcome = await queryCatalog(options.catalogId(), { ...query, page }, backgroundFetch(options.fetchFn))
+    if (current !== latestQuery) {
+      return 1
+    }
+    if (outcome.ok) {
+      cursors.remember(JSON.stringify(query), outcome.value)
+      result.value = outcome.value
+    } else if (outcome.rejection.status === 404) {
+      missing.value = true
+    } else if (outcome.rejection.status === 429) {
+      throw new RetryLater(outcome.rejection.retryAfterSeconds ? outcome.rejection.retryAfterSeconds * 1000 : 30_000)
+    } else {
+      throw new Error('background read failed')
+    }
+    return 1
+  }
+
   watch(
     () => [route.query.sort, route.query.page, route.query.mode, route.query.filter, route.query.filterMode, route.query.view, route.query.deleted],
     () => {
@@ -325,6 +356,7 @@ export function useCatalogQuery(options: CatalogQueryOptions) {
     hasViewState,
     defaultMode,
     loadRows,
+    reloadRows,
     reset,
   }
 }

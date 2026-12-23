@@ -10,6 +10,12 @@ import CatalogTable from '../../catalog/components/CatalogTable.vue'
 import { ENTITY_DETAILS_ENABLED, PORTAL_ENTITY_LINK } from '../../../shared/components/EntityName.vue'
 import { label, labelKeys } from '../../../i18n/labels'
 import { refreshSession } from '../../../shared/state/session'
+import { fetchMetatypes } from '../../metamodel/api/metamodel'
+import { backgroundFetch } from '../../../shared/live/backgroundFetch'
+import { changedKeys, useLiveHighlight } from '../../../shared/live/highlight'
+import LiveStatus from '../../../shared/live/LiveStatus.vue'
+import { familyOf } from '../../../shared/live/metatypes'
+import { RetryLater, useLiveView } from '../../../shared/live/useLiveView'
 
 // A shared catalog read-only in the portal (SCR-050; design D7 of s9-portal-catalogs): the
 // configured columns with paging and sorting, and no action that changes the catalog. Sort and
@@ -137,6 +143,69 @@ async function loadRows() {
   }
 }
 
+// ---- live update (US-167, design D7 and D8): the page as read again by page number, with the cursors kept
+let primaryMetatypeId: string | undefined
+let family = new Set<string>()
+const highlight = useLiveHighlight()
+
+async function loadFamily() {
+  try {
+    family = familyOf(primaryMetatypeId ? [primaryMetatypeId] : [], await fetchMetatypes(props.fetchFn))
+  } catch {
+    // a reader without the metamodel reads again for every entity hint
+    family = new Set()
+  }
+}
+
+function fingerprints(rows: CatalogQueryResult['rows']): Map<string, string> {
+  return new Map(rows.map((row) => [String(row.entityId), JSON.stringify([row.values, row.joinResults, row.version])]))
+}
+
+useLiveView({
+  concerns(event) {
+    if (state.value !== 'loaded') {
+      return false
+    }
+    if (event.type === 'changes') {
+      if (event.all || event.catalogs.includes(props.id)) {
+        return true
+      }
+      const shown = new Set((result.value?.rows ?? []).map((row) => row.entityId))
+      return event.entities.some((entity) => shown.has(entity.id) || family.size === 0 || family.has(entity.metatypeId))
+    }
+    return event.type === 'metamodel_updated' || event.type === 'access_changed'
+  },
+  async reload() {
+    const id = props.id
+    const { sort, page } = view.value
+    const query = latestQuery
+    const outcome = await queryPortalCatalog(props.id, { page: page > 0 ? page : undefined, sort }, backgroundFetch(props.fetchFn))
+    if (id !== props.id || query !== latestQuery) {
+      // the reader sorted or turned the page meanwhile: that read shows the newer data
+      return 1
+    }
+    if (!outcome.ok) {
+      if (outcome.rejection.status === 404) {
+        state.value = 'not-found'
+        return 1
+      }
+      if (outcome.rejection.status === 429) {
+        throw new RetryLater((outcome.rejection.retryAfterSeconds ?? 30) * 1000)
+      }
+      throw new Error('background read failed')
+    }
+    const before = fingerprints(result.value?.rows ?? [])
+    cursors.remember(JSON.stringify({ sort }), outcome.value)
+    result.value = outcome.value
+    const changed = changedKeys(before, fingerprints(outcome.value.rows))
+    highlight.mark(changed)
+    if (changed.length > 0) {
+      highlight.announce(t('live.updated', { count: changed.length }, changed.length))
+    }
+    return 1
+  },
+})
+
 async function load() {
   await refreshSession(props.fetchFn)
   state.value = 'loading'
@@ -151,12 +220,14 @@ async function load() {
       return
     }
     name.value = summary.name
+    primaryMetatypeId = summary.primaryMetatypeId
     metatype.value = label(labelKeys.metatype(summary.primaryMetatypeId), summary.primaryMetatypeName)
   } catch (error) {
     failure.value = rateLimitMessage(error instanceof RequestRejected ? error.rejection : undefined)
     state.value = 'failed'
     return
   }
+  await loadFamily()
   await loadRows()
 }
 
@@ -194,6 +265,7 @@ watch(
       :description="failure ?? t('catalog.loadFailed')"
     />
     <template v-else-if="name">
+      <LiveStatus :announcement="highlight.announcement.value" />
       <header class="flex flex-col gap-1">
         <h1 data-testid="portal-catalog-name" class="text-2xl font-semibold text-highlighted">{{ name }}</h1>
         <p class="text-muted">{{ metatype }}</p>
@@ -204,6 +276,7 @@ watch(
         :loading="querying"
         :primary-label="metatype"
         read-only
+        :highlighted="highlight.marked"
         @sort="(sort) => showView(sort, 0)"
         @page="(page) => showView(view.sort, page)"
       />

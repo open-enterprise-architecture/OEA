@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
 import type { ContractLocale } from '../shared/api/client'
+import { backgroundFetch } from '../shared/live/backgroundFetch'
 import { fetchLabels, type LabelBundle } from '../shared/api/labels'
 
 /** How often the portal checks the bundle again (US-140 AC2, `Cache-Control: max-age=300`). */
@@ -17,6 +18,15 @@ let timerLocale: string | undefined
 
 /** Loads the bundle of the locale; on 304 the known bundle stays. Failures keep the shown labels. */
 export async function loadLabels(locale: ContractLocale, fetchFn: typeof fetch = fetch): Promise<void> {
+  await loadBundle(locale, fetchFn)
+}
+
+/** Loads the bundle of the locale for an event or a timer, not for a person: no activity of the session (US-167). */
+export async function reloadLabelsInBackground(locale: ContractLocale, fetchFn: typeof fetch = fetch): Promise<void> {
+  await loadBundle(locale, backgroundFetch(fetchFn))
+}
+
+async function loadBundle(locale: ContractLocale, fetchFn: typeof fetch): Promise<void> {
   const etag = labels.locale === locale ? labels.etag : undefined
   try {
     const result = await fetchLabels(locale, etag, fetchFn)
@@ -35,7 +45,7 @@ export async function startLabels(locale: ContractLocale, fetchFn: typeof fetch 
   if (timer === undefined || timerLocale !== locale) {
     stopLabels()
     timerLocale = locale
-    timer = setInterval(() => void loadLabels(locale, fetchFn), REFRESH_INTERVAL_MS)
+    timer = setInterval(() => void reloadLabelsInBackground(locale, fetchFn), REFRESH_INTERVAL_MS)
   }
   await loadLabels(locale, fetchFn)
 }

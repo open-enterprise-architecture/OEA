@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { routedFetch, type RecordedRequest } from '../test/fetch'
-import { clearLabels, label, labels, loadLabels, REFRESH_INTERVAL_MS, startLabels } from './labels'
+import { clearLabels, label, labels, loadLabels, REFRESH_INTERVAL_MS, reloadLabelsInBackground, startLabels } from './labels'
 
 const KEY = 'metatype.5a000000-0000-4000-8000-000000000001.name'
 
@@ -59,5 +59,18 @@ describe('label store', () => {
     clearLabels()
     await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS)
     expect(recorded).toHaveLength(2)
+  })
+
+  // spec identity/sessions "Background reads" (US-167, design D5): the periodic check is no activity of the session
+  it('sends OEA-Background on the periodic check and on the reload for an event, not on the first load', async () => {
+    vi.useFakeTimers()
+    const recorded: RecordedRequest[] = []
+    const fetchFn = routedFetch({ '/api/v1/i18n/de': { body: { [KEY]: 'Anwendungskomponente' }, headers: { ETag: 'W/"1"' } } }, recorded)
+    await startLabels('de', fetchFn)
+    expect(header(recorded[0]!, 'OEA-Background')).toBeUndefined()
+    await vi.advanceTimersByTimeAsync(REFRESH_INTERVAL_MS)
+    expect(header(recorded[1]!, 'OEA-Background')).toBe('true')
+    await reloadLabelsInBackground('de', fetchFn)
+    expect(header(recorded[2]!, 'OEA-Background')).toBe('true')
   })
 })

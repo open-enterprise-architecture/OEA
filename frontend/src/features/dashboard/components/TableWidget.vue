@@ -10,7 +10,10 @@ import EntityName from '../../../shared/components/EntityName.vue'
 // its values are empty, as in the catalog. A catalog or saved view that is gone shows its message.
 // `loadPage` reads another page (0-based): the work area and the portal pass their own operation
 // (design D4 of us-061-portal-dashboards).
-const props = defineProps<{ data?: WidgetData; loadPage: (page: number) => Promise<Outcome<WidgetData>> }>()
+// A later page stays when the dashboard reads its data again (live update, US-167): the widget reads that page again,
+// as a background read, and says on which page it is.
+const props = defineProps<{ data?: WidgetData; loadPage: (page: number, background?: boolean) => Promise<Outcome<WidgetData>> }>()
+const emit = defineEmits<{ page: [page: number] }>()
 const { t } = useI18n()
 
 const current = ref<WidgetData | undefined>(props.data)
@@ -20,22 +23,31 @@ const failure = ref(false)
 watch(
   () => props.data,
   (data) => {
-    current.value = data
+    const shown = current.value?.table?.page.page ?? 0
+    if (shown > 0 && data?.table) {
+      void goTo(shown + 1, true)
+    } else {
+      current.value = data
+      emit('page', 0)
+    }
   },
 )
 
-async function goTo(page: number) {
-  loading.value = true
+async function goTo(page: number, background = false) {
+  if (!background) {
+    loading.value = true
+  }
   failure.value = false
   try {
-    const outcome = await props.loadPage(page - 1)
+    const outcome = await props.loadPage(page - 1, background)
     if (outcome.ok) {
       current.value = outcome.value
-    } else {
+      emit('page', page - 1)
+    } else if (!background) {
       failure.value = true
     }
   } catch {
-    failure.value = true
+    failure.value = !background
   } finally {
     loading.value = false
   }

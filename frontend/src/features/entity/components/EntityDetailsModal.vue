@@ -29,6 +29,11 @@ import EntityName from '../../../shared/components/EntityName.vue'
 import ImportedBadge from '../../../shared/components/ImportedBadge.vue'
 import LineageView from '../../lineage/components/LineageView.vue'
 import PropertyValueText from '../../../shared/components/PropertyValueText.vue'
+import { backgroundFetch } from '../../../shared/live/backgroundFetch'
+import { changedKeys, useLiveHighlight } from '../../../shared/live/highlight'
+import LiveStatus from '../../../shared/live/LiveStatus.vue'
+import { readAgain } from '../../../shared/live/readAgain'
+import { useLiveView } from '../../../shared/live/useLiveView'
 
 // The details of an entity in a large modal over the current view (SCR-012, owner decision 2026-11-28; design D2 and D5
 // of us-066-lineage-view): the tabs "Overview", "Connections" (grouped by connection type and direction), "Diagrams",
@@ -103,7 +108,7 @@ const documentationFailed = ref(false)
 const starting = ref<string>()
 const canStart = computed(() => (session.me?.permissions ?? []).some((entry) => entry.permission === 'entity:write'))
 
-async function loadDocumentation(current: number) {
+async function loadDocumentation(current: number, background = false) {
   const value = details.value
   // a connection and a deleted entity have no documentation
   if (!value || isConnection.value || value.deleted) return
@@ -131,7 +136,7 @@ async function loadDocumentation(current: number) {
     return
   }
   if (proposed.value || value.id === undefined || value.id === null) return
-  const outcome = await fetchEntityDocuments(value.id, currentLanguage(), fetcher())
+  const outcome = await fetchEntityDocuments(value.id, currentLanguage(), background ? backgroundFetch(fetcher()) : fetcher())
   if (current !== generation) return
   if (outcome.ok) {
     documentation.value = outcome.value
@@ -195,6 +200,9 @@ const tab = computed({
 })
 watch(tab, (value) => {
   if (value === 'diagrams') void loadUsages()
+  // a tab that was not open when the entity changed reads when it is opened (US-167)
+  if (value === 'documentation' && stale.documentation) void refreshDocumentation(false)
+  if (value === 'connections' && stale.connections) void refreshConnections(false)
 })
 
 // ── the connections, per type and direction, loaded when a group is opened ──
@@ -260,14 +268,21 @@ const usages = reactive<{ items: EntityDiagramUsage[]; next?: string | null; pag
 
 async function loadUsages() {
   const id = details.value?.id
-  if (id === undefined || id === null || usages.loading || (usages.loaded && !usages.next)) return
+  if (id === undefined || id === null || usages.loading || (usages.loaded && !usages.next && !stale.diagrams)) return
+  // the entity changed: the list starts again with its first page and replaces the shown one
+  const restart = stale.diagrams
+  stale.diagrams = false
   const current = generation
   usages.loading = true
-  const outcome = await listEntityDiagramUsages(id, { page: usages.items.length === 0 ? 0 : usages.page + 1, cursor: usages.next }, fetcher())
+  const outcome = await listEntityDiagramUsages(
+    id,
+    restart ? { page: 0 } : { page: usages.items.length === 0 ? 0 : usages.page + 1, cursor: usages.next },
+    fetcher(),
+  )
   usages.loading = false
   if (current !== generation) return
   if (outcome.ok) {
-    usages.items = [...usages.items, ...outcome.value.items]
+    usages.items = restart ? outcome.value.items : [...usages.items, ...outcome.value.items]
     usages.next = outcome.value.nextCursor
     usages.page = outcome.value.page.page
     usages.loaded = true
@@ -290,6 +305,107 @@ async function goTo(path: string, query?: Record<string, string>) {
 function openEnd(end: EntityEnd | { id: number; name: string; connection?: boolean }) {
   push({ entityId: end.id, name: end.name, connection: 'connection' in end ? end.connection : undefined })
 }
+
+// ── live update (US-167, design D7 and D8): the entity in the repository, not in the state of a solution ──
+const highlight = useLiveHighlight()
+const stale = reactive({ connections: false, diagrams: false, documentation: false })
+
+function fingerprints(value: Loaded | undefined): Map<string, string> {
+  const map = new Map<string, string>()
+  if (value) {
+    map.set('name', value.name)
+    map.set('description', value.description)
+    map.set('version', String(value.version))
+    for (const property of value.properties) {
+      map.set(`property:${property.propertyName}`, JSON.stringify(property))
+    }
+  }
+  return map
+}
+
+/** Reads the lists of the open groups again, each as far as the reader had loaded it. */
+async function refreshConnections(background: boolean): Promise<number> {
+  const id = details.value?.id
+  if (id === undefined || id === null) return 0
+  stale.connections = false
+  const current = generation
+  const fetchFn = background ? backgroundFetch(fetcher()) : fetcher()
+  let requests = 0
+  for (const count of (details.value?.connectionCounts ?? []).filter((candidate) => groupOf(candidate).open)) {
+    const group = groupOf(count)
+    if (group.loading) continue
+    const shown = group.items
+    const read = await readAgain(shown.length, (page, cursor) => listEntityConnections(id, count.metatype.id, count.direction, { page, cursor }, fetchFn))
+    requests += read.requests
+    if (current !== generation) return requests
+    // a page the reader loaded meanwhile wins; a failed read leaves the shown list
+    if (read.ok && group.items === shown) Object.assign(group, { items: read.items, next: read.next, page: read.page, failed: false })
+    else stale.connections = true
+  }
+  return requests
+}
+
+/** Reads the shown list of diagrams again, as far as the reader had loaded it. */
+async function refreshUsages(): Promise<number> {
+  const id = details.value?.id
+  if (id === undefined || id === null || usages.loading) return 0
+  const current = generation
+  const shown = usages.items
+  const read = await readAgain(shown.length, (page, cursor) => listEntityDiagramUsages(id, { page, cursor }, backgroundFetch(fetcher())))
+  if (current !== generation) return read.requests
+  if (read.ok && usages.items === shown) {
+    Object.assign(usages, { items: read.items, next: read.next, page: read.page, loaded: true, failed: false })
+    stale.diagrams = false
+  }
+  return read.requests
+}
+
+async function refreshDocumentation(background: boolean): Promise<number> {
+  stale.documentation = false
+  await loadDocumentation(generation, background)
+  return 1
+}
+
+useLiveView({
+  concerns(event) {
+    const id = details.value?.id
+    if (!open.value || solution.value || proposed.value || id === undefined || id === null) return false
+    if (event.type === 'changes') return event.all || event.entities.some((entity) => entity.id === id)
+    return event.type === 'metamodel_updated' || event.type === 'access_changed'
+  },
+  async reload() {
+    const id = details.value?.id
+    if (!top.value || id === undefined || id === null) return 0
+    const current = generation
+    const outcome = await fetchEntityDetails(id, backgroundFetch(fetcher()))
+    if (current !== generation) return 1
+    if (!outcome) {
+      state.value = 'gone'
+      return 1
+    }
+    if (!outcome.ok) {
+      if (outcome.rejection.status === 404) {
+        state.value = 'gone'
+        return 1
+      }
+      throw new Error('background read failed')
+    }
+    const before = fingerprints(details.value)
+    const value = outcome.value as EntityDetails
+    details.value = { ...value, deleted: value.deleted ?? false, deletedAt: value.deletedAt ?? null } as Loaded
+    const changed = changedKeys(before, fingerprints(details.value))
+    highlight.mark(changed)
+    if (changed.length > 0) highlight.announce(t('live.updatedFields', { count: changed.length }, changed.length))
+    // only the open tab reads; the others read when they are opened
+    stale.connections = stale.diagrams = stale.documentation = true
+    let requests = 1
+    if (tab.value === 'connections') requests += await refreshConnections(true)
+    else if (tab.value === 'diagrams') {
+      requests += await refreshUsages()
+    } else if (tab.value === 'documentation') requests += await refreshDocumentation(true)
+    return requests
+  },
+})
 
 const heading = computed(() => details.value?.name ?? top.value?.name ?? '')
 const lifecycleLabel = computed(() => (details.value?.lifecycle ? t(`entityDetails.lifecycle.${details.value.lifecycle}`) : ''))
@@ -329,6 +445,7 @@ const returnFocus = (event: Event) => {
           />
         </div>
 
+        <LiveStatus :announcement="highlight.announcement.value" />
         <p v-if="state === 'loading'" class="text-sm text-muted" data-testid="details-modal-loading">{{ t('entityDetails.loading') }}</p>
         <UAlert v-else-if="state === 'failed'" color="error" variant="subtle" data-testid="details-modal-failed" :description="t('entityDetails.failed')" />
         <UAlert v-else-if="state === 'gone'" color="neutral" variant="subtle" data-testid="details-modal-gone" :description="t('entityDetails.gone')" />
@@ -348,9 +465,9 @@ const returnFocus = (event: Event) => {
               <dt class="text-muted">{{ t('entityDetails.metatype') }}</dt>
               <dd data-testid="details-metatype">{{ details.metatype.name }}</dd>
               <dt class="text-muted">{{ t('entityDetails.version') }}</dt>
-              <dd data-testid="details-version">{{ details.version }}</dd>
+              <dd data-testid="details-version" :class="{ 'oea-live-changed': highlight.isMarked('version') }">{{ details.version }}</dd>
               <dt class="text-muted">{{ t('entityDetails.descriptionLabel') }}</dt>
-              <dd data-testid="details-description">{{ details.description || t('diagrams.details.noValue') }}</dd>
+              <dd data-testid="details-description" :class="{ 'oea-live-changed': highlight.isMarked('description') }">{{ details.description || t('diagrams.details.noValue') }}</dd>
               <template v-if="details.source && details.target">
                 <dt class="text-muted">{{ t('entityDetails.source') }}</dt>
                 <dd>
@@ -367,7 +484,7 @@ const returnFocus = (event: Event) => {
               </template>
               <template v-for="value in details.properties" :key="value.propertyDefId">
                 <dt class="text-muted">{{ value.label ?? value.propertyName }}</dt>
-                <dd :data-testid="`details-value-${value.propertyName}`"><PropertyValueText :value="value" /></dd>
+                <dd :data-testid="`details-value-${value.propertyName}`" :class="{ 'oea-live-changed': highlight.isMarked(`property:${value.propertyName}`) }"><PropertyValueText :value="value" /></dd>
               </template>
             </dl>
           </section>

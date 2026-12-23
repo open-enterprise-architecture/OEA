@@ -2,7 +2,7 @@
 title: Entity details
 covers:
   screens: [SCR-012]
-  stories: []
+  stories: [, US-167]
 ---
 
 # Entity details
@@ -33,6 +33,10 @@ Above the tabs an imported entity shows the badge *Imported – package name* (t
 - **History:** a link to the change history.
 
 A name in the window, for example the other end of a connection, opens its details in the same window. *Back* returns to the entity before. Escape closes the window and puts the focus back on the name you started from.
+
+## Live updates {#live}
+
+The open details follow the changes of other people. If someone changes the entity, the open tab reads again within about 2 seconds and the changed fields, the version included, are tinted for 3 seconds; you stay on your tab. The tab *Connections* reads the open groups again when a connection of the entity changes. The tab *Diagrams* shows a diagram that starts or stops using the entity, or that is renamed, deleted or restored, but not one in which someone only moves or resizes a shape. The tab *Documentation* shows a document that someone starts, discards, reassigns or takes live, and the changed progress; the text of a document is not live. Only the open tab reads; the others read when you open them. If the entity is deleted, the tab *Overview* says *Deleted*, and if you may no longer read it, the window says so. The details in the state of a solution do not update live.
 
 ## Details in the state of a solution {#solution-state}
 

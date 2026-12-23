@@ -123,6 +123,16 @@ public class Sessions {
 	/** The principal of an active session, or empty for unknown, revoked or expired sessions. */
 	@Transactional
 	public Optional<OeaPrincipal> authenticate(String token) {
+		return authenticate(token, true);
+	}
+
+	/**
+	 * As {@link #authenticate(String)}; with {@code touch} false the request is no activity of the session
+	 * (a background read, design D5 of us-167-live-views): every other rule stays, an expired session is
+	 * refused and the IdP evaluation runs.
+	 */
+	@Transactional
+	public Optional<OeaPrincipal> authenticate(String token, boolean touch) {
 		if (token == null || token.isBlank()) {
 			return Optional.empty();
 		}
@@ -150,7 +160,9 @@ public class Sessions {
 				return Optional.empty();
 			}
 		}
-		session.touch(now);
+		if (touch) {
+			session.touch(now);
+		}
 		if (session.getPersonId() != null) {
 			return this.persons.findById(session.getPersonId())
 				.filter((person) -> person.getStatus() == Person.Status.ACTIVE
@@ -215,6 +227,47 @@ public class Sessions {
 			}
 		}
 		return invalid;
+	}
+
+	/**
+	 * The reason each of the sessions ended for, of those among {@code sessionIds} that are no longer valid
+	 * ({@link #invalid}), as the {@code reason} of the event {@code session_ended}: {@code logout},
+	 * {@code idle-timeout}, {@code lifetime-expired}, otherwise {@code revoked}. Without side effects.
+	 */
+	@Transactional(readOnly = true)
+	public Map<UUID, String> endReasons(Collection<UUID> sessionIds) {
+		Set<UUID> invalid = invalid(sessionIds);
+		Map<UUID, String> reasons = new HashMap<>();
+		if (invalid.isEmpty()) {
+			return reasons;
+		}
+		Instant now = this.clock.instant();
+		Map<UUID, LoginSession> found = new HashMap<>();
+		for (LoginSession session : this.sessions.findAllById(invalid)) {
+			found.put(session.getId(), session);
+		}
+		for (UUID id : invalid) {
+			LoginSession session = found.get(id);
+			String reason = "revoked";
+			if (session != null) {
+				if (session.getRevokedAt() != null) {
+					reason = switch (String.valueOf(session.getRevokedReason())) {
+						case "logout" -> "logout";
+						case "expired" -> "idle-timeout";
+						case "refresh-reuse" -> "refresh-reuse";
+						default -> "revoked";
+					};
+				}
+				else if (!now.isBefore(session.getAbsoluteExpiresAt())) {
+					reason = "lifetime-expired";
+				}
+				else if (!session.isActive(now, this.properties.idleTimeout())) {
+					reason = "idle-timeout";
+				}
+			}
+			reasons.put(id, reason);
+		}
+		return reasons;
 	}
 
 	/**

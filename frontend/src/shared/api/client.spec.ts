@@ -178,3 +178,14 @@ describe('orThrow and raw', () => {
     expect(calls[0]).toEqual(calls[1])
   })
 })
+
+describe('background reads (US-167)', () => {
+  it('sends OEA-Background: true only with the option', async () => {
+    const { calls, fetchFn } = recording()
+    await api(fetchFn).get('/solutions/{id}', { path: { id: 'a' }, background: true })
+    await api(fetchFn).get('/solutions/{id}', { path: { id: 'a' } })
+    const headers = (index: number) => calls[index]!.init!.headers as Record<string, string>
+    expect(headers(0)['OEA-Background']).toBe('true')
+    expect(headers(1)['OEA-Background']).toBeUndefined()
+  })
+})

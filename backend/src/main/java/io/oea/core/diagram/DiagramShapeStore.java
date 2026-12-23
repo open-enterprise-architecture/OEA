@@ -5,10 +5,13 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -23,8 +26,55 @@ public class DiagramShapeStore {
 
 	private final JdbcTemplate jdbc;
 
+	private final ApplicationEventPublisher publisher;
+
 	public DiagramShapeStore(JdbcTemplate jdbc) {
+		this(jdbc, null);
+	}
+
+	@Autowired
+	public DiagramShapeStore(JdbcTemplate jdbc, ApplicationEventPublisher publisher) {
 		this.jdbc = jdbc;
+		this.publisher = publisher;
+	}
+
+	/** Tells the live views which entities a diagram started or stopped showing (design D3 of us-167-live-views). */
+	private void usageChanged(Set<Integer> entityIds) {
+		if (this.publisher != null && !entityIds.isEmpty()) {
+			Set<Integer> limited = new LinkedHashSet<>();
+			for (Integer id : entityIds) {
+				if (limited.size() > DiagramUsageChanged.LIMIT) {
+					break;
+				}
+				limited.add(id);
+			}
+			this.publisher.publishEvent(new DiagramUsageChanged(limited));
+		}
+	}
+
+	private Map<UUID, Integer> entityOf(UUID diagramId, Collection<UUID> ids) {
+		Map<UUID, Integer> found = new HashMap<>();
+		if (!ids.isEmpty()) {
+			this.jdbc.query("SELECT id, entity_id FROM diagram_shapes WHERE diagram_id = ? AND id = ANY (?::uuid[])",
+					(rs) -> {
+						found.put(rs.getObject(1, UUID.class), rs.getInt(2));
+					}, diagramId, ids.stream().map(UUID::toString).toArray(String[]::new));
+		}
+		return found;
+	}
+
+	/** The entities of shapes that are new or show another entity than stored. */
+	private static Set<Integer> started(Map<UUID, Integer> before, List<ShapeWrite> writes, Set<Integer> usage) {
+		for (ShapeWrite write : writes) {
+			Integer stored = before.get(write.id());
+			if (stored == null || stored != write.entityId()) {
+				usage.add(write.entityId());
+				if (stored != null) {
+					usage.add(stored);
+				}
+			}
+		}
+		return usage;
 	}
 
 	/**
@@ -120,10 +170,18 @@ public class DiagramShapeStore {
 	 * ID. Shapes of a deleted entity stay, so that they show again after a restore.
 	 */
 	public void replace(UUID diagramId, List<ShapeWrite> shapes) {
-		this.jdbc.update("""
+		Set<Integer> usage = new LinkedHashSet<>();
+		Map<UUID, Integer> before = (this.publisher != null)
+				? entityOf(diagramId, shapes.stream().map(ShapeWrite::id).toList()) : Map.of();
+		this.jdbc.query("""
 				DELETE FROM diagram_shapes s USING entities e
-				WHERE s.diagram_id = ? AND e.id = s.entity_id AND e.deleted_at IS NULL AND NOT (s.id = ANY (?::uuid[]))""",
-				diagramId, shapes.stream().map((shape) -> shape.id().toString()).toArray(String[]::new));
+				WHERE s.diagram_id = ? AND e.id = s.entity_id AND e.deleted_at IS NULL AND NOT (s.id = ANY (?::uuid[]))
+				RETURNING s.entity_id""", (rs) -> {
+					usage.add(rs.getInt(1));
+				}, diagramId, shapes.stream().map((shape) -> shape.id().toString()).toArray(String[]::new));
+		if (this.publisher != null) {
+			started(before, shapes, usage);
+		}
 		List<Object[]> rows = new ArrayList<>();
 		for (int i = 0; i < shapes.size(); i++) {
 			ShapeWrite shape = shapes.get(i);
@@ -140,6 +198,7 @@ public class DiagramShapeStore {
 				    z_order = EXCLUDED.z_order, parent_shape_id = EXCLUDED.parent_shape_id,
 				    collapsed = EXCLUDED.collapsed, orientation = EXCLUDED.orientation
 				WHERE diagram_shapes.diagram_id = EXCLUDED.diagram_id""", rows);
+		usageChanged(usage);
 	}
 
 	/** A shape row to write with its drawing position (the {@code z_order}). */
@@ -151,9 +210,26 @@ public class DiagramShapeStore {
 	 * with the given IDs and inserts or updates the others by ID, in the order given (a container before its children).
 	 */
 	public void writeChanges(UUID diagramId, Collection<UUID> deleted, List<IndexedShape> changed) {
+		Set<Integer> usage = new LinkedHashSet<>();
+		if (this.publisher != null) {
+			List<ShapeWrite> writes = changed.stream().map(IndexedShape::shape).toList();
+			Map<UUID, Integer> before = entityOf(diagramId, writes.stream().map(ShapeWrite::id).toList());
+			started(before, writes, usage);
+		}
 		if (!deleted.isEmpty()) {
-			this.jdbc.update("DELETE FROM diagram_shapes WHERE diagram_id = ? AND id = ANY (?::uuid[])", diagramId,
-					deleted.stream().map(UUID::toString).toArray(String[]::new));
+			String[] ids = deleted.stream().map(UUID::toString).toArray(String[]::new);
+			if (this.publisher != null) {
+				// the edges of a removed shape go with it: their connections stop being shown, too
+				this.jdbc.query(
+						"SELECT DISTINCT connection_id FROM diagram_edges WHERE diagram_id = ? AND (source_shape_id = ANY (?::uuid[]) OR target_shape_id = ANY (?::uuid[]))",
+						(rs) -> {
+							usage.add(rs.getInt(1));
+						}, diagramId, ids, ids);
+			}
+			this.jdbc.query("DELETE FROM diagram_shapes WHERE diagram_id = ? AND id = ANY (?::uuid[]) RETURNING entity_id",
+					(rs) -> {
+						usage.add(rs.getInt(1));
+					}, diagramId, ids);
 		}
 		List<Object[]> rows = new ArrayList<>();
 		for (IndexedShape indexed : changed) {
@@ -170,6 +246,7 @@ public class DiagramShapeStore {
 				    z_order = EXCLUDED.z_order, parent_shape_id = EXCLUDED.parent_shape_id,
 				    collapsed = EXCLUDED.collapsed, orientation = EXCLUDED.orientation
 				WHERE diagram_shapes.diagram_id = EXCLUDED.diagram_id""", rows);
+		usageChanged(usage);
 	}
 
 	/** The number of shapes of the diagram, the hidden ones included. */

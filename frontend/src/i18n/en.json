@@ -3596,5 +3596,12 @@
       "blocked": "blocked by an open change",
       "not-in-viewpoint": "not allowed by the viewpoint"
     }
+  },
+  "live": {
+    "updated": "Updated: one change | Updated: {count} changes",
+    "interrupted": "Live updates are interrupted",
+    "interruptedHint": "The connection for live updates was lost. You can keep working; the view updates again when the connection returns.",
+    "updatedWidgets": "Updated: one figure | Updated: {count} figures",
+    "updatedFields": "Updated: one field | Updated: {count} fields"
   }
 }

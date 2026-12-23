@@ -3596,5 +3596,12 @@
       "blocked": "durch eine offene Änderung blockiert",
       "not-in-viewpoint": "vom Viewpoint nicht erlaubt"
     }
+  },
+  "live": {
+    "updated": "Aktualisiert: eine Änderung | Aktualisiert: {count} Änderungen",
+    "interrupted": "Live-Aktualisierungen sind unterbrochen",
+    "interruptedHint": "Die Verbindung für Live-Aktualisierungen ist abgebrochen. Du kannst weiterarbeiten; die Ansicht aktualisiert sich wieder, sobald die Verbindung zurück ist.",
+    "updatedWidgets": "Aktualisiert: eine Zahl | Aktualisiert: {count} Zahlen",
+    "updatedFields": "Aktualisiert: ein Feld | Aktualisiert: {count} Felder"
   }
 }
