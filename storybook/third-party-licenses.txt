@@ -496,7 +496,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-@nuxt/ui 4.13.2 (MIT)
+@nuxt/ui 4.13.3 (MIT)
 https://github.com/nuxt/ui
 
 MIT License
