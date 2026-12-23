@@ -31,6 +31,16 @@
           "name": "Open Issues",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
+        "screens-scr-020-catalog-browser--live-update": {
+          "id": "screens-scr-020-catalog-browser--live-update",
+          "name": "Live Update",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-020-catalog-browser--live-interrupted": {
+          "id": "screens-scr-020-catalog-browser--live-interrupted",
+          "name": "Live Interrupted",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
         "screens-scr-020-catalog-browser--catalog-list": {
           "id": "screens-scr-020-catalog-browser--catalog-list",
           "name": "Catalog List",

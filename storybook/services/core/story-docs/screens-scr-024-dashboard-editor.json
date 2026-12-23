@@ -16,6 +16,16 @@
           "name": "Text And Table",
           "description": "The view mode of a text and a table widget."
         },
+        "screens-scr-024-dashboard-editor--live-update": {
+          "id": "screens-scr-024-dashboard-editor--live-update",
+          "name": "Live Update",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "screens-scr-024-dashboard-editor--live-interrupted": {
+          "id": "screens-scr-024-dashboard-editor--live-interrupted",
+          "name": "Live Interrupted",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
         "screens-scr-024-dashboard-editor--empty": {
           "id": "screens-scr-024-dashboard-editor--empty",
           "name": "Empty",
