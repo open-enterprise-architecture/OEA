@@ -172,7 +172,7 @@ Fonts and other files the backend jar contains as resources; the license texts a
 | @intlify/core-base (`@intlify/core-base`) | 11.5.2 | MIT | – | <https://github.com/intlify/vue-i18n> |
 | @intlify/message-compiler (`@intlify/message-compiler`) | 11.5.2 | MIT | – | <https://github.com/intlify/vue-i18n> |
 | @intlify/shared (`@intlify/shared`) | 11.5.2 | MIT | – | <https://github.com/intlify/vue-i18n> |
-| @maxgraph/core (`@maxgraph/core`) | 0.25.2 | Apache-2.0 | – | <https://github.com/maxGraph/maxGraph> |
+| @maxgraph/core (`@maxgraph/core`) | 0.25.3 | Apache-2.0 | – | <https://github.com/maxGraph/maxGraph> |
 | @mermaid-js/parser (`@mermaid-js/parser`) | 1.2.1 | MIT | – | <https://github.com/mermaid-js/mermaid> |
 | @nuxt/ui (`@nuxt/ui`) | 4.13.3 | MIT | – | <https://github.com/nuxt/ui> |
 | @simplewebauthn/browser (`@simplewebauthn/browser`) | 14.0.0 | MIT | – | <https://github.com/MasterKale/SimpleWebAuthn> |
@@ -242,7 +242,7 @@ Fonts and other files the backend jar contains as resources; the license texts a
 | dagre-d3-es (`dagre-d3-es`) | 7.0.14 | MIT | – | <https://github.com/tbo47/dagre-es> |
 | dayjs (`dayjs`) | 1.11.23 | MIT | – | <https://github.com/iamkun/dayjs> |
 | defu (`defu`) | 6.1.7 | MIT | – | unjs/defu |
-| dompurify (`dompurify`) | 3.5.1 | Apache-2.0 | MPL-2.0 | git://github.com/cure53/DOMPurify |
+| dompurify (`dompurify`) | 3.5.2 | Apache-2.0 | MPL-2.0 | git://github.com/cure53/DOMPurify |
 | echarts (`echarts`) | 6.1.0 | Apache-2.0 | – | <https://github.com/apache/echarts> |
 | entities (`entities`) | 8.1.0 | BSD-2-Clause | – | <https://github.com/fb55/entities> |
 | es-toolkit (`es-toolkit`) | 1.53.2 | MIT | – | <https://github.com/toss/es-toolkit> |
