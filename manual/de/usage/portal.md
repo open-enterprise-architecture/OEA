@@ -2,7 +2,7 @@
 title: Portal
 covers:
   screens: [SCR-050, SCR-051, SCR-053]
-  stories: [US-060, US-061, US-065, US-071, US-072, US-098, US-127, US-128]
+  stories: [US-060, US-061, US-065, US-071, US-072, US-098, US-127, US-128, US-167]
 ---
 
 # Portal
@@ -27,6 +27,10 @@ Wähle einen Katalog in der Liste. Er öffnet sich mit den Spalten, der Standard
 Sortierung und Seite stehen in der Adresse, du kannst eine sortierte Seite also als Lesezeichen speichern oder weitergeben. Das Portal bietet keine Aktion, die den Katalog ändert: keine Spalten, Joins, Filter, Ansichten und keinen Navigationsbaum. Ist ein Katalog nicht mehr geteilt oder gibt es ihn nicht, zeigt die Seite *Katalog nicht gefunden*.
 
 Das Portal wendet wie jeder Katalog die [Sichtbarkeit von Eigenschaften](../administration/property-visibility) an: Eine Spalte zu einer Eigenschaft, die du nicht sehen darfst, bleibt leer, und eine Spalte zu einer verbindungsbasierten Eigenschaft zeigt den Wert nur in den Zeilen von Entitäten, die mit deinem Element verbunden sind. Mit einer [Override-Rolle](../administration/property-visibility#override-roles) siehst du alle Werte, und die Abfrage wird im Audit-Log festgehalten.
+
+## Live-Aktualisierung {#live}
+
+Die Seiten des Portals folgen den Änderungen anderer Personen ohne Neuladen, wie die entsprechenden Seiten der Anwendung: Ein geöffneter Katalog liest seine aktuelle Seite neu und färbt neue und geänderte Zeilen 3 Sekunden lang ein, ein geöffnetes Dashboard aktualisiert seine Zahlen, und eine geöffnete Entitätsansicht aktualisiert ihre Felder, Verbindungen und Dokumente; der Reiter *Dokumentation* erscheint also, wenn jemand ein Dokument für die Entität beginnt. Ist die Verbindung für Live-Aktualisierungen länger als 10 Sekunden unterbrochen, zeigt die Seite *Live-Aktualisierungen sind unterbrochen*. Siehe [Kataloge](./catalogs#live), [Dashboards](./dashboards#live) und [Entitätsdetails](./entity-details#live).
 
 ## Entitätsansicht {#entity-view}
 

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
 import DashboardPage from '../features/dashboard/pages/DashboardPage.vue'
 import { showDetails } from '../test/showDetails'
+import { emitLive, live } from '../shared/live/live'
 import {
   BAR_WIDGET,
   dashboard,
@@ -66,6 +67,53 @@ export const EditMode: Story = {
 
 /** The view mode of a text and a table widget. */
 export const TextAndTable: Story = page(ME_MANAGER, FILLED_DASHBOARD)
+
+/** US-167: the figures of a widget change without a reload and are highlighted; the page says when live updates are interrupted. */
+let liveTweak = false
+export const LiveUpdate: Story = {
+  render: () => ({
+    components: { DashboardPage },
+    setup: () => {
+      liveTweak = false
+      live.interrupted = false
+      const inner = dashboardApi({ me: ME_READER, dashboards: [{ ...FILLED_DASHBOARD, canEdit: false }] })
+      const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const response = await inner(input, init)
+        const path = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost').pathname
+        if (liveTweak && path.endsWith('/data') && response.ok) {
+          const body = (await response.json()) as { widgets: Array<Record<string, unknown>> }
+          body.widgets[1] = { ...body.widgets[1], status: 'error', error: { code: 'catalog-not-found', message: 'Catalog not found' } }
+          return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
+        }
+        return response
+      }) as typeof fetch
+      return { fetchFn, id: FILLED_DASHBOARD.id }
+    },
+    template: '<DashboardPage :id="id" :fetch-fn="fetchFn" />',
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText('Application Overview')
+    liveTweak = true
+    emitLive({ type: 'changes', entities: [{ id: 5, metatypeId: 'm' }], catalogs: [], dashboards: [], all: false })
+    await expect(await canvas.findByTestId('widget-error', undefined, { timeout: 3000 })).toBeInTheDocument()
+    await expect(canvasElement.querySelector('.oea-live-changed')).not.toBeNull()
+  },
+}
+
+export const LiveInterrupted: Story = {
+  ...page(ME_READER, { ...FILLED_DASHBOARD, canEdit: false }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText('Application Overview')
+    live.interrupted = true
+    try {
+      await expect(await canvas.findByText('Live updates are interrupted')).toBeInTheDocument()
+    } finally {
+      live.interrupted = false
+    }
+  },
+}
 
 /** A new dashboard: "No widgets yet. Add widget." */
 export const Empty: Story = page(ME_MANAGER, EMPTY_DASHBOARD)

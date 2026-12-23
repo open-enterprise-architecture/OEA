@@ -1,6 +1,6 @@
 import ui from '@nuxt/ui/vue-plugin'
 import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, provide } from 'vue'
 import { ENTITY_DETAILS_ENABLED } from '../../../shared/components/EntityName.vue'
 import { fetchWidgetData, type WidgetData } from '../api/dashboards'
@@ -84,5 +84,39 @@ describe('TableWidget', () => {
     await flushPromises()
     expect(failing.find('[data-testid="widget-page-failure"]').exists()).toBe(true)
     expect(failing.findAll('[data-testid="widget-row"]')).toHaveLength(10)
+  })
+
+  // spec platform/live-views "Dashboard figure" (US-167, design D7): a later page is read again, in the background
+  it('reads its later page again, as a background read, when the dashboard data change', async () => {
+    const first = widgetData(TABLE_WIDGET)
+    const loadPage = vi.fn(async (page: number) => ({ ok: true as const, value: widgetData(TABLE_WIDGET, page) }))
+    const wrapper = mount(TableWidget, { props: { data: first, loadPage }, global: { plugins: [ui] } })
+    await wrapper.setProps({ data: widgetData(TABLE_WIDGET) })
+    // on the first page the data replace the shown ones; no read
+    expect(loadPage).not.toHaveBeenCalled()
+    const pagination = wrapper.findComponent({ name: 'Pagination' })
+    expect(pagination.exists()).toBe(true)
+    await pagination.vm.$emit('update:page', 3)
+    await flushPromises()
+    expect(loadPage).toHaveBeenLastCalledWith(2, false)
+    expect(wrapper.emitted('page')?.at(-1)).toEqual([2])
+    await wrapper.setProps({ data: widgetData(TABLE_WIDGET) })
+    await flushPromises()
+    expect(loadPage).toHaveBeenLastCalledWith(2, true)
+    expect(wrapper.emitted('page')?.at(-1)).toEqual([2])
+  })
+
+  it('keeps the shown page and says nothing when the background read of its page fails', async () => {
+    const loadPage = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: true, value: widgetData(TABLE_WIDGET, 2) })
+      .mockResolvedValueOnce({ ok: false, rejection: { status: 500 } })
+    const wrapper = mount(TableWidget, { props: { data: widgetData(TABLE_WIDGET), loadPage }, global: { plugins: [ui] } })
+    await wrapper.findComponent({ name: 'Pagination' }).vm.$emit('update:page', 3)
+    await flushPromises()
+    await wrapper.setProps({ data: widgetData(TABLE_WIDGET) })
+    await flushPromises()
+    expect(wrapper.find('[data-testid="widget-page-failure"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="widget-table"]').exists()).toBe(true)
   })
 })

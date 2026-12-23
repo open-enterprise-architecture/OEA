@@ -31,6 +31,11 @@ import TableWidget from '../components/TableWidget.vue'
 import TextWidget from '../components/TextWidget.vue'
 import WidgetDialog from '../components/WidgetDialog.vue'
 import { refreshSession, session } from '../../../shared/state/session'
+import { backgroundFetch } from '../../../shared/live/backgroundFetch'
+import { changedKeys, useLiveHighlight } from '../../../shared/live/highlight'
+import LiveStatus from '../../../shared/live/LiveStatus.vue'
+import { RetryLater, useLiveView } from '../../../shared/live/useLiveView'
+import { detailsState } from '../../../shared/state/entityDetails'
 
 // A dashboard (UC-07, US-055, US-058 to US-060, US-062, SCR-024): the widgets in the 12-column grid.
 // Whoever may change it (canEdit) has the edit mode: add, edit and remove widgets, arrange them by
@@ -140,6 +145,87 @@ async function write(operation: (version: number) => Promise<Outcome<DashboardCo
     saving.value = false
   }
 }
+
+// ---- live update (US-167, design D7 and D8)
+
+// the page of every table widget that is not on its first page: a read of the data reads those pages again
+const tablePages = reactive(new Map<string, number>())
+const highlight = useLiveHighlight()
+let definitionStale = false
+
+function figures(value: DashboardData | undefined): Map<string, string> {
+  return new Map((value?.widgets ?? []).map((widget) => [widget.widgetId, JSON.stringify(widget)]))
+}
+
+/** An arrangement, a dialog, a running save and the entity details are not interrupted. */
+function busy(): boolean {
+  return editing.value || saving.value || widgetDialog.value !== undefined || renaming.value || confirming.value !== undefined || detailsState.stack.length > 0
+}
+
+useLiveView({
+  concerns(event) {
+    if (!config.value) {
+      return false
+    }
+    if (event.type === 'changes') {
+      const own = event.dashboards.includes(props.id)
+      const catalogs = config.value.widgets.some((widget) => event.catalogs.includes(widget.config.catalogId ?? ''))
+      definitionStale = definitionStale || own || event.all
+      // the figures of a widget may count any entity
+      return event.all || own || catalogs || event.entities.length > 0
+    }
+    if (event.type === 'metamodel_updated' || event.type === 'access_changed' || event.type === 'resync') {
+      definitionStale = true
+      return true
+    }
+    return false
+  },
+  async reload() {
+    const id = props.id
+    const fetchFn = backgroundFetch(props.fetchFn)
+    let requests = 1
+    if (definitionStale) {
+      definitionStale = false
+      let current
+      try {
+        current = await fetchDashboard(id, fetchFn)
+      } catch (error) {
+        definitionStale = true
+        throw error
+      }
+      requests += 1
+      if (id !== props.id) {
+        return requests
+      }
+      if (busy()) {
+        // the edit mode or a dialog started meanwhile: it keeps the version it started with, so a save finds the conflict
+        definitionStale = true
+        throw new RetryLater(0)
+      }
+      if (!current) {
+        // deleted, or the reader may no longer read it
+        config.value = undefined
+        data.value = undefined
+        notFound.value = true
+        return requests
+      }
+      config.value = current
+    }
+    const before = figures(data.value)
+    const current = await fetchDashboardData(id, fetchFn)
+    if (id !== props.id) {
+      return requests
+    }
+    data.value = current
+    const changed = changedKeys(before, figures(data.value))
+    highlight.mark(changed)
+    if (changed.length > 0) {
+      highlight.announce(t('live.updatedWidgets', { count: changed.length }, changed.length))
+    }
+    return requests + [...tablePages.values()].filter((page) => page > 0).length
+  },
+  busy,
+})
 
 // ---- layout
 
@@ -278,6 +364,7 @@ async function share() {
     <UAlert v-if="notice" data-testid="dashboard-notice" color="warning" variant="subtle" :description="notice" />
 
     <template v-if="config">
+      <LiveStatus :announcement="highlight.announcement.value" />
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="flex flex-col gap-1">
           <div class="flex items-center gap-3">
@@ -334,12 +421,14 @@ async function share() {
       <DashboardGrid v-else :widgets="config.widgets" :editing="editing" @layout="onLayout" @invalid="onInvalid" @edit="openEdit" @remove="(widget) => (confirming = { kind: 'widget', widget })">
         <template #widget="{ widget }">
           <TextWidget v-if="widget.type === 'text'" :content="widget.config.content ?? ''" />
-          <KpiWidget v-else-if="widget.type === 'kpi'" :data="dataOf.get(widget.id)" :config="widget.config" />
-          <ChartWidget v-else-if="widget.type === 'chart'" :data="dataOf.get(widget.id)" :config="widget.config" :title="widget.title" />
+          <KpiWidget v-else-if="widget.type === 'kpi'" :class="{ 'oea-live-changed': highlight.isMarked(widget.id) }" :data="dataOf.get(widget.id)" :config="widget.config" />
+          <ChartWidget v-else-if="widget.type === 'chart'" :class="{ 'oea-live-changed': highlight.isMarked(widget.id) }" :data="dataOf.get(widget.id)" :config="widget.config" :title="widget.title" />
           <TableWidget
             v-else-if="widget.type === 'table'"
+            :class="{ 'oea-live-changed': highlight.isMarked(widget.id) }"
             :data="dataOf.get(widget.id)"
-            :load-page="(page) => fetchWidgetData(config!.id, widget.id, page, props.fetchFn)"
+            :load-page="(page, background) => fetchWidgetData(config!.id, widget.id, page, background ? backgroundFetch(props.fetchFn) : props.fetchFn)"
+            @page="(page) => tablePages.set(widget.id, page)"
           />
         </template>
       </DashboardGrid>

@@ -33,6 +33,7 @@ import { routedFetch } from '../test/fetch'
 import { clearTree } from '../shared/state/navigation'
 import { showDetails } from '../test/showDetails'
 import { navigationApi } from '../test/navigation'
+import { emitLive, live } from '../shared/live/live'
 
 // SCR-020 Catalog Browser (UC-06, US-046, US-049): a catalog with its entity table and the
 // catalog overview (docs/screens/SCREENS.md). The first story is the screen image.
@@ -100,6 +101,42 @@ export const OpenIssues: Story = {
     const canvas = within(canvasElement)
     await expect(await canvas.findByRole('img', { name: /Open issues/ })).toBeInTheDocument()
     await expect(canvas.getAllByRole('img', { name: /Open issues/ })).toHaveLength(1)
+  },
+}
+
+// US-167: a change of another person appears highlighted without a reload, and the page says when live updates are interrupted
+let liveFetch: typeof fetch = catalogApi(APPLICATIONS)
+export const LiveUpdate: Story = {
+  render: () => ({
+    components: { CatalogPage },
+    setup: () => {
+      liveFetch = catalogApi(APPLICATIONS)
+      live.interrupted = false
+      return { fetchFn: ((input, init) => liveFetch(input, init)) as typeof fetch, id: CATALOG.id }
+    },
+    template: '<CatalogPage :id="id" :fetch-fn="fetchFn" />',
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText('CRM System')
+    liveFetch = catalogApi([...APPLICATIONS, { name: 'SAP S/4HANA', status: 'active' }])
+    emitLive({ type: 'changes', entities: [{ id: 99, metatypeId: CATALOG.primaryMetatypeId }], catalogs: [], dashboards: [], all: false })
+    const added = await canvas.findByText('SAP S/4HANA', undefined, { timeout: 3000 })
+    await expect(added.closest('tr')?.classList.contains('oea-live-changed')).toBe(true)
+  },
+}
+
+export const LiveInterrupted: Story = {
+  ...catalog(APPLICATIONS),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByText('CRM System')
+    live.interrupted = true
+    try {
+      await expect(await canvas.findByText('Live updates are interrupted')).toBeInTheDocument()
+    } finally {
+      live.interrupted = false
+    }
   },
 }
 

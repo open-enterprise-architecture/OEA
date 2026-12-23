@@ -2,7 +2,7 @@
 title: Portal
 covers:
   screens: [SCR-050, SCR-051, SCR-053]
-  stories: [US-060, US-061, US-065, US-071, US-072, US-098, US-127, US-128]
+  stories: [US-060, US-061, US-065, US-071, US-072, US-098, US-127, US-128, US-167]
 ---
 
 # Portal
@@ -27,6 +27,10 @@ Choose a catalog in the list. It opens with the columns, the default sort and th
 Sort and page are part of the address, so you can bookmark a sorted page or send it to someone. The portal offers no action that changes the catalog: no columns, joins, filters, views or navigation tree. If a catalog is no longer shared or does not exist, the page says *Catalog not found*.
 
 The portal applies the [property visibility](../administration/property-visibility) like every catalog: a column on a property you may not see stays empty, and a column on a connection-based property shows the value only in the rows of entities connected to your element. With an [override role](../administration/property-visibility#override-roles) you see all values, and the query is recorded in the audit log.
+
+## Live updates {#live}
+
+The pages of the portal follow the changes of other people without a reload, like the corresponding pages in the application: an open catalog reads its current page again and tints new and changed rows for 3 seconds, an open dashboard updates its figures, and an open entity view updates its fields, its connections and its documents, so the tab *Documentation* appears when someone starts a document for the entity. If the connection for live updates is lost for more than 10 seconds, the page shows *Live updates are interrupted*. See [Catalogs](./catalogs#live), [Dashboards](./dashboards#live) and [Entity details](./entity-details#live).
 
 ## Entity view {#entity-view}
 

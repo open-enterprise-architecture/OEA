@@ -85,3 +85,5 @@ The page confirms that the second factor is set up and the session is confirmed.
 ## Sessions and logging out
 
 Choose *Log out* in the header or in your profile. A session also ends after 30 minutes without activity and at the latest 12 hours after the login.
+
+Activity means your own actions. A page that updates itself does not count: the live updates, the check of the notification bell every 60 seconds and the periodic reload of translated names do not keep a session open. An OEA page that stays open without being used therefore ends with the 30 minutes without activity, and the open pages then show the login. Opening a page, choosing something or typing counts as activity.

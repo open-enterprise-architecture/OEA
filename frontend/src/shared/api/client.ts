@@ -58,6 +58,8 @@ interface CommonOptions {
   /** further headers, e.g. `If-None-Match` */
   headers?: Record<string, string>
   cache?: RequestCache
+  /** a read without user input: sent as `OEA-Background: true`, so it does not extend the idle timeout (US-167) */
+  background?: boolean
 }
 
 export type Options<O> = CommonOptions & PathOpt<O> & QueryOpt<O> & BodyOpt<O>
@@ -114,6 +116,9 @@ async function send(fetchFn: typeof fetch, method: Method, path: string, options
   }
   if (options.version !== undefined) {
     headers['If-Match'] = ifMatch(options.version)
+  }
+  if (options.background) {
+    headers['OEA-Background'] = 'true'
   }
   Object.assign(headers, options.headers)
   const init: RequestInit = { credentials: 'same-origin', headers }

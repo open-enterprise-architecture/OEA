@@ -85,3 +85,5 @@ Die Seite bestätigt, dass der zweite Faktor eingerichtet und die Sitzung bestä
 ## Sitzungen und Abmelden
 
 Wähle *Abmelden* in der Kopfzeile oder in deinem Profil. Eine Sitzung endet außerdem nach 30 Minuten ohne Aktivität und spätestens 12 Stunden nach der Anmeldung.
+
+Aktivität sind deine eigenen Aktionen. Eine Seite, die sich selbst aktualisiert, zählt nicht: Die Live-Aktualisierungen, die Prüfung der Benachrichtigungsglocke alle 60 Sekunden und das regelmäßige Nachladen übersetzter Namen halten eine Sitzung nicht offen. Eine OEA-Seite, die geöffnet bleibt, ohne benutzt zu werden, endet daher mit den 30 Minuten ohne Aktivität, und die offenen Seiten zeigen dann die Anmeldung. Eine Seite zu öffnen, etwas auszuwählen oder zu tippen zählt als Aktivität.

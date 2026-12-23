@@ -20,3 +20,15 @@
 .oea-spell-style {
   text-decoration-color: var(--ui-text-dimmed);
 }
+
+/* What changed in a live view (design D8 of us-167-live-views): a background tint for 3 s. It is no animation, so
+   `prefers-reduced-motion: reduce` has nothing to switch off; the tint stays for the full time. The tint is light and
+   muted text on it takes the normal text colour, so that the contrast stays at 4.5:1 (REQ-130). */
+.oea-live-changed {
+  background-color: color-mix(in oklab, var(--ui-primary) 6%, transparent);
+}
+.oea-live-changed .text-muted,
+.oea-live-changed .text-dimmed,
+.oea-live-changed > .text-muted {
+  color: var(--ui-text);
+}

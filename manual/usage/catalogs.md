@@ -2,7 +2,7 @@
 title: Catalogs
 covers:
   screens: [SCR-020, SCR-028]
-  stories: [US-046, US-047, US-048, US-049, US-050, US-051, US-052, US-053, US-080]
+  stories: [US-046, US-047, US-048, US-049, US-050, US-051, US-052, US-053, US-080, US-167]
 ---
 
 # Catalogs
@@ -66,6 +66,12 @@ Through the API, `GET /catalogs/{id}/query` returns the same rows with the param
 ### Show details {#show-details}
 
 Right-click the name of an entity in a row, or focus it and press Shift+F10, and choose *Show details* to read its values, connections, diagrams, lineage and history in a window without leaving the catalog (see [Entity details](./entity-details)). The names of joined entities offer it too. A connection catalog's rows are connections, which have no lineage. The [portal](./portal) shows plain names.
+
+## Changes of others appear live {#live}
+
+An open catalog follows the changes of other people without a reload. When someone creates, changes or deletes an entity the catalog lists or joins, the table reads the current page again within about 2 seconds. New and changed rows are tinted for 3 seconds, and a removed row disappears; a status message such as *Updated: one change* is announced to screen readers, at most every 10 seconds. Your filters, sort, page, scroll position and focus stay. If someone changes the columns or the name of the catalog, the page shows them too, and if the catalog is deleted or you may no longer read it, it says *Catalog not found*.
+
+The page does not read while a dialog or the [entity details](./entity-details) are open or a save runs; it reads once when that ends. A tab in the background reads when you return to it. If the connection for live updates is lost for more than 10 seconds, the page shows *Live updates are interrupted*; you can keep working, and the table updates again when the connection returns. Reading again follows your permissions and the [property visibility](../administration/property-visibility), like every other read. Your administrator can find the live connection in the [installation guide](../setup/installation#live-updates).
 
 ## Show deleted rows {#show-deleted}
 

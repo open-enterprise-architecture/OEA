@@ -140,6 +140,8 @@ All 3,800 change deliveries to the other participants arrived, the 200 operation
 
 The 200 operations were acknowledged without a rejection. The added load of 400 drag messages per second (7,600 deliveries per second) leaves the targets of pointers and changes intact. The same limits of the measurement hold: loopback, no TLS, no reverse proxy, a development machine.
 
+**Latency of live views (US-167, change `us-167-live-views`, 2026-12-23).** `LiveLatencyIT` opens 200 event streams (20 sessions with 10 streams each) on a running backend and commits 10 changes per second for 10 s through the audit writer, each in its own transaction. The latency of a change runs from before its commit to the arrival of its hint at each stream, including the batching window of 500 ms (design D3 of the change); one JVM, loopback, database in a container. The 100 hints reached all 200 streams (20,000 of 20,000, none lost); p50 317 ms, p95 537 ms, maximum 585 ms against the target of 1 s (REQ-202 AC3: 2 s for the view, of which the read through the REST API is not part of this measurement). The measurement shows the batching of the hub and the delivery to the streams, not the read again of the views and not network, TLS or proxy.
+
 **Verdict**: the server-ordered operations with per-attribute last writer, tombstones and client rebase converge in randomized runs, and the relay stays far below the critical thresholds and below the target values locally. ADR-047 holds on this evidence: the drag tests of the CI run pass and the CI latency is far below the target values, so the further changes of S22 can start.
 
 ## Consequences

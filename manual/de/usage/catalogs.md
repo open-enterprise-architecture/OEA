@@ -2,7 +2,7 @@
 title: Kataloge
 covers:
   screens: [SCR-020, SCR-028]
-  stories: [US-046, US-047, US-048, US-049, US-050, US-051, US-052, US-053, US-080]
+  stories: [US-046, US-047, US-048, US-049, US-050, US-051, US-052, US-053, US-080, US-167]
 ---
 
 # Kataloge
@@ -66,6 +66,12 @@ Ein Verbotszeichen neben *Historie* markiert eine Entität, die ein verbotenes P
 ### Details anzeigen {#show-details}
 
 Klicke mit der rechten Maustaste auf den Namen einer Entität in einer Zeile, oder fokussiere ihn und drücke Umschalt+F10, und wähle *Details anzeigen*, um ihre Werte, Verbindungen, Diagramme, Herkunft und Historie in einem Fenster zu lesen, ohne den Katalog zu verlassen (siehe [Entitätsdetails](./entity-details)). Auch die Namen verbundener Entitäten bieten es. Die Zeilen eines Verbindungskatalogs sind Verbindungen, die keine Herkunft haben. Das [Portal](./portal) zeigt schlichte Namen.
+
+## Änderungen anderer erscheinen live {#live}
+
+Ein geöffneter Katalog folgt den Änderungen anderer Personen ohne Neuladen. Legt jemand eine Entität an, ändert oder löscht sie und führt der Katalog diese Entität auf oder verbindet sie per Join, liest die Tabelle die aktuelle Seite innerhalb von etwa 2 Sekunden neu. Neue und geänderte Zeilen werden 3 Sekunden lang eingefärbt, eine entfernte Zeile verschwindet; eine Statusmeldung wie *Aktualisiert: eine Änderung* wird für Screenreader angesagt, höchstens alle 10 Sekunden. Deine Filter, die Sortierung, die Seite, die Scrollposition und der Fokus bleiben erhalten. Ändert jemand die Spalten oder den Namen des Katalogs, zeigt die Seite auch das; wird der Katalog gelöscht oder darfst du ihn nicht mehr lesen, steht dort *Katalog nicht gefunden*.
+
+Die Seite liest nicht, solange ein Dialog oder die [Entitätsdetails](./entity-details) offen sind oder ein Speichern läuft; sie liest einmal, wenn das endet. Ein Tab im Hintergrund liest, sobald du zu ihm zurückkehrst. Ist die Verbindung für Live-Aktualisierungen länger als 10 Sekunden unterbrochen, zeigt die Seite *Live-Aktualisierungen sind unterbrochen*; du kannst weiterarbeiten, und die Tabelle aktualisiert sich wieder, sobald die Verbindung zurück ist. Das erneute Lesen folgt deinen Berechtigungen und der [Sichtbarkeit von Eigenschaften](../administration/property-visibility) wie jedes andere Lesen. Deine Administration findet die Live-Verbindung in der [Installationsanleitung](../setup/installation#live-updates).
 
 ## Gelöschte Zeilen anzeigen {#show-deleted}
 

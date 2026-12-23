@@ -2,7 +2,6 @@ package io.oea.api.planned;
 
 import io.oea.api.generated.AnalyticsApi;
 import io.oea.api.generated.AuditApi;
-import io.oea.api.generated.EventsApi;
 import io.oea.api.generated.SystemSettingsApi;
 import java.util.Optional;
 import org.springframework.web.bind.annotation.RestController;
@@ -10,14 +9,14 @@ import org.springframework.web.context.request.NativeWebRequest;
 
 /**
  * Maps the generated interfaces that no controller implements yet ({@code AnalyticsApi},
- * {@code AuditApi}, {@code EventsApi} and {@code SystemSettingsApi}),
+ * {@code AuditApi} and {@code SystemSettingsApi}),
  * so that their planned operations are authenticated and authorized like every other operation and
  * answered with 501 (spec platform/api-contract, s2b-ci-and-contract D2). A change that implements the first
  * operation of an interface moves the interface to its own controller.
  */
 @RestController
 public class PlannedOperationsController
-		implements AnalyticsApi, AuditApi, EventsApi, SystemSettingsApi {
+		implements AnalyticsApi, AuditApi, SystemSettingsApi {
 
 	/** Every interface declares this default; no example responses are rendered. */
 	@Override

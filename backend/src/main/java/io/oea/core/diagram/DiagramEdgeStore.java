@@ -11,6 +11,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -28,8 +30,30 @@ public class DiagramEdgeStore {
 
 	private final JdbcTemplate jdbc;
 
+	private final ApplicationEventPublisher publisher;
+
 	public DiagramEdgeStore(JdbcTemplate jdbc) {
+		this(jdbc, null);
+	}
+
+	@Autowired
+	public DiagramEdgeStore(JdbcTemplate jdbc, ApplicationEventPublisher publisher) {
 		this.jdbc = jdbc;
+		this.publisher = publisher;
+	}
+
+	/** Tells the live views which connections a diagram started or stopped showing (design D3 of us-167-live-views). */
+	private void usageChanged(java.util.Set<Integer> connectionIds) {
+		if (this.publisher != null && !connectionIds.isEmpty()) {
+			java.util.Set<Integer> limited = new java.util.LinkedHashSet<>();
+			for (Integer id : connectionIds) {
+				if (limited.size() > DiagramUsageChanged.LIMIT) {
+					break;
+				}
+				limited.add(id);
+			}
+			this.publisher.publishEvent(new DiagramUsageChanged(limited));
+		}
 	}
 
 	/** A bend point in pt. */
@@ -161,15 +185,23 @@ public class DiagramEdgeStore {
 	 * are replaced; the edges of a shape that the replace removes go with it.
 	 */
 	public void deleteExcept(UUID diagramId, Collection<UUID> keep) {
-		this.jdbc.update("DELETE FROM diagram_edges WHERE diagram_id = ? AND NOT (id = ANY (?::uuid[]))", diagramId,
-				keep.stream().map(UUID::toString).toArray(String[]::new));
+		java.util.Set<Integer> usage = new java.util.LinkedHashSet<>();
+		this.jdbc.query("DELETE FROM diagram_edges WHERE diagram_id = ? AND NOT (id = ANY (?::uuid[])) RETURNING connection_id",
+				(rs) -> {
+					usage.add(rs.getInt(1));
+				}, diagramId, keep.stream().map(UUID::toString).toArray(String[]::new));
+		usageChanged(usage);
 	}
 
 	/** Removes the edges with these IDs of the diagram (a collaboration operation). */
 	public void delete(UUID diagramId, Collection<UUID> ids) {
 		if (!ids.isEmpty()) {
-			this.jdbc.update("DELETE FROM diagram_edges WHERE diagram_id = ? AND id = ANY (?::uuid[])", diagramId,
-					ids.stream().map(UUID::toString).toArray(String[]::new));
+			java.util.Set<Integer> usage = new java.util.LinkedHashSet<>();
+			this.jdbc.query("DELETE FROM diagram_edges WHERE diagram_id = ? AND id = ANY (?::uuid[]) RETURNING connection_id",
+					(rs) -> {
+						usage.add(rs.getInt(1));
+					}, diagramId, ids.stream().map(UUID::toString).toArray(String[]::new));
+			usageChanged(usage);
 		}
 	}
 
@@ -194,6 +226,23 @@ public class DiagramEdgeStore {
 
 	/** Inserts or updates the edges by ID; the shapes they join must be stored. */
 	public void upsert(UUID diagramId, List<EdgeWrite> edges) {
+		java.util.Set<Integer> usage = new java.util.LinkedHashSet<>();
+		if (this.publisher != null && !edges.isEmpty()) {
+			Map<UUID, Integer> before = new java.util.HashMap<>();
+			this.jdbc.query("SELECT id, connection_id FROM diagram_edges WHERE diagram_id = ? AND id = ANY (?::uuid[])",
+					(rs) -> {
+						before.put(rs.getObject(1, UUID.class), rs.getInt(2));
+					}, diagramId, edges.stream().map((edge) -> edge.id().toString()).toArray(String[]::new));
+			for (EdgeWrite edge : edges) {
+				Integer stored = before.get(edge.id());
+				if (stored == null || stored != edge.connectionId()) {
+					usage.add(edge.connectionId());
+					if (stored != null) {
+						usage.add(stored);
+					}
+				}
+			}
+		}
 		List<Object[]> rows = new ArrayList<>();
 		for (EdgeWrite edge : edges) {
 			rows.add(new Object[] { edge.id(), diagramId, edge.connectionId(), edge.sourceShapeId(),
@@ -206,6 +255,7 @@ public class DiagramEdgeStore {
 				    source_shape_id = EXCLUDED.source_shape_id, target_shape_id = EXCLUDED.target_shape_id,
 				    points = EXCLUDED.points
 				WHERE diagram_edges.diagram_id = EXCLUDED.diagram_id""", rows);
+		usageChanged(usage);
 	}
 
 	/**

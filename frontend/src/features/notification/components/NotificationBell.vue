@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { currentLanguage } from '../../../i18n'
 import { session } from '../../../shared/state/session'
+import { backgroundFetch } from '../../../shared/live/backgroundFetch'
 import { fetchNotifications, markAllNotificationsRead, markNotificationsRead, type AppNotification } from '../api/notifications'
 
 // The notification bell of the header (US-150, REQ-194; design D7 and D8 of us-150-four-eyes-approval): the number of unread
@@ -24,9 +25,12 @@ let timer: ReturnType<typeof setInterval> | undefined
 
 const isPerson = computed(() => session.me?.principal.principalType === 'person')
 
-async function refreshCount() {
+// the poll and the refresh of a window that became visible are reads without user input: they do not extend the idle
+// timeout of the session (US-167, REQ-165); the first load when the header appears is no poll
+async function refreshCount(background = false) {
   try {
-    unread.value = (await fetchNotifications({ unreadOnly: true }, props.fetchFn)).unreadCount
+    const fetchFn = background ? backgroundFetch(props.fetchFn) : props.fetchFn
+    unread.value = (await fetchNotifications({ unreadOnly: true }, fetchFn)).unreadCount
   } catch {
     // the count stays as it was; the next poll tries again
   }
@@ -50,11 +54,11 @@ function visible(): boolean {
 }
 
 function poll() {
-  if (visible()) void refreshCount()
+  if (visible()) void refreshCount(true)
 }
 
 function onVisibility() {
-  if (visible()) void refreshCount()
+  if (visible()) void refreshCount(true)
 }
 
 function start() {

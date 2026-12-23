@@ -57,6 +57,14 @@ info:
     authenticated service account (`null` for persons and the local system admin
     account). JWT claims such as `agent_id` are ignored.
 
+    **Background reads** (US-167, REQ-165): a client marks every request it starts without user
+    input (the live reads of open views, the poll of notifications, the periodic reload of
+    labels) with the request header `OEA-Background: true`. Such a request is authenticated,
+    authorized and counted by the rate limit like any other, and an expired session is refused
+    with 401, but it does not count as activity for the idle timeout. Only the value `true`
+    counts; without the header or with any other value the request is activity. The request
+    of `getEventStream` never counts as activity.
+
     **Audit trail** (ADR-033): append-only. There is no operation that modifies or
     deletes audit records, for any permission; the only audit operations are reading,
     exporting (`GET /audit/events/export`, JSON Lines) and verifying
@@ -9179,6 +9187,52 @@ components:
         purgeLocalData:
           type: boolean
           description: "`true` if the caller holds no effective role any more"
+
+    ChangeHintEntity:
+      type: object
+      required: [id, metatypeId]
+      description: An entity or connection that changed, with its entity type or connection type
+      properties:
+        id: { type: integer, format: int64 }
+        metatypeId: { type: string, format: uuid }
+
+    ChangesEvent:
+      type: object
+      required: [type, entities, catalogs, dashboards, all]
+      description: |
+        Hint that committed changes may concern what the client shows (US-167, design D2). Identifiers
+        only; the client reads the content through the REST API. A kind with more than 200
+        identifiers is not listed; `all` is then true and anything of any kind may have changed.
+      properties:
+        type: { type: string, const: changes }
+        entities:
+          type: array
+          maxItems: 200
+          items: { $ref: '#/components/schemas/ChangeHintEntity' }
+        catalogs:
+          type: array
+          maxItems: 200
+          items: { type: string, format: uuid }
+        dashboards:
+          type: array
+          maxItems: 200
+          items: { type: string, format: uuid }
+        all: { type: boolean }
+
+    MetamodelUpdatedEvent:
+      type: object
+      required: [type]
+      description: The metamodel changed; clients read it again (ADR-025)
+      properties:
+        type: { type: string, const: metamodel_updated }
+
+    I18nInvalidatedEvent:
+      type: object
+      required: [type, locale]
+      description: The labels of one language changed; clients read them again (ADR-025)
+      properties:
+        type: { type: string, const: i18n_invalidated }
+        locale: { type: string, maxLength: 20 }
 
     # ── OAuth2 token endpoint (REQ-176) ───────────────────────────────────────
     TokenRequest:
@@ -22672,31 +22726,54 @@ paths:
   /events/stream:
     get:
       operationId: getEventStream
-      summary: Server-Sent Events — cache invalidation (ADR-025)
+      summary: Server-Sent Events – change hints, cache invalidation and session signals (US-167, ADR-025, ADR-047)
       description: |
-        Persistent SSE connection for cache invalidation and session signals.
+        Persistent SSE connection (`Content-Type: text/event-stream`, `Cache-Control: no-store`,
+        `X-Accel-Buffering: no`) for persons and the local system admin account with a session
+        cookie. A comment line every 15 seconds keeps proxies from closing an idle stream. Checks
+        in this order: the filter chain (401, 429), a service account or bearer token (403
+        `urn:oea:problem:forbidden`), an `Origin` header that is neither the own origin nor one
+        of `oea.security.cors.allowed-origins` (403 `urn:oea:problem:csrf-rejected`),
+        `oea.sse.enabled=false` (404 `urn:oea:problem:not-found`), then the limits: at most 10
+        streams per login session (429 `urn:oea:problem:limit-reached`) and `oea.sse.max-streams`
+        per instance, 1,000 by default, from 1 to 10,000 (503 `urn:oea:problem:limit-reached` with
+        `Retry-After: 30`). Opening and closing a stream are not audited. An open stream and its
+        request are no activity of the session.
+
         Events:
-        - `i18n_invalidated`, `metamodel_updated`: cache invalidation (ADR-025)
+        - `changes`: committed changes, collected for 500 ms, as hints with identifiers only: no
+          name, value, property or author. A client reads the content through the REST API, so
+          permissions and property visibility apply. `entities` lists changed entities and
+          connections with their entity type (a connection also lists its two ends), to holders of
+          `entity:read` or `portal:read`; `catalogs` and `dashboards` list changed catalogs and
+          dashboards: shared ones to the same holders, a personal catalog to its owner only, a
+          personal dashboard to its owner and to holders of `settings:manage`. More than 200
+          identifiers of a kind are replaced by `"all": true` (200 are listed). A change that was
+          rejected or rolled back is never announced.
+        - `i18n_invalidated`, `metamodel_updated`: cache invalidation (ADR-025), to every stream
+          after the committed change.
         - `access_changed`: the caller's effective roles or permissions changed (role
-          assignment, IdP group re-evaluation, visibility configuration). The client
-          re-reads `GET /me` and re-synchronizes its offline cache so that values the
+          assignment, IdP group re-evaluation) or a property visibility changed, within 5 seconds.
+          The client re-reads `GET /me` and re-synchronizes its offline cache so that values the
           caller can no longer read do not survive (ADR-035 §8). If no effective role
           remains, `purgeLocalData: true` is set and the client deletes its offline
           cache and stored tokens.
-        - `session_ended`: sent immediately before the server closes the stream because
-          the session ended (logout, revocation within 60 s per REQ-164, refresh token
-          reuse, idle timeout or absolute lifetime per REQ-165). The client deletes its
-          offline cache and stored tokens for this server (ADR-035 §8, REQ-181 AC4);
-          equivalent to `OEA-Purge-Local-Data: session-ended`.
+        - `session_ended`: sent before the server closes the stream, within 5 seconds after the
+          session ended (logout, revocation per REQ-164, refresh token reuse, idle timeout or
+          absolute lifetime per REQ-165). The client deletes its offline cache and stored tokens
+          for this server (ADR-035 §8, REQ-181 AC4); equivalent to
+          `OEA-Purge-Local-Data: session-ended`.
+
+        A stream whose pending event is not taken within 2 seconds is closed, so a slow consumer
+        never delays others; the client reconnects, and reads again what it shows, because a
+        stream has no replay. On shutdown the server completes every stream first.
         Clients must treat the header `OEA-Purge-Local-Data` on any response as the
         authoritative signal; the stream events are a fast path and may be missed
         (stream disabled or disconnected).
-        Authenticated via the session cookie or the bearer header; tokens are never
-        passed in the URL. Streams are closed when the session is revoked.
+        Authenticated via the session cookie only; tokens are never passed in the URL.
         Can be disabled via `oea.sse.enabled=false`.
       tags: [Events]
       x-oea-authorization: {"access": "authenticated"}
-      x-oea-status: planned
       responses:
         '200':
           description: SSE stream
@@ -22704,13 +22781,18 @@ paths:
             text/event-stream:
               schema:
                 type: string
-                description: Each `data:` line is a JSON event; security-relevant event types are specified in `contentSchema`.
+                description: Each `data:` line is a JSON event; the event types are specified in `contentSchema`.
                 contentMediaType: application/json
                 contentSchema:
                   oneOf:
+                    - $ref: '#/components/schemas/ChangesEvent'
+                    - $ref: '#/components/schemas/MetamodelUpdatedEvent'
+                    - $ref: '#/components/schemas/I18nInvalidatedEvent'
                     - $ref: '#/components/schemas/SessionEndedEvent'
                     - $ref: '#/components/schemas/AccessChangedEvent'
                 example: |
+                  data: {"type":"changes","entities":[{"id":1042,"metatypeId":"8c0f1c2e-5a3b-4e0a-9a53-2f6c1d9d7b11"}],"catalogs":[],"dashboards":[],"all":false}
+
                   data: {"type":"i18n_invalidated","locale":"de"}
 
                   data: {"type":"metamodel_updated"}
@@ -22720,7 +22802,25 @@ paths:
                   data: {"type":"session_ended","reason":"revoked","purgeLocalData":true}
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429':
+          description: |
+            Rate limit exceeded, or the login session already holds 10 streams (problem type
+            `urn:oea:problem:limit-reached`)
+          headers:
+            Retry-After: { $ref: '#/components/headers/RetryAfter' }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '503':
+          description: |
+            The instance holds the configured number of streams (`oea.sse.max-streams`, problem type
+            `urn:oea:problem:limit-reached`); `Retry-After` is 30 seconds. The views work without live updates.
+          headers:
+            Retry-After: { $ref: '#/components/headers/RetryAfter' }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
 
 # ═════════════════════════════════════════════════════════════════════════════
 # TAGS
