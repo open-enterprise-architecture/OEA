@@ -30,7 +30,7 @@
   },
   "dependencies": {
     "@maxgraph/core": "^0.25.2",
-    "@nuxt/ui": "^4.13.2",
+    "@nuxt/ui": "^4.13.3",
     "@simplewebauthn/browser": "^14.0.0",
     "@tiptap/extension-table": "3.35.2",
     "@tiptap/suggestion": "3.35.2",
@@ -49,7 +49,7 @@
     "vue-router": "^5.5.3"
   },
   "devDependencies": {
-    "@iconify-json/lucide": "^1.2.165",
+    "@iconify-json/lucide": "^1.2.168",
     "@storybook/addon-a11y": "^11.0.5",
     "@storybook/addon-vitest": "^11.0.5",
     "@storybook/vue3-vite": "^11.0.5",
