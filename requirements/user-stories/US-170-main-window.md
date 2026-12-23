@@ -23,11 +23,11 @@ As Kurt – Lead Enterprise Architect, I want a menu at the top, the explorer on
 - When: he opens a catalog, a dashboard, a diagram, a solution or an administration page
 - Then: the menu bar, the explorer, the work area and the properties panel are at the same place
 
-**AC2** (Properties of the selected entity):
+**AC2** (Properties of the last selection):
 
 - Given: the properties panel is open
-- When: Kurt selects an entity in the explorer, a catalog, a diagram or a solution
-- Then: the panel shows its properties, and the work area stays as it is; without a selection it says that nothing is selected
+- When: Kurt clicks an entity, a diagram, a catalog or a dashboard in the explorer or an entity in the work area
+- Then: the panel shows the details of what he clicked last, and the work area stays as it is; when he only navigates, the panel keeps the last entity, diagram or table; without a selection it says that nothing is selected
 
 **AC3** (Collapse and expand):
 
@@ -53,14 +53,28 @@ As Kurt – Lead Enterprise Architect, I want a menu at the top, the explorer on
 - When: Kurt opens a side panel
 - Then: it lies over the work area and can be closed; nothing is cut off
 
+**AC7** (Select and open):
+
+- Given: an entity is listed in the explorer
+- When: Kurt clicks it once, and then double-clicks it or presses Enter
+- Then: the click only selects it, the double click or Enter opens it in the work area; catalogs, dashboards and diagrams open with one click as today
+
+**AC8** (Grouped menus):
+
+- Given: Kurt is logged in
+- When: he looks at the menu bar
+- Then: the entries of today are in a few menus that open with a click or the keyboard; an entry without permission and an empty menu are not shown; notifications, profile and logout stay on the right
+
 ## Technical Notes
+
+- Owner decisions 2026-12-23: one click selects and a double click opens (AC7); grouped menus (AC8); the panel follows the last click (AC2)
+- Not part of this story: tabs in the work area (US-173), editing outside a diagram (US-174), the frame in the web portal (US-175)
 
 - Affected screens: SCR-010 (main window, `legacy-mockup` until now), SCR-011, SCR-055, every page of the client
 - The header links of today become the menu bar; every entry keeps its permission check
 - The large entity details (SCR-012) stay for documentation, diagrams, history and connections; the panel links to them
 - The details panel of the canvas (SCR-021) becomes the properties panel of the main window; its inputs, checks and offline behavior stay
 - Widths are kept per device, not in the database
-- The read-only web portal keeps its pages; whether it gets the frame is decided when the change is cut
 - Database changes: none
 
 ## Definition of Done
@@ -73,4 +87,4 @@ As Kurt – Lead Enterprise Architect, I want a menu at the top, the explorer on
 ## Dependencies
 
 - Waiting for: US-168 (presence in the headers of the same views)
-- Blocks: US-171, US-172
+- Blocks: US-171, US-172, US-173, US-174, US-175
