@@ -61,7 +61,7 @@
     "fake-indexeddb": "^6.2.9",
     "jsdom": "^31.0.0",
     "openapi-typescript": "^7.13.0",
-    "playwright": "^1.65.1",
+    "playwright": "^1.66.1",
     "storybook": "^11.0.5",
     "typescript": "~6.0.2",
     "vite": "^8.4.1",
