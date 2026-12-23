@@ -47,6 +47,13 @@ updates:
         patterns: ["@nuxt/ui", "tailwindcss", "@iconify-json/*"]
       storybook:
         patterns: ["storybook", "@storybook/*"]
+      # The TipTap packages require each other in exactly the same version
+      tiptap:
+        patterns: ["@tiptap/*"]
+    ignore:
+      # @tiptap/markdown requires marked ^17; remove this rule once TipTap supports marked 18
+      - dependency-name: "marked"
+        update-types: ["version-update:semver-major"]
 
   # User manual (ADR-045, change s2c-manual-site D7); VitePress is pinned exactly while 2.0 is in alpha
   - package-ecosystem: npm
