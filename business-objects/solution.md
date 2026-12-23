@@ -114,7 +114,7 @@ Solution "Salesforce Introduction" (project mode, no plateau)
 
 ### EntityDelta (value object, no BO of its own)
 
-Stored in `entity_deltas` and `entity_delta_property_values` (V26). A delta is removed physically; the audit events `solution.delta-added` and `solution.delta-removed` keep the record.
+Stored in `entity_deltas` and `entity_delta_property_values` (V26). A delta is removed physically; the audit events `solution.delta-added`, `solution.delta-updated` and `solution.delta-removed` keep the record, with old and new value of the changed attributes (US-168, `audit.event_changes`; values of properties that are not public are stored encrypted).
 
 | Attribute | Type | Description |
 |---|---|---|
@@ -125,6 +125,7 @@ Stored in `entity_deltas` and `entity_delta_property_values` (V26). A delta is r
 | description | string ≤ 2000, `new` only | The description of the proposed entity |
 | properties | PropertyValue[], `new` only | The values of the proposed entity, checked against the metamodel and the property visibility rules like the write of a new entity |
 | changes | Change[], `modified` only | The changed fields – name, description or a property – each with the before value the server records from the catalog at capture and the after value; no value on either side means none (owner decision 2026-11-12) |
+| lastEditedBy (per change) | reference → person, nullable | Column `edited_by` of the value (V76, US-168): the person who last set the attribute to its after value. Capture names the capturing person; an edit names the editor only for an added attribute or another value and keeps the person for a value sent unchanged, a hidden one and one the editor may not write. NULL for deltas from before V76 and shown as `null` for a redacted change. Not the audit trail: the audit events record old and new value of every save |
 | createdAt | datetime | Time of capture |
 | createdBy | reference → person | The capturing person (`solution:write`) |
 | updatedAt | datetime, nullable | Last edit of a delta `modified` |

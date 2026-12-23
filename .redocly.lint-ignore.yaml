@@ -10,8 +10,11 @@
 # design D3 of change us-001-oidc-login); there is no 2xx response by design.
 # operation-2xx-response: getDiagramCollaboration answers the WebSocket upgrade with 101
 # Switching Protocols only (US-161, design D1 of change us-161-collaboration-presence).
+# operation-2xx-response: the four join operations of the tag Presence answer the WebSocket upgrade with 101
+# only (US-168, design D1 of change us-168-presence-and-concurrent-editing).
 # no-unused-components: CollaborationClientMessage and CollaborationServerMessage describe the
-# frames of the WebSocket session, which an HTTP response of the contract cannot reference.
+# frames of the WebSocket session, PresenceClientMessage and PresenceServerMessage those of the presence
+# connections, which an HTTP response of the contract cannot reference.
 # operation-4xx-response: listLoginProviders is public and has no failure case besides
 # server errors; it returns the enabled providers or an empty list.
 api/openapi.yaml:
@@ -19,6 +22,10 @@ api/openapi.yaml:
     - '#/paths/~1auth~1oidc~1{providerId}~1start/get/responses'
     - '#/paths/~1auth~1oidc~1callback/get/responses'
     - '#/paths/~1diagrams~1{id}~1collaboration/get/responses'
+    - '#/paths/~1entities~1{id}~1presence/get/responses'
+    - '#/paths/~1catalogs~1{id}~1presence/get/responses'
+    - '#/paths/~1views~1dashboards~1{id}~1presence/get/responses'
+    - '#/paths/~1solutions~1{id}~1entities~1{entityId}~1presence/get/responses'
   operation-4xx-response:
     - '#/paths/~1auth~1oidc~1providers/get/responses'
   no-ambiguous-paths:
@@ -27,3 +34,5 @@ api/openapi.yaml:
   no-unused-components:
     - '#/components/schemas/CollaborationClientMessage'
     - '#/components/schemas/CollaborationServerMessage'
+    - '#/components/schemas/PresenceClientMessage'
+    - '#/components/schemas/PresenceServerMessage'

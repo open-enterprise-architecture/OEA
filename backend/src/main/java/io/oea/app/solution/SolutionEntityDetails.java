@@ -126,6 +126,19 @@ public class SolutionEntityDetails {
 				solution.name(), "proposed", changedBy, deltaId);
 	}
 
+	/**
+	 * Whether the entity is in the content of the solution by the rule of {@link #read}: an entity or connection
+	 * that is not deleted, and an entity (not a connection) in the content of the solution. The presence of an
+	 * entity in the state of a solution joins only such an entity.
+	 */
+	@Transactional(readOnly = true)
+	public boolean inContent(UUID solutionId, int entityId) {
+		EntityViewStore.Head head = this.viewStore.head(entityId).filter((found) -> found.deletedAt() == null).orElse(null);
+		return head != null && this.solutions.existing(java.util.List.of(solutionId)).contains(solutionId)
+				&& (head.connection()
+						|| this.content.entity(this.content.layers(solutionId), solutionId, entityId).isPresent());
+	}
+
 	private Details existing(OeaPrincipal principal, Solutions.Solution solution, int entityId) {
 		EntityViewStore.Head head = this.viewStore.head(entityId)
 			.filter((found) -> found.deletedAt() == null)

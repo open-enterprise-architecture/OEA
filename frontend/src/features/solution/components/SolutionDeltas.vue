@@ -28,6 +28,8 @@ const props = defineProps<{
   loadingMore?: boolean
   canWrite: boolean
   failure?: string
+  /** the IDs of the deltas a background read changed, tinted for a moment (US-168) */
+  highlighted?: ReadonlySet<string>
   fetchFn?: typeof fetch
 }>()
 const emit = defineEmits<{ changed: [delta?: SolutionDelta]; completed: []; edit: [delta: SolutionDelta]; more: [] }>()
@@ -125,7 +127,7 @@ async function confirmRemoval() {
     </div>
     <UAlert v-if="props.failure" data-testid="deltas-failure" color="error" variant="subtle" :description="props.failure" />
     <p v-if="props.deltas.length === 0" data-testid="deltas-empty" class="text-sm text-muted">{{ t('solutions.deltas.empty') }}</p>
-    <UTable v-else data-testid="deltas-table" :data="rows" :columns="columns" class="rounded-lg border border-default">
+    <UTable v-else data-testid="deltas-table" :data="rows" :columns="columns" :meta="{ class: { tr: (row: { original: { id: string } }) => (props.highlighted?.has(row.original.id) ? 'oea-live-changed' : '') } }" class="rounded-lg border border-default">
       <template #deltaType-cell="{ row }">
         <UBadge
           :color="row.original.deltaType === 'new' ? 'success' : row.original.deltaType === 'modified' ? 'info' : 'warning'"

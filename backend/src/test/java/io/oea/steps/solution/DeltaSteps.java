@@ -1182,6 +1182,86 @@ public class DeltaSteps {
 		return (name + " " + this.suffix).replace("'", "''");
 	}
 
+	// us-168-presence-and-concurrent-editing: who saved what (AC4, AC5, AC6, AC10)
+
+	@When("another holder of solution:write edits the delta of {string} to {string} {string}")
+	public void otherEdits(String name, String property, String value) throws Exception {
+		this.edit = put(deltaId(name), modification(null, null, Map.of(property, value)),
+				instance().sharedLogin("dev-architect-metamodel"));
+		assertThat(this.edit.statusCode()).as(this.edit.body()).isEqualTo(200);
+	}
+
+	@When("another holder of solution:write edits the delta of {string} to {string} {string} and {string} {string}")
+	public void otherEditsTwo(String name, String first, String firstValue, String second, String secondValue)
+			throws Exception {
+		Map<String, String> values = new LinkedHashMap<>();
+		values.put(first, firstValue);
+		values.put(second, secondValue);
+		this.edit = put(deltaId(name), modification(null, null, values),
+				instance().sharedLogin("dev-architect-metamodel"));
+		assertThat(this.edit.statusCode()).as(this.edit.body()).isEqualTo(200);
+	}
+
+	@When("another holder of solution:write modifies {string} with {string} {string}")
+	public void otherModifies(String name, String property, String value) throws Exception {
+		this.capture = create(this.solution, modified(this.entities.get(name), null, null, Map.of(property, value)),
+				instance().sharedLogin("dev-architect-metamodel"));
+	}
+
+	@Then("the capture answers 422 naming {string} and the identifier of the existing delta of {string}")
+	public void captureNamesDelta(String field, String name) throws Exception {
+		assertThat(this.capture.statusCode()).as(this.capture.body()).isEqualTo(422);
+		JsonNode problem = JsonMapper.shared().readTree(this.capture.body());
+		assertThat(problem.path("deltaId").asString()).isEqualTo(deltaId(name));
+		assertThat(this.capture.body()).contains(field);
+	}
+
+	@Then("the delta of {string} records {string} as last changed by {string}")
+	public void lastChangedBy(String name, String property, String user) throws Exception {
+		JsonNode editor = change(delta(name, instance().architect()), property).path("lastEditedBy");
+		assertThat(editor.path("id").asLong())
+			.isEqualTo(Long.parseLong(instance().oidc().single("SELECT id FROM persons WHERE name = '" + user + "'")));
+	}
+
+	@Then("the audit log holds {int} saves of the delta of {string} and the latest changes {string} from {string} to {string} only")
+	public void auditSaves(int saves, String name, String property, String from, String to) throws Exception {
+		assertThat(instance().oidc()
+			.single("SELECT count(*) FROM audit.events WHERE event_type LIKE 'solution.delta-%' AND target_id = '"
+					+ this.solution + "'"))
+			.isEqualTo(String.valueOf(saves));
+		String event = instance().oidc()
+			.single("SELECT id FROM audit.events WHERE event_type LIKE 'solution.delta-%' AND target_id = '"
+					+ this.solution + "' ORDER BY id DESC LIMIT 1");
+		assertThat(instance().oidc()
+			.column("SELECT split_part(property_name, ' ', 1) || ':' || old_value || ':' || new_value FROM audit.event_changes WHERE event_id = "
+					+ event))
+			.containsExactly(property + ":" + from + ":" + to);
+	}
+
+	@Then("the audit log holds the change of {string} from {string} to {string} by {string} for the latest save")
+	public void auditActor(String property, String from, String to, String user) throws Exception {
+		String event = instance().oidc()
+			.single("SELECT id FROM audit.events WHERE event_type LIKE 'solution.delta-%' AND target_id = '"
+					+ this.solution + "' ORDER BY id DESC LIMIT 1");
+		assertThat(instance().oidc()
+			.single("SELECT p.name || ':' || split_part(c.property_name, ' ', 1) || ':' || c.old_value || ':' || c.new_value "
+					+ "FROM audit.events e JOIN persons p ON p.id = e.actor_person_id JOIN audit.event_changes c ON c.event_id = e.id WHERE e.id = "
+					+ event))
+			.isEqualTo(user + ":" + property + ":" + from + ":" + to);
+	}
+
+	@Then("the audit log holds the restricted change of {string} of the latest save encrypted")
+	public void auditEncrypted(String property) throws Exception {
+		String event = instance().oidc()
+			.single("SELECT id FROM audit.events WHERE event_type LIKE 'solution.delta-%' AND target_id = '"
+					+ this.solution + "' ORDER BY id DESC LIMIT 1");
+		assertThat(instance().oidc()
+			.single("SELECT value_protection || '/' || (new_value IS NULL) || '/' || (new_value_enc IS NOT NULL) FROM audit.event_changes "
+					+ "WHERE event_id = " + event + " AND property_name LIKE '" + property + "%'"))
+			.isEqualTo("encrypted/true/true");
+	}
+
+
 	private static RepositoryInstance instance() throws Exception {
 		return MetatypeEditingSteps.sharedInstance();
 	}

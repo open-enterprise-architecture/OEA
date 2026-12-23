@@ -38,6 +38,11 @@ public abstract class InvalidInputException extends RuntimeException {
 	/** The rejected fields, for {@code invalidFields}; written even if empty. */
 	public abstract List<String> invalidFields();
 
+	/** Further members of the problem document, e.g. the ID of the existing resource; empty for none. */
+	public java.util.Map<String, Object> extensions() {
+		return java.util.Map.of();
+	}
+
 	/** The issues, for {@code errors}; {@code null} omits the member, an empty list writes it empty. */
 	public List<Error> errors() {
 		return null;

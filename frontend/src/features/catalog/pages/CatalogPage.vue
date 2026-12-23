@@ -22,6 +22,8 @@ import { familyOf } from '../../../shared/live/metatypes'
 import { RetryLater, useLiveView } from '../../../shared/live/useLiveView'
 import { detailsState } from '../../../shared/state/entityDetails'
 import LiveStatus from '../../../shared/live/LiveStatus.vue'
+import { usePresence } from '../../../shared/presence/usePresence'
+import PresenceParticipants from '../../../shared/presence/PresenceParticipants.vue'
 import { summarize, type EntityUndeleteResult, type RestoreNoticeData, type RestoreTarget } from '../../entity/api/deletedEntities'
 import CatalogColumnsDialog from '../components/CatalogColumnsDialog.vue'
 import CatalogFilterBar, { type FilterColumn } from '../components/CatalogFilterBar.vue'
@@ -45,6 +47,8 @@ import { refreshSession, session } from '../../../shared/state/session'
 // deleted rows (design D3 of s17-deleted-entities).
 // Metatype names, column headers and enum values are shown in the language of the user (US-140).
 const props = defineProps<{ id: string; fetchFn?: typeof fetch }>()
+// the others on the object (US-168); a view without a connection shows nothing
+const presence = usePresence({ path: () => `/catalogs/${props.id}/presence` })
 const { t, te } = useI18n()
 
 const catalog = ref<Catalog>()
@@ -507,6 +511,7 @@ watch(() => props.id, loadCatalog)
             variant="subtle"
             :label="catalog.scope === 'personal' ? t('catalogs.personal') : t('catalogs.shared')"
           />
+          <PresenceParticipants :people="presence.people.value" />
           <div v-if="canConfigure || canPlace" class="ms-auto flex flex-wrap gap-2">
             <PlaceInNavigation
               v-if="canPlace"

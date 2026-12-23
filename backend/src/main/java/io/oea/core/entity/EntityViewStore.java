@@ -52,6 +52,18 @@ public class EntityViewStore {
 			int childCount, Integer parentEntityId) {
 	}
 
+	/** The IDs among {@code ids} of entities and connections that are not deleted (one query). */
+	public java.util.Set<Integer> existingActive(java.util.Collection<Integer> ids) {
+		java.util.Set<Integer> found = new java.util.HashSet<>();
+		if (ids.isEmpty()) {
+			return found;
+		}
+		this.jdbc.query("SELECT id FROM entities WHERE id = ANY (?) AND deleted_at IS NULL", (rs) -> {
+			found.add(rs.getInt(1));
+		}, (Object) ids.toArray(Integer[]::new));
+		return found;
+	}
+
 	/** The entity, deleted or not. */
 	public Optional<Head> head(int id) {
 		return this.jdbc.query("""

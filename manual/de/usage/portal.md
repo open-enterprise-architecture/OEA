@@ -2,7 +2,7 @@
 title: Portal
 covers:
   screens: [SCR-050, SCR-051, SCR-053]
-  stories: [US-060, US-061, US-065, US-071, US-072, US-098, US-127, US-128, US-167]
+  stories: [US-060, US-061, US-065, US-071, US-072, US-098, US-127, US-128, US-167, US-168]
 ---
 
 # Portal
@@ -31,6 +31,8 @@ Das Portal wendet wie jeder Katalog die [Sichtbarkeit von Eigenschaften](../admi
 ## Live-Aktualisierung {#live}
 
 Die Seiten des Portals folgen den Änderungen anderer Personen ohne Neuladen, wie die entsprechenden Seiten der Anwendung: Ein geöffneter Katalog liest seine aktuelle Seite neu und färbt neue und geänderte Zeilen 3 Sekunden lang ein, ein geöffnetes Dashboard aktualisiert seine Zahlen, und eine geöffnete Entitätsansicht aktualisiert ihre Felder, Verbindungen und Dokumente; der Reiter *Dokumentation* erscheint also, wenn jemand ein Dokument für die Entität beginnt. Ist die Verbindung für Live-Aktualisierungen länger als 10 Sekunden unterbrochen, zeigt die Seite *Live-Aktualisierungen sind unterbrochen*. Siehe [Kataloge](./catalogs#live), [Dashboards](./dashboards#live) und [Entitätsdetails](./entity-details#live).
+
+Die Seiten einer Entität, eines geteilten Katalogs und eines geteilten Dashboards zeigen auch die Avatare der anderen Personen, die dasselbe Objekt geöffnet haben, in der Anwendung wie im Portal. Das Portal zeigt Namen; wer im Portal ist, sieht dieselben Namen wie in der Anwendung.
 
 ## Entitätsansicht {#entity-view}
 

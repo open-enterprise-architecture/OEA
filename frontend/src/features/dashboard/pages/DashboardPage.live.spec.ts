@@ -31,8 +31,8 @@ const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
   return response
 }) as typeof fetch
 
-const hint = (metatypeId = 'm', id = 1): LiveEvent => ({ type: 'changes', entities: [{ id, metatypeId }], catalogs: [], dashboards: [], all: false })
-const own = (): LiveEvent => ({ type: 'changes', entities: [], catalogs: [], dashboards: [FILLED_DASHBOARD.id], all: false })
+const hint = (metatypeId = 'm', id = 1): LiveEvent => ({ type: 'changes', entities: [{ id, metatypeId }], catalogs: [], dashboards: [], solutions: [], all: false })
+const own = (): LiveEvent => ({ type: 'changes', entities: [], catalogs: [], dashboards: [FILLED_DASHBOARD.id], solutions: [], all: false })
 
 async function open(canEdit = true) {
   wrapped = dashboardApi({ me: ME_MANAGER, dashboards: [{ ...FILLED_DASHBOARD, canEdit }] })
@@ -102,7 +102,7 @@ describe('DashboardPage live update', () => {
   it('reads again for a hint for the catalog of a widget', async () => {
     const wrapper = await open()
     const before = dataReads()
-    emitLive({ type: 'changes', entities: [], catalogs: [TABLE_WIDGET.config.catalogId!], dashboards: [], all: false })
+    emitLive({ type: 'changes', entities: [], catalogs: [TABLE_WIDGET.config.catalogId!], dashboards: [], solutions: [], all: false })
     await settle()
     expect(dataReads()).toBe(before + 1)
     wrapper.unmount()
@@ -111,7 +111,7 @@ describe('DashboardPage live update', () => {
   it('ignores a hint for another dashboard or another catalog', async () => {
     const wrapper = await open()
     const before = dataReads()
-    emitLive({ type: 'changes', entities: [], catalogs: ['c0000000-0000-4000-8000-0000000000aa'], dashboards: ['d0000000-0000-4000-8000-0000000000aa'], all: false })
+    emitLive({ type: 'changes', entities: [], catalogs: ['c0000000-0000-4000-8000-0000000000aa'], dashboards: ['d0000000-0000-4000-8000-0000000000aa'], solutions: [], all: false })
     await settle(5000)
     expect(dataReads()).toBe(before)
     wrapper.unmount()

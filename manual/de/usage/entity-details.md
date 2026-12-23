@@ -2,7 +2,7 @@
 title: Entitätsdetails
 covers:
   screens: [SCR-012]
-  stories: [, US-167]
+  stories: [, US-167, US-168]
 ---
 
 # Entitätsdetails
@@ -37,6 +37,8 @@ Ein Name im Fenster, zum Beispiel das andere Ende einer Verbindung, öffnet sein
 ## Live-Aktualisierung {#live}
 
 Die geöffneten Details folgen den Änderungen anderer Personen. Ändert jemand die Entität, liest der geöffnete Reiter innerhalb von etwa 2 Sekunden neu, und die geänderten Felder, auch die Version, werden 3 Sekunden lang eingefärbt; du bleibst auf deinem Reiter. Der Reiter *Verbindungen* liest die geöffneten Gruppen neu, wenn sich eine Verbindung der Entität ändert. Der Reiter *Diagramme* zeigt ein Diagramm, das die Entität neu verwendet oder nicht mehr verwendet oder das umbenannt, gelöscht oder wiederhergestellt wird, aber keines, in dem jemand nur eine Form verschiebt oder in der Größe ändert. Der Reiter *Dokumentation* zeigt ein Dokument, das jemand beginnt, verwirft, neu zuordnet oder live nimmt, und den geänderten Fortschritt; der Text eines Dokuments ist nicht live. Nur der geöffnete Reiter liest; die anderen lesen, wenn du sie öffnest. Wird die Entität gelöscht, sagt der Reiter *Überblick* *Gelöscht*, und darfst du sie nicht mehr lesen, sagt das Fenster es. Die Details im Stand einer Lösung aktualisieren sich nicht live.
+
+Die Avatare der anderen Personen, die dieselbe Entität geöffnet haben, erscheinen in der Kopfzeile des Fensters wie bei den [Katalogen](./catalogs#live); im Zustand einer Lösung zeigen sie, wer die Entität in dieser Lösung geöffnet hat. Die Details einer Entität, die nur als Vorschlag einer Lösung existiert, zeigen keine Avatare. Im Zustand einer Lösung folgen die Details jetzt den Änderungen an den Deltas der Lösung: Legt jemand ein Delta für die Entität an, ändert oder entfernt es, liest der geöffnete Tab innerhalb von etwa 2 Sekunden neu.
 
 ## Details im Stand einer Lösung {#solution-state}
 

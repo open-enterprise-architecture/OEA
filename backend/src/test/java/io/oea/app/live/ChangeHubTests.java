@@ -36,6 +36,8 @@ class ChangeHubTests {
 
 	private LiveStore store;
 
+	private io.oea.core.solution.DeltaStore deltas;
+
 	private EventStreams streams;
 
 	private ChangeHub hub;
@@ -65,7 +67,8 @@ class ChangeHubTests {
 			return found;
 		});
 		this.streams = LiveFixtures.registry(this.clock, 100);
-		this.hub = new ChangeHub(this.streams, this.store, this.clock, Runnable::run);
+		this.deltas = mock(io.oea.core.solution.DeltaStore.class);
+		this.hub = new ChangeHub(this.streams, this.store, this.deltas, this.clock, Runnable::run);
 	}
 
 	private static EntityHint hint(int id) {
@@ -279,7 +282,7 @@ class ChangeHubTests {
 		windowEnds();
 		JsonNode event = reader.events("changes").get(0);
 		assertThat(event.propertyNames()).containsExactlyInAnyOrder("type", "entities", "catalogs", "dashboards",
-				"all");
+				"solutions", "all");
 		assertThat(event.path("entities").get(0).propertyNames()).containsExactlyInAnyOrder("id", "metatypeId");
 	}
 
@@ -307,6 +310,55 @@ class ChangeHubTests {
 		this.hub.accept(entity(2));
 		windowEnds();
 		assertThat(reader.events("changes")).hasSize(1);
+	}
+
+
+	// Hints for solutions (design D5 of us-168-presence-and-concurrent-editing)
+
+	@ParameterizedTest
+	@CsvSource({ "1,1,false", "200,200,false", "201,0,true" })
+	void aHolderOfEntityReadIsToldAtMostTwoHundredSolutionsAndThenAll(int count, int listed, boolean all) {
+		Recorder reader = open(1, READER);
+		Collected collected = new Collected();
+		IntStream.range(0, count).forEach((i) -> collected.solution(UUID.randomUUID()));
+		this.hub.accept(collected);
+		windowEnds();
+		JsonNode event = reader.events("changes").get(0);
+		assertThat(event.path("solutions")).hasSize(listed);
+		assertThat(event.path("all").asBoolean()).isEqualTo(all);
+	}
+
+	@org.junit.jupiter.api.Test
+	void aHolderOfPortalReadOnlyIsToldNoSolution() {
+		Recorder portal = open(1, Set.of("portal:read"));
+		Recorder reader = open(2, READER);
+		Collected collected = new Collected();
+		collected.solution(UUID.randomUUID());
+		collected.entity(5);
+		this.hub.accept(collected);
+		windowEnds();
+		assertThat(portal.events("changes").get(0).path("solutions")).isEmpty();
+		assertThat(reader.events("changes").get(0).path("solutions")).hasSize(1);
+	}
+
+	@org.junit.jupiter.api.Test
+	void aChangedDeltaAlsoNamesTheOtherSolutionsWithADeltaOfTheEntityAndAsksOnce() {
+		UUID own = UUID.randomUUID();
+		UUID other = UUID.randomUUID();
+		when(this.deltas.activeSolutionsWithDeltaOf(anyCollection(), org.mockito.ArgumentMatchers.anyInt()))
+			.thenReturn(Set.of(own, other));
+		Recorder reader = open(1, READER);
+		Recorder second = open(2, READER);
+		Collected collected = new Collected();
+		collected.solution(own);
+		collected.deltaEntity(7);
+		collected.deltaEntity(8);
+		this.hub.accept(collected);
+		windowEnds();
+		assertThat(reader.events("changes").get(0).path("solutions")).hasSize(2);
+		assertThat(second.events("changes").get(0).path("solutions")).hasSize(2);
+		org.mockito.Mockito.verify(this.deltas, org.mockito.Mockito.times(1))
+			.activeSolutionsWithDeltaOf(anyCollection(), org.mockito.ArgumentMatchers.anyInt());
 	}
 
 }

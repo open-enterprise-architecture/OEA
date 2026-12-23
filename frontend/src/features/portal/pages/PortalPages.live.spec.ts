@@ -24,7 +24,7 @@ const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
   return current(input, init)
 }) as typeof fetch
 
-const entityHint = (id: number): LiveEvent => ({ type: 'changes', entities: [{ id, metatypeId: 'm' }], catalogs: [], dashboards: [], all: false })
+const entityHint = (id: number): LiveEvent => ({ type: 'changes', entities: [{ id, metatypeId: 'm' }], catalogs: [], dashboards: [], solutions: [], all: false })
 const reads = (suffix: string) => calls.filter((call) => call.path.endsWith(suffix))
 
 async function settle(ms = 400) {
@@ -73,7 +73,7 @@ describe('PortalCatalogPage live update', () => {
     current = portalApi()
     const wrapper = await mountPage(PortalCatalogPage, `/portal/catalogs/${INVENTORY_ID}`, INVENTORY_ID)
     current = portalApi(undefined, { catalogs: [] })
-    emitLive({ type: 'changes', entities: [], catalogs: [INVENTORY_ID], dashboards: [], all: false })
+    emitLive({ type: 'changes', entities: [], catalogs: [INVENTORY_ID], dashboards: [], solutions: [], all: false })
     await settle()
     expect(wrapper.find('[data-testid="portal-catalog-not-found"]').exists() || wrapper.find('[data-testid="catalog-table"]').exists()).toBe(true)
   })
@@ -105,7 +105,7 @@ describe('PortalCatalogPage live update', () => {
     current = portalApi()
     await mountPage(PortalCatalogPage, `/portal/catalogs/${INVENTORY_ID}`, INVENTORY_ID)
     const before = reads('/query').length
-    emitLive({ type: 'changes', entities: [], catalogs: ['c0000000-0000-4000-8000-0000000000aa'], dashboards: [], all: false })
+    emitLive({ type: 'changes', entities: [], catalogs: ['c0000000-0000-4000-8000-0000000000aa'], dashboards: [], solutions: [], all: false })
     await settle(5000)
     expect(reads('/query').length).toBe(before)
   })
@@ -126,7 +126,7 @@ describe('PortalDashboardPage live update', () => {
     current = portalDashboardApi()
     const wrapper = await mountPage(PortalDashboardPage, `/portal/dashboards/${PORTAL_DASHBOARD.id}`, PORTAL_DASHBOARD.id)
     current = portalDashboardApi({ dashboards: [] })
-    emitLive({ type: 'changes', entities: [], catalogs: [], dashboards: [PORTAL_DASHBOARD.id], all: false })
+    emitLive({ type: 'changes', entities: [], catalogs: [], dashboards: [PORTAL_DASHBOARD.id], solutions: [], all: false })
     await settle()
     expect(wrapper.find('[data-testid="portal-dashboard-not-found"]').exists()).toBe(true)
   })

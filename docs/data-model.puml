@@ -1531,6 +1531,10 @@ package "Architecture Planning" #E3F2FD {
     + after_value_date   : DATE
     + after_value_ref    : INTEGER        {FK→entities.id}
     + after_value_enum   : TEXT
+    == Editor (V76, US-168) ==
+    + edited_by          : BIGINT         {FK→persons.id}
+    .. the person who last set this attribute to its after value; NULL for rows from before V76 and when unknown ..
+    .. kept when an edit sends the value unchanged or hides it, set for an added attribute or another value ..
     .. CHECK at most one before and one after value (V27); none = no value ..
     .. a delta new has exactly one after value per row (application rule) ..
   }
@@ -1540,6 +1544,7 @@ package "Architecture Planning" #E3F2FD {
   plateaus      "0..1" --o{ "0..*" solutions                   : to_plateau_id
   solutions     "1"    --o{ "0..*" entity_deltas               : contains
   entity_deltas "1"    --o{ "0..*" entity_delta_property_values: details
+  persons       "0..1" --o{ "0..*" entity_delta_property_values: edited by (V76)
   solutions     "0..1" --o{ "0..*" metamodel_configurations    : solution_id (no FK yet)
 
 }

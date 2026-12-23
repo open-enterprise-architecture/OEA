@@ -20,6 +20,12 @@ public class OeaSessionFilter extends OncePerRequestFilter {
 	static final String EVENT_STREAM_PATH = "/api/v1/events/stream";
 
 	/**
+	 * End of the paths of the presence handshakes: a client reconnects without user input, and an open connection
+	 * is no activity; only its {@code focus} messages are (D3 of us-168-presence-and-concurrent-editing).
+	 */
+	static final String PRESENCE_PATH_END = "/presence";
+
+	/**
 	 * Security schemes of the contract that this release accepts; all others must be marked as
 	 * planned ({@link SecuritySchemeCoverageCheck}).
 	 */
@@ -44,10 +50,11 @@ public class OeaSessionFilter extends OncePerRequestFilter {
 		chain.doFilter(request, response);
 	}
 
-	/** Only the value {@code true} marks a background read; the event stream never counts. */
+	/** Only the value {@code true} marks a background read; the event stream and the presence handshakes never count. */
 	private static boolean countsAsActivity(HttpServletRequest request) {
 		return !"true".equals(request.getHeader(BACKGROUND_HEADER))
-				&& !request.getRequestURI().endsWith(EVENT_STREAM_PATH);
+				&& !request.getRequestURI().endsWith(EVENT_STREAM_PATH)
+				&& !request.getRequestURI().endsWith(PRESENCE_PATH_END);
 	}
 
 }

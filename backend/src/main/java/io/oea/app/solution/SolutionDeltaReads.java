@@ -174,7 +174,7 @@ public class SolutionDeltaReads {
 					changes.getOrDefault(delta.id(), List.of()),
 					(delta.entityId() != null) ? conflicts.getOrDefault(delta.entityId(), List.of()) : List.of(),
 					delta.createdAt(), delta.updatedAt(), delta.entityDeleted(),
-					orphaning.getOrDefault(delta.id(), 0), delta.version()))
+					orphaning.getOrDefault(delta.id(), 0), delta.lastEditedBy(), delta.version()))
 			.toList();
 	}
 
@@ -200,12 +200,14 @@ public class SolutionDeltaReads {
 			for (DeltaValueStore.ChangeRow row : stored) {
 				if (row.systemField() != null) {
 					shown.add(new Change(row.systemField(), null, null, null, false, Typed.of(row.before()),
-							Typed.of(row.after())));
+							Typed.of(row.after()), actor(row)));
 				}
 				else {
 					boolean readable = access.readableFor(row.propertyDefId(), row.entityId());
 					shown.add(new Change("property", row.propertyDefId(), row.propertyName(), row.dataType(), !readable,
-							readable ? Typed.of(row.before()) : null, readable ? Typed.of(row.after()) : null));
+							readable ? Typed.of(row.before()) : null, readable ? Typed.of(row.after()) : null,
+							// a reader who may not read the change is not told who made it
+							readable ? actor(row) : null));
 				}
 			}
 			changes.put(deltaId, shown);
@@ -213,10 +215,15 @@ public class SolutionDeltaReads {
 		return changes;
 	}
 
+	private static SolutionDeltas.Actor actor(DeltaValueStore.ChangeRow row) {
+		return (row.editedBy() != null) ? new SolutionDeltas.Actor(row.editedBy(), row.editedByName()) : null;
+	}
+
 	private static Delta delta(DeltaStore.DeltaRow row) {
 		return new Delta(row.id(), Type.of(row.type()), row.entityId(), row.name(), row.metatypeId(),
 				row.metatypeName(), row.description(), List.of(), List.of(), List.of(), row.createdAt(),
-				row.updatedAt(), row.entityDeleted(), 0, row.version());
+				row.updatedAt(), row.entityDeleted(), 0,
+				new SolutionDeltas.Actor(row.lastEditedById(), row.lastEditedByName()), row.version());
 	}
 
 }

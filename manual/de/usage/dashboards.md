@@ -2,7 +2,7 @@
 title: Dashboards
 covers:
   screens: [SCR-024, SCR-056]
-  stories: [US-055, US-056, US-057, US-058, US-059, US-060, US-062, US-167]
+  stories: [US-055, US-056, US-057, US-058, US-059, US-060, US-062, US-167, US-168]
 ---
 
 # Dashboards
@@ -105,6 +105,8 @@ Jede Änderung wird sofort gespeichert, als eine Anfrage. Würde ein Widget übe
 ## Live-Zahlen {#live}
 
 Ein geöffnetes Dashboard folgt den Änderungen anderer Personen ohne Neuladen: Ändern sich Entitäten, werden die Zahlen der Widgets innerhalb von etwa 2 Sekunden neu gelesen, und ein Widget mit geänderten Zahlen wird 3 Sekunden lang eingefärbt. Ein Tabellen-Widget bleibt auf der Seite, die du liest. Ändert jemand die Widgets oder den Namen des Dashboards, siehst du auch das; wird das Dashboard gelöscht, sagt die Seite es. Im Bearbeitungsmodus wird nichts gelesen, deine Anordnung wird also nicht gestört; das Dashboard liest einmal, wenn du *Fertig* wählst. Dasselbe gilt, solange ein Dialog offen ist oder ein Speichern läuft. Ist die Verbindung für Live-Aktualisierungen länger als 10 Sekunden unterbrochen, zeigt die Seite *Live-Aktualisierungen sind unterbrochen* und aktualisiert sich wieder, sobald die Verbindung zurück ist.
+
+Wer das Dashboard sonst noch geöffnet hat, erscheint wie bei den [Katalogen](./catalogs#live) als Avatare mit Initialen in der Kopfzeile. Solange du allein bist, wird niemand gezeigt.
 
 ## Änderungen durch mehrere Personen
 

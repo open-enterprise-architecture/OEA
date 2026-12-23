@@ -1,7 +1,7 @@
 # Spec: openspec solution/solution-deltas
 # Source material: requirements/user-stories/US-040-delta-new-entity.md, US-042-delta-retiring.md; REQ-040 (realigned 2026-11-12)
 
-@US-040 @US-041 @US-042 @UC-05 @solution
+@US-040 @US-041 @US-042 @US-168 @UC-05 @solution
 Feature: Entity deltas of a solution
 
   A solution captures the entities an initiative introduces (new) and the
@@ -462,3 +462,41 @@ Feature: Entity deltas of a solution
     When the architect edits the delta of "ERP-Core" to "Release" "v6"
     Then the edit answers 409
     And the delta of "ERP-Core" changes "Release" from "v4" to "v5"
+
+  # us-168-presence-and-concurrent-editing: who saved what, concurrent captures
+
+  @US-168 @AC4 @AC10 @REQ-040
+  Scenario: Another attribute saved by another person
+    Given the landscape holds "ERP-Core" with "Release" "v4" and "Users" "250"
+    And the architect modified "ERP-Core" with "Release" "v5"
+    When another holder of solution:write edits the delta of "ERP-Core" to "Release" "v5" and "Users" "300"
+    Then the delta of "ERP-Core" changes "Release" from "v4" to "v5"
+    And the delta of "ERP-Core" changes "Users" from "250" to "300"
+    And the delta of "ERP-Core" records "Release" as last changed by "dev-architect"
+    And the delta of "ERP-Core" records "Users" as last changed by "dev-architect-metamodel"
+
+  @US-168 @AC5 @AC10 @REQ-040
+  Scenario: The same attribute, the last save wins and each save audits only what it changed
+    Given the landscape holds "ERP-Core" with "Release" "v4" and "Users" "250"
+    And the architect modified "ERP-Core" with "Release" "v5" and "Users" "260"
+    When another holder of solution:write edits the delta of "ERP-Core" to "Release" "v6" and "Users" "260"
+    And the architect edits the delta of "ERP-Core" to "Release" "v7" and "Users" "260"
+    Then the delta of "ERP-Core" changes "Release" from "v4" to "v7"
+    And the delta of "ERP-Core" records "Release" as last changed by "dev-architect"
+    And the delta of "ERP-Core" records "Users" as last changed by "dev-architect"
+    And the audit log holds 3 saves of the delta of "ERP-Core" and the latest changes "Release" from "v6" to "v7" only
+    And the audit log holds the change of "Release" from "v6" to "v7" by "dev-architect" for the latest save
+
+  @US-168 @AC10 @REQ-160
+  Scenario: A restricted value is audited encrypted
+    Given the landscape holds "ERP-Core" with "Release" "v4" and "Users" "250"
+    And the property "Cost" of the applications is role-restricted to the role "enterprise-architect"
+    When the architect modifies "ERP-Core" with "Cost" "100"
+    Then the audit log holds the restricted change of "Cost" of the latest save encrypted
+
+  @US-168 @AC6 @REQ-040
+  Scenario: A second capture of the same entity names the existing delta
+    Given the landscape holds "ERP-Core" with "Release" "v4" and "Users" "250"
+    And the architect modified "ERP-Core" with "Release" "v5"
+    When another holder of solution:write modifies "ERP-Core" with "Users" "300"
+    Then the capture answers 422 naming "entityId" and the identifier of the existing delta of "ERP-Core"

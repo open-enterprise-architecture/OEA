@@ -111,8 +111,37 @@ public class ChangeCollector {
 				collect((collected) -> collected.diagram(id));
 			}
 		}
+		else if ("solution".equals(target) && type.startsWith("solution.")) {
+			// a solution, its deltas, its go-live; a delta also names the other solutions with a delta of the entity (D5)
+			UUID id = uuid(event.targetId());
+			Object entityId = type.startsWith("solution.delta-") ? event.details().get("entityId") : null;
+			if (id != null) {
+				collect((collected) -> {
+					collected.solution(id);
+					if (entityId instanceof Number number) {
+						collected.deltaEntity(number.intValue());
+					}
+				});
+			}
+		}
+		else if ("plateau.went-live".equals(type)) {
+			Object ids = event.details().get("solutionIds");
+			if (ids instanceof java.util.Collection<?> list) {
+				collect((collected) -> list.forEach((item) -> {
+					UUID id = uuid(String.valueOf(item));
+					if (id != null) {
+						collected.solution(id);
+					}
+				}));
+			}
+		}
 		else if (type.startsWith("documentation.")) {
 			// the documentation of an entity, in the repository or in a solution (design D3)
+			Object solutionId = event.details().get("solutionId");
+			UUID solution = (solutionId != null) ? uuid(solutionId.toString()) : null;
+			if (solution != null) {
+				collect((collected) -> collected.solution(solution));
+			}
 			Object entityId = event.details().get("entityId");
 			if (entityId instanceof Number number) {
 				collect((collected) -> collected.entity(number.intValue()));

@@ -95,7 +95,7 @@ export const LiveUpdate: Story = {
     const canvas = within(canvasElement)
     await canvas.findByText('Application Overview')
     liveTweak = true
-    emitLive({ type: 'changes', entities: [{ id: 5, metatypeId: 'm' }], catalogs: [], dashboards: [], all: false })
+    emitLive({ type: 'changes', entities: [{ id: 5, metatypeId: 'm' }], catalogs: [], dashboards: [], solutions: [], all: false })
     await expect(await canvas.findByTestId('widget-error', undefined, { timeout: 3000 })).toBeInTheDocument()
     await expect(canvasElement.querySelector('.oea-live-changed')).not.toBeNull()
   },

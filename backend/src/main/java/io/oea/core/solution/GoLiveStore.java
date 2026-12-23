@@ -142,7 +142,17 @@ public class GoLiveStore {
 	 * Replaces a field of a delta {@code modified} by a resolution: the current value as before
 	 * value and the chosen after value.
 	 */
-	public void replaceField(UUID deltaId, FieldRow field) {
+	public void replaceField(UUID deltaId, FieldRow field, long personId) {
+		// the person of the field stays when the after value does (design D7 of us-168-presence-and-concurrent-editing)
+		List<Object[]> previous = this.jdbc.query("""
+				SELECT edited_by, after_value_text, after_value_int, after_value_bool, after_value_date,
+				       after_value_ref, after_value_enum
+				FROM entity_delta_property_values WHERE delta_id = ? AND\s"""
+				+ ((field.systemField() != null) ? "system_field = ?" : "property_def_id = ?"),
+				(rs, n) -> new Object[] { rs.getObject(1, Long.class), typed(rs, 2) }, deltaId,
+				(field.systemField() != null) ? field.systemField() : field.propertyDefId());
+		Long editor = (!previous.isEmpty() && Objects.equals(previous.get(0)[1], field.after())) ? (Long) previous.get(0)[0]
+				: personId;
 		removeField(deltaId, field.systemField(), field.propertyDefId());
 		TypedValue before = field.before();
 		TypedValue after = field.after();
@@ -150,11 +160,11 @@ public class GoLiveStore {
 				INSERT INTO entity_delta_property_values (id, delta_id, system_field, property_def_id,
 				    before_value_text, before_value_int, before_value_bool, before_value_date, before_value_ref,
 				    before_value_enum, after_value_text, after_value_int, after_value_bool, after_value_date,
-				    after_value_ref, after_value_enum)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", UUID.randomUUID(), deltaId,
+				    after_value_ref, after_value_enum, edited_by)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", UUID.randomUUID(), deltaId,
 				field.systemField(), field.propertyDefId(), text(before), integer(before), bool(before), date(before),
 				reference(before), enumValue(before), text(after), integer(after), bool(after), date(after),
-				reference(after), enumValue(after));
+				reference(after), enumValue(after), editor);
 	}
 
 	/** Removes a field from a delta. */

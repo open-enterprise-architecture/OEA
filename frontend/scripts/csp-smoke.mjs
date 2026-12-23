@@ -202,6 +202,17 @@ try {
     if (text) await page.getByText(text).first().waitFor({ timeout: 10_000 })
     console.log(`✓ ${path}`)
   }
+  // the presence of an object (US-168, design D8): the portal opens its WebSocket on its own host under `connect-src 'self'`;
+  // the stub answers the handshake with a participant, whose avatar must show, and a violation would be recorded above
+  const presence = []
+  await page.routeWebSocket('**/api/v1/entities/1/presence', (ws) => {
+    presence.push(ws.url())
+    ws.send(JSON.stringify({ type: 'welcome', self: { participantId: 'a0000000-0000-4000-8000-000000000001', personId: 9, displayName: 'Petra', colour: 0, focus: null }, participants: [{ participantId: 'a0000000-0000-4000-8000-000000000002', personId: 7, displayName: 'Anna Meier', colour: 1, focus: null }] }))
+  })
+  await page.goto(base + '/portal/entities/1')
+  await page.getByTestId('presence-person:7').waitFor({ timeout: 10_000 })
+  if (presence.length === 0) violations.push('/portal/entities/1: the presence did not open its WebSocket')
+  console.log('✓ /portal/entities/1 (presence over the WebSocket of the own host)')
   // the tabs "History" (with the diff of an expanded version) and "Lineage" (the graph) of the portal view
   await page.goto(base + '/portal/entities/1?tab=history')
   await page.waitForLoadState('networkidle')

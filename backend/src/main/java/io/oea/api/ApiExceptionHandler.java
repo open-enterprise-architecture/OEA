@@ -876,6 +876,7 @@ public class ApiExceptionHandler {
 		ProblemDetail problem = problem(request ? HttpStatus.BAD_REQUEST : HttpStatus.UNPROCESSABLE_CONTENT,
 				"validation-failed", ex.title(), ex.getMessage());
 		problem.setProperty("invalidFields", ex.invalidFields());
+		ex.extensions().forEach(problem::setProperty);
 		if (ex.errors() != null) {
 			problem.setProperty("errors", ex.errors()
 				.stream()

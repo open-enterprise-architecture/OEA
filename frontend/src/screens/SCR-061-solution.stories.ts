@@ -5,6 +5,7 @@ import type { Me } from '../shared/api/session'
 import AppHeader from '../app/AppHeader.vue'
 import SolutionPage from '../features/solution/pages/SolutionPage.vue'
 import { session } from '../shared/state/session'
+import { emitLive } from '../shared/live/live'
 import {
   APPLICATION,
   CONFLICT_KURT,
@@ -178,6 +179,51 @@ export const ModifyEntityDialog: Story = {
     await expect(await body.findByText('Current: 250')).toBeInTheDocument()
     await expect(body.getByText('Current: hidden')).toBeInTheDocument()
     await expect(body.getByRole('button', { name: 'Save modification' })).toBeEnabled()
+  },
+}
+
+/** A change of the same delta by another person while the dialog is open (US-168): the field both changed keeps the own value and shows the notice. */
+const concurrent = (() => {
+  const deltas = DELTAS_WITH_MODIFIED.map((delta) => structuredClone(delta))
+  const api = solutionApi({ deltas, me: ME_SOLUTION_ARCHITECT, parallelChangeMetatypes: [APPLICATION] })
+  const fetchFn = navigationApi({ fallback: api.fetch })
+  const story: Story = {
+    render: () => ({
+      components: { AppHeader, SolutionPage },
+      setup: () => {
+        session.me = ME_SOLUTION_ARCHITECT as Me
+        session.loaded = true
+        clearTree()
+        return { fetchFn, id: '5d000000-0000-4000-8000-000000000002' }
+      },
+      template: `
+        <AppHeader :fetch-fn="fetchFn" />
+        <SolutionPage :id="id" :fetch-fn="fetchFn" />`,
+    }),
+  }
+  return { story, deltas }
+})()
+
+export const ConcurrentEdit: Story = {
+  ...concurrent.story,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const row = (await canvas.findByText('ERP-Core')).closest('tr')!
+    await userEvent.click(within(row as HTMLElement).getByRole('button', { name: 'Edit' }))
+    const body = within(canvasElement.ownerDocument.body)
+    const users = (await body.findByTestId('modify-property-Users')).querySelector('input')!
+    await userEvent.clear(users)
+    await userEvent.type(users, '500')
+    const delta = concurrent.deltas.find((candidate) => candidate.name === 'ERP-Core')!
+    const change = delta.changes.find((candidate) => candidate.propertyName === 'Users')!
+    change.after = { valueInt: 777 }
+    change.lastEditedBy = { id: 9, name: 'Anna Meier' }
+    delta.version += 1
+    emitLive({ type: 'changes', entities: [], catalogs: [], dashboards: [], solutions: [delta.id ? '5d000000-0000-4000-8000-000000000002' : ''], all: false })
+    await expect(await body.findByTestId(`modify-notice-${change.propertyDefId}`, {}, { timeout: 5000 })).toHaveTextContent('Anna Meier saved another value: “777”')
+    await expect(users).toHaveValue(500)
+    await expect(body.getByRole('button', { name: /^Take over/ })).toBeInTheDocument()
+    await expect(body.getByRole('button', { name: /^Keep mine/ })).toBeInTheDocument()
   },
 }
 

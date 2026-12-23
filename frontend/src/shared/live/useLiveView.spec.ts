@@ -30,7 +30,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-const hint = (id: number): LiveEvent => ({ type: 'changes', entities: [{ id, metatypeId: 'm' }], catalogs: [], dashboards: [], all: false })
+const hint = (id: number): LiveEvent => ({ type: 'changes', entities: [{ id, metatypeId: 'm' }], catalogs: [], dashboards: [], solutions: [], all: false })
 
 function view(overrides: Partial<LiveViewOptions> = {}) {
   const reload = vi.fn(async () => 1 as number | void)

@@ -8,7 +8,7 @@ import type { LiveEvent } from '../../../shared/live/sse'
 import { detailsState, useEntityDetails } from '../../../shared/state/entityDetails'
 import { session } from '../../../shared/state/session'
 import { DOC_ENTITY, documentationApi, ME_DOC_WRITER, OFFERED_COLLECTION } from '../../../test/documentation'
-import { BILLING, CRM, connection, DWH, entityViewApi, ME_DETAILS_READER, SAP, sapDetails, TYPE_FLOW, usage } from '../../../test/entityDetails'
+import { BILLING, CRM, connection, DWH, entityViewApi, ME_DETAILS_READER, SAP, sapDetails, TYPE_FLOW, usage, SOLUTION_ID, solutionDetails } from '../../../test/entityDetails'
 import EntityDetailsModal from './EntityDetailsModal.vue'
 
 // Spec platform/live-views "Entity details", "Documentation tab", "Diagrams tab", "Shape only moved" (US-167 AC3, design D3, D7)
@@ -23,9 +23,9 @@ function recording(inner: typeof fetch): typeof fetch {
   }) as typeof fetch
 }
 
-const hint = (id: number): LiveEvent => ({ type: 'changes', entities: [{ id, metatypeId: 'm' }], catalogs: [], dashboards: [], all: false })
+const hint = (id: number): LiveEvent => ({ type: 'changes', entities: [{ id, metatypeId: 'm' }], catalogs: [], dashboards: [], solutions: [], all: false })
 
-async function openModal(fetchFn: typeof fetch, subject = { entityId: SAP, name: 'SAP ERP' }) {
+async function openModal(fetchFn: typeof fetch, subject: Parameters<ReturnType<typeof useEntityDetails>['open']>[0] = { entityId: SAP, name: 'SAP ERP' }) {
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { template: '<div />' } }] })
   await router.push('/')
   const wrapper = mount(defineComponent({ setup: () => () => h(EntityDetailsModal, { fetchFn }) }), { global: { plugins: [ui, router] }, attachTo: document.body })
@@ -89,10 +89,28 @@ describe('EntityDetailsModal live update', () => {
     expect(reads(`/entities/${SAP}/details`)).toBe(before)
   })
 
+  // US-168 AC9, design D5: a change of the solution, and of the entity itself after a go-live
+  it('reads in the state of a solution for a hint naming the solution or the entity, not for another solution', async () => {
+    const subject = { entityId: SAP, name: 'SAP ERP', solution: { id: SOLUTION_ID, name: 'CRM Replacement' } }
+    await openModal(recording(entityViewApi({ solutionDetails: { [`e${SAP}`]: solutionDetails() } })), subject)
+    const before = reads('/entity-details')
+    expect(before).toBeGreaterThan(0)
+    const none = { type: 'changes', entities: [], catalogs: [], dashboards: [], all: false } as const
+    emitLive({ ...none, entities: [], catalogs: [], dashboards: [], solutions: ['5d000000-0000-4000-8000-0000000000ff'] })
+    await settle(5000)
+    expect(reads('/entity-details')).toBe(before)
+    emitLive({ ...none, entities: [], catalogs: [], dashboards: [], solutions: [SOLUTION_ID] })
+    await settle()
+    expect(reads('/entity-details')).toBe(before + 1)
+    emitLive(hint(SAP))
+    await settle(5000)
+    expect(reads('/entity-details')).toBe(before + 2)
+  })
+
   it('reads for a hint that lists the entity as the end of a connection', async () => {
     await openModal(recording(entityViewApi({ details: { [SAP]: sapDetails() } })))
     const before = reads(`/entities/${SAP}/details`)
-    emitLive({ type: 'changes', entities: [{ id: 999, metatypeId: 'f' }, { id: SAP, metatypeId: 'a' }], catalogs: [], dashboards: [], all: false })
+    emitLive({ type: 'changes', entities: [{ id: 999, metatypeId: 'f' }, { id: SAP, metatypeId: 'a' }], catalogs: [], dashboards: [], solutions: [], all: false })
     await settle()
     expect(reads(`/entities/${SAP}/details`)).toBe(before + 1)
   })

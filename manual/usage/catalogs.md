@@ -2,7 +2,7 @@
 title: Catalogs
 covers:
   screens: [SCR-020, SCR-028]
-  stories: [US-046, US-047, US-048, US-049, US-050, US-051, US-052, US-053, US-080, US-167]
+  stories: [US-046, US-047, US-048, US-049, US-050, US-051, US-052, US-053, US-080, US-167, US-168]
 ---
 
 # Catalogs
@@ -72,6 +72,8 @@ Right-click the name of an entity in a row, or focus it and press Shift+F10, and
 An open catalog follows the changes of other people without a reload. When someone creates, changes or deletes an entity the catalog lists or joins, the table reads the current page again within about 2 seconds. New and changed rows are tinted for 3 seconds, and a removed row disappears; a status message such as *Updated: one change* is announced to screen readers, at most every 10 seconds. Your filters, sort, page, scroll position and focus stay. If someone changes the columns or the name of the catalog, the page shows them too, and if the catalog is deleted or you may no longer read it, it says *Catalog not found*.
 
 The page does not read while a dialog or the [entity details](./entity-details) are open or a save runs; it reads once when that ends. A tab in the background reads when you return to it. If the connection for live updates is lost for more than 10 seconds, the page shows *Live updates are interrupted*; you can keep working, and the table updates again when the connection returns. Reading again follows your permissions and the [property visibility](../administration/property-visibility), like every other read. Your administrator can find the live connection in the [installation guide](../setup/installation#live-updates).
+
+Who else has the catalog open shows as avatars with initials in the header, next to the status of the live updates; hover or focus an avatar for the name. Up to five avatars are shown, then *+N* opens the full list. The list is empty, and takes no space, while you are alone. A person who has the catalog open in two tabs appears once. You see the names of everyone who may read the catalog; your own personal catalog is open to you only.
 
 ## Show deleted rows {#show-deleted}
 

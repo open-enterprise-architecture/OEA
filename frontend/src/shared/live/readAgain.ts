@@ -5,7 +5,7 @@ import type { Outcome } from '../api/client'
 interface ListPage<T> {
   items: T[]
   nextCursor?: string | null
-  page: { page: number }
+  page: { page: number; totalElements?: number }
 }
 
 export interface ReadAgain<T> {
@@ -14,6 +14,8 @@ export interface ReadAgain<T> {
   items: T[]
   next?: string | null
   page: number
+  /** the number of items over all pages, as the last page read tells it */
+  total?: number
   requests: number
 }
 
@@ -38,6 +40,7 @@ export async function readAgain<T>(
     result.items = [...result.items, ...items]
     result.next = nextCursor
     result.page = page.page
+    result.total = page.totalElements
     if (result.items.length >= shown || !nextCursor || items.length === 0) {
       return { ...result, ok: true }
     }

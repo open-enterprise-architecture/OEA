@@ -1,6 +1,7 @@
 package io.oea.api.collaboration;
 
 import io.oea.api.IfMatch;
+import io.oea.api.WebSocketHandshakes;
 import io.oea.api.generated.model.*;
 import io.oea.app.diagram.collaboration.*;
 import io.oea.api.generated.CollaborationApi;
@@ -384,57 +385,21 @@ public class CollaborationController implements CollaborationApi {
 	}
 
 	private void handshake(UUID id, HttpServletRequest request, HttpServletResponse response) throws IOException {
-		Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-		OeaAuthentication session = (OeaAuthentication) authentication;
-		OeaPrincipal principal = session.getPrincipal();
-		if (session.bearer() || principal.type() == OeaPrincipal.Type.SERVICE_ACCOUNT) {
-			Problems.write(response, HttpServletResponse.SC_FORBIDDEN, "forbidden", "Forbidden");
-			return;
-		}
-		String origin = request.getHeader("Origin");
-		if (origin == null || !CsrfOriginFilter.originAllowed(request, origin, this.allowedOrigins)) {
-			Problems.write(response, HttpServletResponse.SC_FORBIDDEN, "csrf-rejected", "Request rejected");
+		OeaPrincipal principal = WebSocketHandshakes.person(response);
+		if (principal == null || !WebSocketHandshakes.originAllowed(request, response, this.allowedOrigins)) {
 			return;
 		}
 		if (!this.properties.enabled() || !this.diagrams.exists(id)) {
-			Problems.write(response, HttpServletResponse.SC_NOT_FOUND, "not-found", "Not found");
+			WebSocketHandshakes.notFound(response);
 			return;
 		}
-		if (!upgradeRequested(request) || !offersSubprotocol(request)) {
-			Problems.write(response, HttpServletResponse.SC_BAD_REQUEST, "validation-failed", "Invalid request");
+		if (!WebSocketHandshakes.upgradeOffered(request, response, CollaborationHandler.SUBPROTOCOL)) {
 			return;
 		}
 		Map<String, Object> attributes = new HashMap<>();
 		attributes.put(CollaborationHandler.PRINCIPAL, principal);
 		attributes.put(CollaborationHandler.DIAGRAM_ID, id);
-		try {
-			this.handshake.doHandshake(new ServletServerHttpRequest(request), new ServletServerHttpResponse(response),
-					this.handler, attributes);
-		}
-		catch (HandshakeFailureException ex) {
-			if (!response.isCommitted()) {
-				Problems.write(response, HttpServletResponse.SC_BAD_REQUEST, "validation-failed", "Invalid request");
-			}
-		}
-	}
-
-	private static boolean upgradeRequested(HttpServletRequest request) {
-		return "websocket".equalsIgnoreCase(request.getHeader("Upgrade"))
-				&& tokens(Collections.list(request.getHeaders("Connection"))).contains("upgrade")
-				&& request.getHeader("Sec-WebSocket-Key") != null;
-	}
-
-	private static boolean offersSubprotocol(HttpServletRequest request) {
-		return tokens(Collections.list(request.getHeaders("Sec-WebSocket-Protocol")))
-			.contains(CollaborationHandler.SUBPROTOCOL);
-	}
-
-	/** The comma-separated values of the header lines, lower case. */
-	private static List<String> tokens(List<String> lines) {
-		return lines.stream()
-			.flatMap((line) -> Arrays.stream(line.split(",")))
-			.map((token) -> token.strip().toLowerCase(Locale.ROOT))
-			.toList();
+		WebSocketHandshakes.upgrade(this.handshake, request, response, this.handler, attributes);
 	}
 
 }

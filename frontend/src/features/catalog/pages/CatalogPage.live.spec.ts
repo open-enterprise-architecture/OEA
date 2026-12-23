@@ -30,7 +30,7 @@ const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
 }) as typeof fetch
 
 function hint(metatypeId: string, id = 99): LiveEvent {
-  return { type: 'changes', entities: [{ id, metatypeId }], catalogs: [], dashboards: [], all: false }
+  return { type: 'changes', entities: [{ id, metatypeId }], catalogs: [], dashboards: [], solutions: [], all: false }
 }
 
 async function open(applications: Application[] = APPLICATIONS) {
@@ -135,7 +135,7 @@ describe('CatalogPage live update', () => {
   it('reads for an overflow hint, for the metamodel and for a lost stream', async () => {
     await open()
     let before = queries().length
-    emitLive({ type: 'changes', entities: [], catalogs: [], dashboards: [], all: true })
+    emitLive({ type: 'changes', entities: [], catalogs: [], dashboards: [], solutions: [], all: true })
     await settle(2500)
     expect(queries().length).toBe(before + 1)
     before = queries().length
@@ -155,7 +155,7 @@ describe('CatalogPage live update', () => {
     emitLive(hint(MATCHING))
     await settle(2500)
     expect(definitions()).toBe(before)
-    emitLive({ type: 'changes', entities: [], catalogs: [CATALOG.id], dashboards: [], all: false })
+    emitLive({ type: 'changes', entities: [], catalogs: [CATALOG.id], dashboards: [], solutions: [], all: false })
     await settle(2500)
     expect(definitions()).toBe(before + 1)
     expect(recorded.filter((call) => call.url.endsWith(`/catalogs/${CATALOG.id}`)).at(-1)!.background).toBe(true)
@@ -179,7 +179,7 @@ describe('CatalogPage live update', () => {
     const definitions = () => recorded.filter((call) => call.url.endsWith(`/catalogs/${CATALOG.id}`)).length
     const working = current
     current = (async () => new Response('', { status: 500 })) as typeof fetch
-    emitLive({ type: 'changes', entities: [], catalogs: [CATALOG.id], dashboards: [], all: false })
+    emitLive({ type: 'changes', entities: [], catalogs: [CATALOG.id], dashboards: [], solutions: [], all: false })
     await settle()
     const before = definitions()
     current = working

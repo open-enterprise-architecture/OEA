@@ -32,6 +32,8 @@ import PropertyValueText from '../../../shared/components/PropertyValueText.vue'
 import { backgroundFetch } from '../../../shared/live/backgroundFetch'
 import { changedKeys, useLiveHighlight } from '../../../shared/live/highlight'
 import LiveStatus from '../../../shared/live/LiveStatus.vue'
+import { usePresence } from '../../../shared/presence/usePresence'
+import PresenceParticipants from '../../../shared/presence/PresenceParticipants.vue'
 import { readAgain } from '../../../shared/live/readAgain'
 import { useLiveView } from '../../../shared/live/useLiveView'
 
@@ -64,6 +66,15 @@ const solution = computed(() => top.value?.solution)
 const proposed = computed(() => top.value?.deltaId !== undefined && top.value?.entityId === undefined)
 const isConnection = computed(() => details.value?.connection === true || top.value?.connection === true)
 const entityId = computed(() => top.value?.entityId)
+// the others on the entity (US-168): in the repository or in the state of a solution; none for a proposed entity
+const presence = usePresence({
+  path: () =>
+    entityId.value === undefined
+      ? undefined
+      : solution.value
+        ? `/solutions/${solution.value.id}/entities/${entityId.value}/presence`
+        : `/entities/${entityId.value}/presence`,
+})
 
 async function load() {
   const entry = top.value
@@ -369,15 +380,20 @@ async function refreshDocumentation(background: boolean): Promise<number> {
 useLiveView({
   concerns(event) {
     const id = details.value?.id
-    if (!open.value || solution.value || proposed.value || id === undefined || id === null) return false
-    if (event.type === 'changes') return event.all || event.entities.some((entity) => entity.id === id)
+    if (!open.value || proposed.value || id === undefined || id === null) return false
+    // in the state of a solution also a change of the solution (US-168, design D5); the entity itself after a go-live
+    if (event.type === 'changes') {
+      return event.all || event.entities.some((entity) => entity.id === id) || (solution.value !== undefined && event.solutions.includes(solution.value.id))
+    }
     return event.type === 'metamodel_updated' || event.type === 'access_changed'
   },
   async reload() {
     const id = details.value?.id
     if (!top.value || id === undefined || id === null) return 0
     const current = generation
-    const outcome = await fetchEntityDetails(id, backgroundFetch(fetcher()))
+    const outcome = top.value.solution
+      ? await fetchSolutionEntityDetails(top.value.solution.id, top.value, backgroundFetch(fetcher()))
+      : await fetchEntityDetails(id, backgroundFetch(fetcher()))
     if (current !== generation) return 1
     if (!outcome) {
       state.value = 'gone'
@@ -427,7 +443,7 @@ const returnFocus = (event: Event) => {
   >
     <template #body>
       <div class="flex flex-col gap-4" data-testid="entity-details-modal">
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex min-h-7 flex-wrap items-center gap-2">
           <UButton v-if="detailsState.stack.length > 1" size="xs" color="neutral" variant="outline" icon="i-lucide-arrow-left" :label="t('entityDetails.back')" data-testid="details-back" @click="back()" />
           <UBadge v-if="solution" color="info" variant="subtle" data-testid="details-solution-badge" :label="t('entityDetails.solutionBadge', { name: solution.name })" />
           <span v-if="solution" class="text-sm text-muted" data-testid="details-solution-state">{{ t('entityDetails.solutionStateLabel') }}</span>
@@ -443,6 +459,7 @@ const returnFocus = (event: Event) => {
             data-testid="details-repository"
             @click="showRepository()"
           />
+          <PresenceParticipants :people="presence.people.value" class="ms-auto" />
         </div>
 
         <LiveStatus :announcement="highlight.announcement.value" />

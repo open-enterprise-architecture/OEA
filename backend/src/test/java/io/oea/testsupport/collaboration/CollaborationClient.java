@@ -31,33 +31,39 @@ public final class CollaborationClient implements AutoCloseable {
 
 	/** What the handshake sends; null values are left out of the request. */
 	public record Options(int port, UUID diagramId, String sessionToken, String origin, String subprotocol,
-			boolean reading, java.util.Map<String, String> headers) {
+			boolean reading, java.util.Map<String, String> headers, String path) {
 
 		public static Options of(int port, UUID diagramId, String sessionToken) {
 			return new Options(port, diagramId, sessionToken, "http://localhost:" + port, SUBPROTOCOL, true,
-					java.util.Map.of());
+					java.util.Map.of(), null);
+		}
+
+		/** A connection to another path of the API than the collaboration session of a diagram, e.g. {@code /entities/1/presence}. */
+		public static Options ofPath(int port, String path, String sessionToken, String subprotocol) {
+			return new Options(port, null, sessionToken, "http://localhost:" + port, subprotocol, true,
+					java.util.Map.of(), path);
 		}
 
 		public Options origin(String value) {
 			return new Options(this.port, this.diagramId, this.sessionToken, value, this.subprotocol, this.reading,
-					this.headers);
+					this.headers, this.path);
 		}
 
 		public Options subprotocol(String value) {
 			return new Options(this.port, this.diagramId, this.sessionToken, this.origin, value, this.reading,
-					this.headers);
+					this.headers, this.path);
 		}
 
 		public Options reading(boolean value) {
 			return new Options(this.port, this.diagramId, this.sessionToken, this.origin, this.subprotocol, value,
-					this.headers);
+					this.headers, this.path);
 		}
 
 		public Options header(String name, String value) {
 			java.util.Map<String, String> all = new java.util.HashMap<>(this.headers);
 			all.put(name, value);
 			return new Options(this.port, this.diagramId, this.sessionToken, this.origin, this.subprotocol,
-					this.reading, all);
+					this.reading, all, this.path);
 		}
 
 	}
@@ -104,8 +110,8 @@ public final class CollaborationClient implements AutoCloseable {
 		if (options.subprotocol() != null) {
 			builder.subprotocols(options.subprotocol());
 		}
-		URI uri = URI.create("ws://localhost:" + options.port() + "/api/v1/diagrams/" + options.diagramId()
-				+ "/collaboration");
+		URI uri = URI.create("ws://localhost:" + options.port() + "/api/v1" + ((options.path() != null) ? options.path()
+				: "/diagrams/" + options.diagramId() + "/collaboration"));
 		try {
 			client.socket = builder.buildAsync(uri, client.listener()).get(15, TimeUnit.SECONDS);
 			client.protocol = client.socket.getSubprotocol();

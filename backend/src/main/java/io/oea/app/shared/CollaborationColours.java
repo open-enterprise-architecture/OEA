@@ -1,4 +1,4 @@
-package io.oea.app.diagram.collaboration;
+package io.oea.app.shared;
 
 import java.util.Collection;
 

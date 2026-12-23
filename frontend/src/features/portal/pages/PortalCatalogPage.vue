@@ -14,6 +14,8 @@ import { fetchMetatypes } from '../../metamodel/api/metamodel'
 import { backgroundFetch } from '../../../shared/live/backgroundFetch'
 import { changedKeys, useLiveHighlight } from '../../../shared/live/highlight'
 import LiveStatus from '../../../shared/live/LiveStatus.vue'
+import { usePresence } from '../../../shared/presence/usePresence'
+import PresenceParticipants from '../../../shared/presence/PresenceParticipants.vue'
 import { familyOf } from '../../../shared/live/metatypes'
 import { RetryLater, useLiveView } from '../../../shared/live/useLiveView'
 
@@ -21,6 +23,8 @@ import { RetryLater, useLiveView } from '../../../shared/live/useLiveView'
 // configured columns with paging and sorting, and no action that changes the catalog. Sort and
 // page are part of the URL as on the catalog page (ADR-044), so reload and back navigation keep them.
 const props = defineProps<{ id: string; fetchFn?: typeof fetch }>()
+// the others on the object (US-168); a view without a connection shows nothing
+const presence = usePresence({ path: () => `/catalogs/${props.id}/presence` })
 // the portal has no "Show details" (design D2 of us-066-lineage-view)
 provide(ENTITY_DETAILS_ENABLED, false)
 // its entity names link to the portal view of the entity (SCR-051, design D4 of us-071-portal-entity-view)
@@ -267,7 +271,10 @@ watch(
     <template v-else-if="name">
       <LiveStatus :announcement="highlight.announcement.value" />
       <header class="flex flex-col gap-1">
-        <h1 data-testid="portal-catalog-name" class="text-2xl font-semibold text-highlighted">{{ name }}</h1>
+        <div class="flex flex-wrap items-center gap-3">
+          <h1 data-testid="portal-catalog-name" class="text-2xl font-semibold text-highlighted">{{ name }}</h1>
+          <PresenceParticipants :people="presence.people.value" />
+        </div>
         <p class="text-muted">{{ metatype }}</p>
       </header>
       <CatalogTable

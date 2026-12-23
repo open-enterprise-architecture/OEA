@@ -2495,6 +2495,100 @@ components:
         description: { type: [string, 'null'], maxLength: 2000 }
         viewpointId: { type: string, format: uuid, description: "An existing viewpoint; it changes only through `changeDiagramViewpoint`" }
 
+    # ── Presence of an object (US-168, WebSocket of the join operations of the tag Presence) ──
+    PresenceParticipant:
+      type: object
+      required: [participantId, personId, displayName, colour, focus]
+      description: |
+        One person with the object open (US-168). The same person in two tabs or in the client and the
+        portal appears once per connection, with the same colour; clients show one entry per person. `focus` is the field the
+        person edits in the dialog "Modify entity" (`solution-entity` only), `null` otherwise, and is
+        left out of every message for a participant who may not read the property it names.
+      properties:
+        participantId: { type: string, format: uuid }
+        personId: { type: [integer, 'null'], format: int64, description: "`null` for the local system admin account" }
+        displayName: { type: string, maxLength: 255 }
+        colour: { type: integer, minimum: 0, maximum: 11, description: "Index of the palette `--oea-collab-1` to `--oea-collab-12` (index + 1), stable per person while present" }
+        focus:
+          type: [string, 'null']
+          maxLength: 43
+          pattern: '^(name|description|value:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$'
+          description: "`name`, `description` or `value:<propertyDefId>`; never the text typed"
+
+    PresenceFocusMessage:
+      type: object
+      required: [type, field]
+      description: |
+        The field the sender edits in the dialog "Modify entity" (`solution-entity` only; in any other
+        room it counts as an invalid message); `null` when the sender leaves the field. The text typed is
+        never sent. At most 10 messages per second and connection are relayed; of the excess the latest is
+        relayed at the end of the second. Nothing is stored, logged or audited.
+      properties:
+        type: { type: string, enum: [focus] }
+        field:
+          type: [string, 'null']
+          maxLength: 43
+          pattern: '^(name|description|value:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$'
+
+    PresenceClientMessage:
+      description: A message of a participant to the server (JSON text frame of at most 1,024 bytes)
+      oneOf:
+        - $ref: '#/components/schemas/PresenceFocusMessage'
+      discriminator:
+        propertyName: type
+        mapping:
+          focus: '#/components/schemas/PresenceFocusMessage'
+
+    PresenceWelcomeMessage:
+      type: object
+      required: [type, self, participants]
+      description: First message; `self` is the own participant, `participants` the others present with their focus
+      properties:
+        type: { type: string, enum: [welcome] }
+        self: { $ref: '#/components/schemas/PresenceParticipant' }
+        participants: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/PresenceParticipant' } }
+
+    PresenceJoinedMessage:
+      type: object
+      required: [type, participant]
+      properties:
+        type: { type: string, enum: [joined] }
+        participant: { $ref: '#/components/schemas/PresenceParticipant' }
+
+    PresenceLeftMessage:
+      type: object
+      required: [type, participantId]
+      properties:
+        type: { type: string, enum: [left] }
+        participantId: { type: string, format: uuid }
+
+    PresenceFocusRelay:
+      type: object
+      required: [type, participantId, field]
+      description: The field a participant edits now, `null` when it left the field
+      properties:
+        type: { type: string, enum: [focus] }
+        participantId: { type: string, format: uuid }
+        field:
+          type: [string, 'null']
+          maxLength: 43
+          pattern: '^(name|description|value:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$'
+
+    PresenceServerMessage:
+      description: A message of the server to the participant (JSON text frame)
+      oneOf:
+        - $ref: '#/components/schemas/PresenceWelcomeMessage'
+        - $ref: '#/components/schemas/PresenceJoinedMessage'
+        - $ref: '#/components/schemas/PresenceLeftMessage'
+        - $ref: '#/components/schemas/PresenceFocusRelay'
+      discriminator:
+        propertyName: type
+        mapping:
+          welcome: '#/components/schemas/PresenceWelcomeMessage'
+          joined: '#/components/schemas/PresenceJoinedMessage'
+          left: '#/components/schemas/PresenceLeftMessage'
+          focus: '#/components/schemas/PresenceFocusRelay'
+
     # ── Collaboration session (US-161, WebSocket of getDiagramCollaboration) ──
     CollaborationPointerMessage:
       type: object
@@ -8145,7 +8239,7 @@ components:
 
     SolutionDeltaChange:
       type: object
-      required: [field, propertyDefId, propertyName, dataType, redacted, before, after]
+      required: [field, propertyDefId, propertyName, dataType, redacted, before, after, lastEditedBy]
       description: |
         One change of a delta `modified`. `before` is the catalog value recorded at capture, `after`
         the new value; `null` for no value. A change of a property the caller may not read is
@@ -8166,10 +8260,15 @@ components:
           oneOf:
             - $ref: '#/components/schemas/SolutionDeltaValue'
             - type: 'null'
+        lastEditedBy:
+          description: "The person who last changed the after value: the one who captured it, or who saved another value or added it; `null` for a redacted change and for a change recorded before this was kept (US-168, design D7)"
+          oneOf:
+            - $ref: '#/components/schemas/EntityHistoryActor'
+            - type: 'null'
 
     SolutionDelta:
       type: object
-      required: [id, deltaType, entityId, name, metatypeId, metatypeName, description, properties, changes, conflicts, createdAt, updatedAt, entityDeleted, documentsInOtherSolutions, version]
+      required: [id, deltaType, entityId, name, metatypeId, metatypeName, description, properties, changes, conflicts, createdAt, updatedAt, entityDeleted, documentsInOtherSolutions, lastEditedBy, version]
       properties:
         version: { type: integer, minimum: 1, description: "Grows with every change (`ETag`, `If-Match`)" }
         id:           { type: string, format: uuid }
@@ -8200,6 +8299,9 @@ components:
           type: integer
           minimum: 0
           description: "`new` only: the solution documents of other solutions of the plateaus after this one that removing the delta keeps as orphaned documents; 0 for other types"
+        lastEditedBy:
+          description: "The person who edited the delta last, or who captured it if nobody edited it since (US-168, design D7); the dialog names this person at a conflicting attribute"
+          $ref: '#/components/schemas/EntityHistoryActor'
 
     SolutionDeltaCounts:
       type: object
@@ -8310,6 +8412,10 @@ components:
               type: array
               description: One entry per rejected field, with its message
               items: { $ref: '#/components/schemas/ValidationError' }
+            deltaId:
+              type: string
+              format: uuid
+              description: "Only with the code `DELTA_EXISTS`: the ID of the delta that exists for the entity (US-168, design D6)"
 
     PrincipalRef:
       type: object
@@ -9198,7 +9304,7 @@ components:
 
     ChangesEvent:
       type: object
-      required: [type, entities, catalogs, dashboards, all]
+      required: [type, entities, catalogs, dashboards, solutions, all]
       description: |
         Hint that committed changes may concern what the client shows (US-167, design D2). Identifiers
         only; the client reads the content through the REST API. A kind with more than 200
@@ -9216,6 +9322,11 @@ components:
         dashboards:
           type: array
           maxItems: 200
+          items: { type: string, format: uuid }
+        solutions:
+          type: array
+          maxItems: 200
+          description: "The solutions whose deltas, documents, open issues or status changed, the solutions of a plateau that went live, and the other active solutions whose conflicts changed (US-168, design D5); only for holders of `entity:read`"
           items: { type: string, format: uuid }
         all: { type: boolean }
 
@@ -11419,20 +11530,53 @@ paths:
           description: |
             The delta violates the metamodel or a rule of the solution (an entity not in the
             baseline: "Entity not found in the current landscape"; a duplicate: "A delta already
-            exists for this entity in this solution"); problem type `urn:oea:problem:validation-failed`. Nothing is stored.
+            exists for this entity in this solution" with the code `DELTA_EXISTS` on `entityId` (on `name` for
+            a `new` delta) and the member `deltaId` of the existing delta); problem type
+            `urn:oea:problem:validation-failed`. Nothing is stored.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/SolutionValidationProblem' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /solutions/{id}/deltas/{deltaId}:
+    get:
+      operationId: getSolutionDelta
+      summary: Read one delta of a solution (US-168, REQ-040)
+      description: |
+        One delta as `listSolutionDeltas` lists it, redacted the same way, with its version as `ETag`
+        and its last editor (`lastEditedBy`). An unknown solution, an unknown delta and a delta of
+        another solution answer 404. The dialog "Modify entity" reads it to merge concurrent edits.
+      tags: [Solutions]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - name: deltaId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: The delta
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SolutionDelta' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
     put:
       operationId: updateSolutionDelta
       summary: Edit a modification (US-041, REQ-040)
       description: |
         Replaces the changes of a delta `modified` with the checks of a capture. A field already
         in the delta keeps its recorded before value; a field added records its current value; a
-        field not sent leaves the delta. A delta of another type answers 422 naming `deltaType`.
+        field not sent leaves the delta. A recorded change of a property the caller may not read, or may
+        read but not write, stays as recorded when it is not sent or sent with the recorded after
+        value; another value of a property the caller may not write answers 403 and stores nothing
+        (US-168, design D6). A delta of another type answers 422 naming `deltaType`.
         A change of a locked field of an imported entity (`name`, `description`,
         `properties[<propertyDefId>]`) gives 422 `IMPORTED_READ_ONLY` naming that field (change
         us-108-sbb-governance-protection). A change that leaves a pattern without a value of the
@@ -12677,6 +12821,183 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /entities/{id}/presence:
+    get:
+      operationId: joinEntityPresence
+      summary: Join the presence of an entity (US-168, REQ-197, REQ-203)
+      description: |
+        WebSocket upgrade of the presence of an entity (US-168, ADR-047). The browser opens it with the
+        subprotocol `oea.presence.v1` on the host of the page; the session cookie authenticates it, in the
+        client and in the web portal. The entity must exist and not be deleted; a holder of `entity:restore` who views a deleted entity joins no room (404). Checks in this order: the filter chain (401, 429), the
+        permission (403), a service account (403 `urn:oea:problem:forbidden`), the `Origin` (403
+        `urn:oea:problem:csrf-rejected` when it is missing, or neither the own origin nor one of
+        `oea.security.cors.allowed-origins`), `oea.presence.enabled=false`, an object that does not exist
+        and one the caller may not read (404, alike), a request without upgrade headers or without the
+        subprotocol (400 `urn:oea:problem:validation-failed`). Otherwise 101 Switching Protocols with
+        `Sec-WebSocket-Protocol: oea.presence.v1`.
+
+        Messages are JSON text frames of at most 1,024 bytes (1,025 closes with 1009); see
+        `PresenceClientMessage` and `PresenceServerMessage`. An invalid client message is ignored; the 10th
+        invalid message of a connection closes it with 1008 `invalid-messages`. Presence carries no content
+        and is neither stored, logged with content nor audited; an open connection does not count as
+        activity of the login session, a `focus` message does. Limits: 50 connections per object, the 51st
+        closes with 1013 `object-full`; 1,000 connections per instance (`oea.presence.max-connections`),
+        the next closes with 1013 `instance-full`; the limits of the diagram session are separate.
+
+        Close codes of the server: 1001 `timeout` (no frame for 3 s; the server pings every second) and
+        `shutdown`; 1008 `invalid-messages` and `slow-consumer`; 1009 frame too large; 1013 `object-full`
+        and `instance-full`; 4401 `session-ended`; 4403 `access-withdrawn` (the permission or the access
+        to this object is lost); 4404 `object-deleted`. A session that ends or a permission that is
+        withdrawn closes the connection within 5 s.
+      tags: [Presence]
+      x-oea-authorization: {"access": "permission", "anyOfPermissions": ["entity:read", "portal:read"]}
+      parameters:
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
+      responses:
+        '101':
+          description: Switching Protocols; the connection carries the presence of the object
+          headers:
+            Sec-WebSocket-Protocol: { schema: { type: string, enum: ['oea.presence.v1'] } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /catalogs/{id}/presence:
+    get:
+      operationId: joinCatalogPresence
+      summary: Join the presence of a catalog (US-168, REQ-197, REQ-203)
+      description: |
+        WebSocket upgrade of the presence of a catalog (US-168, ADR-047). The browser opens it with the
+        subprotocol `oea.presence.v1` on the host of the page; the session cookie authenticates it, in the
+        client and in the web portal. With `entity:read` the catalog is an instance catalog or the own personal one, with `portal:read` an instance catalog; another person's personal catalog answers 404. Checks in this order: the filter chain (401, 429), the
+        permission (403), a service account (403 `urn:oea:problem:forbidden`), the `Origin` (403
+        `urn:oea:problem:csrf-rejected` when it is missing, or neither the own origin nor one of
+        `oea.security.cors.allowed-origins`), `oea.presence.enabled=false`, an object that does not exist
+        and one the caller may not read (404, alike), a request without upgrade headers or without the
+        subprotocol (400 `urn:oea:problem:validation-failed`). Otherwise 101 Switching Protocols with
+        `Sec-WebSocket-Protocol: oea.presence.v1`.
+
+        Messages are JSON text frames of at most 1,024 bytes (1,025 closes with 1009); see
+        `PresenceClientMessage` and `PresenceServerMessage`. An invalid client message is ignored; the 10th
+        invalid message of a connection closes it with 1008 `invalid-messages`. Presence carries no content
+        and is neither stored, logged with content nor audited; an open connection does not count as
+        activity of the login session, a `focus` message does. Limits: 50 connections per object, the 51st
+        closes with 1013 `object-full`; 1,000 connections per instance (`oea.presence.max-connections`),
+        the next closes with 1013 `instance-full`; the limits of the diagram session are separate.
+
+        Close codes of the server: 1001 `timeout` (no frame for 3 s; the server pings every second) and
+        `shutdown`; 1008 `invalid-messages` and `slow-consumer`; 1009 frame too large; 1013 `object-full`
+        and `instance-full`; 4401 `session-ended`; 4403 `access-withdrawn` (the permission or the access
+        to this object is lost); 4404 `object-deleted`. A session that ends or a permission that is
+        withdrawn closes the connection within 5 s.
+      tags: [Presence]
+      x-oea-authorization: {"access": "permission", "anyOfPermissions": ["entity:read", "portal:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+      responses:
+        '101':
+          description: Switching Protocols; the connection carries the presence of the object
+          headers:
+            Sec-WebSocket-Protocol: { schema: { type: string, enum: ['oea.presence.v1'] } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /views/dashboards/{id}/presence:
+    get:
+      operationId: joinDashboardPresence
+      summary: Join the presence of a dashboard (US-168, REQ-197, REQ-203)
+      description: |
+        WebSocket upgrade of the presence of a dashboard (US-168, ADR-047). The browser opens it with the
+        subprotocol `oea.presence.v1` on the host of the page; the session cookie authenticates it, in the
+        client and in the web portal. With `entity:read` the dashboard is a shared one, the own one, or another person's personal one for a holder of `settings:manage`; with `portal:read` a shared one or the own one. Checks in this order: the filter chain (401, 429), the
+        permission (403), a service account (403 `urn:oea:problem:forbidden`), the `Origin` (403
+        `urn:oea:problem:csrf-rejected` when it is missing, or neither the own origin nor one of
+        `oea.security.cors.allowed-origins`), `oea.presence.enabled=false`, an object that does not exist
+        and one the caller may not read (404, alike), a request without upgrade headers or without the
+        subprotocol (400 `urn:oea:problem:validation-failed`). Otherwise 101 Switching Protocols with
+        `Sec-WebSocket-Protocol: oea.presence.v1`.
+
+        Messages are JSON text frames of at most 1,024 bytes (1,025 closes with 1009); see
+        `PresenceClientMessage` and `PresenceServerMessage`. An invalid client message is ignored; the 10th
+        invalid message of a connection closes it with 1008 `invalid-messages`. Presence carries no content
+        and is neither stored, logged with content nor audited; an open connection does not count as
+        activity of the login session, a `focus` message does. Limits: 50 connections per object, the 51st
+        closes with 1013 `object-full`; 1,000 connections per instance (`oea.presence.max-connections`),
+        the next closes with 1013 `instance-full`; the limits of the diagram session are separate.
+
+        Close codes of the server: 1001 `timeout` (no frame for 3 s; the server pings every second) and
+        `shutdown`; 1008 `invalid-messages` and `slow-consumer`; 1009 frame too large; 1013 `object-full`
+        and `instance-full`; 4401 `session-ended`; 4403 `access-withdrawn` (the permission or the access
+        to this object is lost); 4404 `object-deleted`. A session that ends or a permission that is
+        withdrawn closes the connection within 5 s.
+      tags: [Presence]
+      x-oea-authorization: {"access": "permission", "anyOfPermissions": ["entity:read", "portal:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+      responses:
+        '101':
+          description: Switching Protocols; the connection carries the presence of the object
+          headers:
+            Sec-WebSocket-Protocol: { schema: { type: string, enum: ['oea.presence.v1'] } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /solutions/{id}/entities/{entityId}/presence:
+    get:
+      operationId: joinSolutionEntityPresence
+      summary: Join the presence of an entity in the state of a solution (US-168, REQ-197, REQ-203)
+      description: |
+        WebSocket upgrade of the presence of an entity in the state of a solution (its details and the dialog "Modify entity") (US-168, ADR-047). The browser opens it with the
+        subprotocol `oea.presence.v1` on the host of the page; the session cookie authenticates it, in the
+        client and in the web portal. The solution must exist and the entity belong to its content by the rule of `getSolutionEntityDetails`; a completed solution can be joined. Only this room carries `focus` messages. The web portal has no solution, so a caller with `portal:read` only gets 403. Checks in this order: the filter chain (401, 429), the
+        permission (403), a service account (403 `urn:oea:problem:forbidden`), the `Origin` (403
+        `urn:oea:problem:csrf-rejected` when it is missing, or neither the own origin nor one of
+        `oea.security.cors.allowed-origins`), `oea.presence.enabled=false`, an object that does not exist
+        and one the caller may not read (404, alike), a request without upgrade headers or without the
+        subprotocol (400 `urn:oea:problem:validation-failed`). Otherwise 101 Switching Protocols with
+        `Sec-WebSocket-Protocol: oea.presence.v1`.
+
+        Messages are JSON text frames of at most 1,024 bytes (1,025 closes with 1009); see
+        `PresenceClientMessage` and `PresenceServerMessage`. An invalid client message is ignored; the 10th
+        invalid message of a connection closes it with 1008 `invalid-messages`. Presence carries no content
+        and is neither stored, logged with content nor audited; an open connection does not count as
+        activity of the login session, a `focus` message does. Limits: 50 connections per object, the 51st
+        closes with 1013 `object-full`; 1,000 connections per instance (`oea.presence.max-connections`),
+        the next closes with 1013 `instance-full`; the limits of the diagram session are separate.
+
+        Close codes of the server: 1001 `timeout` (no frame for 3 s; the server pings every second) and
+        `shutdown`; 1008 `invalid-messages` and `slow-consumer`; 1009 frame too large; 1013 `object-full`
+        and `instance-full`; 4401 `session-ended`; 4403 `access-withdrawn` (the permission or the access
+        to this object is lost); 4404 `object-deleted`. A session that ends or a permission that is
+        withdrawn closes the connection within 5 s.
+      tags: [Presence]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - name: entityId
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+          description: Entity ID, 1 or more
+      responses:
+        '101':
+          description: Switching Protocols; the connection carries the presence of the object
+          headers:
+            Sec-WebSocket-Protocol: { schema: { type: string, enum: ['oea.presence.v1'] } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /diagrams/{id}/collaboration:
@@ -22826,6 +23147,8 @@ paths:
 # TAGS
 # ═════════════════════════════════════════════════════════════════════════════
 tags:
+  - name: Presence
+    description: Who has an entity, catalog, dashboard or an entity in the state of a solution open, and the field a person edits in the dialog "Modify entity" – a WebSocket per object (US-168, ADR-047)
   - name: Collaboration
     description: The real-time collaboration session of a diagram – a WebSocket with presence of participants, pointers and selections (US-161, ADR-047)
   - name: Spell Checking

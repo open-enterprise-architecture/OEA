@@ -156,6 +156,23 @@ Geöffnete Kataloge, Dashboards, Entitätsdetails und Portalseiten erfahren von 
 
 Das Backend sendet außerdem `X-Accel-Buffering: no`, das nginx beachtet. Ohne den Strom funktionieren die Seiten und zeigen Änderungen anderer erst nach dem Neuladen. Eine Person darf 10 Ströme gleichzeitig halten (ein Browser nutzt einen für alle seine Tabs); der 11. wird mit 429 und `Retry-After: 30` beantwortet. Die Instanz nimmt standardmäßig 1.000 Ströme an: Setze `oea.sse.max-streams` (Umgebungsvariable `OEA_SSE_MAX_STREAMS`, 1 bis 10.000; ein anderer Wert verhindert den Start); über dem Limit antwortet ein Strom mit 503 und `Retry-After: 30`. Zum Abschalten setze `oea.sse.enabled=false` (`OEA_SSE_ENABLED=false`); der Endpunkt antwortet dann mit 404. Der Browser öffnet einen Strom nur für eine angemeldete Person, und er endet mit der Sitzung.
 
+### Anwesenheit {#presence}
+
+Die Avatare der Personen, die dasselbe Objekt geöffnet haben, brauchen neben den Diagramm-Sitzungen einen zweiten WebSocket-Pfad: `GET /api/v1/entities/{id}/presence`, `/api/v1/catalogs/{id}/presence`, `/api/v1/views/dashboards/{id}/presence` und `/api/v1/solutions/{id}/entities/{entityId}/presence`, alle mit dem Subprotokoll `oea.presence.v1`. Reiche sie wie die Diagramm-Sitzungen mit den Upgrade-Headern durch:
+
+```nginx
+    location ~ ^/api/v1/(entities|catalogs|views/dashboards|solutions)/.+/presence$ {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 60s;
+        # und die X-Forwarded-*-Header des Blocks oben
+    }
+```
+
+OEA prüft den `Origin` des Upgrades und speichert nichts von der Anwesenheit. Ein Objekt nimmt 50 Teilnehmende auf (die 51. Verbindung wird mit 1013 geschlossen); die Instanz nimmt standardmäßig 1.000 Verbindungen an: Setze `oea.presence.max-connections` (Umgebungsvariable `OEA_PRESENCE_MAX_CONNECTIONS`, 1 bis 10.000; ein anderer Wert stoppt den Start). Ohne die Upgrade-Header am Proxy funktionieren die Seiten und zeigen keine Avatare. Zum Abschalten setze `oea.presence.enabled=false` (`OEA_PRESENCE_ENABLED=false`); die Endpunkte antworten dann 404.
+
 ## Eigenes PostgreSQL
 
 Wenn du eine verwaltete Cloud-Datenbank oder einen bestehenden Cluster verwendest, führst du Provisioning und Migration selbst aus.

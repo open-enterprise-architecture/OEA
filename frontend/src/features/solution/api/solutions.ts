@@ -121,6 +121,18 @@ export async function fetchSolutionLandscapeEntity(
 }
 
 /**
+ * GET /solutions/{id}/deltas/{deltaId}: one delta with its version and, per attribute, the person who set it (US-168);
+ * redacted like the list. A missing delta is a rejection with status 404.
+ */
+export function fetchSolutionDelta(
+  id: string,
+  deltaId: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<{ ok: true; value: SolutionDelta } | { ok: false; rejection: Rejection }> {
+  return api(fetchFn).get('/solutions/{id}/deltas/{deltaId}', { path: { id, deltaId } })
+}
+
+/**
  * PUT /solutions/{id}/deltas/{deltaId} with `If-Match` of the delta: replaces the changes of a delta `modified` (US-041);
  * 412 for a stale version, the other rejections are those of a capture, and 422 naming `deltaType` for another type.
  */

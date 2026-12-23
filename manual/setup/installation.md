@@ -156,6 +156,23 @@ Open catalogs, dashboards, entity details and portal pages learn of changes thro
 
 The backend also sends `X-Accel-Buffering: no`, which nginx honors. Without the stream, the pages work and show changes of others only after a reload. A person may hold 10 streams at once (a browser uses one for all its tabs); the 11th answers 429 with `Retry-After: 30`. The instance accepts 1,000 streams by default: set `oea.sse.max-streams` (environment variable `OEA_SSE_MAX_STREAMS`, 1 to 10,000; another value stops the start); above the limit a stream answers 503 with `Retry-After: 30`. To turn the feature off, set `oea.sse.enabled=false` (`OEA_SSE_ENABLED=false`); the endpoint then answers 404. A stream is opened by the browser only for a signed-in person, and ends with the session.
 
+### Presence {#presence}
+
+The avatars of the people who have the same object open need a second WebSocket path next to the diagram sessions: `GET /api/v1/entities/{id}/presence`, `/api/v1/catalogs/{id}/presence`, `/api/v1/views/dashboards/{id}/presence` and `/api/v1/solutions/{id}/entities/{entityId}/presence`, all with the subprotocol `oea.presence.v1`. Pass them on like the diagram sessions, with the upgrade headers:
+
+```nginx
+    location ~ ^/api/v1/(entities|catalogs|views/dashboards|solutions)/.+/presence$ {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_read_timeout 60s;
+        # and the X-Forwarded-* headers of the block above
+    }
+```
+
+OEA checks the `Origin` of the upgrade and stores nothing of the presence. An object takes 50 participants (the 51st is closed with 1013); the instance takes 1,000 connections by default: set `oea.presence.max-connections` (environment variable `OEA_PRESENCE_MAX_CONNECTIONS`, 1 to 10,000; another value stops the start). Without the upgrade headers at the proxy, the pages work and show no avatars. To turn the feature off, set `oea.presence.enabled=false` (`OEA_PRESENCE_ENABLED=false`); the endpoints then answer 404.
+
 ## Your own PostgreSQL
 
 If you use a managed cloud database or an existing cluster, you perform the provisioning and the migration yourself.

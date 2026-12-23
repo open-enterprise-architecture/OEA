@@ -22,6 +22,8 @@ final class ChangesPayload {
 
 	private final Set<UUID> dashboards = new LinkedHashSet<>();
 
+	private final Set<UUID> solutions = new LinkedHashSet<>();
+
 	private boolean all;
 
 	static ChangesPayload everything() {
@@ -45,6 +47,12 @@ final class ChangesPayload {
 		return normalize();
 	}
 
+	/** A solution changed; named for holders of {@code entity:read} only (design D5 of us-168). */
+	ChangesPayload solution(UUID id) {
+		this.solutions.add(id);
+		return normalize();
+	}
+
 	/** Adds the other payload; the sum may exceed the limit and then becomes {@code all}. */
 	synchronized ChangesPayload merge(ChangesPayload other) {
 		if (other.all) {
@@ -53,13 +61,15 @@ final class ChangesPayload {
 		this.entities.putAll(other.entities);
 		this.catalogs.addAll(other.catalogs);
 		this.dashboards.addAll(other.dashboards);
+		this.solutions.addAll(other.solutions);
 		return normalize();
 	}
 
 	private ChangesPayload normalize() {
 		if (this.all || this.entities.size() > LIMIT || this.catalogs.size() > LIMIT
-				|| this.dashboards.size() > LIMIT) {
+				|| this.dashboards.size() > LIMIT || this.solutions.size() > LIMIT) {
 			this.all = true;
+			this.solutions.clear();
 			this.entities.clear();
 			this.catalogs.clear();
 			this.dashboards.clear();
@@ -68,7 +78,8 @@ final class ChangesPayload {
 	}
 
 	boolean isEmpty() {
-		return !this.all && this.entities.isEmpty() && this.catalogs.isEmpty() && this.dashboards.isEmpty();
+		return !this.all && this.entities.isEmpty() && this.catalogs.isEmpty() && this.dashboards.isEmpty()
+				&& this.solutions.isEmpty();
 	}
 
 	boolean all() {
@@ -81,6 +92,10 @@ final class ChangesPayload {
 
 	Set<UUID> catalogs() {
 		return this.catalogs;
+	}
+
+	Set<UUID> solutions() {
+		return this.solutions;
 	}
 
 	Set<UUID> dashboards() {
@@ -100,6 +115,7 @@ final class ChangesPayload {
 		event.put("entities", list);
 		event.put("catalogs", this.catalogs.stream().map(UUID::toString).toList());
 		event.put("dashboards", this.dashboards.stream().map(UUID::toString).toList());
+		event.put("solutions", this.solutions.stream().map(UUID::toString).toList());
 		event.put("all", this.all);
 		return JsonMapper.shared().writeValueAsString(event);
 	}

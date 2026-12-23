@@ -90,6 +90,14 @@ public class CatalogStore {
 				CatalogStore::catalog);
 	}
 
+	/** The catalogs with these IDs, whatever their visibility; unknown IDs are absent (one query). */
+	public List<StoredCatalog> findAll(java.util.Collection<UUID> ids) {
+		if (ids.isEmpty()) {
+			return List.of();
+		}
+		return this.jdbc.query(SELECT + " WHERE c.id = ANY (?)", CatalogStore::catalog, (Object) ids.toArray(UUID[]::new));
+	}
+
 	/** The catalog if it exists and is visible to the person. */
 	public Optional<StoredCatalog> findVisible(UUID id, long personId) {
 		return this.jdbc.query(SELECT + " WHERE c.id = ? AND " + VISIBLE, CatalogStore::catalog, id, personId)

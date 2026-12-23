@@ -78,6 +78,15 @@ public class DashboardStore {
 		return this.jdbc.query(SELECT + " WHERE d.id = ?", DashboardStore::dashboard, id).stream().findFirst();
 	}
 
+	/** The dashboards with these IDs, whatever their visibility; unknown IDs are absent (one query). */
+	public java.util.List<StoredDashboard> findAll(java.util.Collection<UUID> ids) {
+		if (ids.isEmpty()) {
+			return java.util.List.of();
+		}
+		return this.jdbc.query(SELECT + " WHERE d.id = ANY (?)", DashboardStore::dashboard,
+				(Object) ids.toArray(UUID[]::new));
+	}
+
 	/** The dashboard as {@link #find}, locked until the transaction ends. */
 	public Optional<StoredDashboard> findForUpdate(UUID id) {
 		return this.jdbc.query(SELECT + " WHERE d.id = ? FOR UPDATE OF d", DashboardStore::dashboard, id)
