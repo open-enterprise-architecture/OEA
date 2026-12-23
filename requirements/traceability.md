@@ -5,7 +5,7 @@
 Traceability from use cases through requirements to user stories, derived from the
 frontmatter and reference sections of the artifacts.
 
-**Total UCs**: 24 | **Total REQs**: 206 | **Total USs**: 168
+**Total UCs**: 24 | **Total REQs**: 206 | **Total USs**: 171
 
 ---
 
@@ -34,7 +34,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-073](req/REQ-073-system-availability.md) | System availability (uptime SLA) | non-functional | must | – |
 | [REQ-083](req/REQ-083-audit-log-retention.md) | Audit log retention and query performance | non-functional | should | – |
 | [REQ-129](req/REQ-129-data-encryption.md) | Data Encryption (at-rest and in-transit) | non-functional | must | – |
-| [REQ-130](req/REQ-130-wcag-accessibility.md) | Accessibility WCAG 2.1 Level AA | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md) |
+| [REQ-130](req/REQ-130-wcag-accessibility.md) | Accessibility WCAG 2.1 Level AA | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-170](user-stories/US-170-main-window.md), [US-171](user-stories/US-171-stencil-list.md), [US-172](user-stories/US-172-message-log.md) |
 | [REQ-135](req/REQ-135-dark-mode-system-default.md) | Dark Mode Support with System Default and User Preference | functional | should | – |
 | [REQ-136](req/REQ-136-local-auth-configurable.md) | Local Authentication Configurable by Operator | functional | must | – |
 | [REQ-137](req/REQ-137-auto-sso-redirect.md) | Automatic SSO Redirect to the Configured Identity Provider | functional | should | – |
@@ -138,7 +138,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-083](req/REQ-083-audit-log-retention.md) | Audit log retention and query performance | non-functional | should | – |
 | [REQ-147](req/REQ-147-api-completeness-automation.md) | API Completeness and Automation Suitability (API-First) | interface | must | – |
 | [REQ-148](req/REQ-148-property-mapping-effective-date.md) | Property Mapping Effective Date Changeable | functional | should | [US-137](user-stories/US-137-change-property-mapping-effective-date.md) |
-| [REQ-149](req/REQ-149-property-validation-necessity.md) | Property Validation by Necessity | functional | must | [US-138](user-stories/US-138-property-validation-mandatory-warning.md) |
+| [REQ-149](req/REQ-149-property-validation-necessity.md) | Property Validation by Necessity | functional | must | [US-138](user-stories/US-138-property-validation-mandatory-warning.md), [US-172](user-stories/US-172-message-log.md) |
 | [REQ-152](req/REQ-152-dynamic-labels-etag.md) | Dynamic Labels with ETag Caching | interface | must | [US-140](user-stories/US-140-load-dynamic-labels.md) |
 | [REQ-157](req/REQ-157-permission-model.md) | Permission model with explicit permission matrix | functional | must | [US-143](user-stories/US-143-seed-permission-catalog-built-in-roles.md), [US-144](user-stories/US-144-assign-and-revoke-local-role.md), [US-145](user-stories/US-145-reject-self-administration.md), [US-146](user-stories/US-146-protect-last-system-admin-path.md), [US-147](user-stories/US-147-map-idp-group-to-role.md), [US-149](user-stories/US-149-assign-roles-to-service-account.md), [US-151](user-stories/US-151-define-custom-authorization-role.md) |
 | [REQ-184](req/REQ-184-safe-import-parsing.md) | Safe parsing of imported files | constraint | must | – |
@@ -163,8 +163,8 @@ frontmatter and reference sections of the artifacts.
 | [REQ-121](req/REQ-121-canvas-grid.md) | Canvas Grid with Orientation Lines | functional | must | [US-121](user-stories/US-121-canvas-grid.md) |
 | [REQ-122](req/REQ-122-connection-routing-modes.md) | Connection Routing Modes (Curved, Straight, Orthogonal) | functional | must | [US-122](user-stories/US-122-connection-routing-modes.md) |
 | [REQ-123](req/REQ-123-connection-anchor-points.md) | Anchor Points on Connections | functional | must | [US-123](user-stories/US-123-connection-anchor-points.md) |
-| [REQ-144](req/REQ-144-shape-palette-panel.md) | Collapsible Shape Palette Panel in Diagram Editor | functional | must | – |
-| [REQ-145](req/REQ-145-shape-drag-entity-lookup.md) | Shape Drag-to-Canvas with Entity Lookup and Inline Creation | functional | must | – |
+| [REQ-144](req/REQ-144-shape-palette-panel.md) | Collapsible Shape Palette Panel in Diagram Editor | functional | must | [US-171](user-stories/US-171-stencil-list.md) |
+| [REQ-145](req/REQ-145-shape-drag-entity-lookup.md) | Shape Drag-to-Canvas with Entity Lookup and Inline Creation | functional | must | [US-171](user-stories/US-171-stencil-list.md) |
 | [REQ-146](req/REQ-146-diagram-delete-vs-entity-delete.md) | Remove from Diagram (DEL) vs. Delete from Repository (Ctrl+DEL) via Context Menu | functional | must | – |
 | [REQ-147](req/REQ-147-api-completeness-automation.md) | API Completeness and Automation Suitability (API-First) | interface | must | – |
 | [REQ-181](req/REQ-181-electron-hardening-local-data.md) | Electron runtime hardening and local data protection | constraint | must | – |
@@ -189,10 +189,10 @@ frontmatter and reference sections of the artifacts.
 | [REQ-071](req/REQ-071-catalog-query-latency.md) | Catalog query latency | non-functional | must | – |
 | [REQ-073](req/REQ-073-system-availability.md) | System availability (uptime SLA) | non-functional | must | – |
 | [REQ-074](req/REQ-074-concurrent-user-scalability.md) | Concurrent users and scalability | non-functional | should | – |
-| [REQ-130](req/REQ-130-wcag-accessibility.md) | Accessibility WCAG 2.1 Level AA | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md) |
+| [REQ-130](req/REQ-130-wcag-accessibility.md) | Accessibility WCAG 2.1 Level AA | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-170](user-stories/US-170-main-window.md), [US-171](user-stories/US-171-stencil-list.md), [US-172](user-stories/US-172-message-log.md) |
 | [REQ-143](req/REQ-143-inline-column-filter.md) | Inline column filter in catalog table (AND-combined) | functional | must | – |
 | [REQ-147](req/REQ-147-api-completeness-automation.md) | API Completeness and Automation Suitability (API-First) | interface | must | – |
-| [REQ-149](req/REQ-149-property-validation-necessity.md) | Property Validation by Necessity | functional | must | [US-138](user-stories/US-138-property-validation-mandatory-warning.md) |
+| [REQ-149](req/REQ-149-property-validation-necessity.md) | Property Validation by Necessity | functional | must | [US-138](user-stories/US-138-property-validation-mandatory-warning.md), [US-172](user-stories/US-172-message-log.md) |
 | [REQ-152](req/REQ-152-dynamic-labels-etag.md) | Dynamic Labels with ETag Caching | interface | must | [US-140](user-stories/US-140-load-dynamic-labels.md) |
 | [REQ-179](req/REQ-179-secured-raw-query-analytics.md) | Secured raw SQL analytics | functional | must | – |
 | [REQ-186](req/REQ-186-rate-limits-resource-quotas.md) | Rate limiting and resource quotas | non-functional | must | – |
@@ -211,7 +211,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-055](req/REQ-055-retrieve-dashboard-data.md) | Calculate and retrieve dashboard data live | functional | should | [US-056](user-stories/US-056-configure-kpi-widget.md), [US-057](user-stories/US-057-configure-chart-widget.md), [US-058](user-stories/US-058-configure-table-widget.md), [US-059](user-stories/US-059-add-text-widget.md), [US-061](user-stories/US-061-show-dashboard-in-web-portal.md) |
 | [REQ-056](req/REQ-056-dashboard-access-visibility.md) | Dashboard access and visibility (scope logic) | functional | should | [US-055](user-stories/US-055-create-dashboard.md), [US-061](user-stories/US-061-show-dashboard-in-web-portal.md), [US-062](user-stories/US-062-personal-dashboard.md) |
 | [REQ-057](req/REQ-057-widget-grid-layout.md) | Configure widget grid layout (GridPosition) | functional | should | [US-057](user-stories/US-057-configure-chart-widget.md), [US-060](user-stories/US-060-adjust-widget-layout.md) |
-| [REQ-130](req/REQ-130-wcag-accessibility.md) | Accessibility WCAG 2.1 Level AA | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md) |
+| [REQ-130](req/REQ-130-wcag-accessibility.md) | Accessibility WCAG 2.1 Level AA | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-170](user-stories/US-170-main-window.md), [US-171](user-stories/US-171-stencil-list.md), [US-172](user-stories/US-172-message-log.md) |
 | [REQ-159](req/REQ-159-object-level-authorization.md) | Object-level authorization for addressed resources | functional | must | – |
 | [REQ-163](req/REQ-163-no-anonymous-access.md) | No anonymous access – every access requires authentication | constraint | must | – |
 | [REQ-180](req/REQ-180-safe-rendering-user-content.md) | Safe rendering of user-supplied content | constraint | must | [US-072](user-stories/US-072-arc42-mermaid-plantuml.md) |
@@ -286,7 +286,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-091](req/REQ-091-viewpoint-notation-mapping.md) | Viewpoint notation mapping consistency | functional | must | [US-091](user-stories/US-091-viewpoint-notation-mapping.md) |
 | [REQ-092](req/REQ-092-system-viewpoint-read-only.md) | System-defined viewpoints read-only | functional | must | [US-092](user-stories/US-092-system-viewpoint-readonly.md) |
 | [REQ-093](req/REQ-093-viewpoint-delete-warning.md) | Viewpoint deletion with diagram warning | functional | must | [US-093](user-stories/US-093-viewpoint-delete-warning.md) |
-| [REQ-144](req/REQ-144-shape-palette-panel.md) | Collapsible Shape Palette Panel in Diagram Editor | functional | must | – |
+| [REQ-144](req/REQ-144-shape-palette-panel.md) | Collapsible Shape Palette Panel in Diagram Editor | functional | must | [US-171](user-stories/US-171-stencil-list.md) |
 
 ### [UC-13](use-cases/UC-13-manage-navigation-tree.md): Manage Navigation Tree
 
@@ -507,14 +507,14 @@ frontmatter and reference sections of the artifacts.
 | UC-03 | 9 | 32 |
 | UC-04 | 14 | 60 |
 | UC-05 | 17 | 92 |
-| UC-06 | 12 | 47 |
+| UC-06 | 14 | 68 |
 | UC-07 | 8 | 31 |
 | UC-08 | 6 | 24 |
 | UC-09 | 11 | 62 |
-| UC-10 | 4 | 24 |
+| UC-10 | 6 | 40 |
 | UC-11 | 12 | 61 |
 | UC-12 | 4 | 15 |
-| UC-13 | 8 | 34 |
+| UC-13 | 9 | 47 |
 | UC-14 | 3 | 13 |
 | UC-15 | 3 | 11 |
 | UC-16 | 3 | 16 |
@@ -526,13 +526,13 @@ frontmatter and reference sections of the artifacts.
 | UC-22 | 1 | 5 |
 | UC-23 | 9 | 35 |
 | UC-24 | 9 | 123 |
-| **Total** | | **836** |
+| **Total** | | **886** |
 
 ## 5. Coverage Gaps
 
 ### REQs without US
 
-[REQ-071](req/REQ-071-catalog-query-latency.md), [REQ-072](req/REQ-072-canvas-rendering-latency.md), [REQ-073](req/REQ-073-system-availability.md), [REQ-074](req/REQ-074-concurrent-user-scalability.md), [REQ-075](req/REQ-075-platform-independent-deployment.md), [REQ-082](req/REQ-082-data-backup-retention.md), [REQ-083](req/REQ-083-audit-log-retention.md), [REQ-129](req/REQ-129-data-encryption.md), [REQ-131](req/REQ-131-graph-traversal-latency.md), [REQ-135](req/REQ-135-dark-mode-system-default.md), [REQ-136](req/REQ-136-local-auth-configurable.md), [REQ-137](req/REQ-137-auto-sso-redirect.md), [REQ-143](req/REQ-143-inline-column-filter.md), [REQ-144](req/REQ-144-shape-palette-panel.md), [REQ-145](req/REQ-145-shape-drag-entity-lookup.md), [REQ-146](req/REQ-146-diagram-delete-vs-entity-delete.md), [REQ-147](req/REQ-147-api-completeness-automation.md), [REQ-151](req/REQ-151-audit-schema-separation.md), [REQ-156](req/REQ-156-postgresql-only-database.md), [REQ-159](req/REQ-159-object-level-authorization.md), [REQ-160](req/REQ-160-visibility-on-all-read-channels.md), [REQ-163](req/REQ-163-no-anonymous-access.md), [REQ-166](req/REQ-166-oidc-hardening-identity-binding.md), [REQ-168](req/REQ-168-local-auth-throttling.md), [REQ-169](req/REQ-169-password-storage-quality.md), [REQ-170](req/REQ-170-totp-replay-protection.md), [REQ-171](req/REQ-171-mfa-privileged-accounts.md), [REQ-172](req/REQ-172-reauthentication-sensitive-actions.md), [REQ-173](req/REQ-173-account-recovery-temporary-passwords.md), [REQ-174](req/REQ-174-audit-tamper-resistance.md), [REQ-177](req/REQ-177-external-id-ownership.md), [REQ-179](req/REQ-179-secured-raw-query-analytics.md), [REQ-181](req/REQ-181-electron-hardening-local-data.md), [REQ-182](req/REQ-182-signed-client-updates.md), [REQ-183](req/REQ-183-production-safe-defaults.md), [REQ-184](req/REQ-184-safe-import-parsing.md), [REQ-185](req/REQ-185-bounded-expression-evaluation.md), [REQ-186](req/REQ-186-rate-limits-resource-quotas.md), [REQ-188](req/REQ-188-secrets-key-management.md), [REQ-189](req/REQ-189-data-subject-rights-persons.md), [REQ-190](req/REQ-190-soft-deleted-data-retention.md), [REQ-191](req/REQ-191-supply-chain-integrity.md), [REQ-192](req/REQ-192-ci-least-privilege.md), [REQ-193](req/REQ-193-generic-error-responses.md), [REQ-195](req/REQ-195-client-update-control.md), [REQ-196](req/REQ-196-user-manual.md), [REQ-205](req/REQ-205-server-memory-footprint.md)
+[REQ-071](req/REQ-071-catalog-query-latency.md), [REQ-072](req/REQ-072-canvas-rendering-latency.md), [REQ-073](req/REQ-073-system-availability.md), [REQ-074](req/REQ-074-concurrent-user-scalability.md), [REQ-075](req/REQ-075-platform-independent-deployment.md), [REQ-082](req/REQ-082-data-backup-retention.md), [REQ-083](req/REQ-083-audit-log-retention.md), [REQ-129](req/REQ-129-data-encryption.md), [REQ-131](req/REQ-131-graph-traversal-latency.md), [REQ-135](req/REQ-135-dark-mode-system-default.md), [REQ-136](req/REQ-136-local-auth-configurable.md), [REQ-137](req/REQ-137-auto-sso-redirect.md), [REQ-143](req/REQ-143-inline-column-filter.md), [REQ-146](req/REQ-146-diagram-delete-vs-entity-delete.md), [REQ-147](req/REQ-147-api-completeness-automation.md), [REQ-151](req/REQ-151-audit-schema-separation.md), [REQ-156](req/REQ-156-postgresql-only-database.md), [REQ-159](req/REQ-159-object-level-authorization.md), [REQ-160](req/REQ-160-visibility-on-all-read-channels.md), [REQ-163](req/REQ-163-no-anonymous-access.md), [REQ-166](req/REQ-166-oidc-hardening-identity-binding.md), [REQ-168](req/REQ-168-local-auth-throttling.md), [REQ-169](req/REQ-169-password-storage-quality.md), [REQ-170](req/REQ-170-totp-replay-protection.md), [REQ-171](req/REQ-171-mfa-privileged-accounts.md), [REQ-172](req/REQ-172-reauthentication-sensitive-actions.md), [REQ-173](req/REQ-173-account-recovery-temporary-passwords.md), [REQ-174](req/REQ-174-audit-tamper-resistance.md), [REQ-177](req/REQ-177-external-id-ownership.md), [REQ-179](req/REQ-179-secured-raw-query-analytics.md), [REQ-181](req/REQ-181-electron-hardening-local-data.md), [REQ-182](req/REQ-182-signed-client-updates.md), [REQ-183](req/REQ-183-production-safe-defaults.md), [REQ-184](req/REQ-184-safe-import-parsing.md), [REQ-185](req/REQ-185-bounded-expression-evaluation.md), [REQ-186](req/REQ-186-rate-limits-resource-quotas.md), [REQ-188](req/REQ-188-secrets-key-management.md), [REQ-189](req/REQ-189-data-subject-rights-persons.md), [REQ-190](req/REQ-190-soft-deleted-data-retention.md), [REQ-191](req/REQ-191-supply-chain-integrity.md), [REQ-192](req/REQ-192-ci-least-privilege.md), [REQ-193](req/REQ-193-generic-error-responses.md), [REQ-195](req/REQ-195-client-update-control.md), [REQ-196](req/REQ-196-user-manual.md), [REQ-205](req/REQ-205-server-memory-footprint.md)
 
 ### REQs without UC reference
 
