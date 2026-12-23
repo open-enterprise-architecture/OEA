@@ -2690,7 +2690,7 @@ SOFTWARE.
 
 ------------------------------------------------------------------------
 
-dompurify 3.5.1 ((MPL-2.0 OR Apache-2.0))
+dompurify 3.5.2 ((MPL-2.0 OR Apache-2.0))
 git://github.com/cure53/DOMPurify
 
 Apache License

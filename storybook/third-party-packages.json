@@ -689,7 +689,7 @@
   },
   {
     "name": "dompurify",
-    "version": "3.5.1",
+    "version": "3.5.2",
     "license": "(MPL-2.0 OR Apache-2.0)",
     "repository": "git://github.com/cure53/DOMPurify",
     "licenseFile": true,
