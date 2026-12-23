@@ -11,9 +11,9 @@ As Kurt – Lead Enterprise Architect, I want the web portal to have the same fr
 
 ## Reference
 
-**Use Case**: [UC-06: Catalog](../use-cases/UC-06-create-and-use-catalog.md), [UC-07: Dashboard](../use-cases/UC-07-create-and-use-dashboard.md)
+**Use Case**: [UC-25: Inspect, compare and correct the architecture in one main window](../use-cases/UC-25-work-in-main-window.md), [UC-07: Create, Configure and Use a Dashboard in the Web Portal](../use-cases/UC-07-create-and-use-dashboard.md)
 **Persona**: [SH-03: Kurt – Lead Enterprise Architect](../../business-analysis/stakeholders/SH-03-kurt-lead-enterprise-architect.md)
-**Requirements**: [REQ-160: Property Visibility Enforced on Every Read Channel](../req/REQ-160-visibility-on-all-read-channels.md), [REQ-130: Accessibility WCAG 2.1 Level AA](../req/REQ-130-wcag-accessibility.md)
+**Requirements**: [REQ-219: The web portal uses the frame of the main window, read-only](../req/REQ-219-portal-main-window.md), [REQ-220: The explorer of the portal reveals nothing hidden](../req/REQ-220-portal-explorer-reveals-nothing.md), [REQ-160: Property Visibility Enforced on Every Read Channel](../req/REQ-160-visibility-on-all-read-channels.md), [REQ-130: Accessibility WCAG 2.1 Level AA](../req/REQ-130-wcag-accessibility.md)
 
 ## Acceptance Criteria
 

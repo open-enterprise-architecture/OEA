@@ -8,9 +8,9 @@ Change 1 of S24 (owner request 2026-12-23): the client has a header with up to 1
 
 | Artifact | Reference |
 |---|---|
-| Use Case | [UC-13: Manage the navigation tree](../../../requirements/use-cases/UC-13-manage-navigation-tree.md), [UC-06: Catalog](../../../requirements/use-cases/UC-06-create-and-use-catalog.md) |
+| Use Case | [UC-25: Inspect, compare and correct the architecture in one main window](../../../requirements/use-cases/UC-25-work-in-main-window.md), [UC-13: Manage the navigation tree](../../../requirements/use-cases/UC-13-manage-navigation-tree.md), [UC-06: Catalog](../../../requirements/use-cases/UC-06-create-and-use-catalog.md) |
 | User Stories | [US-170: Work in one main window with side panels](../../../requirements/user-stories/US-170-main-window.md) |
-| Requirements | [REQ-130: Accessibility WCAG 2.1 Level AA](../../../requirements/req/REQ-130-wcag-accessibility.md), [REQ-138: Explorer](../../../requirements/req/REQ-138-explorer-solution-navigation.md) |
+| Requirements | [REQ-207: Frame](../../../requirements/req/REQ-207-main-window-frame.md), [REQ-208: Side panels](../../../requirements/req/REQ-208-side-panels-collapse-resize.md), [REQ-209: Menus](../../../requirements/req/REQ-209-grouped-menu-bar.md), [REQ-210: Select and open](../../../requirements/req/REQ-210-select-and-open-entity.md), [REQ-211: Properties](../../../requirements/req/REQ-211-properties-of-last-selection.md), [REQ-212: History](../../../requirements/req/REQ-212-history-versions-and-state.md), [REQ-130: Accessibility WCAG 2.1 Level AA](../../../requirements/req/REQ-130-wcag-accessibility.md), [REQ-138: Explorer](../../../requirements/req/REQ-138-explorer-solution-navigation.md) |
 | ADRs | [ADR-020: Explorer navigation model](../../../adrs/ADR-020-explorer-navigation-model.md), [ADR-014: Component library](../../../adrs/ADR-014-frontend-component-library.md) |
 | Sprint / Milestone | S24 / v1.x ([Sprint-Plan](../../../docs/sprint-plan.md)) |
 

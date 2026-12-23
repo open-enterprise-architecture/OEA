@@ -34,9 +34,9 @@ More details: [business-analysis/vision.md](business-analysis/vision.md)
 | Artifact | Count |
 |---|---|
 | Stakeholder profiles | 8 |
-| Use Cases | 24 |
-| Requirements | 206 |
-| User Stories | 175 |
+| Use Cases | 26 |
+| Requirements | 226 |
+| User Stories | 176 |
 | ADRs | 52 |
 | Business Objects | 33 |
 

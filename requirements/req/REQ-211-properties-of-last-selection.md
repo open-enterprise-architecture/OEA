@@ -1,0 +1,108 @@
+---
+id: REQ-211
+title: Properties panel shows the last selection
+type: functional
+priority: should
+status: proposed
+version: 0.1.0
+created: 2026-12-23
+last_updated: 2026-12-23
+author: requirements-engineer
+references:
+  use_cases:
+    - UC-25
+  business_objects:
+    - entity
+    - diagram
+    - catalog
+    - dashboard
+    - solution
+  business_rules: []
+  stakeholders:
+    - SH-03
+    - SH-04
+    - SH-01
+  concept:
+    - concept/30-dynamics/12-domain-views.md
+  adrs:
+    - ADR-020
+    - ADR-032
+supersedes: []
+superseded_by: []
+---
+
+# REQ-211: Properties panel shows the last selection
+
+## Statement
+
+The properties panel SHOULD show the current state of what was clicked last: an entity, a diagram, a catalog or a dashboard. It MUST NOT show a value the reader may not read.
+
+## Rationale
+
+The current state stays in view while the work area shows a list, a diagram or the history.
+
+## Context
+
+An entity of a solution shows its state in the solution. The panel is labelled "Current state" or with the solution, so it is not confused with an earlier version in the work area.
+
+## Type-Specific Fields
+
+### For type=functional
+
+**Trigger**: the selection changes, or the shown object is changed by others
+
+**Input**: the selected object
+
+**Output / Behavior**: name, type, description, values; a restricted value as "Restricted"; changes of others appear without a reload
+
+**Error cases**: a deleted or unreadable object shows as not available; without a selection the panel says so
+
+## Acceptance Criteria
+
+**AC1** (Last click counts):
+
+- Given: "SAP ERP" is selected
+- When: Kurt clicks the diagram "Order to Cash"
+- Then: the panel shows the diagram
+
+**AC2** (Two quick clicks):
+
+- Given: the answer for the first entity arrives last
+- When: Kurt clicked "SAP ERP" and then "CRM Cloud"
+- Then: the panel shows "CRM Cloud"
+
+**AC3** (Restricted):
+
+- Given: Franz may not read "Cost"
+- When: he selects "SAP ERP"
+- Then: "Cost" shows as "Restricted", without its value
+
+## Verification Method
+
+- [ ] Method: test (automated)
+- [ ] Test setup: component and story tests of the client; integration tests of the server where it is involved
+- [ ] Pass criterion: all acceptance criteria green
+- [ ] Integrated in CI: planned with the implementing change
+
+## Dependencies
+
+- **Prerequisites**: REQ-210, REQ-160 (visibility on every channel), REQ-198 (live changes)
+- **Downstream effects**: US-170; REQ-215 (editing in the panel)
+
+## Risks of Non-Fulfillment
+
+- Values are read in modals that cover the work (medium)
+
+## Trade-offs
+
+- Each selection reads the entity; a collapsed panel reads nothing
+
+## Notes
+
+Owner decision of 2026-12-23.
+
+## Change History
+
+| Version | Date | Author | Change |
+|---|---|---|---|
+| 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |

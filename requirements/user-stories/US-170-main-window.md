@@ -11,9 +11,9 @@ As Kurt – Lead Enterprise Architect, I want a menu at the top, the explorer on
 
 ## Reference
 
-**Use Case**: [UC-13: Manage the navigation tree](../use-cases/UC-13-manage-navigation-tree.md), [UC-06: Catalog](../use-cases/UC-06-create-and-use-catalog.md)
+**Use Case**: [UC-25: Inspect, compare and correct the architecture in one main window](../use-cases/UC-25-work-in-main-window.md), [UC-13: Manage Navigation Tree](../use-cases/UC-13-manage-navigation-tree.md)
 **Persona**: [SH-03: Kurt – Lead Enterprise Architect](../../business-analysis/stakeholders/SH-03-kurt-lead-enterprise-architect.md)
-**Requirements**: [REQ-130: Accessibility WCAG 2.1 Level AA](../req/REQ-130-wcag-accessibility.md)
+**Requirements**: [REQ-207: One main window frame for every view](../req/REQ-207-main-window-frame.md), [REQ-208: Side panels collapse and change their width](../req/REQ-208-side-panels-collapse-resize.md), [REQ-209: Grouped menus with permission checks](../req/REQ-209-grouped-menu-bar.md), [REQ-210: Select with one click, open with a double click](../req/REQ-210-select-and-open-entity.md), [REQ-211: Properties panel shows the last selection](../req/REQ-211-properties-of-last-selection.md), [REQ-212: History shows versions and the state side by side](../req/REQ-212-history-versions-and-state.md), [REQ-225: Response time of the main window](../req/REQ-225-main-window-response-time.md), [REQ-138: Browser Panel Shows Solutions as the Primary Navigation Level](../req/REQ-138-explorer-solution-navigation.md), [REQ-130: Accessibility WCAG 2.1 Level AA](../req/REQ-130-wcag-accessibility.md)
 
 ## Acceptance Criteria
 
@@ -93,4 +93,4 @@ As Kurt – Lead Enterprise Architect, I want a menu at the top, the explorer on
 ## Dependencies
 
 - Waiting for: US-168 (presence in the headers of the same views)
-- Blocks: US-171, US-172, US-173, US-174, US-175
+- Blocks: US-171, US-172, US-173, US-174, US-175, US-176, US-177

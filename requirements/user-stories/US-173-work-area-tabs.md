@@ -11,9 +11,9 @@ As Kurt – Lead Enterprise Architect, I want what I open to appear in a new tab
 
 ## Reference
 
-**Use Case**: [UC-13: Manage the navigation tree](../use-cases/UC-13-manage-navigation-tree.md), [UC-06: Catalog](../use-cases/UC-06-create-and-use-catalog.md)
+**Use Case**: [UC-25: Inspect, compare and correct the architecture in one main window](../use-cases/UC-25-work-in-main-window.md)
 **Persona**: [SH-03: Kurt – Lead Enterprise Architect](../../business-analysis/stakeholders/SH-03-kurt-lead-enterprise-architect.md)
-**Requirements**: [REQ-130: Accessibility WCAG 2.1 Level AA](../req/REQ-130-wcag-accessibility.md)
+**Requirements**: [REQ-213: Opened objects stay in tabs of the work area](../req/REQ-213-work-area-tabs.md), [REQ-214: Tabs side by side in the work area](../req/REQ-214-work-area-side-by-side.md), [REQ-216: Unsaved inputs are never lost silently](../req/REQ-216-unsaved-inputs-protected.md), [REQ-225: Response time of the main window](../req/REQ-225-main-window-response-time.md), [REQ-130: Accessibility WCAG 2.1 Level AA](../req/REQ-130-wcag-accessibility.md)
 
 ## Acceptance Criteria
 

@@ -11,9 +11,9 @@ As Kurt – Lead Enterprise Architect, I want to find dashboards in the explorer
 
 ## Reference
 
-**Use Case**: [UC-07: Dashboard](../use-cases/UC-07-create-and-use-dashboard.md), [UC-13: Manage the navigation tree](../use-cases/UC-13-manage-navigation-tree.md)
+**Use Case**: [UC-07: Create, Configure and Use a Dashboard in the Web Portal](../use-cases/UC-07-create-and-use-dashboard.md), [UC-13: Manage Navigation Tree](../use-cases/UC-13-manage-navigation-tree.md), [UC-25: Inspect, compare and correct the architecture in one main window](../use-cases/UC-25-work-in-main-window.md)
 **Persona**: [SH-03: Kurt – Lead Enterprise Architect](../../business-analysis/stakeholders/SH-03-kurt-lead-enterprise-architect.md)
-**Requirements**: [REQ-139: Every Solution Has an Auto-Generated Base Structure in the Explorer](../req/REQ-139-solution-base-structure-explorer.md), [REQ-094: Navigation tree folder CRUD](../req/REQ-094-navigation-tree-folder-crud.md)
+**Requirements**: [REQ-218: Dashboards in the explorer](../req/REQ-218-explorer-lists-dashboards.md), [REQ-221: Dashboards as entries of the navigation tree](../req/REQ-221-dashboard-in-navigation-tree.md), [REQ-139: Every Solution Has an Auto-Generated Base Structure in the Explorer](../req/REQ-139-solution-base-structure-explorer.md), [REQ-095: Navigation tree items as soft references](../req/REQ-095-navigation-tree-item-soft-reference.md)
 
 ## Acceptance Criteria
 

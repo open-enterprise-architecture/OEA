@@ -11,9 +11,9 @@ As Kurt – Lead Enterprise Architect, I want to change the properties of the se
 
 ## Reference
 
-**Use Case**: [UC-06: Catalog](../use-cases/UC-06-create-and-use-catalog.md)
+**Use Case**: [UC-25: Inspect, compare and correct the architecture in one main window](../use-cases/UC-25-work-in-main-window.md), [UC-06: Create, Configure and Use an Architecture Catalog](../use-cases/UC-06-create-and-use-catalog.md)
 **Persona**: [SH-03: Kurt – Lead Enterprise Architect](../../business-analysis/stakeholders/SH-03-kurt-lead-enterprise-architect.md)
-**Requirements**: [REQ-162: Property Write Protection on All Write Paths](../req/REQ-162-property-write-protection-all-paths.md), [REQ-126: Enforcement of role-restricted Property Visibility](../req/REQ-126-property-visibility-enforcement-role.md), [REQ-160: Property Visibility Enforced on Every Read Channel](../req/REQ-160-visibility-on-all-read-channels.md), [REQ-130: Accessibility WCAG 2.1 Level AA](../req/REQ-130-wcag-accessibility.md)
+**Requirements**: [REQ-215: Edit the selected entity in the properties panel](../req/REQ-215-edit-in-properties-panel.md), [REQ-216: Unsaved inputs are never lost silently](../req/REQ-216-unsaved-inputs-protected.md), [REQ-162: Property Write Protection on All Write Paths](../req/REQ-162-property-write-protection-all-paths.md), [REQ-126: Enforcement of role-restricted Property Visibility](../req/REQ-126-property-visibility-enforcement-role.md), [REQ-160: Property Visibility Enforced on Every Read Channel](../req/REQ-160-visibility-on-all-read-channels.md), [REQ-130: Accessibility WCAG 2.1 Level AA](../req/REQ-130-wcag-accessibility.md)
 
 ## Acceptance Criteria
 
@@ -64,7 +64,7 @@ As Kurt – Lead Enterprise Architect, I want to change the properties of the se
 - Owner decision 2026-12-23: the panel can be edited everywhere, not only in a diagram, also next to the open change history of the entity
 - In a diagram the panel keeps its rules of today (inputs, checks, offline, saved with the diagram)
 - In a solution the panel writes through the deltas of US-041; the merge of the dialog "Modify entity" (US-168) is reused
-- An entity only proposed in a solution cannot be changed today: `updateSolutionDelta` accepts deltas `modified` only. The change extends it, including the creator of the delta in the answer, because the history of a proposed entity (US-170) names who proposed it
+- An entity only proposed in a solution can be changed once US-177 is done; the panel then uses the same operation
 - For an entity of the repository, `patchEntity` is only planned in the contract; the change implements it or uses `batchWriteEntities`, with the checks, the version history and the optimistic locking of today (ADR-052)
 - Affected screens: SCR-010, SCR-020, SCR-055, SCR-061
 - Database changes: none expected
@@ -78,5 +78,5 @@ As Kurt – Lead Enterprise Architect, I want to change the properties of the se
 
 ## Dependencies
 
-- Waiting for: US-170
-- Blocks: none
+- Waiting for: US-170, US-177
+- Blocks: US-172

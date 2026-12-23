@@ -11,9 +11,9 @@ As Kurt – Lead Enterprise Architect, I want a log at the bottom of the main wi
 
 ## Reference
 
-**Use Case**: [UC-06: Catalog](../use-cases/UC-06-create-and-use-catalog.md), [UC-10: Model business processes](../use-cases/UC-10-model-business-processes.md)
+**Use Case**: [UC-26: Find and correct incomplete or wrong data](../use-cases/UC-26-correct-incomplete-data.md)
 **Persona**: [SH-03: Kurt – Lead Enterprise Architect](../../business-analysis/stakeholders/SH-03-kurt-lead-enterprise-architect.md)
-**Requirements**: [REQ-149: Validation of mandatory properties](../req/REQ-149-property-validation-necessity.md), [REQ-130: Accessibility WCAG 2.1 Level AA](../req/REQ-130-wcag-accessibility.md)
+**Requirements**: [REQ-222: Log of data problems in the main window](../req/REQ-222-validation-log.md), [REQ-223: Jump from the log to the entity and the field](../req/REQ-223-jump-from-log-to-field.md), [REQ-224: Recent changes in the log](../req/REQ-224-recent-changes-log.md), [REQ-226: Response time of the log](../req/REQ-226-validation-log-query-time.md), [REQ-149: Property Validation by Necessity](../req/REQ-149-property-validation-necessity.md), [REQ-130: Accessibility WCAG 2.1 Level AA](../req/REQ-130-wcag-accessibility.md)
 
 ## Acceptance Criteria
 
@@ -76,4 +76,4 @@ As Kurt – Lead Enterprise Architect, I want a log at the bottom of the main wi
 
 ## Dependencies
 
-- Waiting for: US-170, US-167 (done)
+- Waiting for: US-170, US-174 (the jump sets the cursor in a field of the properties panel), US-167 (done)

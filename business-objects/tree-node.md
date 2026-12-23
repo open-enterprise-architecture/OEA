@@ -2,7 +2,7 @@
 identifier: tree-node
 name_de: Navigationsbaum-Knoten
 name_en: Tree Node
-version: 0.4.0
+version: 0.5.0
 status: draft
 maturity: initial
 owner_role: Lead Enterprise Architect
@@ -139,7 +139,7 @@ All three views show the same data set; they are complementary, not competing.
 | Attribute | Type | Optional | Default | Constraints | Description |
 |---|---|---|---|---|---|
 | id | string | required | | UUID v4 | Internal key of the entry |
-| itemType | enum | required | | `[tree-node, entity, solution, diagram, catalog]`; placeable: `catalog`, `entity`, `solution` | Type of the referenced object |
+| itemType | enum | required | | `[tree-node, entity, solution, diagram, catalog]`; placeable: `catalog`, `entity`, `solution`; planned: `dashboard` (REQ-221, US-176) | Type of the referenced object |
 | referenceId | string | optional | null | UUID of the referenced object; set exactly when `itemType` is not `entity` (BR-07); soft reference without foreign key | Reference to catalog / solution / diagram / subfolder |
 | entityId | integer | optional | null | ID of an element entity; set exactly when `itemType = entity` (BR-07); foreign key to the entity (entities are only soft-deleted, so the key never blocks) | Reference to an entity |
 | deleted | boolean | derived | false | read only; `entity` entries only: true while the entity is soft-deleted | Marker of a deleted entity in the tree |
@@ -239,3 +239,4 @@ Root: "Architecture Repository Sample Company AG"
 | 0.2.0 | 2026-11-07 | Solution Architect | US-054: names unique regardless of case, root "Repository" created by the migration, visibility of personal catalogs, limits, one entry per target and folder, `catalog` implemented |
 | 0.3.0 | 2026-11-17 | Change us-095-navigation-tree-items | Item types `entity` (via `entityId`) and `solution` implemented, `referenceId` nullable, marker of deleted entities, manual order, moving folders and entries; BR-03 extended to moves, BR-07 to BR-11 added (V40) |
 | 0.4.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Attribute `version` of the folder and of the entry (V60, ADR-052) |
+| 0.5.0 | 2026-12-23 | requirements-engineer | Item type `dashboard` planned (REQ-221, US-176) |

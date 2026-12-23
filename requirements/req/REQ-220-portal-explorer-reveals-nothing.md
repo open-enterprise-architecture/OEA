@@ -1,0 +1,104 @@
+---
+id: REQ-220
+title: The explorer of the portal reveals nothing hidden
+type: compliance
+priority: must
+status: proposed
+version: 0.1.0
+created: 2026-12-23
+last_updated: 2026-12-23
+author: requirements-engineer
+references:
+  use_cases:
+    - UC-07
+    - UC-21
+    - UC-25
+  business_objects:
+    - catalog
+    - dashboard
+    - entity
+    - tree-node
+  business_rules: []
+  stakeholders:
+    - SH-03
+    - SH-04
+    - SH-01
+  concept:
+    - concept/70-platform/21-api-architecture.md
+  adrs:
+    - ADR-032
+supersedes: []
+superseded_by: []
+---
+
+# REQ-220: The explorer of the portal reveals nothing hidden
+
+## Statement
+
+The answers of the server for the explorer, the menus and the properties panel of the web portal MUST NOT contain an object, name, count or value that the reader may not see.
+
+## Rationale
+
+The portal serves the largest and least trusted group of readers; hiding in the display alone is no protection.
+
+## Context
+
+Folder names and counts can reveal a project as well as an entity can.
+
+## Type-Specific Fields
+
+### For type=compliance
+
+**Basis**: REQ-157 (permission model), REQ-160 (visibility on every read channel)
+
+**Evidence**: authorization tests per operation with a reader holding only `portal:read`
+
+## Acceptance Criteria
+
+**AC1** (Folder without visible content):
+
+- Given: a folder contains only entries Anna may not open
+- When: she reads the explorer of the portal
+- Then: the answer contains neither the folder nor its entries
+
+**AC2** (Counts):
+
+- Given: two of five dashboards are shared
+- When: Anna reads the explorer
+- Then: the count is 2
+
+**AC3** (Direct call):
+
+- Given: Anna knows the ID of a solution
+- When: she reads it through an operation of the portal
+- Then: the answer is the same as for an ID that does not exist
+
+## Verification Method
+
+- [ ] Method: test (automated)
+- [ ] Test setup: integration tests of every operation the portal frame reads
+- [ ] Pass criterion: all acceptance criteria green
+- [ ] Integrated in CI: planned with the implementing change
+
+## Dependencies
+
+- **Prerequisites**: REQ-160, REQ-219
+- **Downstream effects**: US-175
+
+## Risks of Non-Fulfillment
+
+- Disclosure of projects or values to unauthorized readers (high)
+
+## Trade-offs
+
+- A folder may be missing without an explanation for the reader
+
+## Notes
+
+Owner decision of 2026-12-23.
+
+## Change History
+
+| Version | Date | Author | Change |
+|---|---|---|---|
+| 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
