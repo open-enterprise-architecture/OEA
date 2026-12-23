@@ -43,6 +43,11 @@
           "name": "Modify Entity Dialog",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
+        "screens-scr-061-solution--concurrent-edit": {
+          "id": "screens-scr-061-solution--concurrent-edit",
+          "name": "Concurrent Edit",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
         "screens-scr-061-solution--changes": {
           "id": "screens-scr-061-solution--changes",
           "name": "Changes",
