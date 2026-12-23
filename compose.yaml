@@ -83,7 +83,7 @@ services:
     restart: unless-stopped
 
   drawio:
-    image: docker.io/jgraph/drawio:32.8.2@sha256:dfa207a30dfa4a2e664bc4571691c674324d97bd0c46edf7cbb7a151fa433076
+    image: docker.io/jgraph/drawio:33.0.3@sha256:f9ef8906a8079f5f87fe0ccdf26a15af323d6e41988cc03f768d2b939a9e6933
     ports:
       # Publish behind the TLS reverse proxy under a host of its own: the editor needs an origin of its own (ADR-036 §8)
       - "${OEA_DRAWIO_BIND:-127.0.0.1}:${OEA_DRAWIO_PORT:-8081}:8080"
