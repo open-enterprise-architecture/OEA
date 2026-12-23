@@ -172,7 +172,7 @@ Fonts and other files the backend jar contains as resources; the license texts a
 | @intlify/core-base (`@intlify/core-base`) | 11.5.2 | MIT | – | <https://github.com/intlify/vue-i18n> |
 | @intlify/message-compiler (`@intlify/message-compiler`) | 11.5.2 | MIT | – | <https://github.com/intlify/vue-i18n> |
 | @intlify/shared (`@intlify/shared`) | 11.5.2 | MIT | – | <https://github.com/intlify/vue-i18n> |
-| @maxgraph/core (`@maxgraph/core`) | 0.25.2 | Apache-2.0 | – | <https://github.com/maxGraph/maxGraph> |
+| @maxgraph/core (`@maxgraph/core`) | 0.25.3 | Apache-2.0 | – | <https://github.com/maxGraph/maxGraph> |
 | @mermaid-js/parser (`@mermaid-js/parser`) | 1.2.1 | MIT | – | <https://github.com/mermaid-js/mermaid> |
 | @nuxt/ui (`@nuxt/ui`) | 4.13.3 | MIT | – | <https://github.com/nuxt/ui> |
 | @simplewebauthn/browser (`@simplewebauthn/browser`) | 14.0.0 | MIT | – | <https://github.com/MasterKale/SimpleWebAuthn> |
