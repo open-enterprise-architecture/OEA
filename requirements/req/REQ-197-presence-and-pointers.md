@@ -104,13 +104,13 @@ Presence is transient: it is neither stored nor recorded in the audit trail. A p
 ## Implementation
 
 - ADR(s): ADR-047
-- Implemented by: OpenSpec change `us-161-collaboration-presence` (US-161)
-- Tests: `CollaborationPresenceTests`, `CollaborationAccessTests`, `CollaborationHandshakeTests`, `collaboration-presence.feature`, `session.spec.ts`
+- Implemented by: OpenSpec change `us-161-collaboration-presence` (US-161) for diagrams; OpenSpec change `us-168-presence-and-concurrent-editing` (US-168) for entities, catalogs, dashboards, the portal and the dialog "Modify entity"
+- Tests: `CollaborationPresenceTests`, `CollaborationAccessTests`, `CollaborationHandshakeTests`, `collaboration-presence.feature`, `session.spec.ts`; US-168: `PresenceHandshakeTests`, `PresenceSessionTests`, `PresenceSweepTests`, `PresenceLimitTests`, `presence.feature`, `presenceClient.spec.ts`, `usePresence.spec.ts`, `PresenceParticipants.spec.ts`
 - Verification status: verified
 
 ## Notes
 
-Presence of participants, pointers and selections on diagrams: implemented by US-161 (diagram only; live changes and further views follow with later stories of S22).
+Presence of participants, pointers and selections on diagrams: implemented by US-161. Presence of participants on entities, catalogs, dashboards and the web portal, and the marker of the edited field in the dialog "Modify entity": implemented by US-168.
 
 Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the MVP; presence and live changes in every view; real co-editing with automatic merge; sticky notes and comment threads in diagrams.
 

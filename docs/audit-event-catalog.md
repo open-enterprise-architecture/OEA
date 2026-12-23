@@ -1172,18 +1172,18 @@ A solution was created in project mode or with plateau references ([US-038](../r
 
 ### `solution.delta-added`
 
-An entity delta was captured in a solution: a new entity (`new`), changes of an entity of the baseline (`modified`) or an entity of the baseline to retire (`retiring`) ([US-040](../requirements/user-stories/US-040-delta-new-entity.md), [US-041](../requirements/user-stories/US-041-delta-modified.md), [US-042](../requirements/user-stories/US-042-delta-retiring.md), [REQ-040](../requirements/req/REQ-040-capture-entity-deltas.md)). The event carries no property values; the go-live audits them with the entity write (`solution.went-live`). Rejected captures (validation error, completed solution, missing permission) are not audited.
+An entity delta was captured in a solution: a new entity (`new`), changes of an entity of the baseline (`modified`) or an entity of the baseline to retire (`retiring`) ([US-040](../requirements/user-stories/US-040-delta-new-entity.md), [US-041](../requirements/user-stories/US-041-delta-modified.md), [US-042](../requirements/user-stories/US-042-delta-retiring.md), [REQ-040](../requirements/req/REQ-040-capture-entity-deltas.md)). The event records the attributes of the delta as changes (`audit.event_changes`) with the value in the solution before (the value of the entity for `modified`, none for `new`) and after it; values of properties that are not `public` are stored encrypted like those of an entity write. The event has no entity target, so it is not part of the history of the entity, which stays unchanged until the go-live (`solution.went-live`). Rejected captures (validation error, completed solution, missing permission) are not audited.
 
 | Field | Value |
 |---|---|
 | Category / severity / outcome | `change` / `info` / `success` |
 | Actor | the capturing person (`solution:write`) |
 | Target | `solution`, ID of the solution |
-| Details | `solutionId`, `deltaId`, `deltaType`, and `entityId` (`modified`, `retiring`) or `metatypeId` and `name` (`new`); for `modified` also `fields`, the changed fields (`name`, `description` and property names) without their values |
+| Details | `solutionId`, `deltaId`, `deltaType`, and `entityId` (`modified`, `retiring`) or `metatypeId` and `name` (`new`); for `modified` also `fields`, the changed attributes (`name`, `description` and property names), without their values; the values are the changes of the event |
 
 ### `solution.delta-updated`
 
-The changes of a delta `modified` were replaced ([US-041](../requirements/user-stories/US-041-delta-modified.md), [REQ-040](../requirements/req/REQ-040-capture-entity-deltas.md)). The event names the changed fields after the edit, not their values. Rejected edits are not audited.
+The changes of a delta `modified` were replaced ([US-041](../requirements/user-stories/US-041-delta-modified.md), [REQ-040](../requirements/req/REQ-040-capture-entity-deltas.md)). The event records exactly the attributes this save changed, each with the value that applied in the solution before it and the one that applies after it; an attribute sent unchanged, hidden or not writable by the editor is not recorded, and one taken out of the delta is recorded from its delta value to the value of the entity. `fields` names the same attributes. Values of properties that are not `public` are stored encrypted. Rejected edits are not audited.
 
 | Field | Value |
 |---|---|
@@ -1201,7 +1201,7 @@ An entity delta was removed from a solution, with its property values ([REQ-040]
 | Category / severity / outcome | `change` / `info` / `success` |
 | Actor | the removing person (`solution:write`) |
 | Target | `solution`, ID of the solution |
-| Details | the details of `solution.delta-added` for the removed delta; a modification left without a change by the decision `apply` of a metamodel change is removed with `deltaId`, `deltaType`, `entityId` and `reason` = `metamodel-change` (US-154); for a delta `new`, `documentsInOtherSolutions` (the solution documents of other solutions that stay as orphaned documents, change us-071-plateau-documentation) |
+| Details | the details of `solution.delta-added` for the removed delta; the changes of the event are the attributes of the delta from their value in the solution to the value without the delta (for `new` to none); a modification left without a change by the decision `apply` of a metamodel change is removed with `deltaId`, `deltaType`, `entityId` and `reason` = `metamodel-change` (US-154); for a delta `new`, `documentsInOtherSolutions` (the solution documents of other solutions that stay as orphaned documents, change us-071-plateau-documentation) |
 
 ### `solution.went-live`
 
@@ -1214,7 +1214,7 @@ A solution went live in project mode ([US-152](../requirements/user-stories/US-1
 | Target | `solution`, ID of the solution |
 | Details | `name`, `created`, `modified`, `retired`, `retiredConnections`, `notInMetamodel`, `openIssues` (the metamodel violations taken live), `documentsChanged` (the solution documents that changed or created a repository document, change us-071-solution-documentation), `documentsBound` (the documents of other solutions that were bound to the entities the go-live created from deltas `new`, change us-071-plateau-documentation) |
 
-The resolution of field conflicts before a go-live writes `solution.delta-updated` with `resolvedFields` (the keys of the resolved fields).
+The resolution of field conflicts before a go-live writes `solution.delta-updated` with `resolvedFields` (the keys of the resolved fields) and the changes of the resolution: for each resolved field from the value of the delta to the chosen value (to the value of the entity for `current`); a field whose value stays records no change.
 
 ### `solution.open-issues-resolved`
 

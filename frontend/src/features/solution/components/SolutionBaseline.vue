@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import EntityName from '../../../shared/components/EntityName.vue'
+import { backgroundFetch } from '../../../shared/live/backgroundFetch'
 import { PageCursors, rejectsCursor } from '../../../shared/api/cursors'
 import { fetchMetatypes } from '../../metamodel/api/metamodel'
 import { rateLimitMessage } from '../../../shared/api/problem'
@@ -30,11 +31,13 @@ const props = defineProps<{
   solutionName?: string
   canWrite?: boolean
   reloadKey?: number
+  /** changes on a hint of the event stream: the shown page is read again in the background (US-168) */
+  liveKey?: number
   /** the basis of the target plateau, named above the baseline (US-155) */
   basis?: string
   fetchFn?: typeof fetch
 }>()
-const emit = defineEmits<{ retire: [entry: SolutionLandscapeEntry]; modify: [entry: SolutionLandscapeEntry] }>()
+const emit = defineEmits<{ retire: [entry: SolutionLandscapeEntry]; modify: [entry: SolutionLandscapeEntry]; shown: [entityIds: number[]] }>()
 const { t } = useI18n()
 
 // USelect does not accept an empty value, so "all metatypes" has its own value
@@ -65,17 +68,18 @@ const rows = computed(() =>
   (result.value?.items ?? []).map((entry) => ({ ...entry, metatypeName: label(labelKeys.metatype(entry.metatypeId), entry.metatypeName) })),
 )
 
-async function load() {
+async function load(background = false) {
+  const fetchFn = background ? backgroundFetch(props.fetchFn) : props.fetchFn
   const current = ++latestQuery
   const query = { q: appliedSearch.value, metatypeId: metatype.value === ALL ? undefined : metatype.value, pageSize: PAGE_SIZE }
   const key = JSON.stringify(query)
   const cursor = cursors.cursorFor(key, page.value)
-  loading.value = true
+  loading.value = !background
   try {
-    let outcome = await fetchSolutionLandscape(props.solutionId, { ...query, page: page.value, cursor }, props.fetchFn)
+    let outcome = await fetchSolutionLandscape(props.solutionId, { ...query, page: page.value, cursor }, fetchFn)
     if (cursor && !outcome.ok && rejectsCursor(outcome.rejection) && current === latestQuery) {
       // the cursor is no longer valid, e.g. after a restart of the backend: the page number applies
-      outcome = await fetchSolutionLandscape(props.solutionId, { ...query, page: page.value }, props.fetchFn)
+      outcome = await fetchSolutionLandscape(props.solutionId, { ...query, page: page.value }, fetchFn)
     }
     if (current !== latestQuery) {
       return
@@ -84,9 +88,13 @@ async function load() {
       cursors.remember(key, outcome.value)
       result.value = outcome.value
       failure.value = undefined
-    } else {
+      emit('shown', outcome.value.items.flatMap((entry) => (entry.id == null ? [] : [entry.id])))
+    } else if (!background) {
       failure.value = rateLimitMessage(outcome.rejection) ?? t('solutions.baseline.loadFailed')
     }
+  } catch (error) {
+    // a failed background read keeps the shown page
+    if (!background) throw error
   } finally {
     if (current === latestQuery) {
       loading.value = false
@@ -109,6 +117,10 @@ watch(search, (value) => {
 watch(
   () => props.reloadKey,
   () => void load(),
+)
+watch(
+  () => props.liveKey,
+  () => void load(true),
 )
 
 watch([appliedSearch, metatype], () => {

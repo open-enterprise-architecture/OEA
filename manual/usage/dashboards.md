@@ -2,7 +2,7 @@
 title: Dashboards
 covers:
   screens: [SCR-024, SCR-056]
-  stories: [US-055, US-056, US-057, US-058, US-059, US-060, US-062, US-167]
+  stories: [US-055, US-056, US-057, US-058, US-059, US-060, US-062, US-167, US-168]
 ---
 
 # Dashboards
@@ -105,6 +105,8 @@ Every change is saved at once, as one request. If a widget would reach beyond co
 ## Live figures {#live}
 
 An open dashboard follows the changes of other people without a reload: when entities change, the figures of the widgets are read again within about 2 seconds, and a widget whose figures changed is tinted for 3 seconds. A table widget stays on the page you are reading. If someone changes the widgets or the name of the dashboard, you see that too; if the dashboard is deleted, the page says so. In the edit mode, nothing is read, so your arrangement is not disturbed; the dashboard reads once when you choose *Done*. The same applies while a dialog is open or a save runs. If the connection for live updates is lost for more than 10 seconds, the page shows *Live updates are interrupted* and updates again when the connection returns.
+
+Who else has the dashboard open shows as avatars with initials in the header, as in [Catalogs](./catalogs#live). Nobody is shown while you are alone.
 
 ## Changes by several people
 

@@ -1,5 +1,7 @@
 package io.oea.app.diagram.collaboration;
 
+import io.oea.app.shared.CollaborationColours;
+
 import jakarta.annotation.PreDestroy;
 import java.io.IOException;
 import java.util.ArrayList;

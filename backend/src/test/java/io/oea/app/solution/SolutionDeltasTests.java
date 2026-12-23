@@ -928,6 +928,276 @@ class SolutionDeltasTests {
 			.isEqualTo(before);
 	}
 
+	// Requirement: Concurrent editing of a modification (US-168; design D6, D7, D9 of us-168-presence-and-concurrent-editing)
+
+	private MvcTestResult getDelta(TestSession session, String solutionId, String deltaId) {
+		return this.mvc.get()
+			.uri("/api/v1/solutions/" + solutionId + "/deltas/" + deltaId)
+			.cookie(new Cookie(SessionCookie.NAME, session.token()))
+			.exchange();
+	}
+
+	private String deltaOf(TestSession session, ObjectNode body) {
+		return created(create(session, this.solution, body)).path("id").asString();
+	}
+
+	private JsonNode changeOf(JsonNode delta, UUID property) {
+		for (JsonNode change : delta.path("changes")) {
+			if (property.toString().equals(change.path("propertyDefId").asString())) {
+				return change;
+			}
+		}
+		throw new AssertionError("no change of " + property);
+	}
+
+	@Test
+	void aDeltaIsReadWithItsVersionAndOnlyInItsSolution() {
+		String delta = deltaOf(this.michael, modified(erp(), null, null, value(this.release, "v5")));
+		MvcTestResult read = getDelta(this.michael, this.solution, delta);
+		assertThat(read).as(() -> content(read)).hasStatus(HttpStatus.OK);
+		assertThat(read).headers().containsHeader("ETag");
+		assertThat(json(read).path("id").asString()).isEqualTo(delta);
+		assertThat(json(read).path("changes")).hasSize(1);
+		assertThat(getDelta(this.michael, solution("Other"), delta)).hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(getDelta(this.michael, this.solution, UUID.randomUUID().toString())).hasStatus(HttpStatus.NOT_FOUND);
+		assertThat(getDelta(this.michael, UUID.randomUUID().toString(), delta)).hasStatus(HttpStatus.NOT_FOUND);
+	}
+
+	@Test
+	void aDeltaIsReadRedactedLikeTheList() {
+		TestSession finance = this.principals.personWithIdpRoles("solution-architect", "enterprise-architect");
+		String delta = deltaOf(finance, modified(erp(), null, null, value(this.release, "v5"), value(this.cost, "120")));
+		JsonNode own = json(getDelta(finance, this.solution, delta));
+		assertThat(own.path("changes")).hasSize(2);
+		assertThat(changeOf(own, this.cost).path("after").path("valueInt").asLong()).isEqualTo(120L);
+		JsonNode seen = json(getDelta(this.michael, this.solution, delta));
+		assertThat(seen.path("changes")).hasSize(2);
+		assertThat(changeOf(seen, this.cost).path("redacted").asBoolean()).isTrue();
+		assertThat(changeOf(seen, this.cost).path("after").isNull()).isTrue();
+		assertThat(changeOf(seen, this.release).path("redacted").asBoolean()).isFalse();
+	}
+
+	@Test
+	void aSecondDeltaForTheSameEntityOrNameIsRefusedWithTheIdOfTheExistingOne() {
+		int erp = erp();
+		int crm = entity(this.application, "CRM-Legacy");
+		String modified = deltaOf(this.michael, modified(erp, null, null, value(this.release, "v5")));
+		String retiring = deltaOf(this.michael, retiring(crm));
+		String fresh = deltaOf(this.michael, newEntity("Salesforce", null, value(this.owner, "Sales")));
+		Map<ObjectNode, String> attempts = new java.util.LinkedHashMap<>();
+		attempts.put(modified(erp, null, null, value(this.release, "v6")), modified);
+		attempts.put(retiring(crm), retiring);
+		attempts.put(retiring(erp), modified);
+		attempts.put(newEntity("SALESFORCE", null, value(this.owner, "x")), fresh);
+		int before = deltas();
+		attempts.forEach((body, existing) -> {
+			MvcTestResult refused = create(this.michael, this.solution, body);
+			assertThat(refused).hasStatus(HttpStatus.UNPROCESSABLE_CONTENT);
+			assertThat(json(refused).path("deltaId").asString()).isEqualTo(existing);
+			assertThat(json(refused).toString()).contains("DELTA_EXISTS");
+		});
+		assertThat(deltas()).isEqualTo(before);
+	}
+
+	@Test
+	void theLastEditorIsNamedOnTheDeltaAndOnEveryAttributeUntilAnotherValueIsSaved() {
+		TestSession anna = this.principals.personWithIdpRole("solution-architect");
+		long annaId = personOf(anna);
+		String delta = deltaOf(this.michael, modified(erp(), null, null, value(this.release, "v5"), value(this.live, "true")));
+		JsonNode created = json(getDelta(this.michael, this.solution, delta));
+		assertThat(created.path("lastEditedBy").path("id").asLong()).isEqualTo(this.michaelId);
+		assertThat(changeOf(created, this.release).path("lastEditedBy").path("id").asLong()).isEqualTo(this.michaelId);
+		// Anna saves Release as it is and Live with another value: only Live is hers
+		assertThat(put(anna, this.solution, delta, modification(null, null, value(this.release, "v5"), value(this.live, "false"))))
+			.hasStatus(HttpStatus.OK);
+		JsonNode edited = json(getDelta(this.michael, this.solution, delta));
+		assertThat(edited.path("lastEditedBy").path("id").asLong()).isEqualTo(annaId);
+		assertThat(changeOf(edited, this.release).path("lastEditedBy").path("id").asLong()).isEqualTo(this.michaelId);
+		assertThat(changeOf(edited, this.live).path("lastEditedBy").path("id").asLong()).isEqualTo(annaId);
+		// an attribute of Anna's added by Michael is Michael's, the one he sends unchanged stays Anna's
+		assertThat(put(this.michael, this.solution, delta, modification(null, null, value(this.release, "v5"), value(this.live, "false"), value(this.users, "300"))))
+			.hasStatus(HttpStatus.OK);
+		JsonNode third = json(getDelta(this.michael, this.solution, delta));
+		assertThat(changeOf(third, this.live).path("lastEditedBy").path("id").asLong()).isEqualTo(annaId);
+		assertThat(changeOf(third, this.users).path("lastEditedBy").path("id").asLong()).isEqualTo(this.michaelId);
+		assertThat(third.path("lastEditedBy").path("id").asLong()).isEqualTo(this.michaelId);
+	}
+
+	@Test
+	void aDeltaWithoutARecordedEditorNamesNobodyOnItsAttributes() {
+		String delta = deltaOf(this.michael, modified(erp(), null, null, value(this.release, "v5")));
+		// a delta from before the column: the same row without a person
+		this.jdbc.update("DELETE FROM entity_delta_property_values WHERE delta_id = ?::uuid", delta);
+		this.jdbc.update("""
+				INSERT INTO entity_delta_property_values (id, delta_id, property_def_id, before_value_text, after_value_text)
+				VALUES (gen_random_uuid(), ?::uuid, ?, 'v4', 'v5')""", delta, this.release);
+		JsonNode read = json(getDelta(this.michael, this.solution, delta));
+		assertThat(read.path("changes").get(0).path("lastEditedBy").isNull()).isTrue();
+		assertThat(read.path("lastEditedBy").path("id").asLong()).isEqualTo(this.michaelId);
+	}
+
+	@Test
+	void aRedactedChangeNamesNoEditor() {
+		TestSession finance = this.principals.personWithIdpRoles("solution-architect", "enterprise-architect");
+		String delta = deltaOf(finance, modified(erp(), null, null, value(this.cost, "120")));
+		assertThat(json(getDelta(finance, this.solution, delta)).path("changes").get(0).path("lastEditedBy").path("id").asLong())
+			.isEqualTo(personOf(finance));
+		JsonNode redacted = changeOf(json(getDelta(this.michael, this.solution, delta)), this.cost);
+		assertThat(redacted.path("redacted").asBoolean()).isTrue();
+		assertThat(redacted.path("lastEditedBy").isNull()).isTrue();
+	}
+
+	@Test
+	void aRecordedChangeOfAPropertyTheEditorMayReadButNotWriteStaysWhenSentUnchangedAndAnotherValueIsRefused() {
+		UUID budget = property("Budget", "string", "role-restricted", null, null);
+		map(budget, "optional");
+		this.jdbc.update("""
+				INSERT INTO property_visibility_roles (property_def_id, role_id, access) VALUES
+				    (?, 'solution-architect', 'read'), (?, 'enterprise-architect', 'read'), (?, 'enterprise-architect', 'write')""",
+				budget, budget, budget);
+		TestSession finance = this.principals.personWithIdpRoles("solution-architect", "enterprise-architect");
+		String delta = deltaOf(finance, modified(erp(), null, null, value(this.release, "v5"), value(budget, "100")));
+		// sent unchanged, or not sent at all: the recorded change stays
+		assertThat(put(this.michael, this.solution, delta, modification(null, null, value(this.release, "v6"), value(budget, "100"))))
+			.hasStatus(HttpStatus.OK);
+		assertThat(put(this.michael, this.solution, delta, modification(null, null, value(this.release, "v7"))))
+			.hasStatus(HttpStatus.OK);
+		JsonNode kept = json(getDelta(this.michael, this.solution, delta));
+		assertThat(changeOf(kept, budget).path("after").path("valueText").asString()).isEqualTo("100");
+		assertThat(changeOf(kept, budget).path("lastEditedBy").path("id").asLong()).isEqualTo(personOf(finance));
+		// another value is refused and stores nothing
+		long version = kept.path("version").asLong();
+		assertThat(put(this.michael, this.solution, delta, modification(null, null, value(this.release, "v8"), value(budget, "101"))))
+			.hasStatus(HttpStatus.FORBIDDEN);
+		JsonNode after = json(getDelta(this.michael, this.solution, delta));
+		assertThat(after.path("version").asLong()).isEqualTo(version);
+		assertThat(changeOf(after, budget).path("after").path("valueText").asString()).isEqualTo("100");
+		assertThat(changeOf(after, this.release).path("after").path("valueText").asString()).isEqualTo("v7");
+	}
+
+	@Test
+	void aWritableRecordedChangeThatIsNotSentLeavesTheDelta() {
+		String delta = deltaOf(this.michael, modified(erp(), null, null, value(this.release, "v5"), value(this.live, "true")));
+		assertThat(put(this.michael, this.solution, delta, modification(null, null, value(this.live, "true"))))
+			.hasStatus(HttpStatus.OK);
+		JsonNode read = json(getDelta(this.michael, this.solution, delta));
+		assertThat(read.path("changes")).hasSize(1);
+		assertThat(read.path("changes").get(0).path("propertyDefId").asString()).isEqualTo(this.live.toString());
+	}
+
+	// audit trail with values (design D9)
+
+	private List<Map<String, Object>> changesOf(String type) {
+		return this.jdbc.queryForList("""
+				SELECT c.property_name, c.old_value, c.new_value, c.value_protection, c.new_value_enc IS NOT NULL AS enc,
+				       c.system_field, e.entity_id, e.actor_person_id
+				FROM audit.event_changes c JOIN audit.events e ON e.id = c.event_id
+				WHERE e.event_type = ? AND e.target_id = ? AND e.id = (
+				    SELECT max(id) FROM audit.events WHERE event_type = ? AND target_id = ?)
+				ORDER BY c.property_name""", type, this.solution, type, this.solution);
+	}
+
+	/** The name of a test property without the suffix that keeps the names of the tests apart. */
+	private static String plain(String name) {
+		return name.replaceFirst(" [0-9a-f]{8}$", "");
+	}
+
+	private static Map<String, String> pairs(List<Map<String, Object>> changes) {
+		Map<String, String> result = new java.util.TreeMap<>();
+		changes.forEach((change) -> result.put(plain((String) change.get("property_name")),
+				change.get("old_value") + ">" + change.get("new_value")));
+		return result;
+	}
+
+	@Test
+	void captureEditAndRemovalRecordExactlyTheChangedAttributesWithOldAndNewValue() {
+		TestSession anna = this.principals.personWithIdpRole("solution-architect");
+		String delta = deltaOf(this.michael, modified(erp(), "ERP-Core 2", null, value(this.release, "v5")));
+		List<Map<String, Object>> added = changesOf("solution.delta-added");
+		assertThat(pairs(added)).containsOnly(java.util.Map.entry("Release", "v4>v5"), java.util.Map.entry("name", "ERP-Core>ERP-Core 2"));
+		assertThat(added).allSatisfy((change) -> {
+			assertThat(change.get("entity_id")).isNull();
+			assertThat(((Number) change.get("actor_person_id")).longValue()).isEqualTo(this.michaelId);
+		});
+		// Anna changes Release again and sends the name unchanged: only Release is hers
+		assertThat(put(anna, this.solution, delta, modification("ERP-Core 2", null, value(this.release, "v6"))))
+			.hasStatus(HttpStatus.OK);
+		assertThat(pairs(changesOf("solution.delta-updated"))).containsOnly(java.util.Map.entry("Release", "v5>v6"));
+		assertThat(event("solution.delta-updated").get("details").toString()).contains("Release").doesNotContain("name\"");
+		// an attribute taken out falls back to the value of the entity
+		assertThat(put(this.michael, this.solution, delta, modification("ERP-Core 2", null))).hasStatus(HttpStatus.OK);
+		assertThat(pairs(changesOf("solution.delta-updated"))).containsOnly(java.util.Map.entry("Release", "v6>v4"));
+		// removal records after to before for every attribute
+		assertThat(delete(this.michael, this.solution, delta)).hasStatus(HttpStatus.NO_CONTENT);
+		assertThat(pairs(changesOf("solution.delta-removed"))).containsOnly(java.util.Map.entry("name", "ERP-Core 2>ERP-Core"));
+	}
+
+	@Test
+	void aSaveWithoutAChangeRecordsNoChangeAndABackToTheEntityValueIsOne() {
+		String delta = deltaOf(this.michael, modified(erp(), null, null, value(this.release, "v5"), value(this.live, "true")));
+		assertThat(put(this.michael, this.solution, delta, modification(null, null, value(this.release, "v5"), value(this.live, "true"))))
+			.hasStatus(HttpStatus.OK);
+		assertThat(changesOf("solution.delta-updated")).isEmpty();
+		assertThat(event("solution.delta-updated").get("details").toString()).doesNotContain("fields");
+	}
+
+	@Test
+	void aNewDeltaRecordsItsValuesFromNoneOnCaptureAndToNoneOnRemoval() {
+		String delta = deltaOf(this.michael, newEntity("Salesforce", "CRM", value(this.owner, "Sales"), value(this.users, "250")));
+		assertThat(pairs(changesOf("solution.delta-added"))).containsOnly(java.util.Map.entry("Owner", "null>Sales"),
+				java.util.Map.entry("Users", "null>250"), java.util.Map.entry("name", "null>Salesforce"),
+				java.util.Map.entry("description", "null>CRM"));
+		assertThat(delete(this.michael, this.solution, delta)).hasStatus(HttpStatus.NO_CONTENT);
+		assertThat(pairs(changesOf("solution.delta-removed"))).containsOnly(java.util.Map.entry("Owner", "Sales>null"),
+				java.util.Map.entry("Users", "250>null"), java.util.Map.entry("name", "Salesforce>null"),
+				java.util.Map.entry("description", "CRM>null"));
+	}
+
+	@Test
+	void aRetiringDeltaHasNoValues() {
+		String delta = deltaOf(this.michael, retiring(entity(this.application, "CRM-Legacy")));
+		assertThat(changesOf("solution.delta-added")).isEmpty();
+		assertThat(delete(this.michael, this.solution, delta)).hasStatus(HttpStatus.NO_CONTENT);
+		assertThat(changesOf("solution.delta-removed")).isEmpty();
+	}
+
+	@Test
+	void aRoleRestrictedValueIsStoredOnlyEncryptedAndAPublicOneInPlainText() {
+		TestSession finance = this.principals.personWithIdpRoles("solution-architect", "enterprise-architect");
+		deltaOf(finance, modified(erp(), null, null, value(this.release, "v5"), value(this.cost, "120")));
+		List<Map<String, Object>> changes = changesOf("solution.delta-added");
+		Map<String, Object> cost = changes.stream().filter((change) -> "Cost".equals(plain((String) change.get("property_name")))).findFirst().orElseThrow();
+		assertThat(cost.get("value_protection")).isEqualTo("encrypted");
+		assertThat(cost.get("old_value")).isNull();
+		assertThat(cost.get("new_value")).isNull();
+		assertThat((Boolean) cost.get("enc")).isTrue();
+		Map<String, Object> release = changes.stream().filter((change) -> "Release".equals(plain((String) change.get("property_name")))).findFirst().orElseThrow();
+		assertThat(release.get("value_protection")).isEqualTo("plain");
+		assertThat(release.get("new_value")).isEqualTo("v5");
+	}
+
+	@Test
+	void aRejectedSaveRecordsNothing() {
+		String delta = deltaOf(this.michael, modified(erp(), null, null, value(this.release, "v5")));
+		String deltaEvents = "SELECT count(*) FROM audit.events WHERE event_type LIKE 'solution.delta-%'";
+		int events = count(deltaEvents);
+		int changes = count("SELECT count(*) FROM audit.event_changes");
+		assertInvalid(put(this.michael, this.solution, delta, modification(null, null, value(this.users, "x"))), "properties[0].value");
+		assertThat(put(this.principals.personWithIdpRole("viewer"), this.solution, delta, modification(null, null, value(this.release, "v6"))))
+			.hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(count(deltaEvents)).isEqualTo(events);
+		assertThat(count("SELECT count(*) FROM audit.event_changes")).isEqualTo(changes);
+	}
+
+	@Test
+	void theDeltaEventsAreNoPartOfTheHistoryOfTheEntity() {
+		int erp = erp();
+		deltaOf(this.michael, modified(erp, null, null, value(this.release, "v5")));
+		assertThat(count("SELECT count(*) FROM audit.events WHERE event_type LIKE 'solution.delta-%' AND entity_id IS NOT NULL"))
+			.isZero();
+		assertThat(count("SELECT count(*) FROM entity_version_headers WHERE entity_id = " + erp)).isZero();
+	}
+
 	/** ERP-Core with Owner "IT", Release "v4" and Users 250. */
 	private int erp() {
 		int erp = entity(this.application, "ERP-Core");

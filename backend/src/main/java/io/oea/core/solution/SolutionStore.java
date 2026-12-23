@@ -59,7 +59,19 @@ public class SolutionStore {
 			.findFirst();
 	}
 
-	/** The status of the solution; empty for an unknown ID. */
+	/** The IDs among {@code ids} of solutions that exist (one query). */
+	public java.util.Set<UUID> existing(java.util.Collection<UUID> ids) {
+		java.util.Set<UUID> found = new java.util.HashSet<>();
+		if (ids.isEmpty()) {
+			return found;
+		}
+		this.jdbc.query("SELECT id FROM solutions WHERE id = ANY (?)", (rs) -> {
+			found.add(rs.getObject(1, UUID.class));
+		}, (Object) ids.toArray(UUID[]::new));
+		return found;
+	}
+
+	/** The status of the solution; empty if there is none. */
 	public Optional<String> status(UUID id) {
 		return this.jdbc.queryForList("SELECT status FROM solutions WHERE id = ?", String.class, id)
 			.stream()

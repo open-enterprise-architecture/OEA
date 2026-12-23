@@ -402,11 +402,34 @@ public class Dashboards {
 	StoredDashboard visible(OeaPrincipal principal, UUID id, Reach reach) {
 		long personId = person(principal);
 		StoredDashboard stored = this.store.find(id).orElse(null);
-		if (stored == null || !("instance".equals(stored.scope()) || stored.ownerId() == personId
-				|| reach == Reach.WORK_AREA && admin(principal))) {
+		if (stored == null || !new Access(stored.scope(), stored.ownerId()).readable(personId,
+				reach == Reach.WORK_AREA && admin(principal))) {
 			throw new NoSuchElementException("dashboard " + id);
 		}
 		return stored;
+	}
+
+	/**
+	 * Scope and owner of a dashboard, and the rule that says who reads it: a shared dashboard everybody, a personal one
+	 * its owner, and another person's personal one a holder of {@code settings:manage} in the work area (the portal
+	 * ignores it). {@link #get}, {@link #getForPortal} and the presence of a dashboard use this rule.
+	 */
+	public record Access(String scope, long ownerId) {
+
+		/** Whether the person reads the dashboard; {@code administrator} is {@code settings:manage} in the work area. */
+		public boolean readable(Long person, boolean administrator) {
+			// dashboards belong to persons; other principals get no access (ADR-032)
+			return person != null && ("instance".equals(this.scope) || administrator || this.ownerId == person);
+		}
+
+	}
+
+	/** The scope and owner of the dashboards with these IDs that exist, in one query, for {@link Access#readable}. */
+	@Transactional(readOnly = true)
+	public java.util.Map<UUID, Access> access(java.util.Collection<UUID> ids) {
+		java.util.Map<UUID, Access> found = new java.util.HashMap<>();
+		this.store.findAll(ids).forEach((stored) -> found.put(stored.id(), new Access(stored.scope(), stored.ownerId())));
+		return found;
 	}
 
 	/** The widgets of a dashboard in the order of the grid. */

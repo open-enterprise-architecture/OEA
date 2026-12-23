@@ -34,6 +34,8 @@ import { refreshSession, session } from '../../../shared/state/session'
 import { backgroundFetch } from '../../../shared/live/backgroundFetch'
 import { changedKeys, useLiveHighlight } from '../../../shared/live/highlight'
 import LiveStatus from '../../../shared/live/LiveStatus.vue'
+import { usePresence } from '../../../shared/presence/usePresence'
+import PresenceParticipants from '../../../shared/presence/PresenceParticipants.vue'
 import { RetryLater, useLiveView } from '../../../shared/live/useLiveView'
 import { detailsState } from '../../../shared/state/entityDetails'
 
@@ -42,6 +44,8 @@ import { detailsState } from '../../../shared/state/entityDetails'
 // drag and drop or buttons, rename, share and delete the dashboard. Every write sends the version
 // that was read as If-Match; a 412 reloads the dashboard (design D4 of us-055-dashboards).
 const props = defineProps<{ id: string; fetchFn?: typeof fetch }>()
+// the others on the object (US-168); a view without a connection shows nothing
+const presence = usePresence({ path: () => `/views/dashboards/${props.id}/presence` })
 
 /** The size of a new widget by its type: width in columns and height in rows. */
 const NEW_SIZES: Record<WidgetConfig['type'], { width: number; height: number }> = {
@@ -374,6 +378,7 @@ async function share() {
               variant="subtle"
               :label="config.scope === 'personal' ? t('dashboard.personal') : t('dashboard.shared')"
             />
+            <PresenceParticipants :people="presence.people.value" />
           </div>
           <p v-if="config.description" class="text-sm text-muted">{{ config.description }}</p>
           <p class="text-sm text-muted">{{ t('dashboard.ownerLabel') }}: {{ config.owner.displayName }}</p>

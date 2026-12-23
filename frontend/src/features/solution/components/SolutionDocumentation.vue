@@ -3,6 +3,8 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { rejectsCursor } from '../../../shared/api/cursors'
 import { rateLimitMessage } from '../../../shared/api/problem'
+import { backgroundFetch } from '../../../shared/live/backgroundFetch'
+import { readAgain } from '../../../shared/live/readAgain'
 import AssignSubjectDialog from '../../documentation/components/AssignSubjectDialog.vue'
 import {
   discardSolutionDocument,
@@ -22,6 +24,8 @@ const props = defineProps<{
   canWrite: boolean
   /** changes when the page changed the solution, so that the area loads again */
   reloadKey?: number
+  /** changes on a hint of the event stream: the shown documents are read again in the background (US-168) */
+  liveKey?: number
   fetchFn?: typeof fetch
 }>()
 const emit = defineEmits<{ changed: [] }>()
@@ -62,6 +66,7 @@ function target(document: SolutionDocumentSummary): string {
 }
 
 async function load(more = false) {
+  reads += 1
   loading.value = true
   const requested = more ? page.value + 1 : 0
   let outcome = await fetchSolutionDocuments(props.solutionId, { page: requested, cursor: more ? next.value : undefined }, props.fetchFn)
@@ -80,6 +85,19 @@ async function load(more = false) {
   total.value = outcome.value.page.totalElements
   next.value = outcome.value.nextCursor
   page.value = outcome.value.page.page
+}
+
+/** Reads as many documents as are shown again, without user input; a failed read keeps them. */
+let reads = 0
+async function loadLive() {
+  const read = ++reads
+  const fetchFn = backgroundFetch(props.fetchFn)
+  const fresh = await readAgain(items.value.length, (requested, cursor) => fetchSolutionDocuments(props.solutionId, { page: requested, cursor: cursor ?? undefined }, fetchFn))
+  if (!fresh.ok || read !== reads || loading.value) return
+  items.value = fresh.items
+  next.value = fresh.next ?? null
+  page.value = fresh.page
+  total.value = Math.max(fresh.total ?? 0, fresh.items.length)
 }
 
 async function discard() {
@@ -117,6 +135,7 @@ async function assigned() {
 
 onMounted(() => void load())
 watch(() => props.reloadKey, () => void load())
+watch(() => props.liveKey, () => void loadLive())
 </script>
 
 <template>

@@ -120,7 +120,7 @@ export const LiveUpdate: Story = {
     const canvas = within(canvasElement)
     await canvas.findByText('CRM System')
     liveFetch = catalogApi([...APPLICATIONS, { name: 'SAP S/4HANA', status: 'active' }])
-    emitLive({ type: 'changes', entities: [{ id: 99, metatypeId: CATALOG.primaryMetatypeId }], catalogs: [], dashboards: [], all: false })
+    emitLive({ type: 'changes', entities: [{ id: 99, metatypeId: CATALOG.primaryMetatypeId }], catalogs: [], dashboards: [], solutions: [], all: false })
     const added = await canvas.findByText('SAP S/4HANA', undefined, { timeout: 3000 })
     await expect(added.closest('tr')?.classList.contains('oea-live-changed')).toBe(true)
   },

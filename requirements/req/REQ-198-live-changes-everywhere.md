@@ -89,7 +89,7 @@ Diagrams and documents receive changes through the collaboration session (REQ-19
 - [x] Measuring tool: Playwright, backend integration tests
 - [x] Pass criterion: all acceptance criteria green
 - [ ] Integrated in CI: planned with the implementing change
-- Implementation: AC2 and AC4 by OpenSpec change `us-167-live-views` (backend tests `EventStreamTests`, `LiveCoverageTests`, `ChangeCollectorTests`, `ChangeHubTests`, Cucumber `live-views.feature`; frontend specs `CatalogPage.live.spec.ts`, `DashboardPage.live.spec.ts`, `EntityDetailsModal.live.spec.ts`, `PortalPages.live.spec.ts`); AC3 follows with change 7b
+- Implementation: AC2 and AC4 by OpenSpec change `us-167-live-views` (backend tests `EventStreamTests`, `LiveCoverageTests`, `ChangeCollectorTests`, `ChangeHubTests`, Cucumber `live-views.feature`; frontend specs `CatalogPage.live.spec.ts`, `DashboardPage.live.spec.ts`, `EntityDetailsModal.live.spec.ts`, `PortalPages.live.spec.ts`); AC3 by OpenSpec change `us-168-presence-and-concurrent-editing` (backend tests `ChangeHubTests`, `ChangeCollectorTests`, `SolutionDeltasTests`; frontend specs `SolutionModifyDialog.spec.ts`, `SolutionPage.live.spec.ts`, `EntityDetailsModal.live.spec.ts`)
 
 ## Dependencies
 

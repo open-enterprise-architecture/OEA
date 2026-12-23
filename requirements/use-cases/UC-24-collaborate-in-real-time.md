@@ -181,7 +181,7 @@ Architecture is shaped in workshops, reviews and parallel work of several archit
 - User Stories: [US-160](../user-stories/US-160-collaboration-spike.md) (spike, `done`); [US-161](../user-stories/US-161-diagram-presence.md) (presence on diagrams, implemented); [US-162](../user-stories/US-162-diagram-co-editing.md) (co-editing: server side and history; the canvas follows); further stories follow with the changes of S22
 - ADRs: ADR-047 (accepted)
 - Test Cases: –
-- Implementation: OpenSpec change `us-160-collaboration-spike` (operation model, client rebase, relay prototype and latency test); `us-161-collaboration-presence` (session, presence registry, participants, pointers and selections); `us-167-live-views` (event stream, live catalogs, dashboards, entity details and web portal)
+- Implementation: OpenSpec change `us-160-collaboration-spike` (operation model, client rebase, relay prototype and latency test); `us-161-collaboration-presence` (session, presence registry, participants, pointers and selections); `us-167-live-views` (event stream, live catalogs, dashboards, entity details and web portal); `us-168-presence-and-concurrent-editing` (presence in catalogs, dashboards, entities and the portal, concurrent editing of a delta, live solutions)
 
 ## Open Questions
 

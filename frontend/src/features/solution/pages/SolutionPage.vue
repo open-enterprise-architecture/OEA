@@ -26,6 +26,11 @@ import SolutionDeltas from '../components/SolutionDeltas.vue'
 import SolutionModifyDialog from '../components/SolutionModifyDialog.vue'
 import { currentLanguage } from '../../../i18n'
 import { refreshSession, session } from '../../../shared/state/session'
+import { backgroundFetch } from '../../../shared/live/backgroundFetch'
+import { changedKeys, useLiveHighlight } from '../../../shared/live/highlight'
+import LiveStatus from '../../../shared/live/LiveStatus.vue'
+import { readAgain } from '../../../shared/live/readAgain'
+import { RetryLater, useLiveView } from '../../../shared/live/useLiveView'
 
 // SCR-061 "Solution" (UC-05, US-038, US-039): name, status, owner, creation time and the
 // architecture vision of one solution (design D4 of us-038-create-solution), and its baseline
@@ -106,6 +111,56 @@ const canWrite = computed(
 )
 // the entity the dialog "Modify entity" is open for, with the delta it edits
 const modifying = ref<{ entityId: number; delta?: SolutionDelta }>()
+// The page follows the changes of others (US-168, design D5): a hint naming the solution or an entity it shows, e.g. after the go-live of
+// another solution. Not while a dialog is open or a go-live runs; one read follows. As many deltas as shown are read again.
+const liveKey = ref(0)
+const baselineIds = ref<number[]>([])
+const highlight = useLiveHighlight()
+// a read or write of the person counts more than a background read that started before
+let deltaReads = 0
+const fingerprints = (items: SolutionDelta[]) => new Map(items.map((delta) => [delta.id, JSON.stringify([delta.version, delta.name, delta.entityDeleted, delta.conflicts])]))
+useLiveView({
+  concerns(event) {
+    if (!canRead.value || !solution.value) return false
+    if (event.type !== 'changes') return event.type === 'metamodel_updated' || event.type === 'access_changed'
+    const shown = new Set([...baselineIds.value, ...deltas.value.flatMap((delta) => (delta.entityId === null ? [] : [delta.entityId]))])
+    return event.all || event.solutions.includes(props.id) || event.entities.some((entity) => shown.has(entity.id))
+  },
+  async reload() {
+    const fetchFn = backgroundFetch(props.fetchFn)
+    const started = deltaReads
+    try {
+      const fresh = await fetchSolution(props.id, fetchFn)
+      let warned = conflicted.value
+      const list = await readAgain(deltas.value.length, async (page, cursor) => {
+        const value = await fetchSolutionDeltas(props.id, page === 0 ? { pageSize: DELTA_PAGE_SIZE } : { page, pageSize: DELTA_PAGE_SIZE, cursor: cursor ?? undefined }, fetchFn)
+        warned = value.conflicted
+        return { ok: true as const, value }
+      })
+      if (!list.ok) throw new RetryLater(30_000)
+      const issues = fresh.status === 'implemented' || fresh.openIssueCount > 0 ? await fetchSolutionOpenIssues(props.id, fetchFn) : []
+      if (started !== deltaReads) return list.requests + 1
+      const changed = changedKeys(fingerprints(deltas.value), fingerprints(list.items))
+      const removed = deltas.value.filter((delta) => !list.items.some((item) => item.id === delta.id)).length
+      solution.value = fresh
+      openIssues.value = issues
+      deltas.value = list.items
+      deltaTotal.value = list.total ?? list.items.length
+      conflicted.value = warned
+      deltaPage.value = list.page
+      deltaCursor.value = list.next ?? null
+      deltasFailure.value = undefined
+      highlight.mark(changed)
+      const count = changed.length + removed
+      if (count > 0) highlight.announce(t('live.updated', { count }, count))
+      liveKey.value += 1
+      return list.requests + 3
+    } catch (error) {
+      throw error instanceof RequestRejected && error.rejection.status === 429 ? new RetryLater((error.rejection.retryAfterSeconds ?? 30) * 1000) : error
+    }
+  },
+  busy: () => modifying.value !== undefined || merging.value || confirming.value || goingLive.value || resolving.value || loadingMore.value,
+})
 const modifyOpen = computed({
   get: () => modifying.value !== undefined,
   set: (open: boolean) => {
@@ -145,6 +200,7 @@ const savedConflictText = computed(() =>
 )
 
 async function loadDeltas() {
+  deltaReads += 1
   try {
     const first = await fetchSolutionDeltas(props.id, { pageSize: DELTA_PAGE_SIZE }, props.fetchFn)
     deltas.value = first.items
@@ -161,6 +217,7 @@ async function loadDeltas() {
 
 async function loadMore() {
   if (!deltaCursor.value) return
+  deltaReads += 1
   loadingMore.value = true
   const page = deltaPage.value + 1
   try {
@@ -331,6 +388,7 @@ const createdAt = computed(() =>
     />
 
     <template v-if="solution">
+      <LiveStatus :announcement="highlight.announcement.value" />
       <div class="flex flex-wrap items-center gap-3">
         <h1 data-testid="solution-title" class="text-2xl font-semibold text-highlighted">{{ solution.name }}</h1>
         <UBadge
@@ -447,7 +505,7 @@ const createdAt = computed(() =>
         close
         @update:open="(open: boolean) => !open && (savedConflict = undefined)"
       />
-      <SolutionDeltas
+      <SolutionDeltas :highlighted="highlight.marked"
         :solution-id="solution.id"
         :solution-name="solution.name"
         :deltas="deltas"
@@ -462,14 +520,14 @@ const createdAt = computed(() =>
         @completed="onCompleted"
         @edit="(delta: SolutionDelta) => (modifying = { entityId: delta.entityId!, delta })"
       />
-      <SolutionDocumentation
+      <SolutionDocumentation :live-key="liveKey"
         v-if="!solution.toPlateauId"
         :solution-id="solution.id"
         :can-write="canWrite"
         :reload-key="documentationKey"
         :fetch-fn="props.fetchFn"
       />
-      <SolutionBaseline
+      <SolutionBaseline :live-key="liveKey" @shown="(ids: number[]) => (baselineIds = ids)"
         :solution-id="solution.id"
         :solution-name="solution.name"
         :can-write="canWrite"

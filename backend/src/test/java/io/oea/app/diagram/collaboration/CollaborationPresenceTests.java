@@ -1,5 +1,7 @@
 package io.oea.app.diagram.collaboration;
 
+import io.oea.app.shared.CollaborationColours;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.oea.testsupport.auth.TestPrincipals.TestSession;

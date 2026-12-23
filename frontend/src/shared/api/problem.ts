@@ -14,6 +14,7 @@ type Problem = components['schemas']['Problem'] & {
   entities?: BlockedEntity[]
   reason?: string
   persons?: { id: number; displayName: string }[]
+  deltaId?: string
 }
 
 /** An entity with open issues of a solution (409 `entity-blocked`, US-153). */
@@ -65,6 +66,8 @@ export interface Rejection {
   detail?: string
   /** `mention-not-allowed` (422): the mentioned persons who may not read the diagram (US-165) */
   persons?: { id: number; displayName: string }[]
+  /** `validation-failed` of a capture with the code `DELTA_EXISTS`: the delta that exists already (US-168) */
+  deltaId?: string
 }
 
 const PROBLEM_PREFIX = 'urn:oea:problem:'
@@ -120,5 +123,6 @@ export async function readRejection(response: Response): Promise<Rejection> {
     reason: problem?.reason,
     detail: problem?.detail,
     persons: problem?.persons,
+    deltaId: problem?.deltaId,
   }
 }

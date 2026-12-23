@@ -14,6 +14,8 @@ import { refreshSession, session } from '../../../shared/state/session'
 import { backgroundFetch } from '../../../shared/live/backgroundFetch'
 import { changedKeys, useLiveHighlight } from '../../../shared/live/highlight'
 import LiveStatus from '../../../shared/live/LiveStatus.vue'
+import { usePresence } from '../../../shared/presence/usePresence'
+import PresenceParticipants from '../../../shared/presence/PresenceParticipants.vue'
 import { useLiveView } from '../../../shared/live/useLiveView'
 
 // A dashboard read-only in the portal (SCR-053, US-061, US-060 AC5; design D4 of
@@ -21,6 +23,8 @@ import { useLiveView } from '../../../shared/live/useLiveView'
 // drop or resizing. The configuration and the data are read in parallel; "Refresh" reads the data
 // again, there is no polling.
 const props = defineProps<{ id: string; fetchFn?: typeof fetch }>()
+// the others on the object (US-168); a view without a connection shows nothing
+const presence = usePresence({ path: () => `/views/dashboards/${props.id}/presence` })
 // the portal has no "Show details" (design D2 of us-066-lineage-view)
 provide(ENTITY_DETAILS_ENABLED, false)
 // its entity names link to the portal view of the entity (SCR-051, design D4 of us-071-portal-entity-view)
@@ -207,6 +211,7 @@ watch(
               variant="subtle"
               :label="t('dashboard.personal')"
             />
+            <PresenceParticipants :people="presence.people.value" />
           </div>
           <p v-if="config.description" class="text-sm text-muted">{{ config.description }}</p>
           <p v-if="generatedAt" data-testid="portal-dashboard-generated" class="text-sm text-muted">{{ t('portal.dataAsOf', { time: generatedAt }) }}</p>

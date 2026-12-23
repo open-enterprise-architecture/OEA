@@ -228,4 +228,57 @@ class ChangeCollectorTests {
 		assertThat(committed().entities()).containsExactly(9);
 	}
 
+
+	@ParameterizedTest
+	@CsvSource({ "solution.delta-added", "solution.delta-updated", "solution.delta-removed" })
+	void aDeltaEventNamesTheSolutionAndTheEntityOfTheDelta(String type) {
+		UUID solution = UUID.randomUUID();
+		this.collector.on(event(type, Category.CHANGE, Outcome.SUCCESS, "solution", solution.toString(), null,
+				Map.of("entityId", 7, "solutionId", solution.toString())));
+		commit();
+		assertThat(committed().solutions()).containsExactly(solution);
+		assertThat(committed().deltaEntities()).containsExactly(7);
+		assertThat(committed().entities()).isEmpty();
+	}
+
+	@Test
+	void aDeltaNewNamesOnlyTheSolution() {
+		UUID solution = UUID.randomUUID();
+		this.collector.on(event("solution.delta-added", Category.CHANGE, Outcome.SUCCESS, "solution",
+				solution.toString(), null, Map.of("name", "Salesforce")));
+		commit();
+		assertThat(committed().solutions()).containsExactly(solution);
+		assertThat(committed().deltaEntities()).isEmpty();
+	}
+
+	@Test
+	void aSolutionDocumentAndAPlateauGoLiveNameTheirSolutions() {
+		UUID one = UUID.randomUUID();
+		UUID two = UUID.randomUUID();
+		UUID three = UUID.randomUUID();
+		this.collector.on(event("documentation.chapter-created", Category.CHANGE, Outcome.SUCCESS, "document",
+				UUID.randomUUID().toString(), null, Map.of("solutionId", one.toString(), "entityId", 4)));
+		this.collector.on(event("plateau.went-live", Category.CHANGE, Outcome.SUCCESS, "plateau",
+				UUID.randomUUID().toString(), null, Map.of("solutionIds", List.of(two.toString(), three.toString()))));
+		commit();
+		assertThat(committed().solutions()).containsExactly(one, two, three);
+		assertThat(committed().entities()).containsExactly(4);
+	}
+
+	@Test
+	void aRolledBackDeltaWriteNamesNoSolution() {
+		UUID solution = UUID.randomUUID();
+		this.collector.on(event("solution.delta-updated", Category.CHANGE, Outcome.SUCCESS, "solution",
+				solution.toString(), null, Map.of("entityId", 7)));
+		verify(this.hub, never()).accept(any());
+	}
+
+	@Test
+	void aFailedDeltaWriteNamesNoSolution() {
+		this.collector.on(event("solution.delta-updated", Category.CHANGE, Outcome.FAILURE, "solution",
+				UUID.randomUUID().toString(), null, Map.of("entityId", 7)));
+		commit();
+		verify(this.hub, never()).accept(any());
+	}
+
 }

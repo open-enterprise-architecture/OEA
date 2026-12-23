@@ -111,8 +111,26 @@ public class AuditWriter {
 				event.details().isEmpty() ? null : this.json.writeValueAsString(event.details()), entity.entityId(),
 				entity.entityName(), agent.label(), agent.run());
 		publish(event, entity.entityId());
+		writeChanges(link, changes);
+		return link;
+	}
+
+	/**
+	 * Appends an event with changed fields and values that is about no entity (its target is the object the event
+	 * names, e.g. a solution): the values are stored as for {@link #append(AuditEvent, AuditEvent.EntityTarget,
+	 * AuditEvent.Agent, List)}, those of properties that are not public encrypted, but the event is not part of the
+	 * history of an entity.
+	 */
+	@Transactional(propagation = Propagation.REQUIRED)
+	public AppendedLink append(AuditEvent event, List<AuditEvent.Change> changes) {
+		AppendedLink link = insert(event, sourceIp(), MDC.get(REQUEST_ID));
+		writeChanges(link, changes);
+		return link;
+	}
+
+	private void writeChanges(AppendedLink link, List<AuditEvent.Change> changes) {
 		if (changes.isEmpty()) {
-			return link;
+			return;
 		}
 		List<UUID> properties = changes.stream()
 			.map(AuditEvent.Change::propertyDefId)
@@ -144,7 +162,6 @@ public class AuditWriter {
 		if (!encrypted.isEmpty()) {
 			this.jdbc.batchUpdate(INSERT_PROTECTED_CHANGE, encrypted);
 		}
-		return link;
 	}
 
 	/** One event about an entity with its changes, for {@link #appendAll}. */

@@ -90,9 +90,16 @@ public class CollaborationPresenceSteps {
 	}
 
 	/** The instance of the collaboration features, started on first use; shared with the steps of the editing feature. */
-	static OidcTestInstance shared() throws Exception {
+	public static OidcTestInstance shared() throws Exception {
 		new CollaborationPresenceSteps().instance();
 		return instance;
+	}
+
+	/** Drops the cached login of a person whose session a scenario revoked. */
+	public static void forget(String name) {
+		synchronized (CollaborationPresenceSteps.class) {
+			TOKENS.remove(name);
+		}
 	}
 
 	@Given("a diagram exists")

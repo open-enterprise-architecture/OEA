@@ -1,5 +1,7 @@
 package io.oea.app.diagram.collaboration;
 
+import io.oea.app.shared.Participant;
+
 import io.oea.app.deletion.EntityDeletions;
 import io.oea.app.diagram.Diagrams;
 import io.oea.app.diagram.collaboration.OperationParser.Operation;

@@ -119,6 +119,12 @@ public class Solutions {
 		return find(id).orElseThrow(() -> new NoSuchElementException("solution " + id));
 	}
 
+	/** The IDs among {@code ids} of solutions that exist, in one query (presence of an object). */
+	@Transactional(readOnly = true)
+	public java.util.Set<UUID> existing(java.util.Collection<UUID> ids) {
+		return this.store.existing(ids);
+	}
+
 	private java.util.Optional<Solution> find(UUID id) {
 		return this.store.find(id).map(Solutions::solution);
 	}

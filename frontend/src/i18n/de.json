@@ -1255,7 +1255,18 @@
         "save": "Änderung speichern",
         "edit": "Bearbeiten",
         "count": "keine Änderungen | {n} Änderung | {n} Änderungen",
-        "loadFailed": "Die Entität konnte nicht geladen werden."
+        "loadFailed": "Die Entität konnte nicht geladen werden.",
+        "concurrent": {
+          "announce": "Jemand hat {count} Feld geändert, während du bearbeitet hast; dein Wert bleibt erhalten. | Jemand hat {count} Felder geändert, während du bearbeitet hast; deine Werte bleiben erhalten.",
+          "changedBy": "{name} hat einen anderen Wert gespeichert: „{value}“. Dein Wert bleibt und ersetzt ihn beim Speichern.",
+          "changed": "Ein anderer Wert wurde gespeichert: „{value}“. Dein Wert bleibt und ersetzt ihn beim Speichern.",
+          "takeOver": "Übernehmen",
+          "keepMine": "Meinen behalten",
+          "withdrawnBy": "{name} hat dieses Feld aus der Änderung genommen. Dein Wert bleibt und ist nach dem Speichern wieder Teil der Änderung.",
+          "withdrawn": "Dieses Feld wurde aus der Änderung genommen. Dein Wert bleibt und ist nach dem Speichern wieder Teil der Änderung.",
+          "editing": "{name} bearbeitet dies",
+          "removed": "Diese Änderung wurde zwischenzeitlich entfernt. Speichern fügt sie wieder hinzu."
+        }
       },
       "more": "Weitere laden",
       "shown": "{shown} von {total} Änderungen",
@@ -3603,5 +3614,10 @@
     "interruptedHint": "Die Verbindung für Live-Aktualisierungen ist abgebrochen. Du kannst weiterarbeiten; die Ansicht aktualisiert sich wieder, sobald die Verbindung zurück ist.",
     "updatedWidgets": "Aktualisiert: eine Zahl | Aktualisiert: {count} Zahlen",
     "updatedFields": "Aktualisiert: ein Feld | Aktualisiert: {count} Felder"
+  },
+  "presence": {
+    "participants": "{count} weitere sehen sich dies an",
+    "more": "+{count}",
+    "moreLabel": "{count} weitere Personen sehen sich dies an"
   }
 }

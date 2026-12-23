@@ -1255,7 +1255,18 @@
         "save": "Save modification",
         "edit": "Edit",
         "count": "no changes | {n} change | {n} changes",
-        "loadFailed": "The entity could not be loaded."
+        "loadFailed": "The entity could not be loaded.",
+        "concurrent": {
+          "announce": "Someone changed {count} field while you were editing; your value was kept. | Someone changed {count} fields while you were editing; your values were kept.",
+          "changedBy": "{name} saved another value: “{value}”. Your value stays and replaces it when you save.",
+          "changed": "Another value was saved: “{value}”. Your value stays and replaces it when you save.",
+          "takeOver": "Take over",
+          "keepMine": "Keep mine",
+          "withdrawnBy": "{name} took this field out of the change. Your value stays and is part of the change again when you save.",
+          "withdrawn": "This field was taken out of the change. Your value stays and is part of the change again when you save.",
+          "editing": "{name} is editing this",
+          "removed": "This change was removed meanwhile. Saving adds it again."
+        }
       },
       "more": "Load more",
       "shown": "{shown} of {total} changes",
@@ -3603,5 +3614,10 @@
     "interruptedHint": "The connection for live updates was lost. You can keep working; the view updates again when the connection returns.",
     "updatedWidgets": "Updated: one figure | Updated: {count} figures",
     "updatedFields": "Updated: one field | Updated: {count} fields"
+  },
+  "presence": {
+    "participants": "{count} others are viewing this",
+    "more": "+{count}",
+    "moreLabel": "{count} more people viewing this"
   }
 }

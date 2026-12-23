@@ -442,6 +442,11 @@ public class SolutionController implements SolutionsApi {
 	}
 
 	@Override
+	public ResponseEntity<SolutionDelta> getSolutionDelta(UUID id, UUID deltaId) {
+		return versioned(delta(this.reads.get(principal(), id, deltaId)));
+	}
+
+	@Override
 	public ResponseEntity<Void> deleteSolutionDelta(UUID id, UUID deltaId, String ifMatch) {
 		this.deltas.delete(principal(), id, deltaId, IfMatch.expectedVersion(ifMatch));
 		return ResponseEntity.noContent().build();
@@ -466,6 +471,7 @@ public class SolutionController implements SolutionsApi {
 			.updatedAt((delta.updatedAt() != null) ? delta.updatedAt().atOffset(ZoneOffset.UTC) : null)
 			.entityDeleted(delta.entityDeleted())
 			.documentsInOtherSolutions(delta.documentsInOtherSolutions())
+			.lastEditedBy(actor(delta.lastEditedBy()))
 			.version(delta.version());
 	}
 
@@ -476,7 +482,12 @@ public class SolutionController implements SolutionsApi {
 			.dataType((change.dataType() != null) ? SolutionDeltaChange.DataTypeEnum.fromValue(change.dataType()) : null)
 			.redacted(change.redacted())
 			.before(typed(change.before()))
-			.after(typed(change.after()));
+			.after(typed(change.after()))
+			.lastEditedBy(actor(change.editedBy()));
+	}
+
+	private static io.oea.api.generated.model.EntityHistoryActor actor(SolutionDeltas.Actor actor) {
+		return (actor != null) ? new io.oea.api.generated.model.EntityHistoryActor(actor.id(), actor.name()) : null;
 	}
 
 	private static SolutionDeltaValue typed(SolutionDeltas.Typed value) {

@@ -20,6 +20,7 @@ import jakarta.servlet.http.Cookie;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -200,6 +201,28 @@ class SolutionGoLiveTests {
 		assertThat(ok(preview(this.michael)).path("conflicts")).isEmpty();
 		ok(goLive(this.michael));
 		assertThat(description(this.erp)).isEqualTo(expected);
+	}
+
+	/** Conflict resolution records the attributes it changes with old and new value and names the resolver (US-168, D7, D9). */
+	@Test
+	void conflictResolutionRecordsTheChangedAttributeWithItsEditorAndNothingForAnUnchangedOne() {
+		String delta = capture(modified(this.erp, "New", value(this.owner, "Michael"))).path("id").asString();
+		this.jdbc.update("UPDATE entities SET description = 'Other' WHERE id = ?", this.erp);
+
+		assertThat(resolve(delta, "description", "value", "Merged")).hasStatus(HttpStatus.OK);
+
+		List<Map<String, Object>> changes = this.jdbc.queryForList("""
+				SELECT c.property_name, c.old_value, c.new_value, e.entity_id FROM audit.event_changes c
+				JOIN audit.events e ON e.id = c.event_id
+				WHERE e.id = (SELECT max(id) FROM audit.events WHERE event_type = 'solution.delta-updated')""");
+		assertThat(changes).hasSize(1);
+		assertThat(changes.get(0).get("property_name")).isEqualTo("description");
+		assertThat(changes.get(0).get("old_value")).isEqualTo("New");
+		assertThat(changes.get(0).get("new_value")).isEqualTo("Merged");
+		assertThat(changes.get(0).get("entity_id")).isNull();
+		assertThat(this.jdbc.queryForObject("""
+				SELECT edited_by FROM entity_delta_property_values WHERE delta_id = ?::uuid AND system_field = 'description'""",
+				Long.class, delta)).isNotNull();
 	}
 
 	@Test

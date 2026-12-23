@@ -37,7 +37,8 @@ public class DeltaStore {
 
 	/** A delta with the current name and metatype of its entity, without values and conflicts. */
 	public record DeltaRow(UUID id, String type, Integer entityId, String name, UUID metatypeId, String metatypeName,
-			String description, Instant createdAt, Instant updatedAt, boolean entityDeleted, int version) {
+			String description, Instant createdAt, Instant updatedAt, boolean entityDeleted, int version,
+			long lastEditedById, String lastEditedByName) {
 	}
 
 	/** Another active solution that holds a delta for the same entity, with its owner. */
@@ -59,6 +60,24 @@ public class DeltaStore {
 				personId);
 	}
 
+	/**
+	 * The solutions that are not implemented or archived and hold a delta of one of the entities, at most
+	 * {@code limit} (one query); the live views name them when a delta of the entity changes.
+	 */
+	public java.util.Set<UUID> activeSolutionsWithDeltaOf(java.util.Collection<Integer> entityIds, int limit) {
+		java.util.Set<UUID> found = new java.util.LinkedHashSet<>();
+		if (entityIds.isEmpty()) {
+			return found;
+		}
+		this.jdbc.query("""
+				SELECT DISTINCT d.solution_id FROM entity_deltas d JOIN solutions s ON s.id = d.solution_id
+				WHERE d.entity_id = ANY (?) AND s.status IN ('draft', 'proposed', 'approved', 'in-progress') LIMIT ?""",
+				(rs) -> {
+					found.add(rs.getObject(1, UUID.class));
+				}, (Object) entityIds.toArray(Integer[]::new), limit);
+		return found;
+	}
+
 	/** A delta of a solution for an entity: its ID and type. */
 	public record OwnDelta(UUID id, String type) {
 	}
@@ -68,6 +87,15 @@ public class DeltaStore {
 		return this.jdbc
 			.query("SELECT id, delta_type FROM entity_deltas WHERE solution_id = ? AND entity_id = ?",
 					(rs, n) -> new OwnDelta(rs.getObject(1, UUID.class), rs.getString(2)), solutionId, entityId)
+			.stream()
+			.findFirst();
+	}
+
+	/** The delta {@code new} of the solution with the metatype and the name (case-insensitive); empty if there is none. */
+	public Optional<UUID> newDeltaOf(UUID solutionId, UUID metatypeId, String name) {
+		return this.jdbc
+			.query("SELECT id FROM entity_deltas WHERE solution_id = ? AND delta_type = 'new' AND metatype_id = ? AND lower(name) = lower(?)",
+					(rs, n) -> rs.getObject(1, UUID.class), solutionId, metatypeId, name)
 			.stream()
 			.findFirst();
 	}
@@ -131,9 +159,10 @@ public class DeltaStore {
 		return this.jdbc.query("""
 				SELECT d.id, d.delta_type, d.entity_id, coalesce(d.name, e.name), m.id, m.name, d.description, d.created_at,
 				       d.updated_at, coalesce(e.deleted_at IS NOT NULL AND d.delta_type <> 'new'
-				                AND sol.status NOT IN ('implemented', 'archived'), false), d.version
+				                AND sol.status NOT IN ('implemented', 'archived'), false), d.version, lp.id, lp.name
 				FROM entity_deltas d
 				JOIN solutions sol ON sol.id = d.solution_id
+				JOIN persons lp ON lp.id = coalesce(d.updated_by, d.created_by)
 				LEFT JOIN entities e ON e.id = d.entity_id
 				JOIN metatypes m ON m.id = coalesce(d.metatype_id, e.metatype_id)
 				WHERE d.solution_id = ?""" + where + " ORDER BY " + RANK + ", " + SORT_NAME + ", d.id::text" + paging,
@@ -142,7 +171,7 @@ public class DeltaStore {
 					return new DeltaRow(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, Integer.class),
 							rs.getString(4), rs.getObject(5, UUID.class), rs.getString(6), rs.getString(7),
 							rs.getTimestamp(8).toInstant(), (updated != null) ? updated.toInstant() : null,
-							rs.getBoolean(10), rs.getInt(11));
+							rs.getBoolean(10), rs.getInt(11), rs.getLong(12), rs.getString(13));
 				}, arguments.toArray());
 	}
 

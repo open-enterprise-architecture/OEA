@@ -2,7 +2,7 @@
 title: Entity details
 covers:
   screens: [SCR-012]
-  stories: [, US-167]
+  stories: [, US-167, US-168]
 ---
 
 # Entity details
@@ -37,6 +37,8 @@ A name in the window, for example the other end of a connection, opens its detai
 ## Live updates {#live}
 
 The open details follow the changes of other people. If someone changes the entity, the open tab reads again within about 2 seconds and the changed fields, the version included, are tinted for 3 seconds; you stay on your tab. The tab *Connections* reads the open groups again when a connection of the entity changes. The tab *Diagrams* shows a diagram that starts or stops using the entity, or that is renamed, deleted or restored, but not one in which someone only moves or resizes a shape. The tab *Documentation* shows a document that someone starts, discards, reassigns or takes live, and the changed progress; the text of a document is not live. Only the open tab reads; the others read when you open them. If the entity is deleted, the tab *Overview* says *Deleted*, and if you may no longer read it, the window says so. The details in the state of a solution do not update live.
+
+The avatars of the other people who have the same entity open show in the header of the window, as in [Catalogs](./catalogs#live); in the state of a solution they show who has the entity open in that solution. The details of an entity that exists only as a proposal of a solution show no avatars. In the state of a solution, the details now follow the changes to the solution's deltas: when someone captures, changes or removes a delta for the entity, the open tab reads again within about 2 seconds.
 
 ## Details in the state of a solution {#solution-state}
 

@@ -24,6 +24,8 @@ import PortalLineage from '../components/PortalLineage.vue'
 import { backgroundFetch } from '../../../shared/live/backgroundFetch'
 import { changedKeys, useLiveHighlight } from '../../../shared/live/highlight'
 import LiveStatus from '../../../shared/live/LiveStatus.vue'
+import { usePresence } from '../../../shared/presence/usePresence'
+import PresenceParticipants from '../../../shared/presence/PresenceParticipants.vue'
 import { readAgain } from '../../../shared/live/readAgain'
 import { useLiveView } from '../../../shared/live/useLiveView'
 
@@ -49,6 +51,8 @@ const documents = ref<EntityDocumentSummary[]>([])
 let generation = 0
 
 const entityId = computed(() => (/^[1-9]\d*$/.test(props.id) && Number.isSafeInteger(Number(props.id)) ? Number(props.id) : undefined))
+// the others on the object (US-168); a view without a connection shows nothing
+const presence = usePresence({ path: () => (entityId.value === undefined ? undefined : `/entities/${entityId.value}/presence`) })
 const canOpenInApp = computed(() => session.me?.permissions.some((entry) => entry.permission === 'entity:read') ?? false)
 const changedAt = computed(() =>
   details.value ? new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }).format(new Date(details.value.changedAt)) : '',
@@ -306,6 +310,7 @@ function openInApp() {
           <div class="flex flex-wrap items-center gap-2">
             <h1 data-testid="portal-entity-name" class="text-2xl font-semibold text-highlighted">{{ details.name }}</h1>
             <ImportedBadge :source-package="details.sourcePackage" />
+            <PresenceParticipants :people="presence.people.value" />
           </div>
           <UButton
             v-if="canOpenInApp"

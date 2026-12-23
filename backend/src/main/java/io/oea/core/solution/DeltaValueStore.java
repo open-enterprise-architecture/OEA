@@ -42,7 +42,13 @@ public class DeltaValueStore {
 
 	/** A value recorded in a delta {@code modified}: a system field or a property, before and after. */
 	public record RecordedValue(String systemField, UUID propertyDefId, String propertyName, TypedValue before,
-			TypedValue after) {
+			TypedValue after, Long editedBy) {
+
+		/** The key of the field: the system field or the property ID. */
+		public String key() {
+			return (this.systemField != null) ? this.systemField : this.propertyDefId.toString();
+		}
+
 	}
 
 	/**
@@ -50,7 +56,7 @@ public class DeltaValueStore {
 	 * {@code propertyName} and {@code dataType} are {@code null} for a system field.
 	 */
 	public record ChangeRow(UUID deltaId, int entityId, String systemField, UUID propertyDefId, String propertyName,
-			String dataType, LabeledValue before, LabeledValue after) {
+			String dataType, LabeledValue before, LabeledValue after, Long editedBy, String editedByName) {
 	}
 
 	/** A metatype of the extension of an active solution. */
@@ -165,14 +171,21 @@ public class DeltaValueStore {
 	/** Inserts a value: a system field or a property, with its before and after value ({@code null} for none). */
 	public void insertValue(UUID deltaId, String systemField, UUID propertyDefId, TypedValue before,
 			TypedValue after) {
+		insertValue(deltaId, systemField, propertyDefId, before, after, null);
+	}
+
+	/** As above, with the person who last changed the after value ({@code null} when not known). */
+	public void insertValue(UUID deltaId, String systemField, UUID propertyDefId, TypedValue before,
+			TypedValue after, Long editedBy) {
 		this.jdbc.update("""
 				INSERT INTO entity_delta_property_values (id, delta_id, system_field, property_def_id,
 				    before_value_text, before_value_int, before_value_bool, before_value_date, before_value_ref, before_value_enum,
-				    after_value_text, after_value_int, after_value_bool, after_value_date, after_value_ref, after_value_enum)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", UUID.randomUUID(), deltaId, systemField,
+				    after_value_text, after_value_int, after_value_bool, after_value_date, after_value_ref, after_value_enum,
+				    edited_by)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", UUID.randomUUID(), deltaId, systemField,
 				propertyDefId, text(before), integer(before), bool(before), date(before), reference(before),
 				enumValue(before), text(after), integer(after), bool(after), date(after), reference(after),
-				enumValue(after));
+				enumValue(after), editedBy);
 	}
 
 	/** Removes all values of the delta. */
@@ -185,11 +198,11 @@ public class DeltaValueStore {
 		return this.jdbc.query("""
 				SELECT system_field, property_def_id, before_value_text, before_value_int, before_value_bool,
 				       before_value_date, before_value_ref, before_value_enum, after_value_text, after_value_int,
-				       after_value_bool, after_value_date, after_value_ref, after_value_enum, p.name
+				       after_value_bool, after_value_date, after_value_ref, after_value_enum, p.name, v.edited_by
 				FROM entity_delta_property_values v LEFT JOIN property_definitions p ON p.id = v.property_def_id
 				WHERE delta_id = ?""",
 				(rs, n) -> new RecordedValue(rs.getString(1), rs.getObject(2, UUID.class), rs.getString(15),
-						present(TypedValue.read(rs, 3)), present(TypedValue.read(rs, 9))),
+						present(TypedValue.read(rs, 3)), present(TypedValue.read(rs, 9)), rs.getObject(16, Long.class)),
 				deltaId);
 	}
 
@@ -232,7 +245,7 @@ public class DeltaValueStore {
 				       v.before_value_text, v.before_value_int, v.before_value_bool, v.before_value_date, v.before_value_ref,
 				       v.before_value_enum, br.name, brm.abbreviation,
 				       v.after_value_text, v.after_value_int, v.after_value_bool, v.after_value_date, v.after_value_ref,
-				       v.after_value_enum, ar.name, arm.abbreviation
+				       v.after_value_enum, ar.name, arm.abbreviation, v.edited_by, ep.name
 				FROM entity_delta_property_values v
 				JOIN entity_deltas d ON d.id = v.delta_id
 				LEFT JOIN property_definitions p ON p.id = v.property_def_id
@@ -240,13 +253,15 @@ public class DeltaValueStore {
 				LEFT JOIN metatypes brm ON brm.id = br.metatype_id
 				LEFT JOIN entities ar ON ar.id = v.after_value_ref
 				LEFT JOIN metatypes arm ON arm.id = ar.metatype_id
+				LEFT JOIN persons ep ON ep.id = v.edited_by
 				WHERE d.delta_type = 'modified' AND d.id = ANY(?)"""
 				+ " ORDER BY v.system_field IS NULL, v.system_field = 'description', lower(p.name), p.id", (rs) -> {
 			changes.computeIfAbsent(rs.getObject(1, UUID.class), (k) -> new ArrayList<>())
 				.add(new ChangeRow(rs.getObject(1, UUID.class), rs.getInt(2), rs.getString(3),
 						rs.getObject(4, UUID.class), rs.getString(5), rs.getString(6),
 						new LabeledValue(present(TypedValue.read(rs, 7)), rs.getString(13), rs.getString(14)),
-						new LabeledValue(present(TypedValue.read(rs, 15)), rs.getString(21), rs.getString(22))));
+						new LabeledValue(present(TypedValue.read(rs, 15)), rs.getString(21), rs.getString(22)),
+						rs.getObject(23, Long.class), rs.getString(24)));
 		}, (Object) deltaIds.toArray(UUID[]::new));
 		return changes;
 	}

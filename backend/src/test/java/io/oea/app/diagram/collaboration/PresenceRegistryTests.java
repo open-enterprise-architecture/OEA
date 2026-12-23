@@ -1,5 +1,7 @@
 package io.oea.app.diagram.collaboration;
 
+import io.oea.app.shared.Participant;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;

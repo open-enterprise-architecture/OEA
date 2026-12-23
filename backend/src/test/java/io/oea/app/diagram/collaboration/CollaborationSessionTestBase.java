@@ -1,5 +1,7 @@
 package io.oea.app.diagram.collaboration;
 
+import io.oea.app.shared.CollaborationColours;
+
 import io.oea.app.security.PermissionResolver;
 import io.oea.app.security.Sessions;
 import io.oea.core.repository.SystemAdminAccountRepository;

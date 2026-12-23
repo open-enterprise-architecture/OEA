@@ -1,6 +1,7 @@
 import ui from '@nuxt/ui/vue-plugin'
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { emitLive } from '../../../shared/live/live'
 import { COST, MODIFIED_ERP, OWNER, TIER, USERS, solutionApi } from '../../../test/solutions'
 import SolutionModifyDialog from './SolutionModifyDialog.vue'
 
@@ -80,16 +81,33 @@ describe('SolutionModifyDialog', () => {
     expect((wrapper.emitted('saved')![0]![0] as typeof MODIFIED_ERP).version).toBe(3)
   })
 
-  it('shows the notice for a delta changed meanwhile, keeps the input and asks the page to read the deltas again', async () => {
+  it('reads the delta, merges and saves again when the delta changed meanwhile, keeping the input', async () => {
     const wrapper = await mountDialog({ delta: MODIFIED_ERP, api: { staleOnce: true } })
     await input(wrapper, 'modify-property-Users').setValue('500')
     await save(wrapper)
-    expect(wrapper.get('[data-testid="stale-version-notice"]').text()).toContain('Changed by someone else meanwhile')
+    expect(wrapper.api.deltaGets).toEqual([MODIFIED_ERP.id])
+    expect(wrapper.api.deltaPuts).toHaveLength(1)
+    expect(wrapper.find('[data-testid="stale-version-notice"]').exists()).toBe(false)
+    expect(wrapper.emitted('saved')).toHaveLength(1)
+  })
+
+  // spec solution/solution-deltas, "Concurrent save" (US-168 AC4): three attempts in a row, then the notice
+  it.each([
+    [2, true],
+    [3, false],
+  ])('after %i refused saves in a row it saves is %s and otherwise shows the notice and keeps the input', async (times, saved) => {
+    const wrapper = await mountDialog({ delta: MODIFIED_ERP, api: { staleTimes: times } })
+    await input(wrapper, 'modify-property-Users').setValue('500')
+    await save(wrapper)
+    expect(wrapper.emitted('saved')?.length ?? 0).toBe(saved ? 1 : 0)
+    expect(wrapper.find('[data-testid="stale-version-notice"]').exists()).toBe(!saved)
     expect((input(wrapper, 'modify-property-Users').element as HTMLInputElement).value).toBe('500')
-    expect(wrapper.api.deltaPuts).toEqual([])
-    expect(wrapper.emitted('saved')).toBeUndefined()
-    await wrapper.get('[data-testid="stale-version-reload"]').trigger('click')
-    expect(wrapper.emitted('reload')).toHaveLength(1)
+    if (!saved) {
+      expect(wrapper.get('[data-testid="stale-version-notice"]').text()).toContain('Changed by someone else meanwhile')
+      expect(wrapper.api.deltaPuts).toEqual([])
+      await wrapper.get('[data-testid="stale-version-reload"]').trigger('click')
+      expect(wrapper.emitted('reload')).toHaveLength(1)
+    }
   })
 
   it('shows the generic error, not the notice, for a 428', async () => {
@@ -168,10 +186,263 @@ describe('SolutionModifyDialog', () => {
       propertyName: 'Cost',
       dataType: 'integer',
       redacted: true,
+      lastEditedBy: null,
       before: null,
       after: null,
     })
     const wrapper = await mountDialog({ delta: hidden })
     expect((input(wrapper, 'modify-property-Cost').element as HTMLInputElement).value).toBe('')
+  })
+
+  // spec solution/solution-deltas, "Merge of a concurrent edit" (US-168 AC2, AC3; design D6)
+  describe('while the delta changes on the server', () => {
+    const EDITOR = { id: 9, name: 'Anna Meier' }
+
+    function someoneChanges(wrapper: Awaited<ReturnType<typeof mountDialog>>, users: string, by: { id: number; name: string } | null = EDITOR) {
+      const delta = wrapper.api.deltas[0]!
+      const change = delta.changes.find((candidate) => candidate.propertyDefId === USERS)!
+      change.after = { valueInt: Number(users) }
+      change.lastEditedBy = by
+      delta.version += 1
+      delta.lastEditedBy = EDITOR
+    }
+
+    // no wait before the first read after a hint; the view takes its random function when it is created
+    beforeEach(() => {
+      vi.spyOn(Math, 'random').mockReturnValue(0)
+    })
+
+    async function hint(solutions: string[] = [ERP_SOLUTION]) {
+      emitLive({ type: 'changes', entities: [], catalogs: [], dashboards: [], solutions, all: false })
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      await flushPromises()
+    }
+
+    afterEach(() => vi.restoreAllMocks())
+
+    it('takes over a field the person did not touch', async () => {
+      const wrapper = await mountDialog({ delta: MODIFIED_ERP })
+      someoneChanges(wrapper, '777')
+      await hint()
+      expect((input(wrapper, 'modify-property-Users').element as HTMLInputElement).value).toBe('777')
+      expect(wrapper.find('[data-testid^="modify-notice-"]').exists()).toBe(false)
+    })
+
+    it('keeps what the person typed, saves it with the new version, and shows no notice when only the person changed a field', async () => {
+      const wrapper = await mountDialog({ delta: MODIFIED_ERP })
+      await input(wrapper, 'modify-name').setValue('ERP-Core 3')
+      someoneChanges(wrapper, '777')
+      await hint()
+      expect((input(wrapper, 'modify-name').element as HTMLInputElement).value).toBe('ERP-Core 3')
+      expect((input(wrapper, 'modify-property-Users').element as HTMLInputElement).value).toBe('777')
+      await save(wrapper)
+      expect(wrapper.api.ifMatches).toEqual([`"${MODIFIED_ERP.version + 1}"`])
+    })
+
+    it('keeps the own value of a field both changed, names the person and offers "Take over" and "Keep mine"', async () => {
+      const wrapper = await mountDialog({ delta: MODIFIED_ERP })
+      await input(wrapper, 'modify-property-Users').setValue('500')
+      someoneChanges(wrapper, '777')
+      await hint()
+      expect((input(wrapper, 'modify-property-Users').element as HTMLInputElement).value).toBe('500')
+      const notice = wrapper.get('[data-testid="modify-notice-' + USERS + '"]')
+      expect(notice.text()).toContain('Anna Meier saved another value: “777”. Your value stays')
+      await wrapper.get('[data-testid="modify-takeover-' + USERS + '"]').trigger('click')
+      expect((input(wrapper, 'modify-property-Users').element as HTMLInputElement).value).toBe('777')
+      expect(wrapper.find('[data-testid^="modify-notice-"]').exists()).toBe(false)
+    })
+
+    it('keeps the own value and drops the notice on "Keep mine"', async () => {
+      const wrapper = await mountDialog({ delta: MODIFIED_ERP })
+      await input(wrapper, 'modify-property-Users').setValue('500')
+      someoneChanges(wrapper, '777')
+      await hint()
+      await wrapper.get('[data-testid="modify-keep-' + USERS + '"]').trigger('click')
+      expect((input(wrapper, 'modify-property-Users').element as HTMLInputElement).value).toBe('500')
+      expect(wrapper.find('[data-testid^="modify-notice-"]').exists()).toBe(false)
+    })
+
+    it('names nobody when the attribute records no person', async () => {
+      const wrapper = await mountDialog({ delta: MODIFIED_ERP })
+      await input(wrapper, 'modify-property-Users').setValue('500')
+      someoneChanges(wrapper, '777', null)
+      await hint()
+      expect(wrapper.get('[data-testid="modify-notice-' + USERS + '"]').text()).toContain('Another value was saved: “777”.')
+    })
+
+    it.each([
+      [1, true],
+      [2, false],
+    ])('names the last editor of the delta for an attribute taken out after %i saves in between: %s', async (saves, named) => {
+      const wrapper = await mountDialog({ delta: MODIFIED_ERP })
+      await input(wrapper, 'modify-property-Users').setValue('500')
+      const delta = wrapper.api.deltas[0]!
+      delta.changes = delta.changes.filter((change) => change.propertyDefId !== USERS)
+      delta.version += saves
+      delta.lastEditedBy = EDITOR
+      await hint()
+      const text = wrapper.get('[data-testid="modify-notice-' + USERS + '"]').text()
+      expect(text.includes('Anna Meier')).toBe(named)
+      expect(text).toContain('out of the change')
+    })
+
+    // spec "Unseen conflict on saving": the person sees the other value before it is replaced
+    it('stores nothing at the first save when it meets a conflict not seen, and the own value at the next', async () => {
+      const wrapper = await mountDialog({ delta: MODIFIED_ERP })
+      await input(wrapper, 'modify-property-Users').setValue('500')
+      someoneChanges(wrapper, '777')
+      await save(wrapper)
+      expect(wrapper.api.deltaPuts).toEqual([])
+      expect(wrapper.emitted('saved')).toBeUndefined()
+      expect(wrapper.get('[data-testid="modify-notice-' + USERS + '"]').text()).toContain('“777”')
+      await save(wrapper)
+      expect(wrapper.api.deltaPuts).toHaveLength(1)
+      expect(JSON.stringify(wrapper.api.deltaPuts[0])).toContain('500')
+      expect(wrapper.emitted('saved')).toHaveLength(1)
+    })
+
+    it('stops again when the value of a notice changed once more before the save', async () => {
+      const wrapper = await mountDialog({ delta: MODIFIED_ERP })
+      await input(wrapper, 'modify-property-Users').setValue('500')
+      someoneChanges(wrapper, '777')
+      await hint()
+      someoneChanges(wrapper, '888')
+      await save(wrapper)
+      expect(wrapper.api.deltaPuts).toEqual([])
+      expect(wrapper.get('[data-testid="modify-notice-' + USERS + '"]').text()).toContain('“888”')
+    })
+
+    it('links the notice to its field, moves the focus there after a decision and tints a value taken over', async () => {
+      const wrapper = await mountDialog({ delta: MODIFIED_ERP })
+      await input(wrapper, 'modify-property-Users').setValue('500')
+      someoneChanges(wrapper, '777')
+      const tier = wrapper.api.deltas[0]!.changes.find((change) => change.propertyDefId === TIER)!
+      tier.after = { valueEnum: 'silver' }
+      await hint()
+      const field = wrapper.get('[data-field="' + USERS + '"]')
+      expect(field.attributes('aria-describedby')).toBe('modify-notice-' + USERS)
+      expect(field.find('#modify-notice-' + USERS).exists()).toBe(true)
+      expect(field.classes()).not.toContain('oea-live-changed')
+      expect(wrapper.get('[data-field="' + TIER + '"]').classes()).toContain('oea-live-changed')
+      await wrapper.get('[data-testid="modify-keep-' + USERS + '"]').trigger('click')
+      expect(wrapper.get('[data-field="' + USERS + '"]').attributes('aria-describedby')).toBeUndefined()
+    })
+
+    // AC6: both opened the dialog before a delta existed
+    describe('when someone captured the entity first', () => {
+      it('merges its input into that delta and saves it as an edit', async () => {
+        const wrapper = await mountDialog()
+        await input(wrapper, 'modify-name').setValue('ERP-Core 3')
+        wrapper.api.deltas.push(structuredClone(MODIFIED_ERP))
+        await save(wrapper)
+        expect(wrapper.emitted('saved')).toHaveLength(1)
+        expect(wrapper.api.deltas).toHaveLength(1)
+        expect(wrapper.api.ifMatches.at(-1)).toBe(`"${MODIFIED_ERP.version}"`)
+        const put = JSON.stringify(wrapper.api.deltaPuts[0])
+        expect(put).toContain('ERP-Core 3')
+        expect(put).toContain('400')
+      })
+
+      it('shows the notice first when both changed the same field', async () => {
+        const wrapper = await mountDialog()
+        await input(wrapper, 'modify-property-Users').setValue('500')
+        wrapper.api.deltas.push(structuredClone(MODIFIED_ERP))
+        await save(wrapper)
+        expect(wrapper.api.deltaPuts).toEqual([])
+        expect(wrapper.get('[data-testid="modify-notice-' + USERS + '"]').text()).toContain('“400”')
+        await save(wrapper)
+        expect(wrapper.emitted('saved')).toHaveLength(1)
+      })
+
+      it('keeps the input and shows the message when the entity is retired in the solution', async () => {
+        const wrapper = await mountDialog()
+        await input(wrapper, 'modify-property-Users').setValue('500')
+        wrapper.api.deltas.push({ ...structuredClone(MODIFIED_ERP), deltaType: 'retiring', changes: [] })
+        await save(wrapper)
+        expect(wrapper.text()).toContain('A delta already exists for this entity in this solution')
+        expect((input(wrapper, 'modify-property-Users').element as HTMLInputElement).value).toBe('500')
+        expect(wrapper.api.deltaPuts).toEqual([])
+        expect(wrapper.emitted('saved')).toBeUndefined()
+      })
+    })
+
+    it('says that the delta was removed when a save finds out, and the next save captures it again', async () => {
+      const wrapper = await mountDialog({ delta: MODIFIED_ERP })
+      await input(wrapper, 'modify-property-Users').setValue('500')
+      wrapper.api.deltas.splice(0)
+      await save(wrapper)
+      expect(wrapper.find('[data-testid="modify-removed"]').exists()).toBe(true)
+      expect(wrapper.api.deltaPosts).toEqual([])
+      await save(wrapper)
+      expect(wrapper.api.deltaPosts).toHaveLength(1)
+      expect(wrapper.emitted('saved')).toHaveLength(1)
+    })
+
+    it('does not let a change during the first load be overwritten unseen', async () => {
+      const api = solutionApi({ deltas: [structuredClone(MODIFIED_ERP)] })
+      let release = () => {}
+      const gate = new Promise<void>((resolve) => (release = resolve))
+      const slow = (async (request: RequestInfo | URL, init?: RequestInit) => {
+        if (String(request instanceof Request ? request.url : request).includes('/landscape/')) await gate
+        return api.fetch(request, init)
+      }) as typeof fetch
+      const wrapper = mount(SolutionModifyDialog, {
+        props: { solutionId: ERP_SOLUTION, entityId: ERP_CORE, delta: structuredClone(MODIFIED_ERP), fetchFn: slow },
+        global: { plugins: [ui] },
+      })
+      const delta = api.deltas[0]!
+      delta.changes.find((change) => change.propertyDefId === USERS)!.after = { valueInt: 777 }
+      delta.version += 1
+      // the hint arrives before the current values are loaded
+      await hint()
+      release()
+      await flushPromises()
+      await new Promise((resolve) => setTimeout(resolve, 20))
+      await flushPromises()
+      expect((input(wrapper, 'modify-property-Users').element as HTMLInputElement).value).toBe('777')
+    })
+
+    it('does not read for a hint of another solution', async () => {
+      const wrapper = await mountDialog({ delta: MODIFIED_ERP })
+      await hint(['5d000000-0000-4000-8000-0000000000ff'])
+      expect(wrapper.api.deltaGets).toEqual([])
+    })
+
+    it('does not read after the dialog was closed', async () => {
+      const wrapper = await mountDialog({ delta: MODIFIED_ERP })
+      wrapper.unmount()
+      await hint()
+      expect(wrapper.api.deltaGets).toEqual([])
+    })
+
+    it('says so and captures again when the delta was removed meanwhile', async () => {
+      const wrapper = await mountDialog({ delta: MODIFIED_ERP })
+      await input(wrapper, 'modify-property-Users').setValue('500')
+      wrapper.api.deltas.splice(0)
+      await hint()
+      expect(wrapper.find('[data-testid="modify-removed"]').exists()).toBe(true)
+      expect((input(wrapper, 'modify-property-Users').element as HTMLInputElement).value).toBe('500')
+      await save(wrapper)
+      expect(wrapper.api.deltaPosts).toHaveLength(1)
+      expect(wrapper.api.deltaPuts).toEqual([])
+    })
+
+    it('never sends a hidden change', async () => {
+      const hidden = structuredClone(MODIFIED_ERP)
+      hidden.changes.push({ field: 'property', propertyDefId: COST, propertyName: 'Cost', dataType: 'integer', redacted: true, lastEditedBy: null, before: null, after: null })
+      const wrapper = await mountDialog({ delta: hidden })
+      await input(wrapper, 'modify-property-Users').setValue('500')
+      await save(wrapper)
+      expect(JSON.stringify(wrapper.api.deltaPuts)).not.toContain(COST)
+    })
+
+    it('reads for the dialog only when it is not saving', async () => {
+      const wrapper = await mountDialog({ delta: MODIFIED_ERP })
+      await input(wrapper, 'modify-property-Users').setValue('500')
+      const pending = save(wrapper)
+      await hint()
+      await pending
+      expect(wrapper.emitted('saved')).toHaveLength(1)
+    })
   })
 })

@@ -127,6 +127,20 @@ class BackgroundReadTests {
 		assertThat(lastActivity(session)).isEqualTo(before);
 	}
 
+	/** US-168, requirement "Limits of presence": a client reconnects its presence without user input. */
+	@ParameterizedTest
+	@ValueSource(strings = { "/api/v1/entities/1/presence", "/api/v1/catalogs/00000000-0000-4000-8000-000000000001/presence",
+			"/api/v1/views/dashboards/00000000-0000-4000-8000-000000000001/presence",
+			"/api/v1/solutions/00000000-0000-4000-8000-000000000001/entities/1/presence" })
+	void presenceHandshakeKeepsTheLastActivity(String path) {
+		TestSession session = session();
+		Instant before = lastActivity(session);
+		this.clock.advance(Duration.ofSeconds(61));
+		assertThat(this.mvc.get().uri(path).cookie(new Cookie(SessionCookie.NAME, session.token())).exchange())
+			.hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(lastActivity(session)).isEqualTo(before);
+	}
+
 	@Test
 	void requestWithoutTheHeaderMovesTheLastActivity() {
 		TestSession session = session();

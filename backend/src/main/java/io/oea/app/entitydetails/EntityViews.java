@@ -65,6 +65,12 @@ public class EntityViews {
 		this.permissions = permissions;
 	}
 
+	/** The IDs among {@code ids} of entities and connections that are not deleted, in one query (presence of an object). */
+	@org.springframework.transaction.annotation.Transactional(readOnly = true)
+	public java.util.Set<Integer> active(java.util.Collection<Integer> ids) {
+		return this.store.existingActive(ids);
+	}
+
 	/**
 	 * Who reads: the work area, where holders of {@code entity:restore} also read a deleted entity, or the web
 	 * portal, which shows the current state only and answers 404 for a deleted entity to everyone.

@@ -3,6 +3,7 @@ package io.oea.app.solution;
 import io.oea.app.entity.Issue;
 import io.oea.app.shared.InvalidInputException;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * The solution or one of its deltas cannot be stored: a blank or taken name (REQ-038), or a delta
@@ -12,14 +13,27 @@ public class InvalidSolutionException extends InvalidInputException {
 
 	private final List<Issue> errors;
 
+	private final UUID deltaId;
+
 	InvalidSolutionException(String field, String message) {
 		this(List.of(new Issue(field, "INVALID_VALUE", message)));
 	}
 
 	InvalidSolutionException(List<Issue> errors) {
+		this(errors, null);
+	}
+
+	/** With the delta that exists, for the code {@code DELTA_EXISTS} (design D6 of us-168-presence-and-concurrent-editing). */
+	InvalidSolutionException(List<Issue> errors, UUID deltaId) {
 		super(errors.size() == 1 ? errors.get(0).message()
 				: String.join(" ", errors.stream().map(Issue::message).toList()));
 		this.errors = List.copyOf(errors);
+		this.deltaId = deltaId;
+	}
+
+	@Override
+	public java.util.Map<String, Object> extensions() {
+		return (this.deltaId != null) ? java.util.Map.of("deltaId", this.deltaId.toString()) : java.util.Map.of();
 	}
 
 	/** The rejected fields, for {@code invalidFields}. */

@@ -422,8 +422,24 @@ public class SolutionGoLive {
 				default -> throw new InvalidSolutionException(choice.field(), "The choice is not supported.");
 			}
 		}
+		// the changes of this save for the audit trail: what applied in the solution before it and what applies after it
+		List<UUID> auditedProperties = java.util.stream.Stream.concat(removals.stream(), replacements.stream())
+			.map(FieldRow::propertyDefId)
+			.filter(Objects::nonNull)
+			.distinct()
+			.toList();
+		Map<UUID, String> auditedNames = this.labels.propertyLabels(null, auditedProperties);
+		List<AuditEvent.Change> audited = new ArrayList<>();
+		for (FieldRow field : removals) {
+			audited.add(auditChange(field, conflicts.get(field.key()).field().after(), conflicts.get(field.key()).current(),
+					auditedNames));
+		}
+		for (FieldRow field : replacements) {
+			audited.add(auditChange(field, conflicts.get(field.key()).field().after(), field.after(), auditedNames));
+		}
+		audited.removeIf((change) -> Objects.equals(change.oldValue(), change.newValue()));
 		removals.forEach((field) -> this.store.removeField(deltaId, field.systemField(), field.propertyDefId()));
-		replacements.forEach((field) -> this.store.replaceField(deltaId, field));
+		replacements.forEach((field) -> this.store.replaceField(deltaId, field, person));
 		this.store.touch(deltaId, person, this.clock.instant());
 		Map<String, Object> details = new LinkedHashMap<>();
 		details.put("deltaId", deltaId.toString());
@@ -434,7 +450,7 @@ public class SolutionGoLive {
 		details.put("resolvedFields", choices.stream().map(Choice::field).toList());
 		this.audit.append(new AuditEvent("solution.delta-updated", AuditEvent.Category.CHANGE,
 				AuditEvent.Severity.INFO, AuditEvent.Outcome.SUCCESS, AuditEvent.Source.API, Sessions.actor(principal),
-				"solution", solutionId.toString(), details));
+				"solution", solutionId.toString(), details), audited);
 		return this.deltas.get(principal, solutionId, deltaId);
 	}
 
@@ -802,6 +818,14 @@ public class SolutionGoLive {
 						label(violation.field(), violation.propertyDefId(), propertyLabels), violation.kind());
 			})
 			.toList();
+	}
+
+	private static AuditEvent.Change auditChange(FieldRow field, TypedValue was, TypedValue now,
+			Map<UUID, String> names) {
+		String name = (field.systemField() != null) ? field.systemField()
+				: names.getOrDefault(field.propertyDefId(), field.propertyDefId().toString());
+		return new AuditEvent.Change(field.propertyDefId(), name, field.systemField() != null,
+				(was != null) ? was.asText() : null, (now != null) ? now.asText() : null);
 	}
 
 	private static String label(String field, UUID propertyDefId, Map<UUID, String> propertyLabels) {

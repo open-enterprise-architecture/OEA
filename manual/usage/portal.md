@@ -2,7 +2,7 @@
 title: Portal
 covers:
   screens: [SCR-050, SCR-051, SCR-053]
-  stories: [US-060, US-061, US-065, US-071, US-072, US-098, US-127, US-128, US-167]
+  stories: [US-060, US-061, US-065, US-071, US-072, US-098, US-127, US-128, US-167, US-168]
 ---
 
 # Portal
@@ -31,6 +31,8 @@ The portal applies the [property visibility](../administration/property-visibili
 ## Live updates {#live}
 
 The pages of the portal follow the changes of other people without a reload, like the corresponding pages in the application: an open catalog reads its current page again and tints new and changed rows for 3 seconds, an open dashboard updates its figures, and an open entity view updates its fields, its connections and its documents, so the tab *Documentation* appears when someone starts a document for the entity. If the connection for live updates is lost for more than 10 seconds, the page shows *Live updates are interrupted*. See [Catalogs](./catalogs#live), [Dashboards](./dashboards#live) and [Entity details](./entity-details#live).
+
+The pages of an entity, a shared catalog and a shared dashboard also show the avatars of the other people who have the same object open, those in the application and those in the portal. The portal shows names; a person in the portal sees the same names as a person in the application.
 
 ## Entity view {#entity-view}
 

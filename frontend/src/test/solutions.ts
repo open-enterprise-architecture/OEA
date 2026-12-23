@@ -209,6 +209,9 @@ export const APPLICATION_MAPPINGS = [
 export const NOTES = '7b000000-0000-4000-8000-000000000007'
 const NOTES_MAPPING = mapping(NOTES, 'Notes', 'text', 'optional', 7)
 
+/** The person of the fixtures that capture and edit deltas. */
+export const EDITOR = { id: 3, name: 'Kurt Keller' }
+
 function newDelta(id: string, name: string, metatypeId: string, description: string | null = null): SolutionDelta {
   const metatypeName = METATYPES.find((candidate) => candidate.id === metatypeId)!.name
   return {
@@ -226,6 +229,7 @@ function newDelta(id: string, name: string, metatypeId: string, description: str
     updatedAt: null,
     entityDeleted: false,
     documentsInOtherSolutions: 0,
+    lastEditedBy: EDITOR,
     version: 1,
   }
 }
@@ -246,6 +250,7 @@ function retiringDelta(id: string, entity: SolutionLandscapeEntry): SolutionDelt
     updatedAt: null,
     entityDeleted: false,
     documentsInOtherSolutions: 0,
+    lastEditedBy: EDITOR,
     version: 1,
   }
 }
@@ -278,6 +283,7 @@ function propertyChange(propertyDefId: string, before: string | undefined, after
     propertyName: PROPERTY_NAMES[propertyDefId] ?? propertyDefId,
     dataType: (DATA_TYPES[propertyDefId] ?? 'string') as SolutionDeltaChange['dataType'],
     redacted: false,
+    lastEditedBy: EDITOR,
     before: before !== undefined ? typed(propertyDefId, before) : null,
     after: after !== undefined && after !== '' ? typed(propertyDefId, after) : null,
   }
@@ -333,7 +339,7 @@ export const DELTAS_WITH_MODIFIED: SolutionDelta[] = [...DELTAS, MODIFIED_ERP]
  * matches the catalog (40): the diff marks the drift.
  */
 export const MODIFIED_WAREHOUSE_DRIFT = modifiedDelta('ae000000-0000-4000-8000-000000000005', LANDSCAPE[2]!, [
-  { field: 'name', propertyDefId: null, propertyName: null, dataType: null, redacted: false, before: { valueText: 'Warehouse Management' }, after: { valueText: 'Warehouse Management 2' } },
+  { field: 'name', propertyDefId: null, propertyName: null, dataType: null, redacted: false, lastEditedBy: EDITOR, before: { valueText: 'Warehouse Management' }, after: { valueText: 'Warehouse Management 2' } },
   propertyChange(USERS, '25', '120'),
 ])
 
@@ -479,6 +485,7 @@ export interface SolutionApi {
   landscapeQueries: URLSearchParams[]
   deltaPosts: Record<string, unknown>[]
   deltaPuts: Record<string, unknown>[]
+  deltaGets: string[]
   deltaDeletes: string[]
   goLives: string[]
   /** the IDs of the solution documents discarded */
@@ -518,6 +525,8 @@ export function solutionApi(
     documentationConflicts?: DocumentationConflictRef[]
     /** someone else changes the delta (version +1) before the next edit, removal or resolution of it: 412 (ADR-052) */
     staleOnce?: boolean
+    /** as `staleOnce`, for this many edits in a row (US-168: the dialog retries up to 3 times) */
+    staleTimes?: number
     /** every edit, removal and resolution of a delta is answered with 428, as if the client had sent no If-Match */
     answer428?: boolean
     /** a LanguageTool server is configured: the text fields underline what the stub finds (us-082-spell-checking-text-fields) */
@@ -538,7 +547,8 @@ export function solutionApi(
   const deltaPuts: Record<string, unknown>[] = []
   const deltas = [...(options.deltas ?? [])]
   const ifMatches: (string | null)[] = []
-  let staleOnce = options.staleOnce
+  let staleTimes = options.staleTimes ?? (options.staleOnce ? 1 : 0)
+  const deltaGets: string[] = []
   /** 428 without If-Match, 412 for another version than the current one; undefined when the write may proceed. */
   const precondition = (deltaId: string, init?: RequestInit): Response | undefined => {
     const header = new Headers(init?.headers).get('If-Match')
@@ -548,8 +558,8 @@ export function solutionApi(
     }
     const delta = deltas.find((candidate) => candidate.id === deltaId)
     if (!delta) return undefined
-    if (staleOnce) {
-      staleOnce = false
+    if (staleTimes > 0) {
+      staleTimes -= 1
       delta.version += 1
     }
     if (header !== `"${delta.version}"`) {
@@ -614,6 +624,11 @@ export function solutionApi(
     invalidFields,
     errors: invalidFields.map((field) => ({ field, message: detail ?? 'Invalid' })),
   })
+  /** the refusal of a second delta of an entity: the code and the ID of the existing one (US-168) */
+  const duplicate = (field: string, deltaId: string) => {
+    const message = 'A delta already exists for this entity in this solution'
+    return { ...problem(422, [field], message), errors: [{ field, message, code: 'DELTA_EXISTS' }], deltaId }
+  }
   const sorted = () =>
     [...deltas].sort(
       (a, b) =>
@@ -645,10 +660,10 @@ export function solutionApi(
       if (JSON.stringify(before) !== JSON.stringify(change.after)) changes.push({ ...change, before })
     }
     if (body.name !== undefined) {
-      keep({ field: 'name', propertyDefId: null, propertyName: null, dataType: null, redacted: false, before: { valueText: entity.name }, after: { valueText: body.name } })
+      keep({ field: 'name', propertyDefId: null, propertyName: null, dataType: null, redacted: false, lastEditedBy: EDITOR, before: { valueText: entity.name }, after: { valueText: body.name } })
     }
     if (body.description !== undefined) {
-      keep({ field: 'description', propertyDefId: null, propertyName: null, dataType: null, redacted: false, before: { valueText: stored.description }, after: { valueText: body.description } })
+      keep({ field: 'description', propertyDefId: null, propertyName: null, dataType: null, redacted: false, lastEditedBy: EDITOR, before: { valueText: stored.description }, after: { valueText: body.description } })
     }
     for (const property of properties) {
       keep(propertyChange(property.propertyDefId, current[property.propertyDefId], property.value))
@@ -682,9 +697,8 @@ export function solutionApi(
       const outcome = changesOf(entity, body)
       if (outcome.status === 403) return json(problem(403), 403)
       if (outcome.status === 422) return json(problem(422, [outcome.field], outcome.detail), 422)
-      if (deltas.some((candidate) => candidate.entityId === entity.id)) {
-        return json(problem(422, ['entityId'], 'A delta already exists for this entity in this solution'), 422)
-      }
+      const existing = deltas.find((candidate) => candidate.entityId === entity.id)
+      if (existing) return json(duplicate('entityId', existing.id), 422)
       const created = modifiedDelta(`ae000000-0000-4000-8000-${String(nextDelta++).padStart(12, '0')}`, entity, outcome.changes)
       deltas.push(created)
       return json(withConflicts(created), 201)
@@ -692,9 +706,8 @@ export function solutionApi(
     if (body.deltaType === 'retiring') {
       const entity = landscape.find((candidate) => candidate.id === body.entityId)
       if (!entity) return json(problem(422, ['entityId'], 'Entity not found in the current landscape'), 422)
-      if (deltas.some((candidate) => candidate.entityId === entity.id)) {
-        return json(problem(422, ['entityId'], 'A delta already exists for this entity in this solution'), 422)
-      }
+      const existing = deltas.find((candidate) => candidate.entityId === entity.id)
+      if (existing) return json(duplicate('entityId', existing.id), 422)
       const created = retiringDelta(`ae000000-0000-4000-8000-${String(nextDelta++).padStart(12, '0')}`, entity)
       deltas.push(created)
       return json(withConflicts(created), 201)
@@ -712,9 +725,8 @@ export function solutionApi(
     if (body.metatypeId === APPLICATION && !properties.some((property) => property.propertyDefId === OWNER)) {
       return json(problem(422, ['properties'], 'The mandatory property Owner has no value.'), 422)
     }
-    if (deltas.some((candidate) => candidate.deltaType === 'new' && candidate.metatypeId === body.metatypeId && candidate.name.toLowerCase() === name.toLowerCase())) {
-      return json(problem(422, ['name'], 'A delta already exists for this entity in this solution'), 422)
-    }
+    const same = deltas.find((candidate) => candidate.deltaType === 'new' && candidate.metatypeId === body.metatypeId && candidate.name.toLowerCase() === name.toLowerCase())
+    if (same) return json(duplicate('name', same.id), 422)
     const created = newDelta(`ae000000-0000-4000-8000-${String(nextDelta++).padStart(12, '0')}`, name, body.metatypeId!, body.description ?? null)
     deltas.push(created)
     return json(created, 201)
@@ -774,6 +786,11 @@ export function solutionApi(
       return createDelta(decodeURIComponent(deltaList[1]!), body)
     }
     const deltaOne = /^\/api\/v1\/solutions\/([^/]+)\/deltas\/([^/]+)$/.exec(url.pathname)
+    if (deltaOne && method === 'GET') {
+      deltaGets.push(decodeURIComponent(deltaOne[2]!))
+      const found = deltas.find((candidate) => candidate.id === decodeURIComponent(deltaOne[2]!))
+      return found ? json(withConflicts(found)) : json(problem(404), 404)
+    }
     if (deltaOne && method === 'PUT') {
       const refused = precondition(decodeURIComponent(deltaOne[2]!), init)
       if (refused) return refused
@@ -967,6 +984,7 @@ export function solutionApi(
     landscapeQueries,
     deltaPosts,
     deltaPuts,
+    deltaGets,
     deltaDeletes,
     goLives,
     documentDiscards,

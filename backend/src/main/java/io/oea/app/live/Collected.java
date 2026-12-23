@@ -44,6 +44,15 @@ final class Collected {
 
 	private boolean diagramsOverflow;
 
+	private final Set<UUID> solutions = new LinkedHashSet<>();
+
+	private boolean solutionsOverflow;
+
+	/** Entities whose delta changed: the other solutions with a delta of the entity are named as well. */
+	private final Set<Integer> deltaEntities = new LinkedHashSet<>();
+
+	private boolean deltaEntitiesOverflow;
+
 	private boolean metamodelUpdated;
 
 	private boolean accessChanged;
@@ -99,6 +108,30 @@ final class Collected {
 		}
 	}
 
+	/** A solution changed (itself, its documents, its deltas or its go-live). */
+	void solution(UUID id) {
+		if (!this.solutions.contains(id)) {
+			if (this.solutions.size() >= KEEP) {
+				this.solutionsOverflow = true;
+			}
+			else {
+				this.solutions.add(id);
+			}
+		}
+	}
+
+	/** The delta of an entity changed in a solution. */
+	void deltaEntity(int id) {
+		if (!this.deltaEntities.contains(id)) {
+			if (this.deltaEntities.size() >= KEEP) {
+				this.deltaEntitiesOverflow = true;
+			}
+			else {
+				this.deltaEntities.add(id);
+			}
+		}
+	}
+
 	void metamodelUpdated() {
 		this.metamodelUpdated = true;
 	}
@@ -123,6 +156,10 @@ final class Collected {
 		this.dashboardsOverflow |= other.dashboardsOverflow;
 		other.diagrams.forEach(this::diagram);
 		this.diagramsOverflow |= other.diagramsOverflow;
+		other.solutions.forEach(this::solution);
+		this.solutionsOverflow |= other.solutionsOverflow;
+		other.deltaEntities.forEach(this::deltaEntity);
+		this.deltaEntitiesOverflow |= other.deltaEntitiesOverflow;
 		this.metamodelUpdated |= other.metamodelUpdated;
 		this.accessChanged |= other.accessChanged;
 		this.locales.addAll(other.locales);
@@ -131,7 +168,8 @@ final class Collected {
 	boolean isEmpty() {
 		return this.entities.isEmpty() && !this.entitiesOverflow && this.catalogs.isEmpty() && !this.catalogsOverflow
 				&& this.dashboards.isEmpty() && !this.dashboardsOverflow && this.diagrams.isEmpty()
-				&& !this.diagramsOverflow && !this.metamodelUpdated
+				&& !this.diagramsOverflow && this.solutions.isEmpty() && !this.solutionsOverflow
+				&& this.deltaEntities.isEmpty() && !this.deltaEntitiesOverflow && !this.metamodelUpdated
 				&& !this.accessChanged && this.locales.isEmpty();
 	}
 
@@ -160,6 +198,22 @@ final class Collected {
 
 	boolean isAccessChanged() {
 		return this.accessChanged;
+	}
+
+	Set<UUID> solutions() {
+		return this.solutions;
+	}
+
+	boolean solutionsOverflow() {
+		return this.solutionsOverflow;
+	}
+
+	Set<Integer> deltaEntities() {
+		return this.deltaEntities;
+	}
+
+	boolean deltaEntitiesOverflow() {
+		return this.deltaEntitiesOverflow;
 	}
 
 	Set<UUID> diagrams() {

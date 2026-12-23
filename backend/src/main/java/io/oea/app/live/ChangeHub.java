@@ -3,6 +3,7 @@ package io.oea.app.live;
 import io.oea.app.live.Collected.CatalogChange;
 import io.oea.app.live.Collected.DashboardChange;
 import io.oea.core.live.LiveStore;
+import io.oea.core.solution.DeltaStore;
 import io.oea.core.live.LiveStore.CatalogOwner;
 import io.oea.core.live.LiveStore.EntityHint;
 import java.time.Clock;
@@ -47,6 +48,8 @@ public class ChangeHub {
 
 	private final LiveStore store;
 
+	private final DeltaStore deltas;
+
 	private final Clock clock;
 
 	private final Executor executor;
@@ -56,13 +59,14 @@ public class ChangeHub {
 	private Instant firstAt;
 
 	@Autowired
-	public ChangeHub(EventStreams streams, LiveStore store, Clock clock) {
-		this(streams, store, clock, Executors.newVirtualThreadPerTaskExecutor());
+	public ChangeHub(EventStreams streams, LiveStore store, DeltaStore deltas, Clock clock) {
+		this(streams, store, deltas, clock, Executors.newVirtualThreadPerTaskExecutor());
 	}
 
-	ChangeHub(EventStreams streams, LiveStore store, Clock clock, Executor executor) {
+	ChangeHub(EventStreams streams, LiveStore store, DeltaStore deltas, Clock clock, Executor executor) {
 		this.streams = streams;
 		this.store = store;
+		this.deltas = deltas;
 		this.clock = clock;
 		this.executor = executor;
 	}
@@ -153,7 +157,8 @@ public class ChangeHub {
 	}
 
 	/** What the batch concerns, with the data read once. */
-	private record Resolved(boolean all, Map<Integer, EntityHint> entities, Map<UUID, CatalogOwnerOf> catalogs, Map<UUID, DashboardChange> dashboards) {
+	private record Resolved(boolean all, Map<Integer, EntityHint> entities, Map<UUID, CatalogOwnerOf> catalogs, Map<UUID, DashboardChange> dashboards,
+			Set<UUID> solutions, boolean solutionsOverflow) {
 	}
 
 	private record CatalogOwnerOf(boolean shared, Long ownerId) {
@@ -195,7 +200,17 @@ public class ChangeHub {
 			Map<UUID, CatalogOwner> owners = this.store.catalogs(batch.catalogs().keySet());
 			batch.catalogs().forEach((id, change) -> catalogs.put(id, catalogOf(change, owners.get(id))));
 		}
-		return new Resolved(overflow, hints, catalogs, new LinkedHashMap<>(batch.dashboards()));
+		// the solutions of the batch and the other solutions with a delta of a changed delta's entity (design D5 of us-168)
+		Set<UUID> solutions = new LinkedHashSet<>(batch.solutions());
+		boolean solutionsOverflow = batch.solutionsOverflow() || batch.deltaEntitiesOverflow();
+		if (!solutionsOverflow && !batch.deltaEntities().isEmpty()) {
+			solutions.addAll(this.deltas.activeSolutionsWithDeltaOf(batch.deltaEntities(), Collected.KEEP));
+		}
+		if (solutions.size() > ChangesPayload.LIMIT) {
+			solutionsOverflow = true;
+		}
+		return new Resolved(overflow, hints, catalogs, new LinkedHashMap<>(batch.dashboards()),
+				solutionsOverflow ? Set.of() : solutions, solutionsOverflow);
 	}
 
 	private static CatalogOwnerOf catalogOf(CatalogChange change, CatalogOwner stored) {
@@ -215,10 +230,14 @@ public class ChangeHub {
 		boolean reads = reader(permissions);
 		Long person = stream.principal().personId();
 		boolean isPerson = stream.principal().type() == io.oea.app.security.OeaPrincipal.Type.PERSON && person != null;
-		if (resolved.all()) {
+		boolean readsEntities = permissions.contains(ENTITY_READ);
+		if (resolved.all() || resolved.solutionsOverflow() && readsEntities) {
 			return reads ? ChangesPayload.everything() : new ChangesPayload();
 		}
 		ChangesPayload payload = new ChangesPayload();
+		if (readsEntities) {
+			resolved.solutions().forEach(payload::solution);
+		}
 		if (reads) {
 			for (EntityHint hint : resolved.entities().values()) {
 				payload.entity(hint.id(), hint.metatypeId());

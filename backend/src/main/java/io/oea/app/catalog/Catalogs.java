@@ -325,9 +325,34 @@ public class Catalogs {
 	/** The catalog; not existing and another person's personal catalog are answered alike. */
 	@Transactional(readOnly = true)
 	public Catalog get(OeaPrincipal principal, UUID id) {
-		return this.store.findVisible(id, CatalogSupport.person(principal))
+		long person = CatalogSupport.person(principal);
+		return this.store.find(id)
+			.filter((stored) -> new Access(stored.scope(), stored.createdById()).readable(person, false))
 			.map(this.support::catalog)
 			.orElseThrow(() -> new NoSuchElementException("catalog " + id));
+	}
+
+	/**
+	 * Scope and owner of a catalog, and the rule that says who reads it: an instance catalog everybody, a personal
+	 * one its creator, and not in the web portal, which shows instance catalogs only. The read {@link #get} and the
+	 * presence of a catalog use this rule.
+	 */
+	public record Access(String scope, long ownerId) {
+
+		/** Whether the person reads the catalog; {@code portal} is the web portal, {@code person} {@code null} for a non-person. */
+		public boolean readable(Long person, boolean portal) {
+			// catalogs belong to persons; other principals get no access (ADR-032)
+			return person != null && ("instance".equals(this.scope) || !portal && this.ownerId == person);
+		}
+
+	}
+
+	/** The scope and owner of the catalogs with these IDs that exist, in one query, for {@link Access#readable}. */
+	@Transactional(readOnly = true)
+	public Map<UUID, Access> access(java.util.Collection<UUID> ids) {
+		Map<UUID, Access> found = new java.util.HashMap<>();
+		this.store.findAll(ids).forEach((stored) -> found.put(stored.id(), new Access(stored.scope(), stored.createdById())));
+		return found;
 	}
 
 }

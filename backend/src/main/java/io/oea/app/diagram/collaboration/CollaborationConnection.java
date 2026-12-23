@@ -1,5 +1,7 @@
 package io.oea.app.diagram.collaboration;
 
+import io.oea.app.shared.Participant;
+
 import io.oea.app.security.OeaPrincipal;
 import java.time.Instant;
 import java.util.List;
