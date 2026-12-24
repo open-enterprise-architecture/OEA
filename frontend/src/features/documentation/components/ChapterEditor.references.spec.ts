@@ -3,6 +3,7 @@ import type { Editor } from '@tiptap/core'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
+import { PAGE_IN_VIEW } from '../../../shared/workspace/tabContext'
 import type { ChapterReferenceTarget } from '../../../shared/state/chapterReference'
 import { testRouter } from '../../../test/router'
 import ChapterEditor from './ChapterEditor.vue'
@@ -21,6 +22,7 @@ const CHAPTERS = [target('Context', null, 1), target('Building block view', 'bbv
 
 async function mountEditor(initial = '', chapters: ChapterReferenceTarget[] = CHAPTERS) {
   const content = ref(initial)
+  const shown = ref(true)
   const targets = ref(chapters)
   const router = testRouter()
   await router.push('/')
@@ -28,11 +30,11 @@ async function mountEditor(initial = '', chapters: ChapterReferenceTarget[] = CH
     setup: () => () =>
       h(ChapterEditor, { modelValue: content.value, 'onUpdate:modelValue': (value: string) => (content.value = value), editable: true, chapters: targets.value }),
   })
-  const wrapper = mount(Host, { global: { plugins: [ui, router] }, attachTo: document.body })
+  const wrapper = mount(Host, { global: { plugins: [ui, router], provide: { [PAGE_IN_VIEW as symbol]: shown } }, attachTo: document.body })
   mounted.push(wrapper)
   await flushPromises()
   const editor = () => (wrapper.findComponent(ChapterEditor).vm as unknown as { editor: () => Editor }).editor()
-  return { content, targets, editor }
+  return { content, targets, editor, shown }
 }
 
 const items = () => [...document.querySelectorAll('[data-testid="chapter-suggestion"]')]
@@ -65,6 +67,19 @@ describe('chapter references in the editor', () => {
     expect(list.parentElement).toBe(document.body)
     expect(list.style.left).toMatch(/px$/)
     expect(list.style.top).toMatch(/px$/)
+  })
+
+  it('closes the list when the page leaves the view, and it stays closed when the page is shown again', async () => {
+    const { editor, shown } = await mountEditor()
+    await type(editor, '{{')
+    expect(items().length).toBeGreaterThan(0)
+    shown.value = false
+    await flushPromises()
+    expect(items()).toHaveLength(0)
+    shown.value = true
+    await flushPromises()
+    // closed, not hidden: it opens again with the next `{{`
+    expect(items()).toHaveLength(0)
   })
 
   it('finds a chapter by its alias', async () => {

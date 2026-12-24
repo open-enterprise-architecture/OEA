@@ -28,6 +28,7 @@ import { usePresence } from '../../../shared/presence/usePresence'
 import PresenceParticipants from '../../../shared/presence/PresenceParticipants.vue'
 import { readAgain } from '../../../shared/live/readAgain'
 import { useLiveView } from '../../../shared/live/useLiveView'
+import { usePageTitle } from '../../../shared/workspace/pageTitle'
 
 // One entity read-only in the portal (SCR-051, design D3 of us-071-portal-entity-view): the header with name, type, version
 // and last change, and the tabs "Overview" (description and the values the reader may read) and "Connections" (per
@@ -44,6 +45,8 @@ const { t, locale } = useI18n()
 const { open } = useEntityDetails()
 
 const details = ref<EntityDetails>()
+// the tab is named after the entity (US-173, design D3)
+usePageTitle(() => details.value?.name)
 const state = ref<'loading' | 'loaded' | 'not-found' | 'failed'>('loading')
 const failure = ref<string>()
 /** the documents of the entity; the tab "Documentation" exists only when there is one (never for a connection) */
@@ -288,7 +291,7 @@ function openInApp() {
 </script>
 
 <template>
-  <main class="flex flex-col gap-6 p-8">
+  <div class="flex flex-col gap-6 p-8">
     <div>
       <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-arrow-left" :label="t('portal.entity.back')" data-testid="portal-entity-back" @click="back()" />
     </div>
@@ -394,5 +397,5 @@ function openInApp() {
 
       <PortalLineage v-else-if="tab === 'lineage'" :entity-id="details.id" :fetch-fn="fetchFn" />
     </template>
-  </main>
+  </div>
 </template>

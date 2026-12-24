@@ -307,6 +307,10 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Story tests (rendering, play functions, accessibility; ADR-031)
         run: npm run test:stories
+      - name: Install Firefox for the browser tests
+        run: npx playwright install --with-deps firefox
+      - name: Browser tests (real mouse and layout of the tabs in Chromium and Firefox; US-173)
+        run: npm run test:browser
       - name: Build
         run: npm run build
       - name: Built portal under its content security policy (platform/portal-delivery)

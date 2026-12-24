@@ -107,7 +107,7 @@ async function skip() {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-xl flex-col gap-6 p-8">
+  <div class="mx-auto flex max-w-xl flex-col gap-6 p-8">
     <h1 class="text-2xl font-semibold text-highlighted">{{ t('profile.secondFactor') }}</h1>
 
     <UAlert
@@ -203,5 +203,5 @@ async function skip() {
         />
       </div>
     </template>
-  </main>
+  </div>
 </template>

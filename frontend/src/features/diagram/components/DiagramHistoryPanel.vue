@@ -5,6 +5,7 @@ import { currentLanguage } from '../../../i18n'
 import { rateLimitMessage } from '../../../shared/api/problem'
 import CheckpointNameDialog from './CheckpointNameDialog.vue'
 import { fetchCheckpoints, type DiagramCheckpoint, type StateRef } from '../api/diagramCheckpoints'
+import { useIds } from '../../../shared/workspace/ids'
 import {
   fetchDiagramHistory,
   fetchDiagramHistoryVersion,
@@ -12,6 +13,7 @@ import {
   type DiagramHistoryVersion,
 } from '../api/diagramHistory'
 
+const ids = useIds(['diagram-history-title'])
 // SCR-072 "Diagram history" (US-162; design D7 and D8 of us-162-diagram-co-editing): the versions per author of the diagram and of
 // the entities changed through it, newest first, each expandable to its operations in the order of their server numbers. A value
 // the reader may not read shows as "restricted". Reads `entity:read`; changes nothing.
@@ -116,9 +118,9 @@ function valueText(value: unknown): string {
 </script>
 
 <template>
-  <section class="flex flex-col gap-4" aria-labelledby="diagram-history-title" data-testid="diagram-history">
+  <section class="flex flex-col gap-4" :aria-labelledby="ids['diagram-history-title']" data-testid="diagram-history">
     <div class="flex flex-wrap items-center gap-3">
-      <h2 id="diagram-history-title" class="text-lg font-semibold">{{ t('diagramHistory.title') }}</h2>
+      <h2 :id="ids['diagram-history-title']" class="text-lg font-semibold">{{ t('diagramHistory.title') }}</h2>
       <UButton v-if="canWrite" class="ms-auto" color="neutral" variant="outline" size="sm" icon="i-lucide-flag" :label="t('checkpoints.nameCurrent')" data-testid="checkpoint-name-current" @click="naming = true" />
     </div>
     <UAlert v-if="checkpointsFailed" color="warning" variant="subtle" :description="t('checkpoints.listFailed')" data-testid="checkpoints-failed" />

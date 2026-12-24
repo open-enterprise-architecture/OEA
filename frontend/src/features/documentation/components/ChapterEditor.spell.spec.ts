@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { session } from '../../../shared/state/session'
 import { setLanguage } from '../../../i18n'
+import { PAGE_IN_VIEW } from '../../../shared/workspace/tabContext'
 import { testRouter } from '../../../test/router'
 import type { RecordedRequest } from '../../../test/fetch'
 import { resetCapabilities } from '../state/rendering/capabilities'
@@ -65,19 +66,20 @@ function api(options: { spellChecking?: boolean; checkStatus?: number; saveStatu
 }
 
 async function mountEditor(backend: Api, initial = 'Das ist ein Fehlr hier', editable = true) {
+  const inView = ref(true)
   const content = ref(initial)
   const router = testRouter()
   await router.push('/')
   const Host = defineComponent({
     setup: () => () => h(ChapterEditor, { modelValue: content.value, 'onUpdate:modelValue': (value: string) => (content.value = value), editable, fetchFn: backend.fetch }),
   })
-  const wrapper = mount(Host, { global: { plugins: [ui, router] }, attachTo: document.body })
+  const wrapper = mount(Host, { global: { plugins: [ui, router], provide: { [PAGE_IN_VIEW as symbol]: inView } }, attachTo: document.body })
   mounted.push(wrapper)
   await flushPromises()
   await vi.advanceTimersByTimeAsync(600)
   await flushPromises()
   const editor = () => (wrapper.findComponent(ChapterEditor).vm as unknown as { editor: () => Editor }).editor()
-  return { wrapper, content, editor }
+  return { wrapper, content, editor, inView }
 }
 
 const testId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)
@@ -151,6 +153,19 @@ describe('the spell checking of the chapter editor', () => {
     await settle()
     expect(backend.checks()).toHaveLength(1)
     expect(testId('spell-toggle')).toBeNull()
+  })
+
+  // spec platform/work-area-tabs (US-173, design D7): the popover lies in the body, not in the page
+  it('closes the popover when the page leaves the view, and it stays closed when the page is shown again', async () => {
+    const { editor, inView } = await mountEditor(api())
+    await openPopover(editor)
+    expect(testId('spell-suggestion')).not.toBeNull()
+    inView.value = false
+    await flushPromises()
+    expect(testId('spell-suggestion')).toBeNull()
+    inView.value = true
+    await flushPromises()
+    expect(testId('spell-suggestion')).toBeNull()
   })
 
   it('opens the popover at a click and shows the category and the message as text', async () => {

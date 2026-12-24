@@ -206,9 +206,9 @@ Trace: US-098 AC3, REQ-098
 
 ### Requirement: Opening the history from the catalog
 
-For readers with `entity:read`, each entity row of the catalog (SCR-020) and of the portal catalog SHALL have the action "History", which opens the page "Change history" of the entity. Readers without it (only `portal:read`) SHALL NOT see the action. The page SHALL link back to the page it was opened from.
+For readers with `entity:read`, each entity row of the catalog (SCR-020) and of the portal catalog SHALL have the action "History", which opens the page "Change history" of the entity. Readers without it (only `portal:read`) SHALL NOT see the action. The page SHALL link back to the page it was opened from; when that is open in a tab, the link SHALL activate it as it is.
 
-Trace: US-098, owner decision 2026-11-14, US-170 AC7
+Trace: US-098, owner decision 2026-11-14, US-170 AC7, US-173 AC3, design D2 of us-173-work-area-tabs
 
 #### Scenario: Open from the catalog
 
@@ -218,7 +218,7 @@ Trace: US-098, owner decision 2026-11-14, US-170 AC7
 #### Scenario: Back to the catalog
 
 - **WHEN** the reader follows the back link of the page
-- **THEN** the catalog it was opened from is shown again
+- **THEN** the catalog it was opened from is shown again, with the filter it has now
 
 #### Scenario: Back to another page
 

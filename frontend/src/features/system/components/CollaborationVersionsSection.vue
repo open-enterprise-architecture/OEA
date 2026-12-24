@@ -3,7 +3,10 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { rateLimitMessage, type Rejection } from '../../../shared/api/problem'
 import { fetchCollaborationVersions, updateCollaborationVersions, VERSION_WINDOWS } from '../api/collaborationVersions'
+import { useUnsavedInputs } from '../../../shared/workspace/unsaved'
+import { useIds } from '../../../shared/workspace/ids'
 
+const ids = useIds(['collab-versions-title'])
 // The section "Versions of the diagram history" of SCR-038 (US-162; design D7 of us-162-diagram-co-editing): the idle window
 // (1 to 60 minutes) and the maximum window (5 to 240 minutes, not below the idle window) of a version per author. A change
 // applies to versions opened afterwards. A stale version opens the dialog with "Reload" (ADR-052). Holders of `settings:manage`.
@@ -26,6 +29,8 @@ const idleValid = computed(() => idle.value.trim() !== '' && Number.isInteger(id
 const maxInRange = computed(() => max.value.trim() !== '' && Number.isInteger(maxNumber.value) && maxNumber.value >= VERSION_WINDOWS.max.min && maxNumber.value <= VERSION_WINDOWS.max.max)
 const maxValid = computed(() => maxInRange.value && (!idleValid.value || maxNumber.value >= idleNumber.value))
 const dirty = computed(() => idle.value !== String(saved.value.idleMinutes) || max.value !== String(saved.value.maxMinutes))
+// asks before the tab closes while this form holds changes that are not saved (US-173, design D6 of us-173-work-area-tabs)
+useUnsavedInputs({ dirty: () => dirty.value, names: () => [t('tabs.inputs.collaboration')] })
 
 async function load() {
   status.value = 'loading'
@@ -78,9 +83,9 @@ async function reloadStale() {
 </script>
 
 <template>
-  <section class="flex flex-col gap-5" aria-labelledby="collab-versions-title" data-testid="collaboration-versions-section">
+  <section class="flex flex-col gap-5" :aria-labelledby="ids['collab-versions-title']" data-testid="collaboration-versions-section">
     <header class="flex flex-col gap-1">
-      <h2 id="collab-versions-title" class="text-lg font-semibold">{{ t('systemSettings.collaborationVersions.title') }}</h2>
+      <h2 :id="ids['collab-versions-title']" class="text-lg font-semibold">{{ t('systemSettings.collaborationVersions.title') }}</h2>
       <p class="text-sm text-toned">{{ t('systemSettings.collaborationVersions.description') }}</p>
     </header>
 

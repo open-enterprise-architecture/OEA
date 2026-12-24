@@ -17,11 +17,14 @@ import type { MentionResolver, MentionSearch } from '../../../shared/state/entit
 import type { SolutionContext } from '../../../shared/state/entityDetails'
 import { capabilities, ensureCapabilities } from '../state/rendering/capabilities'
 import { session } from '../../../shared/state/session'
+import { usePageInView } from '../../../shared/workspace/inView'
 import DrawioEditorModal from './DrawioEditorModal.vue'
 import InsertDiagramDialog from './InsertDiagramDialog.vue'
 import MarkdownView from './MarkdownView.vue'
 import SpellSuggestionPanel from './SpellSuggestionPanel.vue'
+import { useIds } from '../../../shared/workspace/ids'
 
+const ids = useIds(['code-language'])
 // The chapter editor of SCR-069 (design D7 of us-071-entity-documentation; REQ-068): the editor of Nuxt UI (TipTap) over
 // the Markdown of the chapter, with headings H1 to H4, lists, tables, links, bold, italic, inline code and code blocks with
 // a language. "Preview" shows the chapter as the read view does, with the rendered Mermaid and OEA diagram blocks.
@@ -67,12 +70,20 @@ const canInsertDrawio = computed(
   () => props.editable && capabilities.drawioEditorUrl !== null && (session.me?.permissions ?? []).some((entry) => entry.permission === 'entity:write'),
 )
 
+// the lists lie in the body: they close with the page, which hides them no longer (US-173, design D7)
+const inView = usePageInView()
 const suggestion = ref<ChapterSuggestionState>()
 const reference = chapterReferenceExtensions(
   { targets: () => props.chapters, deleted: () => t('documentation.reference.deleted') },
   (state) => (suggestion.value = state),
 )
 const mentionSuggestion = ref<MentionSuggestionState>()
+watch(inView, (shown) => {
+  if (shown) return
+  suggestion.value = undefined
+  mentionSuggestion.value = undefined
+  spellSuggestion.value?.close()
+})
 const mention = entityMentionExtensions(
   {
     search: props.mentionSearch ? (query, signal) => props.mentionSearch!(query, signal) : undefined,
@@ -323,8 +334,8 @@ defineExpose({ editor })
     </form>
 
     <div v-if="editable && active.codeBlock && !preview" class="flex items-center gap-2 text-sm" data-testid="editor-language">
-      <label for="code-language" class="text-muted">{{ t('documentation.editor.language') }}</label>
-      <UInput id="code-language" :model-value="active.language" size="xs" :maxlength="30" :placeholder="t('documentation.editor.languageHint')" @update:model-value="setLanguage($event as string)" />
+      <label :for="ids['code-language']" class="text-muted">{{ t('documentation.editor.language') }}</label>
+      <UInput :id="ids['code-language']" :model-value="active.language" size="xs" :maxlength="30" :placeholder="t('documentation.editor.languageHint')" @update:model-value="setLanguage($event as string)" />
     </div>
 
     <MarkdownView v-if="preview" class="rounded-md border border-default p-3" :source="content" :fetch-fn="fetchFn" :editable="editable" :accept="accepts" :chapters="chapters" :mentions="mentions" :mention-context="mentionContext" @replace="replaceBlock" @navigate="emit('navigate', $event)" />
@@ -348,7 +359,7 @@ defineExpose({ editor })
     <!-- placed at window coordinates, so they go to the body: the work area is a container and holds `position: fixed` (design D1 of us-170-main-window) -->
     <Teleport to="body">
       <ul
-        v-if="suggestion && !preview"
+        v-if="suggestion && !preview && inView"
         class="fixed z-50 max-h-64 w-80 overflow-y-auto rounded-md border border-default bg-default p-1 shadow-lg"
         role="listbox"
         :aria-label="t('documentation.reference.list')"
@@ -370,7 +381,7 @@ defineExpose({ editor })
         </li>
       </ul>
       <ul
-        v-if="mentionSuggestion && !preview"
+        v-if="mentionSuggestion && !preview && inView"
         class="fixed z-50 max-h-64 w-96 overflow-y-auto rounded-md border border-default bg-default p-1 shadow-lg"
         role="listbox"
         :aria-label="t('documentation.mention.list')"

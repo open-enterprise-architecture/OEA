@@ -4,7 +4,7 @@
 
 ### Requirement: One frame for every view
 
-The client SHALL show the menu bar at the top, the explorer on the left, the pages in the work area and the properties panel on the right, at the same place on every page of a session with `entity:read`. Pages for login, setup and a required password or second factor SHALL show without panels; the properties panel SHALL NOT show while only portal pages are in view. Pages SHALL stay when the session ends.
+With `entity:read`, every page SHALL show the menu bar at the top, the explorer on the left, the pages in the work area and the properties panel on the right. Pages for login, setup and a required password or second factor SHALL show without panels; the properties panel SHALL NOT show while only portal pages are in view. Pages SHALL stay when the session ends.
 
 Trace: US-170 AC1, SCR-010, design D1, US-173 AC7, US-164 AC1, design D1 of us-173-work-area-tabs
 
@@ -31,7 +31,7 @@ Trace: US-170 AC1, SCR-010, design D1, US-173 AC7, US-164 AC1, design D1 of us-1
 
 ### Requirement: Select and open
 
-A click on an entity name SHALL select the entity and keep the page; a double click or Enter SHALL select it and open its change history in a tab. A click on a catalog or diagram in the explorer SHALL do both. Names in dialogs, the details modal and the properties panel SHALL NOT select on a click. Navigating by menu, link, "Back" or tab SHALL NOT change the selection. Logout SHALL clear it.
+A click on an entity name SHALL select the entity and keep the page; a double click or Enter SHALL also open its change history in a tab. A click on a catalog or diagram in the explorer SHALL do both. Names in dialogs, the details modal and the properties panel SHALL NOT select. Navigating SHALL NOT change the selection. Logout SHALL clear it.
 
 Trace: US-170 AC2, AC7, owner decision 2026-12-23, design D4, US-173 AC1, AC7, design D2 of us-173-work-area-tabs
 

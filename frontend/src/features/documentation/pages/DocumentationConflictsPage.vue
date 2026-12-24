@@ -16,6 +16,9 @@ import {
 import { fetchSolution, type Solution } from '../../solution/api/solutions'
 import { acceptBlock, conflictBlocks, hasMarkers, mergeTexts } from '../state/merge'
 import { refreshSession } from '../../../shared/state/session'
+import { useUnsavedInputs } from '../../../shared/workspace/unsaved'
+import { usePageTitle } from '../../../shared/workspace/pageTitle'
+import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 
 // SCR-070 "Resolve documentation conflicts" (US-158; design D6 of us-071-solution-documentation): the merge window of the
 // go-live, like the conflict editor of GitHub. Each conflicting chapter shows the text with the merged changes and conflict
@@ -32,6 +35,7 @@ const { t } = useI18n()
 const router = useRouter()
 
 const solution = ref<Solution>()
+usePageTitle(() => (solution.value ? t('tabs.title.conflicts', { name: solution.value.name }) : undefined))
 const conflicts = ref<DocumentationConflict[]>([])
 const state = ref<'loading' | 'ready' | 'failed' | 'forbidden'>('loading')
 const selectedKey = ref<string>()
@@ -40,6 +44,9 @@ const previousMerge = ref<string>()
 const busy = ref(false)
 
 const draft = ref({ title: '', alias: '', content: '' })
+// the draft as it was prepared: what differs from it is the person's input, which a tab that closes would lose (US-173, design D6)
+const prepared = ref(JSON.stringify(draft.value))
+useUnsavedInputs({ dirty: () => JSON.stringify(draft.value) !== prepared.value, names: () => [t('tabs.inputs.documentationConflicts')] })
 
 const keyOf = (conflict: DocumentationConflict) => `${conflict.documentId}:${conflict.chapterId}`
 const selected = computed(() => conflicts.value.find((conflict) => keyOf(conflict) === selectedKey.value))
@@ -59,7 +66,12 @@ const canResolve = computed(() => !markersLeft.value && !tooLong.value && !title
 /** The text a conflict starts with: merged texts and the value of the side that changed the title and the alias. */
 function prepare(conflict: DocumentationConflict | undefined) {
   previousMerge.value = undefined
-  if (!conflict) return
+  if (!conflict) {
+    // the last conflict is resolved: the merge that was saved is no unsaved input any more
+    draft.value = { title: '', alias: '', content: '' }
+    prepared.value = JSON.stringify(draft.value)
+    return
+  }
   const base = conflict.base
   const repository = conflict.repository
   const solutionText = conflict.solution
@@ -72,6 +84,7 @@ function prepare(conflict: DocumentationConflict | undefined) {
   } else if (conflict.kind === 'alias-taken' && solutionText) {
     draft.value = { title: solutionText.title, alias: solutionText.alias ?? '', content: solutionText.content }
   }
+  prepared.value = JSON.stringify(draft.value)
 }
 
 async function load(keep?: string) {
@@ -89,6 +102,22 @@ async function load(keep?: string) {
   prepare(found)
   previousMerge.value = merge
 }
+
+/** Reads the conflicts again; the draft of a merge in progress stays, so nothing is read meanwhile (design D8 of us-173-work-area-tabs). */
+async function readAgain(current: () => boolean) {
+  const outcome = await fetchDocumentationConflicts(props.id, props.fetchFn)
+  if (!current()) return
+  if (!outcome.ok) {
+    // the solution is gone: the page says so, like after loading it (design D8)
+    if (outcome.rejection.status === 404) state.value = 'failed'
+    return
+  }
+  conflicts.value = outcome.value
+  if (selectedKey.value && !conflicts.value.some((conflict) => keyOf(conflict) === selectedKey.value)) {
+    selectedKey.value = conflicts.value[0] ? keyOf(conflicts.value[0]) : undefined
+  }
+}
+useRefreshWhenShown(readAgain, { busy: () => busy.value || JSON.stringify(draft.value) !== prepared.value })
 
 onMounted(async () => {
   await refreshSession(props.fetchFn)
@@ -207,7 +236,7 @@ const hasConflicts = computed(() => conflicts.value.length > 0)
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-6xl flex-col gap-4 p-6" data-testid="documentation-conflicts">
+  <div class="mx-auto flex max-w-6xl flex-col gap-4 p-6" data-testid="documentation-conflicts">
     <RouterLink :to="`/solutions/${encodeURIComponent(id)}`" class="text-sm text-muted hover:text-default" data-testid="conflicts-back">← {{ t('documentationConflicts.back') }}</RouterLink>
     <h1 class="text-2xl font-semibold text-highlighted" data-testid="conflicts-title">{{ t('documentationConflicts.title') }}</h1>
     <p class="text-sm text-muted">{{ t('documentationConflicts.intro', { solution: solution?.name ?? '' }) }}</p>
@@ -348,5 +377,5 @@ const hasConflicts = computed(() => conflicts.value.length > 0)
         </section>
       </div>
     </template>
-  </main>
+  </div>
 </template>

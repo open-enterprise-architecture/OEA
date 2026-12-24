@@ -7,6 +7,7 @@ import { DELTAS, ME_PORTAL_READER, ME_SOLUTION_VIEWER, OWNER, SOLUTIONS } from '
 import { testRouter } from '../../../test/router'
 import type { SolutionDelta } from '../../solution/api/solutions'
 import ProposedEntityHistoryPage from './ProposedEntityHistoryPage.vue'
+import { fakeTab } from '../../../test/tabTitle'
 
 // spec repository/entity-history "History of a proposed entity" (US-170, design D6 of us-170-main-window)
 
@@ -126,5 +127,17 @@ describe('ProposedEntityHistoryPage', () => {
     const plain = await open()
     expect(plain.wrapper.get('[data-testid="history-back"]').text()).toContain('Back')
     expect(plain.wrapper.get('[data-testid="history-back"]').attributes('href')).toBe(`/solutions/${SOLUTION.id}`)
+  })
+})
+
+describe('ProposedEntityHistoryPage names its tab', () => {
+  it('"History: <proposed entity>"', async () => {
+    const tab = fakeTab()
+    try {
+      await open()
+      expect(tab.title).toBe(`History: ${PROPOSED.name}`)
+    } finally {
+      tab.restore()
+    }
   })
 })

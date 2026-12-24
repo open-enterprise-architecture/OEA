@@ -12,7 +12,10 @@ import {
 } from '../api/continuumModel'
 import { label, labelKeys } from '../../../i18n/labels'
 import { rejectionMessage } from '../state/messages'
+import { useUnsavedInputs } from '../../../shared/workspace/unsaved'
+import { useIds } from '../../../shared/workspace/ids'
 
+const ids = useIds(['continuum-model-title'])
 // "Continuum model" of SCR-030 (US-107 to US-110; design D8 of us-107-continuum-building-blocks, D2 of us-109-patterns-reference-architectures:
 // nineteen parts in three groups, change us-118-abb-coverage D5 the deprecated value, change us-115-trm-categories D1 seven parts of the TRM in a fourth group): which entity types play the
 // ABB and the SBB, which connection types play refines, implements, instance-of and conforms-to, which properties play the
@@ -138,6 +141,8 @@ watch(
 )
 
 const unchanged = computed(() => !model.value || CONTINUUM_PARTS.every(({ part }) => (partId(model.value!, part) ?? NONE) === chosen.value[part]))
+// asks before the tab closes while this form holds changes that are not saved (US-173, design D6 of us-173-work-area-tabs)
+useUnsavedInputs({ dirty: () => !unchanged.value, names: () => [t('tabs.inputs.continuumModel')] })
 
 async function save() {
   if (!model.value) return
@@ -171,9 +176,9 @@ onMounted(load)
 </script>
 
 <template>
-  <section class="flex flex-col gap-3" data-testid="continuum-model" aria-labelledby="continuum-model-title">
+  <section class="flex flex-col gap-3" data-testid="continuum-model" :aria-labelledby="ids['continuum-model-title']">
     <div class="flex flex-col gap-1">
-      <h2 id="continuum-model-title" class="font-semibold text-highlighted">{{ t('metamodel.continuum.title') }}</h2>
+      <h2 :id="ids['continuum-model-title']" class="font-semibold text-highlighted">{{ t('metamodel.continuum.title') }}</h2>
       <p class="text-sm text-muted">{{ t('metamodel.continuum.hint') }}</p>
     </div>
     <UAlert v-if="stale" data-testid="continuum-stale" color="warning" variant="subtle" :title="t('metamodel.collision.title')" :description="t('metamodel.continuum.stale')">

@@ -177,7 +177,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-[70rem] flex-col gap-4 p-4 @xl:p-8" data-testid="import-page">
+  <div class="mx-auto flex max-w-[70rem] flex-col gap-4 p-4 @xl:p-8" data-testid="import-page">
     <div class="flex flex-wrap items-start justify-between gap-2">
       <div class="flex flex-col gap-1">
         <h1 class="text-2xl font-semibold text-highlighted">{{ t('packageImport.title') }}</h1>
@@ -383,5 +383,5 @@ onMounted(() => {
         </div>
       </section>
     </template>
-  </main>
+  </div>
 </template>

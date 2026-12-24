@@ -2,6 +2,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { rateLimitMessage, type Rejection } from '../../../shared/api/problem'
+import { useUnsavedInputs } from '../../../shared/workspace/unsaved'
+import { useIds } from '../../../shared/workspace/ids'
 import {
   APPROVAL_TIMEOUT,
   fetchPrivilegedChangeApproval,
@@ -9,6 +11,7 @@ import {
   type PrivilegedChangeApproval,
 } from '../api/privilegedChangeApproval'
 
+const ids = useIds(['four-eyes-title'])
 // The section "Four-eyes approval" of SCR-038 (US-150, REQ-194; design D1 and D8 of us-150-four-eyes-approval): the switch,
 // the timeout of a request in days (1 to 30) and "Save" with the version of the `ETag`. Switching off cancels the pending
 // requests, so the section asks for confirmation first when there are some. Enabling needs two administrators (422), a
@@ -39,6 +42,8 @@ const timeoutValid = computed(
     timeoutNumber.value <= APPROVAL_TIMEOUT.max,
 )
 const dirty = computed(() => enabled.value !== saved.value.enabled || (timeoutValid.value && timeoutNumber.value !== saved.value.timeoutDays) || !timeoutValid.value)
+// asks before the tab closes while this form holds changes that are not saved (US-173, design D6 of us-173-work-area-tabs)
+useUnsavedInputs({ dirty: () => dirty.value, names: () => [t('tabs.inputs.fourEyes')] })
 const switchingOff = computed(() => saved.value.enabled && !enabled.value)
 
 function adopt(setting: PrivilegedChangeApproval) {
@@ -118,9 +123,9 @@ async function reloadStale() {
 </script>
 
 <template>
-  <section class="flex flex-col gap-5" aria-labelledby="four-eyes-title" data-testid="four-eyes-section">
+  <section class="flex flex-col gap-5" :aria-labelledby="ids['four-eyes-title']" data-testid="four-eyes-section">
     <header class="flex flex-col gap-1">
-      <h2 id="four-eyes-title" class="text-lg font-semibold">{{ t('systemSettings.fourEyes.title') }}</h2>
+      <h2 :id="ids['four-eyes-title']" class="text-lg font-semibold">{{ t('systemSettings.fourEyes.title') }}</h2>
       <p class="text-sm text-toned">{{ t('systemSettings.fourEyes.description') }}</p>
       <a class="text-sm text-primary underline" href="https://open-enterprise-architecture.github.io/OEA/administration/four-eyes-approval" target="_blank" rel="noopener noreferrer" data-testid="four-eyes-manual">{{ t('systemSettings.fourEyes.manual') }}</a>
     </header>

@@ -19,6 +19,7 @@ import {
 import { portalEntityApi } from '../../../test/portal'
 import { testRouter } from '../../../test/router'
 import PortalEntityPage from './PortalEntityPage.vue'
+import { fakeTab } from '../../../test/tabTitle'
 
 async function mountPage(fetchFn: typeof fetch, id: string | number = SAP, query = '') {
   const router = testRouter()
@@ -232,3 +233,16 @@ describe('PortalEntityPage notices and badge', () => {
 
 // keeps the unused fixture import honest: the type of an end shown in the page
 void TYPE_SYSTEM
+
+describe('PortalEntityPage names its tab', () => {
+  it('after the name of the entity', async () => {
+    const tab = fakeTab()
+    try {
+      const details = sapDetails()
+      await mountPage(portalEntityApi({ details: { [SAP]: details } }))
+      expect(tab.title).toBe(details.name)
+    } finally {
+      tab.restore()
+    }
+  })
+})

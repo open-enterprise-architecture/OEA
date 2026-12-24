@@ -5,6 +5,7 @@ import { rateLimitMessage, RequestRejected } from '../../../shared/api/problem'
 import { fetchAuthorizationRoles, fetchPermissions, type AuthorizationRole, type Permission } from '../api/roles'
 import RoleCreateDialog from '../components/RoleCreateDialog.vue'
 import { refreshSession, session } from '../../../shared/state/session'
+import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 
 // SCR-039 "Authorization roles" (UC-23 A5, US-151; design D5 of us-128-override-role-list): the
 // built-in and custom roles with their permissions and markers; with role:assign a custom role
@@ -35,6 +36,16 @@ async function load() {
   }
 }
 
+/** The refresh: a failure keeps the list and shows no message, and nothing is cleared meanwhile (design D8). */
+async function readAgain(current: () => boolean) {
+  if (!canAssign.value) return
+  const [allRoles, catalog] = await Promise.all([fetchAuthorizationRoles(props.fetchFn), fetchPermissions(props.fetchFn)])
+  if (!current()) return
+  roles.value = allRoles
+  permissions.value = catalog
+}
+useRefreshWhenShown(readAgain, { busy: () => creating.value })
+
 onMounted(async () => {
   await refreshSession(props.fetchFn)
   if (!canAssign.value) {
@@ -52,7 +63,7 @@ async function created(pending: boolean) {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-5xl flex-col gap-6 p-8">
+  <div class="mx-auto flex max-w-5xl flex-col gap-6 p-8">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div class="flex flex-col gap-1">
         <h1 class="text-2xl font-semibold text-highlighted">{{ t('roles.title') }}</h1>
@@ -163,5 +174,5 @@ async function created(pending: boolean) {
         <RoleCreateDialog v-if="creating" :permissions="permissions" :fetch-fn="fetchFn" @created="created" @cancel="creating = false" />
       </template>
     </UModal>
-  </main>
+  </div>
 </template>

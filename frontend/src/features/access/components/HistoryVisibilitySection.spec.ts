@@ -2,6 +2,7 @@ import ui from '@nuxt/ui/vue-plugin'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { ROLES, VISIBILITY_IDS, visibilityApi } from '../../../test/visibility'
+import { unsavedTab } from '../../../test/unsavedTab'
 import HistoryVisibilitySection from './HistoryVisibilitySection.vue'
 
 // spec metamodel/history-visibility "Section \"Change history\" on the page \"Property
@@ -14,11 +15,14 @@ const METATYPES = [
 
 const mounted: VueWrapper[] = []
 
+let tab = unsavedTab()
+
 async function mountSection(options: Parameters<typeof visibilityApi>[0] = {}) {
+  tab = unsavedTab()
   const api = visibilityApi(options)
   const wrapper = mount(HistoryVisibilitySection, {
     props: { roles: ROLES, metatypes: METATYPES, fetchFn: api.fetch },
-    global: { plugins: [ui] },
+    global: { plugins: [ui], provide: tab.provide },
     attachTo: document.body,
   })
   mounted.push(wrapper)
@@ -39,6 +43,24 @@ async function choose(wrapper: VueWrapper, role: string, value: string) {
 describe('HistoryVisibilitySection', () => {
   afterEach(() => {
     mounted.splice(0).forEach((wrapper) => wrapper.unmount())
+  })
+
+  // design D6 of us-173-work-area-tabs: the tab asks before it closes while the section holds an unsaved choice
+  it('is dirty after a change, clean when the stored value is set back, and clean after saving', async () => {
+    const { wrapper, api } = await mountSection()
+    const role = ROLES[0]!.id
+    const stored = mode(wrapper, role)!
+    expect(tab.dirty()).toBe(false)
+    await choose(wrapper, role, stored === 'hide' ? 'show' : 'hide')
+    expect(tab.dirty()).toBe(true)
+    expect(tab.names()).toEqual(['History visibility'])
+    await choose(wrapper, role, stored)
+    expect(tab.dirty()).toBe(false)
+    await choose(wrapper, role, stored === 'hide' ? 'show' : 'hide')
+    await wrapper.get('[data-testid="history-visibility-save"]').trigger('click')
+    await flushPromises()
+    expect(api.historyPuts.length).toBe(1)
+    expect(tab.dirty()).toBe(false)
   })
 
   // spec platform/optimistic-locking "Version after a change", "Conflict on the screen"

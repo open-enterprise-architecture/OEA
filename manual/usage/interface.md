@@ -2,7 +2,7 @@
 title: Main window, start page and shortcuts
 covers:
   screens: [SCR-001, SCR-010, SCR-055]
-  stories: [US-170]
+  stories: [US-170, US-173]
 ---
 
 # Main window, start page and shortcuts
@@ -14,23 +14,35 @@ This page describes what is the same on every page: the main window with its men
 After login, every page of the application stands in the same frame: the **menu bar** across the top, the **explorer** on the left, the page you work on in the **work area** in the middle, and the **properties panel** on the right. Each area scrolls on its own, so the menu bar stays where it is.
 
 - **Explorer:** the [browser and the navigation tree](./navigation#the-explorer).
-- **Work area:** the page of the menu entry you chose, for example a catalog, a diagram or the change history of an entity. The pages follow the width of the work area, so they stay readable when you open or widen a panel.
+- **Work area:** the pages you opened, each in a [tab](#tabs): a catalog, a diagram or the change history of an entity. The pages follow the width of the work area, so they stay readable when you open or widen a panel.
 - **Properties panel:** the properties of what you selected last, see [Select and open](#select-and-open).
 
 The frame does not show on the login page, the setup page and the pages to change the password or set up the second factor. The [portal](./portal) shows the explorer but no properties panel.
 
 ### Select and open {#select-and-open}
 
-A click on a name selects it, and a double click opens it. The properties panel follows your last click. Navigating alone, for example with a menu or the browser's back button, keeps what you selected.
+A click on a name selects it, and a double click opens it. The properties panel follows your last click. Navigating alone, for example with a menu, the browser's back button or by changing tabs, keeps what you selected.
 
 | You | An entity (in a catalog, the explorer, the lineage, a diagram) | A catalog, a diagram or a dashboard in a list or the explorer |
 |---|---|---|
 | click, or Tab and Space | selects it: the panel shows its **current state**, or its state in the solution if you chose it in a solution; the work area stays | opens it and selects it |
-| double click, or Tab and Enter | opens its [change history](./change-history) in the work area, with *Back* to the page you came from | |
+| double click, or Tab and Enter | opens its [change history](./change-history) in a new [tab](#tabs) beside the page, with *Back* to the page you came from | |
 
 The panel shows the name, type, version, description and values of the entity, *Restricted* for a value you may not read, and the missing mandatory values. *History* opens the change history, *Show details* the window [Entity details](./entity-details). For a diagram, catalog or dashboard it shows the name, description, viewpoint or scope, creator or owner and last change, and *Open*. Before your first click it says *Nothing selected*. Clicking a shape or connection in a [diagram](./diagrams#the-canvas) shows its details panel here, in the place of the properties.
 
 A right click on an entity name does not select it; it opens the context menu, see [Context menus](#context-menus). A click on a button inside a name does not select either.
+
+### Tabs and two sides {#tabs}
+
+Every page you open stands in a **tab** above the work area, and no page replaces another. A catalog stays open, with its filter and position, when you open the history of one of its entities; a page that is open already is activated instead of being opened a second time. OEA never limits the number of tabs and never closes one by itself.
+
+- **Open:** choose a menu entry or an entry in the explorer, follow a link, or double-click an entity. The page opens in a new tab beside the one you are on.
+- **Switch:** click a tab, or move the focus into the tabs with Tab, move with the left and right arrow keys, *Home* and *End*, and press Enter or Space. A tab shows again what you left: filter, position, the open section, the selection in a diagram and what you typed and did not save. A tab with an input that is not saved carries a dot with the text *unsaved inputs*. The button at the end of the tabs, *Open pages*, lists all tabs by name (with a search field from 10 tabs on).
+- **Close:** the cross of the tab, the middle mouse button, the Delete key, or the menu of the tab (right click, Shift+F10 or the menu key), which also has *Close others*. The tab used last becomes active. When you close the last tab, the start page opens; the start page alone cannot be closed.
+- **Unsaved inputs:** closing a tab, logging out, and following a link to a page without the frame (login) ask first when something is not saved, and name what: *Save* where the page can save it, *Discard* or *Stay*. If saving fails, the tab stays open with your input. Changing tabs never asks. When you close or reload the browser tab, the browser asks. Chapters of a document and the settings forms are protected; a form in a dialog is covered by the dialog.
+- **Two sides:** drag a tab to the left or right third of the work area, or choose *Move to the side* in its menu. Both sides stay visible; a click or the focus in one makes it active, and new pages open there. The border between the sides moves by mouse, or with the arrow keys (16 px), *Home*, *End* and a double click; each side stays at least 360 px wide. The properties panel follows your last click in either side. If the work area is narrower than 720 px, the tabs of both sides show as tabs of one; nothing is closed or loaded again, and the sides return when there is room.
+- **Back and reload:** the address names the active tab with its view state. The browser's *Back* leads to the tab you were on before and opens it again if you closed it. After a reload the tabs of this browser tab are open again, on their sides and with the same one active; unsaved inputs are not restored. Logging out, or logging in as another person, forgets the tabs; when your session merely ends, you find them again after you log in.
+- **Tabs in the background:** they are out of reach for the keyboard and for screen readers, react to no key (for example Ctrl+Z), and leave the presence list and the live session of a diagram after one minute, unless a change is not sent yet or the properties panel shows that diagram. When you show a tab again, it shows what it had and reads again in the background.
 
 ### Collapse, resize and narrow windows {#panels}
 

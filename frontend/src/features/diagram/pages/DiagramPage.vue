@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import type { Diagram } from '../api/diagrams'
 import { fetchDiagramView, type DiagramView } from '../api/diagramView'
 import { rateLimitMessage, RequestRejected } from '../../../shared/api/problem'
@@ -22,6 +22,9 @@ import { createThreadState } from '../threads/threadState'
 import PlaceInNavigation from '../../../shared/components/PlaceInNavigation.vue'
 import { currentLanguage } from '../../../i18n'
 import { refreshSession, session } from '../../../shared/state/session'
+import { usePageInView } from '../../../shared/workspace/inView'
+import { usePageTitle } from '../../../shared/workspace/pageTitle'
+import { useUnsavedInputs } from '../../../shared/workspace/unsaved'
 
 // One diagram (UC-10, US-074; design D6 of us-074-diagrams and us-074-diagram-canvas): name,
 // description and viewpoint, and the canvas with its shapes (SCR-021). Leaving the page with unsaved
@@ -37,8 +40,6 @@ const view = ref<DiagramView>()
 /** the inputs of incomplete entities that were not stored: the only changes a leave can lose (design D11 of us-162-diagram-co-editing) */
 const pendingEntries = ref<string[]>([])
 const dirty = computed(() => pendingEntries.value.length > 0)
-const leaving = ref(false)
-let decide: ((leave: boolean) => void) | undefined
 const loaded = ref(false)
 const failure = ref<string>()
 const renaming = ref(false)
@@ -116,9 +117,14 @@ const newAnchor = ref<ThreadAnchor>()
 const online = computed(() => collaboration.value?.state.status === 'live')
 const selfId = computed(() => (session.me?.principal.principalType === 'person' ? (session.me.principal.id ?? undefined) : undefined))
 
+let unmounted = false
 function startCollaboration() {
+  // the page may be gone before its first read has answered: a session joined now would never be left
+  if (unmounted) return
   collaboration.value ??= props.startSession ? props.startSession(props.id) : createCollaborationSession({ diagramId: props.id, fetchFn: props.fetchFn })
   collaboration.value.handlers.thread = (message) => threads.handle(message)
+  // a page that left the view while it loaded schedules its pause now that it has a session
+  schedulePause()
 }
 
 /** The thread of the query `thread` (a link of a notification) opens in the panel. */
@@ -190,35 +196,54 @@ async function load() {
   }
 }
 
-function warnBeforeUnload(event: BeforeUnloadEvent) {
-  if (dirty.value) {
-    event.preventDefault()
-  }
-}
+// the tab asks before it closes and the browser before the page unloads (design D6 of us-173-work-area-tabs); no `save`, because required values are missing
+useUnsavedInputs({ dirty: () => dirty.value, names: () => pendingEntries.value })
+usePageTitle(() => diagram.value?.name)
 
-onBeforeRouteLeave(() => {
-  if (!dirty.value) {
-    return true
-  }
-  return new Promise<boolean>((resolve) => {
-    decide = resolve
-    leaving.value = true
-  })
+// A page out of view for 60 s leaves the session, unless a change is on its way or kept offline, an input is pending or the
+// properties panel shows its canvas (design D7); it joins again when shown, and one read follows when operations were missed.
+const inView = usePageInView()
+const PAUSE_AFTER_MS = 60_000
+let pauseTimer: ReturnType<typeof setTimeout> | undefined
+let pauseCheck: ReturnType<typeof setInterval> | undefined
+function canPause(): boolean {
+  return !dirty.value && !canvas.value?.ownsPanels?.() && !(collaboration.value?.holdsChanges?.() ?? false)
+}
+function stopPauseTimers() {
+  clearTimeout(pauseTimer)
+  clearInterval(pauseCheck)
+  pauseTimer = undefined
+  pauseCheck = undefined
+}
+function schedulePause() {
+  stopPauseTimers()
+  if (inView.value || !collaboration.value) return
+  pauseTimer = setTimeout(() => {
+    pauseTimer = undefined
+    if (canPause()) return void collaboration.value?.pause?.()
+    // the conditions are checked again until the last of them ends
+    pauseCheck = setInterval(() => {
+      if (inView.value) return stopPauseTimers()
+      if (canPause()) {
+        stopPauseTimers()
+        collaboration.value?.pause?.()
+      }
+    }, 1000)
+  }, PAUSE_AFTER_MS)
+}
+watch(inView, (shownNow) => {
+  stopPauseTimers()
+  if (shownNow) collaboration.value?.resume?.()
+  else schedulePause()
 })
 
-function answer(leave: boolean) {
-  leaving.value = false
-  decide?.(leave)
-  decide = undefined
-}
-
 onBeforeUnmount(() => {
-  window.removeEventListener('beforeunload', warnBeforeUnload)
+  unmounted = true
+  stopPauseTimers()
   collaboration.value?.close()
 })
 
 onMounted(async () => {
-  window.addEventListener('beforeunload', warnBeforeUnload)
   await refreshSession(props.fetchFn)
   if (canRead.value) {
     await load()
@@ -247,12 +272,12 @@ function saved(next: DiagramView) {
 
 async function removed() {
   pendingEntries.value = []
-  await router.push('/diagrams')
+  await router.replace('/diagrams')
 }
 </script>
 
 <template>
-  <main class="flex min-h-full flex-col gap-6 p-4 @xl:p-8">
+  <div class="flex min-h-full flex-col gap-6 p-4 @xl:p-8">
     <RouterLink to="/diagrams" class="text-sm text-muted hover:underline" data-testid="diagram-back">{{ t('diagrams.back') }}</RouterLink>
 
     <UAlert
@@ -336,13 +361,5 @@ async function removed() {
     </UModal>
     <DiagramRestoreDialog v-model:open="restoreOpen" :diagram-id="id" :state="restoring?.state" :name="restoring?.name ?? ''" :fetch-fn="fetchFn" @restored="endComparison()" />
     <DiagramDelete v-model:open="deleting" :diagram="diagram" :fetch-fn="fetchFn" @done="removed" @stale="load" />
-    <UModal :open="leaving" :title="t('diagrams.collab.leaveTitle', { count: pendingEntries.length })" :description="t('diagrams.collab.leave', { entries: pendingEntries.join('; ') })" @update:open="(value: boolean) => !value && answer(false)">
-      <template #body>
-        <div class="flex justify-end gap-2" data-testid="diagram-leave">
-          <UButton data-testid="diagram-leave-stay" color="neutral" variant="ghost" :label="t('diagrams.collab.stay')" @click="answer(false)" />
-          <UButton data-testid="diagram-leave-discard" color="error" :label="t('diagrams.collab.leaveAnyway')" @click="answer(true)" />
-        </div>
-      </template>
-    </UModal>
-  </main>
+  </div>
 </template>

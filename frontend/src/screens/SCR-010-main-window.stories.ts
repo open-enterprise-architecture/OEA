@@ -1,12 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { defineComponent, h, onBeforeUnmount, onMounted, provide, ref } from 'vue'
+import { createMemoryHistory, createRouter, routeLocationKey, routerKey, type Router } from 'vue-router'
 import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test'
 import MainWindow from '../app/MainWindow.vue'
+import { tabRoute } from '../app/tabs/tabRouter'
+import { tabsController } from '../app/tabs/tabController'
 import CatalogPage from '../features/catalog/pages/CatalogPage.vue'
 import DiagramPage from '../features/diagram/pages/DiagramPage.vue'
 import type { Me } from '../shared/api/session'
 import { closeOverlay, reloadLayout, setCollapsed, STORAGE_KEY } from '../shared/layout/panelLayout'
 import { clearBrowser, clearTree, sidebarTab } from '../shared/state/navigation'
-import { clearSelection, select } from '../shared/state/selection'
+import { clearSelection, select, selectionState } from '../shared/state/selection'
 import { session } from '../shared/state/session'
 import { APPLICATIONS, CATALOG, catalogApi } from '../test/catalogs'
 import { editingSession } from '../test/collaboration'
@@ -14,6 +18,7 @@ import { diagram, diagramApi, ME_DIAGRAM_WRITER, shape, METATYPE_COMPONENT } fro
 import { entityViewApi, sapDetails } from '../test/entityDetails'
 import { LANDSCAPE_ID, ME_TREE_MANAGER, ME_TREE_READER, navigationApi, ROOT_ID, TREE_WITH_ENTITIES } from '../test/navigation'
 import { restoreWindowWidth, setWindowWidth } from '../test/window'
+import { useUnsavedInputs } from '../shared/workspace/unsaved'
 
 // SCR-010 Main window (UC-25, UC-06, UC-13, US-170; design D1 to D7 of us-170-main-window): the menu bar on top, the explorer on the
 // left, the page in the work area and the properties panel on the right, each scrolling on its own. A click on an entity shows its
@@ -241,5 +246,259 @@ export const DiagramInFrame: Story = {
     await waitFor(() => expect(within(host).getByTestId('entity-details')).toBeVisible())
     await expect(within(host).getByTestId('entity-details').getBoundingClientRect().right).toBeLessThanOrEqual(host.getBoundingClientRect().right)
     await expect(within(surface.closest('[data-testid="diagram-canvas"]') as HTMLElement).queryByTestId('entity-details')).toBeNull()
+  },
+}
+
+// ---- the tabs of the work area (US-173, design D1 to D6 of us-173-work-area-tabs) ----
+
+/** A page of some height with a field, to show what a tab keeps: scroll position and input. */
+const TallPage = defineComponent({
+  props: { title: { type: String, default: 'List' } },
+  setup: (props) => {
+    // a note that is not saved: closing the tab asks (design D6)
+    const note = ref('')
+    useUnsavedInputs({ dirty: () => note.value !== '', names: () => [`Note on ${props.title}`] })
+    return () =>
+    h('div', { class: 'flex flex-col gap-2 p-4', 'data-testid': `tall-${props.title}` }, [
+      h('h1', { class: 'text-xl font-semibold' }, props.title),
+      h('input', { 'aria-label': `Note on ${props.title}`, class: 'border border-default rounded px-2 py-1', 'data-testid': `note-${props.title}`, value: note.value, onInput: (event: Event) => (note.value = (event.target as HTMLInputElement).value) }),
+      ...Array.from({ length: 80 }, (_, row) => h('p', { 'data-testid': `row-${props.title}-${row}` }, `${props.title} row ${row}`)),
+    ])
+  },
+})
+
+interface TabbedOptions {
+  /** the addresses opened one after the other; the last one is active */
+  paths: string[]
+  width?: number
+  /** the panels collapsed to a strip, so that the work area is wide enough for two sides */
+  collapsed?: ('explorer' | 'properties')[]
+  /** the shapes of every diagram; default one shape */
+  shapes?: ReturnType<typeof shape>[]
+  /** the answer of the editing session to a change (a move), so that "Undo" has something to undo */
+  answer?: Parameters<typeof editingSession>[0]
+  /** a hook after the pages are open */
+  after?: (router: Router) => Promise<void> | void
+}
+
+/** The main window with real routes for the pages, so that every address opens in a tab of its own. */
+function tabbed(options: TabbedOptions): Story {
+  return {
+    render: () => ({
+      components: { MainWindow },
+      setup: () => {
+        restoreWindowWidth()
+        localStorage.removeItem(STORAGE_KEY)
+        sessionStorage.removeItem('oea.tabs.v1')
+        reloadLayout()
+        closeOverlay()
+        clearSelection()
+        for (const panel of options.collapsed ?? []) setCollapsed(panel, true)
+        if (options.width) setWindowWidth(options.width)
+        session.me = ME_DIAGRAM_WRITER as unknown as Me
+        session.loaded = true
+        clearTree()
+        clearBrowser()
+        const fetchFn = application(ME_DIAGRAM_WRITER)
+        const api = diagramApi({ me: ME_DIAGRAM_WRITER, shapes: options.shapes ?? [shape({ id: 'd1000000-0000-4000-8000-000000000001', entity: { id: 12, name: 'SAP ERP', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null, imported: false }, x: 60, y: 60 })] })
+        const router = createRouter({
+          history: createMemoryHistory(),
+          routes: [
+            { path: '/', component: TallPage, props: { title: 'Start' }, meta: { title: 'tabs.route.start' } },
+            { path: '/catalogs', component: TallPage, props: { title: 'Catalogs' }, meta: { title: 'catalogs.title' } },
+            { path: '/dashboards', component: TallPage, props: { title: 'Dashboards' }, meta: { title: 'dashboards.title' } },
+            { path: '/catalogs/:id', component: CatalogPage, props: (route) => ({ id: route.params.id, fetchFn }), meta: { title: 'tabs.route.catalog' } },
+            { path: '/diagrams/:id', component: DiagramPage, props: (route) => ({ id: route.params.id, fetchFn: api, startSession: () => editingSession(options.answer) }), meta: { title: 'tabs.route.diagram' } },
+            { path: '/entities/:id/history', component: TallPage, props: { title: 'History' }, meta: { title: 'tabs.route.entityHistory' } },
+          ],
+        })
+        // the story has its own router, so that its pages are real routes (the preview router matches every path with nothing)
+        provide(routerKey, router)
+        provide(routeLocationKey, tabRoute(router.currentRoute as never))
+        onMounted(async () => {
+          for (const path of options.paths) await router.push(path)
+          // the controller opens the tabs when the work area is shown
+          await waitFor(() => { if (tabsController(router).state.value.tabs.length < options.paths.length) throw new Error('tabs not open yet') })
+          await options.after?.(router)
+        })
+        onBeforeUnmount(() => tabsController(router).dispose())
+        return { fetchFn }
+      },
+      template: '<MainWindow :fetch-fn="fetchFn" />',
+    }),
+  }
+}
+
+const tabsOf = (canvas: ReturnType<typeof within>) => canvas.getAllByRole('tab').filter((entry: HTMLElement) => entry.closest('[data-tab-bar]'))
+
+/** The screen image of the tabs: the catalog and a diagram open in tabs, the history of "SAP ERP" active. */
+export const TabsOpen: Story = {
+  ...tabbed({ paths: ['/catalogs/' + CATALOG.id, '/diagrams/' + diagram().id, '/entities/9101/history'] }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(tabsOf(canvas)).toHaveLength(3))
+    await expect(canvas.getByRole('tablist', { name: 'Open pages' })).toBeVisible()
+    await expect(tabsOf(canvas).filter((entry: HTMLElement) => entry.getAttribute('aria-selected') === 'true')[0]).toHaveAccessibleName(/History/)
+    await expect(canvasElement.querySelectorAll('main')).toHaveLength(1)
+  },
+}
+
+/** A tab keeps its scroll position and its input; the page in the background is out of reach of keyboard and assistive technology. */
+export const KeepsWhatWasLeft: Story = {
+  ...tabbed({ paths: ['/catalogs', '/dashboards'] }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(tabsOf(canvas)).toHaveLength(2))
+    const note = await canvas.findByTestId('note-Dashboards')
+    await userEvent.type(note, 'kept')
+    const page = note.closest('[data-tab-page]') as HTMLElement
+    page.scrollTop = 300
+    await waitFor(() => expect(page.scrollTop).toBe(300))
+    await userEvent.click(canvas.getByRole('tab', { name: /Catalogs/ }))
+    await waitFor(() => expect(page.getAttribute('data-in-view')).toBe('false'))
+    // hidden and inert: no tab stop, not visible
+    await expect(page).toHaveAttribute('inert')
+    await expect(note).not.toBeVisible()
+    await userEvent.tab()
+    await expect(page.contains(document.activeElement)).toBe(false)
+    await userEvent.click(canvas.getByRole('tab', { name: /Dashboards/ }))
+    await waitFor(() => expect(note).toBeVisible())
+    await expect(note).toHaveValue('kept')
+    await expect(page.scrollTop).toBe(300)
+  },
+}
+
+/** Two tabs side by side: the diagram keeps its canvas size while the other side changes its width, and the border takes 360 px at least. */
+export const TwoSides: Story = {
+  ...tabbed({
+    // both panels are strips: the work area gets more than the 720 px that two sides need
+    collapsed: ['explorer', 'properties'],
+    paths: ['/dashboards', '/diagrams/' + diagram().id],
+    after: (router) => {
+      const controller = tabsController(router)
+      controller.move(controller.state.value.tabs[1]!.id, 1)
+    },
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(canvasElement.querySelectorAll('[data-tab-bar]')).toHaveLength(2))
+    const surface = await canvas.findByTestId('canvas-surface')
+    const node = await canvas.findByTestId('shape-d1000000-0000-4000-8000-000000000001')
+    const border = canvas.getByRole('separator', { name: 'Border between the two sides' })
+    border.focus()
+    await userEvent.keyboard('{Home}')
+    await waitFor(() => expect(border).toHaveAttribute('aria-valuenow', '360'))
+    const before = { width: node.getBoundingClientRect().width, height: node.getBoundingClientRect().height }
+    await userEvent.keyboard('{End}')
+    await waitFor(() => expect(border.getAttribute('aria-valuenow')).toBe(border.getAttribute('aria-valuemax')))
+    // the side of the diagram keeps its 360 px at the widest the border goes (the canvas has its own panels inside)
+    await expect(surface.closest('[data-tab-page]')!.getBoundingClientRect().width).toBeGreaterThanOrEqual(360)
+    // the diagram's shapes keep their size while the sides change
+    await expect(node.getBoundingClientRect().width).toBe(before.width)
+    await expect(node.getBoundingClientRect().height).toBeCloseTo(before.height, 0)
+  },
+}
+
+/** Two canvases side by side: each keeps its own selection, only the active side undoes, the properties panel follows a click in either (US-173, design D7). */
+export const TwoCanvases: Story = {
+  ...tabbed({
+    paths: ['/diagrams/a1000000-0000-4000-8000-000000000001', '/diagrams/a1000000-0000-4000-8000-000000000002'],
+    width: 1800,
+    shapes: [
+      shape({ id: 'd1000000-0000-4000-8000-000000000001', entity: { id: 12, name: 'SAP ERP', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null, imported: false }, x: 60, y: 60 }),
+      shape({ id: 'd1000000-0000-4000-8000-000000000002', entity: { id: 13, name: 'Salesforce', metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: null, imported: false }, x: 260, y: 60 }),
+    ],
+    answer: (ops) => ((ops[0] as unknown as { undoOf?: number }).undoOf === undefined ? { ok: true, serverSeq: 3, lastServerSeq: 3, diagramVersion: 3, old: ops.map(() => ({ x: 60 })), created: {} } : undefined),
+    after: (router) => {
+      const controller = tabsController(router)
+      controller.move(controller.state.value.tabs[1]!.id, 1)
+    },
+  }),
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(canvasElement.querySelectorAll('[data-tab-bar]')).toHaveLength(2))
+    await waitFor(() => expect(canvasElement.querySelectorAll('[data-tab-page] [data-testid="canvas-surface"]')).toHaveLength(2))
+    const pages = () => [...canvasElement.querySelectorAll<HTMLElement>('[data-tab-page]')].filter((page) => page.querySelector('[data-testid="canvas-surface"]'))
+    const [left, right] = [() => within(pages()[0]!), () => within(pages()[1]!)]
+    const ownerOf = () => (selectionState.current?.kind === 'canvas' ? selectionState.current.owner : '')
+    const undo = (side: ReturnType<typeof left>) => side.getByRole('button', { name: 'Undo' })
+    // a click in the left canvas selects "SAP ERP" there and the properties panel follows
+    await userEvent.click(await left().findByText('SAP ERP'))
+    await waitFor(() => expect(selectionState.current).toMatchObject({ kind: 'canvas', fallback: { kind: 'entity', entityId: 12 } }))
+    const leftOwner = ownerOf()
+    // a click in the right canvas selects "Billing" there; the panel follows it, the left canvas keeps its own selection
+    await userEvent.click(await right().findByText('Salesforce'))
+    await waitFor(() => expect(selectionState.current).toMatchObject({ kind: 'canvas', fallback: { kind: 'entity', entityId: 13 } }))
+    await expect(ownerOf()).not.toBe(leftOwner)
+    await expect(pages()[0]!.querySelector('.vue-flow__node.selected')).not.toBeNull()
+    await expect(pages()[0]!.querySelector('.vue-flow__node.selected')!.textContent).toContain('SAP ERP')
+    await expect(pages()[1]!.querySelector('.vue-flow__node.selected')!.textContent).toContain('Salesforce')
+    // a move in the active (right) canvas can be undone there only
+    await userEvent.keyboard('{ArrowRight}')
+    await waitFor(() => expect(undo(right())).toBeEnabled())
+    await expect(undo(left())).toBeDisabled()
+    // the key of the other side does nothing: the left canvas has no change to undo, the right one is not active after a click on the left
+    await userEvent.click(await left().findByText('SAP ERP'))
+    await userEvent.keyboard('{Control>}z{/Control}')
+    await expect(undo(right())).toBeEnabled()
+    // the active side undoes
+    await userEvent.click(await right().findByText('Salesforce'))
+    await userEvent.keyboard('{Control>}z{/Control}')
+    await waitFor(() => expect(undo(right())).toBeDisabled())
+  },
+}
+
+/** A work area below 720 px shows the tabs of both sides as tabs of one. */
+export const NarrowWorkArea: Story = {
+  ...tabbed({
+    paths: ['/dashboards', '/catalogs'],
+    width: 1100,
+    after: (router) => {
+      const controller = tabsController(router)
+      controller.move(controller.state.value.tabs[1]!.id, 1)
+    },
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(tabsOf(canvas)).toHaveLength(2))
+    await expect(canvasElement.querySelectorAll('[data-tab-bar]')).toHaveLength(1)
+  },
+}
+
+/** Closing a tab with an unsaved input asks first, with the name of what is not saved; "Stay" keeps tab and input, "Discard" closes. */
+export const UnsavedQuestion: Story = {
+  ...tabbed({ paths: ['/dashboards', '/catalogs'] }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(tabsOf(canvas)).toHaveLength(2))
+    await userEvent.click(canvas.getByRole('tab', { name: /Dashboards/ }))
+    await userEvent.type(await canvas.findByTestId('note-Dashboards'), 'draft')
+    await expect(canvas.getByRole('img', { name: 'unsaved inputs' })).toBeVisible()
+    canvas.getByRole('tab', { name: /Dashboards/ }).focus()
+    await userEvent.keyboard('{Delete}')
+    const body = within(canvasElement.ownerDocument.body)
+    await waitFor(async () => expect(await body.findByText(/Note on Dashboards/)).toBeVisible())
+    await userEvent.click(body.getByTestId('unsaved-stay'))
+    await waitFor(() => expect(body.queryByTestId('unsaved-inputs')).toBeNull())
+    await expect(tabsOf(canvas)).toHaveLength(2)
+    canvas.getByRole('tab', { name: /Dashboards/ }).focus()
+    await userEvent.keyboard('{Delete}')
+    await userEvent.click(await body.findByTestId('unsaved-discard'))
+    await waitFor(() => expect(tabsOf(canvas)).toHaveLength(1))
+  },
+}
+
+/** The menu of a tab (right click): close, close others and move to the side. */
+export const TabMenu: Story = {
+  ...tabbed({ paths: ['/dashboards', '/catalogs'], collapsed: ['explorer', 'properties'] }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(tabsOf(canvas)).toHaveLength(2))
+    await userEvent.pointer({ keys: '[MouseRight]', target: tabsOf(canvas)[1] })
+    const body = within(canvasElement.ownerDocument.body)
+    await waitFor(async () => expect(await body.findByRole('menuitem', { name: 'Close others' })).toBeVisible())
+    await expect(body.getByRole('menuitem', { name: 'Close' })).toBeVisible()
+    await expect(body.getByRole('menuitem', { name: 'Move to the side' })).toBeVisible()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(body.queryByRole('menu')).toBeNull())
   },
 }

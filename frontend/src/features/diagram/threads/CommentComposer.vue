@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useId } from 'vue'
+import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { usePageInView } from '../../../shared/workspace/inView'
+import { useUnsavedInputs } from '../../../shared/workspace/unsaved'
 import { codePoints, validText } from '../notes/noteModel'
 import { searchMentionable, THREAD_LIMITS, type MentionablePerson } from './threadApi'
 
@@ -33,6 +35,13 @@ const listId = `mentions-${useId()}`
 const area = ref<HTMLTextAreaElement>()
 let timer: ReturnType<typeof setTimeout> | undefined
 let asked = 0
+
+// a comment that is written and not sent is an input a closing tab would lose; the list of suggestions closes with the page (US-173, D6, D7)
+useUnsavedInputs({ dirty: () => text.value !== (props.initialText ?? ''), names: () => [t('tabs.inputs.comment')] })
+const inView = usePageInView()
+watch(inView, (shown) => {
+  if (!shown) suggestions.value = []
+})
 
 const length = computed(() => codePoints(text.value))
 const valid = computed(() => validText(text.value))

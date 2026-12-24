@@ -164,7 +164,7 @@ function startAgain() {
 </script>
 
 <template>
-  <main class="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-8">
+  <div class="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-8">
     <h1 class="text-2xl font-semibold text-highlighted">{{ t('login.title') }}</h1>
 
     <UAlert v-if="failure" data-testid="login-failure" color="error" variant="subtle" :description="failure" />
@@ -238,5 +238,5 @@ function startAgain() {
       />
       <UButton data-testid="start-again" variant="link" :label="t('login.startAgain')" @click="startAgain" />
     </form>
-  </main>
+  </div>
 </template>

@@ -3,7 +3,9 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { rateLimitMessage } from '../../../shared/api/problem'
 import { previewRestore, restoreState, type DiagramRestorePreview, type DiagramRestoreResult, type StateRef } from '../api/diagramCheckpoints'
+import { useIds } from '../../../shared/workspace/ids'
 
+const ids = useIds(['restore-layout', 'restore-attributes', 'restore-deletions', 'restore-restorations', 'restore-others', 'restore-skipped'])
 // The restore of a state (US-166, design D5 and D6 of us-166-diagram-checkpoints; SCR-021): the preview in sections (layout, attributes,
 // deletions, restorations, other diagrams, skipped), "Restore" with the version and the digest of the preview. A stale version (412) or a
 // changed plan (409) shows the new preview with a notice; 422 names the reason; the page reads the view after the `restored` message.
@@ -105,34 +107,34 @@ function valueText(value: unknown): string {
         <template v-else-if="preview">
           <UAlert v-if="notice" color="warning" variant="subtle" :description="notice" data-testid="restore-notice" />
           <p class="text-sm" data-testid="restore-count">{{ nothing ? t('diagramRestore.nothing') : t('diagramRestore.count', { count: preview.operationCount }, preview.operationCount) }}</p>
-          <section v-if="preview.layout.length > 0" aria-labelledby="restore-layout" data-testid="restore-section-layout">
-            <h3 id="restore-layout" class="text-sm font-semibold text-highlighted">{{ t('diagramRestore.section.layout') }}</h3>
+          <section v-if="preview.layout.length > 0" :aria-labelledby="ids['restore-layout']" data-testid="restore-section-layout">
+            <h3 :id="ids['restore-layout']" class="text-sm font-semibold text-highlighted">{{ t('diagramRestore.section.layout') }}</h3>
             <ul class="text-sm">
               <li v-for="entry in preview.layout" :key="entry.kind">{{ t(`diagramRestore.kind.${entry.kind}`) }}: {{ t('diagramRestore.layoutCounts', { added: entry.added, removed: entry.removed, changed: entry.changed }) }}</li>
             </ul>
           </section>
-          <section v-if="preview.attributes.length > 0" aria-labelledby="restore-attributes" data-testid="restore-section-attributes">
-            <h3 id="restore-attributes" class="text-sm font-semibold text-highlighted">{{ t('diagramRestore.section.attributes') }}</h3>
+          <section v-if="preview.attributes.length > 0" :aria-labelledby="ids['restore-attributes']" data-testid="restore-section-attributes">
+            <h3 :id="ids['restore-attributes']" class="text-sm font-semibold text-highlighted">{{ t('diagramRestore.section.attributes') }}</h3>
             <ul class="text-sm">
               <li v-for="entry in preview.attributes" :key="`${entry.entityId}-${entry.attribute}`">
                 {{ entry.name }} · {{ entry.attribute.startsWith('value:') ? t('diagramHistory.value') : entry.attribute }}: {{ valueText(entry.currentValue) }} → {{ valueText(entry.restoredValue) }}
               </li>
             </ul>
           </section>
-          <section v-if="preview.deletions.length > 0" aria-labelledby="restore-deletions" data-testid="restore-section-deletions">
-            <h3 id="restore-deletions" class="text-sm font-semibold text-highlighted">{{ t('diagramRestore.section.deletions') }}</h3>
+          <section v-if="preview.deletions.length > 0" :aria-labelledby="ids['restore-deletions']" data-testid="restore-section-deletions">
+            <h3 :id="ids['restore-deletions']" class="text-sm font-semibold text-highlighted">{{ t('diagramRestore.section.deletions') }}</h3>
             <ul class="text-sm"><li v-for="entry in preview.deletions" :key="entry.entityId">{{ entry.name }}</li></ul>
           </section>
-          <section v-if="preview.restorations.length > 0" aria-labelledby="restore-restorations" data-testid="restore-section-restorations">
-            <h3 id="restore-restorations" class="text-sm font-semibold text-highlighted">{{ t('diagramRestore.section.restorations') }}</h3>
+          <section v-if="preview.restorations.length > 0" :aria-labelledby="ids['restore-restorations']" data-testid="restore-section-restorations">
+            <h3 :id="ids['restore-restorations']" class="text-sm font-semibold text-highlighted">{{ t('diagramRestore.section.restorations') }}</h3>
             <ul class="text-sm"><li v-for="entry in preview.restorations" :key="entry.entityId">{{ entry.name }}</li></ul>
           </section>
-          <section v-if="preview.otherDiagramCount > 0" aria-labelledby="restore-others" data-testid="restore-section-others">
-            <h3 id="restore-others" class="text-sm font-semibold text-highlighted">{{ t('diagramRestore.section.others', { count: preview.otherDiagramCount }, preview.otherDiagramCount) }}</h3>
+          <section v-if="preview.otherDiagramCount > 0" :aria-labelledby="ids['restore-others']" data-testid="restore-section-others">
+            <h3 :id="ids['restore-others']" class="text-sm font-semibold text-highlighted">{{ t('diagramRestore.section.others', { count: preview.otherDiagramCount }, preview.otherDiagramCount) }}</h3>
             <ul class="text-sm"><li v-for="entry in preview.otherDiagrams" :key="entry.id">{{ entry.name }}</li></ul>
           </section>
-          <section v-if="preview.skipped.length > 0" aria-labelledby="restore-skipped" data-testid="restore-section-skipped">
-            <h3 id="restore-skipped" class="text-sm font-semibold text-highlighted">{{ t('diagramRestore.section.skipped') }}</h3>
+          <section v-if="preview.skipped.length > 0" :aria-labelledby="ids['restore-skipped']" data-testid="restore-section-skipped">
+            <h3 :id="ids['restore-skipped']" class="text-sm font-semibold text-highlighted">{{ t('diagramRestore.section.skipped') }}</h3>
             <ul class="text-sm">
               <li v-for="entry in preview.skipped" :key="`${entry.reason}-${entry.entityId}-${entry.attribute}`">
                 {{ entry.name ?? '' }}<span v-if="entry.attribute"> · {{ entry.attribute.startsWith('value:') ? t('diagramHistory.value') : entry.attribute }}</span>: {{ t(`diagramRestore.skip.${entry.reason}`) }}

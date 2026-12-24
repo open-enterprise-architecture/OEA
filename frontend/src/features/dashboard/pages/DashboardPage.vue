@@ -38,6 +38,7 @@ import { usePresence } from '../../../shared/presence/usePresence'
 import PresenceParticipants from '../../../shared/presence/PresenceParticipants.vue'
 import { RetryLater, useLiveView } from '../../../shared/live/useLiveView'
 import { detailsState } from '../../../shared/state/entityDetails'
+import { usePageTitle } from '../../../shared/workspace/pageTitle'
 
 // A dashboard (UC-07, US-055, US-058 to US-060, US-062, SCR-024): the widgets in the 12-column grid.
 // Whoever may change it (canEdit) has the edit mode: add, edit and remove widgets, arrange them by
@@ -58,6 +59,8 @@ const router = useRouter()
 const { t } = useI18n()
 
 const config = ref<DashboardConfig>()
+// the tab is named after the dashboard (US-173, design D3)
+usePageTitle(() => config.value?.name)
 const data = ref<DashboardData>()
 const loaded = ref(false)
 const notFound = ref(false)
@@ -293,7 +296,7 @@ async function confirmed() {
   }
   const outcome = await deleteDashboard(props.id, config.value.version, props.fetchFn).catch(() => undefined)
   if (outcome?.ok) {
-    await router.push('/dashboards')
+    await router.replace('/dashboards')
   } else if (outcome?.rejection.status === 412) {
     notice.value = t('dashboard.stale')
     await load()
@@ -349,7 +352,7 @@ async function share() {
 </script>
 
 <template>
-  <main class="flex flex-col gap-4 p-8">
+  <div class="flex flex-col gap-4 p-8">
     <RouterLink to="/dashboards" data-testid="back-to-dashboards" class="inline-flex items-center gap-1 text-sm text-muted hover:text-default">
       <UIcon name="i-lucide-arrow-left" class="size-4" aria-hidden="true" />
       {{ t('dashboard.back') }}
@@ -494,5 +497,5 @@ async function share() {
         </div>
       </template>
     </UModal>
-  </main>
+  </div>
 </template>

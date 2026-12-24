@@ -33,13 +33,13 @@ function hint(metatypeId: string, id = 99): LiveEvent {
   return { type: 'changes', entities: [{ id, metatypeId }], catalogs: [], dashboards: [], solutions: [], all: false }
 }
 
-async function open(applications: Application[] = APPLICATIONS) {
+async function open(applications: Application[] = APPLICATIONS, query = '') {
   current = catalogApi(applications)
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/catalogs/:id', component: CatalogPage, props: (route) => ({ id: route.params.id, fetchFn }) }],
   })
-  await router.push(`/catalogs/${CATALOG.id}`)
+  await router.push(`/catalogs/${CATALOG.id}${query}`)
   const wrapper = mount(defineComponent({ render: () => h(RouterView) }), { global: { plugins: [ui, router] } })
   mounted.push(wrapper)
   await flushPromises()
@@ -92,6 +92,20 @@ describe('CatalogPage live update', () => {
     expect(shown.find((row) => row.text().includes('ERP'))!.classes()).not.toContain('oea-live-changed')
     expect(router.currentRoute.value.fullPath).toBe(url)
     expect(wrapper.get('[data-testid="live-announcement"]').text()).toBe('Updated: one change')
+  })
+
+  // design D8 of us-173-work-area-tabs: what the person chose in the list stays through a read in the background
+  it('reads again with the sort and the page of the address, which stay', async () => {
+    const many = Array.from({ length: 120 }, (_, index) => ({ name: `App ${String(index).padStart(3, '0')}`, status: 'active' as const }))
+    const { router } = await open(many, '?sort=name:desc&page=1')
+    const first = queries().map((call) => call.url)
+    expect(first.length).toBeGreaterThan(0)
+    emitLive(hint(MATCHING))
+    await settle()
+    // the same reads again, in the background: the sort and the way to the page of the address are the same
+    expect(queries().slice(first.length).map((call) => call.url)).toEqual(first)
+    expect(queries().slice(first.length).every((call) => call.background)).toBe(true)
+    expect(router.currentRoute.value.query).toEqual({ sort: 'name:desc', page: '1' })
   })
 
   it('keeps the tint for 3 s: shown at 2,999 ms, gone at 3,000 ms', async () => {

@@ -8,6 +8,7 @@ import PlateauGoLiveDialog from '../components/PlateauGoLiveDialog.vue'
 import PlateauBlueprintInfo from '../components/PlateauBlueprintInfo.vue'
 import { currentLanguage } from '../../../i18n'
 import { refreshSession, session } from '../../../shared/state/session'
+import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 
 // SCR-065 "Plateaus" (UC-11, US-084, US-085, US-089; design D8 of us-084-plateaus): the baseline
 // highlighted, the target and transition plateaus with their planned date, and the realized ones
@@ -44,6 +45,14 @@ async function load() {
   }
 }
 
+/** The refresh: a failure keeps the list and shows no message (design D8). */
+async function readAgain(current: () => boolean) {
+  if (!canRead.value) return
+  const next = await fetchPlateaus(props.fetchFn)
+  if (current()) plateaus.value = next
+}
+useRefreshWhenShown(readAgain)
+
 onMounted(async () => {
   await refreshSession(props.fetchFn)
   if (!canRead.value) {
@@ -75,7 +84,7 @@ async function onSaved() {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-4xl flex-col gap-6 p-8">
+  <div class="mx-auto flex max-w-4xl flex-col gap-6 p-8">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div class="flex flex-col gap-1">
         <h1 class="text-2xl font-semibold text-highlighted">{{ t('plateaus.title') }}</h1>
@@ -251,5 +260,5 @@ async function onSaved() {
         />
       </template>
     </UModal>
-  </main>
+  </div>
 </template>

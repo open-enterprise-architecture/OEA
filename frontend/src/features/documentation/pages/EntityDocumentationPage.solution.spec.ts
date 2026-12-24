@@ -15,6 +15,7 @@ import {
   type SolutionDocumentationApiOptions,
 } from '../../../test/solutionDocumentation'
 import EntityDocumentationPage from './EntityDocumentationPage.vue'
+import { fakeTab } from '../../../test/tabTitle'
 
 // spec solution/solution-documentation "Reading solution documentation", "Read-only solution documentation", "Revision
 // notice in the repository", "Warnings between solutions" and "Documentation page in the state of a solution" (design D8 of
@@ -285,5 +286,20 @@ describe('EntityDocumentationPage in the repository', () => {
     mounted.push(mount(defineComponent({ render: () => h(RouterView) }), { global: { plugins: [ui, router] }, attachTo: document.body }))
     await flushPromises()
     expect(testId('documentation-revised')).toBeNull()
+  })
+})
+
+describe('EntityDocumentationPage in the state of a solution names its tab', () => {
+  it.each([
+    ['an entity of the baseline', undefined, {}],
+    ['a proposed entity', `/solutions/${SOLUTION_ID}/deltas/${DELTA_ID}/documentation/${DOC_COLLECTION}`, { started: false, proposed: true }],
+  ])('"<collection>: <entity>" for %s', async (_name, target, options) => {
+    const tab = fakeTab()
+    try {
+      await mountSolutionPage(options, target)
+      expect(tab.title).toMatch(/^Arc42 Architecture: .+/)
+    } finally {
+      tab.restore()
+    }
   })
 })

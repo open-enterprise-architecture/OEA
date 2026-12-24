@@ -278,7 +278,18 @@ function toggleGroup(version: EntityVersion) {
 }
 
 /** After a restore: the timeline is reloaded with the new version; the diffs stay valid. */
-defineExpose({ reload: load })
+/** Reads the newest page again and then as many further pages as were loaded, so that a new version shows and the list keeps its length (design D8 of us-173-work-area-tabs). */
+async function refresh() {
+  const shown = versions.value.length
+  await load()
+  while (versions.value.length < shown && nextCursor.value) {
+    const before = versions.value.length
+    await loadMore()
+    if (versions.value.length === before) break
+  }
+}
+
+defineExpose({ reload: load, refresh })
 
 /** The labels of the fields of a partial restore, for its marker. */
 function restoredLabels(version: EntityVersion): string {

@@ -97,6 +97,24 @@ describe('SystemSettingsPage', () => {
       expect(reload).toHaveBeenCalledTimes(1)
     })
 
+    it.each([
+      [true, 1],
+      [false, 0],
+    ])('asks about the inputs of other tabs before it reloads (answer "go on": %s)', async (goOn, reloads) => {
+      const { setInputsConfirmer } = await import('../../../shared/workspace/unsaved')
+      const reload = vi.fn()
+      setInputsConfirmer(async () => goOn)
+      try {
+        const wrapper = await page(backend(), { reload })
+        await wrapper.get(id('drawio-url')).setValue('https://drawio.example.org')
+        await wrapper.get(id('settings-save')).trigger('click')
+        await flushPromises()
+        expect(reload).toHaveBeenCalledTimes(reloads)
+      } finally {
+        setInputsConfirmer(undefined)
+      }
+    })
+
     it('does not reload when only another value changed', async () => {
       const reload = vi.fn()
       const wrapper = await page(backend(), { reload })

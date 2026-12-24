@@ -5,6 +5,8 @@ import { rateLimitMessage, RequestRejected } from '../../../shared/api/problem'
 import { fetchOverrideRoles, fetchRoles, updateOverrideRoles, type AuthorizationRole } from '../api/visibility'
 import StaleVersionNotice from '../../../shared/components/StaleVersionNotice.vue'
 import { refreshSession, session } from '../../../shared/state/session'
+import { useUnsavedInputs } from '../../../shared/workspace/unsaved'
+import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 
 // SCR-040 "Override roles" (UC-21, US-128, REQ-128; design D5 of us-128-override-role-list):
 // security administration (visibility:configure) chooses the roles whose holders read every
@@ -28,6 +30,8 @@ const canConfigure = computed(() =>
   (session.me?.permissions ?? []).some((entry) => entry.permission === 'visibility:configure'),
 )
 const changed = computed(() => [...chosen.value].sort().join(',') !== [...stored.value].sort().join(','))
+// asks before the tab closes while this form holds changes that are not saved (US-173, design D6 of us-173-work-area-tabs)
+useUnsavedInputs({ dirty: () => changed.value, names: () => [t('tabs.inputs.override')] })
 
 async function load() {
   failure.value = undefined
@@ -44,6 +48,19 @@ async function load() {
     loaded.value = true
   }
 }
+
+/** Reads the roles and the list again; the choice in progress is not touched (design D8 of us-173-work-area-tabs). */
+async function readAgain(current: () => boolean) {
+  if (!canConfigure.value) return
+  const [allRoles, list] = await Promise.all([fetchRoles(props.fetchFn), fetchOverrideRoles(props.fetchFn)])
+  if (!current()) return
+  roles.value = allRoles
+  stored.value = list.roles
+  chosen.value = [...list.roles]
+  version.value = list.version
+  stale.value = false
+}
+useRefreshWhenShown(readAgain, { busy: () => changed.value || saving.value })
 
 onMounted(async () => {
   await refreshSession(props.fetchFn)
@@ -94,7 +111,7 @@ async function save() {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-3xl flex-col gap-6 p-8">
+  <div class="mx-auto flex max-w-3xl flex-col gap-6 p-8">
     <div class="flex flex-col gap-1">
       <h1 class="text-2xl font-semibold text-highlighted">{{ t('override.title') }}</h1>
       <p class="text-sm text-muted">{{ t('override.intro') }}</p>
@@ -151,5 +168,5 @@ async function save() {
         <UButton type="submit" data-testid="override-save" :disabled="!changed" :loading="saving" :label="t('override.save')" />
       </div>
     </form>
-  </main>
+  </div>
 </template>

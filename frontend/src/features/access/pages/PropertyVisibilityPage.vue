@@ -17,6 +17,7 @@ import PersonLinkMappingSection from '../components/PersonLinkMappingSection.vue
 import PropertyVisibilityDialog from '../components/PropertyVisibilityDialog.vue'
 import { label, labelKeys } from '../../../i18n/labels'
 import { refreshSession, session } from '../../../shared/state/session'
+import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 
 // SCR-032 "Property visibility" (UC-21, US-124, US-125; design D5 of us-124-property-visibility):
 // security administration (visibility:configure) sees and changes who may read and write the
@@ -115,6 +116,28 @@ async function load() {
   }
 }
 
+/** Reads the configuration again when the page is shown; the dialog and a running save are not disturbed (design D8 of us-173-work-area-tabs). */
+async function readAgain(current: () => boolean) {
+  if (!canConfigure.value) return
+  const [visibility, allRoles, metatypes, person] = await Promise.all([
+    fetchPropertyVisibility(props.fetchFn),
+    fetchRoles(props.fetchFn),
+    fetchMetatypes(props.fetchFn),
+    fetchPersonMetatype(props.fetchFn),
+  ])
+  if (!current()) return
+  entries.value = visibility.entries
+  visibilityVersion.value = visibility.version
+  roles.value = allRoles
+  const named = (metatype: { id: string; name: string }) => ({ id: metatype.id, name: label(labelKeys.metatype(metatype.id), metatype.name) })
+  connectionTypes.value = metatypes.filter((metatype) => metatype.isConnection).map(named)
+  elementTypes.value = metatypes.filter((metatype) => !metatype.isConnection).map(named)
+  personMetatype.value = person.metatypeId ?? NONE
+  personMetatypeVersion.value = person.version ?? personMetatypeVersion.value
+  personMetatypeStale.value = false
+}
+useRefreshWhenShown(readAgain, { busy: () => editing.value !== undefined || personMetatypeSaving.value })
+
 onMounted(async () => {
   await refreshSession(props.fetchFn)
   if (!canConfigure.value) {
@@ -166,7 +189,7 @@ function saved(changed: PropertyVisibilityEntry[], version: number) {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-5xl flex-col gap-6 p-8">
+  <div class="mx-auto flex max-w-5xl flex-col gap-6 p-8">
     <div class="flex flex-col gap-1">
       <h1 class="text-2xl font-semibold text-highlighted">{{ t('visibility.title') }}</h1>
       <p class="text-sm text-muted">{{ t('visibility.intro') }}</p>
@@ -286,5 +309,5 @@ function saved(changed: PropertyVisibilityEntry[], version: number) {
         />
       </template>
     </UModal>
-  </main>
+  </div>
 </template>

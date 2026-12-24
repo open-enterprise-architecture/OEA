@@ -7,6 +7,7 @@ import { session } from '../../../shared/state/session'
 import { manyApplications, type Application } from '../../../test/catalogs'
 import { INVENTORY_ID, portalApi } from '../../../test/portal'
 import PortalCatalogPage from './PortalCatalogPage.vue'
+import { fakeTab } from '../../../test/tabTitle'
 
 const PATH = `/portal/catalogs/${INVENTORY_ID}`
 
@@ -171,5 +172,18 @@ describe('PortalCatalogPage', () => {
     const { wrapper } = await open('/portal/catalogs/c0000000-0000-4000-8000-000000000003')
     expect(wrapper.get('[data-testid="portal-catalog-not-found"]').text()).toContain('Catalog not found')
     expect(wrapper.find('[data-testid="catalog-table"]').exists()).toBe(false)
+  })
+})
+
+describe('PortalCatalogPage names its tab', () => {
+  it('after the name of the catalog', async () => {
+    const tab = fakeTab()
+    try {
+      const { wrapper } = await open(PATH)
+      expect(wrapper.find('h1').text()).not.toBe('')
+      expect(tab.title).toBe(wrapper.find('h1').text())
+    } finally {
+      tab.restore()
+    }
   })
 })

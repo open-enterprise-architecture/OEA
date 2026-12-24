@@ -7,6 +7,7 @@ import { rateLimitMessage, RequestRejected } from '../../../shared/api/problem'
 import CreateCatalogForm from '../components/CreateCatalogForm.vue'
 import { label, labelKeys } from '../../../i18n/labels'
 import { refreshSession, session } from '../../../shared/state/session'
+import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 
 // Catalog overview (UC-06, US-046, SCR-020): shared catalogs and the own personal ones.
 const props = defineProps<{ fetchFn?: typeof fetch }>()
@@ -22,12 +23,9 @@ const permissions = computed(() => new Set(session.me?.permissions.map((entry) =
 const canRead = computed(() => permissions.value.has('entity:read'))
 const canManage = computed(() => permissions.value.has('catalog:manage'))
 
-onMounted(async () => {
-  await refreshSession(props.fetchFn)
-  if (!canRead.value) {
-    loaded.value = true
-    return
-  }
+/** Reads the list; also when the page comes into view again (design D8 of us-173-work-area-tabs): what is shown stays until the answer is there. */
+async function load() {
+  failure.value = undefined
   try {
     catalogs.value = await fetchCatalogs(props.fetchFn)
   } catch (error) {
@@ -36,7 +34,23 @@ onMounted(async () => {
   } finally {
     loaded.value = true
   }
+}
+
+onMounted(async () => {
+  await refreshSession(props.fetchFn)
+  if (!canRead.value) {
+    loaded.value = true
+    return
+  }
+  await load()
 })
+/** The refresh: a failure keeps the list and shows no message, and nothing is cleared meanwhile (design D8). */
+async function readAgain(current: () => boolean) {
+  if (!canRead.value) return
+  const next = await fetchCatalogs(props.fetchFn)
+  if (current()) catalogs.value = next
+}
+useRefreshWhenShown(readAgain, { busy: () => creating.value })
 
 async function onCreated(catalog: Catalog) {
   creating.value = false
@@ -45,7 +59,7 @@ async function onCreated(catalog: Catalog) {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-3xl flex-col gap-6 p-8">
+  <div class="mx-auto flex max-w-3xl flex-col gap-6 p-8">
     <div class="flex items-center justify-between gap-4">
       <h1 class="text-2xl font-semibold text-highlighted">{{ t('catalogs.title') }}</h1>
       <UButton
@@ -110,5 +124,5 @@ async function onCreated(catalog: Catalog) {
         <CreateCatalogForm :fetch-fn="props.fetchFn" :can-manage="canManage" @created="onCreated" @cancel="creating = false" />
       </template>
     </UModal>
-  </main>
+  </div>
 </template>

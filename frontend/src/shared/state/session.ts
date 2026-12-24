@@ -2,6 +2,7 @@ import { reactive } from 'vue'
 import { fetchMe, logout, type Me } from '../api/session'
 import { browserLanguage, effectiveLanguage, setLanguage } from '../../i18n'
 import { clearLabels, startLabels } from '../../i18n/labels'
+import { announceLoggedOut } from '../workspace/unsaved'
 import { clearTree } from './navigation'
 import { clearSelection } from './selection'
 
@@ -43,6 +44,7 @@ export async function endSession(fetchFn?: typeof fetch): Promise<void> {
     await logout(fetchFn)
   } finally {
     session.me = undefined
+    announceLoggedOut()
     clearLabels()
     clearTree()
     clearSelection()

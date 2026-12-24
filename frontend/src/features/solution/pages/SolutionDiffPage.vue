@@ -16,6 +16,8 @@ import {
 import SolutionConflicts from '../components/SolutionConflicts.vue'
 import { label, labelKeys } from '../../../i18n/labels'
 import { refreshSession, session } from '../../../shared/state/session'
+import { usePageTitle } from '../../../shared/workspace/pageTitle'
+import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 
 // SCR-062 "Solution comparison" (US-043, REQ-041; design D3 of us-043-diff-view): one card per
 // delta with the current state of the entity in the repository next to its target state after the
@@ -30,6 +32,7 @@ const { t } = useI18n()
 const PAGE_SIZE = 50
 
 const solution = ref<Solution>()
+usePageTitle(() => (solution.value ? t('tabs.title.comparison', { name: solution.value.name }) : undefined))
 const entries = ref<SolutionDiffEntry[]>([])
 const counts = ref<SolutionDeltaCounts>({ new: 0, modified: 0, retiring: 0 })
 const total = ref(0)
@@ -97,6 +100,41 @@ async function loadMore() {
   }
 }
 
+/** Reads the loaded pages again in one list; a failure keeps them (design D8 of us-173-work-area-tabs). */
+async function readAgain(current: () => boolean) {
+  if (!canRead.value || !loaded.value || notFound.value) return
+  const wanted = page.value
+  let result = await fetchSolutionDiff(props.id, { pageSize: PAGE_SIZE }, props.fetchFn)
+  let all = result.entries
+  let index = 0
+  while (index < wanted && result.nextCursor) {
+    index += 1
+    result = await fetchSolutionDiff(props.id, { page: index, pageSize: PAGE_SIZE, cursor: result.nextCursor }, props.fetchFn)
+    const known = new Set(all.map((entry) => entry.deltaId))
+    all = [...all, ...result.entries.filter((entry) => !known.has(entry.deltaId))]
+  }
+  const read = await fetchSolution(props.id, props.fetchFn)
+  // "Load more" ran meanwhile, or the page is busy: the answer is dropped
+  if (!current() || wanted !== page.value) return
+  solution.value = read
+  entries.value = all
+  counts.value = result.counts
+  total.value = result.page.totalElements
+  page.value = index
+  nextCursor.value = result.nextCursor
+}
+useRefreshWhenShown(
+  async (current) => {
+    try {
+      await readAgain(current)
+    } catch (error) {
+      // an object that is gone shows "not found"; any other failure keeps what is shown
+      if (error instanceof RequestRejected && error.rejection.status === 404) notFound.value = true
+    }
+  },
+  { busy: () => loading.value || loadingMore.value },
+)
+
 onMounted(async () => {
   await refreshSession(props.fetchFn)
   if (!canRead.value) {
@@ -148,7 +186,7 @@ const sides = ['current', 'target'] as const
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-5xl flex-col gap-6 p-4 @xl:p-8">
+  <div class="mx-auto flex max-w-5xl flex-col gap-6 p-4 @xl:p-8">
     <RouterLink :to="solutionPath" data-testid="diff-back" class="text-sm text-muted hover:text-default">
       ← {{ solution?.name ?? t('solutions.diff.back') }}
     </RouterLink>
@@ -295,5 +333,5 @@ const sides = ['current', 'target'] as const
         />
       </div>
     </template>
-  </main>
+  </div>
 </template>

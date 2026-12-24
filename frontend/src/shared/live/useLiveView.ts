@@ -1,6 +1,7 @@
 // When a view reads again (design D7 of us-167-live-views): `useLiveView` turns the events of the stream into
 // background reads of one view, with the delays that spare the server and the work of the reader.
 import { onBeforeUnmount, watch } from 'vue'
+import { usePageInView } from '../workspace/inView'
 import { onLive } from './live'
 import type { LiveEvent } from './sse'
 
@@ -47,9 +48,11 @@ export function useLiveView(options: LiveViewOptions) {
   let nextAllowed = 0
   let running = false
   let stopped = false
+  // a page in the background of the work area reads nothing and once when shown again (design D7 of us-173-work-area-tabs)
+  const inView = usePageInView()
 
   function hidden(): boolean {
-    return typeof document !== 'undefined' && document.visibilityState !== 'visible'
+    return !inView.value || (typeof document !== 'undefined' && document.visibilityState !== 'visible')
   }
 
   function deferred(): boolean {
@@ -108,6 +111,7 @@ export function useLiveView(options: LiveViewOptions) {
   if (options.busy) {
     watch(() => options.busy!(), schedule)
   }
+  watch(inView, schedule)
 
   function stop() {
     stopped = true

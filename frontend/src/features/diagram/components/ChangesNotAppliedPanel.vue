@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import type { NotAppliedEntry } from '../offline/offlineContent'
+import { useIds } from '../../../shared/workspace/ids'
 
+const ids = useIds(['not-applied-title'])
 // "Changes not applied" (SCR-021, US-164 AC3, AC4; design D5 of us-164-offline-diagram-editing): the changes the merge of the changes made
 // offline did not apply, each with the own value, the current value and the person. "Apply" sends the own values as one gesture,
 // "Discard" removes the entry without a change.
@@ -36,8 +38,8 @@ function changeText(change: NotAppliedEntry['changes'][number]): string {
 </script>
 
 <template>
-  <section v-if="entries.length > 0" class="rounded-md border border-warning p-3" data-testid="not-applied-panel" :aria-labelledby="'not-applied-title'">
-    <h2 id="not-applied-title" class="text-sm font-semibold text-highlighted" data-testid="not-applied-title">{{ t('diagrams.offline.panelTitle', { count: entries.length }, entries.length) }}</h2>
+  <section v-if="entries.length > 0" class="rounded-md border border-warning p-3" data-testid="not-applied-panel" :aria-labelledby="ids['not-applied-title']">
+    <h2 :id="ids['not-applied-title']" class="text-sm font-semibold text-highlighted" data-testid="not-applied-title">{{ t('diagrams.offline.panelTitle', { count: entries.length }, entries.length) }}</h2>
     <p class="mt-1 text-xs text-muted">{{ t('diagrams.offline.panelHint') }}</p>
     <ul class="mt-2 flex flex-col gap-3">
       <li v-for="entry in entries" :key="entry.id" class="flex flex-col gap-1 text-sm" :data-testid="`not-applied-${entry.id}`">

@@ -6,6 +6,8 @@ import { ME_METAMODEL_ADMIN, ME_NO_ACCESS, ME_READER, ME_SECURITY_ADMIN, metamod
 import { ME_PORTAL_READER } from '../test/portal'
 import { testRouter } from '../test/router'
 import AppHeader from './AppHeader.vue'
+import { onLoggedOut, setInputsConfirmer } from '../shared/workspace/unsaved'
+import * as offlineLogout from '../features/diagram/offline/logout'
 import { closeOverlay, measureWindow, overlay } from '../shared/layout/panelLayout'
 
 function setWindow(width: number) {
@@ -170,6 +172,42 @@ describe('AppHeader', () => {
     await vi.waitFor(() => expect(session.loaded).toBe(true))
     await flushPromises()
     expect(wrapper.find('[data-testid="header-login"]').exists()).toBe(true)
+  })
+})
+
+// design D6 of us-173-work-area-tabs: the logout asks about the inputs of the tabs first, then about the changes kept offline (US-164 AC7)
+describe('AppHeader logout order', () => {
+  async function logOutWith(inputs: boolean, offline: boolean) {
+    const order: string[] = []
+    vi.spyOn(offlineLogout, 'confirmLogout').mockImplementation(async () => (order.push('offline'), offline))
+    const loggedOut = vi.fn()
+    const off = onLoggedOut(loggedOut)
+    const wrapper = await header(ME_READER)
+    // the work area of the window sets its own question when it is mounted; the test replaces it
+    setInputsConfirmer(async () => (order.push('inputs'), inputs))
+    await wrapper.get('[data-testid="header-logout"]').trigger('click')
+    await flushPromises()
+    off()
+    return { order, loggedOut }
+  }
+  beforeEach(() => {
+    session.me = undefined
+    session.loaded = false
+    setWindow(1280)
+  })
+  afterEach(() => {
+    setInputsConfirmer(undefined)
+    vi.restoreAllMocks()
+  })
+
+  it.each([
+    ['both answered "go on"', true, true, ['inputs', 'offline'], 1],
+    ['"Stay" with the inputs: the question about the offline changes is not asked', false, true, ['inputs'], 0],
+    ['"Cancel" in the question about the offline changes: the inputs are kept (nothing is discarded)', true, false, ['inputs', 'offline'], 0],
+  ])('%s', async (_name, inputs, offline, order, loggedOutCalls) => {
+    const result = await logOutWith(inputs, offline)
+    expect(result.order).toEqual(order)
+    expect(result.loggedOut).toHaveBeenCalledTimes(loggedOutCalls)
   })
 })
 

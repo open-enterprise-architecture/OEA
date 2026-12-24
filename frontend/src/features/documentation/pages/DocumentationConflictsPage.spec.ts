@@ -1,57 +1,16 @@
 import ui from '@nuxt/ui/vue-plugin'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import type { DocumentationConflict } from '../api/solutionDocumentation'
 import { session } from '../../../shared/state/session'
-import { ME_DOC_WRITER } from '../../../test/documentation'
 import { testRouter } from '../../../test/router'
 import { mergeConflict, plateauConflict, SOLUTION_DOCUMENT, SOLUTION_ID } from '../../../test/solutionDocumentation'
 import DocumentationConflictsPage from './DocumentationConflictsPage.vue'
+import { fakeTab } from '../../../test/tabTitle'
+import { unsavedTab } from '../../../test/unsavedTab'
+import { conflictsApi } from '../../../test/conflictsApi'
 
 // spec solution/solution-go-live "Merge window for documentation conflicts" and "Resolution of documentation conflicts"
 // (design D6 of us-071-solution-documentation; US-158; SCR-070)
-interface Sent {
-  path: string
-  method: string
-  body: Record<string, unknown> | undefined
-  ifMatch: string | undefined
-}
-
-/** A fake backend of the conflicts: they leave the list when resolved; `rejectWith` answers the next resolution with a status. */
-function conflictsApi(conflicts: DocumentationConflict[], options: { me?: unknown; rejectWith?: { status: number; fields?: string[]; refresh?: DocumentationConflict } } = {}) {
-  const sent: Sent[] = []
-  const list = [...conflicts]
-  const respond = (status: number, body: unknown) =>
-    new Response(status === 204 ? null : JSON.stringify(body), { status, headers: { 'Content-Type': status >= 400 ? 'application/problem+json' : 'application/json' } })
-  const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost')
-    const method = (init?.method ?? 'GET').toUpperCase()
-    const headers = (init?.headers ?? {}) as Record<string, string>
-    if (url.pathname === '/api/v1/me') return respond(200, options.me ?? { ...ME_DOC_WRITER, permissions: [{ permission: 'solution:write', grantedBy: [] }] })
-    if (url.pathname === `/api/v1/solutions/${SOLUTION_ID}`) {
-      return respond(200, { id: SOLUTION_ID, name: 'CRM Renewal', status: 'draft', ownerId: 12, ownerName: 'Michael', createdAt: '2026-11-10T09:30:00Z', description: null, fromPlateauId: null, toPlateauId: null, createdBy: { principalType: 'person', id: 12, displayName: 'Michael' }, openIssueCount: 0 })
-    }
-    if (url.pathname === `/api/v1/solutions/${SOLUTION_ID}/documentation-conflicts`) return respond(200, list)
-    if (url.pathname === `/api/v1/solutions/${SOLUTION_ID}/documents/${SOLUTION_DOCUMENT}` && method === 'GET') return respond(200, { id: SOLUTION_DOCUMENT, version: 7 })
-    if (method !== 'GET') {
-      const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : undefined
-      sent.push({ path: url.pathname, method, body, ifMatch: headers['If-Match'] })
-      if (options.rejectWith) {
-        const { status, fields = [], refresh } = options.rejectWith
-        options.rejectWith = undefined
-        if (refresh) list.splice(0, list.length, refresh)
-        return respond(status, { type: `urn:oea:problem:${status === 412 ? 'stale-version' : 'conflict'}`, title: 'x', status, invalidFields: fields })
-      }
-      const resolved = /\/conflicts\/([^/]+)$/.exec(url.pathname)?.[1] ?? /chapters\/([^/]+)$/.exec(url.pathname)?.[1]
-      const index = list.findIndex((candidate) => candidate.chapterId === resolved)
-      if (index >= 0) list.splice(index, 1)
-      return respond(200, { id: SOLUTION_DOCUMENT, version: 8, content: '' })
-    }
-    return respond(404, { type: 'urn:oea:problem:not-found', title: 'x', status: 404 })
-  }) as typeof fetch
-  return { fetch: fetchFn, sent, list }
-}
-
 const mounted: VueWrapper[] = []
 
 async function mountPage(api: ReturnType<typeof conflictsApi>) {
@@ -94,6 +53,28 @@ afterEach(() => {
 })
 
 describe('DocumentationConflictsPage', () => {
+  // design D6 of us-173-work-area-tabs: the merge in progress is an unsaved input
+  it('registers the merge: dirty after an edit, clean when the prepared text is set back, clean after "Mark as resolved"', async () => {
+    const tab = unsavedTab()
+    const api = conflictsApi([OVERLAP])
+    const router = testRouter()
+    await router.push(`/solutions/${SOLUTION_ID}/documentation-conflicts`)
+    const wrapper = mount(DocumentationConflictsPage, { props: { id: SOLUTION_ID, fetchFn: api.fetch }, global: { plugins: [ui, router], provide: tab.provide }, attachTo: document.body })
+    mounted.push(wrapper)
+    await flushPromises()
+    expect(tab.dirty()).toBe(false)
+    const prepared = area().value
+    await typeInto(area(), 'Edited by hand.')
+    expect(tab.dirty()).toBe(true)
+    expect(tab.names()).toEqual(['Merged document'])
+    await typeInto(area(), prepared)
+    expect(tab.dirty()).toBe(false)
+    await click('accept-both')
+    await click('conflict-resolve')
+    expect(api.sent).toHaveLength(1)
+    expect(tab.dirty()).toBe(false)
+  })
+
   it('merges separate changes without a marker and enables "Mark as resolved"', async () => {
     await mountPage(conflictsApi([mergeConflict()]))
     expect(area().value).toBe('First paragraph, extended in the solution.\n\nSecond paragraph, changed in the solution.\n\nThird paragraph, extended in the repository.')
@@ -285,5 +266,17 @@ describe('DocumentationConflictsPage against an earlier solution of a plateau', 
     expect(api.sent[0]!.body).toMatchObject({ resolution: 'merged', repositoryVersion: 4 })
     expect(api.sent[0]!.body).not.toHaveProperty('stateToken')
     expect(testId('conflict-origin')).toBeNull()
+  })
+})
+
+describe('DocumentationConflictsPage names its tab', () => {
+  it('"Documentation conflicts: <solution>"', async () => {
+    const tab = fakeTab()
+    try {
+      await mountPage(conflictsApi([mergeConflict()]))
+      expect(tab.title).toBe('Documentation conflicts: CRM Renewal')
+    } finally {
+      tab.restore()
+    }
   })
 })

@@ -16,6 +16,7 @@ import { currentLanguage } from '../../../i18n'
 import DiagramDelete from '../components/DiagramDelete.vue'
 import DiagramForm from '../components/DiagramForm.vue'
 import { refreshSession, session } from '../../../shared/state/session'
+import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 
 // The page "Diagrams" (UC-10, US-074, SCR-067): the diagrams with their viewpoint and notation, a
 // name filter and "Load more" with the cursor. Holders of entity:write create, rename and delete;
@@ -93,6 +94,33 @@ async function load(more = false) {
   }
 }
 
+/**
+ * Reads the shown pages again in place (design D8 of us-173-work-area-tabs): as many rows as are shown, one page after the other
+ * with the cursors, replaced when the answer is there. A failure keeps the rows and shows no message; an answer for another
+ * filter or list than the one shown now is dropped.
+ */
+async function readAgain(current: () => boolean) {
+  if (!canRead.value) return
+  const key = `${showDeleted.value}|${filter.value}|${page.value}`
+  const same = () => current() && key === `${showDeleted.value}|${filter.value}|${page.value}`
+  let rows: (Diagram | DeletedDiagram)[] = []
+  let count = total.value
+  let cursor: string | undefined
+  for (let index = 0; index <= page.value; index++) {
+    const outcome = showDeleted.value ? await fetchDeletedDiagrams(query(index, cursor), props.fetchFn) : await fetchDiagrams(query(index, cursor), props.fetchFn)
+    if (!same()) return
+    if (!outcome.ok) throw new Error('read failed')
+    rows = [...rows, ...(outcome.value.items as (Diagram | DeletedDiagram)[])]
+    count = outcome.value.page.totalElements
+    cursor = outcome.value.nextCursor ?? undefined
+  }
+  if (showDeleted.value) deleted.value = rows as DeletedDiagram[]
+  else diagrams.value = rows as Diagram[]
+  total.value = count
+  nextCursor.value = cursor
+}
+useRefreshWhenShown(readAgain, { busy: () => loading.value || creating.value || renaming.value !== undefined || deleting.value !== undefined || timer !== undefined })
+
 onMounted(async () => {
   await refreshSession(props.fetchFn)
   if (!canRead.value) {
@@ -143,7 +171,7 @@ async function restore(diagram: DeletedDiagram) {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-3xl flex-col gap-6 p-8">
+  <div class="mx-auto flex max-w-3xl flex-col gap-6 p-8">
     <div class="flex items-center justify-between gap-4">
       <h1 class="text-2xl font-semibold text-highlighted">{{ t('diagrams.title') }}</h1>
       <UButton v-if="canWrite" data-testid="new-diagram" icon="i-lucide-plus" :label="t('diagrams.new')" @click="creating = true" />
@@ -236,5 +264,5 @@ async function restore(diagram: DeletedDiagram) {
       @done="load()"
       @stale="load()"
     />
-  </main>
+  </div>
 </template>

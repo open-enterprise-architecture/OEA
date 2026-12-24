@@ -12,7 +12,9 @@ import {
 } from '../api/continuum'
 import EntityLink from './EntityLink.vue'
 import DiversityDetailPanel from './DiversityDetailPanel.vue'
+import { useIds } from '../../../shared/workspace/ids'
 
+const ids = useIds(['diversity-title'])
 // The section "Technology diversity" of SCR-036 (US-120 AC1, AC2; design D5 of us-120-technology-diversity): the figures of the
 // scope (categories, standardization potential, categories without preferred standard), the view and the filter "Missing standards"
 // (in use by default, or all), a name filter, and the table of the TRM categories with the badge of a leaf category that has
@@ -105,8 +107,8 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <section class="flex flex-col gap-3" data-testid="diversity-section" aria-labelledby="diversity-title">
-    <h2 id="diversity-title" class="text-lg font-semibold text-highlighted">{{ t('continuum.analysis.diversity.title') }}</h2>
+  <section class="flex flex-col gap-3" data-testid="diversity-section" :aria-labelledby="ids['diversity-title']">
+    <h2 :id="ids['diversity-title']" class="text-lg font-semibold text-highlighted">{{ t('continuum.analysis.diversity.title') }}</h2>
     <p class="text-sm text-toned">{{ t('continuum.analysis.diversity.intro') }}</p>
 
     <UAlert v-if="failed" color="error" variant="subtle" data-testid="diversity-failure" :description="t('continuum.analysis.diversity.failed')" />

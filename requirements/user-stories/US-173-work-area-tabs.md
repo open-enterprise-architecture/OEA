@@ -2,8 +2,9 @@
 
 **ID**: US-173
 **Story Points**: 13
-**Status**: backlog
+**Status**: done
 **Sprint**: S24
+**Implementation**: OpenSpec change `us-173-work-area-tabs` ([ADR-053](../../adrs/ADR-053-work-area-tabs.md), owner decisions 2026-12-23 and 2026-12-24)
 
 ## Story
 

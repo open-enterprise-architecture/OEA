@@ -30,7 +30,7 @@ function screen(id: number, options: Parameters<typeof portalEntityApi>[0] = {})
       },
       template: `
         <AppHeader :fetch-fn="fetchFn" />
-        <PortalEntityPage :id="id" :fetch-fn="fetchFn" />`,
+        <main><PortalEntityPage :id="id" :fetch-fn="fetchFn" /></main>`,
     }),
   }
 }
@@ -145,7 +145,7 @@ function documented(options: PortalDocumentationApiOptions): Story {
       },
       template: `
         <AppHeader :fetch-fn="fetchFn" />
-        <PortalEntityPage :id="id" :fetch-fn="fetchFn" />`,
+        <main><PortalEntityPage :id="id" :fetch-fn="fetchFn" /></main>`,
     }),
   }
 }
@@ -205,7 +205,7 @@ function traced(options: PortalHistoryLineageApiOptions): Story {
       },
       template: `
         <AppHeader :fetch-fn="fetchFn" />
-        <PortalEntityPage :id="id" :fetch-fn="fetchFn" />`,
+        <main><PortalEntityPage :id="id" :fetch-fn="fetchFn" /></main>`,
     }),
   }
 }

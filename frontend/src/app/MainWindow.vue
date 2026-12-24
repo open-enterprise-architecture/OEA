@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, provide, shallowRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import EntityDetailsModal from '../features/entity/components/EntityDetailsModal.vue'
 import LogoutOfflineDialog from '../features/diagram/offline/LogoutOfflineDialog.vue'
 import PanelResizer from '../shared/layout/PanelResizer.vue'
@@ -9,7 +10,9 @@ import { PROPERTIES_HOST } from '../shared/layout/propertiesHost'
 import { useApplicationLive } from '../shared/live/applicationLive'
 import { session } from '../shared/state/session'
 import AppHeader from './AppHeader.vue'
-import { useFrame } from './frame'
+import { isFramelessPath, useFrame } from './frame'
+import { tabsController } from './tabs/tabController'
+import TabWorkArea from './tabs/TabWorkArea.vue'
 import PropertiesPanel from './PropertiesPanel.vue'
 import SidebarPanels from './SidebarPanels.vue'
 import SidePanel from './SidePanel.vue'
@@ -23,6 +26,13 @@ const props = defineProps<{ fetchFn?: typeof fetch }>()
 const { t } = useI18n()
 useApplicationLive(props.fetchFn)
 const { framed, hasProperties } = useFrame()
+const route = useRoute()
+const tabs = tabsController(useRouter())
+
+// The tabs show for a session with the frame, and stay while the session is unknown or has ended, so that a diagram keeps its
+// offline editing (design D1 of us-173-work-area-tabs). A page without the frame unmounts them; the tabs are opened again from the storage.
+// Until the session is known nothing shows: the page would be mounted once here and once more in its tab.
+const tabsShown = computed(() => !isFramelessPath(route.path) && (framed.value || (session.me === undefined && tabs.state.value.tabs.length > 0)))
 
 const host = shallowRef<HTMLElement | null>(null)
 provide(PROPERTIES_HOST, host)
@@ -44,13 +54,12 @@ const docked = computed(() => wide.value)
           </div>
         </SidePanel>
         <PanelResizer v-if="framed && docked && !layout.explorer.collapsed" panel="explorer" controls="panel-explorer" :label="t('mainWindow.resizer.explorer')" />
-        <div class="@container min-w-0 flex-1" :class="framed ? 'overflow-y-auto' : ''" data-testid="work-area">
+        <main class="@container min-w-0 flex-1" :class="framed && !$slots.default ? 'min-h-0 overflow-hidden' : framed ? 'overflow-y-auto' : ''" data-testid="work-area">
           <slot>
-            <RouterView v-slot="{ Component, route }">
-              <component :is="Component" :key="route.meta.remount ? route.path : undefined" />
-            </RouterView>
+            <TabWorkArea v-if="tabsShown" />
+            <RouterView v-else-if="session.loaded || isFramelessPath(route.path)" />
           </slot>
-        </div>
+        </main>
         <PanelResizer v-if="hasProperties && docked && !layout.properties.collapsed" panel="properties" controls="panel-properties" :label="t('mainWindow.resizer.properties')" />
         <SidePanel v-if="hasProperties" panel="properties" tag="aside" :label="t('mainWindow.propertiesLabel')">
           <PropertiesPanel :fetch-fn="props.fetchFn" />

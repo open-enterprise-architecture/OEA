@@ -9,7 +9,10 @@ import { SPELL_CHECK_LANGUAGES, type SpellCheckingPreferences, type SpellCheckLa
 import { automaticSpellLanguage, changeSpellPreferences, spellPreferences } from '../../documentation/state/spellPreferences'
 import { applyLanguage, endSession, refreshSession, session } from '../../../shared/state/session'
 import { confirmLogout } from '../../diagram/offline/logout'
+import { confirmInputsLost } from '../../../shared/workspace/unsaved'
+import { useIds } from '../../../shared/workspace/ids'
 
+const ids = useIds(['spell-title'])
 // SCR-005 Profile and security settings: GET /me (REQ-003, ADR-032 §7) and the own second factors –
 // authenticator apps and passkeys – with removal (US-029 AC3; design D7 of us-021-person-totp) – and the
 // language of the user interface (US-140; design D6 of us-140-dynamic-labels)
@@ -124,6 +127,8 @@ onMounted(async () => {
 
 async function logOut() {
   // changes made offline are lost with the logout: the person is asked first (US-164 AC7)
+  // unsaved inputs of the tabs first, then the changes kept offline; "Cancel" in the second keeps both (US-173, design D6)
+  if (!(await confirmInputsLost())) return
   const principal = session.me?.principal
   if (!(await confirmLogout(principal?.principalType === 'person' ? (principal.id ?? undefined) : undefined))) return
   await endSession(props.fetchFn)
@@ -132,7 +137,7 @@ async function logOut() {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-xl flex-col gap-6 p-8">
+  <div class="mx-auto flex max-w-xl flex-col gap-6 p-8">
     <h1 class="text-2xl font-semibold text-highlighted">{{ t('profile.title') }}</h1>
 
     <UAlert
@@ -191,8 +196,8 @@ async function logOut() {
         :description="t('profile.noRoleHint')"
       />
 
-      <section class="flex flex-col gap-3" data-testid="spell-section" aria-labelledby="spell-title">
-        <h2 id="spell-title" class="text-lg font-semibold text-highlighted">{{ t('profile.spell.title') }}</h2>
+      <section class="flex flex-col gap-3" data-testid="spell-section" :aria-labelledby="ids['spell-title']">
+        <h2 :id="ids['spell-title']" class="text-lg font-semibold text-highlighted">{{ t('profile.spell.title') }}</h2>
         <UAlert v-if="!spellStored" data-testid="spell-not-stored" color="neutral" variant="subtle" :description="t('profile.spell.notStored')" />
         <USwitch
           :model-value="spell.enabled"
@@ -272,5 +277,5 @@ async function logOut() {
 
       <UButton data-testid="logout" color="neutral" variant="outline" :label="t('common.logOut')" @click="logOut" />
     </template>
-  </main>
+  </div>
 </template>

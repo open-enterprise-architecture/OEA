@@ -2,7 +2,7 @@
 title: Hauptfenster, Startseite und Tastenkürzel
 covers:
   screens: [SCR-001, SCR-010, SCR-055]
-  stories: [US-170]
+  stories: [US-170, US-173]
 ---
 
 # Hauptfenster, Startseite und Tastenkürzel
@@ -14,23 +14,35 @@ Diese Seite beschreibt, was auf jeder Seite gleich ist: das Hauptfenster mit Men
 Nach der Anmeldung stehen alle Seiten der Anwendung im selben Rahmen: die **Menüleiste** oben, der **Explorer** links, die Seite, an der du arbeitest, im **Arbeitsbereich** in der Mitte und der **Eigenschaftenbereich** rechts. Jeder Bereich scrollt für sich, die Menüleiste bleibt also, wo sie ist.
 
 - **Explorer:** der [Browser und der Navigationsbaum](./navigation#der-explorer).
-- **Arbeitsbereich:** die Seite des gewählten Menüeintrags, zum Beispiel ein Katalog, ein Diagramm oder die Änderungshistorie einer Entität. Die Seiten richten sich nach der Breite des Arbeitsbereichs und bleiben lesbar, wenn du einen Bereich öffnest oder verbreiterst.
+- **Arbeitsbereich:** die Seiten, die du geöffnet hast, jede in einem [Tab](#tabs): ein Katalog, ein Diagramm oder die Änderungshistorie einer Entität. Die Seiten richten sich nach der Breite des Arbeitsbereichs und bleiben lesbar, wenn du einen Bereich öffnest oder verbreiterst.
 - **Eigenschaftenbereich:** die Eigenschaften dessen, was du zuletzt angeklickt hast, siehe [Auswählen und öffnen](#select-and-open).
 
 Auf der Anmeldeseite, der Einrichtungsseite und den Seiten zum Ändern des Passworts und zum Einrichten des zweiten Faktors fehlt der Rahmen. Das [Portal](./portal) zeigt den Explorer, aber keinen Eigenschaftenbereich.
 
 ### Auswählen und öffnen {#select-and-open}
 
-Ein Klick auf einen Namen wählt ihn aus, ein Doppelklick öffnet ihn. Der Eigenschaftenbereich folgt deinem letzten Klick. Allein zu navigieren, zum Beispiel mit einem Menü oder der Zurück-Schaltfläche des Browsers, behält die Auswahl.
+Ein Klick auf einen Namen wählt ihn aus, ein Doppelklick öffnet ihn. Der Eigenschaftenbereich folgt deinem letzten Klick. Allein zu navigieren, zum Beispiel mit einem Menü, der Zurück-Schaltfläche des Browsers oder durch das Wechseln von Tabs, behält die Auswahl.
 
 | Du | Eine Entität (in einem Katalog, im Explorer, in der Datenherkunft, in einem Diagramm) | Ein Katalog, ein Diagramm oder ein Dashboard in einer Liste oder im Explorer |
 |---|---|---|
 | klickst, oder Tab und Leertaste | wählt sie aus: Der Bereich zeigt ihren **aktuellen Stand** oder, falls du sie in einer Lösung gewählt hast, ihren Stand in der Lösung; der Arbeitsbereich bleibt | öffnet und wählt es aus |
-| doppelklickst, oder Tab und Enter | öffnet ihre [Änderungshistorie](./change-history) im Arbeitsbereich, mit *Zurück* zur Seite, von der du kamst | |
+| doppelklickst, oder Tab und Enter | öffnet ihre [Änderungshistorie](./change-history) in einem neuen [Tab](#tabs) neben der Seite, mit *Zurück* zur Seite, von der du kamst | |
 
 Der Bereich zeigt Name, Typ, Version, Beschreibung und Werte der Entität, *Eingeschränkt* für einen Wert, den du nicht lesen darfst, und die fehlenden Pflichtwerte. *Historie* öffnet die Änderungshistorie, *Details anzeigen* das Fenster [Entitätsdetails](./entity-details). Bei einem Diagramm, Katalog oder Dashboard zeigt er Name, Beschreibung, Viewpoint oder Geltungsbereich, Ersteller oder Eigentümer und letzte Änderung sowie *Öffnen*. Vor deinem ersten Klick steht dort *Nichts ausgewählt*. Ein Klick auf eine Form oder Verbindung in einem [Diagramm](./diagrams#the-canvas) zeigt hier ihr Detailfenster anstelle der Eigenschaften.
 
 Ein Rechtsklick auf den Namen einer Entität wählt nicht aus; er öffnet das Kontextmenü, siehe [Kontextmenüs](#kontextmenüs). Auch ein Klick auf eine Schaltfläche innerhalb eines Namens wählt nicht aus.
+
+### Tabs und zwei Seiten {#tabs}
+
+Jede Seite, die du öffnest, steht in einem **Tab** über dem Arbeitsbereich, und keine Seite ersetzt eine andere. Ein Katalog bleibt mit Filter und Position offen, wenn du die Historie einer seiner Entitäten öffnest; eine Seite, die schon offen ist, wird aktiviert statt ein zweites Mal geöffnet. OEA begrenzt die Zahl der Tabs nicht und schließt von sich aus keinen.
+
+- **Öffnen:** Wähle einen Menüeintrag oder einen Eintrag im Explorer, folge einem Link oder doppelklicke eine Entität. Die Seite öffnet sich in einem neuen Tab neben dem, auf dem du bist.
+- **Wechseln:** Klicke einen Tab, oder setze den Fokus mit Tab in die Tabs, bewege dich mit den Pfeiltasten links und rechts, *Pos1* und *Ende* und drücke Enter oder Leertaste. Ein Tab zeigt wieder, was du verlassen hast: Filter, Position, den geöffneten Abschnitt, die Auswahl in einem Diagramm und das, was du getippt und nicht gespeichert hast. Ein Tab mit einer nicht gespeicherten Eingabe trägt einen Punkt mit dem Text *nicht gespeicherte Eingaben*. Die Schaltfläche am Ende der Tabs, *Offene Seiten*, listet alle Tabs mit Namen (ab 10 Tabs mit Suchfeld).
+- **Schließen:** das Kreuz am Tab, die mittlere Maustaste, die Taste Entf oder das Menü des Tabs (Rechtsklick, Umschalt+F10 oder die Menütaste), das auch *Andere schließen* enthält. Der zuletzt benutzte Tab wird aktiv. Schließt du den letzten Tab, öffnet sich die Startseite; die Startseite allein lässt sich nicht schließen.
+- **Nicht gespeicherte Eingaben:** Beim Schließen eines Tabs, beim Abmelden und beim Folgen eines Links auf eine Seite ohne Rahmen (Anmeldung) fragt OEA zuerst, wenn etwas nicht gespeichert ist, und nennt was: *Speichern*, wo die Seite es speichern kann, *Verwerfen* oder *Bleiben*. Schlägt das Speichern fehl, bleibt der Tab mit deiner Eingabe offen. Das Wechseln der Tabs fragt nie. Schließt oder lädst du den Browser-Tab neu, fragt der Browser. Kapitel eines Dokuments und die Formulare der Einstellungen sind geschützt; ein Formular in einem Dialog deckt der Dialog ab.
+- **Zwei Seiten:** Ziehe einen Tab auf das linke oder rechte Drittel des Arbeitsbereichs, oder wähle im Menü *Zur Seite verschieben*. Beide Seiten bleiben sichtbar; ein Klick oder der Fokus in einer macht sie aktiv, und neue Seiten öffnen sich dort. Die Grenze zwischen den Seiten bewegst du mit der Maus oder mit den Pfeiltasten (16 px), *Pos1*, *Ende* und einem Doppelklick; jede Seite bleibt mindestens 360 px breit. Der Eigenschaftenbereich folgt deinem letzten Klick in einer der Seiten. Ist der Arbeitsbereich schmaler als 720 px, erscheinen die Tabs beider Seiten als Tabs einer; nichts wird geschlossen oder neu geladen, und die Seiten kehren zurück, wenn wieder Platz ist.
+- **Zurück und Neuladen:** Die Adresse nennt den aktiven Tab mit seinem Ansichtszustand. *Zurück* des Browsers führt zu dem Tab, auf dem du vorher warst, und öffnet ihn wieder, wenn du ihn geschlossen hast. Nach dem Neuladen sind die Tabs dieses Browser-Tabs wieder offen, auf ihren Seiten und mit demselben aktiven Tab; nicht gespeicherte Eingaben werden nicht wiederhergestellt. Abmelden oder die Anmeldung einer anderen Person vergisst die Tabs; endet deine Sitzung nur, findest du sie nach der Anmeldung wieder.
+- **Tabs im Hintergrund:** Sie sind für die Tastatur und für Screenreader unerreichbar, reagieren auf keine Taste (zum Beispiel Strg+Z) und verlassen nach einer Minute die Anwesenheitsliste und die Live-Sitzung eines Diagramms, außer eine Änderung ist noch nicht gesendet oder der Eigenschaftenbereich zeigt dieses Diagramm. Zeigst du einen Tab wieder, zeigt er sofort, was er hatte, und liest im Hintergrund neu.
 
 ### Einklappen, Größe ändern und schmale Fenster {#panels}
 

@@ -37,6 +37,7 @@ import RestoreNotice from '../../entity/components/RestoreNotice.vue'
 import { useCatalogQuery } from '../state/useCatalogQuery'
 import { label, labelKeys } from '../../../i18n/labels'
 import { refreshSession, session } from '../../../shared/state/session'
+import { usePageTitle } from '../../../shared/workspace/pageTitle'
 
 // A single catalog with its rows (UC-06, US-049, SCR-020). Sort and page are part of the URL
 // (ADR-044, design D8 of us-049-show-catalog-data), so back navigation and reload restore the view;
@@ -52,6 +53,8 @@ const presence = usePresence({ path: () => `/catalogs/${props.id}/presence` })
 const { t, te } = useI18n()
 
 const catalog = ref<Catalog>()
+// the tab is named after the catalog, so that two catalogs can be told apart (US-173, design D3)
+usePageTitle(() => catalog.value?.name)
 const state = ref<'loading' | 'loaded' | 'not-found' | 'failed'>('loading')
 const definitions = ref<PropertyDefinitionDetail[]>([])
 const configuring = ref(false)
@@ -473,7 +476,7 @@ watch(() => props.id, loadCatalog)
 </script>
 
 <template>
-  <main class="flex flex-col gap-6 p-8">
+  <div class="flex flex-col gap-6 p-8">
     <UButton
       to="/catalogs"
       data-testid="back-to-catalogs"
@@ -629,5 +632,5 @@ watch(() => props.id, loadCatalog)
         </template>
       </UModal>
     </template>
-  </main>
+  </div>
 </template>

@@ -75,7 +75,7 @@ As Kurt – Lead Enterprise Architect, I want a menu at the top, the explorer on
 ## Technical Notes
 
 - Owner decisions 2026-12-23: one click selects and a double click opens the change history (AC7), with the versions on the right and the state on the left (AC9); grouped menus (AC8); the panel follows the last click (AC2)
-- Not part of this story: tabs in the work area (US-173), editing outside a diagram (US-174), the frame in the web portal (US-175)
+- Not part of this story: tabs in the work area (US-173, [ADR-053](../../adrs/ADR-053-work-area-tabs.md)), editing outside a diagram (US-174), the frame in the web portal (US-175)
 
 - Affected screens: SCR-010 (main window, `legacy-mockup` until now), SCR-011, SCR-055, every page of the client
 - The header links of today become the menu bar; every entry keeps its permission check

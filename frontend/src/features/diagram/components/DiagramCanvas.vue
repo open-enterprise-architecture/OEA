@@ -2,13 +2,15 @@
 import { ConnectionMode, VueFlow, useVueFlow, type NodeDragEvent, type NodeMouseEvent } from '@vue-flow/core'
 import '@vue-flow/core/dist/style.css'
 import '@vue-flow/node-resizer/dist/style.css'
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, provide, ref, shallowRef, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useEntityDetails } from '../../../shared/state/entityDetails'
 import { revealProperties } from '../../../shared/layout/panelLayout'
 import { PROPERTIES_HOST } from '../../../shared/layout/propertiesHost'
 import { ownsSelection, releaseCanvas, select as selectSubject } from '../../../shared/state/selection'
+import { usePageActive, usePageInView } from '../../../shared/workspace/inView'
+import { PAGE_IN_VIEW } from '../../../shared/workspace/tabContext'
 import {
   CANVAS_LIMITS,
   fetchAllowedConnections,
@@ -307,6 +309,14 @@ const propertiesHost = inject(PROPERTIES_HOST, undefined)
 const inFrame = computed(() => props.panelsInProperties === true && !!propertiesHost?.value)
 /** the panels show where they stand: beside the canvas always, in the properties panel while this canvas holds the selection */
 const panelsShown = computed(() => !inFrame.value || ownsSelection(flowId))
+// In the background of the work area the canvas reacts to no key and closes its menu (US-173, design D7). The panels it teleports into the
+// properties panel are children of the hidden page, but shown there: they get "in view" while they show.
+const pageInView = usePageInView()
+const pageActive = usePageActive()
+provide(PAGE_IN_VIEW, computed(() => pageInView.value || (inFrame.value && panelsShown.value)))
+watch(pageInView, (shownNow) => {
+  if (!shownNow) closeMenu()
+})
 const reloadToken = ref(0)
 const fieldErrors = ref(new Map<string, string>())
 
@@ -427,7 +437,9 @@ async function loginAgain() {
 }
 
 function showNotApplied() {
-  const title = document.getElementById('not-applied-title')
+  // the title has an ID of its own per page (design D7 of us-173-work-area-tabs): found in the page of the canvas or in the properties panel
+  const selector = '[data-testid="not-applied-title"]'
+  const title = surface.value?.closest('[data-tab-page]')?.querySelector<HTMLElement>(selector) ?? propertiesHost?.value?.querySelector<HTMLElement>(selector) ?? document.querySelector<HTMLElement>(selector)
   title?.setAttribute('tabindex', '-1')
   title?.focus()
 }
@@ -945,6 +957,7 @@ function cancelGesture() {
 }
 
 function gestureKey(event: KeyboardEvent) {
+  if (!pageInView.value) return
   if (event.key === 'Escape') cancelGesture()
 }
 
@@ -2321,7 +2334,8 @@ const sentLog: DiagramViewWrite[] = []
 function centreOn(box: { x: number; y: number; width: number; height: number }) {
   void setCenter((box.x + box.width / 2) * PX_PER_PT, (box.y + box.height / 2) * PX_PER_PT, { zoom: viewport.value.zoom, duration: reducedMotion.value ? 0 : 200 })
 }
-defineExpose({ sentRequests: () => sentLog, centreOn })
+// `ownsPanels`: whether the properties panel shows this canvas, so that its page does not leave the session in the background (US-173, design D7)
+defineExpose({ sentRequests: () => sentLog, centreOn, ownsPanels: () => ownsSelection(flowId) })
 let again = false
 let typing: ReturnType<typeof setTimeout> | undefined
 
@@ -2805,6 +2819,8 @@ function undoOffline(entry: UndoEntry) {
 
 /** Ctrl+Z / Cmd+Z undoes the last own gesture; in a text field the key stays with the field. */
 function undoKey(event: KeyboardEvent) {
+  // with two canvases side by side only the one of the active side undoes
+  if (!pageInView.value || !pageActive.value) return
   if (event.key.toLowerCase() !== 'z' || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return
   const target = event.target
   if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return
@@ -3379,7 +3395,7 @@ function showPanel() {
           tabindex="-1"
           class="relative min-h-[32rem] flex-1 overflow-hidden rounded-md border border-accented outline-none"
           role="region"
-          :aria-label="t('diagrams.canvas.label')"
+          :aria-label="t('diagrams.canvas.labelNamed', { name: props.view.diagram.name })"
           :aria-describedby="`${flowId}-hint`"
           data-testid="canvas-surface"
           @keydown="keydown"

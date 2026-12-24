@@ -17,6 +17,7 @@ import LiveStatus from '../../../shared/live/LiveStatus.vue'
 import { usePresence } from '../../../shared/presence/usePresence'
 import PresenceParticipants from '../../../shared/presence/PresenceParticipants.vue'
 import { useLiveView } from '../../../shared/live/useLiveView'
+import { usePageTitle } from '../../../shared/workspace/pageTitle'
 
 // A dashboard read-only in the portal (SCR-053, US-061, US-060 AC5; design D4 of
 // us-061-portal-dashboards): the widgets in their saved grid positions, without edit mode, drag and
@@ -32,6 +33,8 @@ provide(PORTAL_ENTITY_LINK, true)
 const { t, locale } = useI18n()
 
 const config = ref<DashboardConfig>()
+// the tab is named after the dashboard (US-173, design D3)
+usePageTitle(() => config.value?.name)
 const data = ref<DashboardData>()
 const state = ref<'loading' | 'loaded' | 'not-found' | 'failed'>('loading')
 const failure = ref<string>()
@@ -167,7 +170,7 @@ watch(
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-7xl flex-col gap-4 p-8">
+  <div class="mx-auto flex max-w-7xl flex-col gap-4 p-8">
     <RouterLink to="/portal" data-testid="back-to-portal" class="inline-flex items-center gap-1 text-sm text-muted hover:text-default">
       <UIcon name="i-lucide-arrow-left" class="size-4" aria-hidden="true" />
       {{ t('portal.back') }}
@@ -244,5 +247,5 @@ watch(
         </template>
       </DashboardGrid>
     </template>
-  </main>
+  </div>
 </template>

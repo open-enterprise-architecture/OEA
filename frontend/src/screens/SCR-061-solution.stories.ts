@@ -239,6 +239,21 @@ export const Changes: Story = {
   },
 }
 
+/** The table of the changes uses the width of a wide work area and not a fixed 48 rem (US-173, design D1 of us-173-work-area-tabs). */
+export const WideWorkArea: Story = {
+  render: (args, context) => {
+    const inner = (screen('5d000000-0000-4000-8000-000000000002', undefined, DELTAS_WITH_MODIFIED, ME_SOLUTION_MANAGER, CONFLICTS).render as (a: unknown, c: unknown) => { components: object; setup: () => object; template: string })(args, context)
+    return { ...inner, template: `<div class="@container overflow-y-auto" style="width: 1400px" data-testid="work-area">${inner.template}</div>` } as never
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const table = await canvas.findByTestId('deltas-table')
+    await waitFor(() => expect(table.getBoundingClientRect().width).toBeGreaterThan(900))
+    // a narrow work area keeps the table at the width of the page: the cap of 48 rem applies below 64 rem of work area
+    await expect(canvas.getByTestId('work-area').getBoundingClientRect().width).toBe(1400)
+  },
+}
+
 export const NewEntityDialog: Story = {
   ...screen('5d000000-0000-4000-8000-000000000002'),
   play: async ({ canvasElement }) => {

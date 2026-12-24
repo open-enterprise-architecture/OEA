@@ -14,6 +14,7 @@ import {
   type DocumentationApiOptions,
   type FakeChapter,
 } from '../../../test/documentation'
+import { TAB_CONTEXT, type UnsavedHandle } from '../../../shared/workspace/tabContext'
 import EntityDocumentationPage from './EntityDocumentationPage.vue'
 
 // spec repository/entity-documentation "Entity documentation page", "Chapters", "Nesting and moving", "Guiding
@@ -33,10 +34,14 @@ async function mountPage(options: DocumentationApiOptions = {}, query = '') {
     ],
   })
   await router.push(`/entities/${DOC_ENTITY}/documentation/${DOC_COLLECTION}${query}`)
-  const wrapper = mount(defineComponent({ render: () => h(RouterView) }), { global: { plugins: [ui, router] }, attachTo: document.body })
+  // a tab as in the work area: it keeps what the page registers as unsaved (design D6 of us-173-work-area-tabs)
+  const handles: UnsavedHandle[] = []
+  const titles: string[] = []
+  const tab = { register: (handle: UnsavedHandle) => (handles.push(handle), () => handles.splice(handles.indexOf(handle), 1)), setTitle: (title: string) => titles.push(title) }
+  const wrapper = mount(defineComponent({ render: () => h(RouterView) }), { global: { plugins: [ui, router], provide: { [TAB_CONTEXT as symbol]: tab } }, attachTo: document.body })
   mounted.push(wrapper)
   await flushPromises()
-  return { wrapper, api, router }
+  return { wrapper, api, router, handles, titles }
 }
 
 const testId = (id: string) => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)
@@ -176,26 +181,35 @@ describe('EntityDocumentationPage', () => {
       expect(input('chapter-title')!.value).toBe('Constraints')
     })
 
-    it('asks before the page is left with unsaved changes', async () => {
-      const { wrapper, router } = await mountPage()
+    it('registers the unsaved chapter with its tab, and saves it on request', async () => {
+      const { wrapper, handles } = await mountPage()
+      expect(handles).toHaveLength(1)
+      expect(handles[0]!.dirty()).toBe(false)
       await write(wrapper, ' Unsaved.')
-      const leaving = router.push('/catalogs')
+      expect(handles[0]!.dirty()).toBe(true)
+      expect(handles[0]!.names().length).toBeGreaterThan(0)
+      expect(await handles[0]!.save!()).toBe(true)
       await flushPromises()
-      expect(testId('leave-dialog')).not.toBeNull()
-      await click('leave-stay')
-      await leaving
-      expect(router.currentRoute.value.path).toContain('/documentation/')
-      const again = router.push('/catalogs')
-      await flushPromises()
-      await click('leave-discard')
-      await again
-      expect(router.currentRoute.value.path).toBe('/catalogs')
+      expect(handles[0]!.dirty()).toBe(false)
     })
 
-    it('leaves a page without changes at once', async () => {
-      const { router } = await mountPage()
-      await router.push('/catalogs')
-      expect(router.currentRoute.value.path).toBe('/catalogs')
+    it('is clean again when the title is set back to the stored one', async () => {
+      const { handles } = await mountPage()
+      const stored = input('chapter-title')!.value
+      await type('chapter-title', 'Another title')
+      expect(handles[0]!.dirty()).toBe(true)
+      await type('chapter-title', stored)
+      expect(handles[0]!.dirty()).toBe(false)
+    })
+
+    it('names its tab "<collection>: <entity>"', async () => {
+      const { titles } = await mountPage()
+      expect(titles[titles.length - 1]).toBe('Arc42 Architecture: CRM')
+    })
+
+    it('registers a page without changes as clean, so that its tab closes at once', async () => {
+      const { handles } = await mountPage()
+      expect(handles[0]!.dirty()).toBe(false)
     })
 
     it('offers "Reload" when the chapter was saved by someone else, and shows the current text after it', async () => {

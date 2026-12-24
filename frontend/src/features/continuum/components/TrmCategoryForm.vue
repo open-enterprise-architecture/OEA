@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { listBuildingBlocks } from '../api/continuum'
 import { createTrmCategory, TRM_LIMITS, updateTrmCategory, type TrmCategory, type TrmSbbRef } from '../api/trm'
 import { rateLimitMessage, type Rejection } from '../../../shared/api/problem'
+import { useUnsavedInputs } from '../../../shared/workspace/unsaved'
 
 // The form of a TRM category (US-116, US-117; design D7 of us-115-trm-categories): name, description, evaluation criteria and the three
 // lists of solution building blocks. An SBB chosen in one list is not offered in the others (the server refuses it as well,
@@ -122,10 +123,23 @@ function show(rejection: Rejection) {
   failure.value = rateLimitMessage(rejection) ?? t('trm.form.failed')
 }
 
-async function save() {
+// what the form started from, to know whether the person changed anything (US-173, design D6 of us-173-work-area-tabs)
+const initial = JSON.stringify([
+  props.category?.name ?? '',
+  props.category?.description ?? '',
+  props.category?.evaluationCriteria ?? '',
+  preferred.value,
+  [...accepted.value].sort(),
+  [...deprecated.value].sort(),
+])
+const dirty = computed(() => JSON.stringify([name.value, description.value, criteria.value, preferred.value, [...accepted.value].sort(), [...deprecated.value].sort()]) !== initial)
+useUnsavedInputs({ dirty: () => dirty.value, names: () => [t('tabs.inputs.trm')], save: () => save() })
+
+/** Saves the form; true when the server took it (the question about unsaved inputs needs the result). */
+async function save(): Promise<boolean> {
   failure.value = undefined
   fieldErrors.value = {}
-  if (!canSave.value) return
+  if (!canSave.value) return false
   saving.value = true
   try {
     const outcome = props.category
@@ -153,7 +167,7 @@ async function save() {
         )
     if (outcome.ok) {
       emit('saved', outcome.value)
-      return
+      return true
     }
     show(outcome.rejection)
   } catch {
@@ -161,11 +175,12 @@ async function save() {
   } finally {
     saving.value = false
   }
+  return false
 }
 </script>
 
 <template>
-  <form class="flex flex-col gap-4" novalidate data-testid="trm-form" @submit.prevent="save">
+  <form class="flex flex-col gap-4" novalidate data-testid="trm-form" @submit.prevent="save()">
     <UAlert v-if="imported" color="info" variant="subtle" icon="i-lucide-lock" data-testid="trm-form-imported" :description="t('trm.importedHint')" />
     <p v-if="!editing" class="text-sm text-muted" data-testid="trm-form-parent">
       {{ t('trm.form.parent') }}: {{ parentName ?? t('trm.form.topLevel') }}

@@ -31,6 +31,7 @@ import { changedKeys, useLiveHighlight } from '../../../shared/live/highlight'
 import LiveStatus from '../../../shared/live/LiveStatus.vue'
 import { readAgain } from '../../../shared/live/readAgain'
 import { RetryLater, useLiveView } from '../../../shared/live/useLiveView'
+import { usePageTitle } from '../../../shared/workspace/pageTitle'
 
 // SCR-061 "Solution" (UC-05, US-038, US-039): name, status, owner, creation time and the
 // architecture vision of one solution (design D4 of us-038-create-solution), and its baseline
@@ -52,6 +53,8 @@ const props = defineProps<{ id: string; fetchFn?: typeof fetch }>()
 const { t } = useI18n()
 
 const solution = ref<Solution>()
+// the tab is named after the solution (US-173, design D3)
+usePageTitle(() => solution.value?.name)
 // the plateaus of a solution in plateau mode, for the header and the basis of the baseline (us-084 D8)
 const plateaus = ref<Plateau[]>([])
 const fromPlateau = computed(() => plateaus.value.find((plateau) => plateau.id === solution.value?.fromPlateauId))
@@ -366,7 +369,7 @@ const createdAt = computed(() =>
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-3xl flex-col gap-6 p-8">
+  <div class="mx-auto flex w-full max-w-3xl flex-col gap-6 p-8 @5xl:max-w-7xl">
     <RouterLink to="/solutions" data-testid="solution-back" class="text-sm text-muted hover:text-default">
       ← {{ t('solutions.title') }}
     </RouterLink>
@@ -666,5 +669,5 @@ const createdAt = computed(() =>
         </template>
       </UModal>
     </template>
-  </main>
+  </div>
 </template>

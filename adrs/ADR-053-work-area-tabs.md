@@ -112,4 +112,4 @@ We choose **Option 1: every tab keeps its page mounted, with a router and a rout
 - [UC-25: Inspect, compare and correct the architecture in one main window](../requirements/use-cases/UC-25-work-in-main-window.md)
 - [REQ-213](../requirements/req/REQ-213-work-area-tabs.md), [REQ-214](../requirements/req/REQ-214-work-area-side-by-side.md), [REQ-216](../requirements/req/REQ-216-unsaved-inputs-protected.md), [REQ-225](../requirements/req/REQ-225-main-window-response-time.md)
 
-**Change**: `openspec/changes/us-173-work-area-tabs`
+**Change**: `openspec/changes/archive/2026-12-24-us-173-work-area-tabs`
