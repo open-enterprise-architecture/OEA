@@ -139,7 +139,7 @@ function selectChapter(id: string) {
     <UAlert v-else-if="state === 'not-found'" color="neutral" variant="subtle" icon="i-lucide-search-x" :description="t('portal.entity.documentation.notFound')" data-testid="portal-documentation-not-found" />
     <UAlert v-else-if="state === 'failed'" color="error" variant="subtle" :description="message ?? t('documentation.failed')" data-testid="portal-documentation-failure" />
 
-    <div v-else-if="doc" class="grid gap-4 lg:grid-cols-[18rem_1fr]">
+    <div v-else-if="doc" class="grid gap-4 @4xl:grid-cols-[18rem_1fr]">
       <div class="flex flex-col gap-3" data-testid="portal-documentation-tree">
         <ChapterTree :chapters="doc.chapters" :selected-id="chapterId" :writable="false" @select="selectChapter" />
         <p v-if="doc.chapters.length === 0" class="text-sm text-muted" data-testid="portal-documentation-empty">{{ t('portal.entity.documentation.noChapters') }}</p>

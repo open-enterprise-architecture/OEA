@@ -9,7 +9,7 @@ covers:
 
 Externe Systeme wie Scanner, CI-Pipelines oder ein CMDB-Importer nutzen die API, ohne dass sich eine Person anmeldet. Jedes von ihnen bekommt einen **Service-Account** mit einer Client-ID und einem Client-Secret. Alles, was ein Service-Account ändert, steht im Audit-Log unter seiner Client-ID. So lassen sich Änderungen von Maschinen immer von Änderungen durch Personen unterscheiden.
 
-Service-Accounts verwaltest du auf der Seite **Service-Accounts** (Link in der Kopfzeile). Du brauchst die Berechtigung `service-account:manage`, die die Rolle `system-admin` hat. Um Rollen für einen Service-Account auszuwählen, brauchst du zusätzlich `role:assign`.
+Service-Accounts verwaltest du auf der Seite **Service-Accounts** (Link im Menü *Administration*). Du brauchst die Berechtigung `service-account:manage`, die die Rolle `system-admin` hat. Um Rollen für einen Service-Account auszuwählen, brauchst du zusätzlich `role:assign`.
 
 Das externe System tauscht Client-ID und Secret gegen ein Access-Token mit 15 Minuten Gültigkeit und ruft damit die API auf; siehe [API-Zugriff ohne Browser](../api/access-without-browser). Die Spalte **Letzte Nutzung** zeigt, wann ein Service-Account zuletzt ein Token geholt hat.
 

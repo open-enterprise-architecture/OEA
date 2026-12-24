@@ -137,7 +137,7 @@ function shown(at: string): string {
 </script>
 
 <template>
-  <aside class="flex w-full flex-col gap-3 rounded-md border border-accented p-3 lg:w-80" :aria-label="t('diagrams.threads.panel')" data-testid="thread-panel">
+  <aside class="flex w-full flex-col gap-3 rounded-md border border-accented p-3 @3xl:w-80" :aria-label="t('diagrams.threads.panel')" data-testid="thread-panel">
     <div class="flex items-center gap-2">
       <h2 class="text-base font-semibold text-highlighted">{{ t('diagrams.threads.title') }}</h2>
       <UButton class="ms-auto" size="xs" color="neutral" variant="ghost" icon="i-lucide-x" :aria-label="t('diagrams.threads.close')" data-testid="thread-panel-close" @click="emit('close')" />

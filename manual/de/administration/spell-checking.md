@@ -9,7 +9,7 @@ covers:
 
 Der Kapitel-Editor der [Dokumentation einer Entität](../usage/entity-documentation), die Beschreibung und die Freitext-Eigenschaften einer Entität im Detailfenster eines Diagramms und die Dialoge *Neue Entität* und *Entität ändern* einer Lösung prüfen die Rechtschreibung mit **dem Browser**, ohne Einrichtung. Eine Administratorin oder ein Administrator kann **LanguageTool** ergänzen, einen Server, der auch Grammatik und Stil prüft. Er ist optional und **nicht vorkonfiguriert**: Solange keine URL eingetragen ist, verlässt nichts die Instanz, und nur der Browser prüft.
 
-Du brauchst die Berechtigung `settings:manage`, die die Rolle `system-admin` hat. Die Seite **Systemeinstellungen** (Link in der Kopfzeile, Route `/admin/settings`) enthält den Abschnitt **Rechtschreibprüfung** unter **Diagramm-Rendering**.
+Du brauchst die Berechtigung `settings:manage`, die die Rolle `system-admin` hat. Die Seite **Systemeinstellungen** (Link im Menü *Administration*, Route `/admin/settings`) enthält den Abschnitt **Rechtschreibprüfung** unter **Diagramm-Rendering**.
 
 ::: warning Die Lizenz des Dienstes
 LanguageTool steht unter der LGPL-2.1-or-later. LanguageTool veröffentlicht kein eigenes Container-Image, deshalb verweist `compose.yaml` auf das Community-Image `erikvl87/languagetool` (sein Dockerfile ist öffentlich; es läuft als Nicht-Root-Benutzer und lädt beim Start nichts nach). OEA verteilt es nicht: Du ziehst und betreibst es selbst und bist für die Einhaltung seiner Lizenz verantwortlich. [THIRD-PARTY-LICENSES.md](https://github.com/open-enterprise-architecture/OEA/blob/main/THIRD-PARTY-LICENSES.md) führt es zur Information auf.

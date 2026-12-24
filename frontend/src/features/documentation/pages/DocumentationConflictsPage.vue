@@ -219,7 +219,7 @@ const hasConflicts = computed(() => conflicts.value.length > 0)
     <template v-else>
       <UAlert v-if="!hasConflicts" color="success" variant="subtle" icon="i-lucide-circle-check" :description="t('documentationConflicts.none')" data-testid="conflicts-none" />
 
-      <div v-else class="grid gap-4 lg:grid-cols-[18rem_1fr]">
+      <div v-else class="grid gap-4 @4xl:grid-cols-[18rem_1fr]">
         <aside class="flex flex-col gap-1" data-testid="conflicts-list">
           <h2 class="text-sm font-medium text-muted">{{ t('documentationConflicts.list') }} ({{ conflicts.length }})</h2>
           <button
@@ -247,7 +247,7 @@ const hasConflicts = computed(() => conflicts.value.length > 0)
 
           <!-- both sides changed: the three-way merge -->
           <template v-if="selected.kind === 'changed-in-both'">
-            <div class="grid gap-3 md:grid-cols-[1fr_16rem]">
+            <div class="grid gap-3 @3xl:grid-cols-[1fr_16rem]">
               <UFormField :label="t('documentationConflicts.title_field')">
                 <div class="flex flex-col gap-1">
                   <UInput v-model="draft.title" class="w-full" :maxlength="DOCUMENTATION_LIMITS.title" data-testid="conflict-title" />
@@ -299,7 +299,7 @@ const hasConflicts = computed(() => conflicts.value.length > 0)
 
           <!-- changed in the solution, deleted in the repository -->
           <template v-else-if="selected.kind === 'deleted-in-repository'">
-            <div class="grid gap-3 md:grid-cols-2">
+            <div class="grid gap-3 @3xl:grid-cols-2">
               <section>
                 <h3 class="text-sm font-medium">{{ t('documentationConflicts.solutionText') }}</h3>
                 <pre class="whitespace-pre-wrap rounded-md bg-elevated p-2 font-mono text-xs" data-testid="conflict-solution-text">{{ selected.solution?.content }}</pre>
@@ -317,7 +317,7 @@ const hasConflicts = computed(() => conflicts.value.length > 0)
 
           <!-- deleted in the solution, changed in the repository -->
           <template v-else-if="selected.kind === 'deleted-in-solution'">
-            <div class="grid gap-3 md:grid-cols-2">
+            <div class="grid gap-3 @3xl:grid-cols-2">
               <section>
                 <h3 class="text-sm font-medium">{{ t('documentationConflicts.solutionText') }}</h3>
                 <p class="text-sm text-muted">{{ t('documentationConflicts.deleted') }}</p>

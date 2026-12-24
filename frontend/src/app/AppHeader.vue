@@ -3,49 +3,48 @@ import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import NotificationBell from '../features/notification/components/NotificationBell.vue'
-import { sidebar } from '../shared/state/navigation'
+import { overlay, toggleOverlay, wide } from '../shared/layout/panelLayout'
 import { endSession, refreshSession, session } from '../shared/state/session'
 import { confirmLogout } from '../features/diagram/offline/logout'
+import { useFrame } from './frame'
+import { MENU_GROUPS, visibleGroups, type MenuGroupId } from './menu'
 
+// The menu bar of the main window (US-170 AC8, design D3 of us-170-main-window): "OEA" on the left, the grouped menus,
+// and notifications, profile and logout on the right. Below 1,024 px one button "Menu" holds all groups, and a button each
+// opens the explorer and the properties panel over the work area.
 const props = defineProps<{ fetchFn?: typeof fetch }>()
 const router = useRouter()
 const { t } = useI18n()
+const { framed, hasProperties } = useFrame()
 
-// SCR-030 is readable with entity:read and changeable with metamodel:write
-// the sidebar with the navigation tree needs entity:read; on narrow screens this button opens it (SCR-055)
-const canSeeTree = computed(() => (session.me?.permissions ?? []).some((entry) => entry.permission === 'entity:read'))
+const permissions = computed(() => new Set((session.me?.permissions ?? []).map((entry) => entry.permission)))
+const groups = computed(() => visibleGroups(permissions.value))
 
-// the portal needs portal:read, the catalogs entity:read (design D7 of s9-portal-catalogs), and
-// the solutions entity:read as well (design D4 of us-038-create-solution)
-const canSeePortal = computed(() => (session.me?.permissions ?? []).some((entry) => entry.permission === 'portal:read'))
+interface Item {
+  label: string
+  to: string
+  exact: boolean
+  testId: string
+  type?: 'label'
+}
 
-// SCR-032 needs visibility:configure (design D5 of us-124-property-visibility)
-const canConfigureVisibility = computed(() =>
-  (session.me?.permissions ?? []).some((entry) => entry.permission === 'visibility:configure'),
-)
+function items(group: MenuGroupId): Item[] {
+  return (groups.value.find((entry) => entry.id === group)?.entries ?? []).map((entry) => ({
+    label: t(entry.label),
+    to: entry.to,
+    exact: true,
+    testId: entry.testId,
+  }))
+}
 
-// SCR-039 needs role:assign (design D5 of us-128-override-role-list)
-const canAssignRoles = computed(() => (session.me?.permissions ?? []).some((entry) => entry.permission === 'role:assign'))
-
-// SCR-071 needs role:assign (design D8 of us-150-four-eyes-approval); the bell is shown to persons only
-// SCR-041 needs service-account:manage (design D8 of us-142-service-accounts)
-const canManageServiceAccounts = computed(() =>
-  (session.me?.permissions ?? []).some((entry) => entry.permission === 'service-account:manage'),
-)
-
-// SCR-038 needs settings:manage (design D9 of us-078-plantuml-drawio)
-const canManageSettings = computed(() => (session.me?.permissions ?? []).some((entry) => entry.permission === 'settings:manage'))
-
-// SCR-065 is readable with plateau:write, plateau:go-live or solution:write (design D8 of us-084-plateaus)
-const canSeePlateaus = computed(() =>
-  (session.me?.permissions ?? []).some((entry) => ['plateau:write', 'plateau:go-live', 'solution:write'].includes(entry.permission)),
-)
-
-// SCR-068 needs entity:restore (design D3 of s17-deleted-entities)
-const canRestore = computed(() => (session.me?.permissions ?? []).some((entry) => entry.permission === 'entity:restore'))
-
-const canSeeMetamodel = computed(() =>
-  (session.me?.permissions ?? []).some((entry) => entry.permission === 'entity:read' || entry.permission === 'metamodel:write'),
+/** The entries of one menu */
+const menus = computed(() => groups.value.map((group) => ({ id: group.id, label: t(`mainWindow.menu.${group.id}`), items: items(group.id) })))
+/** All groups of the narrow window in one menu, each under its name */
+const allItems = computed(() =>
+  MENU_GROUPS.flatMap((id) => {
+    const entries = items(id)
+    return entries.length === 0 ? [] : [[{ type: 'label' as const, label: t(`mainWindow.menu.${id}`) }], entries]
+  }),
 )
 
 onMounted(() => {
@@ -64,64 +63,57 @@ async function logOut() {
 </script>
 
 <template>
-  <header class="flex items-center justify-between border-b border-default px-6 py-3">
-    <div class="flex items-center gap-2">
+  <header class="flex shrink-0 items-center justify-between gap-2 border-b border-default px-3 py-2">
+    <div class="flex min-w-0 items-center gap-2">
       <UButton
-        v-if="canSeeTree"
+        v-if="framed && !wide"
         data-testid="header-navigation"
-        class="lg:hidden"
         size="sm"
         color="neutral"
         variant="ghost"
-        icon="i-lucide-menu"
+        icon="i-lucide-panel-left"
         :aria-label="t('navigation.open')"
-        @click="sidebar.open = true"
+        :aria-expanded="overlay === 'explorer'"
+        aria-controls="panel-explorer"
+        @click="toggleOverlay('explorer')"
       />
       <RouterLink to="/" class="font-semibold">OEA</RouterLink>
+      <nav v-if="session.me" class="flex items-center gap-1" :aria-label="t('mainWindow.menu.label')">
+        <template v-if="wide">
+          <UDropdownMenu v-for="menu in menus" :key="menu.id" :items="menu.items" :content="{ align: 'start' }">
+            <UButton :data-testid="`menu-${menu.id}`" size="sm" color="neutral" variant="ghost" trailing-icon="i-lucide-chevron-down" :label="menu.label" />
+            <template #item-label="{ item }">
+              <span :data-testid="(item as { testId?: string }).testId">{{ item.label }}</span>
+            </template>
+          </UDropdownMenu>
+        </template>
+        <UDropdownMenu v-else-if="allItems.length > 0" :items="allItems" :content="{ align: 'start' }">
+          <UButton data-testid="menu-all" size="sm" color="neutral" variant="ghost" icon="i-lucide-menu" :label="t('mainWindow.menu.all')" />
+          <template #item-label="{ item }">
+            <span :data-testid="(item as { testId?: string }).testId">{{ item.label }}</span>
+          </template>
+        </UDropdownMenu>
+      </nav>
     </div>
-    <nav class="flex items-center gap-3">
+    <div class="flex shrink-0 items-center gap-2">
       <template v-if="session.me">
-        <RouterLink v-if="canSeePortal" to="/portal" data-testid="header-portal">{{ t('portal.title') }}</RouterLink>
-        <RouterLink v-if="canSeeTree" to="/catalogs" data-testid="header-catalogs">{{ t('catalogs.title') }}</RouterLink>
-        <RouterLink v-if="canSeeTree" to="/dashboards" data-testid="header-dashboards">{{ t('dashboards.title') }}</RouterLink>
-        <RouterLink v-if="canSeeTree" to="/diagrams" data-testid="header-diagrams">{{ t('diagrams.title') }}</RouterLink>
-        <RouterLink v-if="canSeeTree" to="/lineage" data-testid="header-lineage">{{ t('lineage.title') }}</RouterLink>
-        <RouterLink v-if="canSeeTree" to="/continuum" data-testid="header-continuum">{{ t('continuum.title') }}</RouterLink>
-        <RouterLink v-if="canRestore" to="/entities/deleted" data-testid="header-deleted">{{ t('deletedEntities.title') }}</RouterLink>
-        <RouterLink v-if="canSeeTree" to="/solutions" data-testid="header-solutions">{{ t('solutions.title') }}</RouterLink>
-        <RouterLink v-if="canSeePlateaus" to="/plateaus" data-testid="header-plateaus">{{ t('plateaus.title') }}</RouterLink>
-        <RouterLink v-if="canSeeMetamodel" to="/metamodel" data-testid="header-metamodel">{{ t('metamodel.title') }}</RouterLink>
-        <RouterLink v-if="canConfigureVisibility" to="/admin/property-visibility" data-testid="header-visibility">{{
-          t('visibility.title')
-        }}</RouterLink>
-        <RouterLink v-if="canConfigureVisibility" to="/admin/override-roles" data-testid="header-override">{{
-          t('override.title')
-        }}</RouterLink>
-        <RouterLink v-if="canAssignRoles" to="/admin/roles" data-testid="header-roles">{{ t('roles.title') }}</RouterLink>
-        <RouterLink v-if="canAssignRoles" to="/admin/approval-requests" data-testid="header-approvals">{{ t('approvals.title') }}</RouterLink>
-        <RouterLink v-if="canManageServiceAccounts" to="/admin/service-accounts" data-testid="header-service-accounts">{{
-          t('serviceAccounts.title')
-        }}</RouterLink>
-        <RouterLink v-if="canManageSettings" to="/admin/settings" data-testid="header-settings">{{ t('systemSettings.title') }}</RouterLink>
         <NotificationBell :fetch-fn="fetchFn" />
-        <RouterLink to="/me" data-testid="header-profile">{{ session.me.principal.displayName }}</RouterLink>
+        <RouterLink to="/me" data-testid="header-profile" class="max-w-40 truncate">{{ session.me.principal.displayName }}</RouterLink>
+        <UButton data-testid="header-logout" size="sm" color="neutral" variant="ghost" :label="t('common.logOut')" @click="logOut" />
         <UButton
-          data-testid="header-logout"
+          v-if="hasProperties && !wide"
+          data-testid="header-properties"
           size="sm"
           color="neutral"
           variant="ghost"
-          :label="t('common.logOut')"
-          @click="logOut"
+          icon="i-lucide-panel-right"
+          :aria-label="t('mainWindow.properties.open')"
+          :aria-expanded="overlay === 'properties'"
+          aria-controls="panel-properties"
+          @click="toggleOverlay('properties')"
         />
       </template>
-      <UButton
-        v-else-if="session.loaded"
-        data-testid="header-login"
-        size="sm"
-        variant="ghost"
-        to="/login"
-        :label="t('login.submit')"
-      />
-    </nav>
+      <UButton v-else-if="session.loaded" data-testid="header-login" size="sm" variant="ghost" to="/login" :label="t('login.submit')" />
+    </div>
   </header>
 </template>

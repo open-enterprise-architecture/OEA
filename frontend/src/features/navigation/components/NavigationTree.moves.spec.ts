@@ -3,6 +3,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { TreeNode } from '../../../shared/api/navigation'
 import { clearTree } from '../../../shared/state/navigation'
+import { clearSelection, selectionState } from '../../../shared/state/selection'
 import { ENTITIES, entityItem, folder, navigationApi, ROOT_ID, SOLUTIONS, solutionItem, type TreeRequest } from '../../../test/navigation'
 import { testRouter } from '../../../test/router'
 import NavigationTree from './NavigationTree.vue'
@@ -119,17 +120,41 @@ describe('NavigationTree entries and moves', () => {
   })
 
   // "Place an entity", "Deleted entity"
-  it('links an entity to its history and a solution to its page, and marks a deleted entity', async () => {
+  it('shows an entity as a button and a solution as a link to its page, and marks a deleted entity', async () => {
     const { wrapper } = await tree(false)
-    const href = (id: string) => itemEl(id).querySelector('[data-testid="tree-item-link"]')!.getAttribute('href')
-    expect(href(SAP)).toBe('/entities/9101/history')
-    expect(href(SOLUTION)).toBe(`/solutions/${SOLUTIONS[0]!.id}`)
+    const link = (id: string) => itemEl(id).querySelector<HTMLElement>('[data-testid="tree-item-link"]')!
+    expect(link(SAP).tagName).toBe('BUTTON')
+    expect(link(SOLUTION).getAttribute('href')).toBe(`/solutions/${SOLUTIONS[0]!.id}`)
     const icons = wrapper.findAllComponents({ name: 'Icon' }).map((icon) => icon.props('name'))
     expect(icons).toContain('i-lucide-box')
     expect(icons).toContain('i-lucide-milestone')
     expect(itemEl(LEGACY).querySelector('[data-testid="tree-item-deleted"]')?.textContent).toContain('Deleted')
     expect(itemEl(SAP).querySelector('[data-testid="tree-item-deleted"]')).toBeNull()
     expect(labels(FINANCE)).toEqual(['SAP ERP', 'Workday', 'Cloud Migration', 'Legacy CRM'])
+  })
+
+  // spec navigation/navigation-tree "Entity in the tree" (US-170 AC7)
+  it('selects an entity with a click and opens its history with a double click or Enter, a solution only opens', async () => {
+    clearSelection()
+    const { router } = await tree(false)
+    const link = (id: string) => itemEl(id).querySelector<HTMLElement>('[data-testid="tree-item-link"]')!
+    link(SAP).click()
+    await flushPromises()
+    expect(selectionState.current).toMatchObject({ kind: 'entity', entityId: 9101 })
+    expect(router.currentRoute.value.path).toBe('/')
+    link(SAP).dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/entities/9101/history')
+    await router.push('/')
+    link(WORKDAY).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/entities/9102/history')
+    // a solution opens its page and is no selection
+    clearSelection()
+    link(SOLUTION).click()
+    await flushPromises()
+    expect(selectionState.current).toBeUndefined()
+    expect(router.currentRoute.value.path).toBe(`/solutions/${SOLUTIONS[0]!.id}`)
   })
 
   // D7 output encoding

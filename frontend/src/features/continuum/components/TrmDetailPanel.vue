@@ -39,12 +39,12 @@ function status(ref: TrmSbbRef): string {
       </div>
     </div>
     <UAlert v-if="category.sourcePackage" color="info" variant="subtle" icon="i-lucide-lock" data-testid="trm-detail-imported-hint" :description="t('trm.importedHint')" />
-    <dl class="grid gap-3 sm:grid-cols-2">
-      <div class="sm:col-span-2">
+    <dl class="grid gap-3 @md:grid-cols-2">
+      <div class="@md:col-span-2">
         <dt class="text-xs font-medium uppercase text-muted">{{ t('trm.detail.description') }}</dt>
         <dd class="whitespace-pre-wrap text-sm" data-testid="trm-detail-description">{{ category.description || '–' }}</dd>
       </div>
-      <div class="sm:col-span-2">
+      <div class="@md:col-span-2">
         <dt class="text-xs font-medium uppercase text-muted">{{ t('trm.detail.criteria') }}</dt>
         <dd v-if="category.evaluationCriteriaRestricted" class="text-sm text-muted" data-testid="trm-detail-criteria-restricted">{{ t('trm.review.restricted') }}</dd>
         <dd v-else class="whitespace-pre-wrap text-sm" data-testid="trm-detail-criteria">{{ category.evaluationCriteria || t('trm.detail.criteriaEmpty') }}</dd>

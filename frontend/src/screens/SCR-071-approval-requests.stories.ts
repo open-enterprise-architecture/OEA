@@ -6,6 +6,7 @@ import ApprovalRequestsPage from '../features/access/pages/ApprovalRequestsPage.
 import { session } from '../shared/state/session'
 import { backend as approvals, ME_APPROVER, me } from '../test/approvals'
 import { APPROVED, backend as notifications, notification, REQUESTED } from '../test/notifications'
+import { expectMenuEntry } from '../test/menuEntry'
 
 // SCR-071 Approval requests (UC-23, US-150, REQ-194; design D8 of us-150-four-eyes-approval): the requests of four-eyes
 // approval by status and kind, "Approve" with an optional comment, "Reject" with a required reason, "Withdraw" for the own
@@ -51,7 +52,7 @@ export const Pending: Story = {
     await expect(await canvas.findByText('Erika')).toBeInTheDocument()
     await expect(canvas.getAllByRole('button', { name: 'Approve' })).toHaveLength(3)
     await expect(canvas.getByText('Separation of duties conflict')).toBeInTheDocument()
-    await expect(canvas.getByRole('link', { name: 'Approval requests' })).toBeInTheDocument()
+    await expectMenuEntry(canvasElement, 'administration', 'Approval requests')
   },
 }
 

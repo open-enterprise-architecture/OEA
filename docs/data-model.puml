@@ -2442,7 +2442,7 @@ package "Navigation & Presentation" #EDE7F6 {
     + tree_node_id  : UUID                {NN} {FK→tree_nodes.id ON DELETE CASCADE}
     + item_type     : TEXT                {NN}
     .. CHECK IN (tree-node, entity, solution, diagram, catalog) (V40); ..
-    .. placeable: catalog, entity, solution ..
+    .. placeable: catalog, entity, solution; planned: dashboard (REQ-221, US-176) ..
     + reference_id  : UUID
     .. nullable since V40; soft reference without FK (REQ-095) to a catalog or solution; ..
     .. UNIQUE(tree_node_id, item_type, reference_id) ..

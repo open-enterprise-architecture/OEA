@@ -9,7 +9,7 @@ covers:
 
 External systems such as scanners, CI pipelines or a CMDB importer use the API without a person logging in. Each of them gets a **service account** with a client ID and a client secret. Everything a service account changes is recorded in the audit log under its client ID, so machine changes can always be told apart from changes made by persons.
 
-You manage service accounts on the page **Service accounts** (link in the header). You need the permission `service-account:manage`, which the role `system-admin` has. Choosing roles for a service account also needs `role:assign`.
+You manage service accounts on the page **Service accounts** (link in the menu *Administration*). You need the permission `service-account:manage`, which the role `system-admin` has. Choosing roles for a service account also needs `role:assign`.
 
 The external system exchanges the client ID and secret for an access token of 15 minutes and calls the API with it; see [API access without a browser](../api/access-without-browser). The column **Last use** shows when a service account last obtained a token.
 

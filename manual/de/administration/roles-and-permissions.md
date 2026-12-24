@@ -30,7 +30,7 @@ Das lokale Systemadmin-Konto hat die Rolle `system-admin`. **Privilegierte Rolle
 
 ## Eigene Rollen {#custom-roles}
 
-Deine Organisation braucht vielleicht Rollen, die OEA nicht mitbringt, etwa `iso` für die Verantwortlichen der Informationssicherheit, die eine Sicherheitseinstufung lesen sollen, oder `migration-support` für eine Datenmigration. Öffne *Berechtigungsrollen* in der Kopfzeile (du brauchst `role:assign`, Rollen `security-admin` und `system-admin`). Die Seite listet jede Rolle mit ihren Berechtigungen und kennzeichnet eingebaute Rollen, privilegierte Rollen und [Override-Rollen](./property-visibility#override-roles).
+Deine Organisation braucht vielleicht Rollen, die OEA nicht mitbringt, etwa `iso` für die Verantwortlichen der Informationssicherheit, die eine Sicherheitseinstufung lesen sollen, oder `migration-support` für eine Datenmigration. Öffne *Berechtigungsrollen* im Menü *Administration* (du brauchst `role:assign`, Rollen `security-admin` und `system-admin`). Die Seite listet jede Rolle mit ihren Berechtigungen und kennzeichnet eingebaute Rollen, privilegierte Rollen und [Override-Rollen](./property-visibility#override-roles).
 
 <Screenshot name="authorization-roles" alt="Berechtigungsrollen mit Berechtigungen und Merkmalen" />
 

@@ -13,7 +13,7 @@ You need the permission `entity:read` (for example the role `viewer`) to see sol
 
 ## Create a solution
 
-1. Choose *Solutions* in the header, then *New solution*.
+1. Choose *Solutions* in the menu *Solutions*, then *New solution*.
 2. Fill in the dialog *New solution*:
 
    | Field | Meaning |

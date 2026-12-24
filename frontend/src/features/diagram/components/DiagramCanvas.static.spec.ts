@@ -12,6 +12,7 @@ import DiagramCanvas from './DiagramCanvas.vue'
 import EntityDetailsPanel from './EntityDetailsPanel.vue'
 import EntityShape from './EntityShape.vue'
 import NConnectionPanel from './NConnectionPanel.vue'
+import { inBody } from '../../../test/body'
 
 // spec portal/portal-entity-documentation "Embedded OEA diagrams in the portal" (design D4 of
 // us-071-portal-entity-documentation): `interactive` false draws the diagram as stored, with pan, zoom and "Fit" only. The
@@ -102,7 +103,7 @@ describe('DiagramCanvas, interactive false', () => {
     await wrapper.get('[data-testid="canvas-surface"]').trigger('keydown', { key: 'F10', shiftKey: true })
     await wrapper.get('[data-testid="canvas-surface"]').trigger('keydown', { key: 'ContextMenu' })
     await flushPromises()
-    expect(wrapper.find('[data-testid="canvas-menu"]').exists()).toBe(false)
+    expect(inBody().find('[data-testid="canvas-menu"]').exists()).toBe(false)
     expect(selected(wrapper)).toEqual([false, false])
     expect(wrapper.findComponent(EntityDetailsPanel).exists()).toBe(false)
     expect(wrapper.findComponent(NConnectionPanel).exists()).toBe(false)
@@ -146,7 +147,7 @@ describe('DiagramCanvas, interactive false', () => {
     flow(wrapper).$emit('node-click', { node: { id: ERP } })
     flow(wrapper).$emit('node-context-menu', { event: new MouseEvent('contextmenu', { clientX: 5, clientY: 6 }), node: { id: ERP } })
     await flushPromises()
-    expect(wrapper.find('[data-testid="canvas-menu-children"]').exists()).toBe(false)
+    expect(inBody().find('[data-testid="canvas-menu-children"]').exists()).toBe(false)
     expect(requests).toEqual([])
   })
 

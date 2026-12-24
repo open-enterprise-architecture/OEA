@@ -1,48 +1,74 @@
 ---
-title: Kopfzeile, Startseite und Tastenkürzel
+title: Hauptfenster, Startseite und Tastenkürzel
 covers:
-  screens: [SCR-001, SCR-055]
-  stories: []
+  screens: [SCR-001, SCR-010, SCR-055]
+  stories: [US-170]
 ---
 
-# Kopfzeile, Startseite und Tastenkürzel
+# Hauptfenster, Startseite und Tastenkürzel
 
-Diese Seite beschreibt, was auf jeder Seite gleich ist: die Kopfzeile, die Startseite sowie die Tasten und Mausaktionen, die über mehrere Bildschirme hinweg gelten. Die Seiten der einzelnen Bildschirme beschreiben alles Weitere.
+Diese Seite beschreibt, was auf jeder Seite gleich ist: das Hauptfenster mit Menüleiste, Explorer, Arbeitsbereich und Eigenschaftenbereich, die Startseite sowie die Tasten und Mausaktionen, die über mehrere Bildschirme hinweg gelten. Die Seiten der einzelnen Bildschirme beschreiben alles Weitere.
 
-## Die Kopfzeile
+## Das Hauptfenster {#the-main-window}
 
-Die Kopfzeile läuft oben über jede Seite. Welche Einträge sie zeigt, hängt von deinen Berechtigungen ab; einen Eintrag, den du nicht nutzen darfst, siehst du nicht.
+Nach der Anmeldung stehen alle Seiten der Anwendung im selben Rahmen: die **Menüleiste** oben, der **Explorer** links, die Seite, an der du arbeitest, im **Arbeitsbereich** in der Mitte und der **Eigenschaftenbereich** rechts. Jeder Bereich scrollt für sich, die Menüleiste bleibt also, wo sie ist.
 
-| Eintrag | Öffnet | Sichtbar mit |
+- **Explorer:** der [Browser und der Navigationsbaum](./navigation#der-explorer).
+- **Arbeitsbereich:** die Seite des gewählten Menüeintrags, zum Beispiel ein Katalog, ein Diagramm oder die Änderungshistorie einer Entität. Die Seiten richten sich nach der Breite des Arbeitsbereichs und bleiben lesbar, wenn du einen Bereich öffnest oder verbreiterst.
+- **Eigenschaftenbereich:** die Eigenschaften dessen, was du zuletzt angeklickt hast, siehe [Auswählen und öffnen](#select-and-open).
+
+Auf der Anmeldeseite, der Einrichtungsseite und den Seiten zum Ändern des Passworts und zum Einrichten des zweiten Faktors fehlt der Rahmen. Das [Portal](./portal) zeigt den Explorer, aber keinen Eigenschaftenbereich.
+
+### Auswählen und öffnen {#select-and-open}
+
+Ein Klick auf einen Namen wählt ihn aus, ein Doppelklick öffnet ihn. Der Eigenschaftenbereich folgt deinem letzten Klick. Allein zu navigieren, zum Beispiel mit einem Menü oder der Zurück-Schaltfläche des Browsers, behält die Auswahl.
+
+| Du | Eine Entität (in einem Katalog, im Explorer, in der Datenherkunft, in einem Diagramm) | Ein Katalog, ein Diagramm oder ein Dashboard in einer Liste oder im Explorer |
 |---|---|---|
-| *OEA* | die Startseite | allen |
-| Menü-Schaltfläche (schmale Bildschirme) | die Seitenleiste, siehe [Navigationsbaum](./navigation#die-seitenleiste); ihre Beschriftung ist *Navigation öffnen* | `entity:read` |
-| *Portal* | das [Portal](./portal) | `portal:read` |
-| *Kataloge* | die [Kataloge](./catalogs) | `entity:read` |
-| *Dashboards* | die [Dashboards](./dashboards) | `entity:read` |
-| *Diagramme* | die [Diagramme](./diagrams) | `entity:read` |
-| *Datenherkunft* | die [Datenherkunft](./data-lineage) | `entity:read` |
-| *Enterprise Continuum* | das [Enterprise Continuum](./continuum), die Bibliothek der Bausteine | `entity:read` |
-| *Gelöschte Entitäten* | die [gelöschten Entitäten](./deleted-entities) | `entity:restore` |
-| *Lösungen* | die [Lösungen](./solutions) | `entity:read` |
-| *Plateaus* | die [Plateaus](./plateaus) | `plateau:write`, `plateau:go-live` oder `solution:write` |
-| *Metamodell* | das [Metamodell](../administration/metamodel-editing) | `entity:read` oder `metamodel:write` |
-| *Sichtbarkeit von Eigenschaften* | die [Sichtbarkeit von Eigenschaften](../administration/property-visibility) | `visibility:configure` |
-| *Override-Rollen* | die [Override-Rollen](../administration/property-visibility#override-roles) | `visibility:configure` |
-| *Berechtigungsrollen* | [Rollen und Berechtigungen](../administration/roles-and-permissions) | `role:assign` |
-| *Service-Accounts* | die [Service-Accounts](../administration/service-accounts) | `service-account:manage` |
-| *Systemeinstellungen* | die [Systemeinstellungen](../administration/diagram-rendering) | `settings:manage` |
-| dein Name | dein [Profil](./login#your-profile) | angemeldet |
-| *Abmelden* | beendet deine Sitzung und öffnet die Anmeldeseite | angemeldet |
-| *Anmelden* | die Anmeldeseite | nicht angemeldet |
+| klickst, oder Tab und Leertaste | wählt sie aus: Der Bereich zeigt ihren **aktuellen Stand** oder, falls du sie in einer Lösung gewählt hast, ihren Stand in der Lösung; der Arbeitsbereich bleibt | öffnet und wählt es aus |
+| doppelklickst, oder Tab und Enter | öffnet ihre [Änderungshistorie](./change-history) im Arbeitsbereich, mit *Zurück* zur Seite, von der du kamst | |
 
-Auf einem schmalen Bildschirm ist die Seitenleiste mit dem Browser und dem Navigationsbaum ausgeblendet; die Menü-Schaltfläche links in der Kopfzeile öffnet sie, und ein Klick auf einen Eintrag schließt sie wieder.
+Der Bereich zeigt Name, Typ, Version, Beschreibung und Werte der Entität, *Eingeschränkt* für einen Wert, den du nicht lesen darfst, und die fehlenden Pflichtwerte. *Historie* öffnet die Änderungshistorie, *Details anzeigen* das Fenster [Entitätsdetails](./entity-details). Bei einem Diagramm, Katalog oder Dashboard zeigt er Name, Beschreibung, Viewpoint oder Geltungsbereich, Ersteller oder Eigentümer und letzte Änderung sowie *Öffnen*. Vor deinem ersten Klick steht dort *Nichts ausgewählt*. Ein Klick auf eine Form oder Verbindung in einem [Diagramm](./diagrams#the-canvas) zeigt hier ihr Detailfenster anstelle der Eigenschaften.
 
-Die Kopfzeile hat **keine globale Suche, kein Sprachmenü und keinen Schalter für das Farbschema**. Du findest Dinge über die Listen, die [Seitenleiste](./navigation) und die Suchfelder der einzelnen Seiten. Die Sprache der Benutzeroberfläche änderst du in deinem [Profil](./login#your-profile).
+Ein Rechtsklick auf den Namen einer Entität wählt nicht aus; er öffnet das Kontextmenü, siehe [Kontextmenüs](#kontextmenüs). Auch ein Klick auf eine Schaltfläche innerhalb eines Namens wählt nicht aus.
+
+### Einklappen, Größe ändern und schmale Fenster {#panels}
+
+- **Einklappen:** Die Schaltfläche oben in einem Bereich klappt ihn zu einem Streifen von 40 px ein; die Schaltfläche auf dem Streifen klappt ihn wieder aus. Der Fokus wechselt zur anderen Schaltfläche.
+- **Größe ändern:** Ziehe den Rand zwischen einem Bereich und dem Arbeitsbereich, oder fokussiere den Rand mit Tab und nutze die Pfeiltasten (16 px je Taste, zum Arbeitsbereich hin wird der Bereich breiter), *Pos1* (am schmalsten), *Ende* (am breitesten) und einen Doppelklick (Standardbreite). Der Explorer ist zunächst 288 px breit, zwischen 200 und 480 px; der Eigenschaftenbereich 320 px, zwischen 260 und 560 px. Der Arbeitsbereich behält mindestens 480 px. OEA merkt sich Breiten und eingeklappte Bereiche in diesem Browser.
+- **Schmales Fenster:** Unter 1.024 px liegen die Bereiche über dem Arbeitsbereich. Die Menü-Schaltflächen links (*Navigation öffnen*) und rechts in der Menüleiste öffnen sie, Escape oder ein Klick daneben schließt sie, und das Wählen eines Eintrags schließt den Explorer. Ein Klick, der nur auswählt, lässt ihn offen.
+
+## Die Menüleiste {#the-header}
+
+Die Menüleiste läuft oben über jede Seite. Ihre Links stehen in fünf Menüs; ein Menü zeigt nur die Links, die du nutzen darfst, und ein Menü ohne Link erscheint nicht. Unter 1.024 px enthält ein einziges Menü *Menü* alle Links unter den Namen der Gruppen.
+
+| Menü | Eintrag | Öffnet | Sichtbar mit |
+|---|---|---|---|
+| *OEA* | | die Startseite | allen |
+| *Repository* | *Kataloge* | die [Kataloge](./catalogs) | `entity:read` |
+| | *Dashboards* | die [Dashboards](./dashboards) | `entity:read` |
+| | *Diagramme* | die [Diagramme](./diagrams) | `entity:read` |
+| | *Gelöschte Entitäten* | die [gelöschten Entitäten](./deleted-entities) | `entity:restore` |
+| | *Portal* | das [Portal](./portal) | `portal:read` |
+| *Lösungen* | *Lösungen* | die [Lösungen](./solutions) | `entity:read` |
+| | *Plateaus* | die [Plateaus](./plateaus) | `plateau:write`, `plateau:go-live` oder `solution:write` |
+| *Analyse* | *Datenherkunft* | die [Datenherkunft](./data-lineage) | `entity:read` |
+| | *Enterprise Continuum* | das [Enterprise Continuum](./continuum), die Bibliothek der Bausteine | `entity:read` |
+| *Metamodell* | *Metamodell* | das [Metamodell](../administration/metamodel-editing) | `entity:read` oder `metamodel:write` |
+| | *Sichtbarkeit von Eigenschaften* | die [Sichtbarkeit von Eigenschaften](../administration/property-visibility) | `visibility:configure` |
+| | *Override-Rollen* | die [Override-Rollen](../administration/property-visibility#override-roles) | `visibility:configure` |
+| *Administration* | *Berechtigungsrollen* | [Rollen und Berechtigungen](../administration/roles-and-permissions) | `role:assign` |
+| | *Genehmigungsanfragen* | die [Genehmigungsanfragen](../administration/four-eyes-approval) | `role:assign` |
+| | *Service-Accounts* | die [Service-Accounts](../administration/service-accounts) | `service-account:manage` |
+| | *Systemeinstellungen* | die [Systemeinstellungen](../administration/diagram-rendering) | `settings:manage` |
+
+Rechts in der Menüleiste stehen die Glocke mit den ungelesenen [Benachrichtigungen](../administration/four-eyes-approval#notifications), dein Name, der dein [Profil](./login#your-profile) öffnet, und *Abmelden*, das deine Sitzung beendet und die Anmeldeseite öffnet; ohne Sitzung steht dort *Anmelden*. Öffne ein Menü mit Enter, Leertaste oder Pfeil nach unten und bewege dich mit den Pfeiltasten durch das Menü; die Seite, auf der du bist, ist als aktuell markiert.
+
+Die Menüleiste hat **keine globale Suche, kein Sprachmenü und keinen Schalter für das Farbschema**. Du findest Dinge über die Listen, der [Explorer](./navigation) und die Suchfelder der einzelnen Seiten. Die Sprache der Benutzeroberfläche änderst du in deinem [Profil](./login#your-profile).
 
 ## Die Startseite
 
-Die Startseite (die Adresse `/`, erreichbar mit *OEA* in der Kopfzeile) zeigt:
+Die Startseite (die Adresse `/`, erreichbar mit *OEA* in der Menüleiste) zeigt:
 
 - einen kurzen Text zum Release;
 - den Hinweis *Einrichtung erforderlich* mit der Schaltfläche *Instanz einrichten*, solange die Instanz noch kein Systemadmin-Konto hat; die Schaltfläche öffnet die Einrichtungsseite (siehe [Erster Administrator](../setup/first-administrator));
@@ -60,7 +86,7 @@ Jede Aktion, die du mit der Maus ausführst, geht auch mit der Tastatur. Bewege 
 | Kontextmenü eines Entitätsnamens öffnen (*Details anzeigen*, *Herkunft anzeigen*) | Rechtsklick, oder mit Tab zum Namen und Umschalt+F10 oder die Kontextmenütaste. Siehe [Entitätsdetails](./entity-details#die-details-offnen) |
 | Menü einer gewählten Form oder Kante im Diagramm öffnen | Rechtsklick, oder Umschalt+F10 oder die Kontextmenütaste. Siehe [Diagramme](./diagrams#connections) |
 | Menü eines Kastens im Herkunftsgraphen öffnen | Rechtsklick, Umschalt+F10 oder die Kontextmenütaste. Siehe [Datenherkunft](./data-lineage#page) |
-| Menü eines Ordners oder Eintrags in der Seitenleiste öffnen | die Schaltfläche *…* daneben, siehe [Navigationsbaum](./navigation#ordner) |
+| Menü eines Ordners oder Eintrags im Explorer öffnen | die Schaltfläche *…* daneben, siehe [Navigationsbaum](./navigation#ordner) |
 
 ### Tasten
 
@@ -69,10 +95,13 @@ Jede Aktion, die du mit der Maus ausführst, geht auch mit der Tastatur. Bewege 
 | Diagramm-Zeichenfläche, Form gewählt | Pfeiltasten; mit Umschalt | verschieben die Form um 1 pt; um 10 pt. Siehe [Diagramme](./diagrams#the-canvas) |
 | Diagramm-Zeichenfläche, Form oder Kante gewählt | Entf | *Aus Diagramm entfernen* |
 | Diagramm-Zeichenfläche, Form oder Kante gewählt, mit `entity:delete` | Strg+Entf | *Aus Repository löschen* |
-| Diagramm-Zeichenfläche | Escape | schließt das Kontextmenü und das Detailfeld |
+| Diagramm-Zeichenfläche | Escape | schließt das Kontextmenü; das Detailfeld im Eigenschaftenbereich bleibt |
 | Diagramm-Zeichenfläche, Name einer neuen Form | Enter; Escape | bestätigt den Namen; verwirft die Form |
 | Diagramm-Zeichenfläche, Kante oder der Kreis der n-Verbindungen | Enter oder Leertaste | wählt die Kante; öffnet das Feld der n-Verbindungen |
-| Detailfeld und Verbindungsfeld eines Diagramms | Escape | schließt das Feld |
+| Detailfeld und Verbindungsfeld eines Diagramms | Escape | im Eigenschaftenbereich: bringt den Fokus zurück zur Zeichenfläche; neben der Zeichenfläche eines eingebetteten Diagramms: schließt das Feld |
+| Name einer Entität | Leertaste; Enter | wählt sie aus, siehe [Auswählen und öffnen](#select-and-open); öffnet ihre Änderungshistorie |
+| Rand zwischen einem Bereich und dem Arbeitsbereich | Pfeiltasten; Pos1, Ende | ändern die Breite um 16 px; auf die schmalste oder breiteste Breite. Siehe [Einklappen, Größe ändern und schmale Fenster](#panels) |
+| Bereich über dem Arbeitsbereich (schmales Fenster) | Escape | schließt den Bereich; der Fokus kehrt zu seiner Schaltfläche zurück |
 | Herkunftsgraph | Enter oder Leertaste | wählt den fokussierten Kasten |
 | Fenster *Entitätsdetails* | Escape | schließt das Fenster; der Fokus kehrt zum Namen zurück |
 | Dashboard im Bearbeitungsmodus, Griff eines Widgets | Pfeiltasten; mit Umschalt | verschieben das Widget um eine Zelle; ändern seine Größe um eine Zelle. Siehe [Dashboards](./dashboards#die-widgets-anordnen) |
@@ -89,6 +118,8 @@ Jede Aktion, die du mit der Maus ausführst, geht auch mit der Tastatur. Bewege 
 | Wo | Aktion |
 |---|---|
 | Diagramm-Zeichenfläche | Hintergrund ziehen zum Verschieben der Ansicht; das Mausrad zoomt; eine Form ziehen verschiebt sie, die Griffe einer gewählten Form ändern ihre Größe; von einem Griff am Rand einer Form auf eine andere Form ziehen zeichnet eine Verbindung; einen Entitätstyp der Palette auf die Zeichenfläche ziehen. Siehe [Diagramme](./diagrams#the-canvas) |
+| Name einer Entität | ein Doppelklick öffnet ihre [Änderungshistorie](./change-history), ein Klick wählt sie aus. Siehe [Auswählen und öffnen](#select-and-open) |
+| Rand zwischen einem Bereich und dem Arbeitsbereich | ziehen ändert die Breite, Doppelklick setzt die Standardbreite |
 | Diagramm-Zeichenfläche | Doppelklick auf eine Kante fügt einen Knickpunkt hinzu, Doppelklick auf einen Knickpunkt entfernt ihn, Doppelklick auf den Kreis der n-Verbindungen öffnet sein Feld. Siehe [Diagramme](./diagrams#connections) |
 | Navigationsbaum | einen Ordner oder Eintrag an eine andere Stelle ziehen. Siehe [Navigationsbaum](./navigation#reorganize-the-tree) |
 | Browser, *Ist-Zustand > Komponenten* | eine Komponente auf eine andere ziehen oder auf *Komponenten*. Siehe [Navigationsbaum](./navigation#arrange-components) |

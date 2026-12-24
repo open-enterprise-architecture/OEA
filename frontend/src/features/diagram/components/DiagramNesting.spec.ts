@@ -21,6 +21,7 @@ import { editingSession, presenceOf } from '../../../test/collaboration'
 import { ptToPx } from '../state/canvasModel'
 import DiagramCanvas from './DiagramCanvas.vue'
 import EntityShape from './EntityShape.vue'
+import { inBody } from '../../../test/body'
 
 const SUITE = 'd1000000-0000-4000-8000-000000000015'
 const BILLING = 'd1000000-0000-4000-8000-000000000016'
@@ -223,11 +224,11 @@ describe('DiagramCanvas nesting', () => {
     it('shows the children of a placed shape from its context menu, only those not shown yet', async () => {
       const { wrapper } = await mountCanvas([shape({ id: SUITE, entity: entity(15, 'Finance Suite', 2), x: 0, y: 0, width: 400, height: 200 })])
       await contextMenu(wrapper, SUITE)
-      await wrapper.get('[data-testid="canvas-menu-children"]').trigger('click')
+      await inBody().get('[data-testid="canvas-menu-children"]').trigger('click')
       await flushPromises()
       expect(names(wrapper)).toEqual(['Finance Suite', 'Billing', 'Invoicing'])
       await contextMenu(wrapper, SUITE)
-      await wrapper.get('[data-testid="canvas-menu-children"]').trigger('click')
+      await inBody().get('[data-testid="canvas-menu-children"]').trigger('click')
       await flushPromises()
       expect(names(wrapper)).toEqual(['Finance Suite', 'Billing', 'Invoicing'])
     })
@@ -235,16 +236,16 @@ describe('DiagramCanvas nesting', () => {
     it('offers "Show children" only for a shape with children', async () => {
       const { wrapper } = await mountCanvas()
       await contextMenu(wrapper, ERP)
-      expect(wrapper.find('[data-testid="canvas-menu-children"]').exists()).toBe(false)
+      expect(inBody().find('[data-testid="canvas-menu-children"]').exists()).toBe(false)
       await contextMenu(wrapper, SUITE)
-      expect(wrapper.find('[data-testid="canvas-menu-children"]').exists()).toBe(true)
+      expect(inBody().find('[data-testid="canvas-menu-children"]').exists()).toBe(true)
     })
 
     it('nests no second shape of a child that is shown elsewhere and draws a hierarchy line to it', async () => {
       const elsewhere = shape({ id: 'd1000000-0000-4000-8000-0000000000aa', entity: entity(16, 'Billing', 0, 15), x: 600, y: 300, width: 120, height: 40 })
       const { wrapper, fetchFn } = await mountCanvas([shape({ id: SUITE, entity: entity(15, 'Finance Suite', 2), x: 0, y: 0, width: 400, height: 200 }), elsewhere])
       await contextMenu(wrapper, SUITE)
-      await wrapper.get('[data-testid="canvas-menu-children"]').trigger('click')
+      await inBody().get('[data-testid="canvas-menu-children"]').trigger('click')
       await flushPromises()
       // "Invoicing" is nested, "Billing" stays where it is: one shape of it
       expect([...names(wrapper)].sort()).toEqual(['Billing', 'Finance Suite', 'Invoicing'])
@@ -263,7 +264,7 @@ describe('DiagramCanvas nesting', () => {
       const elsewhere = shape({ id: 'd1000000-0000-4000-8000-0000000000aa', entity: entity(16, 'Billing', 0, 15), x: 600, y: 300, width: 120, height: 40 })
       const { wrapper, fetchFn } = await mountCanvas([shape({ id: SUITE, entity: entity(15, 'Finance Suite', 1), x: 0, y: 0, width: 400, height: 200 }), elsewhere], { children: { 15: children } })
       await contextMenu(wrapper, SUITE)
-      await wrapper.get('[data-testid="canvas-menu-children"]').trigger('click')
+      await inBody().get('[data-testid="canvas-menu-children"]').trigger('click')
       await flushPromises()
       await save(wrapper)
       expect(lastSave(fetchFn).hierarchyLines).toBeUndefined()
@@ -277,7 +278,7 @@ describe('DiagramCanvas nesting', () => {
       const elsewhere = shape({ id: 'd1000000-0000-4000-8000-0000000000aa', entity: entity(16, 'Billing', 0, 15), x: 600, y: 300, width: 120, height: 40 })
       const { wrapper, fetchFn } = await mountCanvas([shape({ id: SUITE, entity: entity(15, 'Finance Suite', 1), x: 0, y: 0, width: 400, height: 200 }), elsewhere], { children: { 15: children } })
       await contextMenu(wrapper, SUITE)
-      await wrapper.get('[data-testid="canvas-menu-children"]').trigger('click')
+      await inBody().get('[data-testid="canvas-menu-children"]').trigger('click')
       await flushPromises()
       await save(wrapper)
       expect(lastSave(fetchFn).hierarchyLines).toHaveLength(1)
@@ -287,7 +288,7 @@ describe('DiagramCanvas nesting', () => {
     it('says when only the first 500 children were considered and when the children could not be loaded', async () => {
       const api = await mountCanvas([shape({ id: SUITE, entity: entity(15, 'Finance Suite', 2), x: 0, y: 0, width: 400, height: 200 })], { rejectChildren: 500 })
       await contextMenu(api.wrapper, SUITE)
-      await api.wrapper.get('[data-testid="canvas-menu-children"]').trigger('click')
+      await inBody().get('[data-testid="canvas-menu-children"]').trigger('click')
       await flushPromises()
       expect(api.wrapper.get('[data-testid="canvas-notice"]').text()).toContain('could not be loaded')
     })
@@ -482,7 +483,7 @@ describe('DiagramCanvas nesting', () => {
       const second = shape({ id: 'd1000000-0000-4000-8000-000000000017', entity: entity(17, 'Invoicing', 0, 15), parentShapeId: SUITE, x: 150, y: 30, width: 120, height: 40 })
       const { wrapper, fetchFn } = await mountCanvas([NESTED[0]!, NESTED[1]!, second, NESTED[2]!])
       await contextMenu(wrapper, SUITE)
-      await wrapper.get('[data-testid="canvas-menu-remove"]').trigger('click')
+      await inBody().get('[data-testid="canvas-menu-remove"]').trigger('click')
       await flushPromises()
       expect(document.body.textContent).toContain('Finance Suite contains 2 shapes')
       await click('remove-container-confirm')
@@ -494,7 +495,7 @@ describe('DiagramCanvas nesting', () => {
     it('keeps everything when the confirmation is cancelled', async () => {
       const { wrapper } = await mountCanvas()
       await contextMenu(wrapper, SUITE)
-      await wrapper.get('[data-testid="canvas-menu-remove"]').trigger('click')
+      await inBody().get('[data-testid="canvas-menu-remove"]').trigger('click')
       await flushPromises()
       await click('remove-container-cancel')
       expect(names(wrapper)).toEqual(['Finance Suite', 'Billing', 'SAP ERP'])
@@ -505,7 +506,7 @@ describe('DiagramCanvas nesting', () => {
       const lines: DiagramHierarchyLine[] = [{ id: 'a0000000-0000-4000-8000-000000000001', parentShapeId: SUITE, childShapeId: ERP }]
       const { wrapper, fetchFn } = await mountCanvas(NESTED, {}, true, lines)
       await contextMenu(wrapper, ERP)
-      await wrapper.get('[data-testid="canvas-menu-remove"]').trigger('click')
+      await inBody().get('[data-testid="canvas-menu-remove"]').trigger('click')
       await flushPromises()
       expect(dialog('remove-container-dialog')).toBeNull()
       await save(wrapper)
@@ -519,7 +520,7 @@ describe('DiagramCanvas nesting', () => {
       const { wrapper } = await mountCanvas(NESTED, {}, false)
       expect(wrapper.find('[data-testid="canvas-save"]').exists()).toBe(false)
       await contextMenu(wrapper, SUITE)
-      expect(wrapper.find('[data-testid="canvas-menu-children"]').exists()).toBe(false)
+      expect(inBody().find('[data-testid="canvas-menu-children"]').exists()).toBe(false)
       expect(wrapper.findComponent(VueFlow).props('nodesDraggable')).toBe(false)
       expect(wrapper.find('[data-testid="canvas-read-only"]').exists()).toBe(true)
     })

@@ -5,7 +5,7 @@
 Traceability from use cases through requirements to user stories, derived from the
 frontmatter and reference sections of the artifacts.
 
-**Total UCs**: 24 | **Total REQs**: 206 | **Total USs**: 171
+**Total UCs**: 26 | **Total REQs**: 226 | **Total USs**: 176
 
 ---
 
@@ -34,7 +34,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-073](req/REQ-073-system-availability.md) | System availability (uptime SLA) | non-functional | must | – |
 | [REQ-083](req/REQ-083-audit-log-retention.md) | Audit log retention and query performance | non-functional | should | – |
 | [REQ-129](req/REQ-129-data-encryption.md) | Data Encryption (at-rest and in-transit) | non-functional | must | – |
-| [REQ-130](req/REQ-130-wcag-accessibility.md) | Accessibility WCAG 2.1 Level AA | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-170](user-stories/US-170-main-window.md), [US-171](user-stories/US-171-stencil-list.md), [US-172](user-stories/US-172-message-log.md) |
+| [REQ-130](req/REQ-130-wcag-accessibility.md) | Accessibility WCAG 2.1 Level AA | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-170](user-stories/US-170-main-window.md), [US-171](user-stories/US-171-stencil-list.md), [US-172](user-stories/US-172-message-log.md), [US-173](user-stories/US-173-work-area-tabs.md), [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-175](user-stories/US-175-portal-main-window.md) |
 | [REQ-135](req/REQ-135-dark-mode-system-default.md) | Dark Mode Support with System Default and User Preference | functional | should | – |
 | [REQ-136](req/REQ-136-local-auth-configurable.md) | Local Authentication Configurable by Operator | functional | must | – |
 | [REQ-137](req/REQ-137-auto-sso-redirect.md) | Automatic SSO Redirect to the Configured Identity Provider | functional | should | – |
@@ -153,7 +153,7 @@ frontmatter and reference sections of the artifacts.
 |---|---|---|---|---|
 | [REQ-038](req/REQ-038-create-solution.md) | Create a solution and describe the architecture vision | functional | must | [US-038](user-stories/US-038-create-solution.md) |
 | [REQ-039](req/REQ-039-landscape-baseline.md) | Show the current IT landscape as the solution baseline | functional | must | [US-039](user-stories/US-039-show-landscape-baseline.md), [US-155](user-stories/US-155-plateau-basis.md) |
-| [REQ-040](req/REQ-040-capture-entity-deltas.md) | Capture the EntityDeltas of a solution | functional | must | [US-040](user-stories/US-040-delta-new-entity.md), [US-041](user-stories/US-041-delta-modified.md), [US-042](user-stories/US-042-delta-retiring.md), [US-045](user-stories/US-045-delta-new-entity-diagram.md), [US-152](user-stories/US-152-solution-go-live.md), [US-153](user-stories/US-153-resolve-open-issues.md), [US-157](user-stories/US-157-plateau-solutions-go-live.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md) |
+| [REQ-040](req/REQ-040-capture-entity-deltas.md) | Capture the EntityDeltas of a solution | functional | must | [US-040](user-stories/US-040-delta-new-entity.md), [US-041](user-stories/US-041-delta-modified.md), [US-042](user-stories/US-042-delta-retiring.md), [US-045](user-stories/US-045-delta-new-entity-diagram.md), [US-152](user-stories/US-152-solution-go-live.md), [US-153](user-stories/US-153-resolve-open-issues.md), [US-157](user-stories/US-157-plateau-solutions-go-live.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-177](user-stories/US-177-change-proposed-entity.md) |
 | [REQ-041](req/REQ-041-diff-view.md) | Diff view of current state vs. target state of a solution | functional | should | [US-043](user-stories/US-043-diff-view.md) |
 | [REQ-042](req/REQ-042-conflict-warning-parallel-solutions.md) | Conflict warning for parallel EntityDeltas | functional | should | [US-044](user-stories/US-044-conflict-warning.md) |
 | [REQ-066](req/REQ-066-entity-creation-workflow.md) | Configurable entity creation workflows (wizard) | functional | must | [US-069](user-stories/US-069-creation-wizard.md) |
@@ -189,7 +189,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-071](req/REQ-071-catalog-query-latency.md) | Catalog query latency | non-functional | must | – |
 | [REQ-073](req/REQ-073-system-availability.md) | System availability (uptime SLA) | non-functional | must | – |
 | [REQ-074](req/REQ-074-concurrent-user-scalability.md) | Concurrent users and scalability | non-functional | should | – |
-| [REQ-130](req/REQ-130-wcag-accessibility.md) | Accessibility WCAG 2.1 Level AA | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-170](user-stories/US-170-main-window.md), [US-171](user-stories/US-171-stencil-list.md), [US-172](user-stories/US-172-message-log.md) |
+| [REQ-130](req/REQ-130-wcag-accessibility.md) | Accessibility WCAG 2.1 Level AA | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-170](user-stories/US-170-main-window.md), [US-171](user-stories/US-171-stencil-list.md), [US-172](user-stories/US-172-message-log.md), [US-173](user-stories/US-173-work-area-tabs.md), [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-175](user-stories/US-175-portal-main-window.md) |
 | [REQ-143](req/REQ-143-inline-column-filter.md) | Inline column filter in catalog table (AND-combined) | functional | must | – |
 | [REQ-147](req/REQ-147-api-completeness-automation.md) | API Completeness and Automation Suitability (API-First) | interface | must | – |
 | [REQ-149](req/REQ-149-property-validation-necessity.md) | Property Validation by Necessity | functional | must | [US-138](user-stories/US-138-property-validation-mandatory-warning.md), [US-172](user-stories/US-172-message-log.md) |
@@ -211,11 +211,15 @@ frontmatter and reference sections of the artifacts.
 | [REQ-055](req/REQ-055-retrieve-dashboard-data.md) | Calculate and retrieve dashboard data live | functional | should | [US-056](user-stories/US-056-configure-kpi-widget.md), [US-057](user-stories/US-057-configure-chart-widget.md), [US-058](user-stories/US-058-configure-table-widget.md), [US-059](user-stories/US-059-add-text-widget.md), [US-061](user-stories/US-061-show-dashboard-in-web-portal.md) |
 | [REQ-056](req/REQ-056-dashboard-access-visibility.md) | Dashboard access and visibility (scope logic) | functional | should | [US-055](user-stories/US-055-create-dashboard.md), [US-061](user-stories/US-061-show-dashboard-in-web-portal.md), [US-062](user-stories/US-062-personal-dashboard.md) |
 | [REQ-057](req/REQ-057-widget-grid-layout.md) | Configure widget grid layout (GridPosition) | functional | should | [US-057](user-stories/US-057-configure-chart-widget.md), [US-060](user-stories/US-060-adjust-widget-layout.md) |
-| [REQ-130](req/REQ-130-wcag-accessibility.md) | Accessibility WCAG 2.1 Level AA | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-170](user-stories/US-170-main-window.md), [US-171](user-stories/US-171-stencil-list.md), [US-172](user-stories/US-172-message-log.md) |
+| [REQ-130](req/REQ-130-wcag-accessibility.md) | Accessibility WCAG 2.1 Level AA | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-170](user-stories/US-170-main-window.md), [US-171](user-stories/US-171-stencil-list.md), [US-172](user-stories/US-172-message-log.md), [US-173](user-stories/US-173-work-area-tabs.md), [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-175](user-stories/US-175-portal-main-window.md) |
 | [REQ-159](req/REQ-159-object-level-authorization.md) | Object-level authorization for addressed resources | functional | must | – |
 | [REQ-163](req/REQ-163-no-anonymous-access.md) | No anonymous access – every access requires authentication | constraint | must | – |
 | [REQ-180](req/REQ-180-safe-rendering-user-content.md) | Safe rendering of user-supplied content | constraint | must | [US-072](user-stories/US-072-arc42-mermaid-plantuml.md) |
 | [REQ-187](req/REQ-187-http-security-baseline.md) | HTTP security headers, CORS, CSRF and cookie attributes | interface | must | [US-161](user-stories/US-161-diagram-presence.md) |
+| [REQ-218](req/REQ-218-explorer-lists-dashboards.md) | Dashboards in the explorer | functional | should | [US-176](user-stories/US-176-dashboards-in-explorer.md) |
+| [REQ-219](req/REQ-219-portal-main-window.md) | The web portal uses the frame of the main window, read-only | functional | should | [US-175](user-stories/US-175-portal-main-window.md) |
+| [REQ-220](req/REQ-220-portal-explorer-reveals-nothing.md) | The explorer of the portal reveals nothing hidden | compliance | must | [US-175](user-stories/US-175-portal-main-window.md) |
+| [REQ-221](req/REQ-221-dashboard-in-navigation-tree.md) | Dashboards as entries of the navigation tree | functional | should | [US-176](user-stories/US-176-dashboards-in-explorer.md) |
 
 ### [UC-08](use-cases/UC-08-model-data-lineage.md): Model and Analyze a Data Flow Map (Data Lineage)
 
@@ -259,6 +263,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-076](req/REQ-076-bpmn-process-types-metamodel.md) | BPMN process elements and OrganizationalUnit in the metamodel | functional | must | [US-074](user-stories/US-074-create-process-diagram-and-place-bpmn-elements.md) |
 | [REQ-077](req/REQ-077-role-orgunit-person-process-assignment.md) | Assign roles, organizational units and persons to process elements | functional | must | [US-075](user-stories/US-075-assign-lane-orgunit-and-role.md), [US-076](user-stories/US-076-assign-task-to-person.md) |
 | [REQ-081](req/REQ-081-bpmn-dataobject-process-lineage.md) | BPMN DataObject integration and process data lineage | functional | should | [US-083](user-stories/US-083-bpmn-dataobject-enrichment.md) |
+| [REQ-145](req/REQ-145-shape-drag-entity-lookup.md) | Shape Drag-to-Canvas with Entity Lookup and Inline Creation | functional | must | [US-171](user-stories/US-171-stencil-list.md) |
 | [REQ-189](req/REQ-189-data-subject-rights-persons.md) | Data subject rights and minimization for persons | compliance | must | – |
 
 ### [UC-11](use-cases/UC-11-define-plateau-and-go-live.md): Define Architecture Plateau and Put It into Production
@@ -275,6 +280,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-089](req/REQ-089-plateau-realized-read-only.md) | Realized plateau read-only | functional | must | [US-089](user-stories/US-089-plateau-realized-readonly.md) |
 | [REQ-140](req/REQ-140-plateau-free-solutions-current-state.md) | Plateau-Free Solutions Visible Only in the Current State Node | functional | must | [US-134](user-stories/US-134-current-state-node.md) |
 | [REQ-147](req/REQ-147-api-completeness-automation.md) | API Completeness and Automation Suitability (API-First) | interface | must | – |
+| [REQ-217](req/REQ-217-edit-proposed-entity.md) | Change a proposed entity of a solution | functional | should | [US-177](user-stories/US-177-change-proposed-entity.md) |
 
 ### [UC-12](use-cases/UC-12-manage-viewpoints.md): Create and Manage Viewpoints
 
@@ -296,14 +302,16 @@ frontmatter and reference sections of the artifacts.
 |---|---|---|---|---|
 | [REQ-050](req/REQ-050-catalog-navigation-tree.md) | Place a catalog in the navigation tree | functional | should | [US-054](user-stories/US-054-catalog-navigation-tree.md) |
 | [REQ-094](req/REQ-094-navigation-tree-folder-crud.md) | Navigation tree folder CRUD | functional | must | [US-094](user-stories/US-094-navigation-tree-folder-crud.md) |
-| [REQ-095](req/REQ-095-navigation-tree-item-soft-reference.md) | Navigation tree items as soft references | functional | must | [US-095](user-stories/US-095-navigation-tree-item-soft-reference.md) |
+| [REQ-095](req/REQ-095-navigation-tree-item-soft-reference.md) | Navigation tree items as soft references | functional | must | [US-095](user-stories/US-095-navigation-tree-item-soft-reference.md), [US-176](user-stories/US-176-dashboards-in-explorer.md) |
 | [REQ-096](req/REQ-096-navigation-tree-drag-drop.md) | Navigation tree drag & drop with cycle protection | functional | must | [US-096](user-stories/US-096-navigation-tree-drag-drop.md) |
 | [REQ-097](req/REQ-097-navigation-tree-multiple-placement.md) | Navigation tree multiple placement of objects | functional | must | [US-097](user-stories/US-097-navigation-tree-multiple-placement.md) |
-| [REQ-138](req/REQ-138-explorer-solution-navigation.md) | Browser Panel Shows Solutions as the Primary Navigation Level | functional | must | [US-132](user-stories/US-132-solution-browser-as-default-tab.md) |
-| [REQ-139](req/REQ-139-solution-base-structure-explorer.md) | Every Solution Has an Auto-Generated Base Structure in the Explorer | functional | must | [US-133](user-stories/US-133-solution-base-structure-explorer.md) |
+| [REQ-138](req/REQ-138-explorer-solution-navigation.md) | Browser Panel Shows Solutions as the Primary Navigation Level | functional | must | [US-132](user-stories/US-132-solution-browser-as-default-tab.md), [US-170](user-stories/US-170-main-window.md) |
+| [REQ-139](req/REQ-139-solution-base-structure-explorer.md) | Every Solution Has an Auto-Generated Base Structure in the Explorer | functional | must | [US-133](user-stories/US-133-solution-base-structure-explorer.md), [US-176](user-stories/US-176-dashboards-in-explorer.md) |
 | [REQ-140](req/REQ-140-plateau-free-solutions-current-state.md) | Plateau-Free Solutions Visible Only in the Current State Node | functional | must | [US-134](user-stories/US-134-current-state-node.md) |
 | [REQ-141](req/REQ-141-component-hierarchy-explorer.md) | Components Can Be Nested Hierarchically in the Browser | functional | should | [US-135](user-stories/US-135-place-component-hierarchically.md), [US-136](user-stories/US-136-structuring-aid-without-connection.md) |
 | [REQ-142](req/REQ-142-implicit-parent-child-connection.md) | Implicit Composition Connection When Nesting Instantiated Components | functional | should | [US-135](user-stories/US-135-place-component-hierarchically.md), [US-136](user-stories/US-136-structuring-aid-without-connection.md) |
+| [REQ-218](req/REQ-218-explorer-lists-dashboards.md) | Dashboards in the explorer | functional | should | [US-176](user-stories/US-176-dashboards-in-explorer.md) |
+| [REQ-221](req/REQ-221-dashboard-in-navigation-tree.md) | Dashboards as entries of the navigation tree | functional | should | [US-176](user-stories/US-176-dashboards-in-explorer.md) |
 
 ### [UC-14](use-cases/UC-14-view-change-history.md): View the Change History of an Entity
 
@@ -317,12 +325,14 @@ frontmatter and reference sections of the artifacts.
 | [REQ-146](req/REQ-146-diagram-delete-vs-entity-delete.md) | Remove from Diagram (DEL) vs. Delete from Repository (Ctrl+DEL) via Context Menu | functional | must | – |
 | [REQ-147](req/REQ-147-api-completeness-automation.md) | API Completeness and Automation Suitability (API-First) | interface | must | – |
 | [REQ-151](req/REQ-151-audit-schema-separation.md) | Audit Data Storage Immutable and Schema-Separated | compliance | must | – |
-| [REQ-160](req/REQ-160-visibility-on-all-read-channels.md) | Property visibility enforced on every read channel | functional | must | – |
+| [REQ-160](req/REQ-160-visibility-on-all-read-channels.md) | Property visibility enforced on every read channel | functional | must | [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-175](user-stories/US-175-portal-main-window.md) |
 | [REQ-174](req/REQ-174-audit-tamper-resistance.md) | Audit store tamper resistance | compliance | must | – |
 | [REQ-175](req/REQ-175-security-event-logging.md) | Security event logging | compliance | must | [US-144](user-stories/US-144-assign-and-revoke-local-role.md), [US-145](user-stories/US-145-reject-self-administration.md), [US-147](user-stories/US-147-map-idp-group-to-role.md), [US-148](user-stories/US-148-revoke-access-on-offboarding.md), [US-150](user-stories/US-150-four-eyes-approval-privileged-assignment.md) |
 | [REQ-189](req/REQ-189-data-subject-rights-persons.md) | Data subject rights and minimization for persons | compliance | must | – |
 | [REQ-190](req/REQ-190-soft-deleted-data-retention.md) | Retention of soft-deleted data | compliance | should | – |
 | [REQ-204](req/REQ-204-diagram-checkpoints.md) | Named checkpoints of diagrams | functional | should | [US-166](user-stories/US-166-diagram-checkpoints.md) |
+| [REQ-212](req/REQ-212-history-versions-and-state.md) | History shows versions and the state side by side | functional | should | [US-170](user-stories/US-170-main-window.md), [US-177](user-stories/US-177-change-proposed-entity.md) |
+| [REQ-224](req/REQ-224-recent-changes-log.md) | Recent changes in the log | functional | should | [US-172](user-stories/US-172-message-log.md) |
 
 ### [UC-15](use-cases/UC-15-restore-entity-state.md): Restore Entity State
 
@@ -334,7 +344,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-102](req/REQ-102-restore-audit-snapshot.md) | Audit snapshot before every restore | functional | should | [US-102](user-stories/US-102-restore-audit-snapshot.md) |
 | [REQ-103](req/REQ-103-restore-atomic-transaction.md) | Restore as an atomic transaction | functional | should | [US-103](user-stories/US-103-restore-transaction.md) |
 | [REQ-146](req/REQ-146-diagram-delete-vs-entity-delete.md) | Remove from Diagram (DEL) vs. Delete from Repository (Ctrl+DEL) via Context Menu | functional | must | – |
-| [REQ-162](req/REQ-162-property-write-protection-all-paths.md) | Property write protection on all write paths | business-rule | must | [US-152](user-stories/US-152-solution-go-live.md), [US-153](user-stories/US-153-resolve-open-issues.md) |
+| [REQ-162](req/REQ-162-property-write-protection-all-paths.md) | Property write protection on all write paths | business-rule | must | [US-152](user-stories/US-152-solution-go-live.md), [US-153](user-stories/US-153-resolve-open-issues.md), [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-177](user-stories/US-177-change-proposed-entity.md) |
 | [REQ-190](req/REQ-190-soft-deleted-data-retention.md) | Retention of soft-deleted data | compliance | should | – |
 | [REQ-204](req/REQ-204-diagram-checkpoints.md) | Named checkpoints of diagrams | functional | should | [US-166](user-stories/US-166-diagram-checkpoints.md) |
 
@@ -347,7 +357,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-104](req/REQ-104-partial-restore-wizard.md) | Partial restore three-step wizard | functional | should | [US-104](user-stories/US-104-partial-restore-wizard.md) |
 | [REQ-105](req/REQ-105-partial-restore-field-selection.md) | Partial Restore Selective Field Selection | functional | should | [US-105](user-stories/US-105-partial-restore-field-selection.md) |
 | [REQ-106](req/REQ-106-partial-restore-restored-fields.md) | Partial Restore restoredFields Log | functional | should | [US-106](user-stories/US-106-partial-restore-restored-fields.md) |
-| [REQ-162](req/REQ-162-property-write-protection-all-paths.md) | Property write protection on all write paths | business-rule | must | [US-152](user-stories/US-152-solution-go-live.md), [US-153](user-stories/US-153-resolve-open-issues.md) |
+| [REQ-162](req/REQ-162-property-write-protection-all-paths.md) | Property write protection on all write paths | business-rule | must | [US-152](user-stories/US-152-solution-go-live.md), [US-153](user-stories/US-153-resolve-open-issues.md), [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-177](user-stories/US-177-change-proposed-entity.md) |
 
 ### [UC-17](use-cases/UC-17-manage-continuum-building-blocks.md): Manage Reusable Architecture Building Blocks
 
@@ -404,15 +414,16 @@ frontmatter and reference sections of the artifacts.
 |---|---|---|---|---|
 | [REQ-124](req/REQ-124-propertydefinition-visibilitymode.md) | Extend PropertyDefinition with visibilityMode | functional | must | [US-124](user-stories/US-124-configure-property-visibilitymode.md) |
 | [REQ-125](req/REQ-125-property-visibility-configuration-form.md) | Configuration Form for Property Visibility in the Metamodel Editor | functional | must | [US-125](user-stories/US-125-property-visibility-configuration-form.md) |
-| [REQ-126](req/REQ-126-property-visibility-enforcement-role.md) | Enforcement of role-restricted Property Visibility | functional | must | [US-126](user-stories/US-126-role-restricted-property-enforcement.md) |
+| [REQ-126](req/REQ-126-property-visibility-enforcement-role.md) | Enforcement of role-restricted Property Visibility | functional | must | [US-126](user-stories/US-126-role-restricted-property-enforcement.md), [US-174](user-stories/US-174-edit-in-properties-panel.md) |
 | [REQ-127](req/REQ-127-property-visibility-enforcement-connection-scoped.md) | Enforcement of connection-scoped Property Visibility (ABAC) | functional | must | [US-127](user-stories/US-127-connection-scoped-property-domain-architect.md) |
 | [REQ-128](req/REQ-128-property-visibility-admin-override.md) | Admin Override for Property Visibility | functional | should | [US-128](user-stories/US-128-admin-override-property-visibility.md), [US-151](user-stories/US-151-define-custom-authorization-role.md) |
 | [REQ-129](req/REQ-129-data-encryption.md) | Data Encryption (at-rest and in-transit) | non-functional | must | – |
 | [REQ-131](req/REQ-131-graph-traversal-latency.md) | Graph Traversal Latency (ABAC connection-scoped) | non-functional | must | – |
 | [REQ-157](req/REQ-157-permission-model.md) | Permission model with explicit permission matrix | functional | must | [US-143](user-stories/US-143-seed-permission-catalog-built-in-roles.md), [US-144](user-stories/US-144-assign-and-revoke-local-role.md), [US-145](user-stories/US-145-reject-self-administration.md), [US-146](user-stories/US-146-protect-last-system-admin-path.md), [US-147](user-stories/US-147-map-idp-group-to-role.md), [US-149](user-stories/US-149-assign-roles-to-service-account.md), [US-151](user-stories/US-151-define-custom-authorization-role.md) |
-| [REQ-160](req/REQ-160-visibility-on-all-read-channels.md) | Property visibility enforced on every read channel | functional | must | – |
+| [REQ-160](req/REQ-160-visibility-on-all-read-channels.md) | Property visibility enforced on every read channel | functional | must | [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-175](user-stories/US-175-portal-main-window.md) |
 | [REQ-161](req/REQ-161-visibility-configuration-governance.md) | Governance of visibility configuration and scoping connections | business-rule | must | [US-128](user-stories/US-128-admin-override-property-visibility.md), [US-151](user-stories/US-151-define-custom-authorization-role.md) |
-| [REQ-162](req/REQ-162-property-write-protection-all-paths.md) | Property write protection on all write paths | business-rule | must | [US-152](user-stories/US-152-solution-go-live.md), [US-153](user-stories/US-153-resolve-open-issues.md) |
+| [REQ-162](req/REQ-162-property-write-protection-all-paths.md) | Property write protection on all write paths | business-rule | must | [US-152](user-stories/US-152-solution-go-live.md), [US-153](user-stories/US-153-resolve-open-issues.md), [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-177](user-stories/US-177-change-proposed-entity.md) |
+| [REQ-220](req/REQ-220-portal-explorer-reveals-nothing.md) | The explorer of the portal reveals nothing hidden | compliance | must | [US-175](user-stories/US-175-portal-main-window.md) |
 
 ### [UC-22](use-cases/UC-22-import-current-state-from-source-system.md): Import Current State from Source System
 
@@ -422,7 +433,7 @@ frontmatter and reference sections of the artifacts.
 |---|---|---|---|---|
 | [REQ-153](req/REQ-153-external-entity-external-id.md) | Create and Update Entities Idempotently via external_id | functional | should | [US-141](user-stories/US-141-entity-batch-import.md) |
 | [REQ-154](req/REQ-154-batch-write-upsert.md) | Batch Write for Entities and Connections | functional | should | [US-141](user-stories/US-141-entity-batch-import.md) |
-| [REQ-162](req/REQ-162-property-write-protection-all-paths.md) | Property write protection on all write paths | business-rule | must | [US-152](user-stories/US-152-solution-go-live.md), [US-153](user-stories/US-153-resolve-open-issues.md) |
+| [REQ-162](req/REQ-162-property-write-protection-all-paths.md) | Property write protection on all write paths | business-rule | must | [US-152](user-stories/US-152-solution-go-live.md), [US-153](user-stories/US-153-resolve-open-issues.md), [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-177](user-stories/US-177-change-proposed-entity.md) |
 | [REQ-174](req/REQ-174-audit-tamper-resistance.md) | Audit store tamper resistance | compliance | must | – |
 | [REQ-176](req/REQ-176-machine-credential-lifecycle.md) | Machine credential lifecycle and scoping (OAuth2 client credentials only) | functional | must | [US-149](user-stories/US-149-assign-roles-to-service-account.md) |
 | [REQ-177](req/REQ-177-external-id-ownership.md) | Ownership of external ID namespaces | business-rule | should | – |
@@ -457,6 +468,39 @@ frontmatter and reference sections of the artifacts.
 | [REQ-203](req/REQ-203-collaboration-security.md) | Authorization and audit of collaboration sessions | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md) |
 | [REQ-204](req/REQ-204-diagram-checkpoints.md) | Named checkpoints of diagrams | functional | should | [US-166](user-stories/US-166-diagram-checkpoints.md) |
 
+### [UC-25](use-cases/UC-25-work-in-main-window.md): Inspect, compare and correct the architecture in one main window
+
+**Primary Actor**: SH-03 | **Priority**: should | **Status**: draft
+
+| REQ | Title | Type | Priority | USs |
+|---|---|---|---|---|
+| [REQ-207](req/REQ-207-main-window-frame.md) | One main window frame for every view | functional | should | [US-170](user-stories/US-170-main-window.md) |
+| [REQ-208](req/REQ-208-side-panels-collapse-resize.md) | Side panels collapse and change their width | functional | should | [US-170](user-stories/US-170-main-window.md) |
+| [REQ-209](req/REQ-209-grouped-menu-bar.md) | Grouped menus with permission checks | functional | should | [US-170](user-stories/US-170-main-window.md) |
+| [REQ-210](req/REQ-210-select-and-open-entity.md) | Select with one click, open with a double click | functional | should | [US-170](user-stories/US-170-main-window.md) |
+| [REQ-211](req/REQ-211-properties-of-last-selection.md) | Properties panel shows the last selection | functional | should | [US-170](user-stories/US-170-main-window.md) |
+| [REQ-212](req/REQ-212-history-versions-and-state.md) | History shows versions and the state side by side | functional | should | [US-170](user-stories/US-170-main-window.md), [US-177](user-stories/US-177-change-proposed-entity.md) |
+| [REQ-213](req/REQ-213-work-area-tabs.md) | Opened objects stay in tabs of the work area | functional | should | [US-173](user-stories/US-173-work-area-tabs.md) |
+| [REQ-214](req/REQ-214-work-area-side-by-side.md) | Tabs side by side in the work area | functional | should | [US-173](user-stories/US-173-work-area-tabs.md) |
+| [REQ-215](req/REQ-215-edit-in-properties-panel.md) | Edit the selected entity in the properties panel | functional | should | [US-174](user-stories/US-174-edit-in-properties-panel.md) |
+| [REQ-216](req/REQ-216-unsaved-inputs-protected.md) | Unsaved inputs are never lost silently | functional | must | [US-173](user-stories/US-173-work-area-tabs.md), [US-174](user-stories/US-174-edit-in-properties-panel.md) |
+| [REQ-217](req/REQ-217-edit-proposed-entity.md) | Change a proposed entity of a solution | functional | should | [US-177](user-stories/US-177-change-proposed-entity.md) |
+| [REQ-218](req/REQ-218-explorer-lists-dashboards.md) | Dashboards in the explorer | functional | should | [US-176](user-stories/US-176-dashboards-in-explorer.md) |
+| [REQ-219](req/REQ-219-portal-main-window.md) | The web portal uses the frame of the main window, read-only | functional | should | [US-175](user-stories/US-175-portal-main-window.md) |
+| [REQ-220](req/REQ-220-portal-explorer-reveals-nothing.md) | The explorer of the portal reveals nothing hidden | compliance | must | [US-175](user-stories/US-175-portal-main-window.md) |
+| [REQ-225](req/REQ-225-main-window-response-time.md) | Response time of the main window | non-functional | should | [US-170](user-stories/US-170-main-window.md), [US-173](user-stories/US-173-work-area-tabs.md) |
+
+### [UC-26](use-cases/UC-26-correct-incomplete-data.md): Find and correct incomplete or wrong data
+
+**Primary Actor**: SH-03 | **Priority**: should | **Status**: draft
+
+| REQ | Title | Type | Priority | USs |
+|---|---|---|---|---|
+| [REQ-222](req/REQ-222-validation-log.md) | Log of data problems in the main window | functional | should | [US-172](user-stories/US-172-message-log.md) |
+| [REQ-223](req/REQ-223-jump-from-log-to-field.md) | Jump from the log to the entity and the field | functional | should | [US-172](user-stories/US-172-message-log.md) |
+| [REQ-224](req/REQ-224-recent-changes-log.md) | Recent changes in the log | functional | should | [US-172](user-stories/US-172-message-log.md) |
+| [REQ-226](req/REQ-226-validation-log-query-time.md) | Response time of the log | non-functional | should | [US-172](user-stories/US-172-message-log.md) |
+
 ## 2. UC × Concept × ADR
 
 | UC | Concept Chapters | ADRs |
@@ -485,16 +529,18 @@ frontmatter and reference sections of the artifacts.
 | [UC-22](use-cases/UC-22-import-current-state-from-source-system.md) | [§21 API Architecture and Modularity](../concept/70-platform/21-api-architecture.md), [§17 ITSM Integration (CMDB and Service Catalog)](../concept/60-integrations/17-itsm-integration.md), [§11 Temporal Model](../concept/30-dynamics/11-temporal-model.md) | [ADR-024](../adrs/ADR-024-audit-separation.md), [ADR-026](../adrs/ADR-026-external-system-integration.md) |
 | [UC-23](use-cases/UC-23-manage-roles-and-role-assignments.md) | [§21 API Architecture and Modularity](../concept/70-platform/21-api-architecture.md), [§8 Organization, Roles, and Persons](../concept/20-entities/08-organization-roles-persons.md) | [ADR-006](../adrs/ADR-006-auth-stack-choice.md), [ADR-026](../adrs/ADR-026-external-system-integration.md), [ADR-032](../adrs/ADR-032-authorization-model.md) |
 | [UC-24](use-cases/UC-24-collaborate-in-real-time.md) | [§21 API Architecture and Modularity](../concept/70-platform/21-api-architecture.md) | [ADR-007](../adrs/ADR-007-canvas-library.md), [ADR-009](../adrs/ADR-009-client-app-framework.md), [ADR-047](../adrs/ADR-047-real-time-collaboration.md) |
+| [UC-25](use-cases/UC-25-work-in-main-window.md) | [§12 Domain Concept and Views](../concept/30-dynamics/12-domain-views.md) | [ADR-020](../adrs/ADR-020-explorer-navigation-model.md) |
+| [UC-26](use-cases/UC-26-correct-incomplete-data.md) | [§15 Schema Evolution](../concept/40-extensibility/15-schema-evolution.md) | – |
 
 ## 3. REQ Type Overview
 
 | Type | Count |
 |---|---|
-| functional | 144 |
-| non-functional | 20 |
+| functional | 161 |
+| non-functional | 22 |
 | constraint | 16 |
 | business-rule | 12 |
-| compliance | 9 |
+| compliance | 10 |
 | interface | 4 |
 | data | 1 |
 
@@ -507,14 +553,14 @@ frontmatter and reference sections of the artifacts.
 | UC-03 | 9 | 32 |
 | UC-04 | 14 | 60 |
 | UC-05 | 17 | 92 |
-| UC-06 | 14 | 68 |
-| UC-07 | 8 | 31 |
+| UC-06 | 13 | 60 |
+| UC-07 | 10 | 44 |
 | UC-08 | 6 | 24 |
 | UC-09 | 11 | 62 |
-| UC-10 | 6 | 40 |
-| UC-11 | 12 | 61 |
+| UC-10 | 5 | 32 |
+| UC-11 | 13 | 66 |
 | UC-12 | 4 | 15 |
-| UC-13 | 9 | 47 |
+| UC-13 | 10 | 52 |
 | UC-14 | 3 | 13 |
 | UC-15 | 3 | 11 |
 | UC-16 | 3 | 16 |
@@ -526,13 +572,15 @@ frontmatter and reference sections of the artifacts.
 | UC-22 | 1 | 5 |
 | UC-23 | 9 | 35 |
 | UC-24 | 9 | 123 |
-| **Total** | | **886** |
+| UC-25 | 6 | 57 |
+| UC-26 | 1 | 8 |
+| **Total** | | **958** |
 
 ## 5. Coverage Gaps
 
 ### REQs without US
 
-[REQ-071](req/REQ-071-catalog-query-latency.md), [REQ-072](req/REQ-072-canvas-rendering-latency.md), [REQ-073](req/REQ-073-system-availability.md), [REQ-074](req/REQ-074-concurrent-user-scalability.md), [REQ-075](req/REQ-075-platform-independent-deployment.md), [REQ-082](req/REQ-082-data-backup-retention.md), [REQ-083](req/REQ-083-audit-log-retention.md), [REQ-129](req/REQ-129-data-encryption.md), [REQ-131](req/REQ-131-graph-traversal-latency.md), [REQ-135](req/REQ-135-dark-mode-system-default.md), [REQ-136](req/REQ-136-local-auth-configurable.md), [REQ-137](req/REQ-137-auto-sso-redirect.md), [REQ-143](req/REQ-143-inline-column-filter.md), [REQ-146](req/REQ-146-diagram-delete-vs-entity-delete.md), [REQ-147](req/REQ-147-api-completeness-automation.md), [REQ-151](req/REQ-151-audit-schema-separation.md), [REQ-156](req/REQ-156-postgresql-only-database.md), [REQ-159](req/REQ-159-object-level-authorization.md), [REQ-160](req/REQ-160-visibility-on-all-read-channels.md), [REQ-163](req/REQ-163-no-anonymous-access.md), [REQ-166](req/REQ-166-oidc-hardening-identity-binding.md), [REQ-168](req/REQ-168-local-auth-throttling.md), [REQ-169](req/REQ-169-password-storage-quality.md), [REQ-170](req/REQ-170-totp-replay-protection.md), [REQ-171](req/REQ-171-mfa-privileged-accounts.md), [REQ-172](req/REQ-172-reauthentication-sensitive-actions.md), [REQ-173](req/REQ-173-account-recovery-temporary-passwords.md), [REQ-174](req/REQ-174-audit-tamper-resistance.md), [REQ-177](req/REQ-177-external-id-ownership.md), [REQ-179](req/REQ-179-secured-raw-query-analytics.md), [REQ-181](req/REQ-181-electron-hardening-local-data.md), [REQ-182](req/REQ-182-signed-client-updates.md), [REQ-183](req/REQ-183-production-safe-defaults.md), [REQ-184](req/REQ-184-safe-import-parsing.md), [REQ-185](req/REQ-185-bounded-expression-evaluation.md), [REQ-186](req/REQ-186-rate-limits-resource-quotas.md), [REQ-188](req/REQ-188-secrets-key-management.md), [REQ-189](req/REQ-189-data-subject-rights-persons.md), [REQ-190](req/REQ-190-soft-deleted-data-retention.md), [REQ-191](req/REQ-191-supply-chain-integrity.md), [REQ-192](req/REQ-192-ci-least-privilege.md), [REQ-193](req/REQ-193-generic-error-responses.md), [REQ-195](req/REQ-195-client-update-control.md), [REQ-196](req/REQ-196-user-manual.md), [REQ-205](req/REQ-205-server-memory-footprint.md)
+[REQ-071](req/REQ-071-catalog-query-latency.md), [REQ-072](req/REQ-072-canvas-rendering-latency.md), [REQ-073](req/REQ-073-system-availability.md), [REQ-074](req/REQ-074-concurrent-user-scalability.md), [REQ-075](req/REQ-075-platform-independent-deployment.md), [REQ-082](req/REQ-082-data-backup-retention.md), [REQ-083](req/REQ-083-audit-log-retention.md), [REQ-129](req/REQ-129-data-encryption.md), [REQ-131](req/REQ-131-graph-traversal-latency.md), [REQ-135](req/REQ-135-dark-mode-system-default.md), [REQ-136](req/REQ-136-local-auth-configurable.md), [REQ-137](req/REQ-137-auto-sso-redirect.md), [REQ-143](req/REQ-143-inline-column-filter.md), [REQ-146](req/REQ-146-diagram-delete-vs-entity-delete.md), [REQ-147](req/REQ-147-api-completeness-automation.md), [REQ-151](req/REQ-151-audit-schema-separation.md), [REQ-156](req/REQ-156-postgresql-only-database.md), [REQ-159](req/REQ-159-object-level-authorization.md), [REQ-163](req/REQ-163-no-anonymous-access.md), [REQ-166](req/REQ-166-oidc-hardening-identity-binding.md), [REQ-168](req/REQ-168-local-auth-throttling.md), [REQ-169](req/REQ-169-password-storage-quality.md), [REQ-170](req/REQ-170-totp-replay-protection.md), [REQ-171](req/REQ-171-mfa-privileged-accounts.md), [REQ-172](req/REQ-172-reauthentication-sensitive-actions.md), [REQ-173](req/REQ-173-account-recovery-temporary-passwords.md), [REQ-174](req/REQ-174-audit-tamper-resistance.md), [REQ-177](req/REQ-177-external-id-ownership.md), [REQ-179](req/REQ-179-secured-raw-query-analytics.md), [REQ-181](req/REQ-181-electron-hardening-local-data.md), [REQ-182](req/REQ-182-signed-client-updates.md), [REQ-183](req/REQ-183-production-safe-defaults.md), [REQ-184](req/REQ-184-safe-import-parsing.md), [REQ-185](req/REQ-185-bounded-expression-evaluation.md), [REQ-186](req/REQ-186-rate-limits-resource-quotas.md), [REQ-188](req/REQ-188-secrets-key-management.md), [REQ-189](req/REQ-189-data-subject-rights-persons.md), [REQ-190](req/REQ-190-soft-deleted-data-retention.md), [REQ-191](req/REQ-191-supply-chain-integrity.md), [REQ-192](req/REQ-192-ci-least-privilege.md), [REQ-193](req/REQ-193-generic-error-responses.md), [REQ-195](req/REQ-195-client-update-control.md), [REQ-196](req/REQ-196-user-manual.md), [REQ-205](req/REQ-205-server-memory-footprint.md)
 
 ### REQs without UC reference
 

@@ -1463,6 +1463,20 @@
       "inSession": "One of {count} versions from one editing session in a diagram",
       "show": "Show all {count}",
       "hide": "Show fewer"
+    },
+    "backPlain": "Back",
+    "stateHeading": "Version {version} of {time} by {person}",
+    "currentLabel": "Current version",
+    "earlierLabel": "Earlier version",
+    "noVersion": "No version in this filter",
+    "proposed": {
+      "entry": "Proposed",
+      "in": "Proposed in {solution}",
+      "created": "Proposed on {created} by {person}",
+      "changed": "Proposed on {created}, last changed on {updated} by {person}",
+      "intro": "This entity is proposed by a solution and does not exist in the repository yet. It has one entry: its current content in the solution.",
+      "notFound": "Proposed entity not found",
+      "notFoundHint": "The entity does not exist or is not available."
     }
   },
   "serviceAccounts": {
@@ -3619,5 +3633,51 @@
     "participants": "{count} others are viewing this",
     "more": "+{count}",
     "moreLabel": "{count} more people viewing this"
+  },
+  "mainWindow": {
+    "resizer": {
+      "value": "{width} px",
+      "explorer": "Resize the explorer",
+      "properties": "Resize the properties panel"
+    },
+    "menu": {
+      "label": "Main menu",
+      "all": "Menu",
+      "repository": "Repository",
+      "solutions": "Solutions",
+      "analysis": "Analysis",
+      "metamodel": "Metamodel",
+      "administration": "Administration"
+    },
+    "properties": {
+      "open": "Open the properties panel",
+      "currentState": "Current state",
+      "stateIn": "State in {name}",
+      "title": "Properties",
+      "nothing": "Nothing selected",
+      "nothingHint": "Click an entity, a diagram or a catalog to show its properties here. A double click on an entity opens its change history.",
+      "notAvailable": "This object does not exist or is not available to you.",
+      "openObject": "Open",
+      "owner": "Owner",
+      "createdBy": "Created by",
+      "lastChange": "Last change",
+      "scope": "Scope",
+      "viewpoint": "Viewpoint",
+      "description": "Description",
+      "noDescription": "No description",
+      "loading": "Loading the properties…",
+      "failed": "The properties could not be loaded.",
+      "kind": {
+        "diagram": "Diagram",
+        "catalog": "Catalog",
+        "dashboard": "Dashboard"
+      }
+    },
+    "expand": "Expand {name}",
+    "collapse": "Collapse {name}",
+    "close": "Close {name}",
+    "explorer": "Explorer",
+    "propertiesLabel": "Properties",
+    "workArea": "Work area"
   }
 }

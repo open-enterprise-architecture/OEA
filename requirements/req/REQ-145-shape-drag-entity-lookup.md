@@ -4,13 +4,14 @@ title: Shape Drag-to-Canvas with Entity Lookup and Inline Creation
 type: functional
 priority: must
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-06-29
-last_updated: 2026-06-29
+last_updated: 2026-12-23
 author: requirements-engineer
 references:
   use_cases:
     - UC-05
+    - UC-10
   business_objects:
     - diagram
     - architecture-element
@@ -32,7 +33,7 @@ superseded_by: []
 
 ## Statement
 
-After a shape template from the palette is dropped onto the canvas, the system MUST display an entity lookup dialog. The dialog MUST contain a text input field that shows existing entities of the same type as autocomplete suggestions while typing. If the user selects an existing entity, it MUST be inserted into the diagram as a shape reference (no new creation). If no matching entity is found and the user confirms with "OK", a new entity of the corresponding type MUST be created and simultaneously inserted into the diagram. If "Cancel" is pressed or the drop is undone, NO entity may be created.
+After a shape template from the palette is dropped onto the canvas, the system MUST display an entity lookup dialog. The dialog MUST contain a text input field that shows existing entities of the same type as autocomplete suggestions while typing. If the user selects an existing entity, it MUST be inserted into the diagram as a shape reference (no new creation). If no matching entity is found and the user confirms with "OK", a new entity of the corresponding type MUST be created and simultaneously inserted into the diagram. If "Cancel" is pressed or the drop is undone, NO entity may be created. An entity the person may not read MUST NOT be offered.
 
 ## Rationale
 
@@ -45,7 +46,9 @@ In OEA there is a strict separation between the model (entities in the solution)
 | User drags AC shape onto canvas, types "Catalog-Service", selects existing entity | Shape is inserted, entity unchanged |
 | User drags AC shape onto canvas, types "New-Service", no match, presses OK | New entity "New-Service" [AC] is created + shape inserted |
 | User drags AC shape onto canvas, presses Cancel | Shape and drop are undone |
-| User drags the same entity a second time into the same diagram | System warns: "This entity is already present in the diagram. Insert again?" |
+| User drags the same entity a second time into the same diagram | System says that the entity is already in the diagram and selects its shape, or adds a second one if the diagram allows it |
+| User types the exact name of an existing entity of this type and does not select it | System points out the existing entity before a new one is created |
+| The connection is lost | A new entity can be created; the dialog says that existing entities cannot be searched |
 
 ## Type-Specific Fields
 
@@ -100,8 +103,19 @@ In OEA there is a strict separation between the model (entities in the solution)
 
 **AC5** (Duplicate warning):
 
-- When: the user drags the same entity a second time into the same diagram
-- Then: the system shows the warning "Entity already on canvas — insert again?" with Yes/No
+- When: the user selects an entity that is already in the diagram
+- Then: the system says so and selects the existing shape, or adds a second one if the diagram allows it
+
+**AC6** (Same name):
+
+- Given: "SAP ERP" exists as an application
+- When: the user types "SAP ERP" for a new application and confirms without selecting the existing one
+- Then: the system points out the existing entity before a new one is created
+
+**AC7** (Without a mouse):
+
+- When: the user chooses a shape template with the keyboard and presses Enter
+- Then: the same dialog opens, and the shape is placed in the visible part of the canvas
 
 ## Dependencies
 
@@ -111,6 +125,7 @@ In OEA there is a strict separation between the model (entities in the solution)
 
 ## Implementation Notes
 
+- The calls below are the state of 2026-06-29; the diagram is saved by the operations of the collaboration session today (REQ-199). The change of US-171 sets the calls
 - Lookup endpoint: `GET /api/v1/entities?type=ApplicationComponent&q=catalog&solutionId=…&limit=8`
 - Shape insert: `POST /api/v1/diagrams/{id}/shapes` `{ entityId, x, y, w, h }`
 - Entity create + shape insert is an atomic transaction (both fail or both succeed)
@@ -121,3 +136,4 @@ In OEA there is a strict separation between the model (entities in the solution)
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-29 | Requirements Engineer | Initial draft |
+| 0.2.0 | 2026-12-23 | requirements-engineer | Aligned with the owner request of 2026-12-23 (US-171): entity already in the diagram, same name, offline, keyboard, visibility |

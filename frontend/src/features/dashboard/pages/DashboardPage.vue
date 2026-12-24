@@ -349,7 +349,7 @@ async function share() {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-7xl flex-col gap-4 p-8">
+  <main class="flex flex-col gap-4 p-8">
     <RouterLink to="/dashboards" data-testid="back-to-dashboards" class="inline-flex items-center gap-1 text-sm text-muted hover:text-default">
       <UIcon name="i-lucide-arrow-left" class="size-4" aria-hidden="true" />
       {{ t('dashboard.back') }}

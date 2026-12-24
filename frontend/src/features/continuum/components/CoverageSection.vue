@@ -153,7 +153,7 @@ function implementing(row: ContinuumCoverageRow): string {
     </UAlert>
 
     <template v-if="summary">
-      <dl class="grid gap-3 sm:grid-cols-3" data-testid="coverage-figures">
+      <dl class="grid gap-3 @xl:grid-cols-3" data-testid="coverage-figures">
         <div class="rounded-md border border-default p-3">
           <dt class="text-sm text-muted">{{ t('continuum.analysis.coverage.approved') }}</dt>
           <dd class="text-2xl font-semibold text-highlighted" data-testid="coverage-approved">{{ summary.approvedAbbCount }}</dd>

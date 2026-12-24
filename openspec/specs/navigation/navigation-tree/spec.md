@@ -133,9 +133,9 @@ Trace: UC-13, ADR-032 §8, ADR-033, owner decision 2026-11-06, security review u
 
 ### Requirement: Navigation sidebar
 
-The web portal SHALL show a sidebar on every page after login, with the tree of expandable folders in its tab "Navigation tree"; on narrow screens it SHALL open from a menu button. Choosing a catalog entry SHALL open the catalog. Readers with `viewpoint:manage` SHALL be offered "New folder", "Rename", "Delete" and "Remove from tree", and on the catalog page "Place in navigation".
+The client SHALL show the explorer of the main window on every page after login, with the tree of expandable folders in its tab "Navigation tree". Choosing a catalog entry SHALL open the catalog. Readers with `viewpoint:manage` SHALL be offered "New folder", "Rename", "Delete" and "Remove from tree", and on the catalog page "Place in navigation".
 
-Trace: US-054 AC1, AC2, AC4, US-132 AC1, UC-13 step 1–2, owner decisions 2026-11-06 and 2026-11-18
+Trace: US-054 AC1, AC2, AC4, US-132 AC1, UC-13 step 1–2, US-170, owner decisions 2026-11-06, 2026-11-18 and 2026-12-23
 
 #### Scenario: Open a catalog from the tree
 
@@ -345,9 +345,9 @@ Trace: US-095, security review us-095-navigation-tree-items
 
 ### Requirement: Reorganize in the sidebar
 
-Holders of `viewpoint:manage` SHALL move folders and entries in the sidebar by drag and drop and by "Move up", "Move down" and "Move to…"; a drop under the folder itself or a descendant SHALL be marked as invalid. Choosing an entity entry SHALL open its change history, a solution entry its page. The catalog browser and the solution page SHALL offer "Place in navigation".
+Holders of `viewpoint:manage` SHALL move folders and entries in the sidebar by drag and drop and by "Move up", "Move down" and "Move to…"; a drop under the folder itself or a descendant SHALL be marked as invalid. A click on an entity entry SHALL select it, a double click or Enter open its change history; a solution entry its page. The catalog browser and the solution page SHALL offer "Place in navigation".
 
-Trace: US-095, US-096 AC1, UC-13, owner decision 2026-11-17
+Trace: US-095, US-096 AC1, US-170 AC7, UC-13, owner decisions 2026-11-17 and 2026-12-23
 
 #### Scenario: Move with the keyboard
 
@@ -368,6 +368,11 @@ Trace: US-095, US-096 AC1, UC-13, owner decision 2026-11-17
 
 - **WHEN** Franz, holding only `viewer`, opens the sidebar
 - **THEN** he can neither drag nor move entries
+
+#### Scenario: Entity in the tree
+
+- **WHEN** Kurt clicks "SAP ERP" under "Finance", and later double-clicks it
+- **THEN** the click shows it in the properties panel and keeps the page, and the double click opens the change history of "SAP ERP" in the work area while the panel shows its current state
 
 ### Requirement: Place a diagram
 

@@ -60,6 +60,11 @@ describe('chapter references in the editor', () => {
     expect(titles()).toEqual(['Building block view', 'Runtime of the building blocks'])
     expect(items().map((item) => item.getAttribute('aria-selected'))).toEqual(['true', 'false'])
     expect(document.querySelector('[data-testid="chapter-suggestions"]')!.getAttribute('role')).toBe('listbox')
+    // a fixed overlay sits in the body, not in the work area that is a container (US-170, design D1 of us-170-main-window)
+    const list = document.querySelector<HTMLElement>('[data-testid="chapter-suggestions"]')!
+    expect(list.parentElement).toBe(document.body)
+    expect(list.style.left).toMatch(/px$/)
+    expect(list.style.top).toMatch(/px$/)
   })
 
   it('finds a chapter by its alias', async () => {

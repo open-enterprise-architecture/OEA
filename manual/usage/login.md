@@ -13,7 +13,7 @@ Open the web interface and choose *Log in*. The page *Log in to OEA* offers one 
 
 1. Choose *Log in with* and the name of your provider.
 2. Log in at your provider as usual; it sends you back to OEA.
-3. You are logged in. The header shows the entries your permissions allow, your name and *Log out* (see [Header, start page and shortcuts](./interface#the-header)).
+3. You are logged in. The menu bar shows the menus with the entries your permissions allow, your name and *Log out* (see [Main window, start page and shortcuts](./interface#the-header)).
 
 Your administrator must have created your person and bound it to your identity at the provider. If that is not the case, the login page shows *Login failed* – for safety, without the exact reason; your administrator finds it in the audit log. If the provider is not reachable, the page asks you to try again later.
 
@@ -84,6 +84,6 @@ The page confirms that the second factor is set up and the session is confirmed.
 
 ## Sessions and logging out
 
-Choose *Log out* in the header or in your profile. A session also ends after 30 minutes without activity and at the latest 12 hours after the login.
+Choose *Log out* in the menu bar or in your profile. A session also ends after 30 minutes without activity and at the latest 12 hours after the login.
 
 Activity means your own actions. A page that updates itself does not count: the live updates, the check of the notification bell every 60 seconds and the periodic reload of translated names do not keep a session open. An OEA page that stays open without being used therefore ends with the 30 minutes without activity, and the open pages then show the login. Opening a page, choosing something or typing counts as activity.

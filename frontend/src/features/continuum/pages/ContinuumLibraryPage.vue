@@ -202,7 +202,7 @@ onMounted(load)
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-[110rem] flex-col gap-4 p-4 sm:p-8" data-testid="continuum-library">
+  <main class="flex flex-col gap-4 p-4 @xl:p-8" data-testid="continuum-library">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div class="flex flex-col gap-1">
         <h1 class="text-2xl font-semibold text-highlighted">{{ t('continuum.title') }}</h1>
@@ -248,7 +248,7 @@ onMounted(load)
       </div>
       <p v-else-if="empty" class="text-muted" data-testid="continuum-no-match">{{ t('continuum.noMatch') }}</p>
 
-      <div v-else class="grid gap-4 md:grid-cols-2 xl:grid-cols-5" data-testid="continuum-columns">
+      <div v-else class="grid gap-4 @3xl:grid-cols-2 @6xl:grid-cols-5" data-testid="continuum-columns">
         <section
           v-for="column in columns"
           :key="column.key"

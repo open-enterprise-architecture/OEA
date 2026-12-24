@@ -2,7 +2,7 @@
 title: Änderungshistorie
 covers:
   screens: [SCR-026, SCR-027, SCR-029]
-  stories: [US-098, US-099, US-100, US-101, US-102, US-103, US-104, US-105, US-106]
+  stories: [US-170, US-098, US-099, US-100, US-101, US-102, US-103, US-104, US-105, US-106]
 ---
 
 # Änderungshistorie
@@ -11,7 +11,15 @@ Jede Änderung an einer Entität erzeugt eine neue Version. Die Seite *Änderung
 
 ## Die Änderungshistorie öffnen
 
-Wähle in einem [Katalog](./catalogs) oder in einem Katalog des [Portals](./portal) in der Zeile einer Entität *Historie*. Die Seite öffnet sich mit den Versionen der Entität, die neueste zuerst. *Zurück zum Katalog* führt zum Katalog, von dem du gekommen bist, auf derselben Seite und mit derselben Sortierung.
+Doppelklicke den Namen einer Entität, oder fokussiere ihn mit Tab und drücke Enter, in einem [Katalog](./catalogs), im Explorer, in der [Datenherkunft](./data-lineage) oder im [Eigenschaftenbereich](./interface#select-and-open). Der Bereich zeigt dann den aktuellen Stand der Entität, und der Arbeitsbereich öffnet ihre Änderungshistorie. In einem Katalog oder einem Katalog des [Portals](./portal) hat die Zeile einer Entität außerdem *Historie*, und *Historie* im Eigenschaftenbereich tut dasselbe. *Zurück zum Katalog* führt zum Katalog, von dem du gekommen bist, auf derselben Seite und mit derselben Sortierung; von einer anderen Seite heißt der Link *Zurück*.
+
+Im Explorer öffnet im Stand einer Lösung ein Doppelklick auf eine Entität, die im Repository existiert, die Historie des Repositorys; der Eigenschaftenbereich zeigt weiter den Stand in der Lösung. Wer nur `portal:read` hat, landet auf dem Tab *Historie* der [Portal](./portal)-Seite der Entität.
+
+Die Seite hat zwei Spalten. **Rechts** stehen die Versionen, die neueste zuerst. **Links** steht der vollständige Stand der gewählten Version, überschrieben mit *Version N vom &lt;Zeit&gt; von &lt;Person&gt;* und markiert als *Aktuelle Version* oder *Frühere Version*. Zunächst ist die neueste Version gewählt. Ein Klick auf eine Version wählt sie und zeigt ihre Änderungen; ein Klick auf die Zeile einer Sitzungsgruppe wählt ihre neueste Version. Die Adresse behält die gewählte Version (`?version=3`), ein Neuladen zeigt sie also wieder. Eine ungültige oder unbekannte Version zeigt die neueste. Blendet ein Filter die gewählte Version aus, wird die neueste sichtbare gewählt, und ein Filter ohne Versionen sagt *Keine Version in diesem Filter*. In einem schmalen Arbeitsbereich (unter 768 px) stehen die Spalten untereinander, die Versionen zuerst. Eine gewählte frühere Version ändert den Eigenschaftenbereich nie; er zeigt immer den aktuellen Stand.
+
+### Eine Entität, die eine Lösung vorschlägt
+
+Eine vorgeschlagene Entität (*Neu* in einer Lösung) existiert im Repository noch nicht. Ihre Historienseite hat genau einen Eintrag, *Vorgeschlagen am &lt;Datum&gt; von &lt;Person&gt;* (und, falls der Vorschlag bearbeitet wurde, *zuletzt geändert am &lt;Datum&gt;*), und links ihren Inhalt in der Lösung, markiert als *Vorgeschlagen in &lt;Lösung&gt;*. Sie hat keine früheren Versionen, kein Wiederherstellen, keinen Vergleich und keine Filter. Nach dem Go-live führt die Adresse zur Historie der Entität.
 
 Hat die Entität [offene Punkte](./solutions#open-issues) einer Lösung, nennt ein Hinweis über den Einträgen sie mit einem Link zur Lösung. Bis sie aufgelöst sind, kann die Entität nicht wiederhergestellt werden.
 
@@ -38,7 +46,7 @@ Versionen lassen sich weder ändern noch löschen.
 
 ## Zwei Versionen vergleichen
 
-Wähle *Vergleichen* und dann zwei Versionen. Ein Bereich über der Zeitleiste zeigt die Felder, deren Wert sich zwischen der früheren und der späteren Version unterscheidet. Ein Feld, das geändert und später zurückgeändert wurde, erscheint nicht. Wählst du eine dritte Version, ersetzt sie die zuerst gewählte. *Vergleich beenden* schliesst den Bereich.
+Wähle *Vergleichen* und dann zwei Versionen. Ein Bereich in der linken Spalte zeigt die Felder, deren Wert sich zwischen der früheren und der späteren Version unterscheidet. Ein Feld, das geändert und später zurückgeändert wurde, erscheint nicht. Wählst du eine dritte Version, ersetzt sie die zuerst gewählte. *Vergleich beenden* schliesst den Bereich und zeigt wieder den Stand der gewählten Version.
 
 ## Eine frühere Version wiederherstellen
 

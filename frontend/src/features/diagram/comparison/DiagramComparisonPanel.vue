@@ -19,7 +19,7 @@ function valueText(value: unknown): string {
 </script>
 
 <template>
-  <aside class="flex w-full flex-col gap-3 rounded-lg border border-default bg-default p-4 lg:w-96" :aria-label="t('comparison.title')" data-testid="comparison-panel">
+  <aside class="flex w-full flex-col gap-3 rounded-lg border border-default bg-default p-4 @3xl:w-96" :aria-label="t('comparison.title')" data-testid="comparison-panel">
     <header class="flex flex-wrap items-center gap-2">
       <UIcon name="i-lucide-git-compare" class="size-5" aria-hidden="true" />
       <h2 class="text-base font-semibold text-highlighted">{{ t('comparison.heading', { name: title }) }}</h2>

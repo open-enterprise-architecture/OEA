@@ -54,6 +54,12 @@ async function logInAtKeycloak(page: Page, username: string): Promise<void> {
   await expect(page.getByTestId('header-logout')).toBeVisible()
 }
 
+/** Opens a link of the menu bar: the links stand in the menus Repository, Solutions, Analysis, Metamodel and Administration. */
+async function openMenu(page: Page, group: string, entry: string): Promise<void> {
+  await page.getByTestId(`menu-${group}`).click()
+  await page.getByTestId(`header-${entry}`).click()
+}
+
 test('setup and first administrator', async ({ page }) => {
   test.skip(!setupToken, 'OEA_WALKTHROUGH_SETUP_TOKEN is required (scripts/walkthrough.sh reads it from the container)')
 
@@ -114,7 +120,7 @@ test('starter configuration', async ({ page }) => {
 
 test('metamodel configuration', async ({ page }) => {
   await logInAtKeycloak(page, 'dev-metamodel-admin')
-  await page.getByTestId('header-metamodel').click()
+  await openMenu(page, 'metamodel', 'metamodel')
   await expect(page.getByTestId('metatype-list')).toBeVisible()
 
   // An entity type of the organization (manual: administration/metamodel-editing)
@@ -167,7 +173,7 @@ test('property visibility', async ({ page }) => {
   // Security administration restricts the property of the metamodel walkthrough (manual:
   // administration/property-visibility; us-124-property-visibility)
   await logInAtKeycloak(page, 'dev-security-admin')
-  await page.getByTestId('header-visibility').click()
+  await openMenu(page, 'metamodel', 'visibility')
   await expect(page.getByTestId('visibility-table')).toContainText('Trust Level')
   await page.getByTestId('visibility-row').filter({ hasText: 'Trust Level' }).getByTestId('visibility-edit').click()
   await page.getByTestId('visibility-mode').locator('[value="role-restricted"]').click()
@@ -179,7 +185,7 @@ test('property visibility', async ({ page }) => {
   await expect(page.getByTestId('visibility-row').filter({ hasText: 'Trust Level' }).getByTestId('visibility-restricted')).toBeVisible()
   // A role of your own on the override list (manual: administration/roles-and-permissions,
   // administration/property-visibility; us-128-override-role-list); nobody holds it
-  await page.getByTestId('header-roles').click()
+  await openMenu(page, 'administration', 'roles')
   await page.getByTestId('role-new').click()
   await page.locator('[data-testid="role-id"] input, input[data-testid="role-id"]').fill('migration-support')
   await page.locator('[data-testid="role-name"] input, input[data-testid="role-name"]').fill('Migration support')
@@ -187,7 +193,7 @@ test('property visibility', async ({ page }) => {
   await page.getByTestId('role-save').click()
   await expect(page.getByTestId('roles-table')).toContainText('migration-support')
   await shoot(page, 'authorization-roles')
-  await page.getByTestId('header-override').click()
+  await openMenu(page, 'metamodel', 'override')
   await page.getByTestId('override-role-migration-support').click()
   await page.getByTestId('override-save').click()
   await expect(page.getByTestId('override-saved')).toBeVisible()
@@ -222,7 +228,7 @@ test('catalogs', async ({ page }) => {
   })
   expect(batch.ok(), await batch.text()).toBeTruthy()
 
-  await page.getByTestId('header-catalogs').click()
+  await openMenu(page, 'repository', 'catalogs')
   await expect(page.getByTestId('new-catalog')).toBeVisible()
   await page.getByTestId('new-catalog').click()
   await page.getByTestId('catalog-name').fill('Application landscape')
@@ -248,7 +254,7 @@ test('solutions', async ({ page }) => {
   // (manual: usage/solutions; us-038-create-solution, us-039-solution-baseline, us-040-entity-deltas,
   // us-043-diff-view)
   await logInAtKeycloak(page, 'dev-architect')
-  await page.getByTestId('header-solutions').click()
+  await openMenu(page, 'solutions', 'solutions')
   await page.getByTestId('solution-new').click()
   await page.locator('[data-testid="solution-name"] input, input[data-testid="solution-name"]').fill('ERP Extension Logistics')
   await page

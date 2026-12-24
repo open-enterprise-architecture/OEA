@@ -36,7 +36,7 @@ You can **withdraw** your own request at any time on the page *Approval requests
 
 ## Decide on requests
 
-Administrators with `role:assign` open **Approval requests** in the header (route `/admin/approval-requests`). The page lists the pending requests; the filters show approved, rejected, expired and cancelled ones, by kind.
+Administrators with `role:assign` open **Approval requests** in the menu *Administration* (route `/admin/approval-requests`). The page lists the pending requests; the filters show approved, rejected, expired and cancelled ones, by kind.
 
 - **Approve** applies the change and takes an optional comment (at most 500 characters).
 - **Reject** needs a reason (1 to 500 characters); the change does not take effect.
@@ -56,7 +56,7 @@ A request not decided before its expiry is set to **Expired** by a job that runs
 
 ## Notifications
 
-The bell in the header shows the number of unread notifications for persons (not for the local system admin account). It opens the latest ones: a request waits for your decision, your request was approved, rejected, expired or cancelled, or a privileged change was applied. Each links to the page *Approval requests*. **Mark all as read** clears the count. Notifications are kept for 90 days. Comment threads of diagrams use the same bell (a mention, or a reply, resolution or reopening in a thread you wrote in); these notifications open the diagram with the thread, see [Comment threads](../usage/diagrams#comment-threads). There is no e-mail in this version.
+The bell in the menu bar shows the number of unread notifications for persons (not for the local system admin account). It opens the latest ones: a request waits for your decision, your request was approved, rejected, expired or cancelled, or a privileged change was applied. Each links to the page *Approval requests*. **Mark all as read** clears the count. Notifications are kept for 90 days. Comment threads of diagrams use the same bell (a mention, or a reply, resolution or reopening in a thread you wrote in); these notifications open the diagram with the thread, see [Comment threads](../usage/diagrams#comment-threads). There is no e-mail in this version.
 
 ## Audit
 

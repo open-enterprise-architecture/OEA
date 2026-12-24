@@ -107,9 +107,9 @@ Trace: US-133 AC1, AC2, REQ-139, owner decisions 2026-11-18 and 2026-11-19
 
 ### Requirement: Contents of a category
 
-A category SHALL list its objects by name, case-insensitively, then by ID, in pages of 1 to 200 (default 50) with "Load more". "Components" of "Current state" SHALL list the root level; elements with children SHALL expand. Items SHALL show their metatype abbreviation, a folder icon (structuring aids) or their delta type (solutions). An entity SHALL open its history, a catalog its page, a delta its solution.
+A category SHALL list its objects by name (ignoring case), then ID, in pages of 1 to 200 (default 50) with "Load more". "Components" of "Current state" SHALL list the root level; elements with children expand. Items SHALL show metatype abbreviation, folder icon or delta type. A click SHALL select an entity or delta, a double click or Enter open its history; a catalog SHALL open.
 
-Trace: US-133 AC1, AC2, US-135 AC1, US-136 AC1, REQ-139, REQ-141
+Trace: US-133 AC1, AC2, US-135 AC1, US-136 AC1, US-170 AC7, REQ-139, REQ-141
 
 #### Scenario: Delta types in a solution
 
@@ -125,8 +125,16 @@ Trace: US-133 AC1, AC2, US-135 AC1, US-136 AC1, REQ-139, REQ-141
 
 #### Scenario: Open an entity
 
-- **WHEN** Kurt chooses "SAP ERP" under "Current state"
-- **THEN** the change history of "SAP ERP" opens
+- **GIVEN** a catalog is open
+- **WHEN** Kurt clicks "SAP ERP" under "Current state"
+- **THEN** the properties panel shows "SAP ERP" and the catalog stays open
+- **AND** a double click or Enter opens the change history of "SAP ERP"
+
+#### Scenario: Entity of a solution
+
+- **GIVEN** the deltas of "CRM Migration" from above
+- **WHEN** Kurt clicks "Legacy CRM" under "Components (3)", and later double-clicks it and the proposed "CRM Cloud"
+- **THEN** the panel shows "Legacy CRM" in the state of "CRM Migration", the double click opens the change history of "Legacy CRM" in the repository, and the one of the proposed "CRM Cloud" shows its one entry
 
 #### Scenario: Nested components
 

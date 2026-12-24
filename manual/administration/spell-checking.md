@@ -9,7 +9,7 @@ covers:
 
 The chapter editor of the [documentation of an entity](../usage/entity-documentation), the description and the free-text properties of an entity in the details panel of a diagram, and the dialogs *New entity* and *Modify entity* of a solution check spelling with **the browser**, without any setup. An administrator can add **LanguageTool**, a server that also finds grammar and style problems. It is optional and **not preconfigured**: until an administrator enters a URL, nothing leaves the instance, and only the browser checks.
 
-You need the permission `settings:manage`, which the role `system-admin` has. The page **System settings** (link in the header, route `/admin/settings`) holds the section **Spell checking** below **Diagram rendering**.
+You need the permission `settings:manage`, which the role `system-admin` has. The page **System settings** (link in the menu *Administration*, route `/admin/settings`) holds the section **Spell checking** below **Diagram rendering**.
 
 ::: warning The license of the service
 LanguageTool is licensed under the LGPL-2.1-or-later. LanguageTool publishes no container image of its own, so `compose.yaml` references the community image `erikvl87/languagetool` (its Dockerfile is public; it runs as a non-root user and downloads nothing when it starts). OEA does not distribute it: you pull and run it, and you are responsible for complying with its license. [THIRD-PARTY-LICENSES.md](https://github.com/open-enterprise-architecture/OEA/blob/main/THIRD-PARTY-LICENSES.md) lists it for information.

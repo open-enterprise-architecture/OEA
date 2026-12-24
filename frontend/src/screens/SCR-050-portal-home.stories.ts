@@ -6,6 +6,7 @@ import PortalCatalogPage from '../features/portal/pages/PortalCatalogPage.vue'
 import PortalPage from '../features/portal/pages/PortalPage.vue'
 import { session } from '../shared/state/session'
 import { ME_PORTAL_READER, INVENTORY_ID, portalApi, portalDashboardApi } from '../test/portal'
+import { expectMenuEntry } from '../test/menuEntry'
 
 // SCR-050 Portal home page (UC-06, UC-07; s9-portal-catalogs, us-061-portal-dashboards): the shared
 // catalogs and the dashboards for a reader with only portal:read, and a shared catalog opened read-only (docs/screens/SCREENS.md). The first
@@ -47,8 +48,8 @@ export const Overview: Story = {
     await expect(canvas.getByText('Personal')).toBeInTheDocument()
     await expect(canvas.getByRole('link', { name: /Compliance Overview/ })).toBeInTheDocument()
     await expect(canvas.queryByText('My Integration Candidates')).toBeNull()
-    await expect(canvas.getByRole('link', { name: 'Portal' })).toBeInTheDocument()
-    await expect(canvas.queryByRole('link', { name: 'Catalogs' })).toBeNull()
+    await expectMenuEntry(canvasElement, 'repository', 'Portal')
+    await expectMenuEntry(canvasElement, 'repository', 'Catalogs', false)
   },
 }
 

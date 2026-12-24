@@ -37,3 +37,5 @@ Goal-oriented scenarios from the stakeholder's perspective. One file per use cas
 | [UC-22](./UC-22-import-current-state-from-source-system.md) | Import Current State from Source System | SH-06 | should | draft |
 | [UC-23](./UC-23-manage-roles-and-role-assignments.md) | Manage Roles and Role Assignments | SH-06 | must | draft |
 | [UC-24](./UC-24-collaborate-in-real-time.md) | Collaborate on the Architecture in Real Time | SH-03 | should | draft |
+| [UC-25](./UC-25-work-in-main-window.md) | Inspect, Compare and Correct the Architecture in One Main Window | SH-03 | should | draft |
+| [UC-26](./UC-26-correct-incomplete-data.md) | Find and Correct Incomplete or Wrong Data | SH-03 | should | draft |

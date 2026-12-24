@@ -231,7 +231,7 @@ watch(
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-[90rem] flex-col gap-4 p-4 sm:p-8" data-testid="trm-page">
+  <main class="flex flex-col gap-4 p-4 @xl:p-8" data-testid="trm-page">
     <div class="flex flex-wrap items-start justify-between gap-2">
       <div class="flex flex-col gap-1">
         <h1 class="text-2xl font-semibold text-highlighted">{{ t('continuum.title') }}</h1>
@@ -272,7 +272,7 @@ watch(
         <p v-if="tree?.truncated" class="text-sm text-muted" data-testid="trm-truncated">{{ t('trm.truncated', { count: TRM_LIMITS.nodes }) }}</p>
       </div>
       <p v-if="nothingDue" class="text-sm text-muted" data-testid="trm-nothing-due">{{ t('trm.review.none') }}</p>
-      <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+      <div class="grid gap-6 @5xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
         <TrmTree :nodes="nodes" :selected-id="selectedId" :review-only="filtered" :can-move="canWrite" @select="select" @move="move" @blocked="(reason: string) => (problem = reason)" />
         <div class="flex flex-col gap-4" data-testid="trm-side">
           <TrmCategoryForm

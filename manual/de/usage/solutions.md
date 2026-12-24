@@ -13,7 +13,7 @@ Um Lösungen zu sehen, brauchst du die Berechtigung `entity:read` (zum Beispiel 
 
 ## Eine Lösung anlegen
 
-1. Wähle in der Kopfzeile *Lösungen* und dann *Neue Lösung*.
+1. Wähle im Menü *Lösungen* *Lösungen* und dann *Neue Lösung*.
 2. Fülle den Dialog *Neue Lösung* aus:
 
    | Feld | Bedeutung |

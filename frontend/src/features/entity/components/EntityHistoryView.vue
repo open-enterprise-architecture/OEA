@@ -13,6 +13,7 @@ import {
   type HistoryReader,
 } from '../api/history'
 import { rateLimitMessage, RequestRejected } from '../../../shared/api/problem'
+import HistoryFrame from './HistoryFrame.vue'
 import VersionDiff from './VersionDiff.vue'
 import VersionState from './VersionState.vue'
 import { currentLanguage } from '../../../i18n'
@@ -29,12 +30,17 @@ import { label, labelKeys } from '../../../i18n/labels'
 // restore (US-101 to US-106; the page opens its dialogs on `restore` and `partialRestore`) and the open issues are named;
 // without them the timeline is read-only and shows the markers of restored versions as text. The filter and the expanded
 // version are `v-model`s, so that the portal keeps them in the URL.
+// Layout (US-170, design D6 of us-170-main-window): `timeline` (default) is the layout of the portal tab, with "Show complete state".
+// `split` is the page SCR-026: the timeline on the right and the complete state at the selected version on the left (read once per
+// version, `selectedVersion` keeps the choice in the URL). Selecting a version expands its diff; a group entry selects its newest
+// version; in the compare mode the left column shows the comparison; a filter that lists the version no more selects the newest listed.
 const props = defineProps<{
   entityId: number
   reader: HistoryReader
   actions: boolean
   /** whether the reader may restore: the buttons exist only with `actions` and this */
   canRestore?: boolean
+  layout?: 'split' | 'timeline'
 }>()
 const emit = defineEmits<{
   loaded: [history: EntityHistory, versions: EntityVersion[]]
@@ -43,6 +49,8 @@ const emit = defineEmits<{
 }>()
 const filter = defineModel<HistoryFilter>('filter', { default: () => ({ actor: '-', from: '', to: '' }) })
 const expandedVersion = defineModel<number | undefined>('expandedVersion')
+/** the version chosen, as the URL names it; only in the layout `split` */
+const selectedVersion = defineModel<number | undefined>('selectedVersion')
 const { t } = useI18n()
 
 const PAGE_SIZE = 50
@@ -62,6 +70,7 @@ const diffs = reactive<Record<number, EntityVersionDiff>>({})
 const states = reactive<Record<number, EntityVersionState>>({})
 const shownStates = reactive<Record<number, boolean>>({})
 const detailFailures = reactive<Record<number, string>>({})
+const stateFailures = reactive<Record<number, string>>({})
 const comparing = ref(false)
 const selected = ref<number[]>([])
 const comparison = ref<EntityVersionDiff>()
@@ -72,6 +81,7 @@ const periodInvalid = computed(() => filter.value.from !== '' && filter.value.to
 const total = computed(() => history.value?.page.totalElements ?? 0)
 // only the creation exists: the empty state names it (US-098 AC3)
 const unchanged = computed(() => !filtered.value && total.value === 1 && versions.value[0]?.version === 1)
+const split = computed(() => props.layout === 'split')
 const restorable = computed(() => props.actions && props.canRestore === true)
 
 const actorItems = computed(() => [
@@ -157,6 +167,7 @@ function detailMessage(error: unknown): string {
 /** Expands or collapses a version; its diff against the predecessor is loaded once. */
 async function toggle(version: number) {
   expanded[version] = !expanded[version]
+  if (expanded[version] && split.value) selectedVersion.value = version
   if (expanded[version]) expandedVersion.value = version
   else if (expandedVersion.value === version) expandedVersion.value = undefined
   if (!expanded[version] || version < 2 || diffs[version]) return
@@ -217,6 +228,55 @@ watch(comparing, (active) => {
   if (!active) selected.value = []
 })
 
+/** The version whose state shows: the chosen one when the timeline lists it, else the newest listed. */
+const shownVersion = computed(() => {
+  const chosen = selectedVersion.value
+  if (chosen !== undefined && versions.value.some((entry) => entry.version === chosen)) return chosen
+  return versions.value[0]?.version
+})
+const shownEntry = computed(() => versions.value.find((entry) => entry.version === shownVersion.value))
+const shownState = computed(() => (shownVersion.value !== undefined ? states[shownVersion.value] : undefined))
+
+// the chosen version is the newest listed one when the URL names none, an invalid one or one the filter hides
+watch([shownVersion, loaded], ([version]) => {
+  if (split.value && loaded.value && version !== selectedVersion.value) selectedVersion.value = version
+})
+
+watch(
+  shownVersion,
+  async (version) => {
+    if (!split.value || version === undefined || states[version]) return
+    delete stateFailures[version]
+    try {
+      const loadedState = await props.reader.version(props.entityId, version)
+      states[version] = loadedState
+    } catch (error) {
+      stateFailures[version] = detailMessage(error)
+    }
+  },
+  { immediate: true },
+)
+
+/** A click on a version selects it and expands its diff against the predecessor (split layout). */
+function choose(version: number) {
+  if (!split.value) return
+  selectedVersion.value = version
+  if (!expanded[version]) void toggle(version)
+}
+
+/** A click on the entry, not on a control in it. */
+function chooseFromEntry(event: MouseEvent, version: number) {
+  if ((event.target as HTMLElement).closest('button, a, input, [role="checkbox"], [role="button"]')) return
+  choose(version)
+}
+
+/** The group entry expands its group and selects its newest version. */
+function toggleGroup(version: EntityVersion) {
+  const group = version.sessionGroup!
+  groupOpen[group.id] = !groupOpen[group.id]
+  if (groupOpen[group.id]) choose(version.version)
+}
+
 /** After a restore: the timeline is reloaded with the new version; the diffs stay valid. */
 defineExpose({ reload: load })
 
@@ -273,7 +333,7 @@ function groupLabel(version: EntityVersion): string {
   />
   <UAlert v-if="failure && !history" data-testid="history-failure" color="error" variant="subtle" :description="failure" />
 
-  <template v-if="history">
+  <HistoryFrame v-if="history" :split="split" :state-label="split && shownEntry ? t('history.stateHeading', { version: shownEntry.version, time: time(shownEntry.changedAt), person: shownEntry.changedBy.name }) : undefined">
     <UAlert
       v-if="actions && history.openIssues.length > 0"
       data-testid="history-open-issues"
@@ -316,7 +376,7 @@ function groupLabel(version: EntityVersion): string {
       />
     </div>
 
-    <UCard v-if="comparing" data-testid="history-compare-panel">
+    <UCard v-if="comparing && !split" data-testid="history-compare-panel">
       <template #header>
         <h2 class="font-semibold text-highlighted">
           {{ range ? t('history.compareTitle', { from: range.from, to: range.to }) : t('history.compare') }}
@@ -355,10 +415,16 @@ function groupLabel(version: EntityVersion): string {
             :aria-expanded="groupOpen[version.sessionGroup.id] === true"
             :label="groupOpen[version.sessionGroup.id] ? t('history.sessionGroup.hide') : t('history.sessionGroup.show', { count: version.sessionGroup.versionCount })"
             :data-testid="`history-group-toggle-${version.sessionGroup.id}`"
-            @click="groupOpen[version.sessionGroup.id] = !groupOpen[version.sessionGroup.id]"
+            @click="toggleGroup(version)"
           />
         </div>
-        <article :data-testid="`history-version-${version.version}`" class="flex flex-col gap-2 rounded-lg border border-default bg-default p-4">
+        <article
+          :data-testid="`history-version-${version.version}`"
+          class="flex flex-col gap-2 rounded-lg border bg-default p-4"
+          :class="[split && shownVersion === version.version ? 'border-primary ring-1 ring-primary' : 'border-default', split ? 'cursor-pointer' : '']"
+          :aria-current="split && shownVersion === version.version ? 'true' : undefined"
+          @click="split ? chooseFromEntry($event, version.version) : undefined"
+        >
           <header class="flex flex-wrap items-center gap-x-3 gap-y-1">
             <UCheckbox
               v-if="comparing"
@@ -452,7 +518,7 @@ function groupLabel(version: EntityVersion): string {
               :description="detailFailures[version.version]"
             />
             <VersionDiff v-if="version.version > 1 && diffs[version.version]" :changes="diffs[version.version]!.changes" />
-            <div>
+            <div v-if="!split">
               <UButton
                 :data-testid="`history-show-state-${version.version}`"
                 color="neutral"
@@ -462,7 +528,7 @@ function groupLabel(version: EntityVersion): string {
                 @click="toggleState(version.version)"
               />
             </div>
-            <VersionState v-if="shownStates[version.version] && states[version.version]" :state="states[version.version]!" />
+            <VersionState v-if="!split && shownStates[version.version] && states[version.version]" :state="states[version.version]!" />
           </div>
         </article>
       </li>
@@ -481,5 +547,37 @@ function groupLabel(version: EntityVersion): string {
         @click="loadMore"
       />
     </div>
-  </template>
+
+    <template #state>
+      <template v-if="split">
+        <UCard v-if="comparing" data-testid="history-compare-panel">
+          <template #header>
+            <h2 class="font-semibold text-highlighted">
+              {{ range ? t('history.compareTitle', { from: range.from, to: range.to }) : t('history.compare') }}
+            </h2>
+          </template>
+          <p v-if="!range" data-testid="history-compare-hint" class="text-sm text-muted">{{ t('history.compareHint') }}</p>
+          <UAlert v-else-if="compareFailure" data-testid="history-compare-failure" color="error" variant="subtle" :description="compareFailure" />
+          <VersionDiff v-else-if="comparison" :changes="comparison.changes" />
+        </UCard>
+        <p v-else-if="!shownEntry" data-testid="history-state-none" class="text-sm text-muted">{{ t('history.noVersion') }}</p>
+        <template v-else>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-base font-semibold text-highlighted" data-testid="history-state-heading">
+              {{ t('history.stateHeading', { version: shownEntry.version, time: time(shownEntry.changedAt), person: shownEntry.changedBy.name }) }}
+            </h2>
+            <UBadge
+              data-testid="history-state-kind"
+              :color="shownEntry.version === history.currentVersion ? 'primary' : 'neutral'"
+              variant="subtle"
+              :label="shownEntry.version === history.currentVersion ? t('history.currentLabel') : t('history.earlierLabel')"
+            />
+          </div>
+          <UAlert v-if="stateFailures[shownEntry.version]" data-testid="history-state-failure" color="error" variant="subtle" :description="stateFailures[shownEntry.version]" />
+          <p v-else-if="!shownState" data-testid="history-state-loading" class="text-sm text-muted">{{ t('entityDetails.loading') }}</p>
+          <VersionState v-else :state="shownState" hide-title />
+        </template>
+      </template>
+    </template>
+  </HistoryFrame>
 </template>

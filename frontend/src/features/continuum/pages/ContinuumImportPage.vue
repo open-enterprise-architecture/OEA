@@ -177,7 +177,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-[70rem] flex-col gap-4 p-4 sm:p-8" data-testid="import-page">
+  <main class="mx-auto flex max-w-[70rem] flex-col gap-4 p-4 @xl:p-8" data-testid="import-page">
     <div class="flex flex-wrap items-start justify-between gap-2">
       <div class="flex flex-col gap-1">
         <h1 class="text-2xl font-semibold text-highlighted">{{ t('packageImport.title') }}</h1>
@@ -243,7 +243,7 @@ onMounted(() => {
         <section class="flex flex-col gap-3" data-testid="import-shipped">
           <h2 class="text-lg font-semibold text-highlighted">{{ t('packageImport.shipped.title') }}</h2>
           <p v-if="!loading && !failure && packages.length === 0" class="text-sm text-toned">{{ t('packageImport.shipped.none') }}</p>
-          <div class="grid gap-4 md:grid-cols-2">
+          <div class="grid gap-4 @3xl:grid-cols-2">
             <UCard v-for="entry in packages" :key="entry.packageId" :data-testid="`import-card-${entry.packageId}`">
               <div class="flex flex-col gap-2">
                 <h3 class="font-semibold text-highlighted">{{ entry.name }}</h3>
@@ -281,7 +281,7 @@ onMounted(() => {
           <p v-if="preview.importedVersion" class="text-sm text-toned" data-testid="import-imported-version">{{ t('packageImport.preview.importedVersion', { version: preview.importedVersion }) }}</p>
           <p v-if="preview.source" class="text-sm text-toned">{{ t('packageImport.preview.source', { source: preview.source }) }}</p>
         </div>
-        <dl class="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3" data-testid="import-contents">
+        <dl class="grid grid-cols-2 gap-2 text-sm @xl:grid-cols-3" data-testid="import-contents">
           <div v-for="key in ['abb', 'sbb', 'pattern', 'referenceArchitecture', 'trmCategory', 'connections'] as const" :key="key">
             <dt class="text-toned">{{ t(`packageImport.preview.${key}`) }}</dt>
             <dd class="font-medium text-highlighted" :data-testid="`import-count-${key}`">{{ preview.counts[key] }}</dd>

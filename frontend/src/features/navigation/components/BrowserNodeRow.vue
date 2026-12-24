@@ -1,21 +1,38 @@
 <script setup lang="ts">
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { browserItemRoute, type BrowserItem } from '../../../shared/api/navigation'
+import type { BrowserItem } from '../../../shared/api/navigation'
+import { itemSelection, useExplorerSelection } from '../state/explorerSelection'
+import { selectionKey, selectionState, type EntitySelection, type ObjectSelection } from '../../../shared/state/selection'
 import type { BrowserNode } from '../state/browserNodes'
 import { HIERARCHY_CONTEXT } from '../state/hierarchyContext'
 import { browser, canDropOn, drag } from '../../../shared/state/navigation'
 import BrowserEntityRow from './BrowserEntityRow.vue'
 
 // One node of the solution browser (SCR-055; design D4 of us-132-solution-browser): the expand toggle, the
-// name with its count, the children, and for a category its objects page by page. Names are shown as text only, and
-// links are built from kind and ID.
+// name with its count, the children, and for a category its objects page by page. A catalog or diagram opens and selects with
+// one click, an entity or a delta selects with one click and opens its change history with a double click or Enter
+// (US-170, design D4 of us-170-main-window). Links are built from kind and ID.
 
 const props = defineProps<{ node: BrowserNode; depth: number; fetchFn?: typeof fetch }>()
 const emit = defineEmits<{ toggle: [node: BrowserNode]; more: [node: BrowserNode]; navigate: [] }>()
 const { t } = useI18n()
 
 const context = inject(HIERARCHY_CONTEXT, undefined)
+const { selectEntity, openEntity, selectObject } = useExplorerSelection(() => emit('navigate'))
+
+/** The route of a catalog or diagram */
+function objectRoute(item: BrowserItem): string {
+  return `/${item.kind}s/${encodeURIComponent(item.id)}`
+}
+
+function deltaSubject(item: BrowserItem): EntitySelection {
+  return itemSelection(item, props.node.query?.solutionId ? { id: props.node.query.solutionId, name: props.node.solutionName ?? '' } : undefined) as EntitySelection
+}
+
+function itemSelected(item: BrowserItem): boolean {
+  return selectionKey(selectionState.current) === selectionKey(item.kind === 'delta' ? deltaSubject(item) : itemSelection(item))
+}
 // the components of "Current state" form the hierarchy: the root level takes drops and new structuring aids (US-135, US-136)
 const hierarchy = computed(() => props.node.kind === 'components' && props.node.query?.scope === 'current-state')
 const writable = computed(() => hierarchy.value && context?.canWrite === true)
@@ -142,17 +159,30 @@ function itemIcon(item: BrowserItem): string {
         >
           <div class="flex items-center gap-1 rounded-md pe-1 hover:bg-elevated" :style="{ paddingInlineStart: `${(depth + 1) * 0.75 + 1.5}rem` }">
             <UIcon :name="itemIcon(item)" class="size-4 shrink-0 text-muted" aria-hidden="true" />
-            <RouterLink
-              v-if="browserItemRoute(item)"
+            <button
+              v-if="item.kind === 'delta'"
+              type="button"
               data-testid="browser-item-link"
-              :to="browserItemRoute(item)!"
+              class="min-w-0 flex-1 truncate rounded-sm py-1 text-start text-sm text-default hover:underline"
+              :class="itemSelected(item) ? 'bg-primary/10 font-semibold text-highlighted' : ''"
+              :aria-current="itemSelected(item) ? 'true' : undefined"
+              @click="selectEntity(deltaSubject(item))"
+              @dblclick="openEntity(deltaSubject(item))"
+              @keydown.enter.prevent="openEntity(deltaSubject(item))"
+            >
+              {{ item.name }}
+            </button>
+            <RouterLink
+              v-else
+              data-testid="browser-item-link"
+              :to="objectRoute(item)"
               class="min-w-0 flex-1 truncate py-1 text-sm text-default hover:underline"
-              active-class="font-semibold text-highlighted"
-              @click="emit('navigate')"
+              :class="itemSelected(item) ? 'font-semibold text-highlighted' : ''"
+              :aria-current="itemSelected(item) ? 'true' : undefined"
+              @click="selectObject(itemSelection(item) as ObjectSelection)"
             >
               {{ item.name }}
             </RouterLink>
-            <span v-else class="min-w-0 flex-1 truncate py-1 text-sm text-muted">{{ item.name }}</span>
             <UBadge v-if="item.notation" data-testid="browser-item-notation" color="neutral" variant="outline" size="sm" :label="item.notation" />
             <UBadge v-if="item.metatypeAbbreviation" data-testid="browser-item-abbreviation" color="neutral" variant="outline" size="sm" :label="item.metatypeAbbreviation" />
             <UBadge

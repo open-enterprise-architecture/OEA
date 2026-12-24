@@ -8,10 +8,10 @@ covers:
 # Nutzung
 
 - [Anmelden](./login): über deinen Identity-Provider oder mit dem lokalen Systemadmin-Konto anmelden, einen zweiten Faktor einrichten und dein Profil ansehen
-- [Kopfzeile, Startseite und Tastenkürzel](./interface): die Einträge der Kopfzeile, die Startseite sowie die Tasten, Kontextmenüs und Ziehaktionen, die über mehrere Bildschirme hinweg gelten
+- [Hauptfenster, Startseite und Tastenkürzel](./interface): Menüleiste, Explorer, Arbeitsbereich und Eigenschaftenbereich, die Startseite sowie die Tasten, Kontextmenüs und Ziehaktionen, die über mehrere Bildschirme hinweg gelten
 - [Kataloge](./catalogs): einen Katalog anlegen und seine Entitäten in einer Tabelle durchsehen
 - [Änderungshistorie](./change-history): sehen, wer eine Entität wann geändert hat und welche Felder
-- [Navigationsbaum](./navigation): Kataloge in den Ordnern der Seitenleiste finden, Ordner anlegen und Kataloge einordnen
+- [Navigationsbaum](./navigation): Kataloge in den Ordnern des Explorers finden, Ordner anlegen und Kataloge einordnen
 - [Portal](./portal): die geteilten Kataloge lesen, zum Beispiel mit der Rolle `portal-reader`
 - [Lösungen](./solutions): eine Lösung für ein Veränderungsvorhaben anlegen und ihre Architekturvision beschreiben
 - [Dashboards](./dashboards): Text und Katalogtabellen in einem Raster anordnen, für dich selbst oder für alle

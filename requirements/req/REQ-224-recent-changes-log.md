@@ -1,0 +1,101 @@
+---
+id: REQ-224
+title: Recent changes in the log
+type: functional
+priority: should
+status: proposed
+version: 0.1.0
+created: 2026-12-23
+last_updated: 2026-12-23
+author: requirements-engineer
+references:
+  use_cases:
+    - UC-14
+    - UC-26
+  business_objects:
+    - entity
+    - entity-version
+    - person
+  business_rules: []
+  stakeholders:
+    - SH-03
+    - SH-04
+    - SH-01
+  concept:
+    - concept/70-platform/21-api-architecture.md
+  adrs:
+    - ADR-022
+    - ADR-032
+supersedes: []
+superseded_by: []
+---
+
+# REQ-224: Recent changes in the log
+
+## Statement
+
+The log SHOULD list the latest changes of the entities a reader may read, with time, entity, change and person.
+
+## Rationale
+
+Whoever corrects data wants to see what was changed last and by whom, without opening each history.
+
+## Context
+
+Uses the entity versions, not the audit log, which only auditors read.
+
+## Type-Specific Fields
+
+### For type=functional
+
+**Trigger**: the tab "Recent changes" is opened, or an entity is changed
+
+**Input**: the reader
+
+**Output / Behavior**: the latest changes first, in pages; new ones appear without a reload
+
+**Error cases**: a restricted field is named "Restricted", without values
+
+## Acceptance Criteria
+
+**AC1** (List):
+
+- Given: Michael changed "SAP ERP"
+- When: Kurt opens the tab
+- Then: the first row shows time, "SAP ERP", the changed fields and Michael
+
+**AC2** (Open):
+
+- Given: a row is shown
+- When: Kurt double-clicks it
+- Then: the history of the entity opens
+
+## Verification Method
+
+- [ ] Method: test (automated)
+- [ ] Test setup: component and story tests of the client; integration tests of the server where it is involved
+- [ ] Pass criterion: all acceptance criteria green
+- [ ] Integrated in CI: planned with the implementing change
+
+## Dependencies
+
+- **Prerequisites**: REQ-098 (history and its visibility), REQ-222
+- **Downstream effects**: US-172
+
+## Risks of Non-Fulfillment
+
+- Changes of others are noticed late (low)
+
+## Trade-offs
+
+- Names of persons are visible to every reader of the history, as on the history page today
+
+## Notes
+
+Owner decision of 2026-12-23.
+
+## Change History
+
+| Version | Date | Author | Change |
+|---|---|---|---|
+| 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |

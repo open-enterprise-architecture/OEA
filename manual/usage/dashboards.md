@@ -18,7 +18,7 @@ Service accounts have no access to dashboards.
 
 ## The page Dashboards
 
-Choose *Dashboards* in the header. The page lists the dashboards you may see with their visibility (*Shared* or *Personal*), the owner and the number of widgets. Choose a dashboard to open it.
+Choose *Dashboards* in the menu *Repository*. The page lists the dashboards you may see with their visibility (*Shared* or *Personal*), the owner and the number of widgets. Choose a dashboard to open it.
 
 ## Create a dashboard
 

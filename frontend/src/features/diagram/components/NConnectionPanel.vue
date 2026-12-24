@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, provide, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CANVAS_LIMITS, fetchAllowedConnections, searchNConnectionTargets, type DiagramEntity, type DiagramNConnectionCount } from '../api/diagramView'
 import { listEntityConnections, type EntityConnection } from '../../../shared/api/entityDetails'
-import EntityName from '../../../shared/components/EntityName.vue'
+import EntityName, { SELECT_ON_CLICK } from '../../../shared/components/EntityName.vue'
 import { chipsOf, clickChip, type AddedNConnection, type NConnectionEdits, type RemovedNConnection } from '../state/nConnections'
 
 // The panel of the n-connections of an edge (SCR-021, US-067, REQ-063; design D4 of us-066-lineage-view): the header
 // "Source → Target (type)", a chip per connection type with its count, the connections of the active chips with "Load
 // more", "Add" for holders of `entity:write` and "×" for holders of `entity:delete`. A new connection and a removal are
 // unsaved changes of the diagram; they are marked here and saved with the layout.
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   diagramId: string
   /** the connection of the edge; `undefined` while the edge is not saved */
   edgeConnectionId?: number
@@ -22,7 +22,9 @@ const props = defineProps<{
   canRemove: boolean
   edits: NConnectionEdits
   fetchFn?: typeof fetch
-}>()
+  /** `false` in the properties panel of the main window, which has no close button (US-170, design D7) */
+  closable?: boolean
+}>(), { closable: true })
 const emit = defineEmits<{
   add: [added: Omit<AddedNConnection, 'key'>]
   remove: [removed: RemovedNConnection]
@@ -31,6 +33,8 @@ const emit = defineEmits<{
   close: []
 }>()
 const { t } = useI18n()
+// a click on a name here keeps the content of the panel; a double click or Enter opens the history (US-170, design D4)
+provide(SELECT_ON_CLICK, false)
 
 // ── the chips ──
 const all = computed(() => chipsOf(props.counts))
@@ -148,7 +152,7 @@ function remove(entry: EntityConnection) {
 
 <template>
   <aside
-    class="flex w-full flex-col gap-3 rounded-md border border-accented bg-default p-3 text-sm lg:w-96 lg:shrink-0"
+    class="flex w-full flex-col gap-3 rounded-md border border-accented bg-default p-3 text-sm @3xl:w-96 @3xl:shrink-0"
     role="complementary"
     :aria-label="t('diagrams.nConnections.label')"
     data-testid="n-panel"
@@ -156,7 +160,7 @@ function remove(entry: EntityConnection) {
   >
     <div class="flex items-start gap-2">
       <h2 class="min-w-0 flex-1 text-base font-semibold text-highlighted" data-testid="n-panel-title">{{ title }}<span v-if="metatypeName"> ({{ metatypeName }})</span></h2>
-      <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-x" :aria-label="t('diagrams.details.close')" data-testid="n-panel-close" @click="emit('close')" />
+      <UButton v-if="closable" color="neutral" variant="ghost" size="xs" icon="i-lucide-x" :aria-label="t('diagrams.details.close')" data-testid="n-panel-close" @click="emit('close')" />
     </div>
 
     <div v-if="counts.length > 0" class="flex flex-wrap gap-1" role="group" :aria-label="t('diagrams.nConnections.chips')" data-testid="n-chips">

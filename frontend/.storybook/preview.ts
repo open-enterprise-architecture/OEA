@@ -40,7 +40,8 @@ const preview: Preview = {
       // the one details modal of the application (SCR-012), opened by "Show details" in every story
       detailsState.stack = []
       detailsState.fetchFn = undefined
-      return { components: { UApp, EntityDetailsModal }, template: '<UApp><story /><EntityDetailsModal /></UApp>' }
+      // the work area of the main window is the container of the container queries of the pages (design D1 of us-170-main-window)
+      return { components: { UApp, EntityDetailsModal }, template: '<UApp><div class="@container"><story /></div><EntityDetailsModal /></UApp>' }
     },
   ],
 }

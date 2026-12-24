@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { browserItemRoute, type BrowserItem } from '../../../shared/api/navigation'
+import type { BrowserItem } from '../../../shared/api/navigation'
+import { isSelected, itemSelection, useExplorerSelection } from '../state/explorerSelection'
+import type { EntitySelection } from '../../../shared/state/selection'
 import EntityName from '../../../shared/components/EntityName.vue'
 import { HIERARCHY_CONTEXT } from '../state/hierarchyContext'
 import { useEntityDetails } from '../../../shared/state/entityDetails'
@@ -22,6 +24,9 @@ const state = computed(() => browser.categories[childrenKey(props.item.id)])
 const open = computed(() => browser.expanded.has(key.value))
 const expandable = computed(() => props.hierarchy && props.item.childCount > 0)
 const writable = computed(() => props.hierarchy && context?.canWrite === true)
+const subject = computed(() => itemSelection(props.item) as EntitySelection)
+const selected = isSelected(itemSelection(props.item))
+const { selectEntity, openEntity } = useExplorerSelection(() => emit('navigate'))
 
 function toggle() {
   if (!expandable.value) {
@@ -161,15 +166,18 @@ const indent = computed(() => ({ paddingInlineStart: `${props.depth * 0.75 + (pr
         aria-hidden="true"
       />
       <EntityName :entity-id="Number(item.id)" :name="item.name" :focusable="false" class="flex min-w-0 flex-1">
-        <RouterLink
+        <button
+          type="button"
           data-testid="browser-item-link"
-          :to="browserItemRoute(item)!"
-          class="min-w-0 flex-1 truncate py-1 text-sm text-default hover:underline"
-          active-class="font-semibold text-highlighted"
-          @click="emit('navigate')"
+          class="min-w-0 flex-1 truncate rounded-sm py-1 text-start text-sm text-default hover:underline"
+          :class="selected ? 'bg-primary/10 font-semibold text-highlighted' : ''"
+          :aria-current="selected ? 'true' : undefined"
+          @click="selectEntity(subject)"
+          @dblclick="openEntity(subject)"
+          @keydown.enter.prevent="openEntity(subject)"
         >
           {{ item.name }}
-        </RouterLink>
+        </button>
       </EntityName>
       <UBadge v-if="item.metatypeAbbreviation" data-testid="browser-item-abbreviation" color="neutral" variant="outline" size="sm" :label="item.metatypeAbbreviation" />
       <span v-if="marker === 'invalid'" data-testid="browser-drop-invalid" class="sr-only">{{ t('navigation.dropInvalid') }}</span>

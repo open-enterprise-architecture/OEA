@@ -345,62 +345,65 @@ defineExpose({ editor })
       class="min-h-48 rounded-md border border-default p-3"
       data-testid="editor-content"
     />
-    <ul
-      v-if="suggestion && !preview"
-      class="fixed z-50 max-h-64 w-80 overflow-y-auto rounded-md border border-default bg-default p-1 shadow-lg"
-      role="listbox"
-      :aria-label="t('documentation.reference.list')"
-      :style="{ left: `${suggestion.rect?.left ?? 0}px`, top: `${(suggestion.rect?.bottom ?? 0) + 4}px` }"
-      data-testid="chapter-suggestions"
-      @mousedown.prevent
-    >
-      <li
-        v-for="(item, index) in suggestion.items"
-        :key="item.referenceId"
-        role="option"
-        :aria-selected="index === suggestion.selected"
-        class="cursor-pointer rounded px-2 py-1 text-sm"
-        :class="index === suggestion.selected ? 'bg-elevated font-medium' : ''"
-        data-testid="chapter-suggestion"
-        @mousedown.prevent="suggestion.choose(item)"
+    <!-- placed at window coordinates, so they go to the body: the work area is a container and holds `position: fixed` (design D1 of us-170-main-window) -->
+    <Teleport to="body">
+      <ul
+        v-if="suggestion && !preview"
+        class="fixed z-50 max-h-64 w-80 overflow-y-auto rounded-md border border-default bg-default p-1 shadow-lg"
+        role="listbox"
+        :aria-label="t('documentation.reference.list')"
+        :style="{ left: `${suggestion.rect?.left ?? 0}px`, top: `${(suggestion.rect?.bottom ?? 0) + 4}px` }"
+        data-testid="chapter-suggestions"
+        @mousedown.prevent
       >
-        {{ item.title }}<span v-if="item.alias" class="ms-2 text-xs text-muted">{{ item.alias }}</span>
-      </li>
-    </ul>
-    <ul
-      v-if="mentionSuggestion && !preview"
-      class="fixed z-50 max-h-64 w-96 overflow-y-auto rounded-md border border-default bg-default p-1 shadow-lg"
-      role="listbox"
-      :aria-label="t('documentation.mention.list')"
-      :style="{ left: `${mentionSuggestion.rect?.left ?? 0}px`, top: `${(mentionSuggestion.rect?.bottom ?? 0) + 4}px` }"
-      data-testid="mention-suggestions"
-      @mousedown.prevent
-    >
-      <li v-if="mentionSuggestion.failed" class="px-2 py-1 text-sm text-error" role="alert" data-testid="mention-search-failed">{{ t('documentation.mention.searchFailed') }}</li>
-      <li
-        v-for="(item, index) in mentionSuggestion.items"
-        :key="item.entityId ?? item.deltaId ?? index"
-        role="option"
-        :aria-selected="index === mentionSuggestion.selected"
-        class="flex cursor-pointer items-baseline gap-2 rounded px-2 py-1 text-sm"
-        :class="index === mentionSuggestion.selected ? 'bg-elevated font-medium' : ''"
-        data-testid="mention-suggestion"
-        @mousedown.prevent="mentionSuggestion.choose(item)"
+        <li
+          v-for="(item, index) in suggestion.items"
+          :key="item.referenceId"
+          role="option"
+          :aria-selected="index === suggestion.selected"
+          class="cursor-pointer rounded px-2 py-1 text-sm"
+          :class="index === suggestion.selected ? 'bg-elevated font-medium' : ''"
+          data-testid="chapter-suggestion"
+          @mousedown.prevent="suggestion.choose(item)"
+        >
+          {{ item.title }}<span v-if="item.alias" class="ms-2 text-xs text-muted">{{ item.alias }}</span>
+        </li>
+      </ul>
+      <ul
+        v-if="mentionSuggestion && !preview"
+        class="fixed z-50 max-h-64 w-96 overflow-y-auto rounded-md border border-default bg-default p-1 shadow-lg"
+        role="listbox"
+        :aria-label="t('documentation.mention.list')"
+        :style="{ left: `${mentionSuggestion.rect?.left ?? 0}px`, top: `${(mentionSuggestion.rect?.bottom ?? 0) + 4}px` }"
+        data-testid="mention-suggestions"
+        @mousedown.prevent
       >
-        <span class="truncate">{{ item.name }}</span>
-        <span class="shrink-0 text-xs text-toned">{{ item.metatype }}</span>
-        <span class="ms-auto shrink-0 text-xs text-toned">{{ item.entityId !== null ? `#${item.entityId}` : t('documentation.mention.proposed') }}</span>
-      </li>
-    </ul>
-    <SpellSuggestionPanel
-      v-if="spellSuggestion && !preview"
-      ref="spellPopover"
-      class="fixed"
-      :state="spellSuggestion"
-      :style="{ left: `${spellSuggestion.rect?.left ?? 0}px`, top: `${(spellSuggestion.rect?.bottom ?? 0) + 4}px` }"
-      @apply="applySpell"
-      @close="closeSpell()"
-    />
+        <li v-if="mentionSuggestion.failed" class="px-2 py-1 text-sm text-error" role="alert" data-testid="mention-search-failed">{{ t('documentation.mention.searchFailed') }}</li>
+        <li
+          v-for="(item, index) in mentionSuggestion.items"
+          :key="item.entityId ?? item.deltaId ?? index"
+          role="option"
+          :aria-selected="index === mentionSuggestion.selected"
+          class="flex cursor-pointer items-baseline gap-2 rounded px-2 py-1 text-sm"
+          :class="index === mentionSuggestion.selected ? 'bg-elevated font-medium' : ''"
+          data-testid="mention-suggestion"
+          @mousedown.prevent="mentionSuggestion.choose(item)"
+        >
+          <span class="truncate">{{ item.name }}</span>
+          <span class="shrink-0 text-xs text-toned">{{ item.metatype }}</span>
+          <span class="ms-auto shrink-0 text-xs text-toned">{{ item.entityId !== null ? `#${item.entityId}` : t('documentation.mention.proposed') }}</span>
+        </li>
+      </ul>
+      <SpellSuggestionPanel
+        v-if="spellSuggestion && !preview"
+        ref="spellPopover"
+        class="fixed"
+        :state="spellSuggestion"
+        :style="{ left: `${spellSuggestion.rect?.left ?? 0}px`, top: `${(spellSuggestion.rect?.bottom ?? 0) + 4}px` }"
+        @apply="applySpell"
+        @close="closeSpell()"
+      />
+    </Teleport>
     <InsertDiagramDialog v-model:open="diagramOpen" :fetch-fn="fetchFn" @pick="insertDiagram" />
     <DrawioEditorModal v-if="canInsertDrawio && capabilities.drawioEditorUrl" v-model:open="drawioOpen" :editor-url="capabilities.drawioEditorUrl" xml="" :accept="acceptInserted" :search="mentionSearch" @save="saveInserted" />
   </div>

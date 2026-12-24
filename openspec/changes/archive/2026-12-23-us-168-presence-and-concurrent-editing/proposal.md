@@ -11,7 +11,7 @@ Change 7b of S22 (owner decisions 2026-12-23): diagrams show who is there and me
 | Use Case | [UC-24: Collaborate on the architecture in real time](../../../requirements/use-cases/UC-24-collaborate-in-real-time.md) |
 | User Stories | [US-168: See who else is here and edit a delta together](../../../requirements/user-stories/US-168-presence-and-concurrent-editing.md) |
 | Requirements | [REQ-197: Presence and pointers](../../../requirements/req/REQ-197-presence-and-pointers.md), [REQ-198: Live display of changes](../../../requirements/req/REQ-198-live-changes-everywhere.md), [REQ-202: Latency and scale](../../../requirements/req/REQ-202-collaboration-latency-scale.md), [REQ-203: Authorization and audit](../../../requirements/req/REQ-203-collaboration-security.md) |
-| ADRs | [ADR-047: Real-time collaboration](../../../adrs/ADR-047-real-time-collaboration.md), [ADR-032: Authorization](../../../adrs/ADR-032-authorization-model.md), [ADR-052: Optimistic locking](../../../adrs/ADR-052-optimistic-locking.md) |
+| ADRs | [ADR-047: Real-time collaboration](../../../adrs/ADR-047-real-time-collaboration.md), [ADR-032: Authorization](../../../adrs/ADR-032-authorization-model.md), [ADR-052: Optimistic locking](../../../adrs/ADR-052-optimistic-locking-shared-resources.md) |
 | Sprint / Milestone | S22 / Milestone 5 ([Sprint-Plan](../../../docs/sprint-plan.md)) |
 
 ## What Changes

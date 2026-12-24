@@ -13,12 +13,12 @@ const { t } = useI18n()
 
 <template>
   <p v-if="changes.length === 0" data-testid="history-diff-empty" class="text-sm text-muted italic">{{ t('history.noDifferences') }}</p>
-  <ul v-else class="flex flex-col gap-1.5 text-sm" data-testid="history-diff">
+  <ul v-else class="@container flex flex-col gap-1.5 text-sm" data-testid="history-diff">
     <li
       v-for="change in changes"
       :key="change.field"
       :data-testid="`history-diff-${change.field}`"
-      class="grid grid-cols-1 gap-x-3 sm:grid-cols-[12rem_1fr]"
+      class="grid grid-cols-1 gap-x-3 @sm:grid-cols-[12rem_1fr]"
     >
       <span class="font-medium text-highlighted">{{ fieldLabel(change, t) }}</span>
       <span v-if="change.redacted">

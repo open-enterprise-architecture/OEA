@@ -593,7 +593,7 @@ const subjectReason = computed(() =>
         <p v-if="startFailure" class="text-sm text-error" role="alert">{{ t('documentation.startFailed') }}</p>
       </div>
 
-      <div v-else-if="doc" class="grid gap-4 lg:grid-cols-[18rem_1fr]">
+      <div v-else-if="doc" class="grid gap-4 @4xl:grid-cols-[18rem_1fr]">
         <aside class="flex flex-col gap-3" data-testid="documentation-tree">
           <div v-if="writable" class="flex flex-wrap gap-1">
             <UDropdownMenu :items="newChapterItems">
@@ -615,7 +615,7 @@ const subjectReason = computed(() =>
           <p v-if="!chapter" class="text-sm text-muted">{{ t('documentation.selectChapter') }}</p>
           <template v-else>
             <template v-if="writable">
-              <div class="grid gap-3 md:grid-cols-[1fr_16rem]">
+              <div class="grid gap-3 @3xl:grid-cols-[1fr_16rem]">
                 <UFormField :label="t('documentation.chapter.title')" :error="titleError">
                   <UInput ref="titleField" v-model="draft.title" class="w-full" :maxlength="DOCUMENTATION_LIMITS.title" data-testid="chapter-title" />
                 </UFormField>

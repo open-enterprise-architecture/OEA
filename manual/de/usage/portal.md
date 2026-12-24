@@ -11,8 +11,8 @@ Das Portal zeigt die geteilten Kataloge und die Dashboards des Repositorys nur z
 
 ## Das Portal öffnen
 
-- Mit nur `portal:read` (zum Beispiel der Rolle `portal-reader`) landest du nach der Anmeldung im Portal. Die Kopfzeile zeigt *Portal* als einzigen Eintrag; auch die Startseite und die Kataloge führen ins Portal.
-- Mit `entity:read` zeigt die Kopfzeile *Portal* neben *Kataloge*.
+- Mit nur `portal:read` (zum Beispiel der Rolle `portal-reader`) landest du nach der Anmeldung im Portal. Die Menüleiste zeigt *Portal* als einzigen Eintrag; auch die Startseite und die Kataloge führen ins Portal.
+- Mit `entity:read` zeigt das Menü *Repository* *Portal* neben *Kataloge*.
 
 Die Seite *Portal* hat zwei Bereiche. *Geteilte Kataloge* listet die **geteilten Kataloge** nach Name, jeweils mit ihrem Entitätstyp; persönliche Kataloge erscheinen nie im Portal, auch deine eigenen nicht. *Dashboards* listet die **Dashboards** (siehe [Dashboards im Portal](#dashboards)). Lässt sich eine Liste nicht laden, zeigt die Seite den Fehler in ihrem Bereich, und der andere Bereich bleibt benutzbar.
 

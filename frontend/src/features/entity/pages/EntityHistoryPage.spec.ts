@@ -1,8 +1,9 @@
 import ui from '@nuxt/ui/vue-plugin'
 import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { clearSelection, select, selectionState } from '../../../shared/state/selection'
 import { session } from '../../../shared/state/session'
-import { crmState, HISTORY_IDS, historyApi, KURT, manyVersions, ME_PORTAL_ONLY, ME_RESTORER, ME_WRITER, MICHAEL, partiallyRestoredVersions, restoredVersions } from '../../../test/history'
+import { CRM_VERSIONS, crmState, HISTORY_IDS, historyApi, KURT, manyVersions, ME_PORTAL_ONLY, ME_RESTORER, ME_WRITER, MICHAEL, partiallyRestoredVersions, restoredVersions } from '../../../test/history'
 import { testRouter } from '../../../test/router'
 import EntityHistoryPage from './EntityHistoryPage.vue'
 
@@ -17,6 +18,7 @@ async function mountPage(
   options: {
     id?: number
     from?: string
+    version?: string
     me?: unknown
     entities?: NonNullable<Parameters<typeof historyApi>[0]>['entities']
     wrap?: (fetchFn: typeof fetch) => typeof fetch
@@ -24,7 +26,7 @@ async function mountPage(
 ) {
   const router = testRouter()
   const id = options.id ?? HISTORY_IDS.crm
-  await router.push({ path: `/entities/${id}/history`, query: options.from ? { from: options.from } : {} })
+  await router.push({ path: `/entities/${id}/history`, query: { ...(options.from ? { from: options.from } : {}), ...(options.version !== undefined ? { version: options.version } : {}) } })
   const api = historyApi({ me: options.me, entities: options.entities })
   const fetchFn = options.wrap ? options.wrap(api.fetch) : api.fetch
   const wrapper = mount(EntityHistoryPage, { props: { id: String(id), fetchFn }, global: { plugins: [ui, router] } })
@@ -170,29 +172,31 @@ describe('EntityHistoryPage', () => {
       expect(wrapper.get('[data-testid="history-details-4"] [data-testid="history-diff-name"]').text()).toContain('CRM System')
     })
 
-    it('offers the complete state on "Created", without a diff', async () => {
+    it('shows the complete state of "Created" on the left, and no diff', async () => {
       const wrapper = await mountPage()
       await wrapper.get('[data-testid="history-toggle-1"]').trigger('click')
       await flushPromises()
       expect(wrapper.api.diffs).toEqual([])
       expect(wrapper.find('[data-testid="history-details-1"] [data-testid="history-diff"]').exists()).toBe(false)
-      expect(wrapper.get('[data-testid="history-show-state-1"]').text()).toBe('Show complete state v1')
+      expect(wrapper.get('[data-testid="history-state-heading"]').text()).toContain('Version 1 of')
+      expect(wrapper.get('[data-testid="history-state-kind"]').text()).toBe('Earlier version')
+      // the page has no "Show complete state" in the entries: the left column shows it
+      expect(wrapper.find('[data-testid="history-show-state-1"]').exists()).toBe(false)
     })
 
-    it('shows the complete state with "—" for an empty property', async () => {
+    it('shows the complete state with "—" for an empty property, once per version', async () => {
       const wrapper = await mountPage()
       await wrapper.get('[data-testid="history-toggle-4"]').trigger('click')
       await flushPromises()
-      await wrapper.get('[data-testid="history-show-state-4"]').trigger('click')
-      await flushPromises()
       const state = wrapper.get('[data-testid="history-state-4"]')
-      expect(state.text()).toContain('Complete state of version 4')
       expect(state.get(`[data-testid="history-state-${HISTORY_IDS.owner}"]`).text()).toBe('—')
       expect(state.get(`[data-testid="history-state-${HISTORY_IDS.status}"]`).text()).toBe('Active')
       expect(state.get('[data-testid="history-state-isLogical"]').text()).toBe('Yes')
       expect(state.get(`[data-testid="history-state-${HISTORY_IDS.cost}"]`).text()).toBe('Restricted')
-      expect(wrapper.get('[data-testid="history-show-state-4"]').text()).toBe('Hide complete state')
-      expect(wrapper.api.states).toEqual([4])
+      // the newest was read at first, version 4 on the click, and a second visit of version 5 reads nothing
+      await wrapper.get('[data-testid="history-version-5"] h2').trigger('click')
+      await flushPromises()
+      expect(wrapper.api.states).toEqual([5, 4])
     })
 
     it('compares two selected versions from the earlier to the later one', async () => {
@@ -284,6 +288,18 @@ describe('EntityHistoryPage', () => {
     wrapper.unmount()
   })
 
+  it('shows the state of the new version after a restore, also when an earlier one was selected', async () => {
+    const wrapper = await mountPage({ me: ME_RESTORER })
+    await wrapper.get('[data-testid="history-version-3"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="history-restore-3"]').trigger('click')
+    await flushPromises()
+    ;(document.body.querySelector('[data-testid="restore-confirm"]') as HTMLButtonElement).click()
+    await vi.waitFor(() => expect(wrapper.get('[data-testid="history-state-heading"]').text()).toContain('Version 6'))
+    expect(wrapper.get('[data-testid="history-state-kind"]').text()).toBe('Current version')
+    wrapper.unmount()
+  })
+
   it('marks a restored version with its target and reason', async () => {
     const wrapper = await mountPage({
       me: ME_RESTORER,
@@ -333,5 +349,155 @@ describe('EntityHistoryPage', () => {
   it('shows no notice without open issues', async () => {
     const wrapper = await mountPage()
     expect(wrapper.find('[data-testid="history-open-issues"]').exists()).toBe(false)
+  })
+})
+
+describe('EntityHistoryPage with two columns (US-170, design D6 of us-170-main-window)', () => {
+  beforeEach(() => {
+    session.me = undefined
+    session.loaded = false
+    clearSelection()
+  })
+
+  const heading = (wrapper: Awaited<ReturnType<typeof mountPage>>) => wrapper.get('[data-testid="history-state-heading"]').text()
+  const kind = (wrapper: Awaited<ReturnType<typeof mountPage>>) => wrapper.get('[data-testid="history-state-kind"]').text()
+
+  it('selects the newest listed version at first and labels it "Current version", with the state on the left of the timeline', async () => {
+    const wrapper = await mountPage()
+    expect(heading(wrapper)).toContain('Version 5 of')
+    expect(heading(wrapper)).toContain('Michael')
+    expect(kind(wrapper)).toBe('Current version')
+    expect(wrapper.find('[data-testid="history-state-5"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="history-version-5"]').attributes('aria-current')).toBe('true')
+    expect(wrapper.get('[data-testid="history-state-region"]').attributes('aria-label')).toContain('Version 5 of')
+    // the timeline comes first in the document, CSS puts the state on the left
+    const frame = wrapper.get('[data-testid="history-frame"]').element
+    expect(frame.querySelector('[data-testid="history-timeline"]')!.compareDocumentPosition(frame.querySelector('[data-testid="history-state-region"]')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(wrapper.api.states).toEqual([5])
+  })
+
+  it('selects an earlier version with a click on its entry, shows its state, marks it "Earlier version" and expands its diff', async () => {
+    const wrapper = await mountPage()
+    await wrapper.get('[data-testid="history-version-3"]').trigger('click')
+    await flushPromises()
+    expect(heading(wrapper)).toContain('Version 3 of')
+    expect(kind(wrapper)).toBe('Earlier version')
+    expect(wrapper.get('[data-testid="history-version-3"]').attributes('aria-current')).toBe('true')
+    expect(wrapper.find('[data-testid="history-version-5"]').attributes('aria-current')).toBeUndefined()
+    expect(wrapper.find('[data-testid="history-details-3"]').exists()).toBe(true)
+    expect(wrapper.api.diffs).toEqual(['from=2&to=3'])
+    expect(wrapper.router.currentRoute.value.query.version).toBe('3')
+  })
+
+  it('does not select with a click on a control inside the entry, and the control keeps its meaning', async () => {
+    const wrapper = await mountPage({ me: ME_RESTORER })
+    await wrapper.get('[data-testid="history-restore-3"]').trigger('click')
+    await flushPromises()
+    expect(heading(wrapper)).toContain('Version 5 of')
+  })
+
+  it.each([
+    ['1', 1, 'Earlier version'],
+    ['5', 5, 'Current version'],
+    ['0', 5, 'Current version'],
+    ['6', 5, 'Current version'],
+    ['abc', 5, 'Current version'],
+    ['-1', 5, 'Current version'],
+  ])('shows version=%s as version %i (%s)', async (value, shown, label) => {
+    const wrapper = await mountPage({ version: value })
+    expect(heading(wrapper)).toContain(`Version ${shown} of`)
+    expect(kind(wrapper)).toBe(label)
+    expect(wrapper.router.currentRoute.value.query.version).toBe(String(shown))
+  })
+
+  it('keeps the version in the URL for a reload and keeps "from"', async () => {
+    const wrapper = await mountPage({ version: '2', from: '/lineage' })
+    expect(heading(wrapper)).toContain('Version 2 of')
+    expect(wrapper.router.currentRoute.value.query).toEqual({ from: '/lineage', version: '2' })
+  })
+
+  it('selects the newest listed version when the filter no longer lists the selected one, and says so when it lists none', async () => {
+    const wrapper = await mountPage({ version: '1' })
+    expect(heading(wrapper)).toContain('Version 1 of')
+    // only Michael's versions remain: version 1 is by someone else
+    wrapper.getComponent({ name: 'Select' }).vm.$emit('update:modelValue', String(MICHAEL.id))
+    await flushPromises()
+    const shown = numbers(wrapper)
+    expect(shown.length).toBeGreaterThan(0)
+    expect(heading(wrapper)).toContain(`Version ${shown[0]} of`)
+    expect(wrapper.find('[data-testid="history-state-none"]').exists()).toBe(false)
+  })
+
+  it('shows "No version in this filter" when the filter lists none', async () => {
+    const wrapper = await mountPage()
+    await wrapper.get('[data-testid="history-from"]').setValue('2000-01-01')
+    await wrapper.get('[data-testid="history-to"]').setValue('2000-01-02')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="history-state-none"]').text()).toBe('No version in this filter')
+    expect(wrapper.find('[data-testid="history-state-heading"]').exists()).toBe(false)
+  })
+
+  it('shows the comparison in the left column in the compare mode, and the state again after leaving it', async () => {
+    const wrapper = await mountPage()
+    await wrapper.get('[data-testid="history-compare"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="history-state-heading"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="history-state-region"] [data-testid="history-compare-hint"]').exists()).toBe(true)
+    for (const version of [5, 2]) {
+      const root = wrapper.get(`[data-testid="history-select-${version}"]`)
+      await (root.attributes('role') === 'checkbox' ? root : root.get('[role="checkbox"]')).trigger('click')
+      await flushPromises()
+    }
+    // selecting for the comparison does not select a version nor expand it
+    expect(wrapper.api.diffs).toEqual(['from=2&to=5'])
+    expect(wrapper.get('[data-testid="history-state-region"] [data-testid="history-compare-panel"]').text()).toContain('Version 2 → Version 5')
+    await wrapper.get('[data-testid="history-compare"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="history-compare-panel"]').exists()).toBe(false)
+    expect(heading(wrapper)).toContain('Version 5 of')
+  })
+
+  it('selects the newest version of a group with a click on the group entry', async () => {
+    const grouped = CRM_VERSIONS.map((entry) => (entry.version >= 3 && entry.version <= 5 ? { ...entry, sessionGroup: { id: 9, diagramName: 'Landscape', versionCount: 3 } as never } : entry))
+    const wrapper = await mountPage({ version: '1', entities: { [HISTORY_IDS.crm]: { name: 'CRM System', versions: grouped, state: crmState } } })
+    expect(heading(wrapper)).toContain('Version 1 of')
+    await wrapper.get('[data-testid="history-group-toggle-9"]').trigger('click')
+    await flushPromises()
+    // the group holds versions 3 to 5: its newest is 5
+    expect(heading(wrapper)).toContain('Version 5 of')
+  })
+
+  it('says that the state of a version could not be read, and shows the entry list', async () => {
+    const wrapper = await mountPage({
+      wrap: (fetchFn) => async (input, init) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+        if (/\/versions\/\d+$/.test(url)) return new Response(JSON.stringify({ type: 'urn:oea:problem:not-found', title: 'x', status: 404 }), { status: 404, headers: { 'Content-Type': 'application/problem+json' } })
+        return fetchFn(input, init)
+      },
+    })
+    expect(wrapper.get('[data-testid="history-state-failure"]').text()).toContain('could not be loaded')
+    expect(numbers(wrapper)).toEqual([5, 4, 3, 2, 1])
+  })
+
+  it('names "Back" for a page that is no catalog and "Back to the catalog" for a catalog and without a page', async () => {
+    expect((await mountPage({ from: '/lineage?start=1' })).get('[data-testid="history-back"]').text()).toContain('Back')
+    expect((await mountPage({ from: '/lineage?start=1' })).get('[data-testid="history-back"]').text()).not.toContain('catalog')
+    expect((await mountPage({ from: '/catalogs/c1' })).get('[data-testid="history-back"]').text()).toContain('Back to the catalog')
+    expect((await mountPage()).get('[data-testid="history-back"]').text()).toContain('Back to the catalog')
+  })
+
+  it('selects the entity when the page is opened by its address, and keeps another selection', async () => {
+    const opened = await mountPage()
+    expect(selectionState.current).toMatchObject({ kind: 'entity', entityId: HISTORY_IDS.crm, name: 'CRM System' })
+    opened.unmount()
+    select({ kind: 'entity', entityId: 999, name: 'Other' })
+    await mountPage()
+    expect(selectionState.current).toMatchObject({ entityId: 999 })
+  })
+
+  it('reads the state of no version without entity:read', async () => {
+    const wrapper = await mountPage({ me: ME_PORTAL_ONLY })
+    expect(wrapper.api.states).toEqual([])
+    expect(selectionState.current).toBeUndefined()
   })
 })

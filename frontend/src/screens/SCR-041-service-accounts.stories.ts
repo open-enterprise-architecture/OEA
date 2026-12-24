@@ -5,6 +5,7 @@ import AppHeader from '../app/AppHeader.vue'
 import ServiceAccountsPage from '../features/access/pages/ServiceAccountsPage.vue'
 import { session } from '../shared/state/session'
 import { ME_SYSTEM_ADMIN, serviceAccountApi } from '../test/service-accounts'
+import { expectMenuEntry } from '../test/menuEntry'
 
 // SCR-041 Service accounts (UC-02, UC-23, US-142, US-149; design D8 of us-142-service-accounts):
 // the accounts with status, roles, last use and secret expiry, the dialogs "New service account"
@@ -42,7 +43,7 @@ export const List: Story = {
     await expect(await canvas.findByText('ci-scanner')).toBeInTheDocument()
     await expect(canvas.getByText('Expires soon')).toBeInTheDocument()
     await expect(canvas.getByText('Deactivated')).toBeInTheDocument()
-    await expect(canvas.getByRole('link', { name: 'Service accounts' })).toBeInTheDocument()
+    await expectMenuEntry(canvasElement, 'administration', 'Service accounts')
   },
 }
 

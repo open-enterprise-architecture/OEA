@@ -3,6 +3,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Browser, BrowserItem } from '../../../shared/api/navigation'
 import { clearBrowser } from '../../../shared/state/navigation'
+import { clearSelection, selectionState } from '../../../shared/state/selection'
 import {
   BROWSER,
   BROWSER_ITEMS,
@@ -172,17 +173,107 @@ describe('SolutionBrowser', () => {
   })
 
   describe('contents', () => {
-    it('links entities to their history, with the metatype abbreviation where there is one', async () => {
+    it('lists entities as buttons with the metatype abbreviation where there is one', async () => {
       await browser()
       await expand('current-state')
       await expand('current-state:components')
-      const links = [...row('current-state:components')!.querySelectorAll<HTMLAnchorElement>('[data-testid="browser-item-link"]')]
-      expect(links.map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([
-        ['SAP ERP', '/entities/9101/history'],
-        ['Workday', '/entities/9102/history'],
-        ['Zendesk', '/entities/9105/history'],
+      const links = [...row('current-state:components')!.querySelectorAll<HTMLElement>('[data-testid="browser-item-link"]')]
+      expect(links.map((link) => [link.tagName, link.textContent?.trim()])).toEqual([
+        ['BUTTON', 'SAP ERP'],
+        ['BUTTON', 'Workday'],
+        ['BUTTON', 'Zendesk'],
       ])
       expect([...row('current-state:components')!.querySelectorAll('[data-testid="browser-item"]')].map((item) => item.querySelector('[data-testid="browser-item-abbreviation"]')?.textContent?.trim() ?? null)).toEqual(['APP', 'APP', null])
+    })
+
+    // spec navigation/solution-browser "Open an entity" (US-170 AC7)
+    describe('select and open', () => {
+      beforeEach(() => clearSelection())
+      const entity = () => row('current-state:components')!.querySelector<HTMLElement>('[data-item-id="9101"] [data-testid="browser-item-link"]')!
+
+      async function components() {
+        const result = await browser()
+        await expand('current-state')
+        await expand('current-state:components')
+        return result
+      }
+
+      it('selects an entity with one click and keeps the page', async () => {
+        const { router } = await components()
+        entity().click()
+        await flushPromises()
+        expect(selectionState.current).toEqual({ kind: 'entity', entityId: 9101, name: 'SAP ERP' })
+        expect(router.currentRoute.value.path).toBe('/')
+        expect(entity().getAttribute('aria-current')).toBe('true')
+      })
+
+      it('opens the change history with a double click, with the page as "from", and selects the entity', async () => {
+        const { router } = await components()
+        await router.push('/catalogs/7')
+        entity().dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+        await flushPromises()
+        expect(router.currentRoute.value.path).toBe('/entities/9101/history')
+        expect(router.currentRoute.value.query.from).toBe('/catalogs/7')
+        expect(selectionState.current).toMatchObject({ entityId: 9101 })
+      })
+
+      it('opens with Enter and does not open with another key', async () => {
+        const { router } = await components()
+        entity().dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }))
+        await flushPromises()
+        expect(router.currentRoute.value.path).toBe('/')
+        entity().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+        await flushPromises()
+        expect(router.currentRoute.value.path).toBe('/entities/9101/history')
+      })
+
+      it('tells the narrow window to close the explorer after opening but not after selecting', async () => {
+        const { wrapper } = await components()
+        entity().click()
+        await flushPromises()
+        expect(wrapper.findComponent({ name: 'SolutionBrowser' }).emitted('navigate')).toBeUndefined()
+        entity().dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+        await flushPromises()
+        expect(wrapper.findComponent({ name: 'SolutionBrowser' }).emitted('navigate')).toHaveLength(1)
+      })
+
+      it('opens a catalog and a diagram with one click and selects them', async () => {
+        const { router } = await browser()
+        await expand('current-state')
+        await expand('current-state:catalogs')
+        row('current-state:catalogs')!.querySelector<HTMLElement>('[data-testid="browser-item-link"]')!.click()
+        await flushPromises()
+        expect(router.currentRoute.value.path).toBe('/catalogs/c0000000-0000-4000-8000-000000000001')
+        expect(selectionState.current).toMatchObject({ kind: 'catalog', id: 'c0000000-0000-4000-8000-000000000001' })
+        await expand('current-state:diagrams')
+        row('current-state:diagrams')!.querySelector<HTMLElement>('[data-testid="browser-item-link"]')!.click()
+        await flushPromises()
+        expect(router.currentRoute.value.path).toBe('/diagrams/a1000000-0000-4000-8000-000000000001')
+        expect(selectionState.current).toMatchObject({ kind: 'diagram', name: 'Order to Cash' })
+      })
+
+      it('selects a delta in the state of its solution: a modified one by its entity, a proposed one by its delta', async () => {
+        const { router } = await browser()
+        await expand(`plateau:${PLATEAU_2027_ID}`)
+        await expand(`solution:${BROWSER_SOLUTION_ID}`)
+        await expand(`solution:${BROWSER_SOLUTION_ID}:components`)
+        const links = [...row(`solution:${BROWSER_SOLUTION_ID}:components`)!.querySelectorAll<HTMLElement>('[data-testid="browser-item-link"]')]
+        const named = (name: string) => links.find((link) => link.textContent?.trim() === name)!
+        named('SAP ERP').click()
+        expect(selectionState.current).toMatchObject({ kind: 'entity', entityId: 9101, solution: { id: BROWSER_SOLUTION_ID, name: 'Cloud Migration' } })
+        expect(router.currentRoute.value.path).toBe('/')
+        named('CRM Cloud').click()
+        const proposed = selectionState.current
+        expect(proposed).toMatchObject({ kind: 'entity', name: 'CRM Cloud', solution: { id: BROWSER_SOLUTION_ID } })
+        expect(proposed && 'entityId' in proposed ? proposed.entityId : undefined).toBeUndefined()
+        expect(proposed && 'deltaId' in proposed ? proposed.deltaId : undefined).toBeDefined()
+        named('CRM Cloud').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+        await flushPromises()
+        expect(router.currentRoute.value.path).toMatch(new RegExp(`^/solutions/${BROWSER_SOLUTION_ID}/deltas/.+/history$`))
+        named('SAP ERP').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+        await flushPromises()
+        expect(router.currentRoute.value.path).toBe('/entities/9101/history')
+      })
     })
 
     it('links a catalog to its page', async () => {
@@ -208,14 +299,14 @@ describe('SolutionBrowser', () => {
       ])
     })
 
-    it('links a delta to its solution and a solution to its page, with a badge for each delta type', async () => {
+    it('lists the deltas as buttons with a badge for each delta type and links a solution to its page', async () => {
       await browser()
       await expand(`plateau:${PLATEAU_2027_ID}`)
       await expand(`solution:${BROWSER_SOLUTION_ID}`)
       await expand(`solution:${BROWSER_SOLUTION_ID}:components`)
       const category = row(`solution:${BROWSER_SOLUTION_ID}:components`)!
       expect(itemsOf(`solution:${BROWSER_SOLUTION_ID}:components`)).toEqual(['CRM Cloud', 'Legacy CRM', 'SAP ERP'])
-      expect([...category.querySelectorAll('[data-testid="browser-item-link"]')].map((link) => link.getAttribute('href'))).toEqual(Array(3).fill(`/solutions/${BROWSER_SOLUTION_ID}`))
+      expect([...category.querySelectorAll('[data-testid="browser-item-link"]')].map((link) => link.tagName)).toEqual(Array(3).fill('BUTTON'))
       expect([...category.querySelectorAll('[data-testid="browser-item-delta"]')].map((badge) => [badge.getAttribute('data-delta-type'), badge.textContent?.trim()])).toEqual([
         ['new', 'New'],
         ['retiring', 'Retiring'],

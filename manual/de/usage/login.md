@@ -13,7 +13,7 @@ covers:
 
 1. Wähle *Mit … anmelden* mit dem Namen deines Providers.
 2. Melde dich wie gewohnt bei deinem Provider an; er schickt dich zurück zu OEA.
-3. Du bist angemeldet. Die Kopfzeile zeigt die Einträge, die deine Berechtigungen erlauben, deinen Namen und *Abmelden* (siehe [Kopfzeile, Startseite und Tastenkürzel](./interface#die-kopfzeile)).
+3. Du bist angemeldet. Die Menüleiste zeigt die Menüs mit den Einträgen, die deine Berechtigungen erlauben, deinen Namen und *Abmelden* (siehe [Hauptfenster, Startseite und Tastenkürzel](./interface#the-header)).
 
 Deine Administration muss deine Person angelegt und an deine Identität beim Provider gebunden haben. Ist das nicht der Fall, zeigt die Anmeldeseite *Die Anmeldung ist fehlgeschlagen* – aus Sicherheitsgründen ohne den genauen Grund; deine Administration findet ihn im Audit-Log. Ist der Provider nicht erreichbar, bittet dich die Seite, es später erneut zu versuchen.
 
@@ -84,6 +84,6 @@ Die Seite bestätigt, dass der zweite Faktor eingerichtet und die Sitzung bestä
 
 ## Sitzungen und Abmelden
 
-Wähle *Abmelden* in der Kopfzeile oder in deinem Profil. Eine Sitzung endet außerdem nach 30 Minuten ohne Aktivität und spätestens 12 Stunden nach der Anmeldung.
+Wähle *Abmelden* in der Menüleiste oder in deinem Profil. Eine Sitzung endet außerdem nach 30 Minuten ohne Aktivität und spätestens 12 Stunden nach der Anmeldung.
 
 Aktivität sind deine eigenen Aktionen. Eine Seite, die sich selbst aktualisiert, zählt nicht: Die Live-Aktualisierungen, die Prüfung der Benachrichtigungsglocke alle 60 Sekunden und das regelmäßige Nachladen übersetzter Namen halten eine Sitzung nicht offen. Eine OEA-Seite, die geöffnet bleibt, ohne benutzt zu werden, endet daher mit den 30 Minuten ohne Aktivität, und die offenen Seiten zeigen dann die Anmeldung. Eine Seite zu öffnen, etwas auszuwählen oder zu tippen zählt als Aktivität.

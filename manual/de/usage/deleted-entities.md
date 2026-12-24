@@ -11,7 +11,7 @@ Wenn du eine Entität aus dem Repository löschst (zum Beispiel mit *Aus Reposit
 
 ## Gelöschte Entitäten finden
 
-Wähle in der Kopfzeile *Gelöschte Entitäten*. Die Seite listet die gelöschten Entitäten und Verbindungen, die zuletzt gelöschten zuerst. Jeder Eintrag zeigt:
+Wähle im Menü *Repository* *Gelöschte Entitäten*. Die Seite listet die gelöschten Entitäten und Verbindungen, die zuletzt gelöschten zuerst. Jeder Eintrag zeigt:
 
 - den Namen und bei einer Verbindung ihre Quelle und ihr Ziel (auch wenn diese selbst gelöscht sind), den Entitätstyp sowie Person und Zeitpunkt des Löschens;
 - *Gelöscht mit …* und den Namen einer Entität, wenn der Eintrag mitgenommen wurde, als diese Entität gelöscht wurde, zum Beispiel ein Kind oder eine Verbindung von ihr.

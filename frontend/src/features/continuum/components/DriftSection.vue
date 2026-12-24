@@ -128,7 +128,7 @@ function more(entry: ContinuumDriftEntry): number {
     <UAlert v-if="failed" color="error" variant="subtle" data-testid="drift-failure" :description="t('continuum.analysis.drift.failed')" />
 
     <template v-if="drift">
-      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-testid="drift-figures">
+      <div class="grid gap-3 @xl:grid-cols-2 @4xl:grid-cols-4" data-testid="drift-figures">
         <button
           v-for="figure in figures"
           :key="figure.status"
