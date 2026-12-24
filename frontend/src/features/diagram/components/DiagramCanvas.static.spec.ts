@@ -135,7 +135,7 @@ describe('DiagramCanvas, interactive false', () => {
       await button.trigger('click')
     }
     await flushPromises()
-    for (const testid of ['canvas-palette', 'canvas-add-existing', 'canvas-save', 'canvas-remove', 'canvas-change-viewpoint']) {
+    for (const testid of ['stencil-list', 'canvas-add-existing', 'canvas-save', 'canvas-remove', 'canvas-change-viewpoint']) {
       expect(wrapper.find(`[data-testid="${testid}"]`).exists(), testid).toBe(false)
     }
     expect(requests).toEqual([])

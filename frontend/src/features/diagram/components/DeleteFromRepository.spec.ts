@@ -17,6 +17,7 @@ import type { SubmitResult, WireOperation } from '../collab/session'
 import DiagramCanvas from './DiagramCanvas.vue'
 import EntityShape from './EntityShape.vue'
 import { inBody } from '../../../test/body'
+import { placeStencil } from '../../../test/stencils'
 
 const ERP = 'd1000000-0000-4000-8000-000000000001'
 const CRM = 'd1000000-0000-4000-8000-000000000002'
@@ -101,11 +102,7 @@ describe('Delete from repository', () => {
 
   it('offers nothing for a new, unsaved entity', async () => {
     const { wrapper: allowed } = await mountCanvas(true)
-    await allowed.get('[data-testid="palette-' + METATYPE_COMPONENT + '"]').trigger('click')
-    const input = allowed.get('[data-testid="shape-name-input"]')
-    await input.setValue('New one')
-    await input.trigger('keydown', { key: 'Enter' })
-    await flushPromises()
+    await placeStencil(allowed, METATYPE_COMPONENT, 'New one')
     await allowed.get('[data-testid="canvas-surface"]').trigger('keydown', { key: 'Delete', ctrlKey: true })
     expect(body('repository-delete-dialog')).toBeNull()
     await menu(allowed, allowed.findAllComponents(EntityShape).at(-1)!.props('data') ? allowed.findAll('.vue-flow__node').at(-1)!.attributes('data-id')! : '')

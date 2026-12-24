@@ -25,6 +25,7 @@ import DiagramCanvas from './DiagramCanvas.vue'
 import EntityShape from './EntityShape.vue'
 import type { DiagramEdge } from '../api/diagramView'
 import { inBody } from '../../../test/body'
+import { placeStencil } from '../../../test/stencils'
 
 const ERP = 'd1000000-0000-4000-8000-000000000001'
 const CRM = 'd1000000-0000-4000-8000-000000000002'
@@ -429,9 +430,7 @@ describe('DiagramCanvas connections', () => {
 
     it('offers nothing for a new entity and nothing without a connection to the shown entities', async () => {
       const { wrapper, fetchFn } = await mountCanvas({ offers: [OFFER] }, [], true, CRM_ONLY)
-      await wrapper.get(`[data-testid="palette-${METATYPE_COMPONENT}"]`).trigger('click')
-      await wrapper.get('[data-testid="shape-name-input"]').setValue('New')
-      await wrapper.get('[data-testid="shape-name-input"]').trigger('keydown', { key: 'Enter' })
+      await placeStencil(wrapper, METATYPE_COMPONENT, 'New')
       await flushPromises()
       expect(fetchFn.state.queries).toEqual([])
       expect(wrapper.find('[data-testid="canvas-offer"]').exists()).toBe(false)

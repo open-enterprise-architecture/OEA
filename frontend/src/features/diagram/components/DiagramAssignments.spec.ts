@@ -11,6 +11,7 @@ import { editingSession } from '../../../test/collaboration'
 import { ptToPx } from '../state/canvasModel'
 import DiagramCanvas from './DiagramCanvas.vue'
 import { inBody } from '../../../test/body'
+import { dropStencil, nameInPopup } from '../../../test/stencils'
 
 // specs diagram/bpmn-assignments and diagram/diagram-connections (assignments in the save) at the canvas (SCR-021;
 // us-075-lane-assignments D3, D4, D6, D8): badges, chips and the avatar, the assignment search with "Create new", "×", the
@@ -68,17 +69,11 @@ async function chooseAssignment(wrapper: VueWrapper, part: 'orgUnit' | 'role' | 
 }
 
 async function paletteDrop(wrapper: VueWrapper, type: string, x: number, y: number) {
-  const event = new Event('drop', { bubbles: true, cancelable: true })
-  Object.assign(event, { clientX: ptToPx(x), clientY: ptToPx(y), dataTransfer: { types: ['application/x-oea-metatype'], getData: () => type } })
-  wrapper.get('.vue-flow').element.dispatchEvent(event)
-  await flushPromises()
+  await dropStencil(wrapper, type, ptToPx(x), ptToPx(y))
 }
 
 async function nameNew(wrapper: VueWrapper, name: string) {
-  const input = wrapper.get('[data-testid="shape-name-input"]')
-  await input.setValue(name)
-  await input.trigger('keydown', { key: 'Enter' })
-  await flushPromises()
+  await nameInPopup(wrapper, name)
 }
 
 function drag(wrapper: VueWrapper, id: string, x: number, y: number) {

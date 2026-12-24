@@ -2,8 +2,9 @@
 
 **ID**: US-171
 **Story Points**: 8
-**Status**: backlog
+**Status**: done
 **Sprint**: S24
+**Implementation**: OpenSpec change `us-171-stencil-list` – the stencil list beside the canvas (search, groups, width, collapse, over the canvas where narrow), the pop-up for the name with up to 8 existing entities, the same-name check (`searchDiagramEntities` with `match=exact`), the question for an entity that is on the diagram, the offline pop-up, placing new and existing entities including containers and lanes
 
 ## Story
 

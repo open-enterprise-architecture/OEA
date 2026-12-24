@@ -8,6 +8,7 @@ import { parse } from '../offline/offlineContent'
 import { fetchOfflineKey } from '../offline/offlineCrypto'
 import { harness, KEY_ID, loseConnection, mountOffline, move, reconnect, reset, serverFor, settle, SHAPE, unmountAll, type Server } from '../../../test/offlineHarness'
 import type { OfflineStore } from '../offline/offlineStore'
+import { placeStencil } from '../../../test/stencils'
 
 // spec diagram/collaboration-editing "Editing without connection" (US-164 AC1, AC5 to AC9, design D1 of us-164-offline-diagram-editing)
 
@@ -40,12 +41,10 @@ describe('editing while the session is lost', () => {
     await loseConnection(presence)
     expect(wrapper.get('[data-testid="canvas-offline"]').text()).toBe('Offline')
     expect(wrapper.find('[data-testid="canvas-read-only"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="canvas-palette"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="stencil-list"]').exists()).toBe(true)
     await move(wrapper)
     expect(wrapper.get('[data-testid="canvas-offline"]').text()).toBe('Offline – 1 change kept on this device')
-    await wrapper.get(`[data-testid="palette-${METATYPE_PROCESS}"]`).trigger('click')
-    await wrapper.get('[data-testid="shape-name-input"]').setValue('Billing')
-    await wrapper.get('[data-testid="shape-name-input"]').trigger('keydown', { key: 'Enter' })
+    await placeStencil(wrapper, METATYPE_PROCESS, 'Billing')
     await settle()
     // a move, and a new entity with its shape: three operations
     expect(wrapper.get('[data-testid="canvas-offline"]').text()).toBe('Offline – 3 changes kept on this device')
@@ -80,7 +79,7 @@ describe('editing while the session is lost', () => {
     const { wrapper, presence } = await mountOffline(server, { editable: false, me: ME_DIAGRAM_READER })
     presence.state.status = 'reconnecting'
     await settle()
-    expect(wrapper.find('[data-testid="canvas-palette"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="stencil-list"]').exists()).toBe(false)
     expect(wrapper.get('[data-testid="canvas-reconnecting"]').text()).toBe('Reconnecting…')
     expect(wrapper.find('[data-testid="canvas-offline"]').exists()).toBe(false)
     await settle(650)
@@ -106,7 +105,7 @@ describe('editing while the session is lost', () => {
     await move(wrapper)
     await settle(650)
     expect(wrapper.find('[data-testid="canvas-offline-cannot-keep"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="canvas-palette"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="stencil-list"]').exists()).toBe(true)
   })
 })
 
@@ -145,7 +144,7 @@ describe('after a session that ended (4401)', () => {
     const { wrapper, presence, router } = await mountOffline(server)
     const push = vi.spyOn(router, 'push')
     await loseConnection(presence, 'session-ended')
-    expect(wrapper.find('[data-testid="canvas-palette"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="stencil-list"]').exists()).toBe(true)
     await move(wrapper)
     expect(wrapper.get('[data-testid="canvas-offline"]').text()).toBe('Session ended – 1 change kept on this device')
     await wrapper.get('[data-testid="canvas-login-again"]').trigger('click')

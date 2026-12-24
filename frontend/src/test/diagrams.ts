@@ -946,7 +946,13 @@ export function diagramApi(options: DiagramApiOptions): DiagramApi {
       const q = (url.searchParams.get('q') ?? '').toLowerCase()
       const size = options.searchPageSize ?? Number(url.searchParams.get('pageSize') ?? 20)
       const index = Number(url.searchParams.get('page') ?? 0)
-      const all = [...(options.entities ?? ENTITIES)].filter((entity) => entity.name.toLowerCase().includes(q)).sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()))
+      const exact = url.searchParams.get('match') === 'exact'
+      const type = url.searchParams.get('metatypeId')
+      // `match=exact` keeps the whole name (ignoring case and spaces around it), a blank text finds nothing; the type narrows as the server does
+      const all = [...(options.entities ?? ENTITIES)]
+        .filter((entity) => (type ? entity.metatype.id === type : true))
+        .filter((entity) => (exact ? q.trim() !== '' && entity.name.trim().toLowerCase() === q.trim() : entity.name.toLowerCase().includes(q)))
+        .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()))
       return respond(200, {
         items: all.slice(index * size, (index + 1) * size),
         page: { page: index, pageSize: size, totalElements: all.length, totalPages: Math.ceil(all.length / size) },

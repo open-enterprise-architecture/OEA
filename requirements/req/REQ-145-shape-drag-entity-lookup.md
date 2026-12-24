@@ -4,9 +4,9 @@ title: Shape Drag-to-Canvas with Entity Lookup and Inline Creation
 type: functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-29
-last_updated: 2026-12-23
+last_updated: 2026-12-24
 author: requirements-engineer
 references:
   use_cases:
@@ -66,11 +66,11 @@ In OEA there is a strict separation between the model (entities in the solution)
 
 1. After drop: the entity lookup dialog appears inline on the canvas near the drop position
 2. The dialog shows the type badge (e.g. [AC]) and type label as context
-3. While typing: `GET /api/v1/entities?type={entityType}&q={searchQuery}` — debounce 200ms
+3. While typing: `searchDiagramEntities` of the diagram with `q`, `metatypeId` and a page size of 8 — debounce 200 ms; a name that is confirmed is checked with `match=exact` first
 4. Autocomplete lists at most 8 hits with type badge and names; existing entities are marked "existing"
-5. User selects an existing entity → `POST /api/v1/diagrams/{id}/shapes` with `entityId` (no creation)
-6. User types a new name + OK → `POST /api/v1/entities` (creation) + `POST /api/v1/diagrams/{id}/shapes`
-7. User Cancel → drop undone, no API calls
+5. User selects an existing entity → the canvas adds a shape of it (operation `shape.add`; no creation)
+6. User types a new name + confirms → one batch of the operations `entity.create` and `shape.add` of the collaboration session
+7. User cancels or presses Escape → no shape, no entity, no operation
 
 **Outputs**:
 
@@ -125,11 +125,9 @@ In OEA there is a strict separation between the model (entities in the solution)
 
 ## Implementation Notes
 
-- The calls below are the state of 2026-06-29; the diagram is saved by the operations of the collaboration session today (REQ-199). The change of US-171 sets the calls
-- Lookup endpoint: `GET /api/v1/entities?type=ApplicationComponent&q=catalog&solutionId=…&limit=8`
-- Shape insert: `POST /api/v1/diagrams/{id}/shapes` `{ entityId, x, y, w, h }`
-- Entity create + shape insert is an atomic transaction (both fail or both succeed)
-- The lookup dialog appears inline on the canvas (no modal overlay) so that the user sees the drop position
+- Implemented by US-171 (OpenSpec change `us-171-stencil-list`): the pop-up is a non-modal dialog on the canvas at the drop position; the search is `searchDiagramEntities` (`q`, `metatypeId`, `match=contains|exact`, page size 8), which returns only entities of the types of the viewpoint that the caller may read
+- Entity create and shape insert are one batch of the collaboration session (one undo entry); an entity that is chosen adds only the shape
+- Without a connection the pop-up lists the entities known on the page and still creates a new entity (offline editing, US-164)
 
 ## Change History
 

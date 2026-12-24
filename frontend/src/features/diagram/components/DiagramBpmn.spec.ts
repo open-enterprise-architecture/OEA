@@ -13,6 +13,7 @@ import { ptToPx, type ShapeData } from '../state/canvasModel'
 import DiagramCanvas from './DiagramCanvas.vue'
 import EntityShape from './EntityShape.vue'
 import { inBody } from '../../../test/body'
+import { clickStencil, dropStencil, nameInPopup } from '../../../test/stencils'
 
 // specs diagram/bpmn-process-diagrams and metamodel/viewpoints at the canvas (SCR-021; us-074-bpmn-process-diagrams
 // D3 to D6): the symbols and lines, the grouped palette, the container rule and the warnings of the pool rules
@@ -62,17 +63,11 @@ async function drop(wrapper: VueWrapper, id: string, x: number, y: number) {
 
 /** A palette drop of the type at the point in pt. */
 async function paletteDrop(wrapper: VueWrapper, type: string, x: number, y: number) {
-  const event = new Event('drop', { bubbles: true, cancelable: true })
-  Object.assign(event, { clientX: ptToPx(x), clientY: ptToPx(y), dataTransfer: { types: ['application/x-oea-metatype'], getData: () => type } })
-  wrapper.get('.vue-flow').element.dispatchEvent(event)
-  await flushPromises()
+  await dropStencil(wrapper, type, ptToPx(x), ptToPx(y))
 }
 
 async function nameNew(wrapper: VueWrapper, name: string) {
-  const input = wrapper.get('[data-testid="shape-name-input"]')
-  await input.setValue(name)
-  await input.trigger('keydown', { key: 'Enter' })
-  await flushPromises()
+  await nameInPopup(wrapper, name)
 }
 
 async function save(wrapper: VueWrapper) {
@@ -90,7 +85,7 @@ const shapeOfNew = (request: DiagramViewWrite) => request.shapes.find((entry) =>
 const shapeEl = (wrapper: VueWrapper, id: string) => wrapper.get(`[data-testid="shape-${id}"]`)
 const entityOf = (view: DiagramView, id: string) => view.shapes.find((entry) => entry.id === id)!.entity.id
 const groupTypes = (wrapper: VueWrapper, group: string) =>
-  wrapper.findAll(`[data-testid="palette-group-${group}"] button`).map((button) => button.text())
+  wrapper.findAll(`[data-testid="stencil-group-${group}"] [data-testid="stencil-name"]`).map((name) => name.text())
 
 describe('DiagramCanvas BPMN', () => {
   afterEach(() => {
@@ -271,10 +266,10 @@ describe('DiagramCanvas BPMN', () => {
     })
   })
 
-  describe('palette', () => {
+  describe('stencil list', () => {
     it('groups the types by their notation element in the order of the groups and keeps the order within them', async () => {
       const { wrapper } = await mountCanvas(bpmnView(process()))
-      const groups = wrapper.findAll('[data-testid^="palette-group-"]').map((group) => group.attributes('data-testid')!.replace('palette-group-', ''))
+      const groups = wrapper.findAll('[data-testid^="stencil-group-"]').map((group) => group.attributes('data-testid')!.replace('stencil-group-', ''))
       expect(groups).toEqual(['pools', 'activities', 'events', 'gateways', 'data', 'artifacts', 'other'])
       expect(groupTypes(wrapper, 'pools')).toEqual(['Lane', 'Pool'])
       expect(groupTypes(wrapper, 'activities')).toEqual(['Approval Task', 'Sub-Process', 'Task', 'User Task'])
@@ -287,15 +282,16 @@ describe('DiagramCanvas BPMN', () => {
 
     it('labels the groups', async () => {
       const { wrapper } = await mountCanvas(bpmnView(process()))
-      expect(wrapper.get('[data-testid="palette-group-pools"]').attributes('aria-label')).toBe('Pools and lanes')
-      expect(wrapper.get('[data-testid="palette-group-activities"]').text()).toContain('Activities')
+      expect(wrapper.get('[data-testid="stencil-group-pools"]').text()).toContain('Pools and lanes')
+      expect(wrapper.get('[data-testid="stencil-group-pools"]').attributes('aria-labelledby')).toBeDefined()
+      expect(wrapper.get('[data-testid="stencil-group-activities"]').text()).toContain('Activities')
     })
 
     it('lists a company subtype under the group of its mapping', async () => {
       const { wrapper } = await mountCanvas(bpmnView(process()))
       expect(groupTypes(wrapper, 'activities')).toContain('Approval Task')
-      await wrapper.get(`[data-testid="palette-${BPMN_TYPES.approvalTask}"]`).trigger('click')
-      expect(wrapper.find('[data-testid="shape-name-input"]').exists()).toBe(true)
+      await clickStencil(wrapper, BPMN_TYPES.approvalTask)
+      expect(wrapper.find('[data-testid="stencil-popup-name"]').exists()).toBe(true)
     })
 
     it('hides empty groups', async () => {
@@ -303,15 +299,15 @@ describe('DiagramCanvas BPMN', () => {
       const only = new Set<string>([BPMN_TYPES.pool, BPMN_TYPES.task])
       view.viewpoint.allowedMetatypes = view.viewpoint.allowedMetatypes.filter((type) => only.has(type.id))
       const { wrapper } = await mountCanvas(view)
-      expect(wrapper.findAll('[data-testid^="palette-group-"]')).toHaveLength(2)
-      expect(wrapper.find('[data-testid="palette-group-events"]').exists()).toBe(false)
-      expect(wrapper.find('[data-testid="palette-group-other"]').exists()).toBe(false)
+      expect(wrapper.findAll('[data-testid^="stencil-group-"]')).toHaveLength(2)
+      expect(wrapper.find('[data-testid="stencil-group-events"]').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="stencil-group-other"]').exists()).toBe(false)
     })
 
     it.each(['archimate3', 'generic', 'uml'] as const)('stays flat in a diagram of the notation %s', async (notation) => {
       const { wrapper } = await mountCanvas(bpmnView(process(), [], notation))
-      expect(wrapper.find('[data-testid^="palette-group-"]').exists()).toBe(false)
-      expect(wrapper.findAll('[data-testid="canvas-palette"] button')).toHaveLength(18)
+      expect(wrapper.find('[data-testid^="stencil-group-"]').exists()).toBe(false)
+      expect(wrapper.findAll('[data-testid="stencil-name"]')).toHaveLength(18)
     })
   })
 

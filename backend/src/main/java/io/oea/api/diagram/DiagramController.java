@@ -44,6 +44,7 @@ import io.oea.app.diagramview.DiagramViews;
 import io.oea.api.EntityViewMapper;
 import io.oea.audit.AuditEvent;
 import io.oea.app.security.OeaPrincipal;
+import io.oea.app.shared.InvalidRequestFieldException;
 import io.oea.config.security.OeaAuthentication;
 import java.net.URI;
 import java.time.ZoneOffset;
@@ -241,9 +242,12 @@ public class DiagramController implements DiagramsApi {
 	}
 
 	@Override
-	public ResponseEntity<DiagramEntityPage> searchDiagramEntities(UUID id, String q, UUID metatypeId, Integer page,
-			Integer pageSize) {
-		return entityPage(this.views.search(id, q, metatypeId, page(page), size(pageSize)));
+	public ResponseEntity<DiagramEntityPage> searchDiagramEntities(UUID id, String q, String match, UUID metatypeId,
+			Integer page, Integer pageSize) {
+		if (match != null && !"contains".equals(match) && !"exact".equals(match)) {
+			throw new InvalidRequestFieldException("match", "The match is contains or exact.");
+		}
+		return entityPage(this.views.search(id, q, "exact".equals(match), metatypeId, page(page), size(pageSize)));
 	}
 
 	private static ResponseEntity<DiagramEntityPage> entityPage(DiagramViews.EntityPage result) {
@@ -253,7 +257,7 @@ public class DiagramController implements DiagramsApi {
 					new MetatypeSummary().id(found.metatype().id())
 						.name(found.metatype().name())
 						.abbreviation(found.metatype().abbreviation()),
-					found.childCount(), found.parentEntityId()))
+					found.childCount(), found.parentEntityId()).imported(found.imported()))
 			.toList(), new PageMeta(result.page(), result.pageSize(), Math.toIntExact(result.totalElements()),
 					result.totalPages())));
 	}

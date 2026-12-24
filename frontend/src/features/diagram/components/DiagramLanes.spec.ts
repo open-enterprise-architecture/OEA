@@ -11,6 +11,7 @@ import { editingSession, presenceOf } from '../../../test/collaboration'
 import { ptToPx } from '../state/canvasModel'
 import DiagramCanvas from './DiagramCanvas.vue'
 import EntityShape from './EntityShape.vue'
+import { dropStencil, nameInPopup } from '../../../test/stencils'
 
 // specs diagram/bpmn-pools-and-lanes at the canvas (SCR-021; us-074-bpmn-pools-and-lanes D1 to D6): stacked and vertical
 // lanes, the icons "Insert lane" and collapsed sub-processes
@@ -39,17 +40,19 @@ async function click(wrapper: VueWrapper, id: string) {
 }
 
 async function paletteDrop(wrapper: VueWrapper, type: string, x: number, y: number) {
-  const event = new Event('drop', { bubbles: true, cancelable: true })
-  Object.assign(event, { clientX: ptToPx(x), clientY: ptToPx(y), dataTransfer: { types: ['application/x-oea-metatype'], getData: () => type } })
-  wrapper.get('.vue-flow').element.dispatchEvent(event)
-  await flushPromises()
+  await dropStencil(wrapper, type, ptToPx(x), ptToPx(y))
 }
 
-async function nameNew(wrapper: VueWrapper, name: string) {
+/** Names a lane that "Insert lane" added: its name is typed in the shape. */
+async function nameInShape(wrapper: VueWrapper, name: string) {
   const input = wrapper.get('[data-testid="shape-name-input"]')
   await input.setValue(name)
   await input.trigger('keydown', { key: 'Enter' })
   await flushPromises()
+}
+
+async function nameNew(wrapper: VueWrapper, name: string) {
+  await nameInPopup(wrapper, name)
 }
 
 async function save(wrapper: VueWrapper, fetchFn: ReturnType<typeof diagramApi>): Promise<DiagramViewWrite> {
@@ -289,7 +292,7 @@ describe('DiagramCanvas lanes', () => {
       await wrapper.get(`[data-testid="lane-insert-${side}"]`).trigger('click')
       await flushPromises()
       expect(wrapper.find('[data-testid="shape-name-input"]').exists()).toBe(true)
-      await nameNew(wrapper, 'Billing')
+      await nameInShape(wrapper, 'Billing')
       const request = await save(wrapper, fetchFn)
       const created = request.newEntities![0]!
       expect(created).toMatchObject({ metatypeId: BPMN_TYPES.lane, name: 'Billing' })
@@ -305,7 +308,7 @@ describe('DiagramCanvas lanes', () => {
       await click(wrapper, 'shipping')
       await wrapper.get('[data-testid="lane-insert-before"]').trigger('click')
       await flushPromises()
-      await nameNew(wrapper, 'Billing')
+      await nameInShape(wrapper, 'Billing')
       const request = await save(wrapper, fetchFn)
       const shape = request.shapes.find((entry) => entry.newEntityKey)!
       expect(shape).toMatchObject({ x: 100, y: 30, width: 100, height: 570 })
@@ -322,7 +325,7 @@ describe('DiagramCanvas lanes', () => {
       await click(wrapper, 'inner')
       await wrapper.get('[data-testid="lane-insert-after"]').trigger('click')
       await flushPromises()
-      await nameNew(wrapper, 'Second')
+      await nameInShape(wrapper, 'Second')
       const request = await save(wrapper, fetchFn)
       const shape = request.shapes.find((entry) => entry.newEntityKey)!
       expect(shape).toMatchObject({ parentShapeId: 'sales', x: 60, y: 200, height: 100 })

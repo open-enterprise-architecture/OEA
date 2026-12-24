@@ -69,11 +69,11 @@ describe('DiagramPage comparison and restore', () => {
 
   it('compares a checkpoint: the canvas is read-only with the marks and the list of the differences', async () => {
     const { wrapper, requests } = await mountPage(ME_DIAGRAM_WRITER)
-    expect(wrapper.find(`[data-testid="palette-${METATYPE_PROCESS}"]`).exists()).toBe(true)
+    expect(wrapper.find(`[data-testid="stencil-${METATYPE_PROCESS}"]`).exists()).toBe(true)
     await compare(wrapper)
     expect(requests).toContain(`GET /diagrams/${ID}/comparison`)
     expect(wrapper.get('[data-testid="comparison-panel"]').text()).toContain('Compared with Before the merge')
-    expect(wrapper.find(`[data-testid="palette-${METATYPE_PROCESS}"]`).exists()).toBe(false)
+    expect(wrapper.find(`[data-testid="stencil-${METATYPE_PROCESS}"]`).exists()).toBe(false)
     expect(wrapper.find('[data-testid="comparison-marks"]').exists()).toBe(true)
     expect(wrapper.get('[data-testid="comparison-mark-shapes-d1000000-0000-4000-8000-000000000001"]').attributes('aria-label')).toBe('SAP ERP: moved')
   })
@@ -86,7 +86,7 @@ describe('DiagramPage comparison and restore', () => {
     expect(item.attributes('aria-pressed')).toBe('true')
     await wrapper.get('[data-testid="comparison-close"]').trigger('click')
     expect(wrapper.find('[data-testid="comparison-panel"]').exists()).toBe(false)
-    expect(wrapper.find(`[data-testid="palette-${METATYPE_PROCESS}"]`).exists()).toBe(true)
+    expect(wrapper.find(`[data-testid="stencil-${METATYPE_PROCESS}"]`).exists()).toBe(true)
   })
 
   it('a reader can compare', async () => {

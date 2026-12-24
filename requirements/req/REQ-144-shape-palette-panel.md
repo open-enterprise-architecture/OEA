@@ -4,9 +4,9 @@ title: Collapsible Shape Palette Panel in Diagram Editor
 type: functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-29
-last_updated: 2026-12-23
+last_updated: 2026-12-24
 author: requirements-engineer
 references:
   use_cases:
@@ -102,6 +102,11 @@ The shape palette is the primary input tool for manual diagram creation:
 
 - When: the user collapses the palette and closes the editor
 - Then: the next time it is opened, the palette is still collapsed
+
+## Implementation Notes
+
+- Implemented by US-171 (OpenSpec change `us-171-stencil-list`) as the stencil list beside the canvas in the diagram editor: 160 to 360 px wide (default 200 px), collapsible to a strip of 40 px, lying over the canvas where the space for list and a canvas of at least 280 px is missing; width and state are kept per device; BPMN diagrams group the types, other notations show one list
+- A reader, a comparison and an embedded diagram have no list; while the connection is being restored or changes are merged it is disabled; it works while editing offline
 
 ## Dependencies
 

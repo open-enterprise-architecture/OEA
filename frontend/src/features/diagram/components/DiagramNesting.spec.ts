@@ -22,6 +22,7 @@ import { ptToPx } from '../state/canvasModel'
 import DiagramCanvas from './DiagramCanvas.vue'
 import EntityShape from './EntityShape.vue'
 import { inBody } from '../../../test/body'
+import { dropStencil, nameInPopup } from '../../../test/stencils'
 
 const SUITE = 'd1000000-0000-4000-8000-000000000015'
 const BILLING = 'd1000000-0000-4000-8000-000000000016'
@@ -93,18 +94,11 @@ async function contextMenu(wrapper: VueWrapper, id: string) {
 const names = (wrapper: VueWrapper) => wrapper.findAllComponents(EntityShape).map((node) => node.props('data').name)
 
 async function paletteDrop(wrapper: VueWrapper, x: number, y: number) {
-  const surface = wrapper.get('.vue-flow').element
-  const event = new Event('drop', { bubbles: true, cancelable: true })
-  Object.assign(event, { clientX: x, clientY: y, dataTransfer: { types: ['application/x-oea-metatype'], getData: () => METATYPE_COMPONENT } })
-  surface.dispatchEvent(event)
-  await flushPromises()
+  await dropStencil(wrapper, METATYPE_COMPONENT, x, y)
 }
 
 async function nameNew(wrapper: VueWrapper, name: string) {
-  const input = wrapper.get('[data-testid="shape-name-input"]')
-  await input.setValue(name)
-  await input.trigger('keydown', { key: 'Enter' })
-  await flushPromises()
+  await nameInPopup(wrapper, name)
 }
 
 // spec diagram/diagram-nesting (SCR-021): containers, the question "Show children", hierarchy lines, "New parent?" and new
@@ -406,7 +400,7 @@ describe('DiagramCanvas nesting', () => {
     it('shows the entity of a new shape the question too and sends its parent once the entity has a number', async () => {
       const session = editingSession(undefined, { numbering: true })
       const { wrapper } = await mountCanvas([NESTED[0]!], {}, true, [], session)
-      await wrapper.get(`[data-testid="palette-${METATYPE_COMPONENT}"]`).trigger('click')
+      await wrapper.get(`[data-testid="stencil-${METATYPE_COMPONENT}"]`).trigger('click')
       await nameNew(wrapper, 'Payments')
       const created = wrapper.findAllComponents(EntityShape).find((node) => node.props('data').name === 'Payments')!
       await drop(wrapper, created.props('id') as string, 200, 100)
@@ -452,7 +446,7 @@ describe('DiagramCanvas nesting', () => {
 
     it('creates a new element dropped onto a new container as a child of the new entity', async () => {
       const { wrapper, fetchFn } = await mountCanvas([])
-      await wrapper.get(`[data-testid="palette-${METATYPE_COMPONENT}"]`).trigger('click')
+      await wrapper.get(`[data-testid="stencil-${METATYPE_COMPONENT}"]`).trigger('click')
       await nameNew(wrapper, 'Shop')
       // the new container is at the center of the canvas, its center is 0, 0
       await paletteDrop(wrapper, 0, 0)

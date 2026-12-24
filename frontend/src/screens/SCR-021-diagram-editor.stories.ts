@@ -11,7 +11,7 @@ import { diagram, diagramApi, edge, ENTITIES, FINANCE_SUITE, METATYPE_CARRIES, M
 
 // SCR-021 Diagram editor (UC-10, US-074; design D6 of us-074-diagram-canvas and D3 of
 // us-074-diagram-entity-details and D5 of us-074-diagram-connections): the canvas of a diagram with the
-// palette of its viewpoint, "Add existing", moving, resizing and removing shapes, the edges between
+// stencil list of its viewpoint and its pop-up, "Add existing", moving, resizing and removing shapes, the edges between
 // them, the offer of existing connections, "Add connected element", "Undo", the details panel of the
 // selected shape or edge and the read-only view of a reader (docs/screens/SCREENS.md). The first story
 // is the screen image.
@@ -36,13 +36,13 @@ const SHAPES = [
 /** The connection "SAP ERP → Salesforce" with a bend point, shown as an edge between the two shapes. */
 const EDGES = [edge({ points: [{ x: 200, y: 120 }] })]
 
-/** A holder of `entity:write`: the palette, "Add existing", "Remove from diagram" and "Undo" around the shapes and edges. */
+/** A holder of `entity:write`: the stencil list, "Add existing", "Remove from diagram" and "Undo" around the shapes and edges. */
 export const Canvas: Story = {
   args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES }) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText('SAP ERP')).toBeInTheDocument()
-    await expect(canvas.getByRole('button', { name: 'Add Application Component' })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Application Component' })).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Add existing' })).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Undo' })).toBeDisabled()
     await expect(canvas.queryByRole('button', { name: 'Save' })).toBeNull()
@@ -54,12 +54,12 @@ export const Canvas: Story = {
   },
 }
 
-/** A diagram without shapes: the palette places the first ones. */
+/** A diagram without shapes: the stencil list places the first ones. */
 export const Empty: Story = {
   args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: [] }) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(await canvas.findByRole('button', { name: 'Add Business Process' })).toBeInTheDocument()
+    await expect(await canvas.findByRole('button', { name: 'Business Process' })).toBeInTheDocument()
     await expect(canvas.getByRole('region', { name: /^Diagram canvas/ })).toBeInTheDocument()
   },
 }
@@ -69,8 +69,8 @@ export const PendingInput: Story = {
   args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES }) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(await canvas.findByRole('button', { name: 'Add Business Process' }))
-    await userEvent.type(await canvas.findByRole('textbox', { name: 'Name of the new Business Process' }), 'Order Entry{Enter}')
+    await userEvent.click(await canvas.findByRole('button', { name: 'Business Process' }))
+    await userEvent.type(await canvas.findByRole('combobox', { name: 'Name' }), 'Order Entry{Enter}')
     // the name is in the shape and in the details panel of the new entity
     await expect((await canvas.findAllByText('Order Entry')).length).toBeGreaterThan(0)
     await expect(await canvas.findByText('Not saved yet – fill the required fields')).toBeInTheDocument()
@@ -84,8 +84,8 @@ export const NewElementSent: Story = {
   args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES }), startSession: () => editingSession(undefined, { numbering: true }) },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(await canvas.findByRole('button', { name: 'Add Application Component' }))
-    await userEvent.type(await canvas.findByRole('textbox', { name: 'Name of the new Application Component' }), 'CRM Cloud{Enter}')
+    await userEvent.click(await canvas.findByRole('button', { name: 'Application Component' }))
+    await userEvent.type(await canvas.findByRole('combobox', { name: 'Name' }), 'CRM Cloud{Enter}')
     await expect((await canvas.findAllByText('CRM Cloud')).length).toBeGreaterThan(0)
     await waitFor(() => expect(canvas.getByRole('button', { name: 'Undo' })).toBeEnabled())
   },
@@ -101,14 +101,14 @@ export const RejectedShape: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await userEvent.click(await canvas.findByRole('button', { name: 'Add Application Component' }))
-    await userEvent.type(await canvas.findByRole('textbox', { name: 'Name of the new Application Component' }), 'CRM Cloud{Enter}')
+    await userEvent.click(await canvas.findByRole('button', { name: 'Application Component' }))
+    await userEvent.type(await canvas.findByRole('combobox', { name: 'Name' }), 'CRM Cloud{Enter}')
     await waitFor(() => expect(canvas.getByText('The entity does not exist or is deleted.')).toBeInTheDocument())
     await expect(canvas.getByText(/Some shapes were rejected/)).toBeInTheDocument()
   },
 }
 
-/** A reader sees the shapes, can pan and zoom, and has no palette, no "Add existing" and no "Undo". */
+/** A reader sees the shapes, can pan and zoom, and has no stencil list, no "Add existing" and no "Undo". */
 export const ReadOnly: Story = {
   args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_READER, shapes: SHAPES }) },
   play: async ({ canvasElement }) => {
@@ -258,6 +258,8 @@ export const OfferedConnections: Story = {
     await userEvent.click(await dialog.findByRole('button', { name: /SAP ERP/ }, { timeout: 4000 }))
     await expect(await canvas.findByText('1 connection available')).toBeInTheDocument()
     await expect(canvas.queryByRole('button', { name: 'Connection SAP ERP → Salesforce' })).toBeNull()
+    // the dialog has closed: while it fades out, the page does not take pointer input
+    await waitFor(() => expect(getComputedStyle((canvas.getByRole('button', { name: 'Show all' }))).pointerEvents).not.toBe('none'))
     await userEvent.click(await canvas.findByRole('button', { name: 'Show all' }))
     await expect(await canvas.findByRole('button', { name: 'Connection SAP ERP → Salesforce' })).toBeInTheDocument()
   },
@@ -445,7 +447,7 @@ export const ChangeViewpoint: Story = {
  * A BPMN process (us-074-bpmn-process-diagrams): two pools, the first with the lanes "Sales" and "Back office",
  * tasks, events, gateway, sub-process, text annotation and group drawn with their BPMN symbols, the flows with
  * their lines, and the sequence flow from "Ship order" to "Deliver goods" across the pool boundary marked with a
- * warning. The palette is grouped.
+ * warning. The stencil list is grouped.
  */
 const PROCESS = [
   bpmnShape('p-customer', 'Customer', 'pool', 0, 0, 820, 360),
@@ -480,7 +482,7 @@ export const BpmnProcess: Story = {
     await expect(await canvas.findByRole('group', { name: 'User Task: Check order' })).toBeInTheDocument()
     await expect(canvas.getByRole('group', { name: 'Exclusive Gateway: Valid?' })).toBeInTheDocument()
     await expect(canvas.getByRole('group', { name: 'Pool: Customer' })).toBeInTheDocument()
-    // the palette is grouped
+    // the stencil list is grouped
     await expect(canvas.getByRole('group', { name: 'Pools and lanes' })).toBeInTheDocument()
     await expect(canvas.getByRole('group', { name: 'Activities' })).toBeInTheDocument()
     // the flow across the pool boundary is marked, the others are not
@@ -949,7 +951,7 @@ function withOfflineKey(api: ReturnType<typeof diagramApi>): ReturnType<typeof d
 
 const FIRST = 'd1000000-0000-4000-8000-000000000001'
 
-/** The session is lost: the palette stays, a move is kept on this device and the status counts the changes. */
+/** The session is lost: the stencil list stays, a move is kept on this device and the status counts the changes. */
 export const OfflineEditing: Story = {
   args: {
     id: ID,
@@ -968,7 +970,7 @@ export const OfflineEditing: Story = {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText('SAP ERP')).toBeInTheDocument()
     await waitFor(() => expect(canvas.getByTestId('collaboration-status')).toHaveTextContent('Offline'))
-    await expect(canvas.getByRole('button', { name: 'Add Application Component' })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Application Component' })).toBeInTheDocument()
     await userEvent.click(await canvas.findByText('SAP ERP'))
     await userEvent.keyboard('{ArrowRight}')
     await expect(await canvas.findByText('Offline – 1 change kept on this device')).toBeInTheDocument()
@@ -1140,5 +1142,84 @@ export const RestorePreview: Story = {
     await expect(dialog.getByTestId('restore-section-others')).toHaveTextContent('Landscape')
     await expect(dialog.getByTestId('restore-section-skipped')).toHaveTextContent('changed elsewhere since')
     await expect(dialog.getByTestId('restore-submit')).toBeEnabled()
+  },
+}
+
+// the stencil list and its pop-up (US-171, us-171-stencil-list): the names of the entities are those of ENTITIES
+
+/** A stencil asks for the name in a pop-up that offers the existing entities of the type; nothing is placed before the choice. */
+export const StencilPopup: Story = {
+  args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: 'Application Component' }))
+    const name = await canvas.findByRole('combobox', { name: 'Name' })
+    await expect(name).toHaveFocus()
+    await userEvent.type(name, 'sap')
+    await expect(await canvas.findByRole('option', { name: /SAP BW/ })).toBeInTheDocument()
+    await expect(canvas.getByRole('listbox', { name: 'Existing entities of the type Application Component' })).toBeInTheDocument()
+    await expect(await canvas.findByText('2 existing entities match.')).toBeInTheDocument()
+    await expect(canvas.queryByRole('button', { name: 'Undo' })).toBeDisabled()
+  },
+}
+
+/** The name of an existing entity of the type is not created without a question: "Use existing" or "Create anyway". */
+export const StencilSameName: Story = {
+  args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: 'Application Component' }))
+    await userEvent.type(await canvas.findByRole('combobox', { name: 'Name' }), 'sap bw{Enter}')
+    await expect(await canvas.findByText('\u201csap bw\u201d exists already.')).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: /Use existing/ })).toHaveFocus()
+    await expect(canvas.getByRole('button', { name: 'Create anyway' })).toBeInTheDocument()
+  },
+}
+
+/** An entity that is on the diagram already is shown, or placed a second time on request. */
+export const StencilOnDiagram: Story = {
+  args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: 'Application Component' }))
+    await userEvent.type(await canvas.findByRole('combobox', { name: 'Name' }), 'sap erp')
+    await userEvent.click(await canvas.findByRole('option', { name: /SAP ERP/ }))
+    await expect(await canvas.findByText('\u201cSAP ERP\u201d is on the diagram already.')).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Show' })).toHaveFocus()
+    await expect(canvas.getByRole('button', { name: 'Place a second time' })).toBeInTheDocument()
+  },
+}
+
+/** Without a connection the repository cannot be searched: the pop-up says so and still creates a new entity. */
+export const StencilPopupOffline: Story = {
+  args: {
+    id: ID,
+    fetchFn: ((input: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost')
+      if (url.searchParams.has('q')) return Promise.reject(new TypeError('Failed to fetch'))
+      return diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES })(input, init)
+    }) as typeof fetch,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: 'Application Component' }))
+    await userEvent.type(await canvas.findByRole('combobox', { name: 'Name' }), 'sap')
+    await expect(await canvas.findByText(/cannot be searched now/)).toBeInTheDocument()
+    await userEvent.type(canvas.getByRole('combobox', { name: 'Name' }), ' Cloud{Enter}')
+    await expect((await canvas.findAllByText('sap Cloud')).length).toBeGreaterThan(0)
+  },
+}
+
+/** The list collapses to a strip, and the search narrows it. */
+export const StencilListCollapsed: Story = {
+  args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.type(await canvas.findByRole('textbox', { name: 'Search stencils' }), 'process')
+    await expect(canvas.queryByRole('button', { name: 'Application Component' })).toBeNull()
+    await expect(canvas.getByRole('button', { name: 'Business Process' })).toBeInTheDocument()
+    await userEvent.click(canvas.getAllByRole('button', { name: 'Collapse the stencils' })[0]!)
+    await expect(await canvas.findByRole('button', { name: 'Show the stencils' })).toBeInTheDocument()
+    await expect(canvas.queryByRole('textbox', { name: 'Search stencils' })).toBeNull()
   },
 }
