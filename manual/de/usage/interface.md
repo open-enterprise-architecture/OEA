@@ -144,7 +144,7 @@ Jede Aktion, die du mit der Maus ausführst, geht auch mit der Tastatur. Bewege 
 
 | Wo | Aktion |
 |---|---|
-| Diagramm-Zeichenfläche | Hintergrund ziehen zum Verschieben der Ansicht; das Mausrad zoomt; eine Form ziehen verschiebt sie, die Griffe einer gewählten Form ändern ihre Größe; von einem Griff am Rand einer Form auf eine andere Form ziehen zeichnet eine Verbindung; einen Entitätstyp der Palette auf die Zeichenfläche ziehen. Siehe [Diagramme](./diagrams#the-canvas) |
+| Diagramm-Zeichenfläche | Hintergrund ziehen zum Verschieben der Ansicht; das Mausrad zoomt; eine Form ziehen verschiebt sie, die Griffe einer gewählten Form ändern ihre Größe; von einem Griff am Rand einer Form auf eine andere Form ziehen zeichnet eine Verbindung; einen Entitätstyp der Stencil-Liste auf die Zeichenfläche ziehen (ein Pop-up fragt nach dem Namen). Siehe [Diagramme](./diagrams#the-canvas) |
 | Name einer Entität | ein Doppelklick öffnet ihre [Änderungshistorie](./change-history), ein Klick wählt sie aus. Siehe [Auswählen und öffnen](#select-and-open) |
 | Rand zwischen einem Bereich und dem Arbeitsbereich | ziehen ändert die Breite, Doppelklick setzt die Standardbreite |
 | Diagramm-Zeichenfläche | Doppelklick auf eine Kante fügt einen Knickpunkt hinzu, Doppelklick auf einen Knickpunkt entfernt ihn, Doppelklick auf den Kreis der n-Verbindungen öffnet sein Feld. Siehe [Diagramme](./diagrams#connections) |

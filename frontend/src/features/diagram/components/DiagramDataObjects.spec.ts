@@ -29,6 +29,7 @@ import DiagramCanvas from './DiagramCanvas.vue'
 import EntityDetailsPanel from './EntityDetailsPanel.vue'
 import EntityShape from './EntityShape.vue'
 import { inBody } from '../../../test/body'
+import { dropStencil, nameInPopup } from '../../../test/stencils'
 
 // specs diagram/bpmn-data-objects, diagram/bpmn-process-diagrams and diagram/bpmn-assignments (data shapes) at the canvas (SCR-021;
 // us-083-bpmn-data-objects D2, D4, D5, D8): the symbols, the offered data association, data objects that do not nest, and
@@ -98,17 +99,11 @@ function drag(wrapper: VueWrapper, id: string, x: number, y: number) {
 }
 
 async function paletteDrop(wrapper: VueWrapper, type: string, x: number, y: number) {
-  const event = new Event('drop', { bubbles: true, cancelable: true })
-  Object.assign(event, { clientX: ptToPx(x), clientY: ptToPx(y), dataTransfer: { types: ['application/x-oea-metatype'], getData: () => type } })
-  wrapper.get('.vue-flow').element.dispatchEvent(event)
-  await flushPromises()
+  await dropStencil(wrapper, type, ptToPx(x), ptToPx(y))
 }
 
 async function nameNew(wrapper: VueWrapper, name: string) {
-  const input = wrapper.get('[data-testid="shape-name-input"]')
-  await input.setValue(name)
-  await input.trigger('keydown', { key: 'Enter' })
-  await flushPromises()
+  await nameInPopup(wrapper, name)
 }
 
 async function save(wrapper: VueWrapper, fetchFn: ReturnType<typeof diagramApi>): Promise<DiagramViewWrite> {

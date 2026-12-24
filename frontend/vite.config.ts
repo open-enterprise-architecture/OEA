@@ -159,6 +159,19 @@ export default defineConfig({
               // A real drag with the mouse of the browser: the target is looked for after the drag has started, because a drop area
               // appears only then (Playwright's own `dragAndDrop` wants both elements before it starts). `cancel` presses Escape
               // before the mouse is released, the way a person abandons a drag.
+              // A real drag of a stencil onto the canvas: from the middle of the source to the point `dx`, `dy` right of and below the top
+              // left corner of the target (px), with the mouse of the browser; the browser fires dragstart, dragover and drop itself.
+              dragTo: async (context, source: string, target: string, dx: number, dy: number) => {
+                const { page, iframe } = context as unknown as { page: import('playwright').Page; iframe: import('playwright').FrameLocator }
+                const from = await iframe.locator(source).first().boundingBox()
+                const to = await iframe.locator(target).first().boundingBox()
+                if (!from || !to) throw new Error(`no box for ${source} or ${target}`)
+                await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+                await page.mouse.down()
+                await page.mouse.move(from.x + from.width / 2 + 12, from.y + from.height / 2 + 12, { steps: 4 })
+                await page.mouse.move(to.x + dx, to.y + dy, { steps: 12 })
+                await page.mouse.up()
+              },
               dragTab: async (context, source: string, target: string, cancel = false) => {
                 const { page, iframe } = context as unknown as { page: import('playwright').Page; iframe: import('playwright').FrameLocator }
                 const from = await iframe.locator(source).boundingBox()

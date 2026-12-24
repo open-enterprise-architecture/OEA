@@ -3,6 +3,7 @@ import type { ReplayResult, WireOperation } from '../collab/session'
 import { METATYPE_PROCESS, shape } from '../../../test/diagrams'
 import { asTab, harness, loseConnection, mountOffline, move, placeOf, reconnect, reset, settle, SHAPE, unmountAll, type Server } from '../../../test/offlineHarness'
 import type { OfflineStore } from '../offline/offlineStore'
+import { placeStencil } from '../../../test/stencils'
 
 // spec diagram/collaboration-editing "Merge on reconnect" and "Changes not applied" (US-164 AC2 to AC5, design D4 and D5 of
 // us-164-offline-diagram-editing)
@@ -31,9 +32,7 @@ const conflictOn = (_index: number, current: Record<string, unknown>) => (groups
 })
 
 async function addBilling(wrapper: Awaited<ReturnType<typeof mountOffline>>['wrapper']) {
-  await wrapper.get(`[data-testid="palette-${METATYPE_PROCESS}"]`).trigger('click')
-  await wrapper.get('[data-testid="shape-name-input"]').setValue('Billing')
-  await wrapper.get('[data-testid="shape-name-input"]').trigger('keydown', { key: 'Enter' })
+  await placeStencil(wrapper, METATYPE_PROCESS, 'Billing')
   await settle()
 }
 
@@ -57,7 +56,7 @@ describe('the merge on reconnect', () => {
     // nothing is left on the device
     expect(await store.allOf(7)).toEqual([])
     // the canvas is editable again
-    expect(wrapper.find('[data-testid="canvas-palette"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="stencil-list"]').exists()).toBe(true)
   })
 
   it('shows "1 change saved, 1 not applied" with the person, the own and the current value of the group not applied', async () => {
@@ -90,7 +89,8 @@ describe('the merge on reconnect', () => {
     server.operationSeq = 8
     await reconnect(presence)
     expect(wrapper.get('[data-testid="canvas-merging"]').text()).toBe('Merging 1 change…')
-    expect(wrapper.find('[data-testid="canvas-palette"]').exists()).toBe(false)
+    // the stencil list stays, disabled, so that the canvas does not jump
+    expect(wrapper.get('[data-testid="stencil-list"]').attributes('data-disabled')).toBe('true')
     const author = { participantId: 'p-michael', personId: 2, displayName: 'Michael Meier' }
     const second = 'd1000000-0000-4000-8000-000000000002'
     // seq 8 is in the read; seq 9 came after it

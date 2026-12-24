@@ -4189,6 +4189,7 @@ components:
         metatype: { $ref: '#/components/schemas/MetatypeSummary' }
         childCount: { type: integer, minimum: 0 }
         parentEntityId: { type: [integer, 'null'], minimum: 1 }
+        imported: { type: boolean, description: "The entity is locked by the package it was imported from, so its parent cannot change; left out by the lineage search" }
 
     DiagramEntityChild:
       type: object
@@ -14155,10 +14156,12 @@ paths:
       description: |
         One page of the element entities that are not deleted and whose metatype the diagram's
         viewpoint allows, ordered by name ignoring case, then by ID. `q` keeps the entities whose
-        name contains it, ignoring case, with `%` and `_` matched literally; `metatypeId` narrows
-        to one allowed metatype (422 naming `metatypeId` for another). A `pageSize` outside 1-200,
-        a `page` below 0 and a `q` over 255 characters answer 400; an unknown or deleted diagram
-        404. Read only, not audited.
+        name contains it, ignoring case, with `%` and `_` matched literally; with `match=exact` it
+        keeps the entities whose whole name equals `q` ignoring case and spaces around either (a
+        blank `q` finds nothing). `metatypeId` narrows to one allowed metatype (422 naming
+        `metatypeId` for another). A `pageSize` outside 1-200, a `page` below 0, a `q` over 255
+        characters and a `match` other than `contains` and `exact` answer 400; an unknown or
+        deleted diagram 404. Read only, not audited.
       tags: [Diagrams]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
       parameters:
@@ -14167,6 +14170,10 @@ paths:
           in: query
           description: Part of the entity name, compared ignoring case; blank means no filter
           schema: { type: string, maxLength: 255 }
+        - name: match
+          in: query
+          description: "`contains` (default) keeps the entities whose name contains `q`; `exact` those whose whole name equals `q`, ignoring case and spaces around it"
+          schema: { type: string, enum: [contains, exact], default: contains }
         - name: metatypeId
           in: query
           description: Only entities of this metatype, which the viewpoint must allow

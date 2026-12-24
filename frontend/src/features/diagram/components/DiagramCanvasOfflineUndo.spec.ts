@@ -6,6 +6,7 @@ import { edge, ME_DIAGRAM_ARCHITECT, METATYPE_PROCESS, shape } from '../../../te
 import type { WireOperation } from '../collab/session'
 import { harness, loseConnection, mountOffline, placeOf, reconnect, reset, selectShape, settle, SHAPE, unmountAll, type Mounted, type Server } from '../../../test/offlineHarness'
 import { inBody } from '../../../test/body'
+import { placeStencil } from '../../../test/stencils'
 
 // spec diagram/collaboration-editing "Undo offline" (US-164 AC10, design D9 of us-164-offline-diagram-editing)
 
@@ -23,9 +24,7 @@ afterEach(() => {
 })
 
 async function addBilling(wrapper: Mounted['wrapper']) {
-  await wrapper.get(`[data-testid="palette-${METATYPE_PROCESS}"]`).trigger('click')
-  await wrapper.get('[data-testid="shape-name-input"]').setValue('Billing')
-  await wrapper.get('[data-testid="shape-name-input"]').trigger('keydown', { key: 'Enter' })
+  await placeStencil(wrapper, METATYPE_PROCESS, 'Billing')
   await settle()
 }
 

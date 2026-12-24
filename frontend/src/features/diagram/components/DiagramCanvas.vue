@@ -44,6 +44,8 @@ import { isDeletionPending } from '../../../shared/state/pendingDeletion'
 import { session as appSession } from '../../../shared/state/session'
 import ChangesNotAppliedPanel from './ChangesNotAppliedPanel.vue'
 import AddExistingDialog from './AddExistingDialog.vue'
+import StencilList from './StencilList.vue'
+import StencilPopup from './StencilPopup.vue'
 import AssignmentDialog from './AssignmentDialog.vue'
 import ConnectedElementDialog from './ConnectedElementDialog.vue'
 import ConnectionEdges, { type EdgeDraw } from './ConnectionEdges.vue'
@@ -104,7 +106,8 @@ import {
   type SavedAssignment,
   type ShownAssignment,
 } from '../state/assignments'
-import { bpmnSymbol, flowStyle, PALETTE_GROUPS, paletteGroup, type PaletteGroup } from '../state/bpmnSymbols'
+import { bpmnSymbol, flowStyle } from '../state/bpmnSymbols'
+import { stencilGroups } from '../state/stencils'
 import { collectionOf, DATA_STORE, isDataKey, withoutParent } from '../state/dataObjects'
 import {
   abbreviation,
@@ -194,7 +197,7 @@ import CollabPresenceLayer from './CollabPresenceLayer.vue'
 import type { PresenceSource } from '../collab/session'
 
 // The canvas editor of a diagram (SCR-021, US-074; design D6 of us-074-diagram-canvas): pan and
-// zoom, the palette of the viewpoint, "Add existing", moving, resizing and removing shapes, and
+// zoom, the stencil list of the viewpoint, "Add existing", moving, resizing and removing shapes, and
 // "Save" of the whole layout. A reader sees the canvas read-only. Positions and sizes are kept in
 // pt (canvasModel.ts); the canvas draws them in px. The details panel (design D3 of
 // us-074-diagram-entity-details) opens on the selected shape; its changes of the entity are kept
@@ -214,7 +217,7 @@ import type { PresenceSource } from '../collab/session'
 // embedded in documentation, the panels stand beside the canvas.
 // `presence` is the collaboration session of the page (US-161, design D8 of us-161-collaboration-presence): the canvas shows the pointers and
 // selections of the others and tells the session about the own pointer and selection; without it the canvas works alone.
-const props = withDefaults(defineProps<{ view: DiagramView; version: number; editable: boolean; canDelete?: boolean; fetchFn?: typeof fetch; interactive?: boolean; presence?: EditingSource; threads?: ThreadState; openThreadId?: string; panelsInProperties?: boolean }>(), { interactive: true })
+const props = withDefaults(defineProps<{ view: DiagramView; version: number; editable: boolean; canDelete?: boolean; fetchFn?: typeof fetch; interactive?: boolean; presence?: EditingSource; threads?: ThreadState; openThreadId?: string; panelsInProperties?: boolean; stencils?: boolean }>(), { interactive: true, stencils: undefined })
 /** The session as the canvas uses it: presence, and the editing part (absent in a canvas without a live session). */
 type EditingSource = PresenceSource & {
   submit?: (ops: WireOperation[]) => Promise<SubmitResult>
@@ -227,10 +230,9 @@ const { t } = useI18n()
 const router = useRouter()
 const entityDetails = useEntityDetails()
 
-/** The type of the data a palette entry carries when it is dragged onto the canvas. */
-const PALETTE_TYPE = 'application/x-oea-metatype'
-
 const flowId = `diagram-canvas-${useId()}`
+/** The type of the data a stencil carries when it is dragged onto the canvas: it names this canvas, so that the diagram on the other side of the work area refuses it (US-171, design D2). */
+const STENCIL_TYPE = `application/x-oea-stencil-${flowId.toLowerCase()}`
 const { screenToFlowCoordinate, zoomIn, zoomOut, fitView, setNodes, setCenter, viewport } = useVueFlow(flowId)
 
 /** The shapes of a view, with the lanes stacked: the restacked shapes are the baseline, so that loading is no unsaved change (design D1 of us-074-bpmn-pools-and-lanes). */
@@ -456,6 +458,7 @@ const knownEntities = computed<DiagramEntity[]>(() => {
       metatype: { id: shape.metatypeId, name: type?.name ?? '', abbreviation: abbreviation(props.view, shape.metatypeId) ?? '' },
       childCount: shape.childCount ?? 0,
       parentEntityId: shape.parentEntityId ?? null,
+      imported: shape.imported === true,
     } as unknown as DiagramEntity)
   }
   return [...seen.values()]
@@ -640,19 +643,6 @@ function droppable(list: CanvasShape[]): (shape: CanvasShape) => boolean {
 const isLaneShape = (shape: CanvasShape) => bpmn.value && notationElementOf(props.view, shape.metatypeId) === 'bpmn:Lane'
 const hiddenIds = computed(() => hiddenShapes(shapes.value))
 const visibleEdges = computed(() => edges.value.filter((edge) => !hiddenIds.value.has(edge.sourceShapeId) && !hiddenIds.value.has(edge.targetShapeId)))
-
-/** The groups of the palette of a `bpmn2` diagram, by the notation element of the type; empty groups are left out (design D4). */
-const paletteGroups = computed(() => {
-  if (!bpmn.value) {
-    return undefined
-  }
-  const grouped = new Map<PaletteGroup, typeof props.view.viewpoint.allowedMetatypes>()
-  for (const type of props.view.viewpoint.allowedMetatypes) {
-    const group = paletteGroup(notationElementOf(props.view, type.id))
-    grouped.set(group, [...(grouped.get(group) ?? []), type])
-  }
-  return PALETTE_GROUPS.filter((group) => grouped.has(group)).map((group) => ({ id: group, types: grouped.get(group)! }))
-})
 
 /** The warnings of the pool rules of the flows for the layout as it is now (design D6); never stored, never sent. */
 const flowWarnings = computed(() => (props.interactive && bpmn.value ? bpmnFlowWarnings(shapes.value, visibleEdges.value, props.view.viewpoint.effectiveMappings) : new Map()))
@@ -1158,16 +1148,117 @@ function room(forNew: boolean): boolean {
   return block === undefined
 }
 
-function addNew(metatypeId: string, at?: { x: number; y: number }) {
-  if (!canEdit.value || !room(true)) {
-    return
-  }
-  const shape = placeNew(props.view, metatypeId, freePlace(at ?? visibleCenter()))
+// ---- the stencil list and its pop-up (US-171, design D2 to D8 of us-171-stencil-list) ----
+// A stencil that is dropped, clicked or chosen with Enter opens the pop-up; until the person chooses, no shape, entity or operation exists.
+// The pop-up asks for the name, offers existing entities and checks the name; this part places what it hands over.
+
+/** the stencil list is shown while the page grants writing; without the prop it follows `editable` (a canvas that is mounted on its own) */
+const stencilsShown = computed(() => props.interactive && (props.stencils ?? props.editable))
+const stencilTypes = computed(() => stencilGroups(props.view))
+/** the open pop-up: the type, and the place of the drop in pt (none for a click or Enter: the center of the visible canvas) */
+const popup = ref<{ typeId: string; at?: { x: number; y: number }; key: number }>()
+let popupKey = 0
+const stage = ref<HTMLElement>()
+const stencilList = ref<InstanceType<typeof StencilList>>()
+/** the width of list and canvas, and the size of the surface, in px; unmeasured until the browser reports them */
+const stageWidth = ref<number>()
+const surfaceSize = ref({ width: 0, height: 0 })
+const popupType = computed(() => {
+  const type = popup.value ? props.view.viewpoint.allowedMetatypes.find((entry) => entry.id === popup.value!.typeId) : undefined
+  return type ? { id: type.id, name: type.name } : undefined
+})
+const popupAnchor = computed(() => {
+  const open = popup.value
+  if (!open?.at) return { x: (surfaceSize.value.width - 320) / 2, y: Math.max(8, surfaceSize.value.height / 2 - 80) }
+  const view = viewport.value
+  return { x: ptToPx(open.at.x) * view.zoom + view.x, y: ptToPx(open.at.y) * view.zoom + view.y }
+})
+const unconfirmedShapes = computed(() => shapes.value.filter((shape) => shape.newEntity && shape.entityId === undefined).map((shape) => ({ shapeId: shape.id, name: shape.name, metatypeId: shape.metatypeId })))
+
+function openPopup(typeId: string, at?: { x: number; y: number }) {
+  if (!canEdit.value || !stencilsShown.value || !metatypeNames.value.has(typeId) || !room(false)) return
+  popup.value = { typeId, at, key: ++popupKey }
+}
+
+function chooseStencil(typeId: string) {
+  stencilList.value?.closeOver(false)
+  openPopup(typeId)
+}
+
+/** Closes the pop-up and puts the focus where it belongs: on the stencil after a cancel, on the canvas after a placement. */
+function closePopup(focus: 'stencil' | 'canvas' | 'none') {
+  const typeId = popup.value?.typeId
+  popup.value = undefined
+  if (focus === 'stencil') void nextTick(() => stencilList.value?.focusType(typeId))
+  else if (focus === 'canvas') void nextTick(() => surface.value?.focus())
+}
+
+/** A new entity with the name from the pop-up at the place of the drop; in a container it becomes a child of the container's entity (design D6). */
+function createNamed(name: string) {
+  const open = popup.value
+  if (!open || !canEdit.value) return
+  if (!room(true)) return closePopup('stencil')
+  const fresh = placeNew(props.view, open.typeId, freePlace(open.at ?? visibleCenter()))
+  const shape: CanvasShape = { ...fresh, name, editing: false }
   shapes.value = [...shapes.value, shape]
-  if (at) {
+  if (open.at) {
     dropInto(shape, { x: shape.x + shape.width / 2, y: shape.y + shape.height / 2 })
   }
+  closePopup('canvas')
   selectShape(shape.id)
+}
+
+/** An existing entity at the place of the drop, nested in a container like a shape that was moved there (design D6). */
+function placeEntity(entity: DiagramEntity) {
+  const open = popup.value
+  if (!open || !canEdit.value) return
+  if (refusePending(entity.id, entity.name)) return closePopup('stencil')
+  if (!room(false)) return closePopup('stencil')
+  let shape = placeExisting(props.view, entity, freePlace(open.at ?? visibleCenter()))
+  let list = [...shapes.value, shape]
+  if (open.at) {
+    const center = { x: shape.x + shape.width / 2, y: shape.y + shape.height / 2 }
+    if (isLaneShape(shape)) {
+      // a lane that lands in a vertical pool has width and height swapped, as a new one has (see `dropInto`)
+      const drop = laneDrop(list, shape.id, center, mappings.value, droppable(list))
+      if (drop.container && drop.index !== undefined && laneVertical(list, mappings.value, drop.container.id)) {
+        // the shape keeps its center at the drop
+        shape = { ...shape, width: shape.height, height: shape.width, x: center.x - shape.height / 2, y: center.y - shape.width / 2 }
+        list = [...shapes.value, shape]
+      }
+    }
+    // settle keeps `shapes.value` without the new shape and restores it when an assignment is refused: the whole placement is then taken back
+    settle(list, shape.id)
+  } else {
+    shapes.value = list
+  }
+  if (!shapes.value.some((entry) => entry.id === shape.id)) return closePopup('stencil')
+  closePopup('canvas')
+  selectShape(shape.id)
+  void offerConnections(shape)
+  // "New parent?" first; "Show children?" opens when that question is closed
+  if ((shape.childCount ?? 0) > 0 && mayContain.value(shape)) {
+    childrenAsk.value = shape.id
+    if (parentOpen.value) childrenWaiting = true
+    else childrenOpen.value = true
+  }
+}
+let childrenWaiting = false
+watch(parentOpen, (open) => {
+  if (!open && childrenWaiting) {
+    childrenWaiting = false
+    childrenOpen.value = true
+  }
+})
+
+/** "Show": selects the first shape of the entity, or the new shape, and centers it; a shape in a collapsed sub-process expands it (design D7). */
+function showFromPopup(target: { entityId: number } | { shapeId: string }) {
+  const found = 'shapeId' in target ? shapes.value.find((shape) => shape.id === target.shapeId) : shapes.value.find((shape) => shape.entityId === target.entityId)
+  closePopup('canvas')
+  if (!found) return
+  selectShape(found.id)
+  const shown = shapes.value.find((shape) => shape.id === found.id) ?? found
+  centreOn(shown)
 }
 
 /**
@@ -2226,28 +2317,22 @@ function keydown(event: KeyboardEvent) {
   }
 }
 
+/** Only a stencil of the list of this canvas is taken: its drag carries the ID of the canvas, so that the diagram on the other side of the work area refuses it. */
 function dragOver(event: DragEvent) {
-  if (canEdit.value && event.dataTransfer?.types.includes(PALETTE_TYPE)) {
+  if (canEdit.value && stencilsShown.value && event.dataTransfer?.types.includes(STENCIL_TYPE)) {
     event.preventDefault()
     event.dataTransfer.dropEffect = 'move'
   }
 }
 
 function drop(event: DragEvent) {
-  const metatypeId = event.dataTransfer?.getData(PALETTE_TYPE)
-  if (!canEdit.value || !metatypeId) {
+  const metatypeId = event.dataTransfer?.getData(STENCIL_TYPE)
+  if (!canEdit.value || !stencilsShown.value || !metatypeId) {
     return
   }
   event.preventDefault()
   const point = screenToFlowCoordinate({ x: event.clientX, y: event.clientY })
-  addNew(metatypeId, { x: pxToPt(point.x), y: pxToPt(point.y) })
-}
-
-function dragPalette(event: DragEvent, metatypeId: string) {
-  event.dataTransfer?.setData(PALETTE_TYPE, metatypeId)
-  if (event.dataTransfer) {
-    event.dataTransfer.effectAllowed = 'move'
-  }
+  openPopup(metatypeId, { x: pxToPt(point.x), y: pxToPt(point.y) })
 }
 
 /** A field of the entity or connection of the selected shape or edge was changed in the details panel. */
@@ -2327,6 +2412,21 @@ watch(
     if (can === true) lostWrite.value = false
   },
 )
+// the pop-up closes when it cannot be used any more: write access withdrawn, a comparison, the diagram deleted, a viewpoint without the type
+watch([stencilsShown, lostWrite, () => props.presence?.state.status], () => {
+  const status = props.presence?.state.status
+  if (popup.value && (!stencilsShown.value || lostWrite.value || status === 'withdrawn' || status === 'deleted')) closePopup('none')
+})
+watch(
+  () => props.view.viewpoint.allowedMetatypes,
+  () => {
+    if (popup.value && !popupType.value) {
+      closePopup('none')
+      notice.value = t('diagrams.stencils.typeGone')
+    }
+  },
+)
+
 let attempted = ''
 /** the layouts submitted so far, for the specs */
 const sentLog: DiagramViewWrite[] = []
@@ -3234,6 +3334,22 @@ watch(
     if (status === 'withdrawn' || status === 'deleted') void offline.accessEnded(status)
   },
 )
+onMounted(() => {
+  // the width of list and canvas and the size of the surface, for the layout of the list and the place of the pop-up
+  if (typeof ResizeObserver === 'undefined') return
+  const measure = (entries: ResizeObserverEntry[]) => {
+    for (const entry of entries) {
+      const { width, height } = entry.contentRect
+      if (width <= 0) continue
+      if (entry.target === stage.value) stageWidth.value = width
+      else surfaceSize.value = { width, height }
+    }
+  }
+  sizes = new ResizeObserver(measure)
+  if (stage.value) sizes.observe(stage.value)
+  if (surface.value) sizes.observe(surface.value)
+})
+let sizes: ResizeObserver | undefined
 onMounted(async () => {
   // the organization model of the instance: without it (or in a diagram of another notation) no assignment is offered
   if (!props.interactive || !bpmn.value) return
@@ -3245,6 +3361,7 @@ onMounted(async () => {
   }
 })
 onBeforeUnmount(() => {
+  sizes?.disconnect()
   document.removeEventListener('click', closeMenu)
   // leaving the page: the selection becomes the entity of the shape, or the diagram
   releaseCanvas(flowId)
@@ -3272,33 +3389,6 @@ function showPanel() {
   <div class="flex flex-col gap-3" data-testid="diagram-canvas">
     <div class="flex flex-wrap items-center gap-2" role="toolbar" :aria-label="t('diagrams.canvas.toolbar')">
       <template v-if="canEdit">
-        <div class="flex flex-wrap items-center gap-1" role="group" :aria-label="t('diagrams.canvas.palette')" data-testid="canvas-palette">
-          <template v-for="group in paletteGroups ?? [{ id: undefined, types: view.viewpoint.allowedMetatypes }]" :key="group.id ?? 'all'">
-            <div
-              class="flex flex-wrap items-center gap-1"
-              :class="group.id ? 'rounded-md border border-default px-1.5 py-1' : ''"
-              :role="group.id ? 'group' : undefined"
-              :aria-label="group.id ? t(`diagrams.bpmn.group.${group.id}`) : undefined"
-              :data-testid="group.id ? `palette-group-${group.id}` : undefined"
-            >
-              <span v-if="group.id" class="text-[10px] font-medium uppercase text-muted" aria-hidden="true">{{ t(`diagrams.bpmn.group.${group.id}`) }}</span>
-              <UButton
-                v-for="type in group.types"
-                :key="type.id"
-                size="xs"
-                color="neutral"
-                variant="outline"
-                draggable="true"
-                :label="type.name"
-                :aria-label="t('diagrams.canvas.addNew', { name: type.name })"
-                :title="t('diagrams.canvas.dragHint')"
-                :data-testid="`palette-${type.id}`"
-                @dragstart="dragPalette($event, type.id)"
-                @click="addNew(type.id)"
-              />
-            </div>
-          </template>
-        </div>
         <UButton data-testid="canvas-add-existing" size="xs" color="neutral" variant="outline" icon="i-lucide-search" :label="t('diagrams.canvas.addExisting')" @click="adding = true" />
         <UButton data-testid="canvas-add-connected" size="xs" color="neutral" variant="outline" icon="i-lucide-git-commit-horizontal" :disabled="!selectedShape || selectedShape.editing" :label="t('diagrams.canvas.addConnected')" @click="openConnected" />
         <UButton data-testid="canvas-remove" size="xs" color="neutral" variant="outline" icon="i-lucide-square-minus" :disabled="!selectedId && !selectedEdgeId" :label="t('diagrams.canvas.remove')" @click="removeSelected" />
@@ -3390,10 +3480,22 @@ function showPanel() {
     <!-- the canvas is 32 rem high at least and fills the height of the work area above that (US-170, design D7 of us-170-main-window) -->
     <div class="flex min-h-0 flex-1 flex-col gap-3 @3xl:flex-row">
       <div class="flex min-w-0 flex-1 flex-col">
+        <div ref="stage" class="relative flex min-h-0 flex-1">
+        <StencilList
+          v-if="stencilsShown"
+          ref="stencilList"
+          :groups="stencilTypes"
+          :space="stageWidth"
+          :drag-type="STENCIL_TYPE"
+          :disabled="!canEdit"
+          :controls="flowId"
+          @choose="chooseStencil"
+        />
         <div
           ref="surface"
           tabindex="-1"
-          class="relative min-h-[32rem] flex-1 overflow-hidden rounded-md border border-accented outline-none"
+          class="relative min-h-[32rem] min-w-0 flex-1 overflow-hidden rounded-md border border-accented outline-none"
+          :class="stencilsShown ? 'rounded-s-none' : ''"
           role="region"
           :aria-label="t('diagrams.canvas.labelNamed', { name: props.view.diagram.name })"
           :aria-describedby="`${flowId}-hint`"
@@ -3402,6 +3504,8 @@ function showPanel() {
           @focusin="focusIn"
           @pointermove="presencePointer"
           @pointerleave="presence?.pointerLeft()"
+          @dragover="dragOver"
+          @drop="drop"
         >
           <VueFlow
             :id="flowId"
@@ -3426,8 +3530,6 @@ function showPanel() {
             @node-context-menu="contextMenu"
             @pane-click="paneClick"
             @connect="connect"
-            @dragover="dragOver"
-            @drop="drop"
           >
             <template #node-entity="nodeProps">
               <EntityShape :id="nodeProps.id" :data="nodeProps.data" :selected="nodeProps.selected" />
@@ -3460,8 +3562,25 @@ function showPanel() {
             :bounds="presenceBounds"
           />
           <slot name="overlay" :viewport="viewport" />
+          <StencilPopup
+            v-if="popup && popupType && stencilsShown"
+            :key="popup.key"
+            :diagram-id="view.diagram.id"
+            :fetch-fn="fetchFn"
+            :type="popupType"
+            :anchor="popupAnchor"
+            :bounds="surfaceSize"
+            :disabled="!canEdit"
+            :known="knownEntities"
+            :shapes-of="(entityId: number) => shapes.filter((shape) => shape.entityId === entityId).map((shape) => shape.id)"
+            :unconfirmed="unconfirmedShapes"
+            @create="createNamed"
+            @existing="placeEntity"
+            @show="showFromPopup"
+            @cancel="closePopup('stencil')"
+          />
         </div>
-
+        </div>
       </div>
       <Teleport :to="propertiesHost ?? 'body'" :disabled="!inFrame">
         <NConnectionPanel

@@ -28,13 +28,32 @@ public class EntitySearchStore {
 			int childCount, Integer parentEntityId) {
 	}
 
+	/**
+	 * How the name filter matches: {@code CONTAINS} with an escaped {@code ILIKE} pattern, {@code EXACT}
+	 * with the whole name compared ignoring case and spaces around the stored name
+	 * (us-171-stencil-list D1).
+	 */
+	public enum Mode {
+
+		CONTAINS, EXACT
+
+	}
+
 	/** One page of the entities of the metatypes whose name matches {@code like} (an escaped pattern or {@code null}), by name ignoring case, then ID. */
 	public List<Found> page(Collection<UUID> metatypeIds, String like, int limit, long offset) {
-		if (metatypeIds.isEmpty()) {
+		return page(metatypeIds, Mode.CONTAINS, like, limit, offset);
+	}
+
+	/**
+	 * One page as above; with {@link Mode#EXACT} {@code filter} is the stripped name itself, not a
+	 * pattern, and {@code null} finds nothing.
+	 */
+	public List<Found> page(Collection<UUID> metatypeIds, Mode mode, String filter, int limit, long offset) {
+		if (metatypeIds.isEmpty() || (mode == Mode.EXACT && filter == null)) {
 			return List.of();
 		}
 		List<Object> args = new ArrayList<>();
-		String filter = filter(metatypeIds, like, args);
+		String where = filter(metatypeIds, mode, filter, args);
 		args.add(limit);
 		args.add(offset);
 		return this.jdbc.query("""
@@ -42,7 +61,7 @@ public class EntitySearchStore {
 				       (SELECT count(*) FROM entities c WHERE c.parent_entity_id = e.id AND c.deleted_at IS NULL),
 				       (SELECT p.id FROM entities p WHERE p.id = e.parent_entity_id AND p.deleted_at IS NULL)
 				FROM entities e JOIN metatypes m ON m.id = e.metatype_id
-				WHERE\040""" + filter + " ORDER BY lower(e.name), e.id LIMIT ? OFFSET ?",
+				WHERE\040""" + where + " ORDER BY lower(e.name), e.id LIMIT ? OFFSET ?",
 				(rs, n) -> new Found(rs.getInt(1), rs.getString(2), rs.getObject(3, UUID.class), rs.getString(4),
 						rs.getString(5), rs.getInt(6), (Integer) rs.getObject(7)),
 				args.toArray());
@@ -50,19 +69,29 @@ public class EntitySearchStore {
 
 	/** The number of the entities the page query matches. */
 	public long count(Collection<UUID> metatypeIds, String like) {
-		if (metatypeIds.isEmpty()) {
+		return count(metatypeIds, Mode.CONTAINS, like);
+	}
+
+	/** The number of the entities {@link #page(Collection, Mode, String, int, long)} matches. */
+	public long count(Collection<UUID> metatypeIds, Mode mode, String filter) {
+		if (metatypeIds.isEmpty() || (mode == Mode.EXACT && filter == null)) {
 			return 0;
 		}
 		List<Object> args = new ArrayList<>();
-		String filter = filter(metatypeIds, like, args);
-		return this.jdbc.queryForObject("SELECT count(*) FROM entities e WHERE " + filter, Long.class, args.toArray());
+		String where = filter(metatypeIds, mode, filter, args);
+		return this.jdbc.queryForObject("SELECT count(*) FROM entities e WHERE " + where, Long.class, args.toArray());
 	}
 
-	private static String filter(Collection<UUID> metatypeIds, String like, List<Object> args) {
+	private static String filter(Collection<UUID> metatypeIds, Mode mode, String like, List<Object> args) {
 		args.add(metatypeIds.stream().map(UUID::toString).toArray(String[]::new));
 		StringBuilder filter = new StringBuilder("e.deleted_at IS NULL AND e.metatype_id = ANY (?::uuid[])");
 		if (like != null) {
-			filter.append(" AND e.name ILIKE ? ESCAPE '\\'");
+			if (mode == Mode.EXACT) {
+				filter.append(" AND lower(btrim(e.name)) = lower(?)");
+			}
+			else {
+				filter.append(" AND e.name ILIKE ? ESCAPE '\\'");
+			}
 			args.add(like);
 		}
 		return filter.toString();

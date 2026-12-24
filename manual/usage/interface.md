@@ -146,7 +146,7 @@ Every action that you do with the mouse can also be done with the keyboard. Move
 |---|---|
 | Name of an entity | double click opens its [change history](./change-history), a click selects it. See [Select and open](#select-and-open) |
 | Edge between a panel and the work area | drag to resize the panel, double click for the default width |
-| Diagram canvas | drag the background to pan; the mouse wheel zooms; drag a shape to move it and the handles of a selected shape to resize it; drag from a handle at the side of a shape to another shape to draw a connection; drag an entity type of the palette onto the canvas. See [Diagrams](./diagrams#the-canvas) |
+| Diagram canvas | drag the background to pan; the mouse wheel zooms; drag a shape to move it and the handles of a selected shape to resize it; drag from a handle at the side of a shape to another shape to draw a connection; drag an entity type of the stencil list onto the canvas (a pop-up asks for its name). See [Diagrams](./diagrams#the-canvas) |
 | Diagram canvas | double click an edge to add a bend point, double click a bend point to remove it, double click the circle of n-connections to open its panel. See [Diagrams](./diagrams#connections) |
 | Navigation tree | drag a folder or an entry to another place. See [Navigation tree](./navigation#reorganize-the-tree) |
 | Browser, *Current state > Components* | drag a component onto another one, or onto *Components*. See [Navigation tree](./navigation#arrange-components) |

@@ -92,6 +92,8 @@ export async function saveDiagramView(
 /** The parameters of the entity search. */
 export interface EntitySearchQuery {
   q?: string
+  /** `exact` keeps the entities whose whole name is `q`, ignoring case and spaces around it (US-171); the default keeps those that contain it */
+  match?: 'contains' | 'exact'
   metatypeId?: string
   page?: number
   pageSize?: number
@@ -103,6 +105,7 @@ export function searchDiagramEntities(id: string, query: EntitySearchQuery, fetc
     path: { id },
     query: {
       q: query.q && query.q.trim().length > 0 ? query.q.trim() : undefined,
+      match: query.match === 'exact' ? 'exact' : undefined,
       metatypeId: query.metatypeId || undefined,
       page: query.page || undefined,
       pageSize: query.pageSize ?? CANVAS_LIMITS.searchPageSize,

@@ -253,6 +253,7 @@ export function placeExisting(view: DiagramView, entity: DiagramEntity, center: 
     metatypeId: entity.metatype.id,
     childCount: entity.childCount,
     parentEntityId: entity.parentEntityId,
+    ...(entity.imported ? { imported: true } : {}),
     x: limitPosition(center.x - size.width / 2),
     y: limitPosition(center.y - size.height / 2),
     ...size,

@@ -4,7 +4,8 @@ import { NodeResizeControl, NodeResizer, ResizeControlVariant, type OnResize, ty
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CANVAS_LIMITS } from '../api/diagramView'
-import { BAND_WIDTH, eventRings, eventStroke, MARKER_PATHS, type MarkerPath } from '../state/bpmnSymbols'
+import { BAND_WIDTH } from '../state/bpmnSymbols'
+import ShapeSymbol from './ShapeSymbol.vue'
 import { initials, roleChips } from '../state/assignments'
 import { ptToPx, type ShapeData } from '../state/canvasModel'
 import { colourVar } from '../collab/presence'
@@ -52,7 +53,6 @@ function insertLabel(side: 'before' | 'after'): string {
 const stroke = computed(() =>
   props.data.error ? 'var(--ui-error)' : props.data.conflict ? 'var(--ui-warning)' : (props.data.hint ?? 'var(--ui-text-muted)'),
 )
-const markerPaths = computed<MarkerPath[]>(() => (symbol.value?.marker ? MARKER_PATHS[symbol.value.marker] : []))
 const bandPx = ptToPx(BAND_WIDTH)
 /** the text of an annotation is its description, else its name */
 const shown = computed(() => (symbol.value?.kind === 'annotation' && props.data.description ? props.data.description : props.data.name))
@@ -113,37 +113,7 @@ const complaint = computed(
 
     <!-- a BPMN symbol (design D3 of us-074-bpmn-process-diagrams) -->
     <template v-if="symbol">
-      <svg v-if="symbol.kind === 'event'" class="absolute inset-0 size-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" data-testid="symbol-outline">
-        <ellipse cx="50" cy="50" rx="49" ry="49" fill="var(--ui-bg)" :stroke="stroke" :stroke-width="eventStroke(symbol.position)" vector-effect="non-scaling-stroke" />
-        <ellipse v-if="eventRings(symbol.position) === 2" cx="50" cy="50" rx="41" ry="41" fill="none" :stroke="stroke" stroke-width="1.5" vector-effect="non-scaling-stroke" />
-      </svg>
-      <svg v-else-if="symbol.kind === 'data-object'" class="absolute inset-0 size-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" :data-collection="data.collection ? 'true' : undefined" data-testid="symbol-outline">
-        <path d="M3 2H68L97 30V98H3Z" fill="var(--ui-bg)" :stroke="stroke" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
-        <path d="M68 2V30H97" fill="none" :stroke="stroke" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
-        <path v-if="data.collection" d="M35 72V92M50 72V92M65 72V92" fill="none" :stroke="stroke" stroke-width="2" vector-effect="non-scaling-stroke" data-testid="collection-marker" />
-      </svg>
-      <svg v-else-if="symbol.kind === 'data-store'" class="absolute inset-0 size-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" data-testid="symbol-outline">
-        <path d="M2 14V86A48 12 0 0 0 98 86V14" fill="var(--ui-bg)" :stroke="stroke" stroke-width="2" vector-effect="non-scaling-stroke" />
-        <ellipse cx="50" cy="14" rx="48" ry="12" fill="var(--ui-bg)" :stroke="stroke" stroke-width="2" vector-effect="non-scaling-stroke" />
-        <path d="M2 28A48 12 0 0 0 98 28" fill="none" :stroke="stroke" stroke-width="1.5" vector-effect="non-scaling-stroke" />
-      </svg>
-      <svg v-else-if="symbol.kind === 'gateway'" class="absolute inset-0 size-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" data-testid="symbol-outline">
-        <polygon points="50,1 99,50 50,99 1,50" fill="var(--ui-bg)" :stroke="stroke" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
-      </svg>
-      <div
-        v-else
-        class="absolute inset-0 bg-default"
-        :class="{
-          'rounded-lg border-2': symbol.kind === 'task' || symbol.kind === 'sub-process',
-          'rounded-lg border-4': symbol.kind === 'call-activity',
-          'border-2': symbol.kind === 'pool' || symbol.kind === 'lane',
-          'border-y-2 border-s-2 bg-transparent!': symbol.kind === 'annotation',
-          'rounded-lg border-2 border-dashed bg-transparent!': symbol.kind === 'group',
-        }"
-        :style="{ borderColor: stroke }"
-        aria-hidden="true"
-        data-testid="symbol-outline"
-      />
+      <ShapeSymbol :symbol="symbol" :stroke="stroke" :collection="data.collection" />
       <div
         v-if="symbol.kind === 'pool' || symbol.kind === 'lane'"
         class="absolute flex items-center justify-center"
@@ -154,26 +124,6 @@ const complaint = computed(
       >
         <span v-if="!data.editing" class="truncate font-medium" :class="data.vertical ? 'max-w-full' : 'max-h-full [writing-mode:vertical-rl] rotate-180'" data-testid="shape-name">{{ data.name }}</span>
       </div>
-      <svg
-        v-if="markerPaths.length > 0"
-        class="absolute overflow-visible"
-        :class="symbol.kind === 'task' ? 'start-1.5 top-1.5 size-4' : 'inset-[22%] size-[56%]'"
-        viewBox="0 0 24 24"
-        stroke-width="1.6"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-        :data-marker="symbol.marker"
-        data-testid="symbol-marker"
-      >
-        <path
-          v-for="(path, index) in markerPaths"
-          :key="index"
-          :d="path.d"
-          :fill="path.fill === 'solid' ? stroke : 'none'"
-          :stroke="path.fill === 'background' ? 'var(--ui-bg)' : stroke"
-        />
-      </svg>
       <button
         v-if="data.collapsible"
         type="button"

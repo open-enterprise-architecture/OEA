@@ -21,6 +21,7 @@ import { testRouter } from '../../../test/router'
 import { editingSession, presenceOf } from '../../../test/collaboration'
 import DiagramCanvas from './DiagramCanvas.vue'
 import EntityShape from './EntityShape.vue'
+import { nameInPopup } from '../../../test/stencils'
 
 const ERP = 'd1000000-0000-4000-8000-000000000001'
 const APPROVAL = 'd1000000-0000-4000-8000-000000000003'
@@ -175,10 +176,9 @@ describe('DiagramCanvas viewpoint change', () => {
       const { wrapper } = await mountCanvas(false, {}, true, presence)
       expect(wrapper.find('[data-testid="canvas-change-viewpoint-hint"]').exists()).toBe(false)
       expect(wrapper.get('[data-testid="canvas-change-viewpoint"]').attributes('disabled')).toBeUndefined()
-      await wrapper.get('[data-testid="canvas-palette"] button').trigger('click')
+      await wrapper.get('[data-testid="stencil-panel"] [draggable="true"]').trigger('click')
       await flushPromises()
-      await wrapper.get('[data-testid="shape-name-input"]').setValue('New element')
-      await wrapper.get('[data-testid="shape-name-input"]').trigger('keydown', { key: 'Enter' })
+      await nameInPopup(wrapper, 'New element')
       await vi.waitFor(() => expect(release).toBeDefined())
       expect(wrapper.get('[data-testid="canvas-change-viewpoint"]').attributes('disabled')).toBeDefined()
       expect(wrapper.get('[data-testid="canvas-change-viewpoint-hint"]').text()).toBe('Wait until your changes are applied.')
@@ -293,10 +293,9 @@ describe('DiagramCanvas viewpoint change', () => {
     it('marks the shape the server names when it refuses a change because of conflicts, even when the view did not mark it', async () => {
       const presence = editingSession(() => ({ ok: false, code: 'diagram-conflicts', target: APPROVAL, index: 0, message: 'conflict' }))
       const { wrapper } = await mountCanvas(false, {}, true, presence)
-      await wrapper.get('[data-testid="canvas-palette"] button').trigger('click')
+      await wrapper.get('[data-testid="stencil-panel"] [draggable="true"]').trigger('click')
       await flushPromises()
-      await wrapper.get('[data-testid="shape-name-input"]').setValue('New element')
-      await wrapper.get('[data-testid="shape-name-input"]').trigger('keydown', { key: 'Enter' })
+      await nameInPopup(wrapper, 'New element')
       await save(wrapper)
       expect(wrapper.find('[data-testid="canvas-conflicts-blocked"]').exists()).toBe(true)
       expect(wrapper.get('[data-testid="conflicts-title"]').text()).toBe('Conflicts (1)')

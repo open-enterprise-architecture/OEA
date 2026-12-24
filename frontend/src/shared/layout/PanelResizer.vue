@@ -34,7 +34,7 @@ export interface EdgeSpec {
   valueText: (value: number) => string
 }
 
-const props = defineProps<{ panel?: PanelName; controls: string; label: string; edge?: EdgeSpec }>()
+const props = defineProps<{ panel?: PanelName; controls: string; label: string; edge?: EdgeSpec; testId?: string }>()
 const { t } = useI18n()
 
 const panelName = (): PanelName => props.panel ?? 'explorer'
@@ -109,7 +109,7 @@ function reset() {
     :aria-valuemin="limits.min"
     :aria-valuemax="max"
     :aria-valuetext="edge ? edge.valueText(now) : t('mainWindow.resizer.value', { width: now })"
-    :data-testid="`resizer-${edge ? 'sides' : panel}`"
+    :data-testid="testId ?? `resizer-${edge ? 'sides' : panel}`"
     :data-dragging="drag ? 'true' : undefined"
     class="group relative z-10 -mx-[3px] w-1.5 shrink-0 cursor-col-resize touch-none bg-transparent hover:bg-primary/30 focus-visible:bg-primary/40 focus-visible:outline-2 focus-visible:outline-primary data-[dragging=true]:bg-primary/40"
     @pointerdown="down"

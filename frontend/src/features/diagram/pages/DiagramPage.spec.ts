@@ -11,6 +11,7 @@ import { editingSession } from '../../../test/collaboration'
 import { diagram, diagramApi, METATYPE_PROCESS, ME_DIAGRAM_MANAGER, ME_DIAGRAM_READER, ME_DIAGRAM_WRITER, shape, VIEWPOINT_INTEGRATION, viewpointConfigs, type DiagramApiOptions, saveCanvas } from '../../../test/diagrams'
 import { PAGE_IN_VIEW, TAB_CONTEXT, type UnsavedHandle } from '../../../shared/workspace/tabContext'
 import DiagramPage from './DiagramPage.vue'
+import { placeStencil } from '../../../test/stencils'
 
 const ID = diagram().id
 
@@ -48,11 +49,7 @@ async function mountPage(me: unknown, id = ID, options: Partial<DiagramApiOption
 
 /** A new process with a name and a missing required value: its input stays on the page, the only change a leave can lose. */
 async function holdInput(wrapper: ReturnType<typeof mount>) {
-  await wrapper.get(`[data-testid="palette-${METATYPE_PROCESS}"]`).trigger('click')
-  const input = wrapper.get('[data-testid="shape-name-input"]')
-  await input.setValue('Order Entry')
-  await input.trigger('keydown', { key: 'Enter' })
-  await flushPromises()
+  await placeStencil(wrapper, METATYPE_PROCESS, 'Order Entry')
 }
 
 // spec diagram/diagrams "Diagrams page": the page of a diagram shows name, description and viewpoint (SCR-067)
@@ -199,6 +196,24 @@ describe('DiagramPage', () => {
     await flushPromises()
     expect(wrapper.findComponent(DiagramCanvas).props('editable')).toBe(false)
     expect(wrapper.get('[data-testid="canvas-reconnecting"]').text()).toBe('Reconnecting…')
+  })
+
+  // spec diagram/stencil-list "Stencil list for writers" (US-171, design D2 of us-171-stencil-list): the list stays, disabled, and is not removed
+  it('shows the stencil list to a writer, disabled while the session reconnects or the write access is gone, and none to a reader', async () => {
+    const { wrapper, presence } = await mountPage(ME_DIAGRAM_WRITER)
+    const list = () => wrapper.find('[data-testid="stencil-list"]')
+    expect(list().exists()).toBe(true)
+    expect(list().attributes('data-disabled')).toBeUndefined()
+    ;(presence.state as { canEdit: boolean }).canEdit = false
+    await flushPromises()
+    expect(list().exists()).toBe(true)
+    expect(list().attributes('data-disabled')).toBe('true')
+    ;(presence.state as { canEdit: boolean }).canEdit = true
+    ;(presence.state as { status: string }).status = 'reconnecting'
+    await flushPromises()
+    expect(list().attributes('data-disabled')).toBe('true')
+    const reader = await mountPage(ME_DIAGRAM_READER)
+    expect(reader.wrapper.find('[data-testid="stencil-list"]').exists()).toBe(false)
   })
 
   // the inputs of an incomplete entity are the only change a leave can lose (design D11 of us-162-diagram-co-editing); the tab asks (design D6 of us-173)

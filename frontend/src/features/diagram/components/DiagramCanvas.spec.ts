@@ -21,6 +21,7 @@ import { editingSession, presenceOf } from '../../../test/collaboration'
 import DiagramCanvas from './DiagramCanvas.vue'
 import EntityShape from './EntityShape.vue'
 import { inBody } from '../../../test/body'
+import { dropStencil, nameInPopup, placeStencil, clickStencil } from '../../../test/stencils'
 
 const SHAPE = 'd1000000-0000-4000-8000-000000000001'
 
@@ -58,13 +59,7 @@ async function press(wrapper: VueWrapper, key: string, shiftKey = false) {
   await wrapper.get('[data-testid="canvas-surface"]').trigger('keydown', { key, shiftKey })
 }
 
-async function place(wrapper: VueWrapper, metatypeId: string, name: string) {
-  await wrapper.get(`[data-testid="palette-${metatypeId}"]`).trigger('click')
-  const input = wrapper.get('[data-testid="shape-name-input"]')
-  await input.setValue(name)
-  await input.trigger('keydown', { key: 'Enter' })
-  await flushPromises()
-}
+const place = placeStencil
 
 /** The kinds of the operations of each message the canvas sent. */
 function sentKinds(wrapper: VueWrapper) {
@@ -111,38 +106,40 @@ describe('DiagramCanvas', () => {
     ])
   })
 
-  it('places a new entity where a palette entry is dropped', async () => {
+  it('places a new entity where a stencil is dropped and named in the pop-up', async () => {
     const { wrapper, fetchFn } = await mountCanvas([])
-    const surface = wrapper.get('.vue-flow').element
-    const drop = new Event('drop', { bubbles: true, cancelable: true })
-    Object.assign(drop, { clientX: 400, clientY: 200, dataTransfer: { types: ['application/x-oea-metatype'], getData: () => METATYPE_PROCESS } })
-    surface.dispatchEvent(drop)
-    await flushPromises()
-    await wrapper.get('[data-testid="shape-name-input"]').setValue('Dropped')
-    await wrapper.get('[data-testid="shape-name-input"]').trigger('keydown', { key: 'Enter' })
+    await dropStencil(wrapper, METATYPE_PROCESS, 400, 200)
+    // nothing exists before the choice
+    expect(data(wrapper)).toHaveLength(0)
+    await nameInPopup(wrapper, 'Dropped')
     await saveCanvas(wrapper)
     await flushPromises()
     // the center of the shape is at the drop position: 400 px and 200 px are 300 pt and 150 pt
     expect(body(fetchFn).shapes[0]).toMatchObject({ x: 255, y: 135, width: 90, height: 30 })
   })
 
-  it('removes a new shape again when its name stays empty', async () => {
+  it('does not create a shape for a name of only spaces: "Create" stays disabled', async () => {
     const { wrapper } = await mountCanvas([])
-    await wrapper.get(`[data-testid="palette-${METATYPE_PROCESS}"]`).trigger('click')
-    expect(data(wrapper)).toHaveLength(1)
-    await wrapper.get('[data-testid="shape-name-input"]').setValue('   ')
-    await wrapper.get('[data-testid="shape-name-input"]').trigger('keydown', { key: 'Enter' })
+    await clickStencil(wrapper, METATYPE_PROCESS)
+    await wrapper.get('[data-testid="stencil-popup-name"]').setValue('   ')
+    expect(wrapper.get('[data-testid="stencil-popup-create"]').attributes('disabled')).toBeDefined()
+    await wrapper.get('[data-testid="stencil-popup-name"]').trigger('keydown', { key: 'Enter' })
     await flushPromises()
     expect(data(wrapper)).toHaveLength(0)
-    expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="stencil-popup"]').exists()).toBe(true)
   })
 
-  it('removes a new shape when the name input is left with Escape', async () => {
-    const { wrapper } = await mountCanvas([])
-    await wrapper.get(`[data-testid="palette-${METATYPE_COMPONENT}"]`).trigger('click')
-    await wrapper.get('[data-testid="shape-name-input"]').trigger('keydown', { key: 'Escape' })
+  it('leaves nothing when the pop-up is cancelled with Escape, and the focus returns to the stencil', async () => {
+    const { wrapper, fetchFn } = await mountCanvas([])
+    await clickStencil(wrapper, METATYPE_COMPONENT)
+    await wrapper.get('[data-testid="stencil-popup-name"]').setValue('CRM')
+    await wrapper.get('[data-testid="stencil-popup-name"]').trigger('keydown', { key: 'Escape' })
     await flushPromises()
+    expect(wrapper.find('[data-testid="stencil-popup"]').exists()).toBe(false)
     expect(data(wrapper)).toHaveLength(0)
+    expect(presenceOf(wrapper).sent).toHaveLength(0)
+    expect(fetchFn.state.saves).toHaveLength(0)
+    expect(document.activeElement).toBe(wrapper.get(`[data-testid="stencil-${METATYPE_COMPONENT}"]`).element)
   })
 
   it('searches "Add existing" by name and places the chosen entity with the default size of its metatype', async () => {
@@ -332,9 +329,9 @@ describe('DiagramCanvas', () => {
     expect(wrapper.emitted('reload')).toHaveLength(1)
   })
 
-  it('shows a reader the shapes read-only: no palette, no "Add existing", no "Save", no resizing', async () => {
+  it('shows a reader the shapes read-only: no stencil list, no "Add existing", no "Save", no resizing', async () => {
     const { wrapper } = await mountCanvas([shape()], false)
-    expect(wrapper.find('[data-testid="canvas-palette"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="stencil-list"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="canvas-add-existing"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="canvas-save"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="canvas-remove"]').exists()).toBe(false)
@@ -370,18 +367,20 @@ describe('DiagramCanvas', () => {
       const { wrapper } = await mountCanvas([shape(), shape({ id: 'd1000000-0000-4000-8000-000000000002', x: 5 })])
       await place(wrapper, METATYPE_PROCESS, 'The third')
       expect(data(wrapper)).toHaveLength(3)
-      await wrapper.get(`[data-testid="palette-${METATYPE_PROCESS}"]`).trigger('click')
+      await clickStencil(wrapper, METATYPE_PROCESS)
       expect(data(wrapper)).toHaveLength(3)
+      // the limit is checked when the pop-up would open
+      expect(wrapper.find('[data-testid="stencil-popup"]').exists()).toBe(false)
       expect(wrapper.get('[data-testid="canvas-notice"]').text()).toContain('3')
     } finally {
       limits.shapes = original
     }
   })
 
-  it('accepts a name of 255 characters in the input and no more', async () => {
+  it('accepts a name of 255 characters in the pop-up and no more', async () => {
     const { wrapper } = await mountCanvas([])
-    await wrapper.get(`[data-testid="palette-${METATYPE_PROCESS}"]`).trigger('click')
-    expect(wrapper.get('[data-testid="shape-name-input"]').attributes('maxlength')).toBe(String(CANVAS_LIMITS.entityName))
+    await clickStencil(wrapper, METATYPE_PROCESS)
+    expect(wrapper.get('[data-testid="stencil-popup-name"]').attributes('maxlength')).toBe(String(CANVAS_LIMITS.entityName))
   })
 
   // spec diagram/diagram-entity-details "Details panel" and "Change entities with the diagram"

@@ -341,6 +341,7 @@ async function removed() {
         :view="view"
         :version="diagram.version"
         :interactive="!comparing"
+        :stencils="canWrite && !comparing"
         :editable="!comparing && canWrite && (collaboration ? (collaboration.state.canEdit && collaboration.state.status === 'live') || collaboration.state.offlineEditing : true)"
         :can-delete="canDelete"
         :fetch-fn="fetchFn"

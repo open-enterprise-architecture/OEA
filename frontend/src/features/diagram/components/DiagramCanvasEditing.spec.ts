@@ -9,6 +9,7 @@ import { PAGE_ACTIVE, PAGE_IN_VIEW } from '../../../shared/workspace/tabContext'
 import { testRouter } from '../../../test/router'
 import type { AppliedOperation, SubmitResult, WireOperation } from '../collab/session'
 import DiagramCanvas from './DiagramCanvas.vue'
+import { placeStencil } from '../../../test/stencils'
 
 // spec diagram/diagram-co-editing "Canvas" and "Undo" (US-162, design D9, D11, D13 of us-162-diagram-co-editing): the changes of
 // the canvas are operations of the session, "Undo" takes back the last own gesture, remote changes show on the canvas.
@@ -164,9 +165,7 @@ describe('DiagramCanvas editing', () => {
       })
       mounted.push(wrapper)
       await flushPromises()
-      await wrapper.get(`[data-testid="palette-${METATYPE_PROCESS}"]`).trigger('click')
-      await wrapper.get('[data-testid="shape-name-input"]').setValue('Order Entry')
-      await wrapper.get('[data-testid="shape-name-input"]').trigger('keydown', { key: 'Enter' })
+      await placeStencil(wrapper, METATYPE_PROCESS, 'Order Entry')
       await saveCanvas(wrapper)
       await undoButton(wrapper).trigger('click')
       await flushPromises()

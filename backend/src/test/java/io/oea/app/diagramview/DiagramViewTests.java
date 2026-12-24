@@ -16,7 +16,9 @@ import jakarta.servlet.http.Cookie;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -276,6 +278,90 @@ class DiagramViewTests {
 	void searchLimits(String parameter, int value, int status) {
 		String query = "q".equals(parameter) ? "q=" + "q".repeat(value) : parameter + "=" + value;
 		assertThat(status(call(HttpMethod.GET, search(query), null, this.franz, null))).isEqualTo(status);
+	}
+
+	// Requirement: Search entities for a diagram, whole name (us-171-stencil-list D1)
+
+	@Test
+	void searchSaysWhichEntitiesAPackageLocks() {
+		String tag = suffix();
+		int own = entity("Own " + tag, this.component);
+		int imported = entity("Imported " + tag, this.component);
+		this.jdbc.update("""
+				UPDATE entities SET source_package_id = 'example', source_package_version = '1.0.0',
+				       source_package_name = 'Example' WHERE id = ?""", imported);
+		Map<Integer, Boolean> found = new HashMap<>();
+		ok(call(HttpMethod.GET, search("q=" + tag), null, this.anna, null)).path("items")
+			.forEach((item) -> found.put(item.path("id").asInt(), item.path("imported").asBoolean()));
+		assertThat(found).isEqualTo(Map.of(own, false, imported, true));
+	}
+
+	@Test
+	void exactFindsTheWholeNameIgnoringCaseAndSpacesAround() {
+		String tag = suffix();
+		entity("SAP " + tag, this.component);
+		entity("SAP ERP " + tag, this.component);
+		entity("My SAP " + tag, this.component);
+		entity("  sap " + tag + "  ", this.component);
+		assertThat(names(ok(call(HttpMethod.GET, search("match=exact&q=%20SAP%20" + tag.toUpperCase() + "%20"), null,
+				this.anna, null)))).containsExactly("  sap " + tag + "  ", "SAP " + tag);
+		JsonNode page = ok(call(HttpMethod.GET, search("match=exact&q=sap%20" + tag + "&pageSize=1"), null, this.anna,
+				null));
+		assertThat(page.path("page").path("totalElements").asInt()).isEqualTo(2);
+		assertThat(names(ok(call(HttpMethod.GET, search("match=contains&q=SAP%20" + tag + "&pageSize=200"), null,
+				this.anna, null)))).hasSize(3);
+		assertThat(names(ok(call(HttpMethod.GET, search("q=SAP%20" + tag + "&pageSize=200"), null, this.anna, null))))
+			.hasSize(3);
+	}
+
+	/** whole name typed, then the entity that must not be found */
+	@ParameterizedTest
+	@CsvSource({ "100%, 1000", "a_b, axb", "a\\b, ab", "%, 100" })
+	void exactTakesWildcardsLiterally(String typed, String other) {
+		String tag = suffix();
+		entity(typed + " " + tag, this.component);
+		entity(other + " " + tag, this.component);
+		String query = "match=exact&q=" + typed.replace("%", "%25").replace("\\", "%5C") + "%20" + tag;
+		assertThat(names(ok(call(HttpMethod.GET, search(query), null, this.anna, null))))
+			.containsExactly(typed + " " + tag);
+	}
+
+	@Test
+	void exactFindsNothingForABlankNameAnotherMetatypeOrADeletedEntity() {
+		String tag = suffix();
+		entity("Billing " + tag, this.component);
+		entity("Invoicing " + tag, this.process);
+		int gone = entity("Dunning " + tag, this.component);
+		deleteEntity(gone);
+		assertThat(names(ok(call(HttpMethod.GET, search("match=exact&q=%20%20"), null, this.anna, null)))).isEmpty();
+		assertThat(names(ok(call(HttpMethod.GET, search("match=exact"), null, this.anna, null)))).isEmpty();
+		assertThat(names(ok(call(HttpMethod.GET, search("match=exact&q=Invoicing%20" + tag + "&metatypeId="
+				+ this.component), null, this.anna, null)))).isEmpty();
+		assertThat(names(ok(call(HttpMethod.GET, search("match=exact&q=Dunning%20" + tag), null, this.anna, null))))
+			.isEmpty();
+		assertThat(names(ok(call(HttpMethod.GET, search("match=exact&q=Billing%20" + tag + "&metatypeId="
+				+ this.component), null, this.anna, null)))).containsExactly("Billing " + tag);
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "match=contains, 200", "match=exact, 200", "match=EXACT, 400", "match=Contains, 400",
+			"match=starts, 400", "match=, 200" })
+	void searchMatchValues(String query, int status) {
+		assertThat(status(call(HttpMethod.GET, search(query), null, this.franz, null))).isEqualTo(status);
+	}
+
+	/** match, value length, status: the limit of 255 holds in both modes */
+	@ParameterizedTest
+	@CsvSource({ "contains, 255, 200", "contains, 256, 400", "exact, 255, 200", "exact, 256, 400" })
+	void searchLimitOfTheNameInBothModes(String match, int length, int status) {
+		assertThat(status(call(HttpMethod.GET, search("match=" + match + "&q=" + "q".repeat(length)), null, this.franz,
+				null))).isEqualTo(status);
+	}
+
+	@Test
+	void exactNeedsEntityReadToo() {
+		TestSession nobody = this.principals.personWithoutRole();
+		assertThat(status(call(HttpMethod.GET, search("match=exact&q=sap"), null, nobody, null))).isEqualTo(403);
 	}
 
 	// Requirement: Save the diagram layout

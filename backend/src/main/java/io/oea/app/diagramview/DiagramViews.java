@@ -330,7 +330,8 @@ public class DiagramViews {
 	}
 
 	/** An entity the viewpoint allows, with its number of children and its parent. */
-	public record Found(int id, String name, Viewpoints.Type metatype, int childCount, Integer parentEntityId) {
+	public record Found(int id, String name, Viewpoints.Type metatype, int childCount, Integer parentEntityId,
+			boolean imported) {
 	}
 
 	/** A direct child of an entity; {@code allowed} says whether the viewpoint allows its metatype. */
@@ -411,13 +412,14 @@ public class DiagramViews {
 	/**
 	 * One page of the active element entities whose metatype the viewpoint of the diagram allows,
 	 * by name ignoring case, then ID; {@code q} filters by a name part (wildcards literal) and
-	 * {@code metatypeId} narrows to one allowed metatype.
+	 * {@code metatypeId} narrows to one allowed metatype. With {@code exact} {@code q} is the whole
+	 * name, ignoring case and spaces around it, and a blank one finds nothing.
 	 *
 	 * @throws NoSuchElementException for an unknown or deleted diagram (404)
 	 * @throws DiagramViewException naming {@code metatypeId} for a metatype the viewpoint does not allow (422)
 	 */
 	@Transactional(readOnly = true)
-	public EntityPage search(UUID id, String q, UUID metatypeId, int page, int pageSize) {
+	public EntityPage search(UUID id, String q, boolean exact, UUID metatypeId, int page, int pageSize) {
 		Diagrams.Diagram diagram = this.diagrams.get(id);
 		Viewpoints.Viewpoint viewpoint = this.viewpoints.get(diagram.viewpoint().id());
 		Map<UUID, Viewpoints.Type> allowed = new LinkedHashMap<>();
@@ -429,12 +431,16 @@ public class DiagramViews {
 					List.of(new Issue("metatypeId", "METATYPE_NOT_ALLOWED",
 							"The viewpoint of the diagram does not allow this metatype.")));
 		}
-		String like = (q != null && !q.isBlank()) ? "%" + escape(q) + "%" : null;
-		long total = this.search.count(types, like);
-		List<Found> items = this.search.page(types, like, pageSize, (long) page * pageSize)
-			.stream()
+		// exact compares the stripped name itself, contains an escaped pattern (us-171-stencil-list D1)
+		boolean named = q != null && !q.isBlank();
+		EntitySearchStore.Mode mode = exact ? EntitySearchStore.Mode.EXACT : EntitySearchStore.Mode.CONTAINS;
+		String like = !named ? null : exact ? q.strip() : "%" + escape(q) + "%";
+		long total = this.search.count(types, mode, like);
+		List<EntitySearchStore.Found> rows = this.search.page(types, mode, like, pageSize, (long) page * pageSize);
+		Set<Integer> locked = this.imported.origins(rows.stream().map(EntitySearchStore.Found::id).toList()).keySet();
+		List<Found> items = rows.stream()
 			.map((found) -> new Found(found.id(), found.name(), allowed.get(found.metatypeId()), found.childCount(),
-					found.parentEntityId()))
+					found.parentEntityId(), locked.contains(found.id())))
 			.toList();
 		int totalPages = Math.toIntExact((total + pageSize - 1) / pageSize);
 		return new EntityPage(items, page, pageSize, total, totalPages);
@@ -597,11 +603,12 @@ public class DiagramViews {
 		}
 		String like = (q != null && !q.isBlank()) ? "%" + escape(q) + "%" : null;
 		long total = this.search.count(types, like);
-		List<Found> items = this.search.page(types, like, pageSize, (long) page * pageSize)
-			.stream()
+		List<EntitySearchStore.Found> rows = this.search.page(types, like, pageSize, (long) page * pageSize);
+		Set<Integer> locked = this.imported.origins(rows.stream().map(EntitySearchStore.Found::id).toList()).keySet();
+		List<Found> items = rows.stream()
 			.map((found) -> new Found(found.id(), found.name(),
 					new Viewpoints.Type(found.metatypeId(), found.metatypeName(), found.metatypeAbbreviation()),
-					found.childCount(), found.parentEntityId()))
+					found.childCount(), found.parentEntityId(), locked.contains(found.id())))
 			.toList();
 		int totalPages = Math.toIntExact((total + pageSize - 1) / pageSize);
 		return new EntityPage(items, page, pageSize, total, totalPages);
