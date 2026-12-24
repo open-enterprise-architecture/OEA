@@ -23,6 +23,7 @@ import DeltaMergeDialog from '../components/DeltaMergeDialog.vue'
 import SolutionBaseline from '../components/SolutionBaseline.vue'
 import SolutionDocumentation from '../components/SolutionDocumentation.vue'
 import SolutionDeltas from '../components/SolutionDeltas.vue'
+import SolutionDeltaDialog from '../components/SolutionDeltaDialog.vue'
 import SolutionModifyDialog from '../components/SolutionModifyDialog.vue'
 import { currentLanguage } from '../../../i18n'
 import { refreshSession, session } from '../../../shared/state/session'
@@ -114,6 +115,8 @@ const canWrite = computed(
 )
 // the entity the dialog "Modify entity" is open for, with the delta it edits
 const modifying = ref<{ entityId: number; delta?: SolutionDelta }>()
+/** The delta `new` the dialog "Edit proposed entity" edits (US-177). */
+const proposing = ref<SolutionDelta>()
 // The page follows the changes of others (US-168, design D5): a hint naming the solution or an entity it shows, e.g. after the go-live of
 // another solution. Not while a dialog is open or a go-live runs; one read follows. As many deltas as shown are read again.
 const liveKey = ref(0)
@@ -162,7 +165,7 @@ useLiveView({
       throw error instanceof RequestRejected && error.rejection.status === 429 ? new RetryLater((error.rejection.retryAfterSeconds ?? 30) * 1000) : error
     }
   },
-  busy: () => modifying.value !== undefined || merging.value || confirming.value || goingLive.value || resolving.value || loadingMore.value,
+  busy: () => modifying.value !== undefined || proposing.value !== undefined || merging.value || confirming.value || goingLive.value || resolving.value || loadingMore.value,
 })
 const modifyOpen = computed({
   get: () => modifying.value !== undefined,
@@ -171,14 +174,29 @@ const modifyOpen = computed({
   },
 })
 
+const proposeOpen = computed({
+  get: () => proposing.value !== undefined,
+  set: (open: boolean) => {
+    if (!open) proposing.value = undefined
+  },
+})
+
+/** The edit action of a delta: a modification opens "Modify entity", a proposed entity "Edit proposed entity". */
+function onEdit(delta: SolutionDelta) {
+  if (delta.deltaType === 'new') proposing.value = delta
+  else modifying.value = { entityId: delta.entityId!, delta }
+}
+
 /** "Reload" of the stale-version notice of the dialog: it closes and the deltas are read again (ADR-052). */
 async function onModifyReload() {
   modifying.value = undefined
+  proposing.value = undefined
   await onChanged()
 }
 
 async function onModified(delta: SolutionDelta) {
   modifying.value = undefined
+  proposing.value = undefined
   deltasFailure.value = undefined
   await onChanged(delta)
 }
@@ -521,7 +539,7 @@ const createdAt = computed(() =>
         @changed="onChanged"
         @more="loadMore"
         @completed="onCompleted"
-        @edit="(delta: SolutionDelta) => (modifying = { entityId: delta.entityId!, delta })"
+        @edit="onEdit"
       />
       <SolutionDocumentation :live-key="liveKey"
         v-if="!solution.toPlateauId"
@@ -642,6 +660,25 @@ const createdAt = computed(() =>
               <UButton data-testid="go-live-confirm-button" icon="i-lucide-rocket" :disabled="preview.deletionConflicts.length > 0 || preview.documentationConflicts.length > 0" :label="t('solutions.goLive.confirm')" :loading="goingLive" @click="confirmGoLive" />
             </div>
           </div>
+        </template>
+      </UModal>
+      <UModal v-model:open="proposeOpen" :title="t('solutions.deltas.edit.title')" :description="t('solutions.deltas.edit.description')">
+        <template #body>
+          <SolutionDeltaDialog
+            v-if="proposing"
+            :solution-id="solution.id"
+            :delta="proposing"
+            :fetch-fn="props.fetchFn"
+            @saved="onModified"
+            @reload="onModifyReload"
+            @completed="
+              () => {
+                proposing = undefined
+                onCompleted()
+              }
+            "
+            @cancel="proposing = undefined"
+          />
         </template>
       </UModal>
       <UModal

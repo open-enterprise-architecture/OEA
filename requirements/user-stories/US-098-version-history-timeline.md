@@ -31,7 +31,7 @@ As Kurt – Lead Enterprise Architect, I want to view the complete change histor
 **AC3** (Entity without history):
 
 - When: I open an entity without change history
-- Then: the page shows "No changes since creation. Created on [date] by [person]."
+- Then: the page shows version 1 as the entry "Created" with its time and person and its state, and offers no comparison
 
 ## Definition of Done
 

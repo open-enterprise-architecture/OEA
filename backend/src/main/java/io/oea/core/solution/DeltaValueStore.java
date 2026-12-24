@@ -231,6 +231,29 @@ public class DeltaValueStore {
 		return values;
 	}
 
+	/** The person who last set the value of a property of a delta {@code new}. */
+	public record ValueEditor(UUID propertyDefId, long editedBy, String editedByName) {
+	}
+
+	/** The persons per property value of the deltas {@code new}; a value without a known person has no entry. */
+	public Map<UUID, List<ValueEditor>> newValueEditors(Collection<UUID> deltaIds) {
+		Map<UUID, List<ValueEditor>> editors = new HashMap<>();
+		if (deltaIds.isEmpty()) {
+			return editors;
+		}
+		this.jdbc.query("""
+				SELECT v.delta_id, v.property_def_id, p.id, p.name
+				FROM entity_delta_property_values v
+				JOIN entity_deltas d ON d.id = v.delta_id
+				JOIN persons p ON p.id = v.edited_by
+				WHERE d.delta_type = 'new' AND v.property_def_id IS NOT NULL AND d.id = ANY(?)
+				ORDER BY v.delta_id, v.property_def_id""", (rs) -> {
+			editors.computeIfAbsent(rs.getObject(1, UUID.class), (k) -> new ArrayList<>())
+				.add(new ValueEditor(rs.getObject(2, UUID.class), rs.getLong(3), rs.getString(4)));
+		}, (Object) deltaIds.toArray(UUID[]::new));
+		return editors;
+	}
+
 	/**
 	 * The changes of the deltas {@code modified} with the labels of their values, per delta in the
 	 * order name, description, then properties by name regardless of case, then by property ID.

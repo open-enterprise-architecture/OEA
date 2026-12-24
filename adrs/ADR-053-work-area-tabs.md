@@ -1,6 +1,6 @@
 # ADR-053: Tabs of the Work Area – Pages Kept Alive, One Address, Quiet Background
 
-**Status**: proposed
+**Status**: accepted
 **Date**: 2026-12-24
 **Deciders**: [Lukas Mathis – Repository Owner](../MAINTAINERS.md)
 **Consulted**: Solution Architect

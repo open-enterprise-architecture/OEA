@@ -92,12 +92,27 @@ describe('EntityHistoryPage', () => {
     expect(wrapper.api.queries.length).toBe(before + 1)
   })
 
-  it('shows the empty state of an entity without changes', async () => {
+  // spec repository/entity-history "Entity never edited": version 1 is the entry "Created" (US-098 AC3, design D9 of us-177)
+  it('shows version 1 of an entity without changes as the entry "Created" with its state, and offers no comparison', async () => {
     const wrapper = await mountPage({ id: HISTORY_IDS.billing })
-    const created = new Date('2026-11-02T09:00:00Z')
-    const day = `${created.getFullYear()}-${String(created.getMonth() + 1).padStart(2, '0')}-${String(created.getDate()).padStart(2, '0')}`
-    expect(wrapper.get('[data-testid="history-unchanged"]').text()).toContain(`No changes since creation. Created on ${day} by ${KURT.name}.`)
-    expect(wrapper.find('[data-testid="history-versions"]').exists()).toBe(false)
+    expect(numbers(wrapper)).toEqual([1])
+    expect(wrapper.get('[data-testid="history-version-1"] h2').text()).toBe('Created')
+    expect(wrapper.get('[data-testid="history-version-1"]').text()).toContain(KURT.name)
+    expect(wrapper.get('[data-testid="history-shown"]').text()).toBe('1 of 1 versions')
+    expect(wrapper.text()).not.toContain('No changes since creation')
+    expect(wrapper.find('[data-testid="history-unchanged"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="history-compare"]').exists()).toBe(false)
+    // the page shows the state of version 1 on the left; there is nothing to compare it with
+    expect(wrapper.find('[data-testid="history-toggle-1"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="history-state-heading"]').exists()).toBe(true)
+  })
+
+  it('offers the comparison from version 2 on, also when the filter lists one version only', async () => {
+    const wrapper = await mountPage()
+    expect(wrapper.find('[data-testid="history-compare"]').exists()).toBe(true)
+    await wrapper.get('[data-testid="history-from"]').setValue('2026-11-05')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="history-compare"]').exists()).toBe(true)
   })
 
   it.each([
@@ -179,7 +194,9 @@ describe('EntityHistoryPage', () => {
 
     it('shows the complete state of "Created" on the left, and no diff', async () => {
       const wrapper = await mountPage()
-      await wrapper.get('[data-testid="history-toggle-1"]').trigger('click')
+      // version 1 has nothing to show changes of: no button, the entry itself selects it (design D9 of us-177)
+      expect(wrapper.find('[data-testid="history-toggle-1"]').exists()).toBe(false)
+      await wrapper.get('[data-testid="history-version-1"]').trigger('click')
       await flushPromises()
       expect(wrapper.api.diffs).toEqual([])
       expect(wrapper.find('[data-testid="history-details-1"] [data-testid="history-diff"]').exists()).toBe(false)

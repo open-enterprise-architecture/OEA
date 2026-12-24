@@ -83,7 +83,7 @@ OEA stores an immutable snapshot of the previous state in `entity_versions` befo
 ## Preconditions
 
 - [ ] Kurt is logged in (UC-01) and has read permission on the entity in question
-- [ ] The entity exists in the repository and has at least one change version (i.e., it has been edited at least once since creation)
+- [ ] The entity exists in the repository; its creation is version 1 of its history, so an entity never edited has one version
 
 ## Postconditions
 
@@ -136,7 +136,7 @@ OEA stores an immutable snapshot of the previous state in `entity_versions` befo
 ### A4 – Entity without change history
 
 1. **Kurt**: opens an entity that has never been edited since creation
-2. **System**: shows in the history tab: "No changes since creation. Created on [date] by [person]."
+2. **System**: shows in the history tab the entry "Created" (version 1) with its time and person and its state; there is nothing to compare yet
 
 ## Exception Flows
 

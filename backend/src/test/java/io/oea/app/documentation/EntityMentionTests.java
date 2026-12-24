@@ -203,6 +203,17 @@ class EntityMentionTests {
 	// Requirement: Entity names by ID
 
 	@Test
+	void aProposedEntityThatIsEditedIsAnsweredWithItsNewName() {
+		String delta = logicalDelta(this.s.solution, "CRM Clowd " + this.suffix);
+		ObjectNode edit = json().put("name", "CRM Cloud " + this.suffix);
+		edit.putArray("properties");
+		assertThat(this.s.call(HttpMethod.PUT, "/solutions/" + this.s.solution + "/deltas/" + delta, edit, this.s.michael, null))
+			.hasStatus(HttpStatus.OK);
+
+		assertThat(deltaNames(names(List.of(), List.of(delta), this.s.solution))).containsExactly("CRM Cloud " + this.suffix);
+	}
+
+	@Test
 	void anActiveEntityIsAnsweredWithItsNameAndADeletedAndAnUnknownOneAreLeftOut() {
 		int crmSystem = entity("CRM-System");
 		int gone = entity("Gone");

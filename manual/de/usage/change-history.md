@@ -19,7 +19,7 @@ Die Seite hat zwei Spalten. **Rechts** stehen die Versionen, die neueste zuerst.
 
 ### Eine Entität, die eine Lösung vorschlägt
 
-Eine vorgeschlagene Entität (*Neu* in einer Lösung) existiert im Repository noch nicht. Ihre Historienseite hat genau einen Eintrag, *Vorgeschlagen am &lt;Datum&gt; von &lt;Person&gt;* (und, falls der Vorschlag bearbeitet wurde, *zuletzt geändert am &lt;Datum&gt;*), und links ihren Inhalt in der Lösung, markiert als *Vorgeschlagen in &lt;Lösung&gt;*. Sie hat keine früheren Versionen, kein Wiederherstellen, keinen Vergleich und keine Filter. Nach dem Go-live führt die Adresse zur Historie der Entität.
+Eine vorgeschlagene Entität (*Neu* in einer Lösung) existiert im Repository noch nicht. Ihre Historienseite hat genau einen Eintrag, *Vorgeschlagen am &lt;Datum&gt; von &lt;Person&gt;* (und, falls der Vorschlag bearbeitet wurde, *zuletzt geändert am &lt;Datum&gt; von &lt;Person&gt;*, der Person, die ihn zuletzt bearbeitet hat), und links ihren Inhalt in der Lösung, markiert als *Vorgeschlagen in &lt;Lösung&gt;*. Sie hat keine früheren Versionen, kein Wiederherstellen, keinen Vergleich und keine Filter. Nach dem Go-live führt die Adresse zur Historie der Entität.
 
 Hat die Entität [offene Punkte](./solutions#open-issues) einer Lösung, nennt ein Hinweis über den Einträgen sie mit einem Link zur Lösung. Bis sie aufgelöst sind, kann die Entität nicht wiederhergestellt werden.
 
@@ -34,11 +34,11 @@ Jeder Eintrag zeigt:
 
 Die Einträge nennen die geänderten Felder. Ihre Werte erscheinen, wenn du eine Version öffnest.
 
-Eine Entität, die nach ihrer Erstellung nie geändert wurde, zeigt *Keine Änderungen seit der Erstellung. Erstellt am {Datum} von {Person}.*
+Eine Entität, die nach ihrer Erstellung nie geändert wurde, hat eine Version, den Eintrag *Erstellt* mit Zeit und Person, und links ihren Stand. Es gibt noch nichts zu vergleichen; *Vergleichen* und *Änderungen anzeigen* gibt es deshalb ab der zweiten Version. Bleibt bei einem Filter keine Version übrig, sagt die Seite, dass keine Version zum Filter passt.
 
 ## Die Werte einer Version ansehen
 
-Wähle in einem Eintrag *Änderungen anzeigen*. Er listet jedes geänderte Feld mit seinem alten Wert rot und durchgestrichen und seinem neuen Wert grün; ein Feld ohne Wert zeigt *—*. Nur Felder, deren Wert sich unterscheidet, erscheinen. *Erstellt* hat keine Änderungen zum Anzeigen.
+Wähle in einem Eintrag *Änderungen anzeigen*. Er listet jedes geänderte Feld mit seinem alten Wert rot und durchgestrichen und seinem neuen Wert grün; ein Feld ohne Wert zeigt *—*. Nur Felder, deren Wert sich unterscheidet, erscheinen. *Erstellt* hat keine Änderungen zum Anzeigen und kein *Änderungen anzeigen*.
 
 *Vollständigen Stand vN anzeigen* listet jedes Feld der Entität so, wie es in dieser Version war: die Systemfelder und die Eigenschaften ihres Entitätstyps, auch leere. Es sind die Eigenschaften, die dem Entitätstyp zum Zeitpunkt der Version zugeordnet waren. Hat ein Paketimport eine Zuordnung später entfernt, fehlt eine leere Eigenschaft dieser Zuordnung in älteren Ständen; eine Eigenschaft, die damals einen Wert hatte, erscheint immer.
 

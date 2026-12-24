@@ -12,7 +12,7 @@ import SolutionDeltaDialog from './SolutionDeltaDialog.vue'
 // The area "Changes" of SCR-061 (US-040, US-042; design D9 of us-040-entity-deltas): the deltas
 // of the solution with type, name and metatype, a delta `modified` with its number of changes
 // (US-041). With solution:write, while the solution is not completed, "New entity" opens the
-// dialog, "Edit" opens a delta `modified` in the dialog "Modify entity" of the page, and "Remove"
+// dialog, "Edit" opens a delta `modified` in the dialog "Modify entity" of the page and a delta `new` in the dialog "Edit proposed entity" (US-177), and "Remove"
 // removes a delta after a confirmation. The list shows the loaded pages with the total; "Load more"
 // asks for the next page, and "Compare" opens the diff on SCR-062 (design D0, D3 of
 // us-043-diff-view). An entry names the other active solutions that change the same entity
@@ -161,7 +161,7 @@ async function confirmRemoval() {
       <template #actions-cell="{ row }">
         <div class="flex justify-end gap-1">
           <UButton
-            v-if="row.original.deltaType === 'modified'"
+            v-if="row.original.deltaType !== 'retiring'"
             data-testid="delta-edit"
             color="neutral"
             variant="ghost"

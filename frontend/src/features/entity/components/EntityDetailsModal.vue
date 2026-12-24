@@ -380,7 +380,10 @@ async function refreshDocumentation(background: boolean): Promise<number> {
 useLiveView({
   concerns(event) {
     const id = details.value?.id
-    if (!open.value || proposed.value || id === undefined || id === null) return false
+    if (!open.value) return false
+    // a proposed entity has no ID: it changes with its solution (US-177)
+    if (proposed.value) return event.type === 'changes' && solution.value !== undefined && (event.all || event.solutions.includes(solution.value.id))
+    if (id === undefined || id === null) return false
     // in the state of a solution also a change of the solution (US-168, design D5); the entity itself after a go-live
     if (event.type === 'changes') {
       return event.all || event.entities.some((entity) => entity.id === id) || (solution.value !== undefined && event.solutions.includes(solution.value.id))
@@ -389,11 +392,11 @@ useLiveView({
   },
   async reload() {
     const id = details.value?.id
-    if (!top.value || id === undefined || id === null) return 0
+    if (!top.value || (!proposed.value && (id === undefined || id === null))) return 0
     const current = generation
     const outcome = top.value.solution
       ? await fetchSolutionEntityDetails(top.value.solution.id, top.value, backgroundFetch(fetcher()))
-      : await fetchEntityDetails(id, backgroundFetch(fetcher()))
+      : await fetchEntityDetails(id!, backgroundFetch(fetcher()))
     if (current !== generation) return 1
     if (!outcome) {
       state.value = 'gone'

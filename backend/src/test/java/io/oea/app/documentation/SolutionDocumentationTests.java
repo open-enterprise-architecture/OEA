@@ -84,6 +84,12 @@ class SolutionDocumentationTests {
 	private DataSource dataSource;
 
 	@Autowired
+	private io.oea.app.solution.SolutionDeltas deltas;
+
+	@Autowired
+	private org.springframework.transaction.PlatformTransactionManager transactions;
+
+	@Autowired
 	private Sessions sessions;
 
 	@Autowired
@@ -163,6 +169,59 @@ class SolutionDocumentationTests {
 				null, this.s.viewer, null));
 		assertThat(list.path("documents")).hasSize(1);
 		assertThat(list.path("documents").get(0).path("origin").asString()).isEqualTo("solution");
+	}
+
+	@Test
+	void editingADeltaNewKeepsItsDocumentAndTheNameFollows() {
+		String delta = this.s.newDelta(this.s.solution, "Salesforce");
+		JsonNode document = this.s.startDelta(this.s.solution, delta, this.s.collection);
+		ObjectNode edit = json().put("name", "Salesforce Cloud");
+		edit.putArray("properties");
+		assertThat(this.s.call(HttpMethod.PUT, "/solutions/" + this.s.solution + "/deltas/" + delta, edit, this.s.michael, null))
+			.hasStatus(HttpStatus.OK);
+		assertThat(this.s.count("SELECT count(*) FROM solution_documents")).isOne();
+		JsonNode read = body(this.s.call(HttpMethod.GET, this.s.path(document), null, this.s.viewer, null));
+		assertThat(read.path("subject").path("name").asString()).isEqualTo("Salesforce Cloud");
+		assertThat(read.path("chapters")).hasSize(3);
+		JsonNode list = body(this.s.call(HttpMethod.GET, "/solutions/" + this.s.solution + "/documents", null, this.s.viewer, null));
+		assertThat(list.toString()).contains("Salesforce Cloud").doesNotContain("\"Salesforce\"");
+	}
+
+	@Test
+	void anEditOfADeltaNewAndTheStartOfItsDocumentAtTheSameMomentBothCompleteWithoutADeadlock() throws Exception {
+		String delta = this.s.newDelta(this.s.solution, "Salesforce");
+		java.util.concurrent.CountDownLatch written = new java.util.concurrent.CountDownLatch(1);
+		java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+		io.oea.app.security.OeaPrincipal principal = new io.oea.app.security.OeaPrincipal(
+				io.oea.app.security.OeaPrincipal.Type.PERSON, null, this.s.michaelId, "Michael", this.s.michael.sessionId(), true,
+				java.time.Instant.now());
+		ExecutorService pool = Executors.newCachedThreadPool();
+		try {
+			Future<?> edit = pool.submit(() -> new org.springframework.transaction.support.TransactionTemplate(this.transactions)
+				.executeWithoutResult((status) -> {
+					this.deltas.update(principal, UUID.fromString(this.s.solution), UUID.fromString(delta), 1L,
+							new io.oea.app.solution.SolutionDeltas.Modification("Salesforce Cloud", null, List.of()));
+					written.countDown();
+					try {
+						release.await(60, TimeUnit.SECONDS);
+					}
+					catch (InterruptedException ex) {
+						Thread.currentThread().interrupt();
+					}
+				}));
+			assertThat(written.await(30, TimeUnit.SECONDS)).isTrue();
+			Future<MvcTestResult> start = pool.submit(() -> this.s.startCall(this.s.solution,
+					this.s.startBody(null, delta, this.s.collection), this.s.michael));
+			Thread.sleep(500);
+			release.countDown();
+			edit.get(30, TimeUnit.SECONDS);
+			assertThat(start.get(30, TimeUnit.SECONDS)).hasStatus(HttpStatus.CREATED);
+		}
+		finally {
+			pool.shutdownNow();
+		}
+		assertThat(this.s.count("SELECT count(*) FROM solution_documents WHERE delta_id = '" + delta + "'::uuid")).isOne();
+		assertThat(this.s.count("SELECT count(*) FROM entity_deltas WHERE id = '" + delta + "'::uuid AND name = 'Salesforce Cloud'")).isOne();
 	}
 
 	@Test

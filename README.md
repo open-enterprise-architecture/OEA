@@ -142,7 +142,7 @@ OEA is **not yet ready for production use**. If you want to contribute: [CONTRIB
 | [ADR-050](adrs/ADR-050-service-account-access-tokens.md) | Access Tokens of Service Accounts | accepted |
 | [ADR-051](adrs/ADR-051-backend-module-cut.md) | Backend Module Cut — Feature Packages, Access Between Features, SQL Only in Core | accepted |
 | [ADR-052](adrs/ADR-052-optimistic-locking-shared-resources.md) | Optimistic Locking on Shared Mutable Resources | accepted |
-| [ADR-053](adrs/ADR-053-work-area-tabs.md) | Tabs of the Work Area – Pages Kept Alive, One Address, Quiet Background | proposed |
+| [ADR-053](adrs/ADR-053-work-area-tabs.md) | Tabs of the Work Area – Pages Kept Alive, One Address, Quiet Background | accepted |
 <!-- /AUTO-GENERATED: adrs -->
 
 ## Development

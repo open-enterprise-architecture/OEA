@@ -78,11 +78,15 @@ export const RestrictedField: Story = {
   },
 }
 
-export const Unchanged: Story = {
+// version 1 only: the entry "Created" with its state, no comparison (US-098 AC3, design D9 of us-177-edit-proposed-entity)
+export const CreatedOnly: Story = {
   ...screen(HISTORY_IDS.billing),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(await canvas.findByText(/No changes since creation\. Created on .* by Kurt\./)).toBeInTheDocument()
+    await expect(await canvas.findByRole('heading', { name: 'Created' })).toBeInTheDocument()
+    await expect(await canvas.findByText('1 of 1 versions')).toBeInTheDocument()
+    await expect(canvas.queryByRole('button', { name: 'Compare' })).not.toBeInTheDocument()
+    await expect(canvas.queryByText(/No changes since creation/)).not.toBeInTheDocument()
   },
 }
 
@@ -180,6 +184,40 @@ export const ProposedEntity: Story = {
     await expect(canvas.getByTestId('history-proposed-text')).toHaveTextContent(/^Proposed on .+ by Kurt Keller$/)
     await expect(canvas.getByTestId('history-proposed-value-Owner')).toHaveTextContent('Logistics')
     await expect(canvas.queryByRole('button', { name: 'Compare' })).toBeNull()
+  },
+}
+
+/** The history of a proposed entity that another person edited: who proposed it and who changed it last (US-177). */
+export const ProposedEntityEdited: Story = {
+  render: () => ({
+    components: { ProposedEntityHistoryPage },
+    setup: () => {
+      session.me = ME_HISTORY_READER as unknown as Me
+      session.loaded = true
+      const solution = SOLUTIONS[0]!
+      const delta = {
+        ...DELTAS[0]!,
+        name: 'Warehouse Cloud 2',
+        updatedAt: '2026-11-14T08:00:00Z',
+        lastEditedBy: { id: 9, name: 'Olga Ott' },
+        properties: [{ propertyDefId: OWNER, propertyName: 'Owner', dataType: 'string', redacted: false, valueText: 'Logistics' }],
+      }
+      const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
+      const fetchFn = (async (input: RequestInfo | URL) => {
+        const path = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost').pathname
+        if (path === '/api/v1/me') return json(ME_HISTORY_READER)
+        if (path.endsWith(`/deltas/${delta.id}`)) return json(delta)
+        return json(solution)
+      }) as typeof fetch
+      return { fetchFn, solutionId: solution.id, deltaId: delta.id }
+    },
+    template: '<ProposedEntityHistoryPage :solution-id="solutionId" :delta-id="deltaId" :fetch-fn="fetchFn" />',
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('history-proposed-entry')).toBeVisible()
+    await expect(canvas.getByTestId('history-proposed-text')).toHaveTextContent(/by Kurt Keller, last changed on .+ by Olga Ott$/)
+    await expect(canvas.getByTestId('history-proposed-name')).toHaveTextContent('Warehouse Cloud 2')
   },
 }
 

@@ -265,6 +265,66 @@ export const NewEntityDialog: Story = {
   },
 }
 
+/** "Edit" of a proposed entity opens its dialog with the fields of the proposal (US-177, design D1 of us-177-edit-proposed-entity). */
+export const EditProposedEntityDialog: Story = {
+  ...screen('5d000000-0000-4000-8000-000000000002'),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const row = (await canvas.findByText('Warehouse Cloud')).closest('tr')!
+    await userEvent.click(within(row as HTMLElement).getByRole('button', { name: 'Edit' }))
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByText('Edit proposed entity', { selector: 'h2, [role="heading"], div' })).toBeInTheDocument()
+    await expect(body.getByTestId('delta-metatype-text')).toHaveTextContent('Application')
+    await waitFor(() => expect(body.getByTestId('delta-name')).toHaveValue('Warehouse Cloud'))
+    await expect(body.getByRole('button', { name: 'Save changes' })).toBeEnabled()
+  },
+}
+
+/** Someone else renames the proposed entity while the dialog is open (US-177): the own name stays, the notice names the person. */
+const concurrentProposal = (() => {
+  const deltas = DELTAS.map((delta) => structuredClone(delta))
+  const api = solutionApi({ deltas, me: ME_SOLUTION_ARCHITECT, parallelChangeMetatypes: [APPLICATION] })
+  const fetchFn = navigationApi({ fallback: api.fetch })
+  const story: Story = {
+    render: () => ({
+      components: { AppHeader, SolutionPage },
+      setup: () => {
+        session.me = ME_SOLUTION_ARCHITECT as Me
+        session.loaded = true
+        clearTree()
+        return { fetchFn, id: '5d000000-0000-4000-8000-000000000002' }
+      },
+      template: `
+        <AppHeader :fetch-fn="fetchFn" />
+        <SolutionPage :id="id" :fetch-fn="fetchFn" />`,
+    }),
+  }
+  return { story, deltas }
+})()
+
+export const EditProposedEntityConcurrent: Story = {
+  ...concurrentProposal.story,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const row = (await canvas.findByText('Scanner Gateway')).closest('tr')!
+    await userEvent.click(within(row as HTMLElement).getByRole('button', { name: 'Edit' }))
+    const body = within(canvasElement.ownerDocument.body)
+    const name = await body.findByTestId('delta-name')
+    await waitFor(() => expect(name).toHaveValue('Scanner Gateway'))
+    await userEvent.clear(name)
+    await userEvent.type(name, 'Scanner Hub')
+    const delta = concurrentProposal.deltas.find((candidate) => candidate.name === 'Scanner Gateway')!
+    delta.name = 'Scanner Gateway 2'
+    delta.fieldEditors = [{ field: 'name', propertyDefId: null, lastEditedBy: { id: 9, name: 'Anna Meier' } }]
+    delta.version += 1
+    emitLive({ type: 'changes', entities: [], catalogs: [], dashboards: [], solutions: ['5d000000-0000-4000-8000-000000000002'], all: false })
+    await expect(await body.findByTestId('modify-notice-name', {}, { timeout: 5000 })).toHaveTextContent('Anna Meier saved another value: “Scanner Gateway 2”')
+    await expect(name).toHaveValue('Scanner Hub')
+    await expect(body.getByRole('button', { name: /^Take over/ })).toBeInTheDocument()
+    await expect(body.getByRole('button', { name: /^Keep mine/ })).toBeInTheDocument()
+  },
+}
+
 /** The description in the dialog "New entity" is checked like the chapter text: underlined after a pause, suggestions in the field. */
 export const NewEntityDialogSpellChecking: Story = {
   ...screen('5d000000-0000-4000-8000-000000000002', undefined, DELTAS, ME_SOLUTION_ARCHITECT, {}, [], false, true),

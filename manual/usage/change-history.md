@@ -19,7 +19,7 @@ The page has two columns. On the **right** are the versions, newest first. On th
 
 ### An entity that a solution proposes
 
-A proposed entity (*New* in a solution) does not exist in the repository yet. Its history page has exactly one entry, *Proposed on &lt;date&gt; by &lt;person&gt;* (and, if the proposal was edited, *last changed on &lt;date&gt;*), and its content in the solution on the left, marked *Proposed in &lt;solution&gt;*. It has no earlier versions, no restore, no comparison and no filters. After the go-live the address leads to the history of the entity.
+A proposed entity (*New* in a solution) does not exist in the repository yet. Its history page has exactly one entry, *Proposed on &lt;date&gt; by &lt;person&gt;* (and, if the proposal was edited, *last changed on &lt;date&gt; by &lt;person&gt;*, the person who edited it last), and its content in the solution on the left, marked *Proposed in &lt;solution&gt;*. It has no earlier versions, no restore, no comparison and no filters. After the go-live the address leads to the history of the entity.
 
 If the entity has [open issues](./solutions#open-issues) of a solution, a notice above the entries names them with a link to the solution. Until they are resolved, the entity cannot be restored.
 
@@ -34,11 +34,11 @@ Each entry shows:
 
 The entries name the changed fields. Their values appear when you open a version.
 
-An entity that was never changed after its creation shows *No changes since creation. Created on {date} by {person}.*
+An entity that was never changed after its creation has one version, the entry *Created* with the time and the person, and its state on the left. There is nothing to compare yet, so *Compare* and *Show changes* are offered from the second version on. With a filter that leaves no version, the page says that no version matches the filter.
 
 ## See the values of a version
 
-Choose *Show changes* in an entry. It lists each changed field with its old value in red and struck through, and its new value in green; a field without value shows *—*. Only fields whose value differs are listed. *Created* has no changes to show.
+Choose *Show changes* in an entry. It lists each changed field with its old value in red and struck through, and its new value in green; a field without value shows *—*. Only fields whose value differs are listed. *Created* has no changes to show and no *Show changes*.
 
 The left column lists every field of the entity as it was at the selected version: the system fields and the properties of its entity type, including empty ones. (The tab *History* of the [portal](./portal) keeps the entry action *Show complete state vN* for the same list.) The properties are those assigned to the entity type at the time of the version. If a package import later removed an assignment, an empty property of that assignment is missing from older states; a property that had a value then is always listed.
 

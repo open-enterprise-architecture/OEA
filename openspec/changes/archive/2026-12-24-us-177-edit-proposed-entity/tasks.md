@@ -1,0 +1,30 @@
+# Tasks
+
+## 1. Contract
+
+- [x] 1.1 `updateSolutionDelta` and `SolutionDeltaUpdate` for a delta `new` (D1), `SolutionDelta.createdBy` and `fieldEditors` with `SolutionDeltaFieldEditor` (D2). Verification: Redocly lint, `check_openapi_conventions.py` and `check_openapi_authorization.py`, each with its test.
+
+## 2. Backend
+
+- [x] 2.1 Migration V77 and the stores (D3). Verification: the migration runs on a database with existing deltas of all types and leaves the new columns `NULL`; `oea_app` updates name and description, and is refused for `metatype_id`.
+- [x] 2.2 Edit of a delta `new` (D1). Verification: name, description and value changed, added and removed; no entity and no baseline entry; name 1 and 255 accepted, missing, blank and 256 rejected; description 2000 accepted, 2001 rejected; mandatory value cleared or not sent 422; a default is not applied again; invalid value 422 at the index of the request, also after an unchanged value the caller may not write, for `new` and `modified`; problem and industry rule; a snapshot property of the solution accepted; a value of an unmapped property stays; `role-restricted` value: unreadable stays and is refused when sent, whether the guess is right or not, unwritable unchanged stays, other value or removal 403 with nothing stored; `connection-scoped` as unwritable; name of another delta `new` 422 `DELTA_EXISTS` with `deltaId`, own name in other case accepted, same name with another metatype accepted; `retiring` 422; unknown solution, unknown delta and delta of another solution 404; 403 without `solution:write` and for a service account; 412 for a stale version, 428 without `If-Match`; no difference 200 without version, editor and event.
+- [x] 2.3 Persons (D2, D3). Verification: `createdBy` for all three types and after an edit by another person; `fieldEditors` after a capture, for a changed, an added and an unchanged field, none for a stored default, for a removed value and for a property the reader may not read; one query per page of deltas, whatever their number.
+- [x] 2.4 Audit (D4). Verification: exactly the changed fields with old and new value, a restricted value only encrypted, nothing for a rejected and an unchanged request; the hash chain verifies.
+- [x] 2.5 Locks (D5): capture, edit and removal lock the solution `FOR SHARE` before the delta. Verification with two transactions: an edit during a go-live waits and answers 412 for `new` (version raised by the go-live) and 409 for `modified`, and with the current version 409; a go-live during an edit waits and creates the entity with the new name; a capture during a go-live waits and answers 409, a go-live during a capture goes live with it; a removal during a go-live waits and is refused, a go-live during a removal creates no entity for it; two edits of two deltas of one solution do not wait for each other; implemented and archived solution 409; the go-live of a plateau waits for a write of a later solution without a deadlock at the audit chain; no deadlock with a solution document written at the same moment.
+- [x] 2.6 What depends on a proposed entity follows its new name (D8): browser, baseline of the solution, diff, details in the state of the solution, mentions, solution document and its list, go-live; the event stream names the solution. A solution document and a mention of the delta stay valid; the list "Changes" sorts by the new name.
+- [x] 2.7 Cucumber scenarios for AC1 to AC6, tagged `@US-177`.
+
+## 3. Frontend
+
+- [x] 3.1 `state/deltaEditing.ts` (D6); presence, current values and the concurrent first capture stay in `SolutionModifyDialog`. Verification: the specs of `SolutionModifyDialog` and `deltaMerge` pass without a change.
+- [x] 3.2 Edit in `SolutionDeltaDialog.vue` and the action in the list "Changes" (D6). Verification: fields start from the delta, the metatype is no input; restricted value without input and not sent; inactive property sent as it is; name 255 accepted, 256 not enterable, blank disables saving; description 2000 accepted, 2001 not enterable; messages of 422 at name, description and property, `DELTA_EXISTS` at the name without a merge; 403, 409, gone live (412 and a read delta with an entity ID), failed request; merge, notice with the person from `fieldEditors`, take over, keep mine, unseen conflict, three attempts on 412 (the third accepted, the third rejected shows "Changed by someone else meanwhile"); removed and captured again with the metatype; no action without `solution:write` and in a completed solution; the live view of the page waits while the dialog is open and reads once after it closes; the capture of a new entity works as before.
+- [x] 3.3 History entry (D7), in en and de. Verification: never edited, edited by another person, edited by the proposer.
+- [x] 3.4 Live hints for a proposed entity (D8): properties panel, details modal and history page. Verification: a hint naming its solution reads it again and shows the new name and tab title; a hint for another solution reads nothing; a removed proposal shows as not available; a collapsed panel reads when it shows.
+- [x] 3.5 Stories of SCR-061 and SCR-026 (edit, notice; edited entry), light and dark, with the accessibility check. New stories are not the first story of a screen file.
+- [x] 3.6 Version 1 as an entry (D9), client and portal. Verification: with 1 version the entry "Created" with time and person, its state, no "Compare" and no note; with 2 versions "Compare"; with 2 versions and a filter that leaves one, "Compare" stays; a filter that leaves none shows the empty message of the filter; a story with one version; the text is removed in en and de.
+
+## 4. Wrap-up
+
+- [x] 4.1 Manual en and de (`usage/solutions`, `usage/change-history`), `SCREENS.md`, audit event catalog, data model and business object (BR-06 also on update).
+- [x] 4.2 US-177 `done` with the corrected technical note, REQ-217 and REQ-212; REQ-098 AC3 with its feature file, US-098 AC3 and UC-14 realigned to D9; traceability.
+- [x] 4.3 All quality gates of AGENTS.md pass locally, with the walkthrough of the manual.

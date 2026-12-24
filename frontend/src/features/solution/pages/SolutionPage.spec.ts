@@ -1,5 +1,5 @@
 import ui from '@nuxt/ui/vue-plugin'
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Solution, SolutionDelta, SolutionDeltaConflict, SolutionLandscapeEntry } from '../api/solutions'
 import { session } from '../../../shared/state/session'
@@ -25,6 +25,9 @@ import {
 } from '../../../test/solutions'
 import SolutionPage from './SolutionPage.vue'
 import { fakeTab } from '../../../test/tabTitle'
+
+// a page that stays mounted keeps its live view and rendering busy through every later test
+enableAutoUnmount(afterEach)
 
 // spec solution/solution-overview "Page \"Solution\"" (US-038 AC1; design D4 of
 // us-038-create-solution)
@@ -233,6 +236,29 @@ describe('SolutionPage', () => {
         ['New', 'Warehouse Cloud', 'Application'],
         ['Retiring', 'Warehouse Management', 'Application'],
       ])
+      wrapper.unmount()
+    })
+
+    // spec solution/solution-deltas "Edit a proposed entity" (US-177): "Edit" of a new entity opens its dialog, a retiring one has none
+    it('offers "Edit" for a new and a modified entity, not for a retiring one, and saves a proposed entity through its dialog', async () => {
+      const wrapper = await mountWith({ deltas: [...DELTAS.map((delta) => ({ ...delta })), { ...MODIFIED_ERP }] })
+      const edits = wrapper.findAll('[data-testid="deltas-table"] tbody tr').map((row) => row.find('[data-testid="delta-edit"]').exists())
+      expect(edits).toEqual([true, true, true, false])
+      const row = wrapper.findAll('[data-testid="deltas-table"] tbody tr').find((candidate) => candidate.text().includes('Scanner Gateway'))!
+      await row.get('[data-testid="delta-edit"]').trigger('click')
+      await flushPromises()
+      expect(document.body.textContent).toContain('Edit proposed entity')
+      const name = document.body.querySelector<HTMLInputElement>('[data-testid="delta-name"]')!
+      expect(name.value).toBe('Scanner Gateway')
+      name.value = 'Scanner Gateway 2'
+      name.dispatchEvent(new Event('input'))
+      await flushPromises()
+      document.body.querySelector<HTMLFormElement>('[data-testid="delta-dialog"]')!.dispatchEvent(new Event('submit'))
+      await flushPromises()
+      expect(wrapper.api.deltaPuts).toHaveLength(1)
+      await flushPromises()
+      expect(deltaRows(wrapper).map((cells) => cells[1])).toContain('Scanner Gateway 2')
+      expect(document.body.querySelector('[data-testid="delta-dialog"]')).toBeNull()
       wrapper.unmount()
     })
 

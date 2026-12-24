@@ -42,6 +42,16 @@ public final class EntityValidator {
 
 	}
 
+	/**
+	 * Whether the defaults of the mappings fill the values of a new entity: they do on a create, but not when a delta
+	 * {@code new} is edited (design D1 of us-177-edit-proposed-entity), where a value the person clears stays empty.
+	 */
+	public enum Defaults {
+
+		APPLY, SKIP
+
+	}
+
 	/** Whether an active entity with this ID and metatype exists. */
 	@FunctionalInterface
 	public interface References {
@@ -89,6 +99,16 @@ public final class EntityValidator {
 	 */
 	public static Checked check(EntityInput input, MetatypeRules rules, StoredEntity existing,
 			Map<UUID, TypedValue> stored, References references, boolean asConnection, Necessity necessity) {
+		return check(input, rules, existing, stored, references, asConnection, necessity, Defaults.APPLY);
+	}
+
+	/**
+	 * As above, with the choice whether the defaults fill the values of a new entity ({@code existing} is
+	 * {@code null}).
+	 */
+	public static Checked check(EntityInput input, MetatypeRules rules, StoredEntity existing,
+			Map<UUID, TypedValue> stored, References references, boolean asConnection, Necessity necessity,
+			Defaults defaults) {
 		List<Issue> errors = new ArrayList<>();
 		List<Issue> warnings = new ArrayList<>();
 		String name = input.name();
@@ -131,7 +151,7 @@ public final class EntityValidator {
 		}
 
 		Map<UUID, TypedValue> values = new HashMap<>(stored);
-		if (existing == null) {
+		if (existing == null && defaults == Defaults.APPLY) {
 			metatype.mappings().forEach((definition, mapping) -> {
 				if (mapping.defaultValue() != null) {
 					values.put(definition, mapping.defaultValue());

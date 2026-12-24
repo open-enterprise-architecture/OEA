@@ -211,6 +211,8 @@ const NOTES_MAPPING = mapping(NOTES, 'Notes', 'text', 'optional', 7)
 
 /** The person of the fixtures that capture and edit deltas. */
 export const EDITOR = { id: 3, name: 'Kurt Keller' }
+/** The person who edits through the fake: the one who saves in the specs. */
+export const ME_EDITOR = { id: 7, name: 'Michael Moser' }
 
 function newDelta(id: string, name: string, metatypeId: string, description: string | null = null): SolutionDelta {
   const metatypeName = METATYPES.find((candidate) => candidate.id === metatypeId)!.name
@@ -230,6 +232,8 @@ function newDelta(id: string, name: string, metatypeId: string, description: str
     entityDeleted: false,
     documentsInOtherSolutions: 0,
     lastEditedBy: EDITOR,
+    createdBy: EDITOR,
+    fieldEditors: [{ field: 'name', propertyDefId: null, lastEditedBy: EDITOR }],
     version: 1,
   }
 }
@@ -251,6 +255,8 @@ function retiringDelta(id: string, entity: SolutionLandscapeEntry): SolutionDelt
     entityDeleted: false,
     documentsInOtherSolutions: 0,
     lastEditedBy: EDITOR,
+    createdBy: EDITOR,
+    fieldEditors: [],
     version: 1,
   }
 }
@@ -274,6 +280,17 @@ function typed(propertyDefId: string, text: string): SolutionDeltaValue {
     default:
       return { valueText: text }
   }
+}
+
+/** The value of a property of a delta `new` as the contract carries it. */
+export function proposedValue(propertyDefId: string, text: string): SolutionDelta['properties'][number] {
+  return {
+    propertyDefId,
+    propertyName: PROPERTY_NAMES[propertyDefId] ?? propertyDefId,
+    dataType: (DATA_TYPES[propertyDefId] ?? 'string') as SolutionDelta['properties'][number]['dataType'],
+    redacted: false,
+    ...typed(propertyDefId, text),
+  } as SolutionDelta['properties'][number]
 }
 
 function propertyChange(propertyDefId: string, before: string | undefined, after: string | undefined): SolutionDeltaChange {
@@ -671,13 +688,53 @@ export function solutionApi(
     if (changes.length === 0) return { status: 422 as const, field: 'properties', detail: 'The delta changes nothing.' }
     return { status: 200 as const, changes }
   }
+  // the edit of a delta `new` replaces its content; nothing differs: nothing changes (US-177 D1)
+  const updateProposed = (found: SolutionDelta, body: SolutionDeltaWriteBody) => {
+    const properties = body.properties ?? []
+    if (properties.some((property) => property.propertyDefId === COST)) return json(problem(403), 403)
+    const name = body.name ?? ''
+    if (name.trim().length === 0) return json(problem(422, ['name'], 'The name must not be blank.'), 422)
+    if (name.length > 255) return json(problem(422, ['name'], 'The name must not be longer than 255 characters.'), 422)
+    if ((body.description ?? '').length > 2000) return json(problem(422, ['description'], 'The description must not be longer than 2000 characters.'), 422)
+    const usersIndex = properties.findIndex((property) => property.propertyDefId === USERS && property.value !== '')
+    if (usersIndex >= 0 && !/^-?\d+$/.test(properties[usersIndex]!.value)) {
+      return json(problem(422, [`properties[${usersIndex}].value`], 'The value must be an integer.'), 422)
+    }
+    if (found.metatypeId === APPLICATION && !properties.some((property) => property.propertyDefId === OWNER && property.value !== '')) {
+      return json(problem(422, ['properties'], 'The mandatory property Owner has no value.'), 422)
+    }
+    const same = deltas.find((candidate) => candidate.id !== found.id && candidate.deltaType === 'new' && candidate.metatypeId === found.metatypeId && candidate.name.toLowerCase() === name.toLowerCase())
+    if (same) return json(duplicate('name', same.id), 422)
+    const values = properties.filter((property) => property.value !== '').map((property) => proposedValue(property.propertyDefId, property.value))
+    const description = body.description ?? ''
+    const before = JSON.stringify([found.name, found.description ?? '', found.properties])
+    if (before !== JSON.stringify([name, description, values])) {
+      const editors = found.fieldEditors.filter((editor) => editor.field === 'property' && values.some((value) => value.propertyDefId === editor.propertyDefId))
+      const changed = (key: string) => JSON.stringify(found.properties.find((value) => value.propertyDefId === key)) !== JSON.stringify(values.find((value) => value.propertyDefId === key))
+      found.fieldEditors = [
+        ...found.fieldEditors.filter((editor) => (editor.field === 'name' && name === found.name) || (editor.field === 'description' && description === (found.description ?? ''))),
+        ...(name !== found.name ? [{ field: 'name' as const, propertyDefId: null, lastEditedBy: ME_EDITOR }] : []),
+        ...(description !== (found.description ?? '') ? [{ field: 'description' as const, propertyDefId: null, lastEditedBy: ME_EDITOR }] : []),
+        ...editors.filter((editor) => !changed(editor.propertyDefId!)),
+        ...values.filter((value) => changed(value.propertyDefId)).map((value) => ({ field: 'property' as const, propertyDefId: value.propertyDefId, lastEditedBy: ME_EDITOR })),
+      ]
+      found.name = name
+      found.description = description
+      found.properties = values
+      found.updatedAt = '2026-11-12T11:00:00Z'
+      found.lastEditedBy = ME_EDITOR
+      found.version += 1
+    }
+    return json(withConflicts(found))
+  }
   const updateDelta = (solutionId: string, deltaId: string, body: SolutionDeltaWriteBody) => {
     const found = deltas.find((candidate) => candidate.id === deltaId)
     if (!found) return json(problem(404), 404)
     if (completedSolution(solutionId)) {
       return json(problem(409, [], 'This solution is completed and can no longer be changed'), 409)
     }
-    if (found.deltaType !== 'modified') return json(problem(422, ['deltaType'], 'Only a modified delta can be edited.'), 422)
+    if (found.deltaType === 'retiring') return json(problem(422, ['deltaType'], 'Only a modified or a new delta can be edited.'), 422)
+    if (found.deltaType === 'new') return updateProposed(found, body)
     const entity = landscape.find((candidate) => candidate.id === found.entityId)!
     const outcome = changesOf(entity, body, found.changes)
     if (outcome.status === 403) return json(problem(403), 403)
@@ -728,6 +785,11 @@ export function solutionApi(
     const same = deltas.find((candidate) => candidate.deltaType === 'new' && candidate.metatypeId === body.metatypeId && candidate.name.toLowerCase() === name.toLowerCase())
     if (same) return json(duplicate('name', same.id), 422)
     const created = newDelta(`ae000000-0000-4000-8000-${String(nextDelta++).padStart(12, '0')}`, name, body.metatypeId!, body.description ?? null)
+    created.properties = properties.filter((property) => property.value !== '').map((property) => proposedValue(property.propertyDefId, property.value))
+    created.fieldEditors = [
+      { field: 'name', propertyDefId: null, lastEditedBy: EDITOR },
+      ...created.properties.map((value) => ({ field: 'property' as const, propertyDefId: value.propertyDefId, lastEditedBy: EDITOR })),
+    ]
     deltas.push(created)
     return json(created, 201)
   }

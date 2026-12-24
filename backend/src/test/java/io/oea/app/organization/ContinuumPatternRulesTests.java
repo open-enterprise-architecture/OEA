@@ -208,6 +208,26 @@ class ContinuumPatternRulesTests {
 	}
 
 	@Test
+	void editingAProposedPatternCannotRemoveTheProblemAndKeepsItWhenSent() {
+		String solution = this.api.created(this.api.post("/api/v1/solutions", Api.object().put("name", "Pattern edit " + Api.id()),
+				this.anna)).path("id").asString();
+		ObjectNode capture = Api.object().put("deltaType", "new").put("metatypeId", this.fixture.metatype("Architecture Pattern"))
+			.put("name", "Edited " + Api.id());
+		capture.putArray("properties").add(this.fixture.property("Pattern Problem", "A problem"));
+		JsonNode delta = this.api.created(this.api.post("/api/v1/solutions/" + solution + "/deltas", capture, this.anna));
+		String path = "/api/v1/solutions/" + solution + "/deltas/" + delta.path("id").asString();
+		ObjectNode removal = Api.object().put("name", delta.path("name").asString());
+		removal.putArray("properties").add(this.fixture.property("Pattern Problem", ""));
+		MvcTestResult rejected = this.api.put(path, removal, this.anna, "\"1\"");
+		assertThat(Api.status(rejected)).as(() -> Api.content(rejected)).isEqualTo(422);
+		assertThat(Api.content(rejected)).contains("PROBLEM_REQUIRED").contains("Pattern Problem");
+		ObjectNode kept = Api.object().put("name", "Renamed " + Api.id());
+		kept.putArray("properties").add(this.fixture.property("Pattern Problem", "Another problem"));
+		MvcTestResult accepted = this.api.put(path, kept, this.anna, "\"1\"");
+		assertThat(Api.status(accepted)).as(() -> Api.content(accepted)).isEqualTo(200);
+	}
+
+	@Test
 	void theRestoringUpsertOfAPatternWithoutAProblemIsRejected() {
 		int id = incompletePattern("Restoring " + Api.id());
 		this.jdbc.update("UPDATE entities SET external_id = ? WHERE id = ?", "pattern:" + id, id);

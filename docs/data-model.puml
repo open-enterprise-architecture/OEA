@@ -1496,7 +1496,12 @@ package "Architecture Planning" #E3F2FD {
     + created_by  : BIGINT                {NN} {FK→persons.id}
     + updated_at  : TIMESTAMPTZ
     + updated_by  : BIGINT                {FK→persons.id}
-    .. last edit of a delta modified; oea_app may UPDATE only these two (V27) ..
+    .. last edit of a delta modified or new (V77, US-177); oea_app may UPDATE only these two, name, description and the two editors below ..
+    + name_edited_by        : BIGINT       {FK→persons.id}
+    .. new only (V77): the person who last set the name; NULL for rows from before V77 ..
+    + description_edited_by : BIGINT       {FK→persons.id}
+    .. new only (V77): the person who last set or cleared the description; NULL when none or from before V77 ..
+    .. metatype_id, delta_type, created_by and solution_id never change (V77 grants UPDATE on the four columns only) ..
     .. CHECK (delta_type = 'new') = (entity_id IS NULL) ..
     .. CHECK (delta_type = 'new') = (metatype_id, name NOT NULL) ..
     .. UNIQUE (solution_id, entity_id) WHERE entity_id IS NOT NULL ..
@@ -1535,6 +1540,7 @@ package "Architecture Planning" #E3F2FD {
     + edited_by          : BIGINT         {FK→persons.id}
     .. the person who last set this attribute to its after value; NULL for rows from before V76 and when unknown ..
     .. kept when an edit sends the value unchanged or hides it, set for an added attribute or another value ..
+    .. also for a delta new (US-177): set for a value the capture or edit sent, not for a stored default ..
     .. CHECK at most one before and one after value (V27); none = no value ..
     .. a delta new has exactly one after value per row (application rule) ..
   }
@@ -3270,5 +3276,10 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   diagram_checkpoints migrated with the rename columns and the version (ADR-052), new diagram_restores (the marker of a restore),
 '   diagrams.reconstructable_from_seq, close reason 'restore' on diagram_versions, completed rows of diagram_operations.
 '   Reason: US-166, REQ-204, BR-DG-06, BR-DG-15.
+
+' 2026-12-24 (us-177-edit-proposed-entity, V77):
+'   entity_deltas gets name_edited_by and description_edited_by (who last set the name and the description of a delta new); oea_app may
+'   update name, description and both columns, updated_at and updated_by now also for a delta new. edited_by of the values is kept
+'   for a delta new as well. Reason: US-177, REQ-217, REQ-212, BR-06.
 
 @enduml

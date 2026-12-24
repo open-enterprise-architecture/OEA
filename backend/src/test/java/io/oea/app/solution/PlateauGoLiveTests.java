@@ -23,6 +23,10 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -240,6 +244,47 @@ class PlateauGoLiveTests {
 		assertThat(this.jdbc.queryForObject("""
 				SELECT details->'fields'->>0 FROM audit.events WHERE event_type = 'plateau.updated' AND target_id = ?
 				ORDER BY id DESC LIMIT 1""", String.class, sibling)).isEqualTo("succeeds");
+	}
+
+	/** A write of a delta of a later solution runs (US-177, design D5): the go-live waits for it and takes its result. */
+	@Test
+	void waitsForARunningWriteOfALaterSolutionWithoutADeadlock() throws Exception {
+		String first = solution("First", this.target, "draft");
+		capture(first, modified(this.erp, "Core ERP"));
+		String later = solution("Later", this.target, "draft");
+		String tag = suffix();
+		ObjectNode proposal = JsonMapper.shared()
+			.createObjectNode()
+			.put("deltaType", "new")
+			.put("metatypeId", this.application.toString())
+			.put("name", "Clowd " + tag);
+		proposal.putArray("properties");
+		String delta = capture(later, proposal).path("id").asString();
+		ExecutorService pool = Executors.newSingleThreadExecutor();
+		try (Connection write = OeaDatabases.asSuperuser(postgres); Statement statement = write.createStatement()) {
+			write.setAutoCommit(false);
+			// what an edit does, in its order: the solution, the delta, then the head of the audit chain
+			statement.execute("SELECT 1 FROM solutions WHERE id = '" + later + "' FOR SHARE");
+			statement.execute("UPDATE entity_deltas SET name = 'Cloud " + tag + "', version = version + 1 WHERE id = '"
+					+ delta + "'");
+			Future<MvcTestResult> goLive = pool
+				.submit(() -> call(HttpMethod.POST, path(this.target), confirm(plateauName(this.target)), this.kurt));
+			Thread.sleep(2_000);
+			assertThat(goLive.isDone()).as("the go-live waits for the running write").isFalse();
+			statement.execute("SET LOCAL lock_timeout = '500ms'");
+			statement.execute("SELECT 1 FROM audit.chain_head WHERE id = 1 FOR UPDATE");
+			write.commit();
+			ok(goLive.get(60, TimeUnit.SECONDS));
+		}
+		finally {
+			pool.shutdownNow();
+		}
+		assertThat(this.jdbc.queryForObject("SELECT count(*) FROM entities WHERE name = ?", Integer.class, "Cloud " + tag))
+			.isOne();
+		assertThat(this.jdbc.queryForObject("SELECT count(*) FROM entities WHERE name = ?", Integer.class, "Clowd " + tag))
+			.isZero();
+		assertThat(status(first)).isEqualTo("implemented");
+		assertThat(status(later)).isEqualTo("implemented");
 	}
 
 	// Requirement: Field conflicts stop a plateau go-live

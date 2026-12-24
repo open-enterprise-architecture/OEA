@@ -117,6 +117,44 @@ describe('EntityProperties', () => {
     expect(router.currentRoute.value.path).toBe(`/solutions/${SOLUTION_ID}/deltas/${delta}/history`)
   })
 
+  // US-177: a proposed entity has no ID; it reads again on a hint naming its solution, not on another solution's
+  describe('a proposed entity', () => {
+    const solution = { id: SOLUTION_ID, name: 'CRM Replacement' }
+    const delta = 'a1000000-0000-4000-8000-000000000001'
+    const proposed = (name: string) => ({ solutionDetails: { [`d${delta}`]: solutionDetails({ id: 0 as never, name, lifecycle: 'proposed', deltaId: delta }) } })
+    const subject: EntitySelection = { kind: 'entity', deltaId: delta, name: 'New system', solution }
+
+    it('reads again on a hint naming its solution and shows the new name', async () => {
+      const { wrapper, recorded } = await show(subject, proposed('New system'))
+      expect(reads(recorded)).toHaveLength(1)
+      emitLive(hint({ solutions: ['5d000000-0000-4000-8000-0000000000ff'] }))
+      await flushPromises()
+      expect(reads(recorded)).toHaveLength(1)
+      emitLive(hint({ solutions: [SOLUTION_ID] }))
+      await vi.waitFor(() => expect(reads(recorded)).toHaveLength(2))
+      expect(wrapper.get('[data-testid="properties-name"]').text()).toContain('New system')
+    })
+
+    it('shows a proposal that was removed meanwhile as not available', async () => {
+      const options: EntityViewApiOptions = proposed('New system')
+      const { wrapper, recorded } = await show(subject, options)
+      for (const key of Object.keys(options.solutionDetails!)) delete (options.solutionDetails as Record<string, unknown>)[key]
+      emitLive(hint({ solutions: [SOLUTION_ID] }))
+      await vi.waitFor(() => expect(wrapper.find('[data-testid="properties-gone"]').exists()).toBe(true))
+      expect(reads(recorded).length).toBeGreaterThan(1)
+    })
+
+    it('reads nothing for a hint while collapsed and once when it is shown', async () => {
+      const { wrapper, recorded } = await show(subject, proposed('New system'))
+      await wrapper.setProps({ visible: false })
+      emitLive(hint({ solutions: [SOLUTION_ID] }))
+      await flushPromises()
+      expect(reads(recorded)).toHaveLength(1)
+      await wrapper.setProps({ visible: true })
+      await vi.waitFor(() => expect(reads(recorded)).toHaveLength(2))
+    })
+  })
+
   it('opens the history with the page it came from, and the details dialog', async () => {
     const { wrapper, router } = await show()
     await wrapper.get('[data-testid="properties-details"]').trigger('click')

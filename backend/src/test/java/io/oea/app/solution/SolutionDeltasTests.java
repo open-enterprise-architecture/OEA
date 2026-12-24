@@ -869,10 +869,7 @@ class SolutionDeltasTests {
 		int crm = entity(this.application, "CRM-Legacy");
 		String retiring = created(create(this.michael, this.solution, retiring(crm))).path("id").asString();
 		assertInvalid(put(this.michael, this.solution, retiring, modification("CRM 2", null)), "deltaType");
-		String fresh = created(create(this.michael, this.solution, newEntity("Salesforce", null, value(this.owner, "x"))))
-			.path("id")
-			.asString();
-		assertInvalid(put(this.michael, this.solution, fresh, modification("Salesforce 2", null)), "deltaType");
+		// a delta `new` is edited since US-177 (ProposedEntityEditTests); only `retiring` answers 422 naming `deltaType`
 		String modified = created(create(this.michael, this.solution, modified(erp(), "ERP 2", null)))
 			.path("id")
 			.asString();
@@ -884,7 +881,7 @@ class SolutionDeltasTests {
 		assertThat(put(viewer, this.solution, modified, modification("ERP 3", null))).hasStatus(HttpStatus.FORBIDDEN);
 		setStatus(this.solution, "implemented");
 		assertThat(put(this.michael, this.solution, modified, modification("ERP 3", null))).hasStatus(HttpStatus.CONFLICT);
-		assertThat(json(get(this.michael, this.solution)).path("items").get(1).path("changes").get(0).path("after")
+		assertThat(json(get(this.michael, this.solution)).path("items").get(0).path("changes").get(0).path("after")
 			.path("valueText")
 			.asString()).isEqualTo("ERP 2");
 	}

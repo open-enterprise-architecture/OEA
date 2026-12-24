@@ -4,9 +4,9 @@ title: History shows versions and the state side by side
 type: functional
 priority: should
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-12-23
-last_updated: 2026-12-23
+last_updated: 2026-12-24
 author: requirements-engineer
 references:
   use_cases:
@@ -42,7 +42,7 @@ A version is understood by the state it led to; today the state has to be opened
 
 ## Context
 
-The diff of a version, comparison, filters and restore stay (REQ-098 to REQ-104). The proposal of an entity is its only historical entry; earlier edits of it are not versions.
+Version 1 of every entity is an entry "Created" with its time, person and state, so an entity that was never edited shows one entry and not an empty-state text; the comparison needs two versions (owner decision of 2026-12-24, US-177). The diff of a version, comparison, filters and restore stay (REQ-098 to REQ-104). The proposal of an entity is its only historical entry; earlier edits of it are not versions.
 
 ## Type-Specific Fields
 

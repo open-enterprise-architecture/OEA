@@ -25,12 +25,12 @@ function recording(inner: typeof fetch): typeof fetch {
 
 const hint = (id: number): LiveEvent => ({ type: 'changes', entities: [{ id, metatypeId: 'm' }], catalogs: [], dashboards: [], solutions: [], all: false })
 
-async function openModal(fetchFn: typeof fetch, subject: Parameters<ReturnType<typeof useEntityDetails>['open']>[0] = { entityId: SAP, name: 'SAP ERP' }) {
+async function openModal(fetchFn: typeof fetch, subject: Parameters<ReturnType<typeof useEntityDetails>['open']>[0] = { entityId: SAP, name: 'SAP ERP' }, solution?: { id: string; name: string }) {
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { template: '<div />' } }] })
   await router.push('/')
   const wrapper = mount(defineComponent({ setup: () => () => h(EntityDetailsModal, { fetchFn }) }), { global: { plugins: [ui, router] }, attachTo: document.body })
   mounted.push(wrapper)
-  useEntityDetails().open(subject, { opener: null })
+  useEntityDetails().open(subject, { opener: null, ...(solution ? { solution } : {}) })
   await flushPromises()
   return wrapper
 }
@@ -105,6 +105,32 @@ describe('EntityDetailsModal live update', () => {
     emitLive(hint(SAP))
     await settle(5000)
     expect(reads('/entity-details')).toBe(before + 2)
+  })
+
+  // US-177: a proposed entity has no ID; it changes with its solution
+  it('reads a proposed entity again for a hint naming its solution, and shows it as not available when it was removed', async () => {
+    const delta = 'e1000000-0000-4000-8000-0000000000d1'
+    const solution = { id: SOLUTION_ID, name: 'CRM Replacement' }
+    const store: Record<string, ReturnType<typeof solutionDetails>> = {
+      [`d${delta}`]: solutionDetails({ id: null, name: 'CRM Cloud', lifecycle: 'proposed', version: 0, connectionCounts: [], diagramCount: 0, deltaId: delta }),
+    }
+    await openModal(recording(entityViewApi({ solutionDetails: store })), { deltaId: delta, name: 'CRM Cloud' }, solution)
+    const before = reads('/entity-details')
+    expect(before).toBeGreaterThan(0)
+    const none = { type: 'changes', all: false } as const
+    const hintFor = (solutions: string[]): LiveEvent => ({ ...none, entities: [], catalogs: [], dashboards: [], solutions })
+    emitLive(hintFor(['5d000000-0000-4000-8000-0000000000ff']))
+    await settle(5000)
+    expect(reads('/entity-details')).toBe(before)
+    store[`d${delta}`] = solutionDetails({ id: null, name: 'CRM Cloud 2', lifecycle: 'proposed', version: 0, connectionCounts: [], diagramCount: 0, deltaId: delta })
+    emitLive(hintFor([SOLUTION_ID]))
+    await settle()
+    expect(reads('/entity-details')).toBe(before + 1)
+    expect(document.body.textContent).toContain('CRM Cloud 2')
+    delete store[`d${delta}`]
+    emitLive(hintFor([SOLUTION_ID]))
+    await settle(5000)
+    expect(testId('details-overview')).toBeNull()
   })
 
   it('reads for a hint that lists the entity as the end of a connection', async () => {

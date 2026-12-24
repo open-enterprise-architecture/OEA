@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { currentLanguage } from '../../../i18n'
@@ -11,10 +11,12 @@ import { fetchSolution, fetchSolutionDelta, type Solution, type SolutionDelta } 
 import HistoryFrame from '../components/HistoryFrame.vue'
 import BackLink from '../../../shared/workspace/BackLink.vue'
 import { usePageTitle } from '../../../shared/workspace/pageTitle'
+import { backgroundFetch } from '../../../shared/live/backgroundFetch'
+import { useLiveView } from '../../../shared/live/useLiveView'
 import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 
 // SCR-026 for an entity that a solution proposes (US-170, design D6 of us-170-main-window): a delta `new` without entity ID has
-// no repository history, but exactly one entry: its current content, "Proposed on <created> by <last editor>", and its state on the
+// no repository history, but exactly one entry: its current content, "Proposed on <created> by <proposer>", with "last changed on <updated> by <last editor>" when it was edited (US-177), and its state on the
 // left. Earlier edits of the delta are not versions and not shown. There is no restore, no comparison, no filter and no
 // "Load more". A delta that gained its entity ID by the go-live leaves this page for the history of the entity.
 const props = defineProps<{ solutionId: string; deltaId: string; fetchFn?: typeof fetch }>()
@@ -45,19 +47,19 @@ function time(value: string): string {
 const entryText = computed(() => {
   const value = delta.value
   if (!value) return ''
-  const person = value.lastEditedBy.name
+  const person = value.createdBy.name
   return value.updatedAt === null
     ? t('history.proposed.created', { created: time(value.createdAt), person })
-    : t('history.proposed.changed', { created: time(value.createdAt), updated: time(value.updatedAt), person })
+    : t('history.proposed.changed', { created: time(value.createdAt), updated: time(value.updatedAt), person, editor: value.lastEditedBy.name })
 })
 
 /** Reads the delta again: a go-live moves the history to the entity, a discard leaves "not available" (design D8 of us-173-work-area-tabs). */
-async function readAgain(current: () => boolean) {
+async function readAgain(current: () => boolean, fetchFn: typeof fetch | undefined = props.fetchFn) {
   if (!canRead.value || delta.value === undefined) return
   let read
   let solutionRead
   try {
-    ;[read, solutionRead] = await Promise.all([fetchSolutionDelta(props.solutionId, props.deltaId, props.fetchFn), fetchSolution(props.solutionId, props.fetchFn)])
+    ;[read, solutionRead] = await Promise.all([fetchSolutionDelta(props.solutionId, props.deltaId, fetchFn), fetchSolution(props.solutionId, fetchFn)])
   } catch (error) {
     // a solution that is gone takes the delta with it; any other failure keeps what is shown
     if (!current()) return
@@ -83,6 +85,21 @@ async function readAgain(current: () => boolean) {
   solution.value = solutionRead
 }
 useRefreshWhenShown(readAgain)
+// an answer for a page that was closed, or one that a newer read overtook, is dropped
+let liveReads = 0
+let unmounted = false
+onBeforeUnmount(() => {
+  unmounted = true
+})
+// the page follows the hint of its solution: an edit of the proposed entity shows at once, a removal as "not available" (US-177)
+useLiveView({
+  concerns: (event) => delta.value !== undefined && event.type === 'changes' && (event.all || event.solutions.includes(props.solutionId)),
+  async reload() {
+    const mine = ++liveReads
+    await readAgain(() => !unmounted && mine === liveReads, backgroundFetch(props.fetchFn))
+    return 2
+  },
+})
 
 onMounted(async () => {
   await refreshSession(props.fetchFn)

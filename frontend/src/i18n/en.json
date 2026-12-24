@@ -1268,6 +1268,14 @@
           "removed": "This change was removed meanwhile. Saving adds it again."
         }
       },
+      "edit": {
+        "title": "Edit proposed entity",
+        "description": "What this solution proposes for a new entity. Saving replaces the proposal as shown.",
+        "save": "Save changes",
+        "loadFailed": "The proposed entity could not be loaded.",
+        "restrictedValue": "Restricted",
+        "removed": "This proposed entity was removed meanwhile. Saving proposes it again."
+      },
       "more": "Load more",
       "shown": "{shown} of {total} changes",
       "entityDeleted": "Entity deleted",
@@ -1426,7 +1434,6 @@
     "changedFields": "Changed fields",
     "restricted": "Restricted",
     "noFields": "No fields you may see",
-    "unchanged": "No changes since creation. Created on {date} by {person}.",
     "noMatch": "No changes match the filters",
     "shown": "{shown} of {total} versions",
     "more": "Load more",
@@ -1474,7 +1481,7 @@
       "entry": "Proposed",
       "in": "Proposed in {solution}",
       "created": "Proposed on {created} by {person}",
-      "changed": "Proposed on {created}, last changed on {updated} by {person}",
+      "changed": "Proposed on {created} by {person}, last changed on {updated} by {editor}",
       "intro": "This entity is proposed by a solution and does not exist in the repository yet. It has one entry: its current content in the solution.",
       "notFound": "Proposed entity not found",
       "notFoundHint": "The entity does not exist or is not available."

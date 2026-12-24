@@ -2,8 +2,9 @@
 
 **ID**: US-177
 **Story Points**: 5
-**Status**: backlog
+**Status**: done
 **Sprint**: S24
+**Implementation**: OpenSpec change `us-177-edit-proposed-entity` – `updateSolutionDelta` for a delta `new` (whole content, `If-Match`), `createdBy` and `fieldEditors` on `SolutionDelta`, migration V77 (`name_edited_by`, `description_edited_by`), the dialog "Edit proposed entity" in SCR-061, the entry of SCR-026 naming proposer and last editor, and version 1 of every entity as the entry "Created" (owner decision 2026-12-24)
 
 ## Story
 
@@ -55,18 +56,20 @@ As Michael – Solution Architect, I want to change an entity that my solution o
 
 ## Technical Notes
 
-- Found on 2026-12-23 while specifying US-170: `updateSolutionDelta` accepts deltas `modified` only and answers 422 for a delta `new`; the change extends the contract first (ADR-013)
-- The answer of a delta gets the person who captured it next to `lastEditedBy`; without it, the history of a proposed entity loses the proposer after the first change
+- Found on 2026-12-23 while specifying US-170: `updateSolutionDelta` accepted deltas `modified` only and answered 422 for a delta `new`; the change extended the contract first (ADR-013)
+- The answer of a delta names the person who captured it (`createdBy`) next to `lastEditedBy`, and per field the last editor (`fieldEditors`); without it, the history of a proposed entity loses the proposer after the first change
 - Connections proposed in the solution that lead to the entity stay valid
 - Affected screens: SCR-026 (one entry), SCR-061
-- Database changes: none expected; the delta already stores who captured and who changed it
+- Database changes: migration V77 adds `name_edited_by` and `description_edited_by` to `entity_deltas` (the delta stored who captured it and who edited a value, but not who last set the name or the description), and `oea_app` may update name, description and both columns
+- Capture, edit and removal lock the solution before the delta, so that they wait for a go-live (D5)
+- The history shows version 1 of every entity as the entry "Created" and no longer "No changes since creation" (D9)
 
 ## Definition of Done
 
-- [ ] Acceptance criteria met
+- [x] Acceptance criteria met
 - [ ] Code review by a second person
-- [ ] Tests written (unit, integration, story)
-- [ ] Documentation updated (manual, `docs/screens/SCREENS.md`)
+- [x] Tests written (unit, integration, story)
+- [x] Documentation updated (manual, `docs/screens/SCREENS.md`)
 
 ## Dependencies
 

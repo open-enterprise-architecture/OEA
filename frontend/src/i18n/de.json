@@ -1268,6 +1268,14 @@
           "removed": "Diese Änderung wurde zwischenzeitlich entfernt. Speichern fügt sie wieder hinzu."
         }
       },
+      "edit": {
+        "title": "Vorgeschlagene Entität bearbeiten",
+        "description": "Was diese Lösung für eine neue Entität vorschlägt. Beim Speichern wird der Vorschlag wie gezeigt ersetzt.",
+        "save": "Änderungen speichern",
+        "loadFailed": "Die vorgeschlagene Entität konnte nicht geladen werden.",
+        "restrictedValue": "Eingeschränkt",
+        "removed": "Dieser Vorschlag wurde inzwischen entfernt. Beim Speichern wird er erneut vorgeschlagen."
+      },
       "more": "Weitere laden",
       "shown": "{shown} von {total} Änderungen",
       "entityDeleted": "Entität gelöscht",
@@ -1426,7 +1434,6 @@
     "changedFields": "Geänderte Felder",
     "restricted": "Eingeschränkt",
     "noFields": "Keine Felder, die du sehen darfst",
-    "unchanged": "Keine Änderungen seit der Erstellung. Erstellt am {date} von {person}.",
     "noMatch": "Keine Änderungen passen zu den Filtern",
     "shown": "{shown} von {total} Versionen",
     "more": "Mehr laden",
@@ -1474,7 +1481,7 @@
       "entry": "Vorgeschlagen",
       "in": "Vorgeschlagen in {solution}",
       "created": "Vorgeschlagen am {created} von {person}",
-      "changed": "Vorgeschlagen am {created}, zuletzt geändert am {updated} von {person}",
+      "changed": "Vorgeschlagen am {created} von {person}, zuletzt geändert am {updated} von {editor}",
       "intro": "Diese Entität wird von einer Lösung vorgeschlagen und existiert im Repository noch nicht. Sie hat einen Eintrag: ihren aktuellen Inhalt in der Lösung.",
       "notFound": "Vorgeschlagene Entität nicht gefunden",
       "notFoundHint": "Die Entität existiert nicht oder ist nicht verfügbar."

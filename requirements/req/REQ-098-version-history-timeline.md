@@ -4,9 +4,9 @@ title: Version history as a chronological timeline
 type: functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-28
-last_updated: 2026-11-14
+last_updated: 2026-12-24
 author: requirements-engineer
 references:
   use_cases:
@@ -49,7 +49,7 @@ Without a traceable change history, an architecture repository is not a trustwor
 **AC3** (Entity without history):
 
 - When: an entity without a change history is opened
-- Then: the page shows "No changes since creation. Created on [date] by [person]."
+- Then: the page shows version 1 as the entry "Created" with its time and person and its state, and offers no comparison
 
 ## Dependencies
 

@@ -1266,4 +1266,118 @@ public class DeltaSteps {
 		return MetatypeEditingSteps.sharedInstance();
 	}
 
+
+	// us-177-edit-proposed-entity: editing a delta `new` (US-177)
+
+	@When("the architect edits the proposed application {string} to the name {string} with {string} {string}")
+	public void editProposed(String name, String newName, String property, String value) throws Exception {
+		this.edit = put(deltaId(name), modification(named(newName), null, Map.of(property, value)), instance().architect());
+	}
+
+	@When("another holder of solution:write edits the proposed application {string} to the name {string} with {string} {string}")
+	public void otherEditsProposed(String name, String newName, String property, String value) throws Exception {
+		this.edit = put(deltaId(name), modification(named(newName), null, Map.of(property, value)),
+				instance().sharedLogin("dev-architect-metamodel"));
+	}
+
+	@When("the architect edits the proposed application {string} with {string} {string}")
+	public void editProposedValue(String name, String property, String value) throws Exception {
+		Map<String, String> values = new LinkedHashMap<>();
+		if (!"Owner".equals(property)) {
+			values.put("Owner", "Sales");
+		}
+		values.put(property, value);
+		this.edit = put(deltaId(name), modification(named(name), null, values), instance().architect());
+	}
+
+	@When("the architect edits the proposed application {string} to a name of {int} characters")
+	public void editProposedNameLength(String name, int length) throws Exception {
+		String newName = (length == 0) ? "   " : "n".repeat(length);
+		this.edit = put(deltaId(name), modification(newName, null, Map.of("Owner", "Sales")), instance().architect());
+	}
+
+	@When("the architect edits the proposed application {string} to a description of {int} characters")
+	public void editProposedDescriptionLength(String name, int length) throws Exception {
+		this.edit = put(deltaId(name), modification(named(name), "d".repeat(length), Map.of("Owner", "Sales")),
+				instance().architect());
+	}
+
+	@When("the viewer edits the proposed application {string} to the name {string} with {string} {string}")
+	public void viewerEditsProposed(String name, String newName, String property, String value) throws Exception {
+		this.edit = put(deltaId(name), modification(named(newName), null, Map.of(property, value)), instance().viewer());
+	}
+
+	@Given("the property {string} of the applications has the default {string}")
+	public void propertyWithDefault(String name, String value) throws Exception {
+		UUID property = property(name, "string", "public", null);
+		instance().oidc().update("""
+				INSERT INTO metatype_property_mappings (metatype_id, property_def_id, necessity, valid_from, scope,
+				                                        default_value_text)
+				VALUES ('%s', '%s', 'optional', DATE '2026-01-01', 'organization', '%s')""".formatted(this.applications,
+				property, value));
+	}
+
+	@Given("the proposed application {string} holds the stored value {string} {string}")
+	public void storedRestricted(String name, String property, String value) throws Exception {
+		instance().oidc().update("""
+				INSERT INTO entity_delta_property_values (id, delta_id, property_def_id, after_value_int)
+				VALUES (gen_random_uuid(), '%s', '%s', %s)""".formatted(deltaId(name), this.properties.get(property), value));
+	}
+
+	@Then("the proposed application {string} holds {string} {string}")
+	public void proposedHolds(String name, String property, String value) throws Exception {
+		JsonNode delta = delta(name, instance().architect());
+		JsonNode held = value(delta, property);
+		assertThat(held.path("valueText").isNull() ? held.path("valueInt").asString() : held.path("valueText").asString())
+			.isEqualTo(value);
+	}
+
+	@Then("the proposed application {string} holds no {string}")
+	public void proposedHoldsNo(String name, String property) throws Exception {
+		JsonNode delta = delta(name, instance().architect());
+		for (JsonNode value : delta.path("properties")) {
+			assertThat(value.path("propertyDefId").asString()).isNotEqualTo(String.valueOf(this.properties.get(property)));
+		}
+	}
+
+	@Then("the stored {string} of the proposed application {string} is {string}")
+	public void storedValue(String property, String name, String value) throws Exception {
+		assertThat(instance().oidc()
+			.single("SELECT after_value_int::text FROM entity_delta_property_values WHERE delta_id = '" + deltaId(name)
+					+ "' AND property_def_id = '" + this.properties.get(property) + "'"))
+			.isEqualTo(value);
+	}
+
+	@Then("the proposed application {string} has the version {int}")
+	public void proposedVersion(String name, int version) throws Exception {
+		assertThat(delta(name, instance().architect()).path("version").asInt()).isEqualTo(version);
+	}
+
+	@Then("the edit answers 422 naming {string} with the code {string}")
+	public void editCode(String field, String code) throws Exception {
+		editNaming(field);
+		assertThat(this.edit.body()).contains("\"code\":\"" + code + "\"");
+	}
+
+	@Then("the proposed application {string} names a proposer and another person as the editor of its name")
+	public void proposerAndEditor(String name) throws Exception {
+		JsonNode delta = delta(name, instance().architect());
+		long proposer = delta.path("createdBy").path("id").asLong();
+		long editor = -1;
+		for (JsonNode entry : delta.path("fieldEditors")) {
+			if ("name".equals(entry.path("field").asString())) {
+				editor = entry.path("lastEditedBy").path("id").asLong();
+			}
+		}
+		assertThat(editor).isNotEqualTo(-1).isNotEqualTo(proposer);
+		assertThat(delta.path("lastEditedBy").path("id").asLong()).isEqualTo(editor);
+	}
+
+	@Then("the audit log of the edit names the fields {string} and {string} without the values")
+	public void auditEditedFields(String first, String second) throws Exception {
+		String details = latest("solution.delta-updated");
+		JsonNode fields = JsonMapper.shared().readTree(details).path("fields");
+		assertThat(fields.toString()).contains(first).contains(second);
+		assertThat(details).doesNotContain("\"Sales\"").doesNotContain("\"IT\"");
+	}
 }
