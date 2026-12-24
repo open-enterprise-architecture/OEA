@@ -93,7 +93,7 @@ export default defineConfig({
         clientBundle: {
           scan: {
             globInclude: ['**/*.{vue,jsx,tsx,md,mdc,mdx,yml,yaml}', 'src/**/*.ts'],
-            globExclude: ['node_modules', 'dist', 'build', 'coverage', 'test', 'tests', '.*', '**/*.spec.ts', '**/*.stories.ts', 'src/test/**', 'src/api/generated/**'],
+            globExclude: ['node_modules', 'dist', 'build', 'coverage', 'test', 'tests', '.*', '**/*.spec.ts', '**/*.browser.test.ts', '**/*.stories.ts', 'src/test/**', 'src/api/generated/**'],
           },
         },
       },
