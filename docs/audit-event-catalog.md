@@ -1183,14 +1183,14 @@ An entity delta was captured in a solution: a new entity (`new`), changes of an 
 
 ### `solution.delta-updated`
 
-The changes of a delta `modified` were replaced ([US-041](../requirements/user-stories/US-041-delta-modified.md), [REQ-040](../requirements/req/REQ-040-capture-entity-deltas.md)). The event records exactly the attributes this save changed, each with the value that applied in the solution before it and the one that applies after it; an attribute sent unchanged, hidden or not writable by the editor is not recorded, and one taken out of the delta is recorded from its delta value to the value of the entity. `fields` names the same attributes. Values of properties that are not `public` are stored encrypted. Rejected edits are not audited.
+The changes of a delta `modified` were replaced, or the content of a delta `new` was edited ([US-177](../requirements/user-stories/US-177-change-proposed-entity.md); name, description and values change, the metatype does not) ([US-041](../requirements/user-stories/US-041-delta-modified.md), [REQ-040](../requirements/req/REQ-040-capture-entity-deltas.md)). The event records exactly the attributes this save changed, each with the value that applied in the solution before it and the one that applies after it; an attribute sent unchanged, hidden or not writable by the editor is not recorded, and one taken out of the delta is recorded from its delta value to the value of the entity. `fields` names the same attributes. Values of properties that are not `public` are stored encrypted. Rejected edits are not audited, and neither is an edit of a delta `new` that changes nothing. For a delta `new` the changes name the attributes from their old to their new value (`name`, `description`, a property); a restricted value is stored encrypted and appears in no detail, log or stream hint.
 
 | Field | Value |
 |---|---|
 | Category / severity / outcome | `change` / `info` / `success` |
 | Actor | the editing person (`solution:write`) |
 | Target | `solution`, ID of the solution |
-| Details | `solutionId`, `deltaId`, `deltaType` (`modified`), `entityId` and `fields` |
+| Details | `solutionId`, `deltaId`, `deltaType` (`modified` or `new`), `entityId` (absent for `new`) and `fields` |
 
 ### `solution.delta-removed`
 

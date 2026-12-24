@@ -1,27 +1,23 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { fetchMetatype, type PropertyMapping } from '../../metamodel/api/metamodel'
 import { rateLimitMessage, type Rejection } from '../../../shared/api/problem'
 import {
   createSolutionDelta,
-  fetchSolutionDelta,
   fetchSolutionLandscape,
   fetchSolutionLandscapeEntity,
   updateSolutionDelta,
   type SolutionDelta,
-  type SolutionDeltaValue,
   type SolutionLandscapeEntity,
 } from '../api/solutions'
 import SpellTextarea from '../../documentation/components/SpellTextarea.vue'
 import PropertyInput, { type ReferenceChoice } from '../../entity/components/PropertyInput.vue'
 import StaleVersionNotice from '../../../shared/components/StaleVersionNotice.vue'
-import { backgroundFetch } from '../../../shared/live/backgroundFetch'
-import { RetryLater, useLiveView } from '../../../shared/live/useLiveView'
-import { changedKeys, useLiveHighlight } from '../../../shared/live/highlight'
 import PresenceParticipants from '../../../shared/presence/PresenceParticipants.vue'
 import { usePresence } from '../../../shared/presence/usePresence'
-import { mergeDelta, type FieldConflict, type Values } from '../deltaMerge'
+import { type Values } from '../deltaMerge'
+import { asInput, display, useDeltaEditing } from '../state/deltaEditing'
 import DeltaFieldStatus from './DeltaFieldStatus.vue'
 
 // The dialog "Modify entity" of SCR-061 (US-041 AC1, AC2; design D6 of us-041-modified-delta):
@@ -29,11 +25,11 @@ import DeltaFieldStatus from './DeltaFieldStatus.vue'
 // server records the current values as the before values. Only changed fields are sent; a cleared
 // property input removes the value. Opened with a delta, it edits that delta (updateSolutionDelta)
 // and starts from its after values.
-// Concurrent editing (US-168, design D6, D7 of us-168-presence-and-concurrent-editing): while the dialog is open the delta is
-// read again on a hint of the stream and merged field by field with what the person typed (deltaMerge.ts); a field both
-// changed keeps the own value and shows a notice with "Take over" and "Keep mine"; a save refused as stale (412) reads the
-// delta, merges and sends again, three attempts in all. It stops when the merge finds a conflict the person has not seen: the notice
-// shows first, and the next save stores the own value. The field of a person who edits it is marked with the name.
+// Concurrent editing (US-168, design D6, D7 of us-168-presence-and-concurrent-editing) is in state/deltaEditing.ts, shared with
+// the dialog "Edit proposed entity": the delta is read again on a hint of the stream and merged field by field with what the
+// person typed, a field both changed shows a notice with "Take over" and "Keep mine", and a save refused as stale (412) reads,
+// merges and sends again. What stays here: the field of a person who edits it is marked with the name (presence), the current
+// values of the entity, and the concurrent first capture (`DELTA_EXISTS`).
 const props = defineProps<{ solutionId: string; entityId: number; delta?: SolutionDelta; fetchFn?: typeof fetch }>()
 // `reload`: the delta was changed by someone else (412); the page closes the dialog and reads the deltas again
 const emit = defineEmits<{ saved: [delta: SolutionDelta]; completed: []; cancel: []; reload: [] }>()
@@ -60,43 +56,26 @@ const description = ref<string>()
 const values = ref<Record<string, string | undefined>>({})
 const fieldErrors = ref<Record<string, string>>({})
 const failure = ref<string>()
-const saving = ref(false)
 const loaded = ref(false)
 const stale = ref(false)
-// the delta being edited: it changes when someone else captured one meanwhile, and it is gone when someone removed it
-const editing = ref<SolutionDelta | undefined>(props.delta)
-// what the dialog last took from the server, by field (`name`, `description`, the ID of a property)
-let base: Values = {}
-let baseVersion = props.delta?.version ?? 0
-let readSeq = 0
-let unmounted = false
-interface Notice extends FieldConflict {
-  /** the other value as the person reads it: a reference by its name */
-  shown?: string
-  /** who changed it, when the attribute names the person or the delta was the only save in between */
-  by?: string
-}
-const notices = ref<Record<string, Notice>>({})
-const announcement = ref('')
-const removedNotice = ref(false)
-const highlight = useLiveHighlight()
 const form = ref<HTMLFormElement>()
 const presence = usePresence({ path: () => `/solutions/${props.solutionId}/entities/${props.entityId}/presence` })
 
+const deltaEditing = useDeltaEditing({
+  solutionId: () => props.solutionId,
+  fetchFn: () => props.fetchFn,
+  delta: props.delta,
+  ownValues,
+  setOwn,
+  fromDelta,
+  editorOf,
+  shownIn,
+  fits: (delta) => (delta.deltaType === 'modified' ? 'fits' : 'other'),
+  busy: () => !loaded.value,
+  form,
+})
+const { notices, announcement, removedNotice, highlight, saving } = deltaEditing
 const canSave = computed(() => loaded.value && !saving.value)
-
-function display(value: SolutionDeltaValue | null | undefined): string | undefined {
-  if (!value) return undefined
-  const shown = value.valueRef?.name ?? value.valueText ?? value.valueEnum ?? value.valueDate ?? value.valueInt ?? value.valueBool
-  return shown === undefined || shown === null ? undefined : String(shown)
-}
-
-/** The value as the input holds it: text, a reference as its entity ID. */
-function asInput(value: SolutionDeltaValue | null | undefined): string {
-  if (!value) return ''
-  if (value.valueRef) return String(value.valueRef.id)
-  return display(value) ?? ''
-}
 
 function current(propertyDefId: string): string {
   const value = entity.value?.properties.find((candidate) => candidate.propertyDefId === propertyDefId)
@@ -112,12 +91,7 @@ onMounted(async () => {
     mappings.value = (detail.propertyMappings ?? [])
       .filter((mapping) => mapping.state === undefined || mapping.state === 'active')
       .sort((a, b) => a.sortOrder - b.sortOrder)
-    if (props.delta) {
-      const theirs = fromDelta(props.delta)
-      setOwn(theirs)
-      base = { ...theirs }
-      baseVersion = props.delta.version
-    }
+    if (props.delta) deltaEditing.adopt(props.delta)
     loaded.value = true
   } catch {
     failure.value = t('solutions.deltas.modify.loadFailed')
@@ -158,7 +132,7 @@ function setOwn(fields: Values) {
 }
 
 /** The person who set a field in the delta read now; for a field taken out, the last editor of the delta only if it was the only save in between. */
-function editorOf(key: string, fresh: SolutionDelta): string | undefined {
+function editorOf(key: string, fresh: SolutionDelta, baseVersion: number): string | undefined {
   const change = fresh.changes.find((candidate) => (candidate.field === 'property' ? candidate.propertyDefId === key : candidate.field === key))
   if (change) return change.lastEditedBy?.name
   return fresh.version === baseVersion + 1 ? fresh.lastEditedBy.name : undefined
@@ -168,98 +142,6 @@ function editorOf(key: string, fresh: SolutionDelta): string | undefined {
 function shownIn(key: string, fresh: SolutionDelta): string | undefined {
   const change = fresh.changes.find((candidate) => (candidate.field === 'property' ? candidate.propertyDefId === key : candidate.field === key))
   return change ? (display(change.after) ?? '') : undefined
-}
-
-/** The delta was removed: the input stays, and the next save captures it again. */
-function forgetDelta() {
-  editing.value = undefined
-  base = {}
-  baseVersion = 0
-  notices.value = {}
-  removedNotice.value = true
-}
-
-/** Merges a delta read now with what the person typed; the own value wins, a conflict is reported. Synchronous, so no input is lost. */
-function applyFresh(fresh: SolutionDelta): void {
-  const before = ownValues()
-  const merged = mergeDelta(base, before, fromDelta(fresh))
-  setOwn(merged.values)
-  const fingerprints = (fields: Values) => new Map(Object.entries(fields).map(([key, value]) => [key, value ?? '']))
-  const taken = [...changedKeys(fingerprints(before), fingerprints(merged.values)), ...Object.keys(before).filter((key) => !(key in merged.values))]
-  highlight.mark(taken)
-  const next: Record<string, Notice> = {}
-  for (const conflict of merged.conflicts) {
-    next[conflict.key] = { ...conflict, by: editorOf(conflict.key, fresh), shown: shownIn(conflict.key, fresh) }
-  }
-  // a notice stays until the person decides, as long as the values still differ
-  for (const [key, notice] of Object.entries(notices.value)) {
-    if (!(key in next) && merged.values[key] !== merged.base[key]) next[key] = notice
-  }
-  notices.value = next
-  if (merged.conflicts.length > 0) {
-    announcement.value = t('solutions.deltas.modify.concurrent.announce', { count: merged.conflicts.length }, merged.conflicts.length)
-  } else if (taken.length > 0) {
-    announcement.value = t('live.updatedFields', { count: taken.length }, taken.length)
-  }
-  removedNotice.value = false
-  base = merged.base
-  baseVersion = fresh.version
-  editing.value = fresh
-}
-
-/**
- * Reads the delta again; `merged` after a newer state was applied, `gone` for a removed delta, `stale` for a read that lost
- * the race, `other` for a delta that is no modification (someone retires the entity).
- */
-async function readFresh(fetchFn: typeof fetch | undefined, id = editing.value?.id): Promise<'merged' | 'gone' | 'stale' | 'failed' | 'other'> {
-  if (!id) return 'stale'
-  const seq = ++readSeq
-  const outcome = await fetchSolutionDelta(props.solutionId, id, fetchFn)
-  // the dialog was closed meanwhile, or a later read started: its answer counts
-  if (unmounted || seq !== readSeq) return 'stale'
-  if (!outcome.ok) {
-    if (outcome.rejection.status === 404) {
-      forgetDelta()
-      return 'gone'
-    }
-    return 'failed'
-  }
-  if (outcome.value.deltaType !== 'modified') return 'other'
-  // an older read arriving later must not undo a newer one
-  if (outcome.value.id === editing.value?.id && outcome.value.version < baseVersion) return 'stale'
-  applyFresh(outcome.value)
-  return 'merged'
-}
-
-useLiveView({
-  concerns: (event) => event.type === 'changes' && editing.value !== undefined && (event.all || event.solutions.includes(props.solutionId)),
-  async reload() {
-    const result = await readFresh(backgroundFetch(props.fetchFn))
-    if (result === 'failed') throw new RetryLater(30_000)
-    return 1
-  },
-  // the first load and a running save finish first; one read follows
-  busy: () => saving.value || !loaded.value,
-})
-onBeforeUnmount(() => {
-  unmounted = true
-})
-
-function takeOver(key: string) {
-  const notice = notices.value[key]
-  if (!notice) return
-  const fields = ownValues()
-  if (notice.theirs === undefined) delete fields[key]
-  else fields[key] = notice.theirs
-  setOwn(fields)
-  dismiss(key)
-}
-
-/** Closes the notice; the button that had the focus goes with it, so the field gets it. */
-function dismiss(key: string) {
-  const { [key]: _gone, ...rest } = notices.value
-  notices.value = rest
-  void nextTick(() => form.value?.querySelector<HTMLElement>(`[data-field="${key}"] :is(input, textarea, button, [tabindex="0"])`)?.focus())
 }
 
 function fieldLabel(key: string): string {
@@ -316,76 +198,56 @@ function showRejection(rejection: Rejection, sent: { propertyDefId: string }[]) 
   failure.value = rateLimitMessage(rejection) ?? t('solutions.deltas.createFailed')
 }
 
-/** Attempts of one save in a row before the notice for a changed delta shows (design D6). */
-const SAVE_ATTEMPTS = 3
-
 async function save() {
   failure.value = undefined
   stale.value = false
   fieldErrors.value = {}
   if (!canSave.value) return
-  saving.value = true
-  // what the person has seen when saving: only these may be overwritten without asking
-  const seen = new Map(Object.entries(notices.value).map(([key, notice]) => [key, notice.theirs]))
-  const unseenConflict = () => Object.entries(notices.value).some(([key, notice]) => !seen.has(key) || seen.get(key) !== notice.theirs)
+  // what the last attempt sent: a field error names its index
+  let sent: { propertyDefId: string; value: string }[] = []
   try {
-    for (let attempt = 0; attempt < SAVE_ATTEMPTS; attempt++) {
-      const properties = written()
-      const changes = {
-        ...(name.value !== undefined && name.value !== entity.value?.name ? { name: name.value } : {}),
-        ...(description.value !== undefined && description.value !== entity.value?.description ? { description: description.value } : {}),
-        properties,
-      }
-      const target = editing.value
-      const outcome = target
-        ? await updateSolutionDelta(props.solutionId, target.id, changes, target.version, props.fetchFn)
-        : await createSolutionDelta(props.solutionId, { deltaType: 'modified', entityId: props.entityId, ...changes }, props.fetchFn)
-      if (unmounted) return
-      if (outcome.ok) {
-        emit('saved', outcome.value)
-        return
-      }
-      const rejection = outcome.rejection
-      if (rejection.status === 412 && target) {
-        // changed meanwhile: read, merge (the own value wins) and send again
-        const result = await readFresh(props.fetchFn)
-        if (result === 'failed') {
-          failure.value = t('solutions.deltas.modify.loadFailed')
-          return
+    const result = await deltaEditing.save({
+      send: (target) => {
+        sent = written()
+        const changes = {
+          ...(name.value !== undefined && name.value !== entity.value?.name ? { name: name.value } : {}),
+          ...(description.value !== undefined && description.value !== entity.value?.description ? { description: description.value } : {}),
+          properties: sent,
         }
-        // removed, or changed in a field the person changed too: the person decides with the next save
-        if (result === 'gone' || unseenConflict()) return
-        continue
-      }
-      if (rejection.status === 404 && target) {
-        // removed meanwhile (or the solution is gone): the notice shows, the next save captures the changes again
-        forgetDelta()
-        return
-      }
-      if (rejection.status === 422 && !target && rejection.errors?.some((error) => error.code === 'DELTA_EXISTS')) {
-        // someone captured a delta for this entity meanwhile: edit that one; without its ID the capture ran at the same moment
-        if (!rejection.deltaId) continue
-        const result = await readFresh(props.fetchFn, rejection.deltaId)
-        if (result === 'failed') {
-          failure.value = t('solutions.deltas.modify.loadFailed')
-          return
+        return target
+          ? updateSolutionDelta(props.solutionId, target.id, changes, target.version, props.fetchFn)
+          : createSolutionDelta(props.solutionId, { deltaType: 'modified', entityId: props.entityId, ...changes }, props.fetchFn)
+      },
+      async handle(rejection, target, helpers) {
+        if (rejection.status === 422 && !target && rejection.errors?.some((error) => error.code === 'DELTA_EXISTS')) {
+          // someone captured a delta for this entity meanwhile: edit that one; without its ID the capture ran at the same moment
+          if (!rejection.deltaId) return 'retry'
+          const result = await helpers.read(rejection.deltaId)
+          if (result === 'failed') {
+            failure.value = t('solutions.deltas.modify.loadFailed')
+            return 'stop'
+          }
+          if (result === 'other') {
+            showRejection(rejection, sent)
+            return 'stop'
+          }
+          return helpers.unseenConflict() ? 'stop' : 'retry'
         }
-        if (result === 'other') {
-          showRejection(rejection, properties)
-          return
-        }
-        if (unseenConflict()) return
-        continue
-      }
-      showRejection(rejection, properties)
-      return
-    }
-    // still changed by others after the retries
-    stale.value = true
+        return undefined
+      },
+      show: (rejection) => showRejection(rejection, sent),
+      loadFailed: () => {
+        failure.value = t('solutions.deltas.modify.loadFailed')
+      },
+      completed: () => {
+        emit('completed')
+        failure.value = t('solutions.deltas.completed')
+      },
+    })
+    if (result.kind === 'saved') emit('saved', result.delta)
+    else if (result.kind === 'stale') stale.value = true
   } catch {
     failure.value = t('common.backendUnreachable')
-  } finally {
-    saving.value = false
   }
 }
 </script>
@@ -411,7 +273,7 @@ async function save() {
         <UFormField :label="t('solutions.deltas.name')" :error="fieldErrors.name" data-testid="modify-field-name">
           <p class="text-sm text-muted" data-testid="modify-current">{{ t('solutions.deltas.modify.current', { value: entity.name }) }}</p>
           <UInput v-model="name" data-testid="modify-name" class="w-full" :maxlength="NAME_MAX" :placeholder="entity.name" />
-          <DeltaFieldStatus field="name" :label="fieldLabel('name')" :editors="editors('name')" :notice="notices['name']" @take-over="takeOver('name')" @keep="dismiss('name')" />
+          <DeltaFieldStatus field="name" :label="fieldLabel('name')" :editors="editors('name')" :notice="notices['name']" @take-over="deltaEditing.takeOver('name')" @keep="deltaEditing.dismiss('name')" />
         </UFormField>
       </div>
       <div role="group" data-field="description" :aria-label="fieldLabel('description')" :aria-describedby="notices['description'] ? 'modify-notice-description' : undefined" :class="{ 'oea-live-changed': highlight.isMarked('description') }" @focusin="presence.focus('description')" @focusout="presence.focus(null)">
@@ -420,7 +282,7 @@ async function save() {
             {{ t('solutions.deltas.modify.current', { value: entity.description || t('solutions.deltas.modify.noValue') }) }}
           </p>
           <SpellTextarea v-model="description" data-testid="modify-description" class="w-full" :rows="2" :maxlength="DESCRIPTION_MAX" autoresize :fetch-fn="fetchFn" />
-          <DeltaFieldStatus field="description" :label="fieldLabel('description')" :editors="editors('description')" :notice="notices['description']" @take-over="takeOver('description')" @keep="dismiss('description')" />
+          <DeltaFieldStatus field="description" :label="fieldLabel('description')" :editors="editors('description')" :notice="notices['description']" @take-over="deltaEditing.takeOver('description')" @keep="deltaEditing.dismiss('description')" />
         </UFormField>
       </div>
       <div
@@ -449,7 +311,7 @@ async function save() {
             :search-references="searchBaseline(mapping)"
             :fetch-fn="fetchFn"
           />
-          <DeltaFieldStatus :field="mapping.propertyDefinition.id" :label="fieldLabel(mapping.propertyDefinition.id)" :editors="editors(mapping.propertyDefinition.id)" :notice="notices[mapping.propertyDefinition.id]" @take-over="takeOver(mapping.propertyDefinition.id)" @keep="dismiss(mapping.propertyDefinition.id)" />
+          <DeltaFieldStatus :field="mapping.propertyDefinition.id" :label="fieldLabel(mapping.propertyDefinition.id)" :editors="editors(mapping.propertyDefinition.id)" :notice="notices[mapping.propertyDefinition.id]" @take-over="deltaEditing.takeOver(mapping.propertyDefinition.id)" @keep="deltaEditing.dismiss(mapping.propertyDefinition.id)" />
         </UFormField>
       </div>
     </fieldset>

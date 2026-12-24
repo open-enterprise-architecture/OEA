@@ -4,9 +4,9 @@ title: Change a proposed entity of a solution
 type: functional
 priority: should
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-12-23
-last_updated: 2026-12-23
+last_updated: 2026-12-24
 author: requirements-engineer
 references:
   use_cases:
@@ -41,7 +41,7 @@ A proposed entity cannot be changed after it was captured; a typing error requir
 
 ## Context
 
-The checks of the capture apply (REQ-040). Its history keeps exactly one entry, which names who proposed it and who changed it last (REQ-212).
+The checks of the capture apply (REQ-040). Its history keeps exactly one entry, which names who proposed it and who changed it last (REQ-212). The edit replaces the whole content; a value the person may not read stays as it is, and an edit that changes nothing writes nothing. Two persons who edit it at the same time are merged as in US-168 (US-177 AC6).
 
 ## Type-Specific Fields
 

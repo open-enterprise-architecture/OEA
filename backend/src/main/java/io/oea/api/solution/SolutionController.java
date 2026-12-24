@@ -17,6 +17,7 @@ import io.oea.api.generated.model.SolutionDelta;
 import io.oea.api.generated.model.SolutionDeltaChange;
 import io.oea.api.generated.model.SolutionDeltaConflict;
 import io.oea.api.generated.model.SolutionDeltaCounts;
+import io.oea.api.generated.model.SolutionDeltaFieldEditor;
 import io.oea.api.generated.model.SolutionDeltaList;
 import io.oea.api.generated.model.SolutionDeltaType;
 import io.oea.api.generated.model.SolutionDeltaUpdate;
@@ -472,7 +473,15 @@ public class SolutionController implements SolutionsApi {
 			.entityDeleted(delta.entityDeleted())
 			.documentsInOtherSolutions(delta.documentsInOtherSolutions())
 			.lastEditedBy(actor(delta.lastEditedBy()))
+			.createdBy(actor(delta.createdBy()))
+			.fieldEditors(delta.fieldEditors().stream().map(SolutionController::fieldEditor).toList())
 			.version(delta.version());
+	}
+
+	private static SolutionDeltaFieldEditor fieldEditor(SolutionDeltas.FieldEditor editor) {
+		return new SolutionDeltaFieldEditor().field(SolutionDeltaFieldEditor.FieldEnum.fromValue(editor.field()))
+			.propertyDefId(editor.propertyDefId())
+			.lastEditedBy(actor(editor.lastEditedBy()));
 	}
 
 	private static SolutionDeltaChange change(SolutionDeltas.Change change) {

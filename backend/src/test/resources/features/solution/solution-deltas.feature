@@ -500,3 +500,113 @@ Feature: Entity deltas of a solution
     And the architect modified "ERP-Core" with "Release" "v5"
     When another holder of solution:write modifies "ERP-Core" with "Users" "300"
     Then the capture answers 422 naming "entityId" and the identifier of the existing delta of "ERP-Core"
+
+  # Requirement: Edit a proposed entity
+
+  @US-177 @AC1 @REQ-217
+  Scenario: Correct the name
+    Given the architect captured the new application "CRM Clowd" with "Owner" "Sales"
+    When the architect edits the proposed application "CRM Clowd" to the name "CRM Cloud" with "Owner" "Sales"
+    Then the edit answers 200
+    And the deltas list exactly "new CRM Cloud"
+    And the baseline does not list "CRM Cloud"
+
+  @US-177 @AC1 @REQ-217
+  Scenario: Mandatory value cleared
+    Given the architect captured the new application "CRM Cloud" with "Owner" "Sales"
+    When the architect edits the proposed application "CRM Cloud" with "Owner" ""
+    Then the edit answers 422 naming "properties"
+    And the architect reads "Owner" of "CRM Cloud" as "Sales"
+
+  @US-177 @AC1 @REQ-217
+  Scenario Outline: Length of the name of a proposed entity
+    Given the architect captured the new application "CRM Cloud" with "Owner" "Sales"
+    When the architect edits the proposed application "CRM Cloud" to a name of <length> characters
+    Then the edit answers <status>
+
+    Examples:
+      | length | status |
+      | 255    | 200    |
+      | 256    | 422    |
+      | 0      | 422    |
+
+  @US-177 @AC1 @REQ-217
+  Scenario Outline: Length of the description of a proposed entity
+    Given the architect captured the new application "CRM Cloud" with "Owner" "Sales"
+    When the architect edits the proposed application "CRM Cloud" to a description of <length> characters
+    Then the edit answers <status>
+
+    Examples:
+      | length | status |
+      | 2000   | 200    |
+      | 2001   | 422    |
+
+  @US-177 @AC1 @REQ-217
+  Scenario: Default value cleared
+    Given the property "Status" of the applications has the default "planned"
+    And the architect captured the new application "CRM Cloud" with "Owner" "Sales"
+    Then the proposed application "CRM Cloud" holds "Status" "planned"
+    When the architect edits the proposed application "CRM Cloud" with "Status" ""
+    Then the edit answers 200
+    And the proposed application "CRM Cloud" holds no "Status"
+    When the architect edits the proposed application "CRM Cloud" to the name "CRM Cloud 2" with "Owner" "Sales"
+    Then the edit answers 200
+    And the proposed application "CRM Cloud 2" holds no "Status"
+
+  @US-177 @AC5 @REQ-162 @REQ-217
+  Scenario: Value the editor may not read
+    Given the property "Cost" of the applications is writable by the role "enterprise-architect" but readable only by the role "auditor"
+    And the architect captured the new application "CRM Cloud" with "Owner" "Sales" and "Cost" "120"
+    When the architect edits the proposed application "CRM Cloud" with "Owner" "IT"
+    Then the edit answers 200
+    And the stored "Cost" of the proposed application "CRM Cloud" is "120"
+
+  @US-177 @AC5 @REQ-162 @REQ-217
+  Scenario: Value the editor may not write
+    Given the property "Cost" of the applications is role-restricted to the role "auditor"
+    And the architect captured the new application "CRM Cloud" with "Owner" "Sales"
+    And the proposed application "CRM Cloud" holds the stored value "Cost" "120"
+    When the architect edits the proposed application "CRM Cloud" with "Cost" "130"
+    Then the edit answers 403
+    And the stored "Cost" of the proposed application "CRM Cloud" is "120"
+
+  @US-177 @AC1 @REQ-217
+  Scenario: Name of another proposed entity
+    Given the architect captured the new application "CRM Cloud" with "Owner" "Sales"
+    And the architect captured the new application "CRM Clowd" with "Owner" "Sales"
+    When the architect edits the proposed application "CRM Clowd" to the name "crm cloud" with "Owner" "Sales"
+    Then the edit answers 422 naming "name" with the code "DELTA_EXISTS"
+
+  @US-177 @AC1 @REQ-217
+  Scenario: Nothing changed
+    Given the architect captured the new application "CRM Cloud" with "Owner" "Sales"
+    When the architect edits the proposed application "CRM Cloud" to the name "CRM Cloud" with "Owner" "Sales"
+    Then the edit answers 200
+    And the proposed application "CRM Cloud" has the version 1
+
+  @US-177 @AC5 @REQ-217
+  Scenario: Edit without solution:write
+    Given the architect captured the new application "CRM Cloud" with "Owner" "Sales"
+    When the viewer edits the proposed application "CRM Cloud" to the name "CRM Cloudy" with "Owner" "Sales"
+    Then the edit answers 403
+
+  @US-177 @AC4 @REQ-217
+  Scenario: Edit in a completed solution
+    Given the architect captured the new application "CRM Cloud" with "Owner" "Sales"
+    And the solution is in status "implemented"
+    When the architect edits the proposed application "CRM Cloud" to the name "CRM Cloudy" with "Owner" "Sales"
+    Then the edit answers 409
+
+  @US-177 @AC3 @AC6 @REQ-217
+  Scenario: Proposer and editor
+    Given the architect captured the new application "CRM Clowd" with "Owner" "Sales"
+    When another holder of solution:write edits the proposed application "CRM Clowd" to the name "CRM Cloud" with "Owner" "Sales"
+    Then the edit answers 200
+    And the proposed application "CRM Cloud" names a proposer and another person as the editor of its name
+
+  @US-177 @AC2 @REQ-217 @REQ-160
+  Scenario: Edit audited with the fields and without the values
+    Given the architect captured the new application "CRM Clowd" with "Owner" "Sales"
+    When the architect edits the proposed application "CRM Clowd" to the name "CRM Cloud" with "Owner" "IT"
+    Then the edit answers 200
+    And the audit log of the edit names the fields "name" and "Owner" without the values

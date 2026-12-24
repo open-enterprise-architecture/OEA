@@ -1,6 +1,7 @@
 import ui from '@nuxt/ui/vue-plugin'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { emitLive } from '../../../shared/live/live'
 import { clearSelection, selectionState } from '../../../shared/state/selection'
 import { session } from '../../../shared/state/session'
 import { DELTAS, ME_PORTAL_READER, ME_SOLUTION_VIEWER, OWNER, SOLUTIONS } from '../../../test/solutions'
@@ -73,8 +74,8 @@ describe('ProposedEntityHistoryPage', () => {
   })
 
   it('names the last change when the delta was edited, and not when it was not', async () => {
-    const edited = await open({ deltas: { [PROPOSED.id]: { ...PROPOSED, updatedAt: '2026-11-14T08:00:00Z' } } })
-    expect(edited.wrapper.get('[data-testid="history-proposed-text"]').text()).toMatch(/^Proposed on .+, last changed on .+ by Kurt Keller$/)
+    const edited = await open({ deltas: { [PROPOSED.id]: { ...PROPOSED, updatedAt: '2026-11-14T08:00:00Z', lastEditedBy: { id: 9, name: 'Olga Ott' } } } })
+    expect(edited.wrapper.get('[data-testid="history-proposed-text"]').text()).toMatch(/^Proposed on .+ by Kurt Keller, last changed on .+ by Olga Ott$/)
     const plain = await open()
     expect(plain.wrapper.get('[data-testid="history-proposed-text"]').text()).not.toContain('last changed')
   })
@@ -127,6 +128,37 @@ describe('ProposedEntityHistoryPage', () => {
     const plain = await open()
     expect(plain.wrapper.get('[data-testid="history-back"]').text()).toContain('Back')
     expect(plain.wrapper.get('[data-testid="history-back"]').attributes('href')).toBe(`/solutions/${SOLUTION.id}`)
+  })
+})
+
+describe('ProposedEntityHistoryPage follows its solution (US-177)', () => {
+  const hint = (solutions: string[]) => emitLive({ type: 'changes', entities: [], catalogs: [], dashboards: [], solutions, all: false })
+
+  it('shows an edit of the proposed entity and the tab title follows its name', async () => {
+    const tab = fakeTab()
+    try {
+      const deltas = { [PROPOSED.id]: PROPOSED }
+      const { wrapper } = await open({ deltas })
+      deltas[PROPOSED.id] = { ...PROPOSED, name: 'Warehouse Cloud 2', updatedAt: '2026-11-14T08:00:00Z', lastEditedBy: { id: 9, name: 'Olga Ott' }, version: 2 }
+      hint(['5d000000-0000-4000-8000-0000000000ee'])
+      await flushPromises()
+      expect(wrapper.get('[data-testid="history-proposed-name"]').text()).toBe('Warehouse Cloud')
+      hint([SOLUTION.id])
+      await vi.waitFor(() => expect(wrapper.get('[data-testid="history-proposed-name"]').text()).toBe('Warehouse Cloud 2'))
+      expect(wrapper.get('[data-testid="history-proposed-text"]').text()).toMatch(/by Kurt Keller, last changed on .+ by Olga Ott$/)
+      expect(tab.title).toBe('History: Warehouse Cloud 2')
+    } finally {
+      tab.restore()
+    }
+  })
+
+  it('shows "not available" when the proposal was removed meanwhile', async () => {
+    const deltas: Record<string, SolutionDelta> = { [PROPOSED.id]: PROPOSED }
+    const { wrapper } = await open({ deltas })
+    delete deltas[PROPOSED.id]
+    hint([SOLUTION.id])
+    await vi.waitFor(() => expect(wrapper.find('[data-testid="history-not-found"]').exists()).toBe(true))
+    expect(wrapper.find('[data-testid="history-proposed-entry"]').exists()).toBe(false)
   })
 })
 

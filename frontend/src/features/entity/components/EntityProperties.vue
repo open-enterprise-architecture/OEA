@@ -105,7 +105,10 @@ useLiveView({
   concerns(event) {
     const id = props.subject.entityId
     // a hidden panel remembers the hint and reads when it shows; nothing read yet means the first read is still to come
-    if (loadedKey !== key.value || proposed.value || id === undefined) return false
+    if (loadedKey !== key.value) return false
+    // a proposed entity has no ID: it changes with its solution (US-177)
+    if (proposed.value) return event.type === 'changes' && solution.value !== undefined && (event.all || event.solutions.includes(solution.value.id))
+    if (id === undefined) return false
     if (event.type === 'changes') {
       return event.all || event.entities.some((entity) => entity.id === id) || (solution.value !== undefined && event.solutions.includes(solution.value.id))
     }

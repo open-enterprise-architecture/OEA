@@ -447,6 +447,25 @@ class ContinuumRulesTests {
 				String.class, id, this.fixture.property("Industry"))).isEqualTo("Banking");
 	}
 
+	@Test
+	void editingAProposedAbbOnTheIndustryLevelCannotRemoveTheIndustry() {
+		String solution = this.api.created(this.api.post("/api/v1/solutions", Api.object().put("name", "ABB edit " + Api.id()),
+				this.anna)).path("id").asString();
+		JsonNode delta = this.api.created(this.api.post("/api/v1/solutions/" + solution + "/deltas",
+				this.fixture.abbItem("Core Banking " + Api.id(), "industry", "Banking").put("deltaType", "new"), this.anna));
+		String path = "/api/v1/solutions/" + solution + "/deltas/" + delta.path("id").asString();
+		ObjectNode removal = Api.object().put("name", delta.path("name").asString());
+		ArrayNode properties = removal.putArray("properties");
+		properties.add(this.fixture.property("Continuum Level", "industry"));
+		properties.add(this.fixture.property("Maturity Level", "established"));
+		properties.add(this.fixture.property("ABB Governance Status", "proposed"));
+		MvcTestResult rejected = this.api.put(path, removal, this.anna, "\"1\"");
+		assertThat(Api.status(rejected)).as(() -> Api.content(rejected)).isEqualTo(422);
+		assertThat(Api.content(rejected)).contains("INDUSTRY_REQUIRED");
+		properties.add(this.fixture.property("Industry", "Banking"));
+		assertThat(Api.status(this.api.put(path, removal, this.anna, "\"1\""))).isEqualTo(200);
+	}
+
 	/** the level of an ABB without an industry, and whether it is stored */
 	@ParameterizedTest
 	@CsvSource({ "organization, true", "foundation, true", "common-systems, true", "industry, false" })

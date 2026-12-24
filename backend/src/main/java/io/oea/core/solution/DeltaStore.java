@@ -38,7 +38,13 @@ public class DeltaStore {
 	/** A delta with the current name and metatype of its entity, without values and conflicts. */
 	public record DeltaRow(UUID id, String type, Integer entityId, String name, UUID metatypeId, String metatypeName,
 			String description, Instant createdAt, Instant updatedAt, boolean entityDeleted, int version,
-			long lastEditedById, String lastEditedByName) {
+			long lastEditedById, String lastEditedByName, long createdById, String createdByName, Long nameEditedById,
+			String nameEditedByName, Long descriptionEditedById, String descriptionEditedByName) {
+	}
+
+	/** The stored content of a delta {@code new}, with the person at name and description ({@code null} when not known). */
+	public record NewContent(UUID metatypeId, String name, String description, Long nameEditedBy,
+			Long descriptionEditedBy) {
 	}
 
 	/** Another active solution that holds a delta for the same entity, with its owner. */
@@ -54,10 +60,20 @@ public class DeltaStore {
 	 */
 	public void insert(UUID id, UUID solutionId, String type, Integer entityId, UUID metatypeId, String name,
 			String description, long personId) {
+		insert(id, solutionId, type, entityId, metatypeId, name, description, personId, null, null);
+	}
+
+	/**
+	 * As above, with the person at name and description of a delta {@code new} ({@code null} when no person is
+	 * named, e.g. at an empty description).
+	 */
+	public void insert(UUID id, UUID solutionId, String type, Integer entityId, UUID metatypeId, String name,
+			String description, long personId, Long nameEditedBy, Long descriptionEditedBy) {
 		this.jdbc.update("""
-				INSERT INTO entity_deltas (id, solution_id, delta_type, entity_id, metatype_id, name, description, created_by)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?)""", id, solutionId, type, entityId, metatypeId, name, description,
-				personId);
+				INSERT INTO entity_deltas (id, solution_id, delta_type, entity_id, metatype_id, name, description, created_by,
+				                           name_edited_by, description_edited_by)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", id, solutionId, type, entityId, metatypeId, name, description,
+				personId, nameEditedBy, descriptionEditedBy);
 	}
 
 	/**
@@ -107,6 +123,33 @@ public class DeltaStore {
 					(rs, n) -> new Locked(rs.getString(1), rs.getObject(2, Integer.class)), deltaId, solutionId)
 			.stream()
 			.findFirst();
+	}
+
+	/** The stored content of the delta {@code new}; empty for another delta or none. */
+	public Optional<NewContent> newContent(UUID deltaId) {
+		return this.jdbc
+			.query("SELECT metatype_id, name, description, name_edited_by, description_edited_by FROM entity_deltas WHERE id = ? AND delta_type = 'new'",
+					(rs, n) -> new NewContent(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
+							rs.getObject(4, Long.class), rs.getObject(5, Long.class)),
+					deltaId)
+			.stream()
+			.findFirst();
+	}
+
+	/**
+	 * Replaces name and description of the delta {@code new} with the person at each and records the edit (new
+	 * version). The metatype stays.
+	 *
+	 * @throws org.springframework.dao.DuplicateKeyException if the solution holds another delta {@code new} with the
+	 * metatype and the name
+	 */
+	public void replaceContent(UUID deltaId, String name, String description, Long nameEditedBy,
+			Long descriptionEditedBy, long personId) {
+		this.jdbc.update("""
+				UPDATE entity_deltas SET name = ?, description = ?, name_edited_by = ?, description_edited_by = ?,
+				       updated_at = now(), updated_by = ?, version = version + 1
+				WHERE id = ? AND delta_type = 'new'""", name, description, nameEditedBy, descriptionEditedBy, personId,
+				deltaId);
 	}
 
 	/** Records the edit of the delta. */
@@ -159,10 +202,14 @@ public class DeltaStore {
 		return this.jdbc.query("""
 				SELECT d.id, d.delta_type, d.entity_id, coalesce(d.name, e.name), m.id, m.name, d.description, d.created_at,
 				       d.updated_at, coalesce(e.deleted_at IS NOT NULL AND d.delta_type <> 'new'
-				                AND sol.status NOT IN ('implemented', 'archived'), false), d.version, lp.id, lp.name
+				                AND sol.status NOT IN ('implemented', 'archived'), false), d.version, lp.id, lp.name,
+				       cp.id, cp.name, np.id, np.name, dp.id, dp.name
 				FROM entity_deltas d
 				JOIN solutions sol ON sol.id = d.solution_id
 				JOIN persons lp ON lp.id = coalesce(d.updated_by, d.created_by)
+				JOIN persons cp ON cp.id = d.created_by
+				LEFT JOIN persons np ON np.id = d.name_edited_by
+				LEFT JOIN persons dp ON dp.id = d.description_edited_by
 				LEFT JOIN entities e ON e.id = d.entity_id
 				JOIN metatypes m ON m.id = coalesce(d.metatype_id, e.metatype_id)
 				WHERE d.solution_id = ?""" + where + " ORDER BY " + RANK + ", " + SORT_NAME + ", d.id::text" + paging,
@@ -171,7 +218,9 @@ public class DeltaStore {
 					return new DeltaRow(rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, Integer.class),
 							rs.getString(4), rs.getObject(5, UUID.class), rs.getString(6), rs.getString(7),
 							rs.getTimestamp(8).toInstant(), (updated != null) ? updated.toInstant() : null,
-							rs.getBoolean(10), rs.getInt(11), rs.getLong(12), rs.getString(13));
+							rs.getBoolean(10), rs.getInt(11), rs.getLong(12), rs.getString(13), rs.getLong(14),
+							rs.getString(15), rs.getObject(16, Long.class), rs.getString(17), rs.getObject(18, Long.class),
+							rs.getString(19));
 				}, arguments.toArray());
 	}
 

@@ -30,4 +30,4 @@ Feature: REQ-098 – Version history as chronological timeline
   Scenario: AC3 – Entity without history – an entity without change history is opened
     Given the precondition according to the requirement is met
     When  an entity without change history is opened
-    Then  the tab shows "No changes since creation. Created on [date] by [person]."
+    Then  the tab shows version 1 as the entry "Created" with its time and person and its state, and offers no comparison

@@ -78,6 +78,17 @@ public class SolutionStore {
 			.findFirst();
 	}
 
+	/**
+	 * The status of the solution, locked {@code FOR SHARE} for the rest of the transaction: a write of a delta waits
+	 * for a running go-live, which locks the solution {@code FOR UPDATE}, and a go-live waits for the running writes
+	 * (design D5 of us-177-edit-proposed-entity); writes do not wait for each other. Empty if there is none.
+	 */
+	public Optional<String> statusForShare(UUID id) {
+		return this.jdbc.queryForList("SELECT status FROM solutions WHERE id = ? FOR SHARE", String.class, id)
+			.stream()
+			.findFirst();
+	}
+
 	private static SolutionRow row(ResultSet rs, int row) throws SQLException {
 		return new SolutionRow(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4),
 				rs.getObject(5, UUID.class), rs.getObject(6, UUID.class), rs.getLong(7), rs.getString(8),

@@ -8213,9 +8213,11 @@ components:
       description: |
         The full set of intended changes of a delta `modified` (replace semantics): a field that
         stays keeps its recorded before value, a new field records its current value, and a field
-        not sent leaves the delta.
+        not sent leaves the delta. For a delta `new` the body is the whole content, as in the
+        capture (US-177): `name` is required, a `description` or a value not sent is removed, and
+        an empty value removes it; a stored default is not applied again.
       properties:
-        name:        { type: string, minLength: 1, maxLength: 255, description: "1–255 characters, not blank" }
+        name:        { type: string, minLength: 1, maxLength: 255, description: "1–255 characters, not blank; required for a delta `new`" }
         description: { type: string, maxLength: 2000, description: "At most 2000 characters" }
         properties:
           type: array
@@ -8266,9 +8268,21 @@ components:
             - $ref: '#/components/schemas/EntityHistoryActor'
             - type: 'null'
 
+    SolutionDeltaFieldEditor:
+      type: object
+      required: [field, propertyDefId, lastEditedBy]
+      description: |
+        The person who last set one field of a delta `new`: the capturing person, or the editor
+        who gave the field another value (US-177). A field whose person is not known (a delta
+        captured before this was kept) and a property the reader may not read have no entry.
+      properties:
+        field:         { type: string, enum: [name, description, property] }
+        propertyDefId: { type: [string, 'null'], format: uuid, description: "`property` only" }
+        lastEditedBy:  { $ref: '#/components/schemas/EntityHistoryActor' }
+
     SolutionDelta:
       type: object
-      required: [id, deltaType, entityId, name, metatypeId, metatypeName, description, properties, changes, conflicts, createdAt, updatedAt, entityDeleted, documentsInOtherSolutions, lastEditedBy, version]
+      required: [id, deltaType, entityId, name, metatypeId, metatypeName, description, properties, changes, conflicts, createdAt, createdBy, updatedAt, entityDeleted, documentsInOtherSolutions, lastEditedBy, fieldEditors, version]
       properties:
         version: { type: integer, minimum: 1, description: "Grows with every change (`ETag`, `If-Match`)" }
         id:           { type: string, format: uuid }
@@ -8291,7 +8305,10 @@ components:
           description: "Other active solutions that change the same entity, by name (US-044); empty for `new`"
           items: { $ref: '#/components/schemas/SolutionDeltaConflict' }
         createdAt:    { type: string, format: date-time }
-        updatedAt:    { type: [string, 'null'], format: date-time, description: "Last edit of a delta `modified`" }
+        createdBy:
+          description: "The person who captured the delta, also after edits by others (US-177)"
+          $ref: '#/components/schemas/EntityHistoryActor'
+        updatedAt:    { type: [string, 'null'], format: date-time, description: "Last edit of a delta `modified` or `new`; `null` while nobody edited it" }
         entityDeleted:
           type: boolean
           description: "Whether the entity of a delta `modified` or `retiring` is deleted in the repository: a deletion conflict that stops the go-live; `false` for `new`"
@@ -8302,6 +8319,10 @@ components:
         lastEditedBy:
           description: "The person who edited the delta last, or who captured it if nobody edited it since (US-168, design D7); the dialog names this person at a conflicting attribute"
           $ref: '#/components/schemas/EntityHistoryActor'
+        fieldEditors:
+          type: array
+          description: "`new` only: the person per field that last set it (US-177, design D2); empty for the other types, whose `changes` carry the person"
+          items: { $ref: '#/components/schemas/SolutionDeltaFieldEditor' }
 
     SolutionDeltaCounts:
       type: object
@@ -11569,14 +11590,26 @@ paths:
         '429': { $ref: '#/components/responses/TooManyRequests' }
     put:
       operationId: updateSolutionDelta
-      summary: Edit a modification (US-041, REQ-040)
+      summary: Edit a modification or a proposed entity (US-041, US-177, REQ-040, REQ-217)
       description: |
+        Replaces the content of a delta `new` (US-177): name, description and values with the checks
+        of a capture, without applying defaults and without creating an entity; the metatype stays.
+        A value of a property the caller may not read or not write stays when it is not sent, a
+        readable one also when sent unchanged; anything else sent for it answers 403 and stores
+        nothing, also the right guess of a value the caller may not read. A name that
+        another delta `new` of the solution holds with the same metatype (regardless of case)
+        answers 422 `DELTA_EXISTS` naming `name` with the delta ID. A request without a
+        difference answers 200 and changes nothing (no version, no editor, no audit event).
+        The write takes a shared lock of the solution, so that it either happens before a go-live
+        or answers 409 (412 for a delta `new` whose version the go-live raised) after it.
+
         Replaces the changes of a delta `modified` with the checks of a capture. A field already
         in the delta keeps its recorded before value; a field added records its current value; a
         field not sent leaves the delta. A recorded change of a property the caller may not read, or may
-        read but not write, stays as recorded when it is not sent or sent with the recorded after
-        value; another value of a property the caller may not write answers 403 and stores nothing
-        (US-168, design D6). A delta of another type answers 422 naming `deltaType`.
+        read but not write, stays as recorded when it is not sent, a readable one also when sent with
+        the recorded after value; anything else sent for a property the caller may not write answers
+        403 and stores nothing (US-168, design D6; US-177). A delta `retiring` answers 422 naming
+        `deltaType`.
         A change of a locked field of an imported entity (`name`, `description`,
         `properties[<propertyDefId>]`) gives 422 `IMPORTED_READ_ONLY` naming that field (change
         us-108-sbb-governance-protection). A change that leaves a pattern without a value of the
@@ -11618,8 +11651,10 @@ paths:
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
         '422':
           description: |
-            The edit violates the metamodel or a rule of the solution, the delta is not `modified`
-            (naming `deltaType`), or nothing changes (naming `properties`); problem type
+            The edit violates the metamodel or a rule of the solution, the delta is `retiring`
+            (naming `deltaType`), the name of a delta `new` is held by another one (`DELTA_EXISTS`
+            naming `name`), or nothing changes in a delta `modified` (naming `properties`);
+            `properties[i]` names the index of the request; problem type
             `urn:oea:problem:validation-failed`. Nothing is stored.
           content:
             application/problem+json:

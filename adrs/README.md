@@ -89,4 +89,4 @@ In `.opencode/commands/`:
 | [ADR-050](./ADR-050-service-account-access-tokens.md) | Access Tokens of Service Accounts | accepted | 2026-11-14 | – |
 | [ADR-051](./ADR-051-backend-module-cut.md) | Backend Module Cut — Feature Packages, Access Between Features, SQL Only in Core | accepted | 2026-11-16 | ADR-027, ADR-028 (partially) |
 | [ADR-052](./ADR-052-optimistic-locking-shared-resources.md) | Optimistic Locking on Shared Mutable Resources | accepted | 2026-12-06 | – (refines ADR-016) |
-| [ADR-053](./ADR-053-work-area-tabs.md) | Tabs of the Work Area – Pages Kept Alive, One Address, Quiet Background | proposed | 2026-12-24 | – (refines ADR-044) |
+| [ADR-053](./ADR-053-work-area-tabs.md) | Tabs of the Work Area – Pages Kept Alive, One Address, Quiet Background | accepted | 2026-12-24 | – (refines ADR-044) |

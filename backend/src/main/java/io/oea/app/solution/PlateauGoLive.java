@@ -139,6 +139,9 @@ public class PlateauGoLive {
 		if (!plateau.name().equals(name)) {
 			throw new InvalidPlateauException("name", "Enter the exact name of the plateau to confirm the go-live.");
 		}
+		// all solutions before the first audit event: a write of a delta locks its solution and then the audit chain, so
+		// taking a solution after the chain would let both wait for each other (design D5 of us-177-edit-proposed-entity)
+		this.plateaus.goLiveOrder(plateauId).forEach(this.solutions::lock);
 		// every conflict of every solution at its turn, before anything is written
 		List<SolutionGoLive.Conflict> conflicts = new ArrayList<>();
 		List<SolutionPlan> plans = plans(principal, plateauId);

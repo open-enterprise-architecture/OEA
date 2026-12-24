@@ -152,10 +152,8 @@ public class SolutionDeltaReads {
 	 */
 	private List<Delta> read(UUID solutionId, UUID deltaId, List<Object> after, int limit, long offset,
 			PropertyAccess.Snapshot access) {
-		List<Delta> deltas = this.deltaStore.page(solutionId, deltaId, after, limit, offset)
-			.stream()
-			.map(SolutionDeltaReads::delta)
-			.toList();
+		List<DeltaStore.DeltaRow> rows = this.deltaStore.page(solutionId, deltaId, after, limit, offset);
+		List<Delta> deltas = rows.stream().map(SolutionDeltaReads::delta).toList();
 		if (deltas.isEmpty()) {
 			return deltas;
 		}
@@ -168,13 +166,15 @@ public class SolutionDeltaReads {
 		access.prefetch(deltas.stream().map(Delta::entityId).filter(Objects::nonNull).distinct().toList());
 		Map<UUID, List<Value>> values = onlyRetiring ? Map.of() : values(ids, access);
 		Map<UUID, List<Change>> changes = onlyRetiring ? Map.of() : changes(ids, access);
+		Map<UUID, List<SolutionDeltas.FieldEditor>> editors = fieldEditors(deltas, rows, access);
 		return deltas.stream()
 			.map((delta) -> new Delta(delta.id(), delta.type(), delta.entityId(), delta.name(), delta.metatypeId(),
 					delta.metatypeName(), delta.description(), values.getOrDefault(delta.id(), List.of()),
 					changes.getOrDefault(delta.id(), List.of()),
 					(delta.entityId() != null) ? conflicts.getOrDefault(delta.entityId(), List.of()) : List.of(),
 					delta.createdAt(), delta.updatedAt(), delta.entityDeleted(),
-					orphaning.getOrDefault(delta.id(), 0), delta.lastEditedBy(), delta.version()))
+					orphaning.getOrDefault(delta.id(), 0), delta.lastEditedBy(), delta.version(), delta.createdBy(),
+					editors.getOrDefault(delta.id(), List.of())))
 			.toList();
 	}
 
@@ -215,6 +215,43 @@ public class SolutionDeltaReads {
 		return changes;
 	}
 
+	/**
+	 * The person per field of the deltas {@code new}: name and description when known, and the properties the reader
+	 * may read; a property the reader may not read has no entry (one query for all deltas of the page).
+	 */
+	private Map<UUID, List<SolutionDeltas.FieldEditor>> fieldEditors(List<Delta> deltas, List<DeltaStore.DeltaRow> rows,
+			PropertyAccess.Snapshot access) {
+		Map<UUID, List<SolutionDeltas.FieldEditor>> result = new HashMap<>();
+		List<UUID> newIds = deltas.stream().filter((delta) -> delta.type() == Type.NEW).map(Delta::id).toList();
+		if (newIds.isEmpty()) {
+			return result;
+		}
+		Map<UUID, List<DeltaValueStore.ValueEditor>> values = this.deltaValues.newValueEditors(newIds);
+		for (DeltaStore.DeltaRow row : rows) {
+			if (!"new".equals(row.type())) {
+				continue;
+			}
+			List<SolutionDeltas.FieldEditor> editors = new ArrayList<>();
+			if (row.nameEditedById() != null) {
+				editors.add(new SolutionDeltas.FieldEditor("name", null,
+						new SolutionDeltas.Actor(row.nameEditedById(), row.nameEditedByName())));
+			}
+			if (row.descriptionEditedById() != null) {
+				editors.add(new SolutionDeltas.FieldEditor("description", null,
+						new SolutionDeltas.Actor(row.descriptionEditedById(), row.descriptionEditedByName())));
+			}
+			for (DeltaValueStore.ValueEditor value : values.getOrDefault(row.id(), List.of())) {
+				// a reader who may not read the value is not told who set it
+				if (access.readableWithoutEntity(value.propertyDefId())) {
+					editors.add(new SolutionDeltas.FieldEditor("property", value.propertyDefId(),
+							new SolutionDeltas.Actor(value.editedBy(), value.editedByName())));
+				}
+			}
+			result.put(row.id(), editors);
+		}
+		return result;
+	}
+
 	private static SolutionDeltas.Actor actor(DeltaValueStore.ChangeRow row) {
 		return (row.editedBy() != null) ? new SolutionDeltas.Actor(row.editedBy(), row.editedByName()) : null;
 	}
@@ -223,7 +260,8 @@ public class SolutionDeltaReads {
 		return new Delta(row.id(), Type.of(row.type()), row.entityId(), row.name(), row.metatypeId(),
 				row.metatypeName(), row.description(), List.of(), List.of(), List.of(), row.createdAt(),
 				row.updatedAt(), row.entityDeleted(), 0,
-				new SolutionDeltas.Actor(row.lastEditedById(), row.lastEditedByName()), row.version());
+				new SolutionDeltas.Actor(row.lastEditedById(), row.lastEditedByName()), row.version(),
+				new SolutionDeltas.Actor(row.createdById(), row.createdByName()), List.of());
 	}
 
 }

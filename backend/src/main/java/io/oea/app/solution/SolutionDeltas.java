@@ -42,6 +42,9 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiPredicate;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -217,6 +220,13 @@ public class SolutionDeltas {
 			Typed before, Typed after, Actor editedBy) {
 	}
 
+	/**
+	 * The person who last set one field of a delta {@code new}: {@code field} is {@code name},
+	 * {@code description} or {@code property}; {@code propertyDefId} is set for a property only.
+	 */
+	public record FieldEditor(String field, UUID propertyDefId, Actor lastEditedBy) {
+	}
+
 	/** A person with the name the readers see. */
 	public record Actor(long id, String name) {
 	}
@@ -233,7 +243,8 @@ public class SolutionDeltas {
 	public record Delta(UUID id, Type type, Integer entityId, String name, UUID metatypeId, String metatypeName,
 			String description, List<Value> properties, List<Change> changes,
 			List<SolutionConflicts.Conflict> conflicts, Instant createdAt, Instant updatedAt, boolean entityDeleted,
-			int documentsInOtherSolutions, Actor lastEditedBy, int version) {
+			int documentsInOtherSolutions, Actor lastEditedBy, int version, Actor createdBy,
+			List<FieldEditor> fieldEditors) {
 	}
 
 	/** A computed change before it is stored: a system field or a property, with typed values. */
@@ -265,7 +276,7 @@ public class SolutionDeltas {
 	 */
 	@Transactional
 	public Delta create(OeaPrincipal principal, UUID solutionId, NewDelta input) {
-		requireOpen(solutionId);
+		requireOpen(lockSolution(solutionId));
 		Long person = principal.personId();
 		if (person == null) {
 			throw new PermissionDeniedException();
@@ -309,14 +320,23 @@ public class SolutionDeltas {
 		try {
 			this.deltaStore.insert(id, solutionId, input.type().value(), input.entityId(),
 					isNew ? input.metatypeId() : null, isNew ? input.name() : null,
-					isNew ? ((input.description() != null) ? input.description() : "") : null, person);
+					isNew ? ((input.description() != null) ? input.description() : "") : null, person,
+					isNew ? person : null,
+					(isNew && input.description() != null && !input.description().isEmpty()) ? person : null);
 		}
 		catch (DuplicateKeyException ex) {
 			// a concurrent capture that committed between the question and the insert
 			throw new InvalidSolutionException(List.of(new Issue(isNew ? NAME : "entityId", "DELTA_EXISTS", DUPLICATE)),
 					null);
 		}
-		values.forEach((definition, value) -> this.deltaValues.insertValue(id, null, definition, null, value));
+		// the person is named at a value the request sent, not at a default the validator added (design D3 of us-177)
+		Set<UUID> sentValues = new HashSet<>();
+		input.properties()
+			.stream()
+			.filter((property) -> property.value() != null && !property.value().isEmpty())
+			.forEach((property) -> sentValues.add(property.propertyDefId()));
+		values.forEach((definition, value) -> this.deltaValues.insertValue(id, null, definition, null, value,
+				sentValues.contains(definition) ? person : null));
 		changes.forEach((change) -> this.deltaValues.insertValue(id, change.systemField(), change.propertyDefId(), change.before(),
 				change.after(), person));
 		Delta delta = this.reads.read(solutionId, id, this.readAccess.of(principal)).get(0);
@@ -327,21 +347,21 @@ public class SolutionDeltas {
 	}
 
 	/**
-	 * Replaces the changes of a delta {@code modified} and audits {@code solution.delta-updated}
-	 * (design D3 of us-041-modified-delta).
+	 * Replaces the changes of a delta {@code modified} (design D3 of us-041-modified-delta) or the content of a delta
+	 * {@code new} (US-177, design D1 of us-177-edit-proposed-entity) and audits {@code solution.delta-updated}. The
+	 * solution is locked {@code FOR SHARE} before the delta, so that a go-live and the write do not overlap (design D5).
 	 *
 	 * @throws NoSuchElementException for an unknown solution or a delta of another solution (404)
 	 * @throws SolutionCompletedException for an implemented or archived solution (409)
 	 * @throws PermissionDeniedException for a restricted value without write access (403)
-	 * @throws InvalidSolutionException for a delta of another type or a change that violates a rule
-	 * (422)
+	 * @throws InvalidSolutionException for a delta {@code retiring} or a change that violates a rule (422)
 	 */
 	@Transactional
 	public Delta update(OeaPrincipal principal, UUID solutionId, UUID deltaId, Long expectedVersion,
 			Modification input) {
+		String status = lockSolution(solutionId);
 		Optional<DeltaStore.Locked> locked = this.deltaStore.lock(deltaId, solutionId);
 		if (locked.isEmpty()) {
-			status(solutionId);
 			throw new NoSuchElementException("delta " + deltaId);
 		}
 		Long person = principal.personId();
@@ -349,10 +369,13 @@ public class SolutionDeltas {
 			throw new PermissionDeniedException();
 		}
 		this.versions.check(RowVersions.Row.DELTA, deltaId, "delta", expectedVersion);
-		requireOpen(solutionId);
+		requireOpen(status);
+		if (Type.NEW.value().equals(locked.get().type())) {
+			return updateNew(principal, solutionId, deltaId, person, input);
+		}
 		if (!Type.MODIFIED.value().equals(locked.get().type())) {
 			throw new InvalidSolutionException(List.of(new Issue("deltaType", "NOT_SUPPORTED",
-					"Only a modified delta can be edited.")));
+					"Only a modified or a new delta can be edited.")));
 		}
 		int entityId = locked.get().entityId();
 		Map<String, TypedValue> recorded = new HashMap<>();
@@ -369,17 +392,22 @@ public class SolutionDeltas {
 			}
 		}
 		List<EntityInput.PropertyInput> sentProperties = new ArrayList<>();
+		// the index in the request of each property that is checked: a field error names this index
+		List<Integer> origin = new ArrayList<>();
 		Set<UUID> sent = new HashSet<>();
 		Set<UUID> unchangedUnwritable = new HashSet<>();
-		for (EntityInput.PropertyInput property : input.properties()) {
+		for (int i = 0; i < input.properties().size(); i++) {
+			EntityInput.PropertyInput property = input.properties().get(i);
 			sent.add(property.propertyDefId());
 			DeltaValueStore.RecordedValue value = recordedProperties.get(property.propertyDefId());
+			// a value the editor may not read is never compared: the answer would tell whether a guess is right
 			if (value != null && !writable(reader, property.propertyDefId(), entityId)
-					&& sameValue(property.value(), value.after())) {
+					&& reader.readableFor(property.propertyDefId(), entityId) && sameValue(property.value(), value.after())) {
 				unchangedUnwritable.add(property.propertyDefId());
 			}
 			else {
 				sentProperties.add(property);
+				origin.add(i);
 			}
 		}
 		List<Computed> hidden = new ArrayList<>();
@@ -395,8 +423,14 @@ public class SolutionDeltas {
 		}
 		Modification effective = new Modification(input.name(), input.description(), sentProperties);
 		List<Computed> changes = new ArrayList<>();
-		for (Computed change : computeChanges(principal, solutionId, entityId, effective, recorded, !hidden.isEmpty(),
-				true)) {
+		List<Computed> computed;
+		try {
+			computed = computeChanges(principal, solutionId, entityId, effective, recorded, !hidden.isEmpty(), true);
+		}
+		catch (InvalidSolutionException ex) {
+			throw toRequestIndexes(ex, origin);
+		}
+		for (Computed change : computed) {
 			DeltaValueStore.RecordedValue before = recordedValues.get(change.key());
 			// the person stays for a value that stays, the editor is named for an added or another one
 			changes.add(change.by((before != null && Objects.equals(before.after(), change.after())) ? before.editedBy()
@@ -414,6 +448,150 @@ public class SolutionDeltas {
 	}
 
 	/**
+	 * The content of a delta {@code new}, replaced (design D1 of us-177-edit-proposed-entity): the checks of a capture
+	 * without defaults, the values the editor may not read or write stay, and nothing is stored, audited or versioned
+	 * when nothing differs.
+	 */
+	private Delta updateNew(OeaPrincipal principal, UUID solutionId, UUID deltaId, long person, Modification input) {
+		DeltaStore.NewContent content = this.deltaStore.newContent(deltaId).orElseThrow();
+		PropertyAccess.Snapshot reader = this.readAccess.of(principal);
+		BiPredicate<UUID, Integer> writer = PropertyWriteAccess.writer(reader);
+		Map<UUID, DeltaValueStore.RecordedValue> recorded = new LinkedHashMap<>();
+		for (DeltaValueStore.RecordedValue value : this.deltaValues.recorded(deltaId)) {
+			if (value.propertyDefId() != null && value.after() != null) {
+				recorded.put(value.propertyDefId(), value);
+			}
+		}
+		MetatypeRules rules = rules(solutionId).forWriter(writer);
+		MetatypeRules.Metatype metatype = rules.metatype(content.metatypeId());
+		// the properties of the request that are checked, with their index in the request for the field errors
+		List<EntityInput.PropertyInput> checked = new ArrayList<>();
+		List<Integer> origin = new ArrayList<>();
+		Set<UUID> sent = new HashSet<>();
+		Set<UUID> unchanged = new HashSet<>();
+		for (int i = 0; i < input.properties().size(); i++) {
+			EntityInput.PropertyInput property = input.properties().get(i);
+			UUID definition = property.propertyDefId();
+			sent.add(definition);
+			DeltaValueStore.RecordedValue value = recorded.get(definition);
+			// a value the editor may not read is never compared: the answer would tell whether a guess is right
+			if (value != null && !writableNew(reader, writer, definition) && reader.readableWithoutEntity(definition)
+					&& sameValue(property.value(), value.after())) {
+				unchanged.add(definition);
+			}
+			else {
+				checked.add(property);
+				origin.add(i);
+			}
+		}
+		// the stored values that stay: not readable or not writable and not sent or sent unchanged, and not mapped
+		Map<UUID, TypedValue> staying = new HashMap<>();
+		recorded.forEach((definition, value) -> {
+			boolean mapped = metatype != null && metatype.mappings().containsKey(definition);
+			if (!mapped || unchanged.contains(definition) || !sent.contains(definition)
+					&& (!reader.readableWithoutEntity(definition) || !writableNew(reader, writer, definition))) {
+				staying.put(definition, value.after());
+			}
+		});
+		EntityInput entity = new EntityInput(input.name(), content.metatypeId(), null, input.description(), null, null,
+				null, checked);
+		this.writeAccess.require(principal, List.of(entity));
+		EntityValidator.Checked result = EntityValidator.check(entity, rules, null, staying, this.store::isActive, false,
+				EntityValidator.Necessity.ENFORCE, EntityValidator.Defaults.SKIP);
+		List<Issue> errors = new ArrayList<>(result.errors());
+		String description = (input.description() != null) ? input.description() : "";
+		boolean renamed = input.name() != null && !input.name().equals(content.name());
+		if (errors.isEmpty() && renamed) {
+			UUID existing = this.deltaStore.newDeltaOf(solutionId, content.metatypeId(), input.name()).orElse(null);
+			if (existing != null && !existing.equals(deltaId)) {
+				throw new InvalidSolutionException(List.of(new Issue(NAME, "DELTA_EXISTS", DUPLICATE)), existing);
+			}
+		}
+		if (!errors.isEmpty()) {
+			throw toRequestIndexes(new InvalidSolutionException(errors), origin);
+		}
+		Map<UUID, TypedValue> after = result.values();
+		boolean described = !description.equals((content.description() != null) ? content.description() : "");
+		Set<UUID> changed = new java.util.TreeSet<>();
+		for (UUID definition : union(recorded.keySet(), after.keySet())) {
+			DeltaValueStore.RecordedValue was = recorded.get(definition);
+			if (!Objects.equals((was != null) ? was.after() : null, after.get(definition))) {
+				changed.add(definition);
+			}
+		}
+		if (!renamed && !described && changed.isEmpty()) {
+			// nothing differs: no version, no editor, no event (design D1)
+			return this.reads.read(solutionId, deltaId, this.readAccess.of(principal)).get(0);
+		}
+		List<AuditEvent.Change> audited = new ArrayList<>();
+		if (renamed) {
+			audited.add(new AuditEvent.Change(null, NAME, true, content.name(), input.name()));
+		}
+		if (described) {
+			audited.add(new AuditEvent.Change(null, DESCRIPTION, true, emptyToNull(content.description()),
+					emptyToNull(description)));
+		}
+		this.deltaValues.deleteValues(deltaId);
+		for (Map.Entry<UUID, TypedValue> value : after.entrySet()) {
+			DeltaValueStore.RecordedValue was = recorded.get(value.getKey());
+			this.deltaValues.insertValue(deltaId, null, value.getKey(), null, value.getValue(),
+					changed.contains(value.getKey()) ? Long.valueOf(person) : (was != null) ? was.editedBy() : null);
+		}
+		for (UUID definition : changed) {
+			DeltaValueStore.RecordedValue was = recorded.get(definition);
+			MetatypeRules.Mapping mapping = (metatype != null) ? metatype.mappings().get(definition) : null;
+			String label = (mapping != null) ? mapping.definition().name() : was.propertyName();
+			TypedValue now = after.get(definition);
+			audited.add(new AuditEvent.Change(definition, label, false, (was != null) ? was.after().asText() : null,
+					(now != null) ? now.asText() : null));
+		}
+		try {
+			this.deltaStore.replaceContent(deltaId, input.name(), description, renamed ? Long.valueOf(person) : content.nameEditedBy(),
+					described ? Long.valueOf(person) : content.descriptionEditedBy(), person);
+		}
+		catch (DuplicateKeyException ex) {
+			// a concurrent capture or edit that committed between the question and the update
+			throw new InvalidSolutionException(List.of(new Issue(NAME, "DELTA_EXISTS", DUPLICATE)), null);
+		}
+		Delta delta = this.reads.read(solutionId, deltaId, this.readAccess.of(principal)).get(0);
+		this.audit.append(event("solution.delta-updated", principal, solutionId, delta, audited, null, true), audited);
+		return delta;
+	}
+
+	private static Set<UUID> union(Set<UUID> first, Set<UUID> second) {
+		Set<UUID> all = new HashSet<>(first);
+		all.addAll(second);
+		return all;
+	}
+
+	private static String emptyToNull(String value) {
+		return (value == null || value.isEmpty()) ? null : value;
+	}
+
+	/** Whether the writer may write the property of a delta {@code new}, which has no entity yet. */
+	private static boolean writableNew(PropertyAccess.Snapshot access, BiPredicate<UUID, Integer> writer, UUID property) {
+		return !access.restricted(property) || writer.test(property, null);
+	}
+
+	/**
+	 * The errors with the index of the request: the validator numbers the properties it was given, which leave out the
+	 * unchanged values of a property the caller may not write.
+	 */
+	private static InvalidSolutionException toRequestIndexes(InvalidSolutionException ex, List<Integer> origin) {
+		Pattern index = Pattern.compile("^properties\\[(\\d+)\\]");
+		List<Issue> mapped = ex.getErrors().stream().map((issue) -> {
+			Matcher matcher = index.matcher(issue.field());
+			if (!matcher.find()) {
+				return issue;
+			}
+			int checked = Integer.parseInt(matcher.group(1));
+			return new Issue("properties[" + ((checked < origin.size()) ? origin.get(checked) : checked) + "]"
+					+ issue.field().substring(matcher.end()), issue.code(), issue.message());
+		}).toList();
+		return new InvalidSolutionException(mapped);
+	}
+
+	/**
 	 * Removes a delta with its values and audits {@code solution.delta-removed}.
 	 *
 	 * @throws NoSuchElementException for an unknown solution or a delta of another solution (404)
@@ -421,13 +599,13 @@ public class SolutionDeltas {
 	 */
 	@Transactional
 	public void delete(OeaPrincipal principal, UUID solutionId, UUID deltaId, Long expectedVersion) {
+		String status = lockSolution(solutionId);
 		List<Delta> found = this.reads.read(solutionId, deltaId, this.readAccess.of(principal));
 		if (found.isEmpty()) {
-			status(solutionId);
 			throw new NoSuchElementException("delta " + deltaId);
 		}
 		this.versions.check(RowVersions.Row.DELTA, deltaId, "delta", expectedVersion);
-		requireOpen(solutionId);
+		requireOpen(status);
 		Delta delta = found.get(0);
 		int others = 0;
 		if (delta.type() == Type.NEW) {
@@ -465,13 +643,17 @@ public class SolutionDeltas {
 				: this.deltaStore.ownDelta(solutionId, input.entityId()).map(DeltaStore.OwnDelta::id).orElse(null);
 	}
 
-	private String status(UUID solutionId) {
-		return this.solutionStore.status(solutionId)
+	/**
+	 * Locks the solution {@code FOR SHARE} and returns its status: a write of a delta takes effect before a go-live or
+	 * not at all (design D5 of us-177-edit-proposed-entity). It is called before the delta is locked.
+	 */
+	private String lockSolution(UUID solutionId) {
+		return this.solutionStore.statusForShare(solutionId)
 			.orElseThrow(() -> new NoSuchElementException("solution " + solutionId));
 	}
 
-	private void requireOpen(UUID solutionId) {
-		if (COMPLETED.contains(status(solutionId))) {
+	private static void requireOpen(String status) {
+		if (COMPLETED.contains(status)) {
 			throw new SolutionCompletedException();
 		}
 	}
@@ -639,7 +821,7 @@ public class SolutionDeltas {
 	 */
 	private static AuditEvent event(String type, OeaPrincipal principal, UUID solutionId, Delta delta,
 			List<AuditEvent.Change> changes) {
-		return event(type, principal, solutionId, delta, changes, null);
+		return event(type, principal, solutionId, delta, changes, null, delta.type() == Type.MODIFIED);
 	}
 
 	/**
@@ -696,6 +878,12 @@ public class SolutionDeltas {
 
 	private static AuditEvent event(String type, OeaPrincipal principal, UUID solutionId, Delta delta,
 			List<AuditEvent.Change> changes, Integer documentsInOtherSolutions) {
+		return event(type, principal, solutionId, delta, changes, documentsInOtherSolutions, delta.type() == Type.MODIFIED);
+	}
+
+	/** {@code withFields}: the details name the changed fields (the edit of a delta, not capture and removal of a new one). */
+	private static AuditEvent event(String type, OeaPrincipal principal, UUID solutionId, Delta delta,
+			List<AuditEvent.Change> changes, Integer documentsInOtherSolutions, boolean withFields) {
 		Map<String, Object> details = new LinkedHashMap<>();
 		details.put("solutionId", solutionId.toString());
 		details.put("deltaId", delta.id().toString());
@@ -707,7 +895,7 @@ public class SolutionDeltas {
 		else {
 			details.put("entityId", delta.entityId());
 		}
-		if (delta.type() == Type.MODIFIED && !changes.isEmpty()) {
+		if (withFields && !changes.isEmpty()) {
 			details.put("fields", changes.stream().map(AuditEvent.Change::propertyName).toList());
 		}
 		if (documentsInOtherSolutions != null) {

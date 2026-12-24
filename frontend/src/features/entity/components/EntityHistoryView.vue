@@ -76,11 +76,10 @@ const selected = ref<number[]>([])
 const comparison = ref<EntityVersionDiff>()
 const compareFailure = ref<string>()
 
-const filtered = computed(() => filter.value.actor !== ALL || filter.value.from !== '' || filter.value.to !== '')
 const periodInvalid = computed(() => filter.value.from !== '' && filter.value.to !== '' && filter.value.from > filter.value.to)
 const total = computed(() => history.value?.page.totalElements ?? 0)
-// only the creation exists: the empty state names it (US-098 AC3)
-const unchanged = computed(() => !filtered.value && total.value === 1 && versions.value[0]?.version === 1)
+// the comparison needs two versions: it is offered from version 2 on, whatever the filter lists (US-098 AC3, design D9 of us-177)
+const comparable = computed(() => (history.value?.currentVersion ?? 0) > 1)
 const split = computed(() => props.layout === 'split')
 const restorable = computed(() => props.actions && props.canRestore === true)
 
@@ -307,12 +306,6 @@ function time(value: string): string {
   return new Intl.DateTimeFormat(currentLanguage(), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
 }
 
-/** The local date as YYYY-MM-DD. */
-function day(value: string): string {
-  const date = new Date(value)
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-}
-
 // The versions that one author wrote through one version of a diagram form one entry (US-162, design D7 of
 // us-162-diagram-co-editing): the newest one shows with a group line; the others show on "Show".
 const groupOpen = reactive<Record<number, boolean>>({})
@@ -375,7 +368,7 @@ function groupLabel(version: EntityVersion): string {
         <UInput :model-value="filter.to" @update:model-value="(value: string | number | undefined) => (filter = { ...filter, to: String(value ?? '') })" data-testid="history-to" type="date" />
       </UFormField>
       <UButton
-        v-if="!unchanged"
+        v-if="comparable"
         data-testid="history-compare"
         class="ms-auto"
         color="neutral"
@@ -402,13 +395,7 @@ function groupLabel(version: EntityVersion): string {
     <slot name="notice" />
 
     <UEmpty
-      v-if="unchanged && history.created"
-      data-testid="history-unchanged"
-      icon="i-lucide-history"
-      :title="t('history.unchanged', { date: day(history.created.changedAt), person: history.created.changedBy.name })"
-    />
-    <UEmpty
-      v-else-if="loaded && total === 0"
+      v-if="loaded && total === 0"
       data-testid="history-empty"
       icon="i-lucide-filter-x"
       :title="t('history.noMatch')"
@@ -486,6 +473,7 @@ function groupLabel(version: EntityVersion): string {
               @click="emit('partialRestore', version.version)"
             />
             <UButton
+              v-if="!(split && version.version === 1)"
               :data-testid="`history-toggle-${version.version}`"
               :class="restorable && version.version !== history.currentVersion ? '' : 'ms-auto'"
               color="neutral"
@@ -545,7 +533,7 @@ function groupLabel(version: EntityVersion): string {
       </li>
     </ol>
 
-    <div v-if="total > 0 && !unchanged" class="flex flex-wrap items-center justify-between gap-3">
+    <div v-if="total > 0" class="flex flex-wrap items-center justify-between gap-3">
       <p data-testid="history-shown" class="text-sm text-muted">{{ t('history.shown', { shown: versions.length, total }) }}</p>
       <UButton
         v-if="nextCursor"
