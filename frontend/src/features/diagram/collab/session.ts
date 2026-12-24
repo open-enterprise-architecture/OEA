@@ -16,6 +16,8 @@ export type SessionStatus =
   | 'connecting'
   | 'live'
   | 'reconnecting'
+  /** closed on purpose while the page is in the background of the work area (US-173, design D7); no notice, no offline editing */
+  | 'paused'
   | 'session-ended'
   | 'withdrawn'
   | 'deleted'
@@ -585,9 +587,46 @@ export function createCollaborationSession(options: SessionOptions) {
     reset()
   }
 
+  /**
+   * Leaves the session while the page is out of view (US-173, design D7 of us-173-work-area-tabs): the socket closes like on `close()`,
+   * but the session stays for `resume`. Nothing counts as lost: `couldEdit` and `offlineEditing` stay false and the status is `paused`.
+   */
+  function pause() {
+    if (closed || stopped || state.status === 'paused') return
+    clearTimeout(retry)
+    retry = undefined
+    clearTimeout(flush)
+    flush = undefined
+    hasPending = false
+    pendingPointer = undefined
+    lastPointer = undefined
+    const current = socket
+    socket = undefined
+    // the old socket's close is ignored by `lost`, because it is no longer the current one
+    current?.close(1000)
+    couldEdit = false
+    reset()
+    state.offlineEditing = false
+    state.status = 'paused'
+  }
+
+  /** Connects again at once, also when the socket of the pause has not closed yet; the page is read-only until the `welcome`. */
+  function resume() {
+    if (closed || stopped || state.status !== 'paused') return
+    closes = 0
+    refused = 0
+    state.status = 'connecting'
+    connect()
+  }
+
+  /** Changes on their way or kept offline: the session does not pause then (design D7). */
+  function holdsChanges(): boolean {
+    return waiting.size > 0 || waitingReplay.size > 0 || state.offlineEditing
+  }
+
   connect()
 
-  return { state: readonly(state) as SessionState, handlers, submit, replay, viewRead, pointerMoved, pointerLeft, selectionChanged, dragMoved, dragEnded, close }
+  return { state: readonly(state) as SessionState, handlers, pause, resume, holdsChanges, submit, replay, viewRead, pointerMoved, pointerLeft, selectionChanged, dragMoved, dragEnded, close }
 }
 
 export type CollaborationSession = ReturnType<typeof createCollaborationSession>

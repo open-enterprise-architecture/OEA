@@ -13,7 +13,9 @@ import {
 } from '../api/continuum'
 import EntityLink from './EntityLink.vue'
 import CoverageDetailPanel from './CoverageDetailPanel.vue'
+import { useIds } from '../../../shared/workspace/ids'
 
+const ids = useIds(['coverage-title'])
 // The section "ABB coverage" of SCR-036 (US-118 AC1 to AC3; design D9 of us-118-abb-coverage): the approved ABBs, those without coverage
 // and the gap rate of the scope, a table of the approved ABBs with their conforming entities, entities via SBB and implementing SBBs,
 // the filters and the sort (kept in the URL), "Show coverage" for the detail, and "Load more". The summary ignores the filters.
@@ -134,8 +136,8 @@ function implementing(row: ContinuumCoverageRow): string {
 </script>
 
 <template>
-  <section class="flex flex-col gap-3" data-testid="coverage-section" aria-labelledby="coverage-title">
-    <h2 id="coverage-title" class="text-lg font-semibold text-highlighted">{{ t('continuum.analysis.coverage.title') }}</h2>
+  <section class="flex flex-col gap-3" data-testid="coverage-section" :aria-labelledby="ids['coverage-title']">
+    <h2 :id="ids['coverage-title']" class="text-lg font-semibold text-highlighted">{{ t('continuum.analysis.coverage.title') }}</h2>
 
     <UAlert v-if="failed" color="error" variant="subtle" data-testid="coverage-failure" :description="t('continuum.analysis.coverage.failed')" />
 

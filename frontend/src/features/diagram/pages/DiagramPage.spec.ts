@@ -1,20 +1,22 @@
 import ui from '@nuxt/ui/vue-plugin'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import DiagramCanvas from '../components/DiagramCanvas.vue'
 import PlaceInNavigation from '../../../shared/components/PlaceInNavigation.vue'
+import { clearSelection } from '../../../shared/state/selection'
 import { session } from '../../../shared/state/session'
 import { editingSession } from '../../../test/collaboration'
 import { diagram, diagramApi, METATYPE_PROCESS, ME_DIAGRAM_MANAGER, ME_DIAGRAM_READER, ME_DIAGRAM_WRITER, shape, VIEWPOINT_INTEGRATION, viewpointConfigs, type DiagramApiOptions, saveCanvas } from '../../../test/diagrams'
+import { PAGE_IN_VIEW, TAB_CONTEXT, type UnsavedHandle } from '../../../shared/workspace/tabContext'
 import DiagramPage from './DiagramPage.vue'
 
 const ID = diagram().id
 
 const mounted: { unmount: () => void }[] = []
 
-async function mountPage(me: unknown, id = ID, options: Partial<DiagramApiOptions> = {}, query = '', threads?: (path: string) => Response | undefined) {
+async function mountPage(me: unknown, id = ID, options: Partial<DiagramApiOptions> = {}, query = '', threads?: (path: string) => Response | undefined, startsInView = true) {
   const presence = editingSession()
   const base = diagramApi({ me, diagrams: [diagram({ description: 'From order to payment.' })], shapes: [shape()], ...options })
   const fetchFn = Object.assign(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -31,10 +33,17 @@ async function mountPage(me: unknown, id = ID, options: Partial<DiagramApiOption
     ],
   })
   await router.push(`/diagrams/${id}${query}`)
-  const wrapper = mount(defineComponent({ render: () => h(RouterView) }), { global: { plugins: [ui, router] }, attachTo: document.body })
+  // a tab as in the work area: it keeps what the page registers as unsaved and says whether the page is in view
+  const handles: UnsavedHandle[] = []
+  const titles: string[] = []
+  const inView = ref(startsInView)
+  const wrapper = mount(defineComponent({ render: () => h(RouterView) }), {
+    global: { plugins: [ui, router], provide: { [TAB_CONTEXT as symbol]: { register: (handle: UnsavedHandle) => (handles.push(handle), () => handles.splice(handles.indexOf(handle), 1)), setTitle: (title: string) => titles.push(title) }, [PAGE_IN_VIEW as symbol]: inView } },
+    attachTo: document.body,
+  })
   mounted.push(wrapper)
   await flushPromises()
-  return { wrapper, router, fetchFn, presence }
+  return { wrapper, router, fetchFn, presence, handles, inView, titles }
 }
 
 /** A new process with a name and a missing required value: its input stays on the page, the only change a leave can lose. */
@@ -192,49 +201,151 @@ describe('DiagramPage', () => {
     expect(wrapper.get('[data-testid="canvas-reconnecting"]').text()).toBe('Reconnecting…')
   })
 
-  // the only leave dialog that stays: inputs of an incomplete entity (design D11 of us-162-diagram-co-editing)
-  it('asks before leaving the page with inputs that are not saved yet and stays when asked to', async () => {
-    const { wrapper, router } = await mountPage(ME_DIAGRAM_WRITER)
+  // the inputs of an incomplete entity are the only change a leave can lose (design D11 of us-162-diagram-co-editing); the tab asks (design D6 of us-173)
+  it('registers the inputs that are not saved yet with its tab, by name and without a save, and none after a change', async () => {
+    const { wrapper, handles } = await mountPage(ME_DIAGRAM_WRITER)
+    expect(handles).toHaveLength(1)
+    expect(handles[0]!.dirty()).toBe(false)
     await holdInput(wrapper)
-    const leaving = router.push('/diagrams')
-    await vi.waitFor(() => expect(document.body.querySelector('[data-testid="diagram-leave"]')).not.toBeNull())
-    expect(document.body.textContent).toContain('1 inputs are not saved yet')
-    expect(document.body.textContent).toContain('Order Entry: Name')
-    document.body.querySelector<HTMLButtonElement>('[data-testid="diagram-leave-stay"]')!.click()
-    await leaving
-    expect(router.currentRoute.value.path).toBe(`/diagrams/${ID}`)
+    expect(handles[0]!.dirty()).toBe(true)
+    expect(handles[0]!.names()).toEqual(['Order Entry: Name'])
+    expect(handles[0]!.save).toBeUndefined()
   })
 
-  it('leaves the page with inputs that are not saved yet when asked to leave', async () => {
+  it('leaves the page without asking itself, also with inputs that are not saved yet', async () => {
     const { wrapper, router } = await mountPage(ME_DIAGRAM_WRITER)
     await holdInput(wrapper)
-    const leaving = router.push('/diagrams')
-    await vi.waitFor(() => expect(document.body.querySelector('[data-testid="diagram-leave"]')).not.toBeNull())
-    document.body.querySelector<HTMLButtonElement>('[data-testid="diagram-leave-discard"]')!.click()
-    await leaving
-    expect(router.currentRoute.value.path).toBe('/diagrams')
-  })
-
-  it('leaves the page without asking after a change: it is applied at once', async () => {
-    const { wrapper, router } = await mountPage(ME_DIAGRAM_WRITER)
-    const node = wrapper.get('[data-testid="shape-d1000000-0000-4000-8000-000000000001"]').element.closest('.vue-flow__node')!
-    node.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
-    await wrapper.get('[data-testid="canvas-surface"]').trigger('keydown', { key: 'ArrowRight' })
-    await saveCanvas(wrapper.getComponent(DiagramCanvas))
     await router.push('/diagrams')
     expect(document.body.querySelector('[data-testid="diagram-leave"]')).toBeNull()
     expect(router.currentRoute.value.path).toBe('/diagrams')
   })
 
-  it('warns the browser before it closes the page with inputs that are not saved yet', async () => {
+  it('leaves the page without asking after a change: it is applied at once', async () => {
+    const { wrapper, router, handles } = await mountPage(ME_DIAGRAM_WRITER)
+    const node = wrapper.get('[data-testid="shape-d1000000-0000-4000-8000-000000000001"]').element.closest('.vue-flow__node')!
+    node.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+    await wrapper.get('[data-testid="canvas-surface"]').trigger('keydown', { key: 'ArrowRight' })
+    await saveCanvas(wrapper.getComponent(DiagramCanvas))
+    expect(handles[0]!.dirty()).toBe(false)
+    await router.push('/diagrams')
+    expect(router.currentRoute.value.path).toBe('/diagrams')
+  })
+
+  it('leaves the warning of the browser to the work area: the page adds no `beforeunload` itself', async () => {
     const { wrapper } = await mountPage(ME_DIAGRAM_WRITER)
-    const clean = new Event('beforeunload', { cancelable: true })
-    window.dispatchEvent(clean)
-    expect(clean.defaultPrevented).toBe(false)
     await holdInput(wrapper)
-    const dirty = new Event('beforeunload', { cancelable: true })
-    window.dispatchEvent(dirty)
-    expect(dirty.defaultPrevented).toBe(true)
+    const event = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(false)
+  })
+
+  // task 2.2 of us-173-work-area-tabs: 59 s out of view connected, 60 s paused
+  it('names its tab after the diagram', async () => {
+    const { titles } = await mountPage(ME_DIAGRAM_WRITER)
+    expect(titles[titles.length - 1]).toBe('Order to Cash')
+  })
+
+  describe('in the background', () => {
+    beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] }))
+    afterEach(() => vi.useRealTimers())
+
+    it.each([
+      [59_999, false],
+      [60_000, true],
+    ])('pauses its session after %d ms out of view: %s', async (ms, paused) => {
+      const { presence, inView } = await mountPage(ME_DIAGRAM_WRITER)
+      const pause = vi.spyOn(presence, 'pause')
+      inView.value = false
+      await flushPromises()
+      vi.advanceTimersByTime(ms)
+      expect(pause).toHaveBeenCalledTimes(paused ? 1 : 0)
+    })
+
+    it('pauses a page that left the view while it was loading, once it has its session', async () => {
+      const { presence } = await mountPage(ME_DIAGRAM_WRITER, ID, {}, '', undefined, false)
+      const pause = vi.spyOn(presence, 'pause')
+      vi.advanceTimersByTime(59_999)
+      expect(pause).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(1)
+      expect(pause).toHaveBeenCalledTimes(1)
+    })
+
+    it('resumes when shown, and does not pause when it is shown again within the 60 s', async () => {
+      const { presence, inView } = await mountPage(ME_DIAGRAM_WRITER)
+      const pause = vi.spyOn(presence, 'pause')
+      const resume = vi.spyOn(presence, 'resume')
+      inView.value = false
+      await flushPromises()
+      vi.advanceTimersByTime(30_000)
+      inView.value = true
+      await flushPromises()
+      vi.advanceTimersByTime(120_000)
+      expect(pause).not.toHaveBeenCalled()
+      expect(resume).toHaveBeenCalledTimes(1)
+    })
+
+    it('stays in the session with a pending input, and leaves it when the last of these ends', async () => {
+      const { wrapper, presence, inView } = await mountPage(ME_DIAGRAM_WRITER)
+      await holdInput(wrapper)
+      const pause = vi.spyOn(presence, 'pause')
+      inView.value = false
+      await flushPromises()
+      vi.advanceTimersByTime(61_000)
+      expect(pause).not.toHaveBeenCalled()
+      // the input is discarded: the next check pauses
+      ;(wrapper.getComponent(DiagramCanvas).vm as unknown as { $emit: (name: string, ...args: unknown[]) => void }).$emit('pending', 0, [])
+      // the properties panel does not show the canvas any more
+      clearSelection()
+      await flushPromises()
+      vi.advanceTimersByTime(1000)
+      expect(pause).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not pause while the properties panel shows its canvas, and does after the selection moved away', async () => {
+      const { presence, inView, wrapper } = await mountPage(ME_DIAGRAM_WRITER)
+      const canvas = wrapper.getComponent(DiagramCanvas).vm as unknown as { ownsPanels: () => boolean }
+      const node = wrapper.get('[data-testid="shape-d1000000-0000-4000-8000-000000000001"]').element.closest('.vue-flow__node')!
+      node.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+      await flushPromises()
+      expect(canvas.ownsPanels()).toBe(true)
+      const pause = vi.spyOn(presence, 'pause')
+      inView.value = false
+      await flushPromises()
+      vi.advanceTimersByTime(90_000)
+      expect(pause).not.toHaveBeenCalled()
+      clearSelection()
+      await flushPromises()
+      expect(canvas.ownsPanels()).toBe(false)
+      vi.advanceTimersByTime(1000)
+      expect(pause).toHaveBeenCalledTimes(1)
+    })
+
+    it('stays in the session while changes are on their way or kept offline', async () => {
+      const { presence, inView } = await mountPage(ME_DIAGRAM_WRITER)
+      const hold = vi.spyOn(presence, 'holdsChanges').mockReturnValue(true)
+      const pause = vi.spyOn(presence, 'pause')
+      inView.value = false
+      await flushPromises()
+      vi.advanceTimersByTime(90_000)
+      expect(pause).not.toHaveBeenCalled()
+      hold.mockReturnValue(false)
+      vi.advanceTimersByTime(1000)
+      expect(pause).toHaveBeenCalledTimes(1)
+    })
+  })
+
+  it('joins no session when it is gone before its first read has answered', async () => {
+    let answer!: () => void
+    const held = new Promise<void>((resolve) => (answer = resolve))
+    const base = diagramApi({ me: ME_DIAGRAM_WRITER, diagrams: [diagram({})], shapes: [shape()] })
+    const startSession = vi.fn(() => editingSession())
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:all(.*)', component: { template: '<div />' } }] })
+    const wrapper = mount(DiagramPage, { props: { id: ID, startSession, fetchFn: (async (input: RequestInfo | URL, init?: RequestInit) => (await held, base(input, init))) as typeof fetch }, global: { plugins: [ui, router] } })
+    wrapper.unmount()
+    answer()
+    await flushPromises()
+    await flushPromises()
+    expect(startSession).not.toHaveBeenCalled()
   })
 
   it('deletes the diagram and returns to the list', async () => {
@@ -274,6 +385,25 @@ describe('DiagramPage', () => {
       const { wrapper } = await mountPage(ME_DIAGRAM_READER, ID, {}, `?thread=${thread.id}`, answers)
       expect(wrapper.find('[data-testid="thread-panel"]').exists()).toBe(true)
       expect(wrapper.get('[data-testid="comment-text-c1"]').text()).toBe('Please check')
+    })
+
+    // spec diagram/collaboration-session "A diagram in the background leaves the session": the messages of the pause are missing
+    it('reads the threads again after the pause of a page in the background, and not while it connects', async () => {
+      let reads = 0
+      const { presence } = await mountPage(ME_DIAGRAM_READER, ID, {}, '', (path) => {
+        if (path.endsWith('/threads')) reads += 1
+        return answers(path)
+      })
+      const before = reads
+      const state = presence.state as { status: string }
+      state.status = 'paused'
+      await flushPromises()
+      state.status = 'connecting'
+      await flushPromises()
+      expect(reads).toBe(before)
+      state.status = 'live'
+      await flushPromises()
+      expect(reads).toBe(before + 1)
     })
 
     it('shows no panel without the query, and the marker opens the thread', async () => {

@@ -8,9 +8,9 @@ Defines the main window of the client: menu bar, explorer, work area and propert
 
 ### Requirement: One frame for every view
 
-The client SHALL show the menu bar at the top, the explorer on the left, the page in the work area in the middle and the properties panel on the right, at the same place on every page of a session with `entity:read`. Pages for login, setup and a required password or second factor SHALL show without panels. The web portal SHALL show no properties panel.
+With `entity:read`, every page SHALL show the menu bar at the top, the explorer on the left, the pages in the work area and the properties panel on the right. Pages for login, setup and a required password or second factor SHALL show without panels; the properties panel SHALL NOT show while only portal pages are in view. Pages SHALL stay when the session ends.
 
-Trace: US-170 AC1, SCR-010, design D1
+Trace: US-170 AC1, SCR-010, design D1, US-173 AC7, US-164 AC1, design D1 of us-173-work-area-tabs
 
 #### Scenario: Different pages
 
@@ -26,6 +26,12 @@ Trace: US-170 AC1, SCR-010, design D1
 
 - **WHEN** Franz logs in and has to change his password
 - **THEN** the page shows without explorer and properties
+
+#### Scenario: Portal beside a catalog
+
+- **GIVEN** a catalog and a page of the web portal are side by side
+- **WHEN** Kurt clicks into the portal page and then into the catalog
+- **THEN** the properties panel stays in place, and the portal alone in view shows no properties panel
 
 ### Requirement: Collapse and resize side panels
 
@@ -100,9 +106,9 @@ Trace: US-170 AC8, owner decision 2026-12-23, design D3
 
 ### Requirement: Select and open
 
-A click on an entity name in the client SHALL select the entity and keep the page; a double click or Enter SHALL select it and open its change history in the work area. A click on a catalog or diagram in the explorer SHALL open and select it. Names in dialogs, the details modal and the properties panel SHALL NOT select on a click. Navigating by menu, link or "Back" SHALL NOT change the selection. Logout SHALL clear it.
+A click on an entity name SHALL select the entity and keep the page; a double click or Enter SHALL also open its change history in a tab. A click on a catalog or diagram in the explorer SHALL do both. Names in dialogs, the details modal and the properties panel SHALL NOT select. Navigating SHALL NOT change the selection. Logout SHALL clear it.
 
-Trace: US-170 AC2, AC7, owner decision 2026-12-23, design D4
+Trace: US-170 AC2, AC7, owner decision 2026-12-23, design D4, US-173 AC1, AC7, design D2 of us-173-work-area-tabs
 
 #### Scenario: Select in a catalog
 
@@ -115,10 +121,16 @@ Trace: US-170 AC2, AC7, owner decision 2026-12-23, design D4
 - **WHEN** Kurt opens the page "Solutions" from the menu
 - **THEN** the properties panel still shows "SAP ERP"
 
+#### Scenario: Change the tab
+
+- **GIVEN** "SAP ERP" is selected
+- **WHEN** Kurt activates the tab of another page
+- **THEN** the properties panel still shows "SAP ERP"
+
 #### Scenario: Open the history
 
 - **WHEN** Kurt double-clicks the name "SAP ERP" in a catalog
-- **THEN** the change history of "SAP ERP" opens in the work area, and the properties panel shows the current state of "SAP ERP"
+- **THEN** the change history of "SAP ERP" opens in a new tab of the work area, and the properties panel shows the current state of "SAP ERP"
 
 #### Scenario: Name in a dialog
 

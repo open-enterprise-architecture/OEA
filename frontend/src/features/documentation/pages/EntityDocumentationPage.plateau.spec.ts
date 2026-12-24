@@ -17,6 +17,7 @@ import {
   type SolutionDocumentationApiOptions,
 } from '../../../test/solutionDocumentation'
 import EntityDocumentationPage from './EntityDocumentationPage.vue'
+import { fakeTab } from '../../../test/tabTitle'
 
 // spec solution/solution-documentation "Choosing the predecessor version", "Predecessor notice", "Proposed entities of a
 // predecessor", "Read-only cases" and "Reassigning an orphaned document" (design D7 of us-071-plateau-documentation; US-159)
@@ -218,5 +219,24 @@ describe('an orphaned document', () => {
       expect(testId('assign-message')!.textContent).toContain(text)
       expect(testId('assign-dialog')).not.toBeNull()
     })
+  })
+})
+
+// design D3 of us-173-work-area-tabs, route `solution-document`: the document by its ID names its tab "<collection>: <entity>" with the name of
+// the subject it had, also while it is no longer in the baseline, and the name of the new subject after the assignment
+describe('the tab of a document by its ID (route solution-document)', () => {
+  it('names its tab "<collection>: <entity>" also when the document is no longer in the baseline, and after the assignment', async () => {
+    const tab = fakeTab()
+    try {
+      await mountPage({ orphaned: true }, orphanTarget)
+      expect(tab.title).toBe('Arc42 Architecture: Salesforce')
+      await click('documentation-assign')
+      await type('assign-search', 'ERP')
+      await click('assign-search-button')
+      await click('assign-choose-e7')
+      expect(tab.title).toMatch(/^Arc42 Architecture: (?!Salesforce).+/)
+    } finally {
+      tab.restore()
+    }
   })
 })

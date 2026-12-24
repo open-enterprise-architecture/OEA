@@ -1,9 +1,11 @@
 import ui from '@nuxt/ui/vue-plugin'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 import { session } from '../../../shared/state/session'
 import { diagramApi, diagramView, METATYPE_PROCESS, ME_DIAGRAM_WRITER, PROP_OWNER, saveCanvas, shape } from '../../../test/diagrams'
 import { editingSession, presenceOf } from '../../../test/collaboration'
+import { PAGE_ACTIVE, PAGE_IN_VIEW } from '../../../shared/workspace/tabContext'
 import { testRouter } from '../../../test/router'
 import type { AppliedOperation, SubmitResult, WireOperation } from '../collab/session'
 import DiagramCanvas from './DiagramCanvas.vue'
@@ -17,14 +19,14 @@ const mounted: VueWrapper[] = []
 
 const approval = () => shape({ id: APPROVAL, entity: { id: 14, name: 'Invoice Approval', metatypeId: METATYPE_PROCESS, childCount: 0, parentEntityId: null, imported: false }, x: 150, y: 150, missingMandatory: ['Process Owner'] })
 
-async function mountCanvas(options: { presence?: ReturnType<typeof editingSession>; answer?: Parameters<typeof editingSession>[0]; shapes?: ReturnType<typeof shape>[]; fetchFn?: typeof fetch; relaxed?: boolean } = {}) {
+async function mountCanvas(options: { presence?: ReturnType<typeof editingSession>; answer?: Parameters<typeof editingSession>[0]; shapes?: ReturnType<typeof shape>[]; fetchFn?: typeof fetch; relaxed?: boolean; provide?: Record<symbol, unknown> } = {}) {
   const shapes = options.shapes ?? [shape()]
   const api = diagramApi({ relaxed: options.relaxed ?? true, me: ME_DIAGRAM_WRITER, shapes })
   const fetchFn = options.fetchFn ?? api
   const view = diagramView(shapes)
   const wrapper = mount(DiagramCanvas, {
     props: { view, version: view.diagram.version, editable: true, fetchFn, presence: options.presence ?? editingSession(options.answer) },
-    global: { plugins: [ui, testRouter()] },
+    global: { plugins: [ui, testRouter()], provide: options.provide ?? {} },
     attachTo: document.body,
   })
   mounted.push(wrapper)
@@ -81,6 +83,44 @@ describe('DiagramCanvas editing', () => {
       document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', bubbles: true, cancelable: true, ...modifier }))
       await flushPromises()
       expect(presenceOf(wrapper).sent).toHaveLength(2)
+    })
+
+    // spec platform/work-area-tabs "A tab in the background is quiet" (US-173, design D5 and D7)
+    it.each([
+      ['in the background', false, false],
+      ['in view on the side that is not active', true, false],
+      ['in view on the active side', true, true],
+    ])('a canvas %s undoes with Ctrl+Z: %s, %s', async (_name, shown, active) => {
+      const inView = ref(true)
+      const isActive = ref(true)
+      const { wrapper } = await mountCanvas({
+        answer: (ops) => ((ops[0] as unknown as { undoOf?: number }).undoOf === undefined ? withOld(ops) : undefined),
+        provide: { [PAGE_IN_VIEW as symbol]: inView, [PAGE_ACTIVE as symbol]: isActive },
+      })
+      await selectShape(wrapper, SHAPE)
+      await press(wrapper, 'ArrowRight')
+      await saveCanvas(wrapper)
+      inView.value = shown
+      isActive.value = active
+      await flushPromises()
+      const event = new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true })
+      document.body.dispatchEvent(event)
+      await flushPromises()
+      expect(presenceOf(wrapper).sent).toHaveLength(active ? 2 : 1)
+      // the key is not taken from the page that is active
+      expect(event.defaultPrevented).toBe(active)
+    })
+
+    it('closes its menu when its page leaves the view', async () => {
+      const inView = ref(true)
+      const { wrapper } = await mountCanvas({ provide: { [PAGE_IN_VIEW as symbol]: inView } })
+      await selectShape(wrapper, SHAPE)
+      await press(wrapper, 'ContextMenu')
+      const menu = () => document.querySelector('[data-testid="canvas-menu"]')
+      expect(menu()).not.toBeNull()
+      inView.value = false
+      await flushPromises()
+      expect(menu()).toBeNull()
     })
 
     it('leaves Ctrl+Z to a text field that has the focus, and ignores Z without Ctrl or Cmd and with Shift', async () => {

@@ -7,7 +7,10 @@ import { fetchPortalCatalogs, fetchPortalDashboards } from '../api/portal'
 import { rateLimitMessage, RequestRejected } from '../../../shared/api/problem'
 import { label, labelKeys } from '../../../i18n/labels'
 import { refreshSession, session } from '../../../shared/state/session'
+import { useIds } from '../../../shared/workspace/ids'
+import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 
+const ids = useIds(['portal-catalogs', 'portal-dashboards'])
 // The portal home page (SCR-050; design D7 of s9-portal-catalogs): the shared catalogs for every
 // reader with portal:read. Personal catalogs never appear here. The section "Dashboards" lists the
 // shared dashboards and the reader's own personal ones (design D4 of us-061-portal-dashboards);
@@ -46,6 +49,15 @@ async function loadDashboards() {
   }
 }
 
+/** The refresh: a failure keeps what is shown and shows no message (design D8). */
+async function readAgain(current: () => boolean) {
+  const [nextCatalogs, nextDashboards] = await Promise.all([fetchPortalCatalogs(props.fetchFn), fetchPortalDashboards(props.fetchFn)])
+  if (!current()) return
+  catalogs.value = nextCatalogs
+  dashboards.value = nextDashboards
+}
+useRefreshWhenShown(readAgain)
+
 onMounted(async () => {
   await refreshSession(props.fetchFn)
   if (!canRead.value) {
@@ -58,7 +70,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-3xl flex-col gap-6 p-8">
+  <div class="mx-auto flex max-w-3xl flex-col gap-6 p-8">
     <div class="flex flex-col gap-1">
       <h1 class="text-2xl font-semibold text-highlighted">{{ t('portal.title') }}</h1>
       <p class="text-muted">{{ t('portal.intro') }}</p>
@@ -79,8 +91,8 @@ onMounted(async () => {
       variant="subtle"
       :description="t('portal.noAccess')"
     />
-    <section v-if="canRead && loaded" class="flex flex-col gap-3" aria-labelledby="portal-catalogs">
-      <h2 id="portal-catalogs" class="text-lg font-semibold text-highlighted">{{ t('portal.catalogs') }}</h2>
+    <section v-if="canRead && loaded" class="flex flex-col gap-3" :aria-labelledby="ids['portal-catalogs']">
+      <h2 :id="ids['portal-catalogs']" class="text-lg font-semibold text-highlighted">{{ t('portal.catalogs') }}</h2>
       <UAlert v-if="failure" data-testid="portal-failure" color="error" variant="subtle" :description="failure" />
       <template v-else>
         <ul v-if="catalogs.length > 0" data-testid="portal-catalog-list" class="divide-y divide-default rounded-lg border border-default">
@@ -107,8 +119,8 @@ onMounted(async () => {
       </template>
     </section>
 
-    <section v-if="canRead && dashboardsLoaded" class="flex flex-col gap-3" aria-labelledby="portal-dashboards">
-      <h2 id="portal-dashboards" class="text-lg font-semibold text-highlighted">{{ t('portal.dashboards') }}</h2>
+    <section v-if="canRead && dashboardsLoaded" class="flex flex-col gap-3" :aria-labelledby="ids['portal-dashboards']">
+      <h2 :id="ids['portal-dashboards']" class="text-lg font-semibold text-highlighted">{{ t('portal.dashboards') }}</h2>
       <UAlert v-if="dashboardsFailure" data-testid="portal-dashboards-failure" color="error" variant="subtle" :description="dashboardsFailure" />
       <template v-else>
         <ul v-if="dashboards.length > 0" data-testid="portal-dashboard-list" class="divide-y divide-default rounded-lg border border-default">
@@ -142,5 +154,5 @@ onMounted(async () => {
         />
       </template>
     </section>
-  </main>
+  </div>
 </template>

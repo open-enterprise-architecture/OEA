@@ -24,8 +24,10 @@ function screen(page: 'home' | 'catalog', fetchFn: typeof fetch, id = INVENTORY_
       },
       template: `
         <AppHeader :fetch-fn="fetchFn" />
-        <PortalPage v-if="page === 'home'" :fetch-fn="fetchFn" />
-        <PortalCatalogPage v-else :id="id" :fetch-fn="fetchFn" />`,
+        <main>
+          <PortalPage v-if="page === 'home'" :fetch-fn="fetchFn" />
+          <PortalCatalogPage v-else :id="id" :fetch-fn="fetchFn" />
+        </main>`,
     }),
   }
 }

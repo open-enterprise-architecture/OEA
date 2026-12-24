@@ -93,7 +93,7 @@ export default defineConfig({
         clientBundle: {
           scan: {
             globInclude: ['**/*.{vue,jsx,tsx,md,mdc,mdx,yml,yaml}', 'src/**/*.ts'],
-            globExclude: ['node_modules', 'dist', 'build', 'coverage', 'test', 'tests', '.*', '**/*.spec.ts', '**/*.stories.ts', 'src/test/**', 'src/api/generated/**'],
+            globExclude: ['node_modules', 'dist', 'build', 'coverage', 'test', 'tests', '.*', '**/*.spec.ts', '**/*.browser.test.ts', '**/*.stories.ts', 'src/test/**', 'src/api/generated/**'],
           },
         },
       },
@@ -142,6 +142,40 @@ export default defineConfig({
           include: ['src/**/*.spec.ts', 'bundled-icons.spec.ts', 'third-party-licenses.spec.ts'],
           setupFiles: ['src/test/setup.ts'],
           server: { deps: { inline: ['@nuxt/ui'] } },
+        },
+      },
+      // Tests that need a real layout, a real mouse or a second browser (npm run test:browser): the tabs of the work area (US-173)
+      {
+        extends: true,
+        test: {
+          name: 'browser',
+          include: ['src/**/*.browser.test.ts'],
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright(),
+            instances: [{ browser: 'chromium' }, { browser: 'firefox' }],
+            commands: {
+              // A real drag with the mouse of the browser: the target is looked for after the drag has started, because a drop area
+              // appears only then (Playwright's own `dragAndDrop` wants both elements before it starts). `cancel` presses Escape
+              // before the mouse is released, the way a person abandons a drag.
+              dragTab: async (context, source: string, target: string, cancel = false) => {
+                const { page, iframe } = context as unknown as { page: import('playwright').Page; iframe: import('playwright').FrameLocator }
+                const from = await iframe.locator(source).boundingBox()
+                if (!from) throw new Error(`no box for ${source}`)
+                await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+                await page.mouse.down()
+                await page.mouse.move(from.x + from.width / 2 + 12, from.y + from.height / 2 + 12, { steps: 4 })
+                const place = iframe.locator(target).first()
+                await place.waitFor({ state: 'attached', timeout: 5000 })
+                const to = await place.boundingBox()
+                if (!to) throw new Error(`no box for ${target}`)
+                await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 })
+                if (cancel) await page.keyboard.press('Escape')
+                await page.mouse.up()
+              },
+            },
+          },
         },
       },
       // Every story as a test: rendering, play function and accessibility check (ADR-031, npm run test:stories)

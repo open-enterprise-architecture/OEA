@@ -60,7 +60,7 @@ export const Empty: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByRole('button', { name: 'Add Business Process' })).toBeInTheDocument()
-    await expect(canvas.getByRole('region', { name: 'Diagram canvas' })).toBeInTheDocument()
+    await expect(canvas.getByRole('region', { name: /^Diagram canvas/ })).toBeInTheDocument()
   },
 }
 

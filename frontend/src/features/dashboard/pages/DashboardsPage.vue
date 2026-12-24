@@ -6,6 +6,7 @@ import { fetchDashboards, type DashboardConfig, type DashboardSummary } from '..
 import { rateLimitMessage, RequestRejected } from '../../../shared/api/problem'
 import CreateDashboardForm from '../components/CreateDashboardForm.vue'
 import { refreshSession, session } from '../../../shared/state/session'
+import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 
 // Dashboard overview (UC-07, US-055, US-062, SCR-056): the shared dashboards and the own personal
 // ones; administrators also see the personal dashboards of others, marked by their owner.
@@ -22,12 +23,9 @@ const permissions = computed(() => new Set(session.me?.permissions.map((entry) =
 const canRead = computed(() => permissions.value.has('entity:read'))
 const canManage = computed(() => permissions.value.has('dashboard:manage'))
 
-onMounted(async () => {
-  await refreshSession(props.fetchFn)
-  if (!canRead.value) {
-    loaded.value = true
-    return
-  }
+/** Reads the list; also when the page comes into view again (design D8 of us-173-work-area-tabs): what is shown stays until the answer is there. */
+async function load() {
+  failure.value = undefined
   try {
     dashboards.value = await fetchDashboards(props.fetchFn)
   } catch (error) {
@@ -36,7 +34,23 @@ onMounted(async () => {
   } finally {
     loaded.value = true
   }
+}
+
+onMounted(async () => {
+  await refreshSession(props.fetchFn)
+  if (!canRead.value) {
+    loaded.value = true
+    return
+  }
+  await load()
 })
+/** The refresh: a failure keeps the list and shows no message, and nothing is cleared meanwhile (design D8). */
+async function readAgain(current: () => boolean) {
+  if (!canRead.value) return
+  const next = await fetchDashboards(props.fetchFn)
+  if (current()) dashboards.value = next
+}
+useRefreshWhenShown(readAgain, { busy: () => creating.value })
 
 async function onCreated(dashboard: DashboardConfig) {
   creating.value = false
@@ -45,7 +59,7 @@ async function onCreated(dashboard: DashboardConfig) {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-3xl flex-col gap-6 p-8">
+  <div class="mx-auto flex max-w-3xl flex-col gap-6 p-8">
     <div class="flex items-center justify-between gap-4">
       <h1 class="text-2xl font-semibold text-highlighted">{{ t('dashboards.title') }}</h1>
       <UButton
@@ -114,5 +128,5 @@ async function onCreated(dashboard: DashboardConfig) {
         <CreateDashboardForm :fetch-fn="props.fetchFn" :can-manage="canManage" @created="onCreated" @cancel="creating = false" />
       </template>
     </UModal>
-  </main>
+  </div>
 </template>

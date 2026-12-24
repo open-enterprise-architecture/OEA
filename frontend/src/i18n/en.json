@@ -1452,7 +1452,8 @@
       "isLogical": "Logical",
       "metatypeId": "Metatype",
       "sourceId": "Source",
-      "targetId": "Target"
+      "targetId": "Target",
+      "parentEntityId": "Parent"
     },
     "openIssues": {
       "title": "Open issues",
@@ -1788,6 +1789,7 @@
     },
     "canvas": {
       "label": "Diagram canvas",
+      "labelNamed": "Diagram canvas: {name}",
       "toolbar": "Canvas tools",
       "palette": "Palette of the viewpoint",
       "addNew": "Add {name}",
@@ -3679,5 +3681,82 @@
     "explorer": "Explorer",
     "propertiesLabel": "Properties",
     "workArea": "Work area"
+  },
+  "tabs": {
+    "label": "Open pages",
+    "labelLeft": "Open pages, left",
+    "labelRight": "Open pages, right",
+    "list": "Open pages ({count})",
+    "search": "Search open pages",
+    "noMatch": "No open page matches",
+    "close": "Close",
+    "closeTab": "Close {title}",
+    "closeOthers": "Close others",
+    "moveToSide": "Move to the side",
+    "moveDisabledOne": "Open a second page to move one to the side.",
+    "moveDisabledNarrow": "The work area is too narrow for two sides.",
+    "unsaved": "unsaved inputs",
+    "untitled": "Page",
+    "area": "Work area",
+    "dialog": {
+      "title": "Unsaved inputs",
+      "body": "What is not saved would be lost:",
+      "entry": "{tab}: {names}",
+      "save": "Save",
+      "discard": "Discard",
+      "stay": "Stay"
+    },
+    "resizer": {
+      "label": "Border between the two sides",
+      "value": "Left side {width} px"
+    },
+    "drop": {
+      "left": "Drop here for the left side",
+      "right": "Drop here for the right side"
+    },
+    "route": {
+      "setup": "Setup",
+      "login": "Login",
+      "start": "Start",
+      "profile": "Profile",
+      "secondFactor": "Second factor",
+      "changePassword": "Change password",
+      "catalog": "Catalog",
+      "dashboard": "Dashboard",
+      "diagram": "Diagram",
+      "portalCatalog": "Portal catalog",
+      "portalDashboard": "Portal dashboard",
+      "portalEntity": "Portal entity",
+      "solution": "Solution",
+      "solutionDiff": "Comparison",
+      "entityHistory": "History",
+      "deltaHistory": "History (proposed)",
+      "entityDocumentation": "Documentation",
+      "documentationConflicts": "Documentation conflicts",
+      "continuumAnalysis": "Continuum analysis",
+      "continuumTrm": "Technical Reference Model",
+      "continuumImport": "Continuum import"
+    },
+    "title": {
+      "history": "History: {name}",
+      "comparison": "Comparison: {name}",
+      "conflicts": "Documentation conflicts: {name}"
+    },
+    "inputs": {
+      "rendering": "Diagram rendering",
+      "spell": "Spell checking",
+      "collaboration": "Collaboration versions",
+      "fourEyes": "Four-eyes approval",
+      "historyVisibility": "History visibility",
+      "personLink": "Person link mapping",
+      "override": "Override roles",
+      "translations": "Translations",
+      "lineageModel": "Lineage model",
+      "continuumModel": "Continuum model",
+      "organizationModel": "Organization model",
+      "documentationConflicts": "Merged document",
+      "trm": "TRM category",
+      "comment": "Comment"
+    }
   }
 }

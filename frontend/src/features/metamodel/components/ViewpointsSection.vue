@@ -6,7 +6,9 @@ import DeleteDialog from './DeleteDialog.vue'
 import DiagramSettingsSection from './DiagramSettingsSection.vue'
 import ViewpointDialog from './ViewpointDialog.vue'
 import ViewpointSummary from './ViewpointSummary.vue'
+import { useIds } from '../../../shared/workspace/ids'
 
+const ids = useIds(['viewpoint-group-system-title', 'viewpoint-group-organization-title'])
 // SCR-031 "Viewpoints", a section of the metamodel page (US-090 to US-093, UC-12; design D4 of
 // us-090-viewpoints, D6 of us-091-viewpoint-notations): the viewpoints in two groups, the
 // system-defined ones of metamodel packages (with a lock, read-only, without actions) and the ones
@@ -73,8 +75,8 @@ async function saved() {
     </div>
     <UAlert v-if="failure" data-testid="viewpoints-failure" color="error" variant="subtle" :description="failure" />
     <template v-else-if="loaded">
-      <section v-if="systemDefined.length > 0" class="flex flex-col gap-1" data-testid="viewpoint-group-system" aria-labelledby="viewpoint-group-system-title">
-        <h3 id="viewpoint-group-system-title" class="flex items-center gap-1.5 text-sm font-semibold text-highlighted">
+      <section v-if="systemDefined.length > 0" class="flex flex-col gap-1" data-testid="viewpoint-group-system" :aria-labelledby="ids['viewpoint-group-system-title']">
+        <h3 :id="ids['viewpoint-group-system-title']" class="flex items-center gap-1.5 text-sm font-semibold text-highlighted">
           <UIcon name="i-lucide-lock" class="size-4 text-muted" aria-hidden="true" />
           {{ t('metamodel.viewpoint.groupSystem') }}
         </h3>
@@ -90,8 +92,8 @@ async function saved() {
           </li>
         </ul>
       </section>
-      <section class="flex flex-col gap-1" data-testid="viewpoint-group-organization" aria-labelledby="viewpoint-group-organization-title">
-        <h3 id="viewpoint-group-organization-title" class="text-sm font-semibold text-highlighted">{{ t('metamodel.viewpoint.groupOrganization') }}</h3>
+      <section class="flex flex-col gap-1" data-testid="viewpoint-group-organization" :aria-labelledby="ids['viewpoint-group-organization-title']">
+        <h3 :id="ids['viewpoint-group-organization-title']" class="text-sm font-semibold text-highlighted">{{ t('metamodel.viewpoint.groupOrganization') }}</h3>
         <ul class="divide-y divide-default rounded-lg border border-default" data-testid="viewpoint-list">
           <li v-for="viewpoint in organization" :key="viewpoint.id" data-testid="viewpoint-row" data-viewpoint-type="user-defined" class="flex items-start gap-3 px-3 py-2">
             <ViewpointSummary :viewpoint="viewpoint" />

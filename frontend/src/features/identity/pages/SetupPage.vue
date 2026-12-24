@@ -81,7 +81,7 @@ async function submit() {
 </script>
 
 <template>
-  <main class="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-6 p-8">
+  <div class="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-6 p-8">
     <h1 class="text-2xl font-semibold text-highlighted">{{ t('setup.title') }}</h1>
 
     <UAlert
@@ -149,5 +149,5 @@ async function submit() {
         <UButton type="submit" data-testid="submit" :loading="submitting" :label="t('setup.submit')" block />
       </form>
     </template>
-  </main>
+  </div>
 </template>

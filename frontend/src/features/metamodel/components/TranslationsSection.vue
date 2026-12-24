@@ -6,6 +6,7 @@ import { currentLanguage, LANGUAGES, type Language } from '../../../i18n'
 import { loadLabels } from '../../../i18n/labels'
 import StaleVersionNotice from '../../../shared/components/StaleVersionNotice.vue'
 import { rejectionMessage } from '../state/messages'
+import { useUnsavedInputs } from '../../../shared/workspace/unsaved'
 
 // Translated labels of the metamodel per language in SCR-030 (US-140, REQ-152; design D5 of
 // scr-030-metamodel-configuration): only changed keys are saved, an empty text removes the
@@ -39,6 +40,8 @@ const shown = computed(() => {
 const changed = computed(() =>
   entries.value.filter((entry) => (texts[entry.key] ?? '').trim() !== (entry.organizationText ?? '')),
 )
+// asks before the tab closes while this form holds changes that are not saved (US-173, design D6 of us-173-work-area-tabs)
+useUnsavedInputs({ dirty: () => changed.value.length > 0, names: () => [t('tabs.inputs.translations')] })
 
 async function load() {
   loading.value = true

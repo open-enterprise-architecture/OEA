@@ -9,6 +9,9 @@ import { select, selectionState } from '../../../shared/state/selection'
 import { refreshSession, session } from '../../../shared/state/session'
 import { fetchSolution, fetchSolutionDelta, type Solution, type SolutionDelta } from '../../solution/api/solutions'
 import HistoryFrame from '../components/HistoryFrame.vue'
+import BackLink from '../../../shared/workspace/BackLink.vue'
+import { usePageTitle } from '../../../shared/workspace/pageTitle'
+import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 
 // SCR-026 for an entity that a solution proposes (US-170, design D6 of us-170-main-window): a delta `new` without entity ID has
 // no repository history, but exactly one entry: its current content, "Proposed on <created> by <last editor>", and its state on the
@@ -20,6 +23,7 @@ const route = useRoute()
 const router = useRouter()
 
 const delta = ref<SolutionDelta>()
+usePageTitle(() => (delta.value ? t('tabs.title.history', { name: delta.value.name }) : undefined))
 const solution = ref<Solution>()
 const ready = ref(false)
 const notFound = ref(false)
@@ -46,6 +50,39 @@ const entryText = computed(() => {
     ? t('history.proposed.created', { created: time(value.createdAt), person })
     : t('history.proposed.changed', { created: time(value.createdAt), updated: time(value.updatedAt), person })
 })
+
+/** Reads the delta again: a go-live moves the history to the entity, a discard leaves "not available" (design D8 of us-173-work-area-tabs). */
+async function readAgain(current: () => boolean) {
+  if (!canRead.value || delta.value === undefined) return
+  let read
+  let solutionRead
+  try {
+    ;[read, solutionRead] = await Promise.all([fetchSolutionDelta(props.solutionId, props.deltaId, props.fetchFn), fetchSolution(props.solutionId, props.fetchFn)])
+  } catch (error) {
+    // a solution that is gone takes the delta with it; any other failure keeps what is shown
+    if (!current()) return
+    if (error instanceof RequestRejected && error.rejection.status === 404) {
+      notFound.value = true
+      delta.value = undefined
+    }
+    return
+  }
+  if (!current()) return
+  if (!read.ok) {
+    if (read.rejection.status === 404) {
+      notFound.value = true
+      delta.value = undefined
+    }
+    return
+  }
+  if (read.value.entityId !== null) {
+    await router.replace({ path: `/entities/${read.value.entityId}/history`, query: route.query })
+    return
+  }
+  delta.value = read.value
+  solution.value = solutionRead
+}
+useRefreshWhenShown(readAgain)
 
 onMounted(async () => {
   await refreshSession(props.fetchFn)
@@ -77,8 +114,8 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main class="flex flex-col gap-6 p-4 @xl:p-8">
-    <RouterLink :to="back" data-testid="history-back" class="text-sm text-muted hover:text-default">← {{ backLabel }}</RouterLink>
+  <div class="flex flex-col gap-6 p-4 @xl:p-8">
+    <BackLink :to="back" data-testid="history-back" class="text-sm text-muted hover:text-default">← {{ backLabel }}</BackLink>
 
     <UAlert v-if="session.me && !canRead" data-testid="history-no-access" color="neutral" variant="subtle" :description="t('history.noAccess')" />
     <UEmpty v-else-if="notFound" data-testid="history-not-found" icon="i-lucide-search-x" :title="t('history.proposed.notFound')" :description="t('history.proposed.notFoundHint')" />
@@ -122,5 +159,5 @@ onMounted(async () => {
         </template>
       </HistoryFrame>
     </template>
-  </main>
+  </div>
 </template>

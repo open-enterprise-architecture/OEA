@@ -33,6 +33,7 @@ import CatalogJoinsDialog from '../components/CatalogJoinsDialog.vue'
 import { clearTree } from '../../../shared/state/navigation'
 import { LANDSCAPE_ID, navigationApi, ROOT_ID, type TreeRequest } from '../../../test/navigation'
 import CatalogPage from './CatalogPage.vue'
+import { fakeTab } from '../../../test/tabTitle'
 
 const CATALOG_PATH = `/catalogs/${CATALOG.id}`
 
@@ -1244,5 +1245,19 @@ describe('CatalogPage navigation', () => {
     expect(rowPlaces(flows.wrapper)).toHaveLength(0)
     expect(flows.wrapper.find('[data-testid="place-in-navigation"]').exists()).toBe(true)
     flows.wrapper.unmount()
+  })
+})
+
+// the tab is named after the catalog (US-173, design D3 of us-173-work-area-tabs)
+describe('CatalogPage names its tab', () => {
+  it('after the name of the catalog', async () => {
+    const tab = fakeTab()
+    try {
+      const { wrapper } = await open(CATALOG_PATH)
+      expect(wrapper.exists()).toBe(true)
+      expect(tab.title).toBe(CATALOG.name)
+    } finally {
+      tab.restore()
+    }
   })
 })

@@ -4,9 +4,9 @@ title: Tabs side by side in the work area
 type: functional
 priority: should
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-12-23
-last_updated: 2026-12-23
+last_updated: 2026-12-24
 author: requirements-engineer
 references:
   use_cases:
@@ -26,6 +26,7 @@ references:
     - concept/30-dynamics/12-domain-views.md
   adrs:
     - ADR-020
+    - ADR-053
 supersedes: []
 superseded_by: []
 ---
@@ -42,7 +43,7 @@ Comparing two objects needs both in view, e.g. the diagram and the catalog it is
 
 ## Context
 
-One of the areas is the active one; menus and the explorer open into it. The properties panel follows the last click in any area.
+There are at most two areas (ADR-053). One of the areas is the active one; menus and the explorer open into it. The properties panel follows the last click in any area.
 
 ## Type-Specific Fields
 
@@ -105,3 +106,4 @@ Owner decision of 2026-12-23: tabs are placed side by side by hand, not automati
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-24 | requirements-engineer | ADR-053: two areas at most |

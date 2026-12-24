@@ -1,6 +1,7 @@
 import ui from '@nuxt/ui/vue-plugin'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { setInputsConfirmer } from '../../../shared/workspace/unsaved'
 import { currentLanguage } from '../../../i18n'
 import { label } from '../../../i18n/labels'
 import { currentCsrfToken } from '../../../shared/api/session'
@@ -46,6 +47,27 @@ describe('ProfilePage', () => {
     expect(wrapper.get('[data-testid="roles"]').text()).toBe('System Admin')
     expect(wrapper.get('[data-testid="permissions"]').findAll('li')).toHaveLength(2)
     expect(wrapper.find('[data-testid="set-up-second-factor"]').exists()).toBe(true)
+  })
+
+  // design D6 of us-173-work-area-tabs: the logout of the profile asks about the inputs of the tabs first
+  it.each([
+    [false, 0, '/me'],
+    [true, 1, '/login'],
+  ])('asks about the inputs of the tabs before it logs out (answer "go on": %s)', async (goOn, requests, path) => {
+    const recorded: RecordedRequest[] = []
+    const asked: string[] = []
+    setInputsConfirmer(async () => (asked.push('inputs'), goOn))
+    try {
+      const { wrapper, router } = await mountPage(routedFetch({ '/api/v1/me': { body: ME }, '/api/v1/auth/logout': { body: {} } }, recorded))
+      await router.push('/me')
+      await wrapper.get('[data-testid="logout"]').trigger('click')
+      await flushPromises()
+      expect(asked).toEqual(['inputs'])
+      expect(recorded.filter((request) => request.path === '/api/v1/auth/logout')).toHaveLength(requests)
+      expect(router.currentRoute.value.path).toBe(path)
+    } finally {
+      setInputsConfirmer(undefined)
+    }
   })
 
   it('logs out with the CSRF token and forgets the session', async () => {

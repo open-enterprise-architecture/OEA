@@ -70,10 +70,20 @@ describe('MainWindow frame', () => {
     expect(panel(wrapper, 'properties').attributes('aria-label')).toBe('Properties')
     // each area scrolls on its own, the window does not
     expect(wrapper.get('[data-testid="main-window"]').classes()).toContain('h-dvh')
-    expect(wrapper.get('[data-testid="work-area"]').classes()).toContain('overflow-y-auto')
+    // the work area is the one main landmark; each page in its tab scrolls on its own (US-173, design D1)
+    expect(wrapper.get('[data-testid="work-area"]').element.tagName).toBe('MAIN')
+    expect(wrapper.findAll('main')).toHaveLength(1)
+    expect(wrapper.get('[data-tab-page]').classes()).toContain('overflow-y-auto')
+    expect(wrapper.get('[data-tab-page]').classes()).toContain('@container')
     expect(wrapper.get('[data-testid="panel-explorer-body"]').classes()).toContain('overflow-y-auto')
     expect(wrapper.get('[data-testid="panel-properties-body"]').classes()).toContain('overflow-y-auto')
     expect(wrapper.get('[data-testid="work-area"]').classes()).toContain('@container')
+  })
+
+  it('keeps one main landmark for a page without the frame', async () => {
+    const { wrapper } = await windowAt(ME_TREE_READER, '/login')
+    expect(wrapper.findAll('main')).toHaveLength(1)
+    expect(wrapper.find('[data-testid="tab-area"]').exists()).toBe(false)
   })
 
   it('keeps the panels at the same place when the page changes', async () => {
@@ -139,14 +149,14 @@ describe('MainWindow frame', () => {
 })
 
 describe('another object of the same route', () => {
-  it('mounts a page again that reads its object once, and keeps a page that follows its address', async () => {
+  it('gives each object its own tab, so no page mounts again, and keeps a page that follows its address', async () => {
     const mounts: string[] = []
-    const page = (name: string) => defineComponent({ props: { id: { type: String, required: true } }, setup: (props) => (mounts.push(`${name} ${props.id}`), () => h('main')) })
+    const page = (name: string) => defineComponent({ props: { id: { type: String, required: true } }, setup: (props) => (mounts.push(`${name} ${props.id}`), () => h('div')) })
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [
         { path: '/', component: { template: '<div />' } },
-        { path: '/entities/:id/history', component: page('history'), props: true, meta: { remount: true } },
+        { path: '/entities/:id/history', component: page('history'), props: true },
         { path: '/catalogs/:id', component: page('catalog'), props: true },
       ],
     })
@@ -155,16 +165,17 @@ describe('another object of the same route', () => {
     await router.push('/entities/1/history')
     const wrapper = mount(MainWindow, { props: { fetchFn: navigationApi({}) }, global: { plugins: [ui, router] }, attachTo: document.body })
     mounted.push(wrapper)
-    // the version in the query keeps the page
-    for (const path of ['/entities/1/history?version=2', '/entities/2/history', '/catalogs/a', '/catalogs/b']) {
+    // the version in the query keeps the page; another object opens another tab, and coming back mounts nothing again
+    for (const path of ['/entities/1/history?version=2', '/entities/2/history', '/catalogs/a', '/catalogs/b', '/entities/1/history']) {
       await router.push(path)
       await flushPromises()
     }
-    expect(mounts).toEqual(['history 1', 'history 2', 'catalog a'])
+    expect(mounts).toEqual(['history 1', 'history 2', 'catalog a', 'catalog b'])
+    expect(wrapper.findAll('[data-tab-bar] [role="tab"]')).toHaveLength(4)
   })
 
-  it.each(['entity-history', 'delta-history', 'solution', 'solution-diff', 'dashboard', 'documentation-conflicts'])('the route %s mounts its page again', (name) => {
-    expect(appRouter.getRoutes().find((route) => route.name === name)?.meta.remount).toBe(true)
+  it('has no route that mounts its page again for another object', () => {
+    expect(appRouter.getRoutes().filter((route) => route.meta.remount !== undefined)).toEqual([])
   })
 })
 

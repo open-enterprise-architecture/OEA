@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { currentLanguage } from '../../../i18n'
 import { rateLimitMessage, RequestRejected, type Rejection } from '../../../shared/api/problem'
 import { refreshSession, session } from '../../../shared/state/session'
+import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 import {
   APPROVAL_KINDS,
   APPROVAL_REASON_LIMIT,
@@ -79,6 +80,25 @@ async function load(more = false) {
     loaded.value = true
   }
 }
+
+/** Reads the loaded pages again, in one list, and keeps the shown ones when it fails (design D8 of us-173-work-area-tabs). */
+async function readAgain(current: () => boolean) {
+  if (!canAssign.value) return
+  const key = () => `${status.value}|${kind.value}|${page.value}`
+  const started = key()
+  const same = () => current() && key() === started
+  let all: typeof items.value = []
+  let count = total.value
+  for (let index = 0; index <= page.value; index++) {
+    const result = await fetchApprovalRequests({ status: status.value, kind: kind.value, page: index }, props.fetchFn)
+    if (!same()) return
+    all = [...all, ...result.items]
+    count = result.page.totalElements
+  }
+  items.value = all
+  total.value = count
+}
+useRefreshWhenShown(readAgain, { busy: () => working.value || loading.value })
 
 onMounted(async () => {
   await refreshSession(props.fetchFn)
@@ -177,7 +197,7 @@ async function submit() {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-6xl flex-col gap-6 p-8" data-testid="approval-requests">
+  <div class="mx-auto flex max-w-6xl flex-col gap-6 p-8" data-testid="approval-requests">
     <div class="flex flex-col gap-1">
       <h1 class="text-2xl font-semibold text-highlighted">{{ t('approvals.title') }}</h1>
       <p class="text-sm text-muted">{{ t('approvals.intro') }}</p>
@@ -333,5 +353,5 @@ async function submit() {
         </form>
       </template>
     </UModal>
-  </main>
+  </div>
 </template>

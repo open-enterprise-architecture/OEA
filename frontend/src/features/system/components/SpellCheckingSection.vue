@@ -9,7 +9,10 @@ import {
   type SpellCheckingSettings,
 } from '../../documentation/api/spellChecking'
 import { rateLimitMessage, type Rejection } from '../../../shared/api/problem'
+import { useUnsavedInputs } from '../../../shared/workspace/unsaved'
+import { useIds } from '../../../shared/workspace/ids'
 
+const ids = useIds(['spell-checking-title'])
 // The section "Spell checking" of SCR-038 (design D1 of us-082-spell-checking; US-082, REQ-080 AC3 AC6): the LanguageTool
 // server URL with its allowed internal hosts, "Test connection" (in the backend, also for an unsaved URL), "Save" with the
 // version of the `ETag`, the dialog for a stale version and the notice that chapter text, descriptions and free-text properties are sent to the server. Shown to
@@ -38,6 +41,8 @@ const hostLimit = SPELL_CHECKING_LIMITS.host
 const hostsFull = computed(() => hosts.value.length >= SPELL_CHECKING_LIMITS.hosts)
 const newHostInvalid = computed(() => newHost.value.trim() === '' || newHost.value.trim().length > SPELL_CHECKING_LIMITS.host)
 const dirty = computed(() => url.value.trim() !== (saved.value.languageToolUrl ?? '') || hosts.value.join('\n') !== saved.value.allowedHosts.join('\n'))
+// asks before the tab closes while this form holds changes that are not saved (US-173, design D6 of us-173-work-area-tabs)
+useUnsavedInputs({ dirty: () => dirty.value, names: () => [t('tabs.inputs.spell')] })
 
 function adopt(settings: SpellCheckingSettings, next: number) {
   saved.value = { ...settings, allowedHosts: [...settings.allowedHosts] }
@@ -120,9 +125,9 @@ async function reloadStale() {
 </script>
 
 <template>
-  <section class="flex flex-col gap-5" aria-labelledby="spell-checking-title" data-testid="spell-checking-section">
+  <section class="flex flex-col gap-5" :aria-labelledby="ids['spell-checking-title']" data-testid="spell-checking-section">
     <header class="flex flex-col gap-1">
-      <h2 id="spell-checking-title" class="text-lg font-semibold">{{ t('systemSettings.spellChecking.title') }}</h2>
+      <h2 :id="ids['spell-checking-title']" class="text-lg font-semibold">{{ t('systemSettings.spellChecking.title') }}</h2>
       <p class="text-sm text-muted">{{ t('systemSettings.spellChecking.description') }}</p>
       <a class="text-sm text-primary underline" href="https://open-enterprise-architecture.github.io/OEA/administration/spell-checking" target="_blank" rel="noopener noreferrer" data-testid="spell-manual">{{ t('systemSettings.spellChecking.manual') }}</a>
     </header>

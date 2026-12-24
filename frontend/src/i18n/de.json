@@ -1452,7 +1452,8 @@
       "isLogical": "Logisch",
       "metatypeId": "Metatyp",
       "sourceId": "Quelle",
-      "targetId": "Ziel"
+      "targetId": "Ziel",
+      "parentEntityId": "Übergeordnetes Element"
     },
     "openIssues": {
       "title": "Offene Punkte",
@@ -1788,6 +1789,7 @@
     },
     "canvas": {
       "label": "Diagramm-Zeichenfläche",
+      "labelNamed": "Diagramm-Zeichenfläche: {name}",
       "toolbar": "Werkzeuge der Zeichenfläche",
       "palette": "Palette des Viewpoints",
       "addNew": "{name} hinzufügen",
@@ -3679,5 +3681,82 @@
     "explorer": "Explorer",
     "propertiesLabel": "Eigenschaften",
     "workArea": "Arbeitsbereich"
+  },
+  "tabs": {
+    "label": "Offene Seiten",
+    "labelLeft": "Offene Seiten, links",
+    "labelRight": "Offene Seiten, rechts",
+    "list": "Offene Seiten ({count})",
+    "search": "Offene Seiten suchen",
+    "noMatch": "Keine offene Seite passt",
+    "close": "Schließen",
+    "closeTab": "{title} schließen",
+    "closeOthers": "Andere schließen",
+    "moveToSide": "Zur Seite verschieben",
+    "moveDisabledOne": "Öffne eine zweite Seite, um eine zur Seite zu verschieben.",
+    "moveDisabledNarrow": "Der Arbeitsbereich ist für zwei Seiten zu schmal.",
+    "unsaved": "nicht gespeicherte Eingaben",
+    "untitled": "Seite",
+    "area": "Arbeitsbereich",
+    "dialog": {
+      "title": "Nicht gespeicherte Eingaben",
+      "body": "Was nicht gespeichert ist, ginge verloren:",
+      "entry": "{tab}: {names}",
+      "save": "Speichern",
+      "discard": "Verwerfen",
+      "stay": "Bleiben"
+    },
+    "resizer": {
+      "label": "Grenze zwischen den beiden Seiten",
+      "value": "Linke Seite {width} px"
+    },
+    "drop": {
+      "left": "Hier ablegen für die linke Seite",
+      "right": "Hier ablegen für die rechte Seite"
+    },
+    "route": {
+      "setup": "Einrichtung",
+      "login": "Anmeldung",
+      "start": "Start",
+      "profile": "Profil",
+      "secondFactor": "Zweiter Faktor",
+      "changePassword": "Passwort ändern",
+      "catalog": "Katalog",
+      "dashboard": "Dashboard",
+      "diagram": "Diagramm",
+      "portalCatalog": "Portal-Katalog",
+      "portalDashboard": "Portal-Dashboard",
+      "portalEntity": "Portal-Objekt",
+      "solution": "Lösung",
+      "solutionDiff": "Vergleich",
+      "entityHistory": "Verlauf",
+      "deltaHistory": "Verlauf (vorgeschlagen)",
+      "entityDocumentation": "Dokumentation",
+      "documentationConflicts": "Dokumentationskonflikte",
+      "continuumAnalysis": "Continuum-Analyse",
+      "continuumTrm": "Technisches Referenzmodell",
+      "continuumImport": "Continuum-Import"
+    },
+    "title": {
+      "history": "Historie: {name}",
+      "comparison": "Vergleich: {name}",
+      "conflicts": "Dokumentationskonflikte: {name}"
+    },
+    "inputs": {
+      "rendering": "Diagramm-Darstellung",
+      "spell": "Rechtschreibprüfung",
+      "collaboration": "Versionen der Zusammenarbeit",
+      "fourEyes": "Vier-Augen-Freigabe",
+      "historyVisibility": "Sichtbarkeit des Verlaufs",
+      "personLink": "Zuordnung der Personenverknüpfung",
+      "override": "Überschreibende Rollen",
+      "translations": "Übersetzungen",
+      "lineageModel": "Lineage-Modell",
+      "continuumModel": "Continuum-Modell",
+      "organizationModel": "Organisationsmodell",
+      "documentationConflicts": "Zusammengeführtes Dokument",
+      "trm": "TRM-Kategorie",
+      "comment": "Kommentar"
+    }
   }
 }

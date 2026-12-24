@@ -2,8 +2,9 @@
 
 **ID**: US-173
 **Story Points**: 13
-**Status**: backlog
+**Status**: done
 **Sprint**: S24
+**Implementation**: OpenSpec change `us-173-work-area-tabs` ([ADR-053](../../adrs/ADR-053-work-area-tabs.md), owner decisions 2026-12-23 and 2026-12-24)
 
 ## Story
 
@@ -68,7 +69,8 @@ As Kurt – Lead Enterprise Architect, I want what I open to appear in a new tab
 ## Technical Notes
 
 - Owner decision 2026-12-23: everything stays in the same browser tab, and the person places the tabs next to each other by hand
-- The application shows exactly one page per address today; several pages alive at once need a decision on addresses, state per tab, live update, presence and collaboration sessions of tabs in the background, and a limit of open tabs. This is an architecture decision (ADR) taken when the change is specified
+- Owner decisions 2026-12-24: every page gets its own tab (lists and administration pages included), there is no limit of open tabs and none closes by itself, and the target times of REQ-225 are binding
+- Architecture: [ADR-053](../../adrs/ADR-053-work-area-tabs.md) – pages stay mounted with a router and a route each, the address names the active tab, tabs in the background hold no connections
 - Affected screen: SCR-010
 - Database changes: none
 

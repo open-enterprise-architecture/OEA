@@ -12,6 +12,7 @@ import TrmDetailPanel from '../components/TrmDetailPanel.vue'
 import TrmTree from '../components/TrmTree.vue'
 import { getTrmCategory, listTrmCategories, TRM_LIMITS, updateTrmCategory, type TrmCategory, type TrmCategoryTree } from '../api/trm'
 import { descendantsOf, indexOf } from '../state/trmTree'
+import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 
 // The Technical Reference Model (SCR-033, UC-19, US-115 to US-117; design D7 of us-115-trm-categories): the tree of the categories on
 // the left, the detail, the form and the actions on the right. The review filter (6, 12 or 24 months) and the selected category are
@@ -101,6 +102,27 @@ async function loadCategory(id: number | undefined) {
     keepInUrl()
   }
 }
+
+/** The tree and the selected category again; the selection, the review filter and an open form stay (design D8 of us-173-work-area-tabs). */
+async function readAgain(current: () => boolean) {
+  const months = reviewMonths.value
+  const same = () => current() && months === reviewMonths.value
+  const outcome = await listTrmCategories(months ?? TRM_LIMITS.defaultReviewMonths, props.fetchFn)
+  if (!outcome.ok) throw new Error('rejected')
+  if (!same()) return
+  tree.value = outcome.value
+  const id = selectedId.value
+  if (id === undefined) return
+  if (!outcome.value.items.some((node) => node.entityId === id)) {
+    selectedId.value = undefined
+    category.value = undefined
+    keepInUrl()
+    return
+  }
+  const read = await getTrmCategory(id, props.fetchFn)
+  if (read.ok && same() && id === selectedId.value) category.value = read.value
+}
+useRefreshWhenShown(readAgain, { busy: () => mode.value !== 'view' || reviewing.value || deleting.value || loading.value })
 
 async function load() {
   loading.value = true
@@ -231,7 +253,7 @@ watch(
 </script>
 
 <template>
-  <main class="flex flex-col gap-4 p-4 @xl:p-8" data-testid="trm-page">
+  <div class="flex flex-col gap-4 p-4 @xl:p-8" data-testid="trm-page">
     <div class="flex flex-wrap items-start justify-between gap-2">
       <div class="flex flex-col gap-1">
         <h1 class="text-2xl font-semibold text-highlighted">{{ t('continuum.title') }}</h1>
@@ -322,5 +344,5 @@ watch(
       @deleted="deleted"
       @conflict="conflictOnDelete"
     />
-  </main>
+  </div>
 </template>

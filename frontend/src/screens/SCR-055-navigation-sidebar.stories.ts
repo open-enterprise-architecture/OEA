@@ -61,7 +61,7 @@ function shell(
         <AppHeader :fetch-fn="fetchFn" />
         <div class="flex min-h-[calc(100dvh-3.5rem)]">
           <nav class="w-72 shrink-0 overflow-y-auto border-e border-default p-3" aria-label="Explorer"><SidebarPanels :can-manage="canManage" :fetch-fn="fetchFn" /></nav>
-          <div class="min-w-0 flex-1"><CatalogPage :id="id" :fetch-fn="fetchFn" /></div>
+          <main class="min-w-0 flex-1"><CatalogPage :id="id" :fetch-fn="fetchFn" /></main>
         </div>`,
     }),
   }

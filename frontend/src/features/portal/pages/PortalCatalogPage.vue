@@ -18,6 +18,7 @@ import { usePresence } from '../../../shared/presence/usePresence'
 import PresenceParticipants from '../../../shared/presence/PresenceParticipants.vue'
 import { familyOf } from '../../../shared/live/metatypes'
 import { RetryLater, useLiveView } from '../../../shared/live/useLiveView'
+import { usePageTitle } from '../../../shared/workspace/pageTitle'
 
 // A shared catalog read-only in the portal (SCR-050; design D7 of s9-portal-catalogs): the
 // configured columns with paging and sorting, and no action that changes the catalog. Sort and
@@ -34,6 +35,8 @@ const router = useRouter()
 const { t } = useI18n()
 
 const name = ref<string>()
+// the tab is named after the catalog (US-173, design D3)
+usePageTitle(() => name.value)
 const metatype = ref<string>()
 const state = ref<'loading' | 'loaded' | 'not-found' | 'failed'>('loading')
 const result = ref<CatalogQueryResult>()
@@ -248,7 +251,7 @@ watch(
 </script>
 
 <template>
-  <main class="flex flex-col gap-6 p-8">
+  <div class="flex flex-col gap-6 p-8">
     <RouterLink to="/portal" data-testid="back-to-portal" class="text-sm text-muted hover:text-default">
       ← {{ t('portal.back') }}
     </RouterLink>
@@ -288,5 +291,5 @@ watch(
         @page="(page) => showView(view.sort, page)"
       />
     </template>
-  </main>
+  </div>
 </template>

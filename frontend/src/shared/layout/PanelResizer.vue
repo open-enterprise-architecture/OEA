@@ -20,19 +20,34 @@ import {
 // canvas, and it ends where the work area reaches its minimum without touching the other panel. The edge lies half over each
 // neighbour and takes no width of its own, so that the work area keeps the width `shownWidths` computes.
 
-const props = defineProps<{ panel: PanelName; controls: string; label: string }>()
+// US-173 (design D5 of us-173-work-area-tabs) generalizes the edge: with `edge` it moves any value between two limits, e.g. the
+// border between the two sides of the work area, with the same pointer and keyboard behaviour.
+export interface EdgeSpec {
+  /** the value now, and its limits */
+  now: number
+  min: number
+  max: number
+  /** the value a double click restores */
+  default: number
+  set: (value: number) => void
+  /** the text a screen reader gets for the value */
+  valueText: (value: number) => string
+}
+
+const props = defineProps<{ panel?: PanelName; controls: string; label: string; edge?: EdgeSpec }>()
 const { t } = useI18n()
 
-const limits = PANEL_LIMITS[props.panel]
-const now = computed(() => shown.value[props.panel])
-const max = computed(() => widthLimit(props.panel, windowWidth.value, layout))
+const panelName = (): PanelName => props.panel ?? 'explorer'
+const limits = computed(() => (props.edge ? { min: props.edge.min, max: props.edge.max, default: props.edge.default } : PANEL_LIMITS[panelName()]))
+const now = computed(() => (props.edge ? props.edge.now : shown.value[panelName()]))
+const max = computed(() => (props.edge ? props.edge.max : widthLimit(panelName(), windowWidth.value, layout)))
 /** the explorer widens to the right, the properties panel to the left */
-const direction = props.panel === 'explorer' ? 1 : -1
+const direction = props.edge || props.panel === 'explorer' ? 1 : -1
 
 const drag = ref<{ pointer: number; x: number; width: number; other: number }>()
 
 function other(): number {
-  return shown.value[props.panel === 'explorer' ? 'properties' : 'explorer']
+  return shown.value[panelName() === 'explorer' ? 'properties' : 'explorer']
 }
 
 function down(event: PointerEvent) {
@@ -50,9 +65,13 @@ function move(event: PointerEvent) {
   const current = drag.value
   if (!current || current.pointer !== event.pointerId) return
   const wanted = current.width + (event.clientX - current.x) * direction
+  if (props.edge) {
+    props.edge.set(Math.min(limits.value.max, Math.max(limits.value.min, wanted)))
+    return
+  }
   // the other panel keeps the width it had when the drag began
   const room = windowWidth.value - WORK_AREA_MIN - current.other
-  setWidth(props.panel, Math.min(limits.max, Math.max(limits.min, Math.min(room, wanted))))
+  setWidth(panelName(), Math.min(limits.value.max, Math.max(limits.value.min, Math.min(room, wanted))))
 }
 
 function end(event: PointerEvent) {
@@ -60,20 +79,22 @@ function end(event: PointerEvent) {
 }
 
 function key(event: KeyboardEvent) {
-  const towards = props.panel === 'explorer' ? 'ArrowRight' : 'ArrowLeft'
-  const away = props.panel === 'explorer' ? 'ArrowLeft' : 'ArrowRight'
+  const towards = direction === 1 ? 'ArrowRight' : 'ArrowLeft'
+  const away = direction === 1 ? 'ArrowLeft' : 'ArrowRight'
   let wanted: number
   if (event.key === towards) wanted = now.value + KEY_STEP
   else if (event.key === away) wanted = now.value - KEY_STEP
-  else if (event.key === 'Home') wanted = limits.min
+  else if (event.key === 'Home') wanted = limits.value.min
   else if (event.key === 'End') wanted = max.value
   else return
   event.preventDefault()
-  setWidth(props.panel, limitedWidth(props.panel, wanted, windowWidth.value, layout))
+  if (props.edge) props.edge.set(Math.min(limits.value.max, Math.max(limits.value.min, wanted)))
+  else setWidth(panelName(), limitedWidth(panelName(), wanted, windowWidth.value, layout))
 }
 
 function reset() {
-  setWidth(props.panel, limits.default)
+  if (props.edge) props.edge.set(props.edge.default)
+  else setWidth(panelName(), limits.value.default)
 }
 </script>
 
@@ -87,8 +108,8 @@ function reset() {
     :aria-valuenow="now"
     :aria-valuemin="limits.min"
     :aria-valuemax="max"
-    :aria-valuetext="t('mainWindow.resizer.value', { width: now })"
-    :data-testid="`resizer-${panel}`"
+    :aria-valuetext="edge ? edge.valueText(now) : t('mainWindow.resizer.value', { width: now })"
+    :data-testid="`resizer-${edge ? 'sides' : panel}`"
     :data-dragging="drag ? 'true' : undefined"
     class="group relative z-10 -mx-[3px] w-1.5 shrink-0 cursor-col-resize touch-none bg-transparent hover:bg-primary/30 focus-visible:bg-primary/40 focus-visible:outline-2 focus-visible:outline-primary data-[dragging=true]:bg-primary/40"
     @pointerdown="down"

@@ -16,6 +16,7 @@ import ServiceAccountDialog from '../components/ServiceAccountDialog.vue'
 import { rejectionMessage } from '../state/messages'
 import { currentLanguage } from '../../../i18n'
 import { refreshSession, session } from '../../../shared/state/session'
+import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 
 // SCR-041 "Service accounts" (US-142, US-149, REQ-155, REQ-176; design D8 of
 // us-142-service-accounts): the accounts with status, roles, last use and secret expiry, marked
@@ -58,6 +59,16 @@ async function load() {
     loaded.value = true
   }
 }
+
+/** The refresh: a failure keeps the list and shows no message, and nothing is cleared meanwhile (design D8). */
+async function readAgain(current: () => boolean) {
+  if (!canManage.value) return
+  const [list, assignable] = await Promise.all([fetchServiceAccounts(props.fetchFn), fetchAssignableRoles(props.fetchFn)])
+  if (!current()) return
+  accounts.value = list
+  roles.value = assignable
+}
+useRefreshWhenShown(readAgain, { busy: () => creating.value || working.value || editing.value !== undefined || confirming.value !== undefined })
 
 onMounted(async () => {
   await refreshSession(props.fetchFn)
@@ -152,7 +163,7 @@ function time(value: string | null | undefined): string {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-6xl flex-col gap-6 p-8">
+  <div class="mx-auto flex max-w-6xl flex-col gap-6 p-8">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div class="flex flex-col gap-1">
         <h1 class="text-2xl font-semibold text-highlighted">{{ t('serviceAccounts.title') }}</h1>
@@ -364,5 +375,5 @@ function time(value: string | null | undefined): string {
         </div>
       </template>
     </UModal>
-  </main>
+  </div>
 </template>

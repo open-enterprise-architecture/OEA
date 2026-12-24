@@ -5,6 +5,7 @@ import { ME_OWNER, ME_READER, ME_WRITER, NODES, node, trmApi, trmProblem, type T
 import type { RecordedRequest } from '../../../test/fetch'
 import { testRouter } from '../../../test/router'
 import { session } from '../../../shared/state/session'
+import { unsavedTab } from '../../../test/unsavedTab'
 import TrmPage from './TrmPage.vue'
 
 // spec continuum/trm-categories (screen "Technical Reference Model", tree, review filter, form, move, deletion) on SCR-033
@@ -12,12 +13,15 @@ import TrmPage from './TrmPage.vue'
 
 const mounted: VueWrapper[] = []
 
+let tab = unsavedTab()
+
 async function open(query = '', options: TrmOptions = {}) {
+  tab = unsavedTab()
   const recorded: RecordedRequest[] = options.recorded ?? []
   session.me = (options.me ?? ME_OWNER) as never
   const router = testRouter()
   await router.push(`/continuum/trm${query}`)
-  const wrapper = mount(TrmPage, { props: { fetchFn: trmApi({ ...options, recorded }) }, global: { plugins: [ui, router] }, attachTo: document.body })
+  const wrapper = mount(TrmPage, { props: { fetchFn: trmApi({ ...options, recorded }) }, global: { plugins: [ui, router], provide: tab.provide }, attachTo: document.body })
   mounted.push(wrapper)
   await flushPromises()
   await flushPromises()
@@ -131,6 +135,29 @@ describe('Technical Reference Model page', () => {
     document.body.innerHTML = ''
     await open('?category=101', { me: ME_OWNER })
     expect(byId('trm-delete')).not.toBeNull()
+  })
+
+  // design D6 of us-173-work-area-tabs
+  it('registers the form of a category: dirty after a change, clean when it is set back, clean after saving', async () => {
+    const { recorded } = await open('?category=101')
+    await click('trm-edit')
+    const criteria = byId('trm-form-criteria') as HTMLTextAreaElement
+    const stored = criteria.value
+    const type = async (value: string) => {
+      criteria.value = value
+      criteria.dispatchEvent(new Event('input', { bubbles: true }))
+      await flushPromises()
+    }
+    expect(tab.dirty()).toBe(false)
+    await type(`${stored} changed`)
+    expect(tab.dirty()).toBe(true)
+    expect(tab.names()).toEqual(['TRM category'])
+    await type(stored)
+    expect(tab.dirty()).toBe(false)
+    await type(`${stored} changed`)
+    await click('trm-form-save')
+    expect(calls(recorded, 'PUT', '/api/v1/continuum/trm/101')).toHaveLength(1)
+    expect(tab.dirty()).toBe(false)
   })
 
   it('offers no deletion and no move for an imported category, and keeps the form fields read-only', async () => {

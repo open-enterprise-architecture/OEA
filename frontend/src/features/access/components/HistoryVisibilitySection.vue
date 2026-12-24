@@ -5,6 +5,7 @@ import { fetchHistoryVisibility, updateHistoryVisibility, type HistoryVisibility
 import { rateLimitMessage, RequestRejected } from '../../../shared/api/problem'
 import type { AuthorizationRole } from '../api/visibility'
 import StaleVersionNotice from '../../../shared/components/StaleVersionNotice.vue'
+import { useUnsavedInputs } from '../../../shared/workspace/unsaved'
 
 // The section "Change history" of SCR-032 (US-098; design D5 of us-098-entity-history): per
 // metatype, whether a change to a field a role may not read appears as "Restricted" or is hidden
@@ -38,6 +39,8 @@ function stored(roleId: string): HistoryVisibilityMode {
 }
 
 const changed = computed(() => props.roles.filter((role) => draft[role.id] !== undefined && draft[role.id] !== stored(role.id)))
+// asks before the tab closes while this form holds changes that are not saved (US-173, design D6 of us-173-work-area-tabs)
+useUnsavedInputs({ dirty: () => changed.value.length > 0, names: () => [t('tabs.inputs.historyVisibility')] })
 
 function reset() {
   for (const key of Object.keys(draft)) delete draft[key]

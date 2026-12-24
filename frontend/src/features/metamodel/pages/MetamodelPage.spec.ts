@@ -1,12 +1,15 @@
 import ui from '@nuxt/ui/vue-plugin'
-import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import { defineComponent, h } from 'vue'
 import { session } from '../../../shared/state/session'
 import { choose } from '../../../test/metamodelMount'
 import { IDS, IMPORT_BATCH, ME_METAMODEL_ADMIN, ME_NO_ACCESS, ME_READER, metamodelApi, type MetamodelApiOptions } from '../../../test/metamodel'
 import MetamodelPage from './MetamodelPage.vue'
+
+// a page that stays mounted reacts to every later test and slows it down
+enableAutoUnmount(afterEach)
 
 async function open(path: string, options: MetamodelApiOptions = {}) {
   const api = metamodelApi(options)

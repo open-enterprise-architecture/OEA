@@ -12,6 +12,7 @@ import EntityName from '../../../shared/components/EntityName.vue'
 import ImportedBadge from '../../../shared/components/ImportedBadge.vue'
 import ContinuumTabs from '../components/ContinuumTabs.vue'
 import NewBuildingBlockDialog from '../components/NewBuildingBlockDialog.vue'
+import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 
 // The library of the Enterprise Continuum (SCR-034, UC-17, US-107, US-108; design D6 of us-107-continuum-building-blocks): one
 // column per value of the continuum level in its order and "No level", each with its first 50 building blocks as cards and
@@ -117,6 +118,40 @@ async function loadAll() {
   )
 }
 
+/** Every column reads as many pages as it shows, with the filters of now; a failure keeps the lists (design D8 of us-173-work-area-tabs). */
+async function readAgain(isCurrent: () => boolean) {
+  if (!complete.value) return
+  const current = generation
+  const fresh = await Promise.all(
+    columns.value.map(async (column) => {
+      const wanted = column.items.length
+      let items: typeof column.items = []
+      let cursor: string | null = null
+      do {
+        const outcome = await listBuildingBlocks(
+          {
+            ...(kind.value !== ALL ? { kind: kind.value as ContinuumKind } : {}),
+            level: column.level,
+            ...(nameText.value ? { q: nameText.value } : {}),
+            ...(cursor ? { cursor } : {}),
+          },
+          props.fetchFn,
+        )
+        if (!outcome.ok) throw new Error('rejected')
+        items = [...items, ...outcome.value.items]
+        cursor = outcome.value.nextCursor
+      } while (items.length < wanted && cursor)
+      return { items, cursor }
+    }),
+  )
+  // the filters changed meanwhile: the newer read of the person wins
+  if (current !== generation || !isCurrent()) return
+  columns.value.forEach((column, index) => {
+    column.items = fresh[index]!.items
+    column.nextCursor = fresh[index]!.cursor
+  })
+}
+
 async function load() {
   loadingModel.value = true
   try {
@@ -145,6 +180,7 @@ function keepInUrl() {
   if (nameText.value) query.q = nameText.value
   void router.replace({ query })
 }
+useRefreshWhenShown(readAgain, { busy: () => columns.value.some((column) => column.loading) || timer !== undefined })
 watch(kind, () => {
   keepInUrl()
   if (complete.value) void loadAll()
@@ -202,7 +238,7 @@ onMounted(load)
 </script>
 
 <template>
-  <main class="flex flex-col gap-4 p-4 @xl:p-8" data-testid="continuum-library">
+  <div class="flex flex-col gap-4 p-4 @xl:p-8" data-testid="continuum-library">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div class="flex flex-col gap-1">
         <h1 class="text-2xl font-semibold text-highlighted">{{ t('continuum.title') }}</h1>
@@ -340,5 +376,5 @@ onMounted(load)
         <NewBuildingBlockDialog v-if="model" :model="model" :fetch-fn="fetchFn" @created="onCreated" @cancel="creating = false" />
       </template>
     </UModal>
-  </main>
+  </div>
 </template>

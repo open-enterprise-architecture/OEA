@@ -12,9 +12,11 @@ import {
   ME_SOLUTION_VIEWER,
   MODIFIED_ERP,
   manyDeltas,
+  SOLUTIONS,
   solutionApi,
 } from '../../../test/solutions'
 import SolutionDiffPage from './SolutionDiffPage.vue'
+import { fakeTab } from '../../../test/tabTitle'
 
 // spec solution/solution-diff "Screen \"Solution comparison\"", "Markings on the screen", "Drift
 // markings on the screen" and "Loading the screen" (US-043 AC1–AC6; design D3 of us-043-diff-view)
@@ -187,5 +189,18 @@ describe('SolutionDiffPage', () => {
     const wrapper = await mountPage({ me: ME_PORTAL_READER })
     expect(wrapper.find('[data-testid="solutions-no-access"]').exists()).toBe(true)
     expect(wrapper.api.diffQueries).toHaveLength(0)
+  })
+})
+
+describe('SolutionDiffPage names its tab', () => {
+  it('"Comparison: <solution>"', async () => {
+    const tab = fakeTab()
+    try {
+      const wrapper = await mountPage()
+      expect(wrapper.exists()).toBe(true)
+      expect(tab.title).toBe(`Comparison: ${SOLUTIONS.find((entry) => entry.id === ERP_SOLUTION)!.name}`)
+    } finally {
+      tab.restore()
+    }
   })
 })

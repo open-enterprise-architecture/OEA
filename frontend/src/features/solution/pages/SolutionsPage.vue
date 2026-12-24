@@ -7,6 +7,7 @@ import { fetchSolutions, type Solution, type SolutionSummary } from '../api/solu
 import SolutionCreateDialog from '../components/SolutionCreateDialog.vue'
 import { currentLanguage } from '../../../i18n'
 import { refreshSession, session } from '../../../shared/state/session'
+import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 
 // SCR-060 "Solutions" (UC-05, US-038; design D4 of us-038-create-solution): every solution with
 // status, owner and creation time; with solution:write a solution is created in a dialog, and
@@ -24,12 +25,9 @@ const permissions = computed(() => new Set(session.me?.permissions.map((entry) =
 const canRead = computed(() => permissions.value.has('entity:read'))
 const canWrite = computed(() => permissions.value.has('solution:write'))
 
-onMounted(async () => {
-  await refreshSession(props.fetchFn)
-  if (!canRead.value) {
-    loaded.value = true
-    return
-  }
+/** Reads the list; also when the page comes into view again (design D8 of us-173-work-area-tabs): what is shown stays until the answer is there. */
+async function load() {
+  failure.value = undefined
   try {
     solutions.value = await fetchSolutions(props.fetchFn)
   } catch (error) {
@@ -38,7 +36,23 @@ onMounted(async () => {
   } finally {
     loaded.value = true
   }
+}
+
+onMounted(async () => {
+  await refreshSession(props.fetchFn)
+  if (!canRead.value) {
+    loaded.value = true
+    return
+  }
+  await load()
 })
+/** The refresh: a failure keeps the list and shows no message (design D8). */
+async function readAgain(current: () => boolean) {
+  if (!canRead.value) return
+  const next = await fetchSolutions(props.fetchFn)
+  if (current()) solutions.value = next
+}
+useRefreshWhenShown(readAgain, { busy: () => creating.value })
 
 function created(at: string): string {
   return new Date(at).toLocaleDateString(currentLanguage(), { dateStyle: 'medium' })
@@ -51,7 +65,7 @@ async function onCreated(solution: Solution) {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-4xl flex-col gap-6 p-8">
+  <div class="mx-auto flex max-w-4xl flex-col gap-6 p-8">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div class="flex flex-col gap-1">
         <h1 class="text-2xl font-semibold text-highlighted">{{ t('solutions.title') }}</h1>
@@ -120,5 +134,5 @@ async function onCreated(solution: Solution) {
         <SolutionCreateDialog :fetch-fn="props.fetchFn" @created="onCreated" @cancel="creating = false" />
       </template>
     </UModal>
-  </main>
+  </div>
 </template>

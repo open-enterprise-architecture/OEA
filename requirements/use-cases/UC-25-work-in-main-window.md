@@ -156,14 +156,14 @@ Architects follow a question through several views: a catalog leads to an entity
 
 ## Implementation Notes
 
-- The tabs of the work area need an ADR before US-173 is specified: addresses, state per tab, live connections of tabs in the background, limit of open tabs
+- The tabs of the work area follow [ADR-053](../../adrs/ADR-053-work-area-tabs.md): pages kept alive, one address, no limit, quiet background
 - The mockup SCR-010 is the origin of the layout; the explorer follows [ADR-020](../../adrs/ADR-020-explorer-navigation-model.md)
 
 ## Realizing Components
 
 - Requirements: REQ-207, REQ-208, REQ-209, REQ-210, REQ-211, REQ-212, REQ-213, REQ-214, REQ-215, REQ-216, REQ-217, REQ-218, REQ-219, REQ-220, REQ-225
 - User Stories: [US-170](../user-stories/US-170-main-window.md), [US-173](../user-stories/US-173-work-area-tabs.md), [US-174](../user-stories/US-174-edit-in-properties-panel.md), [US-175](../user-stories/US-175-portal-main-window.md), [US-176](../user-stories/US-176-dashboards-in-explorer.md), [US-177](../user-stories/US-177-change-proposed-entity.md)
-- ADRs: ADR-020 (proposed); ADR for the tabs still to be written
+- ADRs: ADR-020 (proposed); ADR-053 (proposed)
 - Test Cases: –
 - Implementation: OpenSpec change `us-170-main-window`
 
@@ -172,7 +172,8 @@ Architects follow a question through several views: a catalog leads to an entity
 - [x] One click or double click – one click selects, a double click opens the history (owner decision of 2026-12-23)
 - [x] Editing – in the properties panel in every view (owner decision of 2026-12-23)
 - [x] Web portal – gets the same frame (owner decision of 2026-12-23)
-- [ ] How many tabs may be open at once – decided in the ADR for US-173
+- [x] How many tabs may be open at once – no limit, and none closes by itself (owner decision of 2026-12-24, [ADR-053](../../adrs/ADR-053-work-area-tabs.md))
+- [x] What gets a tab – every page, lists and administration pages included (owner decision of 2026-12-24)
 
 ## Change History
 

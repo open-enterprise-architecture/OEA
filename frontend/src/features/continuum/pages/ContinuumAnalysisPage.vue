@@ -11,6 +11,7 @@ import CoverageSection from '../components/CoverageSection.vue'
 import DiversitySection from '../components/DiversitySection.vue'
 import DriftSection from '../components/DriftSection.vue'
 import ExportMenu from '../components/ExportMenu.vue'
+import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 
 // The conformance analysis of the Enterprise Continuum (SCR-036, UC-20, US-118, US-119; design D9 of us-118-abb-coverage): the scope
 // (whole repository, a plateau that is not realized, an active solution, kept in the URL), the section "ABB coverage" with its
@@ -63,6 +64,16 @@ function fallBack() {
   scopeValue.value = 'repository'
 }
 
+/** The plateaus and solutions of the scope list again; the chosen scope stays (design D8 of us-173-work-area-tabs). */
+async function readAgain(current: () => boolean) {
+  const [offered, all] = await Promise.all([fetchAnalysisPlateaus(props.fetchFn), fetchSolutions(props.fetchFn)])
+  if (!current()) return
+  plateaus.value = offered
+  solutions.value = all.filter((solution) => solution.status !== 'implemented' && solution.status !== 'archived').map((solution) => ({ id: solution.id, name: solution.name }))
+  loadFailed.value = false
+}
+useRefreshWhenShown(readAgain)
+
 onMounted(async () => {
   try {
     const [offered, all] = await Promise.all([fetchAnalysisPlateaus(props.fetchFn), fetchSolutions(props.fetchFn)])
@@ -75,7 +86,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main class="flex flex-col gap-4 p-4 @xl:p-8" data-testid="continuum-analysis">
+  <div class="flex flex-col gap-4 p-4 @xl:p-8" data-testid="continuum-analysis">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div class="flex flex-col gap-1">
         <h1 class="text-2xl font-semibold text-highlighted">{{ t('continuum.title') }}</h1>
@@ -92,5 +103,5 @@ onMounted(async () => {
     <CoverageSection :scope="scope" :can-configure="canConfigure" :fetch-fn="fetchFn" @unavailable="fallBack" />
     <DriftSection :scope="scope" :fetch-fn="fetchFn" @unavailable="fallBack" />
     <DiversitySection :scope="scope" :fetch-fn="fetchFn" @unavailable="fallBack" />
-  </main>
+  </div>
 </template>

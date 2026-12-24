@@ -13,6 +13,7 @@ frontend/dist/
 frontend/storybook-static/
 frontend/.storybook/
 frontend/src/**/*.spec.ts
+frontend/src/**/*.browser.test.ts
 frontend/src/**/*.stories.ts
 frontend/src/screens/
 frontend/src/test/

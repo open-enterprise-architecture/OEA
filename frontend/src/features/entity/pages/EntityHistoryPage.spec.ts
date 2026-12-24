@@ -1,11 +1,16 @@
 import ui from '@nuxt/ui/vue-plugin'
-import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { emitLive } from '../../../shared/live/live'
 import { clearSelection, select, selectionState } from '../../../shared/state/selection'
 import { session } from '../../../shared/state/session'
 import { CRM_VERSIONS, crmState, HISTORY_IDS, historyApi, KURT, manyVersions, ME_PORTAL_ONLY, ME_RESTORER, ME_WRITER, MICHAEL, partiallyRestoredVersions, restoredVersions } from '../../../test/history'
 import { testRouter } from '../../../test/router'
 import EntityHistoryPage from './EntityHistoryPage.vue'
+import { fakeTab } from '../../../test/tabTitle'
+
+// a page that stays mounted reacts to every later test and slows it down
+enableAutoUnmount(afterEach)
 
 // spec repository/entity-history "Page \"Change history\"", "Paging and empty state of the page"
 // and "Opening the history from the catalog" (US-098 AC1–AC3; design D5 of us-098-entity-history),
@@ -410,6 +415,32 @@ describe('EntityHistoryPage with two columns (US-170, design D6 of us-170-main-w
     expect(wrapper.router.currentRoute.value.query.version).toBe(String(shown))
   })
 
+  // spec platform/work-area-tabs "Pages read again when shown"; design D8 of us-173-work-area-tabs: a new version of someone else shows, the choice and the loaded entries stay
+  it('shows a new version by someone else while the selected earlier version and the loaded entries stay', async () => {
+    const versions = manyVersions(51)
+    const wrapper = await mountPage({ id: 7, version: '20', entities: { 7: { name: 'Large System', versions } } })
+    await wrapper.get('[data-testid="history-more"]').trigger('click')
+    await flushPromises()
+    expect(numbers(wrapper)).toHaveLength(51)
+    expect(heading(wrapper)).toContain('Version 20 of')
+    versions.unshift(...manyVersions(52).slice(0, 1))
+    emitLive({ type: 'changes', entities: [{ id: 7, metatypeId: '1' }], catalogs: [], dashboards: [], solutions: [], all: false })
+    await vi.waitFor(() => expect(numbers(wrapper)[0]).toBe(52))
+    await flushPromises()
+    expect(numbers(wrapper)).toHaveLength(52)
+    expect(numbers(wrapper).at(-1)).toBe(1)
+    expect(heading(wrapper)).toContain('Version 20 of')
+    expect(wrapper.router.currentRoute.value.query.version).toBe('20')
+  })
+
+  it('does not read again for a change of another entity', async () => {
+    const wrapper = await mountPage({ id: 7, entities: { 7: { name: 'Large System', versions: manyVersions(3) } } })
+    const reads = wrapper.api.queries.length
+    emitLive({ type: 'changes', entities: [{ id: 8, metatypeId: '1' }], catalogs: [], dashboards: [], solutions: [], all: false })
+    await flushPromises()
+    expect(wrapper.api.queries.length).toBe(reads)
+  })
+
   it('keeps the version in the URL for a reload and keeps "from"', async () => {
     const wrapper = await mountPage({ version: '2', from: '/lineage' })
     expect(heading(wrapper)).toContain('Version 2 of')
@@ -499,5 +530,36 @@ describe('EntityHistoryPage with two columns (US-170, design D6 of us-170-main-w
     const wrapper = await mountPage({ me: ME_PORTAL_ONLY })
     expect(wrapper.api.states).toEqual([])
     expect(selectionState.current).toBeUndefined()
+  })
+})
+
+describe('EntityHistoryPage names its tab', () => {
+  it('"History: <entity>"', async () => {
+    const tab = fakeTab()
+    try {
+      const wrapper = await mountPage()
+      const name = wrapper.get('[data-testid="history-title"]').text().replace(/^[^:]*: /, '')
+      expect(name).not.toBe('')
+      expect(tab.title).toBe(`History: ${name}`)
+    } finally {
+      tab.restore()
+    }
+  })
+
+  it('"Historie: <entity>" in German, and "History: <entity>" again in English', async () => {
+    const { setLanguage } = await import('../../../i18n')
+    const tab = fakeTab()
+    try {
+      const wrapper = await mountPage({ me: { ...ME_RESTORER, uiLanguage: 'de' } })
+      const name = wrapper.get('[data-testid="history-title"]').text().replace(/^[^:]*: /, '')
+      expect(tab.title).toBe(`Historie: ${name}`)
+      setLanguage('en')
+      const again = await mountPage()
+      expect(again.exists()).toBe(true)
+      expect(tab.title).toBe(`History: ${name}`)
+    } finally {
+      setLanguage('en')
+      tab.restore()
+    }
   })
 })

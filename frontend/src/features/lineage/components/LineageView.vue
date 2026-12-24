@@ -71,6 +71,40 @@ async function load() {
   else state.value = 'failed'
 }
 
+/**
+ * Asks the same question again and replaces the graph only when the answer differs, so that pan and zoom of an unchanged
+ * graph stay (design D8 of us-173-work-area-tabs). A failure keeps what is shown.
+ */
+async function refresh(current: () => boolean = () => true) {
+  if (state.value !== 'ready' || props.loader) return
+  // an answer for another start, direction or depth than the one shown now is dropped
+  const asked = JSON.stringify([props.start, props.direction, props.depth, props.metatypeIds, props.dataObjectId])
+  const same = () => current() && asked === JSON.stringify([props.start, props.direction, props.depth, props.metatypeIds, props.dataObjectId])
+  const outcome = await queryLineage(
+    {
+      startEntityId: props.start,
+      direction: props.direction,
+      maxDepth: props.depth,
+      ...(props.metatypeIds && props.metatypeIds.length > 0 ? { metatypeIds: props.metatypeIds } : {}),
+      ...(props.dataObjectId !== undefined ? { dataObjectId: props.dataObjectId } : {}),
+    },
+    props.fetchFn,
+  )
+  if (!same()) return
+  if (outcome.ok) {
+    if (JSON.stringify(outcome.value) === JSON.stringify(result.value)) return
+    result.value = outcome.value
+    layout.value = layoutLineage(outcome.value, texts.value)
+    emit('loaded', outcome.value)
+  } else if (outcome.rejection.status === 404) {
+    result.value = undefined
+    layout.value = undefined
+    state.value = 'gone'
+    emit('loaded', undefined)
+  }
+}
+defineExpose({ refresh })
+
 watch(() => [props.start, props.direction, props.depth, props.metatypeIds?.join(','), props.dataObjectId], load, { immediate: true })
 
 const empty = computed(() => state.value === 'ready' && (layout.value?.nodes.length ?? 0) === 0 && (layout.value?.rest.length ?? 0) === 0)

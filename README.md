@@ -37,7 +37,7 @@ More details: [business-analysis/vision.md](business-analysis/vision.md)
 | Use Cases | 26 |
 | Requirements | 226 |
 | User Stories | 176 |
-| ADRs | 52 |
+| ADRs | 53 |
 | Business Objects | 33 |
 
 _Concept: v0.20.1 · Last update: 2026-12-24._
@@ -142,6 +142,7 @@ OEA is **not yet ready for production use**. If you want to contribute: [CONTRIB
 | [ADR-050](adrs/ADR-050-service-account-access-tokens.md) | Access Tokens of Service Accounts | accepted |
 | [ADR-051](adrs/ADR-051-backend-module-cut.md) | Backend Module Cut — Feature Packages, Access Between Features, SQL Only in Core | accepted |
 | [ADR-052](adrs/ADR-052-optimistic-locking-shared-resources.md) | Optimistic Locking on Shared Mutable Resources | accepted |
+| [ADR-053](adrs/ADR-053-work-area-tabs.md) | Tabs of the Work Area – Pages Kept Alive, One Address, Quiet Background | proposed |
 <!-- /AUTO-GENERATED: adrs -->
 
 ## Development

@@ -143,7 +143,7 @@ async function submit() {
 </script>
 
 <template>
-  <main class="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-8">
+  <div class="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-8">
     <h1 class="text-2xl font-semibold text-highlighted">{{ t('password.title') }}</h1>
     <UAlert
       v-if="required"
@@ -227,5 +227,5 @@ async function submit() {
 
       <UButton type="submit" data-testid="change-password" :loading="busy" :label="t('password.title')" block />
     </form>
-  </main>
+  </div>
 </template>

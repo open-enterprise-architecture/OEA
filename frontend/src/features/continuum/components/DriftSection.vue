@@ -4,7 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { CONTINUUM_LIMITS, fetchDrift, type AnalysisScope, type ContinuumDrift, type ContinuumDriftEntry, type DriftStatus } from '../api/continuum'
 import EntityLink from './EntityLink.vue'
+import { useIds } from '../../../shared/workspace/ids'
 
+const ids = useIds(['drift-title'])
 // The section "Standards drift" of SCR-036 (US-119 AC1, AC3; design D4 and D9 of us-118-abb-coverage): the number of entities with
 // prohibited, deprecated, TRM-deviating and classified-without-product entities as four filters, a name filter, and the table of the entities with their entity type and
 // products, "Prohibited" in red and "Deprecated" in amber, each entity a link to its details. The counts cover the whole scope.
@@ -122,8 +124,8 @@ function more(entry: ContinuumDriftEntry): number {
 </script>
 
 <template>
-  <section class="flex flex-col gap-3" data-testid="drift-section" aria-labelledby="drift-title">
-    <h2 id="drift-title" class="text-lg font-semibold text-highlighted">{{ t('continuum.analysis.drift.title') }}</h2>
+  <section class="flex flex-col gap-3" data-testid="drift-section" :aria-labelledby="ids['drift-title']">
+    <h2 :id="ids['drift-title']" class="text-lg font-semibold text-highlighted">{{ t('continuum.analysis.drift.title') }}</h2>
 
     <UAlert v-if="failed" color="error" variant="subtle" data-testid="drift-failure" :description="t('continuum.analysis.drift.failed')" />
 

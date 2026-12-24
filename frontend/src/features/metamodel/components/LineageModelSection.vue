@@ -5,7 +5,10 @@ import { fetchMetatypes, type MetatypeDetail } from '../api/metamodel'
 import { LINEAGE_PARTS, fetchLineageModel, updateLineageModel, type LineageModel, type LineagePart } from '../api/lineageModel'
 import { label, labelKeys } from '../../../i18n/labels'
 import { rejectionMessage } from '../state/messages'
+import { useUnsavedInputs } from '../../../shared/workspace/unsaved'
+import { useIds } from '../../../shared/workspace/ids'
 
+const ids = useIds(['lineage-model-title'])
 // "Lineage model" of SCR-030 (US-064, US-065, REQ-062; design D3 of us-065-lineage-model-and-query): which entity type
 // plays the data object and which connection types play data flow, carries-data, data input and data output. Everyone
 // who reads the metamodel sees it; holders of metamodel:write change it with the version they read (a locked
@@ -54,6 +57,8 @@ async function load() {
 }
 
 const unchanged = computed(() => !model.value || LINEAGE_PARTS.every((part) => (model.value![part].metatypeId ?? NONE) === chosen.value[part]))
+// asks before the tab closes while this form holds changes that are not saved (US-173, design D6 of us-173-work-area-tabs)
+useUnsavedInputs({ dirty: () => !unchanged.value, names: () => [t('tabs.inputs.lineageModel')] })
 
 async function save() {
   if (!model.value) return
@@ -87,9 +92,9 @@ onMounted(load)
 </script>
 
 <template>
-  <section class="flex flex-col gap-3" data-testid="lineage-model" aria-labelledby="lineage-model-title">
+  <section class="flex flex-col gap-3" data-testid="lineage-model" :aria-labelledby="ids['lineage-model-title']">
     <div class="flex flex-col gap-1">
-      <h2 id="lineage-model-title" class="font-semibold text-highlighted">{{ t('metamodel.lineage.title') }}</h2>
+      <h2 :id="ids['lineage-model-title']" class="font-semibold text-highlighted">{{ t('metamodel.lineage.title') }}</h2>
       <p class="text-sm text-muted">{{ t('metamodel.lineage.hint') }}</p>
     </div>
     <UAlert v-if="failure" data-testid="lineage-failure" color="error" variant="subtle" :description="failure" />

@@ -3,6 +3,7 @@
 // leaves with the view. A view without a connection shows no list and no error.
 import { computed, onBeforeUnmount, watch } from 'vue'
 import { ref, type Ref } from 'vue'
+import { usePageInView } from '../workspace/inView'
 import { HIDDEN_LEAVE_MS, openPresence, persons, type PresenceConnection, type PresenceOptions } from './presenceClient'
 
 export interface UsePresenceOptions {
@@ -20,6 +21,9 @@ export function usePresence(options: UsePresenceOptions) {
   let left = false
   let current: string | undefined
   let editing: string | null = null
+  // a page out of view counts like a hidden browser tab: it leaves after 60 s and joins again when shown (US-173, design D7)
+  const inView = usePageInView()
+  const away = () => !inView.value || (typeof document !== 'undefined' && document.visibilityState === 'hidden')
 
   function join(path: string | undefined) {
     connection.value?.close()
@@ -31,7 +35,7 @@ export function usePresence(options: UsePresenceOptions) {
       connection.value = openPresence({ path, focus: editing, createSocket: options.createSocket, location: options.location })
     }
     // opened in a hidden tab, or changed there: the same time to leave
-    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') leaveLater()
+    if (away()) leaveLater()
   }
 
   function leaveLater() {
@@ -45,7 +49,7 @@ export function usePresence(options: UsePresenceOptions) {
 
   function onVisibility() {
     if (typeof document === 'undefined') return
-    if (document.visibilityState === 'hidden') {
+    if (away()) {
       leaveLater()
     } else {
       clearTimeout(hiddenTimer)
@@ -57,6 +61,7 @@ export function usePresence(options: UsePresenceOptions) {
   }
 
   watch(options.path, join, { immediate: true })
+  watch(inView, onVisibility)
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', onVisibility)
   }

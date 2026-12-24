@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { computed, onMounted, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { onBeforeRouteLeave, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { repositoryAdapter, solutionAdapter, type DocumentationAdapter, type PageChapter, type PageDocument } from '../api/documentationAdapter'
 import { fetchEntityDetails, fetchSolutionEntityDetails, searchEntities } from '../../../shared/api/entityDetails'
 import {
@@ -35,6 +35,9 @@ import { entitySearchKey } from '../state/drawio/entitySearch'
 import { currentLanguage } from '../../../i18n'
 import { resetCapabilities } from '../state/rendering/capabilities'
 import { refreshSession, session } from '../../../shared/state/session'
+import { usePageTitle } from '../../../shared/workspace/pageTitle'
+import { useUnsavedInputs } from '../../../shared/workspace/unsaved'
+import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 
 // SCR-069 "Entity documentation" (US-071 AC3, US-129, US-130; design D8 of us-071-entity-documentation): the document of
 // one entity in one collection. The left side holds the chapter tree with "New chapter", "New subchapter", "Rename" and
@@ -176,8 +179,10 @@ async function loadDocument(): Promise<boolean> {
   return false
 }
 
-async function loadChapter(id: string) {
+async function loadChapter(id: string, current?: () => boolean) {
   const outcome = await adapter.value!.fetchChapter(id, currentLanguage())
+  // a refresh whose answer came while the person began to type is dropped (design D8)
+  if (current && !current()) return
   if (!outcome.ok) {
     chapter.value = undefined
     fail(outcome.rejection)
@@ -228,6 +233,27 @@ async function select(id: string | undefined) {
   }
 }
 
+/**
+ * Reads the document again when the page is shown: the tree and the version, and the selected chapter unless it has input that is
+ * not saved (design D8 of us-173-work-area-tabs). A document that is gone shows "not available", a failure keeps what is shown.
+ */
+async function readAgain(current: () => boolean) {
+  const source = adapter.value
+  if (!source || state.value !== 'ready') return
+  const outcome = await source.fetchDocument(currentLanguage())
+  if (!current()) return
+  if (!outcome.ok) {
+    if (outcome.rejection.status === 404) state.value = 'none'
+    return
+  }
+  doc.value = outcome.value
+  if (selectedId.value !== undefined && !tree.value.some((node) => node.id === selectedId.value)) {
+    await select(tree.value[0]?.id)
+    return
+  }
+  if (selectedId.value !== undefined && !dirty.value) await loadChapter(selectedId.value, current)
+}
+
 async function load() {
   state.value = 'loading'
   // the rendering capabilities are read once per document load (design D4 of us-078-plantuml-drawio)
@@ -260,12 +286,17 @@ function answerLeave(leave: boolean) {
   leaving.value = undefined
 }
 
-onBeforeRouteLeave(() => (dirty.value ? confirmDiscard() : true))
-const warnBeforeUnload = (event: BeforeUnloadEvent) => {
-  if (dirty.value) event.preventDefault()
-}
-window.addEventListener('beforeunload', warnBeforeUnload)
-onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeUnload))
+// closing the tab, a logout and the browser ask for the chapter (design D6 of us-173-work-area-tabs); "Save" saves it
+useUnsavedInputs({ dirty: () => dirty.value, names: () => [draft.value.title || t('documentation.chapter.unsaved')], save })
+// "<collection>: <entity>"; a document that is not started yet takes the name of the collection from the listing
+const collectionLabel = computed(
+  () =>
+    doc.value?.collectionName ??
+    listing.value?.documents.find((candidate) => candidate.collectionId === collection.value)?.collectionName ??
+    listing.value?.offered.find((candidate) => candidate.collectionId === collection.value)?.name ??
+    t('tabs.route.entityDocumentation'),
+)
+usePageTitle(() => (entityName.value ? `${collectionLabel.value}: ${entityName.value}` : doc.value ? collectionLabel.value : undefined))
 
 // ── a stale version ──
 const stale = ref(false)
@@ -308,8 +339,8 @@ function rejected(rejection: Rejection) {
 }
 
 // ── save ──
-async function save() {
-  if (!chapter.value || !writable.value || titleInvalid.value || aliasInvalid.value) return
+async function save(): Promise<boolean> {
+  if (!chapter.value || !writable.value || titleInvalid.value || aliasInvalid.value) return false
   saving.value = true
   message.value = titleError.value = aliasError.value = undefined
   const outcome = await adapter.value!.updateChapter(
@@ -324,9 +355,10 @@ async function save() {
     draft.value = { title: outcome.value.title, alias: outcome.value.alias ?? '', content: outcome.value.content }
     savedAt.value = true
     await loadDocument()
-  } else {
-    rejected(outcome.rejection)
+    return true
   }
+  rejected(outcome.rejection)
+  return false
 }
 
 // ── the structure ──
@@ -481,7 +513,7 @@ async function discard() {
   if (outcome.ok) {
     repositoryShown.value = false
     if (byDocument.value) {
-      await router.push(`/solutions/${encodeURIComponent(props.solutionId!)}`)
+      await router.replace(`/solutions/${encodeURIComponent(props.solutionId!)}`)
       return
     }
     await load()
@@ -498,9 +530,9 @@ async function assigned(document: PageDocument & { subject?: { entityId: number 
   const target = document.subject
   const base = `/solutions/${encodeURIComponent(props.solutionId!)}`
   if (target?.entityId) {
-    await router.push(`${base}/entities/${target.entityId}/documentation/${encodeURIComponent(document.collectionId ?? collection.value)}`)
+    await router.replace(`${base}/entities/${target.entityId}/documentation/${encodeURIComponent(document.collectionId ?? collection.value)}`)
   } else if (target?.deltaId) {
-    await router.push(`${base}/deltas/${encodeURIComponent(target.deltaId)}/documentation/${encodeURIComponent(document.collectionId ?? collection.value)}`)
+    await router.replace(`${base}/deltas/${encodeURIComponent(target.deltaId)}/documentation/${encodeURIComponent(document.collectionId ?? collection.value)}`)
   } else {
     await load()
   }
@@ -526,6 +558,8 @@ const canAssign = computed(() => orphaned.value && editingSolution.value && canW
 const subjectReason = computed(() =>
   solutionMode.value && listing.value?.readOnlyReason && !editingSolution.value ? t(`documentation.readOnly.${listing.value.readOnlyReason}`) : undefined,
 )
+
+useRefreshWhenShown(readAgain, { busy: () => stale.value || dirty.value })
 </script>
 
 <template>
@@ -610,7 +644,7 @@ const subjectReason = computed(() =>
           <p v-if="doc.chapters.length === 0" class="text-sm text-muted" data-testid="documentation-empty">{{ t('documentation.noChapters') }}</p>
         </aside>
 
-        <main class="flex min-w-0 flex-col gap-3" data-testid="documentation-chapter">
+        <div class="flex min-w-0 flex-col gap-3" data-testid="documentation-chapter">
           <UAlert v-if="message" color="error" variant="subtle" :description="message" data-testid="documentation-message" />
           <p v-if="!chapter" class="text-sm text-muted">{{ t('documentation.selectChapter') }}</p>
           <template v-else>
@@ -643,7 +677,7 @@ const subjectReason = computed(() =>
               <UButton :class="writable ? '' : 'ms-auto'" size="sm" color="neutral" variant="outline" icon="i-lucide-history" :label="t('documentation.chapter.versions')" data-testid="chapter-versions" @click="versionsOpen = true" />
             </div>
           </template>
-        </main>
+        </div>
       </div>
     </template>
 

@@ -14,7 +14,11 @@ import { refreshSession, session } from '../../../shared/state/session'
 import CollaborationVersionsSection from '../components/CollaborationVersionsSection.vue'
 import FourEyesApprovalSection from '../components/FourEyesApprovalSection.vue'
 import SpellCheckingSection from '../components/SpellCheckingSection.vue'
+import { confirmInputsLost, useUnsavedInputs } from '../../../shared/workspace/unsaved'
+import { useIds } from '../../../shared/workspace/ids'
+import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 
+const ids = useIds(['rendering-title'])
 // SCR-038 "System settings" (design D9 of us-078-plantuml-drawio): in this change the page holds the section "Diagram
 // rendering" for holders of `settings:manage`: the PlantUML server URL with its allowed internal hosts and the Draw.io
 // editor URL, a "Test connection" for each, "Save" and the dialog for a stale version. The PlantUML test runs in the
@@ -61,6 +65,8 @@ const dirty = computed(
     drawioSearch.value !== saved.value.drawioEntitySearch ||
     hosts.value.join('\n') !== saved.value.allowedHosts.join('\n'),
 )
+// asks before the tab closes while this form holds changes that are not saved (US-173, design D6 of us-173-work-area-tabs)
+useUnsavedInputs({ dirty: () => dirty.value, names: () => [t('tabs.inputs.rendering')] })
 // the editor is framed by the page that loaded with its URL: the test needs the saved value (design D9)
 const drawioChanged = computed(() => drawioUrl.value.trim() !== (saved.value.drawioEditorUrl ?? '') || drawioSearch.value !== saved.value.drawioEntitySearch)
 // the entity search needs an editor URL (the contract answers 422 otherwise): without one the switch is off and disabled
@@ -91,6 +97,14 @@ async function load() {
     status.value = 'failed'
   }
 }
+
+/** The saved settings again; what is typed is never replaced (the unsaved input makes the page busy, design D8 of us-173-work-area-tabs). */
+async function readAgain(current: () => boolean) {
+  if (!canManage.value || status.value !== 'ready') return
+  const outcome = await fetchRenderingSettings(props.fetchFn)
+  if (outcome.ok && current()) adopt(outcome.value.settings, outcome.value.version)
+}
+useRefreshWhenShown(readAgain, { busy: () => dirty.value || saving.value })
 
 onMounted(async () => {
   await refreshSession(props.fetchFn)
@@ -142,7 +156,8 @@ async function save() {
   justSaved.value = true
   plantumlTest.value = drawioTestState.value = { state: 'idle' }
   if ((outcome.value.settings.drawioEditorUrl ?? '') !== drawioBefore) {
-    ;(props.reload ?? (() => window.location.reload()))()
+    // the reload loses what other tabs hold unsaved: they are asked first (design D6 of us-173-work-area-tabs)
+    if (await confirmInputsLost()) (props.reload ?? (() => window.location.reload()))()
   }
 }
 
@@ -176,9 +191,9 @@ async function reloadStale() {
     <UAlert v-else-if="status === 'failed'" color="error" variant="subtle" :description="loadMessage" data-testid="settings-load-failed" />
     <UAlert v-else-if="!canManage" color="neutral" variant="subtle" :description="t('systemSettings.noAccess')" data-testid="settings-no-access" />
 
-    <section v-else class="flex flex-col gap-5" aria-labelledby="rendering-title" data-testid="rendering-section">
+    <section v-else class="flex flex-col gap-5" :aria-labelledby="ids['rendering-title']" data-testid="rendering-section">
       <header class="flex flex-col gap-1">
-        <h2 id="rendering-title" class="text-lg font-semibold">{{ t('systemSettings.rendering.title') }}</h2>
+        <h2 :id="ids['rendering-title']" class="text-lg font-semibold">{{ t('systemSettings.rendering.title') }}</h2>
         <p class="text-sm text-muted">{{ t('systemSettings.rendering.description') }}</p>
         <a class="text-sm text-primary underline" href="https://open-enterprise-architecture.github.io/OEA/administration/diagram-rendering" target="_blank" rel="noopener noreferrer" data-testid="rendering-manual">{{ t('systemSettings.rendering.manual') }}</a>
       </header>

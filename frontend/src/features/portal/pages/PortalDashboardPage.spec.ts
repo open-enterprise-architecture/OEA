@@ -7,6 +7,7 @@ import { TABLE_WIDGET } from '../../../test/dashboards'
 import { PORTAL_DASHBOARD, PORTAL_DASHBOARDS, portalDashboardApi } from '../../../test/portal'
 import { testRouter } from '../../../test/router'
 import PortalDashboardPage from './PortalDashboardPage.vue'
+import { fakeTab } from '../../../test/tabTitle'
 
 // ECharts draws in the browser; the stories show the charts. Here only what the page hands over.
 vi.mock('../../dashboard/state/chartRuntime', () => ({
@@ -146,5 +147,17 @@ describe('PortalDashboardPage', () => {
   it('shows a restricted widget with its message', async () => {
     const { wrapper } = await mountPage(portalDashboardApi({ restricted: true }))
     expect(wrapper.find('[data-testid="widget-restricted-status"]').exists()).toBe(true)
+  })
+})
+
+describe('PortalDashboardPage names its tab', () => {
+  it('after the name of the dashboard', async () => {
+    const tab = fakeTab()
+    try {
+      await mountPage(portalDashboardApi())
+      expect(tab.title).toBe(PORTAL_DASHBOARD.name)
+    } finally {
+      tab.restore()
+    }
   })
 })

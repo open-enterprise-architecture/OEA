@@ -7,6 +7,7 @@ import { LINEAGE_DIRECTIONS, LINEAGE_LIMITS, type LineageDirection, type Lineage
 import { fetchLineageModel, type LineageModel } from '../../metamodel/api/lineageModel'
 import { fetchMetatypes, type MetatypeDetail } from '../../metamodel/api/metamodel'
 import LineageView from '../components/LineageView.vue'
+import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 
 // The data lineage page (SCR-023, UC-08, US-065; design D3 of us-066-lineage-view): the start entity is searched by
 // name, the direction, the depth (1 to 100), a filter of at most 50 metatypes and, for a system start, a data object are
@@ -147,6 +148,20 @@ function loaded(value: LineageResult | undefined) {
   if (value && start.value === value.start.id) startName.value = value.start.name
 }
 
+const view = ref<{ refresh: (current?: () => boolean) => Promise<void> }>()
+/** The graph, the types and the model again; the choice of start, direction and depth stays (design D8 of us-173-work-area-tabs). */
+async function readAgain(current: () => boolean) {
+  // the graph first: a start that is gone must show "gone" even when the lists of types and the model fail too
+  const graph = view.value?.refresh(current)
+  const [types, read] = await Promise.all([fetchMetatypes(props.fetchFn), fetchLineageModel(props.fetchFn)]).catch(() => [undefined, undefined] as const)
+  if (current() && types && read) {
+    metatypes.value = types.filter((entry) => !entry.isConnection)
+    model.value = read
+  }
+  await graph
+}
+useRefreshWhenShown(readAgain)
+
 onMounted(async () => {
   try {
     metatypes.value = (await fetchMetatypes(props.fetchFn)).filter((entry) => !entry.isConnection)
@@ -166,7 +181,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main class="flex flex-col gap-4 p-6" data-testid="lineage-page">
+  <div class="flex flex-col gap-4 p-6" data-testid="lineage-page">
     <h1 class="text-xl font-semibold text-highlighted">{{ t('lineage.title') }}</h1>
     <p class="max-w-prose text-sm text-muted">{{ t('lineage.intro') }}</p>
 
@@ -222,6 +237,7 @@ onMounted(async () => {
     <p v-if="start === undefined" class="text-sm text-muted" data-testid="lineage-pick">{{ t('lineage.pick') }}</p>
     <LineageView
       v-else
+      ref="view"
       :start="start"
       :direction="direction"
       :depth="queriedDepth"
@@ -231,5 +247,5 @@ onMounted(async () => {
       @loaded="loaded"
       @from="lineageFrom"
     />
-  </main>
+  </div>
 </template>

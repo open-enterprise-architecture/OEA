@@ -4,7 +4,7 @@ import type { CollaborationSession, DragShape, Participant, Pointer, RemoteDrag,
 // A collaboration session without a socket for stories and specs (US-161): the state is given, the input of the page goes nowhere.
 export function fakeSession(state: { status?: SessionStatus; participants: Participant[]; pointers?: Record<string, Pointer>; selections?: Record<string, string[]>; drags?: Record<string, RemoteDrag> }): CollaborationSession {
   const full = reactive<SessionState>({ status: state.status ?? 'live', pointers: state.pointers ?? {}, selections: state.selections ?? {}, drags: state.drags ?? {}, participants: state.participants, canEdit: true, offlineEditing: false, operationSeq: 0 })
-  return { state: full, handlers: {}, replay: async () => ({ ok: false as const, code: 'connection-lost', message: '' }), submit: async () => ({ ok: false as const, code: 'connection-lost', target: null, index: null, message: '' }), viewRead: () => undefined, pointerMoved: () => undefined, pointerLeft: () => undefined, selectionChanged: () => undefined, dragMoved: () => undefined, dragEnded: () => undefined, close: () => undefined }
+  return { state: full, handlers: {}, replay: async () => ({ ok: false as const, code: 'connection-lost', message: '' }), submit: async () => ({ ok: false as const, code: 'connection-lost', target: null, index: null, message: '' }), viewRead: () => undefined, pause: () => undefined, resume: () => undefined, holdsChanges: () => false, pointerMoved: () => undefined, pointerLeft: () => undefined, selectionChanged: () => undefined, dragMoved: () => undefined, dragEnded: () => undefined, close: () => undefined }
 }
 
 export const PEOPLE: Participant[] = [

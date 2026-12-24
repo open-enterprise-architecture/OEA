@@ -18,6 +18,7 @@ import ViewpointsSection from '../components/ViewpointsSection.vue'
 import { manualUrl } from '../state/messages'
 import { loadMetamodel, metamodel, metamodelLocked } from '../state/store'
 import { refreshSession, session } from '../../../shared/state/session'
+import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 
 // Metamodel configuration SCR-030 (UC-04, US-032, REQ-032; design D3 of
 // scr-030-metamodel-configuration): readable with entity:read, changeable with metamodel:write.
@@ -52,6 +53,15 @@ const tabs = computed(() =>
   })),
 )
 
+// the store is read again; a failure keeps what it holds (design D8 of us-173-work-area-tabs)
+async function readAgain(current: () => boolean) {
+  if (!canRead.value || !current()) return
+  const failed = metamodel.failed
+  await loadMetamodel(props.fetchFn)
+  if (!failed && metamodel.failed) metamodel.failed = false
+}
+useRefreshWhenShown(readAgain)
+
 onMounted(async () => {
   await refreshSession(props.fetchFn)
   if (canRead.value) {
@@ -65,7 +75,7 @@ async function select(section: string | number) {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-6xl flex-col gap-6 p-4 @xl:p-8">
+  <div class="mx-auto flex max-w-6xl flex-col gap-6 p-4 @xl:p-8">
     <div class="flex flex-col gap-1">
       <h1 class="text-2xl font-semibold text-highlighted">{{ t('metamodel.title') }}</h1>
       <p class="text-sm text-muted">
@@ -130,5 +140,5 @@ async function select(section: string | number) {
       <ChangesSection v-else-if="active === 'changes' && canAdminister" :fetch-fn="fetchFn" />
       <SettingsSection v-else-if="active === 'settings' && canAdminister" :can-write="canAdminister" :fetch-fn="fetchFn" />
     </template>
-  </main>
+  </div>
 </template>

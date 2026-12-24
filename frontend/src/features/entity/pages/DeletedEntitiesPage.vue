@@ -20,6 +20,7 @@ import RestoreNotice from '../components/RestoreNotice.vue'
 import { currentLanguage } from '../../../i18n'
 import { label, labelKeys } from '../../../i18n/labels'
 import { refreshSession, session } from '../../../shared/state/session'
+import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 
 // The page "Deleted entities" (REQ-159, ADR-019, SCR-068; design D3 of s17-deleted-entities): the
 // deleted entities and connections, newest deletion first, with who deleted them and with which
@@ -64,6 +65,31 @@ let timer: ReturnType<typeof setTimeout> | undefined
 function query(next: number, cursor: string | undefined): DeletedEntityQuery {
   return { q: filter.value, metatypeId: metatype.value !== ALL ? metatype.value : undefined, page: next, pageSize: PAGE_SIZE, cursor }
 }
+
+/** Reads the loaded pages again in one list; the filter and the shown list stay when it fails (design D8 of us-173-work-area-tabs). */
+async function readAgain(current: () => boolean) {
+  if (!canRestore.value) return
+  const key = () => `${filter.value}|${metatype.value}|${page.value}`
+  const started = key()
+  const same = () => current() && key() === started
+  let all: typeof items.value = []
+  let count = total.value
+  let cursor: string | undefined
+  for (let index = 0; index <= page.value; index++) {
+    let outcome = await fetchDeletedEntities(query(index, cursor), props.fetchFn)
+    if (!outcome.ok && cursor && rejectsCursor(outcome.rejection)) outcome = await fetchDeletedEntities(query(index, undefined), props.fetchFn)
+    if (!same()) return
+    if (!outcome.ok) throw new Error('read failed')
+    all = [...all, ...outcome.value.items]
+    count = outcome.value.page.totalElements
+    cursor = outcome.value.nextCursor ?? undefined
+  }
+  items.value = all
+  for (const entry of all) names.set(entry.id, entry.name)
+  total.value = count
+  nextCursor.value = cursor
+}
+useRefreshWhenShown(readAgain, { busy: () => dialogOpen.value || loading.value })
 
 /** Loads the first page, or the page after the loaded one when `more` is set (with its cursor). */
 async function load(more = false) {
@@ -139,7 +165,7 @@ async function conflicted(target: RestoreTarget, reason: 'stale' | 'endpoint-del
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-3xl flex-col gap-6 p-8">
+  <div class="mx-auto flex max-w-3xl flex-col gap-6 p-8">
     <h1 class="text-2xl font-semibold text-highlighted">{{ t('deletedEntities.title') }}</h1>
 
     <UAlert
@@ -215,5 +241,5 @@ async function conflicted(target: RestoreTarget, reason: 'stale' | 'endpoint-del
       @restored="restored"
       @conflict="conflicted"
     />
-  </main>
+  </div>
 </template>

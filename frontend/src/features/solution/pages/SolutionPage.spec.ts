@@ -24,6 +24,7 @@ import {
   solutionApi,
 } from '../../../test/solutions'
 import SolutionPage from './SolutionPage.vue'
+import { fakeTab } from '../../../test/tabTitle'
 
 // spec solution/solution-overview "Page \"Solution\"" (US-038 AC1; design D4 of
 // us-038-create-solution)
@@ -743,5 +744,17 @@ describe('SolutionPage', () => {
       expect(wrapper.find('[data-testid="place-in-navigation"]').exists()).toBe(false)
       wrapper.unmount()
     })
+  })
+})
+
+describe('SolutionPage names its tab', () => {
+  it('after the name of the solution', async () => {
+    const tab = fakeTab()
+    try {
+      await mountPage(SOLUTIONS[0]!.id)
+      expect(tab.title).toBe(SOLUTIONS[0]!.name)
+    } finally {
+      tab.restore()
+    }
   })
 })

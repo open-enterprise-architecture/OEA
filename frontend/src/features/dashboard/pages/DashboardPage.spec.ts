@@ -24,6 +24,7 @@ import {
 import type { RecordedRequest } from '../../../test/fetch'
 import { testRouter } from '../../../test/router'
 import DashboardPage from './DashboardPage.vue'
+import { fakeTab } from '../../../test/tabTitle'
 
 // ECharts draws in the browser; the stories show the charts. Here only what the page hands over.
 vi.mock('../state/chartRuntime', () => ({
@@ -394,5 +395,36 @@ describe('DashboardPage', () => {
     const reader = await mountPage(ME_READER, { ...personal, owner: { id: 8, displayName: 'Franz' } })
     await edit(reader.wrapper)
     expect(reader.wrapper.find('[data-testid="share-dashboard"]').exists()).toBe(false)
+  })
+})
+
+describe('DashboardPage names its tab', () => {
+  it('after the name of the dashboard', async () => {
+    const tab = fakeTab()
+    try {
+      await mountPage(ME_READER, { ...FILLED_DASHBOARD, canEdit: false })
+      expect(tab.title).toBe(FILLED_DASHBOARD.name)
+    } finally {
+      tab.restore()
+    }
+  })
+
+  it('follows a rename', async () => {
+    const tab = fakeTab()
+    try {
+      const { wrapper } = await mountPage(ME_MANAGER, FILLED_DASHBOARD)
+      expect(tab.title).toBe(FILLED_DASHBOARD.name)
+      await edit(wrapper)
+      await wrapper.get('[data-testid="rename-dashboard"]').trigger('click')
+      await flushPromises()
+      const input = document.querySelector<HTMLInputElement>('input[data-testid="rename-name"]')!
+      input.value = 'Planning 2027'
+      input.dispatchEvent(new Event('input'))
+      document.querySelector<HTMLFormElement>('[data-testid="rename-form"]')!.dispatchEvent(new Event('submit', { cancelable: true }))
+      await flushPromises()
+      expect(tab.title).toBe('Planning 2027')
+    } finally {
+      tab.restore()
+    }
   })
 })

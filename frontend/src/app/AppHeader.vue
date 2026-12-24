@@ -6,6 +6,7 @@ import NotificationBell from '../features/notification/components/NotificationBe
 import { overlay, toggleOverlay, wide } from '../shared/layout/panelLayout'
 import { endSession, refreshSession, session } from '../shared/state/session'
 import { confirmLogout } from '../features/diagram/offline/logout'
+import { confirmInputsLost } from '../shared/workspace/unsaved'
 import { useFrame } from './frame'
 import { MENU_GROUPS, visibleGroups, type MenuGroupId } from './menu'
 
@@ -53,8 +54,16 @@ onMounted(() => {
   }
 })
 
+// the link to the login leaves the tabs like a logout does: unsaved inputs are asked about first (design D6)
+async function toLogin() {
+  if (!(await confirmInputsLost())) return
+  await router.push('/login')
+}
+
 async function logOut() {
   // changes made offline are lost with the logout: the person is asked first (US-164 AC7)
+  // unsaved inputs of the tabs first, then the changes kept offline; "Cancel" in the second keeps both (US-173, design D6)
+  if (!(await confirmInputsLost())) return
   const principal = session.me?.principal
   if (!(await confirmLogout(principal?.principalType === 'person' ? (principal.id ?? undefined) : undefined))) return
   await endSession(props.fetchFn)
@@ -113,7 +122,7 @@ async function logOut() {
           @click="toggleOverlay('properties')"
         />
       </template>
-      <UButton v-else-if="session.loaded" data-testid="header-login" size="sm" variant="ghost" to="/login" :label="t('login.submit')" />
+      <UButton v-else-if="session.loaded" data-testid="header-login" size="sm" variant="ghost" :label="t('login.submit')" @click="toLogin" />
     </div>
   </header>
 </template>

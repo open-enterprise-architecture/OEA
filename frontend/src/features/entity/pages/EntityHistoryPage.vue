@@ -9,6 +9,9 @@ import EntityName from '../../../shared/components/EntityName.vue'
 import RestoreEntityModal from '../components/RestoreEntityModal.vue'
 import { select, selectionState } from '../../../shared/state/selection'
 import { refreshSession, session } from '../../../shared/state/session'
+import { useLiveView } from '../../../shared/live/useLiveView'
+import BackLink from '../../../shared/workspace/BackLink.vue'
+import { usePageTitle } from '../../../shared/workspace/pageTitle'
 
 // SCR-026 "Change history" (US-098, REQ-098; design D5 of us-098-entity-history): the page around the timeline
 // (`EntityHistoryView`, shared with the tab "History" of SCR-051): the back link to the catalog the page was opened from
@@ -24,6 +27,7 @@ const route = useRoute()
 const router = useRouter()
 
 const history = ref<EntityHistory>()
+usePageTitle(() => (history.value ? t('tabs.title.history', { name: history.value.entityName }) : undefined))
 const versions = ref<EntityVersion[]>([])
 const ready = ref(false)
 const view = ref<InstanceType<typeof EntityHistoryView>>()
@@ -68,6 +72,14 @@ onMounted(async () => {
   }
 })
 
+// a new version by someone else shows in the open history without a reload; the selected version (address) and the loaded pages stay
+useLiveView({
+  concerns: (event) => ready.value && canRead.value && event.type === 'changes' && (event.all || event.entities.some((entity) => entity.id === entityId.value)),
+  reload: async () => {
+    await view.value?.refresh()
+  },
+})
+
 function loaded(result: EntityHistory, all: EntityVersion[]) {
   history.value = result
   versions.value = all
@@ -86,10 +98,10 @@ async function restored(result: RestoreResult) {
 </script>
 
 <template>
-  <main class="flex flex-col gap-6 p-4 @xl:p-8">
-    <RouterLink :to="back" data-testid="history-back" class="text-sm text-muted hover:text-default">
+  <div class="flex flex-col gap-6 p-4 @xl:p-8">
+    <BackLink :to="back" data-testid="history-back" class="text-sm text-muted hover:text-default">
       ← {{ backLabel }}
-    </RouterLink>
+    </BackLink>
 
     <UAlert
       v-if="session.me && !canRead"
@@ -151,5 +163,5 @@ async function restored(result: RestoreResult) {
       @update:open="(open: boolean) => { if (!open) partialSource = undefined }"
       @restored="restored"
     />
-  </main>
+  </div>
 </template>

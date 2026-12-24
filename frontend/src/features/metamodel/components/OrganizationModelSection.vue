@@ -6,7 +6,10 @@ import { ORGANIZATION_PARTS, fetchOrganizationModel, updateOrganizationModel, ty
 import { fetchPersonMetatype } from '../../access/api/visibility'
 import { label, labelKeys } from '../../../i18n/labels'
 import { rejectionMessage } from '../state/messages'
+import { useUnsavedInputs } from '../../../shared/workspace/unsaved'
+import { useIds } from '../../../shared/workspace/ids'
 
+const ids = useIds(['organization-model-title'])
 // "Organization model" of SCR-030 (US-075, US-076, REQ-077; design D2 of us-075-lane-assignments): which entity types
 // play organizational unit, role and person, and which connection types play belongs-to, performs-role and
 // responsible. Everyone who reads the metamodel sees it; holders of metamodel:write change it with the version they
@@ -65,6 +68,8 @@ async function load() {
 const differs = computed(() => !!chosen.value.person && chosen.value.person !== NONE && !!visibilityPerson.value && chosen.value.person !== visibilityPerson.value)
 
 const unchanged = computed(() => !model.value || ORGANIZATION_PARTS.every((part) => (model.value![part].metatypeId ?? NONE) === chosen.value[part]))
+// asks before the tab closes while this form holds changes that are not saved (US-173, design D6 of us-173-work-area-tabs)
+useUnsavedInputs({ dirty: () => !unchanged.value, names: () => [t('tabs.inputs.organizationModel')] })
 
 async function save() {
   if (!model.value) return
@@ -98,9 +103,9 @@ onMounted(load)
 </script>
 
 <template>
-  <section class="flex flex-col gap-3" data-testid="organization-model" aria-labelledby="organization-model-title">
+  <section class="flex flex-col gap-3" data-testid="organization-model" :aria-labelledby="ids['organization-model-title']">
     <div class="flex flex-col gap-1">
-      <h2 id="organization-model-title" class="font-semibold text-highlighted">{{ t('metamodel.organization.title') }}</h2>
+      <h2 :id="ids['organization-model-title']" class="font-semibold text-highlighted">{{ t('metamodel.organization.title') }}</h2>
       <p class="text-sm text-muted">{{ t('metamodel.organization.hint') }}</p>
     </div>
     <UAlert v-if="failure" data-testid="organization-failure" color="error" variant="subtle" :description="failure" />

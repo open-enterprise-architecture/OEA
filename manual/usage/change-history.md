@@ -11,7 +11,7 @@ Every change to an entity creates a new version. The page *Change history* shows
 
 ## Open the change history
 
-Double click the name of an entity, or focus it with Tab and press Enter, in a [catalog](./catalogs), the explorer, the [data lineage](./data-lineage) or the [properties panel](./interface#select-and-open). The panel then shows the current state of the entity, and the work area opens its change history. In a catalog or a catalog of the [portal](./portal) the row of an entity also has *History*, and *History* in the properties panel does the same. *Back to the catalog* returns to the catalog you came from, on the same page and with the same sort; from another page the link reads *Back*.
+Double click the name of an entity, or focus it with Tab and press Enter, in a [catalog](./catalogs), the explorer, the [data lineage](./data-lineage) or the [properties panel](./interface#select-and-open). The panel then shows the current state of the entity, and the change history opens in a new [tab](./interface#tabs) beside the page you came from, which stays open. In a catalog or a catalog of the [portal](./portal) the row of an entity also has *History*, and *History* in the properties panel does the same. *Back to the catalog* activates the tab of the catalog you came from, with its page, sort and filter as you left them, or opens it again if you closed it; from another page the link reads *Back*.
 
 In the explorer, in the state of a solution, a double click on an entity that exists in the repository opens the history of the repository; the properties panel keeps showing the state in the solution. A reader with only `portal:read` lands on the tab *History* of the [portal](./portal) page of the entity.
 
