@@ -620,7 +620,7 @@
 <header>
   <div class="wrap">
     <h1>Manifest Debugger</h1>
-    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/45 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">45/45 infos</a><span class="filter-pill ok" aria-disabled="true">473 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">441/473 incomplete snippets</a></div>
+    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/45 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">45/45 infos</a><span class="filter-pill ok" aria-disabled="true">480 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">448/480 incomplete snippets</a></div>
   </div>
 </header>
 <main>
@@ -5250,7 +5250,7 @@ const navigate = () =&gt; undefined;
       <div class="badges">
         <label for="c-22-screens-scr-010-main-window-props" class="badge ok as-toggle">API description</label>
         <label for="c-22-screens-scr-010-main-window-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-22-screens-scr-010-main-window-stories" class="badge ok as-toggle">17 stories · 17 incomplete</label>
+        <label for="c-22-screens-scr-010-main-window-stories" class="badge ok as-toggle">24 stories · 24 incomplete</label>
         
         
       </div>
@@ -5484,6 +5484,76 @@ export type MainWindowSlots = {
               </div>
               
               <div class="hint">The menu of a tab (right click): close, close others and move to the side.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Entity Editable</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">A person who may change the entity: inputs for name, description and the properties of the role; the cost center stays &quot;Restricted&quot;.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Entity Invalid Value</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">Saving a value the server refuses shows the message at its field and keeps the input.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Entity Read Only</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">A person who may not change the entity sees the values as text and a reason; no input, no button.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Entity Changed By Another</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">Another person saves a field the person is typing in: the own value stays and a notice offers &quot;Take over&quot; and &quot;Keep mine&quot;.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Panel Question</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">A click on another object while inputs are unsaved asks first: save, discard or stay.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Entity In Solution</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">An entity shown in a solution: the same form, &quot;Save in solution&quot;, and the change goes to the delta of the solution.</div>
+              
+              <div class="snippet-warning">No static snippet: the `setup` return value could not be read statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Catalog In Panel</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">A catalog selected in the explorer: name and description are inputs for a person who manages catalogs; the version is taken from the read.</div>
               
               <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
             </div>

@@ -102,6 +102,48 @@
           "name": "Tab Menu",
           "description": "The menu of a tab (right click): close, close others and move to the side.",
           "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--entity-editable": {
+          "id": "screens-scr-010-main-window--entity-editable",
+          "name": "Entity Editable",
+          "description": "A person who may change the entity: inputs for name, description and the properties of the role; the cost center stays \"Restricted\".",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--entity-invalid-value": {
+          "id": "screens-scr-010-main-window--entity-invalid-value",
+          "name": "Entity Invalid Value",
+          "description": "Saving a value the server refuses shows the message at its field and keeps the input.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--entity-read-only": {
+          "id": "screens-scr-010-main-window--entity-read-only",
+          "name": "Entity Read Only",
+          "description": "A person who may not change the entity sees the values as text and a reason; no input, no button.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--entity-changed-by-another": {
+          "id": "screens-scr-010-main-window--entity-changed-by-another",
+          "name": "Entity Changed By Another",
+          "description": "Another person saves a field the person is typing in: the own value stays and a notice offers \"Take over\" and \"Keep mine\".",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--panel-question": {
+          "id": "screens-scr-010-main-window--panel-question",
+          "name": "Panel Question",
+          "description": "A click on another object while inputs are unsaved asks first: save, discard or stay.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--entity-in-solution": {
+          "id": "screens-scr-010-main-window--entity-in-solution",
+          "name": "Entity In Solution",
+          "description": "An entity shown in a solution: the same form, \"Save in solution\", and the change goes to the delta of the solution.",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-010-main-window--catalog-in-panel": {
+          "id": "screens-scr-010-main-window--catalog-in-panel",
+          "name": "Catalog In Panel",
+          "description": "A catalog selected in the explorer: name and description are inputs for a person who manages catalogs; the version is taken from the read.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
         }
       }
     }
