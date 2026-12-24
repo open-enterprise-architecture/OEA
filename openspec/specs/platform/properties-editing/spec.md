@@ -1,6 +1,7 @@
 # platform/properties-editing Specification
 
 ## Purpose
+
 Defines how the selected object is changed in the properties panel of the main window: an entity of the repository, an entity in a solution, and name and description of a diagram, a catalog or a dashboard.
 
 ## Requirements
