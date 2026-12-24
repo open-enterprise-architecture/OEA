@@ -20,9 +20,9 @@
           "name": "Restricted Field",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
-        "screens-scr-026-change-history--unchanged": {
-          "id": "screens-scr-026-change-history--unchanged",
-          "name": "Unchanged",
+        "screens-scr-026-change-history--created-only": {
+          "id": "screens-scr-026-change-history--created-only",
+          "name": "Created Only",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
         "screens-scr-026-change-history--load-more": {
@@ -57,6 +57,12 @@
           "id": "screens-scr-026-change-history--proposed-entity",
           "name": "Proposed Entity",
           "description": "The history of an entity that a solution proposes: one entry and its state.",
+          "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "screens-scr-026-change-history--proposed-entity-edited": {
+          "id": "screens-scr-026-change-history--proposed-entity-edited",
+          "name": "Proposed Entity Edited",
+          "description": "The history of a proposed entity that another person edited: who proposed it and who changed it last (US-177).",
           "warning": "No static snippet: the `setup` function could not be read statically."
         },
         "screens-scr-026-change-history--compare": {

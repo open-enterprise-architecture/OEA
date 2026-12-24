@@ -64,6 +64,17 @@
           "name": "New Entity Dialog",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
+        "screens-scr-061-solution--edit-proposed-entity-dialog": {
+          "id": "screens-scr-061-solution--edit-proposed-entity-dialog",
+          "name": "Edit Proposed Entity Dialog",
+          "description": "\"Edit\" of a proposed entity opens its dialog with the fields of the proposal (US-177, design D1 of us-177-edit-proposed-entity).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-061-solution--edit-proposed-entity-concurrent": {
+          "id": "screens-scr-061-solution--edit-proposed-entity-concurrent",
+          "name": "Edit Proposed Entity Concurrent",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
         "screens-scr-061-solution--new-entity-dialog-spell-checking": {
           "id": "screens-scr-061-solution--new-entity-dialog-spell-checking",
           "name": "New Entity Dialog Spell Checking",

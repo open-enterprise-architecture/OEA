@@ -620,7 +620,7 @@
 <header>
   <div class="wrap">
     <h1>Manifest Debugger</h1>
-    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/45 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">45/45 infos</a><span class="filter-pill ok" aria-disabled="true">470 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">438/470 incomplete snippets</a></div>
+    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/45 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">45/45 infos</a><span class="filter-pill ok" aria-disabled="true">473 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">441/473 incomplete snippets</a></div>
   </div>
 </header>
 <main>
@@ -4729,7 +4729,7 @@ has the switch, the menu and, when the server does not answer, the indicator.</d
       <div class="badges">
         <label for="c-19-screens-scr-026-change-history-props" class="badge ok as-toggle">API description</label>
         <label for="c-19-screens-scr-026-change-history-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-19-screens-scr-026-change-history-stories" class="badge ok as-toggle">15 stories · 15 incomplete</label>
+        <label for="c-19-screens-scr-026-change-history-stories" class="badge ok as-toggle">16 stories · 16 incomplete</label>
         
         
       </div>
@@ -4819,7 +4819,7 @@ export type EntityHistoryPageProps = {
             </div>
             <div class="note ok">
               <div class="row">
-                <span class="ex-name">Unchanged</span>
+                <span class="ex-name">Created Only</span>
                 <span class="badge info">incomplete example</span>
               </div>
               
@@ -4884,6 +4884,16 @@ export type EntityHistoryPageProps = {
               </div>
               
               <div class="hint">The history of an entity that a solution proposes: one entry and its state.</div>
+              
+              <div class="snippet-warning">No static snippet: the `setup` function could not be read statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Proposed Entity Edited</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The history of a proposed entity that another person edited: who proposed it and who changed it last (US-177).</div>
               
               <div class="snippet-warning">No static snippet: the `setup` function could not be read statically.</div>
             </div>
@@ -8405,7 +8415,7 @@ export type SolutionDiffPageProps = {
       <div class="badges">
         <label for="c-40-screens-scr-061-solution-props" class="badge ok as-toggle">API description</label>
         <label for="c-40-screens-scr-061-solution-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-40-screens-scr-061-solution-stories" class="badge ok as-toggle">23 stories · 23 incomplete</label>
+        <label for="c-40-screens-scr-061-solution-stories" class="badge ok as-toggle">25 stories · 25 incomplete</label>
         
         
       </div>
@@ -8566,6 +8576,26 @@ export type SolutionPageProps = {
             <div class="note ok">
               <div class="row">
                 <span class="ex-name">New Entity Dialog</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Edit Proposed Entity Dialog</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">&quot;Edit&quot; of a proposed entity opens its dialog with the fields of the proposal (US-177, design D1 of us-177-edit-proposed-entity).</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Edit Proposed Entity Concurrent</span>
                 <span class="badge info">incomplete example</span>
               </div>
               
