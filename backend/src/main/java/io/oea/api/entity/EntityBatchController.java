@@ -23,6 +23,8 @@ import io.oea.api.generated.model.EntityUndeleteResult;
 import io.oea.api.generated.model.EntityParentResult;
 import io.oea.api.generated.model.EntityParentResultComposition;
 import io.oea.api.generated.model.EntityParentUpdate;
+import io.oea.api.generated.model.EntityPatch;
+import io.oea.api.generated.model.EntityPatchResult;
 import io.oea.api.generated.model.EntityWrite;
 import io.oea.api.generated.model.StructuringAid;
 import io.oea.api.generated.model.StructuringAidCreate;
@@ -35,6 +37,7 @@ import io.oea.app.entity.EntityBatch;
 import io.oea.app.deletion.DeletedEntities;
 import io.oea.app.deletion.EntityDeletions;
 import io.oea.app.entity.EntityInput;
+import io.oea.app.entity.EntityPatches;
 import io.oea.app.entity.EntityUndeletion;
 import io.oea.app.entity.Issue;
 import io.oea.app.hierarchy.EntityHierarchy;
@@ -72,13 +75,36 @@ public class EntityBatchController implements EntitiesWriteApi {
 
 	private final DeletedEntities deletedEntities;
 
+	private final EntityPatches patches;
+
 	public EntityBatchController(EntityBatch batch, PropertyVisibility visibility, EntityHierarchy hierarchy,
-			EntityDeletions deletions, DeletedEntities deletedEntities) {
+			EntityDeletions deletions, DeletedEntities deletedEntities, EntityPatches patches) {
+		this.patches = patches;
 		this.deletedEntities = deletedEntities;
 		this.batch = batch;
 		this.visibility = visibility;
 		this.hierarchy = hierarchy;
 		this.deletions = deletions;
+	}
+
+	/** Changes the sent fields of one entity (US-174, design D1 of us-174-edit-in-properties-panel). */
+	@Override
+	@ContractViolationResponse(shape = ContractViolationResponse.Shape.BATCH_ERRORS, status = 422,
+			title = "Entity not changed", detail = "The request does not meet the contract; nothing was changed.")
+	public ResponseEntity<EntityPatchResult> patchEntity(Integer id, String ifMatch, EntityPatch request,
+			String xAgentId, String xAgentRun) {
+		long expected = IfMatch.expectedVersion(ifMatch);
+		List<EntityInput.PropertyInput> properties = (request.getProperties() != null) ? request.getProperties()
+			.stream()
+			.map((property) -> new EntityInput.PropertyInput(property.getPropertyDefId(), property.getValue()))
+			.toList() : List.of();
+		EntityPatches.Result result = this.patches.patch(principal(), id,
+				new EntityPatches.Patch(request.getName(), request.getDescription(), properties), expected,
+				new AuditEvent.Agent(informational(xAgentId), informational(xAgentRun)));
+		return ResponseEntity.ok()
+			.eTag(IfMatch.etag(result.version()))
+			.body(new EntityPatchResult(result.id(), result.version(), result.changed(),
+					result.warnings().stream().map(BatchValidationErrors::validationError).toList()));
 	}
 
 	/** The deleted entities, newest deletion first (REQ-159, design D1 of s17-deleted-entities). */

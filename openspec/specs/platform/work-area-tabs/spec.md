@@ -88,9 +88,9 @@ Trace: US-173 AC5, REQ-213, design D3
 
 ### Requirement: Unsaved inputs ask before they are lost
 
-Before a tab with unsaved inputs closes, and before a logout or a page without the frame would lose them, the client SHALL ask and name what is not saved: "Save" where the page can save it, "Discard" and "Stay". A failed save SHALL keep tab, input and message. Closing or reloading the browser tab SHALL show the question of the browser. Changing tabs SHALL NOT ask.
+Before a tab with unsaved inputs closes, and before a logout or a page without the frame would lose them or the panel's, the client SHALL ask and name what is not saved: "Save" where the page can save it, "Discard" and "Stay". A failed save SHALL keep tab, input and message. Closing or reloading the browser tab SHALL show the question of the browser. Changing tabs SHALL NOT ask.
 
-Trace: US-173 AC5, REQ-216 AC2, design D6
+Trace: US-173 AC5, REQ-216 AC2, US-174 AC6, design D7
 
 #### Scenario: Close with an input
 
@@ -121,6 +121,12 @@ Trace: US-173 AC5, REQ-216 AC2, design D6
 - **GIVEN** a tab in the background holds an unsaved input
 - **WHEN** Anna logs out
 - **THEN** she is asked first, with the name of the tab, and then about changes kept offline; "Cancel" in the second question keeps tab and input
+
+#### Scenario: Logout with an input in the panel
+
+- **GIVEN** the properties panel holds an unsaved value of "SAP ERP"
+- **WHEN** Anna logs out
+- **THEN** she is asked first, with the panel and "SAP ERP" named, and "Stay" keeps session and input
 
 ### Requirement: Address and reload
 

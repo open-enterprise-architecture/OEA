@@ -93,6 +93,11 @@ public final class EntityValidator {
 		return check(input, rules, existing, stored, references, asConnection, Necessity.ENFORCE);
 	}
 
+	/** The message of {@code MANDATORY_MISSING} for the property. */
+	public static String mandatoryMessage(String propertyName) {
+		return "The mandatory property " + propertyName + " has no value.";
+	}
+
 	/**
 	 * As {@link #check(EntityInput, MetatypeRules, StoredEntity, Map, References, boolean)}, with
 	 * the reporting of empty mandatory properties.
@@ -208,11 +213,10 @@ public final class EntityValidator {
 			}
 			if ("mandatory".equals(mapping.necessity()) && necessity == Necessity.WARN) {
 				warnings.add(new Issue("properties[" + mapping.definition().name() + "]", "MANDATORY_MISSING",
-						"The mandatory property " + mapping.definition().name() + " has no value."));
+						mandatoryMessage(mapping.definition().name())));
 			}
 			else if ("mandatory".equals(mapping.necessity())) {
-				errors.add(new Issue("properties", "MANDATORY_MISSING",
-						"The mandatory property " + mapping.definition().name() + " has no value."));
+				errors.add(new Issue("properties", "MANDATORY_MISSING", mandatoryMessage(mapping.definition().name())));
 			}
 			else if ("warning".equals(mapping.necessity())) {
 				warnings.add(new Issue("properties[" + mapping.definition().name() + "]", "VALUE_MISSING",

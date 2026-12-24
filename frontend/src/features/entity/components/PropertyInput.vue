@@ -32,6 +32,8 @@ const model = defineModel<string>()
 const emit = defineEmits<{ tagRefused: [reason: TagRefusal | undefined] }>()
 
 const found = ref<ReferenceChoice[]>([])
+// the names of all candidates found so far, so that a chosen one keeps its name when a later search does not list it
+const names = new Map<string, string>()
 
 // tag mode: the stored text holds one tag per line; what is refused is reported to the screen, which tells it
 const tagList = computed(() => splitTags(model.value))
@@ -45,7 +47,7 @@ function setTags(list: string[] | undefined) {
 const references = computed(() => {
   const value = model.value
   if (value && value !== '' && !found.value.some((entry) => entry.value === value)) {
-    return [{ label: props.selectedLabel ?? value, value }, ...found.value]
+    return [{ label: names.get(value) ?? props.selectedLabel ?? value, value }, ...found.value]
   }
   return found.value
 })
@@ -59,6 +61,7 @@ function enumItems() {
 async function search(term = '') {
   if (props.searchReferences) {
     found.value = await props.searchReferences(term)
+    for (const entry of found.value) names.set(entry.value, entry.label)
   }
 }
 

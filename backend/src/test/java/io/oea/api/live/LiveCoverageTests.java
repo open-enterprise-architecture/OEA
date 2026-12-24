@@ -196,6 +196,17 @@ class LiveCoverageTests {
 		assertThat(entities(hint())).contains(id);
 	}
 
+	/** US-174: the change of one entity by its ID is announced like a batch write. */
+	@Test
+	void changeOfOneEntityByItsIdIsAnnounced() throws Exception {
+		int id = entity("Patched");
+		settle();
+		MvcTestResult patched = send("PATCH", "/api/v1/entities/" + id, "{\"description\":\"Changed by the panel\"}",
+				this.architect, Map.of("If-Match", "\"1\""));
+		ok(patched);
+		assertThat(entities(hint())).contains(id);
+	}
+
 	@Test
 	void connectionIsAnnouncedWithBothEnds() throws Exception {
 		int source = entity("Source");
@@ -264,6 +275,18 @@ class LiveCoverageTests {
 		MvcTestResult changed = send("PUT", "/api/v1/catalogs/" + catalog.path("id").asString() + "/columns",
 				"{\"columns\":[]}", this.architect, Map.of("If-Match", version(catalog)));
 		assertThat(changed.getResponse().getStatus()).as(changed.getResponse().getContentAsString()).isLessThan(300);
+		assertThat(hint().path("catalogs").get(0).asString()).isEqualTo(catalog.path("id").asString());
+	}
+
+	/** US-174: renaming a catalog is announced to everybody who sees it. */
+	@Test
+	void renamingASharedCatalogIsAnnounced() throws Exception {
+		JsonNode catalog = createCatalog("instance", this.architect);
+		settle();
+		MvcTestResult renamed = send("PUT", "/api/v1/catalogs/" + catalog.path("id").asString(),
+				"{\"name\":\"Renamed " + UUID.randomUUID() + "\",\"description\":\"\"}", this.architect,
+				Map.of("If-Match", version(catalog)));
+		assertThat(renamed.getResponse().getStatus()).as(renamed.getResponse().getContentAsString()).isLessThan(300);
 		assertThat(hint().path("catalogs").get(0).asString()).isEqualTo(catalog.path("id").asString());
 	}
 

@@ -6,6 +6,7 @@ import { PROPERTIES_HOST } from '../shared/layout/propertiesHost'
 import { panelVisible } from '../shared/layout/panelLayout'
 import { selectionKey, selectionState } from '../shared/state/selection'
 import ObjectProperties from './ObjectProperties.vue'
+import PanelQuestionDialog from './PanelQuestionDialog.vue'
 
 // The content of the properties panel (US-170 AC2, design D5 and D7 of us-170-main-window): what was clicked last. For
 // the subject of a diagram canvas the host element holds that canvas's own panels; they stay mounted in it while another
@@ -30,6 +31,8 @@ const shown = computed(() => (current.value?.kind === 'canvas' ? undefined : cur
 <template>
   <!-- a container of its own, so that the panels of the canvas follow the width of this panel -->
   <div data-testid="properties-panel" class="@container flex min-h-full flex-col gap-3">
+    <!-- the question about unsaved inputs when another object is selected (US-174, design D7) -->
+    <PanelQuestionDialog />
     <!-- the panels of a diagram canvas are teleported here; the element exists while the panel is collapsed -->
     <div ref="element" v-show="canvas" data-testid="properties-host" class="flex flex-col gap-3" />
     <template v-if="!canvas">

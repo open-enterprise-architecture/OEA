@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import {
@@ -38,6 +38,7 @@ import { usePresence } from '../../../shared/presence/usePresence'
 import PresenceParticipants from '../../../shared/presence/PresenceParticipants.vue'
 import { RetryLater, useLiveView } from '../../../shared/live/useLiveView'
 import { detailsState } from '../../../shared/state/entityDetails'
+import { onObjectSaved } from '../../../shared/editing/objectSaved'
 import { usePageTitle } from '../../../shared/workspace/pageTitle'
 
 // A dashboard (UC-07, US-055, US-058 to US-060, US-062, SCR-024): the widgets in the 12-column grid.
@@ -59,6 +60,14 @@ const router = useRouter()
 const { t } = useI18n()
 
 const config = ref<DashboardConfig>()
+// the properties panel renamed this dashboard: the page that holds the version the save started from takes the new one over, also in the
+// edit mode (US-174, design D8)
+const offSaved = onObjectSaved((saved) => {
+  if (saved.kind === 'dashboard' && saved.id === props.id && config.value?.version === saved.from) {
+    config.value = { ...config.value, name: saved.name, description: saved.description, version: saved.to }
+  }
+})
+onBeforeUnmount(offSaved)
 // the tab is named after the dashboard (US-173, design D3)
 usePageTitle(() => config.value?.name)
 const data = ref<DashboardData>()

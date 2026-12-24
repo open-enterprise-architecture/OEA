@@ -7,7 +7,7 @@ covers:
 
 # Entity details
 
-The details of an entity open in a large window over the page you are on: its values, its connections, the diagrams that show it, its lineage, its documentation and its history. You open them with *Show details* on the name of an entity or in the [properties panel](./interface#select-and-open) of the main window, which shows the current state of the selected entity beside the page. The window only reads (except *Start* on the tab *Documentation*); you change values where you changed them before, for example in the details panel of a diagram.
+The details of an entity open in a large window over the page you are on: its values, its connections, the diagrams that show it, its lineage, its documentation and its history. You open them with *Show details* on the name of an entity or in the [properties panel](./interface#select-and-open) of the main window, which shows the current state of the selected entity beside the page. The window only reads (except *Start* on the tab *Documentation*); you change values in the properties panel, see [Change in the properties panel](./interface#edit-in-panel), or in the details panel of a diagram.
 
 You need `entity:read` (for example the role `viewer`). The portal has no *Show details*.
 

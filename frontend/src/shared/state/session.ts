@@ -4,21 +4,28 @@ import { browserLanguage, effectiveLanguage, setLanguage } from '../../i18n'
 import { clearLabels, startLabels } from '../../i18n/labels'
 import { announceLoggedOut } from '../workspace/unsaved'
 import { clearTree } from './navigation'
+import { dropDraft } from '../editing/panelInputs'
+import { knownPrincipal } from './principal'
 import { clearSelection } from './selection'
 
 /** The current principal as known to the pages; refreshed from GET /me. */
 export const session = reactive<{ me?: Me; loaded: boolean }>({ loaded: false })
 
 export async function refreshSession(fetchFn?: typeof fetch): Promise<Me | undefined> {
-  const before = session.me?.principal.id
   try {
     const me = await fetchMe(fetchFn)
+    const next = me ? String(me.principal.id) : undefined
+    // another person in the same browser tab starts without a selection and without the inputs of the former person (US-170, US-174);
+    // both are cleared before the person is set, so that no frame shows them. A session that merely ends, or a read that fails once
+    // (e.g. after `access_changed`), keeps them for the same person.
+    if (next !== undefined && knownPrincipal.key !== undefined && knownPrincipal.key !== next) {
+      clearSelection()
+      dropDraft()
+    }
+    if (next !== undefined) knownPrincipal.key = next
     session.me = me
-    // another person in the same browser tab starts without a selection (US-170, design D4)
-    if (before !== undefined && before !== me?.principal.id) clearSelection()
   } catch {
     session.me = undefined
-    if (before !== undefined) clearSelection()
   }
   session.loaded = true
   await applyLanguage(fetchFn)
@@ -48,6 +55,8 @@ export async function endSession(fetchFn?: typeof fetch): Promise<void> {
     clearLabels()
     clearTree()
     clearSelection()
+    dropDraft()
+    knownPrincipal.key = undefined
     setLanguage(browserLanguage())
   }
 }

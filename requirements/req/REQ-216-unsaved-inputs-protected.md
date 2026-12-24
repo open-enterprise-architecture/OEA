@@ -4,9 +4,9 @@ title: Unsaved inputs are never lost silently
 type: functional
 priority: must
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-12-23
-last_updated: 2026-12-23
+last_updated: 2026-12-24
 author: requirements-engineer
 references:
   use_cases:
@@ -42,7 +42,7 @@ With selection by a single click and several tabs, inputs would be lost by a cli
 
 ## Context
 
-Applies to the properties panel (another selection), to closing a tab, to leaving a page, to logout and to closing the browser tab. In a diagram the inputs are kept by the diagram.
+The inputs are kept in memory only, with the person who typed them: a session end keeps them for the same person and never shows them to another one; the question before leaving lists the properties panel with the name of the object. Applies to the properties panel (another selection), to closing a tab, to leaving a page, to logout and to closing the browser tab. In a diagram the inputs are kept by the diagram.
 
 ## Type-Specific Fields
 

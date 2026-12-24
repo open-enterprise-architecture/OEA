@@ -7,6 +7,8 @@ import { LINEAGE_DIRECTIONS, LINEAGE_LIMITS, type LineageDirection, type Lineage
 import { fetchLineageModel, type LineageModel } from '../../metamodel/api/lineageModel'
 import { fetchMetatypes, type MetatypeDetail } from '../../metamodel/api/metamodel'
 import LineageView from '../components/LineageView.vue'
+import { backgroundFetch } from '../../../shared/live/backgroundFetch'
+import { useLiveView } from '../../../shared/live/useLiveView'
 import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 
 // The data lineage page (SCR-023, UC-08, US-065; design D3 of us-066-lineage-view): the start entity is searched by
@@ -148,7 +150,7 @@ function loaded(value: LineageResult | undefined) {
   if (value && start.value === value.start.id) startName.value = value.start.name
 }
 
-const view = ref<{ refresh: (current?: () => boolean) => Promise<void> }>()
+const view = ref<{ refresh: (current?: () => boolean, fetchFn?: typeof fetch) => Promise<void> }>()
 /** The graph, the types and the model again; the choice of start, direction and depth stays (design D8 of us-173-work-area-tabs). */
 async function readAgain(current: () => boolean) {
   // the graph first: a start that is gone must show "gone" even when the lists of types and the model fail too
@@ -161,6 +163,22 @@ async function readAgain(current: () => boolean) {
   await graph
 }
 useRefreshWhenShown(readAgain)
+
+// The graph follows the changes of the entities it shows (US-174, design D9 of us-174-edit-in-properties-panel), also those the person made
+// in the properties panel: the position and the expanded levels stay, as after "Refresh". The page of the web portal has no live view.
+useLiveView({
+  concerns(event) {
+    if (result.value === undefined) return false
+    if (event.type === 'changes') {
+      const shown = new Set([...result.value.nodes.map((node) => node.id), ...result.value.edges.map((edge) => edge.id)])
+      return event.all || event.entities.some((entity) => shown.has(entity.id))
+    }
+    return event.type === 'metamodel_updated' || event.type === 'access_changed'
+  },
+  async reload() {
+    await view.value?.refresh(() => true, backgroundFetch(props.fetchFn))
+  },
+})
 
 onMounted(async () => {
   try {

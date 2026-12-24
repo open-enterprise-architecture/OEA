@@ -119,7 +119,18 @@ public final class EntityViewMapper {
 					? new io.oea.api.generated.model.TrmDeviation(
 							details.trmDeviation().categories().stream().map(EntityViewMapper::end).toList(),
 							details.trmDeviation().categoryCount())
-					: null);
+					: null)
+			.nameWritable(details.nameWritable())
+			.fields(fields(details.fields()));
+	}
+
+	/** The access to the mapped properties as the contract has it. */
+	public static List<io.oea.api.generated.model.DiagramEntityField> fields(
+			List<io.oea.app.entitydetails.EntityFieldAccess.Field> fields) {
+		return fields.stream()
+			.map((field) -> new io.oea.api.generated.model.DiagramEntityField(field.propertyDefId(), field.readable(),
+					field.writable()))
+			.toList();
 	}
 
 	/** The origin marking as the contract has it, or {@code null} for an own entity. */

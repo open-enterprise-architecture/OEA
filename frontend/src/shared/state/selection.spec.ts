@@ -1,15 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { watch } from 'vue'
+import { knownPrincipal } from './principal'
 import { ME_DETAILS_ARCHITECT, ME_DETAILS_READER } from '../../test/entityDetails'
+import { registerPanelInputs } from '../workspace/unsaved'
 import {
+  answerPanelQuestion,
   clearSelection,
   historyRoute,
   historyTarget,
   ownsSelection,
+  panelQuestion,
   releaseCanvas,
   select,
   selectionKey,
   selectionState,
+  setSelectionBlock,
   type EntitySelection,
+  type Selection,
 } from './selection'
 import { endSession, refreshSession, session } from './session'
 
@@ -21,6 +28,7 @@ const SOLUTION = { id: 's1', name: 'Replacement' }
 beforeEach(() => {
   clearSelection()
   session.me = undefined
+  knownPrincipal.key = undefined
 })
 afterEach(() => {
   clearSelection()
@@ -108,16 +116,135 @@ describe('selection and the session', () => {
     expect(selectionState.current).toBeUndefined()
   })
 
-  it('is cleared when the session is gone after it was there', async () => {
+  it('is kept when the session is gone after it was there (US-174 AC6: the same person finds it after logging in)', async () => {
     await refreshSession(meResponse(ME_DETAILS_READER))
     select(ERP)
     await refreshSession((async () => new Response('{}', { status: 401, headers: { 'Content-Type': 'application/problem+json' } })) as typeof fetch)
+    expect(selectionState.current).toEqual(ERP)
+    // the same person again: kept; another person: cleared
+    await refreshSession(meResponse(ME_DETAILS_READER))
+    expect(selectionState.current).toEqual(ERP)
+  })
+
+  it('is cleared for another person who logs in after the session ended, before the person is set', async () => {
+    await refreshSession(meResponse(ME_DETAILS_READER))
+    select(ERP)
+    await refreshSession((async () => new Response('{}', { status: 401, headers: { 'Content-Type': 'application/problem+json' } })) as typeof fetch)
+    const seen: unknown[] = []
+    const stop = watch(
+      () => session.me,
+      (me) => seen.push({ person: me?.principal.id, selection: selectionState.current }),
+      { flush: 'sync' },
+    )
+    await refreshSession(meResponse(ME_DETAILS_ARCHITECT))
+    stop()
     expect(selectionState.current).toBeUndefined()
+    // no frame sees the new person with the selection of the former one
+    expect(seen).toEqual([{ person: ME_DETAILS_ARCHITECT.principal.id, selection: undefined }])
+  })
+
+  it('is kept when the read of the person fails once', async () => {
+    await refreshSession(meResponse(ME_DETAILS_READER))
+    select(ERP)
+    await refreshSession((async () => {
+      throw new Error('offline')
+    }) as typeof fetch)
+    expect(selectionState.current).toEqual(ERP)
   })
 
   it('is kept for the first session of the tab', async () => {
     select(ERP)
     await refreshSession(meResponse(ME_DETAILS_READER))
     expect(selectionState.current).toEqual(ERP)
+  })
+})
+
+// US-174 AC6 (design D7): a click on another subject while the panel holds unsaved inputs asks first
+describe('selection with unsaved inputs of the panel', () => {
+  const entity = (id: number): Selection => ({ kind: 'entity', entityId: id, name: `E${id}` })
+
+  function holdInputs(save: () => Promise<boolean> = async () => true) {
+    const calls: string[] = []
+    const off = registerPanelInputs({
+      key: () => 'entity:1',
+      label: () => 'E1',
+      dirty: () => true,
+      save: async () => {
+        calls.push('save')
+        return save()
+      },
+      discard: () => calls.push('discard'),
+    })
+    return { calls, off }
+  }
+
+  afterEach(() => {
+    clearSelection()
+  })
+
+  it('selects at once when the panel holds nothing', () => {
+    select(entity(1))
+    select(entity(2))
+    expect(selectionState.current).toMatchObject({ entityId: 2 })
+    expect(panelQuestion.pending).toBeUndefined()
+  })
+
+  it('asks instead of changing the selection, and "Stay" keeps subject and inputs', async () => {
+    select(entity(1))
+    const { calls, off } = holdInputs()
+    select(entity(2))
+    expect(selectionState.current).toMatchObject({ entityId: 1 })
+    expect(panelQuestion.pending).toMatchObject({ entityId: 2 })
+    await answerPanelQuestion('stay')
+    expect(selectionState.current).toMatchObject({ entityId: 1 })
+    expect(panelQuestion.pending).toBeUndefined()
+    expect(calls).toEqual([])
+    off()
+  })
+
+  it('"Discard" drops the inputs and shows the new subject', async () => {
+    select(entity(1))
+    const { calls, off } = holdInputs()
+    select(entity(2))
+    await answerPanelQuestion('discard')
+    expect(calls).toEqual(['discard'])
+    expect(selectionState.current).toMatchObject({ entityId: 2 })
+    off()
+  })
+
+  it('"Save" shows the new subject only after a successful save', async () => {
+    select(entity(1))
+    const ok = holdInputs()
+    select(entity(2))
+    await answerPanelQuestion('save')
+    expect(ok.calls).toEqual(['save'])
+    expect(selectionState.current).toMatchObject({ entityId: 2 })
+    ok.off()
+    select(entity(1))
+    const failed = holdInputs(async () => false)
+    select(entity(3))
+    await answerPanelQuestion('save')
+    expect(selectionState.current).toMatchObject({ entityId: 1 })
+    expect(panelQuestion.pending).toBeUndefined()
+    failed.off()
+  })
+
+  it('does not ask again for the subject already shown', () => {
+    select(entity(1))
+    const { off } = holdInputs()
+    select(entity(1))
+    expect(panelQuestion.pending).toBeUndefined()
+    off()
+  })
+
+  it('leaves the selection as it is while a question of the tabs is open', () => {
+    select(entity(1))
+    const { off } = holdInputs()
+    setSelectionBlock(() => true)
+    select(entity(2))
+    expect(panelQuestion.pending).toBeUndefined()
+    expect(selectionState.current).toMatchObject({ entityId: 1 })
+    setSelectionBlock(undefined)
+    off()
   })
 })

@@ -244,6 +244,15 @@ test('catalogs', async ({ page }) => {
   await expect(page.getByTestId('catalog-table')).toContainText(shown.phasingOut)
   await shoot(page, 'catalog-table')
 
+  // an entity of the table is selected and its description changed in the properties panel (us-174-edit-in-properties-panel)
+  await page.getByTestId('catalog-table').getByTestId('entity-name').filter({ hasText: 'CRM System' }).first().click()
+  await expect(page.getByTestId('properties-name-input')).toBeVisible()
+  await page.getByTestId('properties-description-input').fill('Customer relationship management for all sales channels')
+  await expect(page.getByTestId('properties-buttons')).toBeVisible()
+  await shoot(page, 'properties-panel-edit')
+  await page.getByTestId('properties-save').click()
+  await expect(page.getByTestId('properties-buttons')).toBeHidden()
+
   await page.getByTestId('back-to-catalogs').click()
   await expect(page.getByTestId('catalog-list')).toBeVisible()
   await shoot(page, 'catalogs')

@@ -273,6 +273,120 @@ class SolutionEntityDetailsTests {
 			.containsExactly(this.erp);
 	}
 
+	// ── what may be changed (US-174, design D2 of us-174-edit-in-properties-panel) ─────────────────────
+
+	@Test
+	void aWriterOfSolutionsMayChangeNameAndTheWritablePropertiesAndSeesNoDeltaYet() {
+		JsonNode details = ok(this.crm, "entityId=" + this.erp);
+		assertThat(details.path("nameWritable").asBoolean()).isTrue();
+		assertThat(details.path("ownDelta").isNull()).isTrue();
+		assertThat(details.path("solution").path("completed").asBoolean()).isFalse();
+		JsonNode release = field(details, this.release);
+		assertThat(release.path("readable").asBoolean()).isTrue();
+		assertThat(release.path("writable").asBoolean()).isTrue();
+		// a restricted property the writer may not read is listed as not readable, with or without a value
+		JsonNode cost = field(details, this.cost);
+		assertThat(cost.path("readable").asBoolean()).isFalse();
+		assertThat(cost.path("writable").asBoolean()).isFalse();
+		this.jdbc.update("INSERT INTO entity_property_values (entity_id, property_def_id, value_text) VALUES (?, ?, '42')",
+				this.erp, this.cost);
+		JsonNode withValue = field(ok(this.crm, "entityId=" + this.erp), this.cost);
+		assertThat(withValue.path("readable").asBoolean()).isFalse();
+		assertThat(withValue.path("writable").asBoolean()).isFalse();
+	}
+
+	@Test
+	void theDeltaOfTheSolutionIsNamedWithItsVersionAndTypeAndNeverTheOneOfAnotherSolution() {
+		modified(this.crm, this.erp, "name", "ERP-Core 2");
+		String delta = this.jdbc.queryForObject("SELECT id::text FROM entity_deltas WHERE solution_id = ?::uuid AND entity_id = ?",
+				String.class, this.crm, this.erp);
+		JsonNode own = ok(this.crm, "entityId=" + this.erp).path("ownDelta");
+		assertThat(own.path("id").asString()).isEqualTo(delta);
+		assertThat(own.path("deltaType").asString()).isEqualTo("modified");
+		assertThat(own.path("version").asInt()).isEqualTo(this.jdbc.queryForObject(
+				"SELECT version FROM entity_deltas WHERE id = ?::uuid", Integer.class, delta));
+		// another solution changes the same entity: it holds no delta of its own for it
+		assertThat(ok(this.website, "entityId=" + this.erp).path("ownDelta").isNull()).isTrue();
+		retiring(this.website, this.legacy);
+		JsonNode retired = ok(this.website, "entityId=" + this.legacy);
+		assertThat(retired.path("ownDelta").path("deltaType").asString()).isEqualTo("retiring");
+	}
+
+	@Test
+	void aRetiringEntityIsReadOnlyAlsoWhenAnEarlierSolutionRetiresIt() {
+		retiring(this.crm, this.legacy);
+		for (String solution : new String[] { this.crm, this.analytics }) {
+			JsonNode details = ok(solution, "entityId=" + this.legacy);
+			assertThat(details.path("lifecycle").asString()).isEqualTo("retiring");
+			assertThat(details.path("nameWritable").asBoolean()).isFalse();
+			details.path("fields").forEach((field) -> assertThat(field.path("writable").asBoolean()).isFalse());
+		}
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "implemented", "archived" })
+	void aCompletedSolutionChangesNothing(String status) {
+		this.jdbc.update("UPDATE solutions SET status = ? WHERE id = ?::uuid", status, this.crm);
+		JsonNode details = ok(this.crm, "entityId=" + this.erp);
+		assertThat(details.path("solution").path("completed").asBoolean()).isTrue();
+		assertThat(details.path("nameWritable").asBoolean()).isFalse();
+		details.path("fields").forEach((field) -> assertThat(field.path("writable").asBoolean()).isFalse());
+		// the open solutions around it stay writable
+		assertThat(ok(this.website, "entityId=" + this.erp).path("nameWritable").asBoolean()).isTrue();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "draft", "proposed", "approved", "in-progress" })
+	void anOpenSolutionIsWritableInEveryStatusBeforeItIsCompleted(String status) {
+		this.jdbc.update("UPDATE solutions SET status = ? WHERE id = ?::uuid", status, this.crm);
+		assertThat(ok(this.crm, "entityId=" + this.erp).path("nameWritable").asBoolean()).isTrue();
+	}
+
+	@Test
+	void aProposalIsWritableOnlyInTheSolutionThatMadeIt() {
+		String delta = proposed(this.crm, "CRM Cloud", this.release, "v1");
+		JsonNode own = ok(this.crm, "deltaId=" + delta);
+		assertThat(own.path("nameWritable").asBoolean()).isTrue();
+		assertThat(own.path("ownDelta").path("id").asString()).isEqualTo(delta);
+		assertThat(own.path("ownDelta").path("deltaType").asString()).isEqualTo("new");
+		assertThat(field(own, this.release).path("writable").asBoolean()).isTrue();
+		assertThat(field(own, this.cost).path("readable").asBoolean()).isFalse();
+		JsonNode other = ok(this.analytics, "deltaId=" + delta);
+		assertThat(other.path("nameWritable").asBoolean()).isFalse();
+		assertThat(other.path("ownDelta").isNull()).isTrue();
+		other.path("fields").forEach((field) -> assertThat(field.path("writable").asBoolean()).isFalse());
+	}
+
+	@Test
+	void aConnectionAndAnImportedEntityAreNotChangedInASolutionExceptTheValuesOfTheOrganization() {
+		int flow = flow(this.erp, this.legacy);
+		JsonNode connection = ok(this.crm, "entityId=" + flow);
+		assertThat(connection.path("nameWritable").asBoolean()).isFalse();
+		connection.path("fields").forEach((field) -> assertThat(field.path("writable").asBoolean()).isFalse());
+		this.jdbc.update("UPDATE entities SET source_package_id = 'pkg', source_package_version = '1', source_package_name = 'Pkg' WHERE id = ?",
+				this.dwh);
+		JsonNode imported = ok(this.crm, "entityId=" + this.dwh);
+		assertThat(imported.path("nameWritable").asBoolean()).isFalse();
+		assertThat(field(imported, this.release).path("writable").asBoolean()).isTrue();
+	}
+
+	@Test
+	void aReaderWithoutSolutionWriteMayChangeNothing() {
+		TestSession franz = this.principals.personWithIdpRole("viewer");
+		JsonNode details = PlateausTests.body(call(franz, "/api/v1/solutions/" + this.crm + "/entity-details?entityId=" + this.erp));
+		assertThat(details.path("nameWritable").asBoolean()).isFalse();
+		details.path("fields").forEach((field) -> assertThat(field.path("writable").asBoolean()).isFalse());
+		assertThat(field(details, this.release).path("readable").asBoolean()).isTrue();
+	}
+
+	private static JsonNode field(JsonNode details, UUID property) {
+		return details.path("fields")
+			.valueStream()
+			.filter((field) -> property.toString().equals(field.path("propertyDefId").asString()))
+			.findFirst()
+			.orElseThrow();
+	}
+
 	// ── connections ──────────────────────────────────────────────────────────
 
 	@Test

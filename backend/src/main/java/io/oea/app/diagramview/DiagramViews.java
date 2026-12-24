@@ -1,6 +1,7 @@
 package io.oea.app.diagramview;
 
 import io.oea.app.deletion.EntityDeletions;
+import io.oea.app.entitydetails.EntityFieldAccess;
 import io.oea.app.entitydetails.EntityValueRead;
 import io.oea.app.diagram.Diagrams;
 import io.oea.app.entity.AtomicBatchFailedException;
@@ -179,6 +180,8 @@ public class DiagramViews {
 
 	private final DiagramNoteStore notes;
 
+	private final EntityFieldAccess fieldAccess;
+
 	DiagramViews(Diagrams diagrams, Viewpoints viewpoints, EntityBatch entities, DiagramShapeStore shapes,
 			DiagramEdgeStore edges, EntitySearchStore search, MetatypeRuleStore ruleStore, AuditWriter audit, Clock clock,
 			EntityStore entityStore, MetatypeStore metatypes, PropertyAccess access,
@@ -187,7 +190,8 @@ public class DiagramViews {
 			OrganizationModels organizationModels, DiagramAssignmentStore assignmentStore,
 			EntityDeletions deletions, EntityValueRead valueRead, AllowedConnections allowedConnections,
 			ImportedEntities imported, io.oea.core.diagram.DiagramOperationStore operations,
-			DiagramNoteStore notes) {
+			DiagramNoteStore notes, EntityFieldAccess fieldAccess) {
+		this.fieldAccess = fieldAccess;
 		this.operations = operations;
 		this.notes = notes;
 		this.imported = imported;
@@ -387,13 +391,9 @@ public class DiagramViews {
 
 	}
 
-	/** Whether the caller may read and change the value of a mapped property of the entity. */
-	public record Field(UUID propertyDefId, boolean readable, boolean writable) {
-	}
-
 	/** The details of an entity shown in the diagram. */
 	public record Details(int id, String name, String description, UUID metatypeId, String metatypeName,
-			String metatypeAbbreviation, int version, List<EntityValueRead.Value> properties, List<Field> fields,
+			String metatypeAbbreviation, int version, List<EntityValueRead.Value> properties, List<EntityFieldAccess.Field> fields,
 			List<String> missingMandatory, Assignments assignments, io.oea.app.entity.SourcePackage sourcePackage,
 			boolean nameWritable) {
 	}
@@ -500,21 +500,11 @@ public class DiagramViews {
 			.filter((found) -> !found.deleted())
 			.orElseThrow(() -> new NoSuchElementException("entity " + entityId));
 		PropertyAccess.Snapshot snapshot = this.access.of(principal);
-		boolean mayWrite = this.permissions.permissions(principal).contains("entity:write");
-		MetatypeRules rules = MetatypeRules.load(this.ruleStore, LocalDate.now(this.clock))
-			.forWriter(PropertyWriteAccess.writer(snapshot));
-		MetatypeRules.Metatype metatype = rules.metatype(entity.metatypeId());
 		EntityValueRead.Read read = this.valueRead.read(snapshot, entityId);
-		List<Field> fields = new ArrayList<>();
 		io.oea.app.entity.SourcePackage origin = this.imported.sourcePackages(List.of(entityId)).get(entityId);
-		if (metatype != null) {
-			// the package properties of an imported entity are locked, its organization-own ones stay writable (design D5/D7 of us-108)
-			boolean importedEntity = origin != null;
-			metatype.mappings().keySet().forEach((definition) -> fields.add(new Field(definition,
-					snapshot.readableFor(definition, entityId),
-					mayWrite && PropertyWriteAccess.writer(snapshot).test(definition, entityId)
-							&& !(importedEntity && this.imported.lockedProperty(rules, entity.metatypeId(), definition)))));
-		}
+		// the access is computed once for the diagram, the work area and the solution (design D2 of us-174)
+		EntityFieldAccess.Access fieldAccess = this.fieldAccess.of(snapshot, entityId, entity.metatypeId(),
+				this.fieldAccess.mayWrite(principal, EntityFieldAccess.Mode.REPOSITORY), true, origin != null);
 		MetatypeStore.NameRow name = this.metatypes.nameAndAbbreviation(entity.metatypeId());
 		List<String> missing = missingMandatory(Map.of(entityId, entity.metatypeId()))
 			.getOrDefault(entityId, List.of());
@@ -529,8 +519,8 @@ public class DiagramViews {
 				.orElse(null);
 		}
 		return new Details(entity.id(), entity.name(), entity.description(), entity.metatypeId(), name.name(),
-				name.abbreviation(), entity.version(), read.values(), fields, missing, assignments, origin,
-				mayWrite && origin == null);
+				name.abbreviation(), entity.version(), read.values(), fieldAccess.fields(), missing, assignments, origin,
+				fieldAccess.nameWritable());
 	}
 
 	/**
@@ -776,7 +766,7 @@ public class DiagramViews {
 						.toList());
 		}
 		Map<Integer, Integer> entityVersions = new HashMap<>();
-		update(principal, updates, parentChanges, agent);
+		update(principal, newEntities, updates, parentChanges, agent);
 		Map<UUID, Integer> created = create(principal, newEntities, agent);
 		int parentsChanged = writeParents(principal, newEntities, parentChanges, created, agent);
 		checkLines(shapeInputs, lineInputs, created);
@@ -1691,9 +1681,33 @@ public class DiagramViews {
 		}
 	}
 
-	private void update(OeaPrincipal principal, List<EntityUpdateInput> updates,
+	/**
+	 * The rows the parent writes of the save lock after the first audit event, taken before it (design D10 of
+	 * us-174-edit-in-properties-panel): the existing parents it sets and the automatic composition connections of the
+	 * entities whose parent changes.
+	 */
+	private EntityBatch.Locks parentLocks(List<NewEntityInput> newEntities, List<ParentChangeInput> parentChanges) {
+		Set<Integer> parents = new java.util.TreeSet<>();
+		newEntities.stream().map(NewEntityInput::parentEntityId).filter(Objects::nonNull).forEach(parents::add);
+		parentChanges.stream().map(ParentChangeInput::parentEntityId).filter(Objects::nonNull).forEach(parents::add);
+		Set<Integer> removed = new java.util.TreeSet<>();
+		if (!parentChanges.isEmpty()) {
+			Map<Integer, EntityStore.StoredEntity> current = this.entityStore
+				.findAll(parentChanges.stream().map(ParentChangeInput::entityId).toList());
+			for (ParentChangeInput change : parentChanges) {
+				EntityStore.StoredEntity entity = current.get(change.entityId());
+				if (entity != null && entity.parentEntityId() != null) {
+					removed.addAll(this.hierarchyStore.autoCreatedConnections(entity.parentEntityId(), entity.id()));
+				}
+			}
+		}
+		return new EntityBatch.Locks(List.copyOf(parents), List.copyOf(removed));
+	}
+
+	private void update(OeaPrincipal principal, List<NewEntityInput> newEntities, List<EntityUpdateInput> updates,
 			List<ParentChangeInput> parentChanges, AuditEvent.Agent agent) {
-		if (updates.isEmpty() && parentChanges.isEmpty()) {
+		EntityBatch.Locks locks = parentLocks(newEntities, parentChanges);
+		if (updates.isEmpty() && parentChanges.isEmpty() && locks.parents().isEmpty()) {
 			return;
 		}
 		List<EntityBatch.EntityUpdate> inputs = updates.stream()
@@ -1705,7 +1719,7 @@ public class DiagramViews {
 					change.parentEntityId(), change.parentNewEntityKey() != null))
 			.toList();
 		try {
-			this.entities.updateInTransaction(principal, inputs, touches, agent);
+			this.entities.updateInTransaction(principal, inputs, touches, locks, agent);
 		}
 		catch (AtomicBatchFailedException ex) {
 			throw invalid(ex.getErrors());

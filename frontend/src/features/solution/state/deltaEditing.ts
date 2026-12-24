@@ -5,25 +5,19 @@
 // when the merge finds a conflict the person has not seen: the notice shows first, and the next save stores the own value.
 // The dialogs "Modify entity" and "Edit proposed entity" use it; each supplies how a delta becomes fields, who edited a field
 // and when a read delta no longer fits. US-174 (the properties panel) uses the same module.
-import { nextTick, onBeforeUnmount, ref, type Ref } from 'vue'
+import { onBeforeUnmount, ref, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Rejection } from '../../../shared/api/problem'
 import { backgroundFetch } from '../../../shared/live/backgroundFetch'
-import { changedKeys, useLiveHighlight } from '../../../shared/live/highlight'
 import { RetryLater, useLiveView } from '../../../shared/live/useLiveView'
 import { fetchSolutionDelta, type SolutionDelta, type SolutionDeltaValue } from '../api/solutions'
-import { mergeDelta, type FieldConflict, type Values } from '../deltaMerge'
+import { useFieldMerge, type Notice } from '../../../shared/editing/fieldMerge'
+import type { Values } from '../../../shared/editing/merge'
 
 /** Attempts of one save in a row before the notice for a changed delta shows (design D6). */
 export const SAVE_ATTEMPTS = 3
 
-/** A field both sides changed: the other value as the person reads it, and who changed it. */
-export interface Notice extends FieldConflict {
-  /** the other value as the person reads it: a reference by its name */
-  shown?: string
-  /** who changed it, when the attribute names the person or the delta was the only save in between */
-  by?: string
-}
+export type { Notice }
 
 /** What a delta read again means for the dialog: it fits, it is another kind of delta, or it went live. */
 export type Fit = 'fits' | 'other' | 'completed'
@@ -98,58 +92,41 @@ export function useDeltaEditing(options: DeltaEditingOptions) {
   const { t } = useI18n()
   // the delta being edited: it changes when someone else saved meanwhile, and it is gone when someone removed it
   const editing = ref<SolutionDelta | undefined>(options.delta)
-  // what the dialog last took from the server, by field
-  let base: Values = {}
+  // the version of the delta the dialog last took from the server
   let baseVersion = options.delta?.version ?? 0
   let readSeq = 0
   let unmounted = false
-  const notices = ref<Record<string, Notice>>({})
-  const announcement = ref('')
   const removedNotice = ref(false)
-  const highlight = useLiveHighlight()
   const saving = ref(false)
+  const merge = useFieldMerge({
+    ownValues: () => options.ownValues(),
+    setOwn: (values) => options.setOwn(values),
+    form: options.form,
+    texts: {
+      conflicts: (count) => t('solutions.deltas.modify.concurrent.announce', { count }, count),
+      updated: (count) => t('live.updatedFields', { count }, count),
+    },
+  })
+  const { notices, announcement, highlight } = merge
 
   /** Starts from the delta the dialog opens with. */
   function adopt(delta: SolutionDelta) {
-    const theirs = options.fromDelta(delta)
-    options.setOwn(theirs)
-    base = { ...theirs }
+    merge.adopt(options.fromDelta(delta))
     baseVersion = delta.version
   }
 
   /** The delta was removed: the input stays, and the next save captures it again. */
   function forgetDelta() {
     editing.value = undefined
-    base = {}
+    merge.forget()
     baseVersion = 0
-    notices.value = {}
     removedNotice.value = true
   }
 
   /** Merges a delta read now with what the person typed; the own value wins, a conflict is reported. Synchronous, so no input is lost. */
   function applyFresh(fresh: SolutionDelta): void {
-    const before = options.ownValues()
-    const merged = mergeDelta(base, before, options.fromDelta(fresh))
-    options.setOwn(merged.values)
-    const fingerprints = (fields: Values) => new Map(Object.entries(fields).map(([key, value]) => [key, value ?? '']))
-    const taken = [...changedKeys(fingerprints(before), fingerprints(merged.values)), ...Object.keys(before).filter((key) => !(key in merged.values))]
-    highlight.mark(taken)
-    const next: Record<string, Notice> = {}
-    for (const conflict of merged.conflicts) {
-      next[conflict.key] = { ...conflict, by: options.editorOf(conflict.key, fresh, baseVersion), shown: options.shownIn(conflict.key, fresh) }
-    }
-    // a notice stays until the person decides, as long as the values still differ
-    for (const [key, notice] of Object.entries(notices.value)) {
-      if (!(key in next) && merged.values[key] !== merged.base[key]) next[key] = notice
-    }
-    notices.value = next
-    if (merged.conflicts.length > 0) {
-      announcement.value = t('solutions.deltas.modify.concurrent.announce', { count: merged.conflicts.length }, merged.conflicts.length)
-    } else if (taken.length > 0) {
-      announcement.value = t('live.updatedFields', { count: taken.length }, taken.length)
-    }
+    merge.apply(options.fromDelta(fresh), (key) => ({ by: options.editorOf(key, fresh, baseVersion), shown: options.shownIn(key, fresh) }))
     removedNotice.value = false
-    base = merged.base
     baseVersion = fresh.version
     editing.value = fresh
   }
@@ -190,23 +167,6 @@ export function useDeltaEditing(options: DeltaEditingOptions) {
     unmounted = true
   })
 
-  function takeOver(key: string) {
-    const notice = notices.value[key]
-    if (!notice) return
-    const fields = options.ownValues()
-    if (notice.theirs === undefined) delete fields[key]
-    else fields[key] = notice.theirs
-    options.setOwn(fields)
-    dismiss(key)
-  }
-
-  /** Closes the notice; the button that had the focus goes with it, so the field gets it. */
-  function dismiss(key: string) {
-    const { [key]: _gone, ...rest } = notices.value
-    notices.value = rest
-    void nextTick(() => options.form.value?.querySelector<HTMLElement>(`[data-field="${key}"] :is(input, textarea, button, [tabindex="0"])`)?.focus())
-  }
-
   /**
    * One save: sends, and on 412 of a delta reads, merges and sends again, up to three attempts. It stops when the merge finds a
    * conflict the person has not seen, so the notice shows first.
@@ -214,8 +174,7 @@ export function useDeltaEditing(options: DeltaEditingOptions) {
   async function save(attempt: SaveAttempt): Promise<SaveResult> {
     saving.value = true
     // what the person has seen when saving: only these may be overwritten without asking
-    const seen = new Map(Object.entries(notices.value).map(([key, notice]) => [key, notice.theirs]))
-    const unseenConflict = () => Object.entries(notices.value).some(([key, notice]) => !seen.has(key) || seen.get(key) !== notice.theirs)
+    const unseenConflict = merge.seen()
     try {
       for (let count = 0; count < SAVE_ATTEMPTS; count++) {
         const target = editing.value
@@ -261,5 +220,5 @@ export function useDeltaEditing(options: DeltaEditingOptions) {
     }
   }
 
-  return { editing, notices, announcement, removedNotice, highlight, saving, adopt, forgetDelta, takeOver, dismiss, save }
+  return { editing, notices, announcement, removedNotice, highlight, saving, adopt, forgetDelta, takeOver: merge.takeOver, dismiss: merge.dismiss, save }
 }

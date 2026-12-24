@@ -147,7 +147,7 @@ public class EntityUndeletion {
 		connections.forEach((row) -> ids.add(row.id()));
 		// an imported entity or connection stays deleted, also as part of a cascade (design D5 of us-108-sbb-governance-protection)
 		this.imported.rejectAll(ids, "entityId");
-		this.entities.lockAll(ids);
+		this.entities.lockAllForDeletion(ids);
 		Instant now = this.clock.instant();
 		MetatypeRules rules = MetatypeRules.load(this.ruleStore, LocalDate.now(this.clock));
 		if (root.connection()) {

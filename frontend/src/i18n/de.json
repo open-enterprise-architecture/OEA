@@ -3680,6 +3680,34 @@
         "diagram": "Diagramm",
         "catalog": "Katalog",
         "dashboard": "Dashboard"
+      },
+      "panelName": "Eigenschaftenbereich",
+      "edit": {
+        "name": "Name",
+        "description": "Beschreibung",
+        "save": "Speichern",
+        "saveInSolution": "In der Lösung speichern",
+        "discard": "Verwerfen",
+        "saved": "Gespeichert.",
+        "importedHint": "Das Paket dieser Entität sperrt Name und Beschreibung; deine eigenen Eigenschaften kannst du ändern.",
+        "goneMeanwhile": "Das Objekt wurde inzwischen gelöscht oder ist hier nicht mehr verfügbar. Deine Eingaben bleiben, lassen sich aber nicht speichern.",
+        "completedMeanwhile": "Die Lösung wurde abgeschlossen. Deine Eingaben bleiben, lassen sich aber nicht speichern.",
+        "solutionCompleted": "Diese Lösung ist abgeschlossen; ihr Inhalt lässt sich nicht mehr ändern.",
+        "retiring": "Eine Lösung, die diese Entität außer Betrieb nimmt, kann sie nicht ändern.",
+        "otherProposal": "Diese Entität wird von einer anderen Lösung vorgeschlagen; nur diese Lösung ändert sie.",
+        "connectionInSolution": "Eine Verbindung lässt sich in einer Lösung nicht ändern.",
+        "noLongerWritable": "Du darfst diesen Wert nicht mehr ändern. Verwirf deine Eingabe, um fortzufahren.",
+        "forbidden": "Du darfst diesen Wert nicht ändern.",
+        "conflict": "Die Entität wurde zwischenzeitlich geändert; lies sie neu.",
+        "completed": "Die Lösung wurde zwischenzeitlich abgeschlossen.",
+        "tooLarge": "Die Anfrage ist zu groß.",
+        "failed": "Die Änderung konnte nicht gespeichert werden.",
+        "blocked": "Offene Punkte der Lösungen {solutions} blockieren diese Änderung.",
+        "changedAgain": "Das Objekt wurde inzwischen erneut geändert. Prüfe die markierten Werte und speichere noch einmal.",
+        "nothingLeft": "Nichts weicht von dem Gespeicherten ab."
+      },
+      "catalogEdit": {
+        "scopeHint": "Spalten, Filter und Ansichten des Katalogs bleiben, wie sie sind."
       }
     },
     "expand": "{name} ausklappen",
@@ -3765,5 +3793,27 @@
       "trm": "TRM-Kategorie",
       "comment": "Kommentar"
     }
+  },
+  "editing": {
+    "announce": {
+      "conflicts": "Jemand hat {count} Feld geändert, während du bearbeitet hast; dein Wert bleibt erhalten. | Jemand hat {count} Felder geändert, während du bearbeitet hast; deine Werte bleiben erhalten."
+    },
+    "notice": {
+      "changedBy": "{name} hat einen anderen Wert gespeichert: „{value}“. Dein Wert bleibt und ersetzt ihn beim Speichern.",
+      "changed": "Ein anderer Wert wurde gespeichert: „{value}“. Dein Wert bleibt und ersetzt ihn beim Speichern.",
+      "withdrawnBy": "{name} hat diesen Wert entfernt. Dein Wert bleibt und wird beim Speichern wieder gespeichert.",
+      "withdrawn": "Dieser Wert wurde entfernt. Dein Wert bleibt und wird beim Speichern wieder gespeichert.",
+      "noValue": "kein Wert",
+      "takeOver": "Übernehmen",
+      "keepMine": "Meinen behalten"
+    }
+  },
+  "panelQuestion": {
+    "title": "Änderungen zuerst speichern?",
+    "body": "Der Eigenschaftenbereich enthält nicht gespeicherte Änderungen an „{name}“. „{next}“ wird erst angezeigt, nachdem du dich entschieden hast.",
+    "save": "Speichern",
+    "saveInSolution": "In der Lösung speichern",
+    "discard": "Verwerfen",
+    "stay": "Bleiben"
   }
 }

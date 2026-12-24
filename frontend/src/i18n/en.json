@@ -3680,6 +3680,34 @@
         "diagram": "Diagram",
         "catalog": "Catalog",
         "dashboard": "Dashboard"
+      },
+      "panelName": "Properties panel",
+      "edit": {
+        "name": "Name",
+        "description": "Description",
+        "save": "Save",
+        "saveInSolution": "Save in solution",
+        "discard": "Discard",
+        "saved": "Saved.",
+        "importedHint": "The package of this entity locks its name and description; your own properties can be changed.",
+        "goneMeanwhile": "It was deleted meanwhile or is no longer available here. Your inputs stay, but they cannot be saved.",
+        "completedMeanwhile": "The solution was completed. Your inputs stay, but they cannot be saved.",
+        "solutionCompleted": "This solution is completed; its content can no longer be changed.",
+        "retiring": "A solution that retires this entity cannot change it.",
+        "otherProposal": "This entity is proposed by another solution; only that solution changes it.",
+        "connectionInSolution": "A connection cannot be changed in a solution.",
+        "noLongerWritable": "You may no longer change this value. Discard your input to continue.",
+        "forbidden": "You may not change this value.",
+        "conflict": "The entity was changed in the meantime; read it again.",
+        "completed": "The solution was completed in the meantime.",
+        "tooLarge": "The request is too large.",
+        "failed": "The change could not be saved.",
+        "blocked": "Open issues of the solutions {solutions} block this change.",
+        "changedAgain": "It was changed again in the meantime. Check the marked values and save again.",
+        "nothingLeft": "Nothing differs from what is stored."
+      },
+      "catalogEdit": {
+        "scopeHint": "The columns, filters and views of the catalog stay as they are."
       }
     },
     "expand": "Expand {name}",
@@ -3765,5 +3793,27 @@
       "trm": "TRM category",
       "comment": "Comment"
     }
+  },
+  "editing": {
+    "announce": {
+      "conflicts": "Someone changed {count} field while you were editing; your value was kept. | Someone changed {count} fields while you were editing; your values were kept."
+    },
+    "notice": {
+      "changedBy": "{name} saved another value: “{value}”. Your value stays and replaces it when you save.",
+      "changed": "Another value was saved: “{value}”. Your value stays and replaces it when you save.",
+      "withdrawnBy": "{name} removed this value. Your value stays and is stored again when you save.",
+      "withdrawn": "This value was removed. Your value stays and is stored again when you save.",
+      "noValue": "no value",
+      "takeOver": "Take over",
+      "keepMine": "Keep mine"
+    }
+  },
+  "panelQuestion": {
+    "title": "Save the changes first?",
+    "body": "The properties panel holds changes of “{name}” that are not saved. “{next}” is shown only after you decide.",
+    "save": "Save",
+    "saveInSolution": "Save in solution",
+    "discard": "Discard",
+    "stay": "Stay"
   }
 }

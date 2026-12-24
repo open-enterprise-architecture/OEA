@@ -1184,6 +1184,78 @@ class DiagramNestingTests {
 		return JsonMapper.shared().readTree(content(result));
 	}
 
+	// A panel write of an entity next to a diagram save (US-174, design D10 of us-174-edit-in-properties-panel): the write of the panel
+	// and the save wait for the head of the audit chain, which a third connection holds; none of the two may end with 40P01.
+
+	/** Runs a diagram save and a panel change of {@code panelEntity} while the audit chain is held, and returns both answers. */
+	private List<MvcTestResult> saveWithAPanelChange(ObjectNode body, int panelEntity, boolean panelFirst) throws Exception {
+		ExecutorService pool = Executors.newFixedThreadPool(2);
+		try (java.sql.Connection holder = io.oea.testsupport.containers.OeaDatabases.asSuperuser(postgres);
+				java.sql.Statement statement = holder.createStatement()) {
+			holder.setAutoCommit(false);
+			statement.execute("SELECT 1 FROM audit.chain_head WHERE id = 1 FOR UPDATE");
+			java.util.concurrent.Callable<MvcTestResult> save = () -> save(1, body, this.anna);
+			java.util.concurrent.Callable<MvcTestResult> panel = () -> call(HttpMethod.PATCH, "/api/v1/entities/" + panelEntity,
+					JsonMapper.shared().createObjectNode().put("description", "Changed by the panel"), this.anna, "\"1\"");
+			Future<MvcTestResult> first = pool.submit(panelFirst ? panel : save);
+			Thread.sleep(1_500);
+			Future<MvcTestResult> second = pool.submit(panelFirst ? save : panel);
+			Thread.sleep(1_500);
+			holder.commit();
+			return List.of(first.get(60, TimeUnit.SECONDS), second.get(60, TimeUnit.SECONDS));
+		}
+		finally {
+			pool.shutdownNow();
+		}
+	}
+
+	@ParameterizedTest
+	@ValueSource(booleans = { true, false })
+	void aPanelChangeOfTheNewParentAndADiagramSaveThatMakesItParentDoNotDeadlock(boolean panelFirst) throws Exception {
+		int erp = entity("SAP ERP");
+		int crm = entity("CRM");
+		ObjectNode body = shapes(shape(id(), erp, 0, 0, 90, 30), shape(id(), crm, 300, 0, 90, 30));
+		body.putArray("parentChanges").add(change(crm, 1, erp));
+		for (MvcTestResult result : saveWithAPanelChange(body, erp, panelFirst)) {
+			assertThat(status(result)).as(() -> content(result)).isEqualTo(200);
+		}
+		assertThat(parentOf(crm)).isEqualTo(erp);
+		assertThat(entityVersion(erp)).isEqualTo(2);
+	}
+
+	@ParameterizedTest
+	@ValueSource(booleans = { true, false })
+	void aPanelChangeOfTheCompositionChildAndADiagramSaveThatChangesItsParentDoNotDeadlock(boolean panelFirst) throws Exception {
+		int erp = entity("SAP ERP");
+		int billing = entity("Billing");
+		int crm = child("CRM", erp);
+		ObjectNode body = shapes(shape(id(), crm, 0, 0, 90, 30), shape(id(), billing, 300, 0, 90, 30));
+		body.putArray("parentChanges").add(change(crm, entityVersion(crm), billing));
+		MvcTestResult panel = null;
+		ExecutorService pool = Executors.newFixedThreadPool(2);
+		try (java.sql.Connection holder = io.oea.testsupport.containers.OeaDatabases.asSuperuser(postgres);
+				java.sql.Statement statement = holder.createStatement()) {
+			holder.setAutoCommit(false);
+			statement.execute("SELECT 1 FROM audit.chain_head WHERE id = 1 FOR UPDATE");
+			int version = entityVersion(crm);
+			Future<MvcTestResult> save = pool.submit(() -> save(1, body, this.anna));
+			Thread.sleep(1_500);
+			Future<MvcTestResult> change = pool.submit(() -> call(HttpMethod.PATCH, "/api/v1/entities/" + crm,
+					JsonMapper.shared().createObjectNode().put("description", "Changed by the panel"), this.anna, "\"" + version + "\""));
+			Thread.sleep(1_500);
+			holder.commit();
+			MvcTestResult saved = save.get(60, TimeUnit.SECONDS);
+			panel = change.get(60, TimeUnit.SECONDS);
+			assertThat(status(saved)).as(() -> content(saved)).isEqualTo(200);
+		}
+		finally {
+			pool.shutdownNow();
+		}
+		// the save changed the version of the child: the panel change that waited meets the new version, never a deadlock
+		assertThat(status(panel)).as(content(panel)).isIn(200, 412);
+		assertThat(parentOf(crm)).isEqualTo(billing);
+	}
+
 	private static String id() {
 		return UUID.randomUUID().toString();
 	}

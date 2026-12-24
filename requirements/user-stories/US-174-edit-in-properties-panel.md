@@ -2,8 +2,9 @@
 
 **ID**: US-174
 **Story Points**: 13
-**Status**: backlog
+**Status**: done
 **Sprint**: S24
+**Implementation**: OpenSpec change `us-174-edit-in-properties-panel` – `patchEntity` (`PATCH /entities/{id}`, only the changed fields, `If-Match`), `nameWritable` and `fields` on `EntityDetails` and `SolutionEntityDetails`, `updateCatalog`, change locks `FOR NO KEY UPDATE`, the editable properties panel in SCR-010 for an entity (repository and solution), a diagram, a catalog and a dashboard, the merge of concurrent changes, the question before unsaved inputs are lost and the live lineage view
 
 ## Story
 

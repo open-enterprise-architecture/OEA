@@ -2,7 +2,7 @@
 title: Hauptfenster, Startseite und Tastenkürzel
 covers:
   screens: [SCR-001, SCR-010, SCR-055]
-  stories: [US-170, US-173]
+  stories: [US-170, US-173, US-174]
 ---
 
 # Hauptfenster, Startseite und Tastenkürzel
@@ -28,9 +28,24 @@ Ein Klick auf einen Namen wählt ihn aus, ein Doppelklick öffnet ihn. Der Eigen
 | klickst, oder Tab und Leertaste | wählt sie aus: Der Bereich zeigt ihren **aktuellen Stand** oder, falls du sie in einer Lösung gewählt hast, ihren Stand in der Lösung; der Arbeitsbereich bleibt | öffnet und wählt es aus |
 | doppelklickst, oder Tab und Enter | öffnet ihre [Änderungshistorie](./change-history) in einem neuen [Tab](#tabs) neben der Seite, mit *Zurück* zur Seite, von der du kamst | |
 
-Der Bereich zeigt Name, Typ, Version, Beschreibung und Werte der Entität, *Eingeschränkt* für einen Wert, den du nicht lesen darfst, und die fehlenden Pflichtwerte. *Historie* öffnet die Änderungshistorie, *Details anzeigen* das Fenster [Entitätsdetails](./entity-details). Bei einem Diagramm, Katalog oder Dashboard zeigt er Name, Beschreibung, Viewpoint oder Geltungsbereich, Ersteller oder Eigentümer und letzte Änderung sowie *Öffnen*. Vor deinem ersten Klick steht dort *Nichts ausgewählt*. Ein Klick auf eine Form oder Verbindung in einem [Diagramm](./diagrams#the-canvas) zeigt hier ihr Detailfenster anstelle der Eigenschaften.
+Der Bereich zeigt Name, Typ, Version, Beschreibung und Werte der Entität, *Eingeschränkt* für einen Wert, den du nicht lesen darfst, und die fehlenden Pflichtwerte. *Historie* öffnet die Änderungshistorie, *Details anzeigen* das Fenster [Entitätsdetails](./entity-details). Bei einem Diagramm, Katalog oder Dashboard zeigt er Name, Beschreibung, Viewpoint oder Geltungsbereich, Ersteller oder Eigentümer und letzte Änderung sowie *Öffnen*. Wo du es ändern darfst, bietet der Bereich Eingabefelder, siehe [Im Eigenschaftenbereich ändern](#edit-in-panel). Vor deinem ersten Klick steht dort *Nichts ausgewählt*. Ein Klick auf eine Form oder Verbindung in einem [Diagramm](./diagrams#the-canvas) zeigt hier ihr Detailfenster anstelle der Eigenschaften.
 
 Ein Rechtsklick auf den Namen einer Entität wählt nicht aus; er öffnet das Kontextmenü, siehe [Kontextmenüs](#kontextmenüs). Auch ein Klick auf eine Schaltfläche innerhalb eines Namens wählt nicht aus.
+
+### Im Eigenschaftenbereich ändern {#edit-in-panel}
+
+Wo du ändern darfst, was du ausgewählt hast, zeigt der Bereich Eingabefelder statt Text. Das gilt für eine Entität (im Repository und in einer Lösung), ein Diagramm, einen Katalog und ein Dashboard, in jeder Ansicht und nicht nur neben einem Diagramm. Du brauchst die Berechtigung, die die Seite des Objekts verlangt: `entity:write` für eine Entität und ein Diagramm (und eine Rolle mit Schreibrecht auf die Eigenschaft für einen Wert), `catalog:manage` für einen geteilten Katalog (ein persönlicher Katalog gehört dir) und das Recht zu bearbeiten für ein Dashboard.
+
+<Screenshot name="properties-panel-edit" alt="Eigenschaftenbereich mit geänderter Beschreibung und den Schaltflächen Speichern und Verwerfen" />
+
+- **Was du ändern kannst:** den Namen (1 bis 255 Zeichen), die Beschreibung (bis zu 2.000 Zeichen bei einer Entität, einem Diagramm und einem Dashboard, 1.000 bei einem Katalog) und die Werte der Eigenschaften, die deine Rolle schreiben darf. Einen Wert, den du nicht lesen darfst, zeigt der Bereich als *Eingeschränkt* ohne Eingabefeld. Wo nichts geändert werden darf, bleibt der Bereich Text; in einer Lösung nennt er auch den Grund, zum Beispiel *Diese Lösung ist abgeschlossen; ihr Inhalt lässt sich nicht mehr ändern.* Bei einer importierten Entität sagt er, dass das Paket Name und Beschreibung sperrt, während du deine eigenen Eigenschaften ändern kannst.
+- **Speichern und verwerfen:** *Speichern* und *Verwerfen* erscheinen, sobald sich ein Feld von dem Gespeicherten unterscheidet. *Speichern* sichert nur, was du geändert hast; die Version der Entität steigt um eins. Ein abgelehnter Wert zeigt seine Meldung am Feld und behält, was du getippt hast; der Fokus springt auf das erste solche Feld. *Verwerfen* setzt alle Eingaben zurück.
+- **In einer Lösung:** Hast du die Entität im Stand einer Lösung ausgewählt, heißt die Schaltfläche *In der Lösung speichern*. Eine geänderte Entität wird in der Lösung erfasst, die Änderung einer vorgeschlagenen Entität geht in ihre Änderung, das Repository bleibt, wie es ist. Eine auslaufende Entität, eine Entität einer abgeschlossenen Lösung und ein Vorschlag einer anderen Lösung sind schreibgeschützt, mit dem Grund daneben.
+- **Änderungen anderer:** Speichert jemand ein Feld, das du bearbeitest, bleibt dein Wert, und ein Hinweis zeigt den anderen mit *Übernehmen* und *Meinen behalten*. Felder, die du nicht angefasst hast, aktualisieren sich sofort. Wird die Entität inzwischen gelöscht, bleiben deine Eingaben stehen, lassen sich aber nicht speichern.
+- **Ungespeicherte Eingaben gehen nicht still verloren:** Bevor du ein anderes Objekt auswählst oder dich abmeldest, nennt eine Frage das Objekt und bietet *Speichern*, *Verwerfen* und *Bleiben*; auch beim Schließen oder Neuladen des Browser-Tabs wirst du gefragt. Wenn du den Bereich einklappst, den Tab wechselst oder eine andere Seite öffnest, bleiben deine Eingaben ohne Frage erhalten. Endet deine Sitzung, bleiben deine Eingaben in diesem Browser-Tab; meldest du dich wieder als dieselbe Person an, werden sie mit den aktuellen Werten zusammengeführt. Eine andere Person, die sich anmeldet, sieht sie nie. OEA legt sie nicht auf der Festplatte ab.
+- **Umbenannte Objekte:** Ein umbenanntes Diagramm oder ein umbenannter Katalog zeigt den neuen Namen sofort im Explorer und in den Tabs. Eine Seite, die dasselbe Objekt geöffnet hat, übernimmt Name und Version, damit ihr nächstes Speichern nicht an deiner Änderung scheitert.
+
+Das [Portal](./portal) hat keinen Eigenschaftenbereich und keine Bearbeitung.
 
 ### Tabs und zwei Seiten {#tabs}
 

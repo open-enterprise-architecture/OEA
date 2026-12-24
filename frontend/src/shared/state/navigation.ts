@@ -285,3 +285,22 @@ export function clearBrowser(): void {
   browser.categories = {}
   pendingBrowser = undefined
 }
+
+/**
+ * A diagram or a catalog was renamed in the properties panel (US-174 AC7): the explorer shows the new name at once, in the tree
+ * and in the browser, without reading them again and without collapsing what is expanded. A dashboard is not part of either.
+ */
+export function renameInNavigation(kind: 'diagram' | 'catalog', id: string, name: string): void {
+  const walk = (node: TreeNode) => {
+    for (const item of node.items) {
+      if (item.itemType === kind && item.referenceId === id) item.name = name
+    }
+    node.children.forEach(walk)
+  }
+  if (navigation.tree) walk(navigation.tree)
+  for (const category of Object.values(browser.categories)) {
+    for (const item of category.items) {
+      if (item.kind === kind && item.id === id) item.name = name
+    }
+  }
+}

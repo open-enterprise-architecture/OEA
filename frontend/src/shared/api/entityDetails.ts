@@ -101,3 +101,18 @@ export function searchEntities(
 export function resolveEntityNames(query: EntityNameQuery, fetchFn: typeof fetch = fetch): Promise<Outcome<EntityNameList>> {
   return api(fetchFn).post('/views/entities/names', { body: query })
 }
+
+export type EntityPatch = components['schemas']['EntityPatch']
+export type EntityPatchResult = components['schemas']['EntityPatchResult']
+
+/** The limits of `patchEntity` (US-174). */
+export const ENTITY_PATCH_LIMITS = { name: 255, description: 2000, properties: 500 }
+
+/**
+ * PATCH /entities/{id} with the version read as `If-Match` (US-174, design D1 of us-174-edit-in-properties-panel): the name, the
+ * description and the values of the body as one new version. An empty value removes the value. 412 is a stale version (with
+ * `currentVersion`), 409 an entity with an open issue, 422 a rejected value with `errors[]` naming `properties[i]`.
+ */
+export function patchEntity(id: number, body: EntityPatch, version: number, fetchFn: typeof fetch = fetch): Promise<Outcome<EntityPatchResult>> {
+  return api(fetchFn).patch('/entities/{id}', { path: { id }, body, version })
+}

@@ -6,7 +6,9 @@ import type { NavigationFailure, RouteLocationNormalized, RouteLocationResolved,
 import { passwordChangeTarget, portalTarget } from '../../router/guards'
 import { principalKey } from '../../shared/live/applicationLive'
 import { session } from '../../shared/state/session'
-import { onLoggedOut, setInputsConfirmer } from '../../shared/workspace/unsaved'
+import { i18n } from '../../i18n'
+import { setSelectionBlock } from '../../shared/state/selection'
+import { onLoggedOut, panelInputsHandle, setInputsConfirmer } from '../../shared/workspace/unsaved'
 import type { TabContext, UnsavedHandle } from '../../shared/workspace/tabContext'
 import { isFramelessPath } from '../frame'
 import { clear, read, WRITE_DELAY_MS, write } from './tabStorage'
@@ -353,26 +355,37 @@ function createController(router: Router): TabsController {
     return meta.title ? titleResolver(meta.title) : undefined
   }
 
-  /** asks about the given tabs; `stay` and `discard` end the question, `save` saves every page that can and asks again for the rest */
-  function ask(ids: string[]): Promise<'ok' | 'stay'> {
+  /**
+   * asks about the given tabs and, for a logout or a page without the frame, about the properties panel (US-174, design D7);
+   * `stay` and `discard` end the question, `save` saves every page that can and asks again for the rest
+   */
+  function ask(ids: string[], includePanel = false): Promise<'ok' | 'stay'> {
     const entries = ids.map((id) => ({ id, tab: nameOf(findTab(state.value, id)!), handles: dirtyHandles(id) })).filter((entry) => entry.handles.length > 0)
-    if (entries.length === 0) return Promise.resolve('ok')
+    const panel = includePanel && panelInputsHandle()?.dirty() ? panelInputsHandle() : undefined
+    if (entries.length === 0 && !panel) return Promise.resolve('ok')
     // one question at a time: a second one is refused, so that the first keeps its answer and no promise stays unsettled
     if (question.value) return Promise.resolve('stay')
     return new Promise((resolve) => {
       question.value = {
-        entries: entries.map((entry) => ({ tab: entry.tab, names: entry.handles.flatMap((handle) => handle.names()) })),
+        entries: [
+          ...entries.map((entry) => ({ tab: entry.tab, names: entry.handles.flatMap((handle) => handle.names()) })),
+          ...(panel ? [{ tab: i18n.global.t('mainWindow.properties.panelName'), names: [panel.label()] }] : []),
+        ],
         canSave: entries.every((entry) => entry.handles.every((handle) => handle.save !== undefined)),
         answer: (choice) => {
           question.value = undefined
           if (choice === 'stay') return resolve('stay')
-          if (choice === 'discard') return resolve('ok')
+          if (choice === 'discard') {
+            panel?.discard()
+            return resolve('ok')
+          }
           void (async () => {
             for (const entry of entries) {
               for (const handle of entry.handles) {
                 if (handle.save && !(await handle.save())) return resolve('stay')
               }
             }
+            if (panel && !(await panel.save())) return resolve('stay')
             resolve('ok')
           })()
         },
@@ -410,9 +423,11 @@ function createController(router: Router): TabsController {
 
   async function confirmLeave(): Promise<boolean> {
     const ids = state.value.tabs.filter((tab) => isDirty(tab.id)).map((tab) => tab.id)
-    return (await ask(ids)) === 'ok'
+    return (await ask(ids, true)) === 'ok'
   }
   setInputsConfirmer(confirmLeave)
+  // while the question of the tabs is open, a click on another object with unsaved inputs of the panel leaves the selection as it is
+  setSelectionBlock(() => question.value !== undefined)
   stopFns.push(onLoggedOut(() => forget()))
 
   function forget() {
@@ -430,6 +445,7 @@ function createController(router: Router): TabsController {
     if (typeof window !== 'undefined') window.removeEventListener('pagehide', onPageHide)
     clearTimeout(writeTimer)
     setInputsConfirmer(undefined)
+    setSelectionBlock(undefined)
     controllers.delete(router)
   }
 

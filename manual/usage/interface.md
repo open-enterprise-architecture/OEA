@@ -2,7 +2,7 @@
 title: Main window, start page and shortcuts
 covers:
   screens: [SCR-001, SCR-010, SCR-055]
-  stories: [US-170, US-173]
+  stories: [US-170, US-173, US-174]
 ---
 
 # Main window, start page and shortcuts
@@ -28,9 +28,24 @@ A click on a name selects it, and a double click opens it. The properties panel 
 | click, or Tab and Space | selects it: the panel shows its **current state**, or its state in the solution if you chose it in a solution; the work area stays | opens it and selects it |
 | double click, or Tab and Enter | opens its [change history](./change-history) in a new [tab](#tabs) beside the page, with *Back* to the page you came from | |
 
-The panel shows the name, type, version, description and values of the entity, *Restricted* for a value you may not read, and the missing mandatory values. *History* opens the change history, *Show details* the window [Entity details](./entity-details). For a diagram, catalog or dashboard it shows the name, description, viewpoint or scope, creator or owner and last change, and *Open*. Before your first click it says *Nothing selected*. Clicking a shape or connection in a [diagram](./diagrams#the-canvas) shows its details panel here, in the place of the properties.
+The panel shows the name, type, version, description and values of the entity, *Restricted* for a value you may not read, and the missing mandatory values. *History* opens the change history, *Show details* the window [Entity details](./entity-details). For a diagram, catalog or dashboard it shows the name, description, viewpoint or scope, creator or owner and last change, and *Open*. Where you may change it, the panel offers inputs, see [Change in the properties panel](#edit-in-panel). Before your first click it says *Nothing selected*. Clicking a shape or connection in a [diagram](./diagrams#the-canvas) shows its details panel here, in the place of the properties.
 
 A right click on an entity name does not select it; it opens the context menu, see [Context menus](#context-menus). A click on a button inside a name does not select either.
+
+### Change in the properties panel {#edit-in-panel}
+
+Where you may change what you selected, the panel shows inputs instead of text. This works for an entity (in the repository and in a solution), a diagram, a catalog and a dashboard, in every view, not only beside a diagram. You need the permission that the page of the object asks for: `entity:write` for an entity and a diagram (and a role with write access to the property for a value), `catalog:manage` for a shared catalog (a personal catalog is your own), and the right to edit for a dashboard.
+
+<Screenshot name="properties-panel-edit" alt="Properties panel with a changed description, the buttons Save and Discard" />
+
+- **What you can change:** the name (1 to 255 characters), the description (up to 2,000 characters for an entity, a diagram and a dashboard, 1,000 for a catalog) and the values of the properties your role may write. A value you may not read shows *Restricted* and has no input. Where nothing may be changed, the panel stays as text; in a solution it also says why, for example *This solution is completed; its content can no longer be changed.* For an imported entity it says that the package locks the name and the description while your own properties can be changed.
+- **Save and discard:** *Save* and *Discard* appear as soon as an input differs from what is stored. *Save* stores only what you changed; the version of the entity grows by one. A refused value shows its message at the field and keeps what you typed, and the focus moves to the first such field. *Discard* sets every input back.
+- **In a solution:** if you selected the entity in the state of a solution, the button reads *Save in solution*. A modified entity is captured in the solution, the change of a proposed entity goes to its change, and the repository stays as it is. A retiring entity, an entity of a completed solution and a proposal of another solution are read-only, with the reason shown.
+- **Changes of others:** if someone saves a field you are editing, your value stays and a notice shows theirs with *Take over* and *Keep mine*. Fields you did not touch update at once. If the entity is deleted meanwhile, your inputs stay, but cannot be saved.
+- **Unsaved inputs are not lost silently:** before you select another object or log out, a question names the object and offers *Save*, *Discard* and *Stay*; closing or reloading the browser tab asks too. Collapsing the panel, changing tabs and opening another page keep your inputs without a question. If your session ends, your inputs stay in this browser tab; after you log in again as the same person, they are merged with the current values. Another person logging in never sees them. OEA does not store them on disk.
+- **Renamed objects:** a renamed diagram or catalog shows its new name at once in the explorer and the tabs. A page that is open on the same object takes the new name and version over, so that its next save does not fail because of your change.
+
+The [portal](./portal) has no properties panel and no editing.
 
 ### Tabs and two sides {#tabs}
 

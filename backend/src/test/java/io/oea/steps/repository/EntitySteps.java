@@ -45,6 +45,11 @@ public class EntitySteps {
 		}
 	}
 
+	/** The instance of the entity features. */
+	public static RepositoryInstance shared() {
+		return shared;
+	}
+
 	@AfterAll
 	public static void stop() {
 		if (shared != null) {
