@@ -1,1 +1,0 @@
-import{n as e}from"./rolldown-runtime-Dxh6kD9_.js";import{Mr as t,jr as n}from"./iframe-DDp9-LMk.js";function r(e,t=fetch){return n(t).get(`/entities/{id}/deletion`,{path:{id:e}})}function i(e,t,r=fetch){return n(r).delete(`/entities/{id}`,{path:{id:e},version:t})}function a(){return(a=e((()=>{t()})))()}export{r as n,a as r,i as t};

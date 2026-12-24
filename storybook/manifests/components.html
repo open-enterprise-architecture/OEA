@@ -620,7 +620,7 @@
 <header>
   <div class="wrap">
     <h1>Manifest Debugger</h1>
-    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/45 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">45/45 infos</a><span class="filter-pill ok" aria-disabled="true">462 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">430/462 incomplete snippets</a></div>
+    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/45 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">45/45 infos</a><span class="filter-pill ok" aria-disabled="true">470 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">438/470 incomplete snippets</a></div>
   </div>
 </header>
 <main>
@@ -3065,7 +3065,7 @@ import DiagramHistoryPanel from &#39;../features/diagram/components/DiagramHisto
 export type DiagramPageProps = {
   id: string;
   fetchFn?: { (input: RequestInfo | URL, init?: RequestInit): Promise&lt;Response&gt;; (input: string | Request | URL, init?: RequestInit | undefined): Promise&lt;Response&gt;; } | undefined;
-  startSession?: ((diagramId: string) =&gt; { state: SessionState; handlers: EditingHandlers; submit: (ops: { kind: &quot;shape.add&quot; | &quot;shape.set&quot; | &quot;shape.remove&quot; | &quot;edge.add&quot; | &quot;edge.set&quot; | &quot;edge.remove&quot; | &quot;line.add&quot; | &quot;line.remove&quot; | &quot;entity.create&quot; | &quot;connection.create&quot; | &quot;entity.set&quot; | &quot;entity.parent&quot; | &quot;entity.delete&quot; | &quot;note.add&quot; | &quot;note.set&quot; | &quot;note.remove&quot; | &quot;note.link&quot; | &quot;note.unlink&quot;; target?: string; undoOf?: number | undefined; entityId?: number | undefined; newEntityKey?: string | undefined; connectionId?: number | undefined; newConnectionKey?: string | undefined; x?: number | undefined; y?: number | undefined; width?: number | undefined; height?: number | undefined; parentShapeId?: string | null | undefined; childShapeId?: string | undefined; collapsed?: boolean | undefined; orientation?: &quot;horizontal&quot; | &quot;vertical&quot; | undefined; after?: string | null | undefined; sourceShapeId?: string | undefined; targetShapeId?: string | undefined; sourceEdgeConnectionId?: number | undefined; targetEntityId?: number | undefined; targetNewEntityKey?: string | undefined; points?: { x: number; y: number; }[] | undefined; metatypeId?: string | undefined; name?: string | undefined; description?: string | null | undefined; values?: { propertyDefId: string; value?: string | null | undefined; valueRef?: string | undefined; }[] | undefined; parentEntityId?: number | null | undefined; parentNewEntityKey?: string | undefined; attribute?: string | undefined; value?: string | null | undefined; valueRef?: string | undefined; expectedVersion?: number | undefined; text?: string | undefined; color?: &quot;yellow&quot; | &quot;blue&quot; | &quot;green&quot; | &quot;pink&quot; | &quot;grey&quot; | undefined; hiddenInExport?: boolean | undefined; z?: number | undefined; shapeId?: string | undefined; }[]) =&gt; Promise&lt;SubmitResult&gt;; replay: (baseSeq: number, groups: { kind: &quot;shape.add&quot; | &quot;shape.set&quot; | &quot;shape.remove&quot; | &quot;edge.add&quot; | &quot;edge.set&quot; | &quot;edge.remove&quot; | &quot;line.add&quot; | &quot;line.remove&quot; | &quot;entity.create&quot; | &quot;connection.create&quot; | &quot;entity.set&quot; | &quot;entity.parent&quot; | &quot;entity.delete&quot; | &quot;note.add&quot; | &quot;note.set&quot; | &quot;note.remove&quot; | &quot;note.link&quot; | &quot;note.unlink&quot;; target?: string | undefined; undoOf?: number | undefined; entityId?: number | undefined; newEntityKey?: string | undefined; connectionId?: number | undefined; newConnectionKey?: string | undefined; x?: number | undefined; y?: number | undefined; width?: number | undefined; height?: number | undefined; parentShapeId?: string | null | undefined; childShapeId?: string | undefined; collapsed?: boolean | undefined; orientation?: &quot;horizontal&quot; | &quot;vertical&quot; | undefined; after?: string | null | undefined; sourceShapeId?: string | undefined; targetShapeId?: string | undefined; sourceEdgeConnectionId?: number | undefined; targetEntityId?: number | undefined; targetNewEntityKey?: string | undefined; points?: { x: number; y: number; }[] | undefined; metatypeId?: string | undefined; name?: string | undefined; description?: string | null | undefined; values?: { propertyDefId: string; value?: string | null | undefined; valueRef?: string | undefined; }[] | undefined; parentEntityId?: number | null | undefined; parentNewEntityKey?: string | undefined; attribute?: string | undefined; value?: string | null | undefined; valueRef?: string | undefined; expectedVersion?: number | undefined; text?: string | undefined; color?: &quot;yellow&quot; | &quot;blue&quot; | &quot;green&quot; | &quot;pink&quot; | &quot;grey&quot; | undefined; hiddenInExport?: boolean | undefined; z?: number | undefined; shapeId?: string | undefined; }[][]) =&gt; Promise&lt;ReplayResult&gt;; viewRead: (operationSeq: number) =&gt; void; pointerMoved: (x: number, y: number) =&gt; void; pointerLeft: () =&gt; void; selectionChanged: (shapeIds: string[]) =&gt; void; dragMoved: (shapes: { id: string; x: number; y: number; width: number; height: number; }[], immediate?: boolean) =&gt; void; dragEnded: () =&gt; void; close: () =&gt; void; }) | undefined;
+  startSession?: ((diagramId: string) =&gt; { state: SessionState; handlers: EditingHandlers; pause: () =&gt; void; resume: () =&gt; void; holdsChanges: () =&gt; boolean; submit: (ops: { kind: &quot;shape.add&quot; | &quot;shape.set&quot; | &quot;shape.remove&quot; | &quot;edge.add&quot; | &quot;edge.set&quot; | &quot;edge.remove&quot; | &quot;line.add&quot; | &quot;line.remove&quot; | &quot;entity.create&quot; | &quot;connection.create&quot; | &quot;entity.set&quot; | &quot;entity.parent&quot; | &quot;entity.delete&quot; | &quot;note.add&quot; | &quot;note.set&quot; | &quot;note.remove&quot; | &quot;note.link&quot; | &quot;note.unlink&quot;; target?: string; undoOf?: number | undefined; entityId?: number | undefined; newEntityKey?: string | undefined; connectionId?: number | undefined; newConnectionKey?: string | undefined; x?: number | undefined; y?: number | undefined; width?: number | undefined; height?: number | undefined; parentShapeId?: string | null | undefined; childShapeId?: string | undefined; collapsed?: boolean | undefined; orientation?: &quot;horizontal&quot; | &quot;vertical&quot; | undefined; after?: string | null | undefined; sourceShapeId?: string | undefined; targetShapeId?: string | undefined; sourceEdgeConnectionId?: number | undefined; targetEntityId?: number | undefined; targetNewEntityKey?: string | undefined; points?: { x: number; y: number; }[] | undefined; metatypeId?: string | undefined; name?: string | undefined; description?: string | null | undefined; values?: { propertyDefId: string; value?: string | null | undefined; valueRef?: string | undefined; }[] | undefined; parentEntityId?: number | null | undefined; parentNewEntityKey?: string | undefined; attribute?: string | undefined; value?: string | null | undefined; valueRef?: string | undefined; expectedVersion?: number | undefined; text?: string | undefined; color?: &quot;yellow&quot; | &quot;blue&quot; | &quot;green&quot; | &quot;pink&quot; | &quot;grey&quot; | undefined; hiddenInExport?: boolean | undefined; z?: number | undefined; shapeId?: string | undefined; }[]) =&gt; Promise&lt;SubmitResult&gt;; replay: (baseSeq: number, groups: { kind: &quot;shape.add&quot; | &quot;shape.set&quot; | &quot;shape.remove&quot; | &quot;edge.add&quot; | &quot;edge.set&quot; | &quot;edge.remove&quot; | &quot;line.add&quot; | &quot;line.remove&quot; | &quot;entity.create&quot; | &quot;connection.create&quot; | &quot;entity.set&quot; | &quot;entity.parent&quot; | &quot;entity.delete&quot; | &quot;note.add&quot; | &quot;note.set&quot; | &quot;note.remove&quot; | &quot;note.link&quot; | &quot;note.unlink&quot;; target?: string | undefined; undoOf?: number | undefined; entityId?: number | undefined; newEntityKey?: string | undefined; connectionId?: number | undefined; newConnectionKey?: string | undefined; x?: number | undefined; y?: number | undefined; width?: number | undefined; height?: number | undefined; parentShapeId?: string | null | undefined; childShapeId?: string | undefined; collapsed?: boolean | undefined; orientation?: &quot;horizontal&quot; | &quot;vertical&quot; | undefined; after?: string | null | undefined; sourceShapeId?: string | undefined; targetShapeId?: string | undefined; sourceEdgeConnectionId?: number | undefined; targetEntityId?: number | undefined; targetNewEntityKey?: string | undefined; points?: { x: number; y: number; }[] | undefined; metatypeId?: string | undefined; name?: string | undefined; description?: string | null | undefined; values?: { propertyDefId: string; value?: string | null | undefined; valueRef?: string | undefined; }[] | undefined; parentEntityId?: number | null | undefined; parentNewEntityKey?: string | undefined; attribute?: string | undefined; value?: string | null | undefined; valueRef?: string | undefined; expectedVersion?: number | undefined; text?: string | undefined; color?: &quot;yellow&quot; | &quot;blue&quot; | &quot;green&quot; | &quot;pink&quot; | &quot;grey&quot; | undefined; hiddenInExport?: boolean | undefined; z?: number | undefined; shapeId?: string | undefined; }[][]) =&gt; Promise&lt;ReplayResult&gt;; viewRead: (operationSeq: number) =&gt; void; pointerMoved: (x: number, y: number) =&gt; void; pointerLeft: () =&gt; void; selectionChanged: (shapeIds: string[]) =&gt; void; dragMoved: (shapes: { id: string; x: number; y: number; width: number; height: number; }[], immediate?: boolean) =&gt; void; dragEnded: () =&gt; void; close: () =&gt; void; }) | undefined;
 }
 ```</code></pre>
           </div>
@@ -5240,7 +5240,7 @@ const navigate = () =&gt; undefined;
       <div class="badges">
         <label for="c-22-screens-scr-010-main-window-props" class="badge ok as-toggle">API description</label>
         <label for="c-22-screens-scr-010-main-window-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-22-screens-scr-010-main-window-stories" class="badge ok as-toggle">10 stories · 10 incomplete</label>
+        <label for="c-22-screens-scr-010-main-window-stories" class="badge ok as-toggle">17 stories · 17 incomplete</label>
         
         
       </div>
@@ -5406,6 +5406,76 @@ export type MainWindowSlots = {
               <div class="hint">The canvas of a diagram fills the work area with at least 32 rem, and its details panel shows in the properties panel.</div>
               
               <div class="snippet-warning">No static snippet: the `setup` return value could not be read statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Tabs Open</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The screen image of the tabs: the catalog and a diagram open in tabs, the history of &quot;SAP ERP&quot; active.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Keeps What Was Left</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">A tab keeps its scroll position and its input; the page in the background is out of reach of keyboard and assistive technology.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Two Sides</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">Two tabs side by side: the diagram keeps its canvas size while the other side changes its width, and the border takes 360 px at least.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Two Canvases</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">Two canvases side by side: each keeps its own selection, only the active side undoes, the properties panel follows a click in either (US-173, design D7).</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Narrow Work Area</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">A work area below 720 px shows the tabs of both sides as tabs of one.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Unsaved Question</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">Closing a tab with an unsaved input asks first, with the name of what is not saved; &quot;Stay&quot; keeps tab and input, &quot;Discard&quot; closes.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Tab Menu</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The menu of a tab (right click): close, close others and move to the side.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
             </div>
         </div>
     
@@ -8335,7 +8405,7 @@ export type SolutionDiffPageProps = {
       <div class="badges">
         <label for="c-40-screens-scr-061-solution-props" class="badge ok as-toggle">API description</label>
         <label for="c-40-screens-scr-061-solution-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-40-screens-scr-061-solution-stories" class="badge ok as-toggle">22 stories · 22 incomplete</label>
+        <label for="c-40-screens-scr-061-solution-stories" class="badge ok as-toggle">23 stories · 23 incomplete</label>
         
         
       </div>
@@ -8480,6 +8550,16 @@ export type SolutionPageProps = {
               </div>
               
               
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Wide Work Area</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The table of the changes uses the width of a wide work area and not a fixed 48 rem (US-173, design D1 of us-173-work-area-tabs).</div>
               
               <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
             </div>

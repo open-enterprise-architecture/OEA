@@ -60,6 +60,48 @@
           "name": "Diagram In Frame",
           "description": "The canvas of a diagram fills the work area with at least 32 rem, and its details panel shows in the properties panel.",
           "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-010-main-window--tabs-open": {
+          "id": "screens-scr-010-main-window--tabs-open",
+          "name": "Tabs Open",
+          "description": "The screen image of the tabs: the catalog and a diagram open in tabs, the history of \"SAP ERP\" active.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--keeps-what-was-left": {
+          "id": "screens-scr-010-main-window--keeps-what-was-left",
+          "name": "Keeps What Was Left",
+          "description": "A tab keeps its scroll position and its input; the page in the background is out of reach of keyboard and assistive technology.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--two-sides": {
+          "id": "screens-scr-010-main-window--two-sides",
+          "name": "Two Sides",
+          "description": "Two tabs side by side: the diagram keeps its canvas size while the other side changes its width, and the border takes 360 px at least.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--two-canvases": {
+          "id": "screens-scr-010-main-window--two-canvases",
+          "name": "Two Canvases",
+          "description": "Two canvases side by side: each keeps its own selection, only the active side undoes, the properties panel follows a click in either (US-173, design D7).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--narrow-work-area": {
+          "id": "screens-scr-010-main-window--narrow-work-area",
+          "name": "Narrow Work Area",
+          "description": "A work area below 720 px shows the tabs of both sides as tabs of one.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--unsaved-question": {
+          "id": "screens-scr-010-main-window--unsaved-question",
+          "name": "Unsaved Question",
+          "description": "Closing a tab with an unsaved input asks first, with the name of what is not saved; \"Stay\" keeps tab and input, \"Discard\" closes.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--tab-menu": {
+          "id": "screens-scr-010-main-window--tab-menu",
+          "name": "Tab Menu",
+          "description": "The menu of a tab (right click): close, close others and move to the side.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
         }
       }
     }

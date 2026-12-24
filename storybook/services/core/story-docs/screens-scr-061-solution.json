@@ -53,6 +53,12 @@
           "name": "Changes",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
+        "screens-scr-061-solution--wide-work-area": {
+          "id": "screens-scr-061-solution--wide-work-area",
+          "name": "Wide Work Area",
+          "description": "The table of the changes uses the width of a wide work area and not a fixed 48 rem (US-173, design D1 of us-173-work-area-tabs).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
         "screens-scr-061-solution--new-entity-dialog": {
           "id": "screens-scr-061-solution--new-entity-dialog",
           "name": "New Entity Dialog",
