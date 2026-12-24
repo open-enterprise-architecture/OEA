@@ -620,7 +620,7 @@
 <header>
   <div class="wrap">
     <h1>Manifest Debugger</h1>
-    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/45 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">45/45 infos</a><span class="filter-pill ok" aria-disabled="true">480 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">448/480 incomplete snippets</a></div>
+    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/45 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">45/45 infos</a><span class="filter-pill ok" aria-disabled="true">485 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">453/485 incomplete snippets</a></div>
   </div>
 </header>
 <main>
@@ -3019,7 +3019,7 @@ import DiagramHistoryPanel from &#39;../features/diagram/components/DiagramHisto
       <div class="badges">
         <label for="c-13-screens-scr-021-diagram-editor-props" class="badge ok as-toggle">API description</label>
         <label for="c-13-screens-scr-021-diagram-editor-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-13-screens-scr-021-diagram-editor-stories" class="badge ok as-toggle">55 stories · 55 incomplete</label>
+        <label for="c-13-screens-scr-021-diagram-editor-stories" class="badge ok as-toggle">60 stories · 60 incomplete</label>
         
         
       </div>
@@ -3084,7 +3084,7 @@ export type DiagramPageProps = {
                 <span class="badge info">incomplete example</span>
               </div>
               
-              <div class="hint">A holder of `entity:write`: the palette, &quot;Add existing&quot;, &quot;Remove from diagram&quot; and &quot;Undo&quot; around the shapes and edges.</div>
+              <div class="hint">A holder of `entity:write`: the stencil list, &quot;Add existing&quot;, &quot;Remove from diagram&quot; and &quot;Undo&quot; around the shapes and edges.</div>
               
               <div class="snippet-warning">No static snippet: `startSession: () =&gt; editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES })`, `SHAPES`, `EDGES` could not be resolved statically.</div>
             </div>
@@ -3094,7 +3094,7 @@ export type DiagramPageProps = {
                 <span class="badge info">incomplete example</span>
               </div>
               
-              <div class="hint">A diagram without shapes: the palette places the first ones.</div>
+              <div class="hint">A diagram without shapes: the stencil list places the first ones.</div>
               
               <div class="snippet-warning">No static snippet: `startSession: () =&gt; editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: [] })` could not be resolved statically.</div>
             </div>
@@ -3135,7 +3135,7 @@ editingSession((ops) =&gt; ({ ok: false, code: &#39;invalid&#39;, target: (ops[0
                 <span class="badge info">incomplete example</span>
               </div>
               
-              <div class="hint">A reader sees the shapes, can pan and zoom, and has no palette, no &quot;Add existing&quot; and no &quot;Undo&quot;.</div>
+              <div class="hint">A reader sees the shapes, can pan and zoom, and has no stencil list, no &quot;Add existing&quot; and no &quot;Undo&quot;.</div>
               
               <div class="snippet-warning">No static snippet: `startSession: () =&gt; editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_READER, shapes: SHAPES })`, `SHAPES` could not be resolved statically.</div>
             </div>
@@ -3605,7 +3605,7 @@ editingSession((ops) =&gt;
                 <span class="badge info">incomplete example</span>
               </div>
               
-              <div class="hint">The session is lost: the palette stays, a move is kept on this device and the status counts the changes.</div>
+              <div class="hint">The session is lost: the stencil list stays, a move is kept on this device and the status counts the changes.</div>
               
               <div class="snippet-warning">No static snippet: `startSession: () =&gt; {
   const presence = editingSession()
@@ -3704,6 +3704,60 @@ editingSession((ops) =&gt;
               <div class="hint">The restore dialog (US-166): the preview in sections and &quot;Restore&quot; as the primary action.</div>
               
               <div class="snippet-warning">No static snippet: `startSession: () =&gt; editingSession()`, `id: diagram().id`, `fetchFn: withHistory()`, `withHistory` could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Stencil Popup</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">A stencil asks for the name in a pop-up that offers the existing entities of the type; nothing is placed before the choice.</div>
+              
+              <div class="snippet-warning">No static snippet: `startSession: () =&gt; editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES })`, `SHAPES` could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Stencil Same Name</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The name of an existing entity of the type is not created without a question: &quot;Use existing&quot; or &quot;Create anyway&quot;.</div>
+              
+              <div class="snippet-warning">No static snippet: `startSession: () =&gt; editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES })`, `SHAPES` could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Stencil On Diagram</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">An entity that is on the diagram already is shown, or placed a second time on request.</div>
+              
+              <div class="snippet-warning">No static snippet: `startSession: () =&gt; editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES })`, `SHAPES` could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Stencil Popup Offline</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">Without a connection the repository cannot be searched: the pop-up says so and still creates a new entity.</div>
+              
+              <div class="snippet-warning">No static snippet: `startSession: () =&gt; editingSession()`, `id: diagram().id`, `fetchFn: (input: RequestInfo | URL, init?: RequestInit) =&gt; {
+  const url = new URL(typeof input === &#39;string&#39; ? input : input instanceof URL ? input.href : input.url, &#39;http://localhost&#39;)
+  if (url.searchParams.has(&#39;q&#39;)) return Promise.reject(new TypeError(&#39;Failed to fetch&#39;))
+  return diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES })(input, init)
+}`, `SHAPES` could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Stencil List Collapsed</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The list collapses to a strip, and the search narrows it.</div>
+              
+              <div class="snippet-warning">No static snippet: `startSession: () =&gt; editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES })`, `SHAPES` could not be resolved statically.</div>
             </div>
         </div>
     

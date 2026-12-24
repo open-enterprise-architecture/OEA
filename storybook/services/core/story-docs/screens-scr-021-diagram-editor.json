@@ -8,13 +8,13 @@
         "screens-scr-021-diagram-editor--canvas": {
           "id": "screens-scr-021-diagram-editor--canvas",
           "name": "Canvas",
-          "description": "A holder of `entity:write`: the palette, \"Add existing\", \"Remove from diagram\" and \"Undo\" around the shapes and edges.",
+          "description": "A holder of `entity:write`: the stencil list, \"Add existing\", \"Remove from diagram\" and \"Undo\" around the shapes and edges.",
           "warning": "No static snippet: `startSession: () => editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES })`, `SHAPES`, `EDGES` could not be resolved statically."
         },
         "screens-scr-021-diagram-editor--empty": {
           "id": "screens-scr-021-diagram-editor--empty",
           "name": "Empty",
-          "description": "A diagram without shapes: the palette places the first ones.",
+          "description": "A diagram without shapes: the stencil list places the first ones.",
           "warning": "No static snippet: `startSession: () => editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: [] })` could not be resolved statically."
         },
         "screens-scr-021-diagram-editor--pending-input": {
@@ -38,7 +38,7 @@
         "screens-scr-021-diagram-editor--read-only": {
           "id": "screens-scr-021-diagram-editor--read-only",
           "name": "Read Only",
-          "description": "A reader sees the shapes, can pan and zoom, and has no palette, no \"Add existing\" and no \"Undo\".",
+          "description": "A reader sees the shapes, can pan and zoom, and has no stencil list, no \"Add existing\" and no \"Undo\".",
           "warning": "No static snippet: `startSession: () => editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_READER, shapes: SHAPES })`, `SHAPES` could not be resolved statically."
         },
         "screens-scr-021-diagram-editor--details-editing": {
@@ -285,7 +285,7 @@
         "screens-scr-021-diagram-editor--offline-editing": {
           "id": "screens-scr-021-diagram-editor--offline-editing",
           "name": "Offline Editing",
-          "description": "The session is lost: the palette stays, a move is kept on this device and the status counts the changes.",
+          "description": "The session is lost: the stencil list stays, a move is kept on this device and the status counts the changes.",
           "warning": "No static snippet: `startSession: () => {\n  const presence = editingSession()\n  setTimeout(() => {\n    presence.state.canEdit = false\n    presence.state.offlineEditing = true\n    presence.state.status = 'reconnecting'\n  }, 300)\n  return presence\n}`, `id: diagram().id`, `fetchFn: withOfflineKey(diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES }))`, `withOfflineKey`, `SHAPES` could not be resolved statically."
         },
         "screens-scr-021-diagram-editor--changes-not-applied": {
@@ -329,6 +329,36 @@
           "name": "Restore Preview",
           "description": "The restore dialog (US-166): the preview in sections and \"Restore\" as the primary action.",
           "warning": "No static snippet: `startSession: () => editingSession()`, `id: diagram().id`, `fetchFn: withHistory()`, `withHistory` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--stencil-popup": {
+          "id": "screens-scr-021-diagram-editor--stencil-popup",
+          "name": "Stencil Popup",
+          "description": "A stencil asks for the name in a pop-up that offers the existing entities of the type; nothing is placed before the choice.",
+          "warning": "No static snippet: `startSession: () => editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES })`, `SHAPES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--stencil-same-name": {
+          "id": "screens-scr-021-diagram-editor--stencil-same-name",
+          "name": "Stencil Same Name",
+          "description": "The name of an existing entity of the type is not created without a question: \"Use existing\" or \"Create anyway\".",
+          "warning": "No static snippet: `startSession: () => editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES })`, `SHAPES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--stencil-on-diagram": {
+          "id": "screens-scr-021-diagram-editor--stencil-on-diagram",
+          "name": "Stencil On Diagram",
+          "description": "An entity that is on the diagram already is shown, or placed a second time on request.",
+          "warning": "No static snippet: `startSession: () => editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES })`, `SHAPES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--stencil-popup-offline": {
+          "id": "screens-scr-021-diagram-editor--stencil-popup-offline",
+          "name": "Stencil Popup Offline",
+          "description": "Without a connection the repository cannot be searched: the pop-up says so and still creates a new entity.",
+          "warning": "No static snippet: `startSession: () => editingSession()`, `id: diagram().id`, `fetchFn: (input: RequestInfo | URL, init?: RequestInit) => {\n  const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost')\n  if (url.searchParams.has('q')) return Promise.reject(new TypeError('Failed to fetch'))\n  return diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES })(input, init)\n}`, `SHAPES` could not be resolved statically."
+        },
+        "screens-scr-021-diagram-editor--stencil-list-collapsed": {
+          "id": "screens-scr-021-diagram-editor--stencil-list-collapsed",
+          "name": "Stencil List Collapsed",
+          "description": "The list collapses to a strip, and the search narrows it.",
+          "warning": "No static snippet: `startSession: () => editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES })`, `SHAPES` could not be resolved statically."
         }
       }
     }
