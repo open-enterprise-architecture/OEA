@@ -1,0 +1,68 @@
+{
+  "components": {
+    "screens-scr-010-main-window": {
+      "id": "screens-scr-010-main-window",
+      "name": "MainWindow",
+      "path": "./src/screens/SCR-010-main-window.stories.ts",
+      "stories": {
+        "screens-scr-010-main-window--panels-open": {
+          "id": "screens-scr-010-main-window--panels-open",
+          "name": "Panels Open",
+          "description": "The screen image: menu bar, explorer, the catalog in the work area and the current state of \"SAP ERP\" in the properties panel.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--nothing-selected": {
+          "id": "screens-scr-010-main-window--nothing-selected",
+          "name": "Nothing Selected",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--click-and-double-click": {
+          "id": "screens-scr-010-main-window--click-and-double-click",
+          "name": "Click And Double Click",
+          "description": "One click selects an entity and shows its state; the work area stays. A double click opens its history in the work area.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--menu-open": {
+          "id": "screens-scr-010-main-window--menu-open",
+          "name": "Menu Open",
+          "description": "The menus are grouped; the groups of a person show only what the person may use.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--reader-menus": {
+          "id": "screens-scr-010-main-window--reader-menus",
+          "name": "Reader Menus",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--explorer-collapsed": {
+          "id": "screens-scr-010-main-window--explorer-collapsed",
+          "name": "Explorer Collapsed",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--both-collapsed": {
+          "id": "screens-scr-010-main-window--both-collapsed",
+          "name": "Both Collapsed",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--resize-by-keyboard": {
+          "id": "screens-scr-010-main-window--resize-by-keyboard",
+          "name": "Resize By Keyboard",
+          "description": "The resizer is a separator with a value; the arrow keys change the width by 16 px and Home and End go to the limits.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--narrow-window": {
+          "id": "screens-scr-010-main-window--narrow-window",
+          "name": "Narrow Window",
+          "description": "Below 1,024 px the panels lie over the work area, closed at first; the header buttons open them, Escape closes them.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--diagram-in-frame": {
+          "id": "screens-scr-010-main-window--diagram-in-frame",
+          "name": "Diagram In Frame",
+          "description": "The canvas of a diagram fills the work area with at least 32 rem, and its details panel shows in the properties panel.",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

@@ -2,7 +2,7 @@
   "components": {
     "screens-scr-055-navigation-sidebar": {
       "id": "screens-scr-055-navigation-sidebar",
-      "name": "AppSidebar",
+      "name": "SidebarPanels",
       "path": "./src/screens/SCR-055-navigation-sidebar.stories.ts",
       "stories": {
         "screens-scr-055-navigation-sidebar--browser-tab": {

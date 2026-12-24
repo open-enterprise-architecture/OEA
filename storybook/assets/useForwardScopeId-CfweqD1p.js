@@ -1,1 +1,0 @@
-import{n as e}from"./rolldown-runtime-Dxh6kD9_.js";import{Vs as t,sc as n}from"./iframe-F_Ftf0Uv.js";function r(){let e=n()?.vnode?.scopeId;return e?{[e]:``}:{}}function i(){return(i=e((()=>{t()})))()}export{r as n,i as t};

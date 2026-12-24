@@ -35,10 +35,29 @@
           "name": "Diff",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
-        "screens-scr-026-change-history--complete-state": {
-          "id": "screens-scr-026-change-history--complete-state",
-          "name": "Complete State",
+        "screens-scr-026-change-history--earlier-version": {
+          "id": "screens-scr-026-change-history--earlier-version",
+          "name": "Earlier Version",
+          "description": "A click on an earlier version shows its complete state on the left, marked \"Earlier version\", and expands its diff.",
           "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-026-change-history--two-columns": {
+          "id": "screens-scr-026-change-history--two-columns",
+          "name": "Two Columns",
+          "description": "Side by side from a work area of 768 px, the state left of the timeline.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-026-change-history--stacked": {
+          "id": "screens-scr-026-change-history--stacked",
+          "name": "Stacked",
+          "description": "Below 768 px the columns stack: the timeline first, the state below it.",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-026-change-history--proposed-entity": {
+          "id": "screens-scr-026-change-history--proposed-entity",
+          "name": "Proposed Entity",
+          "description": "The history of an entity that a solution proposes: one entry and its state.",
+          "warning": "No static snippet: the `setup` function could not be read statically."
         },
         "screens-scr-026-change-history--compare": {
           "id": "screens-scr-026-change-history--compare",

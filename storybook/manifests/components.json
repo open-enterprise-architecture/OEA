@@ -61,6 +61,16 @@
         "$ref": "../services/core/story-docs/screens-scr-005-profile.json#/components/screens-scr-005-profile"
       }
     },
+    "screens-scr-010-main-window": {
+      "id": "screens-scr-010-main-window",
+      "name": "MainWindow",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-010-main-window.json#/components/screens-scr-010-main-window"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-010-main-window.json#/components/screens-scr-010-main-window"
+      }
+    },
     "screens-scr-012-entity-details": {
       "id": "screens-scr-012-entity-details",
       "name": "EntityDetailsModal",
@@ -293,7 +303,7 @@
     },
     "screens-scr-055-navigation-sidebar": {
       "id": "screens-scr-055-navigation-sidebar",
-      "name": "AppSidebar",
+      "name": "SidebarPanels",
       "docgen": {
         "$ref": "../services/core/docgen/screens-scr-055-navigation-sidebar.json#/components/screens-scr-055-navigation-sidebar"
       },
