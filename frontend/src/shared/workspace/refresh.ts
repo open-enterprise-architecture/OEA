@@ -1,6 +1,6 @@
 // A page without a live view that is current when it is shown (design D8 of us-173-work-area-tabs): coming into view again
 // it reads in the background, keeps what it shows and replaces it when the answer is there. Not while an input is unsaved,
-// a dialog or form is open or a save runs (then afterwards), and not more than once in 2 s.
+// a dialog or form is open or a save runs (then afterwards), and not more than once in 2 s: a page shown earlier reads when the 2 s are over.
 import { getCurrentInstance, inject, onBeforeUnmount, watch } from 'vue'
 import { usePageInView } from './inView'
 import { TAB_CONTEXT } from './tabContext'
@@ -32,12 +32,16 @@ export function useRefreshWhenShown(read: (current: () => boolean) => Promise<un
   let retry = false
   let generation = 0
   let stopped = false
+  let timer: ReturnType<typeof setTimeout> | undefined
 
   async function run() {
     if (stopped || !wanted || running || !inView.value) return
     if (busy()) return
-    if (!retry && now() - lastRead < REFRESH_MIN_MS) {
-      wanted = false
+    // shown again within the 2 s, e.g. a list right after the dialog that created an entry: the read is late, never left out
+    const wait = retry ? 0 : lastRead + REFRESH_MIN_MS - now()
+    clearTimeout(timer)
+    if (wait > 0) {
+      timer = setTimeout(() => void run(), wait)
       return
     }
     wanted = false
@@ -71,6 +75,7 @@ export function useRefreshWhenShown(read: (current: () => boolean) => Promise<un
   })
   onBeforeUnmount(() => {
     stopped = true
+    clearTimeout(timer)
   })
 
   return {

@@ -129,7 +129,7 @@ Vue Flow skips a resize while its viewport is hidden (`checkVisibility()` in `us
 
 ### D8 – Current when shown
 
-`shared/workspace/refresh.ts`: `useRefreshWhenShown(read, { busy })` for pages without a live view: when the page comes into view again, it reads in the background, keeps what it shows, and replaces it when the answer is there; not while an input is unsaved, a dialog is open, an editor or form is open or a save runs (then afterwards), and not more than once in 2 s (a second showing after 1,999 ms reads nothing, after 2,000 ms it reads). A failure keeps the shown data. A 404 on this read shows the object as not available.
+`shared/workspace/refresh.ts`: `useRefreshWhenShown(read, { busy })` for pages without a live view: when the page comes into view again, it reads in the background, keeps what it shows, and replaces it when the answer is there; not while an input is unsaved, a dialog is open, an editor or form is open or a save runs (then afterwards), and not more than once in 2 s (a second showing after 2,000 ms reads at once; an earlier one reads when the 2 s are over, so that a list shows what was created right before). A failure keeps the shown data. A 404 on this read shows the object as not available.
 
 The read follows the showing, an input of the person: it is not marked as a background read, so switching tabs counts as activity for the idle timeout (`identity/sessions`, "SHALL mark every request it starts without user input"). The reads of `useLiveView` stay background reads.
 

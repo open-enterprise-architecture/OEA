@@ -66,6 +66,49 @@ describe('useRefreshWhenShown (D8)', () => {
     expect(read).toHaveBeenCalledTimes(reads)
   })
 
+  describe('shown again within the 2 s', () => {
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
+
+    async function returnAfter(ms: number) {
+      const read = vi.fn(async () => undefined)
+      const shown = ref(true)
+      const { wrapper } = inTab(() => useRefreshWhenShown(read), shown)
+      shown.value = false
+      await nextTick()
+      vi.advanceTimersByTime(ms)
+      shown.value = true
+      await nextTick()
+      expect(read).not.toHaveBeenCalled()
+      return { read, shown, wrapper }
+    }
+
+    it('reads once when the 2 s are over: a list shows what was created right before', async () => {
+      const { read } = await returnAfter(500)
+      await vi.advanceTimersByTimeAsync(REFRESH_MIN_MS - 501)
+      expect(read).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(read).toHaveBeenCalledTimes(1)
+      await vi.advanceTimersByTimeAsync(10 * REFRESH_MIN_MS)
+      expect(read).toHaveBeenCalledTimes(1)
+    })
+
+    it('does not read out of view or after the unmount, and reads when shown the next time', async () => {
+      const first = await returnAfter(500)
+      first.shown.value = false
+      await nextTick()
+      await vi.advanceTimersByTimeAsync(2 * REFRESH_MIN_MS)
+      expect(first.read).not.toHaveBeenCalled()
+      first.shown.value = true
+      await nextTick()
+      expect(first.read).toHaveBeenCalledTimes(1)
+      const second = await returnAfter(500)
+      second.wrapper.unmount()
+      await vi.advanceTimersByTimeAsync(2 * REFRESH_MIN_MS)
+      expect(second.read).not.toHaveBeenCalled()
+    })
+  })
+
   it('waits for an open dialog, an open form or an unsaved input, and reads when it ends', async () => {
     const read = vi.fn(async () => undefined)
     const shown = ref(true)
