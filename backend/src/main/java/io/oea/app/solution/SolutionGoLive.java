@@ -489,6 +489,27 @@ public class SolutionGoLive {
 		}
 	}
 
+	private java.util.Optional<StoredEntity> lockEntity(int id, boolean retiring) {
+		return retiring ? this.entities.lockForDeletion(id) : this.entities.lock(id);
+	}
+
+	/**
+	 * Locks the entities of the deltas of the solutions in ascending ID order, a deletion lock for an entity that any of
+	 * them retires and a change lock for the others, before the first audit event of a plateau go-live (design D10 of
+	 * us-174-edit-in-properties-panel): the locks of the go-live of each solution then return at once.
+	 */
+	void lockEntitiesOf(List<UUID> solutionIds) {
+		java.util.TreeMap<Integer, Boolean> ids = new java.util.TreeMap<>();
+		for (UUID solutionId : solutionIds) {
+			for (DeltaRow row : this.store.deltas(solutionId)) {
+				if (row.entityId() != null) {
+					ids.merge(row.entityId(), "retiring".equals(row.type()), (first, second) -> first || second);
+				}
+			}
+		}
+		ids.forEach((id, retiring) -> lockEntity(id, retiring));
+	}
+
 	/**
 	 * What the deltas would do with the rules of today: counts, conflicts and violations. With
 	 * {@code lock}, the entities of the deltas are locked in ID order (design D4) and a delta of a
@@ -507,8 +528,11 @@ public class SolutionGoLive {
 		Map<Integer, StoredEntity> stored = new HashMap<>();
 		List<UUID> deleted = new ArrayList<>();
 		List<DeletionConflict> deletions = new ArrayList<>();
+		Set<Integer> retiringIds = new HashSet<>();
+		rows.stream().filter((row) -> "retiring".equals(row.type())).map(DeltaRow::entityId).forEach(retiringIds::add);
 		for (int id : ids) {
-			StoredEntity entity = (lock ? this.entities.lock(id) : this.entities.find(id)).orElse(null);
+			// an entity that retires is locked for a deletion, one that is modified for a change (design D10 of us-174)
+			StoredEntity entity = (lock ? lockEntity(id, retiringIds.contains(id)) : this.entities.find(id)).orElse(null);
 			if (entity != null) {
 				stored.put(id, entity);
 			}

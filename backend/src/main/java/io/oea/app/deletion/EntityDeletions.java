@@ -152,7 +152,7 @@ public class EntityDeletions {
 	@Transactional
 	public List<Integer> delete(OeaPrincipal principal, int entityId, Long expectedVersion, Map<String, Object> extraDetails) {
 		this.hierarchy.lock();
-		StoredEntity entity = this.entities.lock(entityId)
+		StoredEntity entity = this.entities.lockForDeletion(entityId)
 			.filter((stored) -> !stored.deleted())
 			.orElseThrow(() -> new NoSuchElementException("no entity " + entityId));
 		Row row = deletable(entityId);
@@ -184,7 +184,7 @@ public class EntityDeletions {
 		List<io.oea.app.entity.EntityVersionConflictException.Conflict> conflicts = new ArrayList<>();
 		for (int i = 0; i < removals.size(); i++) {
 			Removal removal = removals.get(i);
-			StoredEntity entity = this.entities.lock(removal.connectionId())
+			StoredEntity entity = this.entities.lockForDeletion(removal.connectionId())
 				.filter((stored) -> !stored.deleted())
 				.orElseThrow(() -> new NoSuchElementException("no entity " + removal.connectionId()));
 			if (entity.version() != removal.expectedVersion()) {
@@ -207,7 +207,7 @@ public class EntityDeletions {
 
 	private List<Integer> cascadeDelete(OeaPrincipal principal, int entityId, Row row, Map<String, Object> extraDetails) {
 		Cascade cascade = cascade(row);
-		this.entities.lockAll(cascade.all());
+		this.entities.lockAllForDeletion(cascade.all());
 		List<Row> rows = this.deletions.findAll(cascade.all());
 		this.visibility.requireScopeAssignment(principal,
 				rows.stream().filter(Row::connection).map(Row::metatypeId).distinct().toList());
@@ -259,7 +259,7 @@ public class EntityDeletions {
 	public EntityUndeletion.Result undelete(OeaPrincipal principal, int entityId, Long expectedVersion,
 			Map<String, Object> extraDetails) {
 		this.hierarchy.lock();
-		StoredEntity entity = this.entities.lock(entityId)
+		StoredEntity entity = this.entities.lockForDeletion(entityId)
 			.orElseThrow(() -> new NoSuchElementException("no entity " + entityId));
 		if (!entity.deleted()) {
 			throw new EntityNotDeletedException();

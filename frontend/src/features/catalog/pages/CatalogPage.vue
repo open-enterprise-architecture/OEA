@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   fetchCatalog,
@@ -37,6 +37,7 @@ import RestoreNotice from '../../entity/components/RestoreNotice.vue'
 import { useCatalogQuery } from '../state/useCatalogQuery'
 import { label, labelKeys } from '../../../i18n/labels'
 import { refreshSession, session } from '../../../shared/state/session'
+import { onObjectSaved } from '../../../shared/editing/objectSaved'
 import { usePageTitle } from '../../../shared/workspace/pageTitle'
 
 // A single catalog with its rows (UC-06, US-049, SCR-020). Sort and page are part of the URL
@@ -53,6 +54,13 @@ const presence = usePresence({ path: () => `/catalogs/${props.id}/presence` })
 const { t, te } = useI18n()
 
 const catalog = ref<Catalog>()
+// the properties panel renamed this catalog: the page that holds the version the save started from takes the new one over (US-174, design D8)
+const offSaved = onObjectSaved((saved) => {
+  if (saved.kind === 'catalog' && saved.id === props.id && catalog.value?.version === saved.from) {
+    catalog.value = { ...catalog.value, name: saved.name, description: saved.description, version: saved.to }
+  }
+})
+onBeforeUnmount(offSaved)
 // the tab is named after the catalog, so that two catalogs can be told apart (US-173, design D3)
 usePageTitle(() => catalog.value?.name)
 const state = ref<'loading' | 'loaded' | 'not-found' | 'failed'>('loading')

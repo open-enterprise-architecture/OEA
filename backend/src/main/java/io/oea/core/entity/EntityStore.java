@@ -174,9 +174,12 @@ public class EntityStore {
 		return new Endpoint(rs.getInt(1), rs.getObject(2, UUID.class), rs.getString(3), rs.getBoolean(4));
 	}
 
-	/** The entity with this external ID, locked for the rest of the transaction. */
+	/**
+	 * The entity with this external ID, locked for a change for the rest of the transaction ({@code FOR NO KEY UPDATE},
+	 * design D10 of us-174-edit-in-properties-panel).
+	 */
 	public Optional<StoredEntity> lockByExternalId(String externalId) {
-		return this.jdbc.query(SELECT + " WHERE external_id = ? FOR UPDATE", EntityStore::entity, externalId)
+		return this.jdbc.query(SELECT + " WHERE external_id = ? FOR NO KEY UPDATE", EntityStore::entity, externalId)
 			.stream()
 			.findFirst();
 	}
@@ -199,13 +202,17 @@ public class EntityStore {
 		return found;
 	}
 
-	/** The entities with these IDs in one statement, locked for the rest of the transaction in ascending ID order. */
+	/**
+	 * The entities with these IDs in one statement, locked for a change for the rest of the transaction in ascending ID
+	 * order ({@code FOR NO KEY UPDATE}: writers exclude each other and {@code FOR SHARE}, but the foreign key check of
+	 * a row that references the entity passes, design D10 of us-174-edit-in-properties-panel).
+	 */
 	public Map<Integer, StoredEntity> lockById(java.util.Collection<Integer> ids) {
 		Map<Integer, StoredEntity> found = new HashMap<>();
 		if (ids.isEmpty()) {
 			return found;
 		}
-		this.jdbc.query(SELECT + " WHERE id = ANY (?) ORDER BY id FOR UPDATE", (rs) -> {
+		this.jdbc.query(SELECT + " WHERE id = ANY (?) ORDER BY id FOR NO KEY UPDATE", (rs) -> {
 			StoredEntity entity = entity(rs, 0);
 			found.put(entity.id(), entity);
 		}, (Object) ids.toArray(Integer[]::new));
@@ -328,8 +335,22 @@ public class EntityStore {
 		return versions;
 	}
 
-	/** The entity with this ID, locked for the rest of the transaction (FOR UPDATE, us-101 D1). */
+	/**
+	 * The entity with this ID, locked for a change for the rest of the transaction ({@code FOR NO KEY UPDATE}, us-101
+	 * D1, design D10 of us-174-edit-in-properties-panel): a write that only changes the entity (a change, the parent, a
+	 * restore of a version, open issues, a go-live that modifies). A deletion uses {@link #lockForDeletion}.
+	 */
 	public Optional<StoredEntity> lock(int id) {
+		return this.jdbc.query(SELECT + " WHERE id = ? FOR NO KEY UPDATE", EntityStore::entity, id).stream().findFirst();
+	}
+
+	/**
+	 * The entity with this ID, locked for a deletion for the rest of the transaction ({@code FOR UPDATE}): it also
+	 * blocks the foreign key check of a connection that is created and not committed, so that the cascade of the
+	 * deletion sees that connection. Creating a connection reads its ends without a lock, so nothing else makes the
+	 * deletion wait for it (design D10 of us-174-edit-in-properties-panel).
+	 */
+	public Optional<StoredEntity> lockForDeletion(int id) {
 		return this.jdbc.query(SELECT + " WHERE id = ? FOR UPDATE", EntityStore::entity, id).stream().findFirst();
 	}
 
@@ -361,10 +382,10 @@ public class EntityStore {
 	}
 
 	/**
-	 * The entities with these IDs, locked in ID order for the rest of the transaction (deleting
-	 * and restoring a cascade); unknown IDs are left out.
+	 * The entities with these IDs, locked for a deletion in ID order for the rest of the transaction ({@code FOR UPDATE}:
+	 * deleting and restoring a cascade, see {@link #lockForDeletion}); unknown IDs are left out.
 	 */
-	public List<StoredEntity> lockAll(java.util.Collection<Integer> ids) {
+	public List<StoredEntity> lockAllForDeletion(java.util.Collection<Integer> ids) {
 		if (ids.isEmpty()) {
 			return List.of();
 		}
@@ -492,10 +513,10 @@ public class EntityStore {
 	}
 
 	/**
-	 * The children of an entity that are not deleted, locked in ID order for the rest of the
-	 * transaction (deleting a structuring aid).
+	 * The children of an entity that are not deleted, locked for a deletion ({@code FOR UPDATE}) in ID order for the
+	 * rest of the transaction (deleting a structuring aid).
 	 */
-	public List<StoredEntity> lockChildren(int parentId) {
+	public List<StoredEntity> lockChildrenForDeletion(int parentId) {
 		return this.jdbc.query(SELECT + " WHERE parent_entity_id = ? AND deleted_at IS NULL ORDER BY id FOR UPDATE",
 				EntityStore::entity, parentId);
 	}

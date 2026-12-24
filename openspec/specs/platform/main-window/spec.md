@@ -106,9 +106,9 @@ Trace: US-170 AC8, owner decision 2026-12-23, design D3
 
 ### Requirement: Select and open
 
-A click on an entity name SHALL select the entity and keep the page; a double click or Enter SHALL also open its change history in a tab. A click on a catalog or diagram in the explorer SHALL do both. Names in dialogs, the details modal and the properties panel SHALL NOT select. Navigating SHALL NOT change the selection. Logout SHALL clear it.
+A click on an entity name SHALL select it and keep the page; a double click or Enter SHALL also open its history in a tab. A click on a catalog or diagram in the explorer SHALL do both. Names in dialogs, the details modal and the panel SHALL NOT select. Navigating SHALL NOT change the selection. Unsaved panel inputs SHALL ask first. Logout and another person, not a session end, SHALL clear it.
 
-Trace: US-170 AC2, AC7, owner decision 2026-12-23, design D4, US-173 AC1, AC7, design D2 of us-173-work-area-tabs
+Trace: US-170 AC2, AC7, US-173 AC1, US-174 AC6, design D7
 
 #### Scenario: Select in a catalog
 
@@ -146,9 +146,9 @@ Trace: US-170 AC2, AC7, owner decision 2026-12-23, design D4, US-173 AC1, AC7, d
 
 ### Requirement: Properties of the last selection
 
-The properties panel SHALL show what was clicked last: an entity with its values as in the details, a diagram, a catalog or a dashboard. Outside a diagram it SHALL be read-only. A value the reader may not read SHALL show as "Restricted"; an entity SHALL show as in the details modal when deleted or unreadable, another object as not available. It SHALL follow changes of others, and read nothing while collapsed.
+The properties panel SHALL show what was clicked last: an entity with its values as in the details, a diagram, a catalog or a dashboard. A value the reader may not read SHALL show as "Restricted"; an entity SHALL show as in the details modal when deleted or unreadable, another object as not available. It SHALL follow changes of others, and read nothing while collapsed.
 
-Trace: US-170 AC2, REQ-160, REQ-198, owner decision 2026-12-23, design D5
+Trace: US-170 AC2, REQ-160, REQ-198, US-174 AC1
 
 #### Scenario: Diagram after an entity
 

@@ -137,6 +137,19 @@ export function createCatalog(request: CatalogCreate, fetchFn: typeof fetch = fe
 }
 
 /**
+ * PUT /catalogs/{id} with `If-Match` (US-174, design D3 of us-174-edit-in-properties-panel): name and description of the catalog; its
+ * columns, joins, filters and views stay. 422 `catalog-name-taken` names `name`, 403 a missing permission, 412 a stale version.
+ */
+export function updateCatalog(
+  id: string,
+  request: { name: string; description: string },
+  version: number,
+  fetchFn: typeof fetch = fetch,
+): Promise<Outcome<Catalog>> {
+  return api(fetchFn).put('/catalogs/{id}', { path: { id }, body: request, version })
+}
+
+/**
  * PUT /catalogs/{id}/columns with the CSRF token and `If-Match` of the catalog (US-047): the complete column list in
  * display order. Invalid columns are the rejection `validation-failed` (422) with `invalidFields`, a version changed
  * meanwhile 412.

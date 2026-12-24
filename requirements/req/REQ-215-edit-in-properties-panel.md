@@ -4,9 +4,9 @@ title: Edit the selected entity in the properties panel
 type: functional
 priority: should
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-12-23
-last_updated: 2026-12-23
+last_updated: 2026-12-24
 author: requirements-engineer
 references:
   use_cases:
@@ -44,7 +44,7 @@ An error is corrected where it is noticed; today a value outside a diagram is ch
 
 ## Context
 
-For an entity of the repository the change is a new version, for an entity of a solution it is captured in the solution. An earlier version in the work area is never changed.
+The panel sends only the changed fields with the version it read (`patchEntity`); the fields the caller may write follow from the role (`fields` of the details), so that no input is offered for a value that would be refused. In a solution the same form captures or edits the delta (US-177). For an entity of the repository the change is a new version, for an entity of a solution it is captured in the solution. An earlier version in the work area is never changed.
 
 ## Type-Specific Fields
 

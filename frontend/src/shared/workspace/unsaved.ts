@@ -38,3 +38,36 @@ export function onLoggedOut(callback: () => void): () => void {
 export function announceLoggedOut(): void {
   loggedOut.forEach((callback) => callback())
 }
+
+/**
+ * The inputs of the properties panel (US-174 AC6, design D7 of us-174-edit-in-properties-panel): the panel registers one handle while it
+ * is mounted. The selection asks it before another subject is shown, and the question about all unsaved inputs of a logout or of a
+ * page without the frame lists it as "Properties panel" with the name of its subject.
+ */
+export interface PanelInputsHandle {
+  /** the key of the subject the inputs belong to */
+  key: () => string | undefined
+  /** the name of the subject, for the question */
+  label: () => string
+  /** whether the person changed something that is not stored */
+  dirty: () => boolean
+  /** saves it; true when it succeeded, false when it was rejected or could not be sent */
+  save: () => Promise<boolean>
+  /** drops the inputs */
+  discard: () => void
+}
+
+let panelInputs: PanelInputsHandle | undefined
+
+/** The panel announces itself; the returned function removes the handle if it is still the registered one. */
+export function registerPanelInputs(handle: PanelInputsHandle): () => void {
+  panelInputs = handle
+  return () => {
+    if (panelInputs === handle) panelInputs = undefined
+  }
+}
+
+/** The registered handle of the panel, if it is mounted. */
+export function panelInputsHandle(): PanelInputsHandle | undefined {
+  return panelInputs
+}

@@ -117,6 +117,17 @@ public class CatalogStore {
 			.findFirst();
 	}
 
+	/**
+	 * Replaces name and description and records the change (US-174). A name another catalog has, in any case, is
+	 * rejected by the unique index {@link #NAME_INDEX} ({@code DuplicateKeyException}); the catalog itself does not
+	 * count.
+	 */
+	public void updateNameAndDescription(UUID id, String name, String description, long personId, Instant now) {
+		this.jdbc.update("""
+				UPDATE catalogs SET name = ?, description = ?, last_modified_at = ?, last_modified_by = ?,
+				    version = version + 1 WHERE id = ?""", name, description, Timestamp.from(now), personId, id);
+	}
+
 	/** Replaces the configured columns (a JSON array) and records the change (US-047). */
 	public void updateColumns(UUID id, String columnsJson, long personId, Instant now) {
 		this.jdbc.update("""

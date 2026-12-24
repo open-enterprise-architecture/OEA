@@ -23,6 +23,7 @@ import PlaceInNavigation from '../../../shared/components/PlaceInNavigation.vue'
 import { currentLanguage } from '../../../i18n'
 import { refreshSession, session } from '../../../shared/state/session'
 import { usePageInView } from '../../../shared/workspace/inView'
+import { onObjectSaved } from '../../../shared/editing/objectSaved'
 import { usePageTitle } from '../../../shared/workspace/pageTitle'
 import { useUnsavedInputs } from '../../../shared/workspace/unsaved'
 
@@ -36,6 +37,14 @@ const route = useRoute()
 const { t } = useI18n()
 
 const diagram = ref<Diagram>()
+// the properties panel renamed this diagram: the page that holds the version the save started from takes name, description and the new
+// version over and keeps its unsaved shapes, as after its own form (US-174, design D8)
+const offSaved = onObjectSaved((saved) => {
+  if (saved.kind === 'diagram' && saved.id === props.id && diagram.value?.version === saved.from) {
+    diagram.value = { ...diagram.value, name: saved.name, description: saved.description, version: saved.to }
+  }
+})
+onBeforeUnmount(offSaved)
 const view = ref<DiagramView>()
 /** the inputs of incomplete entities that were not stored: the only changes a leave can lose (design D11 of us-162-diagram-co-editing) */
 const pendingEntries = ref<string[]>([])

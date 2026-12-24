@@ -847,7 +847,7 @@ The edit mode of a configuration was switched, for example the instance metamode
 
 ### `entity.created` / `entity.updated`
 
-An entity was created or changed ([US-141](../requirements/user-stories/US-141-entity-batch-import.md), ADR-022, ADR-033 §3). A write that changes nothing is not audited; rejected items are not audited.
+An entity was created or changed ([US-141](../requirements/user-stories/US-141-entity-batch-import.md), ADR-022, ADR-033 §3). A write that changes nothing is not audited; rejected items are not audited. The change of one entity by its ID (`PATCH /entities/{id}`, US-174; change us-174-edit-in-properties-panel) writes the same event with a batch of one entity, and `agentId` and `agentRun` of the request headers if given.
 
 | Field | Value |
 |---|---|
@@ -879,6 +879,17 @@ A catalog was created ([US-046](../requirements/user-stories/US-046-create-catal
 | Actor | the creating person |
 | Target | `catalog`, ID of the catalog |
 | Details | `name`, `primaryMetatypeId`, `scope` (`instance` or `personal`) |
+
+### `catalog.updated`
+
+The name or the description of a catalog was changed ([US-174](../requirements/user-stories/US-174-edit-in-properties-panel.md), [REQ-043](../requirements/req/REQ-043-create-catalog.md); change us-174-edit-in-properties-panel). A change with no difference and rejected changes (name collision, invalid input, stale version, missing permission) are not audited.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `change` / `info` / `success` |
+| Actor | the person with `catalog:manage`, or the creator of a personal catalog |
+| Target | `catalog`, ID of the catalog |
+| Details | `changed` (`name` and/or `description`), `oldName` and `name` if the name changed |
 
 ### `catalog.columns-changed`
 

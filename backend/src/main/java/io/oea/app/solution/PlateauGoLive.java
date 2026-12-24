@@ -141,7 +141,12 @@ public class PlateauGoLive {
 		}
 		// all solutions before the first audit event: a write of a delta locks its solution and then the audit chain, so
 		// taking a solution after the chain would let both wait for each other (design D5 of us-177-edit-proposed-entity)
-		this.plateaus.goLiveOrder(plateauId).forEach(this.solutions::lock);
+		List<UUID> order = this.plateaus.goLiveOrder(plateauId);
+		order.forEach(this.solutions::lock);
+		// the entities of the deltas of all solutions, ascending, before the first event: the entities of a second
+		// solution would otherwise be locked after the events of the first, while a write of one of them waits for
+		// the audit chain (design D10 of us-174-edit-in-properties-panel)
+		this.goLive.lockEntitiesOf(order);
 		// every conflict of every solution at its turn, before anything is written
 		List<SolutionGoLive.Conflict> conflicts = new ArrayList<>();
 		List<SolutionPlan> plans = plans(principal, plateauId);

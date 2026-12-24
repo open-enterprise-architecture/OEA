@@ -1,4 +1,5 @@
 import { reactive } from 'vue'
+import { panelInputsHandle } from '../workspace/unsaved'
 import type { SolutionContext } from './entityDetails'
 
 // The selection of the main window (US-170, design D4 of us-170-main-window): what was clicked last. The properties panel
@@ -48,7 +49,24 @@ export function selectionKey(selection: Selection | undefined): string | undefin
   return `${selection.kind}:${selection.id}`
 }
 
-/** Selects; the subject shown already stays as it is, so that nothing reads it again. */
+/**
+ * The question of the properties panel about unsaved inputs (US-174 AC6, design D7 of us-174-edit-in-properties-panel): `pending` is
+ * the subject a click wants to show; it shows only after "Save" succeeded or "Discard". It is the guard's own target, not the question
+ * of the tabs, so that a further click while the question is open changes the target.
+ */
+export const panelQuestion = reactive<{ pending?: Selection; saving: boolean }>({ saving: false })
+
+let selectionBlocked: (() => boolean) | undefined
+
+/** `app/tabs/` sets what blocks a change of the selection while its own question is open; undefined removes it. */
+export function setSelectionBlock(block: (() => boolean) | undefined): void {
+  selectionBlocked = block
+}
+
+/**
+ * Selects; the subject shown already stays as it is, so that nothing reads it again. While the panel holds unsaved inputs of
+ * another subject the question shows first and the new subject only after the answer.
+ */
 export function select(next: Selection): void {
   const current = selectionState.current
   if (selectionKey(current) === selectionKey(next)) {
@@ -57,12 +75,48 @@ export function select(next: Selection): void {
     if (current?.kind === 'canvas' && next.kind === 'canvas') current.fallback = next.fallback
     return
   }
+  const panel = panelInputsHandle()
+  if (panel?.dirty()) {
+    // a question of the tabs is open: the selection stays as it is; otherwise this click is the target of the question
+    if (selectionBlocked?.()) return
+    panelQuestion.pending = next
+    return
+  }
   selectionState.current = next
+}
+
+/** The answer to the question of the panel; "Save" selects the pending subject only when the save succeeded. */
+export async function answerPanelQuestion(choice: 'save' | 'discard' | 'stay'): Promise<void> {
+  if (!panelQuestion.pending || panelQuestion.saving) return
+  const panel = panelInputsHandle()
+  if (choice === 'stay') {
+    panelQuestion.pending = undefined
+    return
+  }
+  if (choice === 'discard') {
+    panel?.discard()
+    const target = panelQuestion.pending
+    panelQuestion.pending = undefined
+    selectionState.current = target
+    return
+  }
+  panelQuestion.saving = true
+  let saved = false
+  try {
+    saved = panel ? await panel.save() : true
+  } finally {
+    panelQuestion.saving = false
+  }
+  // a click while the save ran changed the target
+  const target = panelQuestion.pending
+  panelQuestion.pending = undefined
+  if (saved && target) selectionState.current = target
 }
 
 /** Forgets the selection, on logout and on another person. */
 export function clearSelection(): void {
   selectionState.current = undefined
+  panelQuestion.pending = undefined
 }
 
 /** The canvas of `owner` is gone: the selection becomes what its fallback names. */

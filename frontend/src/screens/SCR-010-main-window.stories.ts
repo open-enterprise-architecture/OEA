@@ -15,7 +15,10 @@ import { session } from '../shared/state/session'
 import { APPLICATIONS, CATALOG, catalogApi } from '../test/catalogs'
 import { editingSession } from '../test/collaboration'
 import { diagram, diagramApi, ME_DIAGRAM_WRITER, shape, METATYPE_COMPONENT } from '../test/diagrams'
-import { entityViewApi, sapDetails } from '../test/entityDetails'
+import { entityViewApi, SAP, sapDetails, SOLUTION_ID, solutionDetails } from '../test/entityDetails'
+import { emitLive } from '../shared/live/live'
+import { dropDraft } from '../shared/editing/panelInputs'
+import { PROPERTY_COST, PROPERTY_OWNER, PROPERTY_STATUS, MAPPINGS, panelBackend, type PanelBackend, type PanelBackendOptions } from '../test/entityPanel'
 import { LANDSCAPE_ID, ME_TREE_MANAGER, ME_TREE_READER, navigationApi, ROOT_ID, TREE_WITH_ENTITIES } from '../test/navigation'
 import { restoreWindowWidth, setWindowWidth } from '../test/window'
 import { useUnsavedInputs } from '../shared/workspace/unsaved'
@@ -500,5 +503,177 @@ export const TabMenu: Story = {
     await expect(body.getByRole('menuitem', { name: 'Move to the side' })).toBeVisible()
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(body.queryByRole('menu')).toBeNull())
+  },
+}
+
+// ---- US-174: change an entity in the properties panel (design D4 to D7 of us-174-edit-in-properties-panel) ----
+
+/** The fake of the application with the stateful backend of the panel: details, the metatype with its properties and `patchEntity`. */
+function editingApplication(me: unknown, options: PanelBackendOptions = {}): { fetchFn: typeof fetch; backend: PanelBackend } {
+  const backend = panelBackend(options)
+  const rest = navigationApi({ tree: TREE_WITH_ENTITIES, fallback: catalogApi(APPLICATIONS, { me }) })
+  const fetchFn = ((input: RequestInfo | URL, init?: RequestInit) => {
+    const path = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost').pathname
+    return /^\/api\/v1\/entities\/\d+(\/details)?$/.test(path) || /^\/api\/v1\/metamodel\/metatypes\/[^/]+$/.test(path) ? backend.fetchFn(input, init) : rest(input, init)
+  }) as typeof fetch
+  return { fetchFn, backend }
+}
+
+let editing: PanelBackend | undefined
+
+function editingWindow(options: PanelBackendOptions & { me?: unknown } = {}): Story {
+  const me = options.me ?? ME_TREE_MANAGER
+  return {
+    render: () => ({
+      components: { MainWindow, CatalogPage },
+      setup: () => {
+        restoreWindowWidth()
+        localStorage.removeItem(STORAGE_KEY)
+        reloadLayout()
+        closeOverlay()
+        clearSelection()
+        dropDraft()
+        session.me = me as Me
+        session.loaded = true
+        clearTree()
+        clearBrowser()
+        sidebarTab.value = 'tree'
+        const { fetchFn, backend } = editingApplication(me, options)
+        editing = backend
+        select({ kind: 'entity', entityId: SAP, name: 'SAP ERP' })
+        return { fetchFn, id: CATALOG.id }
+      },
+      template: '<MainWindow :fetch-fn="fetchFn"><CatalogPage :id="id" :fetch-fn="fetchFn" /></MainWindow>',
+    }),
+  }
+}
+
+/** A person who may change the entity: inputs for name, description and the properties of the role; the cost center stays "Restricted". */
+export const EntityEditable: Story = {
+  ...editingWindow(),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(canvas.getByTestId('properties-name-input')).toBeVisible())
+    await expect(canvas.getByTestId('properties-restricted-Cost center')).toHaveTextContent('Restricted')
+    await expect(canvas.queryByTestId('properties-buttons')).toBeNull()
+    await userEvent.type(canvas.getByTestId('properties-name-input'), ' 2')
+    await expect(canvas.getByTestId('properties-save')).toBeEnabled()
+    await expect(canvas.getByTestId('properties-discard')).toBeVisible()
+  },
+}
+
+/** Saving a value the server refuses shows the message at its field and keeps the input. */
+export const EntityInvalidValue: Story = {
+  ...editingWindow(),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const owner = await waitFor(() => {
+      const field = canvasElement.querySelector(`[data-field="${PROPERTY_OWNER}"] input`)
+      if (!field) throw new Error('not yet')
+      return field as HTMLInputElement
+    })
+    await userEvent.clear(owner)
+    await userEvent.click(canvas.getByTestId('properties-save'))
+    await waitFor(() => expect(canvas.getByTestId('properties-field-Owner')).toHaveTextContent('Owner is required'))
+    await expect(owner).toHaveFocus()
+    await expect(owner.value).toBe('')
+  },
+}
+
+/** A person who may not change the entity sees the values as text and a reason; no input, no button. */
+export const EntityReadOnly: Story = {
+  ...editingWindow({ me: ME_TREE_READER, writable: [], nameWritable: false }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(canvas.getByTestId('properties-metatype')).toBeVisible())
+    await expect(canvas.queryByTestId('properties-name-input')).toBeNull()
+    await expect(canvas.queryByTestId('properties-save')).toBeNull()
+  },
+}
+
+/** Another person saves a field the person is typing in: the own value stays and a notice offers "Take over" and "Keep mine". */
+export const EntityChangedByAnother: Story = {
+  ...editingWindow(),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const owner = await waitFor(() => {
+      const field = canvasElement.querySelector(`[data-field="${PROPERTY_OWNER}"] input`)
+      if (!field) throw new Error('not yet')
+      return field as HTMLInputElement
+    })
+    await userEvent.clear(owner)
+    await userEvent.type(owner, 'Treasury')
+    editing!.otherSaves({ values: { [PROPERTY_OWNER]: 'Legal' } })
+    emitLive({ type: 'changes', entities: [{ id: SAP, metatypeId: 'x' }], catalogs: [], dashboards: [], solutions: [], all: false })
+    await waitFor(() => expect(canvas.getByTestId(`edit-notice-${PROPERTY_OWNER}`)).toBeVisible(), { timeout: 4000 })
+    await expect(owner.value).toBe('Treasury')
+    await expect(canvas.getByTestId(`edit-takeover-${PROPERTY_OWNER}`)).toBeVisible()
+    await expect(canvas.getByTestId(`edit-keep-${PROPERTY_OWNER}`)).toBeVisible()
+  },
+}
+
+/** A click on another object while inputs are unsaved asks first: save, discard or stay. */
+export const PanelQuestion: Story = {
+  ...editingWindow(),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const input = await canvas.findByTestId('properties-name-input')
+    await userEvent.type(input, ' changed')
+    select({ kind: 'entity', entityId: 102, name: 'Other' })
+    const body = within(canvasElement.ownerDocument.body)
+    await waitFor(async () => expect(await body.findByTestId('panel-question')).toBeVisible())
+    await userEvent.click(body.getByTestId('panel-question-stay'))
+    await waitFor(() => expect(body.queryByTestId('panel-question')).toBeNull())
+    await expect((canvas.getByTestId('properties-name-input') as HTMLInputElement).value).toContain('changed')
+  },
+}
+
+/** An entity shown in a solution: the same form, "Save in solution", and the change goes to the delta of the solution. */
+export const EntityInSolution: Story = {
+  render: () => ({
+    components: { MainWindow, CatalogPage },
+    setup: () => {
+      restoreWindowWidth()
+      closeOverlay()
+      clearSelection()
+      dropDraft()
+      session.me = ME_TREE_MANAGER as Me
+      session.loaded = true
+      clearTree()
+      clearBrowser()
+      sidebarTab.value = 'tree'
+      const fields = MAPPINGS.map((mapping) => ({ propertyDefId: mapping.propertyDefinition.id, readable: mapping.propertyDefinition.id !== PROPERTY_COST, writable: mapping.propertyDefinition.id === PROPERTY_OWNER || mapping.propertyDefinition.id === PROPERTY_STATUS }))
+      const details = entityViewApi({ me: ME_TREE_MANAGER, solutionDetails: { e9101: solutionDetails({ id: 9101, name: 'SAP ERP', nameWritable: true, fields, lifecycle: 'unchanged' as never }) } })
+      const rest = navigationApi({ tree: TREE_WITH_ENTITIES, fallback: catalogApi(APPLICATIONS, { me: ME_TREE_MANAGER }) })
+      const fetchFn = ((input: RequestInfo | URL, init?: RequestInit) => {
+        const path = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost').pathname
+        return /entity-details$/.test(path) || /\/metamodel\/metatypes\//.test(path) ? details(input, init) : rest(input, init)
+      }) as typeof fetch
+      select({ kind: 'entity', entityId: 9101, name: 'SAP ERP', solution: { id: SOLUTION_ID, name: 'CRM Replacement' } })
+      return { fetchFn, id: CATALOG.id }
+    },
+    template: '<MainWindow :fetch-fn="fetchFn"><CatalogPage :id="id" :fetch-fn="fetchFn" /></MainWindow>',
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(canvas.getByTestId('properties-heading')).toBeVisible())
+    await waitFor(() => expect(canvas.getByTestId('properties-name-input')).toBeVisible())
+    await userEvent.type(canvas.getByTestId('properties-name-input'), ' 2')
+    await expect(canvas.getByTestId('properties-save')).toHaveTextContent('Save in solution')
+  },
+}
+
+/** A catalog selected in the explorer: name and description are inputs for a person who manages catalogs; the version is taken from the read. */
+export const CatalogInPanel: Story = {
+  ...window_({ selected: false }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByRole('heading', { name: 'Application Inventory' })
+    select({ kind: 'catalog', id: CATALOG.id, name: CATALOG.name })
+    const name = await canvas.findByTestId('properties-name-input')
+    await expect((name as HTMLInputElement).value).toBe(CATALOG.name)
+    await userEvent.type(name, ' 2')
+    await expect(canvas.getByTestId('properties-save')).toBeEnabled()
+    await expect(canvas.getByTestId('properties-description-input')).toBeVisible()
   },
 }

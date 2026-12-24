@@ -302,7 +302,12 @@ public class SolutionController implements SolutionsApi {
 			.connectionCounts(EntityViewMapper.counts(details.connectionCounts()))
 			.diagramCount(details.diagramCount())
 			.solution(new io.oea.api.generated.model.SolutionEntityDetailsSolution(details.solutionId(),
-					details.solutionName()))
+					details.solutionName(), details.completed()))
+			.nameWritable(details.nameWritable())
+			.fields(EntityViewMapper.fields(details.fields()))
+			.ownDelta((details.ownDelta() != null) ? new io.oea.api.generated.model.SolutionEntityDetailsOwnDelta(
+					details.ownDelta().id(), details.ownDelta().version(),
+					io.oea.api.generated.model.SolutionDeltaType.fromValue(details.ownDelta().deltaType())) : null)
 			.lifecycle(io.oea.api.generated.model.SolutionEntityDetails.LifecycleEnum.fromValue(details.lifecycle()))
 			.changedBy((changedBy != null) ? new io.oea.api.generated.model.SolutionEntityDetailsChangedBy(
 					changedBy.solutionId(), changedBy.name()) : null)

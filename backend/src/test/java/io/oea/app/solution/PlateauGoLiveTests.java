@@ -287,6 +287,40 @@ class PlateauGoLiveTests {
 		assertThat(status(later)).isEqualTo("implemented");
 	}
 
+	/**
+	 * A change of an entity that a later solution modifies runs (US-174, design D10): the go-live waits for it before its
+	 * first audit event; otherwise the change would wait for the audit chain and the go-live for the entity.
+	 */
+	@Test
+	void waitsForARunningChangeOfAnEntityOfALaterSolutionWithoutADeadlock() throws Exception {
+		String first = solution("First", this.target, "draft");
+		capture(first, modified(this.erp, "Core ERP"));
+		int billing = entity("Billing", "Bills");
+		String later = solution("Later", this.target, "draft");
+		capture(later, modified(billing, "Invoices"));
+		ExecutorService pool = Executors.newSingleThreadExecutor();
+		try (Connection write = OeaDatabases.asSuperuser(postgres); Statement statement = write.createStatement()) {
+			write.setAutoCommit(false);
+			// what a change of the entity does, in its order: the entity, then the head of the audit chain
+			statement.execute("SELECT 1 FROM entities WHERE id = " + billing + " FOR NO KEY UPDATE");
+			Future<MvcTestResult> goLive = pool
+				.submit(() -> call(HttpMethod.POST, path(this.target), confirm(plateauName(this.target)), this.kurt));
+			Thread.sleep(2_000);
+			assertThat(goLive.isDone()).as("the go-live waits for the running change").isFalse();
+			statement.execute("SET LOCAL lock_timeout = '500ms'");
+			statement.execute("SELECT 1 FROM audit.chain_head WHERE id = 1 FOR UPDATE");
+			write.commit();
+			ok(goLive.get(60, TimeUnit.SECONDS));
+		}
+		finally {
+			pool.shutdownNow();
+		}
+		assertThat(status(first)).isEqualTo("implemented");
+		assertThat(status(later)).isEqualTo("implemented");
+		assertThat(this.jdbc.queryForObject("SELECT description FROM entities WHERE id = ?", String.class, billing))
+			.isEqualTo("Invoices");
+	}
+
 	// Requirement: Field conflicts stop a plateau go-live
 
 	@Test

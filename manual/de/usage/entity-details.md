@@ -7,7 +7,7 @@ covers:
 
 # Entitätsdetails
 
-Die Details einer Entität öffnen sich in einem großen Fenster über der Seite, auf der du bist: ihre Werte, ihre Verbindungen, die Diagramme, die sie zeigen, ihre Herkunft, ihre Dokumentation und ihre Historie. Du öffnest sie mit *Details anzeigen* auf dem Namen einer Entität oder im [Eigenschaftenbereich](./interface#select-and-open) des Hauptfensters, der neben der Seite den aktuellen Stand der gewählten Entität zeigt. Das Fenster liest nur (außer *Starten* im Reiter *Dokumentation*); Werte änderst du dort, wo du sie bisher geändert hast, zum Beispiel im Detailbereich eines Diagramms.
+Die Details einer Entität öffnen sich in einem großen Fenster über der Seite, auf der du bist: ihre Werte, ihre Verbindungen, die Diagramme, die sie zeigen, ihre Herkunft, ihre Dokumentation und ihre Historie. Du öffnest sie mit *Details anzeigen* auf dem Namen einer Entität oder im [Eigenschaftenbereich](./interface#select-and-open) des Hauptfensters, der neben der Seite den aktuellen Stand der gewählten Entität zeigt. Das Fenster liest nur (außer *Starten* im Reiter *Dokumentation*); Werte änderst du im Eigenschaftenbereich, siehe [Im Eigenschaftenbereich ändern](./interface#edit-in-panel), oder im Detailbereich eines Diagramms.
 
 Du brauchst `entity:read` (zum Beispiel die Rolle `viewer`). Das Portal hat kein *Details anzeigen*.
 

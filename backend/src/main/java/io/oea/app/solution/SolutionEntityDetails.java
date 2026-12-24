@@ -1,6 +1,8 @@
 package io.oea.app.solution;
 
 import io.oea.app.entitydetails.EntityCursors;
+import io.oea.app.entitydetails.EntityFieldAccess;
+import io.oea.app.entity.ImportedEntities;
 import io.oea.app.entitydetails.EntityValueRead;
 import io.oea.app.entitydetails.EntityViewException;
 import io.oea.app.entitydetails.EntityViews;
@@ -59,9 +61,16 @@ public class SolutionEntityDetails {
 
 	private final MetatypeStore metatypes;
 
+	private final EntityFieldAccess fieldAccess;
+
+	private final ImportedEntities imported;
+
 	SolutionEntityDetails(Solutions solutions, SolutionLandscape landscape, SolutionDiff diff, SolutionDeltaReads deltas,
 			PlateauContentStore content, DeltaStore deltaStore, EntityViews views, EntityValueRead valueRead,
-			PropertyAccess access, EntityViewStore viewStore, EntityStore entities, MetatypeStore metatypes) {
+			PropertyAccess access, EntityViewStore viewStore, EntityStore entities, MetatypeStore metatypes,
+			EntityFieldAccess fieldAccess, ImportedEntities imported) {
+		this.fieldAccess = fieldAccess;
+		this.imported = imported;
 		this.solutions = solutions;
 		this.landscape = landscape;
 		this.diff = diff;
@@ -80,16 +89,23 @@ public class SolutionEntityDetails {
 	public record ChangedBy(UUID solutionId, String name) {
 	}
 
+	/** The delta of the solution for the entity at this read: its ID, version and type. */
+	public record OwnDelta(UUID id, int version, String deltaType) {
+	}
+
 	/**
 	 * The details in the state of a solution; {@code id} is {@code null} for a proposed entity, which
 	 * has {@code deltaId}; {@code lifecycle} is {@code active}, {@code modified}, {@code retiring} or
-	 * {@code proposed}.
+	 * {@code proposed}. {@code nameWritable} and {@code fields} say what the caller may change in the solution
+	 * (design D2 of us-174-edit-in-properties-panel), {@code ownDelta} names the delta this solution holds, and
+	 * {@code completed} marks an implemented or archived solution.
 	 */
 	public record Details(Integer id, String name, String description, EntityViews.Type metatype, boolean connection,
 			int version, List<EntityValueRead.Value> properties, List<String> missingMandatory,
 			EntityViews.End source, EntityViews.End target, List<EntityViews.ConnectionCount> connectionCounts,
 			int diagramCount, UUID solutionId, String solutionName, String lifecycle, ChangedBy changedBy,
-			UUID deltaId) {
+			UUID deltaId, boolean nameWritable, List<EntityFieldAccess.Field> fields, OwnDelta ownDelta,
+			boolean completed) {
 	}
 
 	/**
@@ -120,10 +136,17 @@ public class SolutionEntityDetails {
 		MetatypeStore.NameRow type = this.metatypes.nameAndAbbreviation(delta.metatypeId());
 		ChangedBy changedBy = owner.equals(solution.id()) ? null
 				: new ChangedBy(owner, this.solutions.get(owner).name());
+		// a proposal is changed only in the solution that made it, and while that solution is open
+		boolean completed = completed(solution);
+		boolean own = owner.equals(solution.id());
+		EntityFieldAccess.Access fieldAccess = this.fieldAccess.ofProposal(this.access.of(principal),
+				delta.metatypeId(),
+				own && !completed && this.fieldAccess.mayWrite(principal, EntityFieldAccess.Mode.SOLUTION));
 		return new Details(null, delta.name(), (delta.description() != null) ? delta.description() : "",
 				new EntityViews.Type(delta.metatypeId(), type.name(), nonNull(type.abbreviation())), false, 0, values,
 				this.valueRead.missingMandatory(delta.metatypeId(), have), null, null, List.of(), 0, solution.id(),
-				solution.name(), "proposed", changedBy, deltaId);
+				solution.name(), "proposed", changedBy, deltaId, fieldAccess.nameWritable(), fieldAccess.fields(),
+				own ? new OwnDelta(delta.id(), delta.version(), "new") : null, completed);
 	}
 
 	/**
@@ -155,9 +178,10 @@ public class SolutionEntityDetails {
 		String lifecycle = entry.entry().lifecycle();
 		Set<UUID> have = new HashSet<>();
 		DeltaStore.OwnDelta own = this.deltaStore.ownDelta(solution.id(), entityId).orElse(null);
+		// read once: the version of ownDelta is the one of the values shown
+		SolutionDeltas.Delta ownRead = (own != null) ? this.deltas.get(principal, solution.id(), own.id()) : null;
 		if (own != null && "modified".equals(own.type())) {
-			SolutionDeltas.Delta delta = this.deltas.get(principal, solution.id(), own.id());
-			SolutionDiff.Entry target = this.diff.of(principal, solution.id(), delta);
+			SolutionDiff.Entry target = this.diff.of(principal, solution.id(), ownRead);
 			values.clear();
 			description = "";
 			for (SolutionDiff.Field field : target.fields()) {
@@ -198,12 +222,25 @@ public class SolutionEntityDetails {
 		this.valueRead.audit(principal, EntityViews.SOLUTION_CHANNEL, "solution", solution.id().toString(),
 				new EntityValueRead.Read(shown, overridden), entityId);
 		SolutionLandscape.ChangedBy changedBy = entry.entry().changedBy();
+		boolean completed = completed(solution);
+		boolean open = !completed && !"retiring".equals(lifecycle);
+		EntityFieldAccess.Access fieldAccess = this.fieldAccess.of(snapshot, entityId, head.metatypeId(),
+				this.fieldAccess.mayWrite(principal, EntityFieldAccess.Mode.SOLUTION), open,
+				this.imported.isImported(entityId));
 		return new Details(entityId, name, description,
 				new EntityViews.Type(head.metatypeId(), head.metatypeName(), nonNull(head.metatypeAbbreviation())),
 				false, head.version(), shown, this.valueRead.missingMandatory(head.metatypeId(), have), null, null,
 				this.views.counts(entityId), this.views.diagramCount(entityId, false), solution.id(),
 				solution.name(), lifecycle,
-				(changedBy != null) ? new ChangedBy(changedBy.solutionId(), changedBy.name()) : null, null);
+				(changedBy != null) ? new ChangedBy(changedBy.solutionId(), changedBy.name()) : null, null,
+				fieldAccess.nameWritable(), fieldAccess.fields(),
+				(ownRead != null) ? new OwnDelta(ownRead.id(), ownRead.version(), ownRead.type().value()) : null,
+				completed);
+	}
+
+	/** Whether the solution is implemented or archived: nothing in it is changed. */
+	private static boolean completed(Solutions.Solution solution) {
+		return "implemented".equals(solution.status()) || "archived".equals(solution.status());
 	}
 
 	/** A connection: its repository values; {@code retiring} while an endpoint retires in the content. */
@@ -219,12 +256,15 @@ public class SolutionEntityDetails {
 				|| retiring(layers, solution.id(), row.target().id());
 		Set<UUID> have = new HashSet<>();
 		read.values().forEach((value) -> have.add(value.propertyDefId()));
+		// a connection is not changed in a solution: a solution captures changes of elements only (US-041)
+		EntityFieldAccess.Access fieldAccess = this.fieldAccess.of(snapshot, head.id(), head.metatypeId(), false,
+				false, this.imported.isImported(head.id()));
 		return new Details(head.id(), head.name(), (head.description() != null) ? head.description() : "",
 				new EntityViews.Type(head.metatypeId(), head.metatypeName(), nonNull(head.metatypeAbbreviation())),
 				true, head.version(), read.values(), this.valueRead.missingMandatory(head.metatypeId(), have),
 				end(row.source()), end(row.target()), this.views.counts(head.id()),
 				this.views.diagramCount(head.id(), true), solution.id(), solution.name(),
-				retiring ? "retiring" : "active", null, null);
+				retiring ? "retiring" : "active", null, null, false, fieldAccess.fields(), null, completed(solution));
 	}
 
 	private boolean retiring(List<UUID> layers, UUID solutionId, int entityId) {

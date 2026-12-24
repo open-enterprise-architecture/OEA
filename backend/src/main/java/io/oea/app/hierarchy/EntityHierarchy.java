@@ -266,13 +266,13 @@ public class EntityHierarchy {
 	@Transactional
 	public void deleteStructuringAid(OeaPrincipal principal, int aidId, Long expectedVersion) {
 		this.hierarchy.lock();
-		StoredEntity aid = this.entities.lock(aidId).filter((stored) -> !stored.deleted())
+		StoredEntity aid = this.entities.lockForDeletion(aidId).filter((stored) -> !stored.deleted())
 			.orElseThrow(() -> new NoSuchElementException("no entity " + aidId));
 		checkVersion(aid, expectedVersion);
 		if (!BuiltInMetatypes.STRUCTURING_AID.equals(aid.metatypeId())) {
 			throw new InvalidHierarchyException("entityId", "The entity is no structuring aid.");
 		}
-		List<StoredEntity> children = this.entities.lockChildren(aidId);
+		List<StoredEntity> children = this.entities.lockChildrenForDeletion(aidId);
 		Set<Integer> affected = new LinkedHashSet<>();
 		affected.add(aidId);
 		children.forEach((child) -> affected.add(child.id()));
@@ -346,7 +346,7 @@ public class EntityHierarchy {
 		}
 		Integer removed = null;
 		for (int connectionId : this.hierarchy.autoCreatedConnections(child.parentEntityId(), child.id())) {
-			StoredEntity connection = this.entities.lock(connectionId).filter((stored) -> !stored.deleted())
+			StoredEntity connection = this.entities.lockForDeletion(connectionId).filter((stored) -> !stored.deleted())
 				.orElse(null);
 			if (connection != null) {
 				this.deletion.delete(principal, connection, now, "The parent of a component changed",

@@ -52,9 +52,12 @@ public class EntityViews {
 
 	private final ImportedEntities imported;
 
+	private final EntityFieldAccess fieldAccess;
+
 	EntityViews(EntityViewStore store, EntityStore entities, MetatypeStore metatypes, EntityValueRead valueRead,
 			PropertyAccess access, PermissionResolver permissions, ContinuumNotices notices,
-			ImportedEntities imported) {
+			ImportedEntities imported, EntityFieldAccess fieldAccess) {
+		this.fieldAccess = fieldAccess;
 		this.notices = notices;
 		this.imported = imported;
 		this.store = store;
@@ -98,7 +101,8 @@ public class EntityViews {
 			Instant changedAt, List<EntityValueRead.Value> properties, List<String> missingMandatory, boolean deleted, Instant deletedAt,
 			End source, End target, List<ConnectionCount> connectionCounts, int diagramCount,
 			io.oea.app.entity.SourcePackage sourcePackage, List<End> prohibitedProducts, int prohibitedProductCount,
-			boolean withoutAbbReference, boolean withoutComposition, Deviation trmDeviation) {
+			boolean withoutAbbReference, boolean withoutComposition, Deviation trmDeviation, boolean nameWritable,
+			List<EntityFieldAccess.Field> fields) {
 	}
 
 	/** The TRM categories in which an entity deviates from the standard: the first ones and their number. */
@@ -171,9 +175,14 @@ public class EntityViews {
 				&& this.notices.withoutComposition(List.of(id)).contains(id);
 		ContinuumNotices.Deviation deviation = active
 				? this.notices.trmDeviation(List.of(id)).get(id) : null;
+		io.oea.app.entity.SourcePackage origin = this.imported.sourcePackages(List.of(id)).get(id);
+		// the web portal marks nothing as changeable (design D2 of us-174-edit-in-properties-panel)
+		EntityFieldAccess.Access fieldAccess = this.fieldAccess.of(snapshot, id, head.metatypeId(),
+				reach == Reach.WORK_AREA && this.fieldAccess.mayWrite(principal, EntityFieldAccess.Mode.REPOSITORY),
+				head.deletedAt() == null, origin != null);
 		return new Details(head.id(), head.name(), head.description(), type(head), head.connection(), head.version(),
 				head.changedAt(), read.values(), missing, head.deletedAt() != null, head.deletedAt(), source, target, counts(id),
-				diagramCount(id, head.connection()), this.imported.sourcePackages(List.of(id)).get(id),
+				diagramCount(id, head.connection()), origin,
 				prohibited.items().stream()
 					.map((use) -> new End(use.targetId(), use.targetName(),
 							new Type(use.metatypeId(), use.metatypeName(), nonNull(use.abbreviation()))))
@@ -182,7 +191,8 @@ public class EntityViews {
 				(deviation != null) ? new Deviation(deviation.items().stream()
 					.map((use) -> new End(use.targetId(), use.targetName(),
 							new Type(use.metatypeId(), use.metatypeName(), nonNull(use.abbreviation()))))
-					.toList(), deviation.count()) : null);
+					.toList(), deviation.count()) : null,
+				fieldAccess.nameWritable(), fieldAccess.fields());
 	}
 
 	/** The counts of the active connections of the entity per connection metatype and direction. */

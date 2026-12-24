@@ -310,6 +310,55 @@ public class Catalogs {
 		return this.support.catalog(this.store.findVisible(id, personId).orElseThrow());
 	}
 
+	/**
+	 * Replaces name and description (US-174, design D3 of us-174-edit-in-properties-panel). Permissions, locking and
+	 * the version check are those of the configuration ({@link CatalogSupport#writable}); then the fields and the
+	 * name as at creation, the name compared with the other catalogs only. A write without a difference keeps the
+	 * version and writes no event.
+	 */
+	@Transactional
+	public Catalog update(OeaPrincipal principal, UUID id, Long expectedVersion, String newName,
+			String newDescription) {
+		long personId = CatalogSupport.person(principal);
+		CatalogStore.StoredCatalog stored = this.support.writable(principal, id, expectedVersion);
+		String name = (newName != null) ? newName.strip() : "";
+		if (name.isEmpty() || name.length() > NAME_MAX_LENGTH) {
+			throw InvalidCatalogException.invalid("name", "The name must have 1 to 255 characters.");
+		}
+		String description = (newDescription != null) ? newDescription : "";
+		if (description.length() > DESCRIPTION_MAX_LENGTH) {
+			throw InvalidCatalogException.invalid("description", "The description must have at most 1000 characters.");
+		}
+		boolean nameChanged = !name.equals(stored.name());
+		boolean descriptionChanged = !description.equals(stored.description());
+		if (nameChanged || descriptionChanged) {
+			try {
+				this.store.updateNameAndDescription(id, name, description, personId, this.clock.instant());
+			}
+			catch (DuplicateKeyException ex) {
+				if (ex.getMessage() != null && ex.getMessage().contains(CatalogStore.NAME_INDEX)) {
+					throw InvalidCatalogException.nameTaken();
+				}
+				throw ex;
+			}
+			Map<String, Object> details = new java.util.LinkedHashMap<>();
+			List<String> changed = new java.util.ArrayList<>();
+			if (nameChanged) {
+				changed.add("name");
+				details.put("oldName", stored.name());
+				details.put("name", name);
+			}
+			if (descriptionChanged) {
+				changed.add("description");
+			}
+			details.put("changed", changed);
+			this.audit.append(new AuditEvent("catalog.updated", AuditEvent.Category.CHANGE, AuditEvent.Severity.INFO,
+					AuditEvent.Outcome.SUCCESS, AuditEvent.Source.API, Sessions.actor(principal), "catalog",
+					id.toString(), details));
+		}
+		return this.support.catalog(this.store.find(id).orElseThrow());
+	}
+
 	/** Instance catalogs and the caller's personal catalogs, ordered by name. */
 	@Transactional(readOnly = true)
 	public List<Catalog> list(OeaPrincipal principal) {

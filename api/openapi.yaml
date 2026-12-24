@@ -715,6 +715,19 @@ components:
           readOnly: true
           description: "`false` for a property no longer mapped, retired or not `public`; the query leaves it out"
 
+    CatalogUpdate:
+      type: object
+      required: [name, description]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: Unique within the instance (case-insensitive, trimmed); stored trimmed
+        description:
+          type: string
+          maxLength: 1000
+
     CatalogColumnsUpdate:
       type: object
       required: [columns]
@@ -4537,7 +4550,7 @@ components:
         direction, and the number of diagrams that show it. `source` and `target` are set for a
         connection only. `deletedAt` is set for a deleted entity, which only holders of
         `entity:restore` read.
-      required: [id, name, description, metatype, connection, version, changedAt, properties, missingMandatory, deleted, deletedAt, source, target, connectionCounts, diagramCount, sourcePackage, prohibitedProducts, prohibitedProductCount, withoutAbbReference, withoutComposition, trmDeviation]
+      required: [id, name, description, metatype, connection, version, changedAt, properties, missingMandatory, deleted, deletedAt, source, target, connectionCounts, diagramCount, sourcePackage, prohibitedProducts, prohibitedProductCount, withoutAbbReference, withoutComposition, trmDeviation, nameWritable, fields]
       properties:
         id:          { type: integer, minimum: 1 }
         name:        { type: string }
@@ -4553,6 +4566,21 @@ components:
           type: array
           description: Names of the mandatory properties without a value, ordered by name
           items: { type: string }
+        nameWritable:
+          type: boolean
+          description: |
+            Whether the caller may change name and description: `entity:write`, an entity that is not
+            deleted, no structuring aid, no imported entity (its name and description are locked). Always
+            `false` in the web portal. A hint for the client; every write checks again.
+        fields:
+          type: array
+          description: |
+            One entry per active mapped property of the metatype, in its order: whether the caller may read
+            the value (`readable`, whether or not it has a value) and change it (`writable`, never without
+            `readable`; `false` as `nameWritable` is, for a package property of an imported entity, for a
+            property without a write role of the caller and for a connection-scoped one outside the scope).
+            All `writable` are `false` in the web portal.
+          items: { $ref: '#/components/schemas/DiagramEntityField' }
         deleted:     { type: boolean }
         deletedAt:   { type: [string, 'null'], format: date-time }
         source:
@@ -4652,7 +4680,7 @@ components:
         proposed entity, which has `deltaId`; `lifecycle` is `active`, `modified` (the solution's
         own delta changes it), `retiring` or `proposed`; `changedBy` is the solution of a
         predecessor plateau that changed it last. The counts are those of the repository.
-      required: [id, name, description, metatype, connection, version, properties, missingMandatory, source, target, connectionCounts, diagramCount, solution, lifecycle, changedBy, deltaId]
+      required: [id, name, description, metatype, connection, version, properties, missingMandatory, source, target, connectionCounts, diagramCount, solution, lifecycle, changedBy, deltaId, nameWritable, fields, ownDelta]
       properties:
         id:          { type: [integer, 'null'], minimum: 1 }
         name:        { type: string }
@@ -4678,12 +4706,34 @@ components:
           type: array
           items: { $ref: '#/components/schemas/EntityConnectionCount' }
         diagramCount: { type: integer, minimum: 0 }
+        nameWritable:
+          type: boolean
+          description: |
+            Whether the caller may change name and description in this solution (as a delta): `solution:write`,
+            a solution that is neither `implemented` nor `archived`, an entity that does not retire (not in this
+            solution and not in an earlier plateau layer), no connection, an imported entity excepted, a proposal
+            only in the solution that made it. A hint for the client; every write checks again.
+        fields:
+          type: array
+          description: As `EntityDetails.fields`, with the rules of `nameWritable` for `writable`
+          items: { $ref: '#/components/schemas/DiagramEntityField' }
+        ownDelta:
+          oneOf:
+            - type: object
+              required: [id, version, deltaType]
+              properties:
+                id:        { type: string, format: uuid }
+                version:   { type: integer, minimum: 1, description: "The version of the delta at this read" }
+                deltaType: { $ref: '#/components/schemas/SolutionDeltaType' }
+            - type: 'null'
+          description: The delta this solution holds for the entity; null when it holds none, so that a first change captures one
         solution:
           type: object
-          required: [id, name]
+          required: [id, name, completed]
           properties:
             id:   { type: string, format: uuid }
             name: { type: string }
+            completed: { type: boolean, description: "The solution is `implemented` or `archived`: nothing in it is changed" }
         lifecycle: { type: string, enum: [active, modified, retiring, proposed] }
         changedBy:
           oneOf:
@@ -6417,6 +6467,31 @@ components:
         properties:
           type: array
           items: { $ref: '#/components/schemas/PropertyWriteValue' }
+
+    EntityPatch:
+      type: object
+      description: |
+        The fields of `patchEntity` to change; a field that is not sent stays. `properties` is
+        merged by property definition: a value that is sent replaces the stored one, an empty
+        `value` removes it, a property that is not sent keeps its value.
+      properties:
+        name:        { type: string, minLength: 1, maxLength: 255, description: "Not blank" }
+        description: { type: string, maxLength: 2000 }
+        properties:
+          type: array
+          maxItems: 500
+          items: { $ref: '#/components/schemas/PropertyWriteValue' }
+
+    EntityPatchResult:
+      type: object
+      required: [id, version, changed, warnings]
+      properties:
+        id:      { type: integer, minimum: 1 }
+        version: { type: integer, minimum: 1, description: "The version after the write; the same one when nothing changed" }
+        changed: { type: boolean, description: "False when the request changed nothing: no new version, no history entry, no audit event" }
+        warnings:
+          type: array
+          items: { $ref: '#/components/schemas/ValidationError' }
 
     ConnectionWrite:
       type: object
@@ -11776,6 +11851,55 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+    put:
+      operationId: updateCatalog
+      summary: Change name and description of a catalog (US-174, REQ-215)
+      description: |
+        Replaces name (1 to 255 characters) and description (up to 1,000) with the checks of
+        `createCatalog`: the name is unique within the instance across both scopes, compared
+        case-insensitively after trimming, and stored trimmed; the catalog itself does not count, so
+        that "Applications" can become "applications". Columns, joins, saved filters and saved views
+        stay. Permissions as for `updateCatalogColumns`: an instance catalog needs `catalog:manage`, a
+        personal catalog can be changed by its creator only (403 for everybody else without
+        `catalog:manage`, 404 for the personal catalog of another person with it). `If-Match` with the
+        version read is required (428 without, 412 when stale). A write without a difference keeps the
+        version and writes no event; otherwise the version grows and the event `catalog.updated` names
+        the changed fields.
+      tags: [Catalogs]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"], "conditions": [{"when": "the catalog has scope 'instance' (another person's personal catalog is never changeable)", "permissions": ["catalog:manage"]}]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CatalogUpdate' }
+      responses:
+        '200':
+          description: The catalog with its new name and description
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Catalog' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422':
+          description: |
+            Invalid input (problem type `urn:oea:problem:validation-failed`) or a name that is already
+            taken (`urn:oea:problem:catalog-name-taken`); `invalidFields` names the rejected fields.
+            Nothing is changed.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/CatalogValidationProblem' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /catalogs/{id}/columns:
@@ -21526,51 +21650,90 @@ paths:
         '501': { $ref: '#/components/responses/NotImplemented' }
     patch:
       operationId: patchEntity
-      summary: Partially update entity
+      summary: Change fields of one entity or connection (US-174, REQ-215)
       description: |
-        Only the supplied fields are changed.
-        Missing fields remain unchanged.
-        `properties` array: only supplied properties are updated.
-        On implementation, a change of a locked field of an imported entity (name, description,
-        package property values) is rejected with 422 `IMPORTED_READ_ONLY`; the values of
-        organization-own properties stay writable (change us-108-sbb-governance-protection, ADR-002, ADR-049).
-        A write that leaves a pattern without its problem gives 422 `PROBLEM_REQUIRED` and one
-        that leaves a reference architecture of the industry level without industry 422
-        `INDUSTRY_REQUIRED` (change us-109-patterns-reference-architectures).
+        Changes the sent fields among `name`, `description` and the values of `properties` of an
+        entity or a connection, with the checks, the history and the audit of every write path
+        (it runs through the write of a diagram save). It is no JSON Merge Patch: `properties` is
+        merged by property definition, not replaced. A field that is not sent stays; a `value`
+        that is empty removes the value. A mandatory property without a value, also one that was
+        missing before the write, must be completed (422 naming `properties[i]` for a value of the
+        request, else `properties`). A structuring aid and a connection end are not changed here.
+
+        `If-Match` with the version read is required: 428 without it, 412 `stale-version` for another
+        version (the answer names `currentVersion`). A write that changes nothing answers 200 with the
+        same version, writes no history entry and no audit event. Otherwise the entity has one new
+        version and one `entity.updated` event with the old and new values; `X-Agent-Id` and
+        `X-Agent-Run` are stored only as the informational fields `agent_label` and `agent_run`
+        (ADR-033 §7).
+
+        Order of the answers: 400 unreadable body, 413, 428 and 422 for the limits of the request (a
+        name of 256 characters, 501 properties: `errors[]` with `name`, `properties`) come first,
+        they say nothing about stored state; then 403 for a value of a property the caller may not
+        write (role-restricted, or connection-scoped outside the scope; whatever the version and the
+        value are), 404 for an unknown or a deleted entity (the same body, no version), 422
+        `IMPORTED_READ_ONLY` for a locked field of an imported entity or connection (name,
+        description and the values of package properties; the values of organization-own properties
+        stay writable), 412, 409 `entity-blocked` when a solution holds an open issue on the entity
+        (the answer names the solutions), and 422 for the values (`errors[]`, paths relative to the
+        request: `name`, `description`, `properties[i].value`, also `PROBLEM_REQUIRED` and
+        `INDUSTRY_REQUIRED` of the continuum). A malformed `If-Match` counts as a version that
+        matches nothing, so it answers 404 for a deleted entity and shows `currentVersion` only for
+        an entity that exists and that the caller may write.
+
+        The answer names the new version; the client reads the details again, so that visibility
+        and audit of the read stay in one place.
       tags: [Entities – Write]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
-      x-oea-status: planned
       parameters:
         - $ref: '#/components/parameters/EntityIdParam'
-        - name: version
-          in: query
-          schema: { type: integer }
+        - $ref: '#/components/parameters/IfMatchRequiredHeader'
+        - $ref: '#/components/parameters/AgentIdHeader'
+        - $ref: '#/components/parameters/AgentRunHeader'
       requestBody:
         required: true
         content:
-          application/merge-patch+json:
-            schema: { $ref: '#/components/schemas/EntityWrite' }
+          application/json:
+            schema: { $ref: '#/components/schemas/EntityPatch' }
       responses:
         '200':
-          description: Updated
+          description: Changed, or unchanged with the same version
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/EntityDetail' }
+              schema: { $ref: '#/components/schemas/EntityPatchResult' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404':
-          description: Not found
-          content:
-            application/problem+json:
-              schema: { $ref: '#/components/schemas/Problem' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '409':
-          description: Optimistic lock conflict
+          description: |
+            A solution holds an open issue on the entity (problem type `urn:oea:problem:entity-blocked`,
+            extension `entities` with the issues and their solutions). Nothing is changed.
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '412': { $ref: '#/components/responses/PreconditionFailed' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
+        '422':
+          description: |
+            The request or a value does not meet the contract or the metamodel (problem type
+            `urn:oea:problem:validation-failed`, `errors[]` with the path, the message and the code, e.g.
+            `MANDATORY_MISSING` at `properties[1]`), or a locked field of an imported entity
+            (`IMPORTED_READ_ONLY`). Nothing is changed.
+          content:
+            application/problem+json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Problem'
+                  - type: object
+                    properties:
+                      errors:
+                        type: array
+                        items: { $ref: '#/components/schemas/ValidationError' }
+        '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
     delete:
       operationId: deleteEntity
       summary: Delete an entity from the repository (US-074, REQ-146, UC-10)

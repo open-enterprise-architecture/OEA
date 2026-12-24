@@ -500,16 +500,58 @@ public class EntityBatch {
 	 */
 	public Result updateInTransaction(OeaPrincipal principal, List<EntityUpdate> updates,
 			List<ParentTouch> parentTouches, AuditEvent.Agent agent) {
-		return updateInTransaction(principal, updates, parentTouches,
+		return updateInTransaction(principal, updates, parentTouches, Locks.NONE, agent);
+	}
+
+	/**
+	 * Further rows a diagram save takes before its first audit event (design D10 of us-174-edit-in-properties-panel):
+	 * the existing parents it sets ({@code parents}, locked for a change with the updated entities, in ascending ID
+	 * order) and the automatic composition connections it removes with a parent change ({@code removedConnections},
+	 * locked for a deletion). The save would otherwise take these locks after the {@code entity.updated} events, while a
+	 * write of the same rows waits for the audit chain. No version, deletion or block is checked for them; the later
+	 * locks of the same rows return at once.
+	 */
+	public record Locks(List<Integer> parents, List<Integer> removedConnections) {
+
+		/** No further locks. */
+		public static final Locks NONE = new Locks(List.of(), List.of());
+
+		public Locks {
+			parents = List.copyOf(parents);
+			removedConnections = List.copyOf(removedConnections);
+		}
+
+		boolean isEmpty() {
+			return this.parents.isEmpty() && this.removedConnections.isEmpty();
+		}
+
+	}
+
+	/**
+	 * As {@link #updateInTransaction(OeaPrincipal, List, List, AuditEvent.Agent)} with {@link Locks} taken together with
+	 * the entities; it locks them also when there is nothing to update.
+	 */
+	public Result updateInTransaction(OeaPrincipal principal, List<EntityUpdate> updates,
+			List<ParentTouch> parentTouches, Locks locks, AuditEvent.Agent agent) {
+		return updateInTransaction(principal, updates, parentTouches, locks,
 				new EntityWriter.WriteContext(UUID.randomUUID(), agent), null);
 	}
 
 	private Result updateInTransaction(OeaPrincipal principal, List<EntityUpdate> updates,
 			List<ParentTouch> parentTouches, EntityWriter.WriteContext context, PackageWrite packageWrite) {
+		return updateInTransaction(principal, updates, parentTouches, Locks.NONE, context, packageWrite);
+	}
+
+	private Result updateInTransaction(OeaPrincipal principal, List<EntityUpdate> updates,
+			List<ParentTouch> parentTouches, Locks locks, EntityWriter.WriteContext context,
+			PackageWrite packageWrite) {
 		if (!TransactionSynchronizationManager.isActualTransactionActive()) {
 			throw new IllegalTransactionStateException("The entities are updated in the transaction of the caller.");
 		}
 		if (updates.isEmpty() && parentTouches.isEmpty()) {
+			if (!locks.isEmpty()) {
+				lockBeforeWrite(List.of(), locks);
+			}
 			return new Result(context.batchId(), List.of());
 		}
 		PropertyAccess.Snapshot access = null;
@@ -521,16 +563,15 @@ public class EntityBatch {
 		}
 		// lock in ascending ID order, so that two saves cannot wait for each other
 		Map<Integer, StoredEntity> locked = new HashMap<>();
-		this.store
-			.lockById(java.util.stream.Stream
-				.concat(updates.stream().map(EntityUpdate::entityId), parentTouches.stream().map(ParentTouch::entityId))
-				.distinct()
-				.toList())
-			.forEach((id, entity) -> {
-				if (!entity.deleted()) {
-					locked.put(id, entity);
-				}
-			});
+		List<Integer> primary = java.util.stream.Stream
+			.concat(updates.stream().map(EntityUpdate::entityId), parentTouches.stream().map(ParentTouch::entityId))
+			.distinct()
+			.toList();
+		lockBeforeWrite(primary, locks).forEach((id, entity) -> {
+			if (primary.contains(id) && !entity.deleted()) {
+				locked.put(id, entity);
+			}
+		});
 		List<Issue> errors = new ArrayList<>();
 		for (int i = 0; i < updates.size(); i++) {
 			if (!locked.containsKey(updates.get(i).entityId())) {
@@ -612,6 +653,21 @@ public class EntityBatch {
 					written.entityId(), null, List.of(), checked.get(i).warnings()));
 		}
 		return new Result(context.batchId(), results);
+	}
+
+	/**
+	 * Takes the locks of a write before its first audit event: the entities and the existing parents together for a
+	 * change in ascending ID order, then the connections a parent change removes for a deletion.
+	 *
+	 * @return the locked entities by ID, the parents included
+	 */
+	private Map<Integer, StoredEntity> lockBeforeWrite(List<Integer> entityIds, Locks locks) {
+		Map<Integer, StoredEntity> found = this.store.lockById(java.util.stream.Stream
+			.concat(entityIds.stream(), locks.parents().stream())
+			.distinct()
+			.toList());
+		this.store.lockAllForDeletion(locks.removedConnections());
+		return found;
 	}
 
 	/**

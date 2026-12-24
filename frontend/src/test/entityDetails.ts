@@ -53,6 +53,9 @@ export function sapDetails(overrides: Partial<EntityDetails> = {}): EntityDetail
       { propertyDefId: PROPERTY_COST, propertyName: 'Cost center', dataType: 'string', redacted: true },
     ],
     missingMandatory: [],
+    // nothing may be changed unless a test or story says so (US-174)
+    nameWritable: false,
+    fields: [],
     deleted: false,
     deletedAt: null,
     source: null,
@@ -120,10 +123,13 @@ export function solutionDetails(overrides: Partial<SolutionEntityDetails> = {}):
     target: null,
     connectionCounts: base.connectionCounts,
     diagramCount: base.diagramCount,
-    solution: { id: 's1000000-0000-4000-8000-000000000001', name: 'CRM Replacement' },
+    solution: { id: 's1000000-0000-4000-8000-000000000001', name: 'CRM Replacement', completed: false },
     lifecycle: 'modified',
     changedBy: null,
     deltaId: null,
+    nameWritable: false,
+    fields: [],
+    ownDelta: null,
     ...overrides,
   }
 }

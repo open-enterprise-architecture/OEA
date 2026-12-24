@@ -7,6 +7,7 @@ import io.oea.api.generated.model.Catalog;
 import io.oea.api.generated.model.CatalogColumn;
 import io.oea.api.generated.model.CatalogColumnConfig;
 import io.oea.api.generated.model.CatalogColumnsUpdate;
+import io.oea.api.generated.model.CatalogUpdate;
 import io.oea.api.generated.model.CatalogSystemField;
 import io.oea.api.generated.model.CatalogCreate;
 import io.oea.api.generated.model.CatalogFilterExpression;
@@ -112,6 +113,17 @@ public class CatalogController implements CatalogsApi {
 						(request.getDefaultJoinMode() != null)
 								? Catalogs.JoinMode.valueOf(request.getDefaultJoinMode().name()) : null));
 		return ResponseEntity.created(URI.create(CATALOGS_PATH + "/" + created.id())).body(catalog(created));
+	}
+
+	@Override
+	@ContractViolationResponse(status = 422, title = "Invalid catalog", detail = "Some fields are invalid.")
+	@ConditionsEnforcedByHandler(value = "Catalogs.update requires catalog:manage for scope=instance; "
+			+ "without it only one's own personal catalog", probeRole = "viewer", probeBody = """
+					{"name": "Renamed", "description": ""}""",
+			probePath = "/api/v1/catalogs/00000000-0000-0000-0000-000000000000")
+	public ResponseEntity<Catalog> updateCatalog(UUID id, String ifMatch, CatalogUpdate update) {
+		return versioned(this.catalogs.update(principal(), id, IfMatch.expectedVersion(ifMatch), update.getName(),
+				update.getDescription()));
 	}
 
 	@Override
