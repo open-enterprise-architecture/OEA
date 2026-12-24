@@ -4,9 +4,9 @@ title: Response time of the main window
 type: non-functional
 priority: should
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-12-23
-last_updated: 2026-12-23
+last_updated: 2026-12-24
 author: requirements-engineer
 references:
   use_cases:
@@ -22,6 +22,7 @@ references:
     - concept/30-dynamics/12-domain-views.md
   adrs:
     - ADR-020
+    - ADR-053
 supersedes: []
 superseded_by: []
 ---
@@ -68,12 +69,18 @@ Measured in the client from the action to the finished display, server in the sa
 - When: Kurt switches between two
 - Then: the tab shows within 200 ms (p95)
 
+**AC3** (Panel edge):
+
+- Given: a diagram with 150 shapes is in the work area
+- When: Kurt moves the edge of a side panel or the border between two areas
+- Then: each frame takes at most 33 ms (p95)
+
 ## Verification Method
 
 - [ ] Method: measurement (performance test)
 - [ ] Test setup: Playwright trace against an instance with generated data
 - [ ] Pass criterion: all acceptance criteria green
-- [ ] Integrated in CI: planned with the implementing change
+- [ ] Integrated in CI: no wall-clock measurement on shared runners; CI checks that switching tabs sends no request before the page shows and mounts nothing again, the measurement script runs against a real instance (change `us-173-work-area-tabs`, design D9)
 
 ## Dependencies
 
@@ -90,10 +97,11 @@ Measured in the client from the action to the finished display, server in the sa
 
 ## Notes
 
-Target values proposed by the requirements engineer on 2026-12-23; the repository owner confirms them when the implementing change is specified. The measurement is part of US-173, when tabs exist; US-170 is built without it.
+Target values proposed by the requirements engineer on 2026-12-23 and confirmed as binding by the repository owner on 2026-12-24. The measurement is part of US-173, when tabs exist; US-170 is built without it.
 
 ## Change History
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-24 | requirements-engineer | Target values confirmed by the repository owner; AC3 for the frame time, verification in CI |

@@ -4,9 +4,9 @@ title: Opened objects stay in tabs of the work area
 type: functional
 priority: should
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-12-23
-last_updated: 2026-12-23
+last_updated: 2026-12-24
 author: requirements-engineer
 references:
   use_cases:
@@ -26,6 +26,7 @@ references:
     - concept/30-dynamics/12-domain-views.md
   adrs:
     - ADR-020
+    - ADR-053
 supersedes: []
 superseded_by: []
 ---
@@ -42,7 +43,7 @@ Architects move between a catalog, a diagram and several entities; each change o
 
 ## Context
 
-An object already open is activated and not opened twice. The address names the active tab, so links and "Back" work.
+Every page gets its own tab, lists and administration pages included; opening one replaces nothing (owner decision of 2026-12-24). An object already open is activated and not opened twice. The number of open tabs is not limited, and no tab closes by itself (owner decision of 2026-12-24). The address names the active tab, so links and "Back" work.
 
 ## Type-Specific Fields
 
@@ -100,14 +101,15 @@ An object already open is activated and not opened twice. The address names the 
 
 ## Trade-offs
 
-- Open tabs cost memory and connections; the limit is decided in an ADR
+- Open tabs cost memory in the browser without a limit; tabs in the background hold no connections (ADR-053)
 
 ## Notes
 
-Owner decision of 2026-12-23: everything stays in the same browser tab. The architecture (addresses, state, live connections of tabs in the background, limit of open tabs) needs an ADR.
+Owner decision of 2026-12-23: everything stays in the same browser tab. Owner decisions of 2026-12-24: a tab for every page, no limit, nothing closes by itself. Architecture: [ADR-053](../../adrs/ADR-053-work-area-tabs.md).
 
 ## Change History
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-24 | requirements-engineer | Tab for every page, no limit (owner decisions of 2026-12-24), ADR-053 |
