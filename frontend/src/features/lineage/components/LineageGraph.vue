@@ -3,7 +3,9 @@ import '@vue-flow/core/dist/style.css'
 import { BaseEdge, EdgeLabelRenderer, Handle, MarkerType, Position, VueFlow, useVueFlow, type NodeMouseEvent } from '@vue-flow/core'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import EntityName from '../../../shared/components/EntityName.vue'
+import { historyTarget, select } from '../../../shared/state/selection'
 import type { Layout, LayoutEdge, LayoutNode } from '../state/lineageLayout'
 
 // The graph of a lineage (SCR-023; design D3 of us-066-lineage-view): a read-only Vue Flow canvas (ADR-007) of the
@@ -21,6 +23,7 @@ const { t } = useI18n()
 const id = props.flowId ?? 'lineage-graph'
 const { fitView, zoomIn, zoomOut } = useVueFlow(id)
 const selected = ref<number>()
+const router = useRouter()
 
 /** The size of a node box and the position of the ends of an arrow, in px. */
 const WIDTH = 220
@@ -57,6 +60,16 @@ const edges = computed(() =>
 function pick(value: number | undefined) {
   selected.value = value
   emit('select', value)
+  // the node chosen is also the selection of the main window (US-170, design D4 of us-170-main-window)
+  const node = props.layout.nodes.find((entry) => entry.id === value)
+  if (node && !props.portal) select({ kind: 'entity', entityId: node.id, name: node.name })
+}
+
+/** A double click on a node opens the change history of its entity, with this page for "Back". */
+function open(value: number) {
+  pick(value)
+  const target = historyTarget({ entityId: value }, router.currentRoute.value.fullPath)
+  if (target) void router.push(target)
 }
 
 function nodeClick(event: NodeMouseEvent) {
@@ -134,6 +147,7 @@ function line(edge: LayoutEdge): { path: string; x: number; y: number } {
           :data-shape="data.task ? 'task' : 'system'"
           @keydown="portal ? undefined : key($event, data.id)"
           @click="portal ? undefined : pick(data.id)"
+          @dblclick="portal ? undefined : open(data.id)"
         >
           <EntityName
             :entity-id="data.id"

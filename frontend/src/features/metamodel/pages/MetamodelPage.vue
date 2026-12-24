@@ -65,7 +65,7 @@ async function select(section: string | number) {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-6xl flex-col gap-6 p-4 sm:p-8">
+  <main class="mx-auto flex max-w-6xl flex-col gap-6 p-4 @xl:p-8">
     <div class="flex flex-col gap-1">
       <h1 class="text-2xl font-semibold text-highlighted">{{ t('metamodel.title') }}</h1>
       <p class="text-sm text-muted">

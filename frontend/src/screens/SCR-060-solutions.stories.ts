@@ -6,6 +6,7 @@ import SolutionsPage from '../features/solution/pages/SolutionsPage.vue'
 import { session } from '../shared/state/session'
 import { plateauApi, withPlateaus } from '../test/plateaus'
 import { ME_SOLUTION_ARCHITECT, ME_SOLUTION_VIEWER, solutionApi } from '../test/solutions'
+import { expectMenuEntry } from '../test/menuEntry'
 
 // SCR-060 Solutions (UC-05, US-038; design D4 of us-038-create-solution): every solution with
 // status, owner and creation time, and the dialog "New solution" (docs/screens/SCREENS.md). The
@@ -41,7 +42,7 @@ export const List: Story = {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText('ERP Extension Logistics')).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'New solution' })).toBeInTheDocument()
-    await expect(canvas.getByRole('link', { name: 'Solutions' })).toBeInTheDocument()
+    await expectMenuEntry(canvasElement, 'solutions', 'Solutions')
   },
 }
 

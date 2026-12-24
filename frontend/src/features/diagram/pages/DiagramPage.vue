@@ -252,7 +252,7 @@ async function removed() {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-6xl flex-col gap-6 p-8">
+  <main class="flex min-h-full flex-col gap-6 p-4 @xl:p-8">
     <RouterLink to="/diagrams" class="text-sm text-muted hover:underline" data-testid="diagram-back">{{ t('diagrams.back') }}</RouterLink>
 
     <UAlert
@@ -300,10 +300,10 @@ async function removed() {
       <UAlert v-if="compareFailure" color="error" variant="subtle" :description="compareFailure" data-testid="comparison-failure" />
       <UAlert v-if="compareNotice && !comparing" color="warning" variant="subtle" :description="compareNotice" data-testid="comparison-ended" />
       <DiagramHistoryPanel v-if="showHistory" :diagram-id="diagram.id" :can-write="canWrite" :fetch-fn="fetchFn" @compare="startCompare" @restore="askRestore" />
-      <div v-if="view" class="flex flex-col gap-4 lg:flex-row">
+      <div v-if="view" class="flex flex-1 flex-col gap-4 @3xl:flex-row">
       <DiagramCanvas
         ref="canvas"
-        class="min-w-0 flex-1"
+        class="min-w-0 flex-1 @3xl:self-stretch"
         :view="view"
         :version="diagram.version"
         :interactive="!comparing"
@@ -313,6 +313,7 @@ async function removed() {
         :presence="collaboration"
         :threads="threads"
         :open-thread-id="threads.open.value?.summary.id"
+        panels-in-properties
         @saved="saved"
         @reload="load"
         @pending="pendingChanged"

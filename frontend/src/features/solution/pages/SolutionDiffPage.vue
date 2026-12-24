@@ -148,7 +148,7 @@ const sides = ['current', 'target'] as const
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-5xl flex-col gap-6 p-4 sm:p-8">
+  <main class="mx-auto flex max-w-5xl flex-col gap-6 p-4 @xl:p-8">
     <RouterLink :to="solutionPath" data-testid="diff-back" class="text-sm text-muted hover:text-default">
       ← {{ solution?.name ?? t('solutions.diff.back') }}
     </RouterLink>
@@ -222,7 +222,7 @@ const sides = ['current', 'target'] as const
               <span class="text-sm text-muted">{{ label(labelKeys.metatype(entry.metatypeId), entry.metatypeName) }}</span>
             </header>
             <SolutionConflicts :conflicts="entry.conflicts ?? []" />
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div class="grid grid-cols-1 gap-4 @3xl:grid-cols-2">
               <section v-for="side in sides" :key="side" :data-testid="`diff-${side}`" class="flex flex-col gap-2">
                 <h3 class="text-sm font-medium text-muted">{{ t(`solutions.diff.${side}`) }}</h3>
                 <p v-if="noState(entry, side)" data-testid="diff-no-state" class="text-sm text-muted italic">

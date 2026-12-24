@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { LINEAGE_LIMITS, type LineageEdge, type LineageNode } from '../api/lineage'
 import { detailsState } from '../../../shared/state/entityDetails'
 import { session } from '../../../shared/state/session'
+import { clearSelection, selectionState } from '../../../shared/state/selection'
 import {
   DWH,
   entityViewApi,
@@ -81,6 +82,19 @@ describe('the lineage page', () => {
     await flushPromises()
     expect(byId('lineage-node-105')!.getAttribute('aria-pressed')).toBe('true')
     expect(byId(`lineage-node-${DWH}`)!.getAttribute('aria-pressed')).toBe('false')
+  })
+
+  it('selects the entity of a node with a click and opens its history with a double click, back to the lineage', async () => {
+    clearSelection()
+    const { router } = await page('?start=500&direction=downstream')
+    byId(`lineage-node-${DWH}`)!.click()
+    await flushPromises()
+    expect(selectionState.current).toMatchObject({ kind: 'entity', entityId: DWH })
+    expect(router.currentRoute.value.path).toBe('/lineage')
+    byId(`lineage-node-${DWH}`)!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe(`/entities/${DWH}/history`)
+    expect(router.currentRoute.value.query.from).toContain('/lineage')
   })
 
   it('asks for a start while the URL names none, and finds one by name', async () => {

@@ -85,6 +85,11 @@ describe('the [[ search', () => {
     expect(names()).toEqual(['CRM-System'])
     expect(items()[0]!.getAttribute('aria-selected')).toBe('true')
     expect(document.querySelector('[data-testid="mention-suggestions"]')!.getAttribute('role')).toBe('listbox')
+    // a fixed overlay sits in the body, not in the work area that is a container (US-170, design D1 of us-170-main-window)
+    const list = document.querySelector<HTMLElement>('[data-testid="mention-suggestions"]')!
+    expect(list.parentElement).toBe(document.body)
+    expect(list.style.left).toMatch(/px$/)
+    expect(list.style.top).toMatch(/px$/)
   })
 
   it('lists the first entities for an empty query and shows the metatype and the ID', async () => {

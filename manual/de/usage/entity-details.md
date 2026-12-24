@@ -7,7 +7,7 @@ covers:
 
 # Entitätsdetails
 
-Die Details einer Entität öffnen sich in einem großen Fenster über der Seite, auf der du bist: ihre Werte, ihre Verbindungen, die Diagramme, die sie zeigen, ihre Herkunft, ihre Dokumentation und ihre Historie. Du öffnest sie mit *Details anzeigen* auf dem Namen einer Entität. Das Fenster liest nur (außer *Starten* im Reiter *Dokumentation*); Werte änderst du dort, wo du sie bisher geändert hast, zum Beispiel im Detailbereich eines Diagramms.
+Die Details einer Entität öffnen sich in einem großen Fenster über der Seite, auf der du bist: ihre Werte, ihre Verbindungen, die Diagramme, die sie zeigen, ihre Herkunft, ihre Dokumentation und ihre Historie. Du öffnest sie mit *Details anzeigen* auf dem Namen einer Entität oder im [Eigenschaftenbereich](./interface#select-and-open) des Hauptfensters, der neben der Seite den aktuellen Stand der gewählten Entität zeigt. Das Fenster liest nur (außer *Starten* im Reiter *Dokumentation*); Werte änderst du dort, wo du sie bisher geändert hast, zum Beispiel im Detailbereich eines Diagramms.
 
 Du brauchst `entity:read` (zum Beispiel die Rolle `viewer`). Das Portal hat kein *Details anzeigen*.
 
@@ -16,7 +16,7 @@ Du brauchst `entity:read` (zum Beispiel die Rolle `viewer`). Das Portal hat kein
 Klicke mit der rechten Maustaste auf den Namen einer Entität, oder fokussiere ihn mit Tab und drücke Umschalt+F10 oder die Kontextmenütaste, und wähle *Details anzeigen*. Bei einem Element bietet das Menü auch *Herkunft anzeigen*, das die [Herkunftsseite](./data-lineage) mit der Entität als Start öffnet. Du findest die Namen an diesen Stellen:
 
 - in den [Katalogen](./catalogs), auch die Namen verbundener Entitäten, und in den Dashboard-Tabellen;
-- im [Navigationsbaum](./navigation) und im Browser der Seitenleiste (auch im Menü *…* einer Komponente);
+- im [Navigationsbaum](./navigation) und im Browser des Explorers (auch im Menü *…* einer Komponente);
 - auf der Zeichenfläche eines [Diagramms](./diagrams), an Formen und Kanten, und in seinem Detailbereich;
 - in *Gelöschte Entitäten*, in der [Änderungshistorie](./change-history), in den Änderungen, der Ausgangslage und dem Vergleich einer [Lösung](./solutions);
 - auf der Herkunftsseite, in den Dialogen *Vorhandene hinzufügen* und der Suche der Zuordnungen und im Verbindungsbereich einer Kante.

@@ -134,9 +134,9 @@ Trace: #69, repository/entity-write, owner decision 2026-11-19, US-162
 
 ### Requirement: Details panel
 
-Selecting a shape or edge SHALL open the details panel of its entity with name, description, metatype and values in the form of its metatype. Holders of `entity:write` SHALL change what they may write; each change SHALL be sent as an operation when its field is left, with missing mandatory values marked. Changes of others SHALL show in the open panel. Readers SHALL see it read-only.
+Selecting a shape or edge of a diagram SHALL show its entity in the properties panel: name, description, metatype and the values in the form of its metatype. Holders of `entity:write` SHALL change what they may write; a change SHALL be sent when its field is left. Missing mandatory values SHALL be marked. Changes of others SHALL show. Readers SHALL see it read-only.
 
-Trace: UC-10 step 6, US-074, US-162 AC2, AC9, SCR-021, owner decisions 2026-11-19, 2026-11-20
+Trace: UC-10 step 6, US-074, US-162 AC2, AC9, US-170, owner decisions 2026-11-19, 2026-11-20, 2026-12-23
 
 #### Scenario: Edit and save
 
@@ -168,3 +168,15 @@ Trace: UC-10 step 6, US-074, US-162 AC2, AC9, SCR-021, owner decisions 2026-11-1
 
 - **WHEN** Franz, holding only `entity:read`, selects "SAP ERP"
 - **THEN** the panel shows its values without input fields
+
+#### Scenario: Input kept while another object is selected
+
+- **GIVEN** Anna entered a description for the incomplete "Invoice Approval", which is marked "Not saved yet"
+- **WHEN** she clicks "SAP ERP" in the explorer and then the shape "Invoice Approval" again
+- **THEN** the panel shows "SAP ERP" and then "Invoice Approval" with her input
+
+#### Scenario: Panel collapsed
+
+- **GIVEN** Anna collapsed the properties panel
+- **WHEN** she selects a shape, and then chooses "Details" in its context menu
+- **THEN** the panel stays collapsed on the selection and expands on "Details"

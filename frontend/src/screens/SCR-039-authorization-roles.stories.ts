@@ -5,6 +5,7 @@ import AppHeader from '../app/AppHeader.vue'
 import AuthorizationRolesPage from '../features/access/pages/AuthorizationRolesPage.vue'
 import { session } from '../shared/state/session'
 import { ME_SECURITY_ADMIN, visibilityApi } from '../test/visibility'
+import { expectMenuEntry } from '../test/menuEntry'
 
 // SCR-039 Authorization roles (UC-23 A5, US-151; design D5 of us-128-override-role-list): the
 // built-in and custom roles with their permissions and markers, and the dialog "New role"
@@ -41,7 +42,7 @@ export const List: Story = {
     await expect(await canvas.findByText('Migration support')).toBeInTheDocument()
     await expect(canvas.getAllByText('Built-in')).toHaveLength(3)
     await expect(canvas.getByText('Override role')).toBeInTheDocument()
-    await expect(canvas.getByRole('link', { name: 'Authorization roles' })).toBeInTheDocument()
+    await expectMenuEntry(canvasElement, 'administration', 'Authorization roles')
   },
 }
 

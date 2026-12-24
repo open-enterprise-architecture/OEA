@@ -285,6 +285,3 @@ export function clearBrowser(): void {
   browser.categories = {}
   pendingBrowser = undefined
 }
-
-/** Whether the sidebar is open as a slideover on narrow screens; the menu button of the header opens it. */
-export const sidebar = reactive({ open: false })

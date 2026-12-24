@@ -16,6 +16,7 @@ import { editingSession, presenceOf } from '../../../test/collaboration'
 import type { SubmitResult, WireOperation } from '../collab/session'
 import DiagramCanvas from './DiagramCanvas.vue'
 import EntityShape from './EntityShape.vue'
+import { inBody } from '../../../test/body'
 
 const ERP = 'd1000000-0000-4000-8000-000000000001'
 const CRM = 'd1000000-0000-4000-8000-000000000002'
@@ -65,7 +66,7 @@ const body = (testid: string) => document.body.querySelector<HTMLElement>(`[data
 
 async function openDialog(wrapper: VueWrapper, id = ERP) {
   await menu(wrapper, id)
-  await wrapper.get('[data-testid="canvas-menu-delete-repository"]').trigger('click')
+  await inBody().get('[data-testid="canvas-menu-delete-repository"]').trigger('click')
   await vi.waitFor(() => expect(body('repository-delete-dialog')).not.toBeNull())
   // the preview is read before the deletion can be confirmed
   await vi.waitFor(() => expect(body('repository-delete-counts') ?? body('repository-delete-failure')).not.toBeNull())
@@ -83,16 +84,16 @@ describe('Delete from repository', () => {
   it('offers the entry in the context menu of a stored shape and of an edge to a holder of entity:delete', async () => {
     const { wrapper } = await mountCanvas(true)
     await menu(wrapper, ERP)
-    expect(wrapper.find('[data-testid="canvas-menu-delete-repository"]').exists()).toBe(true)
+    expect(inBody().find('[data-testid="canvas-menu-delete-repository"]').exists()).toBe(true)
     wrapper.findComponent(VueFlow).vm.$emit('node-context-menu', { event: new MouseEvent('contextmenu', { clientX: 5, clientY: 6 }), node: { id: ERP } })
     await wrapper.get(`[data-testid="edge-hit-${EDGE}"]`).trigger('contextmenu', { clientX: 5, clientY: 5 })
-    expect(wrapper.find('[data-testid="canvas-menu-delete-repository"]').exists()).toBe(true)
+    expect(inBody().find('[data-testid="canvas-menu-delete-repository"]').exists()).toBe(true)
   })
 
   it('offers nothing without entity:delete, and nothing for a new, unsaved entity', async () => {
     const { wrapper } = await mountCanvas(false)
     await menu(wrapper, ERP)
-    expect(wrapper.find('[data-testid="canvas-menu-delete-repository"]').exists()).toBe(false)
+    expect(inBody().find('[data-testid="canvas-menu-delete-repository"]').exists()).toBe(false)
     await select(wrapper, ERP)
     await wrapper.get('[data-testid="canvas-surface"]').trigger('keydown', { key: 'Delete', ctrlKey: true })
     expect(body('repository-delete-dialog')).toBeNull()
@@ -108,7 +109,7 @@ describe('Delete from repository', () => {
     await allowed.get('[data-testid="canvas-surface"]').trigger('keydown', { key: 'Delete', ctrlKey: true })
     expect(body('repository-delete-dialog')).toBeNull()
     await menu(allowed, allowed.findAllComponents(EntityShape).at(-1)!.props('data') ? allowed.findAll('.vue-flow__node').at(-1)!.attributes('data-id')! : '')
-    expect(allowed.find('[data-testid="canvas-menu-delete-repository"]').exists()).toBe(false)
+    expect(inBody().find('[data-testid="canvas-menu-delete-repository"]').exists()).toBe(false)
   })
 
   it('opens the confirmation with Ctrl+Delete and shows children, connections and active solutions', async () => {
@@ -208,14 +209,14 @@ describe('Delete from repository', () => {
     mounted.push(wrapper)
     await flushPromises()
     await menu(wrapper, ERP)
-    expect(wrapper.find('[data-testid="canvas-menu-delete-repository"]').exists()).toBe(false)
+    expect(inBody().find('[data-testid="canvas-menu-delete-repository"]').exists()).toBe(false)
     await select(wrapper, ERP)
     await wrapper.get('[data-testid="canvas-surface"]').trigger('keydown', { key: 'Delete', ctrlKey: true })
     expect(body('repository-delete-dialog')).toBeNull()
     await wrapper.get(`[data-testid="edge-hit-${importedEdge.id}"]`).trigger('contextmenu', { clientX: 5, clientY: 5 })
-    expect(wrapper.find('[data-testid="canvas-menu-delete-repository"]').exists()).toBe(false)
+    expect(inBody().find('[data-testid="canvas-menu-delete-repository"]').exists()).toBe(false)
     await menu(wrapper, CRM)
-    expect(wrapper.find('[data-testid="canvas-menu-delete-repository"]').exists()).toBe(true)
+    expect(inBody().find('[data-testid="canvas-menu-delete-repository"]').exists()).toBe(true)
   })
 
   // spec diagram/diagram-canvas "Delete from repository on the canvas": in a live session the deletion is an operation of the session (US-163, design D5 of us-163-live-shape-movement)

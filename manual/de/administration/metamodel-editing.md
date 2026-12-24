@@ -11,7 +11,7 @@ Neben dem Import von Paketen (siehe [Metamodell-Pakete](./metamodel-packages)) p
 
 ## Die Seite Metamodell {#the-metamodel-page}
 
-Wähle in der Kopfzeile *Metamodell*. Die Seite hat diese Bereiche:
+Wähle im Menü *Metamodell* *Metamodell*. Die Seite hat diese Bereiche:
 
 | Bereich | Inhalt |
 |---|---|

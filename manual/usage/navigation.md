@@ -2,20 +2,22 @@
 title: Navigation tree
 covers:
   screens: [SCR-055]
-  stories: [US-054, US-094, US-095, US-096, US-097, US-132, US-133, US-135, US-136]
+  stories: [US-170, US-054, US-094, US-095, US-096, US-097, US-132, US-133, US-135, US-136]
 ---
 
 # Navigation tree
 
 The navigation tree arranges catalogs, entities, solutions and diagrams in folders, for example *IT Landscape > Application Inventory*, so that you find what you need for your task without searching. Everybody with the permission `entity:read` (for example the role `viewer`) sees the tree. Changing it needs the permissions `viewpoint:manage` and `entity:read` (role `enterprise-architect`).
 
-## The sidebar
+## The explorer {#the-explorer}
 
-After login, the sidebar on the left of every page has two tabs: *Browser* and *Navigation tree*. *Browser* is active when you log in; the tab you choose stays active while you move between pages (see [Browser](#browser)). *Navigation tree* shows the tree below. It starts at the folder *Repository*.
+After login, the explorer on the left of every page, the left panel of the [main window](./interface#the-main-window), has two tabs: *Browser* and *Navigation tree*. *Browser* is active when you log in; the tab you choose stays active while you move between pages (see [Browser](#browser)). *Navigation tree* shows the tree below. It starts at the folder *Repository*.
 
-- **Open and close a folder:** choose the arrow or the name of the folder. The sidebar remembers which folders are open until you close the browser tab.
-- **Open an entry:** choose it. A catalog opens with its default view, if it has one (see [Views](./catalogs#views)); an entity opens its page, a solution its solution page, a diagram its page.
-- **Narrow screens:** the sidebar is hidden; the menu button at the left of the header opens it. Choosing an entry closes it again.
+- **Open and close a folder:** choose the arrow or the name of the folder. The explorer remembers which folders are open until you close the browser tab.
+- **Open an entry:** choose it. A catalog opens with its default view, if it has one (see [Views](./catalogs#views)), a solution its solution page and a diagram its page, each in the work area, and the properties panel shows it.
+- **Entities:** a click on an entity selects it: the [properties panel](./interface#select-and-open) shows its current state, and the work area stays where it is. A double click, or Enter on the focused entry, opens its [change history](./change-history) in the work area. A change of a solution in the browser behaves the same way and shows the state in the solution.
+- **Collapse and resize:** the explorer collapses to a strip and changes its width, see [the panels](./interface#panels).
+- **Narrow windows:** below 1,024 px the explorer is hidden; the menu button at the left of the menu bar opens it over the work area. Choosing an entry that opens a page closes it again; a click that only selects keeps it open.
 
 Folders and entries keep the order in which you arrange them (see [Reorganize the tree](#reorganize-the-tree)); new folders and entries go to the end. An entry shows its display label if it has one, otherwise the name of the catalog, entity, solution or diagram. An icon shows the kind of entry, and a person icon marks a personal catalog.
 
@@ -32,7 +34,7 @@ Only active solutions appear: a solution with the status *implemented* or *archi
 Each solution has the category *Components*: its changes to the repository, marked *New*, *Modified* or *Retiring*. Every category shows how many objects it holds. An empty category is greyed out, not hidden.
 
 - **Expand a node:** choose the arrow or the name. A category loads its objects when you expand it first; it lists them by name, 50 at a time. Choose *Load more* for the next 50.
-- **Open an object:** an entity opens its change history, a catalog its page, a diagram its page, and a change of a solution (and the link symbol next to a solution) the solution page.
+- **Open an object:** a click on an entity selects it and a double click opens its change history, a catalog opens its page, a diagram its page, and a change of a solution (and the link symbol next to a solution) the solution page.
 - **Metatype:** a small label next to an entity shows the abbreviation of its metatype, if it has one.
 - **Notation:** a small label next to a diagram shows the notation of its viewpoint, for example *bpmn2*. *Diagrams* lists them by name, regardless of upper and lower case, 50 at a time; a solution has no category *Diagrams*.
 
@@ -42,11 +44,11 @@ Arrange the folders of the tree in the tab *Navigation tree*. Functional and sol
 
 ## Arrange components {#arrange-components}
 
-Real architectures are hierarchical: the module *Finance module* belongs to the system *SAP S/4HANA*. In *Current state > Components* you place a component under another one. This changes the entity itself in the repository, not only the sidebar: it writes a new version of the child with the field *Parent* in its [change history](./change-history), and it needs the permission `entity:write` (roles `enterprise-architect`, `solution-architect`). Everybody else sees the hierarchy but cannot change it.
+Real architectures are hierarchical: the module *Finance module* belongs to the system *SAP S/4HANA*. In *Current state > Components* you place a component under another one. This changes the entity itself in the repository, not only the explorer: it writes a new version of the child with the field *Parent* in its [change history](./change-history), and it needs the permission `entity:write` (roles `enterprise-architect`, `solution-architect`). Everybody else sees the hierarchy but cannot change it.
 
-- **Drag and drop:** drag a component onto another component, or onto *Components* to place it at the root level. A target that cannot take it (the component itself, one of its children shown in the sidebar) shows *Cannot be dropped here*, and nothing is sent.
+- **Drag and drop:** drag a component onto another component, or onto *Components* to place it at the root level. A target that cannot take it (the component itself, one of its children shown in the explorer) shows *Cannot be dropped here*, and nothing is sent.
 - **Without a mouse:** the button *…* next to a component offers *Move to…*. The dialog lists the components level by level; use the arrow to see the children of a component, the filter to narrow the loaded names, *Root level* for the root level, and *Move here* to choose the target.
-- **Rules:** the parent is another component that is not deleted. A cycle (a component under its own child) and more than 10 levels are refused with *The component cannot be placed there.* A component with an open issue of a solution cannot be changed. If someone else changed the component meanwhile, the sidebar says so and reads the list again; try again then.
+- **Rules:** the parent is another component that is not deleted. A cycle (a component under its own child) and more than 10 levels are refused with *The component cannot be placed there.* A component with an open issue of a solution cannot be changed. If someone else changed the component meanwhile, the explorer says so and reads the list again; try again then.
 
 If the metamodel marks a [composition connection type](../administration/metamodel-editing#composition), placing a component under another one also creates a connection of this type from the parent to the child, when the type allows both entity types. Moving or detaching the component deletes the connection created this way; connections you wrote yourself stay. *Connections* counts one more connection.
 
@@ -83,14 +85,14 @@ Each of them can be placed in several folders, but only once per folder. A folde
 
 ## Reorganize the tree {#reorganize-the-tree}
 
-With the permissions to change the tree, you arrange folders and entries in the sidebar:
+With the permissions to change the tree, you arrange folders and entries in the explorer:
 
-- **Drag and drop:** drag a folder or an entry to another place in the same folder or into another folder. Where it cannot go, the sidebar shows *Cannot be dropped here*, for example a folder dropped into its own subfolder.
+- **Drag and drop:** drag a folder or an entry to another place in the same folder or into another folder. Where it cannot go, the explorer shows *Cannot be dropped here*, for example a folder dropped into its own subfolder.
 - **Without a mouse:** the button *…* next to a folder or an entry offers *Move up*, *Move down* and *Move to…*. *Move to…* asks for the target folder and moves it to the end there.
 
-A move keeps the rules of the tree: at most 10 levels, at most 200 entries per folder, unique folder names, and an entry only once per folder. Reordering within a full folder is possible. Otherwise the sidebar says *It cannot be moved there. The tree may have changed meanwhile.* If a folder or entry no longer exists because someone else changed the tree meanwhile, the sidebar reads the current tree again.
+A move keeps the rules of the tree: at most 10 levels, at most 200 entries per folder, unique folder names, and an entry only once per folder. Reordering within a full folder is possible. Otherwise the explorer says *It cannot be moved there. The tree may have changed meanwhile.* If a folder or entry no longer exists because someone else changed the tree meanwhile, the explorer reads the current tree again.
 
-If someone else changed the tree after you read it, the sidebar reads the tree again and says "Changed by someone else meanwhile" with *Reload*; repeat your move.
+If someone else changed the tree after you read it, the explorer reads the tree again and says "Changed by someone else meanwhile" with *Reload*; repeat your move.
 
 ## Remove an entry from the tree
 

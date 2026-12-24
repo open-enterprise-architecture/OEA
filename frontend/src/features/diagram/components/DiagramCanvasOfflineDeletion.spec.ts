@@ -6,6 +6,7 @@ import { edge, ME_DIAGRAM_ARCHITECT, METATYPE_COMPONENT, shape } from '../../../
 import type { ReplayResult, WireOperation } from '../collab/session'
 import AddExistingDialog from './AddExistingDialog.vue'
 import { harness, loseConnection, mountOffline, reconnect, reset, settle, SHAPE, unmountAll, type Mounted, type Server } from '../../../test/offlineHarness'
+import { inBody } from '../../../test/body'
 
 // spec diagram/collaboration-editing "Delete from repository offline" (US-164 AC11, design D10 of us-164-offline-diagram-editing)
 
@@ -35,7 +36,7 @@ async function mountWithDelete() {
 async function openDialog(wrapper: Mounted['wrapper'], id = SHAPE) {
   wrapper.findComponent(VueFlow).vm.$emit('node-context-menu', { event: new MouseEvent('contextmenu', { clientX: 5, clientY: 6 }), node: { id } })
   await flushPromises()
-  await wrapper.get('[data-testid="canvas-menu-delete-repository"]').trigger('click')
+  await inBody().get('[data-testid="canvas-menu-delete-repository"]').trigger('click')
   await vi.waitFor(() => expect(body('repository-delete-dialog')).not.toBeNull())
 }
 

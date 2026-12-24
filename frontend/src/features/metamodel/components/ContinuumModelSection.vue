@@ -187,7 +187,7 @@ onMounted(load)
       <fieldset v-for="group in GROUPS" :key="group.key" class="flex flex-col gap-2" :data-testid="`continuum-group-${group.key}`">
         <legend class="text-sm font-medium text-highlighted">{{ t(`metamodel.continuum.groups.${group.key}`) }}</legend>
         <p v-if="group.key === 'governance'" class="text-sm text-muted" data-testid="continuum-approved-hint">{{ t('metamodel.continuum.approvedHint') }}</p>
-        <div class="grid gap-3 sm:grid-cols-2">
+        <div class="grid gap-3 @xl:grid-cols-2">
           <UFormField
             v-for="part in group.parts"
             :key="part"

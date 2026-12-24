@@ -5,6 +5,7 @@ import AppHeader from '../app/AppHeader.vue'
 import PropertyVisibilityPage from '../features/access/pages/PropertyVisibilityPage.vue'
 import { session } from '../shared/state/session'
 import { ME_SECURITY_ADMIN, VISIBILITY_IDS, visibilityApi } from '../test/visibility'
+import { expectMenuEntry } from '../test/menuEntry'
 
 // SCR-032 Property visibility (UC-21, US-124, US-125; design D5 of us-124-property-visibility):
 // security administration sees the visibility of every property and changes it in a dialog
@@ -56,7 +57,7 @@ export const List: Story = {
     await expect(canvas.getByText('Entity type of persons')).toBeInTheDocument()
     await expect(canvas.queryByTestId('person-metatype-missing')).toBeNull()
     await expect(within(canvas.getByTestId('visibility-table')).getAllByText('Restricted')).toHaveLength(2)
-    await expect(canvas.getByRole('link', { name: 'Property visibility' })).toBeInTheDocument()
+    await expectMenuEntry(canvasElement, 'metamodel', 'Property visibility')
   },
 }
 

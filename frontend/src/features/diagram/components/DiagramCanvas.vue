@@ -2,10 +2,13 @@
 import { ConnectionMode, VueFlow, useVueFlow, type NodeDragEvent, type NodeMouseEvent } from '@vue-flow/core'
 import '@vue-flow/core/dist/style.css'
 import '@vue-flow/node-resizer/dist/style.css'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useEntityDetails } from '../../../shared/state/entityDetails'
+import { revealProperties } from '../../../shared/layout/panelLayout'
+import { PROPERTIES_HOST } from '../../../shared/layout/propertiesHost'
+import { ownsSelection, releaseCanvas, select as selectSubject } from '../../../shared/state/selection'
 import {
   CANVAS_LIMITS,
   fetchAllowedConnections,
@@ -203,9 +206,13 @@ import type { PresenceSource } from '../collab/session'
 // web portal (design D4 of us-071-portal-entity-documentation): the shapes, edges, containers, hierarchy lines and assignments are
 // drawn as stored, with pan, zoom and "Fit" only. There is no selection, focus ring, context menu, details panel, panel of the
 // n-connections, "Show children", keyboard move or marker for incomplete, conflicting or warned items, and the canvas reads nothing.
+// `panelsInProperties` (set by the page of a diagram, US-170 design D7 of us-170-main-window) shows the details panel and the panel of the
+// n-connections in the properties panel of the main window, through the host element that the window provides: they stay in the
+// component tree of the canvas and are teleported. The canvas publishes its subject on every click. Without the host, and in a canvas
+// embedded in documentation, the panels stand beside the canvas.
 // `presence` is the collaboration session of the page (US-161, design D8 of us-161-collaboration-presence): the canvas shows the pointers and
 // selections of the others and tells the session about the own pointer and selection; without it the canvas works alone.
-const props = withDefaults(defineProps<{ view: DiagramView; version: number; editable: boolean; canDelete?: boolean; fetchFn?: typeof fetch; interactive?: boolean; presence?: EditingSource; threads?: ThreadState; openThreadId?: string }>(), { interactive: true })
+const props = withDefaults(defineProps<{ view: DiagramView; version: number; editable: boolean; canDelete?: boolean; fetchFn?: typeof fetch; interactive?: boolean; presence?: EditingSource; threads?: ThreadState; openThreadId?: string; panelsInProperties?: boolean }>(), { interactive: true })
 /** The session as the canvas uses it: presence, and the editing part (absent in a canvas without a live session). */
 type EditingSource = PresenceSource & {
   submit?: (ops: WireOperation[]) => Promise<SubmitResult>
@@ -295,6 +302,11 @@ const edits = ref<EntityEdits>({})
 /** A short outline in the colour of the author on a shape that someone else changed (UC-24 step 4). */
 const outlines = ref<Record<string, number>>({})
 const panelOpen = ref(false)
+// the properties panel of the main window (US-170, design D7): the host of the teleported panels and the selection of this canvas
+const propertiesHost = inject(PROPERTIES_HOST, undefined)
+const inFrame = computed(() => props.panelsInProperties === true && !!propertiesHost?.value)
+/** the panels show where they stand: beside the canvas always, in the properties panel while this canvas holds the selection */
+const panelsShown = computed(() => !inFrame.value || ownsSelection(flowId))
 const reloadToken = ref(0)
 const fieldErrors = ref(new Map<string, string>())
 
@@ -761,6 +773,31 @@ function pruneEdits() {
   }
 }
 
+/** Tells the main window what the canvas shows: the entity of the shape or edge, or the diagram when nothing is selected. */
+function publishSubject() {
+  if (!props.interactive || props.panelsInProperties !== true) return
+  const shown = selectedShape.value ?? (selectedEdge.value ? edgeSubject(selectedEdge.value, shapes.value) : undefined)
+  const diagram = { kind: 'diagram' as const, id: props.view.diagram.id, name: props.view.diagram.name }
+  if (!shown) {
+    selectSubject(diagram)
+    return
+  }
+  selectSubject({
+    kind: 'canvas',
+    owner: flowId,
+    fallback: shown.entityId !== undefined ? { kind: 'entity', entityId: shown.entityId, name: shown.name, ...(selectedEdgeId.value !== undefined ? { connection: true } : {}) } : diagram,
+  })
+}
+
+// the subject changes without a click too: a new entity gets its ID, someone renames or removes it; the selection follows as long as
+// this canvas holds it, so that the panel is never empty and the entity stays selected when the page is left
+watch(
+  () => [selectedId.value, selectedEdgeId.value, subject.value?.entityId, subject.value?.name],
+  () => {
+    if (ownsSelection(flowId)) publishSubject()
+  },
+)
+
 function selectShape(id: string | undefined) {
   if (!props.interactive) return
   // a hidden shape is reached by expanding the collapsed sub-process around it (design D3)
@@ -769,6 +806,8 @@ function selectShape(id: string | undefined) {
   }
   selectedId.value = id
   selectedEdgeId.value = undefined
+  // every click publishes, also on the shape that is selected already
+  publishSubject()
 }
 
 function selectEdge(id: string | undefined) {
@@ -781,6 +820,7 @@ function selectEdge(id: string | undefined) {
   selectedEdgeId.value = id
   selectedId.value = undefined
   menu.value = undefined
+  publishSubject()
 }
 
 // ---- drags of others and the own drag (US-163, design D1, D3, D4 of us-163-live-shape-movement) ----
@@ -1806,6 +1846,8 @@ function removeAllConflicts() {
 }
 
 function selectConflict(item: ConflictItem) {
+  // the person needs the panel to see the conflict: a collapsed panel expands (design D7)
+  if (inFrame.value) revealProperties()
   if (item.kind === 'shape') {
     selectShape(item.id)
   } else {
@@ -2093,11 +2135,17 @@ function showLineage() {
 }
 
 /** The panel of the n-connections opens on the indicator of an edge (US-067). */
+function closeNPanel() {
+  if (inFrame.value) surface.value?.focus()
+  else nPanel.value = undefined
+}
+
 function openNPanel(id: string) {
   if (!props.interactive) return
   selectEdge(id)
   nPanel.value = id
   panelOpen.value = false
+  if (inFrame.value) revealProperties()
 }
 
 function nAdd(entry: Omit<AddedNConnection, 'key'>) {
@@ -2138,7 +2186,8 @@ function keydown(event: KeyboardEvent) {
   }
   if (event.key === 'Escape') {
     menu.value = undefined
-    panelOpen.value = false
+    // in the properties panel Escape on the canvas leaves the panel as it is
+    if (!inFrame.value) panelOpen.value = false
   }
   if (event.key === 'Delete' && event.ctrlKey && props.canDelete && (selectedId.value || selectedEdgeId.value) && !(event.target instanceof HTMLInputElement)) {
     event.preventDefault()
@@ -2555,6 +2604,8 @@ function refused(result: Extract<SubmitResult, { ok: false }>, batch: WireOperat
     // an input the server does not accept (a value outside the limits): the marks stay at the target and the input is kept
     markRejected(result, batch)
     rejected.value = true
+    // the person needs the field of the shown subject: a collapsed panel expands (design D7)
+    if (inFrame.value && panelsShown.value && (selectedShape.value ?? selectedEdge.value)?.error) revealProperties()
     attempted = JSON.stringify(next)
     return
   }
@@ -3177,7 +3228,28 @@ onMounted(async () => {
     organization.value = undefined
   }
 })
-onBeforeUnmount(() => document.removeEventListener('click', closeMenu))
+onBeforeUnmount(() => {
+  document.removeEventListener('click', closeMenu)
+  // leaving the page: the selection becomes the entity of the shape, or the diagram
+  releaseCanvas(flowId)
+})
+
+/** The panel was closed with Escape: beside the canvas it closes, in the properties panel the focus returns to the canvas. */
+function closePanel() {
+  if (inFrame.value) surface.value?.focus()
+  else panelOpen.value = false
+}
+
+/** "Details" of the menu: shows the panel of the selection, expanding a collapsed properties panel. */
+function showPanel() {
+  if (inFrame.value) {
+    // the panel of the n-connections has no close button there: "Details" leads back to the entity
+    nPanel.value = undefined
+    revealProperties()
+  }
+  panelOpen.value = true
+  publishSubject()
+}
 </script>
 
 <template>
@@ -3299,11 +3371,13 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu))
       {{ canEdit ? `${t('diagrams.canvas.hint')} ${t('diagrams.canvas.hintEdges')}` : t('diagrams.canvas.hintReadOnly') }}
       {{ canDelete ? t('diagrams.canvas.hintDelete') : '' }}
     </p>
-    <div class="flex flex-col gap-3 lg:flex-row">
-      <div class="min-w-0 flex-1">
+    <!-- the canvas is 32 rem high at least and fills the height of the work area above that (US-170, design D7 of us-170-main-window) -->
+    <div class="flex min-h-0 flex-1 flex-col gap-3 @3xl:flex-row">
+      <div class="flex min-w-0 flex-1 flex-col">
         <div
           ref="surface"
-          class="relative h-[32rem] overflow-hidden rounded-md border border-accented"
+          tabindex="-1"
+          class="relative min-h-[32rem] flex-1 overflow-hidden rounded-md border border-accented outline-none"
           role="region"
           :aria-label="t('diagrams.canvas.label')"
           :aria-describedby="`${flowId}-hint`"
@@ -3315,6 +3389,7 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu))
         >
           <VueFlow
             :id="flowId"
+            class="absolute! inset-0"
             :nodes="nodes"
             :nodes-draggable="canEdit"
             :nodes-connectable="canEdit"
@@ -3372,86 +3447,95 @@ onBeforeUnmount(() => document.removeEventListener('click', closeMenu))
         </div>
 
       </div>
-      <NConnectionPanel
-        v-if="interactive && nPanelEdge"
-        :diagram-id="view.diagram.id"
-        :edge-connection-id="nPanelEdge.connectionId"
-        :metatype-id="nPanelEdge.metatypeId"
-        :title="edgeLabel(nPanelEdge, shapes)"
-        :metatype-name="view.viewpoint.allowedRelations.find((type) => type.id === nPanelEdge!.metatypeId)?.name ?? ''"
-        :counts="nPanelEdge.nConnections ?? []"
-        :can-add="canEdit"
-        :can-remove="canDelete === true"
-        :edits="nEdits"
-        :fetch-fn="fetchFn"
-        @add="nAdd"
-        @remove="nRemove"
-        @undo-add="(key: string) => (nEdits = dropAddedNConnection(nEdits, key))"
-        @undo-remove="(id: number) => (nEdits = keepNConnection(nEdits, id))"
-        @close="nPanel = undefined"
-      />
-      <EntityDetailsPanel
-        v-if="interactive && panelOpen && subject && !selectedShape?.editing && !nPanelEdge"
-        :diagram-id="view.diagram.id"
-        :shape="subject"
-        :editable="canEdit"
-        :edit="subject.entityId !== undefined ? edits[subject.entityId] : undefined"
-        :errors="fieldErrors"
-        :reload-token="reloadToken"
-        :assignment-fields="assignmentFields"
-        :fetch-fn="fetchFn"
-        @assign="(part) => openAssign(part)"
-        @unassign="(assignment) => selectedId && unassign(selectedId, assignment)"
-        @change="changed"
-        @close="panelOpen = false"
-        @loaded="loaded"
-        @completeness="completeness"
-      />
+      <Teleport :to="propertiesHost ?? 'body'" :disabled="!inFrame">
+        <NConnectionPanel
+          v-if="interactive && nPanelEdge"
+          v-show="panelsShown"
+          :diagram-id="view.diagram.id"
+          :edge-connection-id="nPanelEdge.connectionId"
+          :metatype-id="nPanelEdge.metatypeId"
+          :title="edgeLabel(nPanelEdge, shapes)"
+          :metatype-name="view.viewpoint.allowedRelations.find((type) => type.id === nPanelEdge!.metatypeId)?.name ?? ''"
+          :counts="nPanelEdge.nConnections ?? []"
+          :can-add="canEdit"
+          :can-remove="canDelete === true"
+          :edits="nEdits"
+          :fetch-fn="fetchFn"
+          @add="nAdd"
+          @remove="nRemove"
+          @undo-add="(key: string) => (nEdits = dropAddedNConnection(nEdits, key))"
+          @undo-remove="(id: number) => (nEdits = keepNConnection(nEdits, id))"
+          :closable="!inFrame"
+          @close="closeNPanel"
+        />
+        <EntityDetailsPanel
+          v-if="interactive && panelOpen && subject && !selectedShape?.editing && !nPanelEdge"
+          v-show="panelsShown"
+          :diagram-id="view.diagram.id"
+          :shape="subject"
+          :editable="canEdit"
+          :edit="subject.entityId !== undefined ? edits[subject.entityId] : undefined"
+          :errors="fieldErrors"
+          :reload-token="reloadToken"
+          :assignment-fields="assignmentFields"
+          :fetch-fn="fetchFn"
+          @assign="(part) => openAssign(part)"
+          @unassign="(assignment) => selectedId && unassign(selectedId, assignment)"
+          @change="changed"
+          :closable="!inFrame"
+          @close="closePanel"
+          @loaded="loaded"
+          @completeness="completeness"
+        />
+      </Teleport>
     </div>
 
-    <div v-if="interactive && menu" role="menu" class="fixed z-50 min-w-48 rounded-md border border-accented bg-default p-1 shadow-lg" :style="{ left: `${menu.x}px`, top: `${menu.y}px` }" data-testid="canvas-menu">
-      <button v-if="canEdit" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-remove" @click="removeSelected">
-        {{ t('diagrams.canvas.remove') }}
-      </button>
-      <button type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-details" @click="panelOpen = true">
-        {{ t('diagrams.canvas.details') }}
-      </button>
-      <button v-if="menuEntityId !== undefined" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-show-details" @click="showDetails">
-        {{ t('diagrams.canvas.showDetails') }}
-      </button>
-      <button v-if="menu.edge && canEdit && selectedEdge" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-nconnections" @click="openNPanel(selectedEdge.id); menu = undefined">
-        {{ t('diagrams.nConnections.open') }}
-      </button>
-      <button v-if="!menu.edge && selectedShape?.entityId !== undefined" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-lineage" @click="showLineage">
-        {{ t('diagrams.canvas.showLineage') }}
-      </button>
-      <button v-if="canEdit && !menu.edge" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-connected" @click="openConnected">
-        {{ t('diagrams.canvas.addConnected') }}
-      </button>
-      <button v-if="canEdit && !menu.edge && selectedShape?.entityId !== undefined && (selectedShape.childCount ?? 0) > 0 && mayContain(selectedShape)" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-children" @click="showChildren(selectedId)">
-        {{ t('diagrams.nesting.showChildren') }}
-      </button>
-      <button
-        v-for="entry in assignEntries"
-        :key="entry.part"
-        type="button"
-        role="menuitem"
-        class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated"
-        :data-testid="`canvas-menu-assign-${entry.part}`"
-        @click="openAssign(entry.part)"
-      >
-        {{ entry.label }}
-      </button>
-      <button v-if="canEdit && !menu.edge && selectedShape && selectedSymbol === 'sub-process'" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-collapse" @click="selectedId && toggleCollapsed(selectedId)">
-        {{ selectedShape.collapsed ? t('diagrams.bpmn.expand') : t('diagrams.bpmn.collapse') }}
-      </button>
-      <button v-if="canEdit && !menu.edge && selectedShape && selectedSymbol === 'pool'" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-orientation" @click="selectedId && switchOrientation(selectedId, selectedShape.orientation !== 'vertical')">
-        {{ selectedShape.orientation === 'vertical' ? t('diagrams.bpmn.switchHorizontal') : t('diagrams.bpmn.switchVertical') }}
-      </button>
-      <button v-if="canDelete && deletableEntityId !== undefined" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm text-error hover:bg-elevated" data-testid="canvas-menu-delete-repository" @click="startRepositoryDelete">
-        {{ t('diagrams.repositoryDelete.action') }}
-      </button>
-    </div>
+    <!-- placed at window coordinates, so it goes to the body: the work area is a container and holds `position: fixed` (design D1 of us-170-main-window) -->
+    <Teleport to="body">
+      <div v-if="interactive && menu" role="menu" class="fixed z-50 min-w-48 rounded-md border border-accented bg-default p-1 shadow-lg" :style="{ left: `${menu.x}px`, top: `${menu.y}px` }" data-testid="canvas-menu">
+        <button v-if="canEdit" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-remove" @click="removeSelected">
+          {{ t('diagrams.canvas.remove') }}
+        </button>
+        <button type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-details" @click="showPanel">
+          {{ t('diagrams.canvas.details') }}
+        </button>
+        <button v-if="menuEntityId !== undefined" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-show-details" @click="showDetails">
+          {{ t('diagrams.canvas.showDetails') }}
+        </button>
+        <button v-if="menu.edge && canEdit && selectedEdge" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-nconnections" @click="openNPanel(selectedEdge.id); menu = undefined">
+          {{ t('diagrams.nConnections.open') }}
+        </button>
+        <button v-if="!menu.edge && selectedShape?.entityId !== undefined" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-lineage" @click="showLineage">
+          {{ t('diagrams.canvas.showLineage') }}
+        </button>
+        <button v-if="canEdit && !menu.edge" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-connected" @click="openConnected">
+          {{ t('diagrams.canvas.addConnected') }}
+        </button>
+        <button v-if="canEdit && !menu.edge && selectedShape?.entityId !== undefined && (selectedShape.childCount ?? 0) > 0 && mayContain(selectedShape)" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-children" @click="showChildren(selectedId)">
+          {{ t('diagrams.nesting.showChildren') }}
+        </button>
+        <button
+          v-for="entry in assignEntries"
+          :key="entry.part"
+          type="button"
+          role="menuitem"
+          class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated"
+          :data-testid="`canvas-menu-assign-${entry.part}`"
+          @click="openAssign(entry.part)"
+        >
+          {{ entry.label }}
+        </button>
+        <button v-if="canEdit && !menu.edge && selectedShape && selectedSymbol === 'sub-process'" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-collapse" @click="selectedId && toggleCollapsed(selectedId)">
+          {{ selectedShape.collapsed ? t('diagrams.bpmn.expand') : t('diagrams.bpmn.collapse') }}
+        </button>
+        <button v-if="canEdit && !menu.edge && selectedShape && selectedSymbol === 'pool'" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-orientation" @click="selectedId && switchOrientation(selectedId, selectedShape.orientation !== 'vertical')">
+          {{ selectedShape.orientation === 'vertical' ? t('diagrams.bpmn.switchHorizontal') : t('diagrams.bpmn.switchVertical') }}
+        </button>
+        <button v-if="canDelete && deletableEntityId !== undefined" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm text-error hover:bg-elevated" data-testid="canvas-menu-delete-repository" @click="startRepositoryDelete">
+          {{ t('diagrams.repositoryDelete.action') }}
+        </button>
+      </div>
+    </Teleport>
 
     <DeleteFromRepositoryDialog
       v-if="canDelete"

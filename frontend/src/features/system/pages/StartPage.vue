@@ -18,7 +18,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main class="mx-auto flex min-h-screen max-w-3xl flex-col justify-center gap-6 p-8">
+  <main class="mx-auto flex min-h-full max-w-3xl flex-col justify-center gap-6 p-8">
     <h1 class="text-3xl font-semibold text-highlighted">OEA – Open Enterprise Architecture</h1>
     <p class="text-muted">{{ t('start.intro') }}</p>
     <UAlert

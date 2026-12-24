@@ -4,9 +4,9 @@
 
 ### Requirement: Contents of a category
 
-A category SHALL list its objects by name, case-insensitively, then by ID, in pages of 1 to 200 (default 50) with "Load more". "Components" of "Current state" SHALL list the root level; elements with children SHALL expand. Items SHALL show their metatype abbreviation, a folder icon (structuring aids) or their delta type. A click SHALL select an entity or delta (in its solution), a double click or Enter open its change history; a catalog SHALL open its page.
+A category SHALL list its objects by name (ignoring case), then ID, in pages of 1 to 200 (default 50) with "Load more". "Components" of "Current state" SHALL list the root level; elements with children expand. Items SHALL show metatype abbreviation, folder icon or delta type. A click SHALL select an entity or delta, a double click or Enter open its history; a catalog SHALL open.
 
-Trace: US-133 AC1, AC2, US-135 AC1, US-136 AC1, US-170 AC7, REQ-139, REQ-141, owner decision 2026-12-23
+Trace: US-133 AC1, AC2, US-135 AC1, US-136 AC1, US-170 AC7, REQ-139, REQ-141
 
 #### Scenario: Delta types in a solution
 

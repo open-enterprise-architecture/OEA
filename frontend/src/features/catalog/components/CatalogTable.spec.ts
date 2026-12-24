@@ -5,6 +5,7 @@ import { defineComponent, h, provide } from 'vue'
 import { ENTITY_DETAILS_ENABLED, PORTAL_ENTITY_LINK } from '../../../shared/components/EntityName.vue'
 import type { Me } from '../../../shared/api/session'
 import type { CatalogQueryResult } from '../api/catalogs'
+import { clearSelection, selectionState } from '../../../shared/state/selection'
 import { session } from '../../../shared/state/session'
 import { ME_PORTAL_ONLY, ME_HISTORY_READER } from '../../../test/history'
 import { testRouter } from '../../../test/router'
@@ -113,6 +114,20 @@ describe('CatalogTable', () => {
     const { wrapper } = await mountTable(ME_HISTORY_READER, '/catalogs/1')
     expect(wrapper.find('[data-testid="entity-name-link"]').exists()).toBe(false)
     expect(wrapper.findAll('[data-testid="entity-name"]')).toHaveLength(2)
+  })
+
+  // spec platform/main-window "Selecting and opening" (US-170, design D4 and D6 of us-170-main-window)
+  it('selects the entity of a row with a click and opens its history with a double click, back to the catalog', async () => {
+    clearSelection()
+    const { wrapper, router } = await mountTable(ME_HISTORY_READER, '/catalogs/c0000000-0000-4000-8000-000000000001?page=1')
+    const name = wrapper.findAll('[data-testid="entity-name"]')[0]!
+    await name.trigger('click')
+    expect(selectionState.current).toMatchObject({ kind: 'entity', entityId: 101, name: 'CRM System' })
+    expect(router.currentRoute.value.path).toBe('/catalogs/c0000000-0000-4000-8000-000000000001')
+    await name.trigger('dblclick')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/entities/101/history')
+    expect(router.currentRoute.value.query.from).toBe('/catalogs/c0000000-0000-4000-8000-000000000001?page=1')
   })
 
   // spec repository/entity-details "Show details on every entity name" (us-066-lineage-view D2)

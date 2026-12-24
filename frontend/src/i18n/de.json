@@ -1463,6 +1463,20 @@
       "inSession": "Eine von {count} Versionen aus einer Bearbeitungssitzung in einem Diagramm",
       "show": "Alle {count} zeigen",
       "hide": "Weniger zeigen"
+    },
+    "backPlain": "Zurück",
+    "stateHeading": "Version {version} vom {time} von {person}",
+    "currentLabel": "Aktuelle Version",
+    "earlierLabel": "Frühere Version",
+    "noVersion": "Keine Version in diesem Filter",
+    "proposed": {
+      "entry": "Vorgeschlagen",
+      "in": "Vorgeschlagen in {solution}",
+      "created": "Vorgeschlagen am {created} von {person}",
+      "changed": "Vorgeschlagen am {created}, zuletzt geändert am {updated} von {person}",
+      "intro": "Diese Entität wird von einer Lösung vorgeschlagen und existiert im Repository noch nicht. Sie hat einen Eintrag: ihren aktuellen Inhalt in der Lösung.",
+      "notFound": "Vorgeschlagene Entität nicht gefunden",
+      "notFoundHint": "Die Entität existiert nicht oder ist nicht verfügbar."
     }
   },
   "serviceAccounts": {
@@ -3619,5 +3633,51 @@
     "participants": "{count} weitere sehen sich dies an",
     "more": "+{count}",
     "moreLabel": "{count} weitere Personen sehen sich dies an"
+  },
+  "mainWindow": {
+    "resizer": {
+      "value": "{width} px",
+      "explorer": "Größe des Explorers ändern",
+      "properties": "Größe des Eigenschaftenbereichs ändern"
+    },
+    "menu": {
+      "label": "Hauptmenü",
+      "all": "Menü",
+      "repository": "Repository",
+      "solutions": "Lösungen",
+      "analysis": "Analyse",
+      "metamodel": "Metamodell",
+      "administration": "Administration"
+    },
+    "properties": {
+      "open": "Eigenschaften öffnen",
+      "currentState": "Aktueller Stand",
+      "stateIn": "Stand in {name}",
+      "title": "Eigenschaften",
+      "nothing": "Nichts ausgewählt",
+      "nothingHint": "Klicke auf eine Entität, ein Diagramm oder einen Katalog, um die Eigenschaften hier zu sehen. Ein Doppelklick auf eine Entität öffnet ihre Änderungshistorie.",
+      "notAvailable": "Dieses Objekt existiert nicht oder ist für dich nicht verfügbar.",
+      "openObject": "Öffnen",
+      "owner": "Eigentümer",
+      "createdBy": "Erstellt von",
+      "lastChange": "Letzte Änderung",
+      "scope": "Geltungsbereich",
+      "viewpoint": "Sichtweise",
+      "description": "Beschreibung",
+      "noDescription": "Keine Beschreibung",
+      "loading": "Eigenschaften werden geladen…",
+      "failed": "Die Eigenschaften konnten nicht geladen werden.",
+      "kind": {
+        "diagram": "Diagramm",
+        "catalog": "Katalog",
+        "dashboard": "Dashboard"
+      }
+    },
+    "expand": "{name} ausklappen",
+    "collapse": "{name} einklappen",
+    "close": "{name} schließen",
+    "explorer": "Explorer",
+    "propertiesLabel": "Eigenschaften",
+    "workArea": "Arbeitsbereich"
   }
 }

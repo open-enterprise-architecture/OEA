@@ -4,12 +4,12 @@
 
 ### Requirement: Page "Change history"
 
-The page SCR-026 at `/entities/{id}/history` SHALL show the name of the entity, its versions as a timeline, newest first, on the right, and the complete state of the selected version on the left, at first of the newest listed one.
+The page SCR-026 at `/entities/{id}/history` SHALL show the versions as a timeline, newest first, on the right and the state of the selected version on the left, at first the newest.
 
-- **Entry:** each entry SHALL show the version number, the time in the local time zone, the person and the labels of the changed fields. A restricted field SHALL carry the badge "Restricted". Version 1 SHALL be shown as "Created".
-- **Filters:** a selection of the period and of the person SHALL filter the timeline.
+- **Entry:** version number, local time, person and labels of the changed fields, a restricted one with the badge "Restricted"; version 1 as "Created".
+- **Filters:** period and person.
 
-Trace: US-098 AC1, AC2, REQ-098, US-170 AC7, AC9, owner decisions 2026-12-23, change us-170-main-window design D6
+Trace: US-098 AC1, AC2, REQ-098, US-170 AC7, AC9, owner decisions 2026-12-23
 
 #### Scenario: Filter by person on the page
 

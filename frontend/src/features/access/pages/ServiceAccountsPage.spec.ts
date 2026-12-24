@@ -3,7 +3,6 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
 import { defineComponent, h } from 'vue'
-import AppHeader from '../../../app/AppHeader.vue'
 import { session } from '../../../shared/state/session'
 import { ME_ARCHITECT, SECRET, SERVICE_ACCOUNT_IDS, serviceAccountApi, type ServiceAccountApi } from '../../../test/service-accounts'
 import ServiceAccountsPage from './ServiceAccountsPage.vue'
@@ -22,7 +21,7 @@ async function open(options: Parameters<typeof serviceAccountApi>[0] = {}): Prom
   })
   await router.push('/admin/service-accounts')
   const wrapper = mount(
-    defineComponent({ render: () => [h(AppHeader, { fetchFn: api.fetch }), h(RouterView)] }),
+    defineComponent({ render: () => h(RouterView) }),
     { global: { plugins: [ui, router] }, attachTo: document.body },
   )
   mounted.push(wrapper)
@@ -222,9 +221,8 @@ describe('ServiceAccountsPage', () => {
     expect(find('service-account-failure')!.textContent).toContain('already exists')
   })
 
-  it('shows the page and its link with service-account:manage only', async () => {
+  it('shows the page with service-account:manage only (the link is tested with the menus of the header)', async () => {
     const admin = await open()
-    expect(admin.wrapper.find('[data-testid="header-service-accounts"]').exists()).toBe(true)
     expect(admin.wrapper.find('[data-testid="service-accounts-table"]').exists()).toBe(true)
     admin.wrapper.unmount()
     mounted.splice(0)
@@ -233,7 +231,6 @@ describe('ServiceAccountsPage', () => {
     session.loaded = false
 
     const architect = await open({ me: ME_ARCHITECT })
-    expect(architect.wrapper.find('[data-testid="header-service-accounts"]').exists()).toBe(false)
     expect(architect.wrapper.find('[data-testid="no-service-accounts-access"]').exists()).toBe(true)
     expect(architect.wrapper.find('[data-testid="service-accounts-table"]').exists()).toBe(false)
   })

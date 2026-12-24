@@ -25,7 +25,7 @@ Some properties should not be visible to everyone who can read an entity, such a
 
 ## The page
 
-Open *Property visibility* in the header. The page lists every property with the entity types that use it, its visibility and its restriction; restricted properties carry the badge *Restricted*. Filter the list by name.
+Open *Property visibility* in the menu *Metamodel*. The page lists every property with the entity types that use it, its visibility and its restriction; restricted properties carry the badge *Restricted*. Filter the list by name.
 
 <Screenshot name="property-visibility" alt="Dialog for the visibility of a property with read and write roles" />
 
@@ -50,7 +50,7 @@ Besides the manual link, an account can be linked to its person element **throug
 
 ## Override roles {#override-roles}
 
-Exceptional work, such as an error analysis or a data migration, may need someone to see every restricted value without changing the read roles of each property. For this, security administration puts a role on the override list: open *Override roles* in the header, or follow the link on the page *Property visibility*.
+Exceptional work, such as an error analysis or a data migration, may need someone to see every restricted value without changing the read roles of each property. For this, security administration puts a role on the override list: open *Override roles* in the menu *Metamodel*, or follow the link on the page *Property visibility*.
 
 <Screenshot name="override-roles" alt="Override roles with the audit warning and the role selection" />
 

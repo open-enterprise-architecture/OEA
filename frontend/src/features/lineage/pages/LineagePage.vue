@@ -170,7 +170,7 @@ onMounted(async () => {
     <h1 class="text-xl font-semibold text-highlighted">{{ t('lineage.title') }}</h1>
     <p class="max-w-prose text-sm text-muted">{{ t('lineage.intro') }}</p>
 
-    <form class="grid gap-4 md:grid-cols-2" role="search" :aria-label="t('lineage.controls')" @submit.prevent>
+    <form class="grid gap-4 @2xl:grid-cols-2" role="search" :aria-label="t('lineage.controls')" @submit.prevent>
       <UFormField :label="t('lineage.start')" :help="startLabel ? t('lineage.startChosen', { name: startLabel }) : t('lineage.startHelp')">
         <UInput v-model="term" class="w-full" :maxlength="ENTITY_VIEW_LIMITS.search" :placeholder="t('lineage.startPlaceholder')" data-testid="lineage-start-search" />
         <ul v-if="found && found.items.length > 0" class="mt-1 max-h-48 overflow-y-auto rounded-md border border-accented" role="listbox" :aria-label="t('lineage.startResults')" data-testid="lineage-start-results">

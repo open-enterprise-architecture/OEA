@@ -2,8 +2,9 @@
 
 **ID**: US-170
 **Story Points**: 13
-**Status**: backlog
+**Status**: done
 **Sprint**: S24
+**Implementation**: OpenSpec change `us-170-main-window` (owner decisions 2026-12-23)
 
 ## Story
 

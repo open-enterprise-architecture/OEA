@@ -15,7 +15,7 @@ You need the permission `plateau:write` (for example the role `enterprise-archit
 
 ## The page Plateaus
 
-Choose *Plateaus* in the header. The page shows:
+Choose *Plateaus* in the menu *Solutions*. The page shows:
 
 - the **baseline**, highlighted, with the date since when it is valid;
 - the **target and transition plateaus**, by planned date, each with its predecessor, its basis and the number of solutions that work toward it. Without one, the page says "No target plateau planned yet";

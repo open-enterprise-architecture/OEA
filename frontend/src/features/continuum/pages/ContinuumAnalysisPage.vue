@@ -75,7 +75,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-[90rem] flex-col gap-4 p-4 sm:p-8" data-testid="continuum-analysis">
+  <main class="flex flex-col gap-4 p-4 @xl:p-8" data-testid="continuum-analysis">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div class="flex flex-col gap-1">
         <h1 class="text-2xl font-semibold text-highlighted">{{ t('continuum.title') }}</h1>

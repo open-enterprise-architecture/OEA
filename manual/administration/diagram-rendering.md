@@ -9,7 +9,7 @@ covers:
 
 Chapters of the [documentation of an entity](../usage/entity-documentation) can hold **PlantUML** and **Draw.io** diagrams. Both are optional services that ship as containers of their own in `compose.yaml`: `plantuml` and `drawio`. **Nothing is preconfigured.** An administrator switches each service on in the system settings, and until then no content leaves the instance: PlantUML blocks show their code with a warning, and Draw.io blocks show only their preview, without an editor.
 
-You need the permission `settings:manage`, which the role `system-admin` has. The page **System settings** (link in the header, route `/admin/settings`) holds the section **Diagram rendering**.
+You need the permission `settings:manage`, which the role `system-admin` has. The page **System settings** (link in the menu *Administration*, route `/admin/settings`) holds the section **Diagram rendering**.
 
 ::: warning Licenses of the services
 `compose.yaml` only references the images `plantuml/plantuml-server` (the PlantUML server, GPL-3.0) and `jgraph/drawio` (Draw.io, Apache-2.0). OEA does not distribute them: you pull and run them, and you are responsible for complying with their licenses. [THIRD-PARTY-LICENSES.md](https://github.com/open-enterprise-architecture/OEA/blob/main/THIRD-PARTY-LICENSES.md) lists them for information.

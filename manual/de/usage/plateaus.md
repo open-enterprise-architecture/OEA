@@ -15,7 +15,7 @@ Zum Anlegen und Bearbeiten von Plateaus brauchst du die Berechtigung `plateau:wr
 
 ## Die Seite Plateaus
 
-Wähle in der Kopfzeile *Plateaus*. Die Seite zeigt:
+Wähle im Menü *Lösungen* *Plateaus*. Die Seite zeigt:
 
 - die **Baseline**, hervorgehoben, mit dem Datum, seit dem sie gilt;
 - die **Ziel- und Übergangsplateaus**, nach geplantem Datum, jeweils mit Vorgänger, Basis und der Zahl der Lösungen, die darauf hinarbeiten. Gibt es keines, steht dort „Noch kein Zielplateau geplant“;

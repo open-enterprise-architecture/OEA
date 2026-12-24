@@ -20,6 +20,7 @@ import { testRouter } from '../../../test/router'
 import { editingSession, presenceOf } from '../../../test/collaboration'
 import DiagramCanvas from './DiagramCanvas.vue'
 import EntityShape from './EntityShape.vue'
+import { inBody } from '../../../test/body'
 
 const SHAPE = 'd1000000-0000-4000-8000-000000000001'
 
@@ -239,7 +240,7 @@ describe('DiagramCanvas', () => {
     expect(data(wrapper).map((entry) => entry.name)).toEqual(['SAP BW'])
     wrapper.findComponent(VueFlow).vm.$emit('node-context-menu', { event: new MouseEvent('contextmenu', { clientX: 5, clientY: 6 }), node: { id: third.id } })
     await flushPromises()
-    await wrapper.get('[data-testid="canvas-menu-remove"]').trigger('click')
+    await inBody().get('[data-testid="canvas-menu-remove"]').trigger('click')
     expect(data(wrapper)).toHaveLength(0)
     await saveCanvas(wrapper)
     await flushPromises()

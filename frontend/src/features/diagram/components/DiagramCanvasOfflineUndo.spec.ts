@@ -5,6 +5,7 @@ import { isDeletionPending } from '../../../shared/state/pendingDeletion'
 import { edge, ME_DIAGRAM_ARCHITECT, METATYPE_PROCESS, shape } from '../../../test/diagrams'
 import type { WireOperation } from '../collab/session'
 import { harness, loseConnection, mountOffline, placeOf, reconnect, reset, selectShape, settle, SHAPE, unmountAll, type Mounted, type Server } from '../../../test/offlineHarness'
+import { inBody } from '../../../test/body'
 
 // spec diagram/collaboration-editing "Undo offline" (US-164 AC10, design D9 of us-164-offline-diagram-editing)
 
@@ -39,7 +40,7 @@ async function undoAll(wrapper: Mounted['wrapper']) {
 async function openDelete(wrapper: Mounted['wrapper']) {
   wrapper.findComponent(VueFlow).vm.$emit('node-context-menu', { event: new MouseEvent('contextmenu', { clientX: 5, clientY: 6 }), node: { id: SHAPE } })
   await flushPromises()
-  await wrapper.get('[data-testid="canvas-menu-delete-repository"]').trigger('click')
+  await inBody().get('[data-testid="canvas-menu-delete-repository"]').trigger('click')
   await vi.waitFor(() => expect(body('repository-delete-dialog')).not.toBeNull())
   await vi.waitFor(() => expect((body('repository-delete-confirm') as HTMLButtonElement | null)?.disabled).toBe(false))
   body('repository-delete-confirm')!.click()

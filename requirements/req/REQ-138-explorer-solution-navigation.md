@@ -86,6 +86,7 @@ Solution architects work primarily in the context of a solution. The navigation 
 ## Implementation
 
 - Realized by OpenSpec change `us-132-solution-browser` (owner decisions 2026-11-18): the sidebar SCR-055 of the web portal has the tab "Browser" with "Current state" first, then the plateaus with status `transition` or `target` by `validFrom`, then the group "Projects"; a plateau or "Projects" without solutions stays visible with 0. Plateau solutions sit under their target plateau, sorted by name; solutions with status `implemented` and `archived` are not listed (AC3). The virtual node is named "Current state" and holds the counts of the repository, not an aggregate of solutions.
+- Realized further by OpenSpec change `us-170-main-window` (owner decisions 2026-12-23): the browser is the explorer, the left panel of the main window SCR-010 (collapsible, resizable); an entity of the browser selects on a click and opens its change history on a double click.
 
 ## Change History
 

@@ -21,6 +21,7 @@ import {
 import { testRouter } from '../../../test/router'
 import { editingSession } from '../../../test/collaboration'
 import DiagramCanvas from './DiagramCanvas.vue'
+import { inBody } from '../../../test/body'
 
 const ERP = 'd1000000-0000-4000-8000-000000000001'
 const CRM = 'd1000000-0000-4000-8000-000000000002'
@@ -263,30 +264,30 @@ describe('the canvas menu (us-066-lineage-view D2)', () => {
   it('opens for a reader with "Properties", "Show details" and "Show lineage" on a shape', async () => {
     const { wrapper } = await mountCanvas({}, 'reader')
     await contextMenu(wrapper, ERP)
-    expect(wrapper.findAll('[role="menuitem"]').map((item) => item.text())).toEqual(['Properties', 'Show details', 'Show lineage'])
+    expect(inBody().findAll('[role="menuitem"]').map((item) => item.text())).toEqual(['Properties', 'Show details', 'Show lineage'])
   })
 
   it('offers an edge "Properties" and "Show details", and no "Show lineage"', async () => {
     const { wrapper } = await mountCanvas({}, 'reader')
     await wrapper.get(`[data-testid="edge-hit-${EDGE}"]`).trigger('contextmenu', { clientX: 5, clientY: 5 })
-    expect(wrapper.findAll('[role="menuitem"]').map((item) => item.text())).toEqual(['Properties', 'Show details'])
+    expect(inBody().findAll('[role="menuitem"]').map((item) => item.text())).toEqual(['Properties', 'Show details'])
   })
 
   it('opens the details of the shape or of the connection of the edge', async () => {
     const { wrapper } = await mountCanvas({}, 'reader')
     await contextMenu(wrapper, ERP)
-    await wrapper.get('[data-testid="canvas-menu-show-details"]').trigger('click')
+    await inBody().get('[data-testid="canvas-menu-show-details"]').trigger('click')
     expect(detailsState.stack.at(-1)).toMatchObject({ entityId: 12, name: 'SAP ERP' })
     detailsState.stack = []
     await wrapper.get(`[data-testid="edge-hit-${EDGE}"]`).trigger('contextmenu', { clientX: 5, clientY: 5 })
-    await wrapper.get('[data-testid="canvas-menu-show-details"]').trigger('click')
+    await inBody().get('[data-testid="canvas-menu-show-details"]').trigger('click')
     expect(detailsState.stack.at(-1)).toMatchObject({ entityId: FLOW, connection: true })
   })
 
   it('opens the lineage page for an element shape', async () => {
     const { wrapper, router } = await mountCanvas({}, 'reader')
     await contextMenu(wrapper, ERP)
-    await wrapper.get('[data-testid="canvas-menu-lineage"]').trigger('click')
+    await inBody().get('[data-testid="canvas-menu-lineage"]').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/lineage')
     expect(router.currentRoute.value.query.start).toBe('12')
@@ -300,14 +301,14 @@ describe('the canvas menu (us-066-lineage-view D2)', () => {
     wrapper.get(`[data-testid="shape-${ERP}"]`).element.closest('.vue-flow__node')!.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
     await flushPromises()
     await wrapper.get('[data-testid="canvas-surface"]').trigger('keydown', key)
-    expect(wrapper.find('[data-testid="canvas-menu"]').exists()).toBe(true)
-    expect(wrapper.findAll('[role="menuitem"]').map((item) => item.text())).toContain('Show details')
+    expect(inBody().find('[data-testid="canvas-menu"]').exists()).toBe(true)
+    expect(inBody().findAll('[role="menuitem"]').map((item) => item.text())).toContain('Show details')
   })
 
   it('opens the menu of a focused edge with Shift+F10', async () => {
     const { wrapper } = await mountCanvas({}, 'reader')
     await wrapper.get(`[data-testid="edge-hit-${EDGE}"]`).trigger('focus')
     await wrapper.get('[data-testid="canvas-surface"]').trigger('keydown', { key: 'F10', shiftKey: true })
-    expect(wrapper.findAll('[role="menuitem"]').map((item) => item.text())).toEqual(['Properties', 'Show details'])
+    expect(inBody().findAll('[role="menuitem"]').map((item) => item.text())).toEqual(['Properties', 'Show details'])
   })
 })

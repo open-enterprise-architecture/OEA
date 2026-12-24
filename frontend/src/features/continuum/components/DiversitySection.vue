@@ -112,7 +112,7 @@ onBeforeUnmount(() => clearTimeout(timer))
     <UAlert v-if="failed" color="error" variant="subtle" data-testid="diversity-failure" :description="t('continuum.analysis.diversity.failed')" />
 
     <template v-if="diversity">
-      <div class="grid gap-3 sm:grid-cols-3" data-testid="diversity-figures">
+      <div class="grid gap-3 @xl:grid-cols-3" data-testid="diversity-figures">
         <div class="rounded-md border border-default p-3">
           <span class="block text-sm text-default">{{ t('continuum.analysis.diversity.categories') }}</span>
           <span class="block text-2xl font-semibold text-highlighted" data-testid="diversity-category-count">{{ diversity.categoryCount }}</span>

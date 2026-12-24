@@ -5,6 +5,7 @@ import AppHeader from '../app/AppHeader.vue'
 import PlateausPage from '../features/solution/pages/PlateausPage.vue'
 import { session } from '../shared/state/session'
 import { ME_ENTERPRISE_ARCHITECT, ME_PLATEAU_READER, plateauApi, PLATEAUS } from '../test/plateaus'
+import { expectMenuEntry } from '../test/menuEntry'
 
 // SCR-065 Plateaus (UC-11, US-084, US-085, US-089, US-155; design D8 of us-084-plateaus): the
 // baseline highlighted, the target and transition plateaus with their planned date, predecessor,
@@ -42,7 +43,7 @@ export const Grouped: Story = {
     await expect(await canvas.findByText('Baseline 2026-Q2')).toBeInTheDocument()
     await expect(canvas.getByText('Target Cloud Migration 2027')).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: /Realized plateaus \(1\)/ })).toBeInTheDocument()
-    await expect(canvas.getByRole('link', { name: 'Plateaus' })).toBeInTheDocument()
+    await expectMenuEntry(canvasElement, 'solutions', 'Plateaus')
     // "Go live" on the plateaus that succeed the baseline (us-086-plateau-go-live)
     await expect(canvas.getAllByRole('button', { name: 'Go live' })).toHaveLength(2)
   },

@@ -9,6 +9,7 @@ import DiagramPage from '../features/diagram/pages/DiagramPage.vue'
 import DiagramsPage from '../features/diagram/pages/DiagramsPage.vue'
 import DocumentationConflictsPage from '../features/documentation/pages/DocumentationConflictsPage.vue'
 import EntityDocumentationPage from '../features/documentation/pages/EntityDocumentationPage.vue'
+import ProposedEntityHistoryPage from '../features/entity/pages/ProposedEntityHistoryPage.vue'
 import EntityHistoryPage from '../features/entity/pages/EntityHistoryPage.vue'
 import ContinuumAnalysisPage from '../features/continuum/pages/ContinuumAnalysisPage.vue'
 import ContinuumLibraryPage from '../features/continuum/pages/ContinuumLibraryPage.vue'
@@ -39,6 +40,8 @@ import StartPage from '../features/system/pages/StartPage.vue'
 import { session } from '../shared/state/session'
 import { passwordChangeTarget, portalTarget } from './guards'
 
+// `meta.remount`: the page reads its object once when it is mounted, so another object of the same route mounts it again; the
+// explorer and the properties panel open one object after the other (US-170, design D1 of us-170-main-window)
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
@@ -52,7 +55,7 @@ export const router = createRouter({
     { path: '/catalogs/:id', name: 'catalog', component: CatalogPage, props: true },
     // dashboards with their widgets (SCR-056, SCR-024, us-055-dashboards)
     { path: '/dashboards', name: 'dashboards', component: DashboardsPage },
-    { path: '/dashboards/:id', name: 'dashboard', component: DashboardPage, props: true },
+    { path: '/dashboards/:id', name: 'dashboard', component: DashboardPage, props: true, meta: { remount: true } },
     // diagrams as objects (SCR-067, us-074-diagrams); the canvas follows with SCR-021
     { path: '/diagrams', name: 'diagrams', component: DiagramsPage },
     { path: '/diagrams/:id', name: 'diagram', component: DiagramPage, props: true },
@@ -75,11 +78,13 @@ export const router = createRouter({
     // the plateaus of plateau mode (SCR-065, us-084-plateaus)
     { path: '/plateaus', name: 'plateaus', component: PlateausPage },
     { path: '/solutions', name: 'solutions', component: SolutionsPage },
-    { path: '/solutions/:id', name: 'solution', component: SolutionPage, props: true },
+    { path: '/solutions/:id', name: 'solution', component: SolutionPage, props: true, meta: { remount: true } },
     // the comparison of current and target state of a solution (SCR-062, us-043-diff-view)
-    { path: '/solutions/:id/diff', name: 'solution-diff', component: SolutionDiffPage, props: true },
+    { path: '/solutions/:id/diff', name: 'solution-diff', component: SolutionDiffPage, props: true, meta: { remount: true } },
     // the change history of an entity, opened from a catalog row (SCR-026, us-098-entity-history)
-    { path: '/entities/:id/history', name: 'entity-history', component: EntityHistoryPage, props: true },
+    { path: '/entities/:id/history', name: 'entity-history', component: EntityHistoryPage, props: true, meta: { remount: true } },
+    // the history of an entity that a solution proposes: one entry, its current content (SCR-026, us-170-main-window)
+    { path: '/solutions/:solutionId/deltas/:deltaId/history', name: 'delta-history', component: ProposedEntityHistoryPage, props: true, meta: { remount: true } },
     // the documentation of an entity in one document collection (SCR-069, us-071-entity-documentation)
     { path: '/entities/:id/documentation/:collectionId', name: 'entity-documentation', component: EntityDocumentationPage, props: true },
     // the same page in the state of a solution (SCR-069, us-071-solution-documentation)
@@ -103,7 +108,7 @@ export const router = createRouter({
       props: true,
     },
     // the merge window for the documentation conflicts of a go-live (SCR-070, us-071-solution-documentation)
-    { path: '/solutions/:id/documentation-conflicts', name: 'documentation-conflicts', component: DocumentationConflictsPage, props: true },
+    { path: '/solutions/:id/documentation-conflicts', name: 'documentation-conflicts', component: DocumentationConflictsPage, props: true, meta: { remount: true } },
     // the data lineage of a data object or a system (SCR-023, us-066-lineage-view)
     { path: '/lineage', name: 'lineage', component: LineagePage },
     // the library of the Enterprise Continuum: ABB and SBB by continuum level (SCR-034, us-107-continuum-building-blocks)

@@ -10,6 +10,7 @@ import { testRouter } from '../../../test/router'
 import { editingSession } from '../../../test/collaboration'
 import { ptToPx } from '../state/canvasModel'
 import DiagramCanvas from './DiagramCanvas.vue'
+import { inBody } from '../../../test/body'
 
 // specs diagram/bpmn-assignments and diagram/diagram-connections (assignments in the save) at the canvas (SCR-021;
 // us-075-lane-assignments D3, D4, D6, D8): badges, chips and the avatar, the assignment search with "Create new", "×", the
@@ -55,12 +56,12 @@ async function save(wrapper: VueWrapper, fetchFn: ReturnType<typeof diagramApi>)
   return fetchFn.state.saves.at(-1)!
 }
 
-const menuEntries = (wrapper: VueWrapper) => wrapper.findAll('[data-testid^="canvas-menu-assign-"]').map((entry) => entry.text())
+const menuEntries = (_wrapper: VueWrapper) => inBody().findAll('[data-testid^="canvas-menu-assign-"]').map((entry) => entry.text())
 const body = (selector: string) => document.body.querySelector<HTMLElement>(selector)
 
 async function chooseAssignment(wrapper: VueWrapper, part: 'orgUnit' | 'role' | 'person', id: string, target: number) {
   await contextMenu(wrapper, id)
-  await wrapper.get(`[data-testid="canvas-menu-assign-${part}"]`).trigger('click')
+  await inBody().get(`[data-testid="canvas-menu-assign-${part}"]`).trigger('click')
   await flushPromises()
   body(`[data-testid="assignment-${target}"]`)!.click()
   await flushPromises()
@@ -228,7 +229,7 @@ describe('assignments on the canvas', () => {
       const view = bpmnView([bpmnShape('pool', 'Customer', 'pool', 0, 0, 600, 200), bpmnShape('lane', 'Sales', 'lane', 30, 0, 570, 100, 'pool')])
       const { wrapper, fetchFn } = await mountCanvas(view)
       await contextMenu(wrapper, 'lane')
-      await wrapper.get('[data-testid="canvas-menu-assign-orgUnit"]').trigger('click')
+      await inBody().get('[data-testid="canvas-menu-assign-orgUnit"]').trigger('click')
       await flushPromises()
       const query = body('[data-testid="assignment-query"] input') ?? (body('[data-testid="assignment-query"]') as HTMLInputElement)
       ;(query as HTMLInputElement).value = 'Logistics'

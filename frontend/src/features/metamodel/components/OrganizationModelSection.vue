@@ -106,7 +106,7 @@ onMounted(load)
     <UAlert v-if="failure" data-testid="organization-failure" color="error" variant="subtle" :description="failure" />
     <UAlert v-if="notice" data-testid="organization-notice" color="success" variant="subtle" :description="notice" />
     <UAlert v-if="differs" data-testid="organization-person-hint" color="info" variant="subtle" icon="i-lucide-info" :description="t('metamodel.organization.personDiffers')" />
-    <div v-if="model" class="grid gap-3 sm:grid-cols-2">
+    <div v-if="model" class="grid gap-3 @xl:grid-cols-2">
       <UFormField
         v-for="part in ORGANIZATION_PARTS"
         :key="part"

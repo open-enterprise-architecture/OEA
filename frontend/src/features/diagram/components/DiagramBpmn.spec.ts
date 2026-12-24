@@ -12,6 +12,7 @@ import { bpmnSymbol } from '../state/bpmnSymbols'
 import { ptToPx, type ShapeData } from '../state/canvasModel'
 import DiagramCanvas from './DiagramCanvas.vue'
 import EntityShape from './EntityShape.vue'
+import { inBody } from '../../../test/body'
 
 // specs diagram/bpmn-process-diagrams and metamodel/viewpoints at the canvas (SCR-021; us-074-bpmn-process-diagrams
 // D3 to D6): the symbols and lines, the grouped palette, the container rule and the warnings of the pool rules
@@ -407,16 +408,16 @@ describe('DiagramCanvas BPMN', () => {
       )
       const { wrapper } = await mountCanvas(bpmnView(shapes))
       await contextMenu(wrapper, 'customer')
-      expect(wrapper.find('[data-testid="canvas-menu-children"]').exists()).toBe(true)
+      expect(inBody().find('[data-testid="canvas-menu-children"]').exists()).toBe(true)
       await contextMenu(wrapper, 'check')
-      expect(wrapper.find('[data-testid="canvas-menu-children"]').exists()).toBe(false)
+      expect(inBody().find('[data-testid="canvas-menu-children"]').exists()).toBe(false)
     })
 
     it.each(['archimate3', 'generic', 'uml'] as const)('offers "Show children" for every shape with children in the notation %s', async (notation) => {
       const shapes = process().map((entry) => (entry.id === 'check' ? { ...entry, entity: { ...entry.entity, childCount: 2 } } : entry))
       const { wrapper } = await mountCanvas(bpmnView(shapes, [], notation))
       await contextMenu(wrapper, 'check')
-      expect(wrapper.find('[data-testid="canvas-menu-children"]').exists()).toBe(true)
+      expect(inBody().find('[data-testid="canvas-menu-children"]').exists()).toBe(true)
     })
 
     async function pickFinanceSuite(element: string) {

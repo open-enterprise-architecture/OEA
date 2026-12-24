@@ -24,6 +24,7 @@ import ConnectionEdges from './ConnectionEdges.vue'
 import DiagramCanvas from './DiagramCanvas.vue'
 import EntityShape from './EntityShape.vue'
 import type { DiagramEdge } from '../api/diagramView'
+import { inBody } from '../../../test/body'
 
 const ERP = 'd1000000-0000-4000-8000-000000000001'
 const CRM = 'd1000000-0000-4000-8000-000000000002'
@@ -278,9 +279,9 @@ describe('DiagramCanvas connections', () => {
       await wrapper.get(`[data-testid="edge-hit-${EDGE}"]`).trigger('keydown', { key: 'Enter' })
       expect(wrapper.get(`[data-testid="edge-${EDGE}"]`).attributes('data-selected')).toBe('true')
       await wrapper.get(`[data-testid="edge-hit-${EDGE}"]`).trigger('contextmenu', { clientX: 5, clientY: 5 })
-      expect(wrapper.find('[data-testid="canvas-menu-details"]').exists()).toBe(true)
-      expect(wrapper.find('[data-testid="canvas-menu-connected"]').exists()).toBe(false)
-      await wrapper.get('[data-testid="canvas-menu-remove"]').trigger('click')
+      expect(inBody().find('[data-testid="canvas-menu-details"]').exists()).toBe(true)
+      expect(inBody().find('[data-testid="canvas-menu-connected"]').exists()).toBe(false)
+      await inBody().get('[data-testid="canvas-menu-remove"]').trigger('click')
       expect(drawn(wrapper)).toEqual([])
     })
 

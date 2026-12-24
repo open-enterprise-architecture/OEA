@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   fetchDiagramEntityDetails,
@@ -9,7 +9,7 @@ import {
 import { fetchMetatype, type PropertyMapping } from '../../metamodel/api/metamodel'
 import { CANVAS_LIMITS } from '../api/diagramView'
 import type { components } from '../../../shared/api/generated/schema'
-import EntityName from '../../../shared/components/EntityName.vue'
+import EntityName, { SELECT_ON_CLICK } from '../../../shared/components/EntityName.vue'
 import ImportedBadge from '../../../shared/components/ImportedBadge.vue'
 import SpellTextarea from '../../documentation/components/SpellTextarea.vue'
 import PropertyInput, { type ReferenceChoice } from '../../entity/components/PropertyInput.vue'
@@ -27,7 +27,7 @@ import type { DetailsSubject } from '../state/edgeModel'
 // values read-only; a value the reader may not read shows as "Restricted".
 type PropertyValue = components['schemas']['PropertyValue']
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   diagramId: string
   /** the shape or the edge whose entity or connection is shown */
   shape: DetailsSubject
@@ -41,7 +41,9 @@ const props = defineProps<{
   /** the assignments of the shape that the panel lists: "Required role" and "Responsible person" (us-075-lane-assignments D6) */
   assignmentFields?: AssignmentField[]
   fetchFn?: typeof fetch
-}>()
+  /** `false` in the properties panel of the main window, which has no close button (US-170, design D7) */
+  closable?: boolean
+}>(), { closable: true })
 const emit = defineEmits<{
   change: [change: FieldChange, version: number]
   close: []
@@ -52,6 +54,8 @@ const emit = defineEmits<{
   completeness: [owner: string, missing: string[], fields: string[]]
 }>()
 const { t } = useI18n()
+// a click on a name here keeps the content of the panel; a double click or Enter opens the history (US-170, design D4)
+provide(SELECT_ON_CLICK, false)
 
 const details = ref<DiagramEntityDetails>()
 const mappings = ref<PropertyMapping[]>([])
@@ -201,7 +205,7 @@ const metatypeName = computed(() => details.value?.metatype.name ?? '')
 
 <template>
   <aside
-    class="flex w-full flex-col gap-3 rounded-md border border-accented bg-default p-3 text-sm lg:w-80 lg:shrink-0"
+    class="flex w-full flex-col gap-3 rounded-md border border-accented bg-default p-3 text-sm @3xl:w-80 @3xl:shrink-0"
     role="complementary"
     :aria-label="t('diagrams.details.label')"
     data-testid="entity-details"
@@ -220,7 +224,7 @@ const metatypeName = computed(() => details.value?.metatype.name ?? '')
         </p>
         <ImportedBadge v-if="details?.sourcePackage" :source-package="details.sourcePackage" class="mt-1" />
       </div>
-      <UButton color="neutral" variant="ghost" size="xs" icon="i-lucide-x" :aria-label="t('diagrams.details.close')" data-testid="details-close" @click="emit('close')" />
+      <UButton v-if="closable" color="neutral" variant="ghost" size="xs" icon="i-lucide-x" :aria-label="t('diagrams.details.close')" data-testid="details-close" @click="emit('close')" />
     </div>
 
     <p v-if="state === 'loading'" class="text-muted" data-testid="details-loading">{{ t('diagrams.details.loading') }}</p>

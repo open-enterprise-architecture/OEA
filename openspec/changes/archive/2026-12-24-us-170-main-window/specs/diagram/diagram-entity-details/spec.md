@@ -4,9 +4,9 @@
 
 ### Requirement: Details panel
 
-Selecting a shape or edge on the page of a diagram SHALL show the details of its entity in the properties panel, with name, description, metatype and values in the form of its metatype. Holders of `entity:write` SHALL change what they may write; each change SHALL be sent as an operation when its field is left, with missing mandatory values marked. Changes of others SHALL show in the open panel. Readers SHALL see it read-only.
+Selecting a shape or edge of a diagram SHALL show its entity in the properties panel: name, description, metatype and the values in the form of its metatype. Holders of `entity:write` SHALL change what they may write; a change SHALL be sent when its field is left. Missing mandatory values SHALL be marked. Changes of others SHALL show. Readers SHALL see it read-only.
 
-Trace: UC-10 step 6, US-074, US-162 AC2, AC9, US-170, SCR-010, SCR-021, owner decisions 2026-11-19, 2026-11-20, 2026-12-23
+Trace: UC-10 step 6, US-074, US-162 AC2, AC9, US-170, owner decisions 2026-11-19, 2026-11-20, 2026-12-23
 
 #### Scenario: Edit and save
 

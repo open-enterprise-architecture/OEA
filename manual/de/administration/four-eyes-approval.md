@@ -36,7 +36,7 @@ Eine eigene Anfrage kannst du jederzeit auf der Seite *Genehmigungsanfragen* **z
 
 ## Über Anfragen entscheiden
 
-Administratoren mit `role:assign` öffnen **Genehmigungsanfragen** in der Kopfzeile (Route `/admin/approval-requests`). Die Seite listet die offenen Anfragen; die Filter zeigen genehmigte, abgelehnte, abgelaufene und abgebrochene, nach Art.
+Administratoren mit `role:assign` öffnen **Genehmigungsanfragen** im Menü *Administration* (Route `/admin/approval-requests`). Die Seite listet die offenen Anfragen; die Filter zeigen genehmigte, abgelehnte, abgelaufene und abgebrochene, nach Art.
 
 - **Genehmigen** wendet die Änderung an und nimmt einen optionalen Kommentar an (höchstens 500 Zeichen).
 - **Ablehnen** braucht eine Begründung (1 bis 500 Zeichen); die Änderung wirkt nicht.
@@ -56,7 +56,7 @@ Eine Anfrage, über die vor ihrem Ablaufdatum nicht entschieden wurde, setzt ein
 
 ## Benachrichtigungen
 
-Die Glocke in der Kopfzeile zeigt Personen die Zahl der ungelesenen Benachrichtigungen (nicht dem lokalen Systemadministrator-Konto). Sie öffnet die neuesten: eine Anfrage wartet auf deine Entscheidung, deine Anfrage wurde genehmigt, abgelehnt, ist abgelaufen oder wurde abgebrochen, oder eine privilegierte Änderung wurde angewendet. Jede verweist auf die Seite *Genehmigungsanfragen*. **Alle als gelesen markieren** setzt die Zahl zurück. Benachrichtigungen bleiben 90 Tage erhalten. In dieser Version gibt es keine E-Mail.
+Die Glocke in der Menüleiste zeigt Personen die Zahl der ungelesenen Benachrichtigungen (nicht dem lokalen Systemadministrator-Konto). Sie öffnet die neuesten: eine Anfrage wartet auf deine Entscheidung, deine Anfrage wurde genehmigt, abgelehnt, ist abgelaufen oder wurde abgebrochen, oder eine privilegierte Änderung wurde angewendet. Jede verweist auf die Seite *Genehmigungsanfragen*. **Alle als gelesen markieren** setzt die Zahl zurück. Benachrichtigungen bleiben 90 Tage erhalten. In dieser Version gibt es keine E-Mail.
 
 ## Audit
 

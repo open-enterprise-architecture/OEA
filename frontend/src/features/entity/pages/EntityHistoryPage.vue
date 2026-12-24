@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { workHistoryReader, type EntityHistory, type EntityVersion, type RestoreResult } from '../api/history'
 import EntityHistoryView from '../components/EntityHistoryView.vue'
 import PartialRestoreWizard from '../components/PartialRestoreWizard.vue'
 import EntityName from '../../../shared/components/EntityName.vue'
 import RestoreEntityModal from '../components/RestoreEntityModal.vue'
+import { select, selectionState } from '../../../shared/state/selection'
 import { refreshSession, session } from '../../../shared/state/session'
 
 // SCR-026 "Change history" (US-098, REQ-098; design D5 of us-098-entity-history): the page around the timeline
@@ -20,6 +21,7 @@ import { refreshSession, session } from '../../../shared/state/session'
 const props = defineProps<{ id: string; fetchFn?: typeof fetch }>()
 const { t } = useI18n()
 const route = useRoute()
+const router = useRouter()
 
 const history = ref<EntityHistory>()
 const versions = ref<EntityVersion[]>([])
@@ -35,33 +37,58 @@ const permissions = computed(() => new Set((session.me?.permissions ?? []).map((
 const canRead = computed(() => permissions.value.has('entity:read'))
 const canRestore = computed(() => permissions.value.has('entity:write') && permissions.value.has('entity:restore'))
 
-/** The catalog the page was opened from; only paths of this application. */
+/** The page this one was opened from; only paths of this application, else the catalogs. */
 const back = computed(() => {
   const from = route.query.from
   return typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : '/catalogs'
+})
+/** "Back to the catalog" for a catalog (and without a page named), else "Back" (US-170, design D6 of us-170-main-window). */
+const backLabel = computed(() => (back.value === '/catalogs' || back.value.startsWith('/catalogs/') ? t('history.back') : t('history.backPlain')))
+
+/** The version the address names (query `version`); an invalid value names none, so that the newest is shown. */
+const selectedVersion = computed<number | undefined>({
+  get() {
+    const value = route.query.version
+    return typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : undefined
+  },
+  set(version) {
+    const query = { ...route.query }
+    if (version === undefined) delete query.version
+    else query.version = String(version)
+    if (query.version !== route.query.version) void router.replace({ path: route.path, query })
+  },
 })
 
 onMounted(async () => {
   await refreshSession(props.fetchFn)
   ready.value = true
+  // opened by its address: the panel shows the entity whose history is open (a selection made before stays)
+  if (selectionState.current === undefined && canRead.value && Number.isInteger(entityId.value)) {
+    select({ kind: 'entity', entityId: entityId.value, name: '' })
+  }
 })
 
 function loaded(result: EntityHistory, all: EntityVersion[]) {
   history.value = result
   versions.value = all
+  // the panel names the entity as soon as the history knows its name
+  const current = selectionState.current
+  if (current?.kind === 'entity' && current.entityId === entityId.value && current.name === '') current.name = result.entityName
 }
 
 /** After a restore: the timeline is reloaded with the new version; the diffs stay valid. */
 async function restored(result: RestoreResult) {
   restoredTo.value = result
   await view.value?.reload()
+  // the version just written is the newest: the left column shows it
+  selectedVersion.value = undefined
 }
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-4xl flex-col gap-6 p-4 sm:p-8">
+  <main class="flex flex-col gap-6 p-4 @xl:p-8">
     <RouterLink :to="back" data-testid="history-back" class="text-sm text-muted hover:text-default">
-      ← {{ t('history.back') }}
+      ← {{ backLabel }}
     </RouterLink>
 
     <UAlert
@@ -83,6 +110,8 @@ async function restored(result: RestoreResult) {
       :entity-id="entityId"
       :reader="reader"
       actions
+      v-model:selected-version="selectedVersion"
+      layout="split"
       :can-restore="canRestore"
       @loaded="loaded"
       @restore="restoreTarget = $event"

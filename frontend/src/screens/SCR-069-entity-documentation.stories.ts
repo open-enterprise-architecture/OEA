@@ -504,7 +504,7 @@ export const SpellChecking: Story = {
     await expect(canvasElement.querySelector('.oea-spell-style')).toHaveTextContent('stilvoll')
     await expect(canvas.getByTestId('spell-toggle')).toHaveAttribute('aria-pressed', 'true')
     await userEvent.click(canvasElement.querySelector<HTMLElement>('.oea-spell-spelling')!)
-    const popover = await canvas.findByTestId('spell-popover')
+    const popover = await within(document.body).findByTestId('spell-popover')
     await expect(within(popover).getByTestId('spell-category')).toHaveTextContent('Spelling')
     await expect(within(popover).getByTestId('spell-suggestion')).toHaveTextContent('Fehler')
   },
@@ -519,7 +519,7 @@ export const SpellCheckingSuggestion: Story = {
     await canvas.findByTestId('chapter-tree')
     await waitFor(() => expect(canvasElement.querySelectorAll('.oea-spell-spelling')).toHaveLength(1), { timeout: 4000 })
     await userEvent.click(canvasElement.querySelector<HTMLElement>('.oea-spell-spelling')!)
-    await userEvent.click(await canvas.findByTestId('spell-suggestion', {}, { timeout: 4000 }))
+    await userEvent.click(await within(document.body).findByTestId('spell-suggestion', {}, { timeout: 4000 }))
     const editor = canvasElement.querySelector<HTMLElement>('.ProseMirror')!
     await waitFor(() => expect(editor).toHaveTextContent('Das ist ein Fehler.'))
     await expect(canvasElement.querySelector('.oea-spell-spelling')).toBeNull()

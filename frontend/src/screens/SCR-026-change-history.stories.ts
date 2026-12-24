@@ -3,6 +3,8 @@ import { expect, userEvent, waitFor, within } from 'storybook/test'
 import type { Me } from '../shared/api/session'
 import AppHeader from '../app/AppHeader.vue'
 import EntityHistoryPage from '../features/entity/pages/EntityHistoryPage.vue'
+import ProposedEntityHistoryPage from '../features/entity/pages/ProposedEntityHistoryPage.vue'
+import { DELTAS, OWNER, SOLUTIONS } from '../test/solutions'
 import { session } from '../shared/state/session'
 import { showDetails } from '../test/showDetails'
 import { CRM_VERSIONS, crmState, HISTORY_IDS, historyApi, ME_HISTORY_READER, ME_RESTORER, MICHAEL, partiallyRestoredVersions, restoredVersions } from '../test/history'
@@ -15,7 +17,9 @@ import { CRM_VERSIONS, crmState, HISTORY_IDS, historyApi, ME_HISTORY_READER, ME_
 // US-100; design D5 of us-099-version-diff), and the action "Restore this version" with the
 // badge "Restored from vN" of a restored version (US-101, US-102; design D5 of
 // us-101-entity-restore), and "Partially restore" with the marker of a partially restored version
-// (US-104, US-106; design D6 of us-104-partial-restore) (docs/screens/SCREENS.md). The first story is the screen image.
+// (US-104, US-106; design D6 of us-104-partial-restore), and the two columns of US-170 (design D6 of us-170-main-window): the state at the
+// selected version on the left, the timeline on the right, stacked below 768 px, and the history of a proposed entity
+// (docs/screens/SCREENS.md). The first story is the screen image.
 
 function screen(id: number = HISTORY_IDS.crm): Story {
   const fetchFn = historyApi({ me: ME_HISTORY_READER }).fetch
@@ -104,14 +108,78 @@ export const Diff: Story = {
   },
 }
 
-export const CompleteState: Story = {
+/** A click on an earlier version shows its complete state on the left, marked "Earlier version", and expands its diff. */
+export const EarlierVersion: Story = {
   ...screen(),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByRole('heading', { name: 'Change history: CRM System' })).toBeInTheDocument()
+    await expect(await canvas.findByText('Current version')).toBeInTheDocument()
     await userEvent.click(canvas.getAllByRole('button', { name: 'Show changes' })[1]!)
-    await userEvent.click(await canvas.findByRole('button', { name: 'Show complete state v4' }))
-    await expect(await canvas.findByText('Complete state of version 4')).toBeInTheDocument()
+    await expect(await canvas.findByText('Earlier version')).toBeInTheDocument()
+    await expect(await canvas.findByRole('heading', { name: /^Version 4 of/ })).toBeInTheDocument()
+    await expect(await canvas.findByTestId('history-state-4')).toBeVisible()
+    await expect(canvas.getByTestId('history-version-4')).toHaveAttribute('aria-current', 'true')
+  },
+}
+
+/** Side by side from a work area of 768 px, the state left of the timeline. */
+export const TwoColumns: Story = {
+  ...screen(),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const state = await canvas.findByTestId('history-state-region')
+    const timeline = canvas.getByTestId('history-timeline')
+    await expect(state.getBoundingClientRect().right).toBeLessThanOrEqual(timeline.getBoundingClientRect().left + 1)
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth)
+  },
+}
+
+/** Below 768 px the columns stack: the timeline first, the state below it. */
+export const Stacked: Story = {
+  render: () => ({
+    components: { AppHeader, EntityHistoryPage },
+    setup: () => {
+      session.me = ME_HISTORY_READER as unknown as Me
+      session.loaded = true
+      return { fetchFn: historyApi({ me: ME_HISTORY_READER }).fetch, id: String(HISTORY_IDS.crm) }
+    },
+    template: '<div style="width: 700px"><EntityHistoryPage :id="id" :fetch-fn="fetchFn" /></div>',
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const state = await canvas.findByTestId('history-state-region')
+    const timeline = canvas.getByTestId('history-timeline')
+    await expect(state.getBoundingClientRect().top).toBeGreaterThanOrEqual(timeline.getBoundingClientRect().bottom - 1)
+  },
+}
+
+/** The history of an entity that a solution proposes: one entry and its state. */
+export const ProposedEntity: Story = {
+  render: () => ({
+    components: { ProposedEntityHistoryPage },
+    setup: () => {
+      session.me = ME_HISTORY_READER as unknown as Me
+      session.loaded = true
+      const solution = SOLUTIONS[0]!
+      const delta = { ...DELTAS[0]!, properties: [{ propertyDefId: OWNER, propertyName: 'Owner', dataType: 'string', redacted: false, valueText: 'Logistics' }] }
+      const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } })
+      const fetchFn = (async (input: RequestInfo | URL) => {
+        const path = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost').pathname
+        if (path === '/api/v1/me') return json(ME_HISTORY_READER)
+        if (path.endsWith(`/deltas/${delta.id}`)) return json(delta)
+        return json(solution)
+      }) as typeof fetch
+      return { fetchFn, solutionId: solution.id, deltaId: delta.id }
+    },
+    template: '<ProposedEntityHistoryPage :solution-id="solutionId" :delta-id="deltaId" :fetch-fn="fetchFn" />',
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('history-proposed-entry')).toBeVisible()
+    await expect(canvas.getByTestId('history-proposed-text')).toHaveTextContent(/^Proposed on .+ by Kurt Keller$/)
+    await expect(canvas.getByTestId('history-proposed-value-Owner')).toHaveTextContent('Logistics')
+    await expect(canvas.queryByRole('button', { name: 'Compare' })).toBeNull()
   },
 }
 

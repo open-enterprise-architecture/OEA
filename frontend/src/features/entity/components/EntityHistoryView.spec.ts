@@ -95,4 +95,42 @@ describe('EntityHistoryView', () => {
     const wrapper = await view({ actions: true, canRestore: true })
     expect(wrapper.find('[data-testid^="history-group-"]').exists()).toBe(false)
   })
+
+  // design D6 of us-170-main-window: the layout of the portal tab stays, and it calls only what it called before
+  it('keeps the timeline layout without a second column and reads no state before it is asked for', async () => {
+    const api = historyApi({ entities: { [HISTORY_IDS.crm]: { name: 'CRM System', versions: CRM_VERSIONS, state: crmState } } })
+    const wrapper = mount(EntityHistoryView, {
+      props: { entityId: HISTORY_IDS.crm, reader: workHistoryReader(api.fetch), actions: false },
+      global: { plugins: [ui, testRouter()] },
+    })
+    await flushPromises()
+    expect(wrapper.find('[data-testid="history-frame"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="history-state-region"]').exists()).toBe(false)
+    expect(api.states).toEqual([])
+    expect(api.diffs).toEqual([])
+    // a click on an entry selects nothing and reads nothing
+    await wrapper.get('[data-testid="history-version-3"]').trigger('click')
+    await flushPromises()
+    expect(api.states).toEqual([])
+    expect(wrapper.find('[data-testid="history-version-3"]').attributes('aria-current')).toBeUndefined()
+    // "Show complete state" reads it once, as before
+    await wrapper.get('[data-testid="history-toggle-3"]').trigger('click')
+    await wrapper.get('[data-testid="history-show-state-3"]').trigger('click')
+    await flushPromises()
+    expect(api.states).toEqual([3])
+    expect(api.diffs).toEqual(['from=2&to=3'])
+    expect(wrapper.emitted('update:selectedVersion')).toBeUndefined()
+  })
+
+  it('reads the state of the shown version once in the two-column layout and not for a filter without versions', async () => {
+    const api = historyApi({ entities: { [HISTORY_IDS.crm]: { name: 'CRM System', versions: CRM_VERSIONS, state: crmState } } })
+    const wrapper = mount(EntityHistoryView, {
+      props: { entityId: HISTORY_IDS.crm, reader: workHistoryReader(api.fetch), actions: false, layout: 'split' },
+      global: { plugins: [ui, testRouter()] },
+    })
+    await flushPromises()
+    expect(wrapper.find('[data-testid="history-frame"]').exists()).toBe(true)
+    expect(api.states).toEqual([5])
+    expect(wrapper.find('[data-testid="history-show-state-5"]').exists()).toBe(false)
+  })
 })

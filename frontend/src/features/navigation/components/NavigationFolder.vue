@@ -3,13 +3,17 @@ import { computed, inject, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import EntityName from '../../../shared/components/EntityName.vue'
 import { itemLabel, itemRoute, type TreeNode, type TreeNodeItem } from '../../../shared/api/navigation'
+import { useExplorerSelection } from '../state/explorerSelection'
+import { selectionKey, selectionState, type EntitySelection, type ObjectSelection } from '../../../shared/state/selection'
 import { DRAG_STATE, planDrop, planStep, type DropTarget, type Move, type Subject } from '../state/moves'
 
 // One folder of the navigation tree (SCR-055; design D4 of us-054-catalog-navigation-tree, D5 of
 // us-095-navigation-tree-items): the expand toggle, the folder actions for viewpoint:manage, the
 // entries (catalogs, entities and solutions) and the subfolders. With viewpoint:manage folders and
 // entries are dragged with native drag and drop; "Move up", "Move down" and "Move to…" do the same
-// by keyboard and touch. Names are shown as text only, and links are built from type and ID (D7).
+// by keyboard and touch. A catalog or diagram opens and selects with one click, a solution opens its page, and an entity
+// selects with one click and opens its change history with a double click or Enter (US-170, design D4 of us-170-main-window).
+// Links are built from type and ID (D7).
 
 /** An action the tree component carries out. */
 export type FolderAction =
@@ -24,6 +28,27 @@ const props = defineProps<{ node: TreeNode; root: TreeNode; expanded: ReadonlySe
 const emit = defineEmits<{ toggle: [id: string]; action: [action: FolderAction]; navigate: [] }>()
 const { t } = useI18n()
 const drag = inject(DRAG_STATE, undefined)
+const { selectEntity, openEntity, selectObject } = useExplorerSelection(() => emit('navigate'))
+
+function entitySubject(item: TreeNodeItem): EntitySelection {
+  return { kind: 'entity', entityId: item.entityId ?? undefined, name: itemLabel(item) }
+}
+
+function objectSubject(item: TreeNodeItem): ObjectSelection | undefined {
+  return item.itemType === 'catalog' || item.itemType === 'diagram' ? { kind: item.itemType, id: item.referenceId ?? '', name: itemLabel(item) } : undefined
+}
+
+function selected(item: TreeNodeItem): boolean {
+  const subject = item.itemType === 'entity' ? entitySubject(item) : objectSubject(item)
+  return subject !== undefined && selectionKey(selectionState.current) === selectionKey(subject)
+}
+
+/** a click on a catalog or diagram selects it, and the link opens it; a solution only opens */
+function clicked(item: TreeNodeItem) {
+  const subject = objectSubject(item)
+  if (subject) selectObject(subject)
+  else emit('navigate')
+}
 
 const open = computed(() => props.expanded.has(props.node.id))
 const isRoot = computed(() => props.node.parentId === null)
@@ -225,14 +250,27 @@ const folderKey = computed(() => `folder:${props.node.id}`)
             :focusable="false"
             class="flex min-w-0 flex-1"
           >
+            <button
+              v-if="item.itemType === 'entity' && item.entityId !== null"
+              type="button"
+              data-testid="tree-item-link"
+              class="min-w-0 flex-1 truncate rounded-sm py-1 text-start text-sm text-default hover:underline"
+              :class="[item.deleted ? 'text-muted line-through' : '', selected(item) ? 'bg-primary/10 font-semibold text-highlighted' : '']"
+              :aria-current="selected(item) ? 'true' : undefined"
+              @click="selectEntity(entitySubject(item))"
+              @dblclick="openEntity(entitySubject(item))"
+              @keydown.enter.prevent="openEntity(entitySubject(item))"
+            >
+              {{ itemLabel(item) }}<span v-if="item.deleted" class="sr-only"> ({{ t('navigation.deleted') }})</span>
+            </button>
             <RouterLink
-              v-if="itemRoute(item)"
+              v-else-if="itemRoute(item)"
               data-testid="tree-item-link"
               :to="itemRoute(item)!"
               class="min-w-0 flex-1 truncate py-1 text-sm text-default hover:underline"
-              :class="item.deleted ? 'text-muted line-through' : ''"
-              active-class="font-semibold text-highlighted"
-              @click="emit('navigate')"
+              :class="[item.deleted ? 'text-muted line-through' : '', selected(item) ? 'font-semibold text-highlighted' : '']"
+              :aria-current="selected(item) ? 'true' : undefined"
+              @click="clicked(item)"
             >
               {{ itemLabel(item) }}<span v-if="item.scope === 'personal'" class="sr-only"> ({{ t('navigation.personal') }})</span><span
                 v-if="item.deleted"

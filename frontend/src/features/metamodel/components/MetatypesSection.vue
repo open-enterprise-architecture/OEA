@@ -46,8 +46,8 @@ async function deleted() {
 </script>
 
 <template>
-  <div class="grid grid-cols-1 gap-6 lg:grid-cols-[20rem_1fr]">
-    <aside :class="selectedId ? 'hidden lg:flex' : 'flex'" class="flex-col gap-3" data-testid="metatype-list-panel">
+  <div class="grid grid-cols-1 gap-6 @4xl:grid-cols-[20rem_1fr]">
+    <aside :class="selectedId ? 'hidden @4xl:flex' : 'flex'" class="flex-col gap-3" data-testid="metatype-list-panel">
       <div class="flex items-center justify-between gap-2">
         <h2 class="font-semibold text-highlighted">{{ t('metamodel.metatype.list', { count: metamodel.metatypes.length }) }}</h2>
         <UButton v-if="canWrite" data-testid="metatype-new" size="sm" icon="i-lucide-plus" :label="t('metamodel.new')" @click="creating = true" />
@@ -94,10 +94,10 @@ async function deleted() {
       </ul>
     </aside>
 
-    <div :class="selectedId ? 'block' : 'hidden lg:block'">
+    <div :class="selectedId ? 'block' : 'hidden @4xl:block'">
       <UButton
         v-if="selectedId"
-        class="mb-4 lg:hidden"
+        class="mb-4 @4xl:hidden"
         data-testid="metatype-back"
         icon="i-lucide-arrow-left"
         color="neutral"

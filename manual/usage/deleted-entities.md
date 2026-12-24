@@ -11,7 +11,7 @@ When you delete an entity from the repository (for example *Delete from reposito
 
 ## Find deleted entities
 
-Choose *Deleted entities* in the header. The page lists the deleted entities and connections, the latest deletion first. Each entry shows:
+Choose *Deleted entities* in the menu *Repository*. The page lists the deleted entities and connections, the latest deletion first. Each entry shows:
 
 - the name and, for a connection, its source and target (also when they are deleted themselves), the entity type, and the person and time of the deletion;
 - *Deleted with …* and the name of an entity, if the entry was taken along when that entity was deleted, for example a child or a connection of it.

@@ -47,7 +47,7 @@ An **entity** is one element of your architecture in the repository, for example
 | Values | name, description, properties | the same: a connection is an object of its own, for example a data flow with its protocol |
 | In a diagram | a shape | an edge between two shapes |
 
-The browser in the sidebar lists the two kinds separately under *Components* and *Connections* ([Browser](../usage/navigation#browser)). Some pages call a component an *element*.
+The browser in the explorer lists the two kinds separately under *Components* and *Connections* ([Browser](../usage/navigation#browser)). Some pages call a component an *element*.
 
 How they relate:
 

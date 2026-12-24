@@ -18,7 +18,7 @@ Service-Accounts haben keinen Zugriff auf Dashboards.
 
 ## Die Seite Dashboards
 
-Wähle *Dashboards* in der Kopfzeile. Die Seite listet die Dashboards, die du sehen darfst, mit ihrer Sichtbarkeit (*Geteilt* oder *Persönlich*), dem Eigentümer und der Anzahl der Widgets. Wähle ein Dashboard, um es zu öffnen.
+Wähle *Dashboards* im Menü *Repository*. Die Seite listet die Dashboards, die du sehen darfst, mit ihrer Sichtbarkeit (*Geteilt* oder *Persönlich*), dem Eigentümer und der Anzahl der Widgets. Wähle ein Dashboard, um es zu öffnen.
 
 ## Ein Dashboard anlegen
 

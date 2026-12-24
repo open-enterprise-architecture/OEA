@@ -2,7 +2,7 @@ import USlideover from '@nuxt/ui/components/Slideover.vue'
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, fireEvent, userEvent, waitFor, within } from 'storybook/test'
 import AppHeader from '../app/AppHeader.vue'
-import AppSidebar from '../app/AppSidebar.vue'
+import SidebarPanels from '../app/SidebarPanels.vue'
 import NavigationTree from '../features/navigation/components/NavigationTree.vue'
 import type { Me } from '../shared/api/session'
 import { clearTree, sidebarTab, type SidebarTab } from '../shared/state/navigation'
@@ -44,7 +44,7 @@ function shell(
 ): Story {
   return {
     render: () => ({
-      components: { AppHeader, AppSidebar, CatalogPage },
+      components: { AppHeader, SidebarPanels, CatalogPage },
       setup: () => {
         session.me = me as Me
         session.loaded = true
@@ -54,21 +54,22 @@ function shell(
         return {
           fetchFn: navigationApi({ tree, browser: extra.browser, browserItems: extra.browserItems, components: extra.components, staleOnce: extra.staleOnce, fallback: catalogApi(APPLICATIONS, { me }) }),
           id: CATALOG.id,
+          canManage: (me as Me).permissions.some((entry) => entry.permission === 'viewpoint:manage'),
         }
       },
       template: `
         <AppHeader :fetch-fn="fetchFn" />
         <div class="flex min-h-[calc(100dvh-3.5rem)]">
-          <AppSidebar :fetch-fn="fetchFn" />
+          <nav class="w-72 shrink-0 overflow-y-auto border-e border-default p-3" aria-label="Explorer"><SidebarPanels :can-manage="canManage" :fetch-fn="fetchFn" /></nav>
           <div class="min-w-0 flex-1"><CatalogPage :id="id" :fetch-fn="fetchFn" /></div>
         </div>`,
     }),
   }
 }
 
-const meta: Meta<typeof AppSidebar> = {
+const meta: Meta<typeof SidebarPanels> = {
   title: 'Screens/SCR-055 Navigation Sidebar',
-  component: AppSidebar,
+  component: SidebarPanels,
 }
 
 export default meta
@@ -83,7 +84,7 @@ export const BrowserTab: Story = {
     await expect(top).toEqual(['Current state', '2027 (1)', 'TO-BE 2030 (0)', 'Projects (1)'])
     await userEvent.click(canvas.getByRole('button', { name: 'Expand Current state' }))
     await userEvent.click(await canvas.findByRole('button', { name: 'Expand Components' }))
-    await expect(await canvas.findByRole('link', { name: 'SAP ERP' })).toHaveAttribute('href', '/entities/9101/history')
+    await expect(await canvas.findByRole('button', { name: 'SAP ERP' })).toBeVisible()
     await userEvent.click(canvas.getByRole('button', { name: 'Expand 2027' }))
     await userEvent.click(await canvas.findByRole('button', { name: 'Expand Cloud Migration' }))
     // the Components of the current state are expanded, so this is the one of the solution
@@ -140,11 +141,11 @@ export const BrowserHierarchy: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await openComponents(canvas)
-    await expect(await canvas.findByRole('link', { name: 'Finance landscape' })).toBeVisible()
+    await expect(await canvas.findByRole('button', { name: 'Finance landscape' })).toBeVisible()
     // the structuring aid shows a folder and expands to its children
     await expect(canvasElement.querySelectorAll('[data-testid="browser-item-folder"]')).toHaveLength(1)
     await userEvent.click(canvas.getByRole('button', { name: 'Expand Finance landscape' }))
-    await expect(await canvas.findByRole('link', { name: 'Payroll' })).toBeVisible()
+    await expect(await canvas.findByRole('button', { name: 'Payroll' })).toBeVisible()
   },
 }
 
@@ -153,8 +154,8 @@ export const BrowserRefusedDropTarget: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await openComponents(canvas)
-    const source = (await canvas.findByRole('link', { name: 'Finance module' })).closest<HTMLElement>('[data-testid="browser-entity-row"]')!
-    const target = canvas.getByRole('link', { name: 'SAP S/4HANA' }).closest<HTMLElement>('[data-testid="browser-entity-row"]')!
+    const source = (await canvas.findByRole('button', { name: 'Finance module' })).closest<HTMLElement>('[data-testid="browser-entity-row"]')!
+    const target = canvas.getByRole('button', { name: 'SAP S/4HANA' }).closest<HTMLElement>('[data-testid="browser-entity-row"]')!
     // dropped on itself: refused, with the marker for the refused target
     await fireEvent.dragStart(source)
     await fireEvent.dragOver(source)
@@ -223,10 +224,10 @@ export const Manager: Story = {
   ...shell(ME_TREE_MANAGER, [ROOT_ID, LANDSCAPE_ID], TREE_WITH_ENTITIES),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(await canvas.findByRole('link', { name: 'SAP ERP' })).toHaveAttribute('href', '/entities/9101/history')
+    await expect(await canvas.findByRole('button', { name: 'SAP ERP' })).toBeVisible()
     await expect(canvas.getByRole('link', { name: 'Cloud Migration' })).toHaveAttribute('href', expect.stringMatching(/^\/solutions\//))
     // the deleted entity keeps its entry, marked
-    await expect(canvas.getByRole('link', { name: /Legacy CRM/ })).toHaveAttribute('href', '/entities/9103/history')
+    await expect(canvas.getByRole('button', { name: /^Legacy CRM/ })).toBeVisible()
     await expect(canvas.getByText('Deleted', { selector: '[data-testid="tree-item-deleted"] *, [data-testid="tree-item-deleted"]' })).toBeVisible()
   },
 }
@@ -343,7 +344,9 @@ export const NarrowScreen: Story = {
 
 const withEntities = (me: unknown = ME_TREE_MANAGER) => shell(me, [ROOT_ID, LANDSCAPE_ID, COMPLIANCE_ID], TREE_WITH_ENTITIES)
 
-const entry = (canvas: ReturnType<typeof within>, name: RegExp | string) => canvas.getByRole('link', { name }).closest('[data-testid="tree-item-row"]') as HTMLElement
+// an entity and a delta are buttons (a click selects, a double click opens), a catalog and a solution are links
+const entry = (canvas: ReturnType<typeof within>, name: RegExp | string) =>
+  (canvas.queryByRole('link', { name }) ?? canvas.getByRole('button', { name })).closest('[data-testid="tree-item-row"]') as HTMLElement
 const folderRowOf = (canvas: ReturnType<typeof within>, name: string) =>
   canvas.getByRole('button', { name, exact: true }).closest('[data-testid="tree-folder-row"]') as HTMLElement
 
@@ -353,7 +356,7 @@ export const DragAndDrop: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     const names = () => canvas.getAllByTestId('tree-item-link').map((link) => link.textContent?.trim().replace(/\s*\(.*\)$/, ''))
-    await canvas.findByRole('link', { name: 'SAP ERP' })
+    await canvas.findByRole('button', { name: 'SAP ERP' })
     const before = names()
     await fireEvent.dragStart(entry(canvas, 'Cloud Migration'))
     await fireEvent.dragOver(entry(canvas, 'SAP ERP'))
@@ -368,7 +371,7 @@ export const InvalidDropTarget: Story = {
   ...shell(ME_TREE_MANAGER, [ROOT_ID, LANDSCAPE_ID, APPLICATIONS_ID], TREE_WITH_ENTITIES),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByRole('link', { name: 'SAP ERP' })
+    await canvas.findByRole('button', { name: 'SAP ERP' })
     const landscape = folderRowOf(canvas, 'IT Landscape')
     const applications = folderRowOf(canvas, 'Applications')
     await fireEvent.dragStart(landscape)
@@ -377,7 +380,7 @@ export const InvalidDropTarget: Story = {
     await expect(within(applications).getByText('Cannot be dropped here')).toBeInTheDocument()
     await fireEvent.drop(applications)
     // nothing moved
-    await expect(canvas.getByRole('link', { name: 'SAP ERP' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'SAP ERP' })).toBeVisible()
   },
 }
 
@@ -386,7 +389,7 @@ export const MoveWithTheKeyboard: Story = {
   ...withEntities(),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByRole('link', { name: 'SAP ERP' })
+    await canvas.findByRole('button', { name: 'SAP ERP' })
     const body = within(canvasElement.ownerDocument.body)
     // the first entry of the folder: no "Move up"
     await userEvent.click(canvas.getByRole('button', { name: 'Actions for Application Inventory' }))
@@ -407,7 +410,7 @@ export const MoveTo: Story = {
   ...withEntities(),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByRole('link', { name: 'SAP ERP' })
+    await canvas.findByRole('button', { name: 'SAP ERP' })
     const body = within(canvasElement.ownerDocument.body)
     await userEvent.click(canvas.getByRole('button', { name: 'Actions for SAP ERP' }))
     await userEvent.click(await body.findByRole('menuitem', { name: 'Move to…' }))
@@ -415,7 +418,7 @@ export const MoveTo: Story = {
     await expect(body.getByText('Move SAP ERP')).toBeInTheDocument()
     await userEvent.click(body.getByTestId('tree-move-submit'))
     await waitFor(() => expect(body.queryByTestId('tree-move-form')).toBeNull())
-    await expect(canvas.getByRole('link', { name: 'SAP ERP' })).toBeVisible()
+    await expect(canvas.getByRole('button', { name: 'SAP ERP' })).toBeVisible()
   },
 }
 
@@ -424,7 +427,7 @@ export const ReaderCannotMove: Story = {
   ...withEntities(ME_TREE_READER),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await canvas.findByRole('link', { name: 'SAP ERP' })
+    await canvas.findByRole('button', { name: 'SAP ERP' })
     await expect(canvas.queryByRole('button', { name: /^Actions for/ })).toBeNull()
     await expect(entry(canvas, 'SAP ERP')).not.toHaveAttribute('draggable')
   },
@@ -434,7 +437,7 @@ export const ReaderCannotMove: Story = {
 export const TreeShowDetails: Story = {
   ...shell(ME_TREE_MANAGER, [ROOT_ID, LANDSCAPE_ID], TREE_WITH_ENTITIES),
   play: async ({ canvasElement }) => {
-    await within(canvasElement).findByRole('link', { name: 'SAP ERP' })
+    await within(canvasElement).findByRole('button', { name: 'SAP ERP' })
     await showDetails(canvasElement, 'SAP ERP')
   },
 }
@@ -444,7 +447,7 @@ export const BrowserShowDetails: Story = {
   ...hierarchy(),
   play: async ({ canvasElement }) => {
     await openComponents(within(canvasElement))
-    await within(canvasElement).findByRole('link', { name: 'Finance landscape' })
+    await within(canvasElement).findByRole('button', { name: 'Finance landscape' })
     await showDetails(canvasElement, 'Finance landscape')
   },
 }

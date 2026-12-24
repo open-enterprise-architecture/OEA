@@ -2,7 +2,7 @@
 title: Change history
 covers:
   screens: [SCR-026, SCR-027, SCR-029]
-  stories: [US-098, US-099, US-100, US-101, US-102, US-103, US-104, US-105, US-106]
+  stories: [US-170, US-098, US-099, US-100, US-101, US-102, US-103, US-104, US-105, US-106]
 ---
 
 # Change history
@@ -11,7 +11,15 @@ Every change to an entity creates a new version. The page *Change history* shows
 
 ## Open the change history
 
-In a [catalog](./catalogs) or in a catalog of the [portal](./portal), choose *History* in the row of an entity. The page opens with the versions of the entity, newest first. *Back to the catalog* returns to the catalog you came from, on the same page and with the same sort.
+Double click the name of an entity, or focus it with Tab and press Enter, in a [catalog](./catalogs), the explorer, the [data lineage](./data-lineage) or the [properties panel](./interface#select-and-open). The panel then shows the current state of the entity, and the work area opens its change history. In a catalog or a catalog of the [portal](./portal) the row of an entity also has *History*, and *History* in the properties panel does the same. *Back to the catalog* returns to the catalog you came from, on the same page and with the same sort; from another page the link reads *Back*.
+
+In the explorer, in the state of a solution, a double click on an entity that exists in the repository opens the history of the repository; the properties panel keeps showing the state in the solution. A reader with only `portal:read` lands on the tab *History* of the [portal](./portal) page of the entity.
+
+The page has two columns. On the **right** are the versions, newest first. On the **left** is the complete state of the selected version, headed *Version N of &lt;time&gt; by &lt;person&gt;* and marked *Current version* or *Earlier version*. At first the newest version is selected. A click on a version selects it and shows the changes it made; a click on the line of a session group selects its newest version. The address keeps the selected version (`?version=3`), so a reload shows it again; an invalid or unknown version shows the newest. If a filter hides the selected version, the newest listed one is selected, and a filter without versions says *No version in this filter*. In a narrow work area (below 768 px) the columns stand below each other, the versions first. A selected earlier version never changes the properties panel, which always shows the current state.
+
+### An entity that a solution proposes
+
+A proposed entity (*New* in a solution) does not exist in the repository yet. Its history page has exactly one entry, *Proposed on &lt;date&gt; by &lt;person&gt;* (and, if the proposal was edited, *last changed on &lt;date&gt;*), and its content in the solution on the left, marked *Proposed in &lt;solution&gt;*. It has no earlier versions, no restore, no comparison and no filters. After the go-live the address leads to the history of the entity.
 
 If the entity has [open issues](./solutions#open-issues) of a solution, a notice above the entries names them with a link to the solution. Until they are resolved, the entity cannot be restored.
 
@@ -32,13 +40,13 @@ An entity that was never changed after its creation shows *No changes since crea
 
 Choose *Show changes* in an entry. It lists each changed field with its old value in red and struck through, and its new value in green; a field without value shows *—*. Only fields whose value differs are listed. *Created* has no changes to show.
 
-*Show complete state vN* lists every field of the entity as it was at that version: the system fields and the properties of its entity type, including empty ones. The properties are those assigned to the entity type at the time of the version. If a package import later removed an assignment, an empty property of that assignment is missing from older states; a property that had a value then is always listed.
+The left column lists every field of the entity as it was at the selected version: the system fields and the properties of its entity type, including empty ones. (The tab *History* of the [portal](./portal) keeps the entry action *Show complete state vN* for the same list.) The properties are those assigned to the entity type at the time of the version. If a package import later removed an assignment, an empty property of that assignment is missing from older states; a property that had a value then is always listed.
 
 Versions cannot be changed or deleted.
 
 ## Compare two versions
 
-Choose *Compare*, then select two versions. A panel above the timeline shows the fields whose value differs between the earlier and the later version. A field that was changed and later changed back does not appear. Selecting a third version replaces the version you selected first. *End comparison* closes the panel.
+Choose *Compare*, then select two versions. A panel in the left column shows the fields whose value differs between the earlier and the later version. A field that was changed and later changed back does not appear. Selecting a third version replaces the version you selected first. *End comparison* closes the panel and shows the state of the selected version again.
 
 ## Restore an earlier version
 

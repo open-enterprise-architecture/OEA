@@ -2,20 +2,22 @@
 title: Navigationsbaum
 covers:
   screens: [SCR-055]
-  stories: [US-054, US-094, US-095, US-096, US-097, US-132, US-133, US-135, US-136]
+  stories: [US-170, US-054, US-094, US-095, US-096, US-097, US-132, US-133, US-135, US-136]
 ---
 
 # Navigationsbaum
 
 Der Navigationsbaum ordnet Kataloge, Entitäten, Lösungen und Diagramme in Ordnern, zum Beispiel *IT Landscape > Application Inventory*, damit du findest, was du für deine Aufgabe brauchst, ohne zu suchen. Alle mit der Berechtigung `entity:read` (zum Beispiel die Rolle `viewer`) sehen den Baum. Ändern lässt er sich mit den Berechtigungen `viewpoint:manage` und `entity:read` (Rolle `enterprise-architect`).
 
-## Die Seitenleiste
+## Der Explorer {#der-explorer}
 
-Nach der Anmeldung hat die Seitenleiste links auf jeder Seite zwei Tabs: *Browser* und *Navigationsbaum*. *Browser* ist beim Anmelden aktiv; der gewählte Tab bleibt aktiv, während du zwischen den Seiten wechselst (siehe [Browser](#browser)). *Navigationsbaum* zeigt den folgenden Baum. Er beginnt beim Ordner *Repository*.
+Nach der Anmeldung hat der Explorer links auf jeder Seite, der linke Bereich des [Hauptfensters](./interface#the-main-window), zwei Tabs: *Browser* und *Navigationsbaum*. *Browser* ist beim Anmelden aktiv; der gewählte Tab bleibt aktiv, während du zwischen den Seiten wechselst (siehe [Browser](#browser)). *Navigationsbaum* zeigt den folgenden Baum. Er beginnt beim Ordner *Repository*.
 
-- **Ordner auf- und zuklappen:** Wähle den Pfeil oder den Namen des Ordners. Die Seitenleiste merkt sich die offenen Ordner, bis du den Browser-Tab schliesst.
-- **Eintrag öffnen:** Wähle ihn. Ein Katalog öffnet sich mit seiner Standardansicht, falls er eine hat (siehe [Ansichten](./catalogs#views)); eine Entität öffnet ihre Seite, eine Lösung ihre Lösungsseite, ein Diagramm seine Seite.
-- **Schmale Bildschirme:** Die Seitenleiste ist ausgeblendet; die Menü-Schaltfläche links in der Kopfzeile öffnet sie. Wählst du einen Eintrag, schliesst sie sich wieder.
+- **Ordner auf- und zuklappen:** Wähle den Pfeil oder den Namen des Ordners. Der Explorer merkt sich die offenen Ordner, bis du den Browser-Tab schliesst.
+- **Eintrag öffnen:** Wähle ihn. Ein Katalog öffnet sich mit seiner Standardansicht, falls er eine hat (siehe [Ansichten](./catalogs#views)), eine Lösung mit ihrer Lösungsseite und ein Diagramm mit seiner Seite, jeweils im Arbeitsbereich; der Eigenschaftenbereich zeigt ihn.
+- **Entitäten:** Ein Klick auf eine Entität wählt sie aus: Der [Eigenschaftenbereich](./interface#select-and-open) zeigt ihren aktuellen Stand, und der Arbeitsbereich bleibt, wo er ist. Ein Doppelklick oder Enter auf dem fokussierten Eintrag öffnet ihre [Änderungshistorie](./change-history) im Arbeitsbereich. Eine Änderung einer Lösung im Browser verhält sich genauso und zeigt den Stand in der Lösung.
+- **Einklappen und Größe ändern:** Der Explorer klappt zu einem Streifen ein und ändert seine Breite, siehe [die Bereiche](./interface#panels).
+- **Schmale Fenster:** Unter 1.024 px ist der Explorer ausgeblendet; die Menü-Schaltfläche links in der Menüleiste öffnet ihn über dem Arbeitsbereich. Wählst du einen Eintrag, der eine Seite öffnet, schliesst er sich wieder; ein Klick, der nur auswählt, lässt ihn offen.
 
 Ordner und Einträge behalten die Reihenfolge, in der du sie anordnest (siehe [Baum umorganisieren](#reorganize-the-tree)); neue Ordner und Einträge kommen ans Ende. Ein Eintrag zeigt seinen Anzeigenamen, falls er einen hat, sonst den Namen des Katalogs, der Entität, der Lösung oder des Diagramms. Ein Symbol zeigt die Art des Eintrags, ein Personen-Symbol kennzeichnet einen persönlichen Katalog.
 
@@ -32,7 +34,7 @@ Es erscheinen nur aktive Lösungen: Eine Lösung im Status *implemented* oder *a
 Jede Lösung hat die Kategorie *Komponenten*: ihre Änderungen am Repository, gekennzeichnet als *Neu*, *Geändert* oder *Auslaufend*. Jede Kategorie zeigt, wie viele Objekte sie enthält. Eine leere Kategorie ist ausgegraut, nicht ausgeblendet.
 
 - **Knoten aufklappen:** Wähle den Pfeil oder den Namen. Eine Kategorie lädt ihre Objekte, wenn du sie zum ersten Mal aufklappst; sie listet sie nach Name, je 50. Mit *Mehr laden* folgen die nächsten 50.
-- **Objekt öffnen:** Eine Entität öffnet ihre Änderungshistorie, ein Katalog seine Seite, eine Änderung einer Lösung (und das Link-Symbol neben einer Lösung) die Lösungsseite.
+- **Objekt öffnen:** Ein Klick auf eine Entität wählt sie aus und ein Doppelklick öffnet ihre Änderungshistorie, ein Katalog öffnet seine Seite, eine Änderung einer Lösung (und das Link-Symbol neben einer Lösung) die Lösungsseite.
 - **Metatyp:** Ein kleines Label neben einer Entität zeigt die Abkürzung ihres Metatyps, falls er eine hat.
 - **Notation:** Ein kleines Label neben einem Diagramm zeigt die Notation seines Viewpoints, zum Beispiel *bpmn2*. *Diagramme* listet sie nach Name, unabhängig von Gross- und Kleinschreibung, je 50; eine Lösung hat keine Kategorie *Diagramme*.
 
@@ -42,11 +44,11 @@ Die Ordner des Baums ordnest du im Tab *Navigationsbaum*. Funktionale und Lösun
 
 ## Komponenten anordnen {#arrange-components}
 
-Reale Architekturen sind hierarchisch: Das Modul *Finanzmodul* gehört zum System *SAP S/4HANA*. Unter *Ist-Zustand > Komponenten* ordnest du eine Komponente unter einer anderen ein. Das ändert die Entität selbst im Repository, nicht nur die Seitenleiste: Es schreibt eine neue Version des Kindes mit dem Feld *Parent* in seiner [Änderungshistorie](./change-history), und es braucht die Berechtigung `entity:write` (Rollen `enterprise-architect`, `solution-architect`). Alle anderen sehen die Hierarchie, können sie aber nicht ändern.
+Reale Architekturen sind hierarchisch: Das Modul *Finanzmodul* gehört zum System *SAP S/4HANA*. Unter *Ist-Zustand > Komponenten* ordnest du eine Komponente unter einer anderen ein. Das ändert die Entität selbst im Repository, nicht nur der Explorer: Es schreibt eine neue Version des Kindes mit dem Feld *Parent* in seiner [Änderungshistorie](./change-history), und es braucht die Berechtigung `entity:write` (Rollen `enterprise-architect`, `solution-architect`). Alle anderen sehen die Hierarchie, können sie aber nicht ändern.
 
-- **Ziehen und Ablegen:** Ziehe eine Komponente auf eine andere Komponente oder auf *Komponenten*, um sie auf der obersten Ebene einzuordnen. Ein Ziel, das sie nicht aufnehmen kann (die Komponente selbst, eines ihrer in der Seitenleiste gezeigten Kinder), zeigt *Kann hier nicht abgelegt werden*, und es wird nichts gesendet.
+- **Ziehen und Ablegen:** Ziehe eine Komponente auf eine andere Komponente oder auf *Komponenten*, um sie auf der obersten Ebene einzuordnen. Ein Ziel, das sie nicht aufnehmen kann (die Komponente selbst, eines ihrer im Explorer gezeigten Kinder), zeigt *Kann hier nicht abgelegt werden*, und es wird nichts gesendet.
 - **Ohne Maus:** Die Schaltfläche *…* neben einer Komponente bietet *Verschieben nach…*. Der Dialog listet die Komponenten Ebene für Ebene; mit dem Pfeil siehst du die Kinder einer Komponente, mit dem Filter engst du die geladenen Namen ein, *Oberste Ebene* wählt die oberste Ebene, und *Hierher* wählt das Ziel.
-- **Regeln:** Die Eltern sind eine andere Komponente, die nicht gelöscht ist. Ein Zyklus (eine Komponente unter ihrem eigenen Kind) und mehr als 10 Ebenen werden mit *Die Komponente kann dort nicht eingeordnet werden.* abgelehnt. Eine Komponente mit einem offenen Problem einer Lösung lässt sich nicht ändern. Hat jemand die Komponente zwischenzeitlich geändert, sagt das die Seitenleiste und liest die Liste neu; versuche es dann erneut.
+- **Regeln:** Die Eltern sind eine andere Komponente, die nicht gelöscht ist. Ein Zyklus (eine Komponente unter ihrem eigenen Kind) und mehr als 10 Ebenen werden mit *Die Komponente kann dort nicht eingeordnet werden.* abgelehnt. Eine Komponente mit einem offenen Problem einer Lösung lässt sich nicht ändern. Hat jemand die Komponente zwischenzeitlich geändert, sagt das der Explorer und liest die Liste neu; versuche es dann erneut.
 
 Kennzeichnet das Metamodell einen [Kompositions-Verbindungstyp](../administration/metamodel-editing#composition), legt das Einordnen einer Komponente unter eine andere auch eine Verbindung dieses Typs von den Eltern zum Kind an, wenn der Typ beide Entitätstypen erlaubt. Verschieben oder Lösen der Komponente löscht die so angelegte Verbindung; Verbindungen, die du selbst geschrieben hast, bleiben. *Verbindungen* zählt eine Verbindung mehr.
 
@@ -83,14 +85,14 @@ Jedes davon kann in mehreren Ordnern stehen, aber nur einmal pro Ordner. Ein Ord
 
 ## Baum umorganisieren {#reorganize-the-tree}
 
-Mit den Berechtigungen zum Ändern des Baums ordnest du Ordner und Einträge in der Seitenleiste an:
+Mit den Berechtigungen zum Ändern des Baums ordnest du Ordner und Einträge im Explorer an:
 
-- **Ziehen und Ablegen:** Ziehe einen Ordner oder Eintrag an eine andere Stelle im selben Ordner oder in einen anderen Ordner. Wo er nicht hin kann, zeigt die Seitenleiste *Kann hier nicht abgelegt werden*, zum Beispiel bei einem Ordner, der in seinen eigenen Unterordner gezogen wird.
+- **Ziehen und Ablegen:** Ziehe einen Ordner oder Eintrag an eine andere Stelle im selben Ordner oder in einen anderen Ordner. Wo er nicht hin kann, zeigt der Explorer *Kann hier nicht abgelegt werden*, zum Beispiel bei einem Ordner, der in seinen eigenen Unterordner gezogen wird.
 - **Ohne Maus:** Die Schaltfläche *…* neben einem Ordner oder Eintrag bietet *Nach oben*, *Nach unten* und *Verschieben nach…*. *Verschieben nach…* fragt nach dem Zielordner und verschiebt ans Ende dieses Ordners.
 
-Eine Verschiebung hält die Regeln des Baums ein: höchstens 10 Ebenen, höchstens 200 Einträge pro Ordner, eindeutige Ordnernamen und ein Eintrag nur einmal pro Ordner. Umsortieren innerhalb eines vollen Ordners ist möglich. Sonst meldet die Seitenleiste *Das kann nicht dorthin verschoben werden. Der Baum hat sich eventuell inzwischen geändert.* Gibt es einen Ordner oder Eintrag nicht mehr, weil jemand anderes den Baum inzwischen geändert hat, liest die Seitenleiste den aktuellen Baum neu.
+Eine Verschiebung hält die Regeln des Baums ein: höchstens 10 Ebenen, höchstens 200 Einträge pro Ordner, eindeutige Ordnernamen und ein Eintrag nur einmal pro Ordner. Umsortieren innerhalb eines vollen Ordners ist möglich. Sonst meldet der Explorer *Das kann nicht dorthin verschoben werden. Der Baum hat sich eventuell inzwischen geändert.* Gibt es einen Ordner oder Eintrag nicht mehr, weil jemand anderes den Baum inzwischen geändert hat, liest der Explorer den aktuellen Baum neu.
 
-Hat jemand den Baum geändert, nachdem du ihn gelesen hast, liest die Seitenleiste ihn neu und sagt „Changed by someone else meanwhile“ mit *Reload*; wiederhole dein Verschieben.
+Hat jemand den Baum geändert, nachdem du ihn gelesen hast, liest der Explorer ihn neu und sagt „Changed by someone else meanwhile“ mit *Reload*; wiederhole dein Verschieben.
 
 ## Eintrag aus dem Baum entfernen
 

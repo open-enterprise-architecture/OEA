@@ -28,6 +28,7 @@ import { COLLECTION_ID, REALIZED_BY_ID } from '../state/dataObjects'
 import DiagramCanvas from './DiagramCanvas.vue'
 import EntityDetailsPanel from './EntityDetailsPanel.vue'
 import EntityShape from './EntityShape.vue'
+import { inBody } from '../../../test/body'
 
 // specs diagram/bpmn-data-objects, diagram/bpmn-process-diagrams and diagram/bpmn-assignments (data shapes) at the canvas (SCR-021;
 // us-083-bpmn-data-objects D2, D4, D5, D8): the symbols, the offered data association, data objects that do not nest, and
@@ -239,7 +240,7 @@ describe('data objects on the canvas', () => {
         },
       })
       await contextMenu(wrapper, 'orderDb')
-      await wrapper.get('[data-testid="canvas-menu-assign-realizer"]').trigger('click')
+      await inBody().get('[data-testid="canvas-menu-assign-realizer"]').trigger('click')
       await flushPromises()
       body('[data-testid="assignment-801"]')!.click()
       await flushPromises()
@@ -329,7 +330,7 @@ describe('data objects on the canvas', () => {
         api: { children: { [laneId]: [child(901, 'Check invoice', 'task'), child(902, 'Delivery note', 'dataObject'), child(903, 'Stock DB', 'dataStore')] } },
       })
       await contextMenu(wrapper, 'lane')
-      await wrapper.get('[data-testid="canvas-menu-children"]').trigger('click')
+      await inBody().get('[data-testid="canvas-menu-children"]').trigger('click')
       await flushPromises()
       const names = wrapper.findAllComponents(EntityShape).map((node) => node.props('data').name)
       expect(names).toContain('Check invoice')
@@ -343,27 +344,27 @@ describe('data objects on the canvas', () => {
     it('offers "Realized by…" on a data store to a writer, and not on a data object, a task, a lane or a reader', async () => {
       const { wrapper } = await mountCanvas(bpmnView(process()))
       await contextMenu(wrapper, 'orderDb')
-      expect(wrapper.get('[data-testid="canvas-menu-assign-realizer"]').text()).toBe('Realized by…')
+      expect(inBody().get('[data-testid="canvas-menu-assign-realizer"]').text()).toBe('Realized by…')
       for (const id of ['order', 'invoice', 'review', 'lane', 'pool']) {
         await contextMenu(wrapper, id)
-        expect(wrapper.find('[data-testid="canvas-menu-assign-realizer"]').exists()).toBe(false)
+        expect(inBody().find('[data-testid="canvas-menu-assign-realizer"]').exists()).toBe(false)
       }
       const reader = await mountCanvas(bpmnView(process()), { editable: false })
       await contextMenu(reader.wrapper, 'orderDb')
-      expect(reader.wrapper.find('[data-testid="canvas-menu-assign-realizer"]').exists()).toBe(false)
+      expect(inBody().find('[data-testid="canvas-menu-assign-realizer"]').exists()).toBe(false)
     })
 
     it('offers it only when the metamodel has the type "Realized By"', async () => {
       const without = organizationMetatypes().filter((type) => type.id !== REALIZED_BY_ID)
       const { wrapper } = await mountCanvas(bpmnView(process()), { metatypes: without })
       await contextMenu(wrapper, 'orderDb')
-      expect(wrapper.find('[data-testid="canvas-menu-assign-realizer"]').exists()).toBe(false)
+      expect(inBody().find('[data-testid="canvas-menu-assign-realizer"]').exists()).toBe(false)
     })
 
     it('searches without "Create new", adds a pending badge that counts as an unsaved change and saves the connection without an edge', async () => {
       const { wrapper, fetchFn } = await mountCanvas(bpmnView(process()))
       await contextMenu(wrapper, 'orderDb')
-      await wrapper.get('[data-testid="canvas-menu-assign-realizer"]').trigger('click')
+      await inBody().get('[data-testid="canvas-menu-assign-realizer"]').trigger('click')
       await flushPromises()
       expect(body('[data-testid="assignment-dialog"]')).not.toBeNull()
       expect(body('[data-testid="assignment-create"]')).toBeNull()
@@ -385,7 +386,7 @@ describe('data objects on the canvas', () => {
       const recorded: { path: string }[] = []
       const { wrapper } = await mountCanvas(bpmnView(process()), { api: { recorded: recorded as never } })
       await contextMenu(wrapper, 'orderDb')
-      await wrapper.get('[data-testid="canvas-menu-assign-realizer"]').trigger('click')
+      await inBody().get('[data-testid="canvas-menu-assign-realizer"]').trigger('click')
       await flushPromises()
       expect(recorded.some((entry) => entry.path.includes('reference-targets') && entry.path.includes('part=realizer'))).toBe(true)
     })
@@ -414,7 +415,7 @@ describe('data objects on the canvas', () => {
     it('offers "×" for a pending element without entity:delete and drops it', async () => {
       const { wrapper, fetchFn } = await mountCanvas(bpmnView(process()))
       await contextMenu(wrapper, 'orderDb')
-      await wrapper.get('[data-testid="canvas-menu-assign-realizer"]').trigger('click')
+      await inBody().get('[data-testid="canvas-menu-assign-realizer"]').trigger('click')
       await flushPromises()
       body('[data-testid="assignment-802"]')!.click()
       await flushPromises()

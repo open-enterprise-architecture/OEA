@@ -94,7 +94,7 @@ onMounted(load)
     </div>
     <UAlert v-if="failure" data-testid="lineage-failure" color="error" variant="subtle" :description="failure" />
     <UAlert v-if="notice" data-testid="lineage-notice" color="success" variant="subtle" :description="notice" />
-    <div v-if="model" class="grid gap-3 sm:grid-cols-2">
+    <div v-if="model" class="grid gap-3 @xl:grid-cols-2">
       <UFormField
         v-for="part in LINEAGE_PARTS"
         :key="part"

@@ -592,7 +592,7 @@ export const LaneAssignments: Story = {
     // a real right click opens the context menu of the lane without an entry for the saved unit (replacing it needs entity:delete)
     const sales = await canvas.findByRole('group', { name: 'Lane: Sales' })
     await userEvent.pointer({ keys: '[MouseRight]', target: sales })
-    await userEvent.click(await canvas.findByRole('menuitem', { name: 'Assign organizational unit' }))
+    await userEvent.click(await within(document.body).findByRole('menuitem', { name: 'Assign organizational unit' }))
     const dialog = within(await within(document.body).findByRole('dialog'))
     await userEvent.click(await dialog.findByRole('button', { name: /Sales Division/ }))
     await waitFor(() => expect(canvas.getByText('Sales Division')).toBeInTheDocument())
@@ -622,7 +622,7 @@ export const LaneAssignmentsReadOnly: Story = {
     await expect(await canvas.findByText('Purchasing Department')).toBeInTheDocument()
     await expect(canvas.queryByRole('button', { name: /^Remove / })).toBeNull()
     await userEvent.pointer({ keys: '[MouseRight]', target: await canvas.findByRole('group', { name: 'Lane: Purchasing' }) })
-    await expect(canvas.queryByRole('menuitem', { name: 'Assign role' })).toBeNull()
+    await expect(within(document.body).queryByRole('menuitem', { name: 'Assign role' })).toBeNull()
   },
 }
 
@@ -719,7 +719,7 @@ export const RealizedBy: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.pointer({ keys: '[MouseRight]', target: await canvas.findByRole('group', { name: 'BPMN Data Store: Order DB' }) })
-    await userEvent.click(await canvas.findByRole('menuitem', { name: 'Realized by…' }))
+    await userEvent.click(await within(document.body).findByRole('menuitem', { name: 'Realized by…' }))
     const dialog = within(await within(document.body).findByRole('dialog'))
     await expect(dialog.queryByRole('button', { name: /Create new/ })).toBeNull()
     await userEvent.click(await dialog.findByRole('button', { name: /Redis/ }))
@@ -733,7 +733,7 @@ export const RealizedByReadOnly: Story = {
     const canvas = within(canvasElement)
     await expect(await canvas.findByTestId('realizer-badge')).toHaveTextContent('PostgreSQL')
     await expect(canvas.queryByRole('button', { name: /^Remove / })).toBeNull()
-    await expect(canvas.queryByRole('menuitem', { name: 'Realized by…' })).toBeNull()
+    await expect(within(document.body).queryByRole('menuitem', { name: 'Realized by…' })).toBeNull()
   },
 }
 

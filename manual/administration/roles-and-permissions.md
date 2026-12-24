@@ -30,7 +30,7 @@ The local system admin account holds the role `system-admin`. **Privileged roles
 
 ## Roles of your own {#custom-roles}
 
-Your organization may need roles that OEA does not ship, such as `iso` for the information security officer, who should read a security classification, or `migration-support` for a data migration. Open *Authorization roles* in the header (you need `role:assign`, roles `security-admin` and `system-admin`). The page lists every role with its permissions and marks built-in roles, privileged roles and [override roles](./property-visibility#override-roles).
+Your organization may need roles that OEA does not ship, such as `iso` for the information security officer, who should read a security classification, or `migration-support` for a data migration. Open *Authorization roles* in the menu *Administration* (you need `role:assign`, roles `security-admin` and `system-admin`). The page lists every role with its permissions and marks built-in roles, privileged roles and [override roles](./property-visibility#override-roles).
 
 <Screenshot name="authorization-roles" alt="Authorization roles with permissions and markers" />
 

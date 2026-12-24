@@ -10,6 +10,8 @@ export interface BrowserNode {
   kind: 'current-state' | 'plateau' | 'projects' | 'solution' | BrowserCategory
   /** the solution of a solution node, which links to its page */
   solutionId?: string
+  /** the name of the solution whose deltas the category lists */
+  solutionName?: string
   /** set on a category: what its objects are read with */
   query?: Omit<BrowserItemsQuery, 'page'>
   children: BrowserNode[]
@@ -29,6 +31,7 @@ function solutionNode(solution: BrowserSolution, t: Translate): BrowserNode {
         label: t('browser.components'),
         count: solution.components,
         kind: 'components',
+        solutionName: solution.name,
         query: { scope: 'solution', solutionId: solution.id, category: 'components' },
         children: [],
       },

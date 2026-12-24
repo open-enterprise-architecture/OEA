@@ -473,7 +473,7 @@ watch(() => props.id, loadCatalog)
 </script>
 
 <template>
-  <main class="mx-auto flex max-w-5xl flex-col gap-6 p-8">
+  <main class="flex flex-col gap-6 p-8">
     <UButton
       to="/catalogs"
       data-testid="back-to-catalogs"

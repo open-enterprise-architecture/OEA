@@ -47,7 +47,7 @@ Eine **Entität** ist ein Element deiner Architektur im Repository, zum Beispiel
 | Werte | Name, Beschreibung, Eigenschaften | dieselben: Eine Verbindung ist ein eigenes Objekt, zum Beispiel ein Datenfluss mit seinem Protokoll |
 | Im Diagramm | eine Form | eine Kante zwischen zwei Formen |
 
-Der Browser in der Seitenleiste listet die beiden Arten getrennt unter *Komponenten* und *Verbindungen* ([Browser](../usage/navigation#browser)). Manche Seiten nennen eine Komponente *Element*.
+Der Browser im Explorer listet die beiden Arten getrennt unter *Komponenten* und *Verbindungen* ([Browser](../usage/navigation#browser)). Manche Seiten nennen eine Komponente *Element*.
 
 Wie sie zusammenhängen:
 

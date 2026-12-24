@@ -25,7 +25,7 @@ Manche Eigenschaften sollen nicht alle sehen, die eine Entität lesen dürfen, e
 
 ## Die Seite
 
-Öffne *Sichtbarkeit von Eigenschaften* in der Kopfzeile. Die Seite listet jede Eigenschaft mit den Entitätstypen, die sie verwenden, ihrer Sichtbarkeit und ihrer Einschränkung; eingeschränkte Eigenschaften tragen das Badge *Eingeschränkt*. Filtere die Liste nach Name.
+Öffne *Sichtbarkeit von Eigenschaften* im Menü *Metamodell*. Die Seite listet jede Eigenschaft mit den Entitätstypen, die sie verwenden, ihrer Sichtbarkeit und ihrer Einschränkung; eingeschränkte Eigenschaften tragen das Badge *Eingeschränkt*. Filtere die Liste nach Name.
 
 <Screenshot name="property-visibility" alt="Dialog für die Sichtbarkeit einer Eigenschaft mit Lese- und Schreibrollen" />
 
@@ -50,7 +50,7 @@ Neben der manuellen Verknüpfung kann ein Konto **über eine Eigenschaft** mit s
 
 ## Override-Rollen {#override-roles}
 
-Ausnahmen wie eine Fehleranalyse oder eine Datenmigration verlangen manchmal, dass jemand alle eingeschränkten Werte sieht, ohne dass die Leserollen jeder Eigenschaft geändert werden. Dafür setzt die Sicherheitsadministration eine Rolle auf die Override-Liste: Öffne *Override-Rollen* in der Kopfzeile oder folge dem Link auf der Seite *Sichtbarkeit von Eigenschaften*.
+Ausnahmen wie eine Fehleranalyse oder eine Datenmigration verlangen manchmal, dass jemand alle eingeschränkten Werte sieht, ohne dass die Leserollen jeder Eigenschaft geändert werden. Dafür setzt die Sicherheitsadministration eine Rolle auf die Override-Liste: Öffne *Override-Rollen* im Menü *Metamodell* oder folge dem Link auf der Seite *Sichtbarkeit von Eigenschaften*.
 
 <Screenshot name="override-roles" alt="Override-Rollen mit dem Audit-Hinweis und der Rollenauswahl" />
 

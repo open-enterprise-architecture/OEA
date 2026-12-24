@@ -11,7 +11,7 @@ Besides importing packages (see [Metamodel packages](./metamodel-packages)), you
 
 ## The metamodel page {#the-metamodel-page}
 
-Choose *Metamodel* in the header. The page has these sections:
+Choose *Metamodel* in the menu *Metamodel*. The page has these sections:
 
 | Section | Content |
 |---|---|
