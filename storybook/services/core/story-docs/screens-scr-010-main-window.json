@@ -144,6 +144,53 @@
           "name": "Catalog In Panel",
           "description": "A catalog selected in the explorer: name and description are inputs for a person who manages catalogs; the version is taken from the read.",
           "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--log-open": {
+          "id": "screens-scr-010-main-window--log-open",
+          "name": "Log Open",
+          "description": "The log under the work area at its default height of 200 px: the data problems of the repository, with number, filters and \"Load more\".",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--log-filtered": {
+          "id": "screens-scr-010-main-window--log-filtered",
+          "name": "Log Filtered",
+          "description": "A filter by severity; a number that follows, and an empty answer that says so.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--log-empty": {
+          "id": "screens-scr-010-main-window--log-empty",
+          "name": "Log Empty",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--log-recent-changes": {
+          "id": "screens-scr-010-main-window--log-recent-changes",
+          "name": "Log Recent Changes",
+          "description": "The tab \"Recent changes\": a creation, a restricted field and a restore, newest first.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--log-recent-change-opens-history": {
+          "id": "screens-scr-010-main-window--log-recent-change-opens-history",
+          "name": "Log Recent Change Opens History",
+          "description": "A double click on a recent change, also on a deletion, opens the history of the entity in the work area.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--log-narrow": {
+          "id": "screens-scr-010-main-window--log-narrow",
+          "name": "Log Narrow",
+          "description": "Below 1,024 px the log lies over the work area at the bottom; a button in the menu bar opens it, Escape closes it.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--log-resize-by-keyboard": {
+          "id": "screens-scr-010-main-window--log-resize-by-keyboard",
+          "name": "Log Resize By Keyboard",
+          "description": "The upper edge of the log changes its height by keyboard: arrow up enlarges, arrow down reduces, Home and End set the limits.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-010-main-window--log-double-click-puts-the-cursor-in-the-field": {
+          "id": "screens-scr-010-main-window--log-double-click-puts-the-cursor-in-the-field",
+          "name": "Log Double Click Puts The Cursor In The Field",
+          "description": "A double click on a problem selects the entity, opens its history in the work area and puts the cursor into the field of the problem (D8, in a real browser).",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
         }
       }
     }

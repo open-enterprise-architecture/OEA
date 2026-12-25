@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-Dxh6kD9_.js";import{Bl as t,Bn as n,Cl as r,Mc as i,Vn as a,nl as o}from"./iframe-CCijXMaE.js";function s(e){let i=o(n,void 0);i&&r(()=>{let n=t(e);n&&i.setTitle(n)})}function c(){return(c=e((()=>{i(),a()})))()}export{s as n,c as t};

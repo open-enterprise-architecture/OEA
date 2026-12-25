@@ -34,6 +34,23 @@
             "declarations": []
           },
           {
+            "name": "focusIssue",
+            "global": false,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "string | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "string | undefined",
+              "schema": [
+                "undefined",
+                "string"
+              ]
+            },
+            "declarations": []
+          },
+          {
             "name": "fetchFn",
             "global": false,
             "description": "",
@@ -350,6 +367,20 @@
             "category": "props"
           }
         },
+        "focusIssue": {
+          "name": "focusIssue",
+          "description": "",
+          "type": {
+            "name": "string",
+            "required": false
+          },
+          "table": {
+            "type": {
+              "summary": "string"
+            },
+            "category": "props"
+          }
+        },
         "fetchFn": {
           "name": "fetchFn",
           "description": "",
@@ -400,7 +431,7 @@
           }
         }
       },
-      "apiDescription": "## Props\n\n```\nexport type OpenIssuesDialogProps = {\n  solutionId: string;\n  issues: { id: string; entityId: number; entityName: string; field: string; label: string; dataType: \"string\" | \"boolean\" | \"system\" | \"text\" | \"url\" | \"integer\" | \"date\" | \"enum\" | \"reference\"; kind: \"invalid-value\" | \"mandatory-missing\" | \"not-in-metamodel\"; createdAt: string; status: \"open\" | \"resolved\"; resolution: \"value\" | \"removed\" | \"automatic\" | null; resolvedAt: string | null; resolvedBy: { id: number; name: string; } | null; currentValue: string | null; keptValue: string | null; removable: boolean; redacted: boolean; }[];\n  fetchFn?: { (input: RequestInfo | URL, init?: RequestInit): Promise<Response>; (input: string | Request | URL, init?: RequestInit | undefined): Promise<Response>; } | undefined;\n}\n```\n\n## Events\n\n```\nexport type OpenIssuesDialogEvents = {\n  cancel: [];\n  resolved: [issues: { id: string; entityId: number; entityName: string; field: string; label: string; dataType: \"string\" | \"boolean\" | \"system\" | \"text\" | \"url\" | \"integer\" | \"date\" | \"enum\" | \"reference\"; kind: \"invalid-value\" | \"mandatory-missing\" | \"not-in-metamodel\"; createdAt: string; status: \"open\" | \"resolved\"; resolution: \"value\" | \"removed\" | \"automatic\" | null; resolvedAt: string | null; resolvedBy: { id: number; name: string; } | null; currentValue: string | null; keptValue: string | null; removable: boolean; redacted: boolean; }[]];\n}\n```",
+      "apiDescription": "## Props\n\n```\nexport type OpenIssuesDialogProps = {\n  solutionId: string;\n  issues: { id: string; entityId: number; entityName: string; field: string; label: string; dataType: \"string\" | \"boolean\" | \"system\" | \"text\" | \"url\" | \"integer\" | \"date\" | \"enum\" | \"reference\"; kind: \"invalid-value\" | \"mandatory-missing\" | \"not-in-metamodel\"; createdAt: string; status: \"open\" | \"resolved\"; resolution: \"value\" | \"removed\" | \"automatic\" | null; resolvedAt: string | null; resolvedBy: { id: number; name: string; } | null; currentValue: string | null; keptValue: string | null; removable: boolean; redacted: boolean; }[];\n  focusIssue?: string;\n  fetchFn?: { (input: RequestInfo | URL, init?: RequestInit): Promise<Response>; (input: string | Request | URL, init?: RequestInit | undefined): Promise<Response>; } | undefined;\n}\n```\n\n## Events\n\n```\nexport type OpenIssuesDialogEvents = {\n  cancel: [];\n  resolved: [issues: { id: string; entityId: number; entityName: string; field: string; label: string; dataType: \"string\" | \"boolean\" | \"system\" | \"text\" | \"url\" | \"integer\" | \"date\" | \"enum\" | \"reference\"; kind: \"invalid-value\" | \"mandatory-missing\" | \"not-in-metamodel\"; createdAt: string; status: \"open\" | \"resolved\"; resolution: \"value\" | \"removed\" | \"automatic\" | null; resolvedAt: string | null; resolvedBy: { id: number; name: string; } | null; currentValue: string | null; keptValue: string | null; removable: boolean; redacted: boolean; }[]];\n}\n```",
       "renderer": "vue3"
     }
   }
