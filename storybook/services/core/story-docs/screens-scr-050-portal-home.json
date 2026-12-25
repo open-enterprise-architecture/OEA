@@ -29,6 +29,12 @@
           "id": "screens-scr-050-portal-home--not-found",
           "name": "Not Found",
           "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-050-portal-home--explorer-and-properties": {
+          "id": "screens-scr-050-portal-home--explorer-and-properties",
+          "name": "Explorer And Properties",
+          "description": "The explorer of the portal: the catalogs expand to their entities, a click selects one and the properties panel shows it; no action.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
         }
       }
     }

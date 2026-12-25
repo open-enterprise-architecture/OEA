@@ -26,13 +26,13 @@
         "screens-scr-051-portal-entity--connections": {
           "id": "screens-scr-051-portal-entity--connections",
           "name": "Connections",
-          "description": "The tab \"Connections\": one group per connection type and direction; the other ends are links to their views.",
+          "description": "The tab \"Connections\": one group per connection type and direction; the other ends are names that select with a click and open their view with a double click.",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
         "screens-scr-051-portal-entity--connection-entity": {
           "id": "screens-scr-051-portal-entity--connection-entity",
           "name": "Connection Entity",
-          "description": "A connection shows its source and target as links in the header.",
+          "description": "A connection shows its source and target as names in the header.",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
         "screens-scr-051-portal-entity--not-found": {
