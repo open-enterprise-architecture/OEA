@@ -620,7 +620,7 @@
 <header>
   <div class="wrap">
     <h1>Manifest Debugger</h1>
-    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/45 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">45/45 infos</a><span class="filter-pill ok" aria-disabled="true">498 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">466/498 incomplete snippets</a></div>
+    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/45 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">45/45 infos</a><span class="filter-pill ok" aria-disabled="true">501 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">469/501 incomplete snippets</a></div>
   </div>
 </header>
 <main>
@@ -5314,7 +5314,7 @@ const navigate = () =&gt; undefined;
       <div class="badges">
         <label for="c-22-screens-scr-010-main-window-props" class="badge ok as-toggle">API description</label>
         <label for="c-22-screens-scr-010-main-window-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-22-screens-scr-010-main-window-stories" class="badge ok as-toggle">32 stories · 32 incomplete</label>
+        <label for="c-22-screens-scr-010-main-window-stories" class="badge ok as-toggle">33 stories · 33 incomplete</label>
         
         
       </div>
@@ -5700,6 +5700,17 @@ export type MainWindowSlots = {
               <div class="hint">A double click on a problem selects the entity, opens its history in the work area and puts the cursor into the field of the problem (D8, in a real browser).</div>
               
               <div class="snippet-warning">No static snippet: the `setup` return value could not be read statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Solution Changes Kept</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">Changes kept in solutions while the connection is lost (US-169): the status under the menu bar says in words how many changes are kept,
+with a link to the solution; the fake server cannot be reached, so they stay kept.</div>
+              
+              <div class="snippet-warning">No static snippet: the `setup` function could not be read statically.</div>
             </div>
         </div>
     
@@ -8670,7 +8681,7 @@ export type SolutionDiffPageProps = {
       <div class="badges">
         <label for="c-40-screens-scr-061-solution-props" class="badge ok as-toggle">API description</label>
         <label for="c-40-screens-scr-061-solution-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-40-screens-scr-061-solution-stories" class="badge ok as-toggle">25 stories · 25 incomplete</label>
+        <label for="c-40-screens-scr-061-solution-stories" class="badge ok as-toggle">27 stories · 27 incomplete</label>
         
         
       </div>
@@ -8975,6 +8986,26 @@ export type SolutionPageProps = {
               </div>
               
               <div class="hint">A removal of a change that someone else changed meanwhile (ADR-052): the confirmation says so and offers &quot;Reload&quot;.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Kept Changes</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">Changes kept on this device while the connection was lost (US-169): the list and the baseline mark them; &quot;Go live&quot; is blocked.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Changes Not Applied</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The list &quot;Changes not applied&quot; of the merge (US-169): per change the reason, the person and the own and the current value.</div>
               
               <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
             </div>

@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-Dxh6kD9_.js";import{hr as t,mr as n}from"./iframe-DHmw_qx3.js";async function r(e,n=fetch){try{return(await t(n)).length===0?i:e}catch{return e}}var i;function a(){return(a=e((()=>{n(),i=`/me/second-factor?offer=1`})))()}export{a as n,r as t};

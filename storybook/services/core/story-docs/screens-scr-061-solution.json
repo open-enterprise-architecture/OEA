@@ -138,6 +138,18 @@
           "name": "Stale Version",
           "description": "A removal of a change that someone else changed meanwhile (ADR-052): the confirmation says so and offers \"Reload\".",
           "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-061-solution--kept-changes": {
+          "id": "screens-scr-061-solution--kept-changes",
+          "name": "Kept Changes",
+          "description": "Changes kept on this device while the connection was lost (US-169): the list and the baseline mark them; \"Go live\" is blocked.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-061-solution--changes-not-applied": {
+          "id": "screens-scr-061-solution--changes-not-applied",
+          "name": "Changes Not Applied",
+          "description": "The list \"Changes not applied\" of the merge (US-169): per change the reason, the person and the own and the current value.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
         }
       }
     }

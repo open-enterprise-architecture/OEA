@@ -191,6 +191,12 @@
           "name": "Log Double Click Puts The Cursor In The Field",
           "description": "A double click on a problem selects the entity, opens its history in the work area and puts the cursor into the field of the problem (D8, in a real browser).",
           "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-010-main-window--solution-changes-kept": {
+          "id": "screens-scr-010-main-window--solution-changes-kept",
+          "name": "Solution Changes Kept",
+          "description": "Changes kept in solutions while the connection is lost (US-169): the status under the menu bar says in words how many changes are kept,\nwith a link to the solution; the fake server cannot be reached, so they stay kept.",
+          "warning": "No static snippet: the `setup` function could not be read statically."
         }
       }
     }
