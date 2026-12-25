@@ -2,7 +2,7 @@
 title: Hauptfenster, Startseite und Tastenkürzel
 covers:
   screens: [SCR-001, SCR-010, SCR-055]
-  stories: [US-170, US-173, US-174]
+  stories: [US-170, US-172, US-173, US-174]
 ---
 
 # Hauptfenster, Startseite und Tastenkürzel
@@ -64,6 +64,34 @@ Jede Seite, die du öffnest, steht in einem **Tab** über dem Arbeitsbereich, un
 - **Einklappen:** Die Schaltfläche oben in einem Bereich klappt ihn zu einem Streifen von 40 px ein; die Schaltfläche auf dem Streifen klappt ihn wieder aus. Der Fokus wechselt zur anderen Schaltfläche.
 - **Größe ändern:** Ziehe den Rand zwischen einem Bereich und dem Arbeitsbereich, oder fokussiere den Rand mit Tab und nutze die Pfeiltasten (16 px je Taste, zum Arbeitsbereich hin wird der Bereich breiter), *Pos1* (am schmalsten), *Ende* (am breitesten) und einen Doppelklick (Standardbreite). Der Explorer ist zunächst 288 px breit, zwischen 200 und 480 px; der Eigenschaftenbereich 320 px, zwischen 260 und 560 px. Der Arbeitsbereich behält mindestens 480 px. OEA merkt sich Breiten und eingeklappte Bereiche in diesem Browser.
 - **Schmales Fenster:** Unter 1.024 px liegen die Bereiche über dem Arbeitsbereich. Die Menü-Schaltflächen links (*Navigation öffnen*) und rechts in der Menüleiste öffnen sie, Escape oder ein Klick daneben schließt sie, und das Wählen eines Eintrags schließt den Explorer. Ein Klick, der nur auswählt, lässt ihn offen.
+
+## Das Meldungslog {#message-log}
+
+Das Log liegt unter dem Arbeitsbereich, zwischen dem Explorer und dem Eigenschaftenbereich. Es ist zunächst geschlossen; der Streifen *Meldungslog* öffnet es, dieselbe Schaltfläche schließt es. Du brauchst die Berechtigung `entity:read`; im Web-Portal gibt es das Log nicht.
+
+- **Höhe:** Ziehe seinen oberen Rand, oder fokussiere ihn mit Tab und nutze die Pfeiltasten (16 px je Taste, nach oben wird es höher), *Pos1* (am niedrigsten, 120 px), *Ende* (am höchsten, 480 px) und einen Doppelklick (200 px). Der Arbeitsbereich darüber behält mindestens 240 px. OEA merkt sich die Höhe und ob das Log offen ist in diesem Browser.
+- **Schmales Fenster:** Unter 1.024 px liegt das Log unten über dem Arbeitsbereich. Die Schaltfläche *Meldungslog* in der Menüleiste öffnet es, Escape schließt es und gibt den Fokus an die Schaltfläche zurück.
+
+### Register Validierung {#log-validation}
+
+Das Register listet auf, was im Repository offen ist, mit der Anzahl der Zeilen: ein **fehlender Pflichtwert** (Fehler), ein **fehlender empfohlener Wert** (Warnung) und ein **offenes Problem einer Lösung** (Fehler), das den Go-live blockiert. Jede Zeile zeigt den Schweregrad, die Entität mit ihrem Typ, das Feld, die Meldung und die Lösung. Du siehst nur, was du lesen darfst: Ein Wert, den du nicht lesen darfst, wird weder aufgelistet noch gezählt.
+
+- **Filter:** nach Schweregrad, nach Typ und mit *Nur diese Ansicht* nach dem, was die Seite im Arbeitsbereich zeigt, zum Beispiel die Entitäten eines Katalogs, die Formen eines Diagramms oder die Änderungen einer Lösung. *Nur diese Ansicht* ist auf einer Seite ohne einen solchen Bereich deaktiviert.
+- **Mehr laden:** Das Log lädt 50 Zeilen und dann je 50 weitere, bis 1.000. Darüber fordert es dich auf, den Filter einzuengen.
+- **Live-Aktualisierung:** Die Liste folgt den Änderungen anderer ohne Neuladen; ein gelöstes Problem verschwindet innerhalb von 2 Sekunden. Ein Screenreader liest die geänderte Anzahl vor.
+- **Tasten:** Die Liste hat einen Tabstopp; Pfeil nach oben und unten, *Pos1* und *Ende* wechseln zwischen den Zeilen, Enter öffnet die Zeile.
+
+Ein Klick auf eine Zeile wählt die Entität aus und zeigt sie im Eigenschaftenbereich. Ein **Doppelklick oder Enter** öffnet zusätzlich ihren Änderungsverlauf und setzt den Cursor in das betroffene Feld, im Eigenschaftenbereich oder im Detailbereich eines daneben geöffneten Diagramms, das die Entität zeigt (die Form oder die Verbindung wird ausgewählt und ins Bild gerückt). Hast du ungespeicherte Eingaben im Eigenschaftenbereich, fragt OEA zuerst, wie bei jeder anderen Auswahl. Die Zeile eines offenen Problems öffnet die Lösung mit dem Dialog ihrer offenen Probleme und dem Cursor bei diesem Problem; ohne die Berechtigung, es zu lösen, öffnet sich die Lösung mit dem in ihrer Liste markierten Problem. Eine vorgeschlagene Entität einer Lösung öffnet ihren Änderungsverlauf in der Lösung. Ist das Feld nicht mehr verfügbar, sagt der Bereich es.
+
+### Register Letzte Änderungen {#log-recent}
+
+Das Register listet die letzten Änderungen des Repositorys, neueste zuerst, mit Zeit, Entität, Typ, Version, Person und den geänderten Feldern. Werte werden nicht gezeigt; ein Feld, das du nicht lesen darfst, heißt *(eingeschränkt)*, ein für dich verborgenes Feld fehlt. Eine **Anlage** ist Version 1, eine wiederhergestellte Version sagt *Wiederhergestellt aus Version N*. Eine **Löschung** und die **Wiederherstellung einer gelöschten Entität** sind eigene Zeilen, zum Beispiel *Gelöscht, mit 7 abhängigen Objekten*: Die mitgenommenen Kinder und Verbindungen werden gezählt und haben keine eigene Zeile. Eine Entität, die jetzt gelöscht ist, trägt in allen ihren Zeilen den Hinweis *(gelöscht)*. Löschungen aus der Zeit, bevor das Log sie festhielt, sind aufgelistet; ihre Wiederherstellungen nicht.
+
+Ein Doppelklick oder Enter öffnet den Änderungsverlauf der Entität, auch einer gelöschten. Das Register folgt den Änderungen anderer und lädt mit *Mehr laden* nach.
+
+### Werte von Auswahllisten
+
+Ein Wert einer Auswahlliste erscheint in jeder Ansicht in deiner Sprache: im Eigenschaftenbereich, im Detailbereich eines Diagramms, im Änderungsverlauf, in Vergleichen und in Tabellen von Dashboards. Ein Wert ohne Übersetzung erscheint, wie er gespeichert ist.
 
 ## Die Menüleiste {#the-header}
 
@@ -128,6 +156,8 @@ Jede Aktion, die du mit der Maus ausführst, geht auch mit der Tastatur. Bewege 
 | Detailfeld und Verbindungsfeld eines Diagramms | Escape | im Eigenschaftenbereich: bringt den Fokus zurück zur Zeichenfläche; neben der Zeichenfläche eines eingebetteten Diagramms: schließt das Feld |
 | Name einer Entität | Leertaste; Enter | wählt sie aus, siehe [Auswählen und öffnen](#select-and-open); öffnet ihre Änderungshistorie |
 | Rand zwischen einem Bereich und dem Arbeitsbereich | Pfeiltasten; Pos1, Ende | ändern die Breite um 16 px; auf die schmalste oder breiteste Breite. Siehe [Einklappen, Größe ändern und schmale Fenster](#panels) |
+| Meldungslog, Liste | Pfeil nach oben und unten; Pos1, Ende; Enter | wechseln zwischen den Zeilen; öffnen die Zeile (Verlauf und Feld). Siehe [Das Meldungslog](#message-log) |
+| Oberer Rand des Meldungslogs | Pfeiltasten; Pos1, Ende | ändern die Höhe um 16 px; auf die niedrigste oder höchste Höhe. Siehe [Das Meldungslog](#message-log) |
 | Bereich über dem Arbeitsbereich (schmales Fenster) | Escape | schließt den Bereich; der Fokus kehrt zu seiner Schaltfläche zurück |
 | Herkunftsgraph | Enter oder Leertaste | wählt den fokussierten Kasten |
 | Fenster *Entitätsdetails* | Escape | schließt das Fenster; der Fokus kehrt zum Namen zurück |
@@ -147,6 +177,8 @@ Jede Aktion, die du mit der Maus ausführst, geht auch mit der Tastatur. Bewege 
 | Diagramm-Zeichenfläche | Hintergrund ziehen zum Verschieben der Ansicht; das Mausrad zoomt; eine Form ziehen verschiebt sie, die Griffe einer gewählten Form ändern ihre Größe; von einem Griff am Rand einer Form auf eine andere Form ziehen zeichnet eine Verbindung; einen Entitätstyp der Stencil-Liste auf die Zeichenfläche ziehen (ein Pop-up fragt nach dem Namen). Siehe [Diagramme](./diagrams#the-canvas) |
 | Name einer Entität | ein Doppelklick öffnet ihre [Änderungshistorie](./change-history), ein Klick wählt sie aus. Siehe [Auswählen und öffnen](#select-and-open) |
 | Rand zwischen einem Bereich und dem Arbeitsbereich | ziehen ändert die Breite, Doppelklick setzt die Standardbreite |
+| Zeile des Meldungslogs | ein Klick wählt die Entität aus, ein Doppelklick öffnet ihren Verlauf und setzt den Cursor in das Feld. Siehe [Das Meldungslog](#message-log) |
+| Oberer Rand des Meldungslogs | ziehen ändert die Höhe, Doppelklick setzt 200 px |
 | Diagramm-Zeichenfläche | Doppelklick auf eine Kante fügt einen Knickpunkt hinzu, Doppelklick auf einen Knickpunkt entfernt ihn, Doppelklick auf den Kreis der n-Verbindungen öffnet sein Feld. Siehe [Diagramme](./diagrams#connections) |
 | Navigationsbaum | einen Ordner oder Eintrag an eine andere Stelle ziehen. Siehe [Navigationsbaum](./navigation#reorganize-the-tree) |
 | Browser, *Ist-Zustand > Komponenten* | eine Komponente auf eine andere ziehen oder auf *Komponenten*. Siehe [Navigationsbaum](./navigation#arrange-components) |

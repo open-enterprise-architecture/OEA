@@ -9,7 +9,9 @@ import PropertyValueText from '../../../shared/components/PropertyValueText.vue'
 import FieldNotice from '../../../shared/editing/FieldNotice.vue'
 import LiveStatus from '../../../shared/live/LiveStatus.vue'
 import { useEntityDetails } from '../../../shared/state/entityDetails'
+import { jumpState } from '../../../shared/state/jump'
 import { historyTarget, type EntitySelection } from '../../../shared/state/selection'
+import { useFieldRequest } from '../../../shared/state/useFieldRequest'
 import SpellTextarea from '../../documentation/components/SpellTextarea.vue'
 import type { PropertyMapping } from '../../metamodel/api/metamodel'
 import { fetchSolutionLandscape } from '../../solution/api/solutions'
@@ -77,6 +79,19 @@ function details_() {
 }
 
 // ---- the form ----
+
+// the request of the log to put the cursor in a field (US-172, design D8 of us-172-message-log)
+useFieldRequest({
+  root: () => root.value,
+  matches: (request) =>
+    request.deltaId !== undefined
+      ? props.subject.deltaId === request.deltaId
+      : props.subject.entityId === request.entityId && props.subject.deltaId === undefined && (request.solutionId ?? undefined) === (props.subject.solution?.id ?? undefined),
+  state: () => (state.value === 'ready' ? 'ready' : state.value === 'idle' ? 'loading' : state.value),
+  deleted: () => details.value?.deleted === true,
+  readOnlyReason: () => readOnlyReason.value,
+  tick: () => panel.mappings.value.length,
+})
 
 /** The inputs show where the server marks something as writable, and while inputs exist that cannot be saved any more. */
 const editing = computed(() => panel.mappings.value.length > 0 || (details.value?.nameWritable === true && (canEdit.value || dirty.value)))
@@ -173,7 +188,7 @@ async function onDiscard() {
   <section ref="root" tabindex="-1" class="flex min-h-full flex-col gap-3 text-sm outline-none" data-testid="entity-properties" :aria-label="heading" :aria-busy="state === 'loading'">
     <div class="flex flex-col gap-1">
       <p class="text-xs font-medium text-muted" data-testid="properties-heading">{{ heading }}</p>
-      <h3 class="break-words text-base font-semibold text-highlighted" data-testid="properties-name">
+      <h3 class="break-words text-base font-semibold text-highlighted" :data-field="editing ? undefined : 'name'" :tabindex="editing ? undefined : -1" data-testid="properties-name">
         <EntityName :entity-id="subject.entityId" :delta-id="subject.deltaId" :name="details?.name ?? subject.name" :connection="subject.connection" :solution="solution" :lineage="false" />
       </h3>
     </div>
@@ -184,6 +199,7 @@ async function onDiscard() {
 
     <LiveStatus :announcement="highlight.announcement.value" />
     <p role="status" class="sr-only" data-testid="properties-announcement">{{ panel.saved.value ? t('mainWindow.properties.edit.saved') : panel.announcement.value }}</p>
+    <p role="status" class="sr-only" data-testid="properties-jump">{{ jumpState.announcement }}</p>
     <p v-if="state === 'loading'" class="text-muted" data-testid="properties-loading">{{ t('entityDetails.loading') }}</p>
     <UAlert v-else-if="state === 'failed'" color="error" variant="subtle" data-testid="properties-failed" :description="t('entityDetails.failed')" />
     <UAlert v-else-if="state === 'gone'" color="neutral" variant="subtle" data-testid="properties-gone" :description="t('entityDetails.gone')" />
@@ -216,11 +232,11 @@ async function onDiscard() {
         </template>
         <template v-if="!editing">
           <dt class="text-muted">{{ t('entityDetails.descriptionLabel') }}</dt>
-          <dd data-testid="properties-description" :class="{ 'oea-live-changed': highlight.isMarked('description') }">{{ details.description || t('diagrams.details.noValue') }}</dd>
+          <dd data-field="description" tabindex="-1" data-testid="properties-description" :class="{ 'oea-live-changed': highlight.isMarked('description') }">{{ details.description || t('diagrams.details.noValue') }}</dd>
         </template>
         <template v-for="value in textValues" :key="value.propertyDefId">
           <dt class="text-muted">{{ value.label ?? value.propertyName }}</dt>
-          <dd :data-testid="`properties-value-${value.propertyName}`" :class="{ 'oea-live-changed': highlight.isMarked(`property:${value.propertyName}`) }"><PropertyValueText :value="value" /></dd>
+          <dd :data-field="value.propertyDefId" tabindex="-1" :data-testid="`properties-value-${value.propertyName}`" :class="{ 'oea-live-changed': highlight.isMarked(`property:${value.propertyName}`) }"><PropertyValueText :value="value" /></dd>
         </template>
       </dl>
 
@@ -230,7 +246,7 @@ async function onDiscard() {
         <p v-if="panel.nothingLeft.value" class="text-muted" role="status" data-testid="properties-nothing-left">{{ t('mainWindow.properties.edit.nothingLeft') }}</p>
 
         <fieldset class="flex min-w-0 flex-col gap-3 border-0 p-0" :disabled="!canEdit">
-          <div role="group" data-field="name" :aria-label="fieldLabel('name')" :aria-describedby="notice('name') ? 'edit-notice-name' : undefined" :class="{ 'oea-live-changed': panel.highlight.isMarked('name') }">
+          <div role="group" tabindex="-1" data-field="name" :aria-label="fieldLabel('name')" :aria-describedby="notice('name') ? 'edit-notice-name' : undefined" :class="{ 'oea-live-changed': panel.highlight.isMarked('name') }">
             <UFormField :label="t('mainWindow.properties.edit.name')" :error="messages.fields.name" data-testid="properties-field-name">
               <UInput
                 v-if="details.nameWritable || panel.lostWritable.value.has('name')"
@@ -245,7 +261,7 @@ async function onDiscard() {
               <FieldNotice field="name" :label="fieldLabel('name')" :notice="notice('name')" @take-over="panel.takeOver('name')" @keep="panel.dismiss('name')" />
             </UFormField>
           </div>
-          <div role="group" data-field="description" :aria-label="fieldLabel('description')" :aria-describedby="notice('description') ? 'edit-notice-description' : undefined" :class="{ 'oea-live-changed': panel.highlight.isMarked('description') }">
+          <div role="group" tabindex="-1" data-field="description" :aria-label="fieldLabel('description')" :aria-describedby="notice('description') ? 'edit-notice-description' : undefined" :class="{ 'oea-live-changed': panel.highlight.isMarked('description') }">
             <UFormField :label="t('mainWindow.properties.edit.description')" :error="messages.fields.description" data-testid="properties-field-description">
               <SpellTextarea
                 v-if="details.nameWritable || panel.lostWritable.value.has('description')"
@@ -267,6 +283,7 @@ async function onDiscard() {
             v-for="mapping in panel.mappings.value"
             :key="mapping.propertyDefinition.id"
             role="group"
+            tabindex="-1"
             :data-field="mapping.propertyDefinition.id"
             :aria-label="label(mapping)"
             :aria-describedby="notice(mapping.propertyDefinition.id) ? `edit-notice-${mapping.propertyDefinition.id}` : undefined"

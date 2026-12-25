@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { enumLabel } from '../../../i18n/labels'
 import type { AffectedSolution } from '../../../shared/api/problem'
 import { decisionKey, type Decisions } from '../state/decisions'
 
@@ -38,7 +39,7 @@ const groups = computed(() => {
 function affected(solutions: AffectedSolution[]): string {
   const properties = [
     ...new Set(
-      solutions.flatMap((solution) => solution.properties.map((entry) => (entry.enumValue ? `${entry.label}: ${entry.enumValue}` : entry.label))),
+      solutions.flatMap((solution) => solution.properties.map((entry) => (entry.enumValue ? `${entry.label}: ${enumLabel(entry.propertyDefId, entry.enumValue)}` : entry.label))),
     ),
   ]
   return t('metamodel.solutionDecisions.affected', {

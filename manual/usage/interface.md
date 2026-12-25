@@ -2,7 +2,7 @@
 title: Main window, start page and shortcuts
 covers:
   screens: [SCR-001, SCR-010, SCR-055]
-  stories: [US-170, US-173, US-174]
+  stories: [US-170, US-172, US-173, US-174]
 ---
 
 # Main window, start page and shortcuts
@@ -64,6 +64,34 @@ Every page you open stands in a **tab** above the work area, and no page replace
 - **Collapse:** the button at the top of a panel collapses it to a strip of 40 px; the button on the strip expands it. The focus moves to the other button.
 - **Resize:** drag the edge between a panel and the work area, or focus the edge with Tab and use the arrow keys (16 px per key, towards the work area widens), *Home* (narrowest), *End* (widest) and a double click (default width). The explorer is 288 px wide at first, between 200 and 480 px; the properties panel 320 px, between 260 and 560 px. The work area keeps at least 480 px. OEA remembers widths and collapsed panels in this browser.
 - **Narrow window:** below 1,024 px the panels lie over the work area. The menu buttons at the left (*Open navigation*) and right of the menu bar open them, Escape or a click beside the panel closes them, and choosing an entry closes the explorer. A click that only selects keeps it open.
+
+## The message log {#message-log}
+
+The log lies under the work area, between the explorer and the properties panel. It is closed at first; the strip *Message log* opens it, and the same button closes it. You need the permission `entity:read`; the log is not part of the web portal.
+
+- **Height:** drag its upper edge, or focus it with Tab and use the arrow keys (16 px per key, up enlarges), *Home* (lowest, 120 px), *End* (highest, 480 px) and a double click (200 px). The work area above it keeps at least 240 px. OEA remembers the height and whether the log is open in this browser.
+- **Narrow window:** below 1,024 px the log lies over the work area at the bottom. The button *Message log* in the menu bar opens it, Escape closes it and returns the focus to the button.
+
+### Tab Validation {#log-validation}
+
+The tab lists what is open in the repository, with the number of rows: a **missing mandatory value** (error), a **missing recommended value** (warning) and an **open issue of a solution** (error) that blocks the go-live. Each row shows the severity, the entity with its type, the field, the message and the solution. You see only what you may read: a value you may not read is neither listed nor counted.
+
+- **Filter:** by severity, by type, and with *Only this view* by what the page in the work area shows, for example the entities of a catalog, the shapes of a diagram or the changes of a solution. *Only this view* is disabled on a page without such a scope.
+- **Load more:** the log loads 50 rows and then 50 more, up to 1,000. Above that it asks you to narrow the filter.
+- **Live update:** the list follows the changes of others without a reload; a solved problem leaves it within 2 seconds. A screen reader hears the changed number.
+- **Keys:** the list has one tab stop; Up, Down, *Home* and *End* move between the rows, Enter opens the row.
+
+A click on a row selects the entity and shows it in the properties panel. A **double click or Enter** also opens its change history and puts the cursor into the field concerned, in the properties panel, or in the details panel of a diagram that is open beside it and draws the entity (the shape or the connection is selected and shown). If you have unsaved inputs in the properties panel, OEA asks first, as for every other selection. A row of an open issue opens the solution with the dialog of its open issues and the cursor at this issue; without the permission to resolve it, the solution opens with the issue marked in its list. A proposed entity of a solution opens its change history in the solution. If the field is not available any more, the panel says so.
+
+### Tab Recent changes {#log-recent}
+
+The tab lists the latest changes of the repository, newest first, with time, entity, type, version, person and the changed fields. Values are not shown; a field you may not read is named *(restricted)*, and a field that is hidden from you is left out. A **creation** is version 1, a restored version says *Restored from version N*. A **deletion** and the **restore of a deleted entity** are rows of their own, for example *Deleted, with 7 dependent objects*: the children and connections taken along are counted and have no row. An entity that is deleted now is marked *(deleted)* in all its rows. Deletions from before the log recorded them are listed; their restores are not.
+
+A double click or Enter opens the change history of the entity, also for a deleted one. The tab follows the changes of others and loads more with *Load more*.
+
+### Values of selection lists
+
+A value of a selection list shows in your language in every view: in the properties panel, the details panel of a diagram, the change history, comparisons and tables of dashboards. A value without a translation shows as it is stored.
 
 ## The header {#the-header}
 
@@ -129,6 +157,8 @@ Every action that you do with the mouse can also be done with the keyboard. Move
 | Name of an entity | Space; Enter | selects it, see [Select and open](#select-and-open); opens its change history |
 | Edge between a panel and the work area | Arrow keys; Home, End | resize the panel by 16 px; to the narrowest or widest width. See [Collapse, resize and narrow windows](#panels) |
 | Panel over the work area (narrow window) | Escape | closes the panel; the focus returns to its button |
+| Message log, list | Up, Down; Home, End; Enter | move between the rows; open the row (history and field). See [The message log](#message-log) |
+| Upper edge of the message log | Arrow keys; Home, End | change the height by 16 px; to the lowest or highest. See [The message log](#message-log) |
 | Lineage graph | Enter or Space | selects the focused box |
 | Window *Entity details* | Escape | closes the window; the focus returns to the name |
 | Dashboard in edit mode, handle of a widget | Arrow keys; with Shift | move the widget by one cell; resize it by one cell. See [Dashboards](./dashboards#arrange-the-widgets) |
@@ -146,6 +176,8 @@ Every action that you do with the mouse can also be done with the keyboard. Move
 |---|---|
 | Name of an entity | double click opens its [change history](./change-history), a click selects it. See [Select and open](#select-and-open) |
 | Edge between a panel and the work area | drag to resize the panel, double click for the default width |
+| Row of the message log | a click selects the entity, a double click opens its history and puts the cursor into the field. See [The message log](#message-log) |
+| Upper edge of the message log | drag to change the height, double click for 200 px |
 | Diagram canvas | drag the background to pan; the mouse wheel zooms; drag a shape to move it and the handles of a selected shape to resize it; drag from a handle at the side of a shape to another shape to draw a connection; drag an entity type of the stencil list onto the canvas (a pop-up asks for its name). See [Diagrams](./diagrams#the-canvas) |
 | Diagram canvas | double click an edge to add a bend point, double click a bend point to remove it, double click the circle of n-connections to open its panel. See [Diagrams](./diagrams#connections) |
 | Navigation tree | drag a folder or an entry to another place. See [Navigation tree](./navigation#reorganize-the-tree) |

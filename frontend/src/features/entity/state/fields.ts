@@ -1,6 +1,6 @@
 import type { EntityVersionDataType, RestoreWarning } from '../api/history'
 import { currentLanguage } from '../../../i18n'
-import { label, labelKeys } from '../../../i18n/labels'
+import { enumLabel, label, labelKeys } from '../../../i18n/labels'
 
 // Labels and values of the fields of a version (SCR-026; design D5 of us-099-version-diff).
 
@@ -18,6 +18,8 @@ export function fieldValue(value: string | null | undefined, dataType: EntityVer
   if (dataType === 'boolean' || (dataType === 'system' && field === 'isLogical')) {
     return value === 'true' ? t('history.yes') : t('history.no')
   }
+  // an enumeration value shows in the language of the person (US-172, design D9 of us-172-message-log)
+  if (dataType === 'enum') return enumLabel(field, value)
   if (dataType === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
     const [year, month, day] = value.split('-').map(Number)
     return new Intl.DateTimeFormat(currentLanguage(), { dateStyle: 'medium' }).format(new Date(year!, month! - 1, day!))

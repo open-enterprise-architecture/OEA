@@ -76,6 +76,13 @@ public class OpenIssueStore {
 				(Object) entityIds.stream().map(String::valueOf).toArray(String[]::new));
 	}
 
+	/** The unresolved issues of every entity of every solution (the message log, design D3 of us-172-message-log). */
+	public List<IssueRow> unresolvedAll() {
+		return this.jdbc.query(SELECT + """
+				WHERE i.resolution IS NULL
+				ORDER BY i.entity_id, lower(s.name), i.field""", OpenIssueStore::row);
+	}
+
 	/** Locks the issues of the solution with these IDs; unknown IDs and issues of other solutions are left out. */
 	public List<IssueRow> lock(UUID solutionId, Collection<UUID> ids) {
 		if (ids.isEmpty()) {

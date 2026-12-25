@@ -3849,5 +3849,80 @@
     "saveInSolution": "In der Lösung speichern",
     "discard": "Verwerfen",
     "stay": "Bleiben"
+  },
+  "messageLog": {
+    "title": "Meldungslog",
+    "open": "Meldungslog öffnen",
+    "loading": "Wird gelesen …",
+    "resizer": {
+      "label": "Grösse des Meldungslogs ändern",
+      "value": "{height} px"
+    },
+    "tabs": {
+      "label": "Ansichten des Meldungslogs",
+      "validation": "Validierung",
+      "recent": "Letzte Änderungen"
+    },
+    "validation": {
+      "filters": "Filter",
+      "severityFilter": "Schweregrad",
+      "typeFilter": "Typ",
+      "allSeverities": "Alle",
+      "allTypes": "Alle Typen",
+      "severity": {
+        "error": "Fehler",
+        "warning": "Warnung"
+      },
+      "onlyThisView": "Nur diese Ansicht",
+      "noScope": "Nur diese Ansicht braucht eine Seite mit einem Diagramm, einer Lösung, einem Katalog oder der Historie einer Entität.",
+      "count": "Keine Probleme | 1 Problem | {count} Probleme",
+      "table": "Datenprobleme",
+      "column": {
+        "severity": "Schweregrad",
+        "entity": "Entität",
+        "type": "Typ",
+        "field": "Feld",
+        "message": "Meldung",
+        "solution": "Lösung"
+      },
+      "kind": {
+        "mandatory-missing": "Pflichtwert fehlt",
+        "recommended-missing": "Empfohlener Wert fehlt",
+        "invalid-value": "Ungültiger Wert",
+        "not-in-metamodel": "Eigenschaft nicht mehr im Metamodell"
+      },
+      "proposedIn": "Vorgeschlagen in {name}",
+      "empty": "Es gibt keine Datenprobleme.",
+      "emptyFiltered": "Für diesen Filter gibt es keine Datenprobleme.",
+      "failed": "Die Datenprobleme konnten nicht gelesen werden.",
+      "retry": "Erneut versuchen",
+      "more": "Mehr laden",
+      "askToFilter": "Das Log listet die ersten {max} Probleme. Filtere, um die anderen zu sehen."
+    },
+    "recent": {
+      "table": "Letzte Änderungen",
+      "empty": "Es gibt noch keine Änderungen.",
+      "failed": "Die letzten Änderungen konnten nicht gelesen werden.",
+      "updated": "Die Liste der letzten Änderungen wurde aktualisiert.",
+      "column": {
+        "time": "Zeit",
+        "entity": "Entität",
+        "type": "Typ",
+        "version": "Version",
+        "person": "Person",
+        "changes": "Änderungen"
+      },
+      "created": "Erstellt",
+      "restored": "Wiederhergestellt aus Version {version}",
+      "restrictedField": "{field} (eingeschränkt)",
+      "deleted": "gelöscht",
+      "deletedRow": "Gelöscht | Gelöscht, mit einem abhängigen Objekt | Gelöscht, mit {count} abhängigen Objekten",
+      "undeletedRow": "Nach Löschung wiederhergestellt | Nach Löschung wiederhergestellt, mit einem abhängigen Objekt | Nach Löschung wiederhergestellt, mit {count} abhängigen Objekten"
+    },
+    "jump": {
+      "notAvailable": "Die Entität ist nicht verfügbar.",
+      "fieldGone": "Das Feld gibt es nicht mehr.",
+      "readOnly": "Du kannst dieses Feld nicht ändern."
+    }
   }
 }

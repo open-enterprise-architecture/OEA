@@ -2,6 +2,7 @@ import ui from '@nuxt/ui/vue-plugin'
 import { enableAutoUnmount, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Solution, SolutionDelta, SolutionDeltaConflict, SolutionLandscapeEntry } from '../api/solutions'
+import { jumpState, requestIssue } from '../../../shared/state/jump'
 import { session } from '../../../shared/state/session'
 import { clearTree } from '../../../shared/state/navigation'
 import { navigationApi, ROOT_ID, type TreeRequest } from '../../../test/navigation'
@@ -705,6 +706,53 @@ describe('SolutionPage', () => {
       expect(wrapper.get(`[data-testid="open-issue-status-${OPEN_ISSUES[0]!.id}"]`).text()).toBe('Resolved')
       expect(wrapper.find('[data-testid="open-issues-resolve"]').exists()).toBe(false)
       wrapper.unmount()
+    })
+
+    // spec platform/message-log "Jump to an open issue" (US-172 AC4, design D8 of us-172-message-log)
+    describe('the request of the message log', () => {
+      beforeEach(() => {
+        jumpState.issue = undefined
+      })
+
+      it('opens the dialog with the cursor in the input of the issue for a person who may resolve it, and ends the request', async () => {
+        const first = OPEN_ISSUES[1]!
+        requestIssue({ solutionId: IMPLEMENTED.id, issueId: first.id })
+        const wrapper = await mountImplemented(ME_SOLUTION_ARCHITECT)
+        expect(document.body.querySelector('[data-testid="open-issues-dialog"]')).not.toBeNull()
+        const input = document.body.querySelector<HTMLInputElement>(`[data-testid="open-issue-entry-${first.id}"] input`)!
+        expect(document.activeElement).toBe(input)
+        expect(jumpState.issue).toBeUndefined()
+        wrapper.unmount()
+      })
+
+      it('shows the list and focuses the row of the issue without solution:write and entity:write: no dialog', async () => {
+        const target = OPEN_ISSUES[0]!
+        requestIssue({ solutionId: IMPLEMENTED.id, issueId: target.id })
+        const wrapper = await mountImplemented(ME_SOLUTION_VIEWER)
+        expect(document.body.querySelector('[data-testid="open-issues-dialog"]')).toBeNull()
+        expect(document.activeElement).toBe(wrapper.get(`[data-testid="open-issue-${target.id}"]`).element)
+        expect(jumpState.issue).toBeUndefined()
+        wrapper.unmount()
+      })
+
+      it('shows the list with the state of the issue when it is not pending any more', async () => {
+        const resolved = { ...OPEN_ISSUES[0]!, status: 'resolved' as const, resolution: 'value' as const }
+        requestIssue({ solutionId: IMPLEMENTED.id, issueId: resolved.id })
+        const wrapper = await mountImplemented(ME_SOLUTION_ARCHITECT, [resolved, OPEN_ISSUES[1]!])
+        expect(document.body.querySelector('[data-testid="open-issues-dialog"]')).toBeNull()
+        expect(document.activeElement).toBe(wrapper.get(`[data-testid="open-issue-${resolved.id}"]`).element)
+        expect(wrapper.get(`[data-testid="open-issue-status-${resolved.id}"]`).text()).toBe('Resolved')
+        wrapper.unmount()
+      })
+
+      it('leaves the request of another solution alone, and the page without a request unchanged', async () => {
+        requestIssue({ solutionId: '5d000000-0000-4000-8000-0000000000ff', issueId: OPEN_ISSUES[0]!.id })
+        const wrapper = await mountImplemented(ME_SOLUTION_ARCHITECT)
+        expect(document.body.querySelector('[data-testid="open-issues-dialog"]')).toBeNull()
+        expect(jumpState.issue).toBeDefined()
+        jumpState.issue = undefined
+        wrapper.unmount()
+      })
     })
 
     it('shows values only a snapshot keeps once in the merge dialog, then the confirmation', async () => {

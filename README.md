@@ -40,8 +40,30 @@ More details: [business-analysis/vision.md](business-analysis/vision.md)
 | ADRs | 53 |
 | Business Objects | 33 |
 
-_Concept: v0.20.1 · Last update: 2026-12-24._
+_Concept: v0.20.1 · Last update: 2026-12-25._
 <!-- /AUTO-GENERATED: stats -->
+
+### Lines of Code
+
+<!-- AUTO-GENERATED: code -->
+| Language | Files | Code | Tests and stories | Total |
+|---|---:|---:|---:|---:|
+| Java | 1,210 | 71,332 | 133,477 | 204,809 |
+| TypeScript | 565 | 16,295 | 67,952 | 84,247 |
+| Vue | 218 | 36,828 | 0 | 36,828 |
+| Gherkin (Cucumber) | 276 | 0 | 15,153 | 15,153 |
+| Python | 17 | 2,302 | 342 | 2,644 |
+| SQL | 84 | 2,267 | 0 | 2,267 |
+| JavaScript | 12 | 1,373 | 287 | 1,660 |
+| Shell | 6 | 548 | 0 | 548 |
+| Batch | 1 | 165 | 0 | 165 |
+| CSS | 3 | 133 | 0 | 133 |
+| Dockerfile | 1 | 33 | 0 | 33 |
+| HTML | 2 | 30 | 0 | 30 |
+| **Total** | **2,395** | **131,306** | **217,211** | **348,517** |
+
+_Lines without blank lines and comments, counted with [cloc](https://github.com/AlDanial/cloc). In addition 126,041 lines of documentation (Markdown, PlantUML) and 55,189 lines of data and configuration (YAML, JSON, XML, SVG)._
+<!-- /AUTO-GENERATED: code -->
 
 **Next step**: the go-live of solutions in project mode and the plateaus with their go-live (S14), which completes Milestone 2.
 

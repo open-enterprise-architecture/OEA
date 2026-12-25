@@ -20,6 +20,9 @@ export function useApplicationLive(fetchFn?: typeof fetch) {
       void refreshSession(backgroundFetch(fetchFn))
     } else if (event.type === 'i18n_invalidated' && labels.locale && event.locale === labels.locale) {
       void reloadLabelsInBackground(event.locale as ContractLocale, fetchFn)
+    } else if (event.type === 'metamodel_updated' && labels.locale) {
+      // an added or removed value of an enumeration and an imported package change the label bundle (US-172, design D9): one conditional read
+      void reloadLabelsInBackground(labels.locale as ContractLocale, fetchFn)
     }
   })
   watch(

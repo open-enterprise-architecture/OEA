@@ -136,6 +136,28 @@ describe('MainWindow frame', () => {
     expect(panel(wrapper, 'properties').exists()).toBe(true)
   })
 
+  it('shows the message log collapsed under the work area on every page with the properties panel, and not on the portal (US-172)', async () => {
+    const { wrapper, router } = await windowAt(ME_TREE_READER, '/catalogs')
+    const log = wrapper.get('[data-testid="panel-log"]')
+    expect(log.attributes('data-state')).toBe('collapsed')
+    // under the work area, between explorer and properties: both are in the same row of the body
+    const column = wrapper.get('[data-testid="work-area"]').element.parentElement!
+    expect(column.contains(log.element)).toBe(true)
+    expect(column.children[0]).toBe(wrapper.get('[data-testid="work-area"]').element)
+    await router.push('/portal')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="panel-log"]').exists()).toBe(false)
+    await router.push('/catalogs')
+    await flushPromises()
+    expect(wrapper.find('[data-testid="panel-log"]').exists()).toBe(true)
+  })
+
+  it('shows no message log without entity:read', async () => {
+    const portalOnly = { ...ME_TREE_READER, permissions: [{ permission: 'portal:read', grantedBy: [] }] }
+    const { wrapper } = await windowAt(portalOnly, '/portal')
+    expect(wrapper.find('[data-testid="panel-log"]').exists()).toBe(false)
+  })
+
   it('shows the selection in the properties panel after navigating', async () => {
     const { wrapper, router } = await windowAt(ME_TREE_READER)
     expect(wrapper.get('[data-testid="properties-nothing"]').text()).toContain('Nothing selected')
@@ -209,7 +231,7 @@ describe('MainWindow side panels', () => {
     await first.wrapper.get('[data-testid="collapse-properties"]').trigger('click')
     await flushPromises()
     mounted.splice(0).forEach((wrapper) => wrapper.unmount())
-    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual({ explorer: { width: 400, collapsed: false }, properties: { width: 320, collapsed: true } })
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual({ explorer: { width: 400, collapsed: false }, properties: { width: 320, collapsed: true }, log: { height: 200, collapsed: true } })
     const again = await windowAt(ME_TREE_READER)
     expect((panel(again.wrapper, 'explorer').element as HTMLElement).style.width).toBe('400px')
     expect(panel(again.wrapper, 'properties').attributes('data-state')).toBe('collapsed')

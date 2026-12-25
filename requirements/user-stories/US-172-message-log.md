@@ -2,8 +2,9 @@
 
 **ID**: US-172
 **Story Points**: 8
-**Status**: backlog
+**Status**: done
 **Sprint**: S24
+**Implementation**: OpenSpec change `us-172-message-log` – the log panel under the work area (collapsible, movable upper edge, narrow overlay), the tab "Validation" with the missing mandatory and recommended values and the open issues of solutions (shared list, filters, live update), the tab "Recent changes" with versions, deletions and restores of deleted entities, the jump to the field (canvas, history, proposed entity, open issue), the translated enumeration values in every view (issue #475)
 
 ## Story
 
@@ -45,7 +46,7 @@ As Kurt – Lead Enterprise Architect, I want a log at the bottom of the main wi
 
 - Given: the log is open
 - When: Kurt chooses the tab "Recent changes"
-- Then: it lists the latest changes with time, entity, change and person, and a double click opens the entity
+- Then: it lists the latest changes with time, entity, change and person, a deletion and the restore of a deleted entity as rows of their own with the number of dependent objects they took along, and a double click opens the entity
 
 **AC6** (Nothing hidden):
 
@@ -65,7 +66,7 @@ As Kurt – Lead Enterprise Architect, I want a log at the bottom of the main wi
 - Validation errors exist today at the field of a form, as "Incomplete" at a shape, as open issues of a solution and on the page "Conformance analysis"; the change defines which of them the log collects
 - The errors are read from the server in pages, computed for the whole repository, so the query needs a target value and a data volume when the change is specified
 - Live update through the event stream of US-167
-- Database changes: decided when the change is specified
+- Database changes: V78 `entity_lifecycle_events` (append-only, backfilled) and an index of the version headers; the validation list needs no table
 
 ## Definition of Done
 

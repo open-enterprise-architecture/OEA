@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { WidgetData } from '../api/dashboards'
 import type { Outcome } from '../../../shared/api/session'
+import { enumLabel } from '../../../i18n/labels'
 import EntityName from '../../../shared/components/EntityName.vue'
 
 // A table widget (US-058): the page of rows from the dashboard data, and further pages per widget
@@ -17,6 +18,11 @@ const emit = defineEmits<{ page: [page: number] }>()
 const { t } = useI18n()
 
 const current = ref<WidgetData | undefined>(props.data)
+
+/** The text of a cell: the value of an enumeration column in the language of the person (US-172, design D9 of us-172-message-log). */
+function shownCell(column: { propertyDefId?: string | null }, value: string | null | undefined): string {
+  return value === null || value === undefined ? '' : enumLabel(column.propertyDefId, value)
+}
 const loading = ref(false)
 const failure = ref(false)
 
@@ -89,7 +95,7 @@ async function goTo(page: number, background = false) {
             <tr v-for="row in current.table.rows" :key="row.entityId" data-testid="widget-row">
               <td v-for="column in current.table.columns" :key="column.key" class="border-b border-default px-2 py-1">
                 <EntityName v-if="column.key === 'name' && (row.values[column.key] ?? '') !== ''" :entity-id="row.entityId" :name="row.values[column.key] ?? ''" />
-                <template v-else>{{ row.values[column.key] ?? '' }}</template>
+                <template v-else>{{ shownCell(column, row.values[column.key]) }}</template>
               </td>
             </tr>
           </tbody>

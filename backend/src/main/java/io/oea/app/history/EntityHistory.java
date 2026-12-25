@@ -172,29 +172,10 @@ public class EntityHistory {
 		Map<Integer, SessionGroup> groups = sessionGroups(entityId, headers);
 		List<Version> versions = new ArrayList<>(headers.size());
 		for (EntityHistoryStore.Version header : headers) {
-			List<Change> changes = new ArrayList<>();
-			List<Change> propertyChanges = new ArrayList<>();
-			for (ChangedField field : changed.getOrDefault(header.version(), List.of())) {
-				if (field.systemField() != null) {
-					SystemField system = SYSTEM_FIELDS.get(field.systemField());
-					changes.add((system != null) ? new Change(system.key(), system.label(), true, false)
-							: new Change(field.systemField(), field.systemField(), true, false));
-					continue;
-				}
-				UUID property = field.propertyDefId();
-				HistoryAccess.Visibility visibility = rule.of(property, entityId);
-				if (visibility == HistoryAccess.Visibility.HIDDEN) {
-					continue;
-				}
-				propertyChanges.add(new Change(property.toString(),
-						propertyLabels.getOrDefault(property, property.toString()), false,
-						visibility == HistoryAccess.Visibility.RESTRICTED));
-			}
-			changes.sort(Comparator.comparingInt((Change change) -> systemOrder(change.field())));
-			propertyChanges.sort(Comparator.comparing(Change::label, String.CASE_INSENSITIVE_ORDER));
-			changes.addAll(propertyChanges);
+			List<Change> changes = changes(changed.getOrDefault(header.version(), List.of()), rule, entityId,
+					propertyLabels);
 			versions.add(new Version(header.version(), header.changedAt(), Actor.of(header.changedBy()),
-					List.copyOf(changes), header.restoredFromVersion(), header.reason(),
+					changes, header.restoredFromVersion(), header.reason(),
 					restoredFields(header.restoredFields(), propertyLabels, rule, entityId),
 					groups.get(header.version())));
 		}
@@ -211,6 +192,36 @@ public class EntityHistory {
 		return new Page(entity.id(), entity.name(), entity.version(), created,
 				this.store.actors(entityId).stream().map(Actor::of).toList(), List.copyOf(versions),
 				query.page(), query.pageSize(), total, totalPages, nextCursor);
+	}
+
+	/**
+	 * The listed changes of a version, the rule of the history (design D2 of us-098-entity-history, shared with the recent
+	 * changes of us-172-message-log): system fields first in their order, then the properties by label; a property the
+	 * reader may not read is restricted, a hidden one is left out.
+	 */
+	static List<Change> changes(List<ChangedField> fields, HistoryAccess rule, int entityId,
+			Map<UUID, String> propertyLabels) {
+		List<Change> changes = new ArrayList<>();
+		List<Change> propertyChanges = new ArrayList<>();
+		for (ChangedField field : fields) {
+			if (field.systemField() != null) {
+				SystemField system = SYSTEM_FIELDS.get(field.systemField());
+				changes.add((system != null) ? new Change(system.key(), system.label(), true, false)
+						: new Change(field.systemField(), field.systemField(), true, false));
+				continue;
+			}
+			UUID property = field.propertyDefId();
+			HistoryAccess.Visibility visibility = rule.of(property, entityId);
+			if (visibility == HistoryAccess.Visibility.HIDDEN) {
+				continue;
+			}
+			propertyChanges.add(new Change(property.toString(), propertyLabels.getOrDefault(property, property.toString()),
+					false, visibility == HistoryAccess.Visibility.RESTRICTED));
+		}
+		changes.sort(Comparator.comparingInt((Change change) -> systemOrder(change.field())));
+		propertyChanges.sort(Comparator.comparing(Change::label, String.CASE_INSENSITIVE_ORDER));
+		changes.addAll(propertyChanges);
+		return List.copyOf(changes);
 	}
 
 	/** The session group of each listed version that a diagram session wrote, with the size of the whole group. */

@@ -4,9 +4,9 @@ title: Recent changes in the log
 type: functional
 priority: should
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-12-23
-last_updated: 2026-12-23
+last_updated: 2026-12-25
 author: requirements-engineer
 references:
   use_cases:
@@ -34,7 +34,7 @@ superseded_by: []
 
 ## Statement
 
-The log SHOULD list the latest changes of the entities a reader may read, with time, entity, change and person.
+The log SHOULD list the latest changes of the entities a reader may read, with time, entity, change and person. A deletion and the restore of a deleted entity SHOULD be listed as rows of their own, with the number of dependent objects they took along.
 
 ## Rationale
 
@@ -42,7 +42,7 @@ Whoever corrects data wants to see what was changed last and by whom, without op
 
 ## Context
 
-Uses the entity versions, not the audit log, which only auditors read.
+Uses the entity versions and, for deletions and restores, which write no version, the table `entity_lifecycle_events`; not the audit log, which only auditors read. Only the entity deleted or restored on its own has a row; what a cascade took along is counted. Deletions from before the table are listed, their restores are not.
 
 ## Type-Specific Fields
 
@@ -70,6 +70,18 @@ Uses the entity versions, not the audit log, which only auditors read.
 - When: Kurt double-clicks it
 - Then: the history of the entity opens
 
+**AC3** (Deletion):
+
+- Given: Michael deletes "ERP", which has 3 children and 4 connections
+- When: Kurt opens the tab
+- Then: one row says that Michael deleted "ERP", with 7 dependent objects, and the children and connections have no row of their own
+
+**AC4** (Restore):
+
+- Given: "ERP" is deleted
+- When: Kurt restores it and opens the tab
+- Then: a row says that Kurt restored "ERP", the row of the deletion stays, and a deletion that was rejected or rolled back has no row
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -92,10 +104,11 @@ Uses the entity versions, not the audit log, which only auditors read.
 
 ## Notes
 
-Owner decision of 2026-12-23.
+Owner decision of 2026-12-23. Owner decision of 2026-12-25: deletions and restores of deleted entities are rows of their own (V78).
 
 ## Change History
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-25 | fullstack-engineer | Deletions and restores of deleted entities as rows of their own (owner decision of 2026-12-25; AC3, AC4) |

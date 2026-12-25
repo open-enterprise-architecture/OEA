@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { enumLabel } from '../../../i18n/labels'
 import type { PropertyMapping } from '../../metamodel/api/metamodel'
 import SpellTextarea from '../../documentation/components/SpellTextarea.vue'
 import { joinTags, MAX_TAG_LENGTH, MAX_TAGS, normalizeTags, splitTags, type TagRefusal } from '../../diagram/state/dataObjects'
@@ -55,7 +56,7 @@ const references = computed(() => {
 function enumItems() {
   return [...(props.mapping.propertyDefinition.enumValues ?? [])]
     .sort((a, b) => a.sortOrder - b.sortOrder)
-    .map((entry) => ({ label: entry.value, value: entry.value }))
+    .map((entry) => ({ label: enumLabel(props.mapping.propertyDefinition.id, entry.value), value: entry.value }))
 }
 
 async function search(term = '') {

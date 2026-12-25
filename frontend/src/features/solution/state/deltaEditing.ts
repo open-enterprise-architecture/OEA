@@ -7,6 +7,7 @@
 // and when a read delta no longer fits. US-174 (the properties panel) uses the same module.
 import { onBeforeUnmount, ref, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { enumLabel } from '../../../i18n/labels'
 import type { Rejection } from '../../../shared/api/problem'
 import { backgroundFetch } from '../../../shared/live/backgroundFetch'
 import { RetryLater, useLiveView } from '../../../shared/live/useLiveView'
@@ -30,6 +31,14 @@ export function display(value: SolutionDeltaValue | null | undefined): string | 
   if (!value) return undefined
   const shown = value.valueRef?.name ?? value.valueText ?? value.valueEnum ?? value.valueDate ?? value.valueInt ?? value.valueBool
   return shown === undefined || shown === null ? undefined : String(shown)
+}
+
+/** The value as a person reads it: an enumeration value in the language of the person (US-172, design D9 of us-172-message-log). */
+export function shownValue(value: SolutionDeltaValue | null | undefined, propertyDefId?: string | null): string | undefined {
+  if (value?.valueEnum !== undefined && value.valueEnum !== null && !value.valueRef && (value.valueText === undefined || value.valueText === null)) {
+    return enumLabel(propertyDefId, value.valueEnum)
+  }
+  return display(value)
 }
 
 /** The value as an input holds it: text, a reference as its entity ID. */

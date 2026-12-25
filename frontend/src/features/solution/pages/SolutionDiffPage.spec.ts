@@ -2,6 +2,7 @@ import ui from '@nuxt/ui/vue-plugin'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { SolutionDelta, SolutionDeltaConflict, SolutionLandscapeEntry } from '../api/solutions'
+import { clearLabels, labels } from '../../../i18n/labels'
 import { session } from '../../../shared/state/session'
 import { testRouter } from '../../../test/router'
 import {
@@ -14,6 +15,7 @@ import {
   manyDeltas,
   SOLUTIONS,
   solutionApi,
+  TIER,
 } from '../../../test/solutions'
 import SolutionDiffPage from './SolutionDiffPage.vue'
 import { fakeTab } from '../../../test/tabTitle'
@@ -59,6 +61,19 @@ describe('SolutionDiffPage', () => {
   beforeEach(() => {
     session.me = undefined
     session.loaded = false
+  })
+
+  // US-172, issue #475, design D9 of us-172-message-log
+  it('shows the values of an enumeration in the language of the person, and the stored value where no text is known', async () => {
+    try {
+      const wrapper = await mountPage()
+      labels.bundle = { [`property-def.${TIER}.value.silver`]: 'Silber' }
+      await flushPromises()
+      expect(field(wrapper, 'ERP-Core', 'current', 'Tier').text()).toContain('Silber')
+      expect(field(wrapper, 'ERP-Core', 'target', 'Tier').text()).toContain('gold')
+    } finally {
+      clearLabels()
+    }
   })
 
   it('shows one card per delta in the order of the delta list, with the counts', async () => {

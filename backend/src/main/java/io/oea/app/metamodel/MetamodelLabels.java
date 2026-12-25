@@ -114,8 +114,15 @@ public class MetamodelLabels {
 	@Transactional(readOnly = true)
 	public Bundle bundle(String locale) {
 		Map<String, String> labels = new TreeMap<>();
+		Map<UUID, UUID> properties = this.store.enumValueProperties();
 		for (Label label : list(locale)) {
 			labels.put(label.key().toString(), label.text());
+			// the text of an enumeration value also under its property and stored value, which the client holds
+			// (design D9 of us-172-message-log); the name of an enumeration value is its stored value
+			UUID property = (label.key().element() == LabelKey.Element.ENUM_VALUE) ? properties.get(label.key().id()) : null;
+			if (property != null) {
+				labels.put(LabelKey.Element.PROPERTY_DEF.prefix() + "." + property + ".value." + label.name(), label.text());
+			}
 		}
 		return new Bundle(labels, etag(labels));
 	}

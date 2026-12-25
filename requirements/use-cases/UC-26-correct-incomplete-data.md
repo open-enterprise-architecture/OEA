@@ -5,9 +5,9 @@ status: draft
 priority: should
 target_release: v1.x
 complexity: large
-version: 0.1.0
+version: 0.2.0
 created: 2026-12-23
-last_updated: 2026-12-23
+last_updated: 2026-12-25
 primary_actor: SH-03
 secondary_actors:
   - SH-04
@@ -79,7 +79,7 @@ Mandatory properties are introduced over time, imports deliver gaps, and solutio
 
 **A2 – Only this view**: At step 3, Kurt restricts the log to the objects of the view in the work area, e.g. to a solution before its go-live. Rejoins at step 4.
 
-**A3 – Recent changes**: At step 1, Kurt chooses the tab "Recent changes" and sees who changed what last; a double click opens the history of the entity. Ends here.
+**A3 – Recent changes**: At step 1, Kurt chooses the tab "Recent changes" and sees who changed what last, including who deleted or restored an entity and how many dependent objects it took along; a double click opens the history of the entity. Ends here.
 
 ## Exception Flows
 
@@ -162,3 +162,4 @@ Mandatory properties are introduced over time, imports deliver gaps, and solutio
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft (owner request of 2026-12-23) |
+| 0.2.0 | 2026-12-25 | fullstack-engineer | A3: deletions and restores of deleted entities are listed (owner decision of 2026-12-25) |

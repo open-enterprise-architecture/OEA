@@ -654,6 +654,116 @@ class EntityDeletionTests {
 
 	// Helpers
 
+
+	// Requirement: Deletions and restores in the recent changes (US-172, REQ-224; design D4 of us-172-message-log)
+
+	@Test
+	void aDeletionWritesOneRowForTheEntityAndOnlyCountsWhatItTookAlong() {
+		ok(delete(this.kurt, this.erp, "\"1\""));
+
+		assertThat(lifecycle(this.erp)).containsExactly("deleted:7:" + this.kurtId);
+		assertThat(count("SELECT count(*) FROM entity_lifecycle_events WHERE entity_id >= " + this.erp)).as("no row for the 7 taken along").isOne();
+		assertThat(this.jdbc.queryForObject("SELECT changed_at = (SELECT deleted_at FROM entities WHERE id = ?) FROM entity_lifecycle_events WHERE entity_id = ?",
+				Boolean.class, this.erp, this.erp)).isTrue();
+		assertThat(version(this.erp)).as("a deletion writes no version").isEqualTo(1);
+	}
+
+	@Test
+	void aConnectionDeletedAloneCountsNothing() {
+		ok(delete(this.kurt, this.erpToCrm, "\"1\""));
+
+		assertThat(lifecycle(this.erpToCrm)).containsExactly("deleted:0:" + this.kurtId);
+		assertThat(count("SELECT count(*) FROM entity_lifecycle_events WHERE entity_id >= " + this.erp)).isOne();
+	}
+
+	@Test
+	void aRestoreWritesOneRowAndCountsWhatItRestoredWithIt() {
+		ok(delete(this.kurt, this.erp, "\"1\""));
+		ok(undelete(this.kurt, this.erp, "\"1\""));
+
+		assertThat(lifecycle(this.erp)).containsExactly("deleted:7:" + this.kurtId, "undeleted:7:" + this.kurtId);
+		assertThat(count("SELECT count(*) FROM entity_lifecycle_events WHERE entity_id >= " + this.erp)).as("none for the 7 restored with it").isEqualTo(2);
+	}
+
+	@Test
+	void aChildRestoredAloneCountsItsOwnCascadeOnly() {
+		ok(delete(this.kurt, this.erp, "\"1\""));
+		ok(undelete(this.kurt, this.logistics, "\"1\""));
+
+		// logistics, warehouse and the two connections of their own end at them (3 taken along with logistics)
+		assertThat(lifecycle(this.logistics)).containsExactly("undeleted:3:" + this.kurtId);
+		assertThat(lifecycle(this.warehouse)).isEmpty();
+	}
+
+	@Test
+	void deleteRestoreDeleteGivesThreeRows() {
+		ok(delete(this.kurt, this.erp, "\"1\""));
+		ok(undelete(this.kurt, this.erp, "\"1\""));
+		ok(delete(this.kurt, this.erp, "\"1\""));
+
+		assertThat(lifecycle(this.erp)).containsExactly("deleted:7:" + this.kurtId, "undeleted:7:" + this.kurtId,
+				"deleted:7:" + this.kurtId);
+	}
+
+	@Test
+	void aRestoredConnectionWithADeletedEndpointOrAnActiveEntityWritesNoRow() {
+		ok(delete(this.kurt, this.erp, "\"1\""));
+		assertThat(undelete(this.kurt, this.erpToCrm, "\"1\"")).hasStatus(HttpStatus.CONFLICT);
+		assertThat(undelete(this.kurt, this.crm, "\"1\"")).hasStatus(HttpStatus.CONFLICT);
+
+		assertThat(lifecycle(this.erpToCrm)).isEmpty();
+		assertThat(lifecycle(this.crm)).isEmpty();
+		assertThat(count("SELECT count(*) FROM entity_lifecycle_events WHERE entity_id >= " + this.erp)).isOne();
+	}
+
+	@Test
+	void aRejectedDeletionWritesNoRow() {
+		this.jdbc.update("UPDATE entities SET version = 2 WHERE id = ?", this.erp);
+		block(this.crm);
+
+		assertThat(delete(this.kurt, this.erp, "\"1\"")).hasStatus(HttpStatus.PRECONDITION_FAILED);
+		assertThat(delete(this.kurt, this.erp, null)).hasStatus(HttpStatus.PRECONDITION_REQUIRED);
+		assertThat(delete(this.franz, this.erp, "\"2\"")).hasStatus(HttpStatus.FORBIDDEN);
+		assertThat(delete(this.kurt, this.crm, "\"1\"")).hasStatus(HttpStatus.CONFLICT);
+		assertThat(delete(this.kurt, 2_000_000_099, "\"1\"")).hasStatus(HttpStatus.NOT_FOUND);
+
+		assertThat(count("SELECT count(*) FROM entity_lifecycle_events WHERE entity_id >= " + this.erp)).isZero();
+	}
+
+	@Test
+	void aDeletionThatFailsAfterTheRowLeavesNoRowAndNoDeletion() throws Exception {
+		try (java.sql.Connection su = OeaDatabases.asSuperuser(postgres); java.sql.Statement statement = su.createStatement()) {
+			statement.execute("""
+					CREATE OR REPLACE FUNCTION fail_deleted_audit() RETURNS trigger LANGUAGE plpgsql AS $$
+					BEGIN
+					    IF NEW.event_type = 'entity.deleted' THEN RAISE EXCEPTION 'audit refused'; END IF;
+					    RETURN NEW;
+					END $$""");
+			statement.execute("DROP TRIGGER IF EXISTS fail_deleted_audit ON audit.events");
+			statement.execute("CREATE TRIGGER fail_deleted_audit BEFORE INSERT ON audit.events FOR EACH ROW EXECUTE FUNCTION fail_deleted_audit()");
+			try {
+				int[] status = { 0 };
+				Throwable failure = org.assertj.core.api.Assertions
+					.catchThrowable(() -> status[0] = delete(this.kurt, this.erp, "\"1\"").getResponse().getStatus());
+				assertThat(failure != null || status[0] >= 500).as("the deletion fails after the row was written").isTrue();
+				assertThat(count("SELECT count(*) FROM entity_lifecycle_events WHERE entity_id >= " + this.erp)).isZero();
+				assertThat(deleted(this.erp)).isFalse();
+			}
+			finally {
+				statement.execute("DROP TRIGGER fail_deleted_audit ON audit.events");
+			}
+		}
+		// the same deletion without the failure writes its row
+		ok(delete(this.kurt, this.erp, "\"1\""));
+		assertThat(lifecycle(this.erp)).hasSize(1);
+	}
+
+	private List<String> lifecycle(int entityId) {
+		return this.jdbc.queryForList(
+				"SELECT kind || ':' || cascaded_count || ':' || changed_by FROM entity_lifecycle_events WHERE entity_id = ? ORDER BY id",
+				String.class, entityId);
+	}
+
 	private MvcTestResult preview(TestSession session, int id) {
 		return this.mvc.get().uri("/api/v1/entities/" + id + "/deletion").cookie(cookie(session)).exchange();
 	}

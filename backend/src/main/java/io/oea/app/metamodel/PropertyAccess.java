@@ -160,6 +160,15 @@ public class PropertyAccess {
 		}
 
 		/**
+		 * Whether the principal may read the values of the property of this entity without the override role,
+		 * as {@link #readableFor}; the message log lists no problem that only the override role would show (design
+		 * D2 of us-172-message-log), as aggregates ({@link #readableCompletely}).
+		 */
+		public boolean readableForWithoutOverride(UUID propertyDefId, int entityId) {
+			return allowed(propertyDefId, false) || connectionScoped(propertyDefId) && inScopeForRead(propertyDefId, entityId);
+		}
+
+		/**
 		 * Answers the scope of all given entities for every {@code connection-scoped} scoping type
 		 * with one query per type, so that the following read checks of these entities make none
 		 * (design D2 of sec-scope-lookup-batch). Does nothing without an account link.

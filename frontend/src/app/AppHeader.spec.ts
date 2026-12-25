@@ -243,6 +243,21 @@ describe('AppHeader below 1,024 px', () => {
     expect(overlay.value).toBeUndefined()
   })
 
+  it('offers the button of the message log in a narrow window, which shares the one overlay (US-172)', async () => {
+    const wrapper = await header(ME_READER)
+    const button = wrapper.get('[data-testid="header-log"]')
+    expect(button.attributes('aria-label')).toBe('Open the message log')
+    expect(button.attributes('aria-expanded')).toBe('false')
+    await button.trigger('click')
+    expect(overlay.value).toBe('log')
+    expect(wrapper.get('[data-testid="header-log"]').attributes('aria-expanded')).toBe('true')
+    await wrapper.get('[data-testid="header-navigation"]').trigger('click')
+    expect(overlay.value).toBe('explorer')
+    await wrapper.get('[data-testid="header-log"]').trigger('click')
+    await wrapper.get('[data-testid="header-log"]').trigger('click')
+    expect(overlay.value).toBeUndefined()
+  })
+
   it('has no buttons for the panels in a wide window, without entity:read, and on the portal for the properties', async () => {
     setWindow(1280)
     expect((await header(ME_READER)).find('[data-testid="header-navigation"]').exists()).toBe(false)
@@ -255,5 +270,10 @@ describe('AppHeader below 1,024 px', () => {
     const portal = await header(ME_READER, '/portal')
     expect(portal.find('[data-testid="header-navigation"]').exists()).toBe(true)
     expect(portal.find('[data-testid="header-properties"]').exists()).toBe(false)
+    expect(portal.find('[data-testid="header-log"]').exists()).toBe(false)
+    setWindow(1280)
+    session.me = undefined
+    session.loaded = false
+    expect((await header(ME_READER)).find('[data-testid="header-log"]').exists()).toBe(false)
   })
 })

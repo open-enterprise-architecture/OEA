@@ -1675,6 +1675,33 @@ package "Repository" #FCE4EC {
     + restored_fields : TEXT[]            {NULL} CHECK(≥ 1 entry; only with restored_from_version)
   }
 
+  class entity_lifecycle_events <<Table>> #F8BBD9 {
+    + id             : BIGSERIAL          {PK}
+    --
+    + entity_id      : INTEGER            {NN} {FK→entities.id}
+    + kind           : TEXT               {NN} CHECK(IN 'deleted','undeleted')
+    + changed_by     : BIGINT             {NN} {FK→persons.id}
+    + changed_at     : TIMESTAMPTZ        {NN}
+    + cascaded_count : INTEGER            {NN} DEFAULT 0 CHECK(≥ 0)
+    .. INDEX(changed_at DESC, id DESC), INDEX(entity_id) ..
+  }
+
+  note right of entity_lifecycle_events
+    Deletions and restores of deleted entities as rows of
+    their own for the recent changes of the message log
+    (V78, us-172-message-log, REQ-224): a deletion and an
+    undeletion write no version (ADR-019). One row per
+    operation, for the entity deleted or restored on its own;
+    the children and connections the cascade took along are
+    only counted in cascaded_count and get no row.
+    Written in the transaction of the operation (a rollback
+    leaves no row). APPEND-ONLY for oea_app (SELECT, INSERT).
+    V78 backfilled the entities deleted at that time (those
+    without deleted_with_entity_id); earlier restores cannot
+    be reconstructed. V78 also adds
+    entity_version_headers (changed_at DESC, id DESC).
+  end note
+
   note right of entity_version_headers
     Replaces entity_versions (ADR-022 consistently).
     No system field snapshot anymore —
@@ -1742,6 +1769,7 @@ package "Repository" #FCE4EC {
   entities             "1"    --o{ "0..*" entity_property_value_history  : property log
   entities             "1"    --o{ "0..*" entity_mandatory_marks         : marked as missing
   entities             "1"    --o{ "0..*" entity_version_headers         : version log
+  entities             "1"    --o{ "0..*" entity_lifecycle_events        : deleted / undeleted
   entities             "1"    --o{ "0..*" entity_system_field_history    : system field log
   entities             "0..1" --o{ "0..*" entities                       : parent_entity_id
   entities             "1"    --o{ "0..*" entity_plateau_states          : state per plateau
@@ -2954,6 +2982,7 @@ persons "1" --o{ "0..*" diagrams                          : created_by
 persons "1" --o{ "0..*" diagram_notes                     : created_by / updated_by
 persons "1" --o{ "0..*" thread_comments                   : author_id
 persons "1" --o{ "0..*" entity_version_headers              : changed_by
+persons "1" --o{ "0..*" entity_lifecycle_events             : changed_by
 persons "1" --o{ "0..*" entity_system_field_history         : changed_by
 persons "0..1" --o| "0..1" entities                         : entity_id (account link, DM-7)
 persons "0..1" --o| "0..1" entities                         : mapped_entity_id (link through the account mapping, V53)

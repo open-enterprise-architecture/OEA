@@ -9,6 +9,9 @@ import {
 import { fetchMetatype, type PropertyMapping } from '../../metamodel/api/metamodel'
 import { CANVAS_LIMITS } from '../api/diagramView'
 import type { components } from '../../../shared/api/generated/schema'
+import { enumLabel } from '../../../i18n/labels'
+import { jumpState } from '../../../shared/state/jump'
+import { useFieldRequest } from '../../../shared/state/useFieldRequest'
 import EntityName, { SELECT_ON_CLICK } from '../../../shared/components/EntityName.vue'
 import ImportedBadge from '../../../shared/components/ImportedBadge.vue'
 import SpellTextarea from '../../documentation/components/SpellTextarea.vue'
@@ -64,6 +67,17 @@ let generation = 0
 
 /** A saved entity is read from the server; a new one has only its metatype and what was entered. */
 const saved = computed(() => props.shape.entityId !== undefined)
+
+// the request of the log to put the cursor in a field (US-172, design D8 of us-172-message-log)
+const aside = ref<HTMLElement>()
+useFieldRequest({
+  root: () => aside.value,
+  matches: (request) => request.deltaId === undefined && request.solutionId === undefined && request.entityId === props.shape.entityId,
+  state: () => state.value,
+  deleted: () => false,
+  readOnlyReason: () => (props.editable ? undefined : t('diagrams.details.readOnly')),
+  tick: () => mappings.value.length,
+})
 const owner = computed(() => String(props.shape.entityId ?? props.shape.newEntity?.key))
 const canEdit = computed(() => props.editable)
 /** The name and the description of an imported entity are locked, as the server marks it (design D7 of us-108-sbb-governance-protection). */
@@ -109,6 +123,8 @@ function asInput(value: PropertyValue | undefined): string {
 function display(value: PropertyValue | undefined): string {
   if (!value) return ''
   if (value.valueRef) return value.valueRef.name ?? String(value.valueRef.id)
+  // an enumeration value shows in the language of the person; the input keeps the stored one (US-172, design D9)
+  if (value.valueEnum !== undefined && value.valueEnum !== null && (value.valueText === undefined || value.valueText === null)) return enumLabel(value.propertyDefId, value.valueEnum)
   return asInput(value)
 }
 
@@ -205,7 +221,9 @@ const metatypeName = computed(() => details.value?.metatype.name ?? '')
 
 <template>
   <aside
-    class="flex w-full flex-col gap-3 rounded-md border border-accented bg-default p-3 text-sm @3xl:w-80 @3xl:shrink-0"
+    ref="aside"
+    tabindex="-1"
+    class="flex w-full flex-col gap-3 outline-none rounded-md border border-accented bg-default p-3 text-sm @3xl:w-80 @3xl:shrink-0"
     role="complementary"
     :aria-label="t('diagrams.details.label')"
     data-testid="entity-details"
@@ -227,6 +245,7 @@ const metatypeName = computed(() => details.value?.metatype.name ?? '')
       <UButton v-if="closable" color="neutral" variant="ghost" size="xs" icon="i-lucide-x" :aria-label="t('diagrams.details.close')" data-testid="details-close" @click="emit('close')" />
     </div>
 
+    <p role="status" class="sr-only" data-testid="details-jump">{{ jumpState.announcement }}</p>
     <p v-if="state === 'loading'" class="text-muted" data-testid="details-loading">{{ t('diagrams.details.loading') }}</p>
     <UAlert v-else-if="state === 'failed'" color="error" variant="subtle" data-testid="details-failure" :description="t('diagrams.details.loadFailed')" />
     <UAlert v-else-if="state === 'gone'" color="neutral" variant="subtle" data-testid="details-gone" :description="t('diagrams.details.gone')" />
@@ -241,11 +260,11 @@ const metatypeName = computed(() => details.value?.metatype.name ?? '')
       <p v-if="!canEdit" class="text-xs text-muted" data-testid="details-read-only">{{ t('diagrams.details.readOnly') }}</p>
       <p v-else-if="details?.sourcePackage" class="text-xs text-muted" data-testid="details-imported-hint">{{ t('governance.importedReadOnly') }}</p>
 
-      <UFormField v-if="saved" :label="t('diagrams.details.name')" :error="error('name')" data-testid="details-field-name">
+      <UFormField v-if="saved" data-field="name" tabindex="-1" :label="t('diagrams.details.name')" :error="error('name')" data-testid="details-field-name">
         <UInput v-if="nameEditable" :model-value="name" class="w-full" :maxlength="CANVAS_LIMITS.entityName" :highlight="!!error('name')" data-testid="details-name" @update:model-value="(value: string | number | undefined) => setName(String(value ?? ''))" />
         <p v-else data-testid="details-name-text">{{ name }}</p>
       </UFormField>
-      <UFormField :label="t('diagrams.details.description')" :error="error('description')" data-testid="details-field-description">
+      <UFormField data-field="description" tabindex="-1" :label="t('diagrams.details.description')" :error="error('description')" data-testid="details-field-description">
         <SpellTextarea
           v-if="nameEditable"
           :model-value="description"
@@ -311,6 +330,8 @@ const metatypeName = computed(() => details.value?.metatype.name ?? '')
         :key="mapping.propertyDefinition.id"
         :label="definitionLabel(mapping)"
         :required="mapping.necessity === 'mandatory'"
+        :data-field="mapping.propertyDefinition.id"
+        tabindex="-1"
         :error="error(mapping.propertyDefinition.id)"
         :help="missing(mapping) && !error(mapping.propertyDefinition.id) ? t('diagrams.details.valueMissing') : undefined"
         :data-testid="`details-field-${mapping.propertyDefinition.name}`"

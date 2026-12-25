@@ -936,6 +936,10 @@ components:
           type: array
           description: The values of an `enum` column in the order of the enum; missing for other types
           items: { type: string }
+        propertyDefId:
+          type: string
+          format: uuid
+          description: The property definition of an `enum` column, so that a client reads the translated text of a value in the label bundle (`property-def.{id}.value.{value}`, US-172); missing for other columns
 
     CatalogRow:
       type: object
@@ -6261,6 +6265,91 @@ components:
             - type: 'null'
           description: "`null` for a version not written through a diagram session (US-162, design D7)"
 
+    DataProblem:
+      type: object
+      required: [severity, kind, entityId, deltaId, entityName, metatypeId, metatypeName, field, label, solution, issueId]
+      description: |
+        One data problem (US-172, REQ-222). `entityId` is `null` for an entity that a solution only proposes,
+        which has a `deltaId` instead. `field` is `name`, `description` or the ID of a property definition;
+        `label` is the label of the field in the caller's language. The client words the message from `kind`
+        and `label`. A row names no diagram, because an entity can be drawn on many.
+      properties:
+        severity:     { type: string, enum: [error, warning] }
+        kind:         { type: string, enum: [mandatory-missing, recommended-missing, invalid-value, not-in-metamodel] }
+        entityId:     { type: [integer, 'null'] }
+        deltaId:      { type: [string, 'null'], format: uuid }
+        entityName:   { type: string }
+        metatypeId:   { type: string, format: uuid }
+        metatypeName: { type: string }
+        field:        { type: string }
+        label:        { type: string }
+        solution:
+          oneOf:
+            - $ref: '#/components/schemas/DataProblemSolution'
+            - type: 'null'
+          description: The solution of an open issue or of a proposed entity; `null` for a problem of the repository
+        issueId:      { type: [string, 'null'], format: uuid, description: "The open issue of the problem; `null` without one" }
+
+    DataProblemSolution:
+      type: object
+      required: [id, name]
+      properties:
+        id:   { type: string, format: uuid }
+        name: { type: string }
+
+    DataProblemPage:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/DataProblem' }
+        page: { $ref: '#/components/schemas/PageMeta' }
+
+    RecentChange:
+      type: object
+      required: [kind, entityId, entityName, metatypeId, metatypeName, deleted, version, changedAt, changedBy, restoredFromVersion, cascadedCount, changes]
+      description: >-
+        One row of the list of recent changes (US-172, REQ-224): an entity version, or the deletion or the restore of a
+        deleted entity (decision of the owner of 2026-12-25); the changed fields as in `EntityVersionSummary`
+      properties:
+        kind:
+          type: string
+          enum: [created, updated, restored-version, deleted, undeleted]
+          description: >-
+            `created` is version 1, `restored-version` a version restored from an earlier one (`restoredFromVersion`),
+            `updated` any other version; `deleted` and `undeleted` write no version
+        entityId:            { type: integer }
+        entityName:          { type: string, description: "Current name of the entity" }
+        metatypeId:          { type: string, format: uuid }
+        metatypeName:        { type: string }
+        deleted:             { type: boolean, description: "`true` while the entity is deleted" }
+        version:             { type: [integer, 'null'], description: "1 is the creation; `null` for `deleted` and `undeleted`, which write no version" }
+        changedAt:           { type: string, format: date-time }
+        changedBy:           { $ref: '#/components/schemas/EntityHistoryActor' }
+        restoredFromVersion: { type: [integer, 'null'], description: "The version this version was restored from; `null` for every other row" }
+        cascadedCount:
+          type: integer
+          minimum: 0
+          description: >-
+            `deleted` and `undeleted`: the number of dependent objects (children, connections) the operation took along,
+            which get no row of their own; `0` for every other row
+        changes:
+          type: array
+          description: Empty for version 1, for `deleted` and `undeleted`, and for a version whose fields are all hidden
+          items: { $ref: '#/components/schemas/EntityVersionChange' }
+
+    RecentChangePage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/RecentChange' }
+        nextCursor:
+          type: [string, 'null']
+          description: Cursor to the next page; `null` on the last page
+
     EntityHistoryResponse:
       type: object
       required: [entityId, entityName, openIssues, currentVersion, created, actors, versions, page, nextCursor]
@@ -10795,6 +10884,9 @@ paths:
         All labels of metatypes, property categories, property definitions and enum
         values for the locale. A key without a label in the locale carries the name in
         the corporate language. An organization label wins over a package label.
+        The label of an enum value is also under `property-def.{property id}.value.{stored value}`
+        (issue #475), the key a client that holds the stored value looks up; the maintenance of
+        labels neither lists nor accepts this key.
         The weak `ETag` is a hash of the bundle content; a matching `If-None-Match`
         is answered with 304 and no body.
         `Cache-Control: max-age=300, stale-while-revalidate=3600`
@@ -15039,6 +15131,114 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /data-problems:
+    get:
+      operationId: listDataProblems
+      summary: Data problems of the repository, for the message log (SCR-010, US-172)
+      description: |
+        The problems of the data that the caller may read (US-172 AC1, REQ-222, REQ-149): a missing
+        mandatory value of an active entity or connection (`mandatory-missing`, severity `error`), a missing
+        recommended value (`recommended-missing`, `warning`), and the open issues of solutions that still
+        hold (`invalid-value`, `not-in-metamodel`, `mandatory-missing`; `error`). An entity that an open
+        solution only proposes (a delta `new` of a solution in `draft`, `proposed`, `approved` or
+        `in-progress`) is listed with its missing values against the current rules; its row names the
+        solution and the `deltaId`. A missing value that is also an open issue is one row, that of the issue.
+        Deleted entities and their issues are not listed.
+
+        A problem of a property the caller may not read for the entity is neither listed nor counted; an
+        override role does not widen this, and the read is not audited. Order: errors first, then entity
+        name ignoring case, entity or delta ID, label, field; the order is total, so pages do not overlap.
+
+        At most one of `diagramId`, `solutionId`, `catalogId` and `entityId` narrows the list to a view; two
+        of them answer 400. `diagramId` lists the entities and connections drawn on the diagram, `solutionId`
+        the open issues, proposals and deltas of the solution, `catalogId` the active entities of the primary
+        metatype of the catalog (not of subtypes; its joins, filters and views do not apply). An unknown
+        object, a deleted diagram and a personal catalog of another person answer 404; a deleted entity gives an
+        empty list. `metatypeId` lists this metatype only, not its subtypes. A page beyond the end is empty.
+      tags: [Message Log]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - name: severity
+          in: query
+          schema: { type: string, enum: [error, warning] }
+        - name: metatypeId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: diagramId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: solutionId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: catalogId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: entityId
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PageSizeParam'
+      responses:
+        '200':
+          description: One page of data problems with the total number
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DataProblemPage' }
+        '400':
+          description: Invalid page, page size or filter, or two views at once, named in `invalidFields`
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: The diagram, solution or catalog does not exist or may not be seen by the caller
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /recent-changes:
+    get:
+      operationId: listRecentChanges
+      summary: The latest changes of entities and connections, for the message log (SCR-010, US-172)
+      description: |
+        The latest changes of the repository, newest first by time (US-172 AC5, REQ-224), then by source (versions
+        before deletions and restores) and ID: entity versions, and the deletion and the restore of a deleted entity
+        (owner decision of 2026-12-25), with time, entity, version, person and the changed fields by the rule of the change history
+        (`getEntityHistory`): a field the caller may not read is listed with `restricted: true` and no value,
+        a hidden one is left out and the version stays in the list. Values are not returned and the read is
+        not audited. Version 1 is the creation; a restore names the version it restored from. A deletion
+        and an undeletion write no version: they are rows of their own (`kind` `deleted` or `undeleted`, `version`
+        `null`), one per operation for the entity deleted or restored on its own, with the number of dependent objects
+        it took along in `cascadedCount`; those get no row. The reason of a deletion is not returned. Deletions
+        before the introduction of the rows are listed (as of today's state); restores before it are not. The rows of
+        a deleted entity show it as `deleted`.
+
+        Paging by cursor only: send `nextCursor` as `cursor`. There is no total number, because the list only
+        grows. A cursor of another query, a damaged one or one longer than 2,000 characters answers 400 `cursor`.
+      tags: [Message Log]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - $ref: '#/components/parameters/CursorParam'
+      responses:
+        '200':
+          description: One page of recent changes
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecentChangePage' }
+        '400':
+          description: Invalid page size or cursor, named in `invalidFields`
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /entities/{id}/history:
@@ -23380,6 +23580,8 @@ tags:
     description: The lineage query over data flows and the data they carry (UC-08, US-065, REQ-062); the entity search for its start (`searchEntities`, change us-066-lineage-view)
   - name: Entities
     description: Entity history and restore (UC-14/15/16)
+  - name: Message Log
+    description: The log at the bottom of the main window – the data problems of the repository and its recent changes (US-172, SCR-010)
   - name: Solution Documentation
     description: The documentation of entities within a solution – solution documents, their chapters, the conflicts at the go-live and their resolution (UC-09, US-071, US-158; SCR-061, SCR-069, SCR-070)
   - name: Entity Documentation

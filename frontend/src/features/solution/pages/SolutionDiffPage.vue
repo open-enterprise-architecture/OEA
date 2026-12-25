@@ -14,7 +14,7 @@ import {
   type SolutionDiffField,
 } from '../api/solutions'
 import SolutionConflicts from '../components/SolutionConflicts.vue'
-import { label, labelKeys } from '../../../i18n/labels'
+import { enumLabel, label, labelKeys } from '../../../i18n/labels'
 import { refreshSession, session } from '../../../shared/state/session'
 import { usePageTitle } from '../../../shared/workspace/pageTitle'
 import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
@@ -157,8 +157,10 @@ function fieldLabel(field: SolutionDiffField): string {
   return field.propertyDefId ? label(labelKeys.property(field.propertyDefId), field.propertyName ?? '') : (field.propertyName ?? '')
 }
 
-function shown(value: SolutionDeltaValue | null | undefined): string {
+function shown(value: SolutionDeltaValue | null | undefined, propertyDefId?: string | null): string {
   if (!value) return t('solutions.diff.noValue')
+  // an enumeration value shows in the language of the person (US-172, design D9 of us-172-message-log)
+  if (!value.valueRef && (value.valueText === undefined || value.valueText === null) && value.valueEnum !== undefined && value.valueEnum !== null) return enumLabel(propertyDefId, value.valueEnum)
   const content = value.valueRef?.name ?? value.valueText ?? value.valueEnum ?? value.valueDate ?? value.valueInt ?? value.valueBool
   return content === undefined || content === null ? t('solutions.diff.noValue') : String(content)
 }
@@ -299,7 +301,7 @@ const sides = ['current', 'target'] as const
                           <UIcon name="i-lucide-eye-off" aria-hidden="true" />{{ t('solutions.diff.hidden') }}
                         </span>
                         <span v-else>
-                          {{ shown(side === 'current' || entry.deltaType === 'retiring' ? field.current : field.target) }}
+                          {{ shown(side === 'current' || entry.deltaType === 'retiring' ? field.current : field.target, field.propertyDefId) }}
                           <span v-if="entry.deltaType === 'modified' && field.changed" class="sr-only">({{ t('solutions.diff.changed') }})</span>
                         </span>
                         <span
