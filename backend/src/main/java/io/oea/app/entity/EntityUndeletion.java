@@ -8,6 +8,7 @@ import io.oea.audit.AuditWriter;
 import io.oea.core.entity.EntityDeletionStore;
 import io.oea.core.entity.EntityDeletionStore.Row;
 import io.oea.core.entity.EntityHierarchyStore;
+import io.oea.core.entity.EntityLifecycleStore;
 import io.oea.core.entity.EntityStore;
 import io.oea.core.entity.EntityStore.StoredEntity;
 import io.oea.core.entity.MetatypeRuleStore;
@@ -71,10 +72,14 @@ public class EntityUndeletion {
 
 	private final ImportedEntities imported;
 
+	private final EntityLifecycleStore lifecycle;
+
 	EntityUndeletion(EntityDeletionStore deletions, EntityStore entities, EntityHierarchyStore hierarchy,
+			EntityLifecycleStore lifecycle,
 			PropertyVisibility visibility, MetatypeRuleStore ruleStore, AuditWriter audit, Clock clock,
 			ContinuumRules continuumRules, TrmRules trm, ImportedEntities imported) {
 		this.trm = trm;
+		this.lifecycle = lifecycle;
 		this.imported = imported;
 		this.continuumRules = continuumRules;
 		this.deletions = deletions;
@@ -185,6 +190,10 @@ public class EntityUndeletion {
 			}
 		}
 		this.deletions.restoreAll(restoredConnections);
+		// one row for the entity restored on its own; what the cascade restored is only counted (design D4 of
+		// us-172-message-log); written before the audit events below, which take the lock of the audit chain
+		this.lifecycle.record(root.id(), EntityLifecycleStore.Kind.UNDELETED, principal.personId(), now,
+				Math.max(0, elements.size() + restoredConnections.size() - 1));
 		List<Integer> restored = new ArrayList<>();
 		for (Row row : elements) {
 			restored.add(row.id());

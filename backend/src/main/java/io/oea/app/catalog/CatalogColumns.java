@@ -212,7 +212,8 @@ class CatalogColumns {
 			List<String> enumValues = (type == ValueType.ENUM)
 					? values.getOrDefault(column.column().property().propertyDefId(), List.of()) : null;
 			return new Resolved(column.column(), new CatalogQueries.Column(column.key(), column.label(),
-					column.sortable(), type.name().toLowerCase(Locale.ROOT), enumValues),
+					column.sortable(), type.name().toLowerCase(Locale.ROOT), enumValues, true,
+					(type == ValueType.ENUM) ? column.column().property().propertyDefId() : null),
 					column.defaultSortDirection());
 		}).toList();
 	}

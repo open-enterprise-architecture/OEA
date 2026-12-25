@@ -34,7 +34,9 @@ export interface EdgeSpec {
   valueText: (value: number) => string
 }
 
-const props = defineProps<{ panel?: PanelName; controls: string; label: string; edge?: EdgeSpec; testId?: string }>()
+// US-172 (design D5 of us-172-message-log): with `orientation` "horizontal" the edge is the upper edge of the log under the work area. It
+// moves by the vertical movement of the pointer: up enlarges, down reduces, and ArrowUp and ArrowDown do the same by `KEY_STEP`.
+const props = defineProps<{ panel?: PanelName; controls: string; label: string; edge?: EdgeSpec; testId?: string; orientation?: 'vertical' | 'horizontal' }>()
 const { t } = useI18n()
 
 const panelName = (): PanelName => props.panel ?? 'explorer'
@@ -44,6 +46,7 @@ const max = computed(() => (props.edge ? props.edge.max : widthLimit(panelName()
 /** the explorer widens to the right, the properties panel to the left */
 const direction = props.edge || props.panel === 'explorer' ? 1 : -1
 
+const horizontal = props.orientation === 'horizontal'
 const drag = ref<{ pointer: number; x: number; width: number; other: number }>()
 
 function other(): number {
@@ -58,13 +61,13 @@ function down(event: PointerEvent) {
   } catch {
     // a pointer that is no longer active cannot be captured; the drag then ends with its own events
   }
-  drag.value = { pointer: event.pointerId, x: event.clientX, width: now.value, other: other() }
+  drag.value = { pointer: event.pointerId, x: horizontal ? event.clientY : event.clientX, width: now.value, other: horizontal ? 0 : other() }
 }
 
 function move(event: PointerEvent) {
   const current = drag.value
   if (!current || current.pointer !== event.pointerId) return
-  const wanted = current.width + (event.clientX - current.x) * direction
+  const wanted = horizontal ? current.width + (current.x - event.clientY) : current.width + (event.clientX - current.x) * direction
   if (props.edge) {
     props.edge.set(Math.min(limits.value.max, Math.max(limits.value.min, wanted)))
     return
@@ -79,8 +82,8 @@ function end(event: PointerEvent) {
 }
 
 function key(event: KeyboardEvent) {
-  const towards = direction === 1 ? 'ArrowRight' : 'ArrowLeft'
-  const away = direction === 1 ? 'ArrowLeft' : 'ArrowRight'
+  const towards = horizontal ? 'ArrowUp' : direction === 1 ? 'ArrowRight' : 'ArrowLeft'
+  const away = horizontal ? 'ArrowDown' : direction === 1 ? 'ArrowLeft' : 'ArrowRight'
   let wanted: number
   if (event.key === towards) wanted = now.value + KEY_STEP
   else if (event.key === away) wanted = now.value - KEY_STEP
@@ -102,7 +105,7 @@ function reset() {
   <div
     role="separator"
     tabindex="0"
-    aria-orientation="vertical"
+    :aria-orientation="horizontal ? 'horizontal' : 'vertical'"
     :aria-label="label"
     :aria-controls="controls"
     :aria-valuenow="now"
@@ -111,7 +114,8 @@ function reset() {
     :aria-valuetext="edge ? edge.valueText(now) : t('mainWindow.resizer.value', { width: now })"
     :data-testid="testId ?? `resizer-${edge ? 'sides' : panel}`"
     :data-dragging="drag ? 'true' : undefined"
-    class="group relative z-10 -mx-[3px] w-1.5 shrink-0 cursor-col-resize touch-none bg-transparent hover:bg-primary/30 focus-visible:bg-primary/40 focus-visible:outline-2 focus-visible:outline-primary data-[dragging=true]:bg-primary/40"
+    class="group relative z-10 shrink-0 touch-none bg-transparent hover:bg-primary/30 focus-visible:bg-primary/40 focus-visible:outline-2 focus-visible:outline-primary data-[dragging=true]:bg-primary/40"
+    :class="horizontal ? '-my-[3px] h-1.5 w-full cursor-row-resize' : '-mx-[3px] w-1.5 cursor-col-resize'"
     @pointerdown="down"
     @pointermove="move"
     @pointerup="end"

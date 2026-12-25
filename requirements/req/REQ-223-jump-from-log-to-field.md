@@ -4,9 +4,9 @@ title: Jump from the log to the entity and the field
 type: functional
 priority: should
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-12-23
-last_updated: 2026-12-23
+last_updated: 2026-12-25
 author: requirements-engineer
 references:
   use_cases:
@@ -96,10 +96,11 @@ The work area opens the history of the entity as on every double click (REQ-210)
 
 ## Notes
 
-Owner decision of 2026-12-23.
+Owner decision of 2026-12-23. Exception (design D8 of us-172-message-log): an open issue of a solution has no field of the entity panel; its double click opens the solution with the dialog of its open issues and the cursor at this issue, or the solution page with the issue focused where the caller may not resolve it. A proposed entity (a delta `new`) opens its delta history.
 
 ## Change History
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-25 | fullstack-engineer | Exception for open issues recorded (D8 of us-172-message-log) |

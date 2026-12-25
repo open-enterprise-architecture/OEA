@@ -1,9 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  clampLogHeight,
   clampWidth,
   defaultPrefs,
   layout,
+  limitedLogHeight,
   limitedWidth,
+  LOG_LIMITS,
+  LOG_STRIP,
+  logHeightLimit,
+  setBodyHeight,
+  setLogCollapsed,
+  setLogHeight,
+  shownLogHeight,
+  WORK_AREA_MIN_HEIGHT,
   parsePrefs,
   PANEL_LIMITS,
   reloadLayout,
@@ -16,10 +26,11 @@ import {
   type LayoutPrefs,
 } from './panelLayout'
 
-function prefs(explorer: number, properties: number, collapsed: { explorer?: boolean; properties?: boolean } = {}): LayoutPrefs {
+function prefs(explorer: number, properties: number, collapsed: { explorer?: boolean; properties?: boolean } = {}, log: LayoutPrefs['log'] = { height: 200, collapsed: true }): LayoutPrefs {
   return {
     explorer: { width: explorer, collapsed: collapsed.explorer === true },
     properties: { width: properties, collapsed: collapsed.properties === true },
+    log,
   }
 }
 
@@ -120,7 +131,7 @@ describe('storage', () => {
   it('keeps width and collapsed state on the device and reads them again', () => {
     setWidth('explorer', 400)
     setCollapsed('properties', true)
-    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual({ explorer: { width: 400, collapsed: false }, properties: { width: 320, collapsed: true } })
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toEqual({ explorer: { width: 400, collapsed: false }, properties: { width: 320, collapsed: true }, log: { height: 200, collapsed: true } })
     layout.explorer.width = 1
     reloadLayout()
     expect(layout.explorer.width).toBe(400)
@@ -142,5 +153,109 @@ describe('storage', () => {
     expect(() => setWidth('explorer', 300)).not.toThrow()
     expect(layout.explorer.width).toBe(300)
     setWidth('explorer', 288)
+  })
+})
+
+// US-172, design D5 of us-172-message-log
+describe('the message log', () => {
+  beforeEach(() => localStorage.clear())
+
+  it.each([
+    [119, 120],
+    [120, 120],
+    [480, 480],
+    [481, 480],
+  ])('takes a height of %i into the limits: %i', (wanted, expected) => {
+    expect(clampLogHeight(wanted)).toBe(expected)
+  })
+
+  it.each([['text'], [-1], [Number.NaN], [undefined], [null]])('falls back to the default height for %s', (value) => {
+    expect(clampLogHeight(value)).toBe(200)
+  })
+
+  it('is collapsed with a height of 200 px until the person opens it', () => {
+    expect(defaultPrefs().log).toEqual({ height: 200, collapsed: true })
+  })
+
+  it.each([
+    // body height, chosen height, expected shown height: the work area keeps 240 px
+    [900, 200, 200],
+    [440, 200, 200],
+    [439, 200, 199],
+    [400, 480, 160],
+    [376, 200, 136],
+    [360, 200, 120],
+    [300, 200, 60],
+    [276, 200, 36],
+    [100, 200, 36],
+  ])('shows in a body of %i px the chosen %i px as %i px', (body, chosen, expected) => {
+    const current = prefs(288, 320, {}, { height: chosen, collapsed: false })
+    expect(shownLogHeight(body, current)).toBe(expected)
+    // the work area above keeps 240 px, unless the strip alone is left
+    if (expected > LOG_STRIP) expect(body - expected).toBeGreaterThanOrEqual(WORK_AREA_MIN_HEIGHT)
+  })
+
+  it('keeps 240 px for the work area at the edge of the rule (440 and 439 px)', () => {
+    const current = prefs(288, 320, {}, { height: 200, collapsed: false })
+    expect(shownLogHeight(440, current)).toBe(200)
+    expect(440 - shownLogHeight(440, current)).toBe(240)
+    // one px less of body: the log gives up one px, so that the work area stays at 240 and never reaches 239
+    expect(shownLogHeight(439, current)).toBe(199)
+    expect(439 - shownLogHeight(439, current)).toBe(240)
+  })
+
+  it('shows the strip when collapsed, and the chosen height again in a taller body', () => {
+    const open = prefs(288, 320, {}, { height: 300, collapsed: false })
+    expect(shownLogHeight(500, open)).toBe(260)
+    expect(shownLogHeight(900, open)).toBe(300)
+    expect(shownLogHeight(900, { ...open, log: { height: 300, collapsed: true } })).toBe(LOG_STRIP)
+  })
+
+  it.each([
+    [900, 480],
+    [721, 480],
+    [720, 480],
+    [719, 479],
+    [360, 120],
+    [200, 120],
+  ])('lets the edge enlarge the log in a body of %i px to at most %i px', (body, max) => {
+    expect(logHeightLimit(body)).toBe(max)
+    expect(limitedLogHeight(10_000, body)).toBe(max)
+    expect(limitedLogHeight(1, body)).toBe(LOG_LIMITS.min)
+  })
+
+  it('keeps height and state on the device and reads them again; the side panels stay', () => {
+    setLogHeight(320)
+    setLogCollapsed(false)
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).log).toEqual({ height: 320, collapsed: false })
+    layout.log.height = 1
+    reloadLayout()
+    expect(layout.log).toEqual({ height: 320, collapsed: false })
+    expect(layout.explorer.width).toBe(288)
+    setLogHeight(200)
+    setLogCollapsed(true)
+  })
+
+  it.each([
+    ['a missing entry', { explorer: { width: 400 } }],
+    ['text', { explorer: { width: 400 }, log: 'open' }],
+    ['null', { explorer: { width: 400 }, log: null }],
+  ])('gives the default for %s and keeps the entries of the side panels', (_name, stored) => {
+    const parsed = parsePrefs(JSON.stringify(stored))
+    expect(parsed.log).toEqual({ height: 200, collapsed: true })
+    expect(parsed.explorer.width).toBe(400)
+  })
+
+  it('takes damaged values of the entry into the limits and keeps the rest', () => {
+    expect(parsePrefs(JSON.stringify({ log: { height: 9000, collapsed: false } })).log).toEqual({ height: 480, collapsed: false })
+    expect(parsePrefs(JSON.stringify({ log: { height: 'tall', collapsed: 'yes' } })).log).toEqual({ height: 200, collapsed: true })
+    expect(parsePrefs(JSON.stringify({ log: { height: 50 } })).log).toEqual({ height: 120, collapsed: true })
+  })
+
+  it('ignores a body height that is no positive number', () => {
+    setBodyHeight(500)
+    setBodyHeight(0)
+    setBodyHeight(Number.NaN)
+    expect(shownLogHeight(500, prefs(288, 320, {}, { height: 480, collapsed: false }))).toBe(260)
   })
 })

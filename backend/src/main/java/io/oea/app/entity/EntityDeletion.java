@@ -4,6 +4,7 @@ import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.Sessions;
 import io.oea.audit.AuditEvent;
 import io.oea.audit.AuditWriter;
+import io.oea.core.entity.EntityLifecycleStore;
 import io.oea.core.entity.EntityStore;
 import io.oea.core.entity.EntityStore.StoredEntity;
 import java.time.Instant;
@@ -23,10 +24,13 @@ public class EntityDeletion {
 
 	private final EntityStore entities;
 
+	private final EntityLifecycleStore lifecycle;
+
 	private final AuditWriter audit;
 
-	EntityDeletion(EntityStore entities, AuditWriter audit) {
+	EntityDeletion(EntityStore entities, EntityLifecycleStore lifecycle, AuditWriter audit) {
 		this.entities = entities;
+		this.lifecycle = lifecycle;
 		this.audit = audit;
 	}
 
@@ -50,6 +54,10 @@ public class EntityDeletion {
 	public void delete(OeaPrincipal principal, StoredEntity entity, Instant now, String reason,
 			Map.Entry<String, String> cause, Integer originId) {
 		this.entities.softDelete(entity.id(), principal.personId(), now, reason, originId);
+		if (originId == null) {
+			// an entity taken along by another one gets no row of its own (design D4 of us-172-message-log)
+			this.lifecycle.record(entity.id(), EntityLifecycleStore.Kind.DELETED, principal.personId(), now, 0);
+		}
 		Map<String, Object> details = new LinkedHashMap<>();
 		details.put(cause.getKey(), cause.getValue());
 		details.put("metatypeId", entity.metatypeId().toString());

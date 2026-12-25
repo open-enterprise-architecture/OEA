@@ -111,6 +111,18 @@ async function logOut() {
         <UButton data-testid="header-logout" size="sm" color="neutral" variant="ghost" :label="t('common.logOut')" @click="logOut" />
         <UButton
           v-if="hasProperties && !wide"
+          data-testid="header-log"
+          size="sm"
+          color="neutral"
+          variant="ghost"
+          icon="i-lucide-list-checks"
+          :aria-label="t('messageLog.open')"
+          :aria-expanded="overlay === 'log'"
+          aria-controls="panel-log"
+          @click="toggleOverlay('log')"
+        />
+        <UButton
+          v-if="hasProperties && !wide"
           data-testid="header-properties"
           size="sm"
           color="neutral"

@@ -498,6 +498,9 @@ class EntityHierarchyTests {
 				SELECT details->>'cause' FROM audit.events WHERE event_type = 'entity.deleted' AND entity_id = ?""",
 				String.class, connection))
 			.isEqualTo("parent-changed");
+		// US-172, design D4: the connection removed with the parent is a row of its own
+		assertThat(this.jdbc.queryForList("SELECT kind || ':' || cascaded_count FROM entity_lifecycle_events WHERE entity_id = ?",
+				String.class, connection)).containsExactly("deleted:0");
 	}
 
 	@Test
@@ -715,6 +718,11 @@ class EntityHierarchyTests {
 				SELECT details->>'cause' FROM audit.events WHERE event_type = 'entity.deleted' AND entity_id = ?""",
 				String.class, aid))
 			.isEqualTo("structuring-aid-deleted");
+		// US-172, design D4: the aid is a row of its own; its children were moved, not deleted, and have none
+		assertThat(this.jdbc.queryForList("SELECT kind || ':' || cascaded_count FROM entity_lifecycle_events WHERE entity_id = ?",
+				String.class, aid)).containsExactly("deleted:0");
+		assertThat(this.jdbc.queryForObject("SELECT count(*) FROM entity_lifecycle_events WHERE entity_id = ANY(?)", Integer.class,
+				(Object) children.toArray(Integer[]::new))).isZero();
 	}
 
 	@Test

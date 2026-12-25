@@ -183,6 +183,21 @@ class CatalogFilterTests {
 		assertThat(values).containsExactly("active", "planned", "retired");
 	}
 
+	/** The enum column names its property, so that a client reads the translated values (US-172, design D9). */
+	@Test
+	void onlyTheEnumColumnNamesItsPropertyDefinition() {
+		JsonNode result = ok(query(applicationCatalog(), ""));
+		assertThat(result.path("columns").get(1).path("propertyDefId").asString()).isEqualTo(this.status.toString());
+		List<String> others = new ArrayList<>();
+		for (int i = 0; i < result.path("columns").size(); i++) {
+			if (i != 1 && !result.path("columns").get(i).path("propertyDefId").isMissingNode()
+					&& !result.path("columns").get(i).path("propertyDefId").isNull()) {
+				others.add(result.path("columns").get(i).path("key").asString());
+			}
+		}
+		assertThat(others).isEmpty();
+	}
+
 	// Operators
 
 	@Test

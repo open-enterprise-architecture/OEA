@@ -118,15 +118,21 @@ public class CatalogQueries {
 	 * {@code enumValues} lists the values of an enum column and is {@code null} for other types.
 	 */
 	public record Column(String key, String label, boolean sortable, String filterType, List<String> enumValues,
-			boolean readable) {
+			boolean readable, UUID propertyDefId) {
 
 		public Column(String key, String label, boolean sortable, String filterType, List<String> enumValues) {
-			this(key, label, sortable, filterType, enumValues, true);
+			this(key, label, sortable, filterType, enumValues, true, null);
+		}
+
+		public Column(String key, String label, boolean sortable, String filterType, List<String> enumValues,
+				boolean readable) {
+			this(key, label, sortable, filterType, enumValues, readable, null);
 		}
 
 		/** The column for a reader who may not see its values: not readable and not sortable. */
 		Column redacted() {
-			return new Column(this.key, this.label, false, this.filterType, this.enumValues, false);
+			return new Column(this.key, this.label, false, this.filterType, this.enumValues, false,
+					this.propertyDefId);
 		}
 
 	}
@@ -463,7 +469,7 @@ public class CatalogQueries {
 			List<Column> results = columns.stream()
 				.map((column) -> new Column(column.result().key(), column.result().label(),
 						rows && column.result().sortable(), column.result().filterType(),
-						column.result().enumValues(), column.result().readable()))
+						column.result().enumValues(), column.result().readable(), column.result().propertyDefId()))
 				.toList();
 			joins.add(new ResolvedJoin(join,
 					new CatalogQueryStore.Join(join.connectionMetatypeId(),

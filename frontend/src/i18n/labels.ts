@@ -72,8 +72,18 @@ export function label(key: string, fallback: string): string {
   return labels.bundle[key] ?? fallback
 }
 
+/**
+ * The text of a value of an enumeration in the language of the person (US-172, issue #475, design D9 of us-172-message-log): the key
+ * `property-def.{id}.value.{stored value}` holds it. Without a key (a value removed from the metamodel, the bundle not read yet) the
+ * stored value is shown. The stored value is never changed: inputs, requests and comparisons keep using it.
+ */
+export function enumLabel(propertyDefId: string | null | undefined, value: string): string {
+  return propertyDefId ? (labels.bundle[labelKeys.enumValueOf(propertyDefId, value)] ?? value) : value
+}
+
 /** Keys of the label bundle (ADR-025, design D1). */
 export const labelKeys = {
+  enumValueOf: (propertyDefId: string, value: string) => `property-def.${propertyDefId}.value.${value}`,
   metatype: (id: string) => `metatype.${id}.name`,
   enumValue: (id: string) => `enum-value.${id}.label`,
   property: (id: string) => `property-def.${id}.label`,

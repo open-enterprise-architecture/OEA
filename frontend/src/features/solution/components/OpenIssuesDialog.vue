@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { rateLimitMessage } from '../../../shared/api/problem'
 import { resolveOpenIssues, type OpenIssueResolution, type SolutionOpenIssue } from '../api/solutions'
@@ -9,7 +9,7 @@ import { resolveOpenIssues, type OpenIssueResolution, type SolutionOpenIssue } f
 // removing resolves it (an invalid value of an optional property, or the kept value of a property
 // no longer in the metamodel). "Apply" sends all at once and is enabled once every issue has an
 // entry; a rejection names the issues it refused.
-const props = defineProps<{ solutionId: string; issues: SolutionOpenIssue[]; fetchFn?: typeof fetch }>()
+const props = defineProps<{ solutionId: string; issues: SolutionOpenIssue[]; /** the issue whose input gets the cursor (the jump from the message log, US-172) */ focusIssue?: string; fetchFn?: typeof fetch }>()
 const emit = defineEmits<{ resolved: [issues: SolutionOpenIssue[]]; cancel: [] }>()
 const { t } = useI18n()
 
@@ -17,6 +17,14 @@ const { t } = useI18n()
 const values = reactive<Record<string, string | number | undefined>>({})
 const text = (issue: SolutionOpenIssue) => String(values[issue.id] ?? '').trim()
 const removals = reactive<Record<string, boolean>>({})
+// the input of the issue the jump leads to: the cursor starts there (US-172, design D8 of us-172-message-log)
+const root = ref<HTMLElement>()
+onMounted(async () => {
+  if (!props.focusIssue) return
+  await nextTick()
+  const entry = root.value?.closest('[role="dialog"]')?.querySelector<HTMLElement>(`[data-testid="open-issue-entry-${CSS.escape(props.focusIssue)}"]`) ?? root.value?.querySelector<HTMLElement>(`[data-testid="open-issue-entry-${CSS.escape(props.focusIssue)}"]`)
+  entry?.querySelector<HTMLElement>('input:not([disabled])')?.focus()
+})
 const rejected = ref<string[]>([])
 const busy = ref(false)
 const failure = ref<string>()
@@ -76,7 +84,7 @@ async function apply() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4" data-testid="open-issues-dialog">
+  <div ref="root" class="flex flex-col gap-4" data-testid="open-issues-dialog">
     <p class="text-sm text-muted">{{ t('solutions.openIssues.intro') }}</p>
     <UAlert v-if="failure" data-testid="open-issues-failure" color="error" variant="subtle" :description="failure" />
     <section v-for="group in groups" :key="group.entityName" class="flex flex-col gap-3">

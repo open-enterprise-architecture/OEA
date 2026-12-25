@@ -49,6 +49,34 @@ describe('useApplicationLive', () => {
     scope.stop()
   })
 
+  it('reloads the labels in the background for metamodel_updated, so that an added or removed enumeration value shows (US-172, design D9)', async () => {
+    const recorded: RecordedRequest[] = []
+    const fetchFn = routedFetch({ '/api/v1/i18n/de': { body: { 'property-def.p.value.active': 'Aktiv' }, headers: { ETag: 'W/"2"' } } }, recorded)
+    labels.locale = 'de'
+    labels.etag = 'W/"1"'
+    const scope = effectScope()
+    scope.run(() => useApplicationLive(fetchFn))
+    emitLive({ type: 'metamodel_updated' })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(recorded).toHaveLength(1)
+    expect(recorded[0]!.path).toBe('/api/v1/i18n/de')
+    expect(header(recorded[0]!, 'OEA-Background')).toBe('true')
+    expect(header(recorded[0]!, 'If-None-Match')).toBe('W/"1"')
+    expect(labels.bundle['property-def.p.value.active']).toBe('Aktiv')
+    scope.stop()
+  })
+
+  it('reads no labels for metamodel_updated before any were loaded', async () => {
+    const recorded: RecordedRequest[] = []
+    const fetchFn = routedFetch({ '/api/v1/i18n/de': { body: {} } }, recorded)
+    const scope = effectScope()
+    scope.run(() => useApplicationLive(fetchFn))
+    emitLive({ type: 'metamodel_updated' })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(recorded).toHaveLength(0)
+    scope.stop()
+  })
+
   it('reads the identity again in the background for access_changed', async () => {
     const recorded: RecordedRequest[] = []
     const fetchFn = routedFetch({ '/api/v1/me': { body: ME }, '/api/v1/i18n/de': { body: {}, headers: { ETag: 'W/"1"' } } }, recorded)

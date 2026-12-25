@@ -13,7 +13,6 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -129,29 +128,44 @@ public class EntityBlocks {
 			return Set.of();
 		}
 		MetatypeRules current = MetatypeRules.load(this.rules, LocalDate.now(this.clock));
-		Map<Integer, StoredEntity> stored = new HashMap<>();
-		Map<Integer, Map<UUID, TypedValue>> values = new HashMap<>();
+		// one read of the entities, their values and the entities the values refer to, for all issues (design D3 of us-172)
+		Set<Integer> entityIds = new HashSet<>();
+		unresolved.stream().filter((row) -> !NOT_IN_METAMODEL.equals(row.kind())).forEach((row) -> entityIds.add(row.entityId()));
+		Map<Integer, StoredEntity> stored = this.entities.findAll(entityIds);
+		Map<Integer, Map<UUID, TypedValue>> values = this.entities.valuesOf(entityIds);
+		Set<Integer> referenced = new HashSet<>();
+		values.values().forEach((byProperty) -> byProperty.values().forEach((value) -> {
+			if (value.reference() != null) {
+				referenced.add(value.reference());
+			}
+		}));
+		Map<Integer, StoredEntity> references = this.entities.findAll(referenced);
+		EntityValidator.References active = (id, metatype) -> {
+			StoredEntity target = references.get(id);
+			return target != null && !target.deleted() && target.metatypeId().equals(metatype);
+		};
 		Set<UUID> holding = new HashSet<>();
 		for (IssueRow row : unresolved) {
 			if (NOT_IN_METAMODEL.equals(row.kind())) {
 				holding.add(row.id());
 				continue;
 			}
-			StoredEntity entity = stored.computeIfAbsent(row.entityId(), (id) -> this.entities.find(id).orElse(null));
+			StoredEntity entity = stored.get(row.entityId());
 			if (entity == null || entity.deleted() || row.propertyDefId() == null) {
 				continue;
 			}
 			MetatypeRules.Metatype metatype = current.metatype(entity.metatypeId());
 			MetatypeRules.Mapping mapping = (metatype != null) ? metatype.mappings().get(row.propertyDefId()) : null;
-			TypedValue value = values.computeIfAbsent(entity.id(), this.entities::values).get(row.propertyDefId());
-			if (holds(row.kind(), mapping, value)) {
+			TypedValue value = values.getOrDefault(entity.id(), Map.of()).get(row.propertyDefId());
+			if (holds(row.kind(), mapping, value, active)) {
 				holding.add(row.id());
 			}
 		}
 		return holding;
 	}
 
-	private boolean holds(String kind, MetatypeRules.Mapping mapping, TypedValue value) {
+	private boolean holds(String kind, MetatypeRules.Mapping mapping, TypedValue value,
+			EntityValidator.References active) {
 		if (mapping == null) {
 			// the property left the metatype: its values were removed, nothing is missing or invalid
 			return false;
@@ -159,7 +173,7 @@ public class EntityBlocks {
 		if (MANDATORY_MISSING.equals(kind)) {
 			return "mandatory".equals(mapping.necessity()) && value == null;
 		}
-		return value != null && !EntityValidator.accepts(mapping.definition(), value.asText(), this.entities::isActive);
+		return value != null && !EntityValidator.accepts(mapping.definition(), value.asText(), active);
 	}
 
 }

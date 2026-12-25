@@ -52,6 +52,15 @@ public class MetamodelLabelStore {
 				configId, locale, locale);
 	}
 
+	/** The property definition of each enumeration value, by the ID of the value (the bundle keys of design D9 of us-172). */
+	public Map<UUID, UUID> enumValueProperties() {
+		Map<UUID, UUID> properties = new LinkedHashMap<>();
+		this.jdbc.query("SELECT id, property_def_id FROM property_enum_values", (rs) -> {
+			properties.put(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class));
+		});
+		return properties;
+	}
+
 	/** The label of each property definition: organization, then package, then the name. */
 	public Map<UUID, String> propertyLabels(String language, Collection<UUID> ids) {
 		Map<UUID, String> labels = new LinkedHashMap<>();

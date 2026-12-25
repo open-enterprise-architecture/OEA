@@ -2,7 +2,7 @@
 identifier: architecture-entity
 name_de: Architektur-Entität
 name_en: Architecture Entity
-version: 0.8.0
+version: 0.9.0
 status: draft
 maturity: initial
 owner_role: Business Engineer
@@ -133,6 +133,8 @@ All further properties are defined in `PropertyGroup` categories, which are conf
 
 Every create and every change that modifies at least one field creates a new version (ADR-022, delta versioning). The version header records who changed the entity and when; for each changed system field and each changed property only the value before the change is recorded. Unchanged fields produce no entry. Details: [entity-version](./entity-version.md).
 
+A deletion and a restore of a deleted entity write no version (ADR-019). They are recorded in the append-only table `entity_lifecycle_events` (V78, change us-172-message-log, REQ-224): one row per operation with the entity deleted or restored on its own, the person, the time and `cascadedCount`, the number of dependent objects (children, connections) taken along, which get no row. The rows feed the recent changes of the message log; they are not the audit log. Deletions from before V78 are listed with their time and person, their restores are not.
+
 ### PropertyValue (value object)
 
 | Attribute | Type | Optional | Constraints | Description |
@@ -256,3 +258,4 @@ entity:
 | 0.6.0 | 2026-11-04 | Business Engineer | Connections (change us-036-connection-metatypes): endpoints in `entity_connections`, of any type the connection type allows including connections, fixed after creation; a connection without a name is named after its endpoints |
 | 0.7.0 | 2026-11-18 | Change us-135-component-hierarchy | `parentEntityId` as a versioned system field with depth limit; structuring aids (`isStructuralGrouper`) and the auto-created composition connection (`autoCreated`) as implemented |
 | 0.8.0 | 2026-11-28 | Change us-065-lineage-model-and-query | BR-04: implementation note – the connection constraint and the depth rule `CONNECTION_DEPTH_EXCEEDED` take the place of `allowsConnectionAsSource` |
+| 0.9.0 | 2026-12-25 | Change us-172-message-log | Deletions and restores as rows of their own (`entity_lifecycle_events`, V78, owner decision of 2026-12-25) for the recent changes of the message log |

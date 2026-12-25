@@ -8,6 +8,7 @@ import { useRouter } from 'vue-router'
 import { useEntityDetails } from '../../../shared/state/entityDetails'
 import { revealProperties } from '../../../shared/layout/panelLayout'
 import { PROPERTIES_HOST } from '../../../shared/layout/propertiesHost'
+import { registerCanvas } from '../../../shared/state/jump'
 import { ownsSelection, releaseCanvas, select as selectSubject } from '../../../shared/state/selection'
 import { usePageActive, usePageInView } from '../../../shared/workspace/inView'
 import { PAGE_IN_VIEW } from '../../../shared/workspace/tabContext'
@@ -2434,6 +2435,44 @@ const sentLog: DiagramViewWrite[] = []
 function centreOn(box: { x: number; y: number; width: number; height: number }) {
   void setCenter((box.x + box.width / 2) * PX_PER_PT, (box.y + box.height / 2) * PX_PER_PT, { zoom: viewport.value.zoom, duration: reducedMotion.value ? 0 : 200 })
 }
+
+// ---- the jump from the log (US-172, design D8 of us-172-message-log) ----
+// A shape or an edge of the entity counts as drawn when it is not hidden in a collapsed sub-process (selecting it would expand the
+// sub-process for everyone); a comparing canvas (not interactive) is not registered as drawing anything.
+const shapesOfEntity = (entityId: number) => shapes.value.filter((shape) => shape.entityId === entityId && !hiddenIds.value.has(shape.id))
+const edgeOfEntity = (entityId: number) => visibleEdges.value.find((edge) => edge.connectionId === entityId)
+
+function drawsEntity(entityId: number): boolean {
+  if (!props.interactive || props.panelsInProperties !== true) return false
+  return shapesOfEntity(entityId).length > 0 || edgeOfEntity(entityId) !== undefined
+}
+
+/** Selects the first shape of the entity, else its edge, and moves it into view; the box of an edge is the box of its path. */
+function showEntity(entityId: number): boolean {
+  if (!drawsEntity(entityId)) return false
+  const shape = shapesOfEntity(entityId)[0]
+  if (shape) {
+    selectShape(shape.id)
+    centreOn(shape)
+    return true
+  }
+  const edge = edgeOfEntity(entityId)
+  const line = edge ? edgeLine(edge, drawnShapes(shownShapes.value)) : undefined
+  if (!edge || !line) return false
+  selectEdge(edge.id)
+  const xs = line.map((point) => point.x)
+  const ys = line.map((point) => point.y)
+  const x = Math.min(...xs)
+  const y = Math.min(...ys)
+  centreOn({ x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y })
+  return true
+}
+
+let unregisterCanvas: (() => void) | undefined
+onMounted(() => {
+  unregisterCanvas = registerCanvas({ id: flowId, inView: () => pageInView.value && props.interactive, active: () => pageActive.value, draws: drawsEntity, show: showEntity })
+})
+onBeforeUnmount(() => unregisterCanvas?.())
 // `ownsPanels`: whether the properties panel shows this canvas, so that its page does not leave the session in the background (US-173, design D7)
 defineExpose({ sentRequests: () => sentLog, centreOn, ownsPanels: () => ownsSelection(flowId) })
 let again = false

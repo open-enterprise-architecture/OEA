@@ -8,7 +8,7 @@ import { tabsController } from '../app/tabs/tabController'
 import CatalogPage from '../features/catalog/pages/CatalogPage.vue'
 import DiagramPage from '../features/diagram/pages/DiagramPage.vue'
 import type { Me } from '../shared/api/session'
-import { closeOverlay, reloadLayout, setCollapsed, STORAGE_KEY } from '../shared/layout/panelLayout'
+import { closeOverlay, reloadLayout, setCollapsed, setLogCollapsed, STORAGE_KEY } from '../shared/layout/panelLayout'
 import { clearBrowser, clearTree, sidebarTab } from '../shared/state/navigation'
 import { clearSelection, select, selectionState } from '../shared/state/selection'
 import { session } from '../shared/state/session'
@@ -19,6 +19,8 @@ import { entityViewApi, SAP, sapDetails, SOLUTION_ID, solutionDetails } from '..
 import { emitLive } from '../shared/live/live'
 import { dropDraft } from '../shared/editing/panelInputs'
 import { PROPERTY_COST, PROPERTY_OWNER, PROPERTY_STATUS, MAPPINGS, panelBackend, type PanelBackend, type PanelBackendOptions } from '../test/entityPanel'
+import { change, messageLogApi, problem, problems } from '../test/messageLog'
+import type { DataProblem, RecentChange } from '../features/messagelog/api/messageLog'
 import { LANDSCAPE_ID, ME_TREE_MANAGER, ME_TREE_READER, navigationApi, ROOT_ID, TREE_WITH_ENTITIES } from '../test/navigation'
 import { restoreWindowWidth, setWindowWidth } from '../test/window'
 import { useUnsavedInputs } from '../shared/workspace/unsaved'
@@ -30,9 +32,11 @@ import { useUnsavedInputs } from '../shared/workspace/unsaved'
 // (docs/screens/SCREENS.md).
 
 /** The fake of the application: details of the selected entity, else the tree, the browser and the catalogs. */
-function application(me: unknown): typeof fetch {
+function application(me: unknown, log?: { problems?: DataProblem[]; changes?: RecentChange[] }): typeof fetch {
   const details = entityViewApi({ details: { 9101: sapDetails({ id: 9101, name: 'SAP ERP' }) }, me })
-  const rest = navigationApi({ tree: TREE_WITH_ENTITIES, fallback: catalogApi(APPLICATIONS, { me }) })
+  const navigation = navigationApi({ tree: TREE_WITH_ENTITIES, fallback: catalogApi(APPLICATIONS, { me }) })
+  // the message log (US-172): the data problems and the recent changes
+  const rest = messageLogApi({ problems: log?.problems ?? [], changes: log?.changes ?? [], fallback: navigation }).fetchFn
   return ((input: RequestInfo | URL, init?: RequestInit) => {
     const path = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost').pathname
     return /^\/api\/v1\/entities\/\d+\/details$/.test(path) ? details(input, init) : rest(input, init)
@@ -44,6 +48,8 @@ interface Options {
   selected?: boolean
   collapsed?: ('explorer' | 'properties')[]
   width?: number
+  /** the message log is open, with these data problems and changes (US-172) */
+  log?: { problems?: DataProblem[]; changes?: RecentChange[] }
 }
 
 function window_(options: Options = {}): Story {
@@ -66,7 +72,8 @@ function window_(options: Options = {}): Story {
         sidebarTab.value = 'tree'
         sessionStorage.setItem('oea.navigation.expanded', JSON.stringify([ROOT_ID, LANDSCAPE_ID]))
         if (options.selected !== false) select({ kind: 'entity', entityId: 9101, name: 'SAP ERP' })
-        return { fetchFn: application(me), id: CATALOG.id }
+        if (options.log) setLogCollapsed(false)
+        return { fetchFn: application(me, options.log), id: CATALOG.id }
       },
       template: `
         <MainWindow :fetch-fn="fetchFn"><CatalogPage :id="id" :fetch-fn="fetchFn" /></MainWindow>
@@ -675,5 +682,161 @@ export const CatalogInPanel: Story = {
     await userEvent.type(name, ' 2')
     await expect(canvas.getByTestId('properties-save')).toBeEnabled()
     await expect(canvas.getByTestId('properties-description-input')).toBeVisible()
+  },
+}
+
+// ---- the message log (US-172, design D5 to D7 of us-172-message-log) ----
+
+const LOG_PROBLEMS = [
+  problem(0, { entityName: 'SAP ERP', metatypeName: 'Application Component' }),
+  problem(1, { entityName: 'Salesforce', metatypeName: 'Application Component', field: 'a1000000-0000-4000-8000-0000000000c2', label: 'Cost center' }),
+  problem(2, { entityName: 'Order Entry', metatypeName: 'Business Process' }),
+  problem(3, { entityName: 'CRM Replacement', kind: 'invalid-value', label: 'Status', solution: { id: '5d000000-0000-4000-8000-000000000002', name: 'CRM Replacement' }, issueId: '9d000000-0000-4000-8000-000000000001' }),
+  ...problems(40).slice(4),
+]
+const LOG_CHANGES = [
+  change(4, { entityName: 'Old Interface', kind: 'deleted', version: null, deleted: true, cascadedCount: 7, changes: [], changedAt: '2026-12-25T08:00:00Z' }),
+  change(1, { entityName: 'SAP ERP', changedAt: '2026-12-24T14:30:00Z' }),
+  change(2, { entityName: 'Salesforce', changes: [{ field: 'a1000000-0000-4000-8000-0000000000c2', label: 'Cost center', isSystemField: false, restricted: true }], changedAt: '2026-12-24T09:15:00Z' }),
+  change(0, { entityName: 'Order Entry', changedAt: '2026-12-23T09:00:00Z' }),
+  change(3, { entityName: 'Billing', kind: 'restored-version', restoredFromVersion: 1, version: 4, changedAt: '2026-12-22T13:40:00Z' }),
+  change(5, { entityName: 'Reporting', kind: 'undeleted', version: null, cascadedCount: 0, changes: [], changedAt: '2026-12-22T08:10:00Z' }),
+]
+
+/** The log under the work area at its default height of 200 px: the data problems of the repository, with number, filters and "Load more". */
+export const LogOpen: Story = {
+  ...window_({ log: { problems: LOG_PROBLEMS, changes: LOG_CHANGES } }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByTestId('log-row-0')
+    await expect(canvas.getByTestId('panel-log').getBoundingClientRect().height).toBe(200)
+    await expect(canvas.getByTestId('log-count')).toHaveTextContent('40 problems')
+    await expect(canvas.getByTestId('resizer-log')).toHaveAttribute('aria-orientation', 'horizontal')
+    await expect(canvas.getByTestId('log-row-0')).toHaveTextContent('Mandatory value missing')
+    await expect(canvas.getByTestId('log-row-3')).toHaveTextContent('CRM Replacement')
+  },
+}
+
+/** A filter by severity; a number that follows, and an empty answer that says so. */
+export const LogFiltered: Story = {
+  ...window_({ log: { problems: LOG_PROBLEMS, changes: LOG_CHANGES } }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByTestId('log-row-0')
+    await userEvent.click(canvas.getByTestId('log-filter-severity'))
+    await userEvent.click(await within(document.body).findByRole('option', { name: 'Warning' }))
+    await waitFor(() => expect(canvas.getByTestId('log-count')).toHaveTextContent('20 problems'))
+    await expect(canvas.getAllByTestId(/^log-row-/).every((row) => row.getAttribute('data-severity') === 'warning')).toBe(true)
+    // "Only this view" needs a page with an object of its own: the catalog list is none
+    await expect(canvas.getByTestId('log-filter-view')).toBeDisabled()
+  },
+}
+
+export const LogEmpty: Story = {
+  ...window_({ log: { problems: [], changes: [] } }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('log-empty')).toHaveTextContent('There are no data problems.')
+  },
+}
+
+/** The tab "Recent changes": a creation, a restricted field and a restore, newest first. */
+export const LogRecentChanges: Story = {
+  ...window_({ log: { problems: LOG_PROBLEMS, changes: LOG_CHANGES } }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByTestId('log-row-0')
+    await userEvent.click(canvas.getByTestId('log-tab-recent'))
+    await canvas.findByTestId('recent-row-0')
+    await expect(canvas.getByTestId('recent-row-0')).toHaveTextContent('Deleted, with 7 dependent objects')
+    await expect(canvas.getByTestId('recent-row-0')).toHaveTextContent('Old Interface (deleted)')
+    await expect(canvas.getByTestId('recent-row-2')).toHaveTextContent('Cost center (restricted)')
+    await expect(canvas.getByTestId('recent-row-3')).toHaveTextContent('Created')
+    await expect(canvas.getByTestId('recent-row-4')).toHaveTextContent('Restored from version 1')
+    await expect(canvas.getByTestId('recent-row-5')).toHaveTextContent('Restored after deletion')
+  },
+}
+
+/** A double click on a recent change, also on a deletion, opens the history of the entity in the work area. */
+export const LogRecentChangeOpensHistory: Story = {
+  ...window_({ log: { problems: LOG_PROBLEMS, changes: LOG_CHANGES } }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByTestId('log-tab-recent'))
+    await userEvent.dblClick(await canvas.findByTestId('recent-row-0'))
+    await waitFor(() => expect(canvas.getByTestId('route-probe').textContent).toContain('/entities/204/history'))
+  },
+}
+
+/** Below 1,024 px the log lies over the work area at the bottom; a button in the menu bar opens it, Escape closes it. */
+export const LogNarrow: Story = {
+  ...window_({ width: 900, log: { problems: LOG_PROBLEMS, changes: LOG_CHANGES } }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await canvas.findByTestId('header-log')
+    await expect(canvas.getByTestId('panel-log')).not.toBeVisible()
+    await userEvent.click(canvas.getByTestId('header-log'))
+    await expect(await canvas.findByTestId('log-row-0')).toBeVisible()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(canvas.getByTestId('panel-log')).not.toBeVisible())
+    await expect(canvas.getByTestId('header-log')).toHaveFocus()
+  },
+}
+
+/** The upper edge of the log changes its height by keyboard: arrow up enlarges, arrow down reduces, Home and End set the limits. */
+export const LogResizeByKeyboard: Story = {
+  ...window_({ log: { problems: LOG_PROBLEMS, changes: LOG_CHANGES } }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const edge = await canvas.findByTestId('resizer-log')
+    edge.focus()
+    await userEvent.keyboard('{ArrowUp}')
+    await expect(edge).toHaveAttribute('aria-valuenow', '216')
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}')
+    await expect(edge).toHaveAttribute('aria-valuenow', '184')
+    await userEvent.keyboard('{Home}')
+    await expect(edge).toHaveAttribute('aria-valuenow', '120')
+    await userEvent.keyboard('{End}')
+    await expect(Number(edge.getAttribute('aria-valuenow'))).toBeGreaterThan(120)
+    await userEvent.dblClick(edge)
+    await expect(edge).toHaveAttribute('aria-valuenow', '200')
+  },
+}
+
+/** A double click on a problem selects the entity, opens its history in the work area and puts the cursor into the field of the problem (D8, in a real browser). */
+export const LogDoubleClickPutsTheCursorInTheField: Story = {
+  render: () => ({
+    components: { MainWindow, CatalogPage },
+    setup: () => {
+      restoreWindowWidth()
+      localStorage.removeItem(STORAGE_KEY)
+      reloadLayout()
+      closeOverlay()
+      clearSelection()
+      dropDraft()
+      session.me = ME_TREE_MANAGER as Me
+      session.loaded = true
+      clearTree()
+      clearBrowser()
+      sidebarTab.value = 'tree'
+      setLogCollapsed(false)
+      const { fetchFn: application_ } = editingApplication(ME_TREE_MANAGER)
+      const found = [problem(0, { entityId: SAP, entityName: 'SAP ERP', field: PROPERTY_OWNER, label: 'Owner' })]
+      const fetchFn = messageLogApi({ problems: found, changes: [], fallback: application_ }).fetchFn
+      return { fetchFn, id: CATALOG.id }
+    },
+    template: '<MainWindow :fetch-fn="fetchFn"><CatalogPage :id="id" :fetch-fn="fetchFn" /></MainWindow><p class="sr-only" data-testid="route-probe">{{ $route.fullPath }}</p>',
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.dblClick(await canvas.findByTestId('log-row-0'))
+    await waitFor(() => expect(canvas.getByTestId('route-probe').textContent).toContain(`/entities/${SAP}/history`))
+    await waitFor(() => expect(canvas.getByTestId('properties-name')).toHaveTextContent('SAP ERP'))
+    const input = await waitFor(() => {
+      const field = canvasElement.querySelector<HTMLInputElement>(`[data-field="${PROPERTY_OWNER}"] input, input[data-field="${PROPERTY_OWNER}"]`)
+      if (!field) throw new Error('no input yet')
+      return field
+    })
+    await waitFor(() => expect(document.activeElement).toBe(input))
   },
 }

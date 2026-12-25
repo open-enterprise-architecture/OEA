@@ -4,9 +4,9 @@ title: Log of data problems in the main window
 type: functional
 priority: should
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-12-23
-last_updated: 2026-12-23
+last_updated: 2026-12-25
 author: requirements-engineer
 references:
   use_cases:
@@ -104,3 +104,4 @@ Owner decision of 2026-12-23.
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-25 | fullstack-engineer | Implemented by change us-172-message-log: conformance findings are not listed (owner decision 2026-12-25); the log reads a list shared by all open logs |

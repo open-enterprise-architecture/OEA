@@ -8,8 +8,11 @@ Replaces content between <!-- AUTO-GENERATED: <name> --> and
 Trigger files (see .git/hooks/pre-commit):
   adrs/ADR-*.md, business-analysis/stakeholders/SH-*.md,
   requirements/**/*.md, business-objects/*.md, concept/README.md
+
+With --code it also counts the lines of code per language with cloc (run through npx, needs
+Node.js and Perl). That takes some seconds, so the hook leaves it out: run it before a pull request.
 """
-import glob, os, re, sys
+import glob, json, os, re, subprocess, sys, tempfile
 from datetime import date
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -127,6 +130,62 @@ BLOCKS = {
 }
 
 
+CLOC = 'cloc@2.12.0-cloc'
+
+# names of cloc -> names shown; everything else is documentation, data or configuration
+LANGUAGES = {
+    'Java': 'Java', 'TypeScript': 'TypeScript', 'Vuejs Component': 'Vue', 'Cucumber': 'Gherkin (Cucumber)',
+    'Python': 'Python', 'SQL': 'SQL', 'JavaScript': 'JavaScript', 'Bourne Shell': 'Shell',
+    'DOS Batch': 'Batch', 'CSS': 'CSS', 'HTML': 'HTML', 'Dockerfile': 'Dockerfile',
+}
+DOCUMENTATION = {'Markdown', 'PlantUML', 'Text'}
+
+TEST_PATH = re.compile(r'(^|/)src/test/|(^|/)test_[^/]*\.py$|\.(spec|test|stories)\.[a-z]+$|\.feature$')
+
+
+def is_test(path):
+    """Tests, test helpers and stories."""
+    return TEST_PATH.search(path) is not None
+
+
+def count_lines():
+    """The files under version control (also new ones that are not ignored), counted by cloc: path -> entry."""
+    listed = subprocess.run(['git', 'ls-files', '--cached', '--others', '--exclude-standard'], cwd=ROOT,
+                            check=True, capture_output=True, text=True).stdout.splitlines()
+    with tempfile.NamedTemporaryFile('w', suffix='.txt') as names:
+        names.write('\n'.join(name for name in listed if os.path.isfile(os.path.join(ROOT, name))) + '\n')
+        names.flush()
+        output = subprocess.run(['npx', '--yes', CLOC, f'--list-file={names.name}', '--by-file', '--json', '--quiet'],
+                                cwd=ROOT, check=True, capture_output=True, text=True).stdout
+    return {path: entry for path, entry in json.loads(output).items() if path not in ('header', 'SUM')}
+
+
+def build_code_block():
+    rows = {}
+    documentation = other = 0
+    for path, entry in count_lines().items():
+        name = LANGUAGES.get(entry['language'])
+        if name is None:
+            if entry['language'] in DOCUMENTATION:
+                documentation += entry['code']
+            else:
+                other += entry['code']
+            continue
+        row = rows.setdefault(name, [0, 0, 0])
+        row[0] += 1
+        row[2 if is_test(path) else 1] += entry['code']
+    ordered = sorted(rows.items(), key=lambda item: (-(item[1][1] + item[1][2]), item[0]))
+    lines = ['| Language | Files | Code | Tests and stories | Total |', '|---|---:|---:|---:|---:|']
+    for name, (files, code, tests) in ordered:
+        lines.append(f'| {name} | {files:,} | {code:,} | {tests:,} | {code + tests:,} |')
+    files, code, tests = (sum(row[i] for row in rows.values()) for i in range(3))
+    lines.append(f'| **Total** | **{files:,}** | **{code:,}** | **{tests:,}** | **{code + tests:,}** |')
+    note = ('_Lines without blank lines and comments, counted with [cloc](https://github.com/AlDanial/cloc). In addition '
+            f'{documentation:,} lines of documentation (Markdown, PlantUML) and {other:,} lines of data and '
+            'configuration (YAML, JSON, XML, SVG)._')
+    return '\n'.join(lines) + '\n\n' + note
+
+
 def replace_block(content, name, new_body):
     pattern = (
         r'(<!-- AUTO-GENERATED: ' + re.escape(name) + r' -->)'
@@ -145,12 +204,17 @@ def main():
         content = f.read()
 
     original = content
-    for name, builder in BLOCKS.items():
+    blocks = dict(BLOCKS)
+    failed = False
+    if '--code' in sys.argv[1:]:
+        blocks['code'] = build_code_block
+    for name, builder in blocks.items():
         try:
             new_body = builder()
             content = replace_block(content, name, new_body)
         except Exception as e:
             print(f'  Error in block "{name}": {e}', file=sys.stderr)
+            failed = failed or name == 'code'
 
     if content != original:
         with open(README, 'w') as f:
@@ -158,7 +222,8 @@ def main():
         print('README.md updated.')
     else:
         print('README.md unchanged.')
+    return 1 if failed else 0
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

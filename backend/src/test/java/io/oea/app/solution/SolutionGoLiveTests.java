@@ -440,6 +440,11 @@ class SolutionGoLiveTests {
 		assertThat(this.jdbc.queryForObject("""
 				SELECT count(DISTINCT deleted_at) FROM entities WHERE id IN (?, ?)""", Integer.class, this.crm,
 				this.connection)).isOne();
+		// US-172, design D4: the retired entity is a row of its own, the connection taken along has none
+		assertThat(this.jdbc.queryForList("SELECT kind FROM entity_lifecycle_events WHERE entity_id = ?", String.class, this.crm))
+			.containsExactly("deleted");
+		assertThat(this.jdbc.queryForObject("SELECT count(*) FROM entity_lifecycle_events WHERE entity_id = ?", Integer.class,
+				this.connection)).isZero();
 
 		TestSession kurt = this.principals.personWithIdpRole("enterprise-architect");
 		MvcTestResult restore = this.mvc.post()
@@ -451,6 +456,8 @@ class SolutionGoLiveTests {
 
 		JsonNode restored = ok(restore).path("restored");
 		assertThat(restored).hasSize(2);
+		assertThat(this.jdbc.queryForList("SELECT kind || ':' || cascaded_count FROM entity_lifecycle_events WHERE entity_id = ? ORDER BY id",
+				String.class, this.crm)).containsExactly("deleted:0", "undeleted:1");
 		assertThat(deleted(this.crm)).isFalse();
 		assertThat(deleted(this.connection)).isFalse();
 	}

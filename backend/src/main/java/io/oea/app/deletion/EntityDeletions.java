@@ -17,6 +17,7 @@ import io.oea.audit.AuditWriter;
 import io.oea.core.entity.EntityDeletionStore;
 import io.oea.core.entity.EntityDeletionStore.Row;
 import io.oea.core.entity.EntityHierarchyStore;
+import io.oea.core.entity.EntityLifecycleStore;
 import io.oea.core.entity.EntityStore;
 import io.oea.core.entity.EntityStore.StoredEntity;
 import io.oea.core.entity.MetatypeRuleStore;
@@ -69,10 +70,14 @@ public class EntityDeletions {
 
 	private final ImportedEntities imported;
 
+	private final EntityLifecycleStore lifecycle;
+
 	EntityDeletions(EntityStore entities, EntityDeletionStore deletions, EntityHierarchyStore hierarchy,
-			EntityBlocks blocks, PropertyVisibility visibility, EntityUndeletion undeletion, GoLiveStore solutions,
+			EntityLifecycleStore lifecycle, EntityBlocks blocks, PropertyVisibility visibility,
+			EntityUndeletion undeletion, GoLiveStore solutions,
 			MetatypeRuleStore ruleStore, AuditWriter audit, Clock clock, ImportedEntities imported) {
 		this.imported = imported;
+		this.lifecycle = lifecycle;
 		this.entities = entities;
 		this.deletions = deletions;
 		this.hierarchy = hierarchy;
@@ -218,6 +223,8 @@ public class EntityDeletions {
 		this.deletions.softDeleteAll(List.of(entityId), person, now, null, null);
 		List<Integer> cascaded = new ArrayList<>(cascade.children());
 		cascaded.addAll(cascade.connections());
+		// one row for the entity deleted on its own; the cascade is only counted (design D4 of us-172-message-log)
+		this.lifecycle.record(entityId, EntityLifecycleStore.Kind.DELETED, person, now, cascaded.size());
 		this.deletions.softDeleteAll(cascaded, person, now, CASCADE_REASON.formatted(entityId), entityId);
 		MetatypeRules rules = MetatypeRules.load(this.ruleStore, LocalDate.now(this.clock));
 		Map<Integer, Row> byId = new LinkedHashMap<>();

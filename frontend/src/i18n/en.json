@@ -3849,5 +3849,80 @@
     "saveInSolution": "Save in solution",
     "discard": "Discard",
     "stay": "Stay"
+  },
+  "messageLog": {
+    "title": "Message log",
+    "open": "Open the message log",
+    "loading": "Reading …",
+    "resizer": {
+      "label": "Resize the message log",
+      "value": "{height} px"
+    },
+    "tabs": {
+      "label": "Message log views",
+      "validation": "Validation",
+      "recent": "Recent changes"
+    },
+    "validation": {
+      "filters": "Filters",
+      "severityFilter": "Severity",
+      "typeFilter": "Type",
+      "allSeverities": "All",
+      "allTypes": "All types",
+      "severity": {
+        "error": "Error",
+        "warning": "Warning"
+      },
+      "onlyThisView": "Only this view",
+      "noScope": "Only this view needs a page with a diagram, a solution, a catalog or the history of an entity.",
+      "count": "No problems | 1 problem | {count} problems",
+      "table": "Data problems",
+      "column": {
+        "severity": "Severity",
+        "entity": "Entity",
+        "type": "Type",
+        "field": "Field",
+        "message": "Message",
+        "solution": "Solution"
+      },
+      "kind": {
+        "mandatory-missing": "Mandatory value missing",
+        "recommended-missing": "Recommended value missing",
+        "invalid-value": "Invalid value",
+        "not-in-metamodel": "Property no longer in the metamodel"
+      },
+      "proposedIn": "Proposed in {name}",
+      "empty": "There are no data problems.",
+      "emptyFiltered": "There are no data problems for this filter.",
+      "failed": "The data problems could not be read.",
+      "retry": "Try again",
+      "more": "Load more",
+      "askToFilter": "The log lists the first {max} problems. Filter to see the others."
+    },
+    "recent": {
+      "table": "Recent changes",
+      "empty": "There are no changes yet.",
+      "failed": "The recent changes could not be read.",
+      "updated": "The list of recent changes was updated.",
+      "column": {
+        "time": "Time",
+        "entity": "Entity",
+        "type": "Type",
+        "version": "Version",
+        "person": "Person",
+        "changes": "Changes"
+      },
+      "created": "Created",
+      "restored": "Restored from version {version}",
+      "restrictedField": "{field} (restricted)",
+      "deleted": "deleted",
+      "deletedRow": "Deleted | Deleted, with one dependent object | Deleted, with {count} dependent objects",
+      "undeletedRow": "Restored after deletion | Restored after deletion, with one dependent object | Restored after deletion, with {count} dependent objects"
+    },
+    "jump": {
+      "notAvailable": "The entity is not available.",
+      "fieldGone": "The field is no longer there.",
+      "readOnly": "You cannot change this field."
+    }
   }
 }

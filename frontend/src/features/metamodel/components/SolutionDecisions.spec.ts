@@ -2,6 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { SolutionDecision, WriteOutcome } from '../api/metamodel'
 import type { AffectedSolution } from '../../../shared/api/problem'
+import { clearLabels, labels } from '../../../i18n/labels'
 import { session } from '../../../shared/state/session'
 import { mountWithMetamodel } from '../../../test/metamodelMount'
 import DeleteDialog from './DeleteDialog.vue'
@@ -73,6 +74,24 @@ describe('SolutionDecisions in the delete dialog', () => {
       ],
     ])
     expect(wrapper.emitted('done')).toHaveLength(1)
+  })
+
+  // US-172, issue #475, design D9 of us-172-message-log
+  it('names the enumeration value a change takes away in the language of the person', async () => {
+    try {
+      const affected: AffectedSolution = { ...CRM, properties: [{ metatypeId: 'm1', propertyDefId: 'p1', label: 'Status', enumValue: 'active' }, { metatypeId: 'm1', propertyDefId: 'p1', label: 'Status', enumValue: 'planned' }] }
+      const run = async (): Promise<WriteOutcome<void>> => ({ ok: false, rejection: { status: 409, problemType: 'solution-decision-required', invalidFields: [], solutions: [affected] } })
+      await mountWithMetamodel(DeleteDialog, { open: true, title: 'Remove', description: 'Remove it?', version: 1, run })
+      confirmButton().click()
+      await flushPromises()
+      labels.bundle = { 'property-def.p1.value.active': 'Aktiv' }
+      await flushPromises()
+      const text = document.querySelector(`[data-testid="solution-decision-${affected.id}"]`)?.textContent ?? ''
+      expect(text).toContain('Status: Aktiv')
+      expect(text).toContain('Status: planned')
+    } finally {
+      clearLabels()
+    }
   })
 
   it('removes without a question when no solution is affected', async () => {

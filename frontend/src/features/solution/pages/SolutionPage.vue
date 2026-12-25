@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { rejectsCursor } from '../../../shared/api/cursors'
 import { fetchPlateaus, type Plateau } from '../api/plateaus'
@@ -26,6 +26,7 @@ import SolutionDeltas from '../components/SolutionDeltas.vue'
 import SolutionDeltaDialog from '../components/SolutionDeltaDialog.vue'
 import SolutionModifyDialog from '../components/SolutionModifyDialog.vue'
 import { currentLanguage } from '../../../i18n'
+import { endIssue, jumpState } from '../../../shared/state/jump'
 import { refreshSession, session } from '../../../shared/state/session'
 import { backgroundFetch } from '../../../shared/live/backgroundFetch'
 import { changedKeys, useLiveHighlight } from '../../../shared/live/highlight'
@@ -103,6 +104,7 @@ const canResolve = computed(() =>
 )
 const resolving = ref(false)
 const pendingIssues = computed(() => openIssues.value.filter((issue) => issue.status === 'open'))
+
 // values only a snapshot keeps are shown once in the merge dialog; "Resolve later" goes live
 const snapshotsReviewed = ref(false)
 const canWrite = computed(
@@ -384,6 +386,32 @@ const deletedDeltas = computed(() => deltas.value.filter((delta) => delta.entity
 const createdAt = computed(() =>
   solution.value ? new Date(solution.value.createdAt).toLocaleString(currentLanguage(), { dateStyle: 'medium', timeStyle: 'short' }) : '',
 )
+
+// The jump from the message log to an open issue of this solution (US-172, design D8 of us-172-message-log): with permission to resolve
+// the dialog opens with the cursor in the input of the issue; without, or when the issue is not pending any more, the page shows the list
+// of open issues and focuses the row of the issue, which shows its state. The request is one-time and held in memory, not in the address.
+const focusIssue = ref<string>()
+const issueRows = new Map<string, HTMLElement>()
+function rememberIssueRow(id: string, element: unknown) {
+  if (element instanceof HTMLElement) issueRows.set(id, element)
+  else issueRows.delete(id)
+}
+async function fulfilIssueRequest() {
+  const request = jumpState.issue
+  if (!request || request.solutionId !== props.id || !solution.value || solution.value.id !== props.id) return
+  // the issues are read together with the solution; before that the request waits
+  if (!loaded.value) return
+  endIssue(request.token)
+  const pending = pendingIssues.value.some((issue) => issue.id === request.issueId)
+  if (canResolve.value && pending) {
+    focusIssue.value = request.issueId
+    resolving.value = true
+    return
+  }
+  await nextTick()
+  issueRows.get(request.issueId)?.focus()
+}
+watch(() => [jumpState.issue, solution.value, openIssues.value, loaded.value] as const, () => void fulfilIssueRequest(), { immediate: true, flush: 'post' })
 </script>
 
 <template>
@@ -465,7 +493,7 @@ const createdAt = computed(() =>
         </div>
         <p class="text-sm text-muted">{{ t('solutions.goLive.openIssues.intro') }}</p>
         <ul class="flex flex-col gap-1 text-sm">
-          <li v-for="issue in openIssues" :key="issue.id" :data-testid="`open-issue-${issue.id}`" class="flex flex-wrap items-center gap-2">
+          <li v-for="issue in openIssues" :key="issue.id" :ref="(element) => rememberIssueRow(issue.id, element)" :data-testid="`open-issue-${issue.id}`" tabindex="-1" class="flex flex-wrap items-center gap-2 outline-none focus-visible:outline-2 focus-visible:outline-primary">
             <span class="font-medium text-highlighted">{{ issue.entityName }}</span>
             <span>{{ issue.label }}</span>
             <UBadge color="warning" variant="subtle" :label="t(`solutions.goLive.openIssues.kind.${issue.kind}`)" />
@@ -568,6 +596,7 @@ const createdAt = computed(() =>
             v-if="resolving"
             :solution-id="solution.id"
             :issues="pendingIssues"
+            :focus-issue="focusIssue"
             :fetch-fn="props.fetchFn"
             @resolved="onIssuesResolved"
             @cancel="resolving = false"

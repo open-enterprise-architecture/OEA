@@ -325,6 +325,11 @@ public final class MetatypeRules {
 		return false;
 	}
 
+	/** The IDs of all metatypes of the rules. */
+	public Set<UUID> metatypeIds() {
+		return Set.copyOf(this.metatypes.keySet());
+	}
+
 	/** The metatype with this ID, or {@code null}. */
 	public Metatype metatype(UUID id) {
 		return this.metatypes.get(id);

@@ -1,6 +1,7 @@
 // The fields of the properties panel (US-174, design D2, D4 and D6 of us-174-edit-in-properties-panel): which fields have an input,
 // what the inputs hold, what a save sends and where a rejection is shown. Pure, so that what is sent and what is shown can be
 // tested without a component. Keys of the field map: `name`, `description` and the ID of a property definition.
+import { enumLabel } from '../../../i18n/labels'
 import type { components } from '../../../shared/api/generated/schema'
 import type { Values } from '../../../shared/editing/merge'
 import type { EntityPatch } from '../../../shared/api/entityDetails'
@@ -30,6 +31,8 @@ export function inputOf(value: PropertyValue | undefined): string {
 export function shownOf(value: PropertyValue | undefined): string {
   if (!value || value.redacted) return ''
   if (value.valueRef) return value.valueRef.name ?? String(value.valueRef.id ?? '')
+  // an enumeration value shows in the language of the person; the input keeps the stored one (US-172, design D9)
+  if (value.valueEnum !== undefined && value.valueEnum !== null && (value.valueText === undefined || value.valueText === null)) return enumLabel(value.propertyDefId, value.valueEnum)
   return inputOf(value)
 }
 

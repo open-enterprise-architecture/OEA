@@ -130,6 +130,10 @@ class EntityBatchRestoreTests {
 		assertThat(version(this.module)).isEqualTo(1);
 		assertThat(events("entity.undeleted", this.erp)).isOne();
 		assertThat(events("entity.updated", this.erp)).isOne();
+		// US-172, design D4: the restore by the batch is a row of its own, as the deletion of the setup, with the module counted
+		assertThat(this.jdbc.queryForList("SELECT kind || ':' || cascaded_count FROM entity_lifecycle_events WHERE entity_id = ? ORDER BY id",
+				String.class, this.erp)).containsExactly("deleted:1", "undeleted:1");
+		assertThat(this.jdbc.queryForObject("SELECT count(*) FROM entity_lifecycle_events WHERE entity_id = ?", Integer.class, this.module)).isZero();
 		JsonNode undeleted = JsonMapper.shared()
 			.readTree(this.jdbc.queryForObject(
 					"SELECT details::text FROM audit.events WHERE event_type = 'entity.undeleted' AND entity_id = ?",

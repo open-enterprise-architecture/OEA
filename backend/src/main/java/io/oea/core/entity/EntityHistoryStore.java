@@ -126,6 +126,100 @@ public class EntityHistoryStore {
 		return changes;
 	}
 
+	/** The source of a row of the recent changes; at equal time a version comes before a deletion or a restore (design D4). */
+	public static final int SOURCE_VERSION = 1;
+
+	public static final int SOURCE_LIFECYCLE = 0;
+
+	/**
+	 * A row of the recent changes with the entity as it is now: a version header ({@code kind} {@code null}, a version),
+	 * or the deletion or restore of an entity ({@code kind} {@code deleted} or {@code undeleted}, no version, the number
+	 * of dependent objects taken along).
+	 */
+	public record RecentHeader(int source, long headerId, int entityId, String entityName, UUID metatypeId,
+			String metatypeName, boolean deleted, Integer version, Instant changedAt, Actor changedBy,
+			Integer restoredFromVersion, String kind, int cascadedCount) {
+	}
+
+	/** The position after which the next page of the recent changes starts: the keys of the last row shown. */
+	public record RecentPosition(Instant changedAt, int source, long id) {
+	}
+
+	/** An entity and one of its versions. */
+	public record VersionKey(int entityId, int version) {
+	}
+
+	/**
+	 * The latest rows of all entities, newest first in the total order (changed_at desc, source, id desc), after
+	 * {@code after} (exclusive) when it is set. Each of the two sources is read by its index (V78) up to {@code limit}
+	 * rows and the two are merged, so that no page reads more than twice the page.
+	 */
+	public List<RecentHeader> recent(RecentPosition after, int limit) {
+		Timestamp at = (after != null) ? Timestamp.from(after.changedAt()) : null;
+		int source = (after != null) ? after.source() : 0;
+		long id = (after != null) ? after.id() : 0;
+		return this.jdbc.query("""
+				SELECT * FROM (
+				  (SELECT 1 AS source, h.id, h.entity_id, e.name, e.metatype_id, m.name AS metatype_name,
+				          e.deleted_at IS NOT NULL AS deleted, h.version, h.changed_at, h.changed_by, p.name AS person_name,
+				          h.restored_from_version, NULL::text AS kind, 0 AS cascaded_count
+				   FROM entity_version_headers h
+				   JOIN entities e ON e.id = h.entity_id
+				   JOIN metatypes m ON m.id = e.metatype_id
+				   JOIN persons p ON p.id = h.changed_by
+				   WHERE h.changed_at <= coalesce(?::timestamptz, 'infinity') AND (?::timestamptz IS NULL OR h.changed_at < ?
+				          OR (h.changed_at = ? AND (1 < ? OR (1 = ? AND h.id < ?))))
+				   ORDER BY h.changed_at DESC, h.id DESC LIMIT ?)
+				  UNION ALL
+				  (SELECT 0, l.id, l.entity_id, e.name, e.metatype_id, m.name,
+				          e.deleted_at IS NOT NULL, NULL::int, l.changed_at, l.changed_by, p.name,
+				          NULL::int, l.kind, l.cascaded_count
+				   FROM entity_lifecycle_events l
+				   JOIN entities e ON e.id = l.entity_id
+				   JOIN metatypes m ON m.id = e.metatype_id
+				   JOIN persons p ON p.id = l.changed_by
+				   WHERE l.changed_at <= coalesce(?::timestamptz, 'infinity') AND (?::timestamptz IS NULL OR l.changed_at < ?
+				          OR (l.changed_at = ? AND (0 < ? OR (0 = ? AND l.id < ?))))
+				   ORDER BY l.changed_at DESC, l.id DESC LIMIT ?)
+				) merged
+				ORDER BY changed_at DESC, source DESC, id DESC LIMIT ?""",
+				(rs, n) -> new RecentHeader(rs.getInt("source"), rs.getLong("id"), rs.getInt("entity_id"),
+						rs.getString("name"), rs.getObject("metatype_id", UUID.class), rs.getString("metatype_name"),
+						rs.getBoolean("deleted"), rs.getObject("version", Integer.class),
+						rs.getTimestamp("changed_at").toInstant(),
+						new Actor(rs.getLong("changed_by"), rs.getString("person_name")),
+						rs.getObject("restored_from_version", Integer.class), rs.getString("kind"),
+						rs.getInt("cascaded_count")),
+				at, at, at, at, source, source, id, limit, at, at, at, at, source, source, id, limit, limit);
+	}
+
+	/** The fields changed by these versions of several entities, in one query per kind of field. */
+	public Map<VersionKey, List<ChangedField>> changesOf(Collection<VersionKey> versions) {
+		Map<VersionKey, List<ChangedField>> changes = new LinkedHashMap<>();
+		if (versions.isEmpty()) {
+			return changes;
+		}
+		Integer[] entities = versions.stream().map(VersionKey::entityId).toArray(Integer[]::new);
+		Integer[] numbers = versions.stream().map(VersionKey::version).toArray(Integer[]::new);
+		this.jdbc.query("""
+				SELECT f.entity_id, f.entity_version, f.field_name
+				FROM unnest(?::int[], ?::int[]) AS k(entity_id, entity_version)
+				JOIN entity_system_field_history f ON f.entity_id = k.entity_id AND f.entity_version = k.entity_version
+				ORDER BY f.entity_id, f.entity_version, f.id""", (rs) -> {
+			changes.computeIfAbsent(new VersionKey(rs.getInt(1), rs.getInt(2)), (key) -> new ArrayList<>())
+				.add(new ChangedField(rs.getString(3), null));
+		}, (Object) entities, (Object) numbers);
+		this.jdbc.query("""
+				SELECT f.entity_id, f.entity_version, f.property_def_id
+				FROM unnest(?::int[], ?::int[]) AS k(entity_id, entity_version)
+				JOIN entity_property_value_history f ON f.entity_id = k.entity_id AND f.entity_version = k.entity_version
+				ORDER BY f.entity_id, f.entity_version, f.id""", (rs) -> {
+			changes.computeIfAbsent(new VersionKey(rs.getInt(1), rs.getInt(2)), (key) -> new ArrayList<>())
+				.add(new ChangedField(null, rs.getObject(3, UUID.class)));
+		}, (Object) entities, (Object) numbers);
+		return changes;
+	}
+
 	/** A connection of an entity changed or created after a time (us-104-partial-restore D3). */
 	public record ChangedConnection(int entityId, String name, String otherEndpoint, boolean outgoing, boolean added) {
 	}

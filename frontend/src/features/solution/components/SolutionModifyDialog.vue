@@ -17,7 +17,7 @@ import StaleVersionNotice from '../../../shared/components/StaleVersionNotice.vu
 import PresenceParticipants from '../../../shared/presence/PresenceParticipants.vue'
 import { usePresence } from '../../../shared/presence/usePresence'
 import { type Values } from '../deltaMerge'
-import { asInput, display, useDeltaEditing } from '../state/deltaEditing'
+import { asInput, display, shownValue, useDeltaEditing } from '../state/deltaEditing'
 import DeltaFieldStatus from './DeltaFieldStatus.vue'
 
 // The dialog "Modify entity" of SCR-061 (US-041 AC1, AC2; design D6 of us-041-modified-delta):
@@ -81,7 +81,7 @@ function current(propertyDefId: string): string {
   const value = entity.value?.properties.find((candidate) => candidate.propertyDefId === propertyDefId)
   if (!value) return t('solutions.deltas.modify.noValue')
   if (value.redacted) return t('solutions.deltas.modify.hidden')
-  return display(value) ?? t('solutions.deltas.modify.noValue')
+  return shownValue(value, propertyDefId) ?? t('solutions.deltas.modify.noValue')
 }
 
 onMounted(async () => {

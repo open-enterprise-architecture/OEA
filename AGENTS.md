@@ -145,6 +145,7 @@ Before every merge to `main`:
 Run the checks locally the way CI runs them; the plain variants pass where CI fails:
 
 - **OpenSpec**: `openspec validate --specs --strict` and `openspec validate <change> --strict`. `--strict` turns warnings into failures, e.g. a requirement text over 500 characters. The change validation does not length-check MODIFIED requirements, and the main-spec check counts more than the first paragraph: keep MODIFIED requirement texts at about 400 characters or less.
+- **Lines of code**: run `python3 scripts/update-readme-stats.py --code` before opening a pull request and commit the `README.md` with it; the pre-commit hook updates the other statistics only.
 - **Markdown lint**: a current markdownlint-cli2 with `--config .markdownlint.json`; older versions miss rules that CI applies (e.g. MD038).
 - **Contract**: after changing `api/openapi.yaml` (operations, `x-oea-status` markers, security schemes), run the Redocly lint, `python3 scripts/check_openapi_authorization.py` **and** its test `python3 scripts/test_check_openapi_authorization.py`, which asserts the summary line of the check.
 

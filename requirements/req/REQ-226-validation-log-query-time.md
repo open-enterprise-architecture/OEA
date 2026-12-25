@@ -4,9 +4,9 @@ title: Response time of the log
 type: non-functional
 priority: should
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-12-23
-last_updated: 2026-12-23
+last_updated: 2026-12-25
 author: requirements-engineer
 references:
   use_cases:
@@ -66,6 +66,16 @@ Measured at the server for the first page of 50 rows including the count.
 - When: another person solves a problem
 - Then: the row disappears within 2 s (p95)
 
+## Measured Values
+
+Measured by integration tests in `backend/src/test/java/io/oea/performance` (change us-172-message-log, 2026-12-25), with a warm-up round before the measurement, on the developer machine with Testcontainers PostgreSQL:
+
+| Metric | Setup | p50 | p95 | Max | Target |
+|---|---|---|---|---|---|
+| First page with count (`DataProblemLatencyIT`) | 10,000 entities, 1,000 problems, 50 sessions, 1,000 reads, a write between the rounds | 65 ms | 87 ms | 100 ms | ≤ 500 ms (met) |
+| Solved problem leaves an open log (`DataProblemLiveLatencyIT`) | 200 streams in 20 sessions, a read 0 to 300 ms after each hint, 20 solved problems, 4,000 answers, no stale answer | 698 ms | 832 ms | 865 ms | ≤ 2 s (met) |
+| 10,000 problems, first page (no target) | as above with 10,000 problems | 98 ms | 132 ms | 137 ms | none |
+
 ## Verification Method
 
 - [ ] Method: measurement (performance test)
@@ -88,6 +98,8 @@ Measured at the server for the first page of 50 rows including the count.
 
 ## Notes
 
+Target values confirmed as binding by the repository owner on 2026-12-25.
+
 Target values proposed by the requirements engineer on 2026-12-23; the repository owner confirms them when the implementing change is specified.
 
 ## Change History
@@ -95,3 +107,4 @@ Target values proposed by the requirements engineer on 2026-12-23; the repositor
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-25 | fullstack-engineer | Target values confirmed by the repository owner; measured values recorded |
