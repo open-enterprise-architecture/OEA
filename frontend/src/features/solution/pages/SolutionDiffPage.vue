@@ -14,6 +14,7 @@ import {
   type SolutionDiffField,
 } from '../api/solutions'
 import SolutionConflicts from '../components/SolutionConflicts.vue'
+import { currentOffline, mayKeep } from '../offline/host'
 import { enumLabel, label, labelKeys } from '../../../i18n/labels'
 import { refreshSession, session } from '../../../shared/state/session'
 import { usePageTitle } from '../../../shared/workspace/pageTitle'
@@ -27,6 +28,8 @@ import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 // the other active solutions that change the same entity (US-044; design D4 of
 // us-044-conflict-warning).
 const props = defineProps<{ id: string; fetchFn?: typeof fetch }>()
+// the comparison shows the state of the server: changes kept on this device are not part of it (US-169, design D6)
+const keptCount = computed(() => (currentOffline()?.changesOf(props.id) ?? []).filter((change) => change.state === 'kept').length)
 const { t } = useI18n()
 
 const PAGE_SIZE = 50
@@ -137,6 +140,7 @@ useRefreshWhenShown(
 
 onMounted(async () => {
   await refreshSession(props.fetchFn)
+  if (mayKeep()) void currentOffline()?.load(props.id)
   if (!canRead.value) {
     loaded.value = true
     return
@@ -214,6 +218,7 @@ const sides = ['current', 'target'] as const
           <h1 data-testid="diff-title" class="text-2xl font-semibold text-highlighted">{{ t('solutions.diff.title') }}: {{ solution.name }}</h1>
           <p class="text-sm text-muted">{{ t('solutions.diff.intro') }}</p>
           <p data-testid="diff-counts" class="text-sm">{{ t('solutions.diff.counts', counts) }}</p>
+          <p v-if="keptCount > 0" role="status" class="text-sm text-warning" data-testid="diff-kept">{{ t('solutions.offline.diffNote', { count: keptCount }, keptCount) }}</p>
         </div>
         <UButton
           data-testid="diff-refresh"

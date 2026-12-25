@@ -2,7 +2,7 @@
 title: Lösungen
 covers:
   screens: [SCR-060, SCR-061, SCR-062, SCR-063, SCR-064]
-  stories: [US-038, US-039, US-040, US-041, US-042, US-043, US-044, US-152, US-153, US-155, US-157, US-158, US-168, US-177]
+  stories: [US-038, US-039, US-040, US-041, US-042, US-043, US-044, US-152, US-153, US-155, US-157, US-158, US-168, US-169, US-177]
 ---
 
 # Lösungen
@@ -76,6 +76,28 @@ Die Regeln:
 - Eine eingeschränkte Eigenschaft kannst du nur setzen, wenn eine deiner Rollen sie schreiben darf (siehe [Sichtbarkeit von Eigenschaften](../administration/property-visibility)). Eine verbindungsbasierte Eigenschaft lässt sich bei einer neuen Entität nicht setzen, weil ihre Verbindungen noch nicht existieren; bei einer bestehenden Entität muss diese in deinem Bereich liegen. Werte, die du nicht lesen darfst, erscheinen verborgen.
 - Eine Lösung kann beliebig viele Änderungen enthalten.
 - Eine umgesetzte oder archivierte Lösung ist abgeschlossen: Sie lässt sich nicht mehr ändern, und ihre Änderungen bleiben, wie sie sind.
+
+## Änderungen ohne Verbindung {#offline}
+
+Geht die Verbindung oder deine Sitzung verloren, während du eine Lösung änderst, behält OEA die Änderung auf deinem Gerät und sendet sie, sobald die Verbindung zurück ist. Das gilt für Personen mit `solution:write`, in den Dialogen *Neue Entität*, *Vorgeschlagene Entität bearbeiten* und *Entität ändern*, im Eigenschaftenbereich einer Lösung und für *Ausser Betrieb nehmen* und *Entfernen*. Nichts wird gehalten, wenn der Server antwortet, etwa weil er eine Eingabe als ungültig ablehnt, und nichts im Stand des Repositorys: Dort zeigt das Speichern ohne Verbindung, dass der Server nicht erreichbar ist, und deine Eingabe bleibt im Bereich stehen.
+
+- **Was du öffnen kannst:** nur, was dieses Fenster vorher gelesen hat: die Entitäten, die du angesehen hast, die Metatypen und die Entitäten der Seiten der Basislinie, die du geöffnet hast. Referenz-Eigenschaften bieten dann nur die auf der Seite bekannten Entitäten an, mit einem Hinweis. Eine Entität, die du nie geöffnet hast, meldet, dass sie eine Verbindung braucht.
+- **Was angezeigt wird:** Eine gehaltene Änderung ist in *Änderungen* und in der Basislinie mit *Nicht übertragen* markiert (*Ausserbetriebnahme nicht übertragen*, *Entfernen nicht übertragen*), und der Eigenschaftenbereich zeigt dasselbe Zeichen. Jede Markierung nennt einen Text, nie nur eine Farbe. Die Statuszeile unter der Menüleiste sagt *Offline – N Änderungen auf diesem Gerät gehalten* mit einem Link zur Lösung und, nachdem deine Sitzung endete, *Sitzung beendet – N Änderungen auf diesem Gerät gehalten* mit *Erneut anmelden*. *Live schalten* ist gesperrt, solange Änderungen gehalten werden, und der Vergleich nennt sie.
+- **Dieselbe Entität nochmals ändern** öffnet sie mit deinen gehaltenen Werten und ändert die gehaltene Änderung, statt eine weitere anzulegen; *Bearbeiten* in ihrer Zeile bewirkt dasselbe. *Verwerfen* in ihrer Zeile entfernt eine gehaltene Änderung nach einer Rückfrage, und es wird nichts gesendet. *Entfernen* bei einem Eintrag mit gehaltener Bearbeitung ersetzt die Bearbeitung.
+- **Prüfungen vor dem Halten:** Der Name ist erforderlich und hat bis zu 255 Zeichen, die Beschreibung bis zu 2000, erforderliche Eigenschaften brauchen einen Wert, ein Speichern braucht mindestens einen Unterschied, und ein vorgeschlagener Name darf in der Lösung für denselben Metatyp noch nicht vorkommen (Groß- und Kleinschreibung zählt nicht). Pro Lösung werden höchstens 5000 Änderungen gehalten; weitere werden mit einem Hinweis abgelehnt.
+- **Speicherung:** Die Änderungen sind auf deinem Gerät mit einem Schlüssel deines Kontos verschlüsselt, und nur du kannst sie lesen, auch nach einer neuen Anmeldung; eine andere Person, die sich im selben Browser anmeldet, sieht sie nie. Eine Änderung, die nicht gelesen werden kann, wird mit einem Hinweis gelöscht. Kann OEA den Schlüssel nicht bereitstellen, sagt die Statuszeile, dass die Änderungen nur in diesem Fenster bestehen. Hat der Browser keinen Platz mehr, wird die Änderung mit einem Hinweis abgelehnt, und deine Eingabe bleibt stehen.
+
+**Zusammenführen:** Ist die Verbindung zurück, auch wenn du die Lösung nicht geöffnet hast, werden die Änderungen im Hintergrund nacheinander in der Reihenfolge gesendet, in der du sie gemacht hast. Die Statuszeile zeigt *Zusammenführen…* und dann *N Änderungen gespeichert, M nicht angewendet*. Hat jemand anderes ein anderes Attribut derselben Entität gespeichert, bleiben beide erhalten. Haben beide dasselbe Attribut auf verschiedene Werte geändert, bleibt, was die andere Person gespeichert hat, und deine Änderung erscheint in der Liste *Nicht angewendete Änderungen*. Eine Änderung, die nicht passt, geht nie still verloren.
+
+**Nicht angewendete Änderungen:** Die Liste über *Änderungen* nennt je Entität den Grund (zum Beispiel *Kurt Keller hat inzwischen einen anderen Wert gespeichert.*, *Die Änderung wurde von jemand anderem entfernt.*, *Die Lösung ist abgeschlossen.*), deinen Wert und den aktuellen Wert je Attribut (ein Wert, den du nicht lesen darfst, wird nicht gezeigt). Je Eintrag kannst du:
+
+| Aktion | Wirkung |
+|---|---|
+| *Anwenden* | sendet deinen Wert nochmals über dem aktuellen Stand |
+| *Bearbeiten* | öffnet den Dialog mit deinen Werten |
+| *Verwerfen* | löscht den Eintrag; es wird nichts gesendet |
+
+Ist die Lösung inzwischen live gegangen, wird nur *Verwerfen* angeboten. Wird dir der Zugriff auf die Lösung oder die Berechtigung `solution:write` entzogen, werden die gehaltenen Änderungen gelöscht, und die Statuszeile sagt, wie viele es waren.
 
 ## Details im Stand einer Lösung {#entity-details}
 

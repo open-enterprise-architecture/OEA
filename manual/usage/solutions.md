@@ -2,7 +2,7 @@
 title: Solutions
 covers:
   screens: [SCR-060, SCR-061, SCR-062, SCR-063, SCR-064]
-  stories: [US-038, US-039, US-040, US-041, US-042, US-043, US-044, US-152, US-153, US-155, US-157, US-158, US-168, US-177]
+  stories: [US-038, US-039, US-040, US-041, US-042, US-043, US-044, US-152, US-153, US-155, US-157, US-158, US-168, US-169, US-177]
 ---
 
 # Solutions
@@ -76,6 +76,28 @@ The rules:
 - A restricted property can only be set if one of your roles may write it (see [Property visibility](../administration/property-visibility)). A connection-scoped property cannot be set for a new entity, because its connections do not exist yet; for an existing entity, the entity must be in your scope. Values you may not read appear as hidden.
 - A solution can hold any number of changes.
 - An implemented or archived solution is completed: it cannot be changed, and its changes stay as they are.
+
+## Changes without a connection {#offline}
+
+If the connection or your session is lost while you change a solution, OEA keeps the change on your device and sends it when the connection is back. This works for people with `solution:write`, in the dialogs *New entity*, *Edit proposed entity* and *Modify entity*, in the properties panel of a solution and for *Retire* and *Remove*. Nothing is kept for a change that the server answers, for example one that is refused as invalid, and nothing is kept for the repository state: there, saving without a connection shows that the server cannot be reached and keeps your input in the panel.
+
+- **What you can open:** only what this window has read before: the entities you looked at, the metatypes and the entities of the baseline pages you opened. Reference properties then offer only the entities known on the page, with a note. An entity you never opened says that it needs a connection.
+- **What shows:** a kept change is marked *Not transferred* in *Changes* and in the baseline (*Retirement not transferred*, *Removal not transferred*), and the properties panel shows the same badge. Each marker is text, never only a color. The status line under the menu bar says *Offline – N changes kept on this device* with a link to the solution, and *Session ended – N changes kept on this device* with *Log in again* after your session ended. *Go live* is disabled while changes are kept, and the comparison names them.
+- **Changing the same entity again** opens it with your kept values and changes the kept change instead of adding another one; *Edit* in its row does the same. *Discard* in its row removes a kept change after a confirmation, and nothing is sent. *Remove* of an entry with a kept edit replaces the edit.
+- **Checks before keeping:** the name is required and has up to 255 characters, the description up to 2000, required properties need a value, a save needs at least one difference, and a proposed name must not exist already in the solution for the same metatype (upper and lower case do not matter). At most 5,000 changes are kept per solution; further ones are refused with a notice.
+- **Storage:** changes are encrypted on your device with a key of your account and only you can read them, also after a new login; another person logging in the same browser never sees them. A change that cannot be read is deleted with a notice. If OEA cannot provide the key, the status line says that the changes exist in this window only. If the browser has no room left, the change is refused with a notice and your input stays.
+
+**Merge:** when the connection is back, also when you did not open the solution, the changes are sent one after another in the order you made them, in the background. The status line shows *Merging…* and then *N changes saved, M not applied*. If someone else saved a different attribute of the same entity, both stay. If both changed the same attribute to different values, what the other person saved stays and your change appears in the list *Changes not applied*. A change that does not fit is never lost silently.
+
+**Changes not applied:** the list above *Changes* names each entity, the reason (for example *Kurt Keller saved another value meanwhile.*, *The change was removed by someone else.*, *The solution is completed.*), your value and the current value per attribute (a value you may not read is not shown). Per entry you can:
+
+| Action | Effect |
+|---|---|
+| *Apply* | sends your value over the current state again |
+| *Edit* | opens the dialog with your values |
+| *Discard* | deletes the entry; nothing is sent |
+
+If the solution went live meanwhile, only *Discard* is offered. If your access to the solution or the permission `solution:write` was withdrawn, the kept changes are deleted and the status line says how many.
 
 ## Details in the state of a solution {#entity-details}
 

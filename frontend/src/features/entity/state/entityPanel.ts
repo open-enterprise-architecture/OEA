@@ -24,6 +24,9 @@ import { fetchMetatype, type PropertyMapping } from '../../metamodel/api/metamod
 import { createSolutionDelta, fetchSolutionDelta, updateSolutionDelta, type SolutionDelta } from '../../solution/api/solutions'
 import { fieldsOf, inputOf, messagesOf, patchOf, shownOf, writableField, type Messages } from './panelFields'
 import { captureUpdate, modifiedUpdate, proposedUpdate } from './solutionAdapter'
+import { cachedFetch } from '../../solution/offline/host'
+import { failedOffline, keepsOffline } from '../../solution/offline/detect'
+import { checkBeforeKeeping, keepChange, keepProblem, keptFor, notifySaved, proposalNameTaken } from '../../solution/offline/keeping'
 
 /** What the panel holds of the details; the details of a solution have more. */
 export type Loaded = EntityDetails & Partial<Pick<SolutionEntityDetails, 'lifecycle' | 'changedBy' | 'deltaId' | 'ownDelta' | 'solution'>>
@@ -54,6 +57,14 @@ export function useEntityPanel(options: EntityPanelOptions) {
   const staleNotice = ref(false)
   const nothingLeft = ref(false)
   const saved = ref(false)
+  /** The change of this entity kept on the device and not transferred yet (US-169): it lies over what was read. */
+  const keptChange = () => {
+    const subject = options.subject()
+    const found = subject.solution ? keptFor(subject.solution.id, { entityId: subject.entityId, deltaId: details.value?.ownDelta?.id ?? subject.deltaId }) : undefined
+    return found?.action === 'modify' || found?.action === 'edit-proposal' ? found : undefined
+  }
+  const keptOffline = computed(() => details.value !== undefined && keptChange() !== undefined)
+  const withKept = (values: Values): Values => ({ ...values, ...keptChange()?.own })
   let generation = 0
   let loadedKey: string | undefined
   let unmounted = false
@@ -160,10 +171,13 @@ export function useEntityPanel(options: EntityPanelOptions) {
     return shownOf(read.properties.find((value) => value.propertyDefId === field))
   }
 
+  /** The reads of a solution answer from the cache of this window when the connection is lost (US-169, design D3). */
+  const readFn = () => (options.subject().solution ? cachedFetch(options.fetchFn()) : options.fetchFn())
+
   async function loadMappings(read: Loaded) {
     if (!read.nameWritable && !read.fields.some((field) => field.writable)) return
     try {
-      const metatype = await fetchMetatype(read.metatype.id, options.fetchFn())
+      const metatype = await fetchMetatype(read.metatype.id, readFn())
       mappings.value = (metatype.propertyMappings ?? [])
         .filter((mapping) => mapping.state === undefined || mapping.state === 'active')
         .sort((a, b) => a.sortOrder - b.sortOrder)
@@ -187,7 +201,7 @@ export function useEntityPanel(options: EntityPanelOptions) {
     goneMeanwhile.value = false
     completedMeanwhile.value = false
     saved.value = false
-    const answer = read(options.fetchFn())
+    const answer = read(readFn())
     const outcome = answer ? await answer : undefined
     if (current !== generation) return
     const draft = draftOf(key.value)
@@ -210,9 +224,10 @@ export function useEntityPanel(options: EntityPanelOptions) {
     if (draft) {
       // the inputs of an earlier read of the same person: the next read merges them with what the server holds now
       merge.restore(draft.base, draft.own)
-      merge.apply(theirsOf(loaded, draft.base), (field) => ({ shown: shownIn(field, loaded) }))
+      merge.apply(withKept(theirsOf(loaded, draft.base)), (field) => ({ shown: shownIn(field, loaded) }))
     } else {
-      merge.adopt(fields)
+      // changes kept on this device lie over what was read (US-169, design D6)
+      merge.adopt(withKept(fields))
     }
     persist()
   }
@@ -236,7 +251,7 @@ export function useEntityPanel(options: EntityPanelOptions) {
     state.value = 'ready'
     goneMeanwhile.value = false
     if (value.solution?.completed && !first?.solution?.completed && dirty.value) completedMeanwhile.value = true
-    merge.apply(theirsOf(value, merge.currentBase()), (field) => ({ shown: shownIn(field, value) }))
+    merge.apply(withKept(theirsOf(value, merge.currentBase())), (field) => ({ shown: shownIn(field, value) }))
     const changed = changedFingerprints(before, fingerprints(value))
     merge.highlight.mark(changed)
     if (changed.length > 0) announceTo?.(changed.length)
@@ -372,10 +387,14 @@ export function useEntityPanel(options: EntityPanelOptions) {
     saving.value = true
     // what the person has seen when saving: only these notices may be overwritten without asking
     const unseen = merge.seen()
+    let last: { base: Values; snapshot: Values } | undefined
     try {
+      // a kept change of this entity waits for the merge: this save belongs to it, or the merge would overwrite it with the older value
+      if (keptChange()) return await keepOffline(merge.currentBase(), { ...own.value })
       for (let attempt = 0; attempt < PANEL_SAVE_ATTEMPTS; attempt++) {
         const snapshot = { ...own.value }
         const base = merge.currentBase()
+        last = { base, snapshot }
         const sent = await (solution.value ? sendSolution(base, snapshot) : sendRepository(base, snapshot))
         if (unmounted) return false
         if (sent === 'nothing') {
@@ -385,9 +404,12 @@ export function useEntityPanel(options: EntityPanelOptions) {
         }
         if (sent !== 'stale' && sent.ok) {
           afterSave(base, snapshot, sent)
+          if (solution.value) notifySaved()
           return true
         }
         const rejection = sent === 'stale' ? undefined : sent.rejection
+        // no answer of the application, or the session ended: in a solution the change is kept on the device (US-169, design D1)
+        if (solution.value && keepsOffline(rejection)) return await keepOffline(base, snapshot)
         const exists = rejection?.status === 422 && rejection.errors?.some((error) => error.code === 'DELTA_EXISTS')
         if (sent === 'stale' || rejection!.status === 412 || exists) {
           // changed meanwhile: read, merge (the own value wins) and send again
@@ -409,12 +431,60 @@ export function useEntityPanel(options: EntityPanelOptions) {
       // still changed by others after the retries
       staleNotice.value = true
       return false
-    } catch {
+    } catch (error) {
+      if (solution.value && last && failedOffline(error)) return await keepOffline(last.base, last.snapshot)
       messages.value = { fields: {}, general: t('common.backendUnreachable') }
       return false
     } finally {
       saving.value = false
     }
+  }
+
+  /**
+   * Keeps the inputs of a solution on the device (US-169 AC1, design D1): checked locally first; the base is what the panel read, so the
+   * merge finds what others saved meanwhile. A repository state keeps nothing.
+   */
+  async function keepOffline(base: Values, snapshot: Values): Promise<boolean> {
+    const subject = options.subject()
+    const target = subject.solution
+    if (!target || !details.value) return false
+    const mandatory = mappings.value
+      .filter((mapping) => mapping.necessity === 'mandatory' && writable(mapping.propertyDefinition.id))
+      .map((mapping) => ({ key: mapping.propertyDefinition.id, label: mapping.propertyDefinition.label ?? mapping.propertyDefinition.name }))
+    const own_ = details.value.ownDelta
+    const errors = checkBeforeKeeping({ base, own: snapshot, mandatory: proposed.value ? mandatory : [] })
+    if (!errors.name && proposed.value && snapshot.name !== undefined && proposalNameTaken(target.id, details.value.metatype.id, snapshot.name, [], undefined) && snapshot.name !== base.name) errors.name = t('solutions.offline.check.exists')
+    const { _: general, ...byField } = errors
+    if (general || Object.keys(byField).length > 0) {
+      messages.value = { fields: byField, general }
+      void nextTick(() => focusFirstMessage())
+      return false
+    }
+    const labels: Record<string, string> = { name: t('solutions.deltas.name'), description: t('solutions.deltas.description') }
+    for (const mapping of mappings.value) labels[mapping.propertyDefinition.id] = mapping.propertyDefinition.label ?? mapping.propertyDefinition.name
+    const outcome = await keepChange(target.id, {
+      action: proposed.value ? 'edit-proposal' : 'modify',
+      entityId: proposed.value ? undefined : subject.entityId,
+      deltaId: proposed.value ? subject.deltaId : own_?.id,
+      baseVersion: own_?.version,
+      name: details.value.name,
+      metatypeId: details.value.metatype.id,
+      metatypeName: details.value.metatype.name,
+      labels,
+      base,
+      own: snapshot,
+    })
+    if (outcome === undefined) {
+      messages.value = { fields: {}, general: t('common.backendUnreachable') }
+      return false
+    }
+    const problem = keepProblem(outcome)
+    if (problem) {
+      messages.value = { fields: {}, general: problem }
+      return false
+    }
+    afterSave(base, snapshot, { version: details.value.version })
+    return true
   }
 
   /** The save stored `snapshot`: it is the new base; what was typed meanwhile stays an input. */
@@ -489,6 +559,7 @@ export function useEntityPanel(options: EntityPanelOptions) {
     messages,
     saving,
     saved,
+    keptOffline,
     dirty,
     canEdit,
     goneMeanwhile,

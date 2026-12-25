@@ -6,6 +6,8 @@ import { backgroundFetch } from '../../../shared/live/backgroundFetch'
 import { PageCursors, rejectsCursor } from '../../../shared/api/cursors'
 import { fetchMetatypes } from '../../metamodel/api/metamodel'
 import { rateLimitMessage } from '../../../shared/api/problem'
+import { cachedFetch, currentOffline, readAhead } from '../offline/host'
+import type { KeptChange } from '../offline/changes'
 import {
   fetchSolutionLandscape,
   type SolutionDeltaConflict,
@@ -37,6 +39,16 @@ const props = defineProps<{
   basis?: string
   fetchFn?: typeof fetch
 }>()
+// The changes kept on this device mark their entity instead of its actions (US-169, design D6): a retirement or a modification not
+// transferred, and a row whose delta has a kept removal offers no action until it is discarded or transferred.
+const keptChanges = computed(() => (currentOffline()?.changesOf(props.solutionId) ?? []).filter((change) => change.state === 'kept'))
+function keptOf(entry: SolutionLandscapeEntry): KeptChange | undefined {
+  return keptChanges.value.find((change) => change.entityId === entry.id || (change.deltaId !== undefined && change.deltaId === entry.deltaId))
+}
+function keptLabel(change: KeptChange): string {
+  return t(change.action === 'retire' ? 'solutions.offline.retiringNotTransferred' : change.action === 'remove' ? 'solutions.offline.removalNotTransferred' : 'solutions.offline.notTransferred')
+}
+
 const emit = defineEmits<{ retire: [entry: SolutionLandscapeEntry]; modify: [entry: SolutionLandscapeEntry]; shown: [entityIds: number[]] }>()
 const { t } = useI18n()
 
@@ -69,7 +81,7 @@ const rows = computed(() =>
 )
 
 async function load(background = false) {
-  const fetchFn = background ? backgroundFetch(props.fetchFn) : props.fetchFn
+  const fetchFn = cachedFetch(background ? backgroundFetch(props.fetchFn) : props.fetchFn)
   const current = ++latestQuery
   const query = { q: appliedSearch.value, metatypeId: metatype.value === ALL ? undefined : metatype.value, pageSize: PAGE_SIZE }
   const key = JSON.stringify(query)
@@ -88,6 +100,8 @@ async function load(background = false) {
       cursors.remember(key, outcome.value)
       result.value = outcome.value
       failure.value = undefined
+      // the dialogs of these rows open without a connection too (US-169, design D3)
+      void readAhead([...new Set(outcome.value.items.map((entry) => entry.metatypeId))], props.fetchFn)
       emit('shown', outcome.value.items.flatMap((entry) => (entry.id == null ? [] : [entry.id])))
     } else if (!background) {
       failure.value = rateLimitMessage(outcome.rejection) ?? t('solutions.baseline.loadFailed')
@@ -223,14 +237,22 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
           <template #delta-cell="{ row }">
             <div class="flex justify-end">
               <UBadge
-                v-if="row.original.deltaType"
+                v-if="keptOf(row.original)"
+                :data-testid="`baseline-kept-${keptOf(row.original)!.action}`"
+                color="warning"
+                variant="subtle"
+                icon="i-lucide-cloud-off"
+                :label="keptLabel(keptOf(row.original)!)"
+              />
+              <UBadge
+                v-else-if="row.original.deltaType"
                 :data-testid="`baseline-${row.original.deltaType}`"
                 :color="row.original.deltaType === 'modified' ? 'info' : 'warning'"
                 variant="subtle"
                 :label="t(`solutions.deltas.types.${row.original.deltaType}`)"
               />
               <UButton
-                v-if="!row.original.deltaType && props.canWrite && row.original.lifecycle !== 'proposed'"
+                v-if="!row.original.deltaType && !keptOf(row.original) && props.canWrite && row.original.lifecycle !== 'proposed'"
                 data-testid="baseline-modify"
                 color="neutral"
                 variant="ghost"
@@ -240,7 +262,7 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
                 @click="emit('modify', row.original)"
               />
               <UButton
-                v-if="!row.original.deltaType && props.canWrite && row.original.lifecycle !== 'proposed'"
+                v-if="!row.original.deltaType && !keptOf(row.original) && props.canWrite && row.original.lifecycle !== 'proposed'"
                 data-testid="baseline-retire"
                 color="neutral"
                 variant="ghost"

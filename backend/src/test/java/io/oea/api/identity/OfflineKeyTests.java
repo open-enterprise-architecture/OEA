@@ -188,8 +188,46 @@ class OfflineKeyTests {
 	}
 
 	@Test
-	void aPersonWithoutEntityWriteGets403() {
+	void aPersonWithoutEntityWriteAndSolutionWriteGets403() {
 		assertThat(get(this.principals.personWithIdpRole("viewer"), "")).hasStatus(HttpStatus.FORBIDDEN);
+	}
+
+	/** A role that grants only the given permissions (US-169: solution:write without entity:write). */
+	private TestSession personWithRoleOf(String roleId, String... permissions) {
+		this.jdbc.update("INSERT INTO authorization_roles (id, name, is_builtin) VALUES (?, ?, false)", roleId, roleId);
+		for (String permission : permissions) {
+			this.jdbc.update("INSERT INTO role_permissions (role_id, permission_id) VALUES (?, ?)", roleId, permission);
+		}
+		return this.principals.personWithIdpRole(roleId);
+	}
+
+	@Test
+	void solutionWriteWithoutEntityWriteGets200() {
+		TestSession michael = personWithRoleOf("solution-only", "entity:read", "solution:write");
+		assertThat(get(michael, "")).hasStatus(HttpStatus.OK);
+	}
+
+	@Test
+	void entityWriteWithoutSolutionWriteGets200() {
+		TestSession diagrams = personWithRoleOf("entity-only", "entity:read", "entity:write");
+		assertThat(get(diagrams, "")).hasStatus(HttpStatus.OK);
+	}
+
+	@Test
+	void aRoleWithOtherWritePermissionsOnlyGets403() {
+		TestSession other = personWithRoleOf("catalog-only", "entity:read", "solution-metamodel:write");
+		assertThat(get(other, "")).hasStatus(HttpStatus.FORBIDDEN);
+	}
+
+	@Test
+	void theKeyIsTheSameForBothPermissions() {
+		TestSession person = personWithRoleOf("solution-only-2", "entity:read", "solution:write");
+		JsonNode first = body(get(person, ""));
+		// the same person now also holds entity:write: the key is bound to the person, not to the permission
+		this.jdbc.update("INSERT INTO role_permissions (role_id, permission_id) VALUES ('solution-only-2', 'entity:write')");
+		JsonNode second = body(get(person, ""));
+		assertThat(second.path("key").asString()).isEqualTo(first.path("key").asString());
+		assertThat(second.path("keyId").asString()).isEqualTo(first.path("keyId").asString());
 	}
 
 	@Test

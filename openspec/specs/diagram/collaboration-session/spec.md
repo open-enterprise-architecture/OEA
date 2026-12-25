@@ -144,9 +144,9 @@ Trace: US-163 AC1, AC2, AC6, AC7, REQ-202, REQ-203, design D1, D2
 
 ### Requirement: Offline key
 
-`GET /me/offline-key` SHALL return to a logged-in person holding `entity:write` the key that encrypts their offline changes on the device: 32 bytes derived from the current key-encryption key and the person ID, with its key ID; with the `keyId` of a former key-encryption key still configured, that one. Others SHALL get 403, a request without a session 401. The response SHALL NOT be cached.
+`GET /me/offline-key` SHALL return to a logged-in person holding `entity:write` or `solution:write` the key for their offline changes: 32 bytes derived from the current key-encryption key and the person ID, with its key ID; with the `keyId` of a former key still configured, that one. Others SHALL get 403, a request without a session 401. The response SHALL NOT be cached.
 
-Trace: US-164 AC5, AC6, AC9, REQ-203, REQ-188, design D3
+Trace: US-164 AC5, AC6, AC9, US-169 AC8, REQ-203, REQ-188
 
 #### Scenario: Same key after a new login
 
@@ -157,6 +157,12 @@ Trace: US-164 AC5, AC6, AC9, REQ-203, REQ-188, design D3
 
 - **WHEN** Franz and Kurt get their offline keys
 - **THEN** the keys differ
+
+#### Scenario: Only solution:write
+
+- **GIVEN** a role grants Michael `solution:write` and not `entity:write`
+- **WHEN** he asks for the offline key
+- **THEN** the response holds his key
 
 #### Scenario: Key rotation
 
@@ -171,7 +177,7 @@ Trace: US-164 AC5, AC6, AC9, REQ-203, REQ-188, design D3
 
 #### Scenario: Not for others
 
-- **WHEN** Anna, without `entity:write`, a service account and the local system admin account ask for an offline key
+- **WHEN** Anna, without `entity:write` and `solution:write`, a service account and the local system admin account ask for an offline key
 - **THEN** each response is 403
 
 #### Scenario: Without login

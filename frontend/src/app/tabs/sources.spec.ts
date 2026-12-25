@@ -25,6 +25,7 @@ const ALLOWED_LISTENERS: Record<string, string> = {
   'features/documentation/components/DrawioEditorModal.vue': 'message of the editor frame while its modal is open',
   'features/documentation/components/DrawioBlock.vue': 'message of its own frame, checked by source',
   'features/documentation/state/drawio/connectionTest.ts': 'message of a frame it created, removed at the end',
+  'features/solution/offline/host.ts': 'online event of the browser starts the merge of kept changes (US-169), added and removed with the main window',
   'features/notification/components/NotificationBell.vue': 'visibilitychange of the browser, in the menu bar, no page',
 }
 /** Lookups on the whole document that pages are allowed to keep. */

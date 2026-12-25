@@ -106,6 +106,8 @@ export function useDeltaEditing(options: DeltaEditingOptions) {
   let readSeq = 0
   let unmounted = false
   const removedNotice = ref(false)
+  // the rejection of the last read of the delta that failed: a lost connection keeps the change (US-169, design D1)
+  const lastRead = ref<Rejection>()
   const saving = ref(false)
   const merge = useFieldMerge({
     ownValues: () => options.ownValues(),
@@ -147,6 +149,7 @@ export function useDeltaEditing(options: DeltaEditingOptions) {
     const outcome = await fetchSolutionDelta(options.solutionId(), id, fetchFn)
     // the dialog was closed meanwhile, or a later read started: its answer counts
     if (unmounted || seq !== readSeq) return 'stale'
+    lastRead.value = outcome.ok ? undefined : outcome.rejection
     if (!outcome.ok) {
       if (outcome.rejection.status === 404) {
         forgetDelta()
@@ -229,5 +232,5 @@ export function useDeltaEditing(options: DeltaEditingOptions) {
     }
   }
 
-  return { editing, notices, announcement, removedNotice, highlight, saving, adopt, forgetDelta, takeOver: merge.takeOver, dismiss: merge.dismiss, save }
+  return { editing, lastRead, baseValues: merge.baseValues, notices, announcement, removedNotice, highlight, saving, adopt, forgetDelta, takeOver: merge.takeOver, dismiss: merge.dismiss, save }
 }

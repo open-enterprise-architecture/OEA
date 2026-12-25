@@ -14,7 +14,7 @@ As Kurt – Lead Enterprise Architect, I want to see who else has the same catal
 
 **Use Case**: [UC-24: Collaborate on the architecture in real time](../use-cases/UC-24-collaborate-in-real-time.md) (A2)
 **Persona**: [SH-03: Kurt – Lead Enterprise Architect](../../business-analysis/stakeholders/SH-03-kurt-lead-enterprise-architect.md)
-**Requirements**: [REQ-197: Presence and pointers](../req/REQ-197-presence-and-pointers.md) (AC2, AC3, AC4), [REQ-198: Live display of changes in every view](../req/REQ-198-live-changes-everywhere.md) (AC3), [REQ-202: Latency and scale](../req/REQ-202-collaboration-latency-scale.md), [REQ-203: Authorization and audit of collaboration sessions](../req/REQ-203-collaboration-security.md) (AC1, AC3, AC4, AC6), [REQ-040: Solution deltas](../req/REQ-040-solution-delta-capture.md), [REQ-130: Accessibility WCAG 2.1 Level AA](../req/REQ-130-wcag-accessibility.md)
+**Requirements**: [REQ-197: Presence and pointers](../req/REQ-197-presence-and-pointers.md) (AC2, AC3, AC4), [REQ-198: Live display of changes in every view](../req/REQ-198-live-changes-everywhere.md) (AC3), [REQ-202: Latency and scale](../req/REQ-202-collaboration-latency-scale.md), [REQ-203: Authorization and audit of collaboration sessions](../req/REQ-203-collaboration-security.md) (AC1, AC3, AC4, AC6), [REQ-040: Solution deltas](../req/REQ-040-capture-entity-deltas.md), [REQ-130: Accessibility WCAG 2.1 Level AA](../req/REQ-130-wcag-accessibility.md)
 **ADR**: [ADR-047: Architecture of real-time collaboration](../../adrs/ADR-047-real-time-collaboration.md)
 
 ## Acceptance Criteria

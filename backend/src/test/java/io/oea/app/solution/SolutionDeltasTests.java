@@ -1243,6 +1243,58 @@ class SolutionDeltasTests {
 			.exchange();
 	}
 
+	// US-169, design D4 of us-169-offline-solution-saving: the merge of kept changes writes with OEA-Background
+
+	private MvcTestResult putInBackground(TestSession session, String solutionId, String deltaId, ObjectNode body,
+			String header) {
+		var request = this.mvc.put()
+			.uri("/api/v1/solutions/" + solutionId + "/deltas/" + deltaId)
+			.cookie(new Cookie(SessionCookie.NAME, session.token()))
+			.header(CsrfOriginFilter.HEADER, session.csrfToken())
+			.contentType("application/json")
+			.content(body.toString());
+		if (header != null) {
+			request = request.header("OEA-Background", header);
+		}
+		return request.exchange();
+	}
+
+	private java.time.Instant lastActivity(TestSession session) {
+		return this.jdbc.queryForObject("SELECT last_activity_at FROM sessions WHERE id = ?", java.sql.Timestamp.class,
+				session.sessionId()).toInstant();
+	}
+
+	@Test
+	void aWriteMarkedAsBackgroundIsAuditedAndKeepsTheLastActivity() {
+		String delta = created(create(this.michael, this.solution, modified(erp(), null, null, value(this.release, "v5"))))
+			.path("id")
+			.asString();
+		this.jdbc.update("UPDATE sessions SET last_activity_at = now() - interval '10 minutes' WHERE id = ?",
+				this.michael.sessionId());
+		java.time.Instant before = lastActivity(this.michael);
+		int events = count("SELECT count(*) FROM audit.events WHERE event_type = 'solution.delta-updated'");
+		assertThat(putInBackground(this.michael, this.solution, delta, modification(null, null, value(this.release, "v6")),
+				"true"))
+			.hasStatus(HttpStatus.OK);
+		assertThat(lastActivity(this.michael)).isEqualTo(before);
+		assertThat(count("SELECT count(*) FROM audit.events WHERE event_type = 'solution.delta-updated'"))
+			.isEqualTo(events + 1);
+	}
+
+	@Test
+	void theSameWriteWithoutTheHeaderMovesTheLastActivity() {
+		String delta = created(create(this.michael, this.solution, modified(erp(), null, null, value(this.release, "v5"))))
+			.path("id")
+			.asString();
+		this.jdbc.update("UPDATE sessions SET last_activity_at = now() - interval '10 minutes' WHERE id = ?",
+				this.michael.sessionId());
+		java.time.Instant before = lastActivity(this.michael);
+		assertThat(putInBackground(this.michael, this.solution, delta, modification(null, null, value(this.release, "v6")),
+				null))
+			.hasStatus(HttpStatus.OK);
+		assertThat(lastActivity(this.michael)).isAfter(before);
+	}
+
 	// Requirement: Audit of deltas
 
 	@Test

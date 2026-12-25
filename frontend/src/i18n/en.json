@@ -1437,6 +1437,72 @@
       "orphaned": "No longer in the baseline",
       "assign": "Assign to another entity",
       "sourceChanged": "Changed in the source: 1 chapter | Changed in the source: {n} chapters"
+    },
+    "offline": {
+      "needsConnection": "Needs a connection: this entity was not opened before.",
+      "knownOnly": "Offline: only entities known in this window",
+      "cannotKeep": "Changes cannot be kept on this device. They stay on this page until the connection returns.",
+      "limit": "The limit of {limit} changes without connection is reached. This change was not made.",
+      "tampered": "A change kept on this device could not be read and was deleted.",
+      "check": {
+        "nameBlank": "The name must not be blank.",
+        "nameTooLong": "The name must have at most {max} characters.",
+        "descriptionTooLong": "The description must have at most {max} characters.",
+        "mandatory": "{property} is required.",
+        "nothingChanged": "Nothing was changed.",
+        "exists": "A proposed entity with this name and metatype exists already in the solution."
+      },
+      "notTransferred": "Not transferred",
+      "removalNotTransferred": "Removal not transferred",
+      "retiringNotTransferred": "Retirement not transferred",
+      "notTransferredCount": "+ {count} not transferred",
+      "keptBy": "{name}: 1 change | {name}: {count} changes",
+      "discardTitle": "Discard the kept change?",
+      "discardConfirm": "“{name}” is changed back to the state of the server. Nothing is sent.",
+      "discard": "Discard",
+      "discardNamed": "Discard {name}",
+      "apply": "Apply",
+      "applyNamed": "Apply {name}",
+      "edit": "Edit",
+      "editNamed": "Edit {name}",
+      "own": "yours",
+      "current": "now",
+      "noValue": "no value",
+      "quoted": "“{value}”",
+      "someone": "someone",
+      "applied": {
+        "applied": "{name} was saved.",
+        "listed": "{name} could not be applied and stays in the list.",
+        "kept": "{name} is kept on this device and is transferred when the connection returns."
+      },
+      "discarded": "{name} was discarded.",
+      "reason": {
+        "conflict": "{person} saved another value meanwhile.",
+        "conflictRemoval": "{person} edited the change meanwhile, so it was not removed.",
+        "removed": "The change was removed by someone else.",
+        "exists": "{person} proposed an entity with this name meanwhile.",
+        "existsRetire": "The entity has another change in this solution.",
+        "completed": "The solution is completed.",
+        "rejected": "The server did not accept the change."
+      },
+      "notApplied": {
+        "title": "No changes not applied | Changes not applied (1) | Changes not applied ({count})",
+        "hint": "These changes were not saved, because someone changed the same attribute meanwhile or the server did not accept them. “Apply” saves your values over the current state, “Discard” removes the entry."
+      },
+      "goLiveBlocked": "No changes are kept on this device. | “Go live” waits until 1 change kept on this device is transferred or discarded. | “Go live” waits until {count} changes kept on this device are transferred or discarded.",
+      "goLiveNotApplied": "No changes are not applied. | 1 change is not applied and is not part of the go-live. | {count} changes are not applied and are not part of the go-live.",
+      "diffNote": "No changes are kept on this device. | 1 change is kept on this device and is not shown here. | {count} changes are kept on this device and are not shown here.",
+      "status": {
+        "offline": "Offline – no changes kept on this device | Offline – 1 change kept on this device | Offline – {count} changes kept on this device",
+        "sessionEnded": "Session ended – no changes kept on this device | Session ended – 1 change kept on this device | Session ended – {count} changes kept on this device",
+        "loginAgain": "Log in again",
+        "merging": "Merging…",
+        "merged": "No changes saved, {notApplied} not applied | 1 change saved, {notApplied} not applied | {saved} changes saved, {notApplied} not applied",
+        "open": "Open {name}",
+        "openSolution": "Open the solution",
+        "withdrawnPermission": "No changes could not be saved. | 1 change could not be saved, because you may no longer change solutions. | {count} changes could not be saved, because you may no longer change solutions.",
+        "withdrawnGone": "No changes could not be saved. | 1 change could not be saved, because the solution does not exist any more. | {count} changes could not be saved, because the solution does not exist any more."
+      }
     }
   },
   "history": {

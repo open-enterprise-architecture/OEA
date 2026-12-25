@@ -10420,10 +10420,10 @@ paths:
   /me/offline-key:
     get:
       operationId: getOfflineKey
-      summary: Key for the changes kept offline on the device (US-164, REQ-203)
+      summary: Key for the changes kept offline on the device (US-164, US-169, REQ-203)
       description: |
-        The key that encrypts the changes a person made offline in a diagram and keeps in the browser
-        (US-164). It is 32 bytes, derived with HKDF-SHA256 from the key-encryption key (ikm), the
+        The key that encrypts the changes a person made offline in a diagram or a solution and keeps
+        in the browser (US-164, US-169). It is 32 bytes, derived with HKDF-SHA256 from the key-encryption key (ikm), the
         salt `oea-offline-v1` and the info `person:<person ID as decimal>`, so it is bound to the
         person: the same person gets the same key after a new login, another person another key, and
         a copy of the browser storage is useless without a login. `keyId` is the ID of the
@@ -10434,12 +10434,12 @@ paths:
         rate limit of the API applies.
 
         Answers 400 for a `keyId` that does not have exactly 16 lowercase hex digits, 401 without a
-        session, 403 for a person without `entity:write`, a service account and the local system
-        admin account (they keep no offline changes), 404 for a `keyId` the instance does not hold,
+        session, 403 for a person with neither `entity:write` nor `solution:write`, a service account
+        and the local system admin account (they keep no offline changes), 404 for a `keyId` the instance does not hold,
         and 503 when no key-encryption key is configured (the client then keeps changes in memory
         only).
       tags: [Identity]
-      x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
+      x-oea-authorization: {"access": "permission", "anyOfPermissions": ["entity:write", "solution:write"]}
       parameters:
         - name: keyId
           in: query

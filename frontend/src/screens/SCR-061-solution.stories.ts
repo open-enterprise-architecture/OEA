@@ -26,6 +26,7 @@ import { showDetails } from '../test/showDetails'
 import { underlineOffset, underlineOnFirstLine } from '../test/spellStory'
 import { navigationApi } from '../test/navigation'
 import { plateauApi, TARGET_2027_ID, TARGET_2028_ID, withPlateaus } from '../test/plateaus'
+import { presetKept } from '../test/solutionOfflineStory'
 import { areaDocument, conflictRef, DELTA_ID, mergeConflict, OTHER_SOLUTION } from '../test/solutionDocumentation'
 
 // SCR-061 Solution (UC-05, US-038, US-039): name, status, owner, creation time and the
@@ -541,5 +542,72 @@ export const StaleVersion: Story = {
     const body = within(canvasElement.ownerDocument.body)
     await userEvent.click(await body.findByTestId('delta-remove-confirm'))
     await expect(await body.findByTestId('stale-version-notice')).toHaveTextContent('Changed by someone else meanwhile')
+  },
+}
+
+const SOLUTION_ID = '5d000000-0000-4000-8000-000000000002'
+
+/** Changes kept on this device while the connection was lost (US-169): the list and the baseline mark them; "Go live" is blocked. */
+export const KeptChanges: Story = {
+  render: (_args, context) => {
+    const base = screen(SOLUTION_ID, undefined, DELTAS.map((delta) => ({ ...delta })), ME_SOLUTION_ARCHITECT).render!(_args, context) as { setup?: () => object }
+    return {
+      ...base,
+      components: { AppHeader, SolutionPage },
+      setup: () => {
+        const inner = (base.setup?.() ?? {}) as Record<string, unknown>
+        presetKept(SOLUTION_ID, 'ERP Extension Logistics', [
+          { id: 'kept-retire', action: 'retire', entityId: 101, name: 'CRM-Legacy', metatypeName: 'Application', own: {} },
+          { id: 'kept-remove', action: 'remove', deltaId: DELTAS[1]!.id, name: DELTAS[1]!.name, metatypeName: 'Technology Component', own: {} },
+        ])
+        return inner
+      },
+    }
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('baseline-kept-retire')).toHaveTextContent('Retirement not transferred')
+    await expect(await canvas.findByText('Removal not transferred')).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'Go live' })).toBeDisabled()
+    await expect(canvas.getByTestId('solution-go-live-blocked')).toBeInTheDocument()
+  },
+}
+
+/** The list "Changes not applied" of the merge (US-169): per change the reason, the person and the own and the current value. */
+export const ChangesNotApplied: Story = {
+  render: (_args, context) => {
+    const base = screen(SOLUTION_ID, undefined, DELTAS.map((delta) => ({ ...delta })), ME_SOLUTION_ARCHITECT).render!(_args, context) as { setup?: () => object }
+    return {
+      ...base,
+      components: { AppHeader, SolutionPage },
+      setup: () => {
+        const inner = (base.setup?.() ?? {}) as Record<string, unknown>
+        presetKept(SOLUTION_ID, 'ERP Extension Logistics', [
+          {
+            id: 'listed-conflict',
+            state: 'not-applied',
+            reason: 'conflict',
+            person: 'Kurt Keller',
+            action: 'modify',
+            entityId: 102,
+            name: 'ERP-Core',
+            labels: { description: 'Description' },
+            own: { description: 'Core ERP of the logistics' },
+            conflicts: [{ key: 'description', mine: 'Core ERP of the logistics', theirs: 'ERP for warehouse logistics', person: 'Kurt Keller' }],
+          },
+          { id: 'listed-exists', state: 'not-applied', reason: 'exists', person: 'Maria Weber', action: 'propose', name: 'Warehouse Cloud', metatypeName: 'Application', own: { name: 'Warehouse Cloud' } },
+          { id: 'listed-done', state: 'not-applied', reason: 'completed', action: 'retire', entityId: 101, name: 'CRM-Legacy', own: {} },
+        ])
+        return inner
+      },
+    }
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole('heading', { name: 'Changes not applied (3)' })).toBeInTheDocument()
+    await expect(canvas.getByTestId('not-applied-line-listed-conflict-0')).toHaveTextContent('Description: yours “Core ERP of the logistics”, now “ERP for warehouse logistics”')
+    await expect(canvas.getByTestId('not-applied-apply-listed-conflict')).toBeInTheDocument()
+    await expect(canvas.getByTestId('not-applied-edit-listed-exists')).toBeInTheDocument()
+    await expect(canvas.queryByTestId('not-applied-apply-listed-done')).not.toBeInTheDocument()
   },
 }

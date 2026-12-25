@@ -8,7 +8,7 @@ import { LANGUAGES, type Language } from '../../../i18n'
 import { SPELL_CHECK_LANGUAGES, type SpellCheckingPreferences, type SpellCheckLanguage } from '../../documentation/api/spellChecking'
 import { automaticSpellLanguage, changeSpellPreferences, spellPreferences } from '../../documentation/state/spellPreferences'
 import { applyLanguage, endSession, refreshSession, session } from '../../../shared/state/session'
-import { confirmLogout } from '../../diagram/offline/logout'
+import { confirmLogout } from '../../../shared/offline/logout'
 import { confirmInputsLost } from '../../../shared/workspace/unsaved'
 import { useIds } from '../../../shared/workspace/ids'
 

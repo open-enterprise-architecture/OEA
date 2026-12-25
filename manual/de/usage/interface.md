@@ -2,7 +2,7 @@
 title: Hauptfenster, Startseite und Tastenkürzel
 covers:
   screens: [SCR-001, SCR-010, SCR-055]
-  stories: [US-170, US-172, US-173, US-174, US-175, US-176]
+  stories: [US-170, US-172, US-173, US-174, US-169, US-175, US-176]
 ---
 
 # Hauptfenster, Startseite und Tastenkürzel
@@ -42,6 +42,7 @@ Wo du ändern darfst, was du ausgewählt hast, zeigt der Bereich Eingabefelder s
 - **Speichern und verwerfen:** *Speichern* und *Verwerfen* erscheinen, sobald sich ein Feld von dem Gespeicherten unterscheidet. *Speichern* sichert nur, was du geändert hast; die Version der Entität steigt um eins. Ein abgelehnter Wert zeigt seine Meldung am Feld und behält, was du getippt hast; der Fokus springt auf das erste solche Feld. *Verwerfen* setzt alle Eingaben zurück.
 - **In einer Lösung:** Hast du die Entität im Stand einer Lösung ausgewählt, heißt die Schaltfläche *In der Lösung speichern*. Eine geänderte Entität wird in der Lösung erfasst, die Änderung einer vorgeschlagenen Entität geht in ihre Änderung, das Repository bleibt, wie es ist. Eine auslaufende Entität, eine Entität einer abgeschlossenen Lösung und ein Vorschlag einer anderen Lösung sind schreibgeschützt, mit dem Grund daneben.
 - **Änderungen anderer:** Speichert jemand ein Feld, das du bearbeitest, bleibt dein Wert, und ein Hinweis zeigt den anderen mit *Übernehmen* und *Meinen behalten*. Felder, die du nicht angefasst hast, aktualisieren sich sofort. Wird die Entität inzwischen gelöscht, bleiben deine Eingaben stehen, lassen sich aber nicht speichern.
+- **Ohne Verbindung gehaltene Änderungen:** Konnte eine Änderung in einer Lösung nicht gesendet werden, sagt die Statuszeile unter der Menüleiste *Offline – N Änderungen auf diesem Gerät gehalten*, *Sitzung beendet – N Änderungen auf diesem Gerät gehalten* (mit *Erneut anmelden*), *Zusammenführen…* oder *N Änderungen gespeichert, M nicht angewendet*, mit einem Link zu jeder Lösung, die Änderungen hält. Sie wird höflich vorgelesen und nutzt Text, nicht nur Farbe. Das Abmelden mit gehaltenen Änderungen fragt vorher nach (*N offline vorgenommene Änderungen gehen verloren*); siehe [Änderungen ohne Verbindung](./solutions#offline). Im Eigenschaftenbereich einer Lösung gilt dasselbe.
 - **Ungespeicherte Eingaben gehen nicht still verloren:** Bevor du ein anderes Objekt auswählst oder dich abmeldest, nennt eine Frage das Objekt und bietet *Speichern*, *Verwerfen* und *Bleiben*; auch beim Schließen oder Neuladen des Browser-Tabs wirst du gefragt. Wenn du den Bereich einklappst, den Tab wechselst oder eine andere Seite öffnest, bleiben deine Eingaben ohne Frage erhalten. Endet deine Sitzung, bleiben deine Eingaben in diesem Browser-Tab; meldest du dich wieder als dieselbe Person an, werden sie mit den aktuellen Werten zusammengeführt. Eine andere Person, die sich anmeldet, sieht sie nie. OEA legt sie nicht auf der Festplatte ab.
 - **Umbenannte Objekte:** Ein umbenanntes Diagramm, ein umbenannter Katalog oder ein umbenanntes Dashboard zeigt den neuen Namen sofort im Explorer und in den Tabs. Eine Seite, die dasselbe Objekt geöffnet hat, übernimmt Name und Version, damit ihr nächstes Speichern nicht an deiner Änderung scheitert.
 
