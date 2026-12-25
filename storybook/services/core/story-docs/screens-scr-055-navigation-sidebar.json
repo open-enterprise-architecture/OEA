@@ -16,6 +16,18 @@
           "description": "The category Diagrams of \"Current state\": the diagrams by name, each with the notation of its viewpoint, linked to its page.",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
+        "screens-scr-055-navigation-sidebar--browser-dashboards": {
+          "id": "screens-scr-055-navigation-sidebar--browser-dashboards",
+          "name": "Browser Dashboards",
+          "description": "The category Dashboards of \"Current state\": the shared dashboards and the own personal one by name; a click opens and selects one (US-176).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-055-navigation-sidebar--tree-dashboard": {
+          "id": "screens-scr-055-navigation-sidebar--tree-dashboard",
+          "name": "Tree Dashboard",
+          "description": "A dashboard placed in a folder of the navigation tree: it shows its name and opens the dashboard; the own personal one is marked (US-176).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
         "screens-scr-055-navigation-sidebar--browser-without-plateaus": {
           "id": "screens-scr-055-navigation-sidebar--browser-without-plateaus",
           "name": "Browser Without Plateaus",

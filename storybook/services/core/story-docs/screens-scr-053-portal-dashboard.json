@@ -34,6 +34,12 @@
           "name": "Not Found",
           "description": "An unknown dashboard, or another person's personal one: \"Dashboard not found\" with a link back.",
           "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-053-portal-dashboard--in-the-navigation-tree": {
+          "id": "screens-scr-053-portal-dashboard--in-the-navigation-tree",
+          "name": "In The Navigation Tree",
+          "description": "The navigation tree of the portal lists the dashboard (US-176); one click opens it, and the open dashboard is marked.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
         }
       }
     }

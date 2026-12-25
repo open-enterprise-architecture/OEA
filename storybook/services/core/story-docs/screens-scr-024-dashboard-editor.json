@@ -31,6 +31,12 @@
           "name": "Empty",
           "description": "A new dashboard: \"No widgets yet. Add widget.\""
         },
+        "screens-scr-024-dashboard-editor--place-in-navigation": {
+          "id": "screens-scr-024-dashboard-editor--place-in-navigation",
+          "name": "Place In Navigation",
+          "description": "A person with `viewpoint:manage` places the dashboard in the navigation tree, also outside the edit mode (US-176).",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
         "screens-scr-024-dashboard-editor--read-only": {
           "id": "screens-scr-024-dashboard-editor--read-only",
           "name": "Read Only",

@@ -620,7 +620,7 @@
 <header>
   <div class="wrap">
     <h1>Manifest Debugger</h1>
-    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/45 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">45/45 infos</a><span class="filter-pill ok" aria-disabled="true">494 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">462/494 incomplete snippets</a></div>
+    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/45 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">45/45 infos</a><span class="filter-pill ok" aria-disabled="true">498 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">466/498 incomplete snippets</a></div>
   </div>
 </header>
 <main>
@@ -2075,7 +2075,7 @@ import UCard from &#39;@nuxt/ui/components/Card.vue&#39;;
       <div class="badges">
         <label for="c-8-screens-scr-024-dashboard-editor-props" class="badge ok as-toggle">API description</label>
         <label for="c-8-screens-scr-024-dashboard-editor-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-8-screens-scr-024-dashboard-editor-stories" class="badge ok as-toggle">28 stories · 19 incomplete</label>
+        <label for="c-8-screens-scr-024-dashboard-editor-stories" class="badge ok as-toggle">29 stories · 20 incomplete</label>
         
         
       </div>
@@ -2182,6 +2182,16 @@ export type DashboardPageProps = {
               <div class="hint">A new dashboard: &quot;No widgets yet. Add widget.&quot;</div>
               
               
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Place In Navigation</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">A person with `viewpoint:manage` places the dashboard in the navigation tree, also outside the edit mode (US-176).</div>
+              
+              <div class="snippet-warning">No static snippet: the `setup` return value could not be read statically.</div>
             </div>
             <div class="note ok">
               <div class="row">
@@ -7037,7 +7047,7 @@ export type PlateausPageProps = {
       <div class="badges">
         <label for="c-30-screens-scr-053-portal-dashboard-props" class="badge ok as-toggle">API description</label>
         <label for="c-30-screens-scr-053-portal-dashboard-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-30-screens-scr-053-portal-dashboard-stories" class="badge ok as-toggle">5 stories · 5 incomplete</label>
+        <label for="c-30-screens-scr-053-portal-dashboard-stories" class="badge ok as-toggle">6 stories · 6 incomplete</label>
         
         
       </div>
@@ -7142,6 +7152,16 @@ export type PortalDashboardPageProps = {
               </div>
               
               <div class="hint">An unknown dashboard, or another person&#39;s personal one: &quot;Dashboard not found&quot; with a link back.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">In The Navigation Tree</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The navigation tree of the portal lists the dashboard (US-176); one click opens it, and the open dashboard is marked.</div>
               
               <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
             </div>
@@ -8162,7 +8182,7 @@ export type ServiceAccountsPageProps = {
       <div class="badges">
         <label for="c-38-screens-scr-055-navigation-sidebar-props" class="badge ok as-toggle">API description</label>
         <label for="c-38-screens-scr-055-navigation-sidebar-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-38-screens-scr-055-navigation-sidebar-stories" class="badge ok as-toggle">26 stories · 26 incomplete</label>
+        <label for="c-38-screens-scr-055-navigation-sidebar-stories" class="badge ok as-toggle">28 stories · 28 incomplete</label>
         
         
       </div>
@@ -8245,6 +8265,26 @@ export type SidebarPanelsEvents = {
               </div>
               
               <div class="hint">The category Diagrams of &quot;Current state&quot;: the diagrams by name, each with the notation of its viewpoint, linked to its page.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Browser Dashboards</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The category Dashboards of &quot;Current state&quot;: the shared dashboards and the own personal one by name; a click opens and selects one (US-176).</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Tree Dashboard</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">A dashboard placed in a folder of the navigation tree: it shows its name and opens the dashboard; the own personal one is marked (US-176).</div>
               
               <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
             </div>
