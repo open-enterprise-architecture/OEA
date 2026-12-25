@@ -2,7 +2,7 @@
 title: Navigationsbaum
 covers:
   screens: [SCR-055]
-  stories: [US-170, US-054, US-094, US-095, US-096, US-097, US-132, US-133, US-135, US-136]
+  stories: [US-170, US-054, US-094, US-095, US-096, US-097, US-132, US-133, US-135, US-136, US-175]
 ---
 
 # Navigationsbaum
@@ -20,6 +20,12 @@ Nach der Anmeldung hat der Explorer links auf jeder Seite, der linke Bereich des
 - **Schmale Fenster:** Unter 1.024 px ist der Explorer ausgeblendet; die Menü-Schaltfläche links in der Menüleiste öffnet ihn über dem Arbeitsbereich. Wählst du einen Eintrag, der eine Seite öffnet, schliesst er sich wieder; ein Klick, der nur auswählt, lässt ihn offen.
 
 Ordner und Einträge behalten die Reihenfolge, in der du sie anordnest (siehe [Baum umorganisieren](#reorganize-the-tree)); neue Ordner und Einträge kommen ans Ende. Ein Eintrag zeigt seinen Anzeigenamen, falls er einen hat, sonst den Namen des Katalogs, der Entität, der Lösung oder des Diagramms. Ein Symbol zeigt die Art des Eintrags, ein Personen-Symbol kennzeichnet einen persönlichen Katalog.
+
+## Der Explorer im Portal {#portal}
+
+Eine Person mit nur `portal:read` sieht einen nur lesenden Explorer mit denselben zwei Tabs (siehe [der Rahmen des Portals](./portal#frame)). *Browser* listet *Kataloge* und *Dashboards*; *Navigationsbaum* zeigt die Ordner, wie die Administration sie angeordnet hat, aber nur die geteilten Kataloge und die Entitäten geteilter Kataloge, mit ihren Anzeigenamen. Ordner und Einträge ohne etwas Sichtbares fehlen. Der Baum bietet keine Aktion: kein *Entfernen*, kein Ziehen und Ablegen und kein *Verschieben nach…*.
+
+Die Namen von Ordnern und die Anzeigenamen von Einträgen sind für jede Person sichtbar, die im Portal etwas in diesem Ordner sehen darf. Wähle sie ohne Vertrauliches.
 
 ## Browser {#browser}
 

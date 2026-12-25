@@ -64,9 +64,9 @@ Trace: owner decision 2026-12-10, UC-06
 
 ### Requirement: Page SCR-051
 
-The web portal SHALL show an entity on `/portal/entities/:id` with a header (name, metatype, version, last change) and the tabs "Overview" and "Connections", without any action that changes data. The other end of a connection, and the source and target of a connection entity, SHALL link to its portal view. The selected tab SHALL be kept in the URL.
+The web portal SHALL show an entity on `/portal/entities/:id` with a header (name, metatype, version, last change) and the tabs "Overview" and "Connections", without any action that changes data. The other end of a connection, and the source and target of a connection entity, SHALL be selected by a click and open their portal view by a double click or Enter. The selected tab SHALL be kept in the URL.
 
-Trace: SCR-051, UC-06, owner decision 2026-12-10
+Trace: US-175, SCR-051, UC-06, owner decisions 2026-12-10, 2026-12-25
 
 #### Scenario: Open the view
 
@@ -81,8 +81,8 @@ Trace: SCR-051, UC-06, owner decision 2026-12-10
 
 #### Scenario: Follow a connection
 
-- **WHEN** Petra clicks "Sales Portal" in the tab "Connections"
-- **THEN** the portal view of "Sales Portal" opens
+- **WHEN** Petra double-clicks "Sales Portal" in the tab "Connections"
+- **THEN** the portal view of "Sales Portal" opens in a tab of its own
 
 #### Scenario: Link to a tab
 

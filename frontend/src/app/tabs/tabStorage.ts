@@ -46,11 +46,14 @@ export function serialize(state: TabsState, person: string): string {
 /** What a stored tab may be turned into: the key of its address, or undefined for an address that names no page of the frame. */
 export type KeyOf = (address: string) => string | undefined
 
+/** The address a stored address is replaced by, e.g. the portal page for a page of the work area; the stored title is dropped then. */
+export type Rewrite = (address: string) => string
+
 /**
  * Reads the stored tabs. Damaged JSON, another person, an address without a route and one that leads to a page without the
  * frame are dropped (design D4); a state without a valid tab is `undefined`.
  */
-export function parse(raw: string | null | undefined, person: string, keyOf: KeyOf): TabsState | undefined {
+export function parse(raw: string | null | undefined, person: string, keyOf: KeyOf, rewrite: Rewrite = (address) => address): TabsState | undefined {
   if (!raw) return undefined
   let data: unknown
   try {
@@ -66,12 +69,14 @@ export function parse(raw: string | null | undefined, person: string, keyOf: Key
   const keys = new Set<string>()
   stored.tabs.forEach((entry, at) => {
     if (typeof entry !== 'object' || entry === null || typeof entry.address !== 'string') return
-    const key = keyOf(entry.address)
+    const address = rewrite(entry.address)
+    const key = keyOf(address)
     if (key === undefined || keys.has(key)) return
     keys.add(key)
     const id = `t${tabs.length + 1}`
     survivors.set(at, id)
-    tabs.push({ id, key, address: entry.address, title: typeof entry.title === 'string' ? entry.title : '', side: entry.side === 1 ? 1 : 0, usedAt: 0 })
+    const title = address === entry.address && typeof entry.title === 'string' ? entry.title : ''
+    tabs.push({ id, key, address, title, side: entry.side === 1 ? 1 : 0, usedAt: 0 })
   })
   if (tabs.length === 0) return undefined
   const pick = (value: unknown) => (typeof value === 'number' ? survivors.get(value) : undefined)
@@ -86,9 +91,9 @@ export function parse(raw: string | null | undefined, person: string, keyOf: Key
   return normalize(state)
 }
 
-export function read(person: string, keyOf: KeyOf): TabsState | undefined {
+export function read(person: string, keyOf: KeyOf, rewrite?: Rewrite): TabsState | undefined {
   try {
-    return parse(storage()?.getItem(TABS_STORAGE_KEY), person, keyOf)
+    return parse(storage()?.getItem(TABS_STORAGE_KEY), person, keyOf, rewrite)
   } catch {
     return undefined
   }

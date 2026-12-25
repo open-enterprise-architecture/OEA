@@ -1,9 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, within } from 'storybook/test'
 import type { Me } from '../shared/api/session'
-import AppHeader from '../app/AppHeader.vue'
+import MainWindow from '../app/MainWindow.vue'
 import PortalDashboardPage from '../features/portal/pages/PortalDashboardPage.vue'
+import { clearSelection, select } from '../shared/state/selection'
+import { clearBrowser, clearTree, sidebarTab } from '../shared/state/navigation'
 import { session } from '../shared/state/session'
+import { withPortalFrame } from '../test/portalFrame'
 import { PERSONAL_DASHBOARD } from '../test/dashboards'
 import { ME_PORTAL_READER, PORTAL_FAILING, PORTAL_OVERVIEW, portalDashboardApi } from '../test/portal'
 
@@ -11,19 +14,24 @@ import { ME_PORTAL_READER, PORTAL_FAILING, PORTAL_OVERVIEW, portalDashboardApi }
 // widgets in the saved grid positions, without edit mode, drag handles or resizing, and with
 // "Refresh" (docs/screens/SCREENS.md). The first story is the screen image.
 
-/** The header with the dashboard `id` of `dashboards` for Petra, a portal reader. */
+/** The dashboard `id` of `dashboards` in the frame of the portal for Petra, a portal reader: the dashboard is selected in the explorer. */
 function screen(id: string, dashboards: Parameters<typeof portalDashboardApi>[0] = {}): Story {
   return {
     render: () => ({
-      components: { AppHeader, PortalDashboardPage },
+      components: { MainWindow, PortalDashboardPage },
       setup: () => {
         session.me = ME_PORTAL_READER as Me
         session.loaded = true
-        return { fetchFn: portalDashboardApi(dashboards), id }
+        clearSelection()
+        clearTree()
+        clearBrowser()
+        sidebarTab.value = 'browser'
+        const pageFetch = portalDashboardApi(dashboards)
+        select({ kind: 'dashboard', id, name: 'Dashboard' })
+        return { fetchFn: withPortalFrame(pageFetch, { lists: true }), pageFetch, id }
       },
       template: `
-        <AppHeader :fetch-fn="fetchFn" />
-        <PortalDashboardPage :id="id" :fetch-fn="fetchFn" />`,
+        <MainWindow :fetch-fn="fetchFn"><PortalDashboardPage :id="id" :fetch-fn="pageFetch" /></MainWindow>`,
     }),
   }
 }
@@ -31,6 +39,7 @@ function screen(id: string, dashboards: Parameters<typeof portalDashboardApi>[0]
 const meta: Meta<typeof PortalDashboardPage> = {
   title: 'Screens/SCR-053 Portal Dashboard',
   component: PortalDashboardPage,
+  parameters: { layout: 'fullscreen' },
 }
 
 export default meta

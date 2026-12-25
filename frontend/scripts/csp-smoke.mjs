@@ -238,6 +238,13 @@ try {
   console.log(`✓ ${portalDocumentation} (with Mermaid, the Draw.io preview and an OEA diagram)`)
   // the documentation of an entity: Mermaid is loaded lazily and draws its SVG, the OEA diagram is embedded read-only
   currentMe = reader
+  // the portal pages stay open in tabs of the work area (US-175): without them only the page under test is in the document. The
+  // application stores its tabs when a page is left, so they are cleared once before the next page starts
+  await page.addInitScript(() => {
+    if (window !== window.top || sessionStorage.getItem('csp-smoke-reader')) return
+    sessionStorage.clear()
+    sessionStorage.setItem('csp-smoke-reader', 'true')
+  })
   const documentationPath = `/entities/1/documentation/${collectionId}`
   await page.goto(base + documentationPath)
   await page.waitForLoadState('networkidle')

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { watch } from 'vue'
 import { knownPrincipal } from './principal'
 import { ME_DETAILS_ARCHITECT, ME_DETAILS_READER } from '../../test/entityDetails'
+import { ME_PORTAL_READER } from '../../test/portal'
 import { registerPanelInputs } from '../workspace/unsaved'
 import {
   answerPanelQuestion,
@@ -76,6 +77,21 @@ describe('selection', () => {
     expect(historyRoute({})).toBeUndefined()
     expect(historyTarget({ entityId: 7 }, '/catalogs')).toEqual({ path: '/entities/7/history', query: { from: '/catalogs' } })
     expect(historyTarget({}, '/catalogs')).toBeUndefined()
+  })
+})
+
+describe('the history of a portal session (US-175)', () => {
+  it('leads a reader of the portal to the portal view of the entity, and a person with entity:read to the history', () => {
+    session.me = ME_PORTAL_READER as never
+    expect(historyTarget({ entityId: 7 }, '/portal')).toEqual({ path: '/portal/entities/7', query: {} })
+    session.me = ME_DETAILS_READER as never
+    expect(historyTarget({ entityId: 7 }, '/portal')).toEqual({ path: '/entities/7/history', query: { from: '/portal' } })
+  })
+
+  it('has no target for a change of a solution or without an entity in a portal session', () => {
+    session.me = ME_PORTAL_READER as never
+    expect(historyTarget({ deltaId: 'd1', solution: SOLUTION }, '/portal')).toBeUndefined()
+    expect(historyTarget({}, '/portal')).toBeUndefined()
   })
 })
 

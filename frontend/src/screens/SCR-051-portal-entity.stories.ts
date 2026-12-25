@@ -2,8 +2,12 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import type { Me } from '../shared/api/session'
 import AppHeader from '../app/AppHeader.vue'
+import MainWindow from '../app/MainWindow.vue'
 import PortalEntityPage from '../features/portal/pages/PortalEntityPage.vue'
+import { clearSelection, select } from '../shared/state/selection'
+import { clearBrowser, clearTree, sidebarTab } from '../shared/state/navigation'
 import { session } from '../shared/state/session'
+import { withPortalFrame } from '../test/portalFrame'
 import { BILLING, connection, CRM, DWH, flowDetails, SAP, SAP_TO_DWH, sapDetails, TYPE_COMPOSITION, TYPE_FLOW, TYPE_SYSTEM } from '../test/entityDetails'
 import { ME_PORTAL_READER, portalDocumentationApi, portalEntityApi, portalHistoryLineageApi, type PortalDocumentationApiOptions, type PortalHistoryLineageApiOptions } from '../test/portal'
 import { crmState, HISTORY_IDS, restoredVersions } from '../test/history'
@@ -18,19 +22,24 @@ import { diagramView, shape } from '../test/diagrams'
 const OUTGOING = `${SAP}|${TYPE_FLOW.id}|outgoing`
 const INCOMING = `${SAP}|${TYPE_COMPOSITION.id}|incoming`
 
-/** The page of the entity `id` for Petra, a portal reader. */
+/** The page of the entity `id` in the frame of the portal for Petra, a portal reader: the entity is selected in the explorer. */
 function screen(id: number, options: Parameters<typeof portalEntityApi>[0] = {}): Story {
   return {
     render: () => ({
-      components: { AppHeader, PortalEntityPage },
+      components: { MainWindow, PortalEntityPage },
       setup: () => {
         session.me = ME_PORTAL_READER as Me
         session.loaded = true
-        return { fetchFn: portalEntityApi(options), id: String(id) }
+        clearSelection()
+        clearTree()
+        clearBrowser()
+        sidebarTab.value = 'browser'
+        select({ kind: 'entity', entityId: id, name: options.details?.[id]?.name ?? 'SAP ERP' })
+        const pageFetch = portalEntityApi(options)
+        return { fetchFn: withPortalFrame(pageFetch, { entity: true }), pageFetch, id: String(id) }
       },
       template: `
-        <AppHeader :fetch-fn="fetchFn" />
-        <main><PortalEntityPage :id="id" :fetch-fn="fetchFn" /></main>`,
+        <MainWindow :fetch-fn="fetchFn"><PortalEntityPage :id="id" :fetch-fn="pageFetch" /></MainWindow>`,
     }),
   }
 }
@@ -38,6 +47,7 @@ function screen(id: number, options: Parameters<typeof portalEntityApi>[0] = {})
 const meta: Meta<typeof PortalEntityPage> = {
   title: 'Screens/SCR-051 Portal Entity',
   component: PortalEntityPage,
+  parameters: { layout: 'fullscreen' },
 }
 
 export default meta
@@ -56,10 +66,13 @@ export const Overview: Story = {
   ...screen(SAP, DATA),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
-    await expect(await canvas.findByRole('heading', { name: 'SAP ERP' })).toBeInTheDocument()
-    await expect(canvas.getByTestId('portal-entity-version')).toHaveTextContent('4')
+    await expect(await canvas.findByTestId('portal-entity-version')).toHaveTextContent('4')
+    await expect(canvas.getAllByRole('heading', { name: 'SAP ERP' }).length).toBeGreaterThan(0)
+    // the explorer and the properties panel of the portal frame the page
+    await expect(canvas.getByTestId('portal-browser')).toBeInTheDocument()
+    await expect(canvas.getByTestId('portal-properties-name')).toHaveTextContent('SAP ERP')
     await expect(canvas.getByTestId('portal-entity-value-Owner')).toHaveTextContent('Finance')
-    await expect(canvas.queryByText('Cost center')).toBeNull()
+    await expect(within(canvas.getByTestId('work-area')).queryByText('Cost center')).toBeNull()
     await expect(canvas.queryByRole('button', { name: 'Edit' })).toBeNull()
     await expect(canvas.queryByRole('button', { name: 'Open in App' })).toBeNull()
   },
@@ -91,7 +104,7 @@ export const ProhibitedAndImported: Story = {
 export const TrmDeviation: Story = {
   ...screen(SAP, {
     ...DATA,
-    details: { ...DATA.details, [SAP]: sapDetails({ name: 'Identity Provider', trmDeviation: { categories: [{ id: 101, name: 'Database', metatype: TYPE_SYSTEM }], categoryCount: 1 } }) },
+    details: { ...DATA.details, [SAP]: sapDetails({ name: 'Identity Provider', trmDeviation: { categories: [{ id: 115, name: 'Database', metatype: TYPE_SYSTEM }], categoryCount: 1 } }) },
   }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
@@ -100,26 +113,26 @@ export const TrmDeviation: Story = {
   },
 }
 
-/** The tab "Connections": one group per connection type and direction; the other ends are links to their views. */
+/** The tab "Connections": one group per connection type and direction; the other ends are names that select with a click and open their view with a double click. */
 export const Connections: Story = {
   ...screen(SAP, DATA),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByRole('tab', { name: 'Connections' }))
     await expect(await canvas.findByText('Data Flow – outgoing (2)')).toBeInTheDocument()
-    await expect(await canvas.findByRole('link', { name: 'Billing' })).toHaveAttribute('href', `/portal/entities/${BILLING}`)
-    await expect(canvas.getByRole('link', { name: 'CRM' })).toHaveAttribute('href', `/portal/entities/${CRM}`)
+    await expect(await canvas.findByRole('button', { name: 'Billing' })).toBeInTheDocument()
+    await expect(canvas.getByRole('button', { name: 'CRM' })).toBeInTheDocument()
   },
 }
 
-/** A connection shows its source and target as links in the header. */
+/** A connection shows its source and target as names in the header. */
 export const ConnectionEntity: Story = {
   ...screen(SAP_TO_DWH, DATA),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await expect(await canvas.findByRole('heading', { name: 'SAP ERP → DWH' })).toBeInTheDocument()
-    await expect(canvas.getByRole('link', { name: 'SAP ERP' })).toHaveAttribute('href', `/portal/entities/${SAP}`)
-    await expect(canvas.getByRole('link', { name: 'DWH' })).toHaveAttribute('href', `/portal/entities/${DWH}`)
+    await expect(await canvas.findByTestId('portal-entity-source')).toHaveTextContent('SAP ERP')
+    await expect(canvas.getByTestId('portal-entity-target')).toHaveTextContent('DWH')
   },
 }
 
@@ -233,7 +246,7 @@ export const Lineage: Story = {
     await userEvent.click(await canvas.findByRole('tab', { name: 'Lineage' }))
     await expect(await canvas.findByTestId(`lineage-node-${DWH}`)).toBeInTheDocument()
     // the canvas shows a node once it has measured it
-    await waitFor(() => expect(within(canvas.getByTestId(`lineage-node-${DWH}`)).getByRole('link', { name: 'DWH' })).toHaveAttribute('href', `/portal/entities/${DWH}`))
+    await waitFor(() => expect(within(canvas.getByTestId(`lineage-node-${DWH}`)).getByRole('button', { name: 'DWH' })).toBeInTheDocument())
     await expect(canvas.getByTestId('lineage-direction-both')).toBeChecked()
     await expect(canvas.queryByText('Show lineage from here')).toBeNull()
     await expect(canvas.queryByTestId('lineage-filter')).toBeNull()

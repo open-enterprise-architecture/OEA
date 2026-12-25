@@ -2,8 +2,9 @@
 
 **ID**: US-175
 **Story Points**: 8
-**Status**: backlog
+**Status**: done
 **Sprint**: S24
+**Implementation**: OpenSpec change `us-175-portal-frame` – `getPortalTree` (`GET /portal/tree`) and `listPortalCatalogEntities` (`GET /portal/catalogs/{id}/entities`), the frame for a session with `portal:read` only (`isPortalSession`), the explorer of the portal (`PortalBrowser`, `PortalTree`), the read-only properties panel (`PortalProperties`), names of entities as controls (click selects, double click opens the portal view), the tabs of a portal session
 
 ## Story
 
@@ -27,7 +28,7 @@ As Kurt – Lead Enterprise Architect, I want the web portal to have the same fr
 
 - Given: the reader opens the explorer
 - When: it is loaded
-- Then: it contains exactly what the portal shows this reader: shared catalogs, shared and own dashboards and their entities; no solutions and no folder or entry he may not open
+- Then: it contains exactly what the portal shows this reader: shared catalogs with their entities, shared and own dashboards, and the folders that hold them; no solutions, no folder without such content and no entry he may not open
 
 **AC3** (Read-only):
 
@@ -50,6 +51,7 @@ As Kurt – Lead Enterprise Architect, I want the web portal to have the same fr
 ## Technical Notes
 
 - Owner decision 2026-12-23: the web portal gets the frame as well
+- Owner decisions 2026-12-25: a click selects, a double click opens the portal view with its overview; the explorer has lists and folders; it lists only entities of shared catalogs, also for entries of the navigation tree
 - The explorer reads with `entity:read` today; the portal needs reads of its own for `portal:read`, so the change adds operations to the contract with their authorization tests
 - The portal keeps running under its content security policy
 - Affected screens: SCR-050, SCR-051, SCR-053

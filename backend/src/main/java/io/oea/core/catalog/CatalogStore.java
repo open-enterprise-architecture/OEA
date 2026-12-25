@@ -90,6 +90,24 @@ public class CatalogStore {
 				CatalogStore::catalog);
 	}
 
+	/** An active entity of a catalog's primary metatype, by ID and name only. */
+	public record EntityName(int id, String name) {
+	}
+
+	/** The number of active entities of exactly the metatype (design D2 of us-175-portal-frame). */
+	public int countActiveEntities(UUID metatypeId) {
+		return this.jdbc.queryForObject("SELECT count(*) FROM entities WHERE metatype_id = ? AND deleted_at IS NULL",
+				Integer.class, metatypeId);
+	}
+
+	/** One page of the active entities of exactly the metatype, by name regardless of case, then by ID. */
+	public List<EntityName> pageActiveEntities(UUID metatypeId, int limit, long offset) {
+		return this.jdbc.query("""
+				SELECT id, name FROM entities WHERE metatype_id = ? AND deleted_at IS NULL
+				ORDER BY lower(name), id LIMIT ? OFFSET ?""",
+				(rs, row) -> new EntityName(rs.getInt(1), rs.getString(2)), metatypeId, limit, offset);
+	}
+
 	/** The catalogs with these IDs, whatever their visibility; unknown IDs are absent (one query). */
 	public List<StoredCatalog> findAll(java.util.Collection<UUID> ids) {
 		if (ids.isEmpty()) {

@@ -5,9 +5,9 @@ import type { InjectionKey } from 'vue'
 export const ENTITY_DETAILS_ENABLED: InjectionKey<boolean> = Symbol('entity-details-enabled')
 
 /**
- * Provided as `true` by the portal pages that link entity names to the portal view of the entity (SCR-051, design D3 of
- * us-071-portal-entity-view): the name is then a link to `/portal/entities/{id}` instead of the plain name. Without the
- * key the name behaves as before.
+ * Provided as `true` by the portal pages that open entity names in the portal view of the entity (SCR-051, design D3 of
+ * us-071-portal-entity-view; design D5 of us-175-portal-frame): the name is then selected by a click and opens `/portal/entities/{id}`
+ * by a double click or Enter, without a context menu. Without the key the name behaves as before.
  */
 export const PORTAL_ENTITY_LINK: InjectionKey<boolean> = Symbol('portal-entity-link')
 
@@ -30,7 +30,8 @@ import { historyTarget, select, selectionKey, selectionState, type EntitySelecti
 // The name of an entity with its context menu (SCR-012, design D2 of us-066-lineage-view): a right click, Shift+F10
 // or the context menu key on the focused name offers "Show details" and, for an element, "Show lineage"; callers add
 // entries of their own. In a solution the details open in the state of the solution, a proposed entity by its delta.
-// The portal turns the menu off, so that its pages show the plain name.
+// The portal turns the menu off (design D5 of us-175-portal-frame): its names are controls as well, a click or Space selects the entity,
+// a double click or Enter opens its portal view with the overview, and a right click opens no menu.
 // Selection (US-170, design D4 of us-170-main-window): where the name itself is the control (`focusable`), a click or Space
 // selects the entity for the properties panel, a double click or Enter opens its change history in the work area. A right click,
 // a click on a control inside the name and a drag do not select. Where the slot or the surrounding element is the control
@@ -69,8 +70,8 @@ const router = inject(routerKey, undefined)
 const { open, push } = useEntityDetails()
 const injected = inject(ENTITY_DETAILS_ENABLED, true)
 const portalLink = inject(PORTAL_ENTITY_LINK, false)
-const link = computed(() => portalLink && props.entityId !== undefined && props.deltaId === undefined)
-const enabled = computed(() => !link.value && (props.details ?? injected) && (props.entityId !== undefined || props.deltaId !== undefined))
+const portal = computed(() => portalLink && props.entityId !== undefined && props.deltaId === undefined)
+const enabled = computed(() => !portal.value && (props.details ?? injected) && (props.entityId !== undefined || props.deltaId !== undefined))
 const trigger = ref<HTMLElement>()
 const selectsOnClick = inject(SELECT_ON_CLICK, true)
 const subject = computed<EntitySelection>(() => ({
@@ -123,9 +124,16 @@ function click(event: MouseEvent) {
   select(subject.value)
 }
 
-/** Opens the change history of the entity in the work area, with the current page for "Back"; it also selects. */
+/**
+ * Opens the change history of the entity in the work area, with the current page for "Back"; it also selects. On a portal page it
+ * opens the portal view with the overview instead, without a "Back" page: the page left stays in its own tab.
+ */
 function openHistory() {
   select(subject.value)
+  if (portal.value) {
+    void router?.push(`/portal/entities/${props.entityId}`)
+    return
+  }
   const target = historyTarget(subject.value, router?.currentRoute.value.fullPath ?? '/')
   if (target) void router?.push(target)
 }
@@ -160,9 +168,22 @@ function keydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <RouterLink v-if="link" v-bind="$attrs" :to="`/portal/entities/${entityId}`" class="underline-offset-2 hover:underline" data-testid="entity-name-link">
+  <!-- on a portal page: the same control as in the client, without the context menu -->
+  <span
+    v-if="portal"
+    v-bind="$attrs"
+    ref="trigger"
+    data-testid="entity-name"
+    :tabindex="focusable ? 0 : undefined"
+    :role="focusable ? 'button' : undefined"
+    :aria-current="selected ? 'true' : undefined"
+    :class="[selected ? 'rounded-sm bg-primary/10 ring-1 ring-primary/30' : undefined, focusable ? 'cursor-pointer underline-offset-2 hover:underline' : undefined]"
+    @click="click"
+    @dblclick="dblclick"
+    @keydown="keydown"
+  >
     <slot>{{ name }}</slot>
-  </RouterLink>
+  </span>
   <UContextMenu v-else-if="enabled" :items="items" :ui="{ content: 'min-w-44' }">
     <span
       v-bind="$attrs"

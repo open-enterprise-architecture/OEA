@@ -258,19 +258,28 @@ describe('AppHeader below 1,024 px', () => {
     expect(overlay.value).toBeUndefined()
   })
 
-  it('has no buttons for the panels in a wide window, without entity:read, and on the portal for the properties', async () => {
+  // spec portal/portal-main-window "Frame of the portal" (US-175): the buttons of the panels follow the frame, the log needs entity:read
+  it('has no buttons for the panels in a wide window and with neither permission, and the buttons of the portal frame in a narrow one', async () => {
     setWindow(1280)
     expect((await header(ME_READER)).find('[data-testid="header-navigation"]').exists()).toBe(false)
     setWindow(1023)
     session.me = undefined
     session.loaded = false
-    expect((await header(ME_PORTAL_READER)).find('[data-testid="header-navigation"]').exists()).toBe(false)
+    const neither = await header({ ...ME_PORTAL_READER, permissions: [] })
+    expect(neither.find('[data-testid="header-navigation"]').exists()).toBe(false)
+    expect(neither.find('[data-testid="header-properties"]').exists()).toBe(false)
+    session.me = undefined
+    session.loaded = false
+    const reader = await header(ME_PORTAL_READER, '/portal')
+    expect(reader.find('[data-testid="header-navigation"]').exists()).toBe(true)
+    expect(reader.find('[data-testid="header-properties"]').exists()).toBe(true)
+    expect(reader.find('[data-testid="header-log"]').exists()).toBe(false)
     session.me = undefined
     session.loaded = false
     const portal = await header(ME_READER, '/portal')
     expect(portal.find('[data-testid="header-navigation"]').exists()).toBe(true)
-    expect(portal.find('[data-testid="header-properties"]').exists()).toBe(false)
-    expect(portal.find('[data-testid="header-log"]').exists()).toBe(false)
+    expect(portal.find('[data-testid="header-properties"]').exists()).toBe(true)
+    expect(portal.find('[data-testid="header-log"]').exists()).toBe(true)
     setWindow(1280)
     session.me = undefined
     session.loaded = false

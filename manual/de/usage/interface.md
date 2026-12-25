@@ -2,7 +2,7 @@
 title: Hauptfenster, Startseite und Tastenkürzel
 covers:
   screens: [SCR-001, SCR-010, SCR-055]
-  stories: [US-170, US-172, US-173, US-174]
+  stories: [US-170, US-172, US-173, US-174, US-175]
 ---
 
 # Hauptfenster, Startseite und Tastenkürzel
@@ -17,7 +17,7 @@ Nach der Anmeldung stehen alle Seiten der Anwendung im selben Rahmen: die **Men�
 - **Arbeitsbereich:** die Seiten, die du geöffnet hast, jede in einem [Tab](#tabs): ein Katalog, ein Diagramm oder die Änderungshistorie einer Entität. Die Seiten richten sich nach der Breite des Arbeitsbereichs und bleiben lesbar, wenn du einen Bereich öffnest oder verbreiterst.
 - **Eigenschaftenbereich:** die Eigenschaften dessen, was du zuletzt angeklickt hast, siehe [Auswählen und öffnen](#select-and-open).
 
-Auf der Anmeldeseite, der Einrichtungsseite und den Seiten zum Ändern des Passworts und zum Einrichten des zweiten Faktors fehlt der Rahmen. Das [Portal](./portal) zeigt den Explorer, aber keinen Eigenschaftenbereich.
+Auf der Anmeldeseite, der Einrichtungsseite und den Seiten zum Ändern des Passworts und zum Einrichten des zweiten Faktors fehlt der Rahmen. Das [Portal](./portal#frame) steht im selben Rahmen: Mit nur `portal:read` sind sein Explorer und sein Eigenschaftenbereich nur lesend.
 
 ### Auswählen und öffnen {#select-and-open}
 
@@ -45,7 +45,7 @@ Wo du ändern darfst, was du ausgewählt hast, zeigt der Bereich Eingabefelder s
 - **Ungespeicherte Eingaben gehen nicht still verloren:** Bevor du ein anderes Objekt auswählst oder dich abmeldest, nennt eine Frage das Objekt und bietet *Speichern*, *Verwerfen* und *Bleiben*; auch beim Schließen oder Neuladen des Browser-Tabs wirst du gefragt. Wenn du den Bereich einklappst, den Tab wechselst oder eine andere Seite öffnest, bleiben deine Eingaben ohne Frage erhalten. Endet deine Sitzung, bleiben deine Eingaben in diesem Browser-Tab; meldest du dich wieder als dieselbe Person an, werden sie mit den aktuellen Werten zusammengeführt. Eine andere Person, die sich anmeldet, sieht sie nie. OEA legt sie nicht auf der Festplatte ab.
 - **Umbenannte Objekte:** Ein umbenanntes Diagramm oder ein umbenannter Katalog zeigt den neuen Namen sofort im Explorer und in den Tabs. Eine Seite, die dasselbe Objekt geöffnet hat, übernimmt Name und Version, damit ihr nächstes Speichern nicht an deiner Änderung scheitert.
 
-Das [Portal](./portal) hat keinen Eigenschaftenbereich und keine Bearbeitung.
+Mit nur `portal:read` zeigt der Eigenschaftenbereich im [Portal](./portal#frame), was du ausgewählt hast, nur lesend. Mit `entity:read` hast du auf den Portalseiten denselben Eigenschaftenbereich wie überall, samt Bearbeitung, wenn deine Berechtigungen es erlauben.
 
 ### Tabs und zwei Seiten {#tabs}
 

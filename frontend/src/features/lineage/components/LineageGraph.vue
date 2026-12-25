@@ -152,7 +152,7 @@ function line(edge: LayoutEdge): { path: string; x: number; y: number } {
           <EntityName
             :entity-id="data.id"
             :name="data.name"
-            :focusable="false"
+            :focusable="portal"
             :lineage="false"
             :extra="[{ label: t('lineage.from'), icon: 'i-lucide-workflow', onSelect: () => emit('from', data.id) }]"
             class="truncate font-medium text-highlighted"

@@ -1,6 +1,7 @@
 import ui from '@nuxt/ui/vue-plugin'
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { clearSelection, selectionState } from '../../../shared/state/selection'
 import { session } from '../../../shared/state/session'
 import { ME_WITHOUT_ROLE } from '../../../test/catalogs'
 import { TABLE_WIDGET } from '../../../test/dashboards'
@@ -44,24 +45,32 @@ describe('PortalDashboardPage', () => {
   })
 
   // spec portal/portal-dashboards "Entity links in portal dashboards" (design D4 of us-071-portal-entity-view)
-  it('links the entity names of the table widget to the portal views and leaves the other widgets alone', async () => {
-    const { wrapper } = await mountPage(portalDashboardApi())
+  it('makes the entity names of the table widget controls and leaves the other widgets alone', async () => {
+    clearSelection()
+    const { wrapper, router } = await mountPage(portalDashboardApi())
     const table = wrapper.get('[data-testid="widget-table"]')
     const rows = table.findAll('[data-testid="widget-row"]')
     expect(rows.length).toBeGreaterThan(0)
     for (const row of rows) {
-      const link = row.get('[data-testid="entity-name-link"]')
-      expect(link.attributes('href')).toMatch(/^\/portal\/entities\/\d+$/)
-      expect(link.text()).toContain('Application')
-      // only the name column is a link
-      expect(row.findAll('[data-testid="entity-name-link"]')).toHaveLength(1)
+      const control = row.get('[data-testid="entity-name"]')
+      expect(control.attributes('role')).toBe('button')
+      expect(control.text()).toContain('Application')
+      // only the name column is a control
+      expect(row.findAll('[data-testid="entity-name"]')).toHaveLength(1)
     }
-    expect(wrapper.findAll('[data-testid="entity-name"]')).toHaveLength(0)
+    expect(wrapper.findAll('[data-testid="entity-name-link"]')).toHaveLength(0)
     const text = wrapper.get('[data-testid="text-widget"]')
     expect(text.find('a[href^="/portal/entities/"]').exists()).toBe(false)
-    // a click leads to the portal view
-    await rows[0]!.get('[data-testid="entity-name-link"]').trigger('click')
+    const before = router.currentRoute.value.fullPath
+    // a click selects and keeps the page
+    await rows[0]!.get('[data-testid="entity-name"]').trigger('click')
     await flushPromises()
+    expect(selectionState.current).toMatchObject({ kind: 'entity' })
+    expect(router.currentRoute.value.fullPath).toBe(before)
+    // a double click leads to the portal view
+    await rows[0]!.get('[data-testid="entity-name"]').trigger('dblclick')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toMatch(/^\/portal\/entities\d*/)
   })
 
   it('has no edit action, no drag handle and no resize handle', async () => {

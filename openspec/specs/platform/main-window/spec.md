@@ -8,9 +8,9 @@ Defines the main window of the client: menu bar, explorer, work area and propert
 
 ### Requirement: One frame for every view
 
-With `entity:read`, every page SHALL show the menu bar at the top, the explorer on the left, the pages in the work area and the properties panel on the right. Pages for login, setup and a required password or second factor SHALL show without panels; the properties panel SHALL NOT show while only portal pages are in view. Pages SHALL stay when the session ends.
+With `entity:read` or `portal:read`, every page SHALL show the menu bar at the top, the explorer on the left, the pages in the work area and the properties panel on the right. Pages for login, setup and a required password or second factor SHALL show without panels. Pages SHALL stay when the session ends.
 
-Trace: US-170 AC1, SCR-010, design D1, US-173 AC7, US-164 AC1, design D1 of us-173-work-area-tabs
+Trace: US-175 AC1, US-170 AC1, SCR-010, design D1, US-173 AC7, US-164 AC1, design D1 of us-173-work-area-tabs, design D3 of us-175-portal-frame
 
 #### Scenario: Different pages
 
@@ -31,7 +31,7 @@ Trace: US-170 AC1, SCR-010, design D1, US-173 AC7, US-164 AC1, design D1 of us-1
 
 - **GIVEN** a catalog and a page of the web portal are side by side
 - **WHEN** Kurt clicks into the portal page and then into the catalog
-- **THEN** the properties panel stays in place, and the portal alone in view shows no properties panel
+- **THEN** the properties panel stays in place, also when the portal alone is in view
 
 ### Requirement: Collapse and resize side panels
 
@@ -106,9 +106,9 @@ Trace: US-170 AC8, owner decision 2026-12-23, design D3
 
 ### Requirement: Select and open
 
-A click on an entity name SHALL select it and keep the page; a double click or Enter SHALL also open its history in a tab. A click on a catalog or diagram in the explorer SHALL do both. Names in dialogs, the details modal and the panel SHALL NOT select. Navigating SHALL NOT change the selection. Unsaved panel inputs SHALL ask first. Logout and another person, not a session end, SHALL clear it.
+A click on an entity name SHALL select it and keep the page; a double click or Enter SHALL also open its history, on a portal page its portal view, in a tab. A click on a catalog or diagram in the explorer SHALL do both. Names in dialogs and panels and navigating SHALL NOT change the selection. Unsaved panel inputs SHALL ask first. Logout or another person SHALL clear it, a session end not.
 
-Trace: US-170 AC2, AC7, US-173 AC1, US-174 AC6, design D7
+Trace: US-170 AC2, AC7, US-173 AC1, US-174 AC6, US-175 AC3, design D7
 
 #### Scenario: Select in a catalog
 
@@ -129,8 +129,8 @@ Trace: US-170 AC2, AC7, US-173 AC1, US-174 AC6, design D7
 
 #### Scenario: Open the history
 
-- **WHEN** Kurt double-clicks the name "SAP ERP" in a catalog
-- **THEN** the change history of "SAP ERP" opens in a new tab of the work area, and the properties panel shows the current state of "SAP ERP"
+- **WHEN** Kurt double-clicks the name "SAP ERP" in a catalog, and then in a catalog of the web portal
+- **THEN** first the change history and then the portal view of "SAP ERP" open in a new tab of the work area, and the properties panel shows the current state of "SAP ERP"
 
 #### Scenario: Name in a dialog
 

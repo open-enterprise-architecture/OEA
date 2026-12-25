@@ -7,7 +7,7 @@ import AssignmentDialog from '../features/diagram/components/AssignmentDialog.vu
 import ConflictsPanel from '../features/diagram/components/ConflictsPanel.vue'
 import EntityLink from '../features/continuum/components/EntityLink.vue'
 import EntityDetailsModal from '../features/entity/components/EntityDetailsModal.vue'
-import PortalEntityPage from '../features/portal/pages/PortalEntityPage.vue'
+import PortalProperties from '../features/portal/components/PortalProperties.vue'
 import EntityName from '../shared/components/EntityName.vue'
 import { detailsState, useEntityDetails } from '../shared/state/entityDetails'
 import { clearSelection, selectionState } from '../shared/state/selection'
@@ -100,16 +100,22 @@ describe('places where a click selects nothing', () => {
     expect(selectionState.current).toBeUndefined()
   })
 
-  it('the portal: a name is a link of the portal and selects nothing', async () => {
+  it('the portal: a name of the properties panel selects nothing and opens the portal view with a double click', async () => {
+    clearSelection()
     session.me = undefined
     const router = testRouter()
-    await router.push(`/portal/entities/${SAP_TO_DWH}`)
-    const wrapper = mount(PortalEntityPage, { props: { id: String(SAP_TO_DWH), fetchFn: portalEntityApi({ details: { [SAP_TO_DWH]: flowDetails() } }) }, global: { plugins: [ui, router] }, attachTo: document.body })
+    await router.push('/portal')
+    const subject = { kind: 'entity' as const, entityId: SAP_TO_DWH, name: 'SAP to DWH', connection: true }
+    const fetchFn = portalEntityApi({ details: { [SAP_TO_DWH]: flowDetails() } })
+    const wrapper = mount(PortalProperties, { props: { subject, visible: true, fetchFn }, global: { plugins: [ui, router] }, attachTo: document.body })
     mounted.push(wrapper)
     await flushPromises()
-    await click(wrapper.get('[data-testid="portal-entity-source"] a').element, true)
+    const source = wrapper.get('[data-testid="portal-properties-entity"] [data-testid="entity-name"]')
+    await click(source.element)
     expect(selectionState.current).toBeUndefined()
-    expect(document.querySelector('[data-testid="portal-entity-source"] [role="button"]')).toBeNull()
+    await source.trigger('dblclick')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe(`/portal/entities/${SAP}`)
   })
 
   it('a name that is not the control selects, as the contrast', async () => {

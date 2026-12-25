@@ -1,6 +1,8 @@
 import { reactive } from 'vue'
 import { panelInputsHandle } from '../workspace/unsaved'
 import type { SolutionContext } from './entityDetails'
+import { isPortalSession } from './portalSession'
+import { session } from './session'
 
 // The selection of the main window (US-170, design D4 of us-170-main-window): what was clicked last. The properties panel
 // shows it. It lives in memory, is cleared on logout and on a change of the person, and is not part of the address:
@@ -151,8 +153,14 @@ function origin(from: string): string {
   return `${path}?${params.toString()}`
 }
 
-/** The address of the history with the page it was opened from, for "Back". */
-export function historyTarget(subject: Pick<EntitySelection, 'entityId' | 'deltaId' | 'solution'>, from: string): { path: string; query: { from: string } } | undefined {
+/**
+ * The address of the history with the page it was opened from, for "Back". A portal session has no history page of the work area:
+ * it opens the portal view of the entity with the overview, and the page it left stays in its own tab (design D5 of us-175-portal-frame).
+ */
+export function historyTarget(subject: Pick<EntitySelection, 'entityId' | 'deltaId' | 'solution'>, from: string): { path: string; query: { from?: string } } | undefined {
+  if (isPortalSession(session.me)) {
+    return subject.entityId !== undefined && subject.deltaId === undefined ? { path: `/portal/entities/${subject.entityId}`, query: {} } : undefined
+  }
   const path = historyRoute(subject)
   return path ? { path, query: { from: origin(from) } } : undefined
 }

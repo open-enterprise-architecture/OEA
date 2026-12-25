@@ -2,7 +2,7 @@
 title: Portal
 covers:
   screens: [SCR-050, SCR-051, SCR-053]
-  stories: [US-060, US-061, US-065, US-071, US-072, US-098, US-127, US-128, US-167, US-168]
+  stories: [US-060, US-061, US-065, US-071, US-072, US-098, US-127, US-128, US-167, US-168, US-175]
 ---
 
 # Portal
@@ -15,6 +15,17 @@ Das Portal zeigt die geteilten Kataloge und die Dashboards des Repositorys nur z
 - Mit `entity:read` zeigt das Menü *Repository* *Portal* neben *Kataloge*.
 
 Die Seite *Portal* hat zwei Bereiche. *Geteilte Kataloge* listet die **geteilten Kataloge** nach Name, jeweils mit ihrem Entitätstyp; persönliche Kataloge erscheinen nie im Portal, auch deine eigenen nicht. *Dashboards* listet die **Dashboards** (siehe [Dashboards im Portal](#dashboards)). Lässt sich eine Liste nicht laden, zeigt die Seite den Fehler in ihrem Bereich, und der andere Bereich bleibt benutzbar.
+
+## Der Rahmen des Portals {#frame}
+
+Das Portal steht im selben Rahmen wie der Rest der Anwendung (siehe [das Hauptfenster](./interface#the-main-window)): die Menüleiste oben, der Explorer links, die Seiten in den [Tabs](./interface#tabs) des Arbeitsbereichs und der Eigenschaftenbereich rechts.
+
+- **Explorer:** Mit nur `portal:read` zeigt er den eigenen Explorer des Portals. Der Tab *Browser* listet die Kategorien *Kataloge* und *Dashboards* mit ihren Anzahlen; ein Katalog klappt zu seinen Entitäten auf, jeweils 50 mit **Mehr laden**, und deine eigenen persönlichen Dashboards tragen das Abzeichen *Persönlich*. Der Tab *Navigationsbaum* zeigt die Ordner des [Navigationsbaums](./navigation) mit den Katalogen und Entitäten, die du sehen darfst. Eine Kategorie ohne Objekte ist ausgegraut. Der Explorer bietet keine Aktion, die Daten ändert.
+- **Auswählen und öffnen:** Ein Klick auf eine Entität wählt sie aus, und der Eigenschaftenbereich zeigt sie; die Seite im Arbeitsbereich bleibt. Ein Doppelklick oder Enter auf dem fokussierten Namen öffnet ihre [Entitätsansicht](#entity-view) mit dem Tab *Übersicht* in einem neuen Tab neben der Seite. Ein Katalog und ein Dashboard öffnen sich mit einem Klick und werden ausgewählt. Dasselbe gilt für jeden Entitätsnamen im Portal: in einem Katalog, einem Dashboard, einer Verbindungsliste und in der Herkunft. Ein Rechtsklick öffnet im Portal kein Menü.
+- **Eigenschaftenbereich:** Er zeigt die ausgewählte Entität mit Typ, Beschreibung und den Werten, die du lesen darfst, oder den ausgewählten Katalog oder das ausgewählte Dashboard, nur lesend. Er hat kein Eingabefeld und keine Aktion ausser *Öffnen*. Ein Wert, den du nicht lesen darfst, ist markiert, wie in der Entitätsansicht. Ein ausgewähltes Diagramm oder eine ausgewählte Änderung einer Lösung ist im Portal nicht verfügbar.
+- **Nicht gezeigt:** Das Meldungslog braucht `entity:read` und erscheint nicht. Mit `entity:read` behältst du auch auf den Portalseiten den Explorer und die Bereiche der Anwendung.
+
+Was der Explorer auflistet, entscheidet der Server für deine Berechtigungen: nur Entitäten geteilter Kataloge, nie die eines persönlichen Katalogs, einer Lösung oder eines Diagramms. Ein Ordner erscheint nur, wenn du in ihm oder darunter etwas sehen darfst, mit dem Namen des Ordners und den Anzeigenamen seiner Einträge; ein Ordnername ist daher für jede Person sichtbar, die im Portal einen Eintrag in diesem Ordner sehen darf. Schreibe darum nichts Vertrauliches in einen Ordnernamen.
 
 ## Einen Katalog lesen
 
@@ -36,12 +47,12 @@ Die Seiten einer Entität, eines geteilten Katalogs und eines geteilten Dashboar
 
 ## Entitätsansicht {#entity-view}
 
-In einem geteilten Katalog verlinken der Name einer Entität und der Name einer verknüpften Entität auf ihre **Entitätsansicht**; ebenso die Entitätsnamen in den Tabellen-Widgets eines Dashboards. *Zurück* führt dorthin zurück, woher du kamst, zum Beispiel zur Katalogseite mit ihrer Sortierung, oder ins Portal, wenn du die Adresse direkt geöffnet hast. Die Adresse ist `/portal/entities/{id}`.
+In einem geteilten Katalog öffnen der Name einer Entität und der Name einer verknüpften Entität ihre **Entitätsansicht** mit einem Doppelklick oder Enter und wählen sie mit einem Klick aus (siehe [der Rahmen des Portals](#frame)); ebenso die Entitätsnamen in den Tabellen-Widgets eines Dashboards. *Zurück* führt dorthin zurück, woher du kamst, zum Beispiel zur Katalogseite mit ihrer Sortierung, oder ins Portal, wenn du die Adresse direkt geöffnet hast. Die Adresse ist `/portal/entities/{id}`.
 
-Die Kopfzeile zeigt den Namen, den Entitätstyp, die Version und das Datum der letzten Änderung, bei einer importierten Entität das Abzeichen *Importiert – Paketname* (siehe [importierte Bausteine](./continuum#imported)). Bei einer Verbindung zeigt sie außerdem Quelle und Ziel als Links. Die Ansicht hat die Reiter *Übersicht* und *Verbindungen*, *Dokumentation*, wenn die Entität eine Dokumentation hat, *Verlauf* und für ein Element *Herkunft*. Der gewählte Reiter steht in der Adresse:
+Die Kopfzeile zeigt den Namen, den Entitätstyp, die Version und das Datum der letzten Änderung, bei einer importierten Entität das Abzeichen *Importiert – Paketname* (siehe [importierte Bausteine](./continuum#imported)). Bei einer Verbindung zeigt sie außerdem Quelle und Ziel als Namen, die sich wie die anderen auswählen und öffnen lassen. Die Ansicht hat die Reiter *Übersicht* und *Verbindungen*, *Dokumentation*, wenn die Entität eine Dokumentation hat, *Verlauf* und für ein Element *Herkunft*. Der gewählte Reiter steht in der Adresse:
 
 - **Übersicht:** die Beschreibung und die Werte, die du lesen darfst. Ein Wert, den du nicht lesen darfst, wird gar nicht gezeigt; es gibt keine Markierung *Unvollständig*. Eine Entität, die ein verbotenes Produkt einsetzt, zeigt *Eingesetztes Produkt ist verboten – Migration erforderlich* mit Links auf die Entitätsansichten dieser Produkte; siehe [Governance-Hinweise](./continuum#governance).
-- **Verbindungen:** eine Gruppe je Verbindungstyp und Richtung, zum Beispiel *Data Flow – ausgehend (3)*. Jede Gruppe zeigt die ersten 50 Verbindungen; **Mehr laden** fügt die nächsten hinzu. Der Name am anderen Ende verlinkt auf dessen eigene Entitätsansicht.
+- **Verbindungen:** eine Gruppe je Verbindungstyp und Richtung, zum Beispiel *Data Flow – ausgehend (3)*. Jede Gruppe zeigt die ersten 50 Verbindungen; **Mehr laden** fügt die nächsten hinzu. Der Name am anderen Ende wählt sich mit einem Klick aus und öffnet mit einem Doppelklick seine eigene Entitätsansicht.
 - **Dokumentation:** die Dokumentation der Entität, siehe [Dokumentation im Portal](#documentation).
 - **Verlauf:** wie sich die Entität geändert hat, siehe [Verlauf im Portal](#history).
 - **Herkunft:** woher die Daten eines Elements kommen und wohin sie gehen, siehe [Herkunft im Portal](#lineage).
@@ -81,7 +92,7 @@ Der Reiter *Herkunft* gibt es für ein Element, nicht für eine Verbindung. Er z
 
 - **Richtung:** *Abwärts*, *Aufwärts*, *Beide* (Standard) oder *Auswirkung*.
 - **Tiefe:** eine ganze Zahl von 1 bis 100 (Standard 50); ein anderer Wert wird im Feld abgelehnt und nicht gesendet.
-- **Graph:** du kannst den Graphen verschieben, zoomen und mit *Ansicht einpassen* in den Rahmen einpassen. Ein Knoten ist kein Knopf: sein Name ist ein Link auf die Entitätsansicht dieser Entität, ebenso der Name an einem Fluss. Hat die Herkunft mehr als 500 Knoten, steht der Rest in einer Tabelle darunter.
+- **Graph:** du kannst den Graphen verschieben, zoomen und mit *Ansicht einpassen* in den Rahmen einpassen. Ein Knoten ist kein Knopf: sein Name wählt die Entität mit einem Klick aus und öffnet ihre Entitätsansicht mit einem Doppelklick, ebenso der Name an einem Fluss. Hat die Herkunft mehr als 500 Knoten, steht der Rest in einer Tabelle darunter.
 - **Hinweise:** *Keine Herkunft für diese Entität*, wenn dort kein Datenfluss beginnt oder endet, *Die Datenherkunft ist nicht konfiguriert*, solange die Administration das Lineage-Modell nicht gesetzt hat, und ein Hinweis, wenn die Herkunft bei 5.000 Knoten oder 10.000 Kanten abgeschnitten wird oder einen Zyklus enthält.
 - **Nicht angeboten:** es gibt keine Startsuche, keinen Typfilter, keine Datenobjekt-Auswahl, kein *Details anzeigen* und kein *Herkunft ab hier anzeigen*.
 
@@ -95,7 +106,7 @@ Wähle ein Dashboard, um seine schreibgeschützte Ansicht zu öffnen:
 
 - Die Widgets liegen dort, wo ihre Besitzerin oder ihr Besitzer sie im 12-Spalten-Raster platziert hat. Es gibt kein *Bearbeiten*, *Widget hinzufügen* oder *Löschen* und keinen Anfasser zum Verschieben oder Ändern der Größe; das Portal ändert nichts.
 - Die Widgets zeigen dieselben Daten wie im Arbeitsbereich, berechnet mit deinen Berechtigungen und der [Sichtbarkeit von Eigenschaften](../administration/property-visibility): Ein KPI über eine Eigenschaft, die du nicht für alle Entitäten lesen darfst, sagt das, statt einen Wert zu zeigen, und ein Widget, das sich nicht berechnen lässt (zum Beispiel weil sein Katalog fehlt), zeigt seine Meldung, während die anderen normal erscheinen.
-- Ein Tabellen-Widget blättert mit *Seite x von y*. Die Entitätsnamen in seiner Namensspalte verlinken auf die [Entitätsansicht](#entity-view).
+- Ein Tabellen-Widget blättert mit *Seite x von y*. Die Entitätsnamen in seiner Namensspalte wählen sich mit einem Klick aus und öffnen mit einem Doppelklick die [Entitätsansicht](#entity-view).
 - Die Seite zeigt den Zeitpunkt der Daten (*Daten vom …*). **Aktualisieren** liest die Daten neu; die Seite aktualisiert sich nicht von selbst.
 - *Zurück zum Portal* führt zur Liste. Gibt es das Dashboard nicht oder ist es für dich nicht sichtbar, sagt die Seite *Dashboard nicht gefunden*.
 
@@ -108,6 +119,11 @@ Hast du nur `portal:read` und öffnest die Adresse eines Dashboards des Arbeitsb
 - Die nächste Seite lässt sich mit `cursor` (dem `nextCursor` der vorherigen Seite) und `page` + 1 lesen, und eine Abfrage über der Zeitgrenze antwortet mit 503 `query-timeout`, wie bei der Katalogabfrage (siehe [Kataloge](./catalogs#browse)). Ein Cursor der Katalogabfrage gilt im Portal nicht. Spalten zu Eigenschaften, die du nicht sehen darfst, sind leer, wie bei der Katalogabfrage.
 
 Beide brauchen `portal:read`. Ein persönlicher Katalog antwortet mit 404, ein ungültiger Parameter mit 400 und dem Parameter in `invalidFields`.
+
+- `GET /portal/tree` liefert den Navigationsbaum, wie ihn das Portal zeigt: `root` ist der Wurzelordner mit seinen `folders` und den `items` jedes Ordners (`type` `catalog` oder `entity`, mit `catalogId` oder `entityId` und dem `name`, dem Anzeigenamen, falls es einen gibt), oder `null`, wenn du nichts sehen darfst. Es erscheinen nur geteilte Kataloge und Entitäten, die ein geteilter Katalog listet; ein Ordner ohne sichtbaren Inhalt fehlt. Die Antwort hat kein `sortOrder`, keine `version` und keine Anzahlen.
+- `GET /portal/catalogs/{id}/entities` liefert eine Seite der Entitäten eines geteilten Katalogs (`id` und `name`, nach Name ohne Beachtung der Gross-/Kleinschreibung, dann nach ID sortiert) mit `page` (ab 0) und `pageSize` (1 bis 200, Standard 50). Ein persönlicher oder unbekannter Katalog antwortet 404, eine ID, die keine UUID ist, oder eine ungültige Seite 400.
+
+Beide brauchen `portal:read` und schreiben kein Audit-Ereignis.
 
 Die Dashboards des Portals brauchen nur `portal:read`:
 

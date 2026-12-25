@@ -2294,6 +2294,56 @@ components:
                 name: { type: string }
 
     # ── Explorer / navigation tree ────────────────────────────────────────────
+    PortalTree:
+      type: object
+      description: |
+        The navigation tree as the portal shows it (change us-175-portal-frame, REQ-220). `root` is
+        `null` when no folder holds a visible entry.
+      required: [root]
+      properties:
+        root:
+          oneOf:
+            - { $ref: '#/components/schemas/PortalTreeFolder' }
+            - { type: 'null' }
+
+    PortalTreeFolder:
+      type: object
+      description: |
+        A folder with a visible entry in it or below, with its entries and subfolders in their manual order.
+        It carries no `sortOrder`, no `version` and no count.
+      required: [id, name, items, folders]
+      properties:
+        id:      { type: string, format: uuid }
+        name:    { type: string }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/PortalTreeItem' }
+        folders:
+          type: array
+          items: { $ref: '#/components/schemas/PortalTreeFolder' }
+
+    PortalTreeItem:
+      type: object
+      description: |
+        A visible entry of a folder: a shared catalog (`catalogId`) or an active entity that a shared
+        catalog lists (`entityId`). `name` is the display label of the entry, else the current name of its target.
+      required: [id, type, name]
+      properties:
+        id:        { type: string, format: uuid }
+        type:      { type: string, enum: [catalog, entity] }
+        catalogId: { type: string, format: uuid, description: "Set for the type `catalog`" }
+        entityId:  { type: integer, format: int32, minimum: 1, description: "Set for the type `entity`" }
+        name:      { type: string }
+
+    PortalCatalogEntityPage:
+      type: object
+      required: [items, page]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/EntityName' }
+        page: { $ref: '#/components/schemas/PageMeta' }
+
     TreeNodeItem:
       type: object
       description: |
@@ -22881,6 +22931,61 @@ paths:
                 items: { $ref: '#/components/schemas/CatalogSummary' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /portal/tree:
+    get:
+      operationId: getPortalTree
+      summary: Navigation tree of the portal (SCR-010, change us-175-portal-frame)
+      description: |
+        The navigation tree reduced to what the portal shows, in the manual order. Visible are an
+        entry of a shared catalog and an entry of an active entity whose metatype is the primary
+        metatype of at least one shared catalog. Personal catalogs (also the caller's own),
+        solutions, diagrams, deleted entities and every other entity are left out. A folder is in the
+        answer only when it or a folder below it holds a visible entry, the root included;
+        `root` is `null` when nothing is visible. The answer carries no `sortOrder`, no `version`
+        and no count, so that nothing tells that something is missing. An entry shows its display
+        label, else the current name of its target. Read only, not audited, like the tree of the
+        client (`getNavigationTree`).
+      tags: [Portal]
+      x-oea-authorization: {"access": "permission", "permissions": ["portal:read"]}
+      responses:
+        '200':
+          description: The tree of the portal
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PortalTree' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /portal/catalogs/{id}/entities:
+    get:
+      operationId: listPortalCatalogEntities
+      summary: Entities of a shared catalog by name (SCR-010, change us-175-portal-frame)
+      description: |
+        One page of ID and name of the active entities (or connections) of exactly the primary
+        metatype of a catalog with scope `instance`, ordered by name ignoring case, then by ID.
+        These are the entities the rows of `queryPortalCatalog` show without a filter; no subtype
+        and no deleted entity is listed. The answer carries no value of a property, so it is not
+        audited. A personal catalog is answered with 404, like an unknown one, also for its
+        creator; a `pageSize` outside 1 to 200 and a `page` below 0 answer 400.
+      tags: [Portal]
+      x-oea-authorization: {"access": "permission", "permissions": ["portal:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PageSizeParam'
+      responses:
+        '200':
+          description: One page of entities
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PortalCatalogEntityPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /portal/catalogs/{id}/query:
