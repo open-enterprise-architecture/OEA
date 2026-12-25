@@ -6,7 +6,7 @@ priority: must
 status: proposed
 version: 0.1.0
 created: 2026-12-23
-last_updated: 2026-12-23
+last_updated: 2026-12-25
 author: requirements-engineer
 references:
   use_cases:
@@ -43,7 +43,7 @@ The portal serves the largest and least trusted group of readers; hiding in the 
 
 ## Context
 
-Folder names and counts can reveal a project as well as an entity can.
+Folder names and counts can reveal a project as well as an entity can. The explorer lists only entities of shared catalogs, also for entries of the navigation tree (owner decision 2026-12-25, US-175).
 
 ## Type-Specific Fields
 

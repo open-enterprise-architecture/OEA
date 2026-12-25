@@ -172,7 +172,7 @@ defineExpose({ controller })
       :can-move="canMoveNow"
       :total="total"
       :move-reason="moveReason"
-      :can-close="(id: string) => !isLastStart(state, id)"
+      :can-close="(id: string) => !isLastStart(state, id, controller.startKey.value)"
       :column="bar.column"
       @pointerdown.capture="controller.activateSide(bar.side)"
       @activate="controller.activate"

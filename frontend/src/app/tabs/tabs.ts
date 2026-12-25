@@ -93,9 +93,9 @@ export function activeTab(state: TabsState): Tab | undefined {
   return findTab(state, state.active[state.activeSide])
 }
 
-/** Whether the start page is the only tab: it does not close then (design D3). */
-export function isLastStart(state: TabsState, id: string): boolean {
-  return state.tabs.length === 1 && state.tabs[0]!.id === id && state.tabs[0]!.key === START_KEY
+/** Whether the start page, with the key `startKey`, is the only tab: it does not close then (design D3). */
+export function isLastStart(state: TabsState, id: string, startKey: string = START_KEY): boolean {
+  return state.tabs.length === 1 && state.tabs[0]!.id === id && state.tabs[0]!.key === startKey
 }
 
 // ---- changing ----
@@ -173,7 +173,7 @@ export function activateTab(input: TabsState, id: string, now: number): TabsStat
 
 /** Closes a tab; the tab used last on its side follows, and closing the last tab opens the start page. The start page alone stays. */
 export function closeTab(input: TabsState, id: string, now: number, start: OpenInput): TabsState {
-  if (!findTab(input, id) || isLastStart(input, id)) return input
+  if (!findTab(input, id) || isLastStart(input, id, start.key)) return input
   const state = copy(input)
   const closed = findTab(state, id)!
   state.tabs = state.tabs.filter((tab) => tab.id !== id)

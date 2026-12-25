@@ -173,9 +173,9 @@ Trace: US-172, REQ-226, REQ-202, owner decision 2026-12-25, design D3
 
 ### Requirement: Log panel
 
-Pages with the properties panel SHALL have a log under the work area, collapsed at first. Its upper edge SHALL set its height by mouse and arrow keys from 120 to 480 px, a double click 200 px; the work area SHALL keep 240 px. Height and state SHALL be kept on the device. Below 1,024 px it SHALL lie over the work area, one of the three panels at a time. A collapsed log SHALL read nothing.
+With `entity:read`, pages with the frame SHALL have a log under the work area, collapsed at first. Its upper edge SHALL set its height by mouse and arrow keys from 120 to 480 px, a double click 200 px; the work area SHALL keep 240 px. Height and state SHALL be kept on the device. Below 1,024 px it SHALL lie over the work area, one of the three panels at a time. A collapsed log SHALL read nothing.
 
-Trace: US-172 AC7, REQ-208, REQ-130, design D5
+Trace: US-172 AC7, US-175, REQ-208, REQ-130, design D5
 
 #### Scenario: Expand
 
@@ -194,8 +194,8 @@ Trace: US-172 AC7, REQ-208, REQ-130, design D5
 
 #### Scenario: Web portal
 
-- **WHEN** only portal pages are in view
-- **THEN** no log shows
+- **WHEN** Petra, holding only `portal:read`, and Kurt, holding `entity:read` and `portal:read`, open a portal page
+- **THEN** Petra has no log, and Kurt has it
 
 ### Requirement: List of the log
 

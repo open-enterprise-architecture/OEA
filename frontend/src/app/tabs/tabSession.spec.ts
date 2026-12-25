@@ -160,7 +160,6 @@ describe('the guards for a page in the background', () => {
   it.each([
     ['a required password change', { requiredAction: 'change-password' }],
     ['a required second factor', { requiredAction: 'enroll-second-factor' }],
-    ['a reader of the portal only', { permissions: [{ permission: 'portal:read' }] }],
   ])('changes nothing with %s', async (_name, change) => {
     const own = await background()
     session.me = { ...PERSON, ...change } as Me
@@ -209,5 +208,75 @@ describe('the first load of a browser tab', () => {
     expect(wrapper.findAll('[data-testid="counted"]')).toHaveLength(1)
     wrapper.unmount()
     session.loaded = false
+  })
+})
+
+// spec portal/portal-main-window "Frame of the portal" (US-175, design D3 of us-175-portal-frame)
+describe('a portal session', () => {
+  const PORTAL_ONLY = { ...PERSON, permissions: [{ permission: 'portal:read', grantedBy: [] }] } as Me
+
+  it('opens a page of the work area from the background in no tab: the guard leads it to the portal, which the page may not do', async () => {
+    await load('/portal/dashboards/1', PORTAL_ONLY)
+    const id = tabs.activeId.value!
+    await router.push('/portal')
+    const own = tabs.env(id).router
+    const before = addresses()
+    await own.push('/dashboards/9')
+    await own.replace('/dashboards/9')
+    await flushPromises()
+    expect(addresses()).toEqual(before)
+    expect(router.currentRoute.value.fullPath).toBe('/portal')
+  })
+
+  it('has the page "Portal" as its start page: closing the last tab opens it, and it does not close alone', async () => {
+    await load('/portal/dashboards/1', PORTAL_ONLY)
+    expect(addresses()).toEqual(['/portal/dashboards/1'])
+    expect(tabs.startKey.value).toBe('/portal')
+    await tabs.close(tabs.activeId.value!)
+    // a single tab does not close unless it is the start page: the dashboard closes and the start page opens
+    expect(addresses()).toEqual(['/portal'])
+    expect(await tabs.close(tabs.activeId.value!)).toBe(false)
+    expect(addresses()).toEqual(['/portal'])
+  })
+
+  it('keeps the page "/" as the start page of a person who reads the work area', async () => {
+    await load('/', PERSON)
+    expect(tabs.startKey.value).toBe('/')
+    expect(addresses()).toEqual(['/'])
+    expect(await tabs.close(tabs.activeId.value!)).toBe(false)
+  })
+
+  it('replaces the stored addresses of the work area by their portal target, without their titles, and keeps the portal ones', async () => {
+    await load('/portal/dashboards/7', PERSON)
+    await router.push('/catalogs/1')
+    await router.push('/dashboards/9')
+    leavePage()
+    const stored = JSON.parse(sessionStorage.getItem(TABS_STORAGE_KEY)!)
+    stored.tabs = stored.tabs.map((tab: { title: string }) => ({ ...tab, title: 'Stored Title' }))
+    sessionStorage.setItem(TABS_STORAGE_KEY, JSON.stringify(stored))
+    await load('/portal', PORTAL_ONLY)
+    // `/catalogs/1` leads to `/portal`, `/dashboards/9` to the dashboard of the portal, the portal dashboard stays
+    expect(new Set(addresses())).toEqual(new Set(['/portal', '/portal/dashboards/9', '/portal/dashboards/7']))
+    const titles = tabs.state.value.tabs.filter((tab) => tab.address === '/portal/dashboards/7').map((tab) => tab.title)
+    expect(titles).toEqual(['Stored Title'])
+    expect(tabs.state.value.tabs.filter((tab) => tab.address !== '/portal/dashboards/7').map((tab) => tab.title)).toEqual(['', ''])
+  })
+
+  it('shows nothing of the stored tabs of another person', async () => {
+    await load('/catalogs/1', OTHER)
+    leavePage()
+    await load('/portal', PORTAL_ONLY)
+    expect(addresses()).toEqual(['/portal'])
+  })
+
+  it('replaces the open pages of the work area by the portal when the access to the client is lost', async () => {
+    await load('/catalogs/1')
+    await router.push('/dashboards/9')
+    await router.push('/diagrams/7')
+    expect(addresses()).toEqual(['/catalogs/1', '/dashboards/9', '/diagrams/7'])
+    session.me = PORTAL_ONLY
+    await flushPromises()
+    // the catalog and the dashboard lead to the portal; a page without a portal target stays (the server refuses what it reads)
+    expect(new Set(addresses())).toEqual(new Set(['/portal', '/portal/dashboards/9', '/diagrams/7']))
   })
 })

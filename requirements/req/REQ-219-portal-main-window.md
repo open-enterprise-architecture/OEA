@@ -6,7 +6,7 @@ priority: should
 status: proposed
 version: 0.1.0
 created: 2026-12-23
-last_updated: 2026-12-23
+last_updated: 2026-12-25
 author: requirements-engineer
 references:
   use_cases:
@@ -41,7 +41,7 @@ Persons who use both find everything in the same place, and explanations apply t
 
 ## Context
 
-Readers with only `portal:read` see shared content. What the frame may contain for them is set by REQ-220.
+Readers with only `portal:read` see shared content. What the frame may contain for them is set by REQ-220. The read-only frame is the frame of a session with `portal:read` without `entity:read`; a person with `entity:read` keeps the frame of the client on the portal pages (US-175).
 
 ## Type-Specific Fields
 

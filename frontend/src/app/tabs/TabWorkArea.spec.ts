@@ -773,7 +773,7 @@ describe('findings of the review of us-173', () => {
 
 describe('one source for the properties panel (frame)', () => {
   it.each([
-    [['/portal', '/portal/x'], false],
+    [['/portal', '/portal/x'], true],
     [['/portal', '/catalogs'], true],
     [['/catalogs', '/portal'], true],
   ])('with the pages %j side by side the panel shows: %s', async (paths, shows) => {

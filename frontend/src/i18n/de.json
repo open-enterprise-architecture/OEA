@@ -1048,6 +1048,26 @@
         "panel": "Datenherkunft",
         "controls": "Steuerung der Herkunft"
       }
+    },
+    "explorer": {
+      "title": "Portal-Browser",
+      "catalogs": "Kataloge",
+      "dashboards": "Dashboards",
+      "personal": "Persönlich",
+      "loadFailed": "Das Portal konnte nicht geladen werden.",
+      "entitiesFailed": "Die Entitäten konnten nicht geladen werden.",
+      "noEntities": "Keine Entitäten.",
+      "treeEmpty": "Im Navigationsbaum gibt es noch nichts anzuzeigen."
+    },
+    "properties": {
+      "nothingHint": "Klicke auf eine Entität, einen Katalog oder ein Dashboard, um die Eigenschaften hier zu sehen. Ein Doppelklick auf eine Entität öffnet sie.",
+      "doubleClick": "Ein Doppelklick auf den Namen einer Entität öffnet sie.",
+      "primaryType": "Entitätstyp",
+      "kind": {
+        "entity": "Entität",
+        "catalog": "Katalog",
+        "dashboard": "Dashboard"
+      }
     }
   },
   "visibility": {

@@ -20,13 +20,14 @@ import SidePanel from './SidePanel.vue'
 
 // The main window (US-170, design D1 and D2 of us-170-main-window): the menu bar on top, below it the explorer, the page in
 // the work area and the properties panel, each area scrolling on its own. The panels show for a session with `entity:read`
-// on every route except login, setup, password and second factor; the portal gets the explorer only. The work area is the
+// or `portal:read` on every route except login, setup, password and second factor; the log needs `entity:read`
+// (US-175). The work area is the
 // container of the container queries of the pages. Below 1,024 px the panels lie over it. The same elements serve every
 // page, so that a change of the session does not mount the page again. The default slot replaces the routed page, for the stories.
 const props = defineProps<{ fetchFn?: typeof fetch }>()
 const { t } = useI18n()
 useApplicationLive(props.fetchFn)
-const { framed, hasProperties } = useFrame()
+const { framed, hasProperties, hasLog } = useFrame()
 const route = useRoute()
 const tabs = tabsController(useRouter())
 
@@ -78,7 +79,7 @@ onBeforeUnmount(() => observer?.disconnect())
               <RouterView v-else-if="session.loaded || isFramelessPath(route.path)" />
             </slot>
           </main>
-          <LogPanel v-if="hasProperties" :fetch-fn="props.fetchFn" />
+          <LogPanel v-if="hasLog" :fetch-fn="props.fetchFn" />
         </div>
         <PanelResizer v-if="hasProperties && docked && !layout.properties.collapsed" panel="properties" controls="panel-properties" :label="t('mainWindow.resizer.properties')" />
         <SidePanel v-if="hasProperties" panel="properties" tag="aside" :label="t('mainWindow.propertiesLabel')">

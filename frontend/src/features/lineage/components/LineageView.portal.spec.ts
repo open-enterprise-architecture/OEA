@@ -38,13 +38,14 @@ describe('LineageView with a loader and the portal flag', () => {
     expect(document.querySelector(`[data-testid="lineage-node-${DWH}"]`)).not.toBeNull()
   })
 
-  it('draws a node as no button with the portal flag and as a button without it', async () => {
+  it('draws a node box as no control with the portal flag, its name as the control, and as a button without it', async () => {
     const loader: LineageLoader = async () => ({ ok: true, value: lineageChain() })
     await mountView({ start: SAP, direction: 'both', depth: 50, loader, portal: true }, true)
     const portal = document.querySelector(`[data-testid="lineage-node-${DWH}"]`)!
     expect(portal.getAttribute('role')).toBeNull()
     expect(portal.getAttribute('tabindex')).toBeNull()
-    expect(portal.querySelector('a')!.getAttribute('href')).toBe(`/portal/entities/${DWH}`)
+    expect(portal.querySelector('a')).toBeNull()
+    expect(portal.querySelector('[data-testid="entity-name"]')!.getAttribute('role')).toBe('button')
     document.body.innerHTML = ''
     await mountView({ start: SAP, direction: 'both', depth: 50, loader }, false)
     const work = document.querySelector(`[data-testid="lineage-node-${DWH}"]`)!

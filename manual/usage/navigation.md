@@ -2,7 +2,7 @@
 title: Navigation tree
 covers:
   screens: [SCR-055]
-  stories: [US-170, US-054, US-094, US-095, US-096, US-097, US-132, US-133, US-135, US-136]
+  stories: [US-170, US-054, US-094, US-095, US-096, US-097, US-132, US-133, US-135, US-136, US-175]
 ---
 
 # Navigation tree
@@ -20,6 +20,12 @@ After login, the explorer on the left of every page, the left panel of the [main
 - **Narrow windows:** below 1,024 px the explorer is hidden; the menu button at the left of the menu bar opens it over the work area. Choosing an entry that opens a page closes it again; a click that only selects keeps it open.
 
 Folders and entries keep the order in which you arrange them (see [Reorganize the tree](#reorganize-the-tree)); new folders and entries go to the end. An entry shows its display label if it has one, otherwise the name of the catalog, entity, solution or diagram. An icon shows the kind of entry, and a person icon marks a personal catalog.
+
+## The explorer in the portal {#portal}
+
+A person with only `portal:read` sees a read-only explorer with the same two tabs (see [the frame of the portal](./portal#frame)). *Browser* lists *Catalogs* and *Dashboards*; *Navigation tree* shows the folders as the administrators arranged them, but only the shared catalogs and the entities of shared catalogs, with their display labels. Folders and entries without anything visible are left out. The tree offers no action: no *Remove*, no drag and drop and no *Move to…*.
+
+The names of folders and the display labels of entries are visible to every reader of the portal who may see something in that folder. Choose them without confidential wording.
 
 ## Browser {#browser}
 

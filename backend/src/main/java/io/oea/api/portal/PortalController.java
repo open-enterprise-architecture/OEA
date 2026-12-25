@@ -24,7 +24,12 @@ import io.oea.api.generated.model.EntityNameList;
 import io.oea.api.generated.model.PortalEntityNameQuery;
 import io.oea.api.generated.model.WidgetData;
 import io.oea.app.dashboard.DashboardData;
+import io.oea.api.generated.model.PageMeta;
+import io.oea.api.generated.model.PortalCatalogEntityPage;
+import io.oea.api.generated.model.PortalTreeFolder;
+import io.oea.api.generated.model.PortalTreeItem;
 import io.oea.app.portal.PortalCatalogs;
+import io.oea.app.portal.PortalTree;
 import io.oea.app.portal.PortalDashboards;
 import io.oea.app.portal.PortalDiagrams;
 import io.oea.app.solution.EntityMentions;
@@ -67,8 +72,11 @@ public class PortalController implements PortalApi {
 
 	private final PortalLineage lineage;
 
+	private final PortalTree tree;
+
 	public PortalController(PortalCatalogs catalogs, PortalDashboards dashboards, CatalogMarks blocks,
-			PortalEntities entities, PortalDiagrams diagrams, PortalLineage lineage) {
+			PortalEntities entities, PortalDiagrams diagrams, PortalLineage lineage, PortalTree tree) {
+		this.tree = tree;
 		this.lineage = lineage;
 		this.diagrams = diagrams;
 		this.entities = entities;
@@ -80,6 +88,21 @@ public class PortalController implements PortalApi {
 	@Override
 	public ResponseEntity<List<CatalogSummary>> listPortalCatalogs() {
 		return ResponseEntity.ok(this.catalogs.list().stream().map(CatalogQueryMapping::summary).toList());
+	}
+
+	@Override
+	public ResponseEntity<io.oea.api.generated.model.PortalTree> getPortalTree() {
+		PortalTreeFolder root = this.tree.read().map(PortalController::folder).orElse(null);
+		return ResponseEntity.ok(new io.oea.api.generated.model.PortalTree(root));
+	}
+
+	@Override
+	public ResponseEntity<PortalCatalogEntityPage> listPortalCatalogEntities(UUID id, Integer page, Integer pageSize) {
+		PortalCatalogs.EntityPage result = this.catalogs.entities(principal(), id, (page != null) ? page : 0,
+				(pageSize != null) ? pageSize : 50);
+		return ResponseEntity.ok(new PortalCatalogEntityPage(
+				result.items().stream().map((entity) -> new EntityName(entity.id(), entity.name())).toList(),
+				new PageMeta(result.page(), result.pageSize(), result.totalElements(), result.totalPages())));
 	}
 
 	@Override
@@ -187,6 +210,19 @@ public class PortalController implements PortalApi {
 		Lineages.Direction walk = EntityViewMapper.lineageDirection(direction);
 		return ResponseEntity.ok(EntityViewMapper
 			.lineage(this.lineage.query(principal(), id, walk, (maxDepth != null) ? maxDepth : 50)));
+	}
+
+	private static PortalTreeFolder folder(PortalTree.Folder folder) {
+		return new PortalTreeFolder(folder.id(), folder.name(),
+				folder.items().stream().map(PortalController::item).toList(),
+				folder.folders().stream().map(PortalController::folder).toList());
+	}
+
+	private static PortalTreeItem item(PortalTree.Item item) {
+		boolean catalog = PortalTree.CATALOG.equals(item.type());
+		PortalTreeItem result = new PortalTreeItem(item.id(),
+				catalog ? PortalTreeItem.TypeEnum.CATALOG : PortalTreeItem.TypeEnum.ENTITY, item.name());
+		return catalog ? result.catalogId(item.catalogId()) : result.entityId(item.entityId());
 	}
 
 	private static OeaPrincipal principal() {

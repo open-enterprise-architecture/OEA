@@ -86,7 +86,7 @@ describe('CatalogTable', () => {
   })
 
   // spec portal/portal-catalogs "Entity links in portal catalogs" (design D4 of us-071-portal-entity-view)
-  it('links the name of a row and of a joined entity to the portal view where the portal provides the key', async () => {
+  it('makes the name of a row and of a joined entity a control of the portal view where the portal provides the key', async () => {
     const join = { id: 'e0000000-0000-4000-8000-000000000001', name: 'Interfaces', mode: 'aggregate', columns: [{ key: 'name', label: 'Name', sortable: false, filterType: 'text' }] }
     const result = {
       ...RESULT,
@@ -105,9 +105,13 @@ describe('CatalogTable', () => {
     })
     const wrapper = mount(Host, { global: { plugins: [ui, router] }, attachTo: document.body })
     await flushPromises()
-    const links = wrapper.findAll('[data-testid="entity-name-link"]')
-    expect(links.map((link) => link.text())).toEqual(['CRM System', 'PostgreSQL'])
-    expect(links.map((link) => link.attributes('href'))).toEqual(['/portal/entities/101', '/portal/entities/301'])
+    expect(wrapper.find('[data-testid="entity-name-link"]').exists()).toBe(false)
+    const names = wrapper.findAll('[data-testid="entity-name"]')
+    expect(names.map((name) => name.text())).toEqual(['CRM System', 'PostgreSQL'])
+    // a double click opens the portal view of the joined entity
+    await names[1]!.trigger('dblclick')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/portal/entities/301')
   })
 
   it('keeps the names that open "Show details" where the portal does not provide the key', async () => {

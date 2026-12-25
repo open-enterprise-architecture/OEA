@@ -3,6 +3,7 @@ package io.oea.app.portal;
 import io.oea.app.catalog.CatalogQueries;
 import io.oea.app.catalog.Catalogs;
 import io.oea.app.security.OeaPrincipal;
+import io.oea.core.catalog.CatalogStore;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
@@ -25,9 +26,42 @@ public class PortalCatalogs {
 
 	private final CatalogQueries queries;
 
-	PortalCatalogs(Catalogs catalogs, CatalogQueries queries) {
+	private final CatalogStore store;
+
+	PortalCatalogs(Catalogs catalogs, CatalogQueries queries, CatalogStore store) {
 		this.catalogs = catalogs;
 		this.queries = queries;
+		this.store = store;
+	}
+
+	/** An entity of a shared catalog by ID and name. */
+	public record EntityName(int id, String name) {
+	}
+
+	/** One page of the entities of a shared catalog, by name, with the total of all pages. */
+	public record EntityPage(List<EntityName> items, int page, int pageSize, int totalElements,
+			int totalPages) {
+	}
+
+	/**
+	 * The active entities of exactly the primary metatype of a shared catalog, by name regardless of
+	 * case, then by ID, without a value of a property (design D2 of us-175-portal-frame). A
+	 * personal or unknown catalog is answered with 404. {@code page} counts from 0, {@code pageSize}
+	 * is 1 to 200, checked by the contract.
+	 */
+	@Transactional(readOnly = true)
+	public EntityPage entities(OeaPrincipal principal, UUID id, int page, int pageSize) {
+		Catalogs.Catalog catalog = this.catalogs.get(principal, id);
+		if (!INSTANCE.equals(catalog.scope())) {
+			throw new NoSuchElementException("catalog " + id);
+		}
+		int total = this.store.countActiveEntities(catalog.primaryMetatypeId());
+		List<EntityName> items = this.store.pageActiveEntities(catalog.primaryMetatypeId(), pageSize,
+				(long) page * pageSize)
+			.stream()
+			.map((entity) -> new EntityName(entity.id(), entity.name()))
+			.toList();
+		return new EntityPage(items, page, pageSize, total, (total + pageSize - 1) / pageSize);
 	}
 
 	/** The catalogs with scope {@code instance}, ordered by name. */

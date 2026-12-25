@@ -106,6 +106,24 @@ public class NavigationTreeStore {
 				(rs, rowNum) -> visibleItem(rs), personId);
 	}
 
+	/**
+	 * The entries the web portal shows (design D1 of us-175-portal-frame): entries of shared catalogs
+	 * and of active entities whose metatype is the primary metatype of a shared catalog, in their
+	 * manual order per folder. Solutions, diagrams, personal catalogs and everything else are left out.
+	 */
+	public List<StoredVisibleItem> portalItems() {
+		return this.jdbc.query("""
+				SELECT i.id, i.tree_node_id, i.item_type, i.reference_id, i.entity_id, i.display_label, i.sort_order,
+				       coalesce(c.name, e.name), c.scope, false, i.version
+				FROM tree_node_items i
+				LEFT JOIN catalogs c ON i.item_type = 'catalog' AND c.id = i.reference_id
+				LEFT JOIN entities e ON i.item_type = 'entity' AND e.id = i.entity_id
+				WHERE (i.item_type = 'catalog' AND c.scope = 'instance')
+				   OR (i.item_type = 'entity' AND e.deleted_at IS NULL
+				       AND EXISTS (SELECT 1 FROM catalogs s WHERE s.scope = 'instance' AND s.primary_metatype_id = e.metatype_id))
+				ORDER BY i.tree_node_id, i.sort_order, i.id""", (rs, rowNum) -> visibleItem(rs));
+	}
+
 	/** The entry if it belongs to the folder and the person sees it. */
 	public Optional<StoredVisibleItem> findVisibleItem(UUID nodeId, UUID itemId, long personId) {
 		return this.jdbc

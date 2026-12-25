@@ -10,6 +10,8 @@ import { clearBrowser, clearTree, sidebarTab } from '../shared/state/navigation'
 import { clearSelection, selectionState } from '../shared/state/selection'
 import { session } from '../shared/state/session'
 import { COMPLIANCE_ID, LANDSCAPE_ID, ME_TREE_MANAGER, ME_TREE_READER, navigationApi, ROOT_ID, TREE_WITH_ENTITIES } from '../test/navigation'
+import { ME_PORTAL_READER } from '../test/portal'
+import { portalFrameApi } from '../test/portalFrame'
 import { testRouter } from '../test/router'
 import MainWindow from './MainWindow.vue'
 
@@ -23,13 +25,13 @@ function setWindow(width: number) {
   measureWindow()
 }
 
-async function windowAt(me: unknown, path = '/catalogs', tab: 'browser' | 'tree' = 'tree', tree?: typeof TREE_WITH_ENTITIES) {
+async function windowAt(me: unknown, path = '/catalogs', tab: 'browser' | 'tree' = 'tree', tree?: typeof TREE_WITH_ENTITIES, api?: typeof fetch) {
   sidebarTab.value = tab
   session.me = me as Me | undefined
   session.loaded = true
   const router = testRouter()
   await router.push(path)
-  const fetchFn = navigationApi({ tree })
+  const fetchFn = api ?? navigationApi({ tree })
   const wrapper = mount(MainWindow, { props: { fetchFn }, global: { plugins: [ui, router] }, attachTo: document.body })
   mounted.push(wrapper)
   await flushPromises()
@@ -113,30 +115,39 @@ describe('MainWindow frame', () => {
     expect(panel(wrapper, 'explorer').exists()).toBe(true)
   })
 
-  it('shows no panels without entity:read, and "Log in" without a session', async () => {
-    const portalOnly = { ...ME_TREE_READER, permissions: [{ permission: 'portal:read', grantedBy: [] }] }
-    const { wrapper } = await windowAt(portalOnly, '/portal')
-    expect(panel(wrapper, 'explorer').exists()).toBe(false)
-    expect(panel(wrapper, 'properties').exists()).toBe(false)
+  // spec portal/portal-main-window "Frame of the portal" (US-175, design D3 of us-175-portal-frame)
+  it('shows the frame to a reader of the portal, and no panels with neither permission or without a session', async () => {
+    const { wrapper } = await windowAt(ME_PORTAL_READER, '/portal', 'browser', undefined, portalFrameApi())
+    expect(panel(wrapper, 'explorer').exists()).toBe(true)
+    expect(panel(wrapper, 'properties').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="work-area"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="portal-browser"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="solution-browser"]').exists()).toBe(false)
+    mounted.splice(0).forEach((entry) => entry.unmount())
+    const neither = await windowAt({ ...ME_TREE_READER, permissions: [] }, '/portal')
+    expect(panel(neither.wrapper, 'explorer').exists()).toBe(false)
+    expect(panel(neither.wrapper, 'properties').exists()).toBe(false)
     mounted.splice(0).forEach((entry) => entry.unmount())
     const anonymous = await windowAt(undefined, '/catalogs')
     expect(panel(anonymous.wrapper, 'explorer').exists()).toBe(false)
     expect(anonymous.wrapper.find('[data-testid="header-login"]').exists()).toBe(true)
   })
 
-  it('keeps the explorer but shows no properties panel on /portal', async () => {
+  it('keeps the explorer and the properties panel on every page of the portal, also for a person who reads the client', async () => {
     const { wrapper, router } = await windowAt(ME_TREE_READER, '/portal')
     expect(panel(wrapper, 'explorer').exists()).toBe(true)
-    expect(panel(wrapper, 'properties').exists()).toBe(false)
+    expect(panel(wrapper, 'properties').exists()).toBe(true)
     await router.push('/portal/entities/1')
     await flushPromises()
-    expect(panel(wrapper, 'properties').exists()).toBe(false)
+    expect(panel(wrapper, 'properties').exists()).toBe(true)
     await router.push('/catalogs')
     await flushPromises()
     expect(panel(wrapper, 'properties').exists()).toBe(true)
+    // a person with entity:read keeps the explorer of the client on the portal pages: the frame belongs to the person
+    expect(wrapper.find('[data-testid="portal-browser"]').exists()).toBe(false)
   })
 
-  it('shows the message log collapsed under the work area on every page with the properties panel, and not on the portal (US-172)', async () => {
+  it('shows the message log collapsed under the work area on every page with the frame, the portal included (US-172)', async () => {
     const { wrapper, router } = await windowAt(ME_TREE_READER, '/catalogs')
     const log = wrapper.get('[data-testid="panel-log"]')
     expect(log.attributes('data-state')).toBe('collapsed')
@@ -146,16 +157,17 @@ describe('MainWindow frame', () => {
     expect(column.children[0]).toBe(wrapper.get('[data-testid="work-area"]').element)
     await router.push('/portal')
     await flushPromises()
-    expect(wrapper.find('[data-testid="panel-log"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="panel-log"]').exists()).toBe(true)
     await router.push('/catalogs')
     await flushPromises()
     expect(wrapper.find('[data-testid="panel-log"]').exists()).toBe(true)
   })
 
   it('shows no message log without entity:read', async () => {
-    const portalOnly = { ...ME_TREE_READER, permissions: [{ permission: 'portal:read', grantedBy: [] }] }
-    const { wrapper } = await windowAt(portalOnly, '/portal')
+    const { wrapper } = await windowAt(ME_PORTAL_READER, '/portal', 'browser', undefined, portalFrameApi())
+    expect(panel(wrapper, 'explorer').exists()).toBe(true)
     expect(wrapper.find('[data-testid="panel-log"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="header-log"]').exists()).toBe(false)
   })
 
   it('shows the selection in the properties panel after navigating', async () => {

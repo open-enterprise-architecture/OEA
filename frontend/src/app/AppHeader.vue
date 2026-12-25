@@ -16,7 +16,7 @@ import { MENU_GROUPS, visibleGroups, type MenuGroupId } from './menu'
 const props = defineProps<{ fetchFn?: typeof fetch }>()
 const router = useRouter()
 const { t } = useI18n()
-const { framed, hasProperties } = useFrame()
+const { framed, hasProperties, hasLog } = useFrame()
 
 const permissions = computed(() => new Set((session.me?.permissions ?? []).map((entry) => entry.permission)))
 const groups = computed(() => visibleGroups(permissions.value))
@@ -110,7 +110,7 @@ async function logOut() {
         <RouterLink to="/me" data-testid="header-profile" class="max-w-40 truncate">{{ session.me.principal.displayName }}</RouterLink>
         <UButton data-testid="header-logout" size="sm" color="neutral" variant="ghost" :label="t('common.logOut')" @click="logOut" />
         <UButton
-          v-if="hasProperties && !wide"
+          v-if="hasLog && !wide"
           data-testid="header-log"
           size="sm"
           color="neutral"

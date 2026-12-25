@@ -1,11 +1,11 @@
 // The tabs of the work area and their coupling with the application router (US-173, design D1, D2, D4 and D6 of
 // us-173-work-area-tabs). One controller per router: the state of the tabs, the route and router of each tab, the rules for
 // every navigation that does not come from a page, the storage, and the question about unsaved inputs.
-import { computed, ref, shallowRef, type ComputedRef, type Ref, type ShallowRef } from 'vue'
+import { computed, ref, shallowRef, watch, type ComputedRef, type Ref, type ShallowRef } from 'vue'
 import type { NavigationFailure, RouteLocationNormalized, RouteLocationResolved, Router } from 'vue-router'
 import { passwordChangeTarget, portalTarget } from '../../router/guards'
 import { principalKey } from '../../shared/live/applicationLive'
-import { session } from '../../shared/state/session'
+import { isPortalSession, session } from '../../shared/state/session'
 import { i18n } from '../../i18n'
 import { setSelectionBlock } from '../../shared/state/selection'
 import { onLoggedOut, panelInputsHandle, setInputsConfirmer } from '../../shared/workspace/unsaved'
@@ -37,6 +37,8 @@ import {
 } from './tabs'
 
 const START: OpenInput = { key: '/', address: '/' }
+/** The start page of a portal session: the page "Portal" (design D3 of us-175-portal-frame). */
+const PORTAL_START: OpenInput = { key: '/portal', address: '/portal' }
 
 /** Whether a modal dialog covers the window: it keeps bar, menu and history out of reach (design D6). */
 function modalDialogOpen(): boolean {
@@ -61,6 +63,8 @@ export interface TabEnv {
 export interface TabsController {
   state: ShallowRef<TabsState>
   question: Ref<InputsQuestion | undefined>
+  /** the key of the start page of the session: the page that stays when the last tab closes */
+  startKey: ComputedRef<string>
   /** whether the tabs may show: a person is known */
   person: Ref<string | undefined>
   activeId: ComputedRef<string | undefined>
@@ -116,6 +120,8 @@ function createController(router: Router): TabsController {
     return tabKey(resolved)
   }
   const framedRoute = (route: { path: string; matched: unknown[] }) => route.matched.length > 0 && !isFramelessPath(route.path)
+  const start = (): OpenInput => (isPortalSession(session.me) ? PORTAL_START : START)
+  const startKey = computed(() => start().key)
   const activeId = computed(() => state.value.active[state.value.activeSide])
   const isActive = (id: string) => state.value.active[state.value.activeSide] === id
 
@@ -223,7 +229,7 @@ function createController(router: Router): TabsController {
       if (key === tab.key) {
         commit(setAddress(state.value, id, target.fullPath))
       } else if (replace) {
-        if (other) commit(closeTab(setAddress(state.value, other.id, target.fullPath), id, now(), START))
+        if (other) commit(closeTab(setAddress(state.value, other.id, target.fullPath), id, now(), start()))
         else commit(becomePage(setAddress(state.value, id, target.fullPath), id, { key, address: target.fullPath }))
       } else {
         commit(openTab(state.value, { key, address: target.fullPath }, now(), { activate: false, side: tab.side, after: id }))
@@ -253,7 +259,7 @@ function createController(router: Router): TabsController {
     if (intent?.replace && caller && caller.key !== key) {
       const other = tabOfKey(next, key)
       if (other) {
-        next = closeTab(next, caller.id, now(), START)
+        next = closeTab(next, caller.id, now(), start())
         next = openTab(next, { key, address: to.fullPath }, now())
       } else {
         next = becomePage(next, caller.id, { key, address: to.fullPath })
@@ -268,7 +274,12 @@ function createController(router: Router): TabsController {
   function ensureRestored() {
     if (restored || !person.value) return
     restored = true
-    const stored = read(person.value, keyOf)
+    // a stored address of the work area that a portal session leaves for the portal is replaced by its target, without its title
+    const stored = read(person.value, keyOf, (address) => {
+      const resolved = router.resolve(address)
+      const target = portalTarget(resolved.path, session.me, resolved.query)
+      return target === true ? address : target
+    })
     if (stored) commit({ ...stored, seq: stored.seq })
   }
 
@@ -321,6 +332,31 @@ function createController(router: Router): TabsController {
     if (information.type === 'pop') popping = true
   })
   stopFns.push(stopListen)
+
+  /**
+   * A session that loses `entity:read` keeps no page of the work area: every tab whose address the portal replaces becomes that
+   * portal page (design D3 of us-175-portal-frame); a tab that the portal page already has in another tab is closed.
+   */
+  function redirectTabs() {
+    let next = state.value
+    for (const tab of state.value.tabs) {
+      const target = portalTarget(router.resolve(tab.address).path, session.me, router.resolve(tab.address).query)
+      if (target === true) continue
+      const key = keyOf(target)
+      if (key === undefined) continue
+      const other = tabOfKey(next, key)
+      next = other && other.id !== tab.id ? closeTab(next, tab.id, now(), start()) : becomePage(next, tab.id, { key, address: target })
+    }
+    commit(next)
+  }
+  stopFns.push(
+    watch(
+      () => isPortalSession(session.me),
+      (portal) => {
+        if (portal && person.value && restored) redirectTabs()
+      },
+    ),
+  )
 
   // ---- user actions ----
 
@@ -395,10 +431,10 @@ function createController(router: Router): TabsController {
 
   async function close(id: string): Promise<boolean> {
     const tab = findTab(state.value, id)
-    if (!tab || isLastStart(state.value, id)) return false
+    if (!tab || isLastStart(state.value, id, startKey.value)) return false
     if ((await ask([id])) === 'stay') return false
     const wasActive = isActive(id)
-    commit(closeTab(state.value, id, now(), START))
+    commit(closeTab(state.value, id, now(), start()))
     const next = activeTab(state.value)
     if (wasActive && next && router.currentRoute.value.fullPath !== next.address) await router.replace(next.address)
     return true
@@ -452,6 +488,7 @@ function createController(router: Router): TabsController {
   const controller: TabsController = {
     state,
     question,
+    startKey,
     person,
     activeId,
     env,

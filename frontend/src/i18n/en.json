@@ -1048,6 +1048,26 @@
         "panel": "Data lineage",
         "controls": "Lineage controls"
       }
+    },
+    "explorer": {
+      "title": "Portal browser",
+      "catalogs": "Catalogs",
+      "dashboards": "Dashboards",
+      "personal": "Personal",
+      "loadFailed": "The portal could not be loaded.",
+      "entitiesFailed": "The entities could not be loaded.",
+      "noEntities": "No entities.",
+      "treeEmpty": "There is nothing to show in the navigation tree yet."
+    },
+    "properties": {
+      "nothingHint": "Click an entity, a catalog or a dashboard to show its properties here. A double click on an entity opens it.",
+      "doubleClick": "Double click on an entity name opens it.",
+      "primaryType": "Entity type",
+      "kind": {
+        "entity": "Entity",
+        "catalog": "Catalog",
+        "dashboard": "Dashboard"
+      }
     }
   },
   "visibility": {

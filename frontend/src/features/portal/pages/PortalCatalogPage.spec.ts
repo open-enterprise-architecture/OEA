@@ -3,6 +3,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router'
 import { defineComponent, h } from 'vue'
+import { clearSelection, selectionState } from '../../../shared/state/selection'
 import { session } from '../../../shared/state/session'
 import { manyApplications, type Application } from '../../../test/catalogs'
 import { INVENTORY_ID, portalApi } from '../../../test/portal'
@@ -60,27 +61,39 @@ describe('PortalCatalogPage', () => {
     expect(wrapper.find('[data-testid="sort-status"]').exists()).toBe(true)
   })
 
-  // spec portal/portal-catalogs "Entity links in portal catalogs"
-  it('links the names to the portal views instead of "Show details" (us-071-portal-entity-view D4)', async () => {
+  // spec portal/portal-catalogs "Entity links in portal catalogs" (US-175, design D5 of us-175-portal-frame)
+  it('makes the names controls that select and open instead of "Show details" (us-071-portal-entity-view D4)', async () => {
     const { wrapper } = await open(PATH)
     expect(names(wrapper)).toEqual(['CRM System', 'ERP', 'Intranet'])
-    expect(wrapper.find('[data-testid="entity-name"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="entity-name-plain"]').exists()).toBe(false)
-    const links = wrapper.findAll('[data-testid="entity-name-link"]')
-    expect(links.map((link) => link.text())).toEqual(['CRM System', 'ERP', 'Intranet'])
-    expect(links.map((link) => link.attributes('href'))).toEqual(['/portal/entities/1', '/portal/entities/2', '/portal/entities/3'])
-    links[0]!.element.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 3, clientY: 3 }))
+    expect(wrapper.find('[data-testid="entity-name-link"]').exists()).toBe(false)
+    const controls = wrapper.findAll('[data-testid="entity-name"]')
+    expect(controls.map((control) => control.text())).toEqual(['CRM System', 'ERP', 'Intranet'])
+    expect(controls.map((control) => control.attributes('role'))).toEqual(['button', 'button', 'button'])
+    controls[0]!.element.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 3, clientY: 3 }))
     await flushPromises()
     expect(document.querySelector('[role="menuitem"]')).toBeNull()
   })
 
-  it('opens the portal view of an entity and "Back" restores page and sort', async () => {
+  it('selects an entity with a click and keeps page and sort', async () => {
+    clearSelection()
+    const { wrapper, router } = await open(`${PATH}?page=1&sort=name:desc`, manyApplications(60))
+    const query = { ...router.currentRoute.value.query }
+    await wrapper.get('[data-testid="entity-name"]').trigger('click')
+    await flushPromises()
+    expect(selectionState.current).toMatchObject({ kind: 'entity' })
+    expect(router.currentRoute.value.path).toBe(PATH)
+    expect(router.currentRoute.value.query).toEqual(query)
+  })
+
+  it('opens the portal view with a double click, and "Back" restores page and sort', async () => {
     const { wrapper, router } = await open(`${PATH}?page=1&sort=name:desc`, manyApplications(60))
     const query = { ...router.currentRoute.value.query }
     expect(query).toEqual({ page: '1', sort: 'name:desc' })
-    await wrapper.get('[data-testid="entity-name-link"]').trigger('click')
+    await wrapper.get('[data-testid="entity-name"]').trigger('dblclick')
     await flushPromises()
     expect(router.currentRoute.value.path).toMatch(/^\/portal\/entities\/\d+$/)
+    expect(router.currentRoute.value.query).toEqual({})
     router.back()
     await flushPromises()
     expect(router.currentRoute.value.path).toBe(PATH)

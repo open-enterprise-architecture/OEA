@@ -5,6 +5,7 @@ import { DWH, lineageChain, ME_DETAILS_ARCHITECT, SAP, TYPE_SYSTEM } from '../..
 import { portalHistoryLineageApi } from '../../../test/portal'
 import { testRouter } from '../../../test/router'
 import { detailsState } from '../../../shared/state/entityDetails'
+import { clearSelection, selectionState } from '../../../shared/state/selection'
 import { session } from '../../../shared/state/session'
 import PortalEntityPage from './PortalEntityPage.vue'
 
@@ -67,38 +68,50 @@ describe('PortalEntityPage, tab "Lineage"', () => {
     expect(byId('lineage-start-search')).toBeNull()
   })
 
-  it('draws a node as no button, with its name as the link to the portal view, and offers no menu', async () => {
+  it('draws a node box as no control, with its name as the control, and offers no menu', async () => {
+    clearSelection()
     const { router } = await mountPage(portalHistoryLineageApi({ lineage: lineageChain(START) }))
     const node = byId(`lineage-node-${DWH}`)!
     expect(node.getAttribute('role')).toBeNull()
     expect(node.getAttribute('tabindex')).toBeNull()
     expect(node.getAttribute('aria-pressed')).toBeNull()
-    expect(document.querySelectorAll('[data-testid^="lineage-node-"] button, [data-testid^="lineage-node-"] [role="button"]')).toHaveLength(0)
-    const link = node.querySelector('a')!
-    expect(link.getAttribute('href')).toBe(`/portal/entities/${DWH}`)
+    // the name is the only control in the box, so that none is nested in another
+    expect(node.querySelectorAll('button, [role="button"], a')).toHaveLength(1)
+    const name = node.querySelector<HTMLElement>('[data-testid="entity-name"]')!
+    expect(name.getAttribute('role')).toBe('button')
+    expect(node.querySelector('a')).toBeNull()
+    name.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 2, clientY: 2 }))
+    await flushPromises()
     expect(document.body.textContent).not.toContain('Show details')
     expect(document.body.textContent).not.toContain('Show lineage from here')
-    link.click()
+    // a click selects and keeps the page, a double click opens the portal view
+    name.click()
+    await flushPromises()
+    expect(selectionState.current).toMatchObject({ kind: 'entity', entityId: DWH })
+    expect(router.currentRoute.value.path).toBe(`/portal/entities/${SAP}`)
+    name.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }))
     await flushPromises()
     expect(router.currentRoute.value.path).toBe(`/portal/entities/${DWH}`)
   })
 
   it('opens the portal view of a node with Enter on the focused name', async () => {
     const { router } = await mountPage(portalHistoryLineageApi({ lineage: lineageChain(START) }))
-    const link = byId(`lineage-node-${DWH}`)!.querySelector('a')!
-    link.focus()
-    expect(document.activeElement).toBe(link)
-    link.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
-    link.click()
+    const name = byId(`lineage-node-${DWH}`)!.querySelector<HTMLElement>('[data-testid="entity-name"]')!
+    name.focus()
+    expect(document.activeElement).toBe(name)
+    name.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
     await flushPromises()
     expect(router.currentRoute.value.path).toBe(`/portal/entities/${DWH}`)
   })
 
-  it('links the label of an edge to the portal view of the connection', async () => {
+  it('selects with a click and opens with a double click on the label of an edge, the connection', async () => {
     const { router } = await mountPage(portalHistoryLineageApi({ lineage: lineageChain(START) }))
-    const link = byId('lineage-edge-301')!.querySelector('a')!
-    expect(link.getAttribute('href')).toBe('/portal/entities/301')
-    link.click()
+    const label = byId('lineage-edge-301')!.querySelector<HTMLElement>('[data-testid="entity-name"]')!
+    label.click()
+    await flushPromises()
+    expect(selectionState.current).toMatchObject({ kind: 'entity', entityId: 301, connection: true })
+    expect(router.currentRoute.value.path).toBe(`/portal/entities/${SAP}`)
+    label.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }))
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/portal/entities/301')
   })

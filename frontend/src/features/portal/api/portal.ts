@@ -1,3 +1,4 @@
+import type { components } from '../../../shared/api/generated/schema'
 import type { CatalogQueryResult, CatalogSort, CatalogSummary } from '../../catalog/api/catalogs'
 import type { DashboardConfig, DashboardData, DashboardSummary, WidgetData } from '../../dashboard/api/dashboards'
 import type { DocumentChapter, EntityDocument, EntityDocumentList } from '../../documentation/api/entityDocumentation'
@@ -166,4 +167,19 @@ export function queryPortalLineage(
   fetchFn: typeof fetch = fetch,
 ): Promise<Outcome<LineageResult>> {
   return api(fetchFn).get('/portal/entities/{id}/lineage', { path: { id }, query: { direction, maxDepth } })
+}
+
+export type PortalTree = components['schemas']['PortalTree']
+export type PortalTreeFolder = components['schemas']['PortalTreeFolder']
+export type PortalTreeItem = components['schemas']['PortalTreeItem']
+export type PortalCatalogEntityPage = components['schemas']['PortalCatalogEntityPage']
+
+/** GET /portal/tree: the navigation tree as the portal shows it; `root` is `null` when nothing is visible (design D1 of us-175-portal-frame). */
+export async function fetchPortalTree(fetchFn: typeof fetch = fetch): Promise<PortalTree> {
+  return orThrow(await api(fetchFn).get('/portal/tree'))
+}
+
+/** GET /portal/catalogs/{id}/entities: one page of the entities of a shared catalog by name (design D2 of us-175-portal-frame). */
+export async function fetchPortalCatalogEntities(id: string, page: number, pageSize = 50, fetchFn: typeof fetch = fetch): Promise<PortalCatalogEntityPage> {
+  return orThrow(await api(fetchFn).get('/portal/catalogs/{id}/entities', { path: { id }, query: { page, pageSize } }))
 }

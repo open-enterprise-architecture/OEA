@@ -6,7 +6,10 @@ import { announceLoggedOut } from '../workspace/unsaved'
 import { clearTree } from './navigation'
 import { dropDraft } from '../editing/panelInputs'
 import { knownPrincipal } from './principal'
+import { isPortalSession } from './portalSession'
 import { clearSelection } from './selection'
+
+export { isPortalSession }
 
 /** The current principal as known to the pages; refreshed from GET /me. */
 export const session = reactive<{ me?: Me; loaded: boolean }>({ loaded: false })

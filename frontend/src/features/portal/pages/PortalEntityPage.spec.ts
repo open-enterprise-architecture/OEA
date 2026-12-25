@@ -2,6 +2,7 @@ import ui from '@nuxt/ui/vue-plugin'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { detailsState } from '../../../shared/state/entityDetails'
+import { clearSelection, selectionState } from '../../../shared/state/selection'
 import { session } from '../../../shared/state/session'
 import {
   BILLING,
@@ -88,16 +89,25 @@ describe('PortalEntityPage', () => {
     expect(detailsState.stack).toMatchObject([{ entityId: SAP, name: 'SAP ERP' }])
   })
 
-  it('shows source and target of a connection entity as links to their portal views', async () => {
-    const { wrapper } = await mountPage(portalEntityApi({ details: { [SAP_TO_DWH]: flowDetails() } }), SAP_TO_DWH)
-    expect(wrapper.get('[data-testid="portal-entity-source"] a').attributes('href')).toBe(`/portal/entities/${SAP}`)
-    expect(wrapper.get('[data-testid="portal-entity-target"] a').attributes('href')).toBe(`/portal/entities/${DWH}`)
+  it('shows source and target of a connection entity as names that select and open their portal views', async () => {
+    clearSelection()
+    const { wrapper, router } = await mountPage(portalEntityApi({ details: { [SAP_TO_DWH]: flowDetails() } }), SAP_TO_DWH)
+    const source = wrapper.get('[data-testid="portal-entity-source"] [data-testid="entity-name"]')
+    expect(source.text()).toBe('SAP ERP')
+    expect(wrapper.get('[data-testid="portal-entity-target"] [data-testid="entity-name"]').text()).toBe('DWH')
+    // a click selects and keeps the page, a double click opens the portal view of the target
+    await source.trigger('click')
+    expect(selectionState.current).toMatchObject({ kind: 'entity', entityId: SAP })
+    expect(router.currentRoute.value.path).toBe(`/portal/entities/${SAP_TO_DWH}`)
+    await wrapper.get('[data-testid="portal-entity-target"] [data-testid="entity-name"]').trigger('dblclick')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe(`/portal/entities/${DWH}`)
     // an element has neither
     const element = await mountPage(portalEntityApi({ details: { [SAP]: sapDetails() } }))
     expect(element.wrapper.find('[data-testid="portal-entity-source"]').exists()).toBe(false)
   })
 
-  it('lists the connections per type and direction, the first page of 50, "Load more" and the links to the other ends', async () => {
+  it('lists the connections per type and direction, the first page of 50, "Load more" and the names of the other ends', async () => {
     const recorded: string[] = []
     const api = portalEntityApi({
       details: { [SAP]: sapDetails() },
@@ -107,7 +117,7 @@ describe('PortalEntityPage', () => {
       },
       recorded,
     })
-    const { wrapper } = await mountPage(api, SAP, '?tab=connections')
+    const { wrapper, router } = await mountPage(api, SAP, '?tab=connections')
     const groups = wrapper.findAll('[data-testid="portal-entity-group"]')
     expect(groups).toHaveLength(2)
     expect(groups[0]!.text()).toContain('Composition – incoming (1)')
@@ -115,7 +125,13 @@ describe('PortalEntityPage', () => {
     expect(groups[0]!.findAll('[data-testid="portal-entity-connection"]')).toHaveLength(1)
     expect(groups[1]!.findAll('[data-testid="portal-entity-connection"]')).toHaveLength(50)
     expect(recorded.some((path) => path.includes('/connections?') && path.includes('pageSize=50') && path.includes('direction=outgoing'))).toBe(true)
-    expect(groups[0]!.get('[data-testid="portal-entity-connection"] a').attributes('href')).toBe(`/portal/entities/${CRM}`)
+    const other = groups[0]!.get('[data-testid="portal-entity-connection"] [data-testid="entity-name"]')
+    expect(other.text()).toBe('CRM')
+    await other.trigger('dblclick')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe(`/portal/entities/${CRM}`)
+    await router.push(`/portal/entities/${SAP}?tab=connections`)
+    await flushPromises()
     expect(groups[0]!.find('[data-testid="portal-entity-group-more"]').exists()).toBe(false)
     await groups[1]!.get('[data-testid="portal-entity-group-more"]').trigger('click')
     await flushPromises()
@@ -196,7 +212,7 @@ describe('PortalEntityPage notices and badge', () => {
 
   it('shows the prohibited notice with links to the portal view of the products and the badge, and never the warning', async () => {
     const product = { id: 9, name: 'Oracle 11g', metatype: TYPE_SYSTEM }
-    const { wrapper } = await mountPage(
+    const { wrapper, router } = await mountPage(
       portalEntityApi({
         details: {
           [SAP]: sapDetails({
@@ -209,7 +225,11 @@ describe('PortalEntityPage notices and badge', () => {
       }),
     )
     expect(wrapper.get('[data-testid="prohibited-notice"]').text()).toContain('Product in use is prohibited – migration required')
-    expect(wrapper.get('[data-testid="prohibited-products"] a').attributes('href')).toBe('/portal/entities/9')
+    const productName = wrapper.get('[data-testid="prohibited-products"] [data-testid="entity-name"]')
+    expect(productName.text()).toBe('Oracle 11g')
+    await productName.trigger('dblclick')
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/portal/entities/9')
     expect(wrapper.get('[data-testid="imported-badge"]').text()).toContain('Imported – TOGAF 10 TRM')
     expect(wrapper.find('[data-testid="without-abb-warning"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="without-composition-warning"]').exists()).toBe(false)
@@ -217,11 +237,15 @@ describe('PortalEntityPage notices and badge', () => {
 
   it('shows the deviation notice of the TRM with the links to the portal view of the categories', async () => {
     const category = { id: 31, name: 'Database Management', metatype: TYPE_SYSTEM }
-    const { wrapper } = await mountPage(
+    const { wrapper, router } = await mountPage(
       portalEntityApi({ details: { [SAP]: sapDetails({ trmDeviation: { categories: [category], categoryCount: 1 } }) } }),
     )
     expect(wrapper.get('[data-testid="trm-deviation-notice"]').text()).toContain('Entity deviates from the standard of a TRM category')
-    expect(wrapper.get('[data-testid="trm-deviation-categories"] a').attributes('href')).toBe('/portal/entities/31')
+    const categoryName = wrapper.get('[data-testid="trm-deviation-categories"] [data-testid="entity-name"]')
+    expect(categoryName.text()).toBe('Database Management')
+    await categoryName.trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/portal/entities/31')
   })
 
   it('shows neither notice nor badge for an own entity without a prohibited product', async () => {

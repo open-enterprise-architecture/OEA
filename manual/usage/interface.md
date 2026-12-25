@@ -2,7 +2,7 @@
 title: Main window, start page and shortcuts
 covers:
   screens: [SCR-001, SCR-010, SCR-055]
-  stories: [US-170, US-172, US-173, US-174]
+  stories: [US-170, US-172, US-173, US-174, US-175]
 ---
 
 # Main window, start page and shortcuts
@@ -17,7 +17,7 @@ After login, every page of the application stands in the same frame: the **menu 
 - **Work area:** the pages you opened, each in a [tab](#tabs): a catalog, a diagram or the change history of an entity. The pages follow the width of the work area, so they stay readable when you open or widen a panel.
 - **Properties panel:** the properties of what you selected last, see [Select and open](#select-and-open).
 
-The frame does not show on the login page, the setup page and the pages to change the password or set up the second factor. The [portal](./portal) shows the explorer but no properties panel.
+The frame does not show on the login page, the setup page and the pages to change the password or set up the second factor. The [portal](./portal#frame) stands in the same frame: with only `portal:read` its explorer and its properties panel are read-only.
 
 ### Select and open {#select-and-open}
 
@@ -45,7 +45,7 @@ Where you may change what you selected, the panel shows inputs instead of text. 
 - **Unsaved inputs are not lost silently:** before you select another object or log out, a question names the object and offers *Save*, *Discard* and *Stay*; closing or reloading the browser tab asks too. Collapsing the panel, changing tabs and opening another page keep your inputs without a question. If your session ends, your inputs stay in this browser tab; after you log in again as the same person, they are merged with the current values. Another person logging in never sees them. OEA does not store them on disk.
 - **Renamed objects:** a renamed diagram or catalog shows its new name at once in the explorer and the tabs. A page that is open on the same object takes the new name and version over, so that its next save does not fail because of your change.
 
-The [portal](./portal) has no properties panel and no editing.
+With only `portal:read`, the properties panel in the [portal](./portal#frame) shows what you selected read-only. With `entity:read` you have the same panel on the portal pages as everywhere else, editing included if your permissions allow it.
 
 ### Tabs and two sides {#tabs}
 
