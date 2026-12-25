@@ -39,22 +39,29 @@ public class NavigationTreeStore {
 	/** Item type of a diagram entry. */
 	public static final String DIAGRAM = "diagram";
 
+	/** Item type of a dashboard entry. */
+	public static final String DASHBOARD = "dashboard";
+
 	/**
 	 * The entries a person sees: catalogs that exist and are instance catalogs or the person's own
-	 * personal catalogs, entities that exist (deleted ones included) and solutions that exist.
+	 * personal catalogs, entities that exist (deleted ones included), solutions and diagrams that
+	 * exist, and dashboards that exist and are shared or the person's own personal ones.
 	 */
 	private static final String VISIBLE_ITEMS = """
 			SELECT i.id, i.tree_node_id, i.item_type, i.reference_id, i.entity_id, i.display_label, i.sort_order,
-			       coalesce(c.name, e.name, s.name, g.name), c.scope, e.deleted_at IS NOT NULL, i.version
+			       coalesce(c.name, e.name, s.name, g.name, d.name), coalesce(c.scope, d.scope),
+			       e.deleted_at IS NOT NULL, i.version
 			FROM tree_node_items i
 			LEFT JOIN catalogs c ON i.item_type = 'catalog' AND c.id = i.reference_id
 			LEFT JOIN entities e ON i.item_type = 'entity' AND e.id = i.entity_id
 			LEFT JOIN solutions s ON i.item_type = 'solution' AND s.id = i.reference_id
 			LEFT JOIN diagrams g ON i.item_type = 'diagram' AND g.id = i.reference_id AND g.deleted_at IS NULL
+			LEFT JOIN dashboards d ON i.item_type = 'dashboard' AND d.id = i.reference_id
 			WHERE ((i.item_type = 'catalog' AND (c.scope = 'instance' OR c.created_by = ?))
 			    OR (i.item_type = 'entity' AND e.id IS NOT NULL)
 			    OR (i.item_type = 'solution' AND s.id IS NOT NULL)
-			    OR (i.item_type = 'diagram' AND g.id IS NOT NULL))""";
+			    OR (i.item_type = 'diagram' AND g.id IS NOT NULL)
+			    OR (i.item_type = 'dashboard' AND (d.scope = 'instance' OR d.owner_id = ?)))""";
 
 	private final JdbcTemplate jdbc;
 
@@ -103,32 +110,36 @@ public class NavigationTreeStore {
 	/** The entries the person sees (see {@link #VISIBLE_ITEMS}), in their manual order per folder. */
 	public List<StoredVisibleItem> items(long personId) {
 		return this.jdbc.query(VISIBLE_ITEMS + " ORDER BY i.tree_node_id, i.sort_order, i.id",
-				(rs, rowNum) -> visibleItem(rs), personId);
+				(rs, rowNum) -> visibleItem(rs), personId, personId);
 	}
 
 	/**
-	 * The entries the web portal shows (design D1 of us-175-portal-frame): entries of shared catalogs
-	 * and of active entities whose metatype is the primary metatype of a shared catalog, in their
-	 * manual order per folder. Solutions, diagrams, personal catalogs and everything else are left out.
+	 * The entries the web portal shows (design D1 of us-175-portal-frame, D5 of
+	 * us-176-dashboards-in-explorer): entries of shared catalogs, of active entities whose metatype
+	 * is the primary metatype of a shared catalog, and of dashboards that are shared or owned by
+	 * {@code personId} (never those of other persons), in their manual order per folder.
+	 * Solutions, diagrams, personal catalogs and everything else are left out.
 	 */
-	public List<StoredVisibleItem> portalItems() {
+	public List<StoredVisibleItem> portalItems(long personId) {
 		return this.jdbc.query("""
 				SELECT i.id, i.tree_node_id, i.item_type, i.reference_id, i.entity_id, i.display_label, i.sort_order,
-				       coalesce(c.name, e.name), c.scope, false, i.version
+				       coalesce(c.name, e.name, d.name), c.scope, false, i.version
 				FROM tree_node_items i
 				LEFT JOIN catalogs c ON i.item_type = 'catalog' AND c.id = i.reference_id
 				LEFT JOIN entities e ON i.item_type = 'entity' AND e.id = i.entity_id
+				LEFT JOIN dashboards d ON i.item_type = 'dashboard' AND d.id = i.reference_id
 				WHERE (i.item_type = 'catalog' AND c.scope = 'instance')
 				   OR (i.item_type = 'entity' AND e.deleted_at IS NULL
 				       AND EXISTS (SELECT 1 FROM catalogs s WHERE s.scope = 'instance' AND s.primary_metatype_id = e.metatype_id))
-				ORDER BY i.tree_node_id, i.sort_order, i.id""", (rs, rowNum) -> visibleItem(rs));
+				   OR (i.item_type = 'dashboard' AND (d.scope = 'instance' OR d.owner_id = ?))
+				ORDER BY i.tree_node_id, i.sort_order, i.id""", (rs, rowNum) -> visibleItem(rs), personId);
 	}
 
 	/** The entry if it belongs to the folder and the person sees it. */
 	public Optional<StoredVisibleItem> findVisibleItem(UUID nodeId, UUID itemId, long personId) {
 		return this.jdbc
 			.query(VISIBLE_ITEMS + " AND i.id = ? AND i.tree_node_id = ?", (rs, rowNum) -> visibleItem(rs), personId,
-					itemId, nodeId)
+					personId, itemId, nodeId)
 			.stream()
 			.findFirst();
 	}
@@ -292,6 +303,14 @@ public class NavigationTreeStore {
 		Boolean exists = this.jdbc.queryForObject(
 				"SELECT EXISTS (SELECT 1 FROM diagrams WHERE id = ? AND deleted_at IS NULL)", Boolean.class,
 				diagramId);
+		return Boolean.TRUE.equals(exists);
+	}
+
+	/** True if a dashboard with this ID exists and is shared or owned by the person. */
+	public boolean existsVisibleDashboard(UUID dashboardId, long personId) {
+		Boolean exists = this.jdbc.queryForObject(
+				"SELECT EXISTS (SELECT 1 FROM dashboards WHERE id = ? AND (scope = 'instance' OR owner_id = ?))",
+				Boolean.class, dashboardId, personId);
 		return Boolean.TRUE.equals(exists);
 	}
 

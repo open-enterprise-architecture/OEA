@@ -2,28 +2,28 @@
 title: Navigationsbaum
 covers:
   screens: [SCR-055]
-  stories: [US-170, US-054, US-094, US-095, US-096, US-097, US-132, US-133, US-135, US-136, US-175]
+  stories: [US-170, US-054, US-094, US-095, US-096, US-097, US-132, US-133, US-135, US-136, US-175, US-176]
 ---
 
 # Navigationsbaum
 
-Der Navigationsbaum ordnet Kataloge, Entitäten, Lösungen und Diagramme in Ordnern, zum Beispiel *IT Landscape > Application Inventory*, damit du findest, was du für deine Aufgabe brauchst, ohne zu suchen. Alle mit der Berechtigung `entity:read` (zum Beispiel die Rolle `viewer`) sehen den Baum. Ändern lässt er sich mit den Berechtigungen `viewpoint:manage` und `entity:read` (Rolle `enterprise-architect`).
+Der Navigationsbaum ordnet Kataloge, Entitäten, Lösungen, Diagramme und Dashboards in Ordnern, zum Beispiel *IT Landscape > Application Inventory*, damit du findest, was du für deine Aufgabe brauchst, ohne zu suchen. Alle mit der Berechtigung `entity:read` (zum Beispiel die Rolle `viewer`) sehen den Baum. Ändern lässt er sich mit den Berechtigungen `viewpoint:manage` und `entity:read` (Rolle `enterprise-architect`).
 
 ## Der Explorer {#der-explorer}
 
 Nach der Anmeldung hat der Explorer links auf jeder Seite, der linke Bereich des [Hauptfensters](./interface#the-main-window), zwei Tabs: *Browser* und *Navigationsbaum*. *Browser* ist beim Anmelden aktiv; der gewählte Tab bleibt aktiv, während du zwischen den Seiten wechselst (siehe [Browser](#browser)). *Navigationsbaum* zeigt den folgenden Baum. Er beginnt beim Ordner *Repository*.
 
 - **Ordner auf- und zuklappen:** Wähle den Pfeil oder den Namen des Ordners. Der Explorer merkt sich die offenen Ordner, bis du den Browser-Tab schliesst.
-- **Eintrag öffnen:** Wähle ihn. Ein Katalog öffnet sich mit seiner Standardansicht, falls er eine hat (siehe [Ansichten](./catalogs#views)), eine Lösung mit ihrer Lösungsseite und ein Diagramm mit seiner Seite, jeweils im Arbeitsbereich; der Eigenschaftenbereich zeigt ihn.
+- **Eintrag öffnen:** Wähle ihn. Ein Katalog öffnet sich mit seiner Standardansicht, falls er eine hat (siehe [Ansichten](./catalogs#views)), eine Lösung mit ihrer Lösungsseite, ein Diagramm oder ein Dashboard mit seiner Seite, jeweils im Arbeitsbereich; der Eigenschaftenbereich zeigt ihn.
 - **Entitäten:** Ein Klick auf eine Entität wählt sie aus: Der [Eigenschaftenbereich](./interface#select-and-open) zeigt ihren aktuellen Stand, und der Arbeitsbereich bleibt, wo er ist. Ein Doppelklick oder Enter auf dem fokussierten Eintrag öffnet ihre [Änderungshistorie](./change-history) im Arbeitsbereich. Eine Änderung einer Lösung im Browser verhält sich genauso und zeigt den Stand in der Lösung.
 - **Einklappen und Größe ändern:** Der Explorer klappt zu einem Streifen ein und ändert seine Breite, siehe [die Bereiche](./interface#panels).
 - **Schmale Fenster:** Unter 1.024 px ist der Explorer ausgeblendet; die Menü-Schaltfläche links in der Menüleiste öffnet ihn über dem Arbeitsbereich. Wählst du einen Eintrag, der eine Seite öffnet, schliesst er sich wieder; ein Klick, der nur auswählt, lässt ihn offen.
 
-Ordner und Einträge behalten die Reihenfolge, in der du sie anordnest (siehe [Baum umorganisieren](#reorganize-the-tree)); neue Ordner und Einträge kommen ans Ende. Ein Eintrag zeigt seinen Anzeigenamen, falls er einen hat, sonst den Namen des Katalogs, der Entität, der Lösung oder des Diagramms. Ein Symbol zeigt die Art des Eintrags, ein Personen-Symbol kennzeichnet einen persönlichen Katalog.
+Ordner und Einträge behalten die Reihenfolge, in der du sie anordnest (siehe [Baum umorganisieren](#reorganize-the-tree)); neue Ordner und Einträge kommen ans Ende. Ein Eintrag zeigt seinen Anzeigenamen, falls er einen hat, sonst den Namen des Katalogs, der Entität, der Lösung, des Diagramms oder des Dashboards. Ein Symbol zeigt die Art des Eintrags, ein Personen-Symbol kennzeichnet einen persönlichen Katalog oder ein persönliches Dashboard. Der Baum folgt den Dashboards anderer: Wird ein Dashboard umbenannt, geteilt oder gelöscht, ändert sich der Eintrag, ohne dass die Ordner, die du offen hast, zuklappen; Ziehen, ein offener Dialog und eine Änderung, die gerade gespeichert wird, lassen das Aktualisieren warten.
 
 ## Der Explorer im Portal {#portal}
 
-Eine Person mit nur `portal:read` sieht einen nur lesenden Explorer mit denselben zwei Tabs (siehe [der Rahmen des Portals](./portal#frame)). *Browser* listet *Kataloge* und *Dashboards*; *Navigationsbaum* zeigt die Ordner, wie die Administration sie angeordnet hat, aber nur die geteilten Kataloge und die Entitäten geteilter Kataloge, mit ihren Anzeigenamen. Ordner und Einträge ohne etwas Sichtbares fehlen. Der Baum bietet keine Aktion: kein *Entfernen*, kein Ziehen und Ablegen und kein *Verschieben nach…*.
+Eine Person mit nur `portal:read` sieht einen nur lesenden Explorer mit denselben zwei Tabs (siehe [der Rahmen des Portals](./portal#frame)). *Browser* listet *Kataloge* und *Dashboards*; *Navigationsbaum* zeigt die Ordner, wie die Administration sie angeordnet hat, aber nur die geteilten Kataloge, die Entitäten geteilter Kataloge und die Dashboards, die du siehst (die geteilten und deine eigenen persönlichen), mit ihren Anzeigenamen. Ordner und Einträge ohne etwas Sichtbares fehlen. Der Baum bietet keine Aktion: kein *Entfernen*, kein Ziehen und Ablegen und kein *Verschieben nach…*.
 
 Die Namen von Ordnern und die Anzeigenamen von Einträgen sind für jede Person sichtbar, die im Portal etwas in diesem Ordner sehen darf. Wähle sie ohne Vertrauliches.
 
@@ -31,7 +31,7 @@ Die Namen von Ordnern und die Anzeigenamen von Einträgen sind für jede Person 
 
 Der Tab *Browser* braucht keine Handarbeit: Er listet auf, was das Repository enthält, geordnet nach Lösungen. Alle mit der Berechtigung `entity:read` sehen ihn. Von oben nach unten zeigt er:
 
-1. **Ist-Zustand:** die Objekte des Repositorys, wie sie jetzt sind, in den Kategorien *Komponenten* (Entitäten, die keine Verbindungen und nicht gelöscht sind), *Verbindungen*, *Kataloge* (die Kataloge, die du siehst: gemeinsame und deine eigenen persönlichen) und *Diagramme* (alle [Diagramme](./diagrams), die nicht gelöscht sind).
+1. **Ist-Zustand:** die Objekte des Repositorys, wie sie jetzt sind, in den Kategorien *Komponenten* (Entitäten, die keine Verbindungen und nicht gelöscht sind), *Verbindungen*, *Kataloge* (die Kataloge, die du siehst: gemeinsame und deine eigenen persönlichen), *Diagramme* (alle [Diagramme](./diagrams), die nicht gelöscht sind) und *Dashboards* (die [Dashboards](./dashboards), die du siehst: die geteilten und deine eigenen persönlichen; das persönliche Dashboard einer anderen Person wird nie gezählt oder gelistet, auch für die Administration nicht).
 2. **Plateaus:** ein Knoten für jedes Plateau im Status *transition* oder *target*, geordnet nach dem Datum, ab dem es gilt, dann nach Name. Das Baseline-Plateau und realisierte Plateaus haben keinen Knoten. Unter einem Plateau stehen die Lösungen, die es als Ziel haben, nach Name sortiert.
 3. **Projekte:** die Lösungen ohne Plateaus, nach Name sortiert.
 
@@ -40,9 +40,10 @@ Es erscheinen nur aktive Lösungen: Eine Lösung im Status *implemented* oder *a
 Jede Lösung hat die Kategorie *Komponenten*: ihre Änderungen am Repository, gekennzeichnet als *Neu*, *Geändert* oder *Auslaufend*. Jede Kategorie zeigt, wie viele Objekte sie enthält. Eine leere Kategorie ist ausgegraut, nicht ausgeblendet.
 
 - **Knoten aufklappen:** Wähle den Pfeil oder den Namen. Eine Kategorie lädt ihre Objekte, wenn du sie zum ersten Mal aufklappst; sie listet sie nach Name, je 50. Mit *Mehr laden* folgen die nächsten 50.
-- **Objekt öffnen:** Ein Klick auf eine Entität wählt sie aus und ein Doppelklick öffnet ihre Änderungshistorie, ein Katalog öffnet seine Seite, eine Änderung einer Lösung (und das Link-Symbol neben einer Lösung) die Lösungsseite.
+- **Objekt öffnen:** Ein Klick auf eine Entität wählt sie aus und ein Doppelklick öffnet ihre Änderungshistorie, ein Katalog öffnet seine Seite, ein Diagramm oder ein Dashboard seine Seite, eine Änderung einer Lösung (und das Link-Symbol neben einer Lösung) die Lösungsseite.
 - **Metatyp:** Ein kleines Label neben einer Entität zeigt die Abkürzung ihres Metatyps, falls er eine hat.
 - **Notation:** Ein kleines Label neben einem Diagramm zeigt die Notation seines Viewpoints, zum Beispiel *bpmn2*. *Diagramme* listet sie nach Name, unabhängig von Gross- und Kleinschreibung, je 50; eine Lösung hat keine Kategorie *Diagramme*.
+- **Dashboards:** *Dashboards* listet die Dashboards nach Name, unabhängig von Gross- und Kleinschreibung, je 50. Ein Klick öffnet das Dashboard im Arbeitsbereich und wählt es aus. Legt eine andere Person ein Dashboard an, benennt es um, teilt oder löscht es, folgen die Kategorie und ihre Zahl, ohne dass zuklappt, was du offen hast; solange du einen Eintrag ziehst, ein Dialog offen ist oder eine Änderung gespeichert wird, wartet das Aktualisieren, bis du fertig bist. Eine Lösung hat keine Kategorie *Dashboards*.
 
 *Komponenten* des *Ist-Zustands* listet die oberste Ebene: die Entitäten ohne Eltern. Eine Entität mit Kindern zeigt einen Pfeil und klappt zu ihnen auf, nach Name, je 50. Wie du eine Komponente unter eine andere einordnest, steht unter [Komponenten anordnen](#arrange-components). Komponenten einer Lösung bleiben eine flache Liste.
 
@@ -76,18 +77,19 @@ Mit den Berechtigungen zum Ändern des Baums bietet die Schaltfläche *…* nebe
 
 Ein Ordnername hat 1 bis 255 Zeichen und ist in seinem Ordner eindeutig, unabhängig von Gross- und Kleinschreibung; sonst meldet der Dialog *Ein Ordner mit diesem Namen existiert bereits*. Der Baum hat höchstens 10 Ebenen unter *Repository* und höchstens 500 Ordner.
 
-## Katalog, Entität, Lösung oder Diagramm einordnen {#place-a-diagram}
+## Katalog, Entität, Lösung, Diagramm oder Dashboard einordnen {#place-a-diagram}
 
 1. Wähle *In Navigation einordnen*:
    - für einen Katalog auf der Seite des Katalogs;
    - für eine Entität in ihrer Zeile eines Katalogs (nicht in Katalogen von Verbindungen);
    - für eine Lösung in der Kopfzeile der Lösungsseite;
-   - für ein Diagramm in der Kopfzeile der Seite des Diagramms.
+   - für ein Diagramm in der Kopfzeile der Seite des Diagramms;
+   - für ein Dashboard in der Kopfzeile der Seite des Dashboards, auch wenn du es nicht bearbeitest. Ein geteiltes Dashboard und dein eigenes persönliches Dashboard lassen sich einordnen; für das persönliche Dashboard einer anderen Person wird die Schaltfläche nicht angeboten.
 2. Wähle unter *Ordner* den Ordner über seinen Pfad, zum Beispiel *Repository / IT Landscape*.
 3. Gib bei Bedarf einen *Anzeigenamen* ein. Der Baum zeigt ihn dann statt des Namens, zum Beispiel *System Inventory* für *Application Inventory*. Katalog, Entität oder Lösung behalten ihren Namen.
 4. Wähle *Einordnen*.
 
-Jedes davon kann in mehreren Ordnern stehen, aber nur einmal pro Ordner. Ein Ordner hat höchstens 200 Einträge. Enthält der Ordner es bereits oder ist er voll, meldet der Dialog das, zum Beispiel *Der Katalog ist bereits in diesem Ordner, oder der Ordner ist voll*. Ein gelöschtes Diagramm lässt sich nicht einordnen; seine Einträge im Baum bleiben verborgen, bis das Diagramm [wiederhergestellt](./diagrams#diagramm-wiederherstellen) wird.
+Jedes davon kann in mehreren Ordnern stehen, aber nur einmal pro Ordner. Ein Ordner hat höchstens 200 Einträge. Enthält der Ordner es bereits oder ist er voll, meldet der Dialog das, zum Beispiel *Der Katalog ist bereits in diesem Ordner, oder der Ordner ist voll*. Ein Dashboard, das du nicht siehst oder das nicht existiert, lässt sich nicht einordnen: Der Dialog meldet *Das Dashboard ist schon in diesem Ordner, existiert nicht mehr, oder der Ordner ist voll*. Ein gelöschtes Diagramm lässt sich nicht einordnen; seine Einträge im Baum bleiben verborgen, bis das Diagramm [wiederhergestellt](./diagrams#diagramm-wiederherstellen) wird.
 
 ## Baum umorganisieren {#reorganize-the-tree}
 
@@ -116,9 +118,9 @@ Jede Änderung des Baums, auch jede Verschiebung, wird im Audit-Trail festgehalt
 
 ## Über die API
 
-- `GET /views/browser` liefert die oberste Ebene des Browsers: `currentState` mit den Zahlen `components`, `connections`, `catalogs` und `diagrams`, `plateaus` (jedes mit seinen `solutions`) und `projects`; eine Lösung hat `id`, `name`, `status` und die Zahl ihrer Änderungen in `components`.
-- `GET /views/browser/items` liefert eine Seite einer Kategorie, nach Name geordnet: `scope` (`current-state` oder `solution`), `category` (`components`, `connections`, `catalogs` oder `diagrams`; eine Lösung hat nur `components`; ein Eintrag eines Diagramms hat die `notation` seines Viewpoints), `solutionId` für eine Lösung sowie `page` und `pageSize` (1 bis 200, Standard 50). Eine `pageSize` ausserhalb von 1 bis 200 wird mit 400 abgewiesen; eine Kategorie, die der Bereich nicht hat, oder eine `solutionId`, die nicht zum Bereich passt, mit 422 und dem Namen `category` oder `solutionId`; eine unbekannte Lösung mit 404.
-- `GET /views/explorer` liefert den Baum ab der Wurzel so, wie du ihn siehst, in seiner manuellen Reihenfolge: jeden Ordner mit `id`, `name`, `parentId`, `sortOrder`, `items` und `children`; jeden Eintrag mit `itemType` (`catalog`, `entity`, `solution` oder `diagram`), `referenceId` (Katalog-, Lösungs- oder Diagramm-ID) oder `entityId`, `displayLabel`, `name`, `scope` und `deleted`.
+- `GET /views/browser` liefert die oberste Ebene des Browsers: `currentState` mit den Zahlen `components`, `connections`, `catalogs`, `diagrams` und `dashboards`, `plateaus` (jedes mit seinen `solutions`) und `projects`; eine Lösung hat `id`, `name`, `status` und die Zahl ihrer Änderungen in `components`.
+- `GET /views/browser/items` liefert eine Seite einer Kategorie, nach Name geordnet: `scope` (`current-state` oder `solution`), `category` (`components`, `connections`, `catalogs`, `diagrams` oder `dashboards`; eine Lösung hat nur `components`; ein Eintrag eines Diagramms hat die `notation` seines Viewpoints), `solutionId` für eine Lösung sowie `page` und `pageSize` (1 bis 200, Standard 50). Eine `pageSize` ausserhalb von 1 bis 200 wird mit 400 abgewiesen; eine Kategorie, die der Bereich nicht hat, oder eine `solutionId`, die nicht zum Bereich passt, mit 422 und dem Namen `category` oder `solutionId`; eine unbekannte Lösung mit 404.
+- `GET /views/explorer` liefert den Baum ab der Wurzel so, wie du ihn siehst, in seiner manuellen Reihenfolge: jeden Ordner mit `id`, `name`, `parentId`, `sortOrder`, `items` und `children`; jeden Eintrag mit `itemType` (`catalog`, `entity`, `solution`, `diagram` oder `dashboard`), `referenceId` (Katalog-, Lösungs-, Diagramm- oder Dashboard-ID) oder `entityId`, `displayLabel`, `name`, `scope` und `deleted`.
 - `POST /tree-nodes` mit `name` und `parentId` legt einen Ordner an; `PATCH /tree-nodes/{nodeId}` mit `name` benennt ihn um; `DELETE /tree-nodes/{nodeId}` löscht ihn. Jeder Ordner und jeder Eintrag des Baums trägt eine `version`; Umbenennen, Löschen und Verschieben eines Ordners sowie Entfernen und Verschieben eines Eintrags brauchen sie als `If-Match` (siehe [der Versions-Roundtrip](../api/#versions)). Einen Ordner anlegen oder einen Eintrag einordnen braucht keine, und das Neunummerieren der Geschwister eines verschobenen Elements ändert ihre Versionen nicht.
 - `POST /tree-nodes/{nodeId}/items` mit `itemType`, `referenceId` oder `entityId` und einem optionalen `displayLabel` ordnet einen Eintrag ein; `DELETE /tree-nodes/{nodeId}/items/{itemId}` entfernt ihn.
 - `PUT /tree-nodes/{nodeId}/position` mit `parentId` und `position` verschiebt einen Ordner; `PUT /tree-nodes/{nodeId}/items/{itemId}/position` mit `nodeId` und `position` verschiebt einen Eintrag. Die Position zählt die Einträge, die du siehst, ab 0.

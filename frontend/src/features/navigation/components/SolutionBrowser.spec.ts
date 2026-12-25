@@ -23,10 +23,12 @@ const mounted: VueWrapper[] = []
 
 async function browser(options: Parameters<typeof navigationApi>[0] = {}) {
   const recorded: TreeRequest[] = options.recorded ?? []
+  // the options object stays the one of the test, so that a test can change what the fake answers next
+  options.recorded = recorded
   const router = testRouter()
   await router.push('/')
   const wrapper = mount(SolutionBrowser, {
-    props: { fetchFn: navigationApi({ ...options, recorded }) },
+    props: { fetchFn: navigationApi(options) },
     global: { plugins: [ui, router] },
     attachTo: document.body,
   })
@@ -126,11 +128,11 @@ describe('SolutionBrowser', () => {
 
   describe('categories', () => {
     it('shows the counts of the current state and greys out an empty category', async () => {
-      await browser({ browser: { ...BROWSER, currentState: { components: 4, connections: 2, catalogs: 0, diagrams: 0 } } })
+      await browser({ browser: { ...BROWSER, currentState: { components: 4, connections: 2, catalogs: 0, diagrams: 0, dashboards: 0 } } })
       await expand('current-state')
-      const labels = ['components', 'connections', 'catalogs', 'diagrams'].map((name) => row(`current-state:${name}`)!.querySelector('[data-testid="browser-label"]')!)
-      expect(labels.map((label) => label.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Components (4)', 'Connections (2)', 'Catalogs (0)', 'Diagrams (0)'])
-      expect(labels.map((label) => label.getAttribute('data-empty'))).toEqual([null, null, 'true', 'true'])
+      const labels = ['components', 'connections', 'catalogs', 'diagrams', 'dashboards'].map((name) => row(`current-state:${name}`)!.querySelector('[data-testid="browser-label"]')!)
+      expect(labels.map((label) => label.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Components (4)', 'Connections (2)', 'Catalogs (0)', 'Diagrams (0)', 'Dashboards (0)'])
+      expect(labels.map((label) => label.getAttribute('data-empty'))).toEqual([null, null, 'true', 'true', 'true'])
     })
 
     it('has the category Components only under a solution, with its number of deltas', async () => {
@@ -364,7 +366,7 @@ describe('SolutionBrowser', () => {
     ])('offers "Load more" only while fewer than the total are loaded (total $total)', async ({ total, loaded, more }) => {
       const items = manyEntities(total)
       await browser({
-        browser: { ...BROWSER, currentState: { components: total, connections: 0, catalogs: 0, diagrams: 0 } },
+        browser: { ...BROWSER, currentState: { components: total, connections: 0, catalogs: 0, diagrams: 0, dashboards: 0 } },
         browserItems: { 'current-state:components': items },
       })
       await expand('current-state')
@@ -375,7 +377,7 @@ describe('SolutionBrowser', () => {
 
     it('loads the second page and then no more', async () => {
       const { recorded } = await browser({
-        browser: { ...BROWSER, currentState: { components: 51, connections: 0, catalogs: 0, diagrams: 0 } },
+        browser: { ...BROWSER, currentState: { components: 51, connections: 0, catalogs: 0, diagrams: 0, dashboards: 0 } },
         browserItems: { 'current-state:components': manyEntities(51) },
       })
       await expand('current-state')
@@ -396,6 +398,100 @@ describe('SolutionBrowser', () => {
       await expand('current-state:components')
       expect(itemsOf('current-state:components')).toEqual([ENTITIES[0]!.name, ENTITIES[1]!.name, 'Zendesk'])
       expect(itemRequests(recorded)).toHaveLength(1)
+    })
+  })
+
+  // spec navigation/solution-browser "Dashboards in the browser" (US-176, design D1 of us-176-dashboards-in-explorer)
+  describe('dashboards', () => {
+    beforeEach(() => clearSelection())
+
+    function dashboardRows(count: number): BrowserItem[] {
+      return Array.from({ length: count }, (_, index) => ({
+        kind: 'dashboard' as const,
+        id: `d2000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+        name: `Board ${String(index).padStart(3, '0')}`,
+        metatypeAbbreviation: null,
+        entityId: null,
+        solutionId: null,
+        deltaType: null,
+        notation: null,
+        childCount: 0,
+        structuringAid: false,
+        version: 0,
+      }))
+    }
+
+    it('is the last category of the current state, with its count, and lists the dashboards by name', async () => {
+      await browser()
+      await expand('current-state')
+      const categories = [...row('current-state')!.querySelectorAll(':scope > ul > [data-testid="browser-node"]')].map((node) => node.getAttribute('data-node-key'))
+      expect(categories).toEqual(['components', 'connections', 'catalogs', 'diagrams', 'dashboards'].map((name) => `current-state:${name}`))
+      expect(row('current-state:dashboards')!.querySelector('[data-testid="browser-label"]')!.textContent?.replace(/\s+/g, ' ').trim()).toBe('Dashboards (3)')
+      await expand('current-state:dashboards')
+      expect(itemsOf('current-state:dashboards')).toEqual(['Cloud Spending', 'IT Costs', 'Run Costs'])
+    })
+
+    it('greys out the category without dashboards and does not load it', async () => {
+      const { recorded } = await browser({ browser: BROWSER_WITHOUT_PLATEAUS })
+      await expand('current-state')
+      const label = row('current-state:dashboards')!.querySelector('[data-testid="browser-label"]')!
+      expect(label.getAttribute('data-empty')).toBe('true')
+      expect(label.textContent?.replace(/\s+/g, ' ').trim()).toBe('Dashboards (0)')
+      row('current-state:dashboards')!.querySelector<HTMLButtonElement>('[data-testid="browser-toggle"]')!.click()
+      await flushPromises()
+      expect(itemRequests(recorded).filter((request) => request.path.includes('category=dashboards'))).toEqual([])
+    })
+
+    it('opens a dashboard and selects it with one click, and marks the selection', async () => {
+      const { router } = await browser()
+      await expand('current-state')
+      await expand('current-state:dashboards')
+      const first = row('current-state:dashboards')!.querySelector<HTMLElement>('[data-testid="browser-item-link"]')!
+      expect(first.getAttribute('aria-current')).toBeNull()
+      first.click()
+      await flushPromises()
+      expect(router.currentRoute.value.path).toBe('/dashboards/d1000000-0000-4000-8000-000000000003')
+      expect(selectionState.current).toMatchObject({ kind: 'dashboard', id: 'd1000000-0000-4000-8000-000000000003', name: 'Cloud Spending' })
+      expect(first.getAttribute('aria-current')).toBe('true')
+    })
+
+    it.each([
+      { total: 51, more: true },
+      { total: 50, more: false },
+    ])('offers "Load more" only while fewer than the total are loaded (total $total) and adds the 51st', async ({ total, more }) => {
+      await browser({
+        browser: { ...BROWSER, currentState: { ...BROWSER.currentState, dashboards: total } },
+        browserItems: { 'current-state:dashboards': dashboardRows(total) },
+      })
+      await expand('current-state')
+      await expand('current-state:dashboards')
+      expect(itemsOf('current-state:dashboards')).toHaveLength(50)
+      const button = row('current-state:dashboards')!.querySelector<HTMLButtonElement>('[data-testid="browser-load-more"]')
+      expect(button !== null).toBe(more)
+      if (more) {
+        button!.click()
+        await flushPromises()
+        expect(itemsOf('current-state:dashboards')).toHaveLength(51)
+        expect(itemsOf('current-state:dashboards')[50]).toBe('Board 050')
+        expect(row('current-state:dashboards')!.querySelector('[data-testid="browser-load-more"]')).toBeNull()
+      }
+    })
+
+    it('does not add an object twice that a page moved while it was loading', async () => {
+      // a dashboard created meanwhile moves "Board 049" from the first page to the second
+      const rows = dashboardRows(52)
+      const options: Parameters<typeof navigationApi>[0] = {
+        browser: { ...BROWSER, currentState: { ...BROWSER.currentState, dashboards: 52 } },
+        browserItems: { 'current-state:dashboards': rows.slice(0, 51) },
+      }
+      await browser(options)
+      await expand('current-state')
+      await expand('current-state:dashboards')
+      options.browserItems = { 'current-state:dashboards': [rows[51]!, ...rows.slice(0, 51)] }
+      row('current-state:dashboards')!.querySelector<HTMLButtonElement>('[data-testid="browser-load-more"]')!.click()
+      await flushPromises()
+      const names = itemsOf('current-state:dashboards')
+      expect(new Set(names).size).toBe(names.length)
     })
   })
 })

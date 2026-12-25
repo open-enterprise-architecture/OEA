@@ -145,6 +145,35 @@ public class NavigationTreeSteps {
 				instance().architect(), Map.of());
 	}
 
+	// dashboards (us-176-dashboards-in-explorer)
+
+	@Given("the enterprise architect owns the {word} dashboard {string}")
+	public void architectOwns(String scope, String name) throws Exception {
+		dashboardOwned("dev-architect@%", scope, name);
+	}
+
+	@Given("the viewer owns the {word} dashboard {string}")
+	public void viewerOwns(String scope, String name) throws Exception {
+		dashboardOwned("dev-viewer@%", scope, name);
+	}
+
+	private static void dashboardOwned(String email, String scope, String name) throws Exception {
+		instance().oidc()
+			.update("INSERT INTO dashboards (name, scope, owner_id, created_by, updated_by) SELECT '" + quoted(name)
+					+ "', '" + scope + "', id, id, id FROM persons WHERE email LIKE '" + email + "'");
+	}
+
+	@When("the enterprise architect places the dashboard {string} in {string}")
+	public void placeDashboard(String name, String folder) throws Exception {
+		ObjectNode body = JsonMapper.shared()
+			.createObjectNode()
+			.put("itemType", "dashboard")
+			.put("referenceId", instance().oidc()
+				.single("SELECT id::text FROM dashboards WHERE name = '" + quoted(name) + "'"));
+		this.response = instance().post(NODES + "/" + folderId(folder) + "/items", body.toString(),
+				instance().architect(), Map.of());
+	}
+
 	@When("the entity {string} is deleted")
 	public void entityDeleted(String name) throws Exception {
 		instance().oidc()

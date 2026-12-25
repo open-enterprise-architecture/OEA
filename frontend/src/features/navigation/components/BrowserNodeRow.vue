@@ -10,7 +10,7 @@ import { browser, canDropOn, drag } from '../../../shared/state/navigation'
 import BrowserEntityRow from './BrowserEntityRow.vue'
 
 // One node of the solution browser (SCR-055; design D4 of us-132-solution-browser): the expand toggle, the
-// name with its count, the children, and for a category its objects page by page. A catalog or diagram opens and selects with
+// name with its count, the children, and for a category its objects page by page. A catalog, diagram or dashboard opens and selects with
 // one click, an entity or a delta selects with one click and opens its change history with a double click or Enter
 // (US-170, design D4 of us-170-main-window). Links are built from kind and ID.
 
@@ -21,7 +21,7 @@ const { t } = useI18n()
 const context = inject(HIERARCHY_CONTEXT, undefined)
 const { selectEntity, openEntity, selectObject } = useExplorerSelection(() => emit('navigate'))
 
-/** The route of a catalog or diagram */
+/** The route of a catalog, diagram or dashboard */
 function objectRoute(item: BrowserItem): string {
   return `/${item.kind}s/${encodeURIComponent(item.id)}`
 }
@@ -77,6 +77,7 @@ const NODE_ICONS: Record<BrowserNode['kind'], string> = {
   connections: 'i-lucide-cable',
   catalogs: 'i-lucide-table-2',
   diagrams: 'i-lucide-workflow',
+  dashboards: 'i-lucide-layout-dashboard',
 }
 
 const DELTA_COLORS = { new: 'success', modified: 'warning', retiring: 'error' } as const
@@ -87,6 +88,7 @@ function deltaLabel(item: BrowserItem): string {
 
 function itemIcon(item: BrowserItem): string {
   if (item.kind === 'diagram') return 'i-lucide-workflow'
+  if (item.kind === 'dashboard') return 'i-lucide-layout-dashboard'
   return item.kind === 'catalog' ? 'i-lucide-table-2' : item.kind === 'delta' ? 'i-lucide-git-compare' : 'i-lucide-box'
 }
 </script>

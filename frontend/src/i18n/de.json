@@ -921,6 +921,7 @@
     "collapse": "{name} zuklappen",
     "folderActions": "Aktionen für {name}",
     "personal": "Persönlicher Katalog",
+    "personalDashboard": "Persönliches Dashboard",
     "newFolder": "Neuer Ordner",
     "rename": "Umbenennen",
     "delete": "Löschen",
@@ -949,7 +950,8 @@
       "catalog": "Der Katalog ist bereits in diesem Ordner, oder der Ordner ist voll.",
       "entity": "Die Entität ist bereits in diesem Ordner, kann nicht eingeordnet werden, oder der Ordner ist voll.",
       "solution": "Die Lösung ist bereits in diesem Ordner, oder der Ordner ist voll.",
-      "diagram": "Das Diagramm ist schon in diesem Ordner, existiert nicht mehr, oder der Ordner ist voll."
+      "diagram": "Das Diagramm ist schon in diesem Ordner, existiert nicht mehr, oder der Ordner ist voll.",
+      "dashboard": "Das Dashboard ist schon in diesem Ordner, existiert nicht mehr, oder der Ordner ist voll."
     },
     "placed": "Eingeordnet in {path}.",
     "deleted": "Gelöscht",
@@ -1008,7 +1010,8 @@
     "stale": "Die Komponente wurde zwischenzeitlich geändert. Die Liste ist jetzt aktuell; versuche es erneut.",
     "changeFailed": "Die Änderung konnte nicht gespeichert werden.",
     "dismiss": "Schließen",
-    "diagrams": "Diagramme"
+    "diagrams": "Diagramme",
+    "dashboards": "Dashboards"
   },
   "portal": {
     "title": "Portal",

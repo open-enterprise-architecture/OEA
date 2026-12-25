@@ -5,13 +5,13 @@ import type { SolutionContext } from '../../../shared/state/entityDetails'
 import { historyTarget, select, selectionKey, selectionState, type EntitySelection, type ObjectSelection, type Selection } from '../../../shared/state/selection'
 
 // Select and open in the explorer (US-170 AC2, AC7, design D4 of us-170-main-window): one click on an entity or a delta
-// selects it for the properties panel and keeps the page; a double click or Enter opens its change history. Catalogs and
-// diagrams open and select with one click, a solution opens its page. A delta is an entity of its solution: it selects in the
+// selects it for the properties panel and keeps the page; a double click or Enter opens its change history. Catalogs,
+// diagrams and dashboards open and select with one click, a solution opens its page. A delta is an entity of its solution: it selects in the
 // state of the solution, a proposed one by its delta.
 
 /** The selection of a browser item; `solution` is the solution of a delta. */
 export function itemSelection(item: BrowserItem, solution?: SolutionContext): Selection {
-  if (item.kind === 'catalog' || item.kind === 'diagram') return { kind: item.kind, id: item.id, name: item.name } satisfies ObjectSelection
+  if (item.kind === 'catalog' || item.kind === 'diagram' || item.kind === 'dashboard') return { kind: item.kind, id: item.id, name: item.name } satisfies ObjectSelection
   if (item.kind === 'delta') {
     const context = solution ?? (item.solutionId ? { id: item.solutionId, name: '' } : undefined)
     return {

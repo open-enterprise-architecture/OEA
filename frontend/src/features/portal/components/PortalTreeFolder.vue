@@ -6,7 +6,7 @@ import { useExplorerSelection } from '../../navigation/state/explorerSelection'
 import type { PortalTreeFolder, PortalTreeItem } from '../api/portal'
 
 // One folder of the tree of the portal (US-175, design D4 of us-175-portal-frame): the expand toggle, the entries and the subfolders,
-// without any action. A catalog opens and selects with one click; an entity selects with one click and opens its portal view with a
+// without any action. A catalog or dashboard opens and selects with one click; an entity selects with one click and opens its portal view with a
 // double click or Enter. Names are shown as text only.
 
 const props = defineProps<{ node: PortalTreeFolder; expanded: ReadonlySet<string>; depth: number }>()
@@ -17,8 +17,13 @@ const { selectEntity, openEntity, selectObject } = useExplorerSelection(() => em
 const open = computed(() => props.expanded.has(props.node.id))
 
 const catalogSubject = (item: PortalTreeItem): ObjectSelection => ({ kind: 'catalog', id: item.catalogId ?? '', name: item.name })
+const dashboardSubject = (item: PortalTreeItem): ObjectSelection => ({ kind: 'dashboard', id: item.dashboardId ?? '', name: item.name })
 const entitySubject = (item: PortalTreeItem): EntitySelection => ({ kind: 'entity', entityId: item.entityId, name: item.name })
-const selected = (item: PortalTreeItem) => selectionKey(selectionState.current) === selectionKey(item.type === 'catalog' ? catalogSubject(item) : entitySubject(item))
+const objectSubject = (item: PortalTreeItem): ObjectSelection => (item.type === 'dashboard' ? dashboardSubject(item) : catalogSubject(item))
+const objectRoute = (item: PortalTreeItem): string =>
+  item.type === 'dashboard' ? `/portal/dashboards/${encodeURIComponent(item.dashboardId ?? '')}` : `/portal/catalogs/${encodeURIComponent(item.catalogId ?? '')}`
+const ICONS = { catalog: 'i-lucide-table-2', dashboard: 'i-lucide-layout-dashboard', entity: 'i-lucide-box' } as const
+const selected = (item: PortalTreeItem) => selectionKey(selectionState.current) === selectionKey(item.type === 'entity' ? entitySubject(item) : objectSubject(item))
 </script>
 
 <template>
@@ -42,15 +47,15 @@ const selected = (item: PortalTreeItem) => selectionKey(selectionState.current) 
       <PortalTreeFolder v-for="child in node.folders" :key="child.id" :node="child" :expanded="expanded" :depth="depth + 1" @toggle="emit('toggle', $event)" @navigate="emit('navigate')" />
       <li v-for="item in node.items" :key="item.id" data-testid="portal-tree-item" :data-item-type="item.type" :data-item-id="item.id" role="treeitem" :aria-level="depth + 2">
         <div class="flex items-center gap-1 rounded-md pe-1 hover:bg-elevated" :style="{ paddingInlineStart: `${(depth + 1) * 0.75 + 1.5}rem` }">
-          <UIcon :name="item.type === 'catalog' ? 'i-lucide-table-2' : 'i-lucide-box'" class="size-4 shrink-0 text-muted" aria-hidden="true" />
+          <UIcon :name="ICONS[item.type]" class="size-4 shrink-0 text-muted" aria-hidden="true" />
           <RouterLink
-            v-if="item.type === 'catalog'"
+            v-if="item.type !== 'entity'"
             data-testid="portal-tree-item-link"
-            :to="`/portal/catalogs/${encodeURIComponent(item.catalogId ?? '')}`"
+            :to="objectRoute(item)"
             class="min-w-0 flex-1 truncate py-1 text-sm text-default hover:underline"
             :class="selected(item) ? 'font-semibold text-highlighted' : ''"
             :aria-current="selected(item) ? 'true' : undefined"
-            @click="selectObject(catalogSubject(item))"
+            @click="selectObject(objectSubject(item))"
           >
             {{ item.name }}
           </RouterLink>

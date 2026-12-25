@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import type { Me } from '../shared/api/session'
 import MainWindow from '../app/MainWindow.vue'
 import PortalDashboardPage from '../features/portal/pages/PortalDashboardPage.vue'
 import { clearSelection, select } from '../shared/state/selection'
 import { clearBrowser, clearTree, sidebarTab } from '../shared/state/navigation'
 import { session } from '../shared/state/session'
-import { withPortalFrame } from '../test/portalFrame'
+import { FRAME_TREE, withPortalFrame } from '../test/portalFrame'
 import { PERSONAL_DASHBOARD } from '../test/dashboards'
 import { ME_PORTAL_READER, PORTAL_FAILING, PORTAL_OVERVIEW, portalDashboardApi } from '../test/portal'
 
@@ -15,7 +15,7 @@ import { ME_PORTAL_READER, PORTAL_FAILING, PORTAL_OVERVIEW, portalDashboardApi }
 // "Refresh" (docs/screens/SCREENS.md). The first story is the screen image.
 
 /** The dashboard `id` of `dashboards` in the frame of the portal for Petra, a portal reader: the dashboard is selected in the explorer. */
-function screen(id: string, dashboards: Parameters<typeof portalDashboardApi>[0] = {}): Story {
+function screen(id: string, dashboards: Parameters<typeof portalDashboardApi>[0] = {}, tab: 'browser' | 'tree' = 'browser', frame: Parameters<typeof withPortalFrame>[2] = {}): Story {
   return {
     render: () => ({
       components: { MainWindow, PortalDashboardPage },
@@ -25,10 +25,10 @@ function screen(id: string, dashboards: Parameters<typeof portalDashboardApi>[0]
         clearSelection()
         clearTree()
         clearBrowser()
-        sidebarTab.value = 'browser'
+        sidebarTab.value = tab
         const pageFetch = portalDashboardApi(dashboards)
         select({ kind: 'dashboard', id, name: 'Dashboard' })
-        return { fetchFn: withPortalFrame(pageFetch, { lists: true }), pageFetch, id }
+        return { fetchFn: withPortalFrame(pageFetch, { lists: true }, frame), pageFetch, id }
       },
       template: `
         <MainWindow :fetch-fn="fetchFn"><PortalDashboardPage :id="id" :fetch-fn="pageFetch" /></MainWindow>`,
@@ -98,5 +98,19 @@ export const NotFound: Story = {
     const canvas = within(canvasElement)
     await expect(await canvas.findByText('Dashboard not found')).toBeInTheDocument()
     await expect(canvas.getAllByRole('link', { name: 'Back to the portal' }).length).toBeGreaterThan(0)
+  },
+}
+
+/** The navigation tree of the portal lists the dashboard (US-176); one click opens it, and the open dashboard is marked. */
+export const InTheNavigationTree: Story = {
+  ...screen(PORTAL_OVERVIEW.id, { dashboards: [PORTAL_OVERVIEW] }, 'tree', {
+    root: { ...FRAME_TREE, items: [{ id: 'f2000000-0000-4000-8000-000000000009', type: 'dashboard', dashboardId: PORTAL_OVERVIEW.id, name: PORTAL_OVERVIEW.name }] },
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole('heading', { name: 'IT Investment Planning' })).toBeInTheDocument()
+    const entry = await canvas.findByRole('link', { name: 'IT Investment Planning' })
+    await expect(entry).toHaveAttribute('href', `/portal/dashboards/${PORTAL_OVERVIEW.id}`)
+    await waitFor(() => expect(entry).toHaveAttribute('aria-current', 'true'))
   },
 }

@@ -2,7 +2,7 @@
 title: Dashboards
 covers:
   screens: [SCR-024, SCR-056]
-  stories: [US-055, US-056, US-057, US-058, US-059, US-060, US-062, US-167, US-168]
+  stories: [US-055, US-056, US-057, US-058, US-059, US-060, US-062, US-167, US-168, US-176]
 ---
 
 # Dashboards
@@ -34,6 +34,13 @@ Choose *Dashboards* in the menu *Repository*. The page lists the dashboards you 
 3. Choose *Create dashboard*. The new dashboard opens with the notice "No widgets yet. Add widget."
 
 If the name is already taken, the dialog says so. Without the permission to manage dashboards, *Shared* is not selectable.
+
+## Find a dashboard in the explorer {#explorer}
+
+The explorer lists every dashboard you see, so that you open it from the same place as a catalog or a diagram (see [Navigation tree](./navigation#browser)):
+
+- The tab *Browser* has the category *Dashboards* under *Current state*, with the number of dashboards you see: the shared ones and your own personal ones. The personal dashboard of another person is neither counted nor listed, not even for an administrator. A click opens the dashboard and selects it.
+- With the permissions `viewpoint:manage` and `entity:read`, *Place in navigation* in the header of a dashboard puts it in a folder of the tab *Navigation tree*, also when you do not edit it. A shared dashboard and your own personal dashboard can be placed, but not the personal dashboard of another person. A dashboard that you share later keeps its entry. If you rename a dashboard in the properties panel, the explorer shows the new name at once.
 
 ## Read a dashboard
 

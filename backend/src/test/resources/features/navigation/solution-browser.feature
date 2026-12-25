@@ -86,6 +86,21 @@ Feature: Solution browser
     Then the current state counts 0 more components, 0 more connections and 1 more catalogs
     And the viewer does not see "Browser Kurt's Candidates" among the catalogs but the architect does
 
+  @REQ-218 @US-176 @AC1 @AC2
+  Scenario: Dashboards of others
+    Given the browser notes the counts of the current state
+    And the shared dashboard "Browser Shared Board" exists
+    And the enterprise architect has the personal dashboard "Browser Kurt's Board" and the viewer has the personal dashboard "Browser Franz's Board"
+    When the viewer reads the browser
+    Then the current state counts 2 more dashboards
+    And the viewer does not see "Browser Kurt's Board" among the dashboards but the architect does
+
+  @REQ-218 @US-176 @AC3
+  Scenario: Category Dashboards of a solution
+    Given the browser project solution "Browser No Dashboards" exists
+    When the viewer reads the category "dashboards" of "Browser No Dashboards"
+    Then the browser answer is 422 naming "category"
+
   @REQ-138
   Scenario: Reader without entity:read
     When a reader without entity:read reads the browser
@@ -137,6 +152,7 @@ Feature: Solution browser
       | category    |
       | connections |
       | catalogs    |
+      | dashboards  |
 
   @REQ-141
   Scenario Outline: Boundaries of the parent

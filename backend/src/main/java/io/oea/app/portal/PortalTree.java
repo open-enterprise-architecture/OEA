@@ -1,5 +1,6 @@
 package io.oea.app.portal;
 
+import io.oea.app.security.OeaPrincipal;
 import io.oea.core.navigation.NavigationTreeStore;
 import io.oea.core.navigation.NavigationTreeStore.StoredNode;
 import io.oea.core.navigation.NavigationTreeStore.StoredVisibleItem;
@@ -16,10 +17,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * The navigation tree as the web portal shows it (design D1 of us-175-portal-frame, REQ-220):
- * entries of shared catalogs and of active entities that a shared catalog lists, in the manual
- * order. A folder without such an entry in it or below is left out, the root included. The answer
- * holds no position, version or count, because a gap or a number would tell that something is
- * missing. The rule is applied before the answer is built; the tree of the client stays unchanged.
+ * entries of shared catalogs, of active entities that a shared catalog lists and of the dashboards
+ * the reader sees (US-176, D5), in the manual order. A folder without such an entry in it or below
+ * is left out, the root included. The answer holds no position, version or count, because a gap or
+ * a number would tell that something is missing. The rule is applied before the answer is built; the tree of the client stays unchanged.
  */
 @Service
 public class PortalTree {
@@ -29,6 +30,12 @@ public class PortalTree {
 
 	/** Item type of an entity entry. */
 	public static final String ENTITY = NavigationTreeStore.ENTITY;
+
+	/** Item type of a dashboard entry. */
+	public static final String DASHBOARD = NavigationTreeStore.DASHBOARD;
+
+	/** The person whose personal dashboards count; a caller that is no person sees shared ones only. */
+	private static final long NO_PERSON = -1;
 
 	/** Folders in their manual order, then by name regardless of case. */
 	private static final Comparator<StoredNode> NODE_ORDER = Comparator.comparingInt(StoredNode::sortOrder)
@@ -47,17 +54,23 @@ public class PortalTree {
 		this.store = store;
 	}
 
-	/** A visible entry: {@code catalogId} for a catalog, {@code entityId} for an entity, else {@code null}. */
-	public record Item(UUID id, String type, UUID catalogId, Integer entityId, String name) {
+	/**
+	 * A visible entry: {@code catalogId} for a catalog, {@code entityId} for an entity,
+	 * {@code dashboardId} for a dashboard, else {@code null}.
+	 */
+	public record Item(UUID id, String type, UUID catalogId, Integer entityId, UUID dashboardId, String name) {
 	}
 
 	/** A folder with a visible entry in it or below. */
 	public record Folder(UUID id, String name, List<Item> items, List<Folder> folders) {
 	}
 
-	/** The visible tree from the root, or empty when nothing is visible. */
+	/**
+	 * The visible tree from the root, or empty when nothing is visible. The dashboards in it are the
+	 * shared ones and the reader's own, never those of other persons, whatever the reader administers.
+	 */
 	@Transactional(readOnly = true)
-	public Optional<Folder> read() {
+	public Optional<Folder> read(OeaPrincipal principal) {
 		List<StoredNode> nodes = this.store.nodes();
 		Map<UUID, List<StoredNode>> children = new HashMap<>();
 		StoredNode root = null;
@@ -73,7 +86,7 @@ public class PortalTree {
 			return Optional.empty();
 		}
 		Map<UUID, List<StoredVisibleItem>> items = new HashMap<>();
-		for (StoredVisibleItem item : this.store.portalItems()) {
+		for (StoredVisibleItem item : this.store.portalItems(person(principal))) {
 			items.computeIfAbsent(item.nodeId(), (key) -> new ArrayList<>()).add(item);
 		}
 		return folder(root, children, items);
@@ -84,7 +97,7 @@ public class PortalTree {
 		List<Item> entries = items.getOrDefault(node.id(), List.of())
 			.stream()
 			.sorted(ITEM_ORDER)
-			.map((item) -> new Item(item.id(), item.itemType(), item.referenceId(), item.entityId(), shown(item)))
+			.map(PortalTree::entry)
 			.toList();
 		List<Folder> subfolders = children.getOrDefault(node.id(), List.of())
 			.stream()
@@ -96,6 +109,19 @@ public class PortalTree {
 			return Optional.empty();
 		}
 		return Optional.of(new Folder(node.id(), node.name(), entries, subfolders));
+	}
+
+	private static Item entry(StoredVisibleItem item) {
+		return switch (item.itemType()) {
+			case CATALOG -> new Item(item.id(), item.itemType(), item.referenceId(), null, null, shown(item));
+			case DASHBOARD -> new Item(item.id(), item.itemType(), null, null, item.referenceId(), shown(item));
+			default -> new Item(item.id(), item.itemType(), null, item.entityId(), null, shown(item));
+		};
+	}
+
+	private static long person(OeaPrincipal principal) {
+		return (principal.type() == OeaPrincipal.Type.PERSON && principal.personId() != null) ? principal.personId()
+				: NO_PERSON;
 	}
 
 	private static String shown(StoredVisibleItem item) {

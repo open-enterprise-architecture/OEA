@@ -312,7 +312,7 @@ async function save(): Promise<boolean> {
         stored.value = true
         const { kind, id } = props.subject
         announceObjectSaved({ kind, id, from: current.version, to: saved.version, name, description })
-        if (kind !== 'dashboard') renameInNavigation(kind, id, name)
+        renameInNavigation(kind, id, name)
         if (name !== props.subject.name) select({ ...props.subject, name })
         // the views of the writer read at once and not only with the next hint of the stream (design D9)
         emitLive({ type: 'changes', entities: [], catalogs: kind === 'catalog' ? [id] : [], dashboards: kind === 'dashboard' ? [id] : [], solutions: [], all: false })

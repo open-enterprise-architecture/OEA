@@ -4,9 +4,9 @@ title: Dashboards as entries of the navigation tree
 type: functional
 priority: should
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-12-23
-last_updated: 2026-12-23
+last_updated: 2026-12-25
 author: requirements-engineer
 references:
   use_cases:
@@ -98,8 +98,13 @@ The rules of REQ-095 to REQ-097 apply: a soft reference, an optional display lab
 
 Owner decision of 2026-12-23.
 
+## Implementation Notes
+
+- Implemented by the OpenSpec change `us-176-dashboards-in-explorer`: `dashboard` is an item type of the navigation tree (V79) and of the portal tree, placed from the dashboard page with "Place in navigation"
+
 ## Change History
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-25 | Fullstack Engineer | Implementation note (us-176-dashboards-in-explorer) |

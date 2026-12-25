@@ -2,7 +2,7 @@
 title: Dashboards
 covers:
   screens: [SCR-024, SCR-056]
-  stories: [US-055, US-056, US-057, US-058, US-059, US-060, US-062, US-167, US-168]
+  stories: [US-055, US-056, US-057, US-058, US-059, US-060, US-062, US-167, US-168, US-176]
 ---
 
 # Dashboards
@@ -34,6 +34,13 @@ Wähle *Dashboards* im Menü *Repository*. Die Seite listet die Dashboards, die 
 3. Wähle *Dashboard anlegen*. Das neue Dashboard öffnet sich mit dem Hinweis „Noch keine Widgets. Widget hinzufügen."
 
 Ist der Name schon vergeben, sagt der Dialog das. Ohne die Berechtigung, Dashboards zu verwalten, ist *Geteilt* nicht wählbar.
+
+## Ein Dashboard im Explorer finden {#explorer}
+
+Der Explorer listet jedes Dashboard, das du siehst, damit du es am selben Ort öffnest wie einen Katalog oder ein Diagramm (siehe [Navigationsbaum](./navigation#browser)):
+
+- Der Tab *Browser* hat unter *Ist-Zustand* die Kategorie *Dashboards* mit der Zahl der Dashboards, die du siehst: die geteilten und deine eigenen persönlichen. Das persönliche Dashboard einer anderen Person wird weder gezählt noch gelistet, auch für die Administration nicht. Ein Klick öffnet das Dashboard und wählt es aus.
+- Mit den Berechtigungen `viewpoint:manage` und `entity:read` ordnet *In Navigation einordnen* in der Kopfzeile eines Dashboards es in einen Ordner des Tabs *Navigationsbaum* ein, auch wenn du es nicht bearbeitest. Ein geteiltes Dashboard und dein eigenes persönliches Dashboard lassen sich einordnen, nicht aber das persönliche Dashboard einer anderen Person. Ein Dashboard, das du später teilst, behält seinen Eintrag. Benennst du ein Dashboard im Eigenschaftenbereich um, zeigt der Explorer den neuen Namen sofort.
 
 ## Ein Dashboard lesen
 

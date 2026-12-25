@@ -40,7 +40,7 @@ function solutionNode(solution: BrowserSolution, t: Translate): BrowserNode {
 }
 
 /**
- * The top level of the browser (US-132, REQ-138): "Current state" first with its four categories, then the plateaus of the
+ * The top level of the browser (US-132, REQ-138): "Current state" first with its categories, then the plateaus of the
  * transition and target stage in the order the backend answers, then "Projects". Empty groups stay (REQ-140).
  */
 export function browserNodes(view: Browser, t: Translate): BrowserNode[] {
@@ -62,6 +62,7 @@ export function browserNodes(view: Browser, t: Translate): BrowserNode[] {
         category('connections', view.currentState.connections),
         category('catalogs', view.currentState.catalogs),
         category('diagrams', view.currentState.diagrams),
+        category('dashboards', view.currentState.dashboards),
       ],
     },
     ...view.plateaus.map<BrowserNode>((plateau) => ({
