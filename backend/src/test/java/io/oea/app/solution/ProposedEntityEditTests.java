@@ -671,7 +671,8 @@ class ProposedEntityEditTests {
 		assertThat(event.get("name")).isEqualTo("CRM Cloud");
 		assertThat(event.get("delta")).isEqualTo(delta);
 		assertThat((String) event.get("details")).contains("fields").contains("Users").contains("Tier")
-			.doesNotContain("300").doesNotContain("gold").doesNotContain("Sales");
+			// quoted: the names of the test properties end with random hex digits, which can contain 300
+			.doesNotContain("\"300\"").doesNotContain("gold").doesNotContain("Sales");
 		assertThat(changesOf("solution.delta-updated")).allSatisfy((change) -> {
 			assertThat(change.get("entity_id")).isNull();
 			assertThat(((Number) change.get("actor_person_id")).longValue()).isEqualTo(this.michaelId);
