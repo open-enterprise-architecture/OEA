@@ -24,6 +24,8 @@ import type { DataProblem, RecentChange } from '../features/messagelog/api/messa
 import { LANDSCAPE_ID, ME_TREE_MANAGER, ME_TREE_READER, navigationApi, ROOT_ID, TREE_WITH_ENTITIES } from '../test/navigation'
 import { restoreWindowWidth, setWindowWidth } from '../test/window'
 import { useUnsavedInputs } from '../shared/workspace/unsaved'
+import { presetKept } from '../test/solutionOfflineStory'
+import { mergeStatus } from '../features/solution/offline/runner'
 
 // SCR-010 Main window (UC-25, UC-06, UC-13, US-170; design D1 to D7 of us-170-main-window): the menu bar on top, the explorer on the
 // left, the page in the work area and the properties panel on the right, each scrolling on its own. A click on an entity shows its
@@ -838,5 +840,47 @@ export const LogDoubleClickPutsTheCursorInTheField: Story = {
       return field
     })
     await waitFor(() => expect(document.activeElement).toBe(input))
+  },
+}
+
+/**
+ * Changes kept in solutions while the connection is lost (US-169): the status under the menu bar says in words how many changes are kept,
+ * with a link to the solution; the fake server cannot be reached, so they stay kept.
+ */
+export const SolutionChangesKept: Story = {
+  render: () => ({
+    components: { MainWindow, CatalogPage },
+    setup: () => {
+      restoreWindowWidth()
+      localStorage.removeItem(STORAGE_KEY)
+      reloadLayout()
+      closeOverlay()
+      clearSelection()
+      session.me = ME_TREE_MANAGER as Me
+      session.loaded = true
+      clearTree()
+      clearBrowser()
+      sidebarTab.value = 'tree'
+      presetKept('5d000000-0000-4000-8000-000000000002', 'ERP Extension Logistics', [
+        { id: 'a', action: 'retire', entityId: 101, name: 'CRM-Legacy', own: {} },
+        { id: 'b', action: 'modify', entityId: 102, name: 'ERP-Core', own: { name: 'ERP Core' } },
+        { id: 'c', action: 'propose', name: 'Warehouse Cloud', own: { name: 'Warehouse Cloud' } },
+      ])
+      mergeStatus.sessionEnded = false
+      const rest = application(ME_TREE_MANAGER)
+      // the server cannot be reached for everything that concerns solutions
+      const fetchFn = ((input: RequestInfo | URL, init?: RequestInit) => {
+        const path = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost').pathname
+        if (path.startsWith('/api/v1/solutions') || path.endsWith('/me/offline-key')) return Promise.reject(new TypeError('network'))
+        return rest(input, init)
+      }) as typeof fetch
+      return { fetchFn, id: CATALOG.id }
+    },
+    template: '<MainWindow :fetch-fn="fetchFn"><CatalogPage :id="id" :fetch-fn="fetchFn" /></MainWindow>',
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('solution-offline-text')).toHaveTextContent('Offline – 3 changes kept on this device')
+    await expect(canvas.getByRole('link', { name: /ERP Extension Logistics/ })).toHaveAttribute('href', '/solutions/5d000000-0000-4000-8000-000000000002')
   },
 }

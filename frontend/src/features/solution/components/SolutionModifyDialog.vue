@@ -3,6 +3,11 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { fetchMetatype, type PropertyMapping } from '../../metamodel/api/metamodel'
 import { rateLimitMessage, type Rejection } from '../../../shared/api/problem'
+import { cachedFetch, readCache } from '../offline/host'
+import { failedOffline, keepsOffline } from '../offline/detect'
+import type { KeptChange } from '../offline/changes'
+import { fieldsOfEntity } from '../offline/fields'
+import { checkBeforeKeeping, keepChange, keepProblem, keptFor } from '../offline/keeping'
 import {
   createSolutionDelta,
   fetchSolutionLandscape,
@@ -30,10 +35,17 @@ import DeltaFieldStatus from './DeltaFieldStatus.vue'
 // person typed, a field both changed shows a notice with "Take over" and "Keep mine", and a save refused as stale (412) reads,
 // merges and sends again. What stays here: the field of a person who edits it is marked with the name (presence), the current
 // values of the entity, and the concurrent first capture (`DELTA_EXISTS`).
-const props = defineProps<{ solutionId: string; entityId: number; delta?: SolutionDelta; fetchFn?: typeof fetch }>()
+const props = defineProps<{ solutionId: string; entityId: number; delta?: SolutionDelta; /** an entry of "Changes not applied" edited here (US-169, design D5): its own values fill the inputs, a save replaces it */ entry?: KeptChange; fetchFn?: typeof fetch }>()
 // `reload`: the delta was changed by someone else (412); the page closes the dialog and reads the deltas again
-const emit = defineEmits<{ saved: [delta: SolutionDelta]; completed: []; cancel: []; reload: [] }>()
+const emit = defineEmits<{ saved: [delta: SolutionDelta]; kept: []; completed: []; cancel: []; reload: [] }>()
 const { t } = useI18n()
+// the reads of the dialog answer from the cache of this window when the connection is lost (US-169, design D3)
+const readFn = cachedFetch(props.fetchFn)
+const offlineChoices = ref(false)
+const keeping = ref(false)
+// the change of this entity kept on the device, whose values the inputs show: a save states it anew
+const shownKept = ref<string>()
+const waiting = () => keptFor(props.solutionId, { entityId: props.entityId, deltaId: props.delta?.id })
 
 const NAME_MAX = 255
 const DESCRIPTION_MAX = 2000
@@ -43,8 +55,19 @@ function searchBaseline(mapping: PropertyMapping): (term: string) => Promise<Ref
   return async (term) => {
     const refMetatype = mapping.propertyDefinition.refMetatype?.id
     if (!refMetatype) return []
-    const outcome = await fetchSolutionLandscape(props.solutionId, { q: term, metatypeId: refMetatype, pageSize: 50 }, props.fetchFn)
-    return outcome.ok ? outcome.value.items.map((entry) => ({ label: entry.name, value: String(entry.id) })) : []
+    try {
+      const outcome = await fetchSolutionLandscape(props.solutionId, { q: term, metatypeId: refMetatype, pageSize: 50 }, readFn)
+      if (outcome.ok) {
+        offlineChoices.value = false
+        return outcome.value.items.map((entry) => ({ label: entry.name, value: String(entry.id) }))
+      }
+      if (!keepsOffline(outcome.rejection)) return []
+    } catch (error) {
+      if (!failedOffline(error)) return []
+    }
+    // no connection: the entities of the baseline pages this window read, filtered by the name here (design D3)
+    offlineChoices.value = true
+    return readCache.entities(props.solutionId, refMetatype, term).map((entry) => ({ label: entry.name, value: String(entry.id) }))
   }
 }
 
@@ -75,7 +98,7 @@ const deltaEditing = useDeltaEditing({
   form,
 })
 const { notices, announcement, removedNotice, highlight, saving } = deltaEditing
-const canSave = computed(() => loaded.value && !saving.value)
+const canSave = computed(() => loaded.value && !saving.value && !keeping.value)
 
 function current(propertyDefId: string): string {
   const value = entity.value?.properties.find((candidate) => candidate.propertyDefId === propertyDefId)
@@ -86,15 +109,21 @@ function current(propertyDefId: string): string {
 
 onMounted(async () => {
   try {
-    entity.value = await fetchSolutionLandscapeEntity(props.solutionId, props.entityId, props.fetchFn)
-    const detail = await fetchMetatype(entity.value.metatypeId, props.fetchFn)
+    entity.value = await fetchSolutionLandscapeEntity(props.solutionId, props.entityId, readFn)
+    const detail = await fetchMetatype(entity.value.metatypeId, readFn)
     mappings.value = (detail.propertyMappings ?? [])
       .filter((mapping) => mapping.state === undefined || mapping.state === 'active')
       .sort((a, b) => a.sortOrder - b.sortOrder)
     if (props.delta) deltaEditing.adopt(props.delta)
+    const keptChange = props.entry ?? waiting()
+    if (keptChange?.action === 'modify') {
+      shownKept.value = keptChange.id
+      setOwn({ ...ownValues(), ...keptChange.own })
+    }
     loaded.value = true
-  } catch {
-    failure.value = t('solutions.deltas.modify.loadFailed')
+  } catch (error) {
+    // not read before and no connection: nothing to edit (design D3)
+    failure.value = failedOffline(error) ? t('solutions.offline.needsConnection') : t('solutions.deltas.modify.loadFailed')
   }
 })
 
@@ -164,7 +193,54 @@ function written(): { propertyDefId: string; value: string }[] {
   })
 }
 
+/**
+ * No answer of the application, or the session ended: the change is kept on the device (US-169, design D1). It is checked locally first;
+ * the base is the delta as last read, or the baseline.
+ */
+async function keepOffline(): Promise<void> {
+  if (!entity.value) return
+  keeping.value = true
+  try {
+    const own = ownValues()
+    const delta = deltaEditing.editing.value
+    const base = { ...fieldsOfEntity(entity.value), ...(delta ? deltaEditing.baseValues.value : {}) }
+    const errors = checkBeforeKeeping({ base, own, allowEmpty: waiting() !== undefined })
+    const { _: general, ...byField } = errors
+    fieldErrors.value = byField
+    if (general || Object.keys(byField).length > 0) {
+      failure.value = general
+      return
+    }
+    const labels = Object.fromEntries(Object.keys(own).map((key) => [key, fieldLabel(key)]))
+    const outcome = await keepChange(props.solutionId, {
+      action: 'modify',
+      entityId: props.entityId,
+      deltaId: delta?.id,
+      baseVersion: delta?.version,
+      name: entity.value.name,
+      metatypeId: entity.value.metatypeId,
+      metatypeName: entity.value.metatypeName,
+      labels,
+      base,
+      own,
+      changeId: shownKept.value,
+    })
+    if (outcome === undefined) {
+      failure.value = t('common.backendUnreachable')
+      return
+    }
+    failure.value = keepProblem(outcome)
+    if (!failure.value) emit('kept')
+  } finally {
+    keeping.value = false
+  }
+}
+
 function showRejection(rejection: Rejection, sent: { propertyDefId: string }[]) {
+  if (keepsOffline(rejection)) {
+    void keepOffline()
+    return
+  }
   if (rejection.status === 412) {
     stale.value = true
     return
@@ -203,6 +279,8 @@ async function save() {
   stale.value = false
   fieldErrors.value = {}
   if (!canSave.value) return
+  // the entity has a kept change that waits for the merge: this save belongs to it, or the merge would overwrite it with the older value
+  if (waiting()) return keepOffline()
   // what the last attempt sent: a field error names its index
   let sent: { propertyDefId: string; value: string }[] = []
   try {
@@ -237,7 +315,8 @@ async function save() {
       },
       show: (rejection) => showRejection(rejection, sent),
       loadFailed: () => {
-        failure.value = t('solutions.deltas.modify.loadFailed')
+        if (keepsOffline(deltaEditing.lastRead.value)) void keepOffline()
+        else failure.value = t('solutions.deltas.modify.loadFailed')
       },
       completed: () => {
         emit('completed')
@@ -246,8 +325,9 @@ async function save() {
     })
     if (result.kind === 'saved') emit('saved', result.delta)
     else if (result.kind === 'stale') stale.value = true
-  } catch {
-    failure.value = t('common.backendUnreachable')
+  } catch (error) {
+    if (failedOffline(error)) await keepOffline()
+    else failure.value = t('common.backendUnreachable')
   }
 }
 </script>
@@ -316,6 +396,7 @@ async function save() {
       </div>
     </fieldset>
 
+    <p v-if="offlineChoices" class="text-sm text-muted" data-testid="modify-offline-choices">{{ t('solutions.offline.knownOnly') }}</p>
     <StaleVersionNotice v-if="stale" @reload="emit('reload')" />
     <UAlert v-if="failure" data-testid="modify-failure" color="error" variant="subtle" :description="failure" />
 

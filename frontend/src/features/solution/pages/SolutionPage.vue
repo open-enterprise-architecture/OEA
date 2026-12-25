@@ -4,8 +4,15 @@ import { useI18n } from 'vue-i18n'
 import { rejectsCursor } from '../../../shared/api/cursors'
 import { fetchPlateaus, type Plateau } from '../api/plateaus'
 import { rateLimitMessage, RequestRejected } from '../../../shared/api/problem'
+import { currentOffline, knownSolutions, mayKeep, notifySaved, readAhead } from '../offline/host'
+import { failedOffline, keepsOffline } from '../offline/detect'
+import { keepChange, keepProblem, keptFor } from '../offline/keeping'
+import type { KeptChange } from '../offline/changes'
+import { mergeStatus } from '../offline/runner'
+import SolutionNotApplied from '../components/SolutionNotApplied.vue'
 import {
   createSolutionDelta,
+  fetchSolutionDelta,
   fetchGoLivePreview,
   fetchSolution,
   fetchSolutionDeltas,
@@ -33,6 +40,7 @@ import { changedKeys, useLiveHighlight } from '../../../shared/live/highlight'
 import LiveStatus from '../../../shared/live/LiveStatus.vue'
 import { readAgain } from '../../../shared/live/readAgain'
 import { RetryLater, useLiveView } from '../../../shared/live/useLiveView'
+import { useIds } from '../../../shared/workspace/ids'
 import { usePageTitle } from '../../../shared/workspace/pageTitle'
 
 // SCR-061 "Solution" (UC-05, US-038, US-039): name, status, owner, creation time and the
@@ -53,6 +61,7 @@ import { usePageTitle } from '../../../shared/workspace/pageTitle'
 // opens the merge window SCR-070.
 const props = defineProps<{ id: string; fetchFn?: typeof fetch }>()
 const { t } = useI18n()
+const ids = useIds(['go-live-blocked'])
 
 const solution = ref<Solution>()
 // the tab is named after the solution (US-173, design D3)
@@ -116,9 +125,15 @@ const canWrite = computed(
     solution.value.status !== 'archived',
 )
 // the entity the dialog "Modify entity" is open for, with the delta it edits
-const modifying = ref<{ entityId: number; delta?: SolutionDelta }>()
+const modifying = ref<{ entityId: number; delta?: SolutionDelta; entry?: KeptChange }>()
 /** The delta `new` the dialog "Edit proposed entity" edits (US-177). */
 const proposing = ref<SolutionDelta>()
+/** The entry of "Changes not applied" a proposal is edited for (US-169, design D5). */
+const proposingEntry = ref<KeptChange>()
+/** The changes of this solution kept on the device or not applied (US-169): "Go live" waits for the kept ones. */
+const keptCount = computed(() => (currentOffline()?.changesOf(props.id) ?? []).filter((change) => change.state === 'kept').length)
+const notAppliedCount = computed(() => (currentOffline()?.changesOf(props.id) ?? []).filter((change) => change.state === 'not-applied').length)
+const goLiveBlocked = computed(() => keptCount.value > 0 || mergeStatus.merging)
 // The page follows the changes of others (US-168, design D5): a hint naming the solution or an entity it shows, e.g. after the go-live of
 // another solution. Not while a dialog is open or a go-live runs; one read follows. As many deltas as shown are read again.
 const liveKey = ref(0)
@@ -167,7 +182,7 @@ useLiveView({
       throw error instanceof RequestRejected && error.rejection.status === 429 ? new RetryLater((error.rejection.retryAfterSeconds ?? 30) * 1000) : error
     }
   },
-  busy: () => modifying.value !== undefined || proposing.value !== undefined || merging.value || confirming.value || goingLive.value || resolving.value || loadingMore.value,
+  busy: () => modifying.value !== undefined || proposing.value !== undefined || proposingEntry.value !== undefined || merging.value || confirming.value || goingLive.value || resolving.value || loadingMore.value,
 })
 const modifyOpen = computed({
   get: () => modifying.value !== undefined,
@@ -177,9 +192,12 @@ const modifyOpen = computed({
 })
 
 const proposeOpen = computed({
-  get: () => proposing.value !== undefined,
+  get: () => proposing.value !== undefined || proposingEntry.value !== undefined,
   set: (open: boolean) => {
-    if (!open) proposing.value = undefined
+    if (!open) {
+      proposing.value = undefined
+      proposingEntry.value = undefined
+    }
   },
 })
 
@@ -196,9 +214,46 @@ async function onModifyReload() {
   await onChanged()
 }
 
-async function onModified(delta: SolutionDelta) {
+/** An entry of "Changes not applied" was edited and saved: it is replaced by the saved change. */
+async function discardEditedEntry() {
+  const entry = modifying.value?.entry ?? proposingEntry.value
+  if (entry) await currentOffline()?.discard(props.id, entry.id)
+}
+
+/** The dialog kept the change on the device (US-169): nothing is read again, the list shows it as not transferred. */
+function onKept() {
   modifying.value = undefined
   proposing.value = undefined
+  proposingEntry.value = undefined
+  deltasFailure.value = undefined
+}
+
+/** "Edit" of an entry of "Changes not applied", or of a kept change without a delta: the dialog opens with the own values (design D5). */
+async function onEditEntry(entry: KeptChange) {
+  if (entry.action === 'propose') {
+    proposingEntry.value = entry
+    return
+  }
+  let delta = deltas.value.find((candidate) => candidate.id === entry.deltaId)
+  if (!delta && entry.deltaId) {
+    const read = await fetchSolutionDelta(props.id, entry.deltaId, props.fetchFn).catch(() => undefined)
+    if (read?.ok) delta = read.value
+  }
+  if (entry.action === 'edit-proposal') {
+    if (!delta) {
+      deltasFailure.value = t('solutions.offline.needsConnection')
+      return
+    }
+    proposing.value = delta
+    proposingEntry.value = entry
+  } else if (entry.entityId !== undefined) modifying.value = { entityId: entry.entityId, delta, entry }
+}
+
+async function onModified(delta: SolutionDelta) {
+  await discardEditedEntry()
+  modifying.value = undefined
+  proposing.value = undefined
+  proposingEntry.value = undefined
   deltasFailure.value = undefined
   await onChanged(delta)
 }
@@ -210,6 +265,8 @@ async function onModified(delta: SolutionDelta) {
 async function onChanged(delta?: SolutionDelta) {
   savedConflict.value = delta && delta.conflicts.length > 0 ? delta : undefined
   baselineKey.value += 1
+  // a save went through: the connection is there, so the kept changes are tried (US-169, design D4)
+  if (delta) notifySaved()
   await loadDeltas()
 }
 
@@ -268,15 +325,29 @@ async function loadMore() {
 }
 
 async function retire(entry: SolutionLandscapeEntry) {
-  const outcome = await createSolutionDelta(props.id, { deltaType: 'retiring', entityId: entry.id! }, props.fetchFn)
-  if (outcome.ok) {
-    deltasFailure.value = undefined
-    await onChanged(outcome.value)
-  } else if (outcome.rejection.status === 409) {
-    onCompleted()
-  } else {
-    deltasFailure.value = rateLimitMessage(outcome.rejection) ?? outcome.rejection.detail ?? t('solutions.deltas.createFailed')
+  try {
+    const outcome = await createSolutionDelta(props.id, { deltaType: 'retiring', entityId: entry.id! }, props.fetchFn)
+    if (outcome.ok) {
+      deltasFailure.value = undefined
+      await onChanged(outcome.value)
+    } else if (outcome.rejection.status === 409) {
+      onCompleted()
+    } else if (keepsOffline(outcome.rejection)) {
+      await keepRetirement(entry)
+    } else {
+      deltasFailure.value = rateLimitMessage(outcome.rejection) ?? outcome.rejection.detail ?? t('solutions.deltas.createFailed')
+    }
+  } catch (error) {
+    if (failedOffline(error)) await keepRetirement(entry)
+    else deltasFailure.value = t('common.backendUnreachable')
   }
+}
+
+/** No answer of the application, or the session ended: the retirement is kept on the device (US-169, design D1). */
+async function keepRetirement(entry: SolutionLandscapeEntry) {
+  if (keptFor(props.id, { entityId: entry.id })) return
+  const outcome = await keepChange(props.id, { action: 'retire', entityId: entry.id!, name: entry.name, metatypeId: entry.metatypeId, metatypeName: entry.metatypeName, base: {}, own: {}, labels: {} })
+  deltasFailure.value = outcome === undefined ? t('common.backendUnreachable') : keepProblem(outcome)
 }
 
 /** Loads the preview; field conflicts open the merge dialog, otherwise the confirmation. */
@@ -361,11 +432,15 @@ onMounted(async () => {
   }
   try {
     solution.value = await fetchSolution(props.id, props.fetchFn)
+    knownSolutions[props.id] = { name: solution.value.name, completed: solution.value.status === 'implemented' || solution.value.status === 'archived' }
+    // the kept changes of this solution are read once; the metatypes the dialogs need are read ahead (US-169, design D2 and D3)
+    if (mayKeep()) void currentOffline()?.load(props.id)
     if (solution.value.toPlateauId) {
       // without a permission to read plateaus, the header names the mode only
       plateaus.value = await fetchPlateaus(props.fetchFn).catch(() => [])
     }
     await loadDeltas()
+    void readAhead([...new Set(deltas.value.map((delta) => delta.metatypeId))], props.fetchFn)
     if (solution.value.status === 'implemented' || solution.value.openIssueCount > 0) {
       openIssues.value = await fetchSolutionOpenIssues(props.id, props.fetchFn)
     }
@@ -456,9 +531,14 @@ watch(() => [jumpState.issue, solution.value, openIssues.value, loaded.value] as
           v-if="canWrite && !solution.toPlateauId"
           data-testid="solution-go-live"
           icon="i-lucide-rocket"
+          :disabled="goLiveBlocked"
+          :aria-describedby="goLiveBlocked ? ids['go-live-blocked'] : undefined"
           :label="t('solutions.goLive.action')"
           @click="startGoLive"
         />
+        <span v-if="canWrite && !solution.toPlateauId && goLiveBlocked" :id="ids['go-live-blocked']" class="text-sm text-muted" data-testid="solution-go-live-blocked">
+          {{ t('solutions.offline.goLiveBlocked', { count: keptCount }, keptCount) }}
+        </span>
         <!-- a solution of a plateau goes live with its plateau (US-157 AC3) -->
         <UButton
           v-if="solution.toPlateauId && solution.status !== 'implemented' && solution.status !== 'archived'"
@@ -554,6 +634,7 @@ watch(() => [jumpState.issue, solution.value, openIssues.value, loaded.value] as
         close
         @update:open="(open: boolean) => !open && (savedConflict = undefined)"
       />
+      <SolutionNotApplied :solution-id="solution.id" :fetch-fn="props.fetchFn" @edit="onEditEntry" @changed="onChanged" />
       <SolutionDeltas :highlighted="highlight.marked"
         :solution-id="solution.id"
         :solution-name="solution.name"
@@ -568,6 +649,7 @@ watch(() => [jumpState.issue, solution.value, openIssues.value, loaded.value] as
         @more="loadMore"
         @completed="onCompleted"
         @edit="onEdit"
+        @edit-kept="onEditEntry"
       />
       <SolutionDocumentation :live-key="liveKey"
         v-if="!solution.toPlateauId"
@@ -682,6 +764,14 @@ watch(() => [jumpState.issue, solution.value, openIssues.value, loaded.value] as
                 )
               "
             />
+            <UAlert
+              v-if="notAppliedCount > 0"
+              data-testid="go-live-not-applied"
+              color="warning"
+              variant="subtle"
+              icon="i-lucide-triangle-alert"
+              :description="t('solutions.offline.goLiveNotApplied', { count: notAppliedCount }, notAppliedCount)"
+            />
             <p class="text-sm font-medium text-error">{{ t('solutions.goLive.irreversible') }}</p>
             <UAlert v-if="goLiveFailure" color="error" variant="subtle" :description="goLiveFailure" />
             <div class="flex justify-end gap-2">
@@ -694,15 +784,20 @@ watch(() => [jumpState.issue, solution.value, openIssues.value, loaded.value] as
       <UModal v-model:open="proposeOpen" :title="t('solutions.deltas.edit.title')" :description="t('solutions.deltas.edit.description')">
         <template #body>
           <SolutionDeltaDialog
-            v-if="proposing"
+            v-if="proposing || proposingEntry"
             :solution-id="solution.id"
             :delta="proposing"
+            :entry="proposingEntry"
+            :deltas="deltas"
             :fetch-fn="props.fetchFn"
             @saved="onModified"
+            @created="onModified"
+            @kept="onKept"
             @reload="onModifyReload"
             @completed="
               () => {
                 proposing = undefined
+                proposingEntry = undefined
                 onCompleted()
               }
             "
@@ -721,8 +816,10 @@ watch(() => [jumpState.issue, solution.value, openIssues.value, loaded.value] as
             :solution-id="solution.id"
             :entity-id="modifying.entityId"
             :delta="modifying.delta"
+            :entry="modifying.entry"
             :fetch-fn="props.fetchFn"
             @saved="onModified"
+            @kept="onKept"
             @reload="onModifyReload"
             @completed="
               () => {

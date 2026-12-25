@@ -198,7 +198,7 @@ async function onDiscard() {
     </div>
 
     <LiveStatus :announcement="highlight.announcement.value" />
-    <p role="status" class="sr-only" data-testid="properties-announcement">{{ panel.saved.value ? t('mainWindow.properties.edit.saved') : panel.announcement.value }}</p>
+    <p role="status" class="sr-only" data-testid="properties-announcement">{{ panel.saved.value ? t(panel.keptOffline.value ? 'solutions.offline.notTransferred' : 'mainWindow.properties.edit.saved') : panel.announcement.value }}</p>
     <p role="status" class="sr-only" data-testid="properties-jump">{{ jumpState.announcement }}</p>
     <p v-if="state === 'loading'" class="text-muted" data-testid="properties-loading">{{ t('entityDetails.loading') }}</p>
     <UAlert v-else-if="state === 'failed'" color="error" variant="subtle" data-testid="properties-failed" :description="t('entityDetails.failed')" />
@@ -212,6 +212,7 @@ async function onDiscard() {
       <div class="flex flex-wrap items-center gap-2">
         <UBadge v-if="lifecycleLabel && details.lifecycle !== 'active'" color="neutral" variant="outline" data-testid="properties-lifecycle" :label="lifecycleLabel" />
         <ImportedBadge :source-package="details.sourcePackage" />
+        <UBadge v-if="panel.keptOffline.value" color="warning" variant="subtle" icon="i-lucide-cloud-off" data-testid="properties-not-transferred" :label="t('solutions.offline.notTransferred')" />
       </div>
       <p v-if="details.missingMandatory.length > 0" class="flex items-center gap-1 text-warning" data-testid="properties-incomplete">
         <UIcon name="i-lucide-triangle-alert" class="size-4 shrink-0" />

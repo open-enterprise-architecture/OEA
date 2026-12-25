@@ -3,13 +3,15 @@ import { computed, onBeforeUnmount, onMounted, provide, ref, shallowRef } from '
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import EntityDetailsModal from '../features/entity/components/EntityDetailsModal.vue'
-import LogoutOfflineDialog from '../features/diagram/offline/LogoutOfflineDialog.vue'
+import LogoutOfflineDialog from '../shared/offline/LogoutOfflineDialog.vue'
 import PanelResizer from '../shared/layout/PanelResizer.vue'
 import { closeOverlay, layout, overlay, setBodyHeight, wide } from '../shared/layout/panelLayout'
 import { PROPERTIES_HOST } from '../shared/layout/propertiesHost'
 import { useApplicationLive } from '../shared/live/applicationLive'
 import { session } from '../shared/state/session'
+import { useSolutionOfflineHost } from '../features/solution/offline/host'
 import AppHeader from './AppHeader.vue'
+import SolutionOfflineStatus from './SolutionOfflineStatus.vue'
 import LogPanel from './LogPanel.vue'
 import { isFramelessPath, useFrame } from './frame'
 import { tabsController } from './tabs/tabController'
@@ -27,6 +29,8 @@ import SidePanel from './SidePanel.vue'
 const props = defineProps<{ fetchFn?: typeof fetch }>()
 const { t } = useI18n()
 useApplicationLive(props.fetchFn)
+// the kept changes of solutions are merged from here, also when no solution is open (US-169, design D4 and D7)
+useSolutionOfflineHost(props.fetchFn)
 const { framed, hasProperties, hasLog } = useFrame()
 const route = useRoute()
 const tabs = tabsController(useRouter())
@@ -64,6 +68,7 @@ onBeforeUnmount(() => observer?.disconnect())
   <div class="contents">
     <div class="flex flex-col" :class="framed ? 'h-dvh overflow-hidden' : 'min-h-dvh'" data-testid="main-window">
       <AppHeader :fetch-fn="props.fetchFn" />
+      <SolutionOfflineStatus />
       <div ref="body" class="flex min-h-0 flex-1" data-testid="main-window-body">
         <SidePanel v-if="framed" panel="explorer" tag="nav" :label="t('mainWindow.explorer')">
           <div data-testid="app-sidebar">

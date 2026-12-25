@@ -1,4 +1,5 @@
-import { fetchOfflineKey, open, seal, type OfflineKey } from './offlineCrypto'
+import { createKeyHolder } from '../../../shared/offline/offlineKeys'
+import { open, seal } from './offlineCrypto'
 import { offlineStore, type OfflineRecord, type OfflineStore } from './offlineStore'
 
 // Keeps the content of one diagram page on the device (US-164, design D2 and D3 of us-164-offline-diagram-editing): fetches the key of the
@@ -33,8 +34,7 @@ export interface KeeperOptions {
 
 export function createOfflineKeeper(options: KeeperOptions) {
   const store = () => options.store ?? offlineStore()
-  const keys = new Map<string, OfflineKey>()
-  let current: OfflineKey | undefined
+  const holder = createKeyHolder(() => options.fetchFn)
   let started: Promise<void> | undefined
   let chain: Promise<unknown> = Promise.resolve()
 
@@ -42,28 +42,16 @@ export function createOfflineKeeper(options: KeeperOptions) {
   function start(): Promise<void> {
     started ??= (async () => {
       store().holdLock()
-      const outcome = await fetchOfflineKey(options.fetchFn)
-      if (outcome.ok) {
-        current = outcome.key
-        keys.set(outcome.key.keyId, outcome.key)
-      }
+      await holder.start()
     })()
     return started
   }
 
-  async function keyFor(keyId: string): Promise<OfflineKey | 'gone' | 'unavailable'> {
-    const known = keys.get(keyId)
-    if (known) return known
-    const outcome = await fetchOfflineKey(options.fetchFn, keyId)
-    if (outcome.ok) {
-      keys.set(keyId, outcome.key)
-      return outcome.key
-    }
-    return outcome.status === 404 ? 'gone' : 'unavailable'
-  }
+  const keyFor = (keyId: string) => holder.keyFor(keyId)
 
   async function writeNow(plaintext: string, count: number): Promise<WriteOutcome> {
     await start()
+    const current = holder.current()
     if (!current) return 'memory'
     try {
       const sealed = await seal(current, options.personId, options.diagramId, plaintext)
@@ -147,7 +135,7 @@ export function createOfflineKeeper(options: KeeperOptions) {
     }
   }
 
-  return { start, write, flushed, clear, discard, load, hasRecords, hasKey: () => current !== undefined }
+  return { start, write, flushed, clear, discard, load, hasRecords, hasKey: () => holder.current() !== undefined }
 }
 
 export type OfflineKeeper = ReturnType<typeof createOfflineKeeper>

@@ -1,7 +1,7 @@
 import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { setPendingDeletions, isDeletionPending } from '../../../shared/state/pendingDeletion'
-import { answerLogout, confirmLogout, logoutAsk } from './logout'
+import { answerLogout, confirmLogout, logoutAsk } from '../../../shared/offline/logout'
 import { createOfflineStore, type OfflineRecord, type OfflineStore } from './offlineStore'
 
 // spec diagram/collaboration-editing "Logging out with changes kept" (US-164 AC7, design D7)
@@ -19,18 +19,18 @@ beforeEach(() => {
 
 describe('confirmLogout', () => {
   it('logs out without a question when no changes are kept', async () => {
-    expect(await confirmLogout(7, store)).toBe(true)
+    expect(await confirmLogout(7, [store])).toBe(true)
     expect(logoutAsk.open).toBe(false)
   })
 
   it('logs out without a question when the person is unknown', async () => {
-    expect(await confirmLogout(undefined, store)).toBe(true)
+    expect(await confirmLogout(undefined, [store])).toBe(true)
   })
 
   it('asks with the sum of the changes of all records and keeps them on "Cancel"', async () => {
     await store.put(record(7, 'a', 2))
     await store.put(record(7, 'b', 1))
-    const pending = confirmLogout(7, store)
+    const pending = confirmLogout(7, [store])
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(logoutAsk.open).toBe(true)
     expect(logoutAsk.count).toBe(3)
@@ -43,7 +43,7 @@ describe('confirmLogout', () => {
     await store.put(record(7, 'a', 2))
     await store.put(record(8, 'a', 5))
     setPendingDeletions([12])
-    const pending = confirmLogout(7, store)
+    const pending = confirmLogout(7, [store])
     await new Promise((resolve) => setTimeout(resolve, 20))
     answerLogout(true)
     expect(await pending).toBe(true)

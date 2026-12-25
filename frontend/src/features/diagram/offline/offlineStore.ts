@@ -1,9 +1,10 @@
-import type { Sealed } from './offlineCrypto'
+import { createDevice, locksOf, wrap, type LocksLike } from '../../../shared/offline/deviceDatabase'
+import type { Sealed } from '../../../shared/offline/offlineCrypto'
 
 // The device store of the changes kept offline (US-164, design D2 of us-164-offline-diagram-editing): IndexedDB database `oea-offline`,
 // object store `diagram-changes`, one record per person, diagram and tab. The record holds the plaintext `count` only (the logout counts
 // without the key); everything else is encrypted. A tab keeps a Web Lock `oea-offline:<tabId>` while it is open: a record whose lock is
-// free belongs to a closed tab and may be taken over.
+// free belongs to a closed tab and may be taken over. The database access is in `shared/offline` (US-169, design D7).
 
 const DATABASE = 'oea-offline'
 const STORE = 'diagram-changes'
@@ -21,11 +22,7 @@ export interface OfflineRecord extends Sealed {
   updatedAt: number
 }
 
-/** The part of `navigator.locks` the store uses; a spec replaces it. */
-export interface LocksLike {
-  request(name: string, options: { ifAvailable: true }, callback: (lock: object | null) => Promise<boolean> | boolean): Promise<boolean>
-  request(name: string, callback: () => Promise<unknown>): Promise<unknown>
-}
+export type { LocksLike }
 
 export interface StoreOptions {
   idb?: IDBFactory
@@ -35,47 +32,11 @@ export interface StoreOptions {
   storage?: Pick<Storage, 'getItem' | 'setItem'>
 }
 
-function wrap<T>(request: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error)
-  })
-}
-
-function done(transaction: IDBTransaction): Promise<void> {
-  return new Promise((resolve, reject) => {
-    transaction.oncomplete = () => resolve()
-    transaction.onerror = () => reject(transaction.error)
-    transaction.onabort = () => reject(transaction.error ?? new Error('aborted'))
-  })
-}
-
 export function createOfflineStore(options: StoreOptions = {}) {
-  const factory = () => options.idb ?? indexedDB
-  const locks = () => options.locks ?? (typeof navigator !== 'undefined' ? (navigator.locks as unknown as LocksLike | undefined) : undefined)
+  const locks = () => locksOf(options.locks)
   const storage = () => options.storage ?? sessionStorage
-  let database: Promise<IDBDatabase> | undefined
-
-  function db(): Promise<IDBDatabase> {
-    database ??= new Promise((resolve, reject) => {
-      const request = factory().open(options.database ?? DATABASE, 1)
-      request.onupgradeneeded = () => {
-        request.result.createObjectStore(STORE, { keyPath: ['personId', 'diagramId', 'tabId'] })
-      }
-      request.onsuccess = () => resolve(request.result)
-      request.onerror = () => reject(request.error)
-    })
-    database.catch(() => (database = undefined))
-    return database
-  }
-
-  async function run<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => Promise<T>): Promise<T> {
-    const transaction = (await db()).transaction(STORE, mode)
-    const finished = done(transaction)
-    const result = await work(transaction.objectStore(STORE))
-    await finished
-    return result
-  }
+  const device = createDevice({ get idb() { return options.idb }, database: options.database ?? DATABASE, store: STORE, keyPath: ['personId', 'diagramId', 'tabId'] })
+  const run = device.run
 
   /** The ID of this tab: a random UUID in `sessionStorage`, so a reload keeps it. */
   function tabId(): string {

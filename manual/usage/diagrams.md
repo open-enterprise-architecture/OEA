@@ -2,7 +2,7 @@
 title: Diagrams
 covers:
   screens: [SCR-021, SCR-067, SCR-072]
-  stories: [US-074, US-075, US-076, US-083, US-066, US-067, US-160, US-161, US-162, US-163, US-164, US-165, US-166, US-171]
+  stories: [US-074, US-075, US-076, US-083, US-066, US-067, US-160, US-161, US-162, US-163, US-164, US-165, US-166, US-169, US-171]
 ---
 
 # Diagrams
@@ -231,7 +231,7 @@ If the connection or your session is lost while you may edit a diagram, the canv
 - **Changes not applied:** an element that someone else changed meanwhile keeps their change. Your change appears in the list *Changes not applied* with the person, your value and the current one. *Apply* sends your values again; *Discard* removes the entry.
 - **Deleted from the repository meanwhile:** if the element was deleted, *Apply* creates it anew with the values of its last version and your changes.
 - **Deletion pending:** an element you deleted from the repository offline is greyed with *(Deletion pending)* and cannot be placed or connected until the merge decides.
-- **Log out:** if changes are kept on this device, logging out asks for confirmation (*N changes made offline will be lost*).
+- **Log out:** if changes are kept on this device, logging out asks for confirmation (*N changes made offline will be lost*). The number includes the changes kept in [solutions](./solutions#offline), and logging out deletes both.
 - **Ends of access:** if your permission to edit or to see the diagram ends, or the diagram is deleted, the changes kept are deleted and the canvas names how many were lost and why.
 
 ## Diagram history {#history}

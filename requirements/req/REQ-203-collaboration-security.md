@@ -126,7 +126,7 @@ Applies to the collaboration session (WebSocket) and to the live updates through
 - ADR(s): ADR-047, ADR-032
 - Implemented by: OpenSpec changes `us-161-collaboration-presence` (US-161) and `us-162-diagram-co-editing` (US-162: authorization per operation, audit of operations, values filtered per reader, end of write access, only persons)
 - Tests: `CollaborationPresenceTests`, `CollaborationAccessTests`, `CollaborationHandshakeTests`, `collaboration-presence.feature`, `session.spec.ts`
-- Verification status: verified (offline editing, US-164: per-person AES-GCM key from the server, records deleted when access ends or on logout, replay passes the same authorization per operation)
+- Verification status: verified (offline editing, US-164: per-person AES-GCM key from the server, records deleted when access ends or on logout, replay passes the same authorization per operation; US-169: the key of `GET /me/offline-key` is also issued for `solution:write`, kept solution changes are encrypted with it, bound to person, solution and change, and the merge passes the authorization of each write)
 
 ## Notes
 

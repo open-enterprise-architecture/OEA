@@ -1437,6 +1437,72 @@
       "orphaned": "Nicht mehr in der Baseline",
       "assign": "Einer anderen Entität zuordnen",
       "sourceChanged": "In der Quelle geändert: 1 Kapitel | In der Quelle geändert: {n} Kapitel"
+    },
+    "offline": {
+      "needsConnection": "Braucht eine Verbindung: Diese Entität wurde vorher nicht geöffnet.",
+      "knownOnly": "Offline: nur Entitäten, die in diesem Fenster bekannt sind",
+      "cannotKeep": "Änderungen können nicht auf diesem Gerät gehalten werden. Sie bleiben auf dieser Seite, bis die Verbindung zurückkehrt.",
+      "limit": "Die Grenze von {limit} Änderungen ohne Verbindung ist erreicht. Diese Änderung wurde nicht vorgenommen.",
+      "tampered": "Eine auf diesem Gerät gehaltene Änderung konnte nicht gelesen werden und wurde gelöscht.",
+      "check": {
+        "nameBlank": "Der Name darf nicht leer sein.",
+        "nameTooLong": "Der Name darf höchstens {max} Zeichen haben.",
+        "descriptionTooLong": "Die Beschreibung darf höchstens {max} Zeichen haben.",
+        "mandatory": "{property} ist erforderlich.",
+        "nothingChanged": "Es wurde nichts geändert.",
+        "exists": "Eine vorgeschlagene Entität mit diesem Namen und Metatyp gibt es in der Lösung schon."
+      },
+      "notTransferred": "Nicht übertragen",
+      "removalNotTransferred": "Entfernen nicht übertragen",
+      "retiringNotTransferred": "Ausserbetriebnahme nicht übertragen",
+      "notTransferredCount": "+ {count} nicht übertragen",
+      "keptBy": "{name}: 1 Änderung | {name}: {count} Änderungen",
+      "discardTitle": "Gehaltene Änderung verwerfen?",
+      "discardConfirm": "„{name}“ wird auf den Stand des Servers zurückgesetzt. Es wird nichts gesendet.",
+      "discard": "Verwerfen",
+      "discardNamed": "{name} verwerfen",
+      "apply": "Anwenden",
+      "applyNamed": "{name} anwenden",
+      "edit": "Bearbeiten",
+      "editNamed": "{name} bearbeiten",
+      "own": "deine",
+      "current": "jetzt",
+      "noValue": "kein Wert",
+      "quoted": "„{value}“",
+      "someone": "jemand",
+      "applied": {
+        "applied": "{name} wurde gespeichert.",
+        "listed": "{name} konnte nicht angewendet werden und bleibt in der Liste.",
+        "kept": "{name} wird auf diesem Gerät gehalten und übertragen, sobald die Verbindung zurückkehrt."
+      },
+      "discarded": "{name} wurde verworfen.",
+      "reason": {
+        "conflict": "{person} hat inzwischen einen anderen Wert gespeichert.",
+        "conflictRemoval": "{person} hat die Änderung inzwischen bearbeitet, sie wurde deshalb nicht entfernt.",
+        "removed": "Die Änderung wurde von jemand anderem entfernt.",
+        "exists": "{person} hat inzwischen eine Entität mit diesem Namen vorgeschlagen.",
+        "existsRetire": "Die Entität hat in dieser Lösung eine andere Änderung.",
+        "completed": "Die Lösung ist abgeschlossen.",
+        "rejected": "Der Server hat die Änderung nicht angenommen."
+      },
+      "notApplied": {
+        "title": "Keine nicht angewendeten Änderungen | Nicht angewendete Änderungen (1) | Nicht angewendete Änderungen ({count})",
+        "hint": "Diese Änderungen wurden nicht gespeichert, weil jemand inzwischen dasselbe Attribut geändert hat oder der Server sie nicht angenommen hat. „Anwenden“ speichert deine Werte über dem aktuellen Stand, „Verwerfen“ entfernt den Eintrag."
+      },
+      "goLiveBlocked": "Auf diesem Gerät werden keine Änderungen gehalten. | „Live schalten“ wartet, bis 1 auf diesem Gerät gehaltene Änderung übertragen oder verworfen ist. | „Live schalten“ wartet, bis {count} auf diesem Gerät gehaltene Änderungen übertragen oder verworfen sind.",
+      "goLiveNotApplied": "Keine Änderung ist nicht angewendet. | 1 Änderung ist nicht angewendet und gehört nicht zum Live-Schalten. | {count} Änderungen sind nicht angewendet und gehören nicht zum Live-Schalten.",
+      "diffNote": "Auf diesem Gerät werden keine Änderungen gehalten. | 1 Änderung wird auf diesem Gerät gehalten und hier nicht gezeigt. | {count} Änderungen werden auf diesem Gerät gehalten und hier nicht gezeigt.",
+      "status": {
+        "offline": "Offline – keine Änderungen auf diesem Gerät gehalten | Offline – 1 Änderung auf diesem Gerät gehalten | Offline – {count} Änderungen auf diesem Gerät gehalten",
+        "sessionEnded": "Sitzung beendet – keine Änderungen auf diesem Gerät gehalten | Sitzung beendet – 1 Änderung auf diesem Gerät gehalten | Sitzung beendet – {count} Änderungen auf diesem Gerät gehalten",
+        "loginAgain": "Erneut anmelden",
+        "merging": "Zusammenführen…",
+        "merged": "Keine Änderungen gespeichert, {notApplied} nicht angewendet | 1 Änderung gespeichert, {notApplied} nicht angewendet | {saved} Änderungen gespeichert, {notApplied} nicht angewendet",
+        "open": "{name} öffnen",
+        "openSolution": "Lösung öffnen",
+        "withdrawnPermission": "Keine Änderungen konnten nicht gespeichert werden. | 1 Änderung konnte nicht gespeichert werden, weil du Lösungen nicht mehr ändern darfst. | {count} Änderungen konnten nicht gespeichert werden, weil du Lösungen nicht mehr ändern darfst.",
+        "withdrawnGone": "Keine Änderungen konnten nicht gespeichert werden. | 1 Änderung konnte nicht gespeichert werden, weil die Lösung nicht mehr existiert. | {count} Änderungen konnten nicht gespeichert werden, weil die Lösung nicht mehr existiert."
+      }
     }
   },
   "history": {

@@ -2,7 +2,7 @@
 title: Diagramme
 covers:
   screens: [SCR-021, SCR-067, SCR-072]
-  stories: [US-074, US-075, US-076, US-083, US-066, US-067, US-160, US-161, US-162, US-163, US-164, US-165, US-166, US-171]
+  stories: [US-074, US-075, US-076, US-083, US-066, US-067, US-160, US-161, US-162, US-163, US-164, US-165, US-166, US-169, US-171]
 ---
 
 # Diagramme
@@ -231,7 +231,7 @@ Geht die Verbindung oder deine Sitzung verloren, während du ein Diagramm bearbe
 - **Nicht übernommene Änderungen:** Ein Element, das jemand anderes inzwischen geändert hat, behält deren Änderung. Deine Änderung steht in der Liste *Nicht übernommene Änderungen* mit der Person, deinem Wert und dem aktuellen. *Übernehmen* sendet deine Werte erneut; *Verwerfen* entfernt den Eintrag.
 - **Inzwischen aus dem Repository gelöscht:** Wurde das Element gelöscht, legt *Übernehmen* es mit den Werten seiner letzten Version und deinen Änderungen neu an.
 - **Löschung ausstehend:** Ein Element, das du offline aus dem Repository gelöscht hast, ist ausgegraut mit *(Löschung ausstehend)* und kann nicht platziert oder verbunden werden, bis das Zusammenführen entscheidet.
-- **Abmelden:** Sind Änderungen auf diesem Gerät behalten, fragt das Abmelden nach (*N offline vorgenommene Änderungen gehen verloren*).
+- **Abmelden:** Sind Änderungen auf diesem Gerät behalten, fragt das Abmelden nach (*N offline vorgenommene Änderungen gehen verloren*). Die Zahl enthält die in [Lösungen](./solutions#offline) gehaltenen Änderungen, und das Abmelden löscht beides.
 - **Ende des Zugriffs:** Endet deine Berechtigung zum Bearbeiten oder Ansehen oder wird das Diagramm gelöscht, werden die behaltenen Änderungen gelöscht, und die Zeichenfläche nennt, wie viele verloren gingen und warum.
 
 ## Diagrammverlauf {#history}

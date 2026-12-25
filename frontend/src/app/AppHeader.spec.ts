@@ -7,7 +7,7 @@ import { ME_PORTAL_READER } from '../test/portal'
 import { testRouter } from '../test/router'
 import AppHeader from './AppHeader.vue'
 import { onLoggedOut, setInputsConfirmer } from '../shared/workspace/unsaved'
-import * as offlineLogout from '../features/diagram/offline/logout'
+import * as offlineLogout from '../shared/offline/logout'
 import { closeOverlay, measureWindow, overlay } from '../shared/layout/panelLayout'
 
 function setWindow(width: number) {

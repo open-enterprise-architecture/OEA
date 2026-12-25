@@ -4,7 +4,7 @@ title: Capture the EntityDeltas of a solution
 type: functional
 priority: must
 status: proposed
-version: 0.5.0
+version: 0.6.0
 created: 2026-06-26
 last_updated: 2026-11-13
 author: requirements-engineer
@@ -167,3 +167,4 @@ An `EntityDelta` is a value object (not a business object of its own) and part o
 | 0.3.0 | 2026-11-12 | Change us-040-entity-deltas | `new` and `retiring` implemented: any `solution:write` holder, `new` with property values, removal, `archived` locked as well, at most 1000 deltas (owner decisions 2026-11-12) |
 | 0.4.0 | 2026-11-13 | Change us-041-modified-delta | `modified` implemented: before values recorded by the server, name, description and properties, editing in place; AC3 realigned to a property "Release" |
 | 0.5.0 | 2026-11-13 | Change us-043-diff-view | No limit of deltas per solution; the delta list is paged by cursor with the counts per type (owner decision 2026-11-13) |
+| 0.6.0 | 2026-12-25 | Change us-169-offline-solution-saving | Saving without a connection: a change of a solution is kept on the device when no answer arrives and merged on reconnect, per attribute (owner decisions 2026-12-23 and 2026-12-25, US-169) |
