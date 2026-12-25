@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, waitFor, within } from 'storybook/test'
 import DashboardPage from '../features/dashboard/pages/DashboardPage.vue'
 import { showDetails } from '../test/showDetails'
 import { emitLive, live } from '../shared/live/live'
@@ -31,6 +31,8 @@ import {
   TEXT_WIDGET,
   TREEMAP_WIDGET,
 } from '../test/dashboards'
+import { navigationApi } from '../test/navigation'
+import { clearTree } from '../shared/state/navigation'
 import type { DashboardConfig, WidgetConfig } from '../features/dashboard/api/dashboards'
 
 // SCR-024 Dashboard editor (UC-07, US-055, US-056, US-057, US-058 to US-060): a dashboard with its
@@ -117,6 +119,29 @@ export const LiveInterrupted: Story = {
 
 /** A new dashboard: "No widgets yet. Add widget." */
 export const Empty: Story = page(ME_MANAGER, EMPTY_DASHBOARD)
+
+/** A person with `viewpoint:manage` places the dashboard in the navigation tree, also outside the edit mode (US-176). */
+export const PlaceInNavigation: Story = {
+  render: () => ({
+    components: { DashboardPage },
+    setup: () => {
+      clearTree()
+      const me = { ...ME_READER, permissions: [...ME_READER.permissions, { permission: 'viewpoint:manage', grantedBy: [] }] }
+      const own = dashboardApi({ me, dashboards: [{ ...FILLED_DASHBOARD, canEdit: false }] })
+      const tree = navigationApi()
+      const fetchFn = ((input, init) => (String(input instanceof Request ? input.url : input).includes('/views/explorer') ? tree(input, init) : own(input, init))) as typeof fetch
+      return { fetchFn, id: FILLED_DASHBOARD.id }
+    },
+    template: '<DashboardPage :id="id" :fetch-fn="fetchFn" />',
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: 'Place in navigation' }))
+    await expect(await within(document.body).findByText('Place IT Investment Planning 2026–2030 in the navigation')).toBeInTheDocument()
+    await waitFor(() => expect(within(document.body).getByRole('combobox', { name: /Folder/ })).toHaveTextContent('Repository'))
+    await expect(canvas.queryByRole('button', { name: 'Edit' })).toBeNull()
+  },
+}
 
 /** A reader sees the widgets and no edit action. */
 export const ReadOnly: Story = {

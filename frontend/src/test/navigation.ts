@@ -57,6 +57,18 @@ export function solutionItem(id: string, solution: (typeof SOLUTIONS)[number], d
   return { ...NO_TARGET, id, itemType: 'solution', referenceId: solution.id, displayLabel, name: solution.name }
 }
 
+/** Dashboards the fake knows (US-176): two shared ones and a personal dashboard of the person of the fake (ID 7). */
+export const DASHBOARD_LIST = [
+  { id: 'd1000000-0000-4000-8000-000000000001', name: 'IT Costs', scope: 'instance' as const },
+  { id: 'd1000000-0000-4000-8000-000000000002', name: 'Run Costs', scope: 'instance' as const },
+  { id: 'd1000000-0000-4000-8000-000000000003', name: 'Cloud Spending', scope: 'personal' as const },
+]
+
+/** A dashboard entry (US-176); the scope is that of the dashboard. */
+export function dashboardItem(id: string, dashboard: (typeof DASHBOARD_LIST)[number], displayLabel: string | null = null): TreeNodeItem {
+  return { ...NO_TARGET, id, itemType: 'dashboard', referenceId: dashboard.id, displayLabel, name: dashboard.name, scope: dashboard.scope }
+}
+
 /** A diagram entry (us-074-diagrams). */
 export function diagramItem(id: string, diagramId: string, name: string, displayLabel: string | null = null): TreeNodeItem {
   return { ...NO_TARGET, id, itemType: 'diagram', referenceId: diagramId, displayLabel, name }
@@ -101,7 +113,7 @@ export const BROWSER_SOLUTION_ID = SOLUTIONS[0]!.id
  * (three deltas), the empty target plateau "TO-BE 2030", and the project solution "ERP Consolidation" without deltas.
  */
 export const BROWSER: Browser = {
-  currentState: { components: 3, connections: 1, catalogs: 2, diagrams: 2 },
+  currentState: { components: 3, connections: 1, catalogs: 2, diagrams: 2, dashboards: 3 },
   plateaus: [
     { id: PLATEAU_2027_ID, name: '2027', status: 'transition', solutions: [{ id: SOLUTIONS[0]!.id, name: 'Cloud Migration', status: 'draft', components: 3 }] },
     { id: PLATEAU_2030_ID, name: 'TO-BE 2030', status: 'target', solutions: [] },
@@ -111,7 +123,7 @@ export const BROWSER: Browser = {
 
 /** The top level without plateau mode: no plateaus, an empty "Projects" and nothing in the repository yet. */
 export const BROWSER_WITHOUT_PLATEAUS: Browser = {
-  currentState: { components: 3, connections: 0, catalogs: 2, diagrams: 0 },
+  currentState: { components: 3, connections: 0, catalogs: 2, diagrams: 0, dashboards: 0 },
   plateaus: [],
   projects: [],
 }
@@ -158,6 +170,20 @@ export const BROWSER_ITEMS: Record<string, BrowserItem[]> = {
     { kind: 'diagram', id: 'a1000000-0000-4000-8000-000000000001', name: 'Order to Cash', metatypeAbbreviation: null, entityId: null, solutionId: null, deltaType: null, notation: 'archimate3', childCount: 0, structuringAid: false, version: 0 },
     { kind: 'diagram', id: 'a1000000-0000-4000-8000-000000000002', name: 'Procure to Pay', metatypeAbbreviation: null, entityId: null, solutionId: null, deltaType: null, notation: 'bpmn2', childCount: 0, structuringAid: false, version: 0 },
   ],
+  // the shared dashboards and the own personal one, by name (US-176)
+  'current-state:dashboards': [...DASHBOARD_LIST].sort((a, b) => a.name.localeCompare(b.name)).map((dashboard) => ({
+    kind: 'dashboard' as const,
+    id: dashboard.id,
+    name: dashboard.name,
+    metatypeAbbreviation: null,
+    entityId: null,
+    solutionId: null,
+    deltaType: null,
+    notation: null,
+    childCount: 0,
+    structuringAid: false,
+    version: 0,
+  })),
   [`solution:${BROWSER_SOLUTION_ID}:components`]: [
     deltaRow('c1000000-0000-4000-8000-000000000001', 'CRM Cloud', 'new', null),
     deltaRow('c1000000-0000-4000-8000-000000000002', 'Legacy CRM', 'retiring', 9103),
@@ -496,6 +522,12 @@ export function navigationApi(
             return invalid('referenceId')
           }
           node.items.push(solutionItem(id, solution, label))
+        } else if (body?.itemType === 'dashboard') {
+          const dashboard = DASHBOARD_LIST.find((candidate) => candidate.id === body.referenceId)
+          if (!dashboard || node.items.some((entry) => entry.itemType === 'dashboard' && entry.referenceId === dashboard.id)) {
+            return invalid('referenceId')
+          }
+          node.items.push(dashboardItem(id, dashboard, label))
         } else {
           const catalog = CATALOGS.find((candidate) => candidate.id === body?.referenceId)
           if (!catalog || node.items.some((entry) => entry.referenceId === catalog.id)) {

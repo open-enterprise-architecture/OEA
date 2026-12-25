@@ -49,7 +49,7 @@ Architecture Repository (Root)
 
 ### Content Types of a TreeNode
 
-A TreeNode can contain entries of five types:
+A TreeNode can contain entries of six types:
 
 | Type | Description | Example | Status |
 |---|---|---|---|
@@ -58,6 +58,7 @@ A TreeNode can contain entries of five types:
 | `solution` | Reference to a [Solution](./solution.md) | "CRM Replacement" | implemented (US-095) |
 | `diagram` | Reference to a diagram (instance of a viewpoint) | "Application Cooperation View – current" | planned |
 | `catalog` | Reference to a [Catalog](./catalog.md) | "Application Inventory" | implemented (US-054) |
+| `dashboard` | Reference to a [Dashboard](./dashboard.md) | "IT Costs" | implemented (US-176) |
 
 An `entity` entry references the entity by its integer ID (`entityId`); every other type references its target by UUID (`referenceId`). Exactly one of both is set, matching the item type (BR-07).
 
@@ -85,7 +86,7 @@ Every OEA instance has exactly **one root node** (`parentId = null`). All other 
 
 ### Visibility of Entries
 
-Every reader with `entity:read` sees the whole tree. An entry on a personal [catalog](./catalog.md) is shown only to the creator of that catalog, and an entry whose catalog no longer exists is left out, so the tree never leads to an object the reader cannot open. The decision is made on every read, so the tree follows the catalog's current scope. Changing the tree needs `viewpoint:manage` (ADR-032).
+Every reader with `entity:read` sees the whole tree. An entry on a personal [catalog](./catalog.md) is shown only to the creator of that catalog, an entry on a personal [dashboard](./dashboard.md) only to its owner (also not to a holder of `settings:manage`), and an entry whose catalog or dashboard no longer exists is left out, so the tree never leads to an object the reader cannot open. The decision is made on every read, so the tree follows the catalog's current scope. Changing the tree needs `viewpoint:manage` (ADR-032).
 
 ---
 
@@ -103,7 +104,7 @@ Folders and entries are shown in their manual order (`sortOrder`, REQ-096), with
 
 ### The Browser Is Computed, Not Stored
 
-The tab "Browser" of the sidebar (US-132, US-133) is no TreeNode: "Current state", the plateau nodes, the group "Projects", the solutions and their categories are computed on every read from entities, catalogs, plateaus, solutions and deltas (`GET /views/browser`). Nothing of it is stored in `tree_nodes` or `tree_node_items`, and it has no manual order; the data model does not change.
+The tab "Browser" of the sidebar (US-132, US-133) is no TreeNode: "Current state", the plateau nodes, the group "Projects", the solutions and their categories are computed on every read from entities, catalogs, plateaus, solutions and deltas (`GET /views/browser`). Nothing of it is stored in `tree_nodes` or `tree_node_items`, and it has no manual order; the data model does not change. The category "Dashboards" of "Current state" (US-176) lists the dashboards the caller sees: the shared ones and the caller's own personal ones.
 
 ---
 
@@ -139,7 +140,7 @@ All three views show the same data set; they are complementary, not competing.
 | Attribute | Type | Optional | Default | Constraints | Description |
 |---|---|---|---|---|---|
 | id | string | required | | UUID v4 | Internal key of the entry |
-| itemType | enum | required | | `[tree-node, entity, solution, diagram, catalog]`; placeable: `catalog`, `entity`, `solution`; planned: `dashboard` (REQ-221, US-176) | Type of the referenced object |
+| itemType | enum | required | | `[tree-node, entity, solution, diagram, catalog, dashboard]`; placeable: `catalog`, `entity`, `solution`, `diagram`, `dashboard` (REQ-221, US-176) | Type of the referenced object |
 | referenceId | string | optional | null | UUID of the referenced object; set exactly when `itemType` is not `entity` (BR-07); soft reference without foreign key | Reference to catalog / solution / diagram / subfolder |
 | entityId | integer | optional | null | ID of an element entity; set exactly when `itemType = entity` (BR-07); foreign key to the entity (entities are only soft-deleted, so the key never blocks) | Reference to an entity |
 | deleted | boolean | derived | false | read only; `entity` entries only: true while the entity is soft-deleted | Marker of a deleted entity in the tree |
@@ -167,7 +168,7 @@ All three views show the same data set; they are complementary, not competing.
 | BR-01 | `TreeNode.name` MUST be unique among all direct children of the same `parentId`, regardless of case | onCreate, onUpdate | – |
 | BR-02 | The root node (`parentId = null`) MUST NOT be deleted | onDelete | – |
 | BR-03 | A `TreeNode` MUST NOT be its own ancestor (no cycles): a folder MUST NOT be moved under itself or one of its descendants, and the root MUST NOT be moved | onCreate, onMove | – |
-| BR-04 | A `TreeNodeItem` MUST point to an existing object of the specified `itemType` that the placing person can see; an `entity` entry MUST point to an element entity (no connection) that is not deleted at placing time | onCreate; verifiable via consistency check | – |
+| BR-04 | A `TreeNodeItem` MUST point to an existing object of the specified `itemType` that the placing person can see (a personal dashboard of another person is refused like an unknown one); an `entity` entry MUST point to an element entity (no connection) that is not deleted at placing time | onCreate; verifiable via consistency check | – |
 | BR-05 | Deleting a `TreeNode` MUST recursively remove all its child nodes and their items; referenced objects (entities, solutions, diagrams, catalogs) are NOT deleted | onDelete | – |
 | BR-06 | A `TreeNodeItem` can reference the same object (`referenceId` or `entityId`) in several different TreeNodes (soft-reference principle), but at most once per TreeNode, also when moved into another TreeNode | onCreate, onMove | – |
 | BR-07 | `entityId` MUST be set exactly when `itemType = entity`, and `referenceId` exactly for every other item type | onCreate | – |
@@ -240,3 +241,4 @@ Root: "Architecture Repository Sample Company AG"
 | 0.3.0 | 2026-11-17 | Change us-095-navigation-tree-items | Item types `entity` (via `entityId`) and `solution` implemented, `referenceId` nullable, marker of deleted entities, manual order, moving folders and entries; BR-03 extended to moves, BR-07 to BR-11 added (V40) |
 | 0.4.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Attribute `version` of the folder and of the entry (V60, ADR-052) |
 | 0.5.0 | 2026-12-23 | requirements-engineer | Item type `dashboard` planned (REQ-221, US-176) |
+| 0.6.0 | 2026-12-25 | Change us-176-dashboards-in-explorer | Item type `dashboard` implemented (V79); visibility of entries on personal dashboards |

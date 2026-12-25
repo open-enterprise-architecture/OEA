@@ -92,7 +92,7 @@ public class PortalController implements PortalApi {
 
 	@Override
 	public ResponseEntity<io.oea.api.generated.model.PortalTree> getPortalTree() {
-		PortalTreeFolder root = this.tree.read().map(PortalController::folder).orElse(null);
+		PortalTreeFolder root = this.tree.read(principal()).map(PortalController::folder).orElse(null);
 		return ResponseEntity.ok(new io.oea.api.generated.model.PortalTree(root));
 	}
 
@@ -219,10 +219,15 @@ public class PortalController implements PortalApi {
 	}
 
 	private static PortalTreeItem item(PortalTree.Item item) {
-		boolean catalog = PortalTree.CATALOG.equals(item.type());
-		PortalTreeItem result = new PortalTreeItem(item.id(),
-				catalog ? PortalTreeItem.TypeEnum.CATALOG : PortalTreeItem.TypeEnum.ENTITY, item.name());
-		return catalog ? result.catalogId(item.catalogId()) : result.entityId(item.entityId());
+		return switch (item.type()) {
+			case PortalTree.CATALOG -> new PortalTreeItem(item.id(), PortalTreeItem.TypeEnum.CATALOG, item.name())
+				.catalogId(item.catalogId());
+			case PortalTree.DASHBOARD -> new PortalTreeItem(item.id(), PortalTreeItem.TypeEnum.DASHBOARD,
+					item.name())
+				.dashboardId(item.dashboardId());
+			default -> new PortalTreeItem(item.id(), PortalTreeItem.TypeEnum.ENTITY, item.name())
+				.entityId(item.entityId());
+		};
 	}
 
 	private static OeaPrincipal principal() {

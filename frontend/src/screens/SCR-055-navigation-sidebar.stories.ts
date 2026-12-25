@@ -16,6 +16,9 @@ import {
   BROWSER_ITEMS,
   BROWSER_WITHOUT_PLATEAUS,
   COMPLIANCE_ID,
+  dashboardItem,
+  DASHBOARD_LIST,
+  folder,
   HIERARCHY,
   LANDSCAPE_ID,
   ME_HIERARCHY_MANAGER,
@@ -107,6 +110,35 @@ export const BrowserDiagrams: Story = {
   },
 }
 
+/** The category Dashboards of "Current state": the shared dashboards and the own personal one by name; a click opens and selects one (US-176). */
+export const BrowserDashboards: Story = {
+  ...shell(ME_TREE_READER, undefined, undefined, { tab: 'browser' }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await userEvent.click(await canvas.findByRole('button', { name: 'Expand Current state' }))
+    await userEvent.click(await canvas.findByRole('button', { name: /^Expand Dashboards/ }))
+    const entry = await canvas.findByRole('link', { name: 'IT Costs' })
+    await expect(entry).toHaveAttribute('href', `/dashboards/${DASHBOARD_LIST[0]!.id}`)
+    await expect(canvas.getByRole('link', { name: 'Cloud Spending' })).toBeVisible()
+    await userEvent.click(entry)
+    await waitFor(() => expect(canvas.getByRole('link', { name: 'IT Costs' })).toHaveAttribute('aria-current', 'true'))
+  },
+}
+
+/** A dashboard placed in a folder of the navigation tree: it shows its name and opens the dashboard; the own personal one is marked (US-176). */
+export const TreeDashboard: Story = {
+  ...shell(ME_TREE_READER, [ROOT_ID, LANDSCAPE_ID], folder(ROOT_ID, 'Repository', null, [], [
+    folder(LANDSCAPE_ID, 'IT Landscape', ROOT_ID, [dashboardItem('f2000000-0000-4000-8000-000000000001', DASHBOARD_LIST[0]!), dashboardItem('f2000000-0000-4000-8000-000000000002', DASHBOARD_LIST[1]!, 'Running costs'), dashboardItem('f2000000-0000-4000-8000-000000000003', DASHBOARD_LIST[2]!)]),
+  ])),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const entry = await canvas.findByRole('link', { name: 'IT Costs' })
+    await expect(entry).toHaveAttribute('href', `/dashboards/${DASHBOARD_LIST[0]!.id}`)
+    await expect(canvas.getByRole('link', { name: 'Running costs' })).toBeVisible()
+    await expect(canvas.getByRole('link', { name: 'Cloud Spending (Personal dashboard)' })).toBeVisible()
+  },
+}
+
 export const BrowserWithoutPlateaus: Story = {
   ...shell(ME_TREE_READER, undefined, undefined, { tab: 'browser', browser: BROWSER_WITHOUT_PLATEAUS }),
   play: async ({ canvasElement }) => {
@@ -118,7 +150,7 @@ export const BrowserWithoutPlateaus: Story = {
 }
 
 export const BrowserEmptyCategory: Story = {
-  ...shell(ME_TREE_READER, undefined, undefined, { tab: 'browser', browser: { ...BROWSER, currentState: { components: 3, connections: 0, catalogs: 2, diagrams: 0 } } }),
+  ...shell(ME_TREE_READER, undefined, undefined, { tab: 'browser', browser: { ...BROWSER, currentState: { components: 3, connections: 0, catalogs: 2, diagrams: 0, dashboards: 0 } } }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement)
     await userEvent.click(await canvas.findByRole('button', { name: 'Expand Current state' }))

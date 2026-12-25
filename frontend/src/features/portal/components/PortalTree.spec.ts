@@ -15,6 +15,7 @@ import PortalTree from './PortalTree.vue'
 const mounted: VueWrapper[] = []
 const calls: string[] = []
 let person = 0
+const DASHBOARD_ID = 'd1000000-0000-4000-8000-000000000001'
 
 async function mountTree(fetchFn: typeof fetch = portalFrameApi()) {
   const router = testRouter()
@@ -132,12 +133,29 @@ describe('PortalTree', () => {
     expect(folders(wrapper)).toEqual(['Repository', 'IT Landscape', 'Applications'])
   })
 
-  it('reads nothing for a change of a dashboard', async () => {
+  it('reads the tree again for a change of a dashboard and reads nothing for a change of a solution', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] })
     await mountTree()
     const before = calls.length
-    emitLive({ type: 'changes', entities: [], catalogs: [], dashboards: ['d0000000-0000-4000-8000-0000000000aa'], solutions: [], all: false })
+    emitLive({ type: 'changes', entities: [], catalogs: [], dashboards: [], solutions: ['d0000000-0000-4000-8000-0000000000bb'], all: false })
     await vi.advanceTimersByTimeAsync(5000)
     expect(calls.length).toBe(before)
+    emitLive({ type: 'changes', entities: [], catalogs: [], dashboards: [DASHBOARD_ID], solutions: [], all: false })
+    await vi.advanceTimersByTimeAsync(400)
+    await flushPromises()
+    expect(calls.length).toBe(before + 1)
+  })
+
+  it('selects and opens a dashboard with one click and marks it', async () => {
+    const root = { ...FRAME_TREE, items: [{ id: 'f2000000-0000-4000-8000-000000000009', type: 'dashboard' as const, dashboardId: DASHBOARD_ID, name: 'IT Costs' }] }
+    const { wrapper, router } = await mountTree(portalFrameApi({ root }))
+    const link = wrapper.get('[data-testid="portal-tree-item"][data-item-type="dashboard"] [data-testid="portal-tree-item-link"]')
+    expect(link.text()).toBe('IT Costs')
+    expect(link.attributes('aria-current')).toBeUndefined()
+    await link.trigger('click')
+    await flushPromises()
+    expect(selectionState.current).toMatchObject({ kind: 'dashboard', id: DASHBOARD_ID, name: 'IT Costs' })
+    expect(router.currentRoute.value.path).toBe(`/portal/dashboards/${DASHBOARD_ID}`)
+    expect(link.attributes('aria-current')).toBe('true')
   })
 })

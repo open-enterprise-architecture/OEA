@@ -2,7 +2,7 @@
 title: Portal
 covers:
   screens: [SCR-050, SCR-051, SCR-053]
-  stories: [US-060, US-061, US-065, US-071, US-072, US-098, US-127, US-128, US-167, US-168, US-175]
+  stories: [US-060, US-061, US-065, US-071, US-072, US-098, US-127, US-128, US-167, US-168, US-175, US-176]
 ---
 
 # Portal
@@ -20,7 +20,7 @@ The page *Portal* has two sections. *Shared catalogs* lists the **shared catalog
 
 The portal stands in the same frame as the rest of the application (see [the main window](./interface#the-main-window)): the menu bar on top, the explorer on the left, the pages in the [tabs](./interface#tabs) of the work area and the properties panel on the right.
 
-- **Explorer:** with only `portal:read` it shows the portal's own explorer. The tab *Browser* lists the categories *Catalogs* and *Dashboards* with their numbers; a catalog expands to its entities, 50 at a time with **Load more**, and your own personal dashboards carry the badge *Personal*. The tab *Navigation tree* shows the folders of the [navigation tree](./navigation) with the catalogs and entities you may see. A category without objects is greyed out. The explorer offers no action that changes data.
+- **Explorer:** with only `portal:read` it shows the portal's own explorer. The tab *Browser* lists the categories *Catalogs* and *Dashboards* with their numbers; a catalog expands to its entities, 50 at a time with **Load more**, and your own personal dashboards carry the badge *Personal*. The tab *Navigation tree* shows the folders of the [navigation tree](./navigation) with the catalogs, entities and dashboards you may see: shared dashboards and your own personal ones, never the personal dashboard of another person. A click on a dashboard opens it and selects it. The tree follows the changes of others without collapsing the folders you have open. A category without objects is greyed out. The explorer offers no action that changes data.
 - **Select and open:** a click on an entity selects it, and the properties panel shows it; the page in the work area stays. A double click, or Enter on the focused name, opens its [entity view](#entity-view) with the tab *Overview* in a new tab beside the page. A catalog and a dashboard open with one click and are selected. The same holds for every entity name in the portal: in a catalog, a dashboard, a connection list and the lineage. A right click opens no menu in the portal.
 - **Properties panel:** it shows the selected entity with its type, description and the values you may read, or the selected catalog or dashboard, read-only. It has no input and no action beyond *Open*. A value you may not read is marked, as in the entity view. A selected diagram or change of a solution is not available in the portal.
 - **Not shown:** the message log needs `entity:read` and does not appear. With `entity:read` you keep the explorer and the panels of the application on the portal pages too.
@@ -120,7 +120,7 @@ If you hold only `portal:read` and open the address of a dashboard of the work a
 
 Both need `portal:read`. A personal catalog answers 404, an invalid parameter 400 with the parameter in `invalidFields`.
 
-- `GET /portal/tree` returns the navigation tree as the portal shows it: `root` is the root folder with its `folders` and the `items` of each folder (`type` `catalog` or `entity`, with `catalogId` or `entityId` and the `name`, the display label if there is one), or `null` when you may see nothing. Only catalogs that are shared and entities listed by a shared catalog appear; a folder without visible content is left out. The answer has no `sortOrder`, no `version` and no counts.
+- `GET /portal/tree` returns the navigation tree as the portal shows it: `root` is the root folder with its `folders` and the `items` of each folder (`type` `catalog`, `entity` or `dashboard`, with `catalogId`, `entityId` or `dashboardId` and the `name`, the display label if there is one), or `null` when you may see nothing. Only catalogs that are shared, entities listed by a shared catalog, and shared dashboards and the caller's own personal ones appear (the personal dashboard of another person never does, also for an administrator); a folder without visible content is left out. The answer has no `sortOrder`, no `version` and no counts.
 - `GET /portal/catalogs/{id}/entities` returns one page of the entities of a shared catalog (`id` and `name`, ordered by name ignoring case, then by ID) with `page` (from 0) and `pageSize` (1 to 200, default 50). A personal or unknown catalog answers 404, an ID that is no UUID or an invalid page 400.
 
 Both need `portal:read` and record no audit event.

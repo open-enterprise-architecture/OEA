@@ -1036,14 +1036,14 @@ A folder of the navigation tree was created, renamed or deleted ([US-054](../req
 
 ### `tree-node.item-added`, `tree-node.item-removed`
 
-A catalog, an element entity, a solution or a diagram was placed in a folder of the navigation tree, or its entry removed ([US-054](../requirements/user-stories/US-054-catalog-navigation-tree.md), [US-095](../requirements/user-stories/US-095-navigation-tree-item-soft-reference.md), [REQ-050](../requirements/req/REQ-050-catalog-navigation-tree.md), [REQ-095](../requirements/req/REQ-095-navigation-tree-item-soft-reference.md); change us-095-navigation-tree-items). The target itself does not change.
+A catalog, an element entity, a solution, a diagram or a dashboard was placed in a folder of the navigation tree, or its entry removed ([US-054](../requirements/user-stories/US-054-catalog-navigation-tree.md), [US-095](../requirements/user-stories/US-095-navigation-tree-item-soft-reference.md), [REQ-050](../requirements/req/REQ-050-catalog-navigation-tree.md), [REQ-095](../requirements/req/REQ-095-navigation-tree-item-soft-reference.md); change us-095-navigation-tree-items, us-176-dashboards-in-explorer). The target itself does not change. A rejected placement, also of the personal dashboard of another person, is not audited and reveals nothing of the dashboard.
 
 | Field | Value |
 |---|---|
 | Category / severity / outcome | `change` / `info` / `success` |
 | Actor | the person with `viewpoint:manage` and `entity:read` |
 | Target | `tree-node`, ID of the folder |
-| Details | `itemId`, `itemType` (`catalog`, `entity`, `solution` or `diagram`) and the target ID: `entityId` for an entity, `referenceId` (the ID of the catalog, solution or diagram) otherwise |
+| Details | `itemId`, `itemType` (`catalog`, `entity`, `solution`, `diagram` or `dashboard`) and the target ID: `entityId` for an entity, `referenceId` (the ID of the catalog, solution, diagram or dashboard) otherwise |
 
 ### `tree-node.moved`, `tree-node.item-moved`
 

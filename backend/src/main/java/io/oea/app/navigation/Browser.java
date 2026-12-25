@@ -2,6 +2,7 @@ package io.oea.app.navigation;
 
 import io.oea.app.security.OeaPrincipal;
 import io.oea.core.catalog.CatalogStore;
+import io.oea.core.dashboard.DashboardStore;
 import io.oea.core.diagram.DiagramStore;
 import io.oea.core.entity.EntityStore;
 import io.oea.core.solution.PlateauStore;
@@ -39,6 +40,8 @@ public class Browser {
 
 	public static final String DIAGRAMS = "diagrams";
 
+	public static final String DASHBOARDS = "dashboards";
+
 	private static final long NO_PERSON = -1;
 
 	private static final Set<String> PLATEAU_STATUS = Set.of("transition", "target");
@@ -49,13 +52,16 @@ public class Browser {
 
 	private final DiagramStore diagrams;
 
+	private final DashboardStore dashboards;
+
 	private final PlateauStore plateaus;
 
 	private final SolutionBrowseStore solutions;
 
-	Browser(EntityStore entities, CatalogStore catalogs, DiagramStore diagrams, PlateauStore plateaus,
-			SolutionBrowseStore solutions) {
+	Browser(EntityStore entities, CatalogStore catalogs, DiagramStore diagrams, DashboardStore dashboards,
+			PlateauStore plateaus, SolutionBrowseStore solutions) {
 		this.diagrams = diagrams;
+		this.dashboards = dashboards;
 		this.entities = entities;
 		this.catalogs = catalogs;
 		this.plateaus = plateaus;
@@ -71,7 +77,7 @@ public class Browser {
 	}
 
 	/** The counts of "Current state". */
-	public record CurrentState(int components, int connections, int catalogs, int diagrams) {
+	public record CurrentState(int components, int connections, int catalogs, int diagrams, int dashboards) {
 	}
 
 	/** The top level of the browser. */
@@ -79,9 +85,10 @@ public class Browser {
 	}
 
 	/**
-	 * An object of a category; {@code kind} is {@code entity}, {@code catalog}, {@code diagram} or {@code delta}. An
+	 * An object of a category; {@code kind} is {@code entity}, {@code catalog}, {@code diagram},
+	 * {@code dashboard} or {@code delta}. An
 	 * entity carries the number of its children, whether it is a structuring aid and its version
-	 * (US-135, US-136); catalogs and deltas have none of them.
+	 * (US-135, US-136); catalogs, dashboards and deltas have none of them.
 	 */
 	public record Item(String kind, String id, String name, String metatypeAbbreviation, Integer entityId,
 			UUID solutionId, String deltaType, String notation, int childCount, boolean structuringAid,
@@ -89,6 +96,10 @@ public class Browser {
 
 		static Item catalog(String id, String name) {
 			return new Item("catalog", id, name, null, null, null, null, null, 0, false, 0);
+		}
+
+		static Item dashboard(String id, String name) {
+			return new Item("dashboard", id, name, null, null, null, null, null, 0, false, 0);
 		}
 
 		static Item diagram(DiagramStore.Row row) {
@@ -117,7 +128,8 @@ public class Browser {
 	public Top top(OeaPrincipal principal) {
 		long personId = person(principal);
 		CurrentState current = new CurrentState(this.entities.countActive(false), this.entities.countActive(true),
-				this.catalogs.countVisible(personId), this.diagrams.countActive());
+				this.catalogs.countVisible(personId), this.diagrams.countActive(),
+				Math.toIntExact(this.dashboards.countVisibleInExplorer(personId)));
 		List<ActiveSolution> active = this.solutions.activeSolutions();
 		List<PlateauNode> nodes = new ArrayList<>();
 		for (PlateauRow plateau : this.plateaus.list()) {
@@ -148,7 +160,7 @@ public class Browser {
 		if (!CURRENT_STATE.equals(scope) && !SOLUTION.equals(scope)) {
 			throw InvalidBrowserQueryException.unknownValue("scope", scope);
 		}
-		if (!Set.of(COMPONENTS, CONNECTIONS, CATALOGS, DIAGRAMS).contains(category)) {
+		if (!Set.of(COMPONENTS, CONNECTIONS, CATALOGS, DIAGRAMS, DASHBOARDS).contains(category)) {
 			throw InvalidBrowserQueryException.unknownValue("category", category);
 		}
 		boolean solution = SOLUTION.equals(scope);
@@ -181,6 +193,10 @@ public class Browser {
 				.stream()
 				.map((row) -> Item.catalog(row.id().toString(), row.name()))
 				.toList(), page, pageSize, this.catalogs.countVisible(personId));
+			case DASHBOARDS -> page(this.dashboards.pageVisibleInExplorer(personId, pageSize, offset)
+				.stream()
+				.map((row) -> Item.dashboard(row.id().toString(), row.name()))
+				.toList(), page, pageSize, this.dashboards.countVisibleInExplorer(personId));
 			case DIAGRAMS -> page(this.diagrams
 				.page(new DiagramStore.Query(false, null, null, null, pageSize, offset))
 				.stream()
@@ -215,7 +231,10 @@ public class Browser {
 		return new SolutionNode(solution.id(), solution.name(), solution.status(), solution.deltaCount());
 	}
 
-	/** The person whose personal catalogs count; a caller that is no person sees instance catalogs only. */
+	/**
+	 * The person whose personal catalogs and dashboards count; a caller that is no person sees
+	 * instance catalogs and shared dashboards only.
+	 */
 	private static long person(OeaPrincipal principal) {
 		return (principal.type() == OeaPrincipal.Type.PERSON && principal.personId() != null) ? principal.personId()
 				: NO_PERSON;

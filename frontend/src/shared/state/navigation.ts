@@ -11,7 +11,9 @@ import {
   type BrowserItemsQuery,
   type TreeNode,
 } from '../api/navigation'
-import type { Rejection } from '../api/problem'
+import { RequestRejected, type Rejection } from '../api/problem'
+import { backgroundFetch } from '../live/backgroundFetch'
+import { RetryLater } from '../live/useLiveView'
 
 /**
  * The navigation tree of the session, shared by the sidebar and "Place in navigation" (design D4
@@ -21,6 +23,10 @@ import type { Rejection } from '../api/problem'
 export const navigation = reactive<{ tree?: TreeNode; loading: boolean; failed: boolean }>({ loading: false, failed: false })
 
 let pending: Promise<void> | undefined
+// Every read of the tree takes a generation; a write of the tree and a logout take one too. An answer is shown only if its generation is
+// still the latest, so that an older answer never replaces a newer one and no answer of one person reaches the explorer of the next
+// (design D4 of us-176-dashboards-in-explorer).
+let treeGeneration = 0
 
 /** Loads the tree unless it is loaded already; `force` reloads it. */
 export function loadTree(fetchFn?: typeof fetch, force = false): Promise<void> {
@@ -31,29 +37,74 @@ export function loadTree(fetchFn?: typeof fetch, force = false): Promise<void> {
     return pending
   }
   navigation.loading = true
-  pending = fetchTree(fetchFn)
+  const generation = (treeGeneration += 1)
+  const mine: Promise<void> = (pending = fetchTree(fetchFn)
     .then((tree) => {
+      if (generation !== treeGeneration) return
       navigation.tree = tree
       navigation.failed = false
     })
     .catch(() => {
-      navigation.failed = true
+      if (generation === treeGeneration) navigation.failed = true
     })
     .finally(() => {
-      navigation.loading = false
-      pending = undefined
-    })
-  return pending
+      if (generation === treeGeneration) navigation.loading = false
+      if (pending === mine) pending = undefined
+    }))
+  return mine
 }
 
-/** Shows the tree a write answered with. */
+/** A failed background read that must wait: a 429 asks for the pause it names, any other failure is thrown as it is. */
+function failedInBackground(error: unknown): never {
+  if (error instanceof RequestRejected && error.rejection.status === 429) {
+    throw new RetryLater((error.rejection.retryAfterSeconds ?? 30) * 1000)
+  }
+  throw error
+}
+
+/** The outcome of a background read: the requests it sent, and whether its answer was dropped because a newer read or a write overtook it. */
+export interface BackgroundRead {
+  requests: number
+  dropped: boolean
+}
+
+/**
+ * Reads the tree again in the background (design D4 of us-176-dashboards-in-explorer): it sends its own request and keeps what is shown
+ * when it fails. An answer that a write of the tree, a newer read or a logout overtook is dropped.
+ */
+export async function refreshTree(fetchFn?: typeof fetch): Promise<BackgroundRead> {
+  if (!navigation.tree) {
+    return { requests: 0, dropped: false }
+  }
+  const generation = (treeGeneration += 1)
+  try {
+    const tree = await fetchTree(backgroundFetch(fetchFn))
+    if (generation !== treeGeneration) return { requests: 1, dropped: true }
+    navigation.tree = tree
+    navigation.failed = false
+    return { requests: 1, dropped: false }
+  } catch (error) {
+    return failedInBackground(error)
+  } finally {
+    // a read of the foreground that this one overtook no longer ends the loading state itself
+    if (generation === treeGeneration) navigation.loading = false
+  }
+}
+
+/** Shows the tree a write answered with; a read on its way is dropped. */
 export function showTree(tree: TreeNode): void {
+  treeGeneration += 1
+  pending = undefined
+  navigation.loading = false
   navigation.tree = tree
   navigation.failed = false
 }
 
 /** Forgets the tree, e.g. on logout. */
 export function clearTree(): void {
+  treeGeneration += 1
+  pending = undefined
+  navigation.loading = false
   navigation.tree = undefined
   navigation.failed = false
   clearBrowser()
@@ -88,6 +139,10 @@ export const browser = reactive<{ view?: Browser; loading: boolean; failed: bool
 })
 
 let pendingBrowser: Promise<void> | undefined
+// A logout takes a new session generation, and every read of the top level takes a number: an answer of an earlier person or one that a
+// newer read of the top level overtook is dropped (design D4 of us-176-dashboards-in-explorer).
+let browserSession = 0
+let viewSequence = 0
 
 /** Loads the top level of the browser unless it is loaded already; `force` reloads it and forgets the loaded categories. */
 export function loadBrowser(fetchFn?: typeof fetch, force = false): Promise<void> {
@@ -98,20 +153,25 @@ export function loadBrowser(fetchFn?: typeof fetch, force = false): Promise<void
     return pendingBrowser
   }
   browser.loading = true
-  pendingBrowser = fetchBrowser(fetchFn)
+  const session = browserSession
+  const sequence = (viewSequence += 1)
+  const mine: Promise<void> = (pendingBrowser = fetchBrowser(fetchFn)
     .then((view) => {
+      if (session !== browserSession || sequence !== viewSequence) return
       browser.view = view
       browser.failed = false
       browser.categories = {}
     })
     .catch(() => {
-      browser.failed = true
+      if (session === browserSession && sequence === viewSequence) browser.failed = true
     })
     .finally(() => {
+      // also when a write of the hierarchy overtook it: that read has no loading state of its own
+      if (pendingBrowser !== mine) return
       browser.loading = false
       pendingBrowser = undefined
-    })
-  return pendingBrowser
+    }))
+  return mine
 }
 
 /** Loads the first page of a category once, or the next page with `more`. */
@@ -127,7 +187,9 @@ export async function loadCategory(key: string, query: Omit<BrowserItemsQuery, '
   state.query = query
   try {
     const result = await fetchBrowserItems({ ...query, page: state.page }, fetchFn)
-    state.items.push(...result.items)
+    // an object created meanwhile moves others to the next page: what is shown already is not added twice
+    const known = new Set(state.items.map((item) => `${item.kind}:${item.id}`))
+    state.items.push(...result.items.filter((item) => !known.has(`${item.kind}:${item.id}`)))
     state.total = result.page.totalElements
     state.page += 1
     state.loaded = true
@@ -224,10 +286,12 @@ async function reloadCategory(key: string, fetchFn?: typeof fetch): Promise<void
  */
 export async function reloadHierarchy(fetchFn?: typeof fetch): Promise<void> {
   const keys = Object.keys(browser.categories).filter((key) => key === 'current-state:components' || key === 'current-state:connections' || CHILDREN_KEY.test(key))
+  const session = browserSession
+  const sequence = (viewSequence += 1)
   await Promise.all([
     fetchBrowser(fetchFn)
       .then((view) => {
-        browser.view = view
+        if (session === browserSession && sequence === viewSequence) browser.view = view
       })
       .catch(() => undefined),
     ...keys.map((key) => reloadCategory(key, fetchFn)),
@@ -275,8 +339,66 @@ export function removeStructuringAid(item: BrowserItem, fetchFn?: typeof fetch):
   return changeHierarchy(() => deleteStructuringAid(Number(item.id), item.version, fetchFn), fetchFn)
 }
 
+/** The key of the category Dashboards of the current state in `browser.categories`. */
+export const DASHBOARDS_KEY = 'current-state:dashboards'
+
+/**
+ * Reads the top level and the loaded pages of the category Dashboards again in the background (design D4 of us-176-dashboards-in-explorer),
+ * as {@link reloadHierarchy} does for the components: what is expanded stays, and the other categories and the pages not loaded are not
+ * read. It sends its own requests and keeps what is shown when it fails. An answer that a newer read of the top level, a "Load more" of
+ * the category or a logout overtook is dropped.
+ */
+export async function refreshDashboards(fetchFn?: typeof fetch): Promise<BackgroundRead> {
+  if (!browser.view) {
+    return { requests: 0, dropped: false }
+  }
+  const read = backgroundFetch(fetchFn)
+  const session = browserSession
+  const sequence = (viewSequence += 1)
+  const state = browser.categories[DASHBOARDS_KEY]
+  const nextPage = state?.page ?? 0
+  const pages = state?.loaded && state.query ? Math.max(nextPage, 1) : 0
+  let requests = 1
+  const readPages = async () => {
+    const items: BrowserItem[] = []
+    let total = 0
+    let count = 0
+    for (let page = 0; page < pages; page += 1) {
+      requests += 1
+      count += 1
+      const result = await fetchBrowserItems({ ...state!.query!, page }, read)
+      items.push(...result.items)
+      total = result.page.totalElements
+      if (items.length >= total) break
+    }
+    return { items, total, count }
+  }
+  try {
+    const [view, list] = await Promise.all([fetchBrowser(read), pages > 0 ? readPages() : undefined])
+    if (session !== browserSession) return { requests, dropped: false }
+    let dropped = false
+    if (sequence === viewSequence) browser.view = view
+    else dropped = true
+    if (list && state) {
+      // a "Load more" that ran meanwhile has read a page of its own: this answer no longer fits
+      if (browser.categories[DASHBOARDS_KEY] === state && state.page === nextPage && !state.loading) {
+        state.items = list.items
+        state.total = list.total
+        state.page = Math.max(list.count, 1)
+        state.failed = false
+      } else {
+        dropped = true
+      }
+    }
+    return { requests, dropped }
+  } catch (error) {
+    return failedInBackground(error)
+  }
+}
+
 /** Forgets the browser, e.g. on logout. */
 export function clearBrowser(): void {
+  browserSession += 1
   drag.item = undefined
   browser.view = undefined
   browser.failed = false
@@ -287,10 +409,10 @@ export function clearBrowser(): void {
 }
 
 /**
- * A diagram or a catalog was renamed in the properties panel (US-174 AC7): the explorer shows the new name at once, in the tree
- * and in the browser, without reading them again and without collapsing what is expanded. A dashboard is not part of either.
+ * A diagram, a catalog or a dashboard was renamed in the properties panel (US-174 AC7, US-176): the explorer shows the new name at
+ * once, in the tree and in the browser, without reading them again and without collapsing what is expanded.
  */
-export function renameInNavigation(kind: 'diagram' | 'catalog', id: string, name: string): void {
+export function renameInNavigation(kind: 'diagram' | 'catalog' | 'dashboard', id: string, name: string): void {
   const walk = (node: TreeNode) => {
     for (const item of node.items) {
       if (item.itemType === kind && item.referenceId === id) item.name = name

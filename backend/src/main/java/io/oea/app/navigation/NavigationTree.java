@@ -94,9 +94,10 @@ public class NavigationTree {
 	}
 
 	/**
-	 * An entry of a catalog, an element entity or a solution, with the current {@code name} of its
-	 * target. {@code referenceId} is set for a catalog or solution, {@code entityId} for an entity;
-	 * {@code scope} ({@code instance} or {@code personal}) only for a catalog; {@code deleted} is
+	 * An entry of a catalog, an element entity, a solution, a diagram or a dashboard, with the
+	 * current {@code name} of its target. {@code referenceId} is set for every type but an entity,
+	 * {@code entityId} for an entity; {@code scope} ({@code instance} or {@code personal}) only for
+	 * a catalog or dashboard; {@code deleted} is
 	 * true for an entry of a deleted entity. {@code displayLabel} may be {@code null}.
 	 */
 	public record Entry(UUID id, String itemType, UUID referenceId, Integer entityId, String displayLabel,
@@ -110,8 +111,8 @@ public class NavigationTree {
 	}
 
 	/**
-	 * A target to place: {@code itemType} {@code catalog} or {@code solution} with
-	 * {@code referenceId}, or {@code entity} with {@code entityId}; {@code displayLabel} may be
+	 * A target to place: {@code itemType} {@code catalog}, {@code solution}, {@code diagram} or
+	 * {@code dashboard} with {@code referenceId}, or {@code entity} with {@code entityId}; {@code displayLabel} may be
 	 * {@code null}.
 	 */
 	public record Placement(String itemType, UUID referenceId, Integer entityId, String displayLabel) {
@@ -202,9 +203,10 @@ public class NavigationTree {
 	}
 
 	/**
-	 * Places a catalog, an element entity or a solution in the folder as its last entry (US-054,
-	 * US-095, US-097; REQ-050, REQ-095, REQ-097; BR-04, BR-06). The target does not change. Another
-	 * person's personal catalog is answered like an unknown one.
+	 * Places a catalog, an element entity, a solution, a diagram or a dashboard in the folder as its
+	 * last entry (US-054, US-095, US-097, US-176; REQ-050, REQ-095, REQ-097, REQ-221; BR-04, BR-06).
+	 * The target does not change. Another person's personal catalog or dashboard is answered like an
+	 * unknown one.
 	 */
 	@Transactional
 	public Folder addItem(OeaPrincipal principal, UUID nodeId, Placement placement) {
@@ -219,7 +221,7 @@ public class NavigationTree {
 		boolean otherSet = NavigationTreeStore.ENTITY.equals(itemType) ? placement.referenceId() != null
 				: placement.entityId() != null;
 		if (!List.of(NavigationTreeStore.CATALOG, NavigationTreeStore.ENTITY, NavigationTreeStore.SOLUTION,
-				NavigationTreeStore.DIAGRAM)
+				NavigationTreeStore.DIAGRAM, NavigationTreeStore.DASHBOARD)
 			.contains(itemType)) {
 			throw InvalidTreeException.invalid("itemType", "The item type is not supported.");
 		}
@@ -234,6 +236,11 @@ public class NavigationTree {
 			case NavigationTreeStore.CATALOG -> {
 				if (this.catalogs.findVisible(placement.referenceId(), personId).isEmpty()) {
 					throw InvalidTreeException.invalid(field, "The catalog does not exist.");
+				}
+			}
+			case NavigationTreeStore.DASHBOARD -> {
+				if (!this.store.existsVisibleDashboard(placement.referenceId(), personId)) {
+					throw InvalidTreeException.invalid(field, "The dashboard does not exist.");
 				}
 			}
 			case NavigationTreeStore.DIAGRAM -> {

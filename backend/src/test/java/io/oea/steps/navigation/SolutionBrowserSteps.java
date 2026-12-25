@@ -154,6 +154,23 @@ public class SolutionBrowserSteps {
 		}
 	}
 
+	@Given("the enterprise architect has the personal dashboard {string} and the viewer has the personal dashboard {string}")
+	public void dashboards(String own, String foreign) throws Exception {
+		for (String[] dashboard : new String[][] { { own, "dev-architect@%" }, { foreign, "dev-viewer@%" } }) {
+			instance().oidc()
+				.update("INSERT INTO dashboards (name, scope, owner_id, created_by, updated_by) SELECT '"
+						+ dashboard[0].replace("'", "''") + "', 'personal', id, id, id FROM persons WHERE email LIKE '"
+						+ dashboard[1] + "'");
+		}
+	}
+
+	@Given("the shared dashboard {string} exists")
+	public void sharedDashboard(String name) throws Exception {
+		instance().oidc()
+			.update("INSERT INTO dashboards (name, scope, owner_id, created_by, updated_by) SELECT '" + name
+					+ "', 'instance', id, id, id FROM persons WHERE email LIKE 'dev-architect@%'");
+	}
+
 	@Given("the browser component {string} with the child {string} and the structuring aid {string} holding {string}")
 	public void nested(String parent, String child, String aid, String held) throws Exception {
 		int parentId = entity(parent, "Browser Element", false, false);
@@ -289,6 +306,20 @@ public class SolutionBrowserSteps {
 	@Then("{string} is not listed under the projects")
 	public void notUnderProjects(String solution) throws Exception {
 		assertThat(names(ok(this.response).path("projects"))).doesNotContain(solution);
+	}
+
+	@Then("the current state counts {int} more dashboards")
+	public void dashboardsGrew(int dashboards) throws Exception {
+		JsonNode now = ok(this.response).path("currentState");
+		assertThat(now.path("dashboards").asInt() - this.counts.path("dashboards").asInt()).isEqualTo(dashboards);
+	}
+
+	@Then("the viewer does not see {string} among the dashboards but the architect does")
+	public void personalDashboard(String name) throws Exception {
+		assertThat(names(ok(items("current-state", null, "dashboards", 0, 200, instance().viewer())).path("items")))
+			.doesNotContain(name);
+		assertThat(names(ok(items("current-state", null, "dashboards", 0, 200, instance().architect())).path("items")))
+			.contains(name);
 	}
 
 	@Then("the current state counts {int} more components, {int} more connections and {int} more catalogs")

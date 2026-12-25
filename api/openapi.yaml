@@ -2325,13 +2325,16 @@ components:
     PortalTreeItem:
       type: object
       description: |
-        A visible entry of a folder: a shared catalog (`catalogId`) or an active entity that a shared
-        catalog lists (`entityId`). `name` is the display label of the entry, else the current name of its target.
+        A visible entry of a folder: a shared catalog (`catalogId`), an active entity that a shared
+        catalog lists (`entityId`) or a dashboard the reader sees (`dashboardId`: a shared one or the
+        reader's own personal one, never that of another person). `name` is the display label of the entry,
+        else the current name of its target.
       required: [id, type, name]
       properties:
         id:        { type: string, format: uuid }
-        type:      { type: string, enum: [catalog, entity] }
+        type:      { type: string, enum: [catalog, entity, dashboard] }
         catalogId: { type: string, format: uuid, description: "Set for the type `catalog`" }
+        dashboardId: { type: string, format: uuid, description: "Set for the type `dashboard`" }
         entityId:  { type: integer, format: int32, minimum: 1, description: "Set for the type `entity`" }
         name:      { type: string }
 
@@ -2348,22 +2351,22 @@ components:
       type: object
       description: |
         An entry of a folder (US-054, US-095, US-097, REQ-050, REQ-095; business object
-        `tree-node`): a soft reference to a catalog, an element entity, a solution or a diagram. The entry
-        never changes or protects its target.
+        `tree-node`): a soft reference to a catalog, an element entity, a solution, a diagram or a
+        dashboard. The entry never changes or protects its target.
       required: [id, itemType, referenceId, entityId, displayLabel, sortOrder, name, scope, deleted, version]
       properties:
         version: { type: integer, minimum: 1, description: "Grows with every change (`ETag`, `If-Match`)" }
         id:           { type: string, format: uuid }
         itemType:
           type: string
-          enum: [catalog, entity, solution, diagram]
-        referenceId:  { type: [string, 'null'], format: uuid, description: "ID of the catalog, solution or diagram; null for an entity" }
-        entityId:     { type: [integer, 'null'], format: int32, description: "ID of the entity; null for a catalog, solution or diagram" }
+          enum: [catalog, entity, solution, diagram, dashboard]
+        referenceId:  { type: [string, 'null'], format: uuid, description: "ID of the catalog, solution, diagram or dashboard; null for an entity" }
+        entityId:     { type: [integer, 'null'], format: int32, description: "ID of the entity; null for a catalog, solution, diagram or dashboard" }
         displayLabel: { type: [string, 'null'], description: "Shown instead of the target's name if set" }
         sortOrder:    { type: integer, minimum: 0, description: "Manual position among the entries of the folder (REQ-096); entries are returned in this order" }
         name:         { type: string, description: "The current name of the target" }
         scope:
-          description: Scope of the catalog; null for an entity, solution or diagram
+          description: Scope of the catalog or dashboard (`instance` is a shared dashboard); null for an entity, solution or diagram
           oneOf:
             - $ref: '#/components/schemas/CatalogScope'
             - type: 'null'
@@ -2411,12 +2414,13 @@ components:
 
     BrowserCurrentState:
       type: object
-      required: [components, connections, catalogs, diagrams]
+      required: [components, connections, catalogs, diagrams, dashboards]
       properties:
         components:  { type: integer, minimum: 0, description: Element entities that are not deleted }
         connections: { type: integer, minimum: 0, description: Connection entities that are not deleted }
         catalogs:    { type: integer, minimum: 0, description: Instance catalogs and the caller's own personal catalogs }
         diagrams:    { type: integer, minimum: 0, description: Diagrams that are not deleted }
+        dashboards:  { type: integer, minimum: 0, description: "Shared dashboards and the caller's own personal dashboards; never those of other persons, whatever the caller administers" }
 
     BrowserPlateau:
       type: object
@@ -2450,13 +2454,13 @@ components:
 
     BrowserItem:
       type: object
-      description: An element entity, a connection entity, a catalog, a diagram or a delta of a solution
+      description: An element entity, a connection entity, a catalog, a diagram, a dashboard or a delta of a solution
       required: [kind, id, name, metatypeAbbreviation, entityId, solutionId, deltaType, notation, childCount, structuringAid, version]
       properties:
         kind:
           type: string
-          enum: [entity, catalog, delta, diagram]
-        id:   { type: string, description: "Entity ID, catalog UUID, delta UUID or diagram UUID" }
+          enum: [entity, catalog, delta, diagram, dashboard]
+        id:   { type: string, description: "Entity ID, catalog UUID, delta UUID, diagram UUID or dashboard UUID" }
         name: { type: string }
         metatypeAbbreviation: { type: [string, 'null'], description: "Entities and deltas; null where the metatype has no abbreviation" }
         entityId:   { type: [integer, 'null'], description: "Deltas with an entity (`modified`, `retiring`, and `new` after the go-live)" }
@@ -2470,9 +2474,9 @@ components:
             - { $ref: '#/components/schemas/ViewpointNotation' }
             - { type: 'null' }
           description: "The notation of the viewpoint of a diagram; null for everything else"
-        childCount:     { type: integer, minimum: 0, description: "Element entities with this entity as parent that are not deleted (US-135); 0 for connections, catalogs, diagrams and deltas" }
+        childCount:     { type: integer, minimum: 0, description: "Element entities with this entity as parent that are not deleted (US-135); 0 for connections, catalogs, diagrams, dashboards and deltas" }
         structuringAid: { type: boolean, description: "The entity is a structuring aid (US-136); false for everything else" }
-        version:        { type: integer, minimum: 0, description: "The version of an entity, the `If-Match` of `setEntityParent` and `deleteStructuringAid`; 0 for catalogs, diagrams and deltas" }
+        version:        { type: integer, minimum: 0, description: "The version of an entity, the `If-Match` of `setEntityParent` and `deleteStructuringAid`; 0 for catalogs, diagrams, dashboards and deltas" }
 
     TreeNodeCreate:
       type: object
@@ -2491,14 +2495,14 @@ components:
     TreeNodeItemCreate:
       type: object
       description: |
-        A catalog, an element entity, a solution or a diagram placed in a folder (US-054, US-095,
-        US-097, REQ-050, REQ-097; tree-node BR-04, BR-06). `entityId` is required for `entity` and
-        `referenceId` for `catalog`, `solution` and `diagram`; a missing fitting field, or the field of the
+        A catalog, an element entity, a solution, a diagram or a dashboard placed in a folder (US-054,
+        US-095, US-097, US-176, REQ-050, REQ-097, REQ-221; tree-node BR-04, BR-06). `entityId` is required
+        for `entity` and `referenceId` for `catalog`, `solution`, `diagram` and `dashboard`; a missing fitting field, or the field of the
         other kind, is rejected with 422 naming that field.
       required: [itemType]
       properties:
-        itemType:     { type: string, enum: [catalog, entity, solution, diagram] }
-        referenceId:  { type: [string, 'null'], format: uuid, description: "ID of a catalog visible to the caller, of a solution or of a diagram" }
+        itemType:     { type: string, enum: [catalog, entity, solution, diagram, dashboard] }
+        referenceId:  { type: [string, 'null'], format: uuid, description: "ID of a catalog or dashboard visible to the caller (a shared one or the caller's own personal one), of a solution or of a diagram" }
         entityId:     { type: [integer, 'null'], format: int32, minimum: 1, description: "ID of an element entity that is not deleted" }
         displayLabel: { type: [string, 'null'], maxLength: 255, description: "Trimmed; empty means none" }
 
@@ -12524,9 +12528,10 @@ paths:
       summary: Navigation tree (US-054, SCR-055, SCR-010/011)
       description: |
         The navigation tree from the root folder "Repository", with all folders and their
-        entries – catalogs, element entities and solutions (US-054, US-095, REQ-050, REQ-095,
-        REQ-096). Folders and entries come in their manual order (`sortOrder`). An entry on
-        another person's personal catalog and an entry whose catalog no longer exists are left
+        entries – catalogs, element entities, solutions, diagrams and dashboards (US-054, US-095,
+        US-176, REQ-050, REQ-095, REQ-096, REQ-221). Folders and entries come in their manual order
+        (`sortOrder`). An entry on another person's personal catalog or dashboard (also for a holder of
+        `settings:manage`) and an entry whose catalog or dashboard no longer exists are left
         out; the entry of a deleted entity stays with `deleted` true.
       tags: [Views – Navigation]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
@@ -12551,8 +12556,9 @@ paths:
         active solutions, and the active project solutions. Active means a status other than
         `implemented` and `archived`. Solutions come sorted by name, case-insensitively. The
         counts of the current state are the element entities and connection entities that are not
-        deleted and the catalogs the caller sees (instance catalogs and the caller's own personal
-        ones); the count of a solution is the number of its deltas. The categories themselves are
+        deleted, the catalogs the caller sees (instance catalogs and the caller's own personal
+        ones) and the dashboards the caller sees (shared ones and the caller's own personal ones, never
+        those of other persons, also not for a holder of `settings:manage`); the count of a solution is the number of its deltas. The categories themselves are
         read with `listBrowserItems`. Read only, not audited.
       tags: [Views – Navigation]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
@@ -12575,8 +12581,8 @@ paths:
         One page of one category of the browser, ordered by name (case-insensitive), then by ID.
         `scope` `current-state` takes `solutionId` never and the categories `components` (element
         entities that are not deleted), `connections` (connection entities that are not deleted)
-        `catalogs` (the catalogs the caller sees) and `diagrams` (the diagrams that are not deleted, with the notation of
-        their viewpoint as `notation`); `scope` `solution` needs `solutionId` and
+        `catalogs` (the catalogs the caller sees), `diagrams` (the diagrams that are not deleted, with the notation of
+        their viewpoint as `notation`) and `dashboards` (the dashboards the caller sees, by name); `scope` `solution` needs `solutionId` and
         has the category `components` only, which lists the deltas of the solution (`new`,
         `modified`, `retiring`), also for an `implemented` or `archived` solution. A delta
         `modified` or `retiring` shows name and metatype of its entity, a delta `new` those of the
@@ -12584,7 +12590,7 @@ paths:
         `category` and a `solutionId` that is no UUID answer 400. Answers 422 (problem type
         `urn:oea:problem:validation-failed`) with `invalidFields` `solutionId` when it is missing
         for `solution` or given for `current-state`, and `category` for `connections`,
-        `catalogs` or `diagrams` with `solution`; 404 for an unknown solution. Read only, not audited.
+        `catalogs`, `diagrams` or `dashboards` with `solution`; 404 for an unknown solution. Read only, not audited.
 
         "Components" of `current-state` list the root level: the element entities without a
         parent, or whose parent is deleted (US-135). With `parentEntityId` the page lists the
@@ -12608,7 +12614,7 @@ paths:
         - name: category
           in: query
           required: true
-          schema: { type: string, enum: [components, connections, catalogs, diagrams] }
+          schema: { type: string, enum: [components, connections, catalogs, diagrams, dashboards] }
           description: Fixed base structure of the browser (REQ-139); building blocks follow with their content
         - name: parentEntityId
           in: query
@@ -22940,8 +22946,10 @@ paths:
       description: |
         The navigation tree reduced to what the portal shows, in the manual order. Visible are an
         entry of a shared catalog and an entry of an active entity whose metatype is the primary
-        metatype of at least one shared catalog. Personal catalogs (also the caller's own),
-        solutions, diagrams, deleted entities and every other entity are left out. A folder is in the
+        metatype of at least one shared catalog, and an entry of a dashboard the caller sees (a shared
+        one or the caller's own personal one, never that of another person, also not for a holder of
+        `settings:manage`; US-176). Personal catalogs (also the caller's own),
+        solutions, diagrams, deleted entities and dashboards and every other entity are left out. A folder is in the
         answer only when it or a folder below it holds a visible entry, the root included;
         `root` is `null` when nothing is visible. The answer carries no `sortOrder`, no `version`
         and no count, so that nothing tells that something is missing. An entry shows its display

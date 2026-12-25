@@ -2475,10 +2475,10 @@ package "Navigation & Presentation" #EDE7F6 {
     --
     + tree_node_id  : UUID                {NN} {FK→tree_nodes.id ON DELETE CASCADE}
     + item_type     : TEXT                {NN}
-    .. CHECK IN (tree-node, entity, solution, diagram, catalog) (V40); ..
-    .. placeable: catalog, entity, solution; planned: dashboard (REQ-221, US-176) ..
+    .. CHECK IN (tree-node, entity, solution, diagram, catalog, dashboard) (V40, V79); ..
+    .. placeable: catalog, entity, solution, diagram, dashboard (REQ-221, US-176) ..
     + reference_id  : UUID
-    .. nullable since V40; soft reference without FK (REQ-095) to a catalog or solution; ..
+    .. nullable since V40; soft reference without FK (REQ-095) to a catalog, solution, diagram or dashboard; ..
     .. UNIQUE(tree_node_id, item_type, reference_id) ..
     + entity_id     : INTEGER             {FK→entities.id}
     .. new in V40: element entity of an entity entry; the FK never blocks (soft delete, ADR-019); ..
@@ -3310,5 +3310,10 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   entity_deltas gets name_edited_by and description_edited_by (who last set the name and the description of a delta new); oea_app may
 '   update name, description and both columns, updated_at and updated_by now also for a delta new. edited_by of the values is kept
 '   for a delta new as well. Reason: US-177, REQ-217, REQ-212, BR-06.
+
+' 2026-12-25 (us-176-dashboards-in-explorer, V79):
+'   tree_node_items.item_type also allows 'dashboard' (a soft reference by reference_id, like catalog and diagram); no new column or table.
+'   The browser category Dashboards and the portal tree read dashboards, nothing is stored for them. A dashboard entry is shown to a reader
+'   for a shared dashboard or the reader's own personal one. Reason: US-176, REQ-218, REQ-221, REQ-095.
 
 @enduml

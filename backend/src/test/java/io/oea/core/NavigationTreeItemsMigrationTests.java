@@ -69,7 +69,7 @@ class NavigationTreeItemsMigrationTests {
 	}
 
 	@ParameterizedTest
-	@CsvSource({ "catalog", "solution", "diagram" })
+	@CsvSource({ "catalog", "solution", "diagram", "dashboard" })
 	void anyOtherEntryNeedsTheReferenceAndNoEntity(String itemType) throws SQLException {
 		try (Connection app = OeaDatabases.asRole(postgres, "oea_app"); Statement statement = app.createStatement()) {
 			String folder = folder(statement, "Reference Checks " + itemType, rootId);

@@ -9,9 +9,9 @@ import { DRAG_STATE, planDrop, planStep, type DropTarget, type Move, type Subjec
 
 // One folder of the navigation tree (SCR-055; design D4 of us-054-catalog-navigation-tree, D5 of
 // us-095-navigation-tree-items): the expand toggle, the folder actions for viewpoint:manage, the
-// entries (catalogs, entities and solutions) and the subfolders. With viewpoint:manage folders and
+// entries (catalogs, entities, solutions, diagrams and dashboards) and the subfolders. With viewpoint:manage folders and
 // entries are dragged with native drag and drop; "Move up", "Move down" and "Move to…" do the same
-// by keyboard and touch. A catalog or diagram opens and selects with one click, a solution opens its page, and an entity
+// by keyboard and touch. A catalog, diagram or dashboard opens and selects with one click, a solution opens its page, and an entity
 // selects with one click and opens its change history with a double click or Enter (US-170, design D4 of us-170-main-window).
 // Links are built from type and ID (D7).
 
@@ -35,7 +35,7 @@ function entitySubject(item: TreeNodeItem): EntitySelection {
 }
 
 function objectSubject(item: TreeNodeItem): ObjectSelection | undefined {
-  return item.itemType === 'catalog' || item.itemType === 'diagram' ? { kind: item.itemType, id: item.referenceId ?? '', name: itemLabel(item) } : undefined
+  return item.itemType === 'catalog' || item.itemType === 'diagram' || item.itemType === 'dashboard' ? { kind: item.itemType, id: item.referenceId ?? '', name: itemLabel(item) } : undefined
 }
 
 function selected(item: TreeNodeItem): boolean {
@@ -43,7 +43,7 @@ function selected(item: TreeNodeItem): boolean {
   return subject !== undefined && selectionKey(selectionState.current) === selectionKey(subject)
 }
 
-/** a click on a catalog or diagram selects it, and the link opens it; a solution only opens */
+/** a click on a catalog, diagram or dashboard selects it, and the link opens it; a solution only opens */
 function clicked(item: TreeNodeItem) {
   const subject = objectSubject(item)
   if (subject) selectObject(subject)
@@ -85,6 +85,7 @@ function itemIcon(item: TreeNodeItem): string {
   if (item.itemType === 'entity') return 'i-lucide-box'
   if (item.itemType === 'solution') return 'i-lucide-milestone'
   if (item.itemType === 'diagram') return 'i-lucide-workflow'
+  if (item.itemType === 'dashboard') return 'i-lucide-layout-dashboard'
   return item.scope === 'personal' ? 'i-lucide-user-round' : 'i-lucide-table-2'
 }
 
@@ -272,13 +273,20 @@ const folderKey = computed(() => `folder:${props.node.id}`)
               :aria-current="selected(item) ? 'true' : undefined"
               @click="clicked(item)"
             >
-              {{ itemLabel(item) }}<span v-if="item.scope === 'personal'" class="sr-only"> ({{ t('navigation.personal') }})</span><span
+              {{ itemLabel(item) }}<span v-if="item.scope === 'personal'" class="sr-only"> ({{ t(item.itemType === 'dashboard' ? 'navigation.personalDashboard' : 'navigation.personal') }})</span><span
                 v-if="item.deleted"
                 class="sr-only"
               > ({{ t('navigation.deleted') }})</span>
             </RouterLink>
             <span v-else data-testid="tree-item-label" class="min-w-0 flex-1 truncate py-1 text-sm text-muted">{{ itemLabel(item) }}</span>
           </EntityName>
+          <UIcon
+            v-if="item.itemType === 'dashboard' && item.scope === 'personal'"
+            data-testid="tree-item-personal"
+            name="i-lucide-user-round"
+            class="size-4 shrink-0 text-muted"
+            aria-hidden="true"
+          />
           <UBadge
             v-if="item.deleted"
             data-testid="tree-item-deleted"

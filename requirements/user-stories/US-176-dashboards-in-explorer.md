@@ -2,8 +2,9 @@
 
 **ID**: US-176
 **Story Points**: 5
-**Status**: backlog
+**Status**: done
 **Sprint**: S24
+**Implementation**: OpenSpec change `us-176-dashboards-in-explorer` – the browser category `dashboards` with the required count `currentState.dashboards` (`GET /views/browser`, `GET /views/browser/items`), the item type `dashboard` of the navigation tree (migration V79, soft reference by `referenceId`), `dashboardId` in the portal tree, "Place in navigation" on the dashboard page, the live update of browser and tree (hint with a dashboard, deferred during drag, dialog and write) and the entries of SCR-055
 
 ## Story
 

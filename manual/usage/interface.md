@@ -2,7 +2,7 @@
 title: Main window, start page and shortcuts
 covers:
   screens: [SCR-001, SCR-010, SCR-055]
-  stories: [US-170, US-172, US-173, US-174, US-175]
+  stories: [US-170, US-172, US-173, US-174, US-175, US-176]
 ---
 
 # Main window, start page and shortcuts
@@ -43,7 +43,7 @@ Where you may change what you selected, the panel shows inputs instead of text. 
 - **In a solution:** if you selected the entity in the state of a solution, the button reads *Save in solution*. A modified entity is captured in the solution, the change of a proposed entity goes to its change, and the repository stays as it is. A retiring entity, an entity of a completed solution and a proposal of another solution are read-only, with the reason shown.
 - **Changes of others:** if someone saves a field you are editing, your value stays and a notice shows theirs with *Take over* and *Keep mine*. Fields you did not touch update at once. If the entity is deleted meanwhile, your inputs stay, but cannot be saved.
 - **Unsaved inputs are not lost silently:** before you select another object or log out, a question names the object and offers *Save*, *Discard* and *Stay*; closing or reloading the browser tab asks too. Collapsing the panel, changing tabs and opening another page keep your inputs without a question. If your session ends, your inputs stay in this browser tab; after you log in again as the same person, they are merged with the current values. Another person logging in never sees them. OEA does not store them on disk.
-- **Renamed objects:** a renamed diagram or catalog shows its new name at once in the explorer and the tabs. A page that is open on the same object takes the new name and version over, so that its next save does not fail because of your change.
+- **Renamed objects:** a renamed diagram, catalog or dashboard shows its new name at once in the explorer and the tabs. A page that is open on the same object takes the new name and version over, so that its next save does not fail because of your change.
 
 With only `portal:read`, the properties panel in the [portal](./portal#frame) shows what you selected read-only. With `entity:read` you have the same panel on the portal pages as everywhere else, editing included if your permissions allow it.
 

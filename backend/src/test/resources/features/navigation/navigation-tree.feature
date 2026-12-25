@@ -217,3 +217,30 @@ Feature: Navigation tree
     Given the enterprise architect has created the folders "Tree Reader A" and "Tree Reader B" under the root
     When the viewer moves the folder "Tree Reader B" under "Tree Reader A" at position 0
     Then the tree change is rejected with 403
+
+  # us-176-dashboards-in-explorer
+
+  @REQ-221 @US-176 @AC4
+  Scenario: Dashboard placed
+    Given the enterprise architect has created the folder "Tree Dashboard Finance" under the root
+    And the enterprise architect owns the instance dashboard "Tree IT Costs"
+    When the enterprise architect places the dashboard "Tree IT Costs" in "Tree Dashboard Finance"
+    Then the tree of the viewer lists "Tree IT Costs" under "Tree Dashboard Finance"
+    When the enterprise architect places the dashboard "Tree IT Costs" in "Tree Dashboard Finance"
+    Then the tree change is rejected with 422 naming "referenceId"
+
+  @REQ-221 @US-176 @AC4
+  Scenario: Own personal dashboard
+    Given the enterprise architect has created the folder "Tree Drafts" under the root
+    And the enterprise architect owns the personal dashboard "Tree Cloud Spending"
+    When the enterprise architect places the dashboard "Tree Cloud Spending" in "Tree Drafts"
+    Then the tree of the viewer does not list "Tree Cloud Spending" under "Tree Drafts"
+    And the tree of the enterprise architect lists "Tree Cloud Spending" under "Tree Drafts"
+
+  @REQ-221 @US-176 @AC4
+  Scenario: Personal dashboard of another person
+    Given the enterprise architect has created the folder "Tree Foreign" under the root
+    And the viewer owns the personal dashboard "Tree Viewer Board"
+    When the enterprise architect places the dashboard "Tree Viewer Board" in "Tree Foreign"
+    Then the tree change is rejected with 422 naming "referenceId"
+    And the tree of the enterprise architect does not list "Tree Viewer Board" under "Tree Foreign"

@@ -2,7 +2,7 @@
 title: Portal
 covers:
   screens: [SCR-050, SCR-051, SCR-053]
-  stories: [US-060, US-061, US-065, US-071, US-072, US-098, US-127, US-128, US-167, US-168, US-175]
+  stories: [US-060, US-061, US-065, US-071, US-072, US-098, US-127, US-128, US-167, US-168, US-175, US-176]
 ---
 
 # Portal
@@ -20,7 +20,7 @@ Die Seite *Portal* hat zwei Bereiche. *Geteilte Kataloge* listet die **geteilten
 
 Das Portal steht im selben Rahmen wie der Rest der Anwendung (siehe [das Hauptfenster](./interface#the-main-window)): die Menüleiste oben, der Explorer links, die Seiten in den [Tabs](./interface#tabs) des Arbeitsbereichs und der Eigenschaftenbereich rechts.
 
-- **Explorer:** Mit nur `portal:read` zeigt er den eigenen Explorer des Portals. Der Tab *Browser* listet die Kategorien *Kataloge* und *Dashboards* mit ihren Anzahlen; ein Katalog klappt zu seinen Entitäten auf, jeweils 50 mit **Mehr laden**, und deine eigenen persönlichen Dashboards tragen das Abzeichen *Persönlich*. Der Tab *Navigationsbaum* zeigt die Ordner des [Navigationsbaums](./navigation) mit den Katalogen und Entitäten, die du sehen darfst. Eine Kategorie ohne Objekte ist ausgegraut. Der Explorer bietet keine Aktion, die Daten ändert.
+- **Explorer:** Mit nur `portal:read` zeigt er den eigenen Explorer des Portals. Der Tab *Browser* listet die Kategorien *Kataloge* und *Dashboards* mit ihren Anzahlen; ein Katalog klappt zu seinen Entitäten auf, jeweils 50 mit **Mehr laden**, und deine eigenen persönlichen Dashboards tragen das Abzeichen *Persönlich*. Der Tab *Navigationsbaum* zeigt die Ordner des [Navigationsbaums](./navigation) mit den Katalogen, Entitäten und Dashboards, die du sehen darfst: geteilte Dashboards und deine eigenen persönlichen, nie das persönliche Dashboard einer anderen Person. Ein Klick auf ein Dashboard öffnet es und wählt es aus. Der Baum folgt den Änderungen anderer, ohne dass die Ordner zuklappen, die du offen hast. Eine Kategorie ohne Objekte ist ausgegraut. Der Explorer bietet keine Aktion, die Daten ändert.
 - **Auswählen und öffnen:** Ein Klick auf eine Entität wählt sie aus, und der Eigenschaftenbereich zeigt sie; die Seite im Arbeitsbereich bleibt. Ein Doppelklick oder Enter auf dem fokussierten Namen öffnet ihre [Entitätsansicht](#entity-view) mit dem Tab *Übersicht* in einem neuen Tab neben der Seite. Ein Katalog und ein Dashboard öffnen sich mit einem Klick und werden ausgewählt. Dasselbe gilt für jeden Entitätsnamen im Portal: in einem Katalog, einem Dashboard, einer Verbindungsliste und in der Herkunft. Ein Rechtsklick öffnet im Portal kein Menü.
 - **Eigenschaftenbereich:** Er zeigt die ausgewählte Entität mit Typ, Beschreibung und den Werten, die du lesen darfst, oder den ausgewählten Katalog oder das ausgewählte Dashboard, nur lesend. Er hat kein Eingabefeld und keine Aktion ausser *Öffnen*. Ein Wert, den du nicht lesen darfst, ist markiert, wie in der Entitätsansicht. Ein ausgewähltes Diagramm oder eine ausgewählte Änderung einer Lösung ist im Portal nicht verfügbar.
 - **Nicht gezeigt:** Das Meldungslog braucht `entity:read` und erscheint nicht. Mit `entity:read` behältst du auch auf den Portalseiten den Explorer und die Bereiche der Anwendung.
@@ -120,7 +120,7 @@ Hast du nur `portal:read` und öffnest die Adresse eines Dashboards des Arbeitsb
 
 Beide brauchen `portal:read`. Ein persönlicher Katalog antwortet mit 404, ein ungültiger Parameter mit 400 und dem Parameter in `invalidFields`.
 
-- `GET /portal/tree` liefert den Navigationsbaum, wie ihn das Portal zeigt: `root` ist der Wurzelordner mit seinen `folders` und den `items` jedes Ordners (`type` `catalog` oder `entity`, mit `catalogId` oder `entityId` und dem `name`, dem Anzeigenamen, falls es einen gibt), oder `null`, wenn du nichts sehen darfst. Es erscheinen nur geteilte Kataloge und Entitäten, die ein geteilter Katalog listet; ein Ordner ohne sichtbaren Inhalt fehlt. Die Antwort hat kein `sortOrder`, keine `version` und keine Anzahlen.
+- `GET /portal/tree` liefert den Navigationsbaum, wie ihn das Portal zeigt: `root` ist der Wurzelordner mit seinen `folders` und den `items` jedes Ordners (`type` `catalog`, `entity` oder `dashboard`, mit `catalogId`, `entityId` oder `dashboardId` und dem `name`, dem Anzeigenamen, falls es einen gibt), oder `null`, wenn du nichts sehen darfst. Es erscheinen nur geteilte Kataloge, Entitäten, die ein geteilter Katalog listet, sowie geteilte Dashboards und die eigenen persönlichen der aufrufenden Person (das persönliche Dashboard einer anderen Person nie, auch nicht für die Administration); ein Ordner ohne sichtbaren Inhalt fehlt. Die Antwort hat kein `sortOrder`, keine `version` und keine Anzahlen.
 - `GET /portal/catalogs/{id}/entities` liefert eine Seite der Entitäten eines geteilten Katalogs (`id` und `name`, nach Name ohne Beachtung der Gross-/Kleinschreibung, dann nach ID sortiert) mit `page` (ab 0) und `pageSize` (1 bis 200, Standard 50). Ein persönlicher oder unbekannter Katalog antwortet 404, eine ID, die keine UUID ist, oder eine ungültige Seite 400.
 
 Beide brauchen `portal:read` und schreiben kein Audit-Ereignis.

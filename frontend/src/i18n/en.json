@@ -921,6 +921,7 @@
     "collapse": "Collapse {name}",
     "folderActions": "Actions for {name}",
     "personal": "Personal catalog",
+    "personalDashboard": "Personal dashboard",
     "newFolder": "New folder",
     "rename": "Rename",
     "delete": "Delete",
@@ -949,7 +950,8 @@
       "catalog": "The catalog is already in this folder, or the folder is full.",
       "entity": "The entity is already in this folder, cannot be placed, or the folder is full.",
       "solution": "The solution is already in this folder, or the folder is full.",
-      "diagram": "The diagram is already in this folder, no longer exists, or the folder is full."
+      "diagram": "The diagram is already in this folder, no longer exists, or the folder is full.",
+      "dashboard": "The dashboard is already in this folder, no longer exists, or the folder is full."
     },
     "placed": "Placed in {path}.",
     "deleted": "Deleted",
@@ -1008,7 +1010,8 @@
     "stale": "The component was changed meanwhile. The list is up to date now; try again.",
     "changeFailed": "The change could not be saved.",
     "dismiss": "Dismiss",
-    "diagrams": "Diagrams"
+    "diagrams": "Diagrams",
+    "dashboards": "Dashboards"
   },
   "portal": {
     "title": "Portal",

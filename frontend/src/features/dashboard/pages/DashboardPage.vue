@@ -30,6 +30,7 @@ import KpiWidget from '../components/KpiWidget.vue'
 import TableWidget from '../components/TableWidget.vue'
 import TextWidget from '../components/TextWidget.vue'
 import WidgetDialog from '../components/WidgetDialog.vue'
+import PlaceInNavigation from '../../../shared/components/PlaceInNavigation.vue'
 import { refreshSession, session } from '../../../shared/state/session'
 import { backgroundFetch } from '../../../shared/live/backgroundFetch'
 import { changedKeys, useLiveHighlight } from '../../../shared/live/highlight'
@@ -88,6 +89,9 @@ const permissions = computed(() => new Set(session.me?.permissions.map((entry) =
 const canEdit = computed(() => config.value?.canEdit === true)
 const canShare = computed(() => canEdit.value && config.value?.scope === 'personal' && permissions.value.has('dashboard:manage'))
 const foreign = computed(() => config.value?.scope === 'personal' && config.value.owner.id !== session.me?.principal.id)
+// placing the dashboard in the navigation tree needs viewpoint:manage and entity:read, also outside the edit mode, and a dashboard the
+// person sees in the explorer: a shared one or the own personal one, not the personal one of another person (US-176, design D3)
+const canPlace = computed(() => permissions.value.has('viewpoint:manage') && permissions.value.has('entity:read') && !foreign.value)
 const dataOf = computed(() => new Map((data.value?.widgets ?? []).map((widget) => [widget.widgetId, widget])))
 const newPosition = computed(() => ({ col: 1, row: nextFreeRow(config.value?.widgets ?? []), width: 12, height: 2 }))
 
@@ -396,8 +400,13 @@ async function share() {
           <p class="text-sm text-muted">{{ t('dashboard.ownerLabel') }}: {{ config.owner.displayName }}</p>
           <p v-if="foreign && !canEdit" data-testid="dashboard-foreign" class="text-sm text-muted">{{ t('dashboard.readOnlyAdmin') }}</p>
         </div>
-        <div v-if="canEdit" class="flex flex-wrap items-center gap-2">
-          <template v-if="editing">
+        <div v-if="canEdit || canPlace" class="flex flex-wrap items-center gap-2">
+          <PlaceInNavigation
+            v-if="canPlace"
+            :placement="{ itemType: 'dashboard', referenceId: config.id, name: config.name }"
+            :fetch-fn="fetchFn"
+          />
+          <template v-if="canEdit && editing">
             <UButton data-testid="add-widget" icon="i-lucide-plus" :label="t('dashboard.addWidget')" @click="openAdd" />
             <UButton data-testid="rename-dashboard" color="neutral" variant="outline" icon="i-lucide-pencil" :label="t('dashboard.rename')" @click="openRename" />
             <UButton
@@ -420,7 +429,7 @@ async function share() {
             />
             <UButton data-testid="done-editing" color="neutral" icon="i-lucide-check" :label="t('dashboard.done')" @click="editing = false" />
           </template>
-          <UButton v-else data-testid="edit-dashboard" icon="i-lucide-pencil" :label="t('dashboard.edit')" @click="editing = true" />
+          <UButton v-else-if="canEdit" data-testid="edit-dashboard" icon="i-lucide-pencil" :label="t('dashboard.edit')" @click="editing = true" />
         </div>
       </div>
       <p v-if="editing" class="text-sm text-muted">{{ t('dashboard.editing') }}</p>

@@ -14,8 +14,10 @@ import {
 } from '../../../shared/api/navigation'
 import type { Outcome } from '../../../shared/api/session'
 import { rateLimitMessage, type Rejection } from '../../../shared/api/problem'
+import { panelVisible } from '../../../shared/layout/panelLayout'
+import { useLiveView } from '../../../shared/live/useLiveView'
 import { DRAG_STATE, moveTargets, planMoveTo, type DragState, type Move, type Subject } from '../state/moves'
-import { loadTree, navigation, showTree } from '../../../shared/state/navigation'
+import { loadTree, navigation, refreshTree, showTree } from '../../../shared/state/navigation'
 import NavigationFolder, { type FolderAction } from './NavigationFolder.vue'
 import StaleVersionNotice from '../../../shared/components/StaleVersionNotice.vue'
 
@@ -23,14 +25,17 @@ import StaleVersionNotice from '../../../shared/components/StaleVersionNotice.vu
 // us-054-catalog-navigation-tree, D5 of us-095-navigation-tree-items): folders to expand, catalog,
 // entity and solution entries as links, and for viewpoint:manage with entity:read the folder
 // actions, "Remove from tree" and the moves by drag and drop, "Move up", "Move down" and "Move
-// to…". The expand state is kept per session.
+// to…". The expand state is kept per session. It follows the dashboards of others (US-176, design D4 of us-176-dashboards-in-explorer):
+// a hint with a dashboard reads the tree again and keeps what is expanded; an open dialog, a drag and a write defer the read, and a
+// collapsed explorer reads nothing.
 
 const props = defineProps<{ canManage: boolean; fetchFn?: typeof fetch }>()
 const emit = defineEmits<{ navigate: [] }>()
 const { t } = useI18n()
 
 // the element being dragged, shared by the folders of this tree only
-provide(DRAG_STATE, reactive<DragState>({}))
+const dragState = reactive<DragState>({})
+provide(DRAG_STATE, dragState)
 
 const STORAGE_KEY = 'oea.navigation.expanded'
 
@@ -70,9 +75,20 @@ function toggle(id: string) {
   }
 }
 
+const visible = computed(() => panelVisible('explorer'))
+
 onMounted(() => {
-  void loadTree(props.fetchFn)
+  // what is there from a former visit is read once more, as the tab was not mounted and heard no hint
+  if (navigation.tree) live.touch()
+  else void loadTree(props.fetchFn)
 })
+
+watch(visible, (shown) => {
+  if (shown && navigation.tree) live.touch()
+})
+
+// writes of the tree that run; a read after a hint waits for them
+const writes = ref(0)
 
 const changeError = ref<string>()
 // someone else changed the tree (412): it is read again and the notice says so (ADR-052)
@@ -82,6 +98,7 @@ const stale = ref(false)
 async function change(write: () => Promise<Outcome<TreeNode>>) {
   changeError.value = undefined
   stale.value = false
+  writes.value += 1
   try {
     const outcome = await write()
     if (outcome.ok) {
@@ -95,6 +112,8 @@ async function change(write: () => Promise<Outcome<TreeNode>>) {
     return outcome.rejection
   } catch {
     return { status: 0, problemType: 'unknown', invalidFields: [] }
+  } finally {
+    writes.value -= 1
   }
 }
 
@@ -193,6 +212,22 @@ async function move(request: Move): Promise<Rejection | undefined> {
 
 // the dialog of "Move to…"
 const moveDialog = reactive<{ open: boolean; subject?: Subject; targetId?: string; error?: string; busy: boolean }>({ open: false, busy: false })
+
+const live = useLiveView({
+  concerns(event) {
+    if (!navigation.tree) return false
+    if (event.type === 'changes') return event.all || event.dashboards.length > 0
+    return event.type === 'access_changed'
+  },
+  busy: () =>
+    !visible.value || nameDialog.open || moveDialog.open || deleteDialog.open || dragState.dragged !== undefined || writes.value > 0,
+  async reload() {
+    const result = await refreshTree(props.fetchFn)
+    // an answer that a write or a newer read overtook leaves the tree as it was: read once more
+    if (result.dropped) live.touch()
+    return result.requests
+  },
+})
 const moveName = computed(() => {
   const subject = moveDialog.subject
   if (!subject) return ''

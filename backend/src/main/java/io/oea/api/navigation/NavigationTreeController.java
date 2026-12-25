@@ -58,7 +58,8 @@ public class NavigationTreeController implements ViewsNavigationApi {
 		Browser.Top top = this.browser.top(principal());
 		return ResponseEntity.ok(new io.oea.api.generated.model.Browser(
 				new BrowserCurrentState(top.currentState().components(), top.currentState().connections(),
-						top.currentState().catalogs(), top.currentState().diagrams()),
+						top.currentState().catalogs(), top.currentState().diagrams(),
+						top.currentState().dashboards()),
 				top.plateaus()
 					.stream()
 					.map((plateau) -> new BrowserPlateau(plateau.id(), plateau.name(),

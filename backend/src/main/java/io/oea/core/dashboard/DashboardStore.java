@@ -73,6 +73,28 @@ public class DashboardStore {
 				DashboardStore::dashboard, personId, all);
 	}
 
+	/** The ID and name of a dashboard in a list of the explorer. */
+	public record Listed(UUID id, String name) {
+	}
+
+	/**
+	 * The number of dashboards the explorer lists for the person: the shared ones and the person's
+	 * own personal ones, never the personal ones of others (design D2 of us-176-dashboards-in-explorer).
+	 */
+	public long countVisibleInExplorer(long personId) {
+		Long count = this.jdbc.queryForObject(
+				"SELECT count(*) FROM dashboards d WHERE d.scope = 'instance' OR d.owner_id = ?", Long.class, personId);
+		return (count != null) ? count : 0;
+	}
+
+	/** One page of the dashboards of {@link #countVisibleInExplorer}, by name regardless of case, then by ID. */
+	public List<Listed> pageVisibleInExplorer(long personId, int limit, long offset) {
+		return this.jdbc.query("""
+				SELECT d.id, d.name FROM dashboards d WHERE d.scope = 'instance' OR d.owner_id = ?
+				ORDER BY lower(d.name), d.id LIMIT ? OFFSET ?""",
+				(rs, rowNum) -> new Listed(rs.getObject(1, UUID.class), rs.getString(2)), personId, limit, offset);
+	}
+
 	/** The dashboard whatever its visibility; the caller decides what the person may see. */
 	public Optional<StoredDashboard> find(UUID id) {
 		return this.jdbc.query(SELECT + " WHERE d.id = ?", DashboardStore::dashboard, id).stream().findFirst();

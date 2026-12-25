@@ -8,7 +8,7 @@ import { loadLists, loadTree, ownExplorer, portalExplorer } from '../state/porta
 import PortalTreeFolder from './PortalTreeFolder.vue'
 
 // The tab "Navigation tree" of the explorer of the portal (US-175, design D1 and D4 of us-175-portal-frame): the folders with what the
-// reader may see in them, read-only. A folder without visible content is not in the answer. It reads again for changes of catalogs and of
+// reader may see in them, read-only. A folder without visible content is not in the answer. It reads again for changes of catalogs, of dashboards and of
 // entities of a catalog it lists; a change of the tree itself shows on the next read, as the event stream has no hint for it. A collapsed
 // explorer reads nothing.
 
@@ -42,7 +42,7 @@ const live = useLiveView({
     if (portalExplorer.root === undefined) return false
     if (event.type === 'changes') {
       // the catalogs are not known when this tab was the only one opened: every entity hint concerns the tree then
-      return event.all || event.catalogs.length > 0 || event.entities.some((entity) => portalExplorer.catalogs === undefined || types.value.has(entity.metatypeId))
+      return event.all || event.catalogs.length > 0 || event.dashboards.length > 0 || event.entities.some((entity) => portalExplorer.catalogs === undefined || types.value.has(entity.metatypeId))
     }
     return event.type === 'access_changed'
   },

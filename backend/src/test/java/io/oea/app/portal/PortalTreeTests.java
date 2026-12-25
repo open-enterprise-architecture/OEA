@@ -2,6 +2,7 @@ package io.oea.app.portal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.Sessions;
 import io.oea.config.security.CsrfOriginFilter;
 import io.oea.config.security.SessionCookie;
@@ -14,6 +15,7 @@ import io.oea.testsupport.containers.OeaPostgres;
 import io.oea.testsupport.containers.OeaTestKeys;
 import jakarta.servlet.http.Cookie;
 import java.nio.file.Files;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -73,6 +75,9 @@ class PortalTreeTests {
 
 	@Autowired
 	private Sessions sessions;
+
+	@Autowired
+	private PortalTree portalTree;
 
 	@Autowired
 	private SystemAdminAccountRepository accounts;
@@ -383,7 +388,114 @@ class PortalTreeTests {
 		assertThat(this.mvc.get().uri(entitiesPath(inventory, "")).exchange()).hasStatus(HttpStatus.UNAUTHORIZED);
 	}
 
+	// Dashboards (us-176-dashboards-in-explorer, D5)
+
+	@Test
+	void dashboardsOfTheTreeFollowWhatTheReaderSees() {
+		TestSession michael = this.principals.personWithIdpRole("portal-reader");
+		TestSession sandra = this.principals.personWithIdpRoles("portal-reader", "system-admin");
+		long michaelId = person(michael);
+		String sharedName = "IT Costs " + suffix();
+		String personalName = "Cloud Spending " + suffix();
+		UUID finance = folder("Finance " + suffix(), this.root);
+		UUID drafts = folder("Drafts " + suffix(), this.root);
+		UUID shared = dashboard(sharedName, "instance", michaelId);
+		UUID personal = dashboard(personalName, "personal", michaelId);
+		placeDashboard(finance, shared, null);
+		placeDashboard(drafts, personal, null);
+		for (TestSession reader : List.of(this.petra, sandra, this.kurt)) {
+			MvcTestResult result = get(TREE, reader);
+			JsonNode folders = ok(result).path("root").path("folders");
+			assertThat(folders).hasSize(1);
+			assertThat(folders.get(0).path("name").asString()).startsWith("Finance");
+			assertThat(folders.get(0).path("items").get(0).path("name").asString()).isEqualTo(sharedName);
+			assertThat(content(result)).doesNotContain(personalName);
+			assertThat(content(result)).doesNotContain(personal.toString());
+		}
+		MvcTestResult own = get(TREE, michael);
+		JsonNode folders = ok(own).path("root").path("folders");
+		assertThat(folders).hasSize(2);
+		assertThat(content(own)).contains(personalName).contains(sharedName);
+	}
+
+	@Test
+	void aDashboardItemCarriesOnlyItsIdAndTypeAndName() {
+		UUID dashboard = dashboard("Item Shape " + suffix(), "instance", this.kurtId);
+		placeDashboard(this.root, dashboard, null);
+		JsonNode item = ok(get(TREE, this.petra)).path("root").path("items").get(0);
+		assertThat(item.path("type").asString()).isEqualTo("dashboard");
+		assertThat(item.path("dashboardId").asString()).isEqualTo(dashboard.toString());
+		for (String field : List.of("catalogId", "entityId", "scope", "sortOrder", "version", "position",
+				"deleted")) {
+			assertThat(item.path(field).isNull() || item.path(field).isMissingNode()).as(field).isTrue();
+		}
+	}
+
+	@Test
+	void theDisplayLabelOfADashboardEntryIsTheNameOfTheItem() {
+		placeDashboard(this.root, dashboard("Original " + suffix(), "instance", this.kurtId), "Shown Label");
+		assertThat(ok(get(TREE, this.petra)).path("root").path("items").get(0).path("name").asString())
+			.isEqualTo("Shown Label");
+	}
+
+	@Test
+	void aFolderHoldingOnlyAHiddenOrDeletedDashboardIsMissingWithItsName() {
+		String hiddenFolder = "Only Foreign " + suffix();
+		String deletedFolder = "Only Deleted " + suffix();
+		String visibleFolder = "Only Visible " + suffix();
+		UUID foreign = dashboard("Foreign " + suffix(), "personal", this.kurtId);
+		UUID gone = dashboard("Gone " + suffix(), "instance", this.kurtId);
+		UUID visible = dashboard("Visible " + suffix(), "instance", this.kurtId);
+		placeDashboard(folder(hiddenFolder, this.root), foreign, null);
+		placeDashboard(folder(deletedFolder, this.root), gone, null);
+		placeDashboard(folder(visibleFolder, this.root), visible, null);
+		this.jdbc.update("DELETE FROM dashboards WHERE id = ?", gone);
+		MvcTestResult result = get(TREE, this.petra);
+		assertThat(content(result)).contains(visibleFolder).doesNotContain(hiddenFolder).doesNotContain(deletedFolder);
+		assertThat(ok(result).path("root").path("folders")).hasSize(1);
+		// a tree with nothing visible has no root
+		this.jdbc.update("DELETE FROM dashboards WHERE id = ?", visible);
+		assertThat(ok(get(TREE, this.petra)).path("root").isNull()).isTrue();
+	}
+
+	@Test
+	void aCallerThatIsNoPersonGetsSharedDashboardsOnly() {
+		UUID shared = dashboard("Robot Shared " + suffix(), "instance", this.kurtId);
+		UUID personal = dashboard("Robot Personal " + suffix(), "personal", this.kurtId);
+		placeDashboard(this.root, shared, null);
+		placeDashboard(this.root, personal, null);
+		OeaPrincipal account = OeaPrincipal.serviceAccount(this.kurtId, UUID.randomUUID(), "robot", Instant.now());
+		PortalTree.Folder root = this.portalTree.read(account).orElseThrow();
+		assertThat(root.items()).hasSize(1);
+		assertThat(root.items().get(0).dashboardId()).isEqualTo(shared);
+	}
+
+	@Test
+	void theTreeOfThePortalStillNeedsPortalRead() {
+		placeDashboard(this.root, dashboard("Needs Portal " + suffix(), "instance", this.kurtId), null);
+		assertThat(get(TREE, this.principals.personWithoutRole())).hasStatus(HttpStatus.FORBIDDEN);
+	}
+
 	// helpers
+
+	private long person(TestSession session) {
+		return this.jdbc.queryForObject("SELECT person_id FROM sessions WHERE id = ?", Long.class,
+				session.sessionId());
+	}
+
+	private UUID dashboard(String name, String scope, long ownerId) {
+		return this.jdbc.queryForObject("""
+				INSERT INTO dashboards (name, scope, owner_id, created_by, updated_by)
+				VALUES (?, ?, ?, ?, ?) RETURNING id""", UUID.class, name, scope, ownerId, ownerId, ownerId);
+	}
+
+	private void placeDashboard(UUID folder, UUID dashboard, String label) {
+		this.jdbc.update("""
+				INSERT INTO tree_node_items (tree_node_id, item_type, reference_id, display_label, sort_order,
+				                             created_by)
+				VALUES (?, 'dashboard', ?, ?, (SELECT count(*) FROM tree_node_items WHERE tree_node_id = ?), ?)""",
+				folder, dashboard, label, folder, this.kurtId);
+	}
 
 	private static String entitiesPath(UUID catalog, String query) {
 		return "/api/v1/portal/catalogs/" + catalog + "/entities" + query;

@@ -9,15 +9,16 @@ export type BrowserPlateau = components['schemas']['BrowserPlateau']
 export type BrowserSolution = components['schemas']['BrowserSolution']
 export type BrowserItem = components['schemas']['BrowserItem']
 export type BrowserItemPage = components['schemas']['BrowserItemPage']
-export type BrowserCategory = 'components' | 'connections' | 'catalogs' | 'diagrams'
+export type BrowserCategory = 'components' | 'connections' | 'catalogs' | 'diagrams' | 'dashboards'
 export type EntityParentResult = components['schemas']['EntityParentResult']
 export type StructuringAid = components['schemas']['StructuringAid']
 
-/** What "Place in navigation" places (US-054, US-095): a catalog, an element entity, a solution or a diagram. */
+/** What "Place in navigation" places (US-054, US-095, US-176): a catalog, an element entity, a solution, a diagram or a dashboard. */
 export type Placement =
   | { itemType: 'catalog'; referenceId: string; name: string }
   | { itemType: 'solution'; referenceId: string; name: string }
   | { itemType: 'diagram'; referenceId: string; name: string }
+  | { itemType: 'dashboard'; referenceId: string; name: string }
   | { itemType: 'entity'; entityId: number; name: string }
 
 /** A folder with its path from the root, e.g. "Repository / IT Landscape". */
@@ -97,6 +98,9 @@ export function browserItemRoute(item: BrowserItem): string | undefined {
   if (item.kind === 'diagram') {
     return `/diagrams/${encodeURIComponent(item.id)}`
   }
+  if (item.kind === 'dashboard') {
+    return `/dashboards/${encodeURIComponent(item.id)}`
+  }
   return item.solutionId ? `/solutions/${encodeURIComponent(item.solutionId)}` : undefined
 }
 
@@ -116,7 +120,7 @@ export function deleteFolder(nodeId: string, version: number, fetchFn: typeof fe
 }
 
 /**
- * POST /tree-nodes/{nodeId}/items: places the catalog, entity or solution at the end of the folder
+ * POST /tree-nodes/{nodeId}/items: places the catalog, entity, solution, diagram or dashboard at the end of the folder
  * (US-054, US-095, US-097). A second entry of the same target in the folder, an unknown, deleted or
  * connection entity and a full folder are 422 naming `referenceId` or `entityId`.
  */
@@ -185,6 +189,9 @@ export function itemRoute(item: TreeNodeItem): string | undefined {
   }
   if (item.itemType === 'diagram') {
     return `/diagrams/${encodeURIComponent(item.referenceId)}`
+  }
+  if (item.itemType === 'dashboard') {
+    return `/dashboards/${encodeURIComponent(item.referenceId)}`
   }
   return item.itemType === 'solution' ? `/solutions/${encodeURIComponent(item.referenceId)}` : `/catalogs/${encodeURIComponent(item.referenceId)}`
 }
