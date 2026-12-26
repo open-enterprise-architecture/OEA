@@ -9,11 +9,13 @@
  *
  * While a shape label is edited, typing "[[" opens a list of OEA entities under the label. The plugin only sends the
  * search text to the OEA window (window.parent) and shows the names and metatypes that come back; a selection replaces
- * "[[query" with the plain name. Origin and window are checked strictly (design D4):
+ * "[[query" with the plain name and stores the mention of the entity (change us-180-drawio-label-names, design D2) in the
+ * attribute "oeaMentions" of the shape, in the same undo step as the label, so that OEA shows the current name later.
+ * Origin and window are checked strictly (design D4):
  *
  *   plugin -> OEA   {"event":"oea-entity-search-ready","protocol":1}
  *                   {"event":"oea-entity-search","seq":n,"q":"..."}
- *   OEA -> plugin   {"action":"oea-entity-results","seq":n,"items":[{"name":"...","metatype":"..."}],"error":true?}
+ *   OEA -> plugin   {"action":"oea-entity-results","seq":n,"items":[{"name":"...","metatype":"...","mention":"[[Name#entity:1]]"?}],"error":true?}
  *
  * Plain ES5, no dependencies. It relies on Draw.io internals (Draw.loadPlugin, the graph's cell editor and its
  * events); the smoke test of the repository (.github/workflows/drawio-plugin.yml) checks it on every image change.
@@ -25,6 +27,23 @@
 	var MAX_ITEMS = 10;
 	var MAX_TEXT = 255;
 	var DEBOUNCE_MS = 150;
+	var MAX_ENTITY_ID = 2147483647;
+	var MENTIONS_ATTRIBUTE = 'oeaMentions';
+	var UUID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
+	// The exact form of a mention of the text: [[Name#entity:<id>]] or [[Name#delta:<uuid>]], a name of 1 to 255 characters.
+	var MENTION = new RegExp('^\\[\\[([^\\[\\]|\\n\\r]{1,' + MAX_TEXT + '})#(?:entity:([1-9][0-9]{0,9})|delta:(' + UUID + '))\\]\\]$');
+
+	/** The mention as it is, or an empty string when the value is not a mention of the exact form (an ID from 1 to 2147483647). */
+	function validMention(value) {
+		if (typeof value !== 'string') {
+			return '';
+		}
+		var match = MENTION.exec(value);
+		if (!match || (match[2] !== undefined && Number(match[2]) > MAX_ENTITY_ID)) {
+			return '';
+		}
+		return value;
+	}
 
 	/**
 	 * The search text in front of the caret: the text between the last "[[" before the caret and the caret.
@@ -68,7 +87,8 @@
 	/**
 	 * The answer of OEA, or null when the message is not accepted: it must come from the OEA window and the OEA
 	 * origin, be a JSON string with the action "oea-entity-results" and a numeric seq, and carry at most 10 items
-	 * with a string name (at most 255 characters) and an optional string metatype (at most 255 characters).
+	 * with a string name (at most 255 characters), an optional string metatype (at most 255 characters) and an optional
+	 * mention; an item whose mention is not of the exact form is kept without one.
 	 */
 	function parseResults(event, oeaWindow, oeaOrigin) {
 		if (!event || event.source !== oeaWindow || event.origin !== oeaOrigin || typeof event.data !== 'string') {
@@ -95,7 +115,7 @@
 					&& (typeof item.metatype !== 'string' || item.metatype.length > MAX_TEXT)) {
 				return null;
 			}
-			items.push({ name: item.name, metatype: (typeof item.metatype === 'string') ? item.metatype : '' });
+			items.push({ name: item.name, metatype: (typeof item.metatype === 'string') ? item.metatype : '', mention: validMention(item.mention) });
 		}
 		return { seq: message.seq, items: items, error: message.error === true };
 	}
@@ -134,6 +154,9 @@
 		var timer = null;
 		var asked = null;
 		var editing = false;
+		var editingCell = null;
+		// The mentions chosen in the label being edited, in the order of the choice.
+		var chosen = [];
 
 		function close() {
 			if (timer !== null) {
@@ -235,6 +258,9 @@
 			var selection = win.getSelection();
 			selection.removeAllRanges();
 			selection.addRange(range);
+			if (item.mention) {
+				chosen.push(item.mention);
+			}
 			// The editor's own insertText path: the name is inserted as text, so an HTML label gets it escaped.
 			if (!doc.execCommand || !doc.execCommand('insertText', false, item.name)) {
 				found.node.data = found.node.data.substring(0, found.start) + item.name + found.node.data.substring(found.caret);
@@ -335,15 +361,51 @@
 			textarea.addEventListener('blur', close, false);
 		}
 
+		/** Appends the mentions to "oeaMentions" of the shape: part of the transaction that is open, or a step of its own. */
+		function store(cell, mentions) {
+			if (!cell || mentions.length === 0 || typeof graph.setAttributeForCell !== 'function') {
+				return;
+			}
+			var existing = typeof graph.getAttributeForCell === 'function' ? graph.getAttributeForCell(cell, MENTIONS_ATTRIBUTE) : null;
+			graph.setAttributeForCell(cell, MENTIONS_ATTRIBUTE, (existing || '') + mentions.join(''));
+		}
+
+		// The attribute is neither in the tooltip nor in the description of the selection of the shape (a copy of the list:
+		// the prototype of Draw.io stays as it is); "Edit Data" still shows it.
+		if (graph.builtInProperties && typeof graph.builtInProperties.concat === 'function'
+				&& graph.builtInProperties.indexOf(MENTIONS_ATTRIBUTE) < 0) {
+			graph.builtInProperties = graph.builtInProperties.concat([MENTIONS_ATTRIBUTE]);
+		}
+
 		win.addEventListener('message', onResults, false);
-		graph.addListener('editingStarted', function () {
+		graph.addListener('editingStarted', function (sender, evt) {
 			attach();
 			editing = true;
+			editingCell = evt && evt.getProperty ? evt.getProperty('cell') : null;
+			chosen = [];
 			close();
 		});
-		graph.addListener('editingStopped', function () {
+		// Fires inside the model transaction of the label: the attribute is one undo step with the label.
+		graph.addListener('labelChanged', function (sender, evt) {
+			if (!editing || chosen.length === 0 || !evt || !evt.getProperty || evt.getProperty('cell') !== editingCell) {
+				return;
+			}
+			var mentions = chosen;
+			chosen = [];
+			store(editingCell, mentions);
+		});
+		graph.addListener('editingStopped', function (sender, evt) {
+			var cell = editingCell;
+			var mentions = chosen;
+			var cancelled = !!(evt && evt.getProperty && evt.getProperty('cancel'));
 			editing = false;
+			editingCell = null;
+			chosen = [];
 			close();
+			// Mentions left here: the label did not change (the same name chosen again). A cancelled editing drops them.
+			if (!cancelled) {
+				store(cell, mentions);
+			}
 		});
 
 		channel.post({ event: 'oea-entity-search-ready', protocol: 1 });
@@ -354,6 +416,7 @@
 		detectQuery: detectQuery,
 		parseOeaOrigin: parseOeaOrigin,
 		parseResults: parseResults,
+		validMention: validMention,
 		createChannel: createChannel,
 		start: start,
 		MAX_QUERY: MAX_QUERY,

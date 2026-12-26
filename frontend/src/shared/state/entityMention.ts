@@ -81,15 +81,37 @@ export function mentionKey(target: MentionTarget): string {
   return target.entityId != null ? `entity:${target.entityId}` : `delta:${(target.deltaId ?? '').toLowerCase()}`
 }
 
-/** The distinct keys of the mentions of the texts, in the order of their first appearance. */
+/** The attribute of a Draw.io shape that holds the mentions of its label (design D1 of us-180-drawio-label-names). */
+export const MENTIONS_ATTRIBUTE = 'oeaMentions'
+
+/** Every valid mention of the text one after another; anything between or around them is ignored. */
+export function parseMentionList(text: string): EntityMentionMatch[] {
+  if (!text.includes('[[')) return []
+  return [...text.matchAll(new RegExp(ENTITY_MENTION_SOURCE, 'g'))].flatMap((found) => matched(found) ?? [])
+}
+
+/** The text with the XML entities of an attribute value resolved: the five predefined ones and numeric references. */
+function decodeXmlEntities(value: string): string {
+  return value.replace(/&(?:#([0-9]{1,7})|#[xX]([0-9a-fA-F]{1,6})|(amp|lt|gt|quot|apos));/g, (whole, decimal?: string, hex?: string, named?: string) => {
+    if (named !== undefined) return { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[named]!
+    const code = decimal !== undefined ? Number(decimal) : parseInt(hex!, 16)
+    return code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : whole
+  })
+}
+
+/** The mentions in the `oeaMentions` attributes of the Draw.io XML of a text, with the XML entities of the value resolved. */
+function attributeMentions(text: string): EntityMentionMatch[] {
+  if (!text.includes(MENTIONS_ATTRIBUTE)) return []
+  return [...text.matchAll(new RegExp(`${MENTIONS_ATTRIBUTE}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'g'))].flatMap((found) =>
+    parseMentionList(decodeXmlEntities(found[1] ?? found[2] ?? '')),
+  )
+}
+
+/** The distinct keys of the mentions of the texts, in the order of their first appearance; the names in Draw.io labels count too. */
 export function collectMentionKeys(texts: readonly string[]): string[] {
   const keys = new Set<string>()
   for (const text of texts) {
-    if (!text.includes('[[')) continue
-    for (const found of text.matchAll(new RegExp(ENTITY_MENTION_SOURCE, 'g'))) {
-      const match = matched(found)
-      if (match) keys.add(mentionKey(match))
-    }
+    for (const match of [...parseMentionList(text), ...attributeMentions(text)]) keys.add(mentionKey(match))
   }
   return [...keys]
 }

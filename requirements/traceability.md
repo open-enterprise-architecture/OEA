@@ -5,7 +5,7 @@
 Traceability from use cases through requirements to user stories, derived from the
 frontmatter and reference sections of the artifacts.
 
-**Total UCs**: 26 | **Total REQs**: 226 | **Total USs**: 179
+**Total UCs**: 26 | **Total REQs**: 226 | **Total USs**: 180
 
 ---
 
@@ -34,7 +34,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-073](req/REQ-073-system-availability.md) | System availability (uptime SLA) | non-functional | must | – |
 | [REQ-083](req/REQ-083-audit-log-retention.md) | Audit log retention and query performance | non-functional | should | – |
 | [REQ-129](req/REQ-129-data-encryption.md) | Data Encryption (at-rest and in-transit) | non-functional | must | – |
-| [REQ-130](req/REQ-130-wcag-accessibility.md) | Accessibility WCAG 2.1 Level AA | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-169](user-stories/US-169-save-solution-changes-offline.md), [US-170](user-stories/US-170-main-window.md), [US-171](user-stories/US-171-stencil-list.md), [US-172](user-stories/US-172-message-log.md), [US-173](user-stories/US-173-work-area-tabs.md), [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-175](user-stories/US-175-portal-main-window.md), [US-178](user-stories/US-178-write-document-together.md), [US-179](user-stories/US-179-write-document-offline.md) |
+| [REQ-130](req/REQ-130-wcag-accessibility.md) | Accessibility WCAG 2.1 Level AA | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-169](user-stories/US-169-save-solution-changes-offline.md), [US-170](user-stories/US-170-main-window.md), [US-171](user-stories/US-171-stencil-list.md), [US-172](user-stories/US-172-message-log.md), [US-173](user-stories/US-173-work-area-tabs.md), [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-175](user-stories/US-175-portal-main-window.md), [US-178](user-stories/US-178-write-document-together.md), [US-179](user-stories/US-179-write-document-offline.md), [US-180](user-stories/US-180-drawio-label-names.md) |
 | [REQ-135](req/REQ-135-dark-mode-system-default.md) | Dark Mode Support with System Default and User Preference | functional | should | – |
 | [REQ-136](req/REQ-136-local-auth-configurable.md) | Local Authentication Configurable by Operator | functional | must | – |
 | [REQ-137](req/REQ-137-auto-sso-redirect.md) | Automatic SSO Redirect to the Configured Identity Provider | functional | should | – |
@@ -189,7 +189,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-071](req/REQ-071-catalog-query-latency.md) | Catalog query latency | non-functional | must | – |
 | [REQ-073](req/REQ-073-system-availability.md) | System availability (uptime SLA) | non-functional | must | – |
 | [REQ-074](req/REQ-074-concurrent-user-scalability.md) | Concurrent users and scalability | non-functional | should | – |
-| [REQ-130](req/REQ-130-wcag-accessibility.md) | Accessibility WCAG 2.1 Level AA | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-169](user-stories/US-169-save-solution-changes-offline.md), [US-170](user-stories/US-170-main-window.md), [US-171](user-stories/US-171-stencil-list.md), [US-172](user-stories/US-172-message-log.md), [US-173](user-stories/US-173-work-area-tabs.md), [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-175](user-stories/US-175-portal-main-window.md), [US-178](user-stories/US-178-write-document-together.md), [US-179](user-stories/US-179-write-document-offline.md) |
+| [REQ-130](req/REQ-130-wcag-accessibility.md) | Accessibility WCAG 2.1 Level AA | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-169](user-stories/US-169-save-solution-changes-offline.md), [US-170](user-stories/US-170-main-window.md), [US-171](user-stories/US-171-stencil-list.md), [US-172](user-stories/US-172-message-log.md), [US-173](user-stories/US-173-work-area-tabs.md), [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-175](user-stories/US-175-portal-main-window.md), [US-178](user-stories/US-178-write-document-together.md), [US-179](user-stories/US-179-write-document-offline.md), [US-180](user-stories/US-180-drawio-label-names.md) |
 | [REQ-143](req/REQ-143-inline-column-filter.md) | Inline column filter in catalog table (AND-combined) | functional | must | – |
 | [REQ-147](req/REQ-147-api-completeness-automation.md) | API Completeness and Automation Suitability (API-First) | interface | must | – |
 | [REQ-149](req/REQ-149-property-validation-necessity.md) | Property Validation by Necessity | functional | must | [US-138](user-stories/US-138-property-validation-mandatory-warning.md), [US-172](user-stories/US-172-message-log.md) |
@@ -211,10 +211,10 @@ frontmatter and reference sections of the artifacts.
 | [REQ-055](req/REQ-055-retrieve-dashboard-data.md) | Calculate and retrieve dashboard data live | functional | should | [US-056](user-stories/US-056-configure-kpi-widget.md), [US-057](user-stories/US-057-configure-chart-widget.md), [US-058](user-stories/US-058-configure-table-widget.md), [US-059](user-stories/US-059-add-text-widget.md), [US-061](user-stories/US-061-show-dashboard-in-web-portal.md) |
 | [REQ-056](req/REQ-056-dashboard-access-visibility.md) | Dashboard access and visibility (scope logic) | functional | should | [US-055](user-stories/US-055-create-dashboard.md), [US-061](user-stories/US-061-show-dashboard-in-web-portal.md), [US-062](user-stories/US-062-personal-dashboard.md) |
 | [REQ-057](req/REQ-057-widget-grid-layout.md) | Configure widget grid layout (GridPosition) | functional | should | [US-057](user-stories/US-057-configure-chart-widget.md), [US-060](user-stories/US-060-adjust-widget-layout.md) |
-| [REQ-130](req/REQ-130-wcag-accessibility.md) | Accessibility WCAG 2.1 Level AA | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-169](user-stories/US-169-save-solution-changes-offline.md), [US-170](user-stories/US-170-main-window.md), [US-171](user-stories/US-171-stencil-list.md), [US-172](user-stories/US-172-message-log.md), [US-173](user-stories/US-173-work-area-tabs.md), [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-175](user-stories/US-175-portal-main-window.md), [US-178](user-stories/US-178-write-document-together.md), [US-179](user-stories/US-179-write-document-offline.md) |
+| [REQ-130](req/REQ-130-wcag-accessibility.md) | Accessibility WCAG 2.1 Level AA | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-169](user-stories/US-169-save-solution-changes-offline.md), [US-170](user-stories/US-170-main-window.md), [US-171](user-stories/US-171-stencil-list.md), [US-172](user-stories/US-172-message-log.md), [US-173](user-stories/US-173-work-area-tabs.md), [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-175](user-stories/US-175-portal-main-window.md), [US-178](user-stories/US-178-write-document-together.md), [US-179](user-stories/US-179-write-document-offline.md), [US-180](user-stories/US-180-drawio-label-names.md) |
 | [REQ-159](req/REQ-159-object-level-authorization.md) | Object-level authorization for addressed resources | functional | must | – |
 | [REQ-163](req/REQ-163-no-anonymous-access.md) | No anonymous access – every access requires authentication | constraint | must | – |
-| [REQ-180](req/REQ-180-safe-rendering-user-content.md) | Safe rendering of user-supplied content | constraint | must | [US-072](user-stories/US-072-arc42-mermaid-plantuml.md) |
+| [REQ-180](req/REQ-180-safe-rendering-user-content.md) | Safe rendering of user-supplied content | constraint | must | [US-072](user-stories/US-072-arc42-mermaid-plantuml.md), [US-180](user-stories/US-180-drawio-label-names.md) |
 | [REQ-187](req/REQ-187-http-security-baseline.md) | HTTP security headers, CORS, CSRF and cookie attributes | interface | must | [US-161](user-stories/US-161-diagram-presence.md) |
 | [REQ-218](req/REQ-218-explorer-lists-dashboards.md) | Dashboards in the explorer | functional | should | [US-176](user-stories/US-176-dashboards-in-explorer.md) |
 | [REQ-219](req/REQ-219-portal-main-window.md) | The web portal uses the frame of the main window, read-only | functional | should | [US-175](user-stories/US-175-portal-main-window.md) |
@@ -244,14 +244,14 @@ frontmatter and reference sections of the artifacts.
 | [REQ-067](req/REQ-067-arc42-chapter-collection.md) | Configure Arc42ChapterCollection in the metamodel | functional | should | [US-070](user-stories/US-070-configure-arc42-chapter-collection.md) |
 | [REQ-068](req/REQ-068-arc42-wysiwyg-editor.md) | Arc42 WYSIWYG editor with Mermaid and PlantUML rendering | functional | should | [US-072](user-stories/US-072-arc42-mermaid-plantuml.md) |
 | [REQ-069](req/REQ-069-edit-arc42-documentation.md) | Edit and display the documentation of an entity | functional | should | [US-071](user-stories/US-071-answer-arc42-question.md), [US-158](user-stories/US-158-document-within-a-solution.md) |
-| [REQ-070](req/REQ-070-entity-mention-autocomplete.md) | Entity mention via [[ in the WYSIWYG editor (autocomplete + linking) | functional | should | [US-073](user-stories/US-073-entity-mention-autocomplete.md) |
-| [REQ-078](req/REQ-078-embed-drawio.md) | Embed Draw.io diagrams in the WYSIWYG editor | functional | should | [US-077](user-stories/US-077-embed-drawio-diagram.md) |
+| [REQ-070](req/REQ-070-entity-mention-autocomplete.md) | Entity mention via [[ in the WYSIWYG editor (autocomplete + linking) | functional | should | [US-073](user-stories/US-073-entity-mention-autocomplete.md), [US-180](user-stories/US-180-drawio-label-names.md) |
+| [REQ-078](req/REQ-078-embed-drawio.md) | Embed Draw.io diagrams in the WYSIWYG editor | functional | should | [US-077](user-stories/US-077-embed-drawio-diagram.md), [US-180](user-stories/US-180-drawio-label-names.md) |
 | [REQ-080](req/REQ-080-spell-checking-wysiwyg.md) | Spell checking in the WYSIWYG editor | functional | could | [US-082](user-stories/US-082-spell-checking-wysiwyg.md) |
 | [REQ-132](req/REQ-132-document-item-structure.md) | Chapter as the Atomic Unit of the Documentation of an Entity | functional | must | [US-129](user-stories/US-129-create-document-item.md) |
 | [REQ-133](req/REQ-133-document-item-nesting.md) | Nesting of Chapters (Hierarchical Chapter Structure) | functional | must | [US-130](user-stories/US-130-document-item-nesting.md) |
 | [REQ-134](req/REQ-134-document-item-cross-reference.md) | DocumentItem Cross-Reference via {{ in the WYSIWYG Editor | functional | must | [US-131](user-stories/US-131-document-item-cross-reference.md) |
 | [REQ-178](req/REQ-178-outbound-request-controls.md) | Controls for server-side outbound requests | constraint | must | [US-072](user-stories/US-072-arc42-mermaid-plantuml.md) |
-| [REQ-180](req/REQ-180-safe-rendering-user-content.md) | Safe rendering of user-supplied content | constraint | must | [US-072](user-stories/US-072-arc42-mermaid-plantuml.md) |
+| [REQ-180](req/REQ-180-safe-rendering-user-content.md) | Safe rendering of user-supplied content | constraint | must | [US-072](user-stories/US-072-arc42-mermaid-plantuml.md), [US-180](user-stories/US-180-drawio-label-names.md) |
 | [REQ-206](req/REQ-206-documentation-in-solutions.md) | Documentation in solutions | functional | should | [US-158](user-stories/US-158-document-within-a-solution.md), [US-159](user-stories/US-159-document-within-a-plateau-solution.md) |
 
 ### [UC-10](use-cases/UC-10-model-business-processes.md): Model Business Processes According to BPMN 2.0
@@ -556,7 +556,7 @@ frontmatter and reference sections of the artifacts.
 | UC-06 | 13 | 60 |
 | UC-07 | 10 | 44 |
 | UC-08 | 6 | 24 |
-| UC-09 | 13 | 96 |
+| UC-09 | 14 | 104 |
 | UC-10 | 5 | 32 |
 | UC-11 | 13 | 66 |
 | UC-12 | 4 | 15 |
@@ -574,7 +574,7 @@ frontmatter and reference sections of the artifacts.
 | UC-24 | 12 | 170 |
 | UC-25 | 6 | 57 |
 | UC-26 | 1 | 8 |
-| **Total** | | **1039** |
+| **Total** | | **1047** |
 
 ## 5. Coverage Gaps
 

@@ -1,10 +1,10 @@
 ---
 id: document-collection
 title: DocumentCollection – Structured Documentation
-version: 0.9.0
+version: 0.10.0
 status: draft
 created: 2026-06-26
-last_updated: 2026-12-25
+last_updated: 2026-12-26
 author: business-engineer
 references:
   concept:
@@ -169,9 +169,9 @@ Anywhere in the editor — in free text, within Mermaid, PlantUML, and Draw.io c
 | Markdown free text | `[[CRM` → selection | `[[CRM-System\|entity:1]]` |
 | Mermaid code block | `[[CRM` → selection | `CRM-System` (plain text) |
 | PlantUML code block | `[[CRM` → selection | `CRM-System` (plain text) |
-| Draw.io shape label | `[[CRM` → selection | `CRM-System` (plain text) |
+| Draw.io shape label | `[[CRM` → selection | `CRM-System` in the label (text), and the mention `[[CRM-System#entity:1]]` in the attribute `oeaMentions` of the shape |
 
-In **Markdown free text**, `[[Name|entity:ID]]` is stored. On rendering, the system resolves the current name via ID — if the entity is renamed, the badge automatically shows the new name. In **code blocks**, the name is inserted as plain text; renaming in the repo is not automatically propagated.
+In **Markdown free text**, `[[Name|entity:ID]]` is stored. On rendering, the system resolves the current name via ID — if the entity is renamed, the badge automatically shows the new name. In **Mermaid and PlantUML code blocks**, the name is inserted as plain text; renaming in the repo is not automatically propagated. In a **Draw.io shape label** the name is text in the label, and the plugin of the shipped editor stores the mention with the shape: the attribute `oeaMentions` of its `object` or `UserObject` element holds the mentions of the label one after another (change `us-180-drawio-label-names`). The preview and the editor show the current name for each mention whose name is in the label as a whole word; the name of a deleted entity stays, red and struck through in the preview; a name the user changed by hand loses its mention on saving.
 
 ### Chapter Cross-Reference via `{{`
 
@@ -211,7 +211,7 @@ Typing `{{` in the free-text area of the WYSIWYG editor opens a list of the chap
 | BR-06 | *(not implemented)* `entryEntityTypeId` and subtypes of the documentation entry | – | – |
 | BR-07 | The `content` may be at most 100 000 characters; blocks are rendered in the client and never before saving | onRead | – |
 | BR-08 | *(S20)* Entity mentions in Markdown free text are stored in the format `[[Name\|entity:ID]]`; on rendering, the system MUST resolve the current `name` value via ID — for a deleted entity: `[deleted\|entity:ID]` in red text | onRead | – |
-| BR-09 | *(S20)* Entity mentions within code blocks (Mermaid, PlantUML, Draw.io) are stored as plain text names; no ID resolution on rendering | onCreate, onUpdate | – |
+| BR-09 | *(S20)* Entity mentions within Mermaid and PlantUML code blocks are stored as plain text names; no ID resolution on rendering. A name chosen in a Draw.io shape label is stored with the shape as the mention in `oeaMentions` and resolved on rendering like a mention in free text; on saving, a mention whose name is no longer in the label as a whole word is removed (`us-180-drawio-label-names`) | onCreate, onUpdate, onRead | – |
 | BR-10 | Draw.io code blocks (` ```drawio `) contain valid `<mxGraphModel>` XML; an invalid XML structure is flagged as an error before saving; the XML MUST be sanitized server-side or via DOMParser (no `<script>` tags, no `javascript:` URIs in `href` attributes); *change `us-078-plantuml-drawio`, until then such a block is shown as code* | onSave, onRead | – |
 | BR-11 | A chapter's `parentId` MUST NOT lead to a cycle (the chapter itself or a descendant as the new parent gives 422 naming `parentId`); the check runs on every move under the lock of the document | onCreate, onUpdate | – |
 | BR-12 | The depth of a chapter MUST NOT exceed 5, the root counting as level 1; a move takes the deepest subchapter into account; a document has at most 500 chapters (422 naming `parentId` or `chapters`) | onCreate, onUpdate | – |
@@ -248,6 +248,8 @@ Typing `{{` in the free-text area of the WYSIWYG editor opens a list of the chap
 - **2026-12-06 (change `us-071-plateau-documentation`):** a solution in plateau mode documents like a project solution (V59): the copy comes from the document of a predecessor-plateau solution (the author chooses between several), the repository or the templates; an entity a predecessor solution proposes is documentable and bound at its go-live; a notice names the chapters the source changed after the copy; the plateau go-live applies the documents in order against the state at their turn and conflicts name their solution and origin; a document whose subject leaves the baseline is kept as an orphaned document (read-only, discardable, reassignable); the read-only reason `plateau-mode` is replaced by `not-in-baseline`.
 - **2026-12-07 (change `us-131-chapter-cross-references`):** a chapter refers to another chapter of the same document with `{{name#chapter:<id>}}` (`#` instead of `|`, because `|` splits a table cell); the list on `{{` shows at most 20 chapters, searchable by title and alias; a deleted target or one of another document shows `[deleted chapter]`. A reference points to a reference ID that every copy of a chapter keeps (V62), so the references of a repository document resolve in the solution copy, and a chapter created in a solution keeps its ID as repository ID at the go-live.
 
+- **2026-12-26 (change `us-180-drawio-label-names`):** names in Draw.io labels follow renames (owner decisions of the same day): the attribute `oeaMentions` of a shape holds the mentions in the form of the text, `collectMentionKeys` and the go-live (`#delta:` to `#entity:`) read and rewrite it like a mention in the text, the preview shows the current name (a deleted entity: the stored name, red and struck through), the editor opens with the current names, and a click on a shape does nothing. Names chosen before the change stay text. No table or attribute of the database changes.
+
 ## Change History
 
 | Version | Date | Author | Change |
@@ -261,3 +263,4 @@ Typing `{{` in the free-text area of the WYSIWYG editor opens a list of the chap
 | 0.7.0 | 2026-12-06 | change us-071-plateau-documentation | The documentation in a plateau solution (sources, origin text, orphaned documents, the plateau go-live by text), the read-only reason `not-in-baseline` instead of `plateau-mode`, BR-20 to BR-22 |
 | 0.8.0 | 2026-12-07 | change us-131-chapter-cross-references | The chapter cross-reference `{{name#chapter:<id>}}` (replaces the `item:` format), the reference ID of the chapters of a solution document (V62), BR-14 and BR-15 realigned |
 | 0.9.0 | 2026-12-25 | change us-178-document-co-editing | Open chapter versions per person (`opened_at`, `closed_at`, windows, `close_reason`) and the technical state of the shared text (V80); BR-17 extended: while a version is open, saves change it instead of writing a new one |
+| 0.10.0 | 2026-12-26 | change us-180-drawio-label-names | Draw.io labels: the mention of a chosen name is stored with the shape (`oeaMentions`) and followed on rendering; BR-09 realigned |

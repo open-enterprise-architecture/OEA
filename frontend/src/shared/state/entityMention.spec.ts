@@ -7,6 +7,7 @@ import {
   matchEntityMention,
   mentionKey,
   mentionName,
+  parseMentionList,
 } from './entityMention'
 
 // spec repository/documentation-rendering "Entity mentions" (design D1 of us-073-entity-mentions)
@@ -95,5 +96,56 @@ describe('the source of a mention', () => {
   it('collects the distinct keys of the texts in the order of their first appearance', () => {
     const texts = [`${mention('A', 'entity:3')} ${mention('B', `delta:${DELTA.toUpperCase()}`)} ${mention('A', 'entity:3')}`, `x ${mention('C', 'entity:1')} [[bad#entity:0]]`, 'no mention']
     expect(collectMentionKeys(texts)).toEqual(['entity:3', `delta:${DELTA}`, 'entity:1'])
+  })
+
+  // design D1 of us-180-drawio-label-names: the names in the `oeaMentions` attributes of a Draw.io block
+  describe('the oeaMentions attribute of Draw.io XML', () => {
+    const shape = (value: string, quote = '"') => `<object id="a" label="x" oeaMentions=${quote}${value}${quote}><mxCell/></object>`
+    const escaped = (name: string) => name.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
+
+    it('collects the keys of the attribute, after those of the text', () => {
+      const text = `${mention('A', 'entity:3')}\n\`\`\`drawio\n${shape(`${mention('B', 'entity:4')}${mention('C', `delta:${DELTA.toUpperCase()}`)}`)}\n\`\`\``
+      expect(collectMentionKeys([text])).toEqual(['entity:3', 'entity:4', `delta:${DELTA}`])
+    })
+
+    it('reads a value in single quotes and with spaces around the equals sign', () => {
+      expect(collectMentionKeys([shape(mention('A', 'entity:3'), "'")])).toEqual(['entity:3'])
+      expect(collectMentionKeys([`<object oeaMentions = "${mention('A', 'entity:5')}"/>`])).toEqual(['entity:5'])
+    })
+
+    it.each([
+      ['255 characters with & < and "', 255, true],
+      ['256 characters with & < and "', 256, false],
+    ])('finds a name of %s: %s', (_label, length, found) => {
+      const name = `&<"${'n'.repeat(length - 3)}`
+      expect(name).toHaveLength(length)
+      expect(collectMentionKeys([shape(`[[${escaped(name)}#entity:9]]`)])).toEqual(found ? ['entity:9'] : [])
+    })
+
+    it.each([
+      ['a name with a numeric character reference', '[[A&#38;B&#x26;C#entity:7]]'],
+      ['the entity of an apostrophe', '[[It&apos;s#entity:7]]'],
+    ])('resolves the XML entities of %s', (_name, value) => {
+      expect(collectMentionKeys([shape(value)])).toEqual(['entity:7'])
+    })
+
+    it.each([['2147483647', ['entity:2147483647']], ['2147483648', []], ['0', []]])('takes the entity ID %s', (id, keys) => {
+      expect(collectMentionKeys([shape(`[[A#entity:${id}]]`)])).toEqual(keys)
+    })
+
+    it('ignores what is between and around the mentions', () => {
+      expect(collectMentionKeys([`<object oeaMentions="junk [[B#entity:2]] [[bad]] x [[C#entity:3]] y">`])).toEqual(['entity:2', 'entity:3'])
+    })
+
+    it('leaves a text without the attribute and an attribute without mentions alone', () => {
+      expect(collectMentionKeys(['<object label="x"/>', shape('nothing here')])).toEqual([])
+    })
+  })
+
+  describe('parseMentionList', () => {
+    it('lists every valid mention in order, the same one twice, and ignores the rest', () => {
+      expect(parseMentionList(`x ${mention('A', 'entity:1')}${mention('A', 'entity:1')} [[bad#entity:0]] ${mention('B', `delta:${DELTA}`)}`).map((match) => match.name)).toEqual(['A', 'A', 'B'])
+      expect(parseMentionList('no mention')).toEqual([])
+    })
   })
 })

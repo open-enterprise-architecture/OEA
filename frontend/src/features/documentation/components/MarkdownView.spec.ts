@@ -2,6 +2,7 @@ import ui from '@nuxt/ui/vue-plugin'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { diagram, diagramApi, ME_DIAGRAM_READER } from '../../../test/diagrams'
+import { labelledShape, labelOf } from '../../../test/rendering'
 import { testRouter } from '../../../test/router'
 
 // spec repository/documentation-rendering "Mermaid diagrams", "Embedded OEA diagrams", "Other code blocks" and
@@ -70,6 +71,15 @@ describe('MarkdownView', () => {
     expect(wrapper.find('pre code').text()).toBe('content')
     expect(wrapper.find('[data-testid="mermaid-block"], [data-testid="oea-diagram-block"]').exists()).toBe(false)
     expect(fetchFn).not.toHaveBeenCalled()
+  })
+
+  it('gives a Draw.io block the resolver of the names, so that its labels show the current names (design D4 of us-180-drawio-label-names)', async () => {
+    const mentions: MentionResolver = (key) => (key === 'entity:12' ? { status: 'resolved', name: 'Salesforce CRM', entityId: 12, deltaId: null } : { status: 'pending' })
+    const wrapper = await view(fence('drawio', labelledShape('CRM-System (Test)', '[[CRM-System#entity:12]]')), undefined, undefined, mentions)
+    const frame = wrapper.get('[data-testid="drawio-preview"]').element as HTMLIFrameElement
+    const post = vi.spyOn(frame.contentWindow!, 'postMessage')
+    frame.dispatchEvent(new Event('load'))
+    expect(labelOf((post.mock.calls[0]![0] as { xml: string }).xml)).toBe('Salesforce CRM (Test)')
   })
 
   it('mounts a block for plantuml and drawio fences', async () => {

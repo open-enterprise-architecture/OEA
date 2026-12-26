@@ -1,7 +1,8 @@
 import ui from '@nuxt/ui/vue-plugin'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { MentionItem, MentionSearch } from '../../../shared/state/entityMention'
+import type { MentionItem, MentionResolver, MentionSearch } from '../../../shared/state/entityMention'
+import { labelledShape, labelOf } from '../../../test/rendering'
 import { resetCapabilities, capabilities } from '../state/rendering/capabilities'
 import DrawioEditorModal from './DrawioEditorModal.vue'
 
@@ -11,9 +12,9 @@ const ORIGIN = 'https://drawio.example.org'
 const MODEL = '<mxGraphModel><root><mxCell id="0"/></root></mxGraphModel>'
 const mounted: VueWrapper[] = []
 
-async function modal(props: { xml?: string; accept?: (xml: string) => boolean; open?: boolean; search?: MentionSearch } = {}) {
+async function modal(props: { xml?: string; accept?: (xml: string) => boolean; open?: boolean; search?: MentionSearch; mentions?: MentionResolver } = {}) {
   const wrapper = mount(DrawioEditorModal, {
-    props: { editorUrl: ORIGIN, xml: props.xml ?? MODEL, accept: props.accept, search: props.search, open: props.open ?? true, 'onUpdate:open': (value: boolean) => void wrapper.setProps({ open: value }) },
+    props: { editorUrl: ORIGIN, xml: props.xml ?? MODEL, accept: props.accept, search: props.search, mentions: props.mentions, open: props.open ?? true, 'onUpdate:open': (value: boolean) => void wrapper.setProps({ open: value }) },
     global: { plugins: [ui] },
     attachTo: document.body,
   })
@@ -165,12 +166,12 @@ describe('DrawioEditorModal entity search', () => {
     const sent = post!.mock.calls.filter((call) => String(call[0]).includes('oea-entity-results'))
     expect(sent).toHaveLength(1)
     expect(sent[0]![1]).toBe(ORIGIN)
-    const reply = JSON.parse(String(sent[0]![0])) as { seq: number; items: { name: string; metatype: string }[] }
+    const reply = JSON.parse(String(sent[0]![0])) as { seq: number; items: { name: string; metatype: string; mention?: string }[] }
     expect(reply.seq).toBe(7)
     expect(reply.items).toHaveLength(10)
-    expect(reply.items[0]).toEqual({ name: 'Entity 0', metatype: 'Capability' })
-    // names and metatypes only: no ID, no delta
-    expect(Object.keys(reply.items[0]!).sort()).toEqual(['metatype', 'name'])
+        // names, metatypes and the mention of the entity (design D2 of us-180-drawio-label-names): no bare ID, no delta
+    expect(Object.keys(reply.items[0]!).sort()).toEqual(['mention', 'metatype', 'name'])
+    expect(reply.items[0]).toEqual({ name: 'Entity 0', metatype: 'Capability', mention: '[[Entity 0#entity:1]]' })
   })
 
   it('answers an empty query and ignores 256 characters', async () => {
@@ -289,6 +290,95 @@ describe('DrawioEditorModal entity search', () => {
       say({ event: 'init' })
       await vi.advanceTimersByTimeAsync(20_000)
       expect(document.querySelector('[data-testid="drawio-plugin-missing"]')).toBeNull()
+    })
+  })
+})
+
+// spec repository/documentation-rendering "Names of Draw.io labels in the editor" (design D5 of us-180-drawio-label-names)
+describe('DrawioEditorModal names in labels', () => {
+  const CRM = '[[CRM-System#entity:12]]'
+  const renamed: MentionResolver = (key) => (key === 'entity:12' ? { status: 'resolved', name: 'Salesforce CRM', entityId: 12, deltaId: null } : { status: 'pending' })
+  const deleted: MentionResolver = (key) => (key === 'entity:12' ? { status: 'deleted' } : { status: 'pending' })
+  const loaded = (post: { mock: { calls: unknown[][] } } | undefined) =>
+    (post?.mock.calls ?? []).map((call) => JSON.parse(String(call[0])) as { action: string; xml: string }).filter((message) => message.action === 'load')
+
+  it('opens with the current names', async () => {
+    const { say, post } = await modal({ xml: labelledShape('CRM-System (Test)', CRM), mentions: renamed })
+    say({ event: 'init' })
+    expect(labelOf(loaded(post)[0]!.xml)).toBe('Salesforce CRM (Test)')
+    expect(loaded(post)[0]!.xml).toContain('[[Salesforce CRM#entity:12]]')
+  })
+
+  it('opens a label without html=1 with the name as text, not escaped', async () => {
+    const known: MentionResolver = () => ({ status: 'resolved', name: 'A & B', entityId: 12, deltaId: null })
+    const { say, post } = await modal({ xml: labelledShape('CRM-System', CRM, false), mentions: known })
+    say({ event: 'init' })
+    expect(labelOf(loaded(post)[0]!.xml)).toBe('A & B')
+  })
+
+  it.each([
+    ['of a deleted entity, without a mark', deleted],
+    ['without a resolver', undefined],
+  ])('opens the stored XML as it is: %s', async (_name, mentions) => {
+    const xml = labelledShape('CRM-System', CRM)
+    const { say, post } = await modal({ xml, mentions })
+    say({ event: 'init' })
+    expect(loaded(post)[0]!.xml).toBe(xml)
+  })
+
+  it('stores nothing when the editor is left, and the opened model is not saved on its own', async () => {
+    const { wrapper, say } = await modal({ xml: labelledShape('CRM-System', CRM), mentions: renamed })
+    say({ event: 'init' })
+    say({ event: 'exit' })
+    await flushPromises()
+    expect(wrapper.emitted('save')).toBeUndefined()
+  })
+
+  it.each([
+    ['the name edited by hand', 'CRM', false],
+    ['a letter after the name', 'CRM-Systeme', false],
+    ['a digit after the name', 'CRM-System2', false],
+    ['text around the name', 'old CRM-System (Test)', true],
+    ['the name as it is', 'CRM-System', true],
+  ])('on saving, %s keeps its mention: %s', async (_name, label, kept) => {
+    const { wrapper, say } = await modal({ mentions: renamed })
+    say({ event: 'save', xml: labelledShape(label, CRM), exit: true })
+    await flushPromises()
+    const saved = wrapper.emitted('save')![0]![0] as string
+    expect(labelOf(saved)).toBe(label)
+    expect(saved.includes('oeaMentions')).toBe(kept)
+  })
+
+  it('saves the names of the label and keeps a deleted entity with its mention', async () => {
+    const { wrapper, say } = await modal({ mentions: deleted })
+    const xml = labelledShape('CRM-System', CRM)
+    say({ event: 'save', xml, exit: true })
+    await flushPromises()
+    expect(wrapper.emitted('save')![0]![0]).toBe(xml)
+  })
+
+  it('removes the mentions on saving also with the entity search off', async () => {
+    capabilities.drawioEntitySearch = false
+    const { wrapper, say } = await modal()
+    say({ event: 'save', xml: labelledShape('CRM', CRM), exit: true })
+    await flushPromises()
+    expect((wrapper.emitted('save')![0]![0] as string).includes('oeaMentions')).toBe(false)
+  })
+
+  describe('the limit of the chapter, checked on the XML that is stored', () => {
+    const xml = labelledShape('CRM', CRM)
+    const stored = xml.replace(` oeaMentions="${CRM}"`, '')
+
+    it.each([
+      ['the last length accepted', stored.length, 1],
+      ['one more refused', stored.length - 1, 0],
+    ])('%s', async (_name, limit, saves) => {
+      expect(stored.length).toBeLessThan(xml.length)
+      const { wrapper, say } = await modal({ accept: (value) => value.length <= limit })
+      say({ event: 'save', xml, exit: true })
+      await flushPromises()
+      expect(wrapper.emitted('save') ?? []).toHaveLength(saves)
+      if (saves === 0) expect(document.querySelector('[data-testid="drawio-editor-message"]')!.textContent).toContain('100,000')
     })
   })
 })

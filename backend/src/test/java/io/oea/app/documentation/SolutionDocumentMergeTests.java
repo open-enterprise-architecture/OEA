@@ -337,6 +337,21 @@ class SolutionDocumentMergeTests {
 			.isEqualTo(expected);
 	}
 
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = {
+			"[[Cloud &amp; Co#delta:0a1b2c3d-1111-2222-3333-444455556666]]|[[Cloud &amp; Co#entity:7]]",
+			"[[Cloud#delta:0a1b2c3d-1111-2222-3333-444455556666]][[ERP#delta:99999999-1111-2222-3333-444455556666]]|[[Cloud#entity:7]][[ERP#delta:99999999-1111-2222-3333-444455556666]]",
+			"[[Cloud#delta:99999999-1111-2222-3333-444455556666]]|[[Cloud#delta:99999999-1111-2222-3333-444455556666]]" })
+	void aMentionInTheOeaMentionsOfADrawioBlockIsRewrittenAtTheGoLive(String mentions, String expected) {
+		// design D6 of us-180-drawio-label-names: the attribute holds the mentions as the text does
+		String block = "```drawio\n<mxGraphModel><root><object id=\"a\" label=\"Cloud &amp; Co\" oeaMentions=\"%s\">"
+				+ "<mxCell/></object></root></mxGraphModel>\n```";
+
+		assertThat(SolutionDocumentMerge.rewriteMentions(block.formatted(mentions),
+				(delta) -> DELTA.equals(delta) ? 7 : null))
+			.isEqualTo(block.formatted(expected));
+	}
+
 	@Test
 	void aNullTextAndAnEmptyAnswerLeaveTheTextAsItIs() {
 		assertThat(SolutionDocumentMerge.rewriteMentions(null, (delta) -> 7)).isNull();

@@ -13,6 +13,26 @@ export const TWO_SHAPES =
   '<mxCell id="b" value="Bob" style="html=1" vertex="1" parent="1"><mxGeometry x="200" y="20" width="80" height="40" as="geometry"/></mxCell>' +
   '<mxCell id="e" edge="1" source="a" target="b" parent="1"><mxGeometry relative="1" as="geometry"/></mxCell></root></mxGraphModel>'
 
+const escapeAttribute = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/\n/g, '&#xa;')
+
+/**
+ * A diagram with one shape `a` stored as an `object` (custom data): its `label`, the `oeaMentions` of the names chosen with
+ * `[[` and `html=1` in the style unless `html` is false (us-180-drawio-label-names).
+ */
+export function labelledShape(label: string, mentions: string, html = true): string {
+  return (
+    '<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>' +
+    `<object id="a" label="${escapeAttribute(label)}" oeaMentions="${escapeAttribute(mentions)}">` +
+    `<mxCell style="${html ? 'html=1;' : ''}rounded=1" vertex="1" parent="1"><mxGeometry x="20" y="20" width="80" height="40" as="geometry"/></mxCell></object></root></mxGraphModel>`
+  )
+}
+
+/** The label of the shape `a` of a diagram, whether it is stored as `object`, `UserObject` or `mxCell`. */
+export function labelOf(xml: string): string | null {
+  const shape = new DOMParser().parseFromString(xml, 'application/xml').querySelector('[id="a"]')
+  return shape?.getAttribute('label') ?? shape?.getAttribute('value') ?? null
+}
+
 /** What a stub LanguageTool server finds: "Fehlr" is a spelling mistake, "gehen" a grammar mistake, "stilvoll" a style hint. */
 export function stubSpellMatches(text: string) {
   const words = { Fehlr: ['spelling', 'Fehler', 'Possible spelling mistake found.'], gehen: ['grammar', 'geht', 'The verb does not agree with the subject.'], stilvoll: ['style', 'elegant', 'Consider a shorter word.'] } as const

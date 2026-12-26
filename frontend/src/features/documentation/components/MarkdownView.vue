@@ -82,7 +82,7 @@ onMounted(collect)
       <Teleport v-if="targets[index]" :to="targets[index]!">
         <MermaidBlock v-if="block.kind === 'mermaid'" :source="block.source" />
         <PlantumlBlock v-else-if="block.kind === 'plantuml'" :source="block.source" :fetch-fn="fetchFn" :debounce="editable ? PLANTUML_DEBOUNCE_MS : 0" />
-        <DrawioBlock v-else-if="block.kind === 'drawio'" :source="block.source" :fetch-fn="fetchFn" :editable="editable" :accept="accept ? (xml: string) => accept!(index, xml) : undefined" @edit="emit('edit', index)" @save="emit('replace', index, $event)" />
+        <DrawioBlock v-else-if="block.kind === 'drawio'" :source="block.source" :fetch-fn="fetchFn" :editable="editable" :accept="accept ? (xml: string) => accept!(index, xml) : undefined" :mentions="mentions" @edit="emit('edit', index)" @save="emit('replace', index, $event)" />
         <OeaDiagramBlock v-else :source="block.source" :fetch-fn="fetchFn" />
       </Teleport>
     </template>
