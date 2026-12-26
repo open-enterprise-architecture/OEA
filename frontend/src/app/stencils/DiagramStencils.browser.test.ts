@@ -78,9 +78,19 @@ describe('a stencil dragged with the real mouse', () => {
     await page.getByTestId('stencil-popup-create').click()
     await expect.poll(() => created().length).toBe(1)
     const shapeBox = created()[0]!.getBoundingClientRect()
-    // the center of the shape lies at the release point: 600 px and 300 px right of and below the corner of the canvas
-    expect(Math.abs(shapeBox.left + shapeBox.width / 2 - (surface.left + 600))).toBeLessThanOrEqual(3)
-    expect(Math.abs(shapeBox.top + shapeBox.height / 2 - (surface.top + 300))).toBeLessThanOrEqual(3)
+    // the center of the shape lies at the release point, 600 px and 300 px right of and below the corner of the canvas, but for the snapping of the
+    // corner to the grid (US-121): at most half a grid step away on each axis, and 0.5 px for the rounding of the browser
+    const step = Number(document.querySelector<SVGElement>('[data-testid="canvas-grid-thin"]')!.dataset.step)
+    const offX = Math.abs(shapeBox.left + shapeBox.width / 2 - (surface.left + 600))
+    const offY = Math.abs(shapeBox.top + shapeBox.height / 2 - (surface.top + 300))
+    expect(offX, `x at a grid step of ${step} px`).toBeLessThanOrEqual(step / 2 + 0.5)
+    expect(offY, `y at a grid step of ${step} px`).toBeLessThanOrEqual(step / 2 + 0.5)
+    // and the corner lies on a drawn line, whose origin is the pan of the canvas
+    const lines = document.querySelector('[data-testid="canvas-grid"] pattern')!
+    const drawn = box('[data-testid="canvas-grid"]')
+    const offLine = (value: number) => Math.abs(value / step - Math.round(value / step)) * step
+    expect(offLine(shapeBox.left - drawn.left - Number(lines.getAttribute('x')))).toBeLessThanOrEqual(0.5)
+    expect(offLine(shapeBox.top - drawn.top - Number(lines.getAttribute('y')))).toBeLessThanOrEqual(0.5)
   })
 
   it('opens no pop-up for a drag that is released outside the canvas', async () => {

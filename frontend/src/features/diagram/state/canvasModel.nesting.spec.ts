@@ -134,15 +134,17 @@ describe('canvasModel nesting', () => {
     const container = box('a', 100, 50, 90, 30)
     const children = Array.from({ length: 5 }, (_, index) => ({ id: 20 + index, name: `Child ${index}`, metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: 7, imported: false }))
     const { shapes, added } = layoutChildren(view, [container], container, children)
-    // 5 children: 3 columns, 2 rows of 120 x 40 pt
+    // 5 children: 3 columns, 2 rows of 120 x 40 pt; the first one starts at the next grid line inside the header (US-121, design D4: 74 becomes 75)
     expect(added).toHaveLength(5)
     const first = added[0]!
-    expect(first).toMatchObject({ x: 100 + CONTAINER_PADDING, y: 50 + CONTAINER_HEADER, width: 120, height: 40, parentShapeId: 'a', entityId: 20, parentEntityId: 7 })
+    expect(first).toMatchObject({ x: 100 + CONTAINER_PADDING, y: 75, width: 120, height: 40, parentShapeId: 'a', entityId: 20, parentEntityId: 7 })
+    expect(50 + CONTAINER_HEADER).toBe(74)
     expect(added.map((shape) => shape.x)).toEqual([110, 240, 370, 110, 240])
-    expect(added.map((shape) => shape.y)).toEqual([74, 74, 74, 124, 124])
+    expect(added.map((shape) => shape.y)).toEqual([75, 75, 75, 125, 125])
+    expect(added.every((shape) => shape.x % 5 === 0 && shape.y % 5 === 0)).toBe(true)
     const grown = shapes[0]!
     expect(grown.width).toBe(CONTAINER_PADDING + 3 * 120 + 2 * CHILD_GAP)
-    expect(grown.height).toBe(CONTAINER_HEADER + 2 * 40 + CHILD_GAP)
+    expect(grown.height).toBe(125 + 40 - 50)
     expect(added.every((shape) => lies(grown, shape))).toBe(true)
     expect(shapes.map((shape) => shape.id)).toEqual(['a', ...added.map((shape) => shape.id)])
   })
@@ -151,9 +153,27 @@ describe('canvasModel nesting', () => {
     const container = box('a', 0, 0, 500, 200)
     const existing = box('b', 10, 24, 100, 60, { parentShapeId: 'a' })
     const { added, shapes } = layoutChildren(view, [container, existing], container, [{ id: 30, name: 'Process', metatypeId: METATYPE_PROCESS, childCount: 0, parentEntityId: 7, imported: false }])
-    expect(added[0]).toMatchObject({ x: 10, y: 84 + CHILD_GAP, width: 90, height: 30 })
+    // 84 + 10 = 94 becomes 95 on the grid
+    expect(added[0]).toMatchObject({ x: 10, y: 95, width: 90, height: 30 })
     expect(shapes[0]).toMatchObject({ width: 500, height: 200 })
     expect(layoutChildren(view, [container], container, []).added).toEqual([])
+  })
+
+  it.each([
+    // [container x, container y, cell width, first x, first y, second x, second row y]
+    [0, 0, 123, 10, 25, 145, 75],
+    [0, 0, 120, 10, 25, 140, 75],
+    [3, 7, 120, 15, 35, 145, 85],
+  ])('lays the children of a container at (%f, %f) out in cells of %f pt rounded up to the grid', (x, y, cell, firstX, firstY, secondX, rowY) => {
+    const container = box('a', x, y, 90, 30)
+    const wide = { ...view, viewpoint: { ...view.viewpoint, effectiveMappings: view.viewpoint.effectiveMappings.map((mapping) => (mapping.metatypeId === METATYPE_COMPONENT ? { ...mapping, width: cell } : mapping)) } }
+    const children = Array.from({ length: 3 }, (_, index) => ({ id: 20 + index, name: `Child ${index}`, metatypeId: METATYPE_COMPONENT, childCount: 0, parentEntityId: 7, imported: false }))
+    const { added } = layoutChildren(wide, [container], container, children)
+    expect(added.map((shape) => [shape.x, shape.y])).toEqual([
+      [firstX, firstY],
+      [secondX, firstY],
+      [firstX, rowY],
+    ])
   })
 
   it('knows the parent of an entity: the change, the one read, or none', () => {

@@ -13,6 +13,7 @@ import type { Viewpoint } from '../../metamodel/api/metamodel'
 import { BAND_WIDTH, isBpmnContainer, type BpmnSymbol } from './bpmnSymbols'
 import { nConnectionRequest, nConnectionsEdited, NO_N_EDITS, type NConnectionEdits } from './nConnections'
 import { assignmentRequest, assignmentsEdited, NO_ASSIGNMENT_EDITS, type AssignmentEdits, type OrganizationIds, type ShownAssignment } from './assignments'
+import { GRID, GRID_MAJOR, lineAfter, lineBefore, nextLine, snap, snapAt } from './grid'
 import { edgeFingerprint, type CanvasEdge } from './edgeModel'
 
 // The state of the canvas editor without the canvas library (design D6 of us-074-diagram-canvas):
@@ -254,11 +255,15 @@ export function placeExisting(view: DiagramView, entity: DiagramEntity, center: 
     childCount: entity.childCount,
     parentEntityId: entity.parentEntityId,
     ...(entity.imported ? { imported: true } : {}),
-    x: limitPosition(center.x - size.width / 2),
-    y: limitPosition(center.y - size.height / 2),
+    ...cornerOn(center, size),
     ...size,
     missingMandatory: [],
   }
+}
+
+/** The top left corner of a shape of `size` around `center`, on the grid and within the limits (US-121, design D4). */
+export function cornerOn(center: { x: number; y: number }, size: { width: number; height: number }): { x: number; y: number } {
+  return { x: limitPosition(snap(center.x - size.width / 2)), y: limitPosition(snap(center.y - size.height / 2)) }
 }
 
 /** A new shape of a new entity at the center, with the default size; its name is entered next. */
@@ -269,8 +274,7 @@ export function placeNew(view: DiagramView, metatypeId: string, center: { x: num
     newEntity: { key: crypto.randomUUID(), metatypeId },
     name: '',
     metatypeId,
-    x: limitPosition(center.x - size.width / 2),
-    y: limitPosition(center.y - size.height / 2),
+    ...cornerOn(center, size),
     ...size,
     missingMandatory: [],
     editing: true,
@@ -296,9 +300,24 @@ export function moved(shape: CanvasShape, dx: number, dy: number): CanvasShape {
   return { ...shape, x: limitPosition(shape.x + dx), y: limitPosition(shape.y + dy), error: undefined }
 }
 
-/** The step of an arrow key in pt: 1, or 10 with Shift (accessibility). */
+/** The step of an arrow key in pt: to the next grid line (5 pt), or with Shift to the next stronger one (25 pt; US-121, design D4). */
 export function keyStep(shift: boolean): number {
-  return shift ? 10 : 1
+  return shift ? GRID_MAJOR : GRID
+}
+
+/** The shape with `(x, y)` moved to the next line of the step in the direction; the other axis stays. */
+export function nextLineMove(shape: CanvasShape, key: 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown', shift: boolean): { dx: number; dy: number } {
+  const step = keyStep(shift)
+  switch (key) {
+    case 'ArrowLeft':
+      return { dx: round2(nextLine(shape.x, 'before', step) - shape.x), dy: 0 }
+    case 'ArrowRight':
+      return { dx: round2(nextLine(shape.x, 'after', step) - shape.x), dy: 0 }
+    case 'ArrowUp':
+      return { dx: 0, dy: round2(nextLine(shape.y, 'before', step) - shape.y) }
+    default:
+      return { dx: 0, dy: round2(nextLine(shape.y, 'after', step) - shape.y) }
+  }
 }
 
 /**
@@ -788,8 +807,11 @@ export function layoutChildren(
   const cellHeight = Math.max(...sizes.map((size) => size.height))
   const columns = Math.ceil(Math.sqrt(children.length))
   const below = nestedIn(shapes, container.id).reduce((bottom, shape) => Math.max(bottom, round2(shape.y + shape.height)), container.y + CONTAINER_HEADER - CHILD_GAP)
-  const top = below + CHILD_GAP
-  const left = container.x + CONTAINER_PADDING
+  // the children start at the next grid line inside the padding and header, in cells rounded up to the grid (US-121, design D4)
+  const top = lineAfter(below + CHILD_GAP)
+  const left = lineAfter(container.x + CONTAINER_PADDING)
+  const stepX = lineAfter(cellWidth + CHILD_GAP)
+  const stepY = lineAfter(cellHeight + CHILD_GAP)
   const added = children.map((child, index): CanvasShape => {
     const size = sizes[index]!
     return {
@@ -800,8 +822,8 @@ export function layoutChildren(
       parentShapeId: container.id,
       childCount: child.childCount,
       parentEntityId: child.parentEntityId,
-      x: limitPosition(left + (index % columns) * (cellWidth + CHILD_GAP)),
-      y: limitPosition(top + Math.floor(index / columns) * (cellHeight + CHILD_GAP)),
+      x: limitPosition(left + (index % columns) * stepX),
+      y: limitPosition(top + Math.floor(index / columns) * stepY),
       ...size,
       missingMandatory: [],
     }
@@ -1267,6 +1289,30 @@ export function resizeAlong(shapes: CanvasShape[], id: string, size: number, map
   return framed(shapes, mappings, id, (list) => resizeBottom(list, id, size, mappings))
 }
 
+/**
+ * {@link resizeAlong} for a gesture (US-121, design D4): the far edge goes to the grid. Where the least height of 30 pt or the content holds
+ * the edge back, it goes to the next grid line outside it. `vertical` is whether the lanes lie side by side, so that the edge is the right one.
+ */
+export function resizeAlongOnGrid(shapes: CanvasShape[], id: string, size: number, vertical: boolean, mappings: NotationMapping[]): CanvasShape[] {
+  const start = (list: CanvasShape[]) => {
+    const shape = list.find((entry) => entry.id === id)
+    return shape ? (vertical ? shape.x : shape.y) : 0
+  }
+  const edge = (list: CanvasShape[]) => {
+    const shape = list.find((entry) => entry.id === id)
+    return shape ? round2(start(list) + (vertical ? shape.width : shape.height)) : 0
+  }
+  const origin = start(shapes)
+  // the edge did not move (another edge of the pool did): it stays, off the grid as well
+  if (round2(origin + size) === edge(shapes)) return shapes
+  let next = resizeAlong(shapes, id, round2(snap(origin + size) - origin), mappings)
+  const reached = edge(next)
+  if (lineAfter(reached) !== reached) {
+    next = resizeAlong(shapes, id, round2(lineAfter(reached) - start(next)), mappings)
+  }
+  return next
+}
+
 /** The lane levels below a pool or lane: 0 without lanes, 1 for lanes without lanes of their own. */
 function laneLevels(lanes: LaneIndex, shape: CanvasShape): number {
   const own = lanes.lanesOf(shape)
@@ -1290,7 +1336,7 @@ function hostBounds(shapes: CanvasShape[], id: string, mappings: NotationMapping
   return { maxLeft, minRight, minWidth: round2(laneLevels(lanes, host) * BAND_WIDTH + 1) }
 }
 
-function resizeSides(shapes: CanvasShape[], id: string, box: { x: number; width: number }, mappings: NotationMapping[]): CanvasShape[] {
+function resizeSides(shapes: CanvasShape[], id: string, box: { x: number; width: number }, mappings: NotationMapping[], offset = 0): CanvasShape[] {
   const lanes = laneIndex(shapes, mappings)
   const host = lanes.byId.get(id)
   if (!host) {
@@ -1298,12 +1344,18 @@ function resizeSides(shapes: CanvasShape[], id: string, box: { x: number; width:
   }
   const bounds = hostBounds(shapes, id, mappings)
   const leftMoved = round2(box.x) !== host.x
-  let left = Math.min(round2(box.x), leftMoved ? bounds.maxLeft : host.x)
-  let right = Math.max(round2(box.x + box.width), leftMoved ? round2(host.x + host.width) : bounds.minRight)
-  if (!leftMoved) left = host.x
-  if (round2(right - left) < bounds.minWidth) {
-    if (leftMoved) left = round2(right - bounds.minWidth)
-    else right = round2(left + bounds.minWidth)
+  // neither side moved (the edge along the lanes did): both stay, off the grid as well
+  if (!leftMoved && round2(box.x + box.width) === round2(host.x + host.width)) return shapes
+  // only the edge that the handle moves goes to the grid; where the content or the least width holds it back it goes to the next line outside (US-121, design D4)
+  let left = host.x
+  let right: number
+  if (leftMoved) {
+    left = Math.min(snapAt(box.x, offset), lineBefore(bounds.maxLeft, offset))
+    right = Math.max(round2(box.x + box.width), round2(host.x + host.width))
+    if (round2(right - left) < bounds.minWidth) left = lineBefore(right - bounds.minWidth, offset)
+  } else {
+    right = Math.max(snapAt(round2(box.x + box.width), offset), lineAfter(bounds.minRight, offset))
+    if (round2(right - left) < bounds.minWidth) right = lineAfter(left + bounds.minWidth, offset)
   }
   const extents = new Map<string, { x: number; width: number }>()
   const spread = (container: CanvasShape, x: number, width: number) => {
@@ -1332,7 +1384,7 @@ export function resizeAcross(shapes: CanvasShape[], id: string, box: { start: nu
   }
   // in the frame of the pool the top is the left edge, measured from the top left corner the pool has now
   const corner = { x: root.x, y: root.y }
-  return inFrame(shapes, root.id, (list) => resizeSides(list, id, { x: round2(corner.x + (box.start - corner.y)), width: box.extent }, mappings))
+  return inFrame(shapes, root.id, (list) => resizeSides(list, id, { x: round2(corner.x + (box.start - corner.y)), width: box.extent }, mappings, round2(corner.x - corner.y)))
 }
 
 /**

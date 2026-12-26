@@ -146,8 +146,8 @@ describe('DiagramPage', () => {
     await wrapper.get('[data-testid="canvas-surface"]').trigger('keydown', { key: 'ArrowRight' })
     await saveCanvas(wrapper.getComponent(DiagramCanvas))
     expect(presence.sent).toEqual([
-      [{ kind: 'shape.set', target: 'd1000000-0000-4000-8000-000000000001', x: 101 }],
-      [{ kind: 'shape.set', target: 'd1000000-0000-4000-8000-000000000001', x: 102 }],
+      [{ kind: 'shape.set', target: 'd1000000-0000-4000-8000-000000000001', x: 105 }],
+      [{ kind: 'shape.set', target: 'd1000000-0000-4000-8000-000000000001', x: 110 }],
     ])
     expect(wrapper.find('[data-testid="canvas-save"]').exists()).toBe(false)
   })

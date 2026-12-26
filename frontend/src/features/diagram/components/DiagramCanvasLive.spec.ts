@@ -1,5 +1,5 @@
 import ui from '@nuxt/ui/vue-plugin'
-import { VueFlow } from '@vue-flow/core'
+import { useVueFlow, VueFlow } from '@vue-flow/core'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { session } from '../../../shared/state/session'
@@ -132,9 +132,9 @@ describe('sending the own drag', () => {
     const { wrapper, presence } = await mountCanvas()
     const data = shapeData(wrapper, NESTED)
     data.resizeStart!()
-    // relative to the container at x = 10 and y = 200: the left edge dragged 8 pt to the left
+    // relative to the container at x = 10 and y = 200: the left edge dragged 8 pt to the left; the others see the box on the grid (US-121)
     data.resizing!({ x: px(12), y: px(20), width: px(108), height: px(40) })
-    expect(presence.drags[0]!.shapes).toEqual([{ id: NESTED, x: 22, y: 220, width: 108, height: 40 }])
+    expect(presence.drags[0]!.shapes).toEqual([{ id: NESTED, x: 20, y: 220, width: 110, height: 40 }])
     // a lane or pool resizes alone, whatever is nested in it
     const container = shapeData(wrapper, CONTAINER)
     container.resizeStart!()
@@ -469,9 +469,13 @@ describe('the own drag keeps its shape', () => {
     const { wrapper, presence } = await mountCanvas()
     start(wrapper, A)
     moveTo(wrapper, A, 150, 80)
+    const { snapToGrid } = useVueFlow(wrapper.findComponent(VueFlow).props('id') as string)
+    expect(snapToGrid.value).toBe(true)
     deliver(presence, { kind: 'shape.remove', target: A }, 5)
     await flushPromises()
     expect(presence.events).toEqual(['drag', 'end'])
+    // the library does not go on snapping, although it reports no end of the drag (US-121)
+    expect(snapToGrid.value).toBe(false)
     expect(wrapper.find(`[data-testid="shape-${A}"]`).exists()).toBe(false)
     expect(wrapper.get('[data-testid="canvas-notice"]').text()).toBe('Michael Meier removed this element.')
     await stopAt(wrapper, A, 150, 80)
@@ -569,7 +573,7 @@ describe('structural changes of others without a reload', () => {
     await flushPromises()
     await wrapper.get('[data-testid="canvas-surface"]').trigger('keydown', { key: 'ArrowRight' })
     await flushPromises()
-    expect(model(wrapper).shapes.find((entry) => entry.id === A)).toMatchObject({ x: 101 })
+    expect(model(wrapper).shapes.find((entry) => entry.id === A)).toMatchObject({ x: 105 })
     const panel = wrapper.find('[data-testid="entity-details"]').exists()
     const viewProp = wrapper.props('view')
     deliver(presence, { kind: 'shape.add', target: NEW, entityId: 20 }, 6)
@@ -577,8 +581,8 @@ describe('structural changes of others without a reload', () => {
     expect(names(wrapper)).toContain('CRM Cloud')
     expect(nodeEl(wrapper, A).classes()).toContain('selected')
     expect(wrapper.find('[data-testid="entity-details"]').exists()).toBe(panel)
-    expect(model(wrapper).shapes.find((entry) => entry.id === A)).toMatchObject({ x: 101 })
-    expect(placeOf(wrapper, A)).toMatchObject({ x: 101 })
+    expect(model(wrapper).shapes.find((entry) => entry.id === A)).toMatchObject({ x: 105 })
+    expect(placeOf(wrapper, A)).toMatchObject({ x: 105 })
     expect(wrapper.props('view')).toBe(viewProp)
     expect(wrapper.emitted('reload')).toBeUndefined()
   })

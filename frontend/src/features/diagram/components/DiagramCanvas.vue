@@ -130,7 +130,7 @@ import {
   layoutLanes,
   placeLane,
   resizeAcross,
-  resizeAlong,
+  resizeAlongOnGrid,
   setOrientation,
   effectiveParent,
   fromView,
@@ -140,7 +140,8 @@ import {
   isEdgeUnsaved,
   isBpmnView,
   isUnsaved,
-  keyStep,
+  nextLineMove,
+  cornerOn,
   layoutChildren,
   levelOf,
   limitPosition,
@@ -193,6 +194,9 @@ import {
   type ConnectionOption,
   type Point,
 } from '../state/edgeModel'
+import { GRID, snap, snapBox } from '../state/grid'
+import { gridPrefs, setGridShown } from '../state/gridPrefs'
+import CanvasGrid from './CanvasGrid.vue'
 import EntityShape from './EntityShape.vue'
 import CollabPresenceLayer from './CollabPresenceLayer.vue'
 import type { PresenceSource } from '../collab/session'
@@ -234,7 +238,10 @@ const entityDetails = useEntityDetails()
 const flowId = `diagram-canvas-${useId()}`
 /** The type of the data a stencil carries when it is dragged onto the canvas: it names this canvas, so that the diagram on the other side of the work area refuses it (US-171, design D2). */
 const STENCIL_TYPE = `application/x-oea-stencil-${flowId.toLowerCase()}`
-const { screenToFlowCoordinate, zoomIn, zoomOut, fitView, setNodes, setCenter, viewport } = useVueFlow(flowId)
+const { screenToFlowCoordinate, zoomIn, zoomOut, fitView, setNodes, setCenter, viewport, snapToGrid, snapGrid } = useVueFlow(flowId)
+// The library snaps in px; 5 pt are 20/3 px. It snaps only during the own drag of a shape (`dragStart` to `dragStop`): as a permanent setting it
+// would also snap every node when it is mounted and every converted point (stencil drop, bend point, comment place); US-121, design D3.
+snapGrid.value = [ptToPx(GRID), ptToPx(GRID)]
 
 /** The shapes of a view, with the lanes stacked: the restacked shapes are the baseline, so that loading is no unsaved change (design D1 of us-074-bpmn-pools-and-lanes). */
 function laidOut(view: DiagramView): CanvasShape[] {
@@ -689,9 +696,15 @@ function resizeBox(id: string, params: { x: number; y: number; width: number; he
 /** The handle of a resize moves: the others see the new box while the handle is dragged (US-163, D1). */
 function resizing(id: string, params: { x: number; y: number; width: number; height: number }) {
   const gesture = ownDrag.value
+  if (gesture?.id === id) gesture.resized = true
   if (!props.presence || !gesture || gesture.cancelled || gesture.id !== id) return
   gesture.sent = true
-  props.presence.dragMoved([{ id, ...resizeBox(id, params) }])
+  props.presence.dragMoved([{ id, ...resizeGeometry(id, resizeBox(id, params)) }])
+}
+
+/** The box of a resize on the grid: all four edges of a shape; a pool or lane is snapped when the lanes are stacked (design D4). */
+function resizeGeometry(id: string, box: { x: number; y: number; width: number; height: number }) {
+  return bpmn.value && laneRoles(shapes.value, mappings.value).has(id) ? box : snapBox(box)
 }
 
 function resized(id: string, params: { x: number; y: number; width: number; height: number }) {
@@ -702,7 +715,12 @@ function resized(id: string, params: { x: number; y: number; width: number; heig
     setNodes(nodes.value)
     return
   }
-  const box = resizeBox(id, params)
+  if (gesture && !gesture.resized) {
+    // a press on a handle without a movement changes nothing, off the grid as well (design D4)
+    finishGesture()
+    return
+  }
+  const box = resizeGeometry(id, resizeBox(id, params))
   if (gesture?.sent) props.presence?.dragMoved([{ id, ...box }], true)
   resizeTo(id, box)
   if (gesture) finishGesture()
@@ -716,7 +734,7 @@ function resizeTo(id: string, box: { x: number; y: number; width: number; height
     if (role.role === 'host') {
       list = resizeAcross(list, id, role.vertical ? { start: box.y, extent: box.height } : { start: box.x, extent: box.width }, mappings.value)
     }
-    commit(resizeAlong(list, id, role.vertical ? box.width : box.height, mappings.value))
+    commit(resizeAlongOnGrid(list, id, role.vertical ? box.width : box.height, role.vertical, mappings.value))
     return
   }
   update(id, (entry) => ({ ...entry, ...box, error: undefined }))
@@ -831,7 +849,9 @@ function selectEdge(id: string | undefined) {
 /** A drag without a message for this long has ended: the shape shows its confirmed geometry again (D3). */
 const REMOTE_DRAG_MS = 2000
 /** The gesture of the person: the shape and what is nested in it, until the drop; `live` is the place Vue Flow reported last (px). */
-const ownDrag = shallowRef<{ id: string; ids: Set<string>; cancelled: boolean; sent: boolean; live?: { x: number; y: number } }>()
+const ownDrag = shallowRef<{ id: string; ids: Set<string>; cancelled: boolean; sent: boolean; live?: { x: number; y: number }; resized?: boolean }>()
+// without an own drag the library does not snap, also when the drag ended because another person removed the shape (US-121, design D3)
+watch(ownDrag, (gesture) => { if (!gesture) snapToGrid.value = false }, { flush: 'sync' })
 /** whether the end of the drag is still to be sent: after the operations of the drop */
 let dropPending = false
 const reducedMotion = ref(false)
@@ -904,6 +924,8 @@ function beginGesture(id: string) {
 
 function dragStart(event: NodeDragEvent) {
   beginGesture(event.node.id)
+  // the library snaps this drag only: the event comes before its first move (design D3)
+  snapToGrid.value = canEdit.value
 }
 
 /** The shape follows the pointer: the others get its absolute geometry (D1). */
@@ -915,7 +937,7 @@ function dragging(event: NodeDragEvent) {
   const box = drawnShapes(shapes.value).find((shape) => shape.id === gesture.id)
   if (!box) return
   gesture.sent = true
-  props.presence.dragMoved([{ id: gesture.id, x: limitPosition(pxToPt(event.node.computedPosition.x)), y: limitPosition(pxToPt(event.node.computedPosition.y)), width: box.width, height: box.height }])
+  props.presence.dragMoved([{ id: gesture.id, x: limitPosition(snap(pxToPt(event.node.computedPosition.x))), y: limitPosition(snap(pxToPt(event.node.computedPosition.y))), width: box.width, height: box.height }])
 }
 
 /** The end of the drag goes out once the operations of the drop have been sent (or at once, when there are none). */
@@ -942,6 +964,7 @@ function finishGesture() {
 function cancelGesture() {
   const gesture = ownDrag.value
   if (!gesture || gesture.cancelled) return
+  snapToGrid.value = false
   gesture.cancelled = true
   dropPending = false
   props.presence?.dragEnded()
@@ -1124,16 +1147,24 @@ function bendRemoved(id: string, index: number) {
 }
 
 /** The center of the visible canvas in pt, moved a little for each shape that already has it. */
-function visibleCenter(): { x: number; y: number } {
+function visibleCenter(metatypeId: string): { x: number; y: number } {
   const rect = surface.value?.getBoundingClientRect()
   const point = screenToFlowCoordinate({ x: (rect?.left ?? 0) + (rect?.width ?? 0) / 2, y: (rect?.top ?? 0) + (rect?.height ?? 0) / 2 })
-  return freePlace({ x: pxToPt(point.x), y: pxToPt(point.y) })
+  return freePlace({ x: pxToPt(point.x), y: pxToPt(point.y) }, metatypeId)
 }
 
-function freePlace(center: { x: number; y: number }): { x: number; y: number } {
-  let place = center
-  while (shapes.value.some((shape) => Math.abs(shape.x + shape.width / 2 - place.x) < 1 && Math.abs(shape.y + shape.height / 2 - place.y) < 1)) {
-    place = { x: place.x + 10, y: place.y + 10 }
+/** The center for a new shape of the type: where its snapped corner lies, moved by 10 pt for each shape that has the place (design D4). */
+function freePlace(center: { x: number; y: number }, metatypeId: string): { x: number; y: number } {
+  const size = defaultSize(props.view, metatypeId)
+  const at = (place: { x: number; y: number }) => {
+    const corner = cornerOn(place, size)
+    return { x: corner.x + size.width / 2, y: corner.y + size.height / 2 }
+  }
+  let place = at(center)
+  // each step passes a shape that has the place; at the limit of the canvas the corner cannot move on, so the steps are counted
+  for (let step = 0; step < shapes.value.length; step += 1) {
+    if (!shapes.value.some((shape) => Math.abs(shape.x + shape.width / 2 - place.x) < 1 && Math.abs(shape.y + shape.height / 2 - place.y) < 1)) break
+    place = at({ x: place.x + 10, y: place.y + 10 })
   }
   return place
 }
@@ -1199,7 +1230,7 @@ function createNamed(name: string) {
   const open = popup.value
   if (!open || !canEdit.value) return
   if (!room(true)) return closePopup('stencil')
-  const fresh = placeNew(props.view, open.typeId, freePlace(open.at ?? visibleCenter()))
+  const fresh = placeNew(props.view, open.typeId, freePlace(open.at ?? visibleCenter(open.typeId), open.typeId))
   const shape: CanvasShape = { ...fresh, name, editing: false }
   shapes.value = [...shapes.value, shape]
   if (open.at) {
@@ -1215,7 +1246,7 @@ function placeEntity(entity: DiagramEntity) {
   if (!open || !canEdit.value) return
   if (refusePending(entity.id, entity.name)) return closePopup('stencil')
   if (!room(false)) return closePopup('stencil')
-  let shape = placeExisting(props.view, entity, freePlace(open.at ?? visibleCenter()))
+  let shape = placeExisting(props.view, entity, freePlace(open.at ?? visibleCenter(entity.metatype.id), entity.metatype.id))
   let list = [...shapes.value, shape]
   if (open.at) {
     const center = { x: shape.x + shape.width / 2, y: shape.y + shape.height / 2 }
@@ -1319,7 +1350,7 @@ function addExisting(entity: DiagramEntity) {
   if (!canEdit.value || refusePending(entity.id, entity.name) || !room(false)) {
     return
   }
-  const shape = placeExisting(props.view, entity, visibleCenter())
+  const shape = placeExisting(props.view, entity, visibleCenter(entity.metatype.id))
   shapes.value = [...shapes.value, shape]
   selectShape(shape.id)
   void offerConnections(shape)
@@ -1966,6 +1997,7 @@ function viewpointChanged(next: DiagramView) {
 }
 
 function dragStop(event: NodeDragEvent) {
+  snapToGrid.value = false
   const gesture = ownDrag.value
   if (gesture?.cancelled) {
     // the drag was cancelled: the shape returns to its confirmed place and nothing is sent
@@ -1980,8 +2012,9 @@ function dragStop(event: NodeDragEvent) {
     return
   }
   // the canvas names the position of a nested shape relative to its container; the computed one is absolute
-  const x = limitPosition(pxToPt(event.node.computedPosition.x))
-  const y = limitPosition(pxToPt(event.node.computedPosition.y))
+  // px cannot hold the grid exactly: the drop is snapped in pt (design D3)
+  const x = limitPosition(snap(pxToPt(event.node.computedPosition.x)))
+  const y = limitPosition(snap(pxToPt(event.node.computedPosition.y)))
   if (gesture?.sent) {
     const box = drawnShapes(shapes.value).find((entry) => entry.id === shape.id)
     if (box) props.presence?.dragMoved([{ id: shape.id, x, y, width: box.width, height: box.height }], true)
@@ -2275,11 +2308,30 @@ watch(edgeConnectionIds, (ids) => {
   nEdits.value = pruneNConnections(nEdits.value, ids)
 })
 
+/** Whether the grid can be shown: with the stencil list, that is for persons who may edit (design D2). */
+const gridAvailable = computed(() => stencilsShown.value)
+const gridShown = computed(() => gridAvailable.value && gridPrefs.shown)
+function toggleGrid() {
+  setGridShown(!gridPrefs.shown)
+}
+
+/** Whether the key goes to a field: an input, a text area, a selection list or an editable element. */
+function typesText(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || target.isContentEditable || target.closest('[contenteditable]:not([contenteditable="false"])') !== null
+}
+
 function keydown(event: KeyboardEvent) {
   if (!props.interactive) return
   if (event.key === 'Escape' && (linkingNote.value || commentMode.value)) {
     linkingNote.value = undefined
     commentMode.value = false
+    return
+  }
+  // G shows or hides the grid, but not while text is typed or with a modifier of another shortcut (US-121, design D2)
+  if (event.key.toLowerCase() === 'g' && !event.ctrlKey && !event.altKey && !event.metaKey && gridAvailable.value && !typesText(event.target)) {
+    event.preventDefault()
+    if (!event.repeat) toggleGrid()
     return
   }
   // Shift+F10 and the context menu key open the menu of the selected shape or edge at the element (us-066-lineage-view D2)
@@ -2302,16 +2354,17 @@ function keydown(event: KeyboardEvent) {
   if (!canEdit.value || (!selectedId.value && !selectedEdgeId.value) || event.target instanceof HTMLInputElement) {
     return
   }
-  const step = keyStep(event.shiftKey)
-  const direction: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }
-  const delta = direction[event.key]
-  if (delta && selectedId.value) {
+  const arrow = event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'ArrowUp' || event.key === 'ArrowDown' ? event.key : undefined
+  const selected = selectedId.value ? shapes.value.find((shape) => shape.id === selectedId.value) : undefined
+  if (arrow && selected) {
     event.preventDefault()
     // a lane within its container is not moved: stacking would put it back (design D1)
-    if (bpmn.value && laneRoles(shapes.value, mappings.value).get(selectedId.value)?.role === 'lane') {
+    if (bpmn.value && laneRoles(shapes.value, mappings.value).get(selected.id)?.role === 'lane') {
       return
     }
-    commit(growContainers(moveTree(shapes.value, selectedId.value, delta[0], delta[1])))
+    // to the next grid line, with Shift to the next stronger one (US-121, design D4)
+    const { dx, dy } = nextLineMove(selected, arrow, event.shiftKey)
+    commit(growContainers(moveTree(shapes.value, selected.id, dx, dy)))
   } else if (event.key === 'Delete') {
     event.preventDefault()
     removeSelected()
@@ -3462,6 +3515,18 @@ function showPanel() {
         </template>
         <UBadge v-else-if="presence && presence.state.status === 'reconnecting'" data-testid="canvas-reconnecting" color="warning" variant="subtle" role="status" :label="t('diagrams.collab.reconnecting')" />
         <UBadge v-else-if="!canEdit" data-testid="canvas-read-only" color="neutral" variant="subtle" :label="t('diagrams.canvas.readOnly')" />
+        <UButton
+          v-if="gridAvailable"
+          data-testid="canvas-grid-toggle"
+          size="xs"
+          color="neutral"
+          :variant="gridShown ? 'solid' : 'outline'"
+          icon="i-lucide-grid-3x3"
+          :aria-pressed="gridShown"
+          :title="t('diagrams.canvas.gridTitle')"
+          :label="t('diagrams.canvas.grid')"
+          @click="toggleGrid"
+        />
         <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-zoom-in" :aria-label="t('diagrams.canvas.zoomIn')" data-testid="canvas-zoom-in" @click="zoom(zoomIn)" />
         <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-zoom-out" :aria-label="t('diagrams.canvas.zoomOut')" data-testid="canvas-zoom-out" @click="zoom(zoomOut)" />
         <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-maximize" :aria-label="t('diagrams.canvas.fitView')" data-testid="canvas-fit-view" @click="zoom(fitView)" />
@@ -3546,6 +3611,7 @@ function showPanel() {
           @dragover="dragOver"
           @drop="drop"
         >
+          <CanvasGrid v-if="gridShown" :viewport="viewport" />
           <VueFlow
             :id="flowId"
             class="absolute! inset-0"

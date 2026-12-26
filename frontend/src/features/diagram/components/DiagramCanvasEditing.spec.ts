@@ -221,7 +221,7 @@ describe('DiagramCanvas editing', () => {
       await flushPromises()
       release!()
       await flushPromises()
-      expect(presence.sent.at(-1)).toEqual([{ kind: 'shape.set', target: SHAPE, x: 101 }])
+      expect(presence.sent.at(-1)).toEqual([{ kind: 'shape.set', target: SHAPE, x: 105 }])
     })
   })
 
