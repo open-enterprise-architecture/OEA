@@ -2,8 +2,9 @@
 
 **ID**: US-064
 **Story Points**: 5
-**Status**: in-progress
+**Status**: done
 **Sprint**: S18
+**Implementation**: OpenSpec changes `us-065-lineage-model-and-query` and `us-066-lineage-view` (AC1–AC5)
 
 ## Story
 

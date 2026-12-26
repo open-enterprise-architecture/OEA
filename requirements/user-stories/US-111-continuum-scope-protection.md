@@ -2,8 +2,9 @@
 
 **ID**: US-111
 **Story Points**: 2
-**Status**: in-progress
+**Status**: done
 **Sprint**: S20
+**Implementation**: OpenSpec changes `us-108-sbb-governance-protection` (AC1, AC2) and `us-115-trm-categories` (AC3)
 
 ## Story
 

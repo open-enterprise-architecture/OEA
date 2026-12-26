@@ -2,9 +2,9 @@
 
 **ID**: US-147
 **Story Points**: 5
-**Status**: in-progress
+**Status**: done
 **Sprint**: S1
-**Implementation**: OpenSpec change `us-013-system-admin-login`, commit 1fafd95 (#31) – AC1, AC4 and AC7 implemented through the admin API; OpenSpec change `us-001-oidc-login`, commit a5bbdb8 (#35) – AC2, AC3, AC5 and AC6 implemented, AC7 for derived roles of existing sessions (the 409 rule for the last path to `system-admin` follows with US-146)
+**Implementation**: OpenSpec change `us-013-system-admin-login`, commit 1fafd95 (#31) – AC1, AC4 and AC7 implemented through the admin API; OpenSpec change `us-001-oidc-login`, commit a5bbdb8 (#35) – AC2, AC3, AC5 and AC6 implemented, AC7 for derived roles of existing sessions (the 409 rule for the last path to `system-admin` was added with US-146); AC8 holds because group mappings are evaluated only at the OIDC login of a person, which service accounts do not have
 
 ## Story
 

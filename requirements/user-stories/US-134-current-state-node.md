@@ -2,8 +2,9 @@
 
 **ID**: US-134
 **Story Points**: 5
-**Status**: backlog
-**Sprint**: unassigned
+**Status**: done
+**Sprint**: S16
+**Implementation**: OpenSpec changes `us-132-solution-browser` and `us-152-solution-go-live` – "Current state" lists the entities of the repository; a go-live writes the content of a solution there, so that every entity appears once and a solution not yet live does not appear (AC1–AC3)
 
 ## Story
 

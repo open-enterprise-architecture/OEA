@@ -2,8 +2,9 @@
 
 **ID**: US-072
 **Story Points**: 5
-**Status**: in-progress
+**Status**: done
 **Sprint**: S19
+**Implementation**: OpenSpec changes `us-071-entity-documentation` (AC1, AC4), `us-078-plantuml-drawio` (AC2, AC3) and `us-071-portal-entity-documentation` (AC5)
 
 ## Story
 

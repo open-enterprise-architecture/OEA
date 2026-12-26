@@ -4,7 +4,7 @@ title: Embed a Draw.io Diagram in Arc42 Documentation
 use_case: UC-09
 requirement: REQ-078
 priority: should
-status: in-progress
+status: done
 story_points: 8
 created: 2026-06-26
 ---
@@ -17,15 +17,15 @@ created: 2026-06-26
 
 ## Acceptance Criteria
 
-- [ ] The Arc42 WYSIWYG editor offers the code block type `drawio` (via `/` slash command or toolbar dropdown)
-- [ ] An empty `drawio` block shows a placeholder with an "Open in Draw.io" button
-- [ ] Clicking "Open in Draw.io" opens the draw.io editor modal (embed.diagrams.net or self-hosted)
-- [ ] After saving in the draw.io editor, the XML is stored in the block and rendered as SVG
-- [ ] The SVG preview in read view is correct and visible without XML text
+- [x] The Arc42 WYSIWYG editor offers the code block type `drawio` (via `/` slash command or toolbar dropdown)
+- [x] An empty `drawio` block shows a placeholder with an "Open in Draw.io" button
+- [x] Clicking "Open in Draw.io" opens the draw.io editor modal (embed.diagrams.net or self-hosted)
+- [x] After saving in the draw.io editor, the XML is stored in the block and rendered as SVG
+- [x] The SVG preview in read view is correct and visible without XML text
 - [x] Typing `[[` in a shape label in the draw.io editor (container shipped with OEA, setting "Entity search in Draw.io labels" on) opens entity autocomplete; selection inserts the entity name as plain text
-- [ ] Draw.io XML is sanitized before rendering (no script tags, no javascript: URIs) — AC6 REQ-078
-- [ ] Web portal: SVG visible read-only; no editor button
-- [ ] Configurable `drawioEditorUrl` (env/MetamodelConfiguration) for air-gapped deployments
+- [x] Draw.io XML is sanitized before rendering (no script tags, no javascript: URIs) — AC6 REQ-078
+- [x] Web portal: SVG visible read-only; no editor button
+- [x] Configurable `drawioEditorUrl` (a system setting, SCR-038) for air-gapped deployments
 
 ## Implementation Notes
 
