@@ -620,7 +620,7 @@
 <header>
   <div class="wrap">
     <h1>Manifest Debugger</h1>
-    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/46 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">46/46 infos</a><span class="filter-pill ok" aria-disabled="true">515 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">483/515 incomplete snippets</a></div>
+    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/46 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">46/46 infos</a><span class="filter-pill ok" aria-disabled="true">519 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">484/519 incomplete snippets</a></div>
   </div>
 </header>
 <main>
@@ -4070,7 +4070,7 @@ export type DocumentationConflictsPageProps = {
       <div class="badges">
         <label for="c-16-components-draw-io-viewer-err" class="badge err as-toggle">API error</label>
         <label for="c-16-components-draw-io-viewer-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-16-components-draw-io-viewer-stories" class="badge ok as-toggle">3 stories</label>
+        <label for="c-16-components-draw-io-viewer-stories" class="badge ok as-toggle">6 stories</label>
         
         
       </div>
@@ -4183,6 +4183,69 @@ export const HtmlLabelsRunNoScript: Story = {
   },
 }
 
+/** A shape stored with custom data (`object`, `UserObject`) shows its `label`, not the node name (REQ-078 AC8). */
+export const ShapeWithCustomData: Story = {
+  render: () =&gt; ({ template: &#39;&lt;div /&gt;&#39; }),
+  play: async ({ canvasElement }) =&gt; {
+    const shape = (tag: string, id: string, label: string, x: number) =&gt;
+      `&lt;${tag} id=&quot;${id}&quot; label=&quot;${label}&quot; owner=&quot;Kurt&quot;&gt;&lt;mxCell style=&quot;html=1&quot; vertex=&quot;1&quot; parent=&quot;1&quot;&gt;&lt;mxGeometry x=&quot;${x}&quot; y=&quot;20&quot; width=&quot;140&quot; height=&quot;40&quot; as=&quot;geometry&quot;/&gt;&lt;/mxCell&gt;&lt;/${tag}&gt;`
+    const { frame } = await show(canvasElement, model(shape(&#39;object&#39;, &#39;o&#39;, &#39;Order desk&#39;, 20), shape(&#39;UserObject&#39;, &#39;u&#39;, &#39;Billing &amp;lt;b&amp;gt;team&amp;lt;/b&amp;gt;&#39;, 200)))
+    await waitFor(() =&gt; expect(frame.contentDocument!.querySelectorAll(&#39;svg&#39;).length).toBeGreaterThan(0))
+    const text = frame.contentDocument!.body.textContent ?? &#39;&#39;
+    expect(text).toContain(&#39;Order desk&#39;)
+    expect(text).toContain(&#39;Billing&#39;)
+    expect(text).not.toContain(&#39;UserObject&#39;)
+    expect(frame.contentDocument!.querySelector(&#39;foreignObject b, svg b, div b&#39;)).not.toBeNull()
+  },
+}
+
+/** The payloads of REQ-180 AC2 as the `label` of a shape with custom data: the same sanitizer, no script runs. */
+export const LabelOfCustomDataRunsNoScript: Story = {
+  render: () =&gt; ({ template: &#39;&lt;div /&gt;&#39; }),
+  play: async ({ canvasElement }) =&gt; {
+    const payloads = [
+      &#39;&amp;lt;img src=x onerror=&amp;quot;window.__pwned=1;alert(1)&amp;quot;&amp;gt;&#39;,
+      &#39;&amp;lt;svg onload=&amp;quot;window.__pwned=1;alert(1)&amp;quot;&amp;gt;&amp;lt;/svg&amp;gt;&#39;,
+      &#39;&amp;lt;script&amp;gt;window.__pwned=1;alert(1)&amp;lt;/script&amp;gt;&#39;,
+      &#39;&amp;lt;a href=&amp;quot;javascript:window.__pwned=1&amp;quot;&amp;gt;click&amp;lt;/a&amp;gt;&#39;,
+      &#39;&amp;lt;iframe srcdoc=&amp;quot;&amp;lt;script&amp;gt;parent.__pwned=1&amp;lt;/script&amp;gt;&amp;quot;&amp;gt;&amp;lt;/iframe&amp;gt;&#39;,
+    ]
+    const xml = model(
+      ...payloads.map(
+        (label, index) =&gt;
+          `&lt;object id=&quot;o${index}&quot; label=&quot;${label}&quot;&gt;&lt;mxCell style=&quot;html=1&quot; vertex=&quot;1&quot; parent=&quot;1&quot;&gt;&lt;mxGeometry x=&quot;${20 + index * 140}&quot; y=&quot;20&quot; width=&quot;120&quot; height=&quot;40&quot; as=&quot;geometry&quot;/&gt;&lt;/mxCell&gt;&lt;/object&gt;`,
+      ),
+    )
+    const { frame } = await show(canvasElement, xml)
+    await waitFor(() =&gt; expect(frame.contentDocument!.querySelectorAll(&#39;svg&#39;).length).toBeGreaterThan(0))
+    await new Promise((resolve) =&gt; setTimeout(resolve, 500))
+    expect((frame.contentWindow as Probe).__pwned).toBe(0)
+    const document = frame.contentDocument!
+    expect(document.querySelector(&#39;script:not([src])&#39;)).toBeNull()
+    expect(document.querySelector(&#39;[onerror], [onload], [onclick]&#39;)).toBeNull()
+    expect(document.querySelector(&#39;iframe, a[href^=&quot;javascript&quot;]&#39;)).toBeNull()
+  },
+}
+
+/** A deleted name: the span with red text and a line through it passes the sanitizer, so that the state shows in the preview. */
+export const DeletedNameIsMarked: Story = {
+  render: () =&gt; ({ template: &#39;&lt;div /&gt;&#39; }),
+  play: async ({ canvasElement }) =&gt; {
+    const label = &#39;Old &amp;lt;span style=&amp;quot;color:#b91c1c;text-decoration:line-through&amp;quot;&amp;gt;CRM-System&amp;lt;/span&amp;gt;&#39;
+    const xml = model(`&lt;object id=&quot;d&quot; label=&quot;${label}&quot;&gt;&lt;mxCell style=&quot;html=1&quot; vertex=&quot;1&quot; parent=&quot;1&quot;&gt;&lt;mxGeometry x=&quot;20&quot; y=&quot;20&quot; width=&quot;200&quot; height=&quot;40&quot; as=&quot;geometry&quot;/&gt;&lt;/mxCell&gt;&lt;/object&gt;`)
+    const { frame } = await show(canvasElement, xml)
+    await waitFor(() =&gt; expect(frame.contentDocument!.querySelectorAll(&#39;svg&#39;).length).toBeGreaterThan(0))
+    const span = await waitFor(() =&gt; {
+      const found = [...frame.contentDocument!.querySelectorAll(&#39;span&#39;)].find((element) =&gt; element.textContent === &#39;CRM-System&#39;)
+      expect(found).toBeDefined()
+      return found!
+    })
+    const style = frame.contentWindow!.getComputedStyle(span)
+    expect(style.textDecorationLine).toBe(&#39;line-through&#39;)
+    expect(style.color).toBe(&#39;rgb(185, 28, 28)&#39;)
+  },
+}
+
 /** A message from a window other than the parent is ignored: nothing is drawn. */
 export const IgnoresOtherSenders: Story = {
   render: () =&gt; ({ template: &#39;&lt;div /&gt;&#39; }),
@@ -4243,6 +4306,36 @@ export const IgnoresOtherSenders: Story = {
               </div>
               
               <div class="hint">The payloads of REQ-180 AC2 and REQ-078 AC6 and AC9: the labels render and no script runs.</div>
+              
+              
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Shape With Custom Data</span>
+                <span class="badge ok">story ok</span>
+              </div>
+              
+              <div class="hint">A shape stored with custom data (`object`, `UserObject`) shows its `label`, not the node name (REQ-078 AC8).</div>
+              
+              
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Label Of Custom Data Runs No Script</span>
+                <span class="badge ok">story ok</span>
+              </div>
+              
+              <div class="hint">The payloads of REQ-180 AC2 as the `label` of a shape with custom data: the same sanitizer, no script runs.</div>
+              
+              
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Deleted Name Is Marked</span>
+                <span class="badge ok">story ok</span>
+              </div>
+              
+              <div class="hint">A deleted name: the span with red text and a line through it passes the sanitizer, so that the state shows in the preview.</div>
               
               
             </div>
@@ -4457,7 +4550,7 @@ export type EntityDetailsModalProps = {
       <div class="badges">
         <label for="c-18-screens-scr-069-entity-documentation-props" class="badge ok as-toggle">API description</label>
         <label for="c-18-screens-scr-069-entity-documentation-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-18-screens-scr-069-entity-documentation-stories" class="badge ok as-toggle">33 stories · 33 incomplete</label>
+        <label for="c-18-screens-scr-069-entity-documentation-stories" class="badge ok as-toggle">34 stories · 34 incomplete</label>
         
         
       </div>
@@ -4789,6 +4882,17 @@ export type EntityDocumentationPageProps = {
               <div class="hint">Entity mentions (US-073): a button with the current name that opens the details, and &quot;[deleted]&quot; in red without a button.</div>
               
               <div class="snippet-warning">No static snippet: `id: String(DOC_ENTITY)`, `collectionId: DOC_COLLECTION`, `fetchFn: withMentionApi(documentationApi({ me: ME_DOC_READER, chapters: withMentions() }).fetch)`, `withMentionApi`, `withMentions` could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Drawio Label Names</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">Names in Draw.io labels (US-180): the preview shows the current name of a renamed entity and the stored name of a deleted one,
+red and struck through; the frame has no access to either, so the page names the deleted entity for screen readers.</div>
+              
+              <div class="snippet-warning">No static snippet: `id: String(DOC_ENTITY)`, `collectionId: DOC_COLLECTION`, `fetchFn: withMentionApi(documentationApi({ me: ME_DOC_READER, chapters: withLabelNames() }).fetch)`, `withMentionApi`, `withLabelNames` could not be resolved statically.</div>
             </div>
             <div class="note ok">
               <div class="row">
@@ -9883,7 +9987,7 @@ export type TrmPageProps = {
       <div class="badges">
         <label for="c-error-0-components-draw-io-viewer-err" class="badge err as-toggle">API error</label>
         <label for="c-error-0-components-draw-io-viewer-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-error-0-components-draw-io-viewer-stories" class="badge ok as-toggle">3 stories</label>
+        <label for="c-error-0-components-draw-io-viewer-stories" class="badge ok as-toggle">6 stories</label>
         
         
       </div>
@@ -9996,6 +10100,69 @@ export const HtmlLabelsRunNoScript: Story = {
   },
 }
 
+/** A shape stored with custom data (`object`, `UserObject`) shows its `label`, not the node name (REQ-078 AC8). */
+export const ShapeWithCustomData: Story = {
+  render: () =&gt; ({ template: &#39;&lt;div /&gt;&#39; }),
+  play: async ({ canvasElement }) =&gt; {
+    const shape = (tag: string, id: string, label: string, x: number) =&gt;
+      `&lt;${tag} id=&quot;${id}&quot; label=&quot;${label}&quot; owner=&quot;Kurt&quot;&gt;&lt;mxCell style=&quot;html=1&quot; vertex=&quot;1&quot; parent=&quot;1&quot;&gt;&lt;mxGeometry x=&quot;${x}&quot; y=&quot;20&quot; width=&quot;140&quot; height=&quot;40&quot; as=&quot;geometry&quot;/&gt;&lt;/mxCell&gt;&lt;/${tag}&gt;`
+    const { frame } = await show(canvasElement, model(shape(&#39;object&#39;, &#39;o&#39;, &#39;Order desk&#39;, 20), shape(&#39;UserObject&#39;, &#39;u&#39;, &#39;Billing &amp;lt;b&amp;gt;team&amp;lt;/b&amp;gt;&#39;, 200)))
+    await waitFor(() =&gt; expect(frame.contentDocument!.querySelectorAll(&#39;svg&#39;).length).toBeGreaterThan(0))
+    const text = frame.contentDocument!.body.textContent ?? &#39;&#39;
+    expect(text).toContain(&#39;Order desk&#39;)
+    expect(text).toContain(&#39;Billing&#39;)
+    expect(text).not.toContain(&#39;UserObject&#39;)
+    expect(frame.contentDocument!.querySelector(&#39;foreignObject b, svg b, div b&#39;)).not.toBeNull()
+  },
+}
+
+/** The payloads of REQ-180 AC2 as the `label` of a shape with custom data: the same sanitizer, no script runs. */
+export const LabelOfCustomDataRunsNoScript: Story = {
+  render: () =&gt; ({ template: &#39;&lt;div /&gt;&#39; }),
+  play: async ({ canvasElement }) =&gt; {
+    const payloads = [
+      &#39;&amp;lt;img src=x onerror=&amp;quot;window.__pwned=1;alert(1)&amp;quot;&amp;gt;&#39;,
+      &#39;&amp;lt;svg onload=&amp;quot;window.__pwned=1;alert(1)&amp;quot;&amp;gt;&amp;lt;/svg&amp;gt;&#39;,
+      &#39;&amp;lt;script&amp;gt;window.__pwned=1;alert(1)&amp;lt;/script&amp;gt;&#39;,
+      &#39;&amp;lt;a href=&amp;quot;javascript:window.__pwned=1&amp;quot;&amp;gt;click&amp;lt;/a&amp;gt;&#39;,
+      &#39;&amp;lt;iframe srcdoc=&amp;quot;&amp;lt;script&amp;gt;parent.__pwned=1&amp;lt;/script&amp;gt;&amp;quot;&amp;gt;&amp;lt;/iframe&amp;gt;&#39;,
+    ]
+    const xml = model(
+      ...payloads.map(
+        (label, index) =&gt;
+          `&lt;object id=&quot;o${index}&quot; label=&quot;${label}&quot;&gt;&lt;mxCell style=&quot;html=1&quot; vertex=&quot;1&quot; parent=&quot;1&quot;&gt;&lt;mxGeometry x=&quot;${20 + index * 140}&quot; y=&quot;20&quot; width=&quot;120&quot; height=&quot;40&quot; as=&quot;geometry&quot;/&gt;&lt;/mxCell&gt;&lt;/object&gt;`,
+      ),
+    )
+    const { frame } = await show(canvasElement, xml)
+    await waitFor(() =&gt; expect(frame.contentDocument!.querySelectorAll(&#39;svg&#39;).length).toBeGreaterThan(0))
+    await new Promise((resolve) =&gt; setTimeout(resolve, 500))
+    expect((frame.contentWindow as Probe).__pwned).toBe(0)
+    const document = frame.contentDocument!
+    expect(document.querySelector(&#39;script:not([src])&#39;)).toBeNull()
+    expect(document.querySelector(&#39;[onerror], [onload], [onclick]&#39;)).toBeNull()
+    expect(document.querySelector(&#39;iframe, a[href^=&quot;javascript&quot;]&#39;)).toBeNull()
+  },
+}
+
+/** A deleted name: the span with red text and a line through it passes the sanitizer, so that the state shows in the preview. */
+export const DeletedNameIsMarked: Story = {
+  render: () =&gt; ({ template: &#39;&lt;div /&gt;&#39; }),
+  play: async ({ canvasElement }) =&gt; {
+    const label = &#39;Old &amp;lt;span style=&amp;quot;color:#b91c1c;text-decoration:line-through&amp;quot;&amp;gt;CRM-System&amp;lt;/span&amp;gt;&#39;
+    const xml = model(`&lt;object id=&quot;d&quot; label=&quot;${label}&quot;&gt;&lt;mxCell style=&quot;html=1&quot; vertex=&quot;1&quot; parent=&quot;1&quot;&gt;&lt;mxGeometry x=&quot;20&quot; y=&quot;20&quot; width=&quot;200&quot; height=&quot;40&quot; as=&quot;geometry&quot;/&gt;&lt;/mxCell&gt;&lt;/object&gt;`)
+    const { frame } = await show(canvasElement, xml)
+    await waitFor(() =&gt; expect(frame.contentDocument!.querySelectorAll(&#39;svg&#39;).length).toBeGreaterThan(0))
+    const span = await waitFor(() =&gt; {
+      const found = [...frame.contentDocument!.querySelectorAll(&#39;span&#39;)].find((element) =&gt; element.textContent === &#39;CRM-System&#39;)
+      expect(found).toBeDefined()
+      return found!
+    })
+    const style = frame.contentWindow!.getComputedStyle(span)
+    expect(style.textDecorationLine).toBe(&#39;line-through&#39;)
+    expect(style.color).toBe(&#39;rgb(185, 28, 28)&#39;)
+  },
+}
+
 /** A message from a window other than the parent is ignored: nothing is drawn. */
 export const IgnoresOtherSenders: Story = {
   render: () =&gt; ({ template: &#39;&lt;div /&gt;&#39; }),
@@ -10056,6 +10223,36 @@ export const IgnoresOtherSenders: Story = {
               </div>
               
               <div class="hint">The payloads of REQ-180 AC2 and REQ-078 AC6 and AC9: the labels render and no script runs.</div>
+              
+              
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Shape With Custom Data</span>
+                <span class="badge ok">story ok</span>
+              </div>
+              
+              <div class="hint">A shape stored with custom data (`object`, `UserObject`) shows its `label`, not the node name (REQ-078 AC8).</div>
+              
+              
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Label Of Custom Data Runs No Script</span>
+                <span class="badge ok">story ok</span>
+              </div>
+              
+              <div class="hint">The payloads of REQ-180 AC2 as the `label` of a shape with custom data: the same sanitizer, no script runs.</div>
+              
+              
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Deleted Name Is Marked</span>
+                <span class="badge ok">story ok</span>
+              </div>
+              
+              <div class="hint">A deleted name: the span with red text and a line through it passes the sanitizer, so that the state shows in the preview.</div>
               
               
             </div>

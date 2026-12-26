@@ -167,6 +167,12 @@
           "description": "Entity mentions (US-073): a button with the current name that opens the details, and \"[deleted]\" in red without a button.",
           "warning": "No static snippet: `id: String(DOC_ENTITY)`, `collectionId: DOC_COLLECTION`, `fetchFn: withMentionApi(documentationApi({ me: ME_DOC_READER, chapters: withMentions() }).fetch)`, `withMentionApi`, `withMentions` could not be resolved statically."
         },
+        "screens-scr-069-entity-documentation--drawio-label-names": {
+          "id": "screens-scr-069-entity-documentation--drawio-label-names",
+          "name": "Drawio Label Names",
+          "description": "Names in Draw.io labels (US-180): the preview shows the current name of a renamed entity and the stored name of a deleted one,\nred and struck through; the frame has no access to either, so the page names the deleted entity for screen readers.",
+          "warning": "No static snippet: `id: String(DOC_ENTITY)`, `collectionId: DOC_COLLECTION`, `fetchFn: withMentionApi(documentationApi({ me: ME_DOC_READER, chapters: withLabelNames() }).fetch)`, `withMentionApi`, `withLabelNames` could not be resolved statically."
+        },
         "screens-scr-069-entity-documentation--entity-mentions-in-solution": {
           "id": "screens-scr-069-entity-documentation--entity-mentions-in-solution",
           "name": "Entity Mentions In Solution",

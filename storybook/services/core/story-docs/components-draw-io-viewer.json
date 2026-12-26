@@ -15,6 +15,21 @@
           "name": "Html Labels Run No Script",
           "description": "The payloads of REQ-180 AC2 and REQ-078 AC6 and AC9: the labels render and no script runs."
         },
+        "components-draw-io-viewer--shape-with-custom-data": {
+          "id": "components-draw-io-viewer--shape-with-custom-data",
+          "name": "Shape With Custom Data",
+          "description": "A shape stored with custom data (`object`, `UserObject`) shows its `label`, not the node name (REQ-078 AC8)."
+        },
+        "components-draw-io-viewer--label-of-custom-data-runs-no-script": {
+          "id": "components-draw-io-viewer--label-of-custom-data-runs-no-script",
+          "name": "Label Of Custom Data Runs No Script",
+          "description": "The payloads of REQ-180 AC2 as the `label` of a shape with custom data: the same sanitizer, no script runs."
+        },
+        "components-draw-io-viewer--deleted-name-is-marked": {
+          "id": "components-draw-io-viewer--deleted-name-is-marked",
+          "name": "Deleted Name Is Marked",
+          "description": "A deleted name: the span with red text and a line through it passes the sanitizer, so that the state shows in the preview."
+        },
         "components-draw-io-viewer--ignores-other-senders": {
           "id": "components-draw-io-viewer--ignores-other-senders",
           "name": "Ignores Other Senders",
