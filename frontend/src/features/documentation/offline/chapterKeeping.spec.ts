@@ -4,7 +4,7 @@ import { SimClient } from '../collab/simulation'
 import { SCHEMA_NUMBER } from '../collab/protocol'
 import { createChapterKeeping, type ChapterKeeping, type KeepRename, type KeepTarget } from './chapterKeeping'
 import { createDocumentKeeper, MAX_RECORDS, WRITE_INTERVAL_MS } from './documentKeeper'
-import { chapterOf, createHarness, ENTITY_DOCUMENT, PERSON, type Harness } from './documentOfflineHarness'
+import { chapterOf, createHarness, ENTITY_DOCUMENT, PERSON, type Harness } from '../../../test/documentOfflineHarness'
 import type { KeptSession } from './keptContent'
 
 // spec documentation-co-editing "Keeping the open chapter" and "Resuming a kept chapter" (US-179, design D1, D3 and D6 of us-179-offline-document-text,

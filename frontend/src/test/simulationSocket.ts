@@ -1,6 +1,6 @@
-import type { ClientMessage, ServerMessage } from '../collab/protocol'
-import type { SocketLike } from '../collab/connection'
-import type { World } from '../collab/simulation'
+import type { ClientMessage, ServerMessage } from '../features/documentation/collab/protocol'
+import type { SocketLike } from '../features/documentation/collab/connection'
+import type { World } from '../features/documentation/collab/simulation'
 
 // A WebSocket of the specs on the simulated server of the session tests: the document connection talks to `SimServer` through it, in virtual
 // time. Besides the chapter messages it answers `rename` and lets a spec say a message of the server (`access`, `chapter-closed`) or close the

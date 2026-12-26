@@ -4,7 +4,7 @@ import { defineComponent, h as render } from 'vue'
 import { session } from '../../../shared/state/session'
 import { resetCapabilities } from '../state/rendering/capabilities'
 import { documentLogoutStore, resetDocumentOffline, useDocumentOfflineHost } from './documentHost'
-import { createHarness, ENTITY_DOCUMENT, type Harness } from './documentOfflineHarness'
+import { createHarness, ENTITY_DOCUMENT, type Harness } from '../../../test/documentOfflineHarness'
 import { useDocumentStore } from './documentStore'
 import { documentTransfer, resetDocumentTransfer } from './runner'
 

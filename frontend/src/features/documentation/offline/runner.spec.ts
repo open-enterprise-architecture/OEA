@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { resetCapabilities } from '../state/rendering/capabilities'
 import { createDocumentRunner, documentTransfer, resetDocumentTransfer, type DocumentRunner } from './runner'
 import { createDocumentKeeper, MAX_RECORDS } from './documentKeeper'
-import { chapterOf, createHarness, PERSON, ENTITY_DOCUMENT, SOLUTION_DOCUMENT_REF, type Harness } from './documentOfflineHarness'
+import { chapterOf, createHarness, PERSON, ENTITY_DOCUMENT, SOLUTION_DOCUMENT_REF, type Harness } from '../../../test/documentOfflineHarness'
 
 // spec documentation-co-editing "Transfer of kept chapters" (US-179, design D4 and D5 of us-179-offline-document-text, task 3.2)
 

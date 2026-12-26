@@ -9,7 +9,7 @@ import { chapterId, documentationApi, ME_DOC_WRITER, type DocumentationApi } fro
 import { fakeTab } from '../../../test/tabTitle'
 import { unsavedTab } from '../../../test/unsavedTab'
 import { currentDocumentKeeper, resetDocumentOffline } from '../offline/documentHost'
-import { ENTITY_DOCUMENT, fakeLocks, SOLUTION, SOLUTION_DOCUMENT, SOLUTION_DOCUMENT_REF } from '../offline/documentOfflineHarness'
+import { ENTITY_DOCUMENT, fakeLocks, SOLUTION, SOLUTION_DOCUMENT, SOLUTION_DOCUMENT_REF } from '../../../test/documentOfflineHarness'
 import { createDocumentStore, useDocumentStore, type DocumentStore } from '../offline/documentStore'
 import type { DocumentRef, KeptListed, ListedReason } from '../offline/keptContent'
 import KeptTextsPage from './KeptTextsPage.vue'

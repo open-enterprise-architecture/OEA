@@ -4,7 +4,7 @@ import { SimClient } from '../collab/simulation'
 import { resetCapabilities } from '../state/rendering/capabilities'
 import { sharedCodec } from '../state/sharedCodec'
 import { createChapterKeeping, type ChapterKeeping, type KeepTarget } from './chapterKeeping'
-import { chapterOf, createHarness, ENTITY_DOCUMENT, type Harness } from './documentOfflineHarness'
+import { chapterOf, createHarness, ENTITY_DOCUMENT, type Harness } from '../../../test/documentOfflineHarness'
 import { createDocumentRunner, resetDocumentTransfer, type DocumentRunner } from './runner'
 
 // The page, the keeper and the runner together (US-179, tasks 2.2 and 3.2): a text typed offline survives the closed page, is transferred by the

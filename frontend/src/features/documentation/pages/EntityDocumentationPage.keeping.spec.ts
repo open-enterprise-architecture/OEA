@@ -11,7 +11,7 @@ import de from '../../../i18n/de.json'
 import en from '../../../i18n/en.json'
 import type { SocketLike } from '../collab/connection'
 import { resetDocumentOffline } from '../offline/documentHost'
-import { fakeLocks, PERSON } from '../offline/documentOfflineHarness'
+import { fakeLocks, PERSON } from '../../../test/documentOfflineHarness'
 import { createDocumentStore, useDocumentStore, type DocumentStore } from '../offline/documentStore'
 import EntityDocumentationPage from './EntityDocumentationPage.vue'
 
