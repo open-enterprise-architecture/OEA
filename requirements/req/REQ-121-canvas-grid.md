@@ -4,9 +4,9 @@ title: Canvas Grid with Orientation Lines
 type: functional
 priority: must
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-06-28
-last_updated: 2026-06-28
+last_updated: 2026-12-26
 author: requirements-engineer
 references:
   use_cases:
@@ -25,7 +25,7 @@ superseded_by: []
 
 ## Statement
 
-The diagram canvas MUST display a visible grid consisting of **4 thin guide lines** followed by **1 thicker orientation line** (repeat period: 5 grid units). Entities that are placed or resized on the canvas MUST snap to the grid points. The grid MUST be showable and hideable via a toolbar button or the keyboard shortcut `G`; snapping remains active even when the grid is hidden.
+The diagram canvas MUST display a visible grid of **thin lines every 5 pt** with a **thicker orientation line every 25 pt** (4 thin lines between two thicker ones), following pan and zoom; lines closer than 4 px are left out. Shapes that are placed, moved or resized on the canvas MUST end on the grid of 5 pt. The grid MUST be showable and hideable via a toolbar button or the keyboard shortcut `G`; snapping remains active even when the grid is hidden. The grid is shown to persons who may edit the diagram; readers, comparisons, embedded diagrams and the web portal show none.
 
 ## Rationale
 
@@ -35,18 +35,18 @@ A grid with visual orientation (thin/thick rhythm) considerably facilitates the 
 
 **AC1** (Grid display):
 
-- When: the canvas is opened
-- Then: grid visible with a pattern of 4 thin + 1 thick line; the thicker line has a clearly higher visual contrast than the thin ones
+- When: a person who may edit the diagram opens the canvas
+- Then: grid visible with a pattern of 4 thin + 1 thick line (5 pt and 25 pt); the thicker line has a clearly higher visual contrast than the thin ones; lines closer than 4 px are left out (thin lines below a zoom of 0.6, thick lines below 0.12); a reader sees no grid
 
-**AC2** (Entity snapping):
+**AC2** (Shape snapping):
 
-- When: an entity is moved or created on the canvas
-- Then: position and size snap to the nearest grid unit; sub-grid positioning is not possible
+- When: a shape is placed, moved or resized on the canvas, with the mouse or the keyboard
+- Then: its top left corner and, for a resize, all its edges (of a pool or lane the edge that is moved) end on the grid of 5 pt; an arrow key moves the shape to the next grid line, with Shift to the next thick line; opening a diagram, a press without a movement, undo and the changes of others snap nothing, so a diagram saved earlier keeps its shapes where they are until one is moved or resized
 
 **AC3** (Show/hide grid):
 
-- When: the user presses `G` or clicks the toolbar button
-- Then: grid lines are no longer visible; snapping remains active
+- When: the user presses `G` (with the focus on the canvas, not while typing) or clicks the toolbar button "Grid"
+- Then: grid lines are no longer visible and the choice is kept on the device; snapping remains active
 
 ## Dependencies
 
@@ -55,12 +55,15 @@ A grid with visual orientation (thin/thick rhythm) considerably facilitates the 
 
 ## Implementation Notes
 
-- Grid unit: 10 px at 100% zoom; scales with the zoom factor
-- Thicker line every 5 units = 50 px grid as orientation grid
-- Vue Flow: `:snap-to-grid="true"` with `:snap-grid="[10, 10]"`; grid background via CSS `background-size`
+- Grid unit: 5 pt (20/3 px at 100% zoom, as the canvas works in pt and draws in px; 1 pt = 4/3 px); the thick line every 25 pt; scales with the zoom factor
+- Lines as one SVG pattern behind the shapes that follows pan and zoom, with the colours of the theme (design D2 of `us-121-canvas-grid`)
+- The library snaps only the own drag of a shape (set between `node-drag-start` and `node-drag-stop`), not permanently with `:snap-to-grid`, because that would also snap every node when it is mounted and every converted point; the drop, the resize and the keyboard are snapped in pt by the canvas (D3, D4)
+- The server accepts positions as before: it does not check the grid, so that existing diagrams and offline changes stay valid (D6)
+- Sticky notes and comment markers are no shapes of entities and keep free positions; bend points on the grid belong to US-123
 
 ## Change History
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-26 | fullstack-engineer | Grid of 5 pt with a thick line every 25 pt, shown to persons who may edit; shapes snap when placed, moved or resized, existing diagrams only when a shape is moved or resized (owner decisions 2026-12-26, OpenSpec change `us-121-canvas-grid`); implementation notes replaced |

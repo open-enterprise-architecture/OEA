@@ -177,7 +177,7 @@ describe('DiagramCanvas', () => {
     await vi.waitFor(() => expect(document.body.querySelector('[data-testid="add-existing-empty"]')).not.toBeNull())
   })
 
-  it('moves a selected shape with the arrow keys by 1 pt, and by 10 pt with Shift', async () => {
+  it('moves a selected shape with the arrow keys to the next grid line of 5 pt, and with Shift to the next one of 25 pt', async () => {
     const { wrapper, fetchFn } = await mountCanvas()
     await selectShape(wrapper, SHAPE)
     await press(wrapper, 'ArrowRight')
@@ -187,8 +187,8 @@ describe('DiagramCanvas', () => {
     await press(wrapper, 'ArrowUp')
     await saveCanvas(wrapper)
     await flushPromises()
-    // 100 + 1 - 10 and 50 + 1 + 10 - 1: one change per key, each sent as the operations of its gesture
-    expect(body(fetchFn).shapes[0]).toMatchObject({ x: 91, y: 60 })
+    // x: 100 to 105, then Shift to 100; y: 50 to 55, Shift to 75, then up to 70: one change per key, each sent as the operations of its gesture
+    expect(body(fetchFn).shapes[0]).toMatchObject({ x: 100, y: 70 })
   })
 
   it('does not move a shape with the arrow keys of an input or without a selection', async () => {
@@ -197,13 +197,14 @@ describe('DiagramCanvas', () => {
     expect(wrapper.find('[data-testid="canvas-unsaved"]').exists()).toBe(false)
   })
 
-  it('moves a shape by dragging and converts the px of the canvas to pt with two decimals', async () => {
+  it('moves a shape by dragging, converts the px of the canvas to pt and puts the drop on the grid', async () => {
     const { wrapper, fetchFn } = await mountCanvas()
+    // 400.1 px are 300.075 pt
     wrapper.findComponent(VueFlow).vm.$emit('node-drag-stop', { node: { id: SHAPE, position: { x: 400.1, y: 200 }, computedPosition: { x: 400.1, y: 200 } } })
     await flushPromises()
     await saveCanvas(wrapper)
     await flushPromises()
-    expect(body(fetchFn).shapes[0]).toMatchObject({ id: SHAPE, x: 300.08, y: 150, width: 120, height: 40 })
+    expect(body(fetchFn).shapes[0]).toMatchObject({ id: SHAPE, x: 300, y: 150, width: 120, height: 40 })
   })
 
   it('resizes a shape in pt', async () => {
@@ -215,13 +216,13 @@ describe('DiagramCanvas', () => {
     expect(body(fetchFn).shapes[0]).toMatchObject({ x: 120, y: 60, width: 150, height: 75 })
   })
 
-  it('keeps a resize within 1 and 10 000 pt', async () => {
+  it('keeps a resize within 5 and 10 000 pt: the grid steps, and the least size of the contract is below them', async () => {
     const { wrapper, fetchFn } = await mountCanvas()
     wrapper.findComponent(EntityShape).props('data').resized({ x: 0, y: 0, width: 0.5, height: 20_000 })
     await flushPromises()
     await saveCanvas(wrapper)
     await flushPromises()
-    expect(body(fetchFn).shapes[0]).toMatchObject({ width: 1, height: 10_000 })
+    expect(body(fetchFn).shapes[0]).toMatchObject({ width: 5, height: 10_000 })
   })
 
   it('removes a selected shape with Delete, with the toolbar and with the context menu, and leaves the entity', async () => {

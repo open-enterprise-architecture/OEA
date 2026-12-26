@@ -8,6 +8,7 @@ import {
   placeLane,
   resizeAcross,
   resizeAlong,
+  resizeAlongOnGrid,
   setOrientation,
   stackLanes,
   writeRequest,
@@ -145,6 +146,40 @@ describe.each([false, true])('lane layout (vertical: %s)', (vertical) => {
     })
 
     it.each([
+      [100, 152, 150],
+      [100, 147.4, 145],
+      [100, 147.5, 150],
+      [100, 29, 30],
+      [100, 30, 30],
+      [100, 31, 30],
+      [100, 33, 35],
+    ])('puts the far edge of a lane at %s on the grid: %s becomes %s', (_start, wanted, kept) => {
+      const list = resizeAlongOnGrid(layoutLanes(build([['P', 'pool', 0, 0, 600, 200], ['L1', 'lane', 30, 0, 570, 200, 'P']]), MAPPINGS), 'L1', wanted, vertical, MAPPINGS)
+      expect(read(list, 'L1').height).toBe(kept)
+    })
+
+    it('shifts the lane below by the snapped height, and the pool follows', () => {
+      const list = resizeAlongOnGrid(layoutLanes(build(), MAPPINGS), 'L1', 152, vertical, MAPPINGS)
+      expect(read(list, 'L1').height).toBe(150)
+      expect(read(list, 'L2')).toMatchObject({ y: 150, height: 100 })
+      expect(read(list, 'P').height).toBe(250)
+    })
+
+    it('snaps the far edge, not the height, of a lane that starts off the grid', () => {
+      const start = layoutLanes(build([['P', 'pool', 0, 12, 600, 200], ['L1', 'lane', 30, 12, 570, 200, 'P']]), MAPPINGS)
+      const list = resizeAlongOnGrid(start, 'L1', 103, vertical, MAPPINGS)
+      expect(read(list, 'L1').y + read(list, 'L1').height).toBe(115)
+    })
+
+    it('puts the edge on the next line outside the content that holds a lane back', () => {
+      // the task reaches 82 pt below the top of the lane
+      const start = layoutLanes(build([['P', 'pool', 0, 0, 600, 200], ['L1', 'lane', 30, 0, 570, 200, 'P'], ['T', 'task', 100, 22, 90, 60, 'L1']]), MAPPINGS)
+      expect(read(resizeAlongOnGrid(start, 'L1', 82, vertical, MAPPINGS), 'L1').height).toBe(85)
+      expect(read(resizeAlongOnGrid(start, 'L1', 60, vertical, MAPPINGS), 'L1').height).toBe(85)
+      expect(read(resizeAlongOnGrid(start, 'L1', 85, vertical, MAPPINGS), 'L1').height).toBe(85)
+    })
+
+    it.each([
       [80, 80],
       [79, 80],
     ])('keeps a lane as high as its content: %s becomes %s', (wanted, kept) => {
@@ -205,19 +240,59 @@ describe.each([false, true])('lane layout (vertical: %s)', (vertical) => {
     })
 
     it.each([
-      ['one level of lanes', 1, 31],
-      ['lanes nested to the depth limit (the pool and 9 lane levels)', 9, 271],
-    ])('keeps an empty pool with %s at least %s wide: one point less is clamped', (_name, levels, least) => {
+      ['one level of lanes', 1, 31, 35],
+      ['lanes nested to the depth limit (the pool and 9 lane levels)', 9, 271, 275],
+    ])('keeps an empty pool with %s at least %s wide, its moved edge on the next grid line: %s', (_name, levels, least, onGrid) => {
       const specs: Spec[] = [['P', 'pool', 0, 0, 600, 200]]
       for (let level = 1; level <= levels; level += 1) {
         specs.push([`L${level}`, 'lane', level * 30, 0, 600 - level * 30, 200, level === 1 ? 'P' : `L${level - 1}`])
       }
       const start = layoutLanes(build(specs), MAPPINGS)
+      // the least width is a multiple of 5 plus 1: the edge goes to the line outside it, one more point than the least is not needed
       const exact = resizeAcross(start, 'P', { start: 0, extent: least }, MAPPINGS)
-      expect(read(exact, 'P').width).toBe(least)
-      expect(read(exact, `L${levels}`).width).toBe(1)
+      expect(read(exact, 'P').width).toBe(onGrid)
+      expect(read(exact, `L${levels}`).width).toBe(onGrid - levels * 30)
       const less = resizeAcross(start, 'P', { start: 0, extent: least - 1 }, MAPPINGS)
-      expect(read(less, 'P').width).toBe(least)
+      expect(read(less, 'P').width).toBe(onGrid)
+      const grid = resizeAcross(start, 'P', { start: 0, extent: onGrid }, MAPPINGS)
+      expect(read(grid, 'P').width).toBe(onGrid)
+      const more = resizeAcross(start, 'P', { start: 0, extent: onGrid + 5 }, MAPPINGS)
+      expect(read(more, 'P').width).toBe(onGrid + 5)
+    })
+
+    it.each([
+      [31, 35],
+      [30, 35],
+      [35, 35],
+      [37.4, 35],
+      [37.5, 40],
+      [602, 600],
+    ])('snaps only the moved right edge of a pool to the grid: %s wide gives %s', (wanted, kept) => {
+      const list = resizeAcross(layoutLanes(build([['P', 'pool', 0, 0, 600, 100], ['L1', 'lane', 30, 0, 570, 100, 'P']]), MAPPINGS), 'P', { start: 0, extent: wanted }, MAPPINGS)
+      expect(read(list, 'P').width).toBe(kept)
+      expect(read(list, 'L1')).toMatchObject({ x: 30, width: kept - 30 })
+    })
+
+    it('snaps the moved left edge and leaves the other edge, which lies off the grid', () => {
+      const start = layoutLanes(build([['P', 'pool', 12, 0, 583, 100], ['L1', 'lane', 42, 0, 553, 100, 'P']]), MAPPINGS)
+      // the left handle goes from 12 to 3.4: the right edge stays at 595
+      const list = resizeAcross(start, 'P', { start: 3.4, extent: 591.6 }, MAPPINGS)
+      expect(read(list, 'P')).toMatchObject({ x: 5, width: 590 })
+      expect(read(list, 'P').x + read(list, 'P').width).toBe(595)
+    })
+
+    it('keeps the left edge that did not move, off the grid, and snaps the right one that moved', () => {
+      const start = layoutLanes(build([['P', 'pool', 12, 0, 583, 100], ['L1', 'lane', 42, 0, 553, 100, 'P']]), MAPPINGS)
+      const list = resizeAcross(start, 'P', { start: 12, extent: 600 }, MAPPINGS)
+      expect(read(list, 'P')).toMatchObject({ x: 12, width: 598 })
+    })
+
+    it('keeps the sides off the grid when only the edge along the lanes moved, and that edge when only a side moved', () => {
+      const start = layoutLanes(build([['P', 'pool', 12, 0, 581, 103], ['L1', 'lane', 42, 0, 551, 103, 'P']]), MAPPINGS)
+      const along = resizeAlongOnGrid(resizeAcross(start, 'P', { start: 12, extent: 581 }, MAPPINGS), 'P', 148, vertical, MAPPINGS)
+      expect(read(along, 'P')).toMatchObject({ x: 12, width: 581, height: 150 })
+      const across = resizeAlongOnGrid(resizeAcross(start, 'P', { start: 12, extent: 600 }, MAPPINGS), 'P', 103, vertical, MAPPINGS)
+      expect(read(across, 'P')).toMatchObject({ x: 12, width: 598, height: 103 })
     })
 
     it('keeps the edges clear of the content, which keeps its place', () => {
@@ -228,6 +303,14 @@ describe.each([false, true])('lane layout (vertical: %s)', (vertical) => {
       const less = resizeAcross(start, 'P', { start: 0, extent: 189 }, MAPPINGS)
       expect(read(less, 'P').width).toBe(190)
       expect(read(less, 'T1')).toMatchObject({ x: 100 })
+    })
+
+    it('goes to the next grid line outside content that lies off the grid', () => {
+      const start = layoutLanes(build([['P', 'pool', 0, 0, 600, 100], ['L1', 'lane', 30, 0, 570, 100, 'P'], ['T', 'task', 100, 20, 92, 60, 'L1']]), MAPPINGS)
+      const exact = resizeAcross(start, 'P', { start: 0, extent: 192 }, MAPPINGS)
+      expect(read(exact, 'P').width).toBe(195)
+      const less = resizeAcross(start, 'P', { start: 0, extent: 190 }, MAPPINGS)
+      expect(read(less, 'P').width).toBe(195)
     })
   })
 

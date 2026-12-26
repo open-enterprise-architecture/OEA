@@ -179,6 +179,20 @@ export default defineConfig({
                 await page.mouse.move(to.x + dx, to.y + dy, { steps: 12 })
                 await page.mouse.up()
               },
+              // A real drag with the mouse on the page (pointer events, no HTML drag and drop): from the middle of the source to the point
+              // `dx`, `dy` px right of and below where it started (US-121).
+              dragBy: async (context, source: string, dx: number, dy: number) => {
+                const { page, iframe } = context as unknown as { page: import('playwright').Page; iframe: import('playwright').FrameLocator }
+                const box = await iframe.locator(source).first().boundingBox()
+                if (!box) throw new Error(`no box for ${source}`)
+                const x = box.x + box.width / 2
+                const y = box.y + box.height / 2
+                await page.mouse.move(x, y)
+                await page.mouse.down()
+                await page.mouse.move(x + Math.sign(dx) * 3, y + Math.sign(dy) * 3, { steps: 2 })
+                await page.mouse.move(x + dx, y + dy, { steps: 12 })
+                await page.mouse.up()
+              },
               dragTab: async (context, source: string, target: string, cancel = false) => {
                 const { page, iframe } = context as unknown as { page: import('playwright').Page; iframe: import('playwright').FrameLocator }
                 const from = await iframe.locator(source).boundingBox()

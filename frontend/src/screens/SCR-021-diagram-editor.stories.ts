@@ -46,11 +46,32 @@ export const Canvas: Story = {
     await expect(canvas.getByRole('button', { name: 'Add existing' })).toBeInTheDocument()
     await expect(canvas.getByRole('button', { name: 'Undo' })).toBeDisabled()
     await expect(canvas.queryByRole('button', { name: 'Save' })).toBeNull()
+    // the grid of 5 pt is shown to a person who may edit, and its button is pressed (US-121)
+    await expect(canvasElement.querySelector('[data-testid="canvas-grid"]')).not.toBeNull()
+    await expect(canvas.getByRole('button', { name: 'Grid' })).toHaveAttribute('aria-pressed', 'true')
     await expect(canvas.getByRole('button', { name: 'Connection SAP ERP → Salesforce' })).toBeInTheDocument()
     await expect(canvas.getByText('Incomplete: Process Owner')).toBeInTheDocument()
     // the details panel of the selected shape names the missing value
     await userEvent.click(canvas.getByText('Invoice Approval'))
     await expect(await canvas.findByText('Required values missing: Process Owner')).toBeInTheDocument()
+  },
+}
+
+/** "Grid" or the key G hides the lines of the grid: the button is not pressed any more, and shapes still snap (US-121). */
+export const GridHidden: Story = {
+  args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText('SAP ERP')).toBeInTheDocument()
+    await userEvent.click(canvas.getByRole('button', { name: 'Grid' }))
+    await expect(canvas.getByRole('button', { name: 'Grid' })).toHaveAttribute('aria-pressed', 'false')
+    await expect(canvasElement.querySelector('[data-testid="canvas-grid"]')).toBeNull()
+    // the key G shows the lines again while the focus is in the canvas
+    await userEvent.click(canvas.getByRole('region', { name: /^Diagram canvas/ }))
+    await userEvent.keyboard('g')
+    await waitFor(() => expect(canvasElement.querySelector('[data-testid="canvas-grid"]')).not.toBeNull())
+    await expect(canvas.getByRole('button', { name: 'Grid' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(canvas.getByRole('button', { name: 'Grid' }))
   },
 }
 
@@ -118,6 +139,12 @@ export const ReadOnly: Story = {
     await expect(canvas.queryByRole('button', { name: 'Add existing' })).toBeNull()
     await expect(canvas.queryByRole('button', { name: 'Undo' })).toBeNull()
     await expect(canvas.getByRole('button', { name: 'Zoom in' })).toBeInTheDocument()
+    // a reader sees no grid and has no button for it, and the key G does nothing (US-121)
+    await expect(canvasElement.querySelector('[data-testid="canvas-grid"]')).toBeNull()
+    await expect(canvas.queryByRole('button', { name: 'Grid' })).toBeNull()
+    await userEvent.click(canvas.getByRole('region', { name: /^Diagram canvas/ }))
+    await userEvent.keyboard('g')
+    await expect(canvasElement.querySelector('[data-testid="canvas-grid"]')).toBeNull()
   },
 }
 
