@@ -2,7 +2,7 @@
 title: Navigationsbaum
 covers:
   screens: [SCR-055]
-  stories: [US-170, US-054, US-094, US-095, US-096, US-097, US-132, US-133, US-135, US-136, US-175, US-176]
+  stories: [US-170, US-054, US-094, US-095, US-096, US-097, US-132, US-133, US-134, US-135, US-136, US-175, US-176]
 ---
 
 # Navigationsbaum
