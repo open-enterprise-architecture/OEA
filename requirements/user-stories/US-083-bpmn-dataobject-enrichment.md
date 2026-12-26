@@ -4,7 +4,7 @@ title: Place and Enrich a DataObject in a BPMN Process
 use_case: UC-10
 requirement: REQ-081
 priority: should
-status: in-progress
+status: done
 story_points: 8
 created: 2026-06-26
 ---
@@ -22,7 +22,7 @@ created: 2026-06-26
 - [x] Dashed line from DataObject to task = input association; from task to DataObject = output association
 - [x] Detail panel of the output association: dropdown `transformationType` (create / enrich / overwrite / delete / read-only) and tag field `affectedAttributes`
 - [x] `bpmn-data-store` can be linked via context menu "Realized by…" to any element from the repository (owner decision 2026-11-28)
-- [ ] `GET /api/v1/entities/{id}/lineage` for a data-object returns tasks that read or enrich it (open, with the lineage API and view SCR-023)
+- [x] `GET /api/v1/entities/{id}/lineage` for a data-object returns tasks that read or enrich it (realized as `queryLineage` with the data-input and data-output parts, change `us-066-lineage-view`)
 - [x] A catalog on `data-object` can show via join on `bpmn-data-output-association` which tasks enrich each object
 - [x] BR-07 from process.md is validated by the API (arrow direction); BR-08 is retired by owner decision 2026-11-28: a task may read and create or change the same data object
 

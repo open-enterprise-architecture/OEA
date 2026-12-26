@@ -130,10 +130,15 @@ class CollaborationReplayTests extends CollaborationSessionTestBase {
 	}
 
 	private JsonNode replayed(CollaborationClient client, long clientSeq, long baseSeq, String... groups) {
+		return replayed(client, Duration.ofSeconds(10), clientSeq, baseSeq, groups);
+	}
+
+	private JsonNode replayed(CollaborationClient client, Duration timeout, long clientSeq, long baseSeq,
+			String... groups) {
 		client.send(replay(clientSeq, baseSeq, groups));
-		JsonNode answer = client.next(Duration.ofSeconds(10));
+		JsonNode answer = client.next(timeout);
 		while (answer != null && !answer.path("type").asString().matches("replayed|reject")) {
-			answer = client.next(Duration.ofSeconds(10));
+			answer = client.next(timeout);
 		}
 		assertThat(answer).as("answer of the replay").isNotNull();
 		assertThat(answer.path("type").asString()).as(answer.toString()).isEqualTo("replayed");
@@ -792,7 +797,8 @@ class CollaborationReplayTests extends CollaborationSessionTestBase {
 			groups[i] = move(erp.shape(), i);
 		}
 		this.clock.advance(Duration.ofSeconds(2));
-		JsonNode answer = replayed(franz, 2, seq(), groups);
+		// the 500 groups take about 9 s even on a fast machine: the test checks that they are processed, not how fast (#483)
+		JsonNode answer = replayed(franz, Duration.ofSeconds(60), 2, seq(), groups);
 		assertThat(answer.path("results")).hasSize(500);
 		assertThat(outcome(answer, 499)).isEqualTo("applied");
 		assertThat(x(erp.shape()).value()).isEqualTo(499);

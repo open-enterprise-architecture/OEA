@@ -2,7 +2,7 @@
 
 **ID**: US-012
 **Story Points**: 2
-**Status**: backlog
+**Status**: rejected
 **Sprint**: unassigned
 
 ## Story
@@ -52,5 +52,7 @@ As an operator of an instance with local authentication, I want to be able to co
 - Blocks: none
 
 ## Notes
+
+Rejected on 2026-12-26 as superseded: since the security review (REQ-165) persons have server-side sessions instead of access and refresh tokens; their idle timeout and absolute lifetime are configurable (`oea.session.idle-timeout`, `oea.session.absolute-lifetime`).
 
 Does not apply to externally issued tokens (there the IdP determines the lifetime, see US-001 AC3).

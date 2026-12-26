@@ -2,7 +2,7 @@
 
 **ID**: US-159
 **Story Points**: 8
-**Status**: in-progress
+**Status**: done
 **Sprint**: S19
 **Implementation**: OpenSpec change `us-071-plateau-documentation` – the documentation in solutions that target a plateau (copied from the document of a predecessor-plateau solution, with the author's choice between several), the entities a predecessor proposes, the orphaned documents with their reassignment, the predecessor notice, and the plateau go-live applying the documents in order with the merge window SCR-070 against the state at their turn (AC1–AC6)
 

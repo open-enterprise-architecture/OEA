@@ -47,7 +47,7 @@ As a Data Architect, I want to filter out in the catalog all data flows that tra
 
 ## Implementation Notes
 
-AC1 and AC2 (and the empty result of AC4) are realized by the existing catalog filters and tested in the change `us-065-lineage-model-and-query`. **AC3 and AC4 (CSV export) leave S18** (owner decision 2026-11-28) and become a general catalog export, a story of its own; no story file exists yet.
+AC1 and AC2 (and the empty result of AC4) are realized by the existing catalog filters and tested in the change `us-065-lineage-model-and-query`. **AC3 and AC4 (CSV export) leave S18** (owner decision 2026-11-28) and become a general catalog export, [US-181](US-181-export-catalog-csv.md) (S27).
 
 ## Definition of Done
 

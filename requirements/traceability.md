@@ -5,7 +5,7 @@
 Traceability from use cases through requirements to user stories, derived from the
 frontmatter and reference sections of the artifacts.
 
-**Total UCs**: 26 | **Total REQs**: 226 | **Total USs**: 180
+**Total UCs**: 26 | **Total REQs**: 228 | **Total USs**: 182
 
 ---
 
@@ -28,7 +28,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-009](req/REQ-009-passkey-login.md) | Passkey login (local authentication without an external IdP) | functional | should | [US-009](user-stories/US-009-passkey-login.md) |
 | [REQ-010](req/REQ-010-username-password-totp.md) | Username/password login with TOTP as second factor | functional | should | [US-010](user-stories/US-010-totp-login.md) |
 | [REQ-011](req/REQ-011-username-password-minimal.md) | Username/password login without second factor (minimal variant) | functional | could | [US-011](user-stories/US-011-password-minimal.md) |
-| [REQ-012](req/REQ-012-token-lifetime-local.md) | Configurable token lifetime for local authentication | data | should | [US-012](user-stories/US-012-token-lifetime-configurable.md) |
+| [REQ-012](req/REQ-012-token-lifetime-local.md) | Configurable token lifetime for local authentication | data | should | [US-012](user-stories/US-012-token-lifetime-configurable.md) _(rejected)_ |
 | [REQ-020](req/REQ-020-enforce-second-factor.md) | Instance-wide enforcement of a second factor for regular logins | business-rule | should | [US-031](user-stories/US-031-configure-2fa-enforcement.md) |
 | [REQ-029](req/REQ-029-role-based-2fa-exemption.md) | Configure role-based 2FA exemption by the operator | functional | should | [US-028](user-stories/US-028-role-based-2fa-exemption.md) |
 | [REQ-073](req/REQ-073-system-availability.md) | System availability (uptime SLA) | non-functional | must | – |
@@ -48,7 +48,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-168](req/REQ-168-local-auth-throttling.md) | Brute-force protection for local authentication | non-functional | must | – |
 | [REQ-170](req/REQ-170-totp-replay-protection.md) | TOTP replay protection | business-rule | should | – |
 | [REQ-171](req/REQ-171-mfa-privileged-accounts.md) | Mandatory MFA for privileged accounts | business-rule | must | – |
-| [REQ-175](req/REQ-175-security-event-logging.md) | Security event logging | compliance | must | [US-144](user-stories/US-144-assign-and-revoke-local-role.md), [US-145](user-stories/US-145-reject-self-administration.md), [US-147](user-stories/US-147-map-idp-group-to-role.md), [US-148](user-stories/US-148-revoke-access-on-offboarding.md), [US-150](user-stories/US-150-four-eyes-approval-privileged-assignment.md) |
+| [REQ-175](req/REQ-175-security-event-logging.md) | Security event logging | compliance | must | [US-144](user-stories/US-144-assign-and-revoke-local-role.md), [US-145](user-stories/US-145-reject-self-administration.md), [US-147](user-stories/US-147-map-idp-group-to-role.md), [US-148](user-stories/US-148-revoke-access-on-offboarding.md), [US-150](user-stories/US-150-four-eyes-approval-privileged-assignment.md), [US-182](user-stories/US-182-read-audit-log.md) |
 | [REQ-181](req/REQ-181-electron-hardening-local-data.md) | Electron runtime hardening and local data protection | constraint | must | – |
 | [REQ-187](req/REQ-187-http-security-baseline.md) | HTTP security headers, CORS, CSRF and cookie attributes | interface | must | [US-161](user-stories/US-161-diagram-presence.md) |
 | [REQ-193](req/REQ-193-generic-error-responses.md) | Generic error responses without internal details | interface | must | – |
@@ -197,6 +197,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-179](req/REQ-179-secured-raw-query-analytics.md) | Secured raw SQL analytics | functional | must | – |
 | [REQ-186](req/REQ-186-rate-limits-resource-quotas.md) | Rate limiting and resource quotas | non-functional | must | – |
 | [REQ-196](req/REQ-196-user-manual.md) | Multilingual user manual per release | non-functional | must | – |
+| [REQ-227](req/REQ-227-catalog-csv-export.md) | Export of a catalog as CSV | functional | should | [US-181](user-stories/US-181-export-catalog-csv.md) |
 
 ### [UC-07](use-cases/UC-07-create-and-use-dashboard.md): Create, Configure and Use a Dashboard in the Web Portal
 
@@ -231,9 +232,10 @@ frontmatter and reference sections of the artifacts.
 | [REQ-061](req/REQ-061-n-connection-carries-data.md) | n-Connection carries-data — link DataFlow with DataObject | functional | should | [US-064](user-stories/US-064-carries-data-connection.md) |
 | [REQ-062](req/REQ-062-lineage-graph-api.md) | Lineage graph API (traversable paths, upstream/downstream/impact) | functional | should | [US-065](user-stories/US-065-lineage-query.md) |
 | [REQ-063](req/REQ-063-n-connection-canvas-rendering.md) | n-Connection canvas rendering (3-dot indicator + connection panel) | functional | should | [US-066](user-stories/US-066-n-connection-indikator.md), [US-067](user-stories/US-067-connection-panel.md) |
-| [REQ-064](req/REQ-064-gdpr-catalog-filter.md) | GDPR catalog filter on data flows (personalDataCategories) | functional | should | [US-068](user-stories/US-068-gdpr-catalog-filter.md) |
+| [REQ-064](req/REQ-064-gdpr-catalog-filter.md) | GDPR catalog filter on data flows (personalDataCategories) | functional | should | [US-068](user-stories/US-068-gdpr-catalog-filter.md), [US-181](user-stories/US-181-export-catalog-csv.md) |
 | [REQ-065](req/REQ-065-n-connection-catalog-join.md) | Catalog join for connection-type primaries and n-connection traversal | functional | should | [US-080](user-stories/US-080-catalog-join-connection-type-primary.md) |
 | [REQ-066](req/REQ-066-entity-creation-workflow.md) | Configurable entity creation workflows (wizard) | functional | must | [US-069](user-stories/US-069-creation-wizard.md) |
+| [REQ-227](req/REQ-227-catalog-csv-export.md) | Export of a catalog as CSV | functional | should | [US-181](user-stories/US-181-export-catalog-csv.md) |
 
 ### [UC-09](use-cases/UC-09-document-solution-architecture-arc42.md): Document an Entity in a Structured Way
 
@@ -327,7 +329,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-151](req/REQ-151-audit-schema-separation.md) | Audit Data Storage Immutable and Schema-Separated | compliance | must | – |
 | [REQ-160](req/REQ-160-visibility-on-all-read-channels.md) | Property visibility enforced on every read channel | functional | must | [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-175](user-stories/US-175-portal-main-window.md) |
 | [REQ-174](req/REQ-174-audit-tamper-resistance.md) | Audit store tamper resistance | compliance | must | – |
-| [REQ-175](req/REQ-175-security-event-logging.md) | Security event logging | compliance | must | [US-144](user-stories/US-144-assign-and-revoke-local-role.md), [US-145](user-stories/US-145-reject-self-administration.md), [US-147](user-stories/US-147-map-idp-group-to-role.md), [US-148](user-stories/US-148-revoke-access-on-offboarding.md), [US-150](user-stories/US-150-four-eyes-approval-privileged-assignment.md) |
+| [REQ-175](req/REQ-175-security-event-logging.md) | Security event logging | compliance | must | [US-144](user-stories/US-144-assign-and-revoke-local-role.md), [US-145](user-stories/US-145-reject-self-administration.md), [US-147](user-stories/US-147-map-idp-group-to-role.md), [US-148](user-stories/US-148-revoke-access-on-offboarding.md), [US-150](user-stories/US-150-four-eyes-approval-privileged-assignment.md), [US-182](user-stories/US-182-read-audit-log.md) |
 | [REQ-189](req/REQ-189-data-subject-rights-persons.md) | Data subject rights and minimization for persons | compliance | must | – |
 | [REQ-190](req/REQ-190-soft-deleted-data-retention.md) | Retention of soft-deleted data | compliance | should | – |
 | [REQ-204](req/REQ-204-diagram-checkpoints.md) | Named checkpoints of diagrams | functional | should | [US-166](user-stories/US-166-diagram-checkpoints.md) |
@@ -452,6 +454,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-165](req/REQ-165-session-timeouts-token-storage.md) | Session timeouts and client token storage | non-functional | must | [US-147](user-stories/US-147-map-idp-group-to-role.md), [US-161](user-stories/US-161-diagram-presence.md), [US-167](user-stories/US-167-live-views.md) |
 | [REQ-194](req/REQ-194-privileged-assignment-four-eyes-approval.md) | Optional four-eyes approval for privileged role assignments | business-rule | should | [US-150](user-stories/US-150-four-eyes-approval-privileged-assignment.md) |
 | [REQ-196](req/REQ-196-user-manual.md) | Multilingual user manual per release | non-functional | must | – |
+| [REQ-228](req/REQ-228-audit-log-view.md) | Audit log view | functional | should | [US-182](user-stories/US-182-read-audit-log.md) |
 
 ### [UC-24](use-cases/UC-24-collaborate-in-real-time.md): Collaborate on the architecture in real time
 
@@ -536,7 +539,7 @@ frontmatter and reference sections of the artifacts.
 
 | Type | Count |
 |---|---|
-| functional | 161 |
+| functional | 163 |
 | non-functional | 22 |
 | constraint | 16 |
 | business-rule | 12 |
@@ -548,14 +551,14 @@ frontmatter and reference sections of the artifacts.
 
 | UC | USs | Story Points |
 |---|---|---|
-| UC-01 | 13 | 45 |
+| UC-01 | 12 | 43 |
 | UC-02 | 8 | 26 |
 | UC-03 | 9 | 32 |
 | UC-04 | 14 | 60 |
 | UC-05 | 17 | 92 |
-| UC-06 | 13 | 60 |
+| UC-06 | 14 | 65 |
 | UC-07 | 10 | 44 |
-| UC-08 | 6 | 24 |
+| UC-08 | 7 | 29 |
 | UC-09 | 14 | 104 |
 | UC-10 | 5 | 32 |
 | UC-11 | 13 | 66 |
@@ -570,11 +573,11 @@ frontmatter and reference sections of the artifacts.
 | UC-20 | 3 | 13 |
 | UC-21 | 5 | 22 |
 | UC-22 | 1 | 5 |
-| UC-23 | 9 | 35 |
+| UC-23 | 10 | 43 |
 | UC-24 | 12 | 170 |
 | UC-25 | 6 | 57 |
 | UC-26 | 1 | 8 |
-| **Total** | | **1047** |
+| **Total** | | **1063** |
 
 ## 5. Coverage Gaps
 

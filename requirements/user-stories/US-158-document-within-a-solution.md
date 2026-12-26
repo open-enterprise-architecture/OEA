@@ -2,7 +2,7 @@
 
 **ID**: US-158
 **Story Points**: 8
-**Status**: in-progress
+**Status**: done
 **Sprint**: S19
 **Implementation**: OpenSpec change `us-071-solution-documentation` – the solution document (copied from the repository document or seeded from the templates), its editing under the rules of the repository documentation, the revision notice and the warnings between solutions, the area "Documentation" of SCR-061, SCR-069 in the state of a solution, the go-live taking the documents over, and the merge window SCR-070 for documentation conflicts (AC1–AC6); the documentation in solutions in plateau mode is [US-159](./US-159-document-within-a-plateau-solution.md)
 

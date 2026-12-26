@@ -2,8 +2,9 @@
 
 **ID**: US-063
 **Story Points**: 3
-**Status**: in-progress
+**Status**: done
 **Sprint**: S18
+**Implementation**: OpenSpec changes `us-065-lineage-model-and-query` and `us-066-lineage-view`; an entity whose metatype marks the classification as mandatory is rejected by the general validation (AC3), and the metatype of an entity cannot be changed (AC4)
 
 ## Story
 

@@ -4,7 +4,7 @@ title: Create a Process Diagram and Place BPMN Elements
 use_case: UC-10
 requirement: REQ-076
 priority: must
-status: in-progress
+status: done
 story_points: 8
 created: 2026-06-26
 ---

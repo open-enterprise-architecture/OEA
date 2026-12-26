@@ -4,7 +4,7 @@ title: Assign a Lane to an Organizational Unit and Role
 use_case: UC-10
 requirement: REQ-077
 priority: must
-status: in-progress
+status: done
 story_points: 5
 created: 2026-06-26
 ---
