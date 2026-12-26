@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-Dxh6kD9_.js";import{w as t}from"./chunk-FOHPRMQF-CX8kD0vt.js";import{n,r}from"./chunk-5V3GS4D5-DEcj5hkP.js";function i(){return(i=e((()=>{r(),t()})))()}i();export{n as createInfoServices};

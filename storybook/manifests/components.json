@@ -450,6 +450,16 @@
       "stories": {
         "$ref": "../services/core/story-docs/screens-scr-072-diagram-history.json#/components/screens-scr-072-diagram-history"
       }
+    },
+    "screens-scr-073-texts-not-applied": {
+      "id": "screens-scr-073-texts-not-applied",
+      "name": "KeptTextsPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-073-texts-not-applied.json#/components/screens-scr-073-texts-not-applied"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-073-texts-not-applied.json#/components/screens-scr-073-texts-not-applied"
+      }
     }
   },
   "meta": {

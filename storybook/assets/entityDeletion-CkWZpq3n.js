@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-Dxh6kD9_.js";import{n as t,t as n}from"./client-Dj5s8ud2.js";function r(e,t=fetch){return n(t).get(`/entities/{id}/deletion`,{path:{id:e}})}function i(e,t,r=fetch){return n(r).delete(`/entities/{id}`,{path:{id:e},version:t})}function a(){return(a=e((()=>{t()})))()}export{r as n,a as r,i as t};

@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-Dxh6kD9_.js";function t(e,t={}){let n=e.detail.originalEvent,r=n.target;r?.isConnected?t.scrollable&&(n.offsetX>r.clientWidth||n.offsetY>r.clientHeight)&&e.preventDefault():e.preventDefault()}function n(){return(n=e((()=>{})))()}export{t as n,n as t};

@@ -23,6 +23,12 @@
           "description": "Without a connection the person goes on writing; the page says that it is not saved.",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
+        "screens-scr-069-entity-documentation--kept-on-device": {
+          "id": "screens-scr-069-entity-documentation--kept-on-device",
+          "name": "Kept On Device",
+          "description": "Without a connection the typed text is kept on this device, and the page says so (US-179).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
         "screens-scr-069-entity-documentation--chapter-too-long": {
           "id": "screens-scr-069-entity-documentation--chapter-too-long",
           "name": "Chapter Too Long",

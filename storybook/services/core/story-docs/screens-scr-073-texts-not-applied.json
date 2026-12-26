@@ -1,0 +1,42 @@
+{
+  "components": {
+    "screens-scr-073-texts-not-applied": {
+      "id": "screens-scr-073-texts-not-applied",
+      "name": "KeptTextsPage",
+      "path": "./src/screens/SCR-073-texts-not-applied.stories.ts",
+      "stories": {
+        "screens-scr-073-texts-not-applied--texts-not-applied": {
+          "id": "screens-scr-073-texts-not-applied--texts-not-applied",
+          "name": "Texts Not Applied",
+          "description": "Four texts that were not applied; the first is longer than 100,000 characters after the merge.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-073-texts-not-applied--deleted-chapter": {
+          "id": "screens-scr-073-texts-not-applied--deleted-chapter",
+          "name": "Deleted Chapter",
+          "description": "A text of a deleted chapter can be copied or discarded; \"Discard\" asks first.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-073-texts-not-applied--resolve": {
+          "id": "screens-scr-073-texts-not-applied--resolve",
+          "name": "Resolve",
+          "description": "\"Resolve\": the current text of the chapter and the own text are merged line by line; a conflict offers both sides.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-073-texts-not-applied--too-long": {
+          "id": "screens-scr-073-texts-not-applied--too-long",
+          "name": "Too Long",
+          "description": "A merged text of more than 100,000 characters: the count and the excess are shown now, and \"Save\" waits.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-073-texts-not-applied--empty": {
+          "id": "screens-scr-073-texts-not-applied--empty",
+          "name": "Empty",
+          "description": "Nothing is waiting any more.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}

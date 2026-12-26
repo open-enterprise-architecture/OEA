@@ -197,6 +197,12 @@
           "name": "Solution Changes Kept",
           "description": "Changes kept in solutions while the connection is lost (US-169): the status under the menu bar says in words how many changes are kept,\nwith a link to the solution; the fake server cannot be reached, so they stay kept.",
           "warning": "No static snippet: the `setup` function could not be read statically."
+        },
+        "screens-scr-010-main-window--chapters-kept": {
+          "id": "screens-scr-010-main-window--chapters-kept",
+          "name": "Chapters Kept",
+          "description": "Chapters written offline (US-179): the status under the menu bar, one line each in the same live region as the status of the\nsolutions: chapters waiting, merged chapters, the texts not applied with the link to their list. A reader has no runner, so the\nnumbers stay as the story sets them.",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
         }
       }
     }
