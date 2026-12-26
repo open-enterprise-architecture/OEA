@@ -620,7 +620,7 @@
 <header>
   <div class="wrap">
     <h1>Manifest Debugger</h1>
-    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/46 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">46/46 infos</a><span class="filter-pill ok" aria-disabled="true">519 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">484/519 incomplete snippets</a></div>
+    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/46 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">46/46 infos</a><span class="filter-pill ok" aria-disabled="true">520 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">485/520 incomplete snippets</a></div>
   </div>
 </header>
 <main>
@@ -3029,7 +3029,7 @@ import DiagramHistoryPanel from &#39;../features/diagram/components/DiagramHisto
       <div class="badges">
         <label for="c-13-screens-scr-021-diagram-editor-props" class="badge ok as-toggle">API description</label>
         <label for="c-13-screens-scr-021-diagram-editor-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-13-screens-scr-021-diagram-editor-stories" class="badge ok as-toggle">60 stories · 60 incomplete</label>
+        <label for="c-13-screens-scr-021-diagram-editor-stories" class="badge ok as-toggle">61 stories · 61 incomplete</label>
         
         
       </div>
@@ -3095,6 +3095,16 @@ export type DiagramPageProps = {
               </div>
               
               <div class="hint">A holder of `entity:write`: the stencil list, &quot;Add existing&quot;, &quot;Remove from diagram&quot; and &quot;Undo&quot; around the shapes and edges.</div>
+              
+              <div class="snippet-warning">No static snippet: `startSession: () =&gt; editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES })`, `SHAPES`, `EDGES` could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Grid Hidden</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">&quot;Grid&quot; or the key G hides the lines of the grid: the button is not pressed any more, and shapes still snap (US-121).</div>
               
               <div class="snippet-warning">No static snippet: `startSession: () =&gt; editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES })`, `SHAPES`, `EDGES` could not be resolved statically.</div>
             </div>

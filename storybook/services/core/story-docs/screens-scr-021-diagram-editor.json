@@ -11,6 +11,12 @@
           "description": "A holder of `entity:write`: the stencil list, \"Add existing\", \"Remove from diagram\" and \"Undo\" around the shapes and edges.",
           "warning": "No static snippet: `startSession: () => editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES })`, `SHAPES`, `EDGES` could not be resolved statically."
         },
+        "screens-scr-021-diagram-editor--grid-hidden": {
+          "id": "screens-scr-021-diagram-editor--grid-hidden",
+          "name": "Grid Hidden",
+          "description": "\"Grid\" or the key G hides the lines of the grid: the button is not pressed any more, and shapes still snap (US-121).",
+          "warning": "No static snippet: `startSession: () => editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES })`, `SHAPES`, `EDGES` could not be resolved statically."
+        },
         "screens-scr-021-diagram-editor--empty": {
           "id": "screens-scr-021-diagram-editor--empty",
           "name": "Empty",
