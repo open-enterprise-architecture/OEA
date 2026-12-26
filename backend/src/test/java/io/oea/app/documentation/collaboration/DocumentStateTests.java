@@ -6,11 +6,14 @@ import io.oea.testsupport.collaboration.CollaborationClient;
 import io.oea.testsupport.collaboration.CollaborationFixtures;
 import io.oea.testsupport.containers.OeaDatabase;
 import io.oea.testsupport.containers.OeaDatabases;
+import io.oea.testsupport.auth.TestPrincipals.TestSession;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.locks.LockSupport;
 import java.util.stream.LongStream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
@@ -351,6 +354,36 @@ class DocumentStateTests extends DocumentTestBase {
 			send(ben, message("leave"));
 			awaitTrue("left", () -> this.documents.connections().stream().allMatch((c) -> c.seats().isEmpty()));
 			awaitTrue("ended", () -> states() == 0);
+		}
+	}
+
+	@Test
+	void ofTwoWritersThatLeaveAtTheSameMomentWithUnsavedTextTheOthersSeeBothLeave() {
+		TestSession first = writer();
+		TestSession second = writer();
+		CollaborationClient watcher = join(reader());
+		for (int round = 0; round < 30; round++) {
+			CollaborationClient anna = join(first);
+			CollaborationClient ben = join(second);
+			String epoch = enter(anna, true).path("epoch").asString();
+			if (round == 0) {
+				seed(anna, 1);
+			}
+			enter(ben, true);
+			update(anna, epoch, 1, 2 * round + 2, 10);
+			update(ben, epoch, 2, 2 * round + 3, 10);
+			// the second one leaves while the first one is handled: a little later in every round
+			long later = round * 200_000L;
+			CompletableFuture<Void> leaving = CompletableFuture.runAsync(() -> {
+				LockSupport.parkNanos(later);
+				ben.close();
+			});
+			anna.close();
+			leaving.join();
+			assertThat(watcher.next("left")).as("round " + round).isNotNull();
+			assertThat(watcher.next("left")).as("round " + round).isNotNull();
+			// what nobody saved stays for the next writer
+			assertThat(states()).as("round " + round).isEqualTo(1);
 		}
 	}
 

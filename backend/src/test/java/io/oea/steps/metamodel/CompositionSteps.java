@@ -33,8 +33,11 @@ public class CompositionSteps {
 
 	@After("@composition")
 	public void restoreTheStarterMark() throws Exception {
+		// first none, then the one: the unique index is checked per row, so one statement for both fails when the
+		// starter metatype comes before the marked one
+		unmarked();
 		instance().oidc()
-			.update("UPDATE metatypes SET is_composition = (name = 'Composition' AND source_package_id IS NOT NULL)");
+			.update("UPDATE metatypes SET is_composition = true WHERE name = 'Composition' AND source_package_id IS NOT NULL");
 	}
 
 	@Given("no connection metatype is marked as composition")

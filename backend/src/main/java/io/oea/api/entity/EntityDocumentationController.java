@@ -55,7 +55,7 @@ public class EntityDocumentationController implements EntityDocumentationApi {
 	}
 
 	@Override
-	public ResponseEntity<Void> getEntityDocumentCollaboration(Integer id, UUID collectionId) {
+	public ResponseEntity<Void> getEntityDocumentCollaboration(Integer id, UUID collectionId, String background) {
 		return this.handshake.join(SharedChapters.Ref.entity(id, collectionId));
 	}
 

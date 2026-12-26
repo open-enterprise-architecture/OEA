@@ -17,12 +17,16 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -61,6 +65,19 @@ class DocumentHandshakeTests extends DocumentTestBase {
 
 	@Autowired
 	private MockMvcTester mvc;
+
+	private Instant startedAt;
+
+	@BeforeEach
+	void rememberTime() {
+		this.startedAt = this.clock.instant();
+	}
+
+	/** The tests of the idle timeout move the clock by half an hour; the sessions of the tests after them are made at the real time. */
+	@AfterEach
+	void restoreTime() {
+		this.clock.set(this.startedAt);
+	}
 
 	private Options options(TestSession session) {
 		return Options.ofPath(this.port, this.doc.path(), session.token(), SUBPROTOCOL);
@@ -402,6 +419,150 @@ class DocumentHandshakeTests extends DocumentTestBase {
 		this.jdbc.update("UPDATE solutions SET status = 'implemented' WHERE id = ?", solution().solution());
 		step(Duration.ofSeconds(1));
 		assertThat(client.next("chapter-closed").path("reason").asString()).isEqualTo("went-live");
+	}
+
+
+	// ------------------------------------------------------------------ background connections (US-179, design D7)
+
+	private Instant lastActivity(TestSession session) {
+		return this.jdbc.queryForObject("SELECT last_activity_at FROM sessions WHERE id = ?", Timestamp.class,
+				session.sessionId()).toInstant();
+	}
+
+	private String pathOf(String kind) {
+		return "entity".equals(kind) ? this.doc.path() : solution().path();
+	}
+
+	private CollaborationClient open(String path, String query, TestSession session) {
+		CollaborationClient client = CollaborationClient
+			.connect(Options.ofPath(this.port, path + query, session.token(), SUBPROTOCOL));
+		this.clients.add(client);
+		client.next("welcome");
+		return client;
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "entity,?background=true,false", "solution,?background=true,false", "entity,,true", "solution,,true",
+			"entity,?background=false,true", "solution,?background=false,true", "entity,?background=1,true",
+			"entity,?background=TRUE,true", "entity,?background=,true", "entity,?other=true,true",
+			"entity,?background=true&background=false,false" })
+	void theHandshakeCountsAsActivityUnlessItIsMarkedAsBackground(String kind, String query, boolean counts) {
+		TestSession person = reader();
+		Instant before = lastActivity(person);
+		this.clock.advance(Duration.ofSeconds(61));
+		CollaborationClient client = open(pathOf(kind), (query == null) ? "" : query, person);
+		assertThat(client.subprotocol()).isEqualTo(SUBPROTOCOL);
+		if (counts) {
+			assertThat(lastActivity(person)).isAfter(before);
+		}
+		else {
+			assertThat(lastActivity(person)).isEqualTo(before);
+		}
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "entity,?background=true,false", "solution,?background=true,false", "entity,,true", "solution,,true",
+			"entity,?background=false,true", "entity,?background=yes,true" })
+	void theMessagesCountAsActivityUnlessTheConnectionIsMarkedAsBackground(String kind, String query, boolean counts) {
+		TestSession person = reader();
+		CollaborationClient client = open(pathOf(kind), (query == null) ? "" : query, person);
+		Instant before = lastActivity(person);
+		step(Duration.ofSeconds(61));
+		assertThat(lastActivity(person)).isEqualTo(before);
+		UUID chapter = "entity".equals(kind) ? this.doc.chapter() : solution().chapter();
+		assertThat(enter(client, chapter, false)).isNotNull();
+		this.sweep.run();
+		if (counts) {
+			assertThat(lastActivity(person)).isAfter(before);
+		}
+		else {
+			assertThat(lastActivity(person)).isEqualTo(before);
+		}
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "16,101", "17,400" })
+	void aValueOfTheParameterIsAcceptedUpToSixteenCharacters(int length, int status) {
+		String query = "?background=" + "a".repeat(length);
+		if (status == 101) {
+			assertThat(open(this.doc.path(), query, reader()).subprotocol()).isEqualTo(SUBPROTOCOL);
+		}
+		else {
+			assertThat(CollaborationClient.refused(Options.ofPath(this.port, this.doc.path() + query, reader().token(),
+					SUBPROTOCOL)).status()).isEqualTo(400);
+		}
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "", "?background=true", "?background=false" })
+	void anExpiredSessionIsRefusedWithAndWithoutTheParameter(String query) {
+		TestSession person = reader();
+		this.clock.advance(Duration.ofMinutes(30));
+		Refused refused = CollaborationClient
+			.refused(Options.ofPath(this.port, this.doc.path() + query, person.token(), SUBPROTOCOL));
+		assertThat(refused.status()).isEqualTo(401);
+		assertThat(problem(refused)).contains("urn:oea:problem:unauthenticated");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "", "?background=true", "?background=false" })
+	void aSessionThatIsOneSecondShortOfTheIdleTimeoutIsAcceptedWithAndWithoutTheParameter(String query) {
+		TestSession person = reader();
+		this.clock.advance(Duration.ofMinutes(30).minusSeconds(1));
+		assertThat(open(this.doc.path(), query, person).subprotocol()).isEqualTo(SUBPROTOCOL);
+	}
+
+	@Test
+	void theParameterGrantsNothingTheOtherChecksOfTheHandshakeStay() {
+		TestSession franz = this.principals.personWithoutRole();
+		assertThat(CollaborationClient.refused(Options.ofPath(this.port, this.doc.path() + "?background=true", franz.token(),
+				SUBPROTOCOL)).status()).isEqualTo(403);
+		assertThat(CollaborationClient.refused(Options.ofPath(this.port, this.doc.path() + "?background=true", null,
+				SUBPROTOCOL)).status()).isEqualTo(401);
+		Refused origin = CollaborationClient.refused(
+				Options.ofPath(this.port, this.doc.path() + "?background=true", reader().token(), SUBPROTOCOL)
+					.origin("https://evil.example.org"));
+		assertThat(origin.status()).isEqualTo(403);
+		assertThat(problem(origin)).contains("urn:oea:problem:csrf-rejected");
+		assertThat(CollaborationClient.refused(Options.ofPath(this.port,
+				"/entities/2000000000/documentation/" + this.doc.collection() + "/collaboration?background=true",
+				reader().token(), SUBPROTOCOL)).status()).isEqualTo(404);
+		assertThat(CollaborationClient.refused(
+				Options.ofPath(this.port, this.doc.path() + "?background=true", reader().token(), "oea.documentation.v2"))
+			.status()).isEqualTo(400);
+	}
+
+	@Test
+	void aSessionThatEndedClosesABackgroundConnectionWith4401() {
+		TestSession person = writer();
+		CollaborationClient client = open(this.doc.path(), "?background=true", person);
+		this.jdbc.update("UPDATE sessions SET revoked_at = now(), revoked_reason = 'logout' WHERE id = ?", person.sessionId());
+		step(Duration.ofSeconds(1));
+		assertThat(client.awaitClose(Duration.ofSeconds(10))).isEqualTo(4401);
+		assertThat(client.closeReason()).isEqualTo("session-ended");
+	}
+
+	@Test
+	void aBackgroundConnectionDoesNotKeepTheSessionAliveAnOrdinaryOneDoes() {
+		TestSession background = reader();
+		TestSession ordinary = reader();
+		CollaborationClient quiet = open(this.doc.path(), "?background=true", background);
+		CollaborationClient active = open(this.doc.path(), "", ordinary);
+		// both send a message every 61 s (the activity of a session is recorded at most once per 60 s); only those of the
+		// ordinary connection are activity
+		for (int round = 0; round < 20; round++) {
+			step(Duration.ofSeconds(61));
+			send(quiet, message("leave"));
+			send(active, message("leave"));
+			sleep(50);
+		}
+		// 29 minutes and 50 seconds after the handshake: the idle timeout is 30 minutes
+		step(Duration.ofSeconds(9 * 60 + 30));
+		assertThat(quiet.closeCode()).isEqualTo(-1);
+		assertThat(active.closeCode()).isEqualTo(-1);
+		step(Duration.ofSeconds(11));
+		assertThat(quiet.awaitClose(Duration.ofSeconds(10))).isEqualTo(4401);
+		assertThat(active.closeCode()).isEqualTo(-1);
 	}
 
 }

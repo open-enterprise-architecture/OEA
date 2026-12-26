@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -24,6 +25,17 @@ public class OeaSessionFilter extends OncePerRequestFilter {
 	 * is no activity; only its {@code focus} messages are (D3 of us-168-presence-and-concurrent-editing).
 	 */
 	static final String PRESENCE_PATH_END = "/presence";
+
+	/**
+	 * The handshakes of the sessions of a document of an entity and of a solution; with {@code background=true} an open
+	 * connection and its messages are no activity (D7 of us-179-offline-document-text). A browser cannot send the header
+	 * {@link #BACKGROUND_HEADER} with a WebSocket, so these two operations take the query parameter.
+	 */
+	private static final Pattern DOCUMENT_SESSION_PATH = Pattern
+		.compile(".*/(entities/[^/]+/documentation/[^/]+|solutions/[^/]+/documents/[^/]+)/collaboration");
+
+	/** The query parameter of the handshake of a document session that marks it a background connection. */
+	public static final String BACKGROUND_PARAMETER = "background";
 
 	/**
 	 * Security schemes of the contract that this release accepts; all others must be marked as
@@ -50,11 +62,20 @@ public class OeaSessionFilter extends OncePerRequestFilter {
 		chain.doFilter(request, response);
 	}
 
-	/** Only the value {@code true} marks a background read; the event stream and the presence handshakes never count. */
+	/**
+	 * Only the value {@code true} marks a background read; the event stream and the presence handshakes never count, and
+	 * neither does the handshake of a document session with {@code background=true}.
+	 */
 	private static boolean countsAsActivity(HttpServletRequest request) {
 		return !"true".equals(request.getHeader(BACKGROUND_HEADER))
 				&& !request.getRequestURI().endsWith(EVENT_STREAM_PATH)
-				&& !request.getRequestURI().endsWith(PRESENCE_PATH_END);
+				&& !request.getRequestURI().endsWith(PRESENCE_PATH_END) && !backgroundDocumentSession(request);
+	}
+
+	/** Whether the request is the handshake of a document session that the client started without user input. */
+	public static boolean backgroundDocumentSession(HttpServletRequest request) {
+		return DOCUMENT_SESSION_PATH.matcher(request.getRequestURI()).matches()
+				&& "true".equals(request.getParameter(BACKGROUND_PARAMETER));
 	}
 
 }

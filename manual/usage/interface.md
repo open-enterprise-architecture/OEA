@@ -2,7 +2,7 @@
 title: Main window, start page and shortcuts
 covers:
   screens: [SCR-001, SCR-010, SCR-055]
-  stories: [US-170, US-172, US-173, US-174, US-169, US-175, US-176]
+  stories: [US-170, US-172, US-173, US-174, US-169, US-175, US-176, US-179]
 ---
 
 # Main window, start page and shortcuts
@@ -43,6 +43,7 @@ Where you may change what you selected, the panel shows inputs instead of text. 
 - **In a solution:** if you selected the entity in the state of a solution, the button reads *Save in solution*. A modified entity is captured in the solution, the change of a proposed entity goes to its change, and the repository stays as it is. A retiring entity, an entity of a completed solution and a proposal of another solution are read-only, with the reason shown.
 - **Changes of others:** if someone saves a field you are editing, your value stays and a notice shows theirs with *Take over* and *Keep mine*. Fields you did not touch update at once. If the entity is deleted meanwhile, your inputs stay, but cannot be saved.
 - **Changes kept without a connection:** when a change in a solution could not be sent, the status line under the menu bar says *Offline – N changes kept on this device*, *Session ended – N changes kept on this device* (with *Log in again*), *Merging…* or *N changes saved, M not applied*, with a link to each solution that holds changes. It is read aloud politely and uses text, not only color. Logging out with changes kept asks first (*N changes made offline will be lost*); see [Changes without a connection](./solutions#offline). In the properties panel of a solution the same applies.
+- **Chapters kept without a connection:** a chapter you wrote offline in a document is kept on the device, and the status line adds one line each, in the same polite region: *Offline – N chapters kept on this device*, *Session ended* with *Log in again*, *Merging kept chapters…*, *N chapters merged*, *N texts not applied* with a link to the page **Texts not applied**, and a note when kept chapters were deleted because you may no longer change them or could not be read. See [Written without a connection](./entity-documentation#written-without-a-connection).
 - **Unsaved inputs are not lost silently:** before you select another object or log out, a question names the object and offers *Save*, *Discard* and *Stay*; closing or reloading the browser tab asks too. Collapsing the panel, changing tabs and opening another page keep your inputs without a question. If your session ends, your inputs stay in this browser tab; after you log in again as the same person, they are merged with the current values. Another person logging in never sees them. OEA does not store them on disk.
 - **Renamed objects:** a renamed diagram, catalog or dashboard shows its new name at once in the explorer and the tabs. A page that is open on the same object takes the new name and version over, so that its next save does not fail because of your change.
 

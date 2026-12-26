@@ -43,7 +43,9 @@ import { usePointers } from '../collab/pointers'
 import { SCHEMA_NUMBER, MAX_CONTENT_CHARACTERS, type ServerMessage } from '../collab/protocol'
 import type { RelativePosition } from 'yjs'
 import type { ChapterSession, SessionEvent } from '../collab/session'
-import type { ConnectionOptions, DocumentListener } from '../collab/connection'
+import { createChapterKeeping, type Claimed, type KeepRename, type KeepTarget } from '../offline/chapterKeeping'
+import { currentDocumentKeeper, currentDocumentRunner, mayKeepDocument } from '../offline/documentHost'
+import type { ConnectionOptions, DocumentConnection, DocumentListener } from '../collab/connection'
 import type { ChapterMarker } from '../components/ChapterTree.vue'
 import PointerSurface from '../components/PointerSurface.vue'
 import PresenceParticipants from '../../../shared/presence/PresenceParticipants.vue'
@@ -167,6 +169,8 @@ const saveDirty = computed(
 )
 /** Own changes that are not stored: in the shared text those of the session, with "Save" those of the draft. */
 const dirty = computed(() => (sessionActive.value ? text.value.dirty.value || (renamePending.value && !connection.value?.live()) : saveDirty.value))
+/** Own changes that are neither saved nor kept on the device: only these are asked about (US-179, design D6). */
+const unprotected = computed(() => dirty.value && !(sessionActive.value && keeping.state.kept === true))
 const aliasInvalid = computed(() => draft.value.alias !== '' && (draft.value.alias.length > DOCUMENTATION_LIMITS.alias || !ALIAS_PATTERN.test(draft.value.alias)))
 const titleInvalid = computed(() => draft.value.title.trim() === '' || draft.value.title.length > DOCUMENTATION_LIMITS.title)
 const canSubchapter = computed(() => selected.value !== undefined && selected.value.level < DOCUMENTATION_LIMITS.depth)
@@ -204,6 +208,8 @@ const unavailable = computed(() => {
 })
 const statusLabel = computed(() => {
   const status = text.value.status.value
+  if (status === 'offline' && keeping.state.limit) return t('documentation.collab.status.keepLimit')
+  if (status === 'offline' && keeping.state.kept === true) return t('documentation.collab.status.offlineKept')
   return status === 'idle' ? undefined : t(`documentation.collab.status.${status}`)
 })
 const statusColour = computed(() => {
@@ -250,7 +256,69 @@ function sessionEvent(event: SessionEvent) {
 
 let attachedTo: typeof connection.value
 
-function detachSession() {
+// ── the kept text (US-179; design D1, D3 and D6 of us-179-offline-document-text) ──
+// The text of the open chapter is kept on the device while it is not saved and the connection is down or does not confirm it; the page opens
+// the record of the chapter before it connects. The decisions are in `createChapterKeeping`; readers, "Save" and a page without key keep nothing.
+const keepRename = computed<KeepRename | undefined>(() => {
+  if (!renamePending.value || !chapter.value) return undefined
+  const title = draft.value.title.trim()
+  const alias = draft.value.alias === '' ? null : draft.value.alias
+  return {
+    ...(title !== chapter.value.title ? { title: { own: title, base: chapter.value.title } } : {}),
+    ...(alias !== (chapter.value.alias ?? null) ? { alias: { own: alias, base: chapter.value.alias ?? null } } : {}),
+  }
+})
+const keeping = createChapterKeeping({
+  keeper: () => (mode.value === 'session' && canWrite.value && mayKeepDocument(solutionMode.value ? 'solution' : 'entity') ? currentDocumentKeeper(() => props.fetchFn) : undefined),
+  live: () => connection.value?.live() === true,
+  rename: () => keepRename.value,
+  taken: () => void reloadTaken(),
+  handOver: () => void currentDocumentRunner(() => props.fetchFn)?.trigger(),
+})
+const claiming = ref(false)
+/** The person confirmed to drop the unsaved text of the chapter they leave. */
+let discarding = false
+let attachGeneration = 0
+
+function keepTarget(open: PageChapter): KeepTarget | undefined {
+  const source = adapter.value
+  if (!source) return undefined
+  const document =
+    source.kind === 'solution' && props.solutionId !== undefined && solutionDocumentId.value !== undefined
+      ? ({ kind: 'solution', solutionId: props.solutionId, documentId: solutionDocumentId.value } as const)
+      : entityId.value !== undefined && props.collectionId !== undefined
+        ? ({ kind: 'entity', entityId: entityId.value, collectionId: props.collectionId } as const)
+        : undefined
+  if (!document) return undefined
+  return {
+    chapterId: open.id,
+    document,
+    schema: SCHEMA_NUMBER,
+    names: () => ({ document: collectionLabel.value, chapter: chapter.value?.id === open.id ? chapter.value.title : open.title, subject: entityName.value }),
+  }
+}
+
+/** Another owner took the kept record while the tab was in the back-forward cache: the chapter is read again, the former state is not written. */
+async function reloadTaken() {
+  const id = selectedId.value
+  keeping.abandon()
+  attachGeneration++
+  if (chapterSession.value && seat.value !== undefined) connection.value?.release(seat.value)
+  presence.value?.stop()
+  presence.value = undefined
+  seat.value = undefined
+  chapterSession.value = undefined
+  attachedTo = undefined
+  if (id !== undefined) await loadChapter(id)
+}
+
+function detachSession(discard = false) {
+  attachGeneration++
+  const session = chapterSession.value
+  // what waits is written and the lock let go; a text neither saved nor kept is dropped
+  if (session) void keeping.leave(session, discard)
+  else keeping.abandon()
+  claiming.value = false
   presence.value?.stop()
   presence.value = undefined
   if (seat.value !== undefined) connection.value?.release(seat.value)
@@ -265,35 +333,71 @@ function attachSession() {
   const open = chapter.value
   // a chapter that became read-only keeps the text of the person; only another chapter or document replaces it
   if (chapterSession.value && attachedTo === current && seat.value === open?.id) return
-  detachSession()
+  detachSession(discarding)
+  discarding = false
   attachedTo = current
   if (!current || !open || mode.value !== 'session') return
-  seat.value = open.id
   if (writable.value) {
-    chapterSession.value = current.session({
-      chapter: open.id,
-      codec: sharedCodec(),
-      initialMarkdown: open.content,
-      writer: true,
-      schema: SCHEMA_NUMBER,
-      onChange: () => tick.value++,
-      onEvent: sessionEvent,
-    })
-    presence.value = chapterPresence({
-      doc: chapterSession.value.doc,
-      chapter: open.id,
-      connection: current,
-      self: () => {
-        const self = current.state.participants.find((participant) => participant.participantId === current.state.selfId)
-        return self ? { name: self.displayName, colour: self.colour } : undefined
-      },
-    })
+    const target = keepTarget(open)
+    if (target && mode.value === 'session' && canWrite.value && mayKeepDocument(solutionMode.value ? 'solution' : 'entity')) {
+      // the record of the chapter is opened before the session connects; without a key there is none and no wait
+      const mine = attachGeneration
+      claiming.value = true
+      void keeping
+        .claim(target, { title: open.title, alias: open.alias ?? null })
+        .catch(() => undefined)
+        .then((claimed) => {
+          if (mine !== attachGeneration) return
+          claiming.value = false
+          startSession(current, open, claimed)
+        })
+      return
+    }
+    startSession(current, open, undefined)
   } else {
+    seat.value = open.id
     current.read(open.id, {
       saved: (message) => void readerSaved(open.id, message),
       closed: (reason) => void readerClosed(open.id, reason),
     })
   }
+}
+
+/** Creates the session of the chapter, restored from the kept record when there is one. */
+function startSession(current: DocumentConnection, open: PageChapter, restored: Claimed | undefined) {
+  let claimed = restored
+  seat.value = open.id
+  const options = {
+    chapter: open.id,
+    codec: sharedCodec(),
+    initialMarkdown: open.content,
+    writer: true,
+    schema: SCHEMA_NUMBER,
+    onChange: () => tick.value++,
+    onEvent: sessionEvent,
+  }
+  let created: ChapterSession
+  try {
+    created = current.session({ ...options, ...(claimed ? { restore: claimed.snapshot } : {}) })
+  } catch {
+    // a record that does not restore stays for the runner
+    keeping.abandon()
+    claimed = undefined
+    created = current.session(options)
+  }
+  chapterSession.value = created
+  if (claimed?.title !== undefined) draft.value = { ...draft.value, title: claimed.title }
+  if (claimed?.alias !== undefined) draft.value = { ...draft.value, alias: claimed.alias ?? '' }
+  keeping.attach(created, claimed)
+  presence.value = chapterPresence({
+    doc: created.doc,
+    chapter: open.id,
+    connection: current,
+    self: () => {
+      const self = current.state.participants.find((participant) => participant.participantId === current.state.selfId)
+      return self ? { name: self.displayName, colour: self.colour } : undefined
+    },
+  })
 }
 
 /** A reader of the chapter sees what was saved, at most every 2 s. */
@@ -385,6 +489,11 @@ watch(
   },
 )
 onBeforeUnmount(() => clearTimeout(renameTimer))
+// the keeping looks at the session with every change and when the title or alias change; its listeners (hidden tab, `pagehide`, back-forward cache) go with the page
+watch(tick, () => keeping.evaluate())
+watch(keepRename, () => keeping.evaluate())
+const stopKeeping = keeping.listen()
+onBeforeUnmount(stopKeeping)
 
 // the markers of the tree: the others by the chapter they are in
 const markers = computed<Record<string, ChapterMarker[]>>(() => {
@@ -510,7 +619,11 @@ async function select(id: string | undefined) {
   // a shared text is handed in and waited for (up to 5 s); a text that stays unsaved asks, and so does one without a
   // connection, at once (design D9)
   await settle()
-  if (dirty.value && !(await confirmDiscard())) return
+  if (unprotected.value) {
+    if (!(await confirmDiscard())) return
+    // the person chose to drop what is neither saved nor kept
+    discarding = true
+  }
   selectedId.value = id
   chapter.value = undefined
   if (id) {
@@ -575,7 +688,7 @@ function answerLeave(leave: boolean) {
 }
 
 // closing the tab, a logout and the browser ask for the chapter (design D6 of us-173-work-area-tabs); "Save" saves it
-useUnsavedInputs({ dirty: () => dirty.value, names: () => [draft.value.title || t('documentation.chapter.unsaved')], settle, save: () => (sessionActive.value ? text.value.flush(5000) : save()) })
+useUnsavedInputs({ dirty: () => unprotected.value, names: () => [draft.value.title || t('documentation.chapter.unsaved')], settle, save: () => (sessionActive.value ? text.value.flush(5000) : save()) })
 // "<collection>: <entity>"; a document that is not started yet takes the name of the collection from the listing
 const collectionLabel = computed(
   () =>
@@ -975,7 +1088,7 @@ useRefreshWhenShown(readAgain, { busy: () => stale.value || dirty.value || renam
             <p v-if="unavailable" class="text-sm text-muted" data-testid="collab-unavailable">{{ t('documentation.collab.status.unavailable') }}</p>
             <ChapterEditor v-if="writable && mode === 'save'" :key="editorKey" v-model="draft.content" :editable="true" :chapters="referenceTargets" :mention-search="mentionSearch" :mentions="mentionNames.resolve" :mention-revision="mentionNames.revision.value" :mention-context="mentionContext" :fetch-fn="fetchFn" @navigate="select" />
             <ChapterEditor v-else-if="chapterSession" :key="chapter.id" ref="editorRef" :session="chapterSession" :awareness="presence?.awareness" :revision="tick" :pointers="pointers" :editable="true" :chapters="referenceTargets" :mention-search="mentionSearch" :mentions="mentionNames.resolve" :mention-revision="mentionNames.revision.value" :mention-context="mentionContext" :fetch-fn="fetchFn" @navigate="select" @pointer="sendPointer" @content-error="contentFailed" />
-            <PointerSurface v-else-if="!writable" :pointers="pointers" @pointer="sendPointer"><MarkdownView :source="chapter.content" :chapters="referenceTargets" :mentions="mentionNames.resolve" :mention-context="mentionContext" :fetch-fn="fetchFn" @navigate="select" /></PointerSurface>
+            <PointerSurface v-else-if="!writable || claiming" :pointers="pointers" @pointer="sendPointer"><MarkdownView :source="chapter.content" :chapters="referenceTargets" :mentions="mentionNames.resolve" :mention-context="mentionContext" :fetch-fn="fetchFn" @navigate="select" /></PointerSurface>
 
             <div class="flex flex-wrap items-center gap-2">
               <template v-if="sessionActive">

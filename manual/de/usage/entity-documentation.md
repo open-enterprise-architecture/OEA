@@ -1,8 +1,8 @@
 ---
 title: Entitäten dokumentieren
 covers:
-  screens: [SCR-069, SCR-070]
-  stories: [US-071, US-072, US-073, US-077, US-082, US-129, US-130, US-131, US-158, US-159, US-178]
+  screens: [SCR-069, SCR-070, SCR-073]
+  stories: [US-071, US-072, US-073, US-077, US-082, US-129, US-130, US-131, US-158, US-159, US-178, US-179]
 ---
 
 # Entitäten dokumentieren
@@ -55,7 +55,7 @@ Mehrere Personen können gleichzeitig im selben Dokument schreiben, auch im selb
 - **Rückgängig** (`Ctrl+Z`, auf dem Mac `Cmd+Z`) nimmt nur deine eigenen Änderungen zurück.
 - **Struktur.** Fügt jemand ein Kapitel hinzu, verschiebt, benennt oder löscht es, folgt dein Kapitelbaum. Wird das Kapitel gelöscht, in dem du schreibst, nennt ein Hinweis die Person, und *Text kopieren* kopiert deinen Text.
 - **Wiederhergestellte Version.** Stellt jemand eine Version des Kapitels wieder her oder ändert es über die API, während du schreibst, werden die Änderungen beider Seiten im Text zusammengeführt. Haben beide dieselben Wörter geändert, bleiben beide Fassungen im Text; lies den Absatz und lösche, was es nicht braucht.
-- **Verbindung verloren.** Die Anzeige sagt *Offline – nicht gespeichert*. Schreib weiter: Kommt die Verbindung zurück, wird dein Text mit dem der anderen zusammengeführt. Lass die Seite so lange offen, denn bis dahin ist der Text nur auf dieser Seite.
+- **Verbindung verloren.** Schreib weiter. Die Anzeige sagt *Offline – auf diesem Gerät gesichert*, wenn OEA deinen Text verschlüsselt auf deinem Gerät sichert. Er bleibt dort, wenn du die Seite neu lädst, den Tab schließt oder dich neu anmelden musst, und du kannst den Tab ohne Rückfrage schließen. Kommt die Verbindung zurück, wird dein Text mit dem der anderen zusammengeführt, auch wenn du das Dokument nicht öffnest. Siehe [Ohne Verbindung geschrieben](#ohne-verbindung-geschrieben).
 - **Ende deines Zugriffs.** Verlierst du das Recht zu schreiben oder wird die Lösung des Dokuments live geschaltet, ist der Text innerhalb von fünf Sekunden schreibgeschützt. Noch nicht gespeicherte Wörter bleiben auf der Seite, und *Text kopieren* kopiert sie.
 
 Bis zu 50 Personen können ein Dokument offen haben. Erscheint *Die Live-Zusammenarbeit ist nicht verfügbar.*, konnte die Verbindung nicht geöffnet werden; die Seite versucht es weiter.
@@ -83,6 +83,33 @@ Die Schaltfläche *Mermaid* fügt einen solchen Block ein. *Vorschau* zeigt das 
 Du brauchst für beides `entity:write` und ein schreibbares Dokument; ohne Editor-URL zeigt ein Draw.io-Block nur seine Vorschau. Draw.io kann eine Datei mit komprimiertem Diagramm speichern; OEA kann das nicht verwenden und bittet dich, die Komprimierung in den Dateieigenschaften von Draw.io auszuschalten. Würde das Diagramm das Kapitel über 100.000 Zeichen verlängern, bleibt der Editor mit einer Meldung offen.
 
 **Entitäten in Formbeschriftungen.** Hat eine Administratorin oder ein Administrator die *Entitätensuche in Draw.io-Beschriftungen* eingeschaltet und ist der Editor der mit OEA gelieferte Draw.io-Container, kannst du Entitäten in der Beschriftung einer Form nennen: Bearbeite die Beschriftung (Doppelklick auf die Form) und tippe `[[`. Unter der Beschriftung öffnet sich eine Liste mit bis zu 10 aktiven Entitäten samt Typ; beim Tippen wird sie enger, in der Dokumentation einer Lösung bietet sie die Entitäten im Stand der Lösung an. Die erste Entität ist ausgewählt; die Pfeiltasten bewegen die Auswahl, Enter, Tab oder ein Klick ersetzt `[[` samt dem danach Getippten durch den **einfachen Namen**, und Escape schließt die Liste und lässt deinen Text stehen. Folgt nach dem `[[` ein `]`, schließt sich die Liste, sodass eine Beschriftung wie `A[[x]]` wie gewohnt getippt werden kann. Die Beschriftung enthält nur den Namen als Text: Sie folgt einer Umbenennung der Entität **nicht**. Mit einem anderen Draw.io-Server oder bei ausgeschaltetem Schalter gibt es keine Suche in Beschriftungen, und du tippst die Namen von Hand. Meldet der Editor beim Öffnen *Die Entitätensuche in Beschriftungen ist nicht verfügbar*, hat sich der Draw.io-Container möglicherweise geändert, und die Administratorin oder der Administrator sollte den Verbindungstest ausführen (siehe [Diagramm-Rendering](../administration/diagram-rendering)); das Bearbeiten funktioniert wie bisher.
+
+### Ohne Verbindung geschrieben {#ohne-verbindung-geschrieben}
+
+OEA sichert, was du in einem Kapitel ohne Verbindung tippst, verschlüsselt auf deinem Gerät, mit einem Schlüssel, den nur dein Login abrufen kann. Dafür brauchst du `entity:write` oder `solution:write`.
+
+- **Nicht gesichert.** Kann das Gerät den Text nicht sichern, etwa weil kein Schlüssel abrufbar ist oder schon 200 Kapitel gesichert sind, sagt die Anzeige *Offline – nicht gespeichert*, und das Schließen des Tabs fragt vorher nach.
+- **Kapitel öffnen.** Die Seite zeigt den gesicherten Text mit den Änderungen der anderen, und du schreibst weiter. Ein Kapitel, das in einem anderen Tab desselben Browsers offen ist, wird nicht übernommen: Die Seite wartet zwei Sekunden und zeigt dann den Text des Servers.
+- **Zusammenführen.** Mit Verbindung führt OEA die gesicherten Kapitel im Hintergrund zusammen, auch die, die du nicht öffnest. Die Statuszeile unter der Menüleiste sagt *Offline – N Kapitel auf diesem Gerät gesichert*, *Gesicherte Kapitel werden zusammengeführt…* und *N Kapitel zusammengeführt*. Ist deine Sitzung inzwischen beendet, steht dort *Sitzung beendet* mit *Erneut anmelden*; meldest du dich als dieselbe Person an, wird der Text zusammengeführt. Eine andere Person, die sich auf dem Gerät anmeldet, sieht ihn nie und überträgt ihn nicht.
+- **Titel und Alias.** Ein umbenanntes Kapitel wird bei der Rückkehr der Verbindung wieder umbenannt. Hat es inzwischen jemand anderes umbenannt, bleibt dieser Name, und deiner kommt in die Liste der [nicht übernommenen Texte](#nicht-ubernommene-texte).
+- **Nicht mehr erlaubt.** Darfst du diese Art von Dokument nicht mehr ändern, wird nichts geschrieben, der Text wird vom Gerät gelöscht, und die Statuszeile nennt, wie viele Kapitel betroffen sind.
+- **Abmelden.** Mit gesicherten Kapiteln fragt das Abmelden vorher nach; *Abmelden* löscht den Text vom Gerät.
+
+### Nicht übernommene Texte {#nicht-ubernommene-texte}
+
+Ein gesicherter Text, der sich nicht übernehmen lässt, geht nicht verloren. Die Statuszeile sagt dann *N Texte nicht übernommen* mit einem Link, und die Seite **Nicht übernommene Texte** (ein eigener Tab) listet sie auf: links Kapitel, Dokument und Grund, rechts der gewählte Text.
+
+| Grund | Was du tun kannst |
+|---|---|
+| Das Kapitel oder sein Dokument wurde gelöscht | *Text kopieren*, *Verwerfen* |
+| Das Dokument ist schreibgeschützt | *Text kopieren*, *Verwerfen* |
+| Jemand hat Titel oder Alias inzwischen geändert | *Auflösen*, *Verwerfen* |
+| Der Text hat nach dem Zusammenführen mehr als 100 000 Zeichen | *Auflösen*, *Text kopieren*, *Verwerfen* |
+| Der Text lässt sich nicht zusammenführen | *Auflösen*, *Text kopieren*, *Verwerfen* |
+
+*Verwerfen* fragt vorher nach; danach springt der Fokus zum nächsten Text. Die Seite funktioniert ohne Verbindung, nur *Auflösen* braucht eine und sagt das.
+
+**Auflösen** führt den aktuellen Text des Kapitels zeilenweise mit deinem zusammen, wie der Konflikteditor von GitHub. Teile, die nur eine Seite geändert hat, werden übernommen. Wo beide dieselben Zeilen geändert haben, zeigt der Text beide zwischen Markierungen, und jeder Konflikt bietet *Meinen Text übernehmen*, *Aktuellen Text übernehmen* und *Beide übernehmen*; du kannst den Text auch von Hand bearbeiten. Titel und Alias zeigen beide Werte mit *Meinen Wert verwenden* und *Aktuellen Wert verwenden*. Nur hier wird die Länge geprüft: Die Seite zeigt die Zeichenzahl und um wie viele ein Text 100 000 überschreitet. *Speichern* ist möglich, wenn keine Markierung mehr übrig ist und Titel, Alias und Länge gültig sind. Hat sich das Kapitel inzwischen geändert, wird es neu gelesen, und deine vorherige Zusammenführung bleibt unter der neuen sichtbar. Wurde das Kapitel gelöscht oder das Dokument schreibgeschützt, bleibt der Text mit dem neuen Grund in der Liste. Bis du speicherst, zählt der Tab die Zusammenführung als ungespeicherte Eingabe und fragt vor dem Schließen nach.
 
 ### Auf ein anderes Kapitel verweisen
 

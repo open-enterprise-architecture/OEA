@@ -2,7 +2,10 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
 import { onBeforeUnmount } from 'vue'
 import EntityDocumentationPage from '../features/documentation/pages/EntityDocumentationPage.vue'
+import { resetDocumentOffline } from '../features/documentation/offline/documentHost'
+import { createDocumentStore, useDocumentStore } from '../features/documentation/offline/documentStore'
 import { session } from '../shared/state/session'
+import { withDeviceKey } from '../test/keptTextsStory'
 import {
   chapterId,
   crmChapters,
@@ -51,12 +54,15 @@ function args(options: DocumentationApiOptions = {}, rendering: RenderingApiOpti
 const SHARED_CHAPTER = chapterId(1)
 
 /** The page with the shared text (us-178-document-co-editing) on a simulated server; `after` acts as the others do. */
-function shared(options: { others?: boolean; offline?: boolean; me?: typeof ME_DOC_WRITER; after?: (live: LiveDocument) => void } = {}): Story['render'] {
+function shared(options: { others?: boolean; offline?: boolean; keep?: boolean; me?: typeof ME_DOC_WRITER; after?: (live: LiveDocument) => void } = {}): Story['render'] {
   return () => ({
     components: { EntityDocumentationPage },
     setup: () => {
       session.me = undefined
       const documentation = documentationApi({ me: options.me ?? ME_DOC_WRITER, collaboration: true })
+      // every story starts without the key and the kept texts of the one before; with `keep` the device has a key (US-179)
+      resetDocumentOffline()
+      useDocumentStore(createDocumentStore({ database: `oea-offline-document-story-${Date.now()}` }))
       const others = options.others ? [{ ...BEN_WRITING, chapter: SHARED_CHAPTER }, { ...ANNA_READING, chapter: chapterId(2) }] : []
       const live = liveDocument(documentation.chapters, { others, offline: () => options.offline === true })
       let done = false
@@ -75,7 +81,7 @@ function shared(options: { others?: boolean; offline?: boolean; me?: typeof ME_D
         clearInterval(timer)
         live.stop()
       })
-      return { id: String(DOC_ENTITY), collectionId: DOC_COLLECTION, fetchFn: documentation.fetch, createSocket: live.createSocket }
+      return { id: String(DOC_ENTITY), collectionId: DOC_COLLECTION, fetchFn: options.keep ? withDeviceKey(documentation.fetch) : documentation.fetch, createSocket: live.createSocket }
     },
     template: '<EntityDocumentationPage :id="id" :collection-id="collectionId" :fetch-fn="fetchFn" :create-socket="createSocket" />',
   })
@@ -114,6 +120,18 @@ export const WritingOffline: Story = {
     const canvas = within(canvasElement)
     await waitFor(() => expect(canvas.getByTestId('chapter-status')).toHaveTextContent('Offline – not saved'), { timeout: 5000 })
     await expect(canvas.queryByTestId('chapter-save')).toBeNull()
+  },
+}
+
+/** Without a connection the typed text is kept on this device, and the page says so (US-179). */
+export const KeptOnDevice: Story = {
+  render: shared({ offline: true, keep: true }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(canvas.getByTestId('chapter-status')).toHaveTextContent('Offline'), { timeout: 5000 })
+    await userEvent.click(canvasElement.querySelector<HTMLElement>('.ProseMirror p')!)
+    await userEvent.keyboard(' Written offline.')
+    await waitFor(() => expect(canvas.getByTestId('chapter-status')).toHaveTextContent('Offline – kept on this device'), { timeout: 8000 })
   },
 }
 

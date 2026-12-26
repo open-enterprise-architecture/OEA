@@ -579,11 +579,12 @@ public class DocumentSessions {
 			}
 			List<Runnable> after = new ArrayList<>();
 			this.tx.executeWithoutResult((status) -> accept(room, conn, state, client, counter, data, after));
-			after.forEach(Runnable::run);
+			// before the acknowledgement goes out: who has it can rely on the text being asked for 5 s after it at the latest
 			if (room.uncoveredSince == null) {
 				room.uncoveredSince = this.clock.instant();
 			}
 			room.lastAuthor = conn;
+			after.forEach(Runnable::run);
 			maybeCompact(room);
 		}
 		finally {
@@ -923,13 +924,18 @@ public class DocumentSessions {
 
 	/** The connection closes a chapter; its asks pass on and a state nobody needs ends. */
 	public void leaveChapter(DocumentConnection conn, UUID chapter) {
-		Boolean writer = conn.seats().remove(chapter);
 		Room room = this.rooms.get(chapter);
-		if (room == null || writer == null) {
+		if (room == null) {
+			conn.seats().remove(chapter);
 			return;
 		}
 		room.lock.lock();
 		try {
+			// under the lock: who holds it can rely on the writers it has seen
+			Boolean writer = conn.seats().remove(chapter);
+			if (writer == null) {
+				return;
+			}
 			room.conns.remove(conn);
 			if (writer) {
 				releaseWriter(room, conn);

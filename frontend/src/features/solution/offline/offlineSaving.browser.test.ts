@@ -85,9 +85,11 @@ describe('a change saved without a connection', () => {
     ;(row('CRM-Legacy')!.querySelector('[data-testid="baseline-retire"]') as HTMLButtonElement).click()
     await vi.waitFor(() => expect(row('CRM-Legacy')!.textContent).toContain('Retirement not transferred'), { timeout: 5000 })
     expect(api.deltaPosts).toEqual([])
+    // the page shows the change before it is on the device
+    const recordsNow = () => solutionStore().allOf(currentOffline()!.personId)
+    await vi.waitFor(async () => expect(await recordsNow()).toHaveLength(1), { timeout: 5000 })
     // encrypted on the device: the plain record holds no name
-    const records = await solutionStore().allOf(currentOffline()!.personId)
-    expect(records).toHaveLength(1)
+    const records = await recordsNow()
     expect(JSON.stringify({ ...records[0], iv: undefined, ciphertext: undefined })).not.toContain('CRM')
 
     // the reload: the window forgets its memory, the device keeps the record

@@ -63,7 +63,9 @@ info:
     authorized and counted by the rate limit like any other, and an expired session is refused
     with 401, but it does not count as activity for the idle timeout. Only the value `true`
     counts; without the header or with any other value the request is activity. The request
-    of `getEventStream` never counts as activity.
+    of `getEventStream` never counts as activity. A browser cannot send a header with a WebSocket, so
+    `getEntityDocumentCollaboration` and `getSolutionDocumentCollaboration` take the query parameter
+    `background=true` instead (US-179); the connection and its messages are no activity.
 
     **Audit trail** (ADR-033): append-only. There is no operation that modifies or
     deletes audit records, for any permission; the only audit operations are reading,
@@ -513,6 +515,18 @@ components:
       required: true
       schema: { type: string, format: uuid }
       description: ID of the solution document
+    DocumentBackgroundParam:
+      name: background
+      in: query
+      required: false
+      schema: { type: string, maxLength: 16 }
+      description: |
+        `true` marks a connection the client opens without user input (US-179: the transfer of text that was
+        kept on the device). It is authenticated and authorized like any other, an expired session is refused
+        with 401, and a session that ends closes it with 4401 within 5 s; but the handshake and its messages
+        do not count as activity for the idle timeout. Only the value `true` counts as background; `false`,
+        any other value of at most 16 characters and the parameter left out make the connection an ordinary one; a longer
+        value is refused with 400. The page of a chapter never sets it.
     DocumentChapterIdParam:
       name: chapterId
       in: path
@@ -17494,6 +17508,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/EntityDetailsIdParam'
         - $ref: '#/components/parameters/DocumentCollectionIdParam'
+        - $ref: '#/components/parameters/DocumentBackgroundParam'
       responses:
         '101':
           description: Switching Protocols; the connection carries the session of the document
@@ -17545,6 +17560,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/UuidIdParam'
         - $ref: '#/components/parameters/SolutionDocumentIdParam'
+        - $ref: '#/components/parameters/DocumentBackgroundParam'
       responses:
         '101':
           description: Switching Protocols; the connection carries the session of the document

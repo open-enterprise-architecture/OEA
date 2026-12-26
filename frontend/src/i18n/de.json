@@ -2905,6 +2905,8 @@
         "saving": "Speichern…",
         "saved": "Gespeichert",
         "offline": "Offline – nicht gespeichert",
+        "offlineKept": "Offline – auf diesem Gerät gesichert",
+        "keepLimit": "Nicht auf diesem Gerät gesichert: 200 Kapitel sind schon gesichert.",
         "tooLong": "Kapitel zu lang – nicht gespeichert",
         "readOnly": "Nur lesen",
         "connecting": "Verbinde…",
@@ -2943,6 +2945,84 @@
       },
       "renameFailed": "Das Feld {field} wurde nicht angenommen: {reason}",
       "repeatStructure": "Die Struktur wurde von jemand anderem geändert. Deine Änderung wurde auf der aktuellen Struktur wiederholt."
+    },
+    "keptTexts": {
+      "title": "Nicht übernommene Texte",
+      "intro": "Texte, die du offline geschrieben hast und die sich nicht in ihr Kapitel übernehmen ließen. Löse einen Text auf, kopiere ihn oder verwirf ihn.",
+      "list": "Texte",
+      "loading": "Die Texte auf diesem Gerät werden gelesen…",
+      "empty": "Es warten keine Texte. Alles, was du offline geschrieben hast, wurde übernommen.",
+      "unavailable": "Die Texte auf diesem Gerät lassen sich in diesem Browser nicht lesen.",
+      "chapter": "{chapter} – {subject}",
+      "changedAt": "Behalten am {date}",
+      "reasonLabel": "Grund",
+      "reason": {
+        "deleted": "Das Kapitel oder sein Dokument wurde gelöscht.",
+        "read-only": "Das Dokument ist schreibgeschützt.",
+        "renamed": "Titel oder Alias wurden inzwischen von jemand anderem geändert.",
+        "too-long": "Der Text ist nach dem Zusammenführen länger als 100000 Zeichen.",
+        "merge-too-large": "Der Text ließ sich nicht mit dem aktuellen Text zusammenführen.",
+        "other-version": "Der Text wurde mit einer anderen Version des Editors geschrieben und ließ sich nicht zusammenführen."
+      },
+      "kind": {
+        "deleted": "Gelöscht",
+        "read-only": "Schreibgeschützt",
+        "renamed": "Name geändert",
+        "too-long": "Zu lang",
+        "merge-too-large": "Nicht zusammengeführt",
+        "other-version": "Nicht zusammengeführt"
+      },
+      "ownText": "Dein Text",
+      "copy": "Text kopieren",
+      "copied": "Der Text wurde kopiert.",
+      "copyFailed": "Der Text konnte nicht kopiert werden.",
+      "resolve": "Auflösen",
+      "resolveOffline": "Zum Auflösen braucht es eine Verbindung.",
+      "discard": "Verwerfen",
+      "discardAsk": "Diesen Text verwerfen? Er wird von diesem Gerät gelöscht und lässt sich nicht wiederherstellen.",
+      "discardConfirm": "Text verwerfen",
+      "discardKeep": "Behalten",
+      "inUse": "Dieser Text ist in einem anderen Tab oder Fenster geöffnet.",
+      "goneElsewhere": "Dieser Text wurde in einem anderen Tab entfernt.",
+      "resolveTitle": "«{chapter}» auflösen",
+      "resolveHint": "Der aktuelle Text des Kapitels und dein Text werden zeilenweise zusammengeführt. Widersprüchliche Stellen stehen zwischen den Markierungen; übernimm eine Seite oder bearbeite den Text und speichere ihn dann.",
+      "resolveHintName": "Der Text des Kapitels wurde schon zusammengeführt. Wähle Titel und Alias.",
+      "sides": "Dein Text gegen den aktuellen Text",
+      "titleField": "Titel",
+      "aliasField": "Alias",
+      "useOwn": "Meinen Wert verwenden",
+      "useCurrent": "Aktuellen Wert verwenden",
+      "block": "Konflikt {n} von {total}",
+      "acceptOwn": "Meinen Text übernehmen",
+      "acceptCurrent": "Aktuellen Text übernehmen",
+      "acceptBoth": "Beide übernehmen",
+      "merged": "Zusammengeführter Text",
+      "previousMerge": "Deine vorherige Zusammenführung",
+      "markersLeft": "Löse zuerst die Konfliktmarkierungen auf oder entferne sie.",
+      "tooLong": "Der Text hat {count} Zeichen; erlaubt sind höchstens 100000. Er ist {excess} Zeichen zu lang.",
+      "save": "Speichern",
+      "cancel": "Zurück zur Liste",
+      "saved": "Der Text wurde gespeichert und aus dieser Liste entfernt.",
+      "stale": "Das Kapitel hat sich inzwischen geändert. Der aktuelle Text wird neu zusammengeführt; deine vorherige Zusammenführung steht unten.",
+      "aliasTaken": "Dieser Alias wird von einem anderen Kapitel verwendet.",
+      "aliasInvalid": "Der Alias darf Kleinbuchstaben, Ziffern und einzelne Bindestriche enthalten, höchstens 60 Zeichen.",
+      "titleInvalid": "Der Titel darf nicht leer sein und hat höchstens 200 Zeichen.",
+      "deletedNow": "Das Kapitel wurde inzwischen gelöscht. Der Text bleibt in der Liste.",
+      "readOnlyNow": "Das Dokument ist jetzt schreibgeschützt. Der Text bleibt in der Liste.",
+      "withdrawnNow": "Du darfst diese Art von Dokument nicht mehr ändern. Der Text wurde von diesem Gerät gelöscht.",
+      "failed": "Der Text konnte nicht gespeichert werden. Versuche es noch einmal.",
+      "loadFailed": "Das Kapitel konnte nicht gelesen werden. Versuche es noch einmal."
+    },
+    "offlineStatus": {
+      "waiting": "Keine Kapitel auf diesem Gerät gesichert | Offline – 1 Kapitel auf diesem Gerät gesichert | Offline – {count} Kapitel auf diesem Gerät gesichert",
+      "sessionEnded": "Sitzung beendet – 1 Kapitel auf diesem Gerät gesichert | Sitzung beendet – {count} Kapitel auf diesem Gerät gesichert",
+      "loginAgain": "Erneut anmelden",
+      "merging": "Gesicherte Kapitel werden zusammengeführt…",
+      "transferred": "Keine Kapitel zusammengeführt | 1 Kapitel zusammengeführt | {count} Kapitel zusammengeführt",
+      "notApplied": "Keine Texte nicht übernommen | 1 Text nicht übernommen | {count} Texte nicht übernommen",
+      "notAppliedOpen": "Texte anzeigen",
+      "withdrawn": "Keine gesicherten Kapitel gelöscht | 1 gesichertes Kapitel gelöscht, weil du diese Art von Dokument nicht mehr ändern darfst. | {count} gesicherte Kapitel gelöscht, weil du diese Art von Dokument nicht mehr ändern darfst.",
+      "unreadable": "Keine gesicherten Kapitel nicht lesbar. | 1 gesichertes Kapitel war nicht lesbar und wurde gelöscht. | {count} gesicherte Kapitel waren nicht lesbar und wurden gelöscht."
     }
   },
   "systemSettings": {
@@ -3938,7 +4018,8 @@
       "documentationConflicts": "Dokumentationskonflikte",
       "continuumAnalysis": "Continuum-Analyse",
       "continuumTrm": "Technisches Referenzmodell",
-      "continuumImport": "Continuum-Import"
+      "continuumImport": "Continuum-Import",
+      "keptTexts": "Nicht übernommene Texte"
     },
     "title": {
       "history": "Historie: {name}",
@@ -3959,7 +4040,8 @@
       "organizationModel": "Organisationsmodell",
       "documentationConflicts": "Zusammengeführtes Dokument",
       "trm": "TRM-Kategorie",
-      "comment": "Kommentar"
+      "comment": "Kommentar",
+      "keptTexts": "Auflösung eines gesicherten Textes"
     }
   },
   "editing": {

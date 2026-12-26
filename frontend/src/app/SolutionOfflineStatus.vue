@@ -8,6 +8,8 @@ import { session } from '../shared/state/session'
 // The status of the changes kept in solutions (US-169 AC6, design D6 of us-169-offline-solution-saving), in the main window: "Offline – N
 // changes kept on this device", "Session ended – …" with "Log in again", "Merging…", "N changes saved, M not applied" with a link per
 // solution. A polite live region; every state is text, never colour alone. The diagram keeps its own status.
+// `region` is false inside the shared live region of `OfflineStatus.vue`; alone it announces itself.
+const props = withDefaults(defineProps<{ region?: boolean }>(), { region: true })
 const { t } = useI18n()
 
 const all = computed(() => Object.entries(currentOffline()?.state.changes ?? {}))
@@ -43,7 +45,7 @@ function dismiss() {
 
 <template>
   <div v-if="shown" class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-default bg-elevated px-4 py-1 text-sm" data-testid="solution-offline-status">
-    <span role="status" aria-live="polite" class="flex flex-wrap items-center gap-2">
+    <span :role="props.region ? 'status' : undefined" :aria-live="props.region ? 'polite' : undefined" class="flex flex-wrap items-center gap-2">
       <UIcon :name="mergeStatus.merging ? 'i-lucide-refresh-cw' : 'i-lucide-cloud-off'" class="size-4 shrink-0" aria-hidden="true" />
       <span v-if="text" data-testid="solution-offline-text">{{ text }}</span>
       <span v-if="withdrawn" data-testid="solution-offline-withdrawn">{{ withdrawn }}</span>

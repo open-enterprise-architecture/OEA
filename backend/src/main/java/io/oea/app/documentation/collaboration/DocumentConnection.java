@@ -43,6 +43,9 @@ final class DocumentConnection {
 
 	private volatile boolean canWrite;
 
+	/** Started without user input: its messages are no activity of the login session. */
+	private final boolean background;
+
 	private long updateSecond = Long.MIN_VALUE;
 
 	private int updateCount;
@@ -52,13 +55,14 @@ final class DocumentConnection {
 	private int presenceCount;
 
 	DocumentConnection(WebSocketSession raw, WebSocketSession out, SharedChapters.Ref ref, OeaPrincipal principal,
-			Participant participant, boolean canWrite, Instant now) {
+			Participant participant, boolean canWrite, boolean background, Instant now) {
 		this.raw = raw;
 		this.out = out;
 		this.ref = ref;
 		this.principal = principal;
 		this.participant = participant;
 		this.canWrite = canWrite;
+		this.background = background;
 		this.lastFrame = now;
 	}
 
@@ -102,8 +106,15 @@ final class DocumentConnection {
 		return this.invalid.incrementAndGet() >= INVALID_LIMIT;
 	}
 
+	/** Marks a message of the person as activity of the login session, unless the connection is a background one. */
 	void active() {
-		this.activity.set(true);
+		if (!this.background) {
+			this.activity.set(true);
+		}
+	}
+
+	boolean background() {
+		return this.background;
 	}
 
 	boolean takeActivity() {

@@ -53,10 +53,15 @@ export type SessionEvent =
   | { type: 'closed'; reason: string; person: string | null }
   | { type: 'writable'; writable: boolean }
   | { type: 'saved'; version: number; seq: number; participant: string | null; content: string | null }
-  | { type: 'join-failed' }
+  /** The text could not be merged; `merge-too-large`: the merge or the seed does not fit a message, `attempts`: the joins were refused too often. */
+  | { type: 'join-failed'; reason: 'merge-too-large' | 'seed-too-large' | 'attempts' }
+  /** A session with `guardLength` did not send its text: it has more than 100,000 characters and is longer than the text of the server. */
+  | { type: 'merge-too-long'; characters: number; current: number }
   | { type: 'merge-too-large' }
 
 interface Pending {
+  /** The sender the update was made under; a restored session holds updates of former senders (design D3 of us-179). */
+  sender: number
   counter: number
   data: Uint8Array
   kind: 'update' | 'merge'
@@ -73,8 +78,47 @@ interface Join {
   savedVersion: number
   seeding: boolean
   seedCounter: number | null
-  /** Counters of the own updates the state already holds. */
-  ownSeen: Set<number>
+  /** Sender and counter (`sender:counter`) of the own updates the state already holds, those of former senders included. */
+  ownSeen: Set<string>
+}
+
+const keyOf = (sender: number, counter: number) => `${sender}:${counter}`
+
+/**
+ * What a session holds that must survive a closed page (design D1 and D3 of us-179-offline-document-text). JSON-ready: the Yjs
+ * states are Base64. The session of a page that restores it has a new sender ID and new Yjs client IDs; see `ChapterSession.restore`.
+ */
+export interface SessionSnapshot {
+  schema: number
+  /** The epoch the confirmed copy belongs to; null for a page that never joined. */
+  epoch: string | null
+  applied: number
+  ownSeq: number
+  savedSeq: number
+  savedVersion: number
+  /** The next join merges instead of catching up; true also while a join runs and after a merge that failed. */
+  forced: boolean
+  /** The person changed the text since the chapter was opened. */
+  wrote: boolean
+  /** The editor holds changes the page never joined with. */
+  detached: boolean
+  /** The confirmed copy as a Yjs update. */
+  confirmed: string
+  /** Own updates the server did not acknowledge (kind `update` only), each with the sender it was made under. */
+  pending: { sender: number; counter: number; data: string }[]
+  /** The document of the editor as the difference to `confirmed`. */
+  doc: string
+}
+
+/** The snapshot was made with another schema of the editor than the one of this page. */
+export class SchemaMismatchError extends RangeError {
+  constructor() {
+    super('The snapshot was made with another schema')
+  }
+}
+
+function randomClientId(): number {
+  return Math.floor(Math.random() * 0x1_0000_0000)
 }
 
 export interface SessionOptions {
@@ -95,6 +139,16 @@ export interface SessionOptions {
   /** Traces for tests of the session. */
   debug?: (line: string) => void
   onEvent?: (event: SessionEvent) => void
+  /** Restores the session from a snapshot instead of starting from `initialMarkdown` (a new `senderId` is required then). */
+  restore?: SessionSnapshot
+  /**
+   * The session of the runner (design D5 of us-179-offline-document-text): before it sends anything, it compares the merged text
+   * with the text of the server; with more than 100,000 characters (as `sendText` counts) that are more than the server's it sends
+   * nothing at all and reports `merge-too-long`. A page session leaves it out and behaves as in US-178.
+   */
+  guardLength?: boolean
+  /** A new Yjs client ID for the documents of a restored session; tests draw it from their seed. */
+  clientId?: () => number
 }
 
 export class ChapterSession {
@@ -174,6 +228,12 @@ export class ChapterSession {
 
   private mergeSentFor: string | null = null
 
+  /** A join or merge failed: the editor holds text that is not merged, and no update says so. */
+  private unmerged = false
+
+  /** The guard of the length held the text back: nothing is sent any more. */
+  private blocked = false
+
   private snapshotSentFor = -1
 
   constructor(options: SessionOptions) {
@@ -183,10 +243,87 @@ export class ChapterSession {
     this.writable = options.writer
     this.senderId = options.senderId ?? Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)
     this.doc = this.newDoc()
-    options.codec.applyMarkdown(this.doc, options.initialMarkdown)
     this.confirmed = this.newDoc()
-    Y.applyUpdate(this.confirmed, Y.encodeStateAsUpdate(this.doc))
+    if (options.restore) {
+      this.restoreFrom(options.restore)
+    } else {
+      options.codec.applyMarkdown(this.doc, options.initialMarkdown)
+      Y.applyUpdate(this.confirmed, Y.encodeStateAsUpdate(this.doc))
+    }
     this.watch(this.doc)
+  }
+
+  /** A new session on the state of a snapshot: see `restore`. */
+  private restoreFrom(snapshot: SessionSnapshot): void {
+    if (snapshot.schema !== this.options.schema) throw new SchemaMismatchError()
+    if (snapshot.pending.some((entry) => entry.sender === this.senderId)) throw new RangeError('A restored session needs a new sender ID')
+    // new Yjs client IDs: the former session may have written items under its own that the server holds
+    const own = (): Y.Doc => {
+      const doc = this.newDoc()
+      doc.clientID = this.options.clientId?.() ?? randomClientId()
+      return doc
+    }
+    this.confirmed = own()
+    Y.applyUpdate(this.confirmed, fromBase64(snapshot.confirmed))
+    this.doc = own()
+    Y.applyUpdate(this.doc, Y.encodeStateAsUpdate(this.confirmed))
+    Y.applyUpdate(this.doc, fromBase64(snapshot.doc))
+    this.epoch = snapshot.epoch
+    this.applied = snapshot.applied
+    this.ownSeq = snapshot.ownSeq
+    this.savedSeq = snapshot.savedSeq
+    this.savedVersion = snapshot.savedVersion
+    this.forced = snapshot.forced
+    this.wrote = snapshot.wrote
+    // the counter of the new sender starts at 1; the updates of the former senders keep their own numbers
+    this.pending = snapshot.pending.map((entry) => ({ sender: entry.sender, counter: entry.counter, data: fromBase64(entry.data), kind: 'update', sent: false }))
+    // what the editor holds beyond the confirmed copy and the pending updates is a change of its own
+    const known = new Y.Doc()
+    Y.applyUpdate(known, Y.encodeStateAsUpdate(this.confirmed))
+    for (const entry of this.pending) Y.applyUpdate(known, entry.data)
+    const before = Y.encodeStateAsUpdate(known)
+    const extra = Y.encodeStateAsUpdate(this.doc, Y.encodeStateVector(known))
+    Y.applyUpdate(known, extra)
+    const changed = !sameBytes(before, Y.encodeStateAsUpdate(known))
+    if (this.epoch === null) {
+      this.detachedChanges = snapshot.detached || changed
+    } else if (changed) {
+      this.pending.push({ sender: this.senderId, counter: ++this.counter, data: extra, kind: 'update', sent: false })
+    }
+    if (this.unsaved) this.noteChange()
+  }
+
+  /**
+   * A session restored from the snapshot of a former one (design D3 of us-179-offline-document-text). It has a new sender ID, so the
+   * server's repeat check, which takes every counter up to the highest one of a sender as a repeat, does not swallow its updates;
+   * updates of the former senders are never sent under their old counters but as one new update, and the documents get new Yjs
+   * client IDs. `options.senderId` must be new.
+   */
+  static restore(options: Omit<SessionOptions, 'restore' | 'initialMarkdown'>, snapshot: SessionSnapshot): ChapterSession {
+    return new ChapterSession({ ...options, initialMarkdown: '', restore: snapshot })
+  }
+
+  /**
+   * The state a restored session needs, with the batch flushed into the pending updates first. The editor's document is stored as the
+   * difference to the confirmed copy, so a page that never joined and changes that are in no pending update are covered.
+   */
+  snapshot(): SessionSnapshot {
+    this.flushBatch()
+    return {
+      schema: this.options.schema,
+      epoch: this.epoch,
+      applied: this.applied,
+      ownSeq: this.ownSeq,
+      savedSeq: this.savedSeq,
+      savedVersion: this.savedVersion,
+      forced: this.forced || this.joining || this.unmerged,
+      wrote: this.wrote,
+      detached: this.detachedChanges,
+      confirmed: toBase64(Y.encodeStateAsUpdate(this.confirmed)),
+      // a merge answer is dropped on a disconnect anyway
+      pending: this.pending.filter((entry) => entry.kind === 'update').map((entry) => ({ sender: entry.sender, counter: entry.counter, data: toBase64(entry.data) })),
+      doc: toBase64(Y.encodeStateAsUpdate(this.doc, Y.encodeStateVector(this.confirmed))),
+    }
   }
 
   private newDoc(): Y.Doc {
@@ -199,13 +336,27 @@ export class ChapterSession {
   }
 
   private mergeWaiting(): boolean {
-    return this.mergeCounter !== null && this.pending.some((entry) => entry.counter === this.mergeCounter)
+    return this.mergeCounter !== null && this.pending.some((entry) => entry.sender === this.senderId && entry.counter === this.mergeCounter)
   }
 
   /** Whether changes of the person are not saved yet. */
   get unsaved(): boolean {
     if (this.epoch === null) return this.detachedChanges
     return this.batch.length > 0 || this.pending.length > 0 || this.ownSeq > this.savedSeq
+  }
+
+  /** Own changes the server has not confirmed: collected, not acknowledged, or never joined. A confirmed update is not meant. */
+  get unconfirmed(): boolean {
+    if (this.epoch === null) return this.detachedChanges
+    return this.batch.length > 0 || this.pending.length > 0
+  }
+
+  /**
+   * Everything the person typed is in the saved text of the chapter: nothing unsaved, no join or merge outstanding. Only then may
+   * the copy on the device be deleted; a confirmed update is not enough, its text may never reach the chapter.
+   */
+  get saved(): boolean {
+    return !this.unsaved && !this.joining && !this.forced && !this.unmerged
   }
 
   /** The person changed the text and everything of it is saved. */
@@ -400,7 +551,7 @@ export class ChapterSession {
       this.options.onEvent?.({ type: 'oversized' })
       return
     }
-    this.pending.push({ counter: ++this.counter, data, kind: 'update', sent: false })
+    this.pending.push({ sender: this.senderId, counter: ++this.counter, data, kind: 'update', sent: false })
     this.trySend()
     this.changed()
   }
@@ -417,12 +568,26 @@ export class ChapterSession {
     this.changed()
   }
 
+  /** Whether sending the text of the editor would lengthen the chapter beyond the limit; then the session sends nothing (`guardLength`). */
+  private lengthBlocks(candidate: string, current: string): boolean {
+    if (!this.options.guardLength) return false
+    const characters = Array.from(candidate).length
+    const length = Array.from(current).length
+    if (characters <= MAX_CONTENT_CHARACTERS || characters <= length) return false
+    this.blocked = true
+    this.unmerged = true
+    this.options.onEvent?.({ type: 'merge-too-long', characters, current: length })
+    return true
+  }
+
   private trySend(): void {
+    if (this.blocked) return
     if (!this.connected || !this.joined || !this.writable || this.epoch === null) return
     for (const entry of this.pending) {
-      if (entry.sent) continue
+      // an update of a former sender is never sent under its counter: the catch-up sends it as one of this sender
+      if (entry.sent || entry.sender !== this.senderId) continue
       entry.sent = true
-      const base = { chapter: this.chapter, epoch: this.epoch, client: this.senderId, counter: entry.counter, data: toBase64(entry.data) }
+      const base = { chapter: this.chapter, epoch: this.epoch, client: entry.sender, counter: entry.counter, data: toBase64(entry.data) }
       this.options.send({ type: 'update', ...base })
     }
   }
@@ -443,6 +608,7 @@ export class ChapterSession {
   }
 
   private onState(message: Extract<ServerMessage, { type: 'state' }>): void {
+    if (this.blocked) return
     this.statesAwaited = Math.max(0, this.statesAwaited - 1)
     if (this.statesAwaited > 0) return
     if (!message.writer) {
@@ -478,15 +644,20 @@ export class ChapterSession {
     for (const entry of [...message.updates].sort((a, b) => a.seq - b.seq)) {
       if (!this.accept(entry)) return
     }
+    if (this.pending.length > 0 && this.lengthBlocks(this.options.codec.toMarkdown(this.doc), this.options.codec.toMarkdown(this.confirmed))) {
+      this.changed()
+      return
+    }
     // what the server did not hand back is sent again, as one update so that a long time offline stays within the rate
     // limit; Yjs ignores what the server holds already
     // a merge answers a version of the chapter and is asked for again if it is still needed: it is never sent as an update,
     // which would bypass the version check of the server
     this.pending = this.pending.filter((entry) => entry.kind === 'update')
     this.mergeSentFor = null
-    if (this.pending.length > 1) {
+    // (also one update of a former sender: its counter may be at or below the highest one the server holds of that sender)
+    if (this.pending.length > 1 || this.pending.some((entry) => entry.sender !== this.senderId)) {
       const data = Y.mergeUpdates(this.pending.map((entry) => entry.data))
-      this.pending = [{ counter: ++this.counter, data, kind: 'update', sent: false }]
+      this.pending = [{ sender: this.senderId, counter: ++this.counter, data, kind: 'update', sent: false }]
     }
     this.pending.forEach((entry) => {
       entry.sent = false
@@ -517,10 +688,16 @@ export class ChapterSession {
     return true
   }
 
+  /** Drops the pending update the entry of the server confirms; true when the entry is an update of this client, of a former sender too. */
   private dropPending(entry: { client: number; counter: number }): boolean {
-    if (entry.client !== this.senderId) return false
-    this.pending = this.pending.filter((candidate) => candidate.counter !== entry.counter)
-    return true
+    const before = this.pending.length
+    this.pending = this.pending.filter((candidate) => !(candidate.sender === entry.client && candidate.counter === entry.counter))
+    return entry.client === this.senderId || this.pending.length !== before
+  }
+
+  /** Whether an update of the server was made by this session or by a sender whose pending update it still holds. */
+  private isOwnSender(client: number): boolean {
+    return client === this.senderId || this.pending.some((entry) => entry.sender === client)
   }
 
   private resync(): void {
@@ -546,7 +723,7 @@ export class ChapterSession {
       return
     }
     if (message.epoch !== this.epoch || this.joining) return
-    const entry = this.pending.find((candidate) => candidate.counter === message.counter)
+    const entry = this.pending.find((candidate) => candidate.sender === message.client && candidate.counter === message.counter)
     if (!entry) {
       // the server holds an update of this client that is no longer pending and the client has not seen: it lags
       if (message.seq !== null && message.seq > this.applied) this.resync()
@@ -590,7 +767,7 @@ export class ChapterSession {
       }
       return
     }
-    if (!this.pending.some((entry) => entry.counter === message.counter)) return
+    if (!this.pending.some((entry) => entry.sender === message.client && entry.counter === message.counter)) return
     if (message.reason === 'forbidden') {
       this.pending = []
       this.batch = []
@@ -626,7 +803,8 @@ export class ChapterSession {
     if (++this.joinAttempts > MAX_JOIN_ATTEMPTS) {
       this.joinAttempts = 0
       this.forced = false
-      this.options.onEvent?.({ type: 'join-failed' })
+      this.unmerged = true
+      this.options.onEvent?.({ type: 'join-failed', reason: 'attempts' })
       return
     }
     this.joining = true
@@ -655,7 +833,7 @@ export class ChapterSession {
       }
       Y.applyUpdate(fresh, fromBase64(entry.data), REMOTE)
       join.applied = entry.seq
-      if (entry.client === this.senderId) join.ownSeen.add(entry.counter)
+      if (this.isOwnSender(entry.client)) join.ownSeen.add(keyOf(entry.client, entry.counter))
     }
     this.changed()
     if (join.applied > 0) this.finishJoin()
@@ -675,7 +853,8 @@ export class ChapterSession {
     const fresh = this.newDoc()
     this.options.codec.applyMarkdown(fresh, content)
     if (Y.encodeStateAsUpdate(fresh).length > MAX_SEED_BYTES) {
-      this.options.onEvent?.({ type: 'join-failed' })
+      this.unmerged = true
+      this.options.onEvent?.({ type: 'join-failed', reason: 'seed-too-large' })
       return
     }
     join.fresh = fresh
@@ -707,7 +886,7 @@ export class ChapterSession {
     Y.applyUpdate(join.fresh, fromBase64(entry.data), REMOTE)
     join.applied = entry.seq
     if (entry.client === this.senderId && entry.counter === join.seedCounter) join.seeding = false
-    if (entry.client === this.senderId) join.ownSeen.add(entry.counter)
+    if (this.isOwnSender(entry.client)) join.ownSeen.add(keyOf(entry.client, entry.counter))
     this.finishJoin()
   }
 
@@ -717,7 +896,7 @@ export class ChapterSession {
       if (message.epoch === join.epoch) this.restartJoin()
       return
     }
-    if (message.counter !== join.seedCounter) return
+    if (message.client !== this.senderId || message.counter !== join.seedCounter) return
     if (message.seq <= join.applied) return
     if (message.seq !== join.applied + 1) {
       this.restartJoin()
@@ -736,7 +915,7 @@ export class ChapterSession {
     // it accepted although the acknowledgement did not arrive, so these are not merged in a second time
     const baseDoc = this.newDoc()
     Y.applyUpdate(baseDoc, Y.encodeStateAsUpdate(this.confirmed))
-    for (const entry of this.pending) if (join.ownSeen.has(entry.counter)) Y.applyUpdate(baseDoc, entry.data)
+    for (const entry of this.pending) if (join.ownSeen.has(keyOf(entry.sender, entry.counter))) Y.applyUpdate(baseDoc, entry.data)
     const base = codec.toMarkdown(baseDoc)
     const mine = codec.toMarkdown(this.doc)
     const theirs = codec.toMarkdown(join.fresh)
@@ -749,6 +928,13 @@ export class ChapterSession {
       this.adopt()
       return
     }
+    if (this.lengthBlocks(merged, theirs)) {
+      this.join = null
+      this.joining = false
+      this.forced = false
+      this.changed()
+      return
+    }
     const copy = this.newDoc()
     Y.applyUpdate(copy, Y.encodeStateAsUpdate(join.fresh))
     codec.applyMarkdown(copy, merged)
@@ -758,7 +944,8 @@ export class ChapterSession {
       this.join = null
       this.joining = false
       this.forced = false
-      this.options.onEvent?.({ type: 'join-failed' })
+      this.unmerged = true
+      this.options.onEvent?.({ type: 'join-failed', reason: 'merge-too-large' })
       this.changed()
       return
     }
@@ -770,6 +957,7 @@ export class ChapterSession {
     const join = this.join!
     this.join = null
     this.joining = false
+    this.unmerged = false
     // a merge that the server refuses sends the session to join again: the attempts count until it is acknowledged
     if (merge === null) this.joinAttempts = 0
     this.epoch = join.epoch
@@ -794,7 +982,7 @@ export class ChapterSession {
       // the merge goes out like every update of the person; the editor stays read-only until it is acknowledged
       Y.applyUpdate(doc, merge, REMOTE)
       this.mergeCounter = ++this.counter
-      this.pending.push({ counter: this.mergeCounter, data: merge, kind: 'update', sent: false })
+      this.pending.push({ sender: this.senderId, counter: this.mergeCounter, data: merge, kind: 'update', sent: false })
       this.noteChange()
       this.trySend()
     }
@@ -806,7 +994,7 @@ export class ChapterSession {
   // ---------------------------------------------------------------- compaction, merge, text
 
   private live(epoch: string): boolean {
-    return this.connected && this.joined && this.writable && this.epoch === epoch
+    return !this.blocked && this.connected && this.joined && this.writable && this.epoch === epoch
   }
 
   private onSnapshotRequest(epoch: string): void {
@@ -837,7 +1025,7 @@ export class ChapterSession {
       this.options.onEvent?.({ type: 'merge-too-large' })
       return
     }
-    const entry: Pending = { counter: ++this.counter, data, kind: 'merge', sent: true, version: message.version }
+    const entry: Pending = { sender: this.senderId, counter: ++this.counter, data, kind: 'merge', sent: true, version: message.version }
     this.pending.push(entry)
     this.options.send({
       type: 'merge',
@@ -911,4 +1099,8 @@ export class ChapterSession {
     this.options.onChange?.()
     for (const listener of [...this.listeners]) listener()
   }
+}
+
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+  return a.length === b.length && a.every((value, index) => value === b[index])
 }
