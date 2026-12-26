@@ -159,12 +159,13 @@ describe('DiagramCanvas nesting', () => {
       const { wrapper, fetchFn } = await mountCanvas()
       wrapper.get(`[data-testid="shape-${BILLING}"]`).element.closest('.vue-flow__node')!.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
       await flushPromises()
-      for (let index = 0; index < 28; index += 1) {
+      for (let index = 0; index < 12; index += 1) {
         await wrapper.get('[data-testid="canvas-surface"]').trigger('keydown', { key: 'ArrowRight', shiftKey: true })
       }
       await save(wrapper)
-      // 10 + 280 + 120 = 410: 10 pt more than the container
-      expect(lastSave(fetchFn).shapes[0]).toMatchObject({ width: 410 })
+      // from 10 the first step reaches the stronger line at 25, then 11 steps of 25 pt reach 300: 300 + 120 = 420, 20 pt more than the container
+      expect(lastSave(fetchFn).shapes.find((entry) => entry.id === BILLING)).toMatchObject({ x: 300 })
+      expect(lastSave(fetchFn).shapes[0]).toMatchObject({ width: 420 })
     })
   })
 
@@ -188,6 +189,9 @@ describe('DiagramCanvas nesting', () => {
         expect(child.y).toBeGreaterThanOrEqual(suite!.y)
         expect(child.x + child.width).toBeLessThanOrEqual(suite!.x + suite!.width)
         expect(child.y + child.height).toBeLessThanOrEqual(suite!.y + suite!.height)
+        // the children lie on the grid of 5 pt (US-121)
+        expect(child.x / 5).toBe(Math.round(child.x / 5))
+        expect(child.y / 5).toBe(Math.round(child.y / 5))
       }
       expect(lastSave(fetchFn).parentChanges).toBeUndefined()
     })

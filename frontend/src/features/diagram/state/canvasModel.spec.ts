@@ -3,6 +3,7 @@ import { CANVAS_LIMITS } from '../api/diagramView'
 import { diagramView, ENTITIES, METATYPE_COMPONENT, METATYPE_PROCESS, shape } from '../../../test/diagrams'
 import {
   applyEdit,
+  cornerOn,
   applyNewEntityEdit,
   defaultSize,
   editBlocked,
@@ -12,6 +13,7 @@ import {
   hasUnsavedChanges,
   isUnsaved,
   keyStep,
+  nextLineMove,
   limitPosition,
   limitSize,
   moved,
@@ -79,12 +81,51 @@ describe('canvasModel', () => {
     expect(limitSize(value)).toBe(expected)
   })
 
-  it('moves by 1 pt, or by 10 pt with Shift', () => {
-    expect(keyStep(false)).toBe(1)
-    expect(keyStep(true)).toBe(10)
+  it('steps by the grid of 5 pt, or by 25 pt with Shift', () => {
+    expect(keyStep(false)).toBe(5)
+    expect(keyStep(true)).toBe(25)
     const start = fromView(shape())
-    expect(moved(start, keyStep(false), 0)).toMatchObject({ x: 101, y: 50 })
-    expect(moved(start, 0, -keyStep(true))).toMatchObject({ x: 100, y: 40 })
+    expect(moved(start, keyStep(false), 0)).toMatchObject({ x: 105, y: 50 })
+    expect(moved(start, 0, -keyStep(true))).toMatchObject({ x: 100, y: 25 })
+  })
+
+  it.each([
+    ['ArrowRight', false, { x: 7, y: 20 }, { dx: 3, dy: 0 }],
+    ['ArrowRight', false, { x: 10, y: 20 }, { dx: 5, dy: 0 }],
+    ['ArrowLeft', false, { x: 7, y: 20 }, { dx: -2, dy: 0 }],
+    ['ArrowLeft', false, { x: 10, y: 20 }, { dx: -5, dy: 0 }],
+    ['ArrowDown', false, { x: 7, y: 22.5 }, { dx: 0, dy: 2.5 }],
+    ['ArrowUp', false, { x: 7, y: 22.5 }, { dx: 0, dy: -2.5 }],
+    ['ArrowRight', true, { x: 15, y: 20 }, { dx: 10, dy: 0 }],
+    ['ArrowRight', true, { x: 25, y: 20 }, { dx: 25, dy: 0 }],
+    ['ArrowUp', true, { x: 7, y: 30 }, { dx: 0, dy: -5 }],
+    ['ArrowDown', true, { x: -7, y: -7 }, { dx: 0, dy: 7 }],
+    ['ArrowRight', false, { x: 99_995, y: 0 }, { dx: 5, dy: 0 }],
+    ['ArrowRight', false, { x: 100_000, y: 0 }, { dx: 0, dy: 0 }],
+    ['ArrowLeft', false, { x: -100_000, y: 0 }, { dx: 0, dy: 0 }],
+  ] as const)('goes to the next line with %s (Shift: %s) from %j: %j', (key, shift, at, expected) => {
+    expect(nextLineMove({ ...fromView(shape()), ...at }, key, shift)).toEqual(expected)
+  })
+
+  it.each([
+    [{ x: 100, y: 51 }, { x: 55, y: 35 }],
+    [{ x: 100, y: 50 }, { x: 55, y: 35 }],
+    [{ x: 97.4, y: 52.4 }, { x: 50, y: 35 }],
+    [{ x: 97.5, y: 52.5 }, { x: 55, y: 40 }],
+    [{ x: 0, y: 0 }, { x: -45, y: -15 }],
+    [{ x: 99_950, y: 0 }, { x: 99_905, y: -15 }],
+  ])('puts the top left corner of a shape of 90 x 30 pt around %j on the grid at %j', (center, corner) => {
+    expect(cornerOn(center, { width: 90, height: 30 })).toEqual(corner)
+    expect(placeNew(view, METATYPE_PROCESS, center)).toMatchObject({ ...corner, width: 90, height: 30 })
+  })
+
+  it('keeps the corner of a new shape within the limits of the position', () => {
+    expect(cornerOn({ x: 200_000, y: -200_000 }, { width: 90, height: 30 })).toEqual({ x: 100_000, y: -100_000 })
+  })
+
+  it('places an existing entity with its corner on the grid and the size of its metatype', () => {
+    const placed = placeExisting(view, ENTITIES[0]!, { x: 171.3, y: 66.2 })
+    expect(placed).toMatchObject({ x: 110, y: 45, width: 120, height: 40 })
   })
 
   it('does not move a shape beyond the limit of the position', () => {

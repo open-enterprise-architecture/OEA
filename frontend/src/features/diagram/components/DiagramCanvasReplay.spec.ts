@@ -59,6 +59,16 @@ describe('the merge on reconnect', () => {
     expect(wrapper.find('[data-testid="stencil-list"]').exists()).toBe(true)
   })
 
+  it('sends only the own change, with the values as they are, and leaves the shapes off the grid alone (US-121, design D5)', async () => {
+    const other = shape({ id: 'd1000000-0000-4000-8000-000000000002', entity: { id: 13, name: 'Salesforce', metatypeId: METATYPE_PROCESS, childCount: 0, parentEntityId: null, imported: false }, x: 301.1, y: 82.45 })
+    const { wrapper, presence } = await mountOffline(server, { shapes: [shape({ x: 12.34, y: 7 }), other] })
+    await loseConnection(presence)
+    await move(wrapper)
+    await reconnect(presence)
+    expect(presence.replays[0]!.groups).toEqual([[{ kind: 'shape.set', target: SHAPE, x: 15 }]])
+    expect(placeOf(wrapper, other.id)).toEqual({ x: 301.1, y: 82.45 })
+  })
+
   it('shows "1 change saved, 1 not applied" with the person, the own and the current value of the group not applied', async () => {
     const { wrapper, presence, api } = await mountOffline(server)
     presence.handle.answerReplay = (_base, groups) => conflictOn(0, { [`shape:${SHAPE}`]: { x: 300, y: 50, width: 120, height: 40 } })(groups)
@@ -74,7 +84,7 @@ describe('the merge on reconnect', () => {
     expect(panel.find('h2').text()).toBe('Changes not applied (1)')
     expect(panel.text()).toContain('SAP ERP')
     expect(panel.text()).toContain('Kurt Keller changed it meanwhile')
-    expect(panel.text()).toContain('Moved: yours 101, 50, now 300, 50')
+    expect(panel.text()).toContain('Moved: yours 105, 50, now 300, 50')
     // the buttons carry the name of the element
     expect(wrapper.get('[data-testid^="not-applied-apply-"]').attributes('aria-label')).toBe('Apply SAP ERP')
     expect(wrapper.get('[data-testid^="not-applied-discard-"]').attributes('aria-label')).toBe('Discard SAP ERP')
@@ -159,7 +169,7 @@ describe('"Changes not applied"', () => {
     const { wrapper, presence } = await withEntry({ [`shape:${SHAPE}`]: { x: 300, y: 50, width: 120, height: 40 } })
     await wrapper.get('[data-testid^="not-applied-apply-"]').trigger('click')
     await settle(20)
-    expect(presence.sent.at(-1)).toEqual([{ kind: 'shape.set', target: SHAPE, x: 101 }])
+    expect(presence.sent.at(-1)).toEqual([{ kind: 'shape.set', target: SHAPE, x: 105 }])
     expect(wrapper.find('[data-testid="not-applied-panel"]').exists()).toBe(false)
   })
 
@@ -176,11 +186,11 @@ describe('"Changes not applied"', () => {
 
   it('adds an element another person removed again, with a new shape ID', async () => {
     const { wrapper, presence } = await withEntry({ [`shape:${SHAPE}`]: null }, [])
-    expect(wrapper.get('[data-testid="not-applied-panel"]').text()).toContain('yours 101, 50, now removed')
+    expect(wrapper.get('[data-testid="not-applied-panel"]').text()).toContain('yours 105, 50, now removed')
     await wrapper.get('[data-testid^="not-applied-apply-"]').trigger('click')
     await settle(20)
     const [add] = presence.sent.at(-1)! as unknown as Record<string, unknown>[]
-    expect(add).toMatchObject({ kind: 'shape.add', entityId: 12, x: 101, y: 50, width: 120, height: 40 })
+    expect(add).toMatchObject({ kind: 'shape.add', entityId: 12, x: 105, y: 50, width: 120, height: 40 })
     expect(add!.target).not.toBe(SHAPE)
   })
 
@@ -192,7 +202,7 @@ describe('"Changes not applied"', () => {
     const ops = presence.sent.at(-1)! as unknown as Record<string, unknown>[]
     expect(ops.map((op) => op.kind)).toEqual(['entity.create', 'shape.add'])
     expect(ops[0]).toMatchObject({ name: 'Legacy CRM', description: 'The old system', values: [{ propertyDefId: 'e1000000-0000-4000-8000-000000000001', value: 'Retired' }] })
-    expect(ops[1]).toMatchObject({ newEntityKey: ops[0]!.newEntityKey, x: 101, y: 50 })
+    expect(ops[1]).toMatchObject({ newEntityKey: ops[0]!.newEntityKey, x: 105, y: 50 })
   })
 
   it('keeps the list after a remount with the same record', async () => {

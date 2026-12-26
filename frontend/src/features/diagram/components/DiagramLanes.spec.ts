@@ -188,6 +188,51 @@ describe('DiagramCanvas lanes', () => {
       expect(written(request, 'customer')).toMatchObject({ height: 240 })
     })
 
+    it.each([
+      [false, 152, 150],
+      [false, 147.4, 145],
+      [true, 152, 150],
+    ])('puts the edge a lane is dragged at on the grid (US-121): vertical %s, %f pt becomes %f', async (vertical, wanted, kept) => {
+      const { wrapper, fetchFn } = await mountCanvas(bpmnView(process(vertical)))
+      const sales = data(wrapper, 'sales')
+      sales.resizeStart!()
+      // the lane "Sales" is 100 pt high (wide in a vertical pool): its far edge is dragged to `wanted`
+      const box = vertical ? { x: ptToPx(0), y: ptToPx(30), width: ptToPx(wanted), height: ptToPx(570) } : { x: ptToPx(30), y: ptToPx(0), width: ptToPx(570), height: ptToPx(wanted) }
+      sales.resizing!(box)
+      sales.resized(box)
+      await flushPromises()
+      const request = await save(wrapper, fetchFn)
+      expect(written(request, 'sales')).toMatchObject(vertical ? { width: kept } : { height: kept })
+      expect(written(request, 'shipping')).toMatchObject(vertical ? { x: kept } : { y: kept })
+      expect(written(request, 'customer')).toMatchObject(vertical ? { width: kept + 100 } : { height: kept + 100 })
+    })
+
+    it.each([
+      [29, 30],
+      [30, 30],
+      [31, 30],
+      [33, 35],
+    ])('makes the empty lane "Shipping" %f pt high: %f', async (wanted, kept) => {
+      const shapes = process().filter((entry) => entry.id !== 'ship')
+      const { wrapper, fetchFn } = await mountCanvas(bpmnView(shapes))
+      const shipping = data(wrapper, 'shipping')
+      shipping.resizeStart!()
+      const box = { x: ptToPx(30), y: ptToPx(100), width: ptToPx(570), height: ptToPx(wanted) }
+      shipping.resizing!(box)
+      shipping.resized(box)
+      await flushPromises()
+      expect(written(await save(wrapper, fetchFn), 'shipping')).toMatchObject({ y: 100, height: kept })
+    })
+
+    it('changes nothing for a press on a handle of a lane without a movement', async () => {
+      const { wrapper } = await mountCanvas(bpmnView(process()))
+      const sales = data(wrapper, 'sales')
+      sales.resizeStart!()
+      sales.resized({ x: ptToPx(30), y: ptToPx(0), width: ptToPx(570), height: ptToPx(100) })
+      await flushPromises()
+      expect(presenceOf(wrapper).sent).toEqual([])
+    })
+
     it('a lane is resized at its lower edge only, a pool at its sides and its lower edge', async () => {
       const { wrapper } = await mountCanvas(bpmnView(process()))
       await click(wrapper, 'sales')

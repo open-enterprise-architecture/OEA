@@ -64,7 +64,7 @@ describe('undo while offline', () => {
       await settle()
     }
     expect(undoButton(wrapper).attributes('disabled')).toBeDefined()
-    expect(placeOf(wrapper, SHAPE).x).toBe(100 + (gestures - undos))
+    expect(placeOf(wrapper, SHAPE).x).toBe(100 + 5 * (gestures - undos))
     expect(wrapper.get('[data-testid="canvas-offline"]').text()).toBe(gestures > undos ? 'Offline – 1 change kept on this device' : 'Offline')
   }, 60_000)
 
@@ -81,13 +81,25 @@ describe('undo while offline', () => {
     expect(presence.sent).toEqual([])
   })
 
+  it('takes a move of a shape off the grid back to its former place (12.34, 7), not to a grid line (US-121)', async () => {
+    const { wrapper, presence } = await mountOffline(server, { shapes: [shape({ x: 12.34, y: 7 })] })
+    await loseConnection(presence)
+    await selectShape(wrapper, SHAPE)
+    await wrapper.get('[data-testid="canvas-surface"]').trigger('keydown', { key: 'ArrowRight' })
+    await settle()
+    expect(placeOf(wrapper, SHAPE)).toEqual({ x: 15, y: 7 })
+    await undoButton(wrapper).trigger('click')
+    await settle()
+    expect(placeOf(wrapper, SHAPE)).toEqual({ x: 12.34, y: 7 })
+  })
+
   it('takes back a move made offline: the shape returns and the count drops', async () => {
     const { wrapper, presence } = await mountOffline(server)
     await loseConnection(presence)
     await selectShape(wrapper, SHAPE)
     await wrapper.get('[data-testid="canvas-surface"]').trigger('keydown', { key: 'ArrowRight' })
     await settle()
-    expect(placeOf(wrapper, SHAPE).x).toBe(101)
+    expect(placeOf(wrapper, SHAPE).x).toBe(105)
     await undoButton(wrapper).trigger('click')
     await settle()
     expect(placeOf(wrapper, SHAPE).x).toBe(100)

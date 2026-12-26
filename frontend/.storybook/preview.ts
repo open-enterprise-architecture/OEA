@@ -8,6 +8,7 @@ import { i18n, setLanguage } from '../src/i18n'
 import { clearLabels } from '../src/i18n/labels'
 import { resetCapabilities } from '../src/features/documentation/state/rendering/capabilities'
 import { resetSpellScheduler } from '../src/features/documentation/state/spellScheduler'
+import { GRID_STORAGE_KEY, reloadGridPrefs } from '../src/features/diagram/state/gridPrefs'
 import { createOfflineStore, useOfflineStore } from '../src/features/diagram/offline/offlineStore'
 import '../src/style.css'
 
@@ -34,6 +35,9 @@ const preview: Preview = {
       // the capabilities and the spell checking scheduler are read again by every story (us-082-spell-checking-text-fields)
       resetCapabilities()
       resetSpellScheduler()
+      // the grid of the canvas is shown at the start of every story: the choice of a story is kept on the device (US-121)
+      localStorage.removeItem(GRID_STORAGE_KEY)
+      reloadGridPrefs()
       // every story gets its own device store of offline changes, so that a record kept by one story is not read by another (US-164)
       const tab = crypto.randomUUID()
       useOfflineStore(createOfflineStore({ database: `oea-offline-story-${tab}`, storage: { getItem: () => tab, setItem: () => undefined } }))

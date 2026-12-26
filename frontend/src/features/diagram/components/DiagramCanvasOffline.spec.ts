@@ -66,7 +66,7 @@ describe('editing while the session is lost', () => {
     await settle(650)
     const found = await recordOf(api)
     expect(found?.record.count).toBe(1)
-    expect(found?.content.shown?.shapes.find((entry) => entry.id === SHAPE)?.x).toBe(101)
+    expect(found?.content.shown?.shapes.find((entry) => entry.id === SHAPE)?.x).toBe(105)
     expect(found?.content.base?.shapes.find((entry) => entry.id === SHAPE)?.x).toBe(100)
     // nothing readable in the stored bytes
     const stored = new TextDecoder('latin1').decode(found!.record.ciphertext)
