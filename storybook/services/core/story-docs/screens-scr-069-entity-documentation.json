@@ -5,10 +5,52 @@
       "name": "EntityDocumentationPage",
       "path": "./src/screens/SCR-069-entity-documentation.stories.ts",
       "stories": {
+        "screens-scr-069-entity-documentation--writing-together": {
+          "id": "screens-scr-069-entity-documentation--writing-together",
+          "name": "Writing Together",
+          "description": "Three people have the document open: Ben writes in the same chapter, Anna reads another one; there is no \"Save\".",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--saved-continuously": {
+          "id": "screens-scr-069-entity-documentation--saved-continuously",
+          "name": "Saved Continuously",
+          "description": "What is typed is saved without a button.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--writing-offline": {
+          "id": "screens-scr-069-entity-documentation--writing-offline",
+          "name": "Writing Offline",
+          "description": "Without a connection the person goes on writing; the page says that it is not saved.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--chapter-too-long": {
+          "id": "screens-scr-069-entity-documentation--chapter-too-long",
+          "name": "Chapter Too Long",
+          "description": "Above 100,000 characters nothing is saved, and the editor takes only changes that do not make the text longer.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--chapter-deleted-by-another": {
+          "id": "screens-scr-069-entity-documentation--chapter-deleted-by-another",
+          "name": "Chapter Deleted By Another",
+          "description": "Another person deleted the chapter: the text stays for copying.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--went-live": {
+          "id": "screens-scr-069-entity-documentation--went-live",
+          "name": "Went Live",
+          "description": "The solution went live while the chapter was open.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-069-entity-documentation--write-access-withdrawn": {
+          "id": "screens-scr-069-entity-documentation--write-access-withdrawn",
+          "name": "Write Access Withdrawn",
+          "description": "The right to write was withdrawn while the chapter was open.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
         "screens-scr-069-entity-documentation--editor": {
           "id": "screens-scr-069-entity-documentation--editor",
           "name": "Editor",
-          "description": "A writer: the tree, the guiding question and the editor with its toolbar; typing marks the chapter as changed.",
+          "description": "With the collaboration switched off by the operator a writer has \"Save\": the tree, the guiding question and the editor; typing marks the chapter as changed.",
           "warning": "No static snippet: `args: args({ me: ME_DOC_WRITER })` could not be resolved statically."
         },
         "screens-scr-069-entity-documentation--reader": {

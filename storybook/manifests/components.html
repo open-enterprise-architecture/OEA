@@ -620,7 +620,7 @@
 <header>
   <div class="wrap">
     <h1>Manifest Debugger</h1>
-    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/45 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">45/45 infos</a><span class="filter-pill ok" aria-disabled="true">501 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">469/501 incomplete snippets</a></div>
+    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/45 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">45/45 infos</a><span class="filter-pill ok" aria-disabled="true">508 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">476/508 incomplete snippets</a></div>
   </div>
 </header>
 <main>
@@ -4457,7 +4457,7 @@ export type EntityDetailsModalProps = {
       <div class="badges">
         <label for="c-18-screens-scr-069-entity-documentation-props" class="badge ok as-toggle">API description</label>
         <label for="c-18-screens-scr-069-entity-documentation-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-18-screens-scr-069-entity-documentation-stories" class="badge ok as-toggle">25 stories · 25 incomplete</label>
+        <label for="c-18-screens-scr-069-entity-documentation-stories" class="badge ok as-toggle">32 stories · 32 incomplete</label>
         
         
       </div>
@@ -4507,6 +4507,7 @@ export type EntityDocumentationPageProps = {
   documentId?: string;
   collectionId?: string;
   fetchFn?: { (input: RequestInfo | URL, init?: RequestInit): Promise&lt;Response&gt;; (input: string | Request | URL, init?: RequestInit | undefined): Promise&lt;Response&gt;; } | undefined;
+  createSocket?: ((url: string, protocols: string[]) =&gt; SocketLike);
 }
 ```</code></pre>
           </div>
@@ -4521,11 +4522,81 @@ export type EntityDocumentationPageProps = {
           
             <div class="note ok">
               <div class="row">
+                <span class="ex-name">Writing Together</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">Three people have the document open: Ben writes in the same chapter, Anna reads another one; there is no &quot;Save&quot;.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Saved Continuously</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">What is typed is saved without a button.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Writing Offline</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">Without a connection the person goes on writing; the page says that it is not saved.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Chapter Too Long</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">Above 100,000 characters nothing is saved, and the editor takes only changes that do not make the text longer.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Chapter Deleted By Another</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">Another person deleted the chapter: the text stays for copying.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Went Live</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The solution went live while the chapter was open.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Write Access Withdrawn</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The right to write was withdrawn while the chapter was open.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
                 <span class="ex-name">Editor</span>
                 <span class="badge info">incomplete example</span>
               </div>
               
-              <div class="hint">A writer: the tree, the guiding question and the editor with its toolbar; typing marks the chapter as changed.</div>
+              <div class="hint">With the collaboration switched off by the operator a writer has &quot;Save&quot;: the tree, the guiding question and the editor; typing marks the chapter as changed.</div>
               
               <div class="snippet-warning">No static snippet: `args: args({ me: ME_DOC_WRITER })` could not be resolved statically.</div>
             </div>

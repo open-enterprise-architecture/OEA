@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-Dxh6kD9_.js";import{Gc as t,jl as n}from"./iframe-CQB-CBNw.js";function r(e){let t=n();return Object.fromEntries(e.map(e=>[e,`${t}-${e}`]))}function i(){return(i=e((()=>{t()})))()}export{r as n,i as t};

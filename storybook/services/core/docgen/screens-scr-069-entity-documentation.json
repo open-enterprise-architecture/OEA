@@ -113,6 +113,26 @@
             "declarations": []
           },
           {
+            "name": "createSocket",
+            "global": false,
+            "description": "",
+            "tags": [],
+            "required": false,
+            "type": "((url: string, protocols: string[]) => SocketLike) | undefined",
+            "schema": {
+              "kind": "enum",
+              "type": "((url: string, protocols: string[]) => SocketLike) | undefined",
+              "schema": [
+                "undefined",
+                {
+                  "kind": "event",
+                  "type": "(url: string, protocols: string[]): SocketLike"
+                }
+              ]
+            },
+            "declarations": []
+          },
+          {
             "name": "key",
             "global": true,
             "description": "",
@@ -443,9 +463,24 @@
             },
             "category": "props"
           }
+        },
+        "createSocket": {
+          "name": "createSocket",
+          "description": "",
+          "type": {
+            "name": "other",
+            "value": "((url: string, protocols: string[]) => SocketLike) | undefined",
+            "required": false
+          },
+          "table": {
+            "type": {
+              "summary": "((url: string, protocols: string[]) => SocketLike)"
+            },
+            "category": "props"
+          }
         }
       },
-      "apiDescription": "## Props\n\n```\nexport type EntityDocumentationPageProps = {\n  id?: string;\n  deltaId?: string;\n  solutionId?: string;\n  documentId?: string;\n  collectionId?: string;\n  fetchFn?: { (input: RequestInfo | URL, init?: RequestInit): Promise<Response>; (input: string | Request | URL, init?: RequestInit | undefined): Promise<Response>; } | undefined;\n}\n```",
+      "apiDescription": "## Props\n\n```\nexport type EntityDocumentationPageProps = {\n  id?: string;\n  deltaId?: string;\n  solutionId?: string;\n  documentId?: string;\n  collectionId?: string;\n  fetchFn?: { (input: RequestInfo | URL, init?: RequestInit): Promise<Response>; (input: string | Request | URL, init?: RequestInit | undefined): Promise<Response>; } | undefined;\n  createSocket?: ((url: string, protocols: string[]) => SocketLike);\n}\n```",
       "renderer": "vue3"
     }
   }
