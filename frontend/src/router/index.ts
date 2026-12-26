@@ -8,6 +8,7 @@ import DeletedEntitiesPage from '../features/entity/pages/DeletedEntitiesPage.vu
 import DiagramPage from '../features/diagram/pages/DiagramPage.vue'
 import DiagramsPage from '../features/diagram/pages/DiagramsPage.vue'
 import DocumentationConflictsPage from '../features/documentation/pages/DocumentationConflictsPage.vue'
+import KeptTextsPage from '../features/documentation/pages/KeptTextsPage.vue'
 import EntityDocumentationPage from '../features/documentation/pages/EntityDocumentationPage.vue'
 import ProposedEntityHistoryPage from '../features/entity/pages/ProposedEntityHistoryPage.vue'
 import EntityHistoryPage from '../features/entity/pages/EntityHistoryPage.vue'
@@ -77,6 +78,7 @@ export const ROUTE_TITLES: Record<string, string> = {
   'solution-delta-documentation': 'tabs.route.entityDocumentation',
   'solution-document': 'tabs.route.entityDocumentation',
   'documentation-conflicts': 'tabs.route.documentationConflicts',
+  'kept-texts': 'tabs.route.keptTexts',
   'lineage': 'lineage.title',
   'continuum': 'continuum.title',
   'continuum-analysis': 'tabs.route.continuumAnalysis',
@@ -152,6 +154,8 @@ export const router = createRouter({
     },
     // the merge window for the documentation conflicts of a go-live (SCR-070, us-071-solution-documentation)
     { path: '/solutions/:id/documentation-conflicts', name: 'documentation-conflicts', component: DocumentationConflictsPage, props: true },
+    // the texts written offline that were not applied (SCR-073, us-179-offline-document-text)
+    { path: '/documentation/kept-texts', name: 'kept-texts', component: KeptTextsPage },
     // the data lineage of a data object or a system (SCR-023, us-066-lineage-view)
     { path: '/lineage', name: 'lineage', component: LineagePage },
     // the library of the Enterprise Continuum: ABB and SBB by continuum level (SCR-034, us-107-continuum-building-blocks)

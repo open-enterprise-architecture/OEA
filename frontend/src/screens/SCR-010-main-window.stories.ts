@@ -26,6 +26,7 @@ import { restoreWindowWidth, setWindowWidth } from '../test/window'
 import { useUnsavedInputs } from '../shared/workspace/unsaved'
 import { presetKept } from '../test/solutionOfflineStory'
 import { mergeStatus } from '../features/solution/offline/runner'
+import { documentTransfer, resetDocumentTransfer } from '../features/documentation/offline/runner'
 
 // SCR-010 Main window (UC-25, UC-06, UC-13, US-170; design D1 to D7 of us-170-main-window): the menu bar on top, the explorer on the
 // left, the page in the work area and the properties panel on the right, each scrolling on its own. A click on an entity shows its
@@ -882,5 +883,42 @@ export const SolutionChangesKept: Story = {
     const canvas = within(canvasElement)
     await expect(await canvas.findByTestId('solution-offline-text')).toHaveTextContent('Offline – 3 changes kept on this device')
     await expect(canvas.getByRole('link', { name: /ERP Extension Logistics/ })).toHaveAttribute('href', '/solutions/5d000000-0000-4000-8000-000000000002')
+  },
+}
+
+/**
+ * Chapters written offline (US-179): the status under the menu bar, one line each in the same live region as the status of the
+ * solutions: chapters waiting, merged chapters, the texts not applied with the link to their list. A reader has no runner, so the
+ * numbers stay as the story sets them.
+ */
+export const ChaptersKept: Story = {
+  render: () => ({
+    components: { MainWindow, CatalogPage },
+    setup: () => {
+      restoreWindowWidth()
+      localStorage.removeItem(STORAGE_KEY)
+      reloadLayout()
+      closeOverlay()
+      clearSelection()
+      session.me = ME_TREE_READER as Me
+      session.loaded = true
+      clearTree()
+      clearBrowser()
+      sidebarTab.value = 'tree'
+      resetDocumentTransfer()
+      documentTransfer.waiting = 2
+      documentTransfer.transferred = 1
+      documentTransfer.notApplied = 3
+      const fetchFn = application(ME_TREE_READER)
+      return { fetchFn, id: CATALOG.id }
+    },
+    template: '<MainWindow :fetch-fn="fetchFn"><CatalogPage :id="id" :fetch-fn="fetchFn" /></MainWindow>',
+  }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('document-offline-waiting')).toHaveTextContent('Offline – 2 chapters kept on this device')
+    await expect(canvas.getByTestId('document-offline-transferred')).toHaveTextContent('1 chapter merged')
+    await expect(canvas.getByTestId('document-offline-not-applied')).toHaveTextContent('3 texts not applied')
+    await expect(canvas.getByTestId('document-offline-link')).toHaveAttribute('href', '/documentation/kept-texts')
   },
 }

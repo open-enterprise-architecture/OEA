@@ -17,6 +17,11 @@ public final class MutableClock extends Clock {
 		this.now = this.now.plus(duration);
 	}
 
+	/** Sets the time back (a test that moved it far restores it for the tests after it). */
+	public synchronized void set(Instant instant) {
+		this.now = instant;
+	}
+
 	@Override
 	public synchronized Instant instant() {
 		return this.now;

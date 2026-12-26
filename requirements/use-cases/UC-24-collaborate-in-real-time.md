@@ -5,9 +5,9 @@ status: draft
 priority: should
 target_release: v1.x
 complexity: xl
-version: 0.2.0
+version: 0.3.0
 created: 2026-10-28
-last_updated: 2026-10-28
+last_updated: 2026-12-26
 primary_actor: SH-03
 secondary_actors:
   - SH-04
@@ -109,7 +109,7 @@ Architecture is shaped in workshops, reviews and parallel work of several archit
 
 - Condition: a participant loses the network connection while editing
 - Expected reaction: their pointer disappears for the others after a few seconds; they keep editing locally with a visible "offline" indicator
-- Resumption: on reconnect, their changes are merged; changes that cannot be merged (e.g. the entity was deleted meanwhile) are reported and kept as a copy
+- Resumption: on reconnect, their changes are merged; changes that cannot be merged (e.g. the entity was deleted meanwhile) are reported and kept as a copy; in documents the text stays on the device also after a reload or a new login, is merged when the application is opened again with a connection even if the chapter is not opened, and a text that cannot be applied (chapter deleted, document read-only, name changed, over 100,000 characters, not mergeable) is listed with its reason, where it is copied, discarded or resolved line by line (US-179)
 
 **E2 – Permission withdrawn during the session**:
 
@@ -198,3 +198,4 @@ Owner decisions of 2026-10-28: priority *should* after the MVP; presence and liv
 |---|---|---|---|
 | 0.1.0 | 2026-10-28 | requirements-engineer | Initial draft (owner request of 2026-10-28) |
 | 0.2.0 | 2026-10-28 | requirements-engineer | Owner decisions: ADR-047 accepted, commenting with read access, version granularity and checkpoints (REQ-204) |
+| 0.3.0 | 2026-12-26 | fullstack-engineer | E1: text of documents kept on the device (US-179) |

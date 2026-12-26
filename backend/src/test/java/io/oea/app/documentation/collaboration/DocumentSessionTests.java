@@ -243,6 +243,48 @@ class DocumentSessionTests {
 		assertThat(ben.next(Duration.ofMillis(300))).isNull();
 	}
 
+	/**
+	 * US-179, design D3 of us-179-offline-document-text, task 4.3: a page that restores kept text has a new sender ID and counts
+	 * from 1. The repeat check of the server is per sender, so what it repeats of a former sender is stored again, as new updates
+	 * (Yjs applies them as nothing new); the text stays as it was, and the next update of the new sender is stored, not taken for
+	 * a repeat of a counter the former sender used.
+	 */
+	@Test
+	void aSessionWithANewSenderThatRepeatsUpdatesOfAFormerOneStoresNoTextTwiceAndItsNextUpdateIsStored() {
+		CollaborationClient anna = join(writer());
+		String epoch = enter(anna, true).path("epoch").asString();
+		seed(anna, 1);
+		update(anna, epoch, 1, 2, 100);
+		update(anna, epoch, 1, 3, 100);
+		assertThat(save(anna, epoch, 3, "first text").path("version").asLong()).isEqualTo(2);
+		long version = version();
+		int versions = count("true");
+
+		// the page is opened again from the kept text: sender 2, counters from 1, the updates of sender 1 sent once more
+		CollaborationClient ben = join(writer());
+		assertThat(enter(ben, true).path("epoch").asString()).isEqualTo(epoch);
+		for (int counter = 1; counter <= 3; counter++) {
+			JsonNode ack = update(ben, epoch, 2, counter, 100);
+			assertThat(ack.path("seq").asLong()).as("counter " + counter).isEqualTo(3 + counter);
+			assertThat(ack.path("duplicate").asBoolean()).as("counter " + counter).isFalse();
+		}
+		// the text handed in is the one it was: no new version
+		assertThat(save(ben, epoch, 6, "first text").path("version").asLong()).isEqualTo(version);
+		assertThat(content()).isEqualTo("first text");
+		assertThat(version()).isEqualTo(version);
+		assertThat(count("true")).isEqualTo(versions);
+
+		// the next update of the new sender is stored; a repeat of it is the repeat of a counter of the new sender
+		JsonNode next = update(ben, epoch, 2, 4, 100);
+		assertThat(next.path("seq").asLong()).isEqualTo(7);
+		assertThat(next.path("duplicate").asBoolean()).isFalse();
+		assertThat(update(ben, epoch, 2, 4, 100).path("duplicate").asBoolean()).isTrue();
+		// and a counter of the former sender that it used is still a repeat for it, one above it is not
+		assertThat(update(anna, epoch, 1, 3, 100).path("duplicate").asBoolean()).isTrue();
+		assertThat(update(anna, epoch, 1, 4, 100).path("duplicate").asBoolean()).isFalse();
+		assertThat(this.jdbc.queryForObject("SELECT count(*) FROM documentation_text_updates", Integer.class)).isEqualTo(8);
+	}
+
 	@Test
 	void anUpdateOfExactly524288BytesIsAcceptedAndOneOf524289IsRejected() {
 		CollaborationClient anna = join(writer());

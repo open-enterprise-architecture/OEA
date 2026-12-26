@@ -7,6 +7,7 @@ import io.oea.app.documentation.collaboration.DocumentHandler;
 import io.oea.app.documentation.collaboration.DocumentSessions;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.PermissionResolver;
+import io.oea.config.security.OeaSessionFilter;
 import jakarta.annotation.PostConstruct;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -84,6 +85,7 @@ public class DocumentHandshake {
 		Map<String, Object> attributes = new HashMap<>();
 		attributes.put(DocumentHandler.PRINCIPAL, principal);
 		attributes.put(DocumentHandler.DOCUMENT, ref);
+		attributes.put(DocumentHandler.BACKGROUND, OeaSessionFilter.backgroundDocumentSession(request));
 		attributes.put(DocumentHandler.CAN_WRITE,
 				principal.personId() != null && this.permissions.permissions(principal).contains(ref.writePermission()));
 		WebSocketHandshakes.upgrade(this.handshake, request, response, this.handler, attributes);

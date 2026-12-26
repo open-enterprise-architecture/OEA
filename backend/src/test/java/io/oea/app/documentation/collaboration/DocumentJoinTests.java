@@ -58,7 +58,7 @@ class DocumentJoinTests {
 		OeaPrincipal principal = new OeaPrincipal(OeaPrincipal.Type.PERSON, null, person, "Person " + person,
 				UUID.randomUUID(), false, Instant.EPOCH);
 		return this.sessions.join((colour) -> new DocumentConnection(mock(WebSocketSession.class), mock(WebSocketSession.class),
-				ref, principal, new Participant(UUID.randomUUID(), person, "Person " + person, colour), true, Instant.EPOCH),
+				ref, principal, new Participant(UUID.randomUUID(), person, "Person " + person, colour), true, false, Instant.EPOCH),
 				ref, principal);
 	}
 

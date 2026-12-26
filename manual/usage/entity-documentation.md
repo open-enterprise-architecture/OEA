@@ -1,8 +1,8 @@
 ---
 title: Documenting entities
 covers:
-  screens: [SCR-069, SCR-070]
-  stories: [US-071, US-072, US-073, US-077, US-082, US-129, US-130, US-131, US-158, US-159, US-178]
+  screens: [SCR-069, SCR-070, SCR-073]
+  stories: [US-071, US-072, US-073, US-077, US-082, US-129, US-130, US-131, US-158, US-159, US-178, US-179]
 ---
 
 # Documenting entities
@@ -55,7 +55,7 @@ Several people can write in the same document, also in the same paragraph, at th
 - **Undo** (`Ctrl+Z`, `Cmd+Z` on a Mac) takes back only your own changes.
 - **Structure.** If somebody adds, moves, renames or deletes a chapter, your chapter tree follows. If the chapter you are writing in is deleted, a notice names the person, and *Copy text* copies your text.
 - **Restored version.** If somebody restores a version of the chapter, or changes it through the API while you write, the changes of both sides are merged into the text. If both changed the same words, both variants stay in the text; read the paragraph and delete what is not needed.
-- **Lost connection.** The badge says *Offline – not saved*. Keep writing: the text is merged with that of the others when the connection returns. Keep the page open meanwhile, because the text is only on this page until then.
+- **Lost connection.** Keep writing. The badge says *Offline – kept on this device* when OEA keeps your text encrypted on your device. It stays there when you reload the page, close the tab or have to log in again, and you can close the tab without a question. When the connection returns, your text is merged with that of the others, also when you do not open the document. See [Written without a connection](#written-without-a-connection).
 - **End of your access.** If you lose the permission to write, or the solution of the document goes live, the text becomes read-only within five seconds. Words that were not saved yet stay on the page, and *Copy text* copies them.
 
 Up to 50 people can have one document open. If *Live collaboration is not available.* appears, the connection could not be opened; the page keeps trying.
@@ -83,6 +83,33 @@ The *Mermaid* button inserts such a block. *Preview* shows the chapter as reader
 You need `entity:write` and a writable document for both; without an editor URL, a Draw.io block shows only its preview. Draw.io may save a file with a compressed diagram; OEA cannot use that and asks you to turn the compression off in the file properties of Draw.io. If the diagram would make the chapter longer than 100,000 characters, the editor stays open with a message.
 
 **Entities in shape labels.** When an administrator has switched on the *entity search in Draw.io labels* and the editor is the Draw.io container shipped with OEA, you can name entities in the label of a shape: edit the label (double-click the shape) and type `[[`. A list opens under the label with up to 10 active entities, with their type; typing narrows it down, in the documentation of a solution it offers the entities of the solution's state. The first entity is selected; the Arrow keys move, Enter, Tab or a click replaces `[[` and what you typed after it with the **plain name**, and Escape closes the list and leaves your text. A `]` after the `[[` closes the list, so a label such as `A[[x]]` can be typed as usual. The label holds only the name as text: it does **not** follow a rename of the entity. With another Draw.io server, or with the switch off, there is no search in labels and you type the names by hand. If the editor opens and says *Entity search in labels is not available*, the Draw.io container may have changed and the administrator should run the connection test (see [Diagram rendering](../administration/diagram-rendering)); editing works as before.
+
+### Written without a connection {#written-without-a-connection}
+
+OEA keeps what you type in a chapter without a connection on your device, encrypted with a key that only your login can fetch. You need `entity:write` or `solution:write` for it.
+
+- **Not kept.** If the device cannot keep the text, for example because no key could be fetched or 200 chapters are kept already, the badge says *Offline – not saved*, and closing the tab asks first.
+- **Opening the chapter.** The page shows the kept text with the changes of the others merged in, and you write on. A chapter that is open in another tab of the same browser is not taken: the page waits two seconds and then shows the text of the server.
+- **Merging.** With a connection, OEA merges the kept chapters in the background, also those you do not open. The status line under the menu bar says *Offline – N chapters kept on this device*, *Merging kept chapters…* and *N chapters merged*. If your session ended meanwhile, it says *Session ended* with *Log in again*; after you log in as the same person, the text is merged. Another person who logs in on the device neither sees nor transfers it.
+- **Title and alias.** A renamed chapter is renamed again when the connection returns. If somebody renamed it meanwhile, that name stays and yours goes to the list of [texts not applied](#texts-not-applied).
+- **No longer allowed.** If you may no longer change this kind of document, nothing is written, the text is deleted from the device, and the status line says how many chapters are concerned.
+- **Logging out.** With kept chapters, logging out asks first; *Log out* deletes the text from the device.
+
+### Texts not applied {#texts-not-applied}
+
+A kept text that cannot be applied is not lost. The status line then says *N texts not applied* with a link, and the page **Texts not applied** (a tab of its own) lists them, with the chapter, the document and the reason on the left and the selected text on the right.
+
+| Reason | What you can do |
+|---|---|
+| The chapter or its document was deleted | *Copy text*, *Discard* |
+| The document is read-only | *Copy text*, *Discard* |
+| Somebody changed the title or the alias meanwhile | *Resolve*, *Discard* |
+| The text has more than 100,000 characters after the merge | *Resolve*, *Copy text*, *Discard* |
+| The text cannot be merged | *Resolve*, *Copy text*, *Discard* |
+
+*Discard* asks first; afterwards the focus moves to the next text. The page works without a connection, only *Resolve* needs one and says so.
+
+**Resolve** merges the current text of the chapter with yours line by line, as GitHub does in its conflict editor. Parts that only one side changed are merged. Where both changed the same lines, the text shows both between markers, and each conflict offers *Accept my text*, *Accept the current text* and *Accept both*; you can also edit the text by hand. Title and alias show both values, with *Use my value* and *Use the current value*. Only here is the length checked: the page shows the number of characters and by how many a text exceeds 100,000. *Save* is enabled when no marker is left and title, alias and length are valid. If the chapter changed meanwhile, it is read again and your previous merge stays visible below the new one. If the chapter was deleted or the document became read-only meanwhile, the text stays in the list with its new reason. Until you save, the tab counts the merge as an unsaved input and asks before it closes.
 
 ### Refer to another chapter
 

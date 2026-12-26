@@ -26,6 +26,8 @@ const ALLOWED_LISTENERS: Record<string, string> = {
   'features/documentation/components/DrawioBlock.vue': 'message of its own frame, checked by source',
   'features/documentation/state/drawio/connectionTest.ts': 'message of a frame it created, removed at the end',
   'features/solution/offline/host.ts': 'online event of the browser starts the merge of kept changes (US-169), added and removed with the main window',
+  'features/documentation/offline/documentHost.ts': 'online event and visibilitychange of the browser start the transfer of kept chapters (US-179), added and removed with the main window',
+  'features/documentation/offline/chapterKeeping.ts': 'visibilitychange, pagehide and pageshow of the browser: the open chapter is written when the tab is hidden or goes into the back-forward cache (US-179), removed with the page',
   'features/documentation/state/useDocumentCollaboration.ts': 'visibilitychange of the browser: a document in a hidden tab leaves after 60 s and joins again (US-178), removed with the page',
   'features/notification/components/NotificationBell.vue': 'visibilitychange of the browser, in the menu bar, no page',
 }
@@ -123,7 +125,7 @@ describe('refresh when shown (D8)', () => {
   const pages = files.filter(([path]) => /\/pages\/[A-Za-z]+Page\.vue$/.test(path))
 
   it('knows every page', () => {
-    expect(pages.length).toBe(37)
+    expect(pages.length).toBe(38)
   })
   it('names every page that neither reads again when shown nor has a reason', () => {
     const missing = pages.filter(([, text]) => !/useLiveView|useRefreshWhenShown/.test(text)).map(([path]) => path.split('/').pop()!).filter((name) => !(name in EXCEPTIONS))
@@ -157,6 +159,7 @@ describe('the title of the tab of every route with a parameter (design D3)', () 
     'solution-delta-documentation': ['features/documentation/pages/EntityDocumentationPage.solution.spec.ts', 'a proposed entity'],
     'solution-document': ['features/documentation/pages/EntityDocumentationPage.plateau.spec.ts', 'the tab of a document by its ID'],
     'documentation-conflicts': ['features/documentation/pages/DocumentationConflictsPage.spec.ts', 'DocumentationConflictsPage names its tab'],
+    'kept-texts': ['features/documentation/pages/KeptTextsPage.spec.ts', 'KeptTextsPage names its tab'],
   }
   /** Routes with a parameter that keep the name of the menu entry, each with its reason. */
   const MENU_NAME: Record<string, string> = {

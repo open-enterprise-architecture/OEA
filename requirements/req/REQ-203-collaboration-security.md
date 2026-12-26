@@ -4,7 +4,7 @@ title: Authorization and audit of collaboration sessions
 type: non-functional
 priority: should
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-10-28
 last_updated: 2026-12-26
 author: requirements-engineer
@@ -124,7 +124,7 @@ Applies to the collaboration session (WebSocket) and to the live updates through
 ## Implementation
 
 - ADR(s): ADR-047, ADR-032
-- Implemented by: OpenSpec changes `us-161-collaboration-presence` (US-161) and `us-162-diagram-co-editing` (US-162: authorization per operation, audit of operations, values filtered per reader, end of write access, only persons); [US-178](../user-stories/US-178-write-document-together.md) (documents: `entity:write` or `solution:write` per message, limits per frame and second, audit per version without the text)
+- Implemented by: OpenSpec changes `us-161-collaboration-presence` (US-161) and `us-162-diagram-co-editing` (US-162: authorization per operation, audit of operations, values filtered per reader, end of write access, only persons); [US-178](../user-stories/US-178-write-document-together.md) (documents: `entity:write` or `solution:write` per message, limits per frame and second, audit per version without the text); [US-179](../user-stories/US-179-write-document-offline.md) (kept text of documents: the key of `GET /me/offline-key`, records bound to person and record, a background connection that is no activity, the permission checked again before the transfer)
 - Tests: `CollaborationPresenceTests`, `CollaborationAccessTests`, `CollaborationHandshakeTests`, `collaboration-presence.feature`, `session.spec.ts`
 - Verification status: verified (offline editing, US-164: per-person AES-GCM key from the server, records deleted when access ends or on logout, replay passes the same authorization per operation; US-169: the key of `GET /me/offline-key` is also issued for `solution:write`, kept solution changes are encrypted with it, bound to person, solution and change, and the merge passes the authorization of each write)
 
@@ -141,3 +141,4 @@ Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the M
 | 0.1.0 | 2026-10-28 | requirements-engineer | Initial draft (UC-24) |
 | 0.2.0 | 2026-12-17 | fullstack-engineer | US-162: authorization and audit of operations (Notes) |
 | 0.3.0 | 2026-12-26 | fullstack-engineer | US-178: sessions of documents |
+| 0.4.0 | 2026-12-26 | fullstack-engineer | US-179: kept text of documents |

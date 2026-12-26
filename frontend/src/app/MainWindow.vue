@@ -9,9 +9,10 @@ import { closeOverlay, layout, overlay, setBodyHeight, wide } from '../shared/la
 import { PROPERTIES_HOST } from '../shared/layout/propertiesHost'
 import { useApplicationLive } from '../shared/live/applicationLive'
 import { session } from '../shared/state/session'
+import { useDocumentOfflineHost } from '../features/documentation/offline/documentHost'
 import { useSolutionOfflineHost } from '../features/solution/offline/host'
 import AppHeader from './AppHeader.vue'
-import SolutionOfflineStatus from './SolutionOfflineStatus.vue'
+import OfflineStatus from './OfflineStatus.vue'
 import LogPanel from './LogPanel.vue'
 import { isFramelessPath, useFrame } from './frame'
 import { tabsController } from './tabs/tabController'
@@ -31,6 +32,7 @@ const { t } = useI18n()
 useApplicationLive(props.fetchFn)
 // the kept changes of solutions are merged from here, also when no solution is open (US-169, design D4 and D7)
 useSolutionOfflineHost(props.fetchFn)
+useDocumentOfflineHost(props.fetchFn)
 const { framed, hasProperties, hasLog } = useFrame()
 const route = useRoute()
 const tabs = tabsController(useRouter())
@@ -68,7 +70,7 @@ onBeforeUnmount(() => observer?.disconnect())
   <div class="contents">
     <div class="flex flex-col" :class="framed ? 'h-dvh overflow-hidden' : 'min-h-dvh'" data-testid="main-window">
       <AppHeader :fetch-fn="props.fetchFn" />
-      <SolutionOfflineStatus />
+      <OfflineStatus />
       <div ref="body" class="flex min-h-0 flex-1" data-testid="main-window-body">
         <SidePanel v-if="framed" panel="explorer" tag="nav" :label="t('mainWindow.explorer')">
           <div data-testid="app-sidebar">

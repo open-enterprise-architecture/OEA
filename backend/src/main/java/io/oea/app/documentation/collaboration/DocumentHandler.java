@@ -38,6 +38,12 @@ public class DocumentHandler extends TextWebSocketHandler {
 	/** Handshake attribute: whether the person has {@code entity:write}. */
 	public static final String CAN_WRITE = "oea.documentation.can-write";
 
+	/**
+	 * Handshake attribute: the client started the connection without user input ({@code background=true}); it and its
+	 * messages are no activity of the login session (D7 of us-179-offline-document-text).
+	 */
+	public static final String BACKGROUND = "oea.documentation.background";
+
 	private static final String CONNECTION = "oea.documentation.connection";
 
 	private static final String BLOCKING_SEND_TIMEOUT = "org.apache.tomcat.websocket.BLOCKING_SEND_TIMEOUT";
@@ -61,6 +67,7 @@ public class DocumentHandler extends TextWebSocketHandler {
 		OeaPrincipal principal = (OeaPrincipal) session.getAttributes().get(PRINCIPAL);
 		Ref ref = (Ref) session.getAttributes().get(DOCUMENT);
 		boolean canWrite = Boolean.TRUE.equals(session.getAttributes().get(CAN_WRITE));
+		boolean background = Boolean.TRUE.equals(session.getAttributes().get(BACKGROUND));
 		session.setTextMessageSizeLimit(DocumentMessages.MAX_FRAME_BYTES);
 		if (session instanceof StandardWebSocketSession standard) {
 			standard.getNativeSession().getUserProperties().put(BLOCKING_SEND_TIMEOUT,
@@ -72,7 +79,7 @@ public class DocumentHandler extends TextWebSocketHandler {
 		DocumentSessions.JoinResult result = this.sessions.join((colour) -> {
 			DocumentConnection connection = new DocumentConnection(session, out, ref, principal,
 					new Participant(UUID.randomUUID(), principal.personId(), principal.displayName(), colour), canWrite,
-					this.clock.instant());
+					background, this.clock.instant());
 			session.getAttributes().put(CONNECTION, connection);
 			return connection;
 		}, ref, principal);

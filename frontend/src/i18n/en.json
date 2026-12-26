@@ -2905,6 +2905,8 @@
         "saving": "Saving…",
         "saved": "Saved",
         "offline": "Offline – not saved",
+        "offlineKept": "Offline – kept on this device",
+        "keepLimit": "Not kept on this device: 200 chapters are kept already.",
         "tooLong": "Chapter too long – not saved",
         "readOnly": "Read-only",
         "connecting": "Connecting…",
@@ -2943,6 +2945,84 @@
       },
       "renameFailed": "The {field} was not accepted: {reason}",
       "repeatStructure": "The structure was changed by someone else. Your change was repeated on the current structure."
+    },
+    "keptTexts": {
+      "title": "Texts not applied",
+      "intro": "Texts you wrote offline that could not be applied to their chapter. Resolve a text, copy it or discard it.",
+      "list": "Texts",
+      "loading": "Reading the texts on this device…",
+      "empty": "No texts are waiting. Everything you wrote offline was applied.",
+      "unavailable": "The texts on this device cannot be read in this browser.",
+      "chapter": "{chapter} – {subject}",
+      "changedAt": "Kept on {date}",
+      "reasonLabel": "Reason",
+      "reason": {
+        "deleted": "The chapter or its document was deleted.",
+        "read-only": "The document is read-only.",
+        "renamed": "The title or the alias was changed by somebody else meanwhile.",
+        "too-long": "The text is longer than 100000 characters after merging.",
+        "merge-too-large": "The text could not be merged with the current text.",
+        "other-version": "The text was written with another version of the editor and could not be merged."
+      },
+      "kind": {
+        "deleted": "Deleted",
+        "read-only": "Read-only",
+        "renamed": "Name changed",
+        "too-long": "Too long",
+        "merge-too-large": "Not merged",
+        "other-version": "Not merged"
+      },
+      "ownText": "Your text",
+      "copy": "Copy text",
+      "copied": "The text was copied.",
+      "copyFailed": "The text could not be copied.",
+      "resolve": "Resolve",
+      "resolveOffline": "Resolving needs a connection.",
+      "discard": "Discard",
+      "discardAsk": "Discard this text? It is deleted from this device and cannot be restored.",
+      "discardConfirm": "Discard text",
+      "discardKeep": "Keep",
+      "inUse": "This text is open in another tab or window.",
+      "goneElsewhere": "This text was removed in another tab.",
+      "resolveTitle": "Resolve “{chapter}”",
+      "resolveHint": "The current text of the chapter and your text are merged line by line. Conflicting parts sit between the markers; accept a side or edit the text, then save.",
+      "resolveHintName": "The text of the chapter was merged already. Choose the title and the alias.",
+      "sides": "Your text against the current text",
+      "titleField": "Title",
+      "aliasField": "Alias",
+      "useOwn": "Use my value",
+      "useCurrent": "Use the current value",
+      "block": "Conflict {n} of {total}",
+      "acceptOwn": "Accept my text",
+      "acceptCurrent": "Accept the current text",
+      "acceptBoth": "Accept both",
+      "merged": "Merged text",
+      "previousMerge": "Your previous merge",
+      "markersLeft": "Resolve or remove the conflict markers first.",
+      "tooLong": "The text has {count} characters; at most 100000 are allowed. It is {excess} too long.",
+      "save": "Save",
+      "cancel": "Back to the list",
+      "saved": "The text was saved and removed from this list.",
+      "stale": "The chapter changed meanwhile. The current text is merged anew; your previous merge is shown below.",
+      "aliasTaken": "This alias is used by another chapter.",
+      "aliasInvalid": "The alias may have lowercase letters, digits and single hyphens, at most 60 characters.",
+      "titleInvalid": "The title must not be empty and has at most 200 characters.",
+      "deletedNow": "The chapter was deleted meanwhile. The text stays in the list.",
+      "readOnlyNow": "The document is read-only now. The text stays in the list.",
+      "withdrawnNow": "You may no longer change this kind of document. The text was deleted from this device.",
+      "failed": "The text could not be saved. Try again.",
+      "loadFailed": "The chapter could not be read. Try again."
+    },
+    "offlineStatus": {
+      "waiting": "No chapters kept on this device | Offline – 1 chapter kept on this device | Offline – {count} chapters kept on this device",
+      "sessionEnded": "Session ended – 1 chapter kept on this device | Session ended – {count} chapters kept on this device",
+      "loginAgain": "Log in again",
+      "merging": "Merging kept chapters…",
+      "transferred": "No chapters merged | 1 chapter merged | {count} chapters merged",
+      "notApplied": "No texts not applied | 1 text not applied | {count} texts not applied",
+      "notAppliedOpen": "Show the texts",
+      "withdrawn": "No kept chapters deleted | 1 kept chapter deleted, because you may no longer change this kind of document. | {count} kept chapters deleted, because you may no longer change this kind of document.",
+      "unreadable": "No kept chapters could not be read. | 1 kept chapter could not be read and was deleted. | {count} kept chapters could not be read and were deleted."
     }
   },
   "systemSettings": {
@@ -3938,7 +4018,8 @@
       "documentationConflicts": "Documentation conflicts",
       "continuumAnalysis": "Continuum analysis",
       "continuumTrm": "Technical Reference Model",
-      "continuumImport": "Continuum import"
+      "continuumImport": "Continuum import",
+      "keptTexts": "Texts not applied"
     },
     "title": {
       "history": "History: {name}",
@@ -3959,7 +4040,8 @@
       "organizationModel": "Organization model",
       "documentationConflicts": "Merged document",
       "trm": "TRM category",
-      "comment": "Comment"
+      "comment": "Comment",
+      "keptTexts": "Resolution of a kept text"
     }
   },
   "editing": {

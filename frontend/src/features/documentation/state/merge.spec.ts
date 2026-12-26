@@ -90,3 +90,20 @@ describe('a merge against an earlier solution of a plateau', () => {
     expect(hasMarkers(accepted, 'CRM Replacement')).toBe(false)
   })
 })
+
+describe('the label of the own side (SCR-073)', () => {
+  it('writes and reads the markers with both labels', () => {
+    const merged = mergeTexts('a\nb', 'a\nTheirs', 'a\nMine', 'Current text', 'Your text')
+    expect(merged).toBe(['a', '<<<<<<< Your text', 'Mine', MARKER_SEPARATOR, 'Theirs', '>>>>>>> Current text'].join('\n'))
+    expect(conflictBlocks(merged, 'Current text', 'Your text')).toHaveLength(1)
+    expect(hasMarkers(merged, 'Current text', 'Your text')).toBe(true)
+    expect(acceptBlock(merged, 0, 'both', 'Current text', 'Your text')).toBe('a\nMine\nTheirs')
+  })
+
+  it('does not take the markers of the other labels for blocks', () => {
+    const merged = mergeTexts('a\nb', 'a\nTheirs', 'a\nMine', 'Current text', 'Your text')
+    expect(conflictBlocks(merged)).toHaveLength(0)
+    expect(hasMarkers(merged, 'Current text', 'Your text')).toBe(true)
+    expect(hasMarkers('a\nb', 'Current text', 'Your text')).toBe(false)
+  })
+})

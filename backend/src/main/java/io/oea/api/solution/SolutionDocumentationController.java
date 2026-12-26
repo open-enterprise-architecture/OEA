@@ -76,7 +76,7 @@ public class SolutionDocumentationController implements SolutionDocumentationApi
 	}
 
 	@Override
-	public ResponseEntity<Void> getSolutionDocumentCollaboration(UUID id, UUID documentId) {
+	public ResponseEntity<Void> getSolutionDocumentCollaboration(UUID id, UUID documentId, String background) {
 		return this.handshake.join(SharedChapters.Ref.solution(id, documentId));
 	}
 

@@ -10,7 +10,7 @@ import {
   type ServerMessage,
   type UpdateEntry,
 } from './protocol'
-import { ChapterSession, type Clock, type SessionEvent } from './session'
+import { ChapterSession, type Clock, type SessionEvent, type SessionSnapshot } from './session'
 import { plainCodec } from './plainCodec'
 
 // A simulated server and network for the tests of the session. The server follows the rules of the Java server of
@@ -628,22 +628,48 @@ export class SimClient {
     this.world = world
     this.chapter = chapter
     this.canWrite = canWrite
-    this.session = new ChapterSession({
-      chapter,
+    this.session = this.newSession(initialMarkdown)
+  }
+
+  private newSession(initialMarkdown: string, restore?: SessionSnapshot): ChapterSession {
+    const world = this.world
+    // the session of the closed page may still have a timer: it sends nothing any more
+    const token = (this.token = {})
+    return new ChapterSession({
+      chapter: this.chapter,
       codec: world.codec,
       clock: world.time,
       initialMarkdown,
       writer: true,
       schema: 1,
       senderId: world.nextSender++,
-      send: (message) => this.sendToServer(message),
+      send: (message) => {
+        if (this.token === token) this.sendToServer(message)
+      },
       onEvent: (event) => this.events.push(event),
       docFactory: () => world.doc(),
-      debug: (line) => world.trace?.push(`${world.time.now()} ${name} ${line}`),
+      clientId: () => world.freshClientId(),
+      guardLength: this.guardLength,
+      restore,
+      debug: (line) => world.trace?.push(`${world.time.now()} ${this.name} ${line}`),
     })
   }
 
+  /**
+   * The page is closed and opened again from a snapshot: the connection is gone with what was in flight, and the new session has
+   * a new sender ID. It is not connected; `connect()` joins it.
+   */
+  restoreFrom(snapshot: SessionSnapshot): void {
+    this.drop()
+    this.session = this.newSession('', snapshot)
+  }
+
   canWrite: boolean
+
+  private token: object = {}
+
+  /** The session of a runner compares the length before it sends (design D5 of us-179-offline-document-text); set before `restoreFrom`. */
+  guardLength = false
 
   private sendToServer(message: ClientMessage): void {
     if (this.conn === null) return
@@ -685,6 +711,11 @@ export class World {
   nextSender = 1
 
   private nextClientId = 1000
+
+  /** A Yjs client number for the documents of a restored session, drawn from the seed like those of `doc()`. */
+  freshClientId(): number {
+    return ++this.nextClientId * 7919 + Math.floor(this.rnd() * 7919)
+  }
 
   /** A document with a client number of its own, drawn from the seed, so a run repeats exactly. */
   doc(): Y.Doc {

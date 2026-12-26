@@ -14,7 +14,8 @@ import {
   type ResolutionTarget,
 } from '../api/solutionDocumentation'
 import { fetchSolution, type Solution } from '../../solution/api/solutions'
-import { acceptBlock, conflictBlocks, hasMarkers, mergeTexts } from '../state/merge'
+import { hasMarkers, mergeTexts } from '../state/merge'
+import MergeEditor from '../components/MergeEditor.vue'
 import { refreshSession } from '../../../shared/state/session'
 import { useUnsavedInputs } from '../../../shared/workspace/unsaved'
 import { usePageTitle } from '../../../shared/workspace/pageTitle'
@@ -56,7 +57,6 @@ const originLabel = computed(() => {
   return origin?.kind === 'solution' && origin.name ? origin.name : 'Repository'
 })
 const otherSide = computed(() => (originLabel.value === 'Repository' ? t('documentationConflicts.repository') : originLabel.value))
-const blocks = computed(() => conflictBlocks(draft.value.content, originLabel.value))
 const markersLeft = computed(() => hasMarkers(draft.value.content, originLabel.value))
 const tooLong = computed(() => draft.value.content.length > DOCUMENTATION_LIMITS.content)
 const titleInvalid = computed(() => draft.value.title.trim() === '' || draft.value.title.length > DOCUMENTATION_LIMITS.title)
@@ -228,10 +228,6 @@ async function saveAlias() {
   }
 }
 
-function accept(index: number, side: 'solution' | 'repository' | 'both') {
-  draft.value.content = acceptBlock(draft.value.content, index, side, originLabel.value)
-}
-
 const hasConflicts = computed(() => conflicts.value.length > 0)
 </script>
 
@@ -297,33 +293,26 @@ const hasConflicts = computed(() => conflicts.value.length > 0)
               </UFormField>
             </div>
 
-            <div v-for="(block, index) in blocks" :key="block.start" class="flex flex-wrap items-center gap-2 rounded-md bg-elevated px-3 py-2" :data-testid="`conflict-block-${index}`">
-              <span class="text-sm font-medium">{{ t('documentationConflicts.block', { n: index + 1, total: blocks.length }) }}</span>
-              <UButton size="xs" color="neutral" variant="outline" :label="t('documentationConflicts.acceptSolution')" data-testid="accept-solution" @click="accept(index, 'solution')" />
-              <UButton size="xs" color="neutral" variant="outline" :label="t('documentationConflicts.acceptOther', { name: otherSide })" data-testid="accept-repository" @click="accept(index, 'repository')" />
-              <UButton size="xs" color="neutral" variant="outline" :label="t('documentationConflicts.acceptBoth')" data-testid="accept-both" @click="accept(index, 'both')" />
-            </div>
-
-            <UFormField :label="t('documentationConflicts.merged')">
-              <textarea
-                v-model="draft.content"
-                class="min-h-72 w-full rounded-md border border-default bg-default p-3 font-mono text-sm"
-                spellcheck="false"
-                :aria-label="t('documentationConflicts.merged')"
-                data-testid="conflict-content"
-              />
-            </UFormField>
-            <p v-if="tooLong" class="text-sm text-error" role="alert" data-testid="conflict-too-long">{{ t('documentationConflicts.tooLong', { count: draft.content.length }) }}</p>
-            <p v-else-if="markersLeft" class="text-sm text-muted" data-testid="conflict-markers-left">{{ t('documentationConflicts.markersLeft') }}</p>
-            <div class="flex flex-wrap items-center gap-2">
-              <UButton :disabled="!canResolve" :loading="busy" icon="i-lucide-check" :label="t('documentationConflicts.resolved')" data-testid="conflict-resolve" @click="markResolved" />
-              <span v-if="selected.repository?.version" class="text-xs text-muted">{{ t('documentationConflicts.repositoryVersion', { version: selected.repository.version }) }}</span>
-              <span v-else-if="selected.origin.kind === 'solution'" class="text-xs text-muted" data-testid="conflict-origin">{{ t('documentationConflicts.origin', { name: otherSide }) }}</span>
-            </div>
-            <details v-if="previousMerge !== undefined" open class="rounded-md border border-default p-2" data-testid="conflict-previous">
-              <summary class="cursor-pointer text-sm font-medium">{{ t('documentationConflicts.previousMerge') }}</summary>
-              <pre class="mt-2 whitespace-pre-wrap font-mono text-xs">{{ previousMerge }}</pre>
-            </details>
+            <MergeEditor
+              v-model="draft.content"
+              :other-label="originLabel"
+              own-label="Solution"
+              :block-text="(n, total) => t('documentationConflicts.block', { n, total })"
+              :accept-own-text="t('documentationConflicts.acceptSolution')"
+              :accept-other-text="t('documentationConflicts.acceptOther', { name: otherSide })"
+              :accept-both-text="t('documentationConflicts.acceptBoth')"
+              :field-label="t('documentationConflicts.merged')"
+              :previous-label="t('documentationConflicts.previousMerge')"
+              :previous="previousMerge"
+            >
+              <p v-if="tooLong" class="text-sm text-error" role="alert" data-testid="conflict-too-long">{{ t('documentationConflicts.tooLong', { count: draft.content.length }) }}</p>
+              <p v-else-if="markersLeft" class="text-sm text-muted" data-testid="conflict-markers-left">{{ t('documentationConflicts.markersLeft') }}</p>
+              <div class="flex flex-wrap items-center gap-2">
+                <UButton :disabled="!canResolve" :loading="busy" icon="i-lucide-check" :label="t('documentationConflicts.resolved')" data-testid="conflict-resolve" @click="markResolved" />
+                <span v-if="selected.repository?.version" class="text-xs text-muted">{{ t('documentationConflicts.repositoryVersion', { version: selected.repository.version }) }}</span>
+                <span v-else-if="selected.origin.kind === 'solution'" class="text-xs text-muted" data-testid="conflict-origin">{{ t('documentationConflicts.origin', { name: otherSide }) }}</span>
+              </div>
+            </MergeEditor>
           </template>
 
           <!-- changed in the solution, deleted in the repository -->
