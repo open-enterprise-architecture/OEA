@@ -26,6 +26,7 @@ const ALLOWED_LISTENERS: Record<string, string> = {
   'features/documentation/components/DrawioBlock.vue': 'message of its own frame, checked by source',
   'features/documentation/state/drawio/connectionTest.ts': 'message of a frame it created, removed at the end',
   'features/solution/offline/host.ts': 'online event of the browser starts the merge of kept changes (US-169), added and removed with the main window',
+  'features/documentation/state/useDocumentCollaboration.ts': 'visibilitychange of the browser: a document in a hidden tab leaves after 60 s and joins again (US-178), removed with the page',
   'features/notification/components/NotificationBell.vue': 'visibilitychange of the browser, in the menu bar, no page',
 }
 /** Lookups on the whole document that pages are allowed to keep. */

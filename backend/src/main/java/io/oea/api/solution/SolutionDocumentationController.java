@@ -1,6 +1,8 @@
 package io.oea.api.solution;
 
 import io.oea.api.IfMatch;
+import io.oea.api.documentation.DocumentHandshake;
+import io.oea.api.entity.EntityHistoryController;
 import io.oea.api.generated.SolutionDocumentationApi;
 import io.oea.api.generated.model.AvailableChapterTemplate;
 import io.oea.api.generated.model.DocumentChapterAuthor;
@@ -16,12 +18,12 @@ import io.oea.api.generated.model.DocumentRevision;
 import io.oea.api.generated.model.DocumentationChapterResolution;
 import io.oea.api.generated.model.DocumentationConflict;
 import io.oea.api.generated.model.DocumentationConflictKind;
+import io.oea.api.generated.model.DocumentationConflictOrigin;
 import io.oea.api.generated.model.DocumentationConflictRef;
 import io.oea.api.generated.model.DocumentationConflictResolution;
 import io.oea.api.generated.model.DocumentationConflictText;
 import io.oea.api.generated.model.DocumentationDeletionResolution;
 import io.oea.api.generated.model.DocumentationMergedResolution;
-import io.oea.api.generated.model.DocumentationConflictOrigin;
 import io.oea.api.generated.model.PageMeta;
 import io.oea.api.generated.model.SolutionDocument;
 import io.oea.api.generated.model.SolutionDocumentChapter;
@@ -36,8 +38,8 @@ import io.oea.api.generated.model.SolutionDocumentSubject;
 import io.oea.api.generated.model.SolutionDocumentSummary;
 import io.oea.api.generated.model.SolutionEntityDocumentList;
 import io.oea.api.generated.model.SolutionOfferedDocumentCollection;
-import io.oea.api.entity.EntityHistoryController;
 import io.oea.app.documentation.EntityDocumentation;
+import io.oea.app.documentation.SharedChapters;
 import io.oea.app.documentation.SolutionDocumentMerge;
 import io.oea.app.documentation.SolutionDocumentation;
 import io.oea.app.security.OeaPrincipal;
@@ -66,8 +68,16 @@ public class SolutionDocumentationController implements SolutionDocumentationApi
 
 	private final SolutionDocumentation documentation;
 
-	public SolutionDocumentationController(SolutionDocumentation documentation) {
+	private final DocumentHandshake handshake;
+
+	public SolutionDocumentationController(SolutionDocumentation documentation, DocumentHandshake handshake) {
 		this.documentation = documentation;
+		this.handshake = handshake;
+	}
+
+	@Override
+	public ResponseEntity<Void> getSolutionDocumentCollaboration(UUID id, UUID documentId) {
+		return this.handshake.join(SharedChapters.Ref.solution(id, documentId));
 	}
 
 	/** No example responses are rendered. */
@@ -207,7 +217,9 @@ public class SolutionDocumentationController implements SolutionDocumentationApi
 					.savedAt(version.savedAt().atOffset(ZoneOffset.UTC))
 					.savedBy(author(version.savedBy()))
 					.title(version.title())
-					.written(version.written()))
+					.written(version.written())
+					.openedAt(version.openedAt().atOffset(ZoneOffset.UTC))
+					.open(version.open()))
 				.toList())
 			.page(new PageMeta().page(result.page())
 				.pageSize(result.pageSize())
@@ -227,6 +239,8 @@ public class SolutionDocumentationController implements SolutionDocumentationApi
 			.alias(result.alias())
 			.content(result.content())
 			.written(result.written())
+			.openedAt(result.openedAt().atOffset(ZoneOffset.UTC))
+			.open(result.open())
 			.solution(null));
 	}
 

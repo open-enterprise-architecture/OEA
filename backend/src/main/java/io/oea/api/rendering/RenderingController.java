@@ -9,6 +9,7 @@ import io.oea.api.generated.model.RenderingCapabilities;
 import io.oea.api.generated.model.RenderingFailureReason;
 import io.oea.api.generated.model.RenderingTestResult;
 import io.oea.api.metamodel.MetamodelController;
+import io.oea.app.diagram.collaboration.CollaborationProperties;
 import io.oea.app.rendering.DiagramRendering;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.app.spellchecking.SpellChecking;
@@ -32,7 +33,11 @@ public class RenderingController implements RenderingApi {
 
 	private final SpellChecking spellChecking;
 
-	public RenderingController(DiagramRendering rendering, SpellChecking spellChecking) {
+	private final CollaborationProperties collaboration;
+
+	public RenderingController(DiagramRendering rendering, SpellChecking spellChecking,
+			CollaborationProperties collaboration) {
+		this.collaboration = collaboration;
 		this.rendering = rendering;
 		this.spellChecking = spellChecking;
 	}
@@ -64,7 +69,7 @@ public class RenderingController implements RenderingApi {
 	public ResponseEntity<RenderingCapabilities> getRenderingCapabilities() {
 		DiagramRendering.Capabilities capabilities = this.rendering.capabilities();
 		return ResponseEntity
-			.ok(new RenderingCapabilities(capabilities.plantuml(), this.spellChecking.configured(),
+			.ok(new RenderingCapabilities(this.collaboration.enabled(), capabilities.plantuml(), this.spellChecking.configured(),
 					capabilities.drawioEditorUrl(), capabilities.drawioEntitySearch()));
 	}
 

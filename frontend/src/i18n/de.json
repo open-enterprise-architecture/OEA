@@ -2898,6 +2898,51 @@
         "fr": "Französisch",
         "it": "Italienisch"
       }
+    },
+    "collab": {
+      "status": {
+        "live": "Live",
+        "saving": "Speichern…",
+        "saved": "Gespeichert",
+        "offline": "Offline – nicht gespeichert",
+        "tooLong": "Kapitel zu lang – nicht gespeichert",
+        "readOnly": "Nur lesen",
+        "connecting": "Verbinde…",
+        "unavailable": "Die Zusammenarbeit in Echtzeit ist nicht verfügbar."
+      },
+      "closed": {
+        "deleted": "Dieses Kapitel wurde gelöscht{person}. Dein Text bleibt erhalten, damit du ihn kopieren kannst.",
+        "deletedBy": " von {person}",
+        "access": "Du kannst in diesem Dokument nicht mehr schreiben. Dein Text bleibt erhalten, damit du ihn kopieren kannst.",
+        "wentLive": "Das Dokument ist live gegangen und jetzt schreibgeschützt. Dein Text bleibt erhalten, damit du ihn kopieren kannst.",
+        "reload": "Diese Seite ist veraltet. Lade sie neu, um weiterzumachen.",
+        "login": "Deine Sitzung ist beendet. Melde dich neu an, um weiterzumachen.",
+        "removed": "Dieses Dokument wurde gelöscht.",
+        "invalid": "Die Verbindung wurde wegen ungültiger Nachrichten geschlossen. Lade die Seite neu.",
+        "contentError": "Der Text dieses Kapitels konnte nicht angezeigt werden. Er bleibt erhalten, damit du ihn kopieren kannst.",
+        "mismatch": "Diese Seite ist veraltet. Lade sie neu, um weiterzuschreiben.",
+        "tooLong": "Das Kapitel hat mehr als {limit} Zeichen und wird nicht gespeichert. Kürze es, damit es gespeichert wird.",
+        "full": "Im Dokument sind im Moment zu viele Leserinnen und Leser. Ich versuche es erneut.",
+        "copy": "Text kopieren",
+        "copied": "Text kopiert",
+        "copyFailed": "Der Text konnte nicht kopiert werden"
+      },
+      "participants": {
+        "label": "Personen in diesem Dokument",
+        "inChapter": "{name} ist in diesem Kapitel",
+        "none": "Sonst ist niemand hier"
+      },
+      "pointer": {
+        "label": "Mauszeiger der anderen"
+      },
+      "drawioChanged": {
+        "title": "Die Zeichnung wurde inzwischen geändert",
+        "body": "Jemand hat diesen Draw.io-Block geändert oder entfernt, während du ihn bearbeitet hast. Ersetze ihn durch deine Zeichnung oder füge deine Zeichnung darunter ein.",
+        "replace": "Ersetzen",
+        "below": "Darunter einfügen"
+      },
+      "renameFailed": "Das Feld {field} wurde nicht angenommen: {reason}",
+      "repeatStructure": "Die Struktur wurde von jemand anderem geändert. Deine Änderung wurde auf der aktuellen Struktur wiederholt."
     }
   },
   "systemSettings": {
@@ -3018,7 +3063,7 @@
     },
     "collaborationVersions": {
       "title": "Versionen des Diagrammverlaufs",
-      "description": "Änderungen einer Person an einem Diagramm oder einer Entität gehören zu einer Version, solange die Pausen unter dem Ruhefenster bleiben und die Version unter dem Höchstfenster bleibt. Eine Änderung gilt für Versionen, die danach beginnen.",
+      "description": "Änderungen einer Person an einem Diagramm, einer Entität oder einem Kapitel eines Dokuments gehören zu einer Version, solange die Pausen unter dem Ruhefenster bleiben und die Version unter dem Höchstfenster bleibt. Eine Änderung gilt für Versionen, die danach beginnen.",
       "loadFailed": "Die Einstellung konnte nicht geladen werden.",
       "idle": "Ruhefenster (Minuten)",
       "idleHint": "Eine längere Pause beginnt eine neue Version. {min} bis {max} Minuten.",

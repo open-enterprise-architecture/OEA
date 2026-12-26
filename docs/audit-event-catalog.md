@@ -1294,6 +1294,17 @@ The documentation of an entity in a document collection was started, or one of i
 | Target | `entity-document`, ID of the document; the common fields `entity_id` and `entity_name` stay reserved for `entity.*` events |
 | Details | always `entityId` and `collectionId`; started also `chapterCount` and `locale`; created also `chapterId`, `title`, and `parentId` and `templateId` where there are some; updated also `chapterId`, `changedFields` (`title`, `alias`, `content`) and the new `version`; moved also `chapterId`, `oldParentId` and `newParentId` (absent at the root) and `oldPosition` and `newPosition`; deleted also `chapterId`, `title` and `deletedSubchapters` (the number of deleted subchapters); restored also `chapterId`, `restoredVersion` and the new `version` |
 
+### `documentation.chapter-updated` (open version) / `documentation.chapter-version-closed`
+
+A chapter is written together in real time ([US-178](../requirements/user-stories/US-178-write-document-together.md), [REQ-197](../requirements/req/REQ-197-presence-and-pointers.md), [REQ-203](../requirements/req/REQ-203-collaboration-security.md); change us-178-document-co-editing, V80). A person who writes holds one open version per chapter. `documentation.chapter-updated` is written when the version **opens** (the first save of the person), not on every save that follows; `documentation.chapter-version-closed` when it closes.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `change` / `info` / `success` |
+| Actor | the person whose version it is (also when the sweep closes it) |
+| Target | `entity-document` or `solution-document`, ID of the document |
+| Details | opened: as `documentation.chapter-updated` (`entityId` and `collectionId`, or `solutionId`, `chapterId`, `changedFields`, `version`); closed: `chapterId`, `openedAt`, `closedAt`, `reason` (`idle`, `max`, `left`, `restore`, `write`, `go-live`, `read-only`), the final `version` and `changedFields`. No text of the chapter. |
+
 ### Documentation in a solution (`solutionId` on `documentation.*`, `documentation.document-discarded`, `documentation.conflict-resolved`, `documentation.document-reassigned`, `documentation.taken-live`)
 
 The documentation of an entity within a solution ([US-071](../requirements/user-stories/US-071-answer-arc42-question.md), [US-158](../requirements/user-stories/US-158-document-within-a-solution.md), [REQ-206](../requirements/req/REQ-206-documentation-in-solutions.md), UC-09; change us-071-solution-documentation D3). Every accepted write of a solution document writes the events of the repository documentation above, with the target `solution-document` (ID of the solution document) and the details `solutionId` and, for a document of an entity, `entityId`, for a document of a delta `new` `deltaId`, always `collectionId`; `documentation.document-started` also has `copied` (whether a document was copied) and `sourceKind` (`repository`, `solution` or `templates`) and, for `solution`, `sourceSolutionId` and `sourceDocumentId` (change us-071-plateau-documentation). Rejected writes (a limit, a read-only document, a completed solution, a stale or missing version, a missing permission) and reads are not audited. The content of a chapter never reaches the audit trail.

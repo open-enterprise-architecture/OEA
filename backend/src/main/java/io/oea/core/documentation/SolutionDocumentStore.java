@@ -566,8 +566,10 @@ public class SolutionDocumentStore {
 	public void insertVersion(UUID chapterId, long version, String title, String alias, String content, long personId,
 			Instant now) {
 		this.jdbc.update("""
-				INSERT INTO solution_document_chapter_versions (chapter_id, version, title, alias, content, saved_at, saved_by)
-				VALUES (?, ?, ?, ?, ?, ?, ?)""", chapterId, version, title, alias, content, Timestamp.from(now), personId);
+				INSERT INTO solution_document_chapter_versions (chapter_id, version, title, alias, content, saved_at, saved_by,
+				    opened_at, closed_at)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""", chapterId, version, title, alias, content, Timestamp.from(now), personId,
+				Timestamp.from(now), Timestamp.from(now));
 	}
 
 	public long countVersions(UUID chapterId) {
@@ -578,24 +580,26 @@ public class SolutionDocumentStore {
 
 	public List<VersionRow> versions(UUID chapterId, Long before, long offset, int limit) {
 		return this.jdbc.query("""
-				SELECT v.version, v.saved_at, p.id, p.name, v.title, v.content ~ '[^[:space:]]'
+				SELECT v.version, v.saved_at, p.id, p.name, v.title, v.content ~ '[^[:space:]]', v.opened_at, v.closed_at IS NULL
 				FROM solution_document_chapter_versions v JOIN persons p ON p.id = v.saved_by
 				WHERE v.chapter_id = ? AND (?::bigint IS NULL OR v.version < ?::bigint)
 				ORDER BY v.version DESC OFFSET ? LIMIT ?""",
 				(rs, n) -> new VersionRow(rs.getLong(1), rs.getTimestamp(2).toInstant(),
-						new Author(rs.getLong(3), rs.getString(4)), rs.getString(5), rs.getBoolean(6)),
+						new Author(rs.getLong(3), rs.getString(4)), rs.getString(5), rs.getBoolean(6),
+						rs.getTimestamp(7).toInstant(), rs.getBoolean(8)),
 				chapterId, before, before, (before == null) ? offset : 0, limit);
 	}
 
 	public Optional<EntityDocumentStore.VersionContentRow> version(UUID chapterId, long version) {
 		return this.jdbc.query("""
-				SELECT v.version, v.saved_at, p.id, p.name, v.title, v.content ~ '[^[:space:]]', v.alias, v.content
+				SELECT v.version, v.saved_at, p.id, p.name, v.title, v.content ~ '[^[:space:]]', v.opened_at, v.closed_at IS NULL, v.alias, v.content
 				FROM solution_document_chapter_versions v JOIN persons p ON p.id = v.saved_by
 				WHERE v.chapter_id = ? AND v.version = ?""",
 				(rs, n) -> new EntityDocumentStore.VersionContentRow(
 						new VersionRow(rs.getLong(1), rs.getTimestamp(2).toInstant(),
-								new Author(rs.getLong(3), rs.getString(4)), rs.getString(5), rs.getBoolean(6)),
-						rs.getString(7), rs.getString(8), null),
+								new Author(rs.getLong(3), rs.getString(4)), rs.getString(5), rs.getBoolean(6),
+								rs.getTimestamp(7).toInstant(), rs.getBoolean(8)),
+						rs.getString(9), rs.getString(10), null),
 				chapterId, version).stream().findFirst();
 	}
 
@@ -699,9 +703,9 @@ public class SolutionDocumentStore {
 			long personId, UUID solutionId, Instant now) {
 		this.jdbc.update("""
 				INSERT INTO entity_document_chapter_versions (chapter_id, version, title, alias, content, saved_at, saved_by,
-				    solution_id)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?)""", chapterId, version, title, alias, content, Timestamp.from(now), personId,
-				solutionId);
+				    solution_id, opened_at, closed_at)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""", chapterId, version, title, alias, content, Timestamp.from(now), personId,
+				solutionId, Timestamp.from(now), Timestamp.from(now));
 	}
 
 	private static SolutionRow solution(ResultSet rs, int n) throws SQLException {

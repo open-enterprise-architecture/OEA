@@ -2898,6 +2898,51 @@
         "fr": "French",
         "it": "Italian"
       }
+    },
+    "collab": {
+      "status": {
+        "live": "Live",
+        "saving": "Saving…",
+        "saved": "Saved",
+        "offline": "Offline – not saved",
+        "tooLong": "Chapter too long – not saved",
+        "readOnly": "Read-only",
+        "connecting": "Connecting…",
+        "unavailable": "Live collaboration is not available."
+      },
+      "closed": {
+        "deleted": "This chapter was deleted{person}. Your text is kept so that you can copy it.",
+        "deletedBy": " by {person}",
+        "access": "You can no longer write to this document. Your text is kept so that you can copy it.",
+        "wentLive": "The document went live and is read-only now. Your text is kept so that you can copy it.",
+        "reload": "This page is out of date. Reload it to go on.",
+        "login": "Your session has ended. Log in again to go on.",
+        "removed": "This document was deleted.",
+        "invalid": "The connection was closed because of invalid messages. Reload the page.",
+        "contentError": "The text of this chapter could not be shown. It is kept so that you can copy it.",
+        "mismatch": "This page is out of date. Reload it to go on writing.",
+        "tooLong": "The chapter has more than {limit} characters and is not saved. Shorten it to save it.",
+        "full": "The document has too many readers at the moment. Trying again.",
+        "copy": "Copy text",
+        "copied": "Text copied",
+        "copyFailed": "The text could not be copied"
+      },
+      "participants": {
+        "label": "People in this document",
+        "inChapter": "{name} is in this chapter",
+        "none": "Nobody else is here"
+      },
+      "pointer": {
+        "label": "Mouse pointers of others"
+      },
+      "drawioChanged": {
+        "title": "The drawing was changed meanwhile",
+        "body": "Somebody changed or removed this Draw.io block while you edited it. Replace it with your drawing, or add your drawing below it.",
+        "replace": "Replace",
+        "below": "Insert below"
+      },
+      "renameFailed": "The {field} was not accepted: {reason}",
+      "repeatStructure": "The structure was changed by someone else. Your change was repeated on the current structure."
     }
   },
   "systemSettings": {
@@ -3018,7 +3063,7 @@
     },
     "collaborationVersions": {
       "title": "Versions of the diagram history",
-      "description": "Changes of one person to one diagram or entity join one version while the pauses stay below the idle window and the version stays below the maximum window. A change applies to versions opened afterwards.",
+      "description": "Changes of one person to one diagram, entity or chapter of a document join one version while the pauses stay below the idle window and the version stays below the maximum window. A change applies to versions opened afterwards.",
       "loadFailed": "The setting could not be loaded.",
       "idle": "Idle window (minutes)",
       "idleHint": "A pause longer than this starts a new version. {min} to {max} minutes.",

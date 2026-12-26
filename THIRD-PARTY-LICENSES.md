@@ -10,7 +10,7 @@ License texts and notices: the backend jar contains the license and notice files
 
 | License | Components |
 |---|---|
-| MIT | 113 |
+| MIT | 118 |
 | Apache-2.0 | 109 |
 | BSD-3-Clause | 15 |
 | BSD-2-Clause | 3 |
@@ -157,7 +157,7 @@ Fonts and other files the backend jar contains as resources; the license texts a
 |---|---|---|---|---|
 | Ubuntu Font Family | 0.83 | Ubuntu-font-1.0 | <https://design.ubuntu.com/font> | `backend/src/main/resources/fonts` |
 
-## Frontend Bundle (133)
+## Frontend Bundle (138)
 
 | Component | Version | License | Alternatives | Project |
 |---|---|---|---|---|
@@ -185,6 +185,7 @@ Fonts and other files the backend jar contains as resources; the license texts a
 | @tiptap/extension-bold (`@tiptap/extension-bold`) | 3.35.3 | MIT | – | <https://github.com/ueberdosis/tiptap> |
 | @tiptap/extension-code (`@tiptap/extension-code`) | 3.35.3 | MIT | – | <https://github.com/ueberdosis/tiptap> |
 | @tiptap/extension-code-block (`@tiptap/extension-code-block`) | 3.35.3 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/extension-collaboration (`@tiptap/extension-collaboration`) | 3.35.3 | MIT | – | <https://github.com/ueberdosis/tiptap> |
 | @tiptap/extension-document (`@tiptap/extension-document`) | 3.35.3 | MIT | – | <https://github.com/ueberdosis/tiptap> |
 | @tiptap/extension-hard-break (`@tiptap/extension-hard-break`) | 3.35.3 | MIT | – | <https://github.com/ueberdosis/tiptap> |
 | @tiptap/extension-heading (`@tiptap/extension-heading`) | 3.35.3 | MIT | – | <https://github.com/ueberdosis/tiptap> |
@@ -206,6 +207,7 @@ Fonts and other files the backend jar contains as resources; the license texts a
 | @tiptap/starter-kit (`@tiptap/starter-kit`) | 3.35.3 | MIT | – | <https://github.com/ueberdosis/tiptap> |
 | @tiptap/suggestion (`@tiptap/suggestion`) | 3.35.3 | MIT | – | <https://github.com/ueberdosis/tiptap> |
 | @tiptap/vue-3 (`@tiptap/vue-3`) | 3.35.3 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/y-tiptap (`@tiptap/y-tiptap`) | 3.3.1 | MIT | – | <https://github.com/ueberdosis/tiptap> |
 | @unhead/vue (`@unhead/vue`) | 3.4.3 | MIT | – | <https://github.com/unjs/unhead> |
 | @upsetjs/venn.js (`@upsetjs/venn.js`) | 2.0.0 | MIT | – | <https://github.com/upsetjs/venn.js> |
 | @vue-flow/core (`@vue-flow/core`) | 1.48.2 | MIT | – | <https://github.com/bcakmakoglu/vue-flow> |
@@ -252,6 +254,7 @@ Fonts and other files the backend jar contains as resources; the license texts a
 | khroma (`khroma`) | 2.1.0 | MIT | – | github:fabiospampinato/khroma |
 | layout-base (`layout-base`) | 1.0.2 | MIT | – | <https://github.com/iVis-at-Bilkent/layout-base> |
 | layout-base (`layout-base`) | 2.0.1 | MIT | – | <https://github.com/iVis-at-Bilkent/layout-base> |
+| lib0 (`lib0`) | 0.2.120 | MIT | – | <https://github.com/dmonad/lib0> |
 | linkify-it (`linkify-it`) | 6.1.2 | MIT | – | <https://github.com/markdown-it/linkify-it> |
 | linkifyjs (`linkifyjs`) | 4.4.0 | MIT | – | <https://github.com/nfrasser/linkifyjs> |
 | lodash-es (`lodash-es`) | 4.18.1 | MIT | – | lodash/lodash |
@@ -293,6 +296,8 @@ Fonts and other files the backend jar contains as resources; the license texts a
 | vue-i18n (`vue-i18n`) | 11.5.2 | MIT | – | <https://github.com/intlify/vue-i18n> |
 | vue-router (`vue-router`) | 5.5.3 | MIT | – | <https://github.com/vuejs/router> |
 | w3c-keyname (`w3c-keyname`) | 2.2.8 | MIT | – | <https://github.com/marijnh/w3c-keyname> |
+| y-protocols (`y-protocols`) | 1.0.7 | MIT | – | <https://github.com/yjs/y-protocols> |
+| yjs (`yjs`) | 13.6.33 | MIT | – | <https://github.com/yjs/yjs> |
 | zrender (`zrender`) | 6.1.0 | BSD-3-Clause | – | <https://github.com/ecomfe/zrender> |
 
 ## Runtime Environment (Container Images, for Information)

@@ -5,7 +5,7 @@
 Traceability from use cases through requirements to user stories, derived from the
 frontmatter and reference sections of the artifacts.
 
-**Total UCs**: 26 | **Total REQs**: 226 | **Total USs**: 177
+**Total UCs**: 26 | **Total REQs**: 226 | **Total USs**: 178
 
 ---
 
@@ -34,7 +34,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-073](req/REQ-073-system-availability.md) | System availability (uptime SLA) | non-functional | must | – |
 | [REQ-083](req/REQ-083-audit-log-retention.md) | Audit log retention and query performance | non-functional | should | – |
 | [REQ-129](req/REQ-129-data-encryption.md) | Data Encryption (at-rest and in-transit) | non-functional | must | – |
-| [REQ-130](req/REQ-130-wcag-accessibility.md) | Accessibility WCAG 2.1 Level AA | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-169](user-stories/US-169-save-solution-changes-offline.md), [US-170](user-stories/US-170-main-window.md), [US-171](user-stories/US-171-stencil-list.md), [US-172](user-stories/US-172-message-log.md), [US-173](user-stories/US-173-work-area-tabs.md), [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-175](user-stories/US-175-portal-main-window.md) |
+| [REQ-130](req/REQ-130-wcag-accessibility.md) | Accessibility WCAG 2.1 Level AA | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-169](user-stories/US-169-save-solution-changes-offline.md), [US-170](user-stories/US-170-main-window.md), [US-171](user-stories/US-171-stencil-list.md), [US-172](user-stories/US-172-message-log.md), [US-173](user-stories/US-173-work-area-tabs.md), [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-175](user-stories/US-175-portal-main-window.md), [US-178](user-stories/US-178-write-document-together.md) |
 | [REQ-135](req/REQ-135-dark-mode-system-default.md) | Dark Mode Support with System Default and User Preference | functional | should | – |
 | [REQ-136](req/REQ-136-local-auth-configurable.md) | Local Authentication Configurable by Operator | functional | must | – |
 | [REQ-137](req/REQ-137-auto-sso-redirect.md) | Automatic SSO Redirect to the Configured Identity Provider | functional | should | – |
@@ -189,7 +189,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-071](req/REQ-071-catalog-query-latency.md) | Catalog query latency | non-functional | must | – |
 | [REQ-073](req/REQ-073-system-availability.md) | System availability (uptime SLA) | non-functional | must | – |
 | [REQ-074](req/REQ-074-concurrent-user-scalability.md) | Concurrent users and scalability | non-functional | should | – |
-| [REQ-130](req/REQ-130-wcag-accessibility.md) | Accessibility WCAG 2.1 Level AA | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-169](user-stories/US-169-save-solution-changes-offline.md), [US-170](user-stories/US-170-main-window.md), [US-171](user-stories/US-171-stencil-list.md), [US-172](user-stories/US-172-message-log.md), [US-173](user-stories/US-173-work-area-tabs.md), [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-175](user-stories/US-175-portal-main-window.md) |
+| [REQ-130](req/REQ-130-wcag-accessibility.md) | Accessibility WCAG 2.1 Level AA | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-169](user-stories/US-169-save-solution-changes-offline.md), [US-170](user-stories/US-170-main-window.md), [US-171](user-stories/US-171-stencil-list.md), [US-172](user-stories/US-172-message-log.md), [US-173](user-stories/US-173-work-area-tabs.md), [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-175](user-stories/US-175-portal-main-window.md), [US-178](user-stories/US-178-write-document-together.md) |
 | [REQ-143](req/REQ-143-inline-column-filter.md) | Inline column filter in catalog table (AND-combined) | functional | must | – |
 | [REQ-147](req/REQ-147-api-completeness-automation.md) | API Completeness and Automation Suitability (API-First) | interface | must | – |
 | [REQ-149](req/REQ-149-property-validation-necessity.md) | Property Validation by Necessity | functional | must | [US-138](user-stories/US-138-property-validation-mandatory-warning.md), [US-172](user-stories/US-172-message-log.md) |
@@ -211,7 +211,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-055](req/REQ-055-retrieve-dashboard-data.md) | Calculate and retrieve dashboard data live | functional | should | [US-056](user-stories/US-056-configure-kpi-widget.md), [US-057](user-stories/US-057-configure-chart-widget.md), [US-058](user-stories/US-058-configure-table-widget.md), [US-059](user-stories/US-059-add-text-widget.md), [US-061](user-stories/US-061-show-dashboard-in-web-portal.md) |
 | [REQ-056](req/REQ-056-dashboard-access-visibility.md) | Dashboard access and visibility (scope logic) | functional | should | [US-055](user-stories/US-055-create-dashboard.md), [US-061](user-stories/US-061-show-dashboard-in-web-portal.md), [US-062](user-stories/US-062-personal-dashboard.md) |
 | [REQ-057](req/REQ-057-widget-grid-layout.md) | Configure widget grid layout (GridPosition) | functional | should | [US-057](user-stories/US-057-configure-chart-widget.md), [US-060](user-stories/US-060-adjust-widget-layout.md) |
-| [REQ-130](req/REQ-130-wcag-accessibility.md) | Accessibility WCAG 2.1 Level AA | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-169](user-stories/US-169-save-solution-changes-offline.md), [US-170](user-stories/US-170-main-window.md), [US-171](user-stories/US-171-stencil-list.md), [US-172](user-stories/US-172-message-log.md), [US-173](user-stories/US-173-work-area-tabs.md), [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-175](user-stories/US-175-portal-main-window.md) |
+| [REQ-130](req/REQ-130-wcag-accessibility.md) | Accessibility WCAG 2.1 Level AA | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-169](user-stories/US-169-save-solution-changes-offline.md), [US-170](user-stories/US-170-main-window.md), [US-171](user-stories/US-171-stencil-list.md), [US-172](user-stories/US-172-message-log.md), [US-173](user-stories/US-173-work-area-tabs.md), [US-174](user-stories/US-174-edit-in-properties-panel.md), [US-175](user-stories/US-175-portal-main-window.md), [US-178](user-stories/US-178-write-document-together.md) |
 | [REQ-159](req/REQ-159-object-level-authorization.md) | Object-level authorization for addressed resources | functional | must | – |
 | [REQ-163](req/REQ-163-no-anonymous-access.md) | No anonymous access – every access requires authentication | constraint | must | – |
 | [REQ-180](req/REQ-180-safe-rendering-user-content.md) | Safe rendering of user-supplied content | constraint | must | [US-072](user-stories/US-072-arc42-mermaid-plantuml.md) |
@@ -459,13 +459,13 @@ frontmatter and reference sections of the artifacts.
 
 | REQ | Title | Type | Priority | USs |
 |---|---|---|---|---|
-| [REQ-197](req/REQ-197-presence-and-pointers.md) | Presence and live pointers of other participants | functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md) |
+| [REQ-197](req/REQ-197-presence-and-pointers.md) | Presence and live pointers of other participants | functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-178](user-stories/US-178-write-document-together.md) |
 | [REQ-198](req/REQ-198-live-changes-everywhere.md) | Live display of changes in every view | functional | should | [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md) |
-| [REQ-199](req/REQ-199-co-editing-automatic-merge.md) | Concurrent editing of diagrams and documents with automatic merge | functional | should | [US-160](user-stories/US-160-collaboration-spike.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-169](user-stories/US-169-save-solution-changes-offline.md) |
+| [REQ-199](req/REQ-199-co-editing-automatic-merge.md) | Concurrent editing of diagrams and documents with automatic merge | functional | should | [US-160](user-stories/US-160-collaboration-spike.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-169](user-stories/US-169-save-solution-changes-offline.md), [US-178](user-stories/US-178-write-document-together.md) |
 | [REQ-200](req/REQ-200-sticky-notes-in-diagrams.md) | Sticky notes in diagrams | functional | should | [US-165](user-stories/US-165-diagram-notes-and-threads.md) |
 | [REQ-201](req/REQ-201-comment-threads-in-diagrams.md) | Comment threads in diagrams | functional | should | [US-165](user-stories/US-165-diagram-notes-and-threads.md) |
-| [REQ-202](req/REQ-202-collaboration-latency-scale.md) | Latency and scale of real-time collaboration | non-functional | should | [US-160](user-stories/US-160-collaboration-spike.md), [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md) |
-| [REQ-203](req/REQ-203-collaboration-security.md) | Authorization and audit of collaboration sessions | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-169](user-stories/US-169-save-solution-changes-offline.md) |
+| [REQ-202](req/REQ-202-collaboration-latency-scale.md) | Latency and scale of real-time collaboration | non-functional | should | [US-160](user-stories/US-160-collaboration-spike.md), [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-178](user-stories/US-178-write-document-together.md) |
+| [REQ-203](req/REQ-203-collaboration-security.md) | Authorization and audit of collaboration sessions | non-functional | should | [US-161](user-stories/US-161-diagram-presence.md), [US-162](user-stories/US-162-diagram-co-editing.md), [US-163](user-stories/US-163-live-shape-movement.md), [US-164](user-stories/US-164-offline-diagram-editing.md), [US-165](user-stories/US-165-diagram-notes-and-threads.md), [US-166](user-stories/US-166-diagram-checkpoints.md), [US-167](user-stories/US-167-live-views.md), [US-168](user-stories/US-168-presence-and-concurrent-editing.md), [US-169](user-stories/US-169-save-solution-changes-offline.md), [US-178](user-stories/US-178-write-document-together.md) |
 | [REQ-204](req/REQ-204-diagram-checkpoints.md) | Named checkpoints of diagrams | functional | should | [US-166](user-stories/US-166-diagram-checkpoints.md) |
 
 ### [UC-25](use-cases/UC-25-work-in-main-window.md): Inspect, compare and correct the architecture in one main window
@@ -556,7 +556,7 @@ frontmatter and reference sections of the artifacts.
 | UC-06 | 13 | 60 |
 | UC-07 | 10 | 44 |
 | UC-08 | 6 | 24 |
-| UC-09 | 11 | 62 |
+| UC-09 | 12 | 83 |
 | UC-10 | 5 | 32 |
 | UC-11 | 13 | 66 |
 | UC-12 | 4 | 15 |
@@ -571,10 +571,10 @@ frontmatter and reference sections of the artifacts.
 | UC-21 | 5 | 22 |
 | UC-22 | 1 | 5 |
 | UC-23 | 9 | 35 |
-| UC-24 | 10 | 136 |
+| UC-24 | 11 | 157 |
 | UC-25 | 6 | 57 |
 | UC-26 | 1 | 8 |
-| **Total** | | **971** |
+| **Total** | | **1013** |
 
 ## 5. Coverage Gaps
 

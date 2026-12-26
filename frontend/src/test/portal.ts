@@ -295,7 +295,7 @@ export function portalDocumentationApi(options: PortalDocumentationApiOptions = 
     const method = (init?.method ?? 'GET').toUpperCase()
     if (path === '/api/v1/rendering/capabilities') {
       options.recorded?.push(path + url.search)
-      return json({ plantuml: options.plantuml ?? false, drawioEditorUrl: null, drawioEntitySearch: false, spellChecking: false })
+      return json({ documentCollaboration: false, plantuml: options.plantuml ?? false, drawioEditorUrl: null, drawioEntitySearch: false, spellChecking: false })
     }
     if (path === '/api/v1/rendering/plantuml' && method === 'POST') {
       options.recorded?.push(path)

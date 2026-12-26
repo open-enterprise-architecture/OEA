@@ -4,9 +4,9 @@ title: Concurrent editing of diagrams and documents with automatic merge
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.6.0
 created: 2026-10-28
-last_updated: 2026-10-28
+last_updated: 2026-12-26
 author: requirements-engineer
 references:
   use_cases:
@@ -125,9 +125,9 @@ Applies to the layout and diagram-only elements of diagrams, to the entities and
 ## Implementation
 
 - ADR(s): ADR-047, ADR-007, ADR-009
-- Implemented by: [US-160](../user-stories/US-160-collaboration-spike.md) (spike: operation model and client rebase, replaced by the diff of the canvas); [US-162](../user-stories/US-162-diagram-co-editing.md) (server side: operations of the session, merge per attribute, tombstones, undo; canvas: the client of the session)
-- Tests: `CollaborationEditingTests`, `CollaborationRepositoryTests`, `CollaborationUndoTests`, `collaboration-editing.feature` (AC1 to AC13 of US-162), `frontend/src/features/diagram/collab/` (`diffOperations.spec.ts`, `undo.spec.ts`, `session`), `DiagramCanvasEditing.spec.ts`; US-163: `CollaborationDragTests`, `CollaborationDragMessageTests`, `collaboration-drag.feature`, `DiagramCanvasLive.spec.ts`, `DeleteFromRepository.spec.ts`
-- Verification status: verified for diagrams (AC1 to AC3 and AC5 to AC7 on the server and in the canvas of SCR-021; AC4 by US-164: edits made offline merge on reconnect, the online change wins and the offline change stays in the list "Changes not applied"); solution deltas by US-169: changes saved offline in the dialogs and the properties panel merge on reconnect per attribute, what was saved online wins and an attribute both changed goes to the list "Changes not applied" (AC4); documents are covered by a later change
+- Implemented by: [US-160](../user-stories/US-160-collaboration-spike.md) (spike: operation model and client rebase, replaced by the diff of the canvas); [US-162](../user-stories/US-162-diagram-co-editing.md) (server side: operations of the session, merge per attribute, tombstones, undo; canvas: the client of the session); [US-178](../user-stories/US-178-write-document-together.md) (documents)
+- Tests: `CollaborationEditingTests`, `CollaborationRepositoryTests`, `CollaborationUndoTests`, `collaboration-editing.feature` (AC1 to AC13 of US-162), `frontend/src/features/diagram/collab/` (`diffOperations.spec.ts`, `undo.spec.ts`, `session`), `DiagramCanvasEditing.spec.ts`; US-163: `CollaborationDragTests`, `CollaborationDragMessageTests`, `collaboration-drag.feature`, `DiagramCanvasLive.spec.ts`, `DeleteFromRepository.spec.ts`; US-178: `frontend/src/features/documentation/collab/` (seeded runs of 2 to 5 participants, equal text for all, no lost word), `coEditing.browser.test.ts`, `DocumentSessionTests`, `documentation-co-editing.feature`
+- Verification status: verified for diagrams (AC1 to AC3 and AC5 to AC7 on the server and in the canvas of SCR-021; AC4 by US-164: edits made offline merge on reconnect, the online change wins and the offline change stays in the list "Changes not applied"); solution deltas by US-169: changes saved offline in the dialogs and the properties panel merge on reconnect per attribute, what was saved online wins and an attribute both changed goes to the list "Changes not applied" (AC4); documents by US-178 (AC1 to AC5 for text: Yjs per chapter, versions per author, text written during an interruption merges while the page stays open; text kept on the device beyond a reload is US-179)
 
 ## Notes
 
@@ -148,3 +148,4 @@ US-163 (2026-12-18): the canvas merges `line.add`, `entity.parent` and `entity.d
 | 0.3.0 | 2026-12-17 | fullstack-engineer | Spike US-160: operation model and rebase validated for shapes (Notes) |
 | 0.4.0 | 2026-12-17 | fullstack-engineer | US-162: implementation of the server side (Notes) |
 | 0.5.0 | 2026-12-18 | fullstack-engineer | US-163: structural changes of others without a reload (Notes) |
+| 0.6.0 | 2026-12-26 | fullstack-engineer | US-178: documents |

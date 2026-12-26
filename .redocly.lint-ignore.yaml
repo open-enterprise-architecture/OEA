@@ -15,6 +15,9 @@
 # no-unused-components: CollaborationClientMessage and CollaborationServerMessage describe the
 # frames of the WebSocket session, PresenceClientMessage and PresenceServerMessage those of the presence
 # connections, which an HTTP response of the contract cannot reference.
+# operation-2xx-response and no-unused-components: the two document session operations of US-178 (design D1 of change
+# us-178-document-co-editing) answer the upgrade with 101 only, and DocumentationClientMessage and
+# DocumentationServerMessage are the frames of that WebSocket.
 # operation-4xx-response: listLoginProviders is public and has no failure case besides
 # server errors; it returns the enabled providers or an empty list.
 api/openapi.yaml:
@@ -22,6 +25,8 @@ api/openapi.yaml:
     - '#/paths/~1auth~1oidc~1{providerId}~1start/get/responses'
     - '#/paths/~1auth~1oidc~1callback/get/responses'
     - '#/paths/~1diagrams~1{id}~1collaboration/get/responses'
+    - '#/paths/~1entities~1{id}~1documentation~1{collectionId}~1collaboration/get/responses'
+    - '#/paths/~1solutions~1{id}~1documents~1{documentId}~1collaboration/get/responses'
     - '#/paths/~1entities~1{id}~1presence/get/responses'
     - '#/paths/~1catalogs~1{id}~1presence/get/responses'
     - '#/paths/~1views~1dashboards~1{id}~1presence/get/responses'
@@ -36,3 +41,5 @@ api/openapi.yaml:
     - '#/components/schemas/CollaborationServerMessage'
     - '#/components/schemas/PresenceClientMessage'
     - '#/components/schemas/PresenceServerMessage'
+    - '#/components/schemas/DocumentationClientMessage'
+    - '#/components/schemas/DocumentationServerMessage'

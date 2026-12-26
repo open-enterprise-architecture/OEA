@@ -1,6 +1,7 @@
 package io.oea.api.entity;
 
 import io.oea.api.IfMatch;
+import io.oea.api.documentation.DocumentHandshake;
 import io.oea.api.generated.EntityDocumentationApi;
 import io.oea.api.generated.model.AvailableChapterTemplate;
 import io.oea.api.generated.model.DocumentChapter;
@@ -21,6 +22,7 @@ import io.oea.api.generated.model.EntityDocumentSummary;
 import io.oea.api.generated.model.OfferedDocumentCollection;
 import io.oea.api.generated.model.PageMeta;
 import io.oea.app.documentation.EntityDocumentation;
+import io.oea.app.documentation.SharedChapters;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.config.security.OeaAuthentication;
 import java.time.ZoneOffset;
@@ -45,8 +47,16 @@ public class EntityDocumentationController implements EntityDocumentationApi {
 
 	private final EntityDocumentation documentation;
 
-	public EntityDocumentationController(EntityDocumentation documentation) {
+	private final DocumentHandshake handshake;
+
+	public EntityDocumentationController(EntityDocumentation documentation, DocumentHandshake handshake) {
 		this.documentation = documentation;
+		this.handshake = handshake;
+	}
+
+	@Override
+	public ResponseEntity<Void> getEntityDocumentCollaboration(Integer id, UUID collectionId) {
+		return this.handshake.join(SharedChapters.Ref.entity(id, collectionId));
 	}
 
 	/** No example responses are rendered. */
@@ -146,7 +156,9 @@ public class EntityDocumentationController implements EntityDocumentationApi {
 					.savedAt(version.savedAt().atOffset(ZoneOffset.UTC))
 					.savedBy(author(version.savedBy()))
 					.title(version.title())
-					.written(version.written()))
+					.written(version.written())
+					.openedAt(version.openedAt().atOffset(ZoneOffset.UTC))
+					.open(version.open()))
 				.toList())
 			.page(new PageMeta().page(result.page())
 				.pageSize(result.pageSize())
@@ -166,6 +178,8 @@ public class EntityDocumentationController implements EntityDocumentationApi {
 			.alias(result.alias())
 			.content(result.content())
 			.written(result.written())
+			.openedAt(result.openedAt().atOffset(ZoneOffset.UTC))
+			.open(result.open())
 			.solution((result.solution() != null)
 					? new io.oea.api.generated.model.DocumentRevision().solutionId(result.solution().solutionId())
 						.name(result.solution().name())

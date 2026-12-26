@@ -57,7 +57,8 @@ public class EntityDocumentStore {
 	}
 
 	/** A version of a chapter without its content. */
-	public record VersionRow(long version, Instant savedAt, Author savedBy, String title, boolean written) {
+	public record VersionRow(long version, Instant savedAt, Author savedBy, String title, boolean written,
+			Instant openedAt, boolean open) {
 	}
 
 	/** The solution whose go-live wrote a version. */
@@ -185,8 +186,10 @@ public class EntityDocumentStore {
 	public void insertVersion(UUID chapterId, long version, String title, String alias, String content, long personId,
 			Instant now) {
 		this.jdbc.update("""
-				INSERT INTO entity_document_chapter_versions (chapter_id, version, title, alias, content, saved_at, saved_by)
-				VALUES (?, ?, ?, ?, ?, ?, ?)""", chapterId, version, title, alias, content, Timestamp.from(now), personId);
+				INSERT INTO entity_document_chapter_versions (chapter_id, version, title, alias, content, saved_at, saved_by,
+				    opened_at, closed_at)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""", chapterId, version, title, alias, content, Timestamp.from(now), personId,
+				Timestamp.from(now), Timestamp.from(now));
 	}
 
 	public long countVersions(UUID chapterId) {
@@ -198,7 +201,7 @@ public class EntityDocumentStore {
 	/** The versions newest first, below {@code before} (exclusive) when it is set, otherwise from {@code offset}. */
 	public List<VersionRow> versions(UUID chapterId, Long before, long offset, int limit) {
 		return this.jdbc.query("""
-				SELECT v.version, v.saved_at, p.id, p.name, v.title, v.content ~ '[^[:space:]]'
+				SELECT v.version, v.saved_at, p.id, p.name, v.title, v.content ~ '[^[:space:]]', v.opened_at, v.closed_at IS NULL
 				FROM entity_document_chapter_versions v JOIN persons p ON p.id = v.saved_by
 				WHERE v.chapter_id = ? AND (?::bigint IS NULL OR v.version < ?::bigint)
 				ORDER BY v.version DESC OFFSET ? LIMIT ?""", EntityDocumentStore::versionRow, chapterId, before, before,
@@ -207,13 +210,13 @@ public class EntityDocumentStore {
 
 	public Optional<VersionContentRow> version(UUID chapterId, long version) {
 		return this.jdbc.query("""
-				SELECT v.version, v.saved_at, p.id, p.name, v.title, v.content ~ '[^[:space:]]', v.alias, v.content,
-				    s.id, s.name
+				SELECT v.version, v.saved_at, p.id, p.name, v.title, v.content ~ '[^[:space:]]', v.opened_at, v.closed_at IS NULL,
+				    v.alias, v.content, s.id, s.name
 				FROM entity_document_chapter_versions v JOIN persons p ON p.id = v.saved_by
 				LEFT JOIN solutions s ON s.id = v.solution_id
 				WHERE v.chapter_id = ? AND v.version = ?""",
-				(rs, n) -> new VersionContentRow(versionRow(rs, n), rs.getString(7), rs.getString(8),
-						(rs.getObject(9) != null) ? new SolutionRef(rs.getObject(9, UUID.class), rs.getString(10)) : null),
+				(rs, n) -> new VersionContentRow(versionRow(rs, n), rs.getString(9), rs.getString(10),
+						(rs.getObject(11) != null) ? new SolutionRef(rs.getObject(11, UUID.class), rs.getString(12)) : null),
 				chapterId, version)
 			.stream()
 			.findFirst();
@@ -227,7 +230,7 @@ public class EntityDocumentStore {
 
 	private static VersionRow versionRow(ResultSet rs, int n) throws SQLException {
 		return new VersionRow(rs.getLong(1), rs.getTimestamp(2).toInstant(), new Author(rs.getLong(3), rs.getString(4)),
-				rs.getString(5), rs.getBoolean(6));
+				rs.getString(5), rs.getBoolean(6), rs.getTimestamp(7).toInstant(), rs.getBoolean(8));
 	}
 
 }

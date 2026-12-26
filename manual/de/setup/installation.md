@@ -124,10 +124,10 @@ server {
 
 ### WebSocket für die Live-Zusammenarbeit
 
-Die Anwesenheit von Teilnehmenden an einem Diagramm ([Diagramme](../usage/diagrams#collaboration)) läuft über einen WebSocket unter `/api/v1/diagrams/{id}/collaboration`. Der Proxy muss das Upgrade durchreichen und eine ruhige Verbindung mindestens 60 Sekunden offen halten (OEA sendet jede Sekunde einen Ping):
+Das gemeinsame Arbeiten an einem Diagramm ([Diagramme](../usage/diagrams#collaboration)) und das gemeinsame Schreiben in einem Dokument ([Entitäten dokumentieren](../usage/entity-documentation#write-together)) laufen über WebSockets unter `/api/v1/diagrams/{id}/collaboration`, `/api/v1/entities/{id}/documentation/{collectionId}/collaboration` und `/api/v1/solutions/{id}/documents/{documentId}/collaboration`. Der Proxy muss das Upgrade durchreichen und eine ruhige Verbindung mindestens 60 Sekunden offen halten (OEA sendet jede Sekunde einen Ping):
 
 ```nginx
-    location /api/v1/diagrams/ {
+    location ~ ^/api/v1/(diagrams|entities|solutions)/.+/collaboration$ {
         proxy_pass http://127.0.0.1:8080;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
@@ -137,7 +137,7 @@ Die Anwesenheit von Teilnehmenden an einem Diagramm ([Diagramme](../usage/diagra
     }
 ```
 
-OEA prüft den `Origin` des Upgrades wie den einer Änderung. Fehlen die Upgrade-Header am Proxy, funktionieren die Seiten und zeigen *Die Live-Zusammenarbeit ist nicht verfügbar.* Zum Abschalten setzt du `oea.collaboration.enabled=false` (Umgebungsvariable `OEA_COLLABORATION_ENABLED=false`); der Endpunkt antwortet dann mit 404.
+OEA prüft den `Origin` des Upgrades wie den einer Änderung. Fehlen die Upgrade-Header am Proxy, funktionieren die Seiten und zeigen *Die Live-Zusammenarbeit ist nicht verfügbar.* Zum Abschalten setzt du `oea.collaboration.enabled=false` (Umgebungsvariable `OEA_COLLABORATION_ENABLED=false`); die Endpunkte antworten dann mit 404, und die Kapitel von Dokumenten werden mit *Speichern* gespeichert. Eine Instanz nimmt bis zu 500 dieser Verbindungen an, Diagramme und Dokumente zusammen.
 
 ### Live-Aktualisierung {#live-updates}
 

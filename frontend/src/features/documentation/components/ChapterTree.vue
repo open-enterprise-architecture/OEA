@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { colourVar, initials } from '../../../shared/presence/palette'
 import { DOCUMENTATION_LIMITS, treeOf, type DocumentChapterNode, type TreeNode } from '../api/entityDocumentation'
 
 // The chapter tree of SCR-069 (design D8 of us-071-entity-documentation; US-130): the chapters in their order, indented
@@ -8,7 +9,14 @@ import { DOCUMENTATION_LIMITS, treeOf, type DocumentChapterNode, type TreeNode }
 // by Alt+ArrowUp, Alt+ArrowDown, Alt+ArrowLeft (one level up) and Alt+ArrowRight (into the previous sibling); both
 // answer with `move`, which the page sends to the server. A move that would exceed the depth of 5 is not offered. In a
 // solution document the chapters changed against the repository text carry a marker "Changed in the solution".
-const props = defineProps<{ chapters: (DocumentChapterNode & { changed?: boolean })[]; selectedId?: string; writable: boolean }>()
+/** A person in a chapter, for the markers of the tree (design D8 of us-178-document-co-editing). */
+export interface ChapterMarker {
+  key: string
+  displayName: string
+  colour: number
+}
+const MAX_MARKERS = 3
+const props = defineProps<{ chapters: (DocumentChapterNode & { changed?: boolean })[]; selectedId?: string; writable: boolean; markers?: Record<string, ChapterMarker[]> }>()
 const emit = defineEmits<{
   select: [id: string]
   move: [id: string, parentId: string | null, position: number]
@@ -172,6 +180,19 @@ function onDragEnd() {
         />
         <span class="min-w-0 truncate" :title="node.title" data-testid="tree-title">{{ node.title }}</span>
         <span class="sr-only">{{ node.written ? t('documentation.tree.written') : t('documentation.tree.open') }}</span>
+        <span v-if="(markers?.[node.id]?.length ?? 0) > 0" class="ms-auto flex shrink-0 items-center gap-0.5" :data-testid="`chapter-people-${node.id}`">
+          <span
+            v-for="person in markers![node.id]!.slice(0, MAX_MARKERS)"
+            :key="person.key"
+            role="img"
+            :aria-label="t('documentation.collab.participants.inChapter', { name: person.displayName })"
+            :title="person.displayName"
+            class="flex size-5 items-center justify-center rounded-full text-[0.625rem] font-semibold text-inverted"
+            :style="{ backgroundColor: colourVar(person.colour) }"
+            data-testid="chapter-person"
+          >{{ initials(person.displayName) }}</span>
+          <span v-if="markers![node.id]!.length > MAX_MARKERS" class="text-xs text-muted" :aria-label="t('presence.moreLabel', { count: markers![node.id]!.length - MAX_MARKERS })">{{ t('presence.more', { count: markers![node.id]!.length - MAX_MARKERS }) }}</span>
+        </span>
         <UBadge
           v-if="node.changed"
           class="ms-auto shrink-0"

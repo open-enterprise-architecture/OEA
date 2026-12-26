@@ -24,6 +24,8 @@ export function stubSpellMatches(text: string) {
 export interface RenderingApiOptions {
   recorded?: RecordedRequest[]
   plantuml?: boolean
+  /** the instance's real-time collaboration: `false` (the default of these specs) is "Save"; `unreadable` fails the answer */
+  documentCollaboration?: boolean | 'unreadable'
   drawioEditorUrl?: string | null
   drawioEntitySearch?: boolean
   /** a LanguageTool server is configured (us-082-spell-checking) */
@@ -42,7 +44,8 @@ export function renderingApi(options: RenderingApiOptions = {}): typeof fetch {
     const path = typeof input === 'string' ? input : input instanceof URL ? input.pathname : input.url
     options.recorded?.push({ path, init })
     if (path === '/api/v1/rendering/capabilities') {
-      return new Response(JSON.stringify({ plantuml: options.plantuml ?? false, drawioEditorUrl: options.drawioEditorUrl ?? null, drawioEntitySearch: options.drawioEntitySearch ?? false, spellChecking: options.spellChecking ?? false }), {
+      if (options.documentCollaboration === 'unreadable') return new Response('{}', { status: 500 })
+      return new Response(JSON.stringify({ documentCollaboration: options.documentCollaboration ?? false, plantuml: options.plantuml ?? false, drawioEditorUrl: options.drawioEditorUrl ?? null, drawioEntitySearch: options.drawioEntitySearch ?? false, spellChecking: options.spellChecking ?? false }), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       })

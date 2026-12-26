@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, provide, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { repositoryAdapter, solutionAdapter, type DocumentationAdapter, type PageChapter, type PageDocument } from '../api/documentationAdapter'
@@ -33,7 +33,19 @@ import { MENTION_SUGGESTIONS, type MentionItem, type MentionSearch } from '../..
 import { useMentionNames } from '../state/mentionNames'
 import { entitySearchKey } from '../state/drawio/entitySearch'
 import { currentLanguage } from '../../../i18n'
-import { resetCapabilities } from '../state/rendering/capabilities'
+import { ensureCapabilities, resetCapabilities } from '../state/rendering/capabilities'
+import { saveText, sessionText, textMode } from '../state/chapterText'
+import { sharedCodec } from '../state/sharedCodec'
+import { useDocumentCollaboration } from '../state/useDocumentCollaboration'
+import { chapterPresence, type ChapterPresence } from '../collab/presence'
+import { usePointers } from '../collab/pointers'
+import { SCHEMA_NUMBER, MAX_CONTENT_CHARACTERS, type ServerMessage } from '../collab/protocol'
+import type { RelativePosition } from 'yjs'
+import type { ChapterSession, SessionEvent } from '../collab/session'
+import type { ConnectionOptions, DocumentListener } from '../collab/connection'
+import type { ChapterMarker } from '../components/ChapterTree.vue'
+import PointerSurface from '../components/PointerSurface.vue'
+import PresenceParticipants from '../../../shared/presence/PresenceParticipants.vue'
 import { refreshSession, session } from '../../../shared/state/session'
 import { usePageTitle } from '../../../shared/workspace/pageTitle'
 import { useUnsavedInputs } from '../../../shared/workspace/unsaved'
@@ -60,7 +72,7 @@ import { useRefreshWhenShown } from '../../../shared/workspace/refresh'
 // Entity mentions `[[name#entity:<id>]]` (US-073; design D2 and D3 of us-073-entity-mentions) show the current name of the
 // entity; typing `[[` in the editor searches the entities. In the state of a solution the names, the details and the search
 // are those of the solution, including the entities it proposes; with "Show repository state" they are those of the repository.
-const props = defineProps<{ id?: string; deltaId?: string; solutionId?: string; documentId?: string; collectionId?: string; fetchFn?: typeof fetch }>()
+const props = defineProps<{ id?: string; deltaId?: string; solutionId?: string; documentId?: string; collectionId?: string; fetchFn?: typeof fetch; createSocket?: ConnectionOptions['createSocket'] }>()
 const { t } = useI18n()
 const router = useRouter()
 const { open: showDetails } = useEntityDetails()
@@ -147,15 +159,279 @@ watch(
   ([loaded, edited]) => void mentionNames.request([loaded ?? '', edited]),
   { immediate: true },
 )
-const dirty = computed(
+const saveDirty = computed(
   () =>
     chapter.value !== undefined &&
     (draft.value.title !== chapter.value.title || draft.value.alias !== (chapter.value.alias ?? '') || draft.value.content !== chapter.value.content),
 )
+/** Own changes that are not stored: in the shared text those of the session, with "Save" those of the draft. */
+const dirty = computed(() => (sessionActive.value ? text.value.dirty.value || (renamePending.value && !connection.value?.live()) : saveDirty.value))
 const aliasInvalid = computed(() => draft.value.alias !== '' && (draft.value.alias.length > DOCUMENTATION_LIMITS.alias || !ALIAS_PATTERN.test(draft.value.alias)))
 const titleInvalid = computed(() => draft.value.title.trim() === '' || draft.value.title.length > DOCUMENTATION_LIMITS.title)
 const canSubchapter = computed(() => selected.value !== undefined && selected.value.level < DOCUMENTATION_LIMITS.depth)
 const chapterCountReached = computed(() => (doc.value?.chapters.length ?? 0) >= DOCUMENTATION_LIMITS.chapters)
+
+// ── the shared text (US-178; design D1 to D11 of us-178-document-co-editing) ──
+// With the collaboration the open chapter is a session on the WebSocket of the document: the text saves by itself, title and
+// alias go as `rename`, and the tree follows the messages of the others. Only `documentCollaboration: false` of the
+// capabilities switches the page to "Save" (D11).
+const capsReady = ref(false)
+const mode = computed(() => textMode())
+const collab = useDocumentCollaboration({
+  path: () => (capsReady.value && mode.value === 'session' && state.value === 'ready' ? adapter.value?.collaborationPath : undefined),
+  createSocket: props.createSocket,
+})
+const connection = collab.connection
+const chapterSession = shallowRef<ChapterSession>()
+const presence = shallowRef<ChapterPresence>()
+const seat = ref<string>()
+/** The chapter is open as a shared text; it stays open, read-only, when the right or the document ended, so that the text can be copied. */
+const sessionActive = computed(() => mode.value === 'session' && chapterSession.value !== undefined)
+const tick = collab.tick
+const sessionTxt = sessionText(() => chapterSession.value, () => connection.value?.state, tick)
+const saveTxt = saveText(
+  () => saveDirty.value,
+  () => saving.value,
+  () => savedAt.value,
+  () => save(),
+)
+const text = computed(() => (mode.value === 'session' ? sessionTxt : saveTxt))
+const unavailable = computed(() => {
+  void tick.value
+  const current = connection.value?.state
+  return mode.value === 'session' && current !== undefined && !current.everLive && current.status !== 'connecting' && current.status !== 'live'
+})
+const statusLabel = computed(() => {
+  const status = text.value.status.value
+  return status === 'idle' ? undefined : t(`documentation.collab.status.${status}`)
+})
+const statusColour = computed(() => {
+  const status = text.value.status.value
+  return status === 'offline' || status === 'tooLong' ? 'warning' : status === 'readOnly' ? 'neutral' : 'success'
+})
+// counted at most once a second: the whole text is written as Markdown for it
+const characters = ref(0)
+let countTimer: ReturnType<typeof setTimeout> | undefined
+const count = () => {
+  countTimer = undefined
+  characters.value = Array.from(chapterSession.value?.text() ?? '').length
+}
+watch([tick, chapterSession], ([, current], [, before]) => {
+  if (current !== before) {
+    clearTimeout(countTimer)
+    count()
+  } else countTimer ??= setTimeout(count, 1000)
+})
+onBeforeUnmount(() => clearTimeout(countTimer))
+/** The notice of an ended chapter or a withdrawn right; the text stays open for copying. */
+const notice = ref<{ key: string; person?: string; limit?: number }>()
+const people = collab.people
+/** The shared text ended for this person (deleted, went live, access withdrawn): it only stays for copying. */
+const ended = computed(() => sessionActive.value && text.value.status.value === 'readOnly')
+
+function sessionEvent(event: SessionEvent) {
+  if (event.type === 'closed') {
+    notice.value = event.reason === 'deleted' ? { key: 'deleted', person: event.person ?? undefined } : event.reason === 'went-live' ? { key: 'wentLive' } : { key: 'access' }
+  } else if (event.type === 'writable' && !event.writable) {
+    notice.value = { key: 'access' }
+  } else if (event.type === 'writable') {
+    notice.value = undefined
+  } else if (event.type === 'schema-mismatch') {
+    notice.value = { key: 'mismatch' }
+  } else if (event.type === 'saved') {
+    // the panel of the versions and a restore work with the version of the chapter
+    if (chapter.value) chapter.value = { ...chapter.value, version: Math.max(chapter.value.version, event.version) }
+  } else if (event.type === 'oversized') {
+    notice.value = { key: 'tooLong', limit: MAX_CONTENT_CHARACTERS }
+  }
+  tick.value++
+}
+
+let attachedTo: typeof connection.value
+
+function detachSession() {
+  presence.value?.stop()
+  presence.value = undefined
+  if (seat.value !== undefined) connection.value?.release(seat.value)
+  seat.value = undefined
+  chapterSession.value = undefined
+  notice.value = undefined
+}
+
+/** Opens the chapter on the connection: a session for a writer, a seat for a reader. */
+function attachSession() {
+  const current = connection.value
+  const open = chapter.value
+  // a chapter that became read-only keeps the text of the person; only another chapter or document replaces it
+  if (chapterSession.value && attachedTo === current && seat.value === open?.id) return
+  detachSession()
+  attachedTo = current
+  if (!current || !open || mode.value !== 'session') return
+  seat.value = open.id
+  if (writable.value) {
+    chapterSession.value = current.session({
+      chapter: open.id,
+      codec: sharedCodec(),
+      initialMarkdown: open.content,
+      writer: true,
+      schema: SCHEMA_NUMBER,
+      onChange: () => tick.value++,
+      onEvent: sessionEvent,
+    })
+    presence.value = chapterPresence({
+      doc: chapterSession.value.doc,
+      chapter: open.id,
+      connection: current,
+      self: () => {
+        const self = current.state.participants.find((participant) => participant.participantId === current.state.selfId)
+        return self ? { name: self.displayName, colour: self.colour } : undefined
+      },
+    })
+  } else {
+    current.read(open.id, {
+      saved: (message) => void readerSaved(open.id, message),
+      closed: (reason) => void readerClosed(open.id, reason),
+    })
+  }
+}
+
+/** A reader of the chapter sees what was saved, at most every 2 s. */
+async function readerSaved(id: string, message: Extract<ServerMessage, { type: 'saved' }>) {
+  if (chapter.value?.id !== id) return
+  if (typeof message.content === 'string') {
+    chapter.value = { ...chapter.value, content: message.content, version: message.version }
+    draft.value = { ...draft.value, content: message.content }
+  } else {
+    await loadChapter(id)
+  }
+}
+
+async function readerClosed(id: string, reason: string) {
+  if (chapter.value?.id !== id) return
+  if (reason === 'deleted') await readAgain(() => true)
+}
+
+// the connection comes after the document; sessions follow the connection and the open chapter
+watch([connection, () => chapter.value?.id, writable, mode], () => attachSession(), { flush: 'post' })
+onBeforeUnmount(detachSession)
+
+const listener: DocumentListener = {
+  structure: () => void structureChanged(),
+  renamed: (message) => renamedByOthers(message),
+  renameRejected: (message) => {
+    if (message.field === 'alias') aliasError.value = t('documentation.errors.aliasTaken')
+    else titleError.value = t('documentation.errors.title')
+  },
+}
+watch(
+  connection,
+  (current, before) => {
+    before?.listeners.delete(listener)
+    current?.listeners.add(listener)
+  },
+  { immediate: true },
+)
+
+/** Someone changed the structure: the tree is read again, the open chapter stays where it is. */
+async function structureChanged() {
+  if (state.value !== 'ready' || !adapter.value) return
+  const outcome = await adapter.value.fetchDocument(currentLanguage())
+  if (!outcome.ok) return
+  doc.value = outcome.value
+  if (selectedId.value !== undefined && !tree.value.some((node) => node.id === selectedId.value) && notice.value === undefined) {
+    notice.value = { key: 'deleted' }
+  }
+}
+
+function renamedByOthers(message: Extract<ServerMessage, { type: 'renamed' }>) {
+  if (!doc.value) return
+  doc.value = { ...doc.value, chapters: doc.value.chapters.map((node) => (node.id === message.chapter ? { ...node, title: message.title, alias: message.alias } : node)) }
+  if (chapter.value?.id !== message.chapter) return
+  // a field the person did not change follows the other person; what the person typed stays and is sent
+  const before = chapter.value
+  chapter.value = { ...before, title: message.title, alias: message.alias }
+  if (draft.value.title.trim() === before.title) draft.value.title = message.title
+  if (draft.value.alias === (before.alias ?? '')) draft.value.alias = message.alias ?? ''
+}
+
+// title and alias go as `rename` a moment after the last key, at once when the person leaves the chapter, and after the
+// connection returned; an invalid value is not sent
+let renameTimer: ReturnType<typeof setTimeout> | undefined
+const renamePending = computed(
+  () =>
+    sessionActive.value && writable.value && notice.value === undefined && chapter.value !== undefined && !titleInvalid.value && !aliasInvalid.value &&
+    (draft.value.title.trim() !== chapter.value.title || draft.value.alias !== (chapter.value.alias ?? '')),
+)
+function sendRename() {
+  clearTimeout(renameTimer)
+  if (!renamePending.value || !connection.value?.live()) return
+  titleError.value = aliasError.value = undefined
+  connection.value.send({ type: 'rename', chapter: chapter.value!.id, title: draft.value.title.trim(), alias: draft.value.alias === '' ? null : draft.value.alias })
+}
+watch(
+  () => connection.value?.state.status,
+  (now) => {
+    // the chapter is entered first
+    if (now === 'live') renameTimer = setTimeout(sendRename, 0)
+  },
+)
+watch(
+  () => [draft.value.title, draft.value.alias] as const,
+  () => {
+    if (!sessionActive.value || !chapter.value) return
+    clearTimeout(renameTimer)
+    renameTimer = setTimeout(sendRename, 600)
+  },
+)
+onBeforeUnmount(() => clearTimeout(renameTimer))
+
+// the markers of the tree: the others by the chapter they are in
+const markers = computed<Record<string, ChapterMarker[]>>(() => {
+  void tick.value
+  const current = connection.value?.state
+  const result: Record<string, ChapterMarker[]> = {}
+  if (!current || current.status !== 'live') return result
+  for (const person of current.participants) {
+    const chapterId = current.where[person.participantId]
+    if (!chapterId || person.participantId === current.selfId) continue
+    const key = person.personId === null ? `admin:${person.displayName}` : `person:${person.personId}`
+    const list = (result[chapterId] ??= [])
+    if (!list.some((entry) => entry.key === key)) list.push({ key, displayName: person.displayName, colour: person.colour })
+  }
+  return result
+})
+
+// the pointers of the others over the open chapter
+const editorRef = ref<{ blockOf?: (position: RelativePosition) => number | undefined; positionOf?: (block: number) => string | undefined }>()
+// a writer's pointer follows its block in the text; a reader has no text and takes the index of the block
+const pointerState = usePointers(
+  () => connection.value,
+  () => chapter.value?.id,
+  (position) => editorRef.value?.blockOf?.(position),
+  () => sessionActive.value,
+)
+const pointers = pointerState.pointers
+function sendPointer(block: number, x: number, y: number) {
+  const position = editorRef.value?.positionOf?.(block)
+  if (chapter.value) connection.value?.send({ type: 'pointer', chapter: chapter.value.id, block, x, y, ...(position ? { position } : {}) })
+}
+
+/** The shared text holds something this editor cannot show: it stops, so that nothing of it is removed for everybody. */
+function contentFailed() {
+  chapterSession.value?.close('content')
+  notice.value = { key: 'contentError' }
+}
+
+async function copyText() {
+  const value = chapterSession.value?.text() ?? draft.value.content
+  try {
+    await navigator.clipboard.writeText(value)
+    toast.add({ title: t('documentation.collab.closed.copied'), color: 'success' })
+  } catch {
+    toast.add({ title: t('documentation.collab.closed.copyFailed'), color: 'error' })
+  }
+}
+const toast = useToast()
 
 function fail(rejection: Rejection | undefined) {
   message.value = rateLimitMessage(rejection) ?? t('documentation.errors.generic')
@@ -222,8 +498,17 @@ async function loadSubject(): Promise<'ok' | 'gone'> {
   return 'ok'
 }
 
+async function settle(): Promise<void> {
+  if (!sessionActive.value || !connection.value?.live()) return
+  sendRename()
+  await text.value.flush(5000)
+}
+
 async function select(id: string | undefined) {
   if (id === selectedId.value && chapter.value) return
+  // a shared text is handed in and waited for (up to 5 s); a text that stays unsaved asks, and so does one without a
+  // connection, at once (design D9)
+  await settle()
   if (dirty.value && !(await confirmDiscard())) return
   selectedId.value = id
   chapter.value = undefined
@@ -258,7 +543,9 @@ async function load() {
   state.value = 'loading'
   // the rendering capabilities are read once per document load (design D4 of us-078-plantuml-drawio)
   resetCapabilities()
-  const [details] = await Promise.all([loadSubject(), refreshSession(props.fetchFn)])
+  capsReady.value = false
+  const [details] = await Promise.all([loadSubject(), refreshSession(props.fetchFn), ensureCapabilities(props.fetchFn)])
+  capsReady.value = true
   if (details === 'gone') {
     state.value = 'gone'
     return
@@ -287,7 +574,7 @@ function answerLeave(leave: boolean) {
 }
 
 // closing the tab, a logout and the browser ask for the chapter (design D6 of us-173-work-area-tabs); "Save" saves it
-useUnsavedInputs({ dirty: () => dirty.value, names: () => [draft.value.title || t('documentation.chapter.unsaved')], save })
+useUnsavedInputs({ dirty: () => dirty.value, names: () => [draft.value.title || t('documentation.chapter.unsaved')], settle, save: () => (sessionActive.value ? text.value.flush(5000) : save()) })
 // "<collection>: <entity>"; a document that is not started yet takes the name of the collection from the listing
 const collectionLabel = computed(
   () =>
@@ -362,6 +649,19 @@ async function save(): Promise<boolean> {
 }
 
 // ── the structure ──
+/**
+ * A change of the structure on the version the page knows. In the shared text others change the structure all the time, so
+ * a `412` reads the document again and repeats the change once on the current version (design D9 of us-178-document-co-editing);
+ * with "Save" the person is asked to reload.
+ */
+async function onCurrentVersion<T extends { ok: boolean; rejection?: Rejection }>(call: (version: number) => Promise<T>): Promise<T> {
+  let outcome = await call(doc.value!.version)
+  if (!outcome.ok && outcome.rejection?.status === 412 && mode.value === 'session' && (await loadDocument())) {
+    outcome = await call(doc.value!.version)
+  }
+  return outcome
+}
+
 async function applyStructure(outcome: Awaited<ReturnType<DocumentationAdapter['moveChapter']>>, afterwards?: string) {
   if (!outcome.ok) {
     rejected(outcome.rejection)
@@ -382,7 +682,7 @@ async function applyStructure(outcome: Awaited<ReturnType<DocumentationAdapter['
 
 async function move(id: string, parentId: string | null, position: number) {
   if (!doc.value || !writable.value) return
-  await applyStructure(await adapter.value!.moveChapter(id, { parentId, position }, doc.value.version, currentLanguage()))
+  await applyStructure(await onCurrentVersion((version) => adapter.value!.moveChapter(id, { parentId, position }, version, currentLanguage())))
 }
 
 const dialog = ref<{ kind: 'new' | 'sub'; parentId?: string }>()
@@ -411,7 +711,7 @@ const newInvalid = computed(
 async function create(body: NewChapter): Promise<boolean> {
   if (!doc.value) return false
   const before = new Set(doc.value.chapters.map((node) => node.id))
-  const outcome = await adapter.value!.createChapter(body, doc.value.version, currentLanguage())
+  const outcome = await onCurrentVersion((version) => adapter.value!.createChapter(body, version, currentLanguage()))
   if (!outcome.ok) {
     if (outcome.rejection.invalidFields.includes('alias')) {
       newError.value = t('documentation.errors.aliasTaken')
@@ -448,7 +748,8 @@ const deleting = ref(false)
 async function confirmDelete() {
   if (!doc.value || !selected.value) return
   if (dirty.value) draft.value = { title: chapter.value?.title ?? '', alias: chapter.value?.alias ?? '', content: chapter.value?.content ?? '' }
-  const outcome = await adapter.value!.deleteChapter(selected.value.id, doc.value.version, currentLanguage())
+  const chosen = selected.value.id
+  const outcome = await onCurrentVersion((version) => adapter.value!.deleteChapter(chosen, version, currentLanguage()))
   deleting.value = false
   await applyStructure(outcome)
 }
@@ -559,7 +860,7 @@ const subjectReason = computed(() =>
   solutionMode.value && listing.value?.readOnlyReason && !editingSolution.value ? t(`documentation.readOnly.${listing.value.readOnlyReason}`) : undefined,
 )
 
-useRefreshWhenShown(readAgain, { busy: () => stale.value || dirty.value })
+useRefreshWhenShown(readAgain, { busy: () => stale.value || dirty.value || renamePending.value })
 </script>
 
 <template>
@@ -580,6 +881,7 @@ useRefreshWhenShown(readAgain, { busy: () => stale.value || dirty.value })
           <UBadge v-if="readOnlyReason" color="warning" variant="subtle" icon="i-lucide-lock" :label="readOnlyReason" data-testid="documentation-readonly" />
           <UBadge v-if="editingSolution && doc.changedChapters" color="primary" variant="subtle" :label="t('documentation.solution.changedChapters', { count: doc.changedChapters })" data-testid="documentation-changed" />
         </template>
+        <PresenceParticipants v-if="people.length > 1" :people="people" :class="solutionMode ? '' : 'ms-auto'" />
         <div v-if="solutionMode" class="ms-auto flex flex-wrap gap-2">
           <UButton v-if="entityId !== undefined && (editingSolution || repositoryShown)" size="xs" color="neutral" variant="outline" icon="i-lucide-archive" :label="repositoryShown ? t('documentation.solution.showSolutionState') : t('documentation.solution.showRepository')" data-testid="documentation-show-repository" @click="repositoryShown = !repositoryShown" />
           <UButton v-if="canAssign" size="xs" color="neutral" variant="outline" icon="i-lucide-replace" :label="t('documentation.solution.assign')" data-testid="documentation-assign" @click="assigning = true" />
@@ -639,7 +941,7 @@ useRefreshWhenShown(readAgain, { busy: () => stale.value || dirty.value })
           </div>
           <UButton v-if="canStartInSolution && doc" size="xs" icon="i-lucide-pencil" :label="t('documentation.solution.edit')" data-testid="documentation-edit-in-solution" @click="openStart" />
           <p v-if="!writable && canWrite === false" class="text-sm text-muted" data-testid="documentation-reader">{{ t('documentation.readerNote') }}</p>
-          <ChapterTree :chapters="doc.chapters" :selected-id="selectedId" :writable="writable" @select="select" @move="move" />
+          <ChapterTree :chapters="doc.chapters" :selected-id="selectedId" :writable="writable" :markers="markers" @select="select" @move="move" />
           <p v-if="writable" class="text-xs text-muted">{{ t('documentation.tree.moveHint') }}</p>
           <p v-if="doc.chapters.length === 0" class="text-sm text-muted" data-testid="documentation-empty">{{ t('documentation.noChapters') }}</p>
         </aside>
@@ -651,10 +953,10 @@ useRefreshWhenShown(readAgain, { busy: () => stale.value || dirty.value })
             <template v-if="writable">
               <div class="grid gap-3 @3xl:grid-cols-[1fr_16rem]">
                 <UFormField :label="t('documentation.chapter.title')" :error="titleError">
-                  <UInput ref="titleField" v-model="draft.title" class="w-full" :maxlength="DOCUMENTATION_LIMITS.title" data-testid="chapter-title" />
+                  <UInput ref="titleField" v-model="draft.title" :disabled="ended" class="w-full" :maxlength="DOCUMENTATION_LIMITS.title" data-testid="chapter-title" />
                 </UFormField>
                 <UFormField :label="t('documentation.chapter.alias')" :hint="t('documentation.dialog.aliasHint')" :error="aliasError ?? (aliasInvalid ? t('documentation.dialog.aliasInvalid') : undefined)">
-                  <UInput v-model="draft.alias" class="w-full" :maxlength="DOCUMENTATION_LIMITS.alias" data-testid="chapter-alias" />
+                  <UInput v-model="draft.alias" :disabled="ended" class="w-full" :maxlength="DOCUMENTATION_LIMITS.alias" data-testid="chapter-alias" />
                 </UFormField>
               </div>
             </template>
@@ -664,11 +966,22 @@ useRefreshWhenShown(readAgain, { busy: () => stale.value || dirty.value })
               <span class="font-medium">{{ t('documentation.chapter.guiding') }}:</span> {{ chapter.prompt }}
             </p>
 
-            <ChapterEditor v-if="writable" :key="editorKey" v-model="draft.content" :editable="true" :chapters="referenceTargets" :mention-search="mentionSearch" :mentions="mentionNames.resolve" :mention-revision="mentionNames.revision.value" :mention-context="mentionContext" :fetch-fn="fetchFn" @navigate="select" />
-            <MarkdownView v-else :source="chapter.content" :chapters="referenceTargets" :mentions="mentionNames.resolve" :mention-context="mentionContext" :fetch-fn="fetchFn" @navigate="select" />
+            <UAlert v-if="notice" color="warning" variant="subtle" :description="t(`documentation.collab.closed.${notice.key}`, { person: notice.person ? t('documentation.collab.closed.deletedBy', { person: notice.person }) : '', limit: notice.limit ?? 0 })" data-testid="collab-notice">
+              <template #actions>
+                <UButton size="xs" color="neutral" variant="outline" :label="t('documentation.collab.closed.copy')" data-testid="collab-copy" @click="copyText" />
+              </template>
+            </UAlert>
+            <p v-if="unavailable" class="text-sm text-muted" data-testid="collab-unavailable">{{ t('documentation.collab.status.unavailable') }}</p>
+            <ChapterEditor v-if="writable && mode === 'save'" :key="editorKey" v-model="draft.content" :editable="true" :chapters="referenceTargets" :mention-search="mentionSearch" :mentions="mentionNames.resolve" :mention-revision="mentionNames.revision.value" :mention-context="mentionContext" :fetch-fn="fetchFn" @navigate="select" />
+            <ChapterEditor v-else-if="chapterSession" :key="chapter.id" ref="editorRef" :session="chapterSession" :awareness="presence?.awareness" :revision="tick" :pointers="pointers" :editable="true" :chapters="referenceTargets" :mention-search="mentionSearch" :mentions="mentionNames.resolve" :mention-revision="mentionNames.revision.value" :mention-context="mentionContext" :fetch-fn="fetchFn" @navigate="select" @pointer="sendPointer" @content-error="contentFailed" />
+            <PointerSurface v-else-if="!writable" :pointers="pointers" @pointer="sendPointer"><MarkdownView :source="chapter.content" :chapters="referenceTargets" :mentions="mentionNames.resolve" :mention-context="mentionContext" :fetch-fn="fetchFn" @navigate="select" /></PointerSurface>
 
             <div class="flex flex-wrap items-center gap-2">
-              <template v-if="writable">
+              <template v-if="sessionActive">
+                <UBadge v-if="statusLabel" :color="statusColour" variant="subtle" :label="statusLabel" role="status" data-testid="chapter-status" />
+                <span class="ms-auto text-xs text-muted" :class="characters > MAX_CONTENT_CHARACTERS ? 'text-error' : ''">{{ t('documentation.chapter.count', { count: characters }) }}</span>
+              </template>
+              <template v-else-if="writable">
                 <UButton :loading="saving" :disabled="!dirty || titleInvalid || aliasInvalid" :label="saving ? t('documentation.chapter.saving') : t('documentation.chapter.save')" data-testid="chapter-save" @click="save" />
                 <UBadge v-if="dirty" color="warning" variant="subtle" :label="t('documentation.chapter.unsaved')" data-testid="chapter-unsaved" />
                 <span v-else-if="savedAt" class="text-sm text-muted" data-testid="chapter-saved">{{ t('documentation.chapter.saved') }}</span>

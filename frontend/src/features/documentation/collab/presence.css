@@ -1,0 +1,25 @@
+/* The cursors of other writers: a thin caret in the color of the person and a name label that shows for 3 s after a
+   movement and on hover. No transition, so nothing moves for people who ask for reduced motion. */
+.oea-caret {
+  position: relative;
+  margin-inline: -1px;
+  border-inline-start: 2px solid;
+  pointer-events: auto;
+}
+.oea-caret-label {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: -2px;
+  display: none;
+  padding: 0 4px;
+  border-radius: 3px 3px 3px 0;
+  color: var(--ui-bg, #fff);
+  font-size: 0.7rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  user-select: none;
+}
+.oea-caret-active .oea-caret-label,
+.oea-caret:hover .oea-caret-label {
+  display: block;
+}

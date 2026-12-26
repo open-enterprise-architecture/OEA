@@ -1,5 +1,6 @@
 import type { Extensions } from '@tiptap/core'
 import { Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
+import { ySyncPluginKey } from '@tiptap/y-tiptap'
 import type { marked } from 'marked'
 import { Marked } from 'marked'
 
@@ -41,7 +42,28 @@ export const starterKitOptions = {
   },
 }
 
+/**
+ * The table extension without the repair of tables for what other people changed (design D10 of us-178-document-co-editing):
+ * `prosemirror-tables` repairs a table in `appendTransaction`, which every editor would then do for the same change and
+ * insert the repair several times into the shared text. A transaction of the shared text from elsewhere is left alone; the
+ * repair of the own changes stays.
+ */
+const SharedTable = Table.extend({
+  addProseMirrorPlugins() {
+    const plugins = this.parent?.() ?? []
+    for (const plugin of plugins) {
+      const repair = plugin.spec.appendTransaction
+      if (!repair) continue
+      plugin.spec.appendTransaction = (transactions, oldState, newState) =>
+        transactions.some((transaction) => (transaction.getMeta(ySyncPluginKey) as { isChangeOrigin?: boolean } | undefined)?.isChangeOrigin === true)
+          ? null
+          : repair.call(plugin, transactions, oldState, newState)
+    }
+    return plugins
+  },
+})
+
 /** The table extensions, which the starter kit of TipTap does not bring. */
 export function tableExtensions(): Extensions {
-  return [Table.configure({ resizable: false }), TableRow, TableHeader, TableCell]
+  return [SharedTable.configure({ resizable: false }), TableRow, TableHeader, TableCell]
 }

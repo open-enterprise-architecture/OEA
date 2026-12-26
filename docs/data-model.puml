@@ -1077,8 +1077,49 @@ package "Metamodel" #E8F5E9 {
     + saved_by   : BIGINT      {NN} {FK→persons.id}
     .. written at creation, on every save that changes title, alias or content and on every restore; immutable; ..
     .. the author stays when the account is deactivated; the content never reaches the audit trail ..
+    + opened_at   : TIMESTAMPTZ {NN}
+    + closed_at   : TIMESTAMPTZ
+    + idle_minutes : INTEGER
+    + max_minutes  : INTEGER
+    + close_reason : TEXT       {CHECK idle|max|left|restore|write|go-live|read-only}
+    .. V80 (US-178, change us-178-document-co-editing D6): an open version (closed_at NULL) is the version of a person who ..
+    .. writes the chapter now; it takes the new chapter version number with every save (its primary key changes, so numbers ..
+    .. have gaps) and closes with the windows of SCR-038 (idle, max, left) or before a restore or write from elsewhere. ..
+    .. At most one open version per (chapter_id, saved_by) (partial unique index); versions written before V80 are closed ..
+    .. at once (opened_at = closed_at = saved_at). A closed version is immutable ..
     + solution_id : UUID       {FK→solutions.id ON DELETE SET NULL}
     .. V58: the solution whose go-live wrote the version; NULL for every other version ..
+  }
+
+  ' The shared text of a chapter that is written together (V80, change us-178-document-co-editing D4; US-178, REQ-197, REQ-199, REQ-203).
+  ' Technical state without a business meaning: Yjs updates the server stores and relays but does not read.
+  class documentation_text_states <<Table>> #C8E6C9 {
+    + id                  : UUID        {PK}
+    --
+    + entity_chapter_id   : UUID        {FK→entity_document_chapters.id ON DELETE CASCADE}
+    + solution_chapter_id : UUID        {FK→solution_document_chapters.id ON DELETE CASCADE}
+    + epoch               : UUID        {NN}
+    + seed_version        : BIGINT
+    + snapshot            : BYTEA
+    + snapshot_seq        : BIGINT      {NN} DEFAULT 0
+    + seq                 : BIGINT      {NN} DEFAULT 0
+    + saved_seq           : BIGINT      {NN} DEFAULT 0
+    + saved_version       : BIGINT      {NN}
+    + saved_content       : TEXT        {NN} {CHECK length <= 100000}
+    + created_at          : TIMESTAMPTZ {NN} DEFAULT NOW()
+    .. exactly one of the two chapter keys; one state per chapter (partial unique indexes); the state exists while the chapter ..
+    .. has writers and holds unsaved updates; a chapter version beyond saved_version was written from elsewhere (D7) ..
+  }
+
+  class documentation_text_updates <<Table>> #C8E6C9 {
+    + state_id  : UUID    {PK} {FK→documentation_text_states.id ON DELETE CASCADE}
+    + seq       : BIGINT  {PK} {CHECK seq >= 1}
+    --
+    + client    : BIGINT  {NN}
+    + counter   : BIGINT  {NN}
+    + data      : BYTEA   {NN}
+    + person_id : BIGINT  {FK→persons.id}
+    .. UNIQUE (state_id, client, counter): a message is stored once; data is empty once a snapshot replaced the update ..
   }
 
   ' The documentation in a solution (V58, change us-071-solution-documentation D1; US-071, US-158, REQ-069, REQ-206, UC-09).
@@ -1162,6 +1203,7 @@ package "Metamodel" #E8F5E9 {
     + saved_at   : TIMESTAMPTZ {NN} DEFAULT NOW()
     + saved_by   : BIGINT      {NN} {FK→persons.id}
     .. like entity_document_chapter_versions; the copy writes version 1 with the copied text ..
+    + opened_at, closed_at, idle_minutes, max_minutes, close_reason : as entity_document_chapter_versions (V80)
   }
 
   class solution_document_removed_chapters <<Table>> #C8E6C9 {
@@ -1209,6 +1251,9 @@ package "Metamodel" #E8F5E9 {
   entity_document_chapters "0..1" --o{ "0..*" entity_document_chapters        : parent (V56)
   document_chapter_templates "0..1" --o{ "0..*" entity_document_chapters      : seeded from (V56)
   entity_document_chapters "1"    --o{ "1..*" entity_document_chapter_versions : versions (V56)
+  entity_document_chapters "0..1" --o{ "0..1" documentation_text_states : shared text (V80)
+  solution_document_chapters "0..1" --o{ "0..1" documentation_text_states : shared text (V80)
+  documentation_text_states "1" --o{ "0..*" documentation_text_updates : updates (V80)
   solutions                "1"    --o{ "0..*" solution_documents              : documentation (V58)
   entities                 "0..1" --o{ "0..*" solution_documents              : documented in solutions (V58)
   entity_deltas            "0..1" --o{ "0..*" solution_documents              : documents of a new entity (V58)

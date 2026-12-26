@@ -5,7 +5,7 @@ import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.Sessions;
 import io.oea.audit.AuditEvent;
 import io.oea.audit.AuditWriter;
-import io.oea.core.documentation.EntityDocumentStore;
+import io.oea.core.documentation.DocumentTextStore;
 import io.oea.core.documentation.EntityDocumentStore.ChapterContentRow;
 import io.oea.core.documentation.EntityDocumentStore.ChapterRow;
 import io.oea.core.documentation.EntityDocumentStore.DocumentRow;
@@ -13,11 +13,12 @@ import io.oea.core.documentation.EntityDocumentStore.DocumentSummaryRow;
 import io.oea.core.documentation.EntityDocumentStore.EntityHead;
 import io.oea.core.documentation.EntityDocumentStore.VersionContentRow;
 import io.oea.core.documentation.EntityDocumentStore.VersionRow;
+import io.oea.core.documentation.EntityDocumentStore;
 import io.oea.core.documentation.SolutionDocumentStore;
-import io.oea.core.metamodel.DocumentCollectionStore;
 import io.oea.core.metamodel.DocumentCollectionStore.CollectionRow;
 import io.oea.core.metamodel.DocumentCollectionStore.MetatypeRef;
 import io.oea.core.metamodel.DocumentCollectionStore.TemplateRow;
+import io.oea.core.metamodel.DocumentCollectionStore;
 import io.oea.core.metamodel.MetatypeStore;
 import java.time.Clock;
 import java.time.Instant;
@@ -31,8 +32,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,7 +51,7 @@ import org.springframework.transaction.annotation.Transactional;
  * unknown one.
  */
 @Service
-public class EntityDocumentation {
+public class EntityDocumentation implements SharedChapters {
 
 	/** The deepest level of a chapter; the root chapters are level 1. */
 	public static final int MAXIMUM_DEPTH = 5;
@@ -87,14 +91,141 @@ public class EntityDocumentation {
 
 	private final SolutionDocumentStore solutionStore;
 
+	private final DocumentVersions versions;
+
+	private final ApplicationEventPublisher events;
+
 	EntityDocumentation(EntityDocumentStore store, DocumentCollectionStore collections, MetatypeStore metatypes,
-			AuditWriter audit, Clock clock, SolutionDocumentStore solutionStore) {
+			AuditWriter audit, Clock clock, SolutionDocumentStore solutionStore, DocumentVersions versions,
+			ApplicationEventPublisher events) {
+		this.events = events;
+		this.versions = versions;
 		this.solutionStore = solutionStore;
 		this.store = store;
 		this.collections = collections;
 		this.metatypes = metatypes;
 		this.audit = audit;
 		this.clock = clock;
+	}
+
+
+	// ------------------------------------------------------------------ the session of the document (US-178)
+
+	@Override
+	public DocumentTextStore.Kind kind() {
+		return DocumentTextStore.Kind.ENTITY;
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public boolean exists(Ref ref) {
+		try {
+			context(ref.entityId(), ref.collectionId());
+			return true;
+		}
+		catch (NoSuchElementException ex) {
+			return false;
+		}
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Optional<Head> head(Ref ref, UUID chapterId) {
+		try {
+			Context context = context(ref.entityId(), ref.collectionId());
+			ChapterContentRow row = this.store.chapter(context.document().id(), chapterId).orElse(null);
+			return (row == null) ? Optional.empty() : Optional.of(new Head(row.chapter().version(), row.chapter().title(),
+					row.chapter().alias(), row.content(), !context.readOnly(), context.readOnlyReason()));
+		}
+		catch (NoSuchElementException ex) {
+			return Optional.empty();
+		}
+	}
+
+	@Override
+	@Transactional
+	public Saved save(Ref ref, UUID chapterId, long personId, String content, long baseVersion, DocumentVersions.Windows windows) {
+		Context context;
+		ChapterContentRow current;
+		try {
+			context = context(ref.entityId(), ref.collectionId());
+			lock(context);
+			current = chapterRow(context, chapterId);
+		}
+		catch (NoSuchElementException ex) {
+			return new Saved(Outcome.GONE, 0);
+		}
+		if (context.readOnly()) {
+			return new Saved(Outcome.READ_ONLY, current.chapter().version());
+		}
+		if (current.chapter().version() != baseVersion) {
+			return new Saved(Outcome.STALE, current.chapter().version());
+		}
+		if (content.equals(current.content())) {
+			return new Saved(Outcome.UNCHANGED, current.chapter().version());
+		}
+		Instant now = this.clock.instant();
+		long version = current.chapter().version() + 1;
+		this.store.updateChapter(chapterId, current.chapter().title(), current.chapter().alias(), content, personId, now);
+		this.versions.save(DocumentTextStore.Kind.ENTITY, TARGET, context.document().id(),
+				details(ref.entityId(), ref.collectionId()), chapterId, personId, version, current.chapter().title(),
+				current.chapter().alias(), content, List.of(CONTENT), now, windows);
+		return new Saved(Outcome.SAVED, version, current.content().isBlank() != content.isBlank());
+	}
+
+	@Override
+	@Transactional
+	public void closeVersion(Ref ref, UUID chapterId, long personId, String reason) {
+		try {
+			Context context = context(ref.entityId(), ref.collectionId());
+			this.versions.close(DocumentTextStore.Kind.ENTITY, TARGET, context.document().id(),
+					details(ref.entityId(), ref.collectionId()), chapterId, personId, reason, this.clock.instant());
+		}
+		catch (NoSuchElementException ex) {
+			// the document is gone, and its versions with it
+		}
+	}
+
+	@Override
+	@Transactional
+	public Renamed rename(Ref ref, UUID chapterId, long personId, String title, String alias, DocumentVersions.Windows windows) {
+		Context context = context(ref.entityId(), ref.collectionId());
+		lock(context);
+		ChapterContentRow current = chapterRow(context, chapterId);
+		requireWritable(context);
+		String checkedTitle = checkTitle((title != null) ? title.strip() : "");
+		String checkedAlias = checkAlias(context, alias, chapterId);
+		List<String> changed = new ArrayList<>();
+		if (!checkedTitle.equals(current.chapter().title())) {
+			changed.add(TITLE);
+		}
+		if (!Objects.equals(checkedAlias, current.chapter().alias())) {
+			changed.add(ALIAS);
+		}
+		if (changed.isEmpty()) {
+			return new Renamed(current.chapter().version(), new Head(current.chapter().version(),
+					current.chapter().title(), current.chapter().alias(), current.content(), true, null));
+		}
+		Instant now = this.clock.instant();
+		long version = current.chapter().version() + 1;
+		this.store.updateChapter(chapterId, checkedTitle, checkedAlias, current.content(), personId, now);
+		this.versions.save(DocumentTextStore.Kind.ENTITY, TARGET, context.document().id(),
+				details(ref.entityId(), ref.collectionId()), chapterId, personId, version, checkedTitle, checkedAlias,
+				current.content(), changed, now, windows);
+		return new Renamed(current.chapter().version(),
+				new Head(version, checkedTitle, checkedAlias, current.content(), true, null));
+	}
+
+	private static Ref ref(Context context) {
+		return Ref.entity(context.entity().id(), context.collection().id());
+	}
+
+	/** Tells the sessions of the document that its chapters changed; delivered after the commit. */
+	private void changed(OeaPrincipal principal, Ref ref, long documentVersion, List<UUID> deleted) {
+		if (principal.personId() != null) {
+			this.events.publishEvent(new ChapterStructureChanged(ref, documentVersion, principal.personId(),
+					principal.displayName(), deleted));
+		}
 	}
 
 	/** The chapters with content against all chapters. */
@@ -156,7 +287,8 @@ public class EntityDocumentation {
 	}
 
 	/** A version in the list. */
-	public record VersionSummary(long version, Instant savedAt, Author savedBy, String title, boolean written) {
+	public record VersionSummary(long version, Instant savedAt, Author savedBy, String title, boolean written,
+			Instant openedAt, boolean open) {
 	}
 
 	/** One page of versions; {@code nextCursor} is {@code null} on the last page. */
@@ -166,7 +298,7 @@ public class EntityDocumentation {
 
 	/** One version with its text. */
 	public record Version(long version, Instant savedAt, Author savedBy, String title, String alias, String content,
-			boolean written, Revision solution) {
+			boolean written, Revision solution, Instant openedAt, boolean open) {
 	}
 
 	/** The state of the collection and the entity for the checks of one request. */
@@ -354,6 +486,7 @@ public class EntityDocumentation {
 		present(details, PARENT_ID, parentId);
 		present(details, "templateId", (template != null) ? template.id() : null);
 		audit("documentation.chapter-created", principal, context.document().id(), details);
+		changed(principal, ref(context), documentVersion + 1, List.of());
 		return view(context(context, documentVersion + 1), locale);
 	}
 
@@ -448,6 +581,7 @@ public class EntityDocumentation {
 		present(details, "newParentId", parentId);
 		details.put("newPosition", position);
 		audit("documentation.chapter-moved", principal, context.document().id(), details);
+		changed(principal, ref(context), documentVersion + 1, List.of());
 		return view(context(context, documentVersion + 1), locale);
 	}
 
@@ -477,6 +611,7 @@ public class EntityDocumentation {
 		details.put(TITLE, chapter.title());
 		details.put("deletedSubchapters", subchapters);
 		audit("documentation.chapter-deleted", principal, context.document().id(), details);
+		changed(principal, ref(context), documentVersion + 1, Stream.concat(Stream.of(chapterId), descendants(chapterId, chapters).stream()).toList());
 		return view(context(context, documentVersion + 1), locale);
 	}
 
@@ -503,7 +638,8 @@ public class EntityDocumentation {
 		}
 		int pages = (int) ((total + pageSize - 1) / pageSize);
 		return new VersionPage(rows.stream()
-			.map((row) -> new VersionSummary(row.version(), row.savedAt(), Author.of(row.savedBy()), row.title(), row.written()))
+			.map((row) -> new VersionSummary(row.version(), row.savedAt(), Author.of(row.savedBy()), row.title(), row.written(),
+					row.openedAt(), row.open()))
 			.toList(), page, pageSize, total, pages, next);
 	}
 
@@ -520,7 +656,8 @@ public class EntityDocumentation {
 			.orElseThrow(() -> new NoSuchElementException("no version " + version));
 		return new Version(row.header().version(), row.header().savedAt(), Author.of(row.header().savedBy()), row.header().title(),
 				row.alias(), row.content(), row.header().written(),
-				(row.solution() != null) ? new Revision(row.solution().id(), row.solution().name()) : null);
+				(row.solution() != null) ? new Revision(row.solution().id(), row.solution().name()) : null,
+				row.header().openedAt(), row.header().open());
 	}
 
 	/**
@@ -553,6 +690,9 @@ public class EntityDocumentation {
 		Instant now = this.clock.instant();
 		UUID chapterId = current.chapter().id();
 		long version = current.chapter().version() + 1;
+		this.versions.closeAll(DocumentTextStore.Kind.ENTITY, TARGET, context.document().id(),
+				details(context.entity().id(), context.collection().id()), chapterId,
+				"documentation.chapter-restored".equals(event) ? DocumentVersions.RESTORE : DocumentVersions.WRITE, now);
 		this.store.updateChapter(chapterId, text.title(), text.alias(), text.content(), person, now);
 		this.store.insertVersion(chapterId, version, text.title(), text.alias(), text.content(), person, now);
 		Map<String, Object> details = details(context.entity().id(), context.collection().id());
@@ -573,6 +713,9 @@ public class EntityDocumentation {
 		if (title.isBlank()) {
 			throw EntityDocumentationException.invalid(TITLE, "A chapter needs a title.");
 		}
+		if (title.codePointCount(0, title.length()) > 200) {
+			throw EntityDocumentationException.invalid(TITLE, "A title has at most 200 characters.");
+		}
 		return title;
 	}
 
@@ -581,10 +724,18 @@ public class EntityDocumentation {
 		if (alias == null) {
 			return null;
 		}
+		checkAliasFormat(alias);
 		if (this.store.aliasTaken(context.document().id(), alias, self)) {
 			throw EntityDocumentationException.conflict(ALIAS, "Another chapter of the document has this alias.");
 		}
 		return alias;
+	}
+
+	/** The alias has 1 to 60 characters: lower-case letters and digits, separated by single hyphens. */
+	static void checkAliasFormat(String alias) {
+		if (alias.isEmpty() || alias.length() > 60 || !alias.matches("[a-z0-9]+(-[a-z0-9]+)*")) {
+			throw EntityDocumentationException.invalid(ALIAS, "An alias has 1 to 60 lower-case letters, digits and hyphens.");
+		}
 	}
 
 	private EntityHead entity(int entityId) {

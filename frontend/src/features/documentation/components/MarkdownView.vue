@@ -35,7 +35,7 @@ const props = defineProps<{
   /** the solution whose state the mentions are shown and opened in */
   mentionContext?: SolutionContext
 }>()
-const emit = defineEmits<{ replace: [index: number, xml: string]; navigate: [chapterId: string] }>()
+const emit = defineEmits<{ edit: [index: number]; replace: [index: number, xml: string]; navigate: [chapterId: string] }>()
 const root = ref<HTMLElement>()
 const targets = ref<(HTMLElement | undefined)[]>([])
 const references = ref<{ element: HTMLElement; referenceId: string }[]>([])
@@ -82,7 +82,7 @@ onMounted(collect)
       <Teleport v-if="targets[index]" :to="targets[index]!">
         <MermaidBlock v-if="block.kind === 'mermaid'" :source="block.source" />
         <PlantumlBlock v-else-if="block.kind === 'plantuml'" :source="block.source" :fetch-fn="fetchFn" :debounce="editable ? PLANTUML_DEBOUNCE_MS : 0" />
-        <DrawioBlock v-else-if="block.kind === 'drawio'" :source="block.source" :fetch-fn="fetchFn" :editable="editable" :accept="accept ? (xml: string) => accept!(index, xml) : undefined" @save="emit('replace', index, $event)" />
+        <DrawioBlock v-else-if="block.kind === 'drawio'" :source="block.source" :fetch-fn="fetchFn" :editable="editable" :accept="accept ? (xml: string) => accept!(index, xml) : undefined" @edit="emit('edit', index)" @save="emit('replace', index, $event)" />
         <OeaDiagramBlock v-else :source="block.source" :fetch-fn="fetchFn" />
       </Teleport>
     </template>

@@ -90,23 +90,23 @@ Trace: US-173 AC5, REQ-213, design D3
 
 Before a tab with unsaved inputs closes, and before a logout or a page without the frame would lose them or the panel's, the client SHALL ask and name what is not saved: "Save" where the page can save it, "Discard" and "Stay". A failed save SHALL keep tab, input and message. Closing or reloading the browser tab SHALL show the question of the browser. Changing tabs SHALL NOT ask.
 
-Trace: US-173 AC5, REQ-216 AC2, US-174 AC6, design D7
+Trace: US-173 AC5, REQ-216 AC2, US-174 AC6, US-178 AC2, design D7, D9 of us-178-document-co-editing
 
 #### Scenario: Close with an input
 
-- **GIVEN** the tab of a document holds a changed chapter
+- **GIVEN** the tab of a catalog holds an input that is not saved
 - **WHEN** Anna closes it and chooses "Stay"
 - **THEN** the tab stays open with her text
 
 #### Scenario: Save and close
 
-- **GIVEN** the tab of a document holds a changed chapter
+- **GIVEN** the tab of a catalog holds an input that is not saved
 - **WHEN** Anna closes it and chooses "Save"
-- **THEN** the chapter is saved and the tab closes
+- **THEN** the input is saved and the tab closes
 
 #### Scenario: Save fails
 
-- **GIVEN** another person changed the chapter meanwhile
+- **GIVEN** another person changed the same object meanwhile
 - **WHEN** Anna closes the tab and chooses "Save"
 - **THEN** the tab stays open with her text and the message about the newer version
 
@@ -127,6 +127,12 @@ Trace: US-173 AC5, REQ-216 AC2, US-174 AC6, design D7
 - **GIVEN** the properties panel holds an unsaved value of "SAP ERP"
 - **WHEN** Anna logs out
 - **THEN** she is asked first, with the panel and "SAP ERP" named, and "Stay" keeps session and input
+
+#### Scenario: Chapter of a document
+
+- **GIVEN** Anna typed in a chapter of a document
+- **WHEN** she closes the tab while the session is live, and later another one while it is interrupted
+- **THEN** the first closes without a question once her text is saved, and the second asks and names the chapter
 
 ### Requirement: Address and reload
 
@@ -207,9 +213,9 @@ Trace: US-173 AC8, REQ-214, design D5
 
 ### Requirement: Tabs in the background
 
-A tab that is not in view SHALL react to no key and be out of reach for keyboard and assistive technology. It SHALL read nothing, and SHALL leave presence and the session of a diagram after 60 s, except for changes not sent yet and a canvas the properties panel shows. When it is shown, it SHALL show what it had at once and read again in the background, unless an unsaved input or an open dialog would be affected.
+A tab out of view SHALL react to no key and be out of reach for keyboard and assistive technology. It SHALL read nothing, and SHALL leave presence and the session of a diagram or document after 60 s, except for unsaved changes and a canvas the properties panel shows. When it is shown, it SHALL show what it had at once and read again in the background, unless an unsaved input or an open dialog would be affected.
 
-Trace: US-173 AC3, REQ-130, design D7, D8
+Trace: US-173 AC3, US-178, REQ-130, design D7, D8, D9 of us-178-document-co-editing
 
 #### Scenario: Undo
 

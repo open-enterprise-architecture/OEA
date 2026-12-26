@@ -4,9 +4,9 @@ title: Latency and scale of real-time collaboration
 type: non-functional
 priority: should
 status: proposed
-version: 0.1.0
+version: 0.5.0
 created: 2026-10-28
-last_updated: 2026-10-28
+last_updated: 2026-12-26
 author: requirements-engineer
 references:
   use_cases:
@@ -116,8 +116,8 @@ Measured between two clients in the same region as the server, from the action o
 ## Implementation
 
 - ADR(s): ADR-047
-- Implemented by: [US-160](../user-stories/US-160-collaboration-spike.md) (spike: relay prototype and latency measurement); [US-162](../user-stories/US-162-diagram-co-editing.md) (latency with persistence)
-- Tests: `CollaborationEditingLatencyIT` (with persistence, audit and 20 drag messages per second per participant), `convergence.spec.ts` (AC5)
+- Implemented by: [US-160](../user-stories/US-160-collaboration-spike.md) (spike: relay prototype and latency measurement); [US-162](../user-stories/US-162-diagram-co-editing.md) (latency with persistence); [US-178](../user-stories/US-178-write-document-together.md) (documents)
+- Tests: `DocumentationEditingLatencyIT` (20 participants in one chapter), `CollaborationEditingLatencyIT` (with persistence, audit and 20 drag messages per second per participant), `convergence.spec.ts` (AC5)
 - Verification status: not-verified
 
 ## Notes
@@ -130,6 +130,8 @@ US-162 (2026-12-17): `CollaborationEditingLatencyIT` measures 20 participants an
 
 US-163 (2026-12-18): the latency test adds 20 drag messages per second per participant for 10 s (76,000 deliveries, none lost): drag p95 1.31 ms and pointer p95 1.23 ms against 150 ms, change p95 74.26 ms against 500 ms (ADR-047 "Validation Result"); loopback, not the reference hardware.
 
+US-178 (2026-12-26): `DocumentationEditingLatencyIT` measures 20 participants in one chapter with persistence of every update: change p95 7.54 ms against 500 ms, pointer p95 1.43 ms against 150 ms, none lost (ADR-047 "Validation Result"); loopback, not the reference hardware.
+
 ## Change History
 
 | Version | Date | Author | Change |
@@ -138,3 +140,4 @@ US-163 (2026-12-18): the latency test adds 20 drag messages per second per parti
 | 0.2.0 | 2026-12-17 | fullstack-engineer | Spike US-160: latency and convergence measured on a prototype (Notes) |
 | 0.3.0 | 2026-12-17 | fullstack-engineer | US-162: latency with persistence (Notes) |
 | 0.4.0 | 2026-12-18 | fullstack-engineer | US-163: latency of drag messages (Notes) |
+| 0.5.0 | 2026-12-26 | fullstack-engineer | US-178: latency in documents (Notes) |

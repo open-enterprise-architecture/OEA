@@ -73,6 +73,8 @@ export interface ReadingAdapter {
 
 export interface DocumentationAdapter extends ReadingAdapter {
   readonly kind: 'repository' | 'solution'
+  /** the path of the WebSocket of the document below the API root (design D1 of us-178-document-co-editing) */
+  readonly collaborationPath: string
   createChapter(chapter: NewChapter, documentVersion: number, locale?: ContractLocale): Promise<Outcome<PageDocument>>
   updateChapter(chapterId: string, text: { title: string; alias: string | null; content: string }, chapterVersion: number, locale?: ContractLocale): Promise<Outcome<PageChapter>>
   moveChapter(chapterId: string, target: { parentId: string | null; position: number }, documentVersion: number, locale?: ContractLocale): Promise<Outcome<PageDocument>>
@@ -93,6 +95,7 @@ function withReferences(outcome: Outcome<EntityDocument>): Outcome<PageDocument>
 export function repositoryAdapter(entityId: number, collectionId: string, fetchFn: typeof fetch = fetch): DocumentationAdapter {
   return {
     kind: 'repository',
+    collaborationPath: `/entities/${entityId}/documentation/${encodeURIComponent(collectionId)}/collaboration`,
     fetchDocument: async (locale) => withReferences(await fetchEntityDocument(entityId, collectionId, locale, fetchFn)),
     fetchChapter: (chapterId, locale) => fetchDocumentChapter(entityId, collectionId, chapterId, locale, fetchFn),
     createChapter: async (chapter, version, locale) => withReferences(await createDocumentChapter(entityId, collectionId, chapter, version, locale, fetchFn)),
@@ -121,6 +124,7 @@ export function portalAdapter(entityId: number, collectionId: string, fetchFn: t
 export function solutionAdapter(solutionId: string, documentId: string, fetchFn: typeof fetch = fetch): DocumentationAdapter {
   return {
     kind: 'solution',
+    collaborationPath: `/solutions/${encodeURIComponent(solutionId)}/documents/${encodeURIComponent(documentId)}/collaboration`,
     fetchDocument: (locale) => fetchSolutionDocument(solutionId, documentId, locale, fetchFn),
     fetchChapter: (chapterId, locale) => fetchSolutionChapter(solutionId, documentId, chapterId, locale, fetchFn),
     createChapter: (chapter, version, locale) => createSolutionChapter(solutionId, documentId, chapter, version, locale, fetchFn),

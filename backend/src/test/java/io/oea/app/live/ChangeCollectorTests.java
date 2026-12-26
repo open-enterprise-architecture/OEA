@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import io.oea.app.documentation.DocumentationChanged;
 import io.oea.audit.AuditAppended;
 import io.oea.audit.AuditEvent.Category;
 import io.oea.audit.AuditEvent.Outcome;
@@ -198,6 +199,23 @@ class ChangeCollectorTests {
 		this.collector.on(new DiagramUsageChanged(Set.of(11, 12)));
 		commit();
 		assertThat(committed().entities()).containsExactlyInAnyOrder(11, 12);
+	}
+
+	@Test
+	void hintOfADocumentSaveBecomesAnEntityHintOrASolutionHint() {
+		UUID solution = UUID.randomUUID();
+		this.collector.on(new DocumentationChanged(21, null));
+		this.collector.on(new DocumentationChanged(null, solution));
+		commit();
+		assertThat(committed().entities()).containsExactly(21);
+		assertThat(committed().solutions()).containsExactly(solution);
+	}
+
+	@Test
+	void hintOfADocumentSaveOutsideATransactionIsPassedOnAtOnce() {
+		TransactionSynchronizationManager.clearSynchronization();
+		this.collector.on(new DocumentationChanged(22, null));
+		assertThat(committed().entities()).containsExactly(22);
 	}
 
 	@ParameterizedTest
