@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 // The Draw.io plugin of design D3 and D4 of us-077-drawio-entity-search: its pure functions and its start-up. The label editor
 // itself is checked against the pinned image by the smoke test (.github/workflows/drawio-plugin.yml).
 interface Plugin {
   detectQuery: (text: string, caret: number) => { start: number; query: string } | null
   parseOeaOrigin: (search: string) => string | null
-  parseResults: (event: object, oeaWindow: object, oeaOrigin: string) => { seq: number; items: { name: string; metatype: string }[]; error: boolean } | null
+  parseResults: (event: object, oeaWindow: object, oeaOrigin: string) => { seq: number; items: { name: string; metatype: string; mention: string }[]; error: boolean } | null
+  validMention: (value: unknown) => string
   createChannel: (oeaWindow: { postMessage: (message: string, origin: string) => void }, oeaOrigin: string) => { post: (message: object) => void }
   start: (ui: object, win: object) => object | null
 }
@@ -73,7 +74,7 @@ describe('parseResults', () => {
   it('takes names and metatypes of the OEA window and origin', () => {
     expect(plugin.parseResults(message(results([{ name: 'CRM-System', metatype: 'Application' }, { name: 'ERP' }])), oea, ORIGIN)).toEqual({
       seq: 1,
-      items: [{ name: 'CRM-System', metatype: 'Application' }, { name: 'ERP', metatype: '' }],
+      items: [{ name: 'CRM-System', metatype: 'Application', mention: '' }, { name: 'ERP', metatype: '', mention: '' }],
       error: false,
     })
     expect(plugin.parseResults(message({ ...results([]), error: true }), oea, ORIGIN)).toEqual({ seq: 1, items: [], error: true })
@@ -114,6 +115,58 @@ describe('parseResults', () => {
   })
 })
 
+// design D2 of us-180-drawio-label-names: the mention an item carries is taken only in the exact form of a mention of the text
+describe('the mention of an item', () => {
+  const UUID = '0b9f1a52-6d2e-4c1e-9a53-5b6f3c2d7e81'
+
+  it.each([
+    ['an entity', '[[CRM-System#entity:12]]'],
+    ['a proposed entity', `[[Cloud#delta:${UUID}]]`],
+    ['a name of 1 character', '[[x#entity:1]]'],
+    ['a name of 255 characters', `[[${'n'.repeat(255)}#entity:1]]`],
+    ['the ID 1', '[[x#entity:1]]'],
+    ['the largest ID', '[[x#entity:2147483647]]'],
+    ['an upper-case UUID', `[[Cloud#delta:${UUID.toUpperCase()}]]`],
+  ])('is accepted for %s', (_name, mention) => {
+    expect(plugin.validMention(mention)).toBe(mention)
+  })
+
+  it.each([
+    ['an empty name', '[[#entity:1]]'],
+    ['a name of 256 characters', `[[${'n'.repeat(256)}#entity:1]]`],
+    ['the ID 0', '[[x#entity:0]]'],
+    ['an ID with a leading zero', '[[x#entity:01]]'],
+    ['an ID above the largest', '[[x#entity:2147483648]]'],
+    ['an ID of 11 digits', '[[x#entity:12345678901]]'],
+    ['a delta that is no UUID', '[[x#delta:abc]]'],
+    ['a foreign form', '[[x#user:1]]'],
+    ['a bracket in the name', '[[a[b#entity:1]]'],
+    ['a bar in the name', '[[a|b#entity:1]]'],
+    ['a line break in the name', '[[a\nb#entity:1]]'],
+    ['text before', 'x [[x#entity:1]]'],
+    ['text after', '[[x#entity:1]] y'],
+    ['two mentions', '[[x#entity:1]][[y#entity:2]]'],
+    ['a trailing line break', '[[x#entity:1]]\n'],
+    ['no mention', 'CRM-System'],
+    ['a number', 12],
+    ['null', null],
+    ['undefined', undefined],
+  ])('is not accepted for %s', (_name, mention) => {
+    expect(plugin.validMention(mention)).toBe('')
+  })
+
+  it('keeps an item whose mention is not valid, taken as a plain name, and an item without a mention', () => {
+    const oea = {}
+    const data = JSON.stringify({ action: 'oea-entity-results', seq: 1, items: [{ name: 'A', mention: '[[A#entity:0]]' }, { name: 'B', mention: 5 }, { name: 'C', mention: '[[C#entity:3]]' }, { name: 'D' }] })
+    expect(plugin.parseResults({ source: oea, origin: ORIGIN, data }, oea, ORIGIN)?.items).toEqual([
+      { name: 'A', metatype: '', mention: '' },
+      { name: 'B', metatype: '', mention: '' },
+      { name: 'C', metatype: '', mention: '[[C#entity:3]]' },
+      { name: 'D', metatype: '', mention: '' },
+    ])
+  })
+})
+
 describe('createChannel and start', () => {
   it('posts JSON to the OEA origin, never to *', () => {
     const postMessage = vi.fn()
@@ -149,5 +202,157 @@ describe('createChannel and start', () => {
 
   it('stays inactive when the editor is not in a frame', () => {
     expect(plugin.start(ui(), editorWindow('?oeaOrigin=https%3A%2F%2Foea.example.org', null))).toBeNull()
+  })
+})
+
+// design D2 of us-180-drawio-label-names: the plugin stores the mention of a chosen name with the shape. The label editor of
+// Draw.io is faked (graph events, a text node, the selection); the smoke test checks the real one against the pinned image.
+describe('storing the mention of a chosen name', () => {
+  const PROTOTYPE = ['label', 'tooltip', 'placeholders', 'placeholder', 'note']
+  type Listener = (sender: unknown, event: { getProperty: (name: string) => unknown }) => void
+
+  function editor() {
+    vi.useFakeTimers()
+    const parent = { postMessage: vi.fn() }
+    const windowListeners: Record<string, ((event: object) => void)[]> = {}
+    const graphListeners: Record<string, Listener[]> = {}
+    const textarea = document.createElement('div')
+    document.body.append(textarea)
+    const cell = { id: 'a', attributes: {} as Record<string, string> }
+    const graph = {
+      cellEditor: { textarea },
+      builtInProperties: PROTOTYPE,
+      addListener: (name: string, listener: Listener) => (graphListeners[name] ??= []).push(listener),
+      getAttributeForCell: vi.fn((target: typeof cell, name: string) => target.attributes[name]),
+      setAttributeForCell: vi.fn((target: typeof cell, name: string, value: string) => void (target.attributes[name] = value)),
+    }
+    const win = {
+      location: { search: '?embed=1&p=rnd&oeaOrigin=https%3A%2F%2Foea.example.org' },
+      parent,
+      document,
+      getSelection: () => window.getSelection(),
+      setTimeout: (callback: () => void, ms: number) => setTimeout(callback, ms),
+      clearTimeout: (id: number) => clearTimeout(id),
+      addEventListener: (name: string, listener: (event: object) => void) => (windowListeners[name] ??= []).push(listener),
+    }
+    plugin.start({ editor: { graph } }, win)
+    const fire = (name: string, properties: Record<string, unknown> = {}) =>
+      graphListeners[name]?.forEach((listener) => listener(graph, { getProperty: (key: string) => properties[key] }))
+
+    /** Edits a label: types `[[CR`, the OEA answer lists the items and the first one is chosen with Enter. */
+    function choose(items: object[], text = '[[CR') {
+      textarea.textContent = text
+      const node = textarea.firstChild!
+      const range = document.createRange()
+      range.setStart(node, text.length)
+      range.collapse(true)
+      window.getSelection()!.removeAllRanges()
+      window.getSelection()!.addRange(range)
+      textarea.dispatchEvent(new Event('input'))
+      vi.advanceTimersByTime(150)
+      const sent = JSON.parse(parent.postMessage.mock.calls.at(-1)![0] as string) as { seq: number }
+      windowListeners.message!.forEach((listener) => listener({ source: parent, origin: ORIGIN, data: JSON.stringify({ action: 'oea-entity-results', seq: sent.seq, items }) }))
+      textarea.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+      return node.nodeValue
+    }
+    return { graph, cell, fire, choose, textarea }
+  }
+
+  const crm = { name: 'CRM-System', metatype: 'Application', mention: '[[CRM-System#entity:12]]' }
+  const erp = { name: 'ERP', metatype: 'Application', mention: '[[ERP#entity:3]]' }
+
+  afterEach(() => {
+    vi.useRealTimers()
+    document.body.innerHTML = ''
+  })
+
+  it('appends the mention in the transaction of the label, and not a second time when the editing stops', () => {
+    const { graph, cell, fire, choose } = editor()
+    fire('editingStarted', { cell })
+    expect(choose([crm])).toBe('CRM-System')
+    fire('labelChanged', { cell })
+    expect(graph.setAttributeForCell).toHaveBeenCalledTimes(1)
+    expect(graph.setAttributeForCell).toHaveBeenCalledWith(cell, 'oeaMentions', '[[CRM-System#entity:12]]')
+    fire('editingStopped', { cancel: undefined })
+    expect(graph.setAttributeForCell).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([[undefined], [false]])('sets the mention when the editing stops without a change of the label (cancel %s)', (cancel) => {
+    const { graph, cell, fire, choose } = editor()
+    fire('editingStarted', { cell })
+    choose([crm])
+    fire('editingStopped', { cancel })
+    expect(graph.setAttributeForCell).toHaveBeenCalledTimes(1)
+    expect(cell.attributes.oeaMentions).toBe('[[CRM-System#entity:12]]')
+  })
+
+  it('drops the mention of a cancelled editing', () => {
+    const { graph, cell, fire, choose } = editor()
+    fire('editingStarted', { cell })
+    choose([crm])
+    fire('editingStopped', { cancel: true })
+    expect(graph.setAttributeForCell).not.toHaveBeenCalled()
+  })
+
+  it('does not carry a mention over to the next editing', () => {
+    const { graph, cell, fire, choose } = editor()
+    fire('editingStarted', { cell })
+    choose([crm])
+    fire('editingStopped', { cancel: true })
+    fire('editingStarted', { cell })
+    fire('editingStopped', { cancel: undefined })
+    expect(graph.setAttributeForCell).not.toHaveBeenCalled()
+  })
+
+  it('appends two choices of one label in the order of the choice, after the mentions the shape has', () => {
+    const { graph, cell, fire, choose } = editor()
+    cell.attributes.oeaMentions = '[[Old#entity:1]]'
+    fire('editingStarted', { cell })
+    choose([crm])
+    choose([erp], '[[ER')
+    fire('labelChanged', { cell })
+    expect(graph.setAttributeForCell).toHaveBeenCalledTimes(1)
+    expect(cell.attributes.oeaMentions).toBe('[[Old#entity:1]][[CRM-System#entity:12]][[ERP#entity:3]]')
+  })
+
+  it('lists the same entity twice when it is chosen twice', () => {
+    const { cell, fire, choose } = editor()
+    fire('editingStarted', { cell })
+    choose([crm])
+    choose([crm], '[[CR')
+    fire('labelChanged', { cell })
+    expect(cell.attributes.oeaMentions).toBe('[[CRM-System#entity:12]][[CRM-System#entity:12]]')
+  })
+
+  it.each([
+    ['without a mention', { name: 'CRM-System', metatype: 'Application' }],
+    ['with a mention that is not valid', { name: 'CRM-System', mention: '[[CRM-System#entity:0]]' }],
+  ])('stores nothing for an item %s', (_name, item) => {
+    const { graph, cell, fire, choose } = editor()
+    fire('editingStarted', { cell })
+    expect(choose([item])).toBe('CRM-System')
+    fire('labelChanged', { cell })
+    fire('editingStopped', { cancel: undefined })
+    expect(graph.setAttributeForCell).not.toHaveBeenCalled()
+  })
+
+  it('ignores the change of the label of another shape', () => {
+    const { graph, cell, fire, choose } = editor()
+    fire('editingStarted', { cell })
+    choose([crm])
+    fire('labelChanged', { cell: { id: 'other', attributes: {} } })
+    expect(graph.setAttributeForCell).not.toHaveBeenCalled()
+  })
+
+  it('stores nothing for a label that changes while no editing runs', () => {
+    const { graph, cell, fire } = editor()
+    fire('labelChanged', { cell })
+    expect(graph.setAttributeForCell).not.toHaveBeenCalled()
+  })
+
+  it('keeps the attribute out of the tooltip and the description with a copy of the list, not the prototype', () => {
+    const { graph } = editor()
+    expect(graph.builtInProperties).toEqual([...PROTOTYPE, 'oeaMentions'])
+    expect(PROTOTYPE).toEqual(['label', 'tooltip', 'placeholders', 'placeholder', 'note'])
   })
 })

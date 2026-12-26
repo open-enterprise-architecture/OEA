@@ -6,6 +6,7 @@ import { defineComponent, h, ref } from 'vue'
 import { session } from '../../../shared/state/session'
 import { DRAWIO_URL, renderingApi, TWO_SHAPES } from '../../../test/rendering'
 import { testRouter } from '../../../test/router'
+import { savedXml } from '../state/drawio/labelNames'
 import ChapterEditor from './ChapterEditor.vue'
 
 // spec repository/documentation-rendering "Draw.io editor" (design D6 of us-078-plantuml-drawio): the block of the preview, the
@@ -91,6 +92,24 @@ describe('ChapterEditor with Draw.io', () => {
     expect(content.value).toHaveLength(100_000)
     expect(content.value.startsWith('```drawio\n<mxGraphModel a="xxx')).toBe(true)
     expect(testId('drawio-editor-frame')).toBeNull()
+  })
+
+  it('checks the limit on the XML after a mention without its name was removed (design D5 of us-180-drawio-label-names)', async () => {
+    me(['entity:read', 'entity:write'])
+    const { content } = await mountEditor(fence(MODEL))
+    await click('editor-preview-toggle')
+    await click('drawio-open')
+    const withMention = (padding: number) =>
+      `<mxGraphModel a="${'x'.repeat(padding)}"><root><object id="a" label="CRM" oeaMentions="[[CRM-System#entity:12]]"><mxCell/></object></root></mxGraphModel>`
+    // the stored XML is shorter than the saved one by the mention; a padding makes it exactly the limit, or one more
+    const padding = 100_000 - 14 - savedXml(withMention(0)).length
+    expect(withMention(padding).length).toBeGreaterThan(100_000 - 14)
+    await save(withMention(padding + 1))
+    expect(content.value).toBe(fence(MODEL))
+    expect(testId('drawio-editor-message')!.textContent).toContain('100,000')
+    await save(withMention(padding))
+    expect(content.value).toHaveLength(100_000)
+    expect(content.value).not.toContain('oeaMentions')
   })
 
   it('inserts an empty block, opens the editor with an empty canvas and writes the saved XML into the block', async () => {

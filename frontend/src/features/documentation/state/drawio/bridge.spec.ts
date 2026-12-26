@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SEARCH_QUERY_MAX, SEARCH_RESULTS_MAX, editorEvent, embedUrl, isGraphModel, originOf, pluginEvent, savedModel, searchResults, testUrl } from './bridge'
+import { SEARCH_QUERY_MAX, SEARCH_RESULTS_MAX, editorEvent, embedUrl, isGraphModel, itemMention, originOf, pluginEvent, savedModel, searchResults, testUrl } from './bridge'
 
 describe('bridge', () => {
   it('builds the embed URL of the editor with the parameters of the design', () => {
@@ -94,8 +94,39 @@ describe('bridge, entity search', () => {
     const items = Array.from({ length: SEARCH_RESULTS_MAX + 1 }, (_, index) => ({ name: `E${index}`, metatype: 'T', entityId: index }))
     const reply = searchResults(2, items) as { seq: number; items: object[] }
     expect(reply.items).toHaveLength(SEARCH_RESULTS_MAX)
+    // an ID of 0 gives no valid mention: the item is answered without one
     expect(reply.items[0]).toEqual({ name: 'E0', metatype: 'T' })
+    expect(reply.items[1]).toEqual({ name: 'E1', metatype: 'T', mention: '[[E1#entity:1]]' })
     expect((searchResults(2, items.slice(0, SEARCH_RESULTS_MAX)) as { items: object[] }).items).toHaveLength(SEARCH_RESULTS_MAX)
     expect(searchResults(5, items, true)).toEqual({ action: 'oea-entity-results', seq: 5, items: [], error: true })
+  })
+
+  // design D2 of us-180-drawio-label-names
+  describe('the mention of an item', () => {
+    it.each([
+      ['an entity', { name: 'CRM-System', entityId: 12 }, '[[CRM-System#entity:12]]'],
+      ['a proposed entity', { name: 'Cloud', deltaId: '0b9f1a52-6d2e-4c1e-9a53-5b6f3c2d7e81' }, '[[Cloud#delta:0b9f1a52-6d2e-4c1e-9a53-5b6f3c2d7e81]]'],
+      ['a name of 1 character', { name: 'x', entityId: 1 }, '[[x#entity:1]]'],
+      ['the largest entity ID', { name: 'x', entityId: 2147483647 }, '[[x#entity:2147483647]]'],
+      ['brackets and a bar in the name, written as spaces', { name: 'A[1]|B', entityId: 3 }, '[[A 1  B#entity:3]]'],
+      ['a name of 255 characters', { name: 'n'.repeat(255), entityId: 3 }, `[[${'n'.repeat(255)}#entity:3]]`],
+      ['a name of 256 characters, cut to 255', { name: 'n'.repeat(256), entityId: 3 }, `[[${'n'.repeat(255)}#entity:3]]`],
+    ])('is given for %s', (_name, item, expected) => {
+      expect(itemMention(item)).toBe(expected)
+      const reply = searchResults(1, [{ ...item, metatype: 'T' }]) as { items: { mention?: string }[] }
+      expect(reply.items[0]!.mention).toBe(expected)
+    })
+
+    it.each([
+      ['an empty name', { name: '', entityId: 1 }],
+      ['an entity ID of 0', { name: 'x', entityId: 0 }],
+      ['an entity ID above the largest', { name: 'x', entityId: 2147483648 }],
+      ['no target', { name: 'x' }],
+      ['a delta that is no UUID', { name: 'x', deltaId: 'abc' }],
+    ])('is left out for %s, and the item is kept', (_name, item) => {
+      expect(itemMention(item)).toBeUndefined()
+      const reply = searchResults(1, [{ ...item, metatype: 'T' }]) as { items: object[] }
+      expect(reply.items).toEqual([{ name: item.name, metatype: 'T' }])
+    })
   })
 })

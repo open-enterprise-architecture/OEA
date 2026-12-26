@@ -1,3 +1,5 @@
+import { entityMentionAtStart, entityMentionText, mentionName, type MentionTarget } from '../../../../shared/state/entityMention'
+
 // The Draw.io editor in its modal frame and the XML of a block (design D5 and D6 of us-078-plantuml-drawio; REQ-078,
 // REQ-180 AC3): the URL of the embedded editor, the check of the XML before it goes into a block and the messages of the
 // JSON protocol. The bridge accepts a message only from the origin of the editor and from the window of its frame.
@@ -120,12 +122,26 @@ export function pluginEvent(data: unknown): PluginEvent | undefined {
   }
 }
 
-/** The answer to a search: names and metatypes only, at most 10; a failed search is an empty list with `error`. */
-export function searchResults(seq: number, items: readonly { name: string; metatype: string }[], failed = false): object {
+/** The text of the mention an item carries, or `undefined` when its name or target gives no valid mention. */
+export function itemMention(item: { name: string } & MentionTarget): string | undefined {
+  const text = entityMentionText(mentionName(item.name), item)
+  return entityMentionAtStart(text)?.raw === text ? text : undefined
+}
+
+/**
+ * The answer to a search: names, metatypes and the mention of each item (design D2 of us-180-drawio-label-names), at most 10;
+ * a failed search is an empty list with `error`.
+ */
+export function searchResults(seq: number, items: readonly ({ name: string; metatype: string } & MentionTarget)[], failed = false): object {
   return {
     action: 'oea-entity-results',
     seq,
-    items: failed ? [] : items.slice(0, SEARCH_RESULTS_MAX).map((item) => ({ name: item.name, metatype: item.metatype })),
+    items: failed
+      ? []
+      : items.slice(0, SEARCH_RESULTS_MAX).map((item) => {
+          const mention = itemMention(item)
+          return { name: item.name, metatype: item.metatype, ...(mention !== undefined ? { mention } : {}) }
+        }),
     ...(failed ? { error: true } : {}),
   }
 }

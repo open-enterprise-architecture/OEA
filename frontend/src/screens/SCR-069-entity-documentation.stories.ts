@@ -550,6 +550,37 @@ export const EntityMentions: Story = {
   },
 }
 
+/** A diagram whose labels name an entity (US-180): a renamed one and a deleted one, chosen with `[[` in the Draw.io editor. */
+function withLabelNames(): ReturnType<typeof crmChapters> {
+  const chapters = crmChapters()
+  const shape = (id: string, label: string, mention: string, y: number) =>
+    `<object id="${id}" label="${label}" oeaMentions="${mention}"><mxCell style="html=1" vertex="1" parent="1"><mxGeometry x="20" y="${y}" width="160" height="40" as="geometry"/></mxCell></object>`
+  const diagram =
+    '<mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>' +
+    shape('a', 'Legacy CRM (Test)', `[[Legacy CRM#entity:${MENTIONED.id}]]`, 20) +
+    shape('b', 'Old Billing', `[[Old Billing#entity:${GONE_ENTITY}]]`, 100) +
+    '</root></mxGraphModel>'
+  chapters[0]!.content = ['The diagram shows the current names:', '', '```drawio', diagram, '```'].join('\n')
+  return chapters
+}
+
+/**
+ * Names in Draw.io labels (US-180): the preview shows the current name of a renamed entity and the stored name of a deleted one,
+ * red and struck through; the frame has no access to either, so the page names the deleted entity for screen readers.
+ */
+export const DrawioLabelNames: Story = {
+  args: { id: String(DOC_ENTITY), collectionId: DOC_COLLECTION, fetchFn: withMentionApi(documentationApi({ me: ME_DOC_READER, chapters: withLabelNames() }).fetch) },
+  play: async ({ canvasElement }) => {
+    session.me = undefined
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByTestId('drawio-preview')).toHaveAttribute('sandbox', 'allow-scripts')
+    const deleted = await canvas.findByTestId('drawio-deleted')
+    await expect(deleted).toHaveTextContent('Deleted entities in this diagram: Old Billing')
+    await expect(deleted).not.toHaveTextContent('Legacy CRM')
+    await expect(deleted).toHaveClass('sr-only')
+  },
+}
+
 /** In the state of a solution the names are the planned ones and a proposed entity is a mention by its delta. */
 export const EntityMentionsInSolution: Story = {
   args: {

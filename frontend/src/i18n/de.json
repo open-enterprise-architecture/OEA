@@ -2820,6 +2820,7 @@
       "title": "Draw.io",
       "description": "Bearbeite das Diagramm in Draw.io. Speichern übernimmt es ins Kapitel.",
       "preview": "Vorschau des Draw.io-Diagramms",
+      "deleted": "Gelöschte Entitäten in diesem Diagramm: {names}",
       "add": "Draw.io-Diagramm hinzufügen",
       "open": "In Draw.io öffnen",
       "invalidSource": "Das Draw.io-Diagramm ist kein gültiges XML (mxGraphModel).",

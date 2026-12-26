@@ -1,5 +1,6 @@
 import { Graph, ModelXmlSerializer } from '@maxgraph/core'
 import DOMPurify from 'dompurify'
+import { elementLabel } from './label'
 import { frameHeight, messageXml } from './protocol'
 
 // The Draw.io preview, rendered within the instance without the Draw.io service (design D5 of us-078-plantuml-drawio;
@@ -24,7 +25,7 @@ function render(xml: string): number {
   graph.setEnabled(false)
   graph.setHtmlLabels(true)
   const original = graph.convertValueToString.bind(graph)
-  graph.convertValueToString = (cell) => cleanLabel(original(cell))
+  graph.convertValueToString = (cell) => cleanLabel(elementLabel(cell.getValue()) ?? original(cell))
   new ModelXmlSerializer(graph.getDataModel()).import(xml)
   const bounds = graph.getGraphBounds()
   const width = Math.ceil(bounds.x + bounds.width + 10)

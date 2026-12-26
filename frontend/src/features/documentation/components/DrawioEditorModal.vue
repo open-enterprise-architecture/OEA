@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, inject, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { editorXml, savedXml } from '../state/drawio/labelNames'
 import { EMPTY_MODEL, PLUGIN_READY_TIMEOUT_MS, editorEvent, embedUrl, originOf, pluginEvent, savedModel, searchResults } from '../state/drawio/bridge'
 import { entitySearchKey } from '../state/drawio/entitySearch'
-import type { MentionSearch } from '../../../shared/state/entityMention'
+import type { MentionResolver, MentionSearch } from '../../../shared/state/entityMention'
 import { capabilities } from '../state/rendering/capabilities'
 import { currentLanguage } from '../../../i18n'
 
@@ -23,6 +24,8 @@ const props = defineProps<{
   accept?: (xml: string) => boolean
   /** the search the plugin's queries run (the entities, or the state of a solution); defaults to the one the page provides */
   search?: MentionSearch
+  /** what the names in labels show: the editor opens with the current names (design D5 of us-180-drawio-label-names) */
+  mentions?: MentionResolver
 }>()
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ save: [xml: string] }>()
@@ -87,14 +90,16 @@ function onMessage(event: MessageEvent) {
   const received = editorEvent(event.data)
   if (!received) return
   if (received.event === 'init') {
-    post({ action: 'load', xml: props.xml.trim() === '' ? EMPTY_MODEL : props.xml, autosave: 0 })
+    post({ action: 'load', xml: props.xml.trim() === '' ? EMPTY_MODEL : props.mentions ? editorXml(props.xml, props.mentions) : props.xml, autosave: 0 })
     // the plugin announces itself before the editor says `init`; without it there is no search in labels
     if (entitySearch.value && !pluginReady) {
       clearTimeout(readyTimer)
       readyTimer = setTimeout(() => (pluginMissing.value = true), PLUGIN_READY_TIMEOUT_MS)
     }
   } else if (received.event === 'save' && received.xml !== undefined) {
-    const saved = savedModel(received.xml)
+    const parsed = savedModel(received.xml)
+    // a name that is no longer in its label loses its reference; the limit of the chapter applies to what is stored
+    const saved = parsed.ok ? { ok: true as const, xml: savedXml(parsed.xml) } : parsed
     if (!saved.ok) {
       message.value = t(saved.reason === 'compressed' ? 'documentation.drawio.compressed' : 'documentation.drawio.invalid')
     } else if (props.accept && !props.accept(saved.xml)) {

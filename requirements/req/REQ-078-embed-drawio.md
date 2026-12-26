@@ -4,9 +4,9 @@ title: Embed Draw.io diagrams in the WYSIWYG editor
 type: functional
 priority: should
 status: proposed
-version: 0.4.0
+version: 0.5.0
 created: 2026-06-26
-last_updated: 2026-12-10
+last_updated: 2026-12-26
 author: requirements-engineer
 references:
   use_cases:
@@ -31,7 +31,7 @@ superseded_by: []
 
 ## Statement
 
-**Realization (2026-12-05):** change `us-078-plantuml-drawio` realizes the block, the preview (AC1, AC6, AC8, AC9) and the editor (AC2, AC3, AC4, AC10) for the documentation of an entity (REQ-132). The preview is **not** an SVG of the Draw.io viewer library: `@maxgraph/core` draws the model within the instance, without the Draw.io service, in a viewer page that runs in a sandboxed frame without `allow-same-origin` under a policy of its own (HTML labels never run a script). Stencil shapes of the draw.io libraries are drawn as rectangles in the preview. The editor URL is a system setting (SCR-038, section "Diagram rendering") instead of a field of `MetamodelConfiguration`; the service `drawio` of `compose.yaml` ships the official image, published behind the TLS proxy under a host of its own. **AC8** holds for the preview without any configuration; the editor needs the URL an administrator sets, and nothing is preconfigured. **AC5** (entity mentions in labels) is realized by the change `us-077-drawio-entity-search` (S20): a plugin of OEA in the shipped container, switched on by a setting; without the setting, or with an external Draw.io URL, there is no search. With the plugin on, `offline=1` (which switches plugins off) is replaced by a strict CSP of the container and `stealth=1`, so that **AC8** still holds. **AC7** (portal) moves to the change with SCR-051.
+**Realization (2026-12-05):** change `us-078-plantuml-drawio` realizes the block, the preview (AC1, AC6, AC8, AC9) and the editor (AC2, AC3, AC4, AC10) for the documentation of an entity (REQ-132). The preview is **not** an SVG of the Draw.io viewer library: `@maxgraph/core` draws the model within the instance, without the Draw.io service, in a viewer page that runs in a sandboxed frame without `allow-same-origin` under a policy of its own (HTML labels never run a script). Stencil shapes of the draw.io libraries are drawn as rectangles in the preview. The editor URL is a system setting (SCR-038, section "Diagram rendering") instead of a field of `MetamodelConfiguration`; the service `drawio` of `compose.yaml` ships the official image, published behind the TLS proxy under a host of its own. **AC8** holds for the preview without any configuration; the editor needs the URL an administrator sets, and nothing is preconfigured. **AC5** (entity mentions in labels) is realized by the change `us-077-drawio-entity-search` (S20): a plugin of OEA in the shipped container, switched on by a setting; without the setting, or with an external Draw.io URL, there is no search. With the plugin on, `offline=1` (which switches plugins off) is replaced by a strict CSP of the container and `stealth=1`, so that **AC8** still holds. The change `us-180-drawio-label-names` (S23) stores the mention of the chosen entity with the shape (`oeaMentions`), so that the preview and the editor show the current name (REQ-070 AC11 to AC14); the preview also shows the label of a shape that holds custom data (`object`, `UserObject`). **AC7** (portal) moves to the change with SCR-051.
 
 The system MUST enable embedding Draw.io diagrams as a code block (`drawio`) in the WYSIWYG editor (Arc42, UC-09). The code block contains Draw.io XML (`<mxGraphModel>`); the system MUST render this XML as an SVG preview. Clicking the preview MUST open a modal with the draw.io editor; after saving in the editor, the XML in the code block is updated. When editing shape labels in the draw.io editor, the system MUST offer entity mention autocomplete via `[[` (plain text name as the result, REQ-070 BR-08). The draw.io viewer and editor MUST be served from within the instance (shipped locally) by default, isolated on a separate origin, and an external draw.io service MUST only be used if the operator configures it explicitly.
 
@@ -130,7 +130,7 @@ The integration requires a small JavaScript bridge between the draw.io iframe an
 **AC5** (Entity mention in shape label):
 
 - When: User edits a shape label in the draw.io editor and types `[[CRM`
-- Then: a list of entities opens under the label (shipped container, setting "Entity search in Draw.io labels" on); after selection `CRM-System` is inserted as plain text into the shape label
+- Then: a list of entities opens under the label (shipped container, setting "Entity search in Draw.io labels" on); after selection `CRM-System` is inserted as text into the shape label and its mention is stored with the shape, so that the name follows renames of the entity in the preview and in the editor (REQ-070 AC11 to AC13)
 
 **AC6** (Security — no XSS):
 
@@ -200,3 +200,4 @@ The integration requires a small JavaScript bridge between the draw.io iframe an
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-18 / owner decision Q9: local draw.io by default, separate origin, postMessage origin validation, allowlist sanitizer incl. HTML labels (AC8–AC10) |
 | 0.3.0 | 2026-12-05 | change us-078-plantuml-drawio | Preview with maxGraph in an isolated frame, the editor URL as a system setting instead of `MetamodelConfiguration`, AC8 for the preview without configuration, AC5 and AC7 moved to later changes; owner decision 2026-12-05: container and admin UI |
 | 0.4.0 | 2026-12-10 | change us-077-drawio-entity-search | AC5 realized by a plugin in the shipped container; AC8 held by a strict CSP when the plugin is on |
+| 0.5.0 | 2026-12-26 | change us-180-drawio-label-names | AC5: the mention of the chosen entity is stored with the shape and the name follows renames; the preview shows the label of a shape with custom data |

@@ -2820,6 +2820,7 @@
       "title": "Draw.io",
       "description": "Edit the diagram in Draw.io. Save puts it into the chapter.",
       "preview": "Preview of the Draw.io diagram",
+      "deleted": "Deleted entities in this diagram: {names}",
       "add": "Add Draw.io diagram",
       "open": "Open in Draw.io",
       "invalidSource": "The Draw.io diagram is not valid XML (mxGraphModel).",

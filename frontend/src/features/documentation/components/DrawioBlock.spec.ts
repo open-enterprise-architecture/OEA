@@ -2,7 +2,9 @@ import ui from '@nuxt/ui/vue-plugin'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { session } from '../../../shared/state/session'
-import { DRAWIO_URL, renderingApi, TWO_SHAPES } from '../../../test/rendering'
+import { reactive } from 'vue'
+import type { MentionResolution, MentionResolver } from '../../../shared/state/entityMention'
+import { DRAWIO_URL, labelledShape, labelOf, renderingApi, TWO_SHAPES } from '../../../test/rendering'
 import DrawioBlock from './DrawioBlock.vue'
 
 // spec repository/documentation-rendering "Draw.io preview" and "Draw.io editor" (design D5 and D6 of us-078-plantuml-drawio)
@@ -19,9 +21,9 @@ function me(permissions: string[]) {
   } as unknown as typeof session.me
 }
 
-async function block(props: { source: string; editable?: boolean; drawioEditorUrl?: string | null }) {
+async function block(props: { source: string; editable?: boolean; drawioEditorUrl?: string | null; mentions?: MentionResolver }) {
   const wrapper = mount(DrawioBlock, {
-    props: { source: props.source, editable: props.editable, fetchFn: renderingApi({ drawioEditorUrl: props.drawioEditorUrl === undefined ? DRAWIO_URL : props.drawioEditorUrl }) },
+    props: { source: props.source, editable: props.editable, mentions: props.mentions, fetchFn: renderingApi({ drawioEditorUrl: props.drawioEditorUrl === undefined ? DRAWIO_URL : props.drawioEditorUrl }) },
     global: { plugins: [ui] },
     attachTo: document.body,
   })
@@ -139,5 +141,71 @@ describe('DrawioBlock', () => {
       const empty = await block({ source: '', editable, drawioEditorUrl: url })
       expect(empty.find('[data-testid="drawio-add"]').exists()).toBe(false)
     })
+  })
+})
+
+// spec repository/documentation-rendering "Current names in Draw.io labels" (design D4 of us-180-drawio-label-names)
+describe('DrawioBlock names in labels', () => {
+  const CRM = '[[CRM-System#entity:12]]'
+  const names = () => reactive(new Map<string, MentionResolution>())
+  const resolver = (known: Map<string, MentionResolution>): MentionResolver => (key) => known.get(key) ?? { status: 'pending' }
+  const renamed: MentionResolution = { status: 'resolved', name: 'Salesforce CRM', entityId: 12, deltaId: null }
+  const posted = (spy: ReturnType<typeof vi.spyOn>) => (spy.mock.calls.at(-1)![0] as { xml: string }).xml
+
+  async function shown(source: string, known: Map<string, MentionResolution>) {
+    const wrapper = await block({ source, mentions: resolver(known) })
+    const post = vi.spyOn(frameOf(wrapper).contentWindow!, 'postMessage')
+    frameOf(wrapper).dispatchEvent(new Event('load'))
+    return { wrapper, post }
+  }
+
+  it('posts the current name, and the stored XML does not change', async () => {
+    const known = names().set('entity:12', renamed)
+    const source = labelledShape('CRM-System (Test)', CRM)
+    const { wrapper, post } = await shown(source, known)
+    expect(labelOf(posted(post))).toBe('Salesforce CRM (Test)')
+    expect(wrapper.props('source')).toBe(source)
+  })
+
+  it('posts the stored name while the name is not resolved, and again when it arrives', async () => {
+    const known = names()
+    const { wrapper, post } = await shown(labelledShape('CRM-System', CRM), known)
+    expect(labelOf(posted(post))).toBe('CRM-System')
+    known.set('entity:12', renamed)
+    await flushPromises()
+    expect(labelOf(posted(post))).toBe('Salesforce CRM')
+    expect(wrapper.find('[data-testid="drawio-deleted"]').exists()).toBe(false)
+  })
+
+  it('posts the stored name red and struck through for a deleted entity, and names it for screen readers', async () => {
+    const known = names().set('entity:12', { status: 'deleted' })
+    const { wrapper, post } = await shown(labelledShape('CRM-System', CRM), known)
+    expect(labelOf(posted(post))).toMatch(/^<span style="color:#[0-9a-f]{6};text-decoration:line-through">CRM-System<\/span>$/)
+    const text = wrapper.get('[data-testid="drawio-deleted"]')
+    expect(text.text()).toBe('Deleted entities in this diagram: CRM-System')
+    expect(text.classes()).toContain('sr-only')
+    // after a restore the name is shown normally and the text is gone
+    known.set('entity:12', { status: 'resolved', name: 'CRM-System', entityId: 12, deltaId: null })
+    await flushPromises()
+    expect(labelOf(posted(post))).toBe('CRM-System')
+    expect(wrapper.find('[data-testid="drawio-deleted"]').exists()).toBe(false)
+  })
+
+  it.each([
+    ['with html=1', true],
+    ['without html=1', false],
+  ])('posts a name with markup as typed %s', async (_name, html) => {
+    const known = names().set('entity:12', { status: 'resolved', name: '<b>A & B</b>', entityId: 12, deltaId: null })
+    const { post } = await shown(labelledShape('CRM-System', CRM, html), known)
+    expect(labelOf(posted(post))).toBe('&lt;b&gt;A &amp; B&lt;/b&gt;')
+  })
+
+  it('posts the source unchanged without a resolver and for a diagram without names', async () => {
+    const wrapper = await block({ source: TWO_SHAPES })
+    const post = vi.spyOn(frameOf(wrapper).contentWindow!, 'postMessage')
+    frameOf(wrapper).dispatchEvent(new Event('load'))
+    expect(post).toHaveBeenCalledWith({ xml: TWO_SHAPES }, '*')
+    const { post: again } = await shown(TWO_SHAPES, names().set('entity:12', renamed))
+    expect(again).toHaveBeenCalledWith({ xml: TWO_SHAPES }, '*')
   })
 })

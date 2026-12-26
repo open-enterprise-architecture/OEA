@@ -4,7 +4,8 @@ name: Draw.io plugin – smoke test against the pinned image
 # internals. This job starts the `drawio` service of compose.yaml (the same digest, the plugin mounted read-only and the strict
 # CSP) and drives a label of a shape in Chromium through a harness page on another origin that embeds the editor with the real
 # bridge (frontend/src/features/documentation/state/drawio/bridge.ts) and a stubbed search. A digest bump of Dependabot, a
-# changed plugin or a changed bridge that breaks the search fails the pull request.
+# changed plugin or a changed bridge that breaks the search fails the pull request. Since us-180-drawio-label-names the test
+# also chooses a name and reads the mention (`oeaMentions`) the plugin stores with the shape.
 
 on:
   pull_request:
@@ -13,6 +14,7 @@ on:
       - 'compose.yaml'
       - 'deploy/drawio/**'
       - 'frontend/src/features/documentation/state/drawio/**'
+      - 'frontend/src/shared/state/entityMention.ts'
       - 'frontend/scripts/drawio-plugin-smoke.mjs'
       - '.github/workflows/drawio-plugin.yml'
 

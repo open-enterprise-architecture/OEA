@@ -1,6 +1,6 @@
 import { currentDocumentKeeper, resetDocumentOffline } from '../features/documentation/offline/documentHost'
 import type { DocumentRef, KeptListed } from '../features/documentation/offline/keptContent'
-import { createDocumentStore, useDocumentStore } from '../features/documentation/offline/documentStore'
+import { createDocumentStore, useDocumentStore, type DocumentStore } from '../features/documentation/offline/documentStore'
 import { chapterId, DOC_COLLECTION, DOC_ENTITY } from './documentation'
 
 /** Stories and specs of the list of kept texts (SCR-073, US-179): the key of the device, and records on a store of their own. */
@@ -36,16 +36,35 @@ export function listedText(reason: KeptListed['reason'], chapter: number, name: 
   }
 }
 
-/** Starts a story with an empty device store of its own holding the given listed records (call after `session.me` is set). */
-export async function presetKeptTexts(fetchFn: typeof fetch, records: KeptListed[]): Promise<void> {
+/**
+ * The time of the first record of a story, in the time zone of the device: the list shows "Dec 18, 2026, 10:00 AM" whenever and wherever
+ * it is rendered, so that the images of the screen do not change with every run (US-180, task 4.2). The next records follow a minute
+ * apart, the first one being the oldest. Only the stories and specs set it; the keeper stamps the time of its clock as ever.
+ */
+export const KEPT_AT = new Date(2026, 11, 18, 10, 0).getTime()
+
+/**
+ * Starts a story with an empty device store holding the given listed records (call after `session.me` is set), each stamped with
+ * `KEPT_AT` plus a minute for each record before it. `store` is for a spec that gives the store its own database.
+ */
+export async function presetKeptTexts(
+  fetchFn: typeof fetch,
+  records: KeptListed[],
+  store: DocumentStore = createDocumentStore({ database: `oea-offline-document-story-${++counter}-${Date.now()}` }),
+): Promise<void> {
   resetDocumentOffline()
-  useDocumentStore(createDocumentStore({ database: `oea-offline-document-story-${++counter}-${Date.now()}` }))
+  useDocumentStore(store)
   const keeper = currentDocumentKeeper(() => fetchFn)
   if (!keeper) throw new Error('set session.me before presetting kept texts')
   await keeper.start()
+  const ids: string[] = []
   for (const record of records) {
     const id = keeper.newRecordId()
     await keeper.hold(id)
     await keeper.leave(id, { ...record, recordId: id })
+    ids.push(id)
+  }
+  for (const stored of await store.allOf(keeper.personId)) {
+    await store.put({ ...stored, updatedAt: KEPT_AT + ids.indexOf(stored.recordId) * 60_000 })
   }
 }

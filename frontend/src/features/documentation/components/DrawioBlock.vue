@@ -2,6 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { isGraphModel } from '../state/drawio/bridge'
+import { previewModel } from '../state/drawio/labelNames'
+import type { MentionResolver } from '../../../shared/state/entityMention'
 import { frameHeight } from '../../../drawio-viewer/protocol'
 import { capabilities, ensureCapabilities } from '../state/rendering/capabilities'
 import { session } from '../../../shared/state/session'
@@ -11,7 +13,8 @@ import DrawioEditorModal from './DrawioEditorModal.vue'
 // drawn within the instance, in a sandboxed frame without `allow-same-origin` (an opaque origin) that loads the viewer page
 // of the application. The block posts `{ xml }` to the frame and accepts only `{ height }` from that frame. Invalid XML
 // shows the code with an error mark, an empty block "Add Draw.io diagram". "Open in Draw.io" needs the editor URL,
-// `entity:write` and a writable document.
+// `entity:write` and a writable document. A name chosen with `[[` in a label shows its current name in the preview, the name of
+// a deleted entity red and struck through (design D4 of us-180-drawio-label-names); the stored XML does not change.
 const props = defineProps<{
   source: string
   fetchFn?: typeof fetch
@@ -19,6 +22,8 @@ const props = defineProps<{
   editable?: boolean
   /** whether the chapter can hold the XML */
   accept?: (xml: string) => boolean
+  /** what the names in labels show; without it every name is shown as stored */
+  mentions?: MentionResolver
 }>()
 const emit = defineEmits<{ edit: []; save: [xml: string] }>()
 const { t } = useI18n()
@@ -38,8 +43,12 @@ const valid = computed(() => !empty.value && isGraphModel(props.source))
 const canWrite = computed(() => (session.me?.permissions ?? []).some((entry) => entry.permission === 'entity:write'))
 const canEdit = computed(() => props.editable === true && canWrite.value && capabilities.drawioEditorUrl !== null)
 
+const pending: MentionResolver = () => ({ status: 'pending' })
+/** The XML with the current names, and the deleted entities of the labels. */
+const model = computed(() => (valid.value ? previewModel(props.source, props.mentions ?? pending) : { xml: props.source, deleted: [] }))
+
 function post() {
-  frame.value?.contentWindow?.postMessage({ xml: props.source }, '*')
+  frame.value?.contentWindow?.postMessage({ xml: model.value.xml }, '*')
 }
 
 function onMessage(event: MessageEvent) {
@@ -53,7 +62,7 @@ onMounted(() => {
   void ensureCapabilities(props.fetchFn)
 })
 onBeforeUnmount(() => window.removeEventListener('message', onMessage))
-watch(() => props.source, post, { flush: 'post' })
+watch(() => model.value.xml, post, { flush: 'post' })
 </script>
 
 <template>
@@ -83,8 +92,9 @@ watch(() => props.source, post, { flush: 'post' })
         data-testid="drawio-preview"
         @load="post"
       />
+      <p v-if="model.deleted.length > 0" class="sr-only" data-testid="drawio-deleted">{{ t('documentation.drawio.deleted', { names: model.deleted.join(', ') }) }}</p>
       <UButton v-if="canEdit" class="mt-2" size="xs" color="neutral" variant="outline" icon="i-lucide-square-pen" :label="t('documentation.drawio.open')" data-testid="drawio-open" @click="open" />
     </template>
-    <DrawioEditorModal v-if="canEdit && capabilities.drawioEditorUrl" v-model:open="editing" :editor-url="capabilities.drawioEditorUrl" :xml="valid ? source : ''" :accept="accept" @save="emit('save', $event)" />
+    <DrawioEditorModal v-if="canEdit && capabilities.drawioEditorUrl" v-model:open="editing" :editor-url="capabilities.drawioEditorUrl" :xml="valid ? source : ''" :accept="accept" :mentions="mentions" @save="emit('save', $event)" />
   </figure>
 </template>
