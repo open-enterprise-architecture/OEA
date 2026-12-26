@@ -47,6 +47,14 @@ async function caret(host: HTMLElement, key: 'Home' | 'End') {
   await userEvent.keyboard(`{${key}}`)
 }
 
+/** Moves the cursor of the browser to the end of the paragraph; the browser reports it to the editor a moment later. */
+function moveCaretToEnd(host: HTMLElement) {
+  const texts = document.createTreeWalker(editorOf(host).querySelector('p')!, NodeFilter.SHOW_TEXT)
+  while (texts.nextNode());
+  const last = texts.currentNode
+  window.getSelection()!.collapse(last, last.textContent!.length)
+}
+
 async function both(): Promise<[HTMLElement, HTMLElement]> {
   const api = documentationApi({ collaboration: true, me: ME_DOC_WRITER })
   first = liveDocument(api.chapters, { others: [{ ...BEN_WRITING, chapter: CHAPTER }], offline: () => offline })
@@ -83,6 +91,28 @@ describe('two people in one chapter', () => {
     await caret(michael, 'Home')
     await userEvent.keyboard('{Control>}z{/Control}')
     await vi.waitFor(() => expect([textOf(michael), textOf(ben)]).toEqual([`${START} Ben agrees.`, `${START} Ben agrees.`]), 5000)
+  })
+
+  it('keeps the cursor a person moves in the moment the text of the other arrives', async () => {
+    const [michael, ben] = await both()
+    await caret(ben, 'Home')
+    const socket = second.sockets.at(-1)!
+    const receive = socket.onmessage!
+    let moved = 0
+    socket.onmessage = (event) => {
+      if (moved === 0 && (JSON.parse(event.data as string) as { type: string }).type === 'update') {
+        moved++
+        moveCaretToEnd(ben)
+      }
+      receive(event)
+    }
+    // without the focus, which stays with Ben
+    first.world.server.externalWrite(CHAPTER, 'Restored. The CRM serves **all** sales teams.')
+    await vi.waitFor(() => expect(textOf(ben)).toBe(`Restored. ${START}`), 10_000)
+    expect(moved).toBe(1)
+    await userEvent.keyboard(' End.')
+    const expected = `Restored. ${START} End.`
+    await vi.waitFor(() => expect([textOf(michael), textOf(ben)]).toEqual([expected, expected]), 5000)
   })
 
   it('merges what was typed while the connection was lost', async () => {

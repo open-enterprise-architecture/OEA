@@ -6,7 +6,7 @@ import { useToast } from '@nuxt/ui/composables/useToast'
 import Collaboration from '@tiptap/extension-collaboration'
 import type { Awareness } from 'y-protocols/awareness'
 import * as Y from 'yjs'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Diagram } from '../../diagram/api/diagrams'
 import { DOCUMENTATION_LIMITS } from '../api/entityDocumentation'
@@ -23,6 +23,7 @@ import type { SolutionContext } from '../../../shared/state/entityDetails'
 import { capabilities, ensureCapabilities } from '../state/rendering/capabilities'
 import { session } from '../../../shared/state/session'
 import { usePageInView } from '../../../shared/workspace/inView'
+import { adoptCaret } from '../collab/caret'
 import { FRAGMENT } from '../collab/codec'
 import { presenceCursors } from '../collab/cursors'
 import { lengthLimit } from '../collab/lengthLimit'
@@ -168,6 +169,21 @@ const ended = computed(() => {
   return props.session !== undefined && (props.session.closedReason !== null || !props.session.writable)
 })
 let caret: { from: number; to: number } | undefined
+const takeShownCaret = () => {
+  const current = editorRef.value?.editor
+  if (current && !current.isDestroyed) adoptCaret(current.view)
+}
+watch(
+  () => props.session,
+  (next, previous) => {
+    if (previous?.beforeRemote === takeShownCaret) previous.beforeRemote = undefined
+    if (next) next.beforeRemote = takeShownCaret
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => {
+  if (props.session?.beforeRemote === takeShownCaret) props.session.beforeRemote = undefined
+})
 const holdCaret = () => {
   const current = editorRef.value?.editor
   if (shared.value && current?.isFocused) caret = { from: current.state.selection.from, to: current.state.selection.to }

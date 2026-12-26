@@ -127,6 +127,9 @@ export class ChapterSession {
 
   savedVersion = 0
 
+  /** Called before a change of others reaches the editor, which then takes the cursor the browser shows. */
+  beforeRemote: (() => void) | undefined
+
   private readonly options: SessionOptions
 
   private readonly clock: Clock
@@ -350,6 +353,7 @@ export class ChapterSession {
    * that everybody ends with the same text; several clients doing it delete the same element.
    */
   private applyToEditor(bytes: Uint8Array): void {
+    this.beforeRemote?.()
     const doc = this.doc
     let removed = false
     Y.transact(

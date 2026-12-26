@@ -249,6 +249,8 @@ Defects found by the tests or by reading the code against the design, and fixed:
 
 21. **`cursor` and `pointer` relayed every field of the message**, so a participant could put another `participantId` into it and point under the name of somebody else. Only the known fields are relayed now. The own `joined` is no longer sent to the person who joined.
 
+22. **A cursor moved in the moment a change of another person arrived went back to its old place** (found by the browser test on the slow CI runner): the browser reports a moved cursor a moment after the key, and the binding restored the one the editor knew. The session now lets the editor take the cursor the browser shows before it applies a change of others (`collab/caret.ts`, `beforeRemote`).
+
 Deviations and limits:
 
 - **The limits 50 and 500 are tested with the real numbers in `DocumentJoinTests`** (50 and 51 participants, 499, 500 and 501 connections, against the session object with mock sockets); the same limits are tested end to end with real sockets and the limits set to 3 and 6 (`DocumentHandshakeTests`, documents and diagrams mixed in both orders), because 501 sockets in one test add time and no case.
