@@ -124,10 +124,10 @@ server {
 
 ### WebSocket for live collaboration
 
-The presence of participants on a diagram ([Diagrams](../usage/diagrams#collaboration)) runs over a WebSocket at `/api/v1/diagrams/{id}/collaboration`. The proxy must pass the upgrade and keep an idle connection open for at least 60 seconds (OEA pings every second):
+Working together on a diagram ([Diagrams](../usage/diagrams#collaboration)) and writing together in a document ([Documenting entities](../usage/entity-documentation#write-together)) run over WebSockets at `/api/v1/diagrams/{id}/collaboration`, `/api/v1/entities/{id}/documentation/{collectionId}/collaboration` and `/api/v1/solutions/{id}/documents/{documentId}/collaboration`. The proxy must pass the upgrade and keep an idle connection open for at least 60 seconds (OEA pings every second):
 
 ```nginx
-    location /api/v1/diagrams/ {
+    location ~ ^/api/v1/(diagrams|entities|solutions)/.+/collaboration$ {
         proxy_pass http://127.0.0.1:8080;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
@@ -137,7 +137,7 @@ The presence of participants on a diagram ([Diagrams](../usage/diagrams#collabor
     }
 ```
 
-OEA checks the `Origin` of the upgrade like that of a change. Without the upgrade headers at the proxy, the pages work and show *Live collaboration is not available.* To turn the feature off, set `oea.collaboration.enabled=false` (environment variable `OEA_COLLABORATION_ENABLED=false`); the endpoint then answers 404.
+OEA checks the `Origin` of the upgrade like that of a change. Without the upgrade headers at the proxy, the pages work and show *Live collaboration is not available.* To turn the feature off, set `oea.collaboration.enabled=false` (environment variable `OEA_COLLABORATION_ENABLED=false`); the endpoints then answer 404, and the chapters of documents are saved with *Save*. An instance takes up to 500 of these connections, diagrams and documents together.
 
 ### Live updates {#live-updates}
 

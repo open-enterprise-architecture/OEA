@@ -36,11 +36,11 @@ More details: [business-analysis/vision.md](business-analysis/vision.md)
 | Stakeholder profiles | 8 |
 | Use Cases | 26 |
 | Requirements | 226 |
-| User Stories | 177 |
+| User Stories | 178 |
 | ADRs | 53 |
 | Business Objects | 33 |
 
-_Concept: v0.20.1 · Last update: 2026-12-25._
+_Concept: v0.20.1 · Last update: 2026-12-26._
 <!-- /AUTO-GENERATED: stats -->
 
 ### Lines of Code
@@ -48,21 +48,21 @@ _Concept: v0.20.1 · Last update: 2026-12-25._
 <!-- AUTO-GENERATED: code -->
 | Language | Files | Code | Tests and stories | Total |
 |---|---:|---:|---:|---:|
-| Java | 1,215 | 71,548 | 134,969 | 206,517 |
-| TypeScript | 608 | 18,054 | 72,383 | 90,437 |
-| Vue | 224 | 37,995 | 0 | 37,995 |
-| Gherkin (Cucumber) | 276 | 0 | 15,189 | 15,189 |
+| Java | 1,244 | 74,043 | 138,584 | 212,627 |
+| TypeScript | 641 | 20,826 | 75,048 | 95,874 |
+| Vue | 226 | 38,551 | 0 | 38,551 |
+| Gherkin (Cucumber) | 277 | 0 | 15,252 | 15,252 |
 | Python | 17 | 2,302 | 342 | 2,644 |
-| SQL | 85 | 2,270 | 0 | 2,270 |
+| SQL | 86 | 2,329 | 0 | 2,329 |
 | JavaScript | 12 | 1,378 | 287 | 1,665 |
 | Shell | 6 | 548 | 0 | 548 |
 | Batch | 1 | 165 | 0 | 165 |
-| CSS | 3 | 133 | 0 | 133 |
+| CSS | 4 | 156 | 0 | 156 |
 | Dockerfile | 1 | 33 | 0 | 33 |
 | HTML | 2 | 30 | 0 | 30 |
-| **Total** | **2,450** | **134,456** | **223,170** | **357,626** |
+| **Total** | **2,517** | **140,361** | **229,513** | **369,874** |
 
-_Lines without blank lines and comments, counted with [cloc](https://github.com/AlDanial/cloc). In addition 127,613 lines of documentation (Markdown, PlantUML) and 55,474 lines of data and configuration (YAML, JSON, XML, SVG)._
+_Lines without blank lines and comments, counted with [cloc](https://github.com/AlDanial/cloc). In addition 128,440 lines of documentation (Markdown, PlantUML) and 55,923 lines of data and configuration (YAML, JSON, XML, SVG)._
 <!-- /AUTO-GENERATED: code -->
 
 **Next step**: the go-live of solutions in project mode and the plateaus with their go-live (S14), which completes Milestone 2.

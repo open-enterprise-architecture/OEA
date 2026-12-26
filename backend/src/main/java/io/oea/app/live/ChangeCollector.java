@@ -1,5 +1,6 @@
 package io.oea.app.live;
 
+import io.oea.app.documentation.DocumentationChanged;
 import io.oea.audit.AuditAppended;
 import io.oea.audit.AuditEvent;
 import io.oea.core.diagram.DiagramUsageChanged;
@@ -76,6 +77,23 @@ public class ChangeCollector {
 		}
 		catch (RuntimeException ex) {
 			LOG.warn("The live views could not take a change of diagram usage: {}", ex.toString());
+		}
+	}
+
+	@EventListener
+	public void on(DocumentationChanged event) {
+		try {
+			collect((collected) -> {
+				if (event.entityId() != null) {
+					collected.entity(event.entityId());
+				}
+				if (event.solutionId() != null) {
+					collected.solution(event.solutionId());
+				}
+			});
+		}
+		catch (RuntimeException ex) {
+			LOG.warn("The live views could not take a change of documentation: {}", ex.toString());
 		}
 	}
 

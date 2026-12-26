@@ -2,7 +2,7 @@
 title: Documenting entities
 covers:
   screens: [SCR-069, SCR-070]
-  stories: [US-071, US-072, US-073, US-077, US-082, US-129, US-130, US-131, US-158, US-159]
+  stories: [US-071, US-072, US-073, US-077, US-082, US-129, US-130, US-131, US-158, US-159, US-178]
 ---
 
 # Documenting entities
@@ -45,7 +45,22 @@ A chapter that came from a template shows the template's question above the edit
 
 The editor edits the chapter as rich text and stores Markdown. Its toolbar offers headings 1 to 4, bold, italic, inline code, code blocks (with a language), lists, tables and links. *Link* opens a field *Link address (https, http or mailto)*: enter the address and choose *Apply* (or press Enter), or *Cancel*. Links are active only for `https`, `http` and `mailto`; other addresses are not accepted. A button that shows its state, such as *Bold*, is pressed while the cursor is in such text. HTML you type or paste stays text. A chapter has at most 100,000 characters.
 
-*Save* writes the chapter; *Unsaved changes* shows while the editor differs from the saved text. If you open another chapter or leave the page with unsaved changes, you are asked first. If someone else saved the chapter or changed the structure in the meantime, you are told that it changed and choose *Reload*; your unsaved text is then discarded.
+Your text is saved **while you write**: about a second after you pause, and at the latest every two seconds. There is no *Save* button; the badge under the editor says *Saving…*, *Saved* or *Live* (connected, nothing changed by you). Title and alias are saved the same way. If you open another chapter or close the tab, OEA saves first and asks only when that takes longer than five seconds or the connection is lost. Above 100,000 characters the badge says *Chapter too long – not saved*, and the editor takes only changes that do not make the text longer.
+
+### Write together {#write-together}
+
+Several people can write in the same document, also in the same paragraph, at the same time. Everybody sees the text of the others as they type, and nobody has to wait or to reload.
+
+- **Who is where.** The header shows the people who have the document open, and the chapter tree marks the chapter each of them is in. In your chapter you see the text cursor and the selection of the other writers and the mouse pointer of everybody, each with name and colour. Readers follow the text about two seconds later and see the pointers, not the text cursors.
+- **Undo** (`Ctrl+Z`, `Cmd+Z` on a Mac) takes back only your own changes.
+- **Structure.** If somebody adds, moves, renames or deletes a chapter, your chapter tree follows. If the chapter you are writing in is deleted, a notice names the person, and *Copy text* copies your text.
+- **Restored version.** If somebody restores a version of the chapter, or changes it through the API while you write, the changes of both sides are merged into the text. If both changed the same words, both variants stay in the text; read the paragraph and delete what is not needed.
+- **Lost connection.** The badge says *Offline – not saved*. Keep writing: the text is merged with that of the others when the connection returns. Keep the page open meanwhile, because the text is only on this page until then.
+- **End of your access.** If you lose the permission to write, or the solution of the document goes live, the text becomes read-only within five seconds. Words that were not saved yet stay on the page, and *Copy text* copies them.
+
+Up to 50 people can have one document open. If *Live collaboration is not available.* appears, the connection could not be opened; the page keeps trying.
+
+**With *Save*.** An operator can switch the live collaboration off. Then you save a chapter with *Save*; *Unsaved changes* shows while the editor differs from the saved text, and you are asked before you open another chapter or leave the page. If somebody else saved the chapter meanwhile, you are told so and choose *Reload*; your unsaved text is then discarded.
 
 **Mermaid.** A code block with the language `mermaid` is drawn as a diagram, for example:
 
@@ -77,7 +92,7 @@ Type `{{` in a chapter to refer to another chapter of the same document. A list 
 
 :::
 
-Readers see the reference as a link with the **current** title of the chapter. If you rename the chapter, every reference shows the new title without a change of the text. Choosing the link selects the chapter; with unsaved changes you are asked first. A reference to a chapter that was deleted, or whose ID belongs to another document, shows *[deleted chapter]* in red without a link. A reference works in text, lists and table cells, also in the versions panel and in the preview. Inside a code block (for example a Mermaid diagram) or in inline code, choosing a chapter inserts only its title as plain text, without a link.
+Readers see the reference as a link with the **current** title of the chapter. If you rename the chapter, every reference shows the new title without a change of the text. Choosing the link selects the chapter. A reference to a chapter that was deleted, or whose ID belongs to another document, shows *[deleted chapter]* in red without a link. A reference works in text, lists and table cells, also in the versions panel and in the preview. Inside a code block (for example a Mermaid diagram) or in inline code, choosing a chapter inserts only its title as plain text, without a link.
 
 References keep working in solutions: the copy of a document in a solution refers to its own chapters, a chapter you add in a solution can be referred to, and at the go-live the reference points to the chapter in the repository. A reference never causes a documentation conflict by itself.
 
@@ -101,7 +116,7 @@ Entity descriptions and free-text properties are checked by the browser only in 
 
 ### Versions
 
-Every save that changes a chapter's title, alias or content writes a **version** with the time and the person. *Versions* opens a panel with the versions, newest first. A click shows a version as it was; *Restore this version* writes a new version with its title, alias and content (if the alias is taken in the meantime, the restore is refused). A move does not write a version.
+The changes of one person to a chapter's title, alias and content form a **version** with the time and the person: it stays open while the pauses are below 2 minutes, for 15 minutes at most, and closes when the person leaves the chapter. While several people write, each has their own version. An administrator sets both times (see [Diagram history](./diagrams#history)). Version numbers can have gaps. With *Save*, every save writes a version. *Versions* opens a panel with the versions, newest first. A click shows a version as it was; *Restore this version* writes a new version with its title, alias and content (if the alias is taken in the meantime, the restore is refused). A move does not write a version.
 
 ### Read-only documents
 
@@ -123,7 +138,7 @@ A solution can revise the documentation of its entities before the change goes l
 
 **Who else is revising.** The page of the document in the repository shows *Being revised in solution* with a link to each active solution that has a document of that entity in that collection. When two active solutions revise the same documentation, each shows a warning naming the other one, on the page and in the area *Documentation*. A warning never blocks a save or a go-live.
 
-**At the go-live.** The changes of each document are applied to the repository document: a chapter the solution changed replaces the repository chapter if that has not changed since the copy; a chapter the repository changed meanwhile and the solution did not stays; chapters added in the repository after the copy stay; chapters the solution added, moved or deleted are taken over. A document for an entity without a repository document creates it, also for a new entity. Every taken-over chapter gets a new version that names the solution, with the last author of the solution chapter as its author.
+**At the go-live.** The changes of each document are applied to the repository document: a chapter the solution changed replaces the repository chapter if that has not changed since the copy; a chapter the repository changed meanwhile and the solution did not stays; chapters added in the repository after the copy stay; chapters the solution added, moved or deleted are taken over. A document for an entity without a repository document creates it, also for a new entity. Every taken-over chapter gets a new version that names the solution, with the last author of the solution chapter as its author. Text is taken over as it was last saved: before you take a solution live, ask the people who are writing in its documents to pause. Words typed in the last seconds are not lost, but only offered to their author for copying.
 
 **Documentation conflicts.** The go-live stops, and nothing changes, when
 

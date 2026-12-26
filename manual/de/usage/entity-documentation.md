@@ -2,7 +2,7 @@
 title: Entitäten dokumentieren
 covers:
   screens: [SCR-069, SCR-070]
-  stories: [US-071, US-072, US-073, US-077, US-082, US-129, US-130, US-131, US-158, US-159]
+  stories: [US-071, US-072, US-073, US-077, US-082, US-129, US-130, US-131, US-158, US-159, US-178]
 ---
 
 # Entitäten dokumentieren
@@ -45,7 +45,22 @@ Ein Kapitel, das aus einer Vorlage stammt, zeigt die Frage der Vorlage über dem
 
 Der Editor bearbeitet das Kapitel als Rich Text und speichert Markdown. Seine Werkzeugleiste bietet Überschriften 1 bis 4, fett, kursiv, Code im Text, Codeblöcke (mit einer Sprache), Listen, Tabellen und Links. *Link* öffnet ein Feld *Adresse des Links (https, http oder mailto)*: Gib die Adresse ein und wähle *Übernehmen* (oder drücke Enter) oder *Abbrechen*. Links sind nur für `https`, `http` und `mailto` aktiv; andere Adressen werden nicht angenommen. Ein Button mit Zustand, etwa *Fett*, ist gedrückt, solange der Cursor in einem solchen Text steht. HTML, das du tippst oder einfügst, bleibt Text. Ein Kapitel hat höchstens 100.000 Zeichen.
 
-*Speichern* schreibt das Kapitel; *Ungespeicherte Änderungen* erscheint, solange der Editor vom gespeicherten Text abweicht. Öffnest du ein anderes Kapitel oder verlässt du die Seite mit ungespeicherten Änderungen, wirst du vorher gefragt. Hat jemand anderes das Kapitel gespeichert oder die Struktur geändert, während du gearbeitet hast, erfährst du, dass es sich geändert hat, und wählst *Neu laden*; dein ungespeicherter Text wird dann verworfen.
+Dein Text wird gespeichert, **während du schreibst**: etwa eine Sekunde nach einer Pause und spätestens alle zwei Sekunden. Einen Button *Speichern* gibt es nicht; die Anzeige unter dem Editor sagt *Wird gespeichert…*, *Gespeichert* oder *Live* (verbunden, von dir nichts geändert). Titel und Alias werden genauso gespeichert. Öffnest du ein anderes Kapitel oder schließt du das Register, speichert OEA zuerst und fragt nur, wenn das länger als fünf Sekunden dauert oder die Verbindung fehlt. Über 100.000 Zeichen sagt die Anzeige *Kapitel zu lang – nicht gespeichert*, und der Editor nimmt nur noch Änderungen an, die den Text nicht verlängern.
+
+### Gemeinsam schreiben {#write-together}
+
+Mehrere Personen können gleichzeitig im selben Dokument schreiben, auch im selben Absatz. Alle sehen den Text der anderen, während er entsteht, und niemand muss warten oder neu laden.
+
+- **Wer ist wo.** Die Kopfzeile zeigt, wer das Dokument offen hat, und der Kapitelbaum markiert, in welchem Kapitel jede Person ist. In deinem Kapitel siehst du den Textcursor und die Auswahl der anderen Schreibenden und den Mauszeiger von allen, jeweils mit Name und Farbe. Wer nur liest, folgt dem Text etwa zwei Sekunden später und sieht die Mauszeiger, nicht die Textcursor.
+- **Rückgängig** (`Ctrl+Z`, auf dem Mac `Cmd+Z`) nimmt nur deine eigenen Änderungen zurück.
+- **Struktur.** Fügt jemand ein Kapitel hinzu, verschiebt, benennt oder löscht es, folgt dein Kapitelbaum. Wird das Kapitel gelöscht, in dem du schreibst, nennt ein Hinweis die Person, und *Text kopieren* kopiert deinen Text.
+- **Wiederhergestellte Version.** Stellt jemand eine Version des Kapitels wieder her oder ändert es über die API, während du schreibst, werden die Änderungen beider Seiten im Text zusammengeführt. Haben beide dieselben Wörter geändert, bleiben beide Fassungen im Text; lies den Absatz und lösche, was es nicht braucht.
+- **Verbindung verloren.** Die Anzeige sagt *Offline – nicht gespeichert*. Schreib weiter: Kommt die Verbindung zurück, wird dein Text mit dem der anderen zusammengeführt. Lass die Seite so lange offen, denn bis dahin ist der Text nur auf dieser Seite.
+- **Ende deines Zugriffs.** Verlierst du das Recht zu schreiben oder wird die Lösung des Dokuments live geschaltet, ist der Text innerhalb von fünf Sekunden schreibgeschützt. Noch nicht gespeicherte Wörter bleiben auf der Seite, und *Text kopieren* kopiert sie.
+
+Bis zu 50 Personen können ein Dokument offen haben. Erscheint *Die Live-Zusammenarbeit ist nicht verfügbar.*, konnte die Verbindung nicht geöffnet werden; die Seite versucht es weiter.
+
+**Mit *Speichern*.** Wer OEA betreibt, kann die Live-Zusammenarbeit abschalten. Dann speicherst du ein Kapitel mit *Speichern*; *Ungespeicherte Änderungen* erscheint, solange der Editor vom gespeicherten Text abweicht, und du wirst gefragt, bevor du ein anderes Kapitel öffnest oder die Seite verlässt. Hat inzwischen jemand anderes das Kapitel gespeichert, erfährst du es und wählst *Neu laden*; dein ungespeicherter Text wird dann verworfen.
 
 **Mermaid.** Ein Codeblock mit der Sprache `mermaid` wird als Diagramm gezeichnet, zum Beispiel:
 
@@ -77,7 +92,7 @@ Tippe `{{` in einem Kapitel, um auf ein anderes Kapitel desselben Dokuments zu v
 
 :::
 
-Leserinnen und Leser sehen den Verweis als Link mit dem **aktuellen** Titel des Kapitels. Benennst du das Kapitel um, zeigt jeder Verweis den neuen Titel, ohne dass sich der Text ändert. Der Link wählt das Kapitel aus; bei ungespeicherten Änderungen wirst du vorher gefragt. Ein Verweis auf ein gelöschtes Kapitel oder auf eine ID, die zu einem anderen Dokument gehört, zeigt *[gelöschtes Kapitel]* in Rot ohne Link. Ein Verweis funktioniert in Text, Listen und Tabellenzellen, auch im Versionen-Panel und in der Vorschau. In einem Codeblock (zum Beispiel einem Mermaid-Diagramm) oder in Inline-Code fügt die Auswahl eines Kapitels nur seinen Titel als einfachen Text ein, ohne Link.
+Leserinnen und Leser sehen den Verweis als Link mit dem **aktuellen** Titel des Kapitels. Benennst du das Kapitel um, zeigt jeder Verweis den neuen Titel, ohne dass sich der Text ändert. Der Link wählt das Kapitel aus. Ein Verweis auf ein gelöschtes Kapitel oder auf eine ID, die zu einem anderen Dokument gehört, zeigt *[gelöschtes Kapitel]* in Rot ohne Link. Ein Verweis funktioniert in Text, Listen und Tabellenzellen, auch im Versionen-Panel und in der Vorschau. In einem Codeblock (zum Beispiel einem Mermaid-Diagramm) oder in Inline-Code fügt die Auswahl eines Kapitels nur seinen Titel als einfachen Text ein, ohne Link.
 
 Verweise funktionieren auch in Lösungen: Die Kopie eines Dokuments in einer Lösung verweist auf ihre eigenen Kapitel, auf ein Kapitel, das du in einer Lösung hinzufügst, kann verwiesen werden, und beim Go-live zeigt der Verweis auf das Kapitel im Repository. Ein Verweis allein verursacht nie einen Dokumentationskonflikt.
 
@@ -101,7 +116,7 @@ Beschreibungen von Entitäten und Freitext-Eigenschaften prüft in dieser Versio
 
 ### Versionen
 
-Jedes Speichern, das Titel, Alias oder Inhalt eines Kapitels ändert, schreibt eine **Version** mit Zeit und Person. *Versionen* öffnet ein Panel mit den Versionen, neueste zuerst. Ein Klick zeigt eine Version, wie sie war; *Diese Version wiederherstellen* schreibt eine neue Version mit ihrem Titel, Alias und Inhalt (ist der Alias inzwischen vergeben, wird die Wiederherstellung abgelehnt). Eine Verschiebung schreibt keine Version.
+Die Änderungen einer Person an Titel, Alias und Inhalt eines Kapitels bilden eine **Version** mit Zeit und Person: Sie bleibt offen, solange die Pausen unter 2 Minuten bleiben, höchstens 15 Minuten, und schließt, wenn die Person das Kapitel verlässt. Schreiben mehrere, hat jede Person ihre eigene Version. Beide Zeiten stellt eine Administratorin oder ein Administrator ein (siehe [Diagrammverlauf](./diagrams#history)). Versionsnummern können Lücken haben. Mit *Speichern* schreibt jedes Speichern eine Version. *Versionen* öffnet ein Panel mit den Versionen, neueste zuerst. Ein Klick zeigt eine Version, wie sie war; *Diese Version wiederherstellen* schreibt eine neue Version mit ihrem Titel, Alias und Inhalt (ist der Alias inzwischen vergeben, wird die Wiederherstellung abgelehnt). Eine Verschiebung schreibt keine Version.
 
 ### Schreibgeschützte Dokumente
 
@@ -123,7 +138,7 @@ Eine Lösung kann die Dokumentation ihrer Entitäten überarbeiten, bevor die Ä
 
 **Wer sonst überarbeitet.** Die Seite des Dokuments im Repository zeigt *Wird überarbeitet in der Lösung* mit einem Link auf jede aktive Lösung, die ein Dokument dieser Entität in dieser Sammlung hat. Überarbeiten zwei aktive Lösungen dieselbe Dokumentation, zeigt jede eine Warnung, die die andere nennt, auf der Seite und im Bereich *Dokumentation*. Eine Warnung blockiert nie ein Speichern oder ein Live-Schalten.
 
-**Beim Live-Schalten.** Die Änderungen jedes Dokuments werden auf das Repository-Dokument angewendet: Ein Kapitel, das die Lösung geändert hat, ersetzt das Repository-Kapitel, wenn dieses sich seit der Kopie nicht geändert hat; ein Kapitel, das inzwischen das Repository und nicht die Lösung geändert hat, bleibt; Kapitel, die nach der Kopie im Repository hinzukamen, bleiben; Kapitel, die die Lösung hinzugefügt, verschoben oder gelöscht hat, werden übernommen. Ein Dokument für eine Entität ohne Repository-Dokument legt es an, auch für eine neue Entität. Jedes übernommene Kapitel erhält eine neue Version, die die Lösung nennt, mit dem letzten Autor des Kapitels der Lösung als Autor.
+**Beim Live-Schalten.** Die Änderungen jedes Dokuments werden auf das Repository-Dokument angewendet: Ein Kapitel, das die Lösung geändert hat, ersetzt das Repository-Kapitel, wenn dieses sich seit der Kopie nicht geändert hat; ein Kapitel, das inzwischen das Repository und nicht die Lösung geändert hat, bleibt; Kapitel, die nach der Kopie im Repository hinzukamen, bleiben; Kapitel, die die Lösung hinzugefügt, verschoben oder gelöscht hat, werden übernommen. Ein Dokument für eine Entität ohne Repository-Dokument legt es an, auch für eine neue Entität. Jedes übernommene Kapitel erhält eine neue Version, die die Lösung nennt, mit dem letzten Autor des Kapitels der Lösung als Autor. Der Text wird so übernommen, wie er zuletzt gespeichert war: Bitte vor dem Live-Schalten alle, die in den Dokumenten der Lösung schreiben, um eine Pause. Wörter der letzten Sekunden gehen nicht verloren, werden der schreibenden Person aber nur zum Kopieren angeboten.
 
 **Dokumentationskonflikte.** Das Live-Schalten hält an, und nichts ändert sich, wenn
 

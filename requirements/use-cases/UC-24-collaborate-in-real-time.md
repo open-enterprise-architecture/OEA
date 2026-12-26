@@ -97,7 +97,7 @@ Architecture is shaped in workshops, reviews and parallel work of several archit
 
 1. The system shows who else has it open; in documents also pointers and selections, in forms and catalogs the field or row someone is editing
 2. A saved change of another participant updates the open view without reloading
-3. In documents, concurrent edits are merged as in step 6
+3. In documents, concurrent edits are merged as in step 6: the text is saved continuously, and readers follow what was saved (US-178)
 
 - Ends here
 

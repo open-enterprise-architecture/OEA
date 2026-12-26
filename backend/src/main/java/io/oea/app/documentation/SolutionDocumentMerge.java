@@ -4,16 +4,17 @@ import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.Sessions;
 import io.oea.audit.AuditEvent;
 import io.oea.audit.AuditWriter;
+import io.oea.core.documentation.DocumentTextStore;
 import io.oea.core.documentation.EntityDocumentStore;
-import io.oea.core.documentation.SolutionDocumentStore;
 import io.oea.core.documentation.SolutionDocumentStore.Chapter;
+import io.oea.core.documentation.SolutionDocumentStore.ChapterText;
 import io.oea.core.documentation.SolutionDocumentStore.DocumentRow;
 import io.oea.core.documentation.SolutionDocumentStore.Removed;
 import io.oea.core.documentation.SolutionDocumentStore.RepositoryChapter;
 import io.oea.core.documentation.SolutionDocumentStore.RepositoryDocument;
 import io.oea.core.documentation.SolutionDocumentStore.SolutionRow;
 import io.oea.core.documentation.SolutionDocumentStore.SummaryRow;
-import io.oea.core.documentation.SolutionDocumentStore.ChapterText;
+import io.oea.core.documentation.SolutionDocumentStore;
 import io.oea.core.solution.PlateauContentStore;
 import io.oea.core.solution.PlateauStore;
 import java.nio.ByteBuffer;
@@ -66,8 +67,11 @@ public class SolutionDocumentMerge {
 
 	private final PlateauStore plateaus;
 
+	private final DocumentVersions versions;
+
 	SolutionDocumentMerge(SolutionDocumentStore store, EntityDocumentStore repository, AuditWriter audit,
-			PlateauStore plateaus) {
+			PlateauStore plateaus, DocumentVersions versions) {
+		this.versions = versions;
 		this.store = store;
 		this.repository = repository;
 		this.audit = audit;
@@ -336,6 +340,10 @@ public class SolutionDocumentMerge {
 			}
 			Map<UUID, Chapter> sources = new HashMap<>();
 			this.store.chapters(document.id(), true).forEach((chapter) -> sources.put(chapter.id(), chapter));
+			// the versions the persons still have open in the solution's own chapters end with the go-live
+			sources.keySet().forEach((chapterId) -> this.versions.closeAll(DocumentTextStore.Kind.SOLUTION,
+					"solution-document", document.id(), Map.of("solutionId", solutionId.toString()), chapterId,
+					DocumentVersions.GO_LIVE, now));
 			Map<UUID, UUID> remap = remapped(merged);
 			Function<UUID, Integer> entities = (delta) -> createdEntities.containsKey(delta) ? createdEntities.get(delta)
 					: liveEntity(delta);
@@ -357,6 +365,8 @@ public class SolutionDocumentMerge {
 				if (node.takeText()) {
 					Chapter source = sources.get(node.source().id());
 					String content = rewriteMentions(rewriteReferences(source.content(), remap), entities);
+					this.versions.closeAll(DocumentTextStore.Kind.ENTITY, TARGET, repositoryId,
+							Map.of("solutionId", solutionId.toString()), repo.id(), DocumentVersions.GO_LIVE, now);
 					this.repository.updateChapter(repo.id(), source.title(), source.alias(), content,
 							source.updatedBy(), now);
 					this.store.insertRepositoryVersion(repo.id(), repo.version() + 1, source.title(), source.alias(),

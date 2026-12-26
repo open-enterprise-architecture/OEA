@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { expect, userEvent, waitFor, within } from 'storybook/test'
+import { onBeforeUnmount } from 'vue'
 import EntityDocumentationPage from '../features/documentation/pages/EntityDocumentationPage.vue'
 import { session } from '../shared/state/session'
 import {
@@ -15,11 +16,12 @@ import {
 } from '../test/documentation'
 import { diagram, diagramApi, ME_DIAGRAM_READER, shape } from '../test/diagrams'
 import { renderingApi, TWO_SHAPES, type RenderingApiOptions } from '../test/rendering'
+import { ANNA_READING, BEN_WRITING, liveDocument, positionIn, sharedDoc, type LiveDocument } from '../test/sharedDocument'
 import { OTHER_PREDECESSOR_DOCUMENT, OTHER_SOLUTION, SOLUTION_DOCUMENT, SOLUTION_ID, solutionDocumentationApi, source, type SolutionDocumentationApiOptions } from '../test/solutionDocumentation'
 
 // SCR-069 Entity documentation (US-071 AC3, US-129, US-130; design D8 of us-071-entity-documentation): the document of one
-// entity in one collection. The chapter tree is on the left, the chapter with its guiding question, the editor, "Save" and
-// "Versions" on the right (docs/screens/SCREENS.md). The first story is the screen image.
+// entity in one collection. The chapter tree is on the left, the chapter with its guiding question, the editor and
+// "Versions" on the right (docs/screens/SCREENS.md). The first story, three people writing together, is the screen image.
 const meta: Meta<typeof EntityDocumentationPage> = {
   title: 'Screens/SCR-069 Entity documentation',
   component: EntityDocumentationPage,
@@ -46,7 +48,102 @@ function args(options: DocumentationApiOptions = {}, rendering: RenderingApiOpti
   return { id: String(DOC_ENTITY), collectionId: DOC_COLLECTION, fetchFn: api(options, rendering) }
 }
 
-/** A writer: the tree, the guiding question and the editor with its toolbar; typing marks the chapter as changed. */
+const SHARED_CHAPTER = chapterId(1)
+
+/** The page with the shared text (us-178-document-co-editing) on a simulated server; `after` acts as the others do. */
+function shared(options: { others?: boolean; offline?: boolean; me?: typeof ME_DOC_WRITER; after?: (live: LiveDocument) => void } = {}): Story['render'] {
+  return () => ({
+    components: { EntityDocumentationPage },
+    setup: () => {
+      session.me = undefined
+      const documentation = documentationApi({ me: options.me ?? ME_DOC_WRITER, collaboration: true })
+      const others = options.others ? [{ ...BEN_WRITING, chapter: SHARED_CHAPTER }, { ...ANNA_READING, chapter: chapterId(2) }] : []
+      const live = liveDocument(documentation.chapters, { others, offline: () => options.offline === true })
+      let done = false
+      const timer = setInterval(() => {
+        const socket = live.sockets.at(-1)
+        const doc = sharedDoc(live.world, SHARED_CHAPTER)
+        if (!socket || !doc) return
+        if (options.others) {
+          socket.say({ type: 'cursor', chapter: SHARED_CHAPTER, participantId: 'ben', anchor: positionIn(doc, 0, 4), head: positionIn(doc, 0, 14) })
+          socket.say({ type: 'pointer', chapter: SHARED_CHAPTER, participantId: 'ben', block: 0, position: null, x: 0.6, y: 0.9 })
+        }
+        if (!done) options.after?.(live)
+        done = true
+      }, 500)
+      onBeforeUnmount(() => {
+        clearInterval(timer)
+        live.stop()
+      })
+      return { id: String(DOC_ENTITY), collectionId: DOC_COLLECTION, fetchFn: documentation.fetch, createSocket: live.createSocket }
+    },
+    template: '<EntityDocumentationPage :id="id" :collection-id="collectionId" :fetch-fn="fetchFn" :create-socket="createSocket" />',
+  })
+}
+
+/** Three people have the document open: Ben writes in the same chapter, Anna reads another one; there is no "Save". */
+export const WritingTogether: Story = {
+  render: shared({ others: true }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(canvas.getByTestId('chapter-status')).toHaveTextContent('Live'), { timeout: 5000 })
+    await expect(canvas.queryByTestId('chapter-save')).toBeNull()
+    await expect(await canvas.findByTestId('document-pointer', {}, { timeout: 5000 })).toHaveTextContent('Ben Beispiel')
+    await waitFor(() => expect(canvasElement.querySelector('.ProseMirror')).toHaveTextContent('Ben Beispiel'), { timeout: 5000 })
+    await expect(canvas.getByTestId(`chapter-people-${chapterId(2)}`)).toBeInTheDocument()
+  },
+}
+
+/** What is typed is saved without a button. */
+export const SavedContinuously: Story = {
+  render: shared(),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(canvas.getByTestId('chapter-status')).toHaveTextContent('Live'), { timeout: 5000 })
+    await userEvent.click(canvasElement.querySelector<HTMLElement>('.ProseMirror p')!)
+    await userEvent.keyboard(' Added by a writer.')
+    await waitFor(() => expect(canvasElement.querySelector('.ProseMirror')).toHaveTextContent('Added by a writer.'))
+    await waitFor(() => expect(canvas.getByTestId('chapter-status')).toHaveTextContent('Saved'), { timeout: 6000 })
+  },
+}
+
+/** Without a connection the person goes on writing; the page says that it is not saved. */
+export const WritingOffline: Story = {
+  render: shared({ offline: true }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(canvas.getByTestId('chapter-status')).toHaveTextContent('Offline – not saved'), { timeout: 5000 })
+    await expect(canvas.queryByTestId('chapter-save')).toBeNull()
+  },
+}
+
+/** Above 100,000 characters nothing is saved, and the editor takes only changes that do not make the text longer. */
+export const ChapterTooLong: Story = {
+  render: shared({ after: (live) => live.world.server.externalWrite(SHARED_CHAPTER, Array.from({ length: 110 }, (_, index) => `${index} ${'word '.repeat(190)}end`).join('\n\n')) }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await waitFor(() => expect(canvas.getByTestId('chapter-status')).toHaveTextContent('Chapter too long – not saved'), { timeout: 12_000 })
+  },
+}
+
+const closedBy = (reason: string, person: string | null) => (live: LiveDocument) => live.sockets.at(-1)!.say({ type: 'chapter-closed', chapter: SHARED_CHAPTER, reason, person })
+const showsNotice = (text: string): Story['play'] => async ({ canvasElement }) => {
+  const canvas = within(canvasElement)
+  await expect(await canvas.findByTestId('collab-notice', {}, { timeout: 5000 })).toHaveTextContent(text)
+  await expect(canvas.getByTestId('collab-copy')).toBeEnabled()
+  await waitFor(() => expect(canvasElement.querySelector('.ProseMirror')).toHaveAttribute('contenteditable', 'false'))
+}
+
+/** Another person deleted the chapter: the text stays for copying. */
+export const ChapterDeletedByAnother: Story = { render: shared({ after: closedBy('deleted', 'Ben Beispiel') }), play: showsNotice('This chapter was deleted by Ben Beispiel') }
+
+/** The solution went live while the chapter was open. */
+export const WentLive: Story = { render: shared({ after: closedBy('went-live', null) }), play: showsNotice('went live') }
+
+/** The right to write was withdrawn while the chapter was open. */
+export const WriteAccessWithdrawn: Story = { render: shared({ after: (live) => live.sockets.at(-1)!.say({ type: 'access', writable: false }) }), play: showsNotice('no longer write') }
+
+/** With the collaboration switched off by the operator a writer has "Save": the tree, the guiding question and the editor; typing marks the chapter as changed. */
 export const Editor: Story = {
   args: args({ me: ME_DOC_WRITER }),
   play: async ({ canvasElement }) => {

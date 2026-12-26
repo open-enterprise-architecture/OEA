@@ -142,6 +142,17 @@ The 200 operations were acknowledged without a rejection. The added load of 400 
 
 **Latency of live views (US-167, change `us-167-live-views`, 2026-12-23).** `LiveLatencyIT` opens 200 event streams (20 sessions with 10 streams each) on a running backend and commits 10 changes per second for 10 s through the audit writer, each in its own transaction. The latency of a change runs from before its commit to the arrival of its hint at each stream, including the batching window of 500 ms (design D3 of the change); one JVM, loopback, database in a container. The 100 hints reached all 200 streams (20,000 of 20,000, none lost); p50 317 ms, p95 537 ms, maximum 585 ms against the target of 1 s (REQ-202 AC3: 2 s for the view, of which the read through the REST API is not part of this measurement). The measurement shows the batching of the hub and the delivery to the streams, not the read again of the views and not network, TLS or proxy.
 
+**Latency of document co-editing (US-178, change `us-178-document-co-editing`, 2026-12-26).** `DocumentationEditingLatencyIT` runs 20 participants in one chapter of an entity document, each sending one update of 100 bytes and 20 pointers per second for 10 s through the real session with persistence of every update; the clock of the test moves by one second every second, as the rate windows of the connections follow it. The latency of an update runs from its send to its relay at each other participant, that of a pointer to its receipt; one JVM, loopback, database in a container. All 3,800 update deliveries and all 76,000 pointer deliveries arrived, the 200 acknowledged updates are stored gap-free (numbers 1 to 201 with the seed), no update was rejected.
+
+| Kind | Run | p50 | p95 | p99 | Target (p95) |
+|---|---|---|---|---|---|
+| Pointer | local run 1 (2026-12-26, test alone) | 0.36 ms | 0.64 ms | 0.93 ms | 150 ms |
+| Update | local run 1 (2026-12-26, test alone) | 2.53 ms | 3.31 ms | 3.87 ms | 500 ms |
+| Pointer | local run 2 (2026-12-26, in `./mvnw verify`) | 0.96 ms | 1.43 ms | 1.65 ms | 150 ms |
+| Update | local run 2 (2026-12-26, in `./mvnw verify`) | 6.74 ms | 7.54 ms | 7.96 ms | 500 ms |
+
+Both values are far below the target values of REQ-202 (500 ms for a change, 150 ms for a pointer). Like the earlier measurements, this one shows the ordering, the storage and the relay in the server, not network, TLS, a proxy or the rendering of the editor.
+
 **Verdict**: the server-ordered operations with per-attribute last writer, tombstones and client rebase converge in randomized runs, and the relay stays far below the critical thresholds and below the target values locally. ADR-047 holds on this evidence: the drag tests of the CI run pass and the CI latency is far below the target values, so the further changes of S22 can start.
 
 ## Consequences
@@ -188,3 +199,5 @@ The 200 operations were acknowledged without a rejection. The added load of 400 
 ## Notes
 
 Owner decisions of 2026-10-28: priority *should* after the MVP; presence and live changes in every view; real co-editing with automatic merge; sticky notes and comment threads in diagrams. Later the same day the owner accepted option 3, commenting with read access and the version granularity above (2 minutes without change, 15 minutes at most, named checkpoints).
+
+**Follow-up of 2026-12-25 (change `us-178-document-co-editing`, US-178):** the text of a documentation chapter is written together with **Yjs** (`yjs`, MIT; the editor binding `@tiptap/extension-collaboration` with `@tiptap/y-tiptap`, also MIT, is added with the integration into the editor). The decision is a consequence of the CRDT of this ADR for a second kind of content, with these results: the server stores the Yjs updates as opaque bytes per chapter and epoch (V80) and never reads them; what reaches the chapter is the Markdown a writer sends of its *confirmed copy* (the document of exactly the server updates it has seen), saved as the open version of that person; writes from elsewhere (API, restore, conflict resolution, go-live) are merged into the shared text by one asked writer with a word-level three-way merge, so no write overwrites text. Considered and not chosen: operational transformation on Markdown (a second algorithm next to the diagram operations, and the editor's schema would have to be transformed), saving only on "Save" (loses the live merge REQ-199 asks for), and a hosted Yjs provider (a new component to operate). The server session needs one WebSocket per open document (`oea.documentation.v1`), counted in the 500 connections of the instance together with the diagram sessions. The measurement of the latency with 20 participants for 10 s (`DocumentationEditingLatencyIT`) is recorded in "Validation Result".

@@ -1624,10 +1624,12 @@ components:
 
     DocumentChapterVersionSummary:
       type: object
-      required: [version, savedAt, savedBy, title, written]
+      required: [version, savedAt, savedBy, title, written, openedAt, open]
       properties:
         version: { type: integer, minimum: 1 }
-        savedAt: { type: string, format: date-time }
+        savedAt: { type: string, format: date-time, description: "The time of the last save of the version" }
+        openedAt: { type: string, format: date-time, description: "The time the version was opened (US-178); equal to `savedAt` for a version written in one step" }
+        open: { type: boolean, description: "The version of a person who still writes the chapter; it changes with every save until it closes (US-178)" }
         savedBy: { $ref: '#/components/schemas/DocumentChapterAuthor' }
         title:   { type: string, minLength: 1, maxLength: 200 }
         written: { type: boolean }
@@ -1654,8 +1656,10 @@ components:
 
     DocumentChapterVersion:
       type: object
-      required: [version, savedAt, savedBy, title, alias, content, written, solution]
+      required: [version, savedAt, savedBy, title, alias, content, written, solution, openedAt, open]
       properties:
+        openedAt: { type: string, format: date-time, description: "The time the version was opened (US-178)" }
+        open: { type: boolean, description: "The version is still open: its content is the current text of the chapter and changes with every save (US-178)" }
         solution:
           oneOf:
             - $ref: '#/components/schemas/DocumentRevision'
@@ -2659,6 +2663,229 @@ components:
           joined: '#/components/schemas/PresenceJoinedMessage'
           left: '#/components/schemas/PresenceLeftMessage'
           focus: '#/components/schemas/PresenceFocusRelay'
+
+    # ── Document session (US-178, WebSocket of getEntityDocumentCollaboration and getSolutionDocumentCollaboration) ──
+    DocumentationUpdateEntry:
+      type: object
+      required: [seq, client, counter, data]
+      description: One update of the shared text as stored; the server does not read `data`
+      properties:
+        seq: { type: integer, minimum: 1, description: "Gap-free number within the epoch" }
+        client: { type: integer, minimum: 0, description: "The sender; with `counter` it identifies a message" }
+        counter: { type: integer, minimum: 1 }
+        data: { type: string, maxLength: 699052, description: "Base64 of at most 524,288 bytes" }
+        participant: { type: [string, 'null'], format: uuid }
+
+    DocumentationEnterMessage:
+      type: object
+      required: [type, chapter, write, schema]
+      description: "Opens a chapter in the session. At most 100 chapters are open at once; `schema` is the number of the editor schema of the client (a different number is answered `reject` `refused`); `epoch` and `seq` name the state the client holds, if any."
+      properties:
+        type: { type: string, enum: [enter] }
+        chapter: { type: string, format: uuid }
+        write: { type: boolean, description: "The client wants to write; a person without `entity:write` is a reader (`state.writer` false)" }
+        schema: { type: integer, minimum: 1 }
+        epoch: { type: [string, 'null'], format: uuid }
+        seq: { type: [integer, 'null'], minimum: 0 }
+
+    DocumentationLeaveMessage:
+      type: object
+      required: [type, chapter]
+      properties:
+        type: { type: string, enum: [leave] }
+        chapter: { type: string, format: uuid }
+
+    DocumentationUpdateMessage:
+      type: object
+      required: [type, chapter, epoch, client, counter, data]
+      description: "A change of the shared text; at most 524,288 bytes decoded and 20 per second and connection. A duplicate (same `client` and `counter`) is acknowledged again and not stored twice."
+      properties:
+        type: { type: string, enum: [update] }
+        chapter: { type: string, format: uuid }
+        epoch: { type: string, format: uuid }
+        client: { type: integer, minimum: 0 }
+        counter: { type: integer, minimum: 1 }
+        data: { type: string, maxLength: 699052 }
+
+    DocumentationSeedMessage:
+      type: object
+      required: [type, chapter, version, client, counter, data]
+      description: "The answer to `seed-request`: the text of chapter version `version` as an update; only the first seed of an epoch and only for the current version is taken"
+      properties:
+        type: { type: string, enum: [seed] }
+        chapter: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        client: { type: integer, minimum: 0 }
+        counter: { type: integer, minimum: 1 }
+        data: { type: string, maxLength: 699052 }
+
+    DocumentationMergeMessage:
+      type: object
+      required: [type, chapter, epoch, version, client, counter, data]
+      description: "The answer to `merge-request`: the update that merges the text written elsewhere into the shared text"
+      properties:
+        type: { type: string, enum: [merge] }
+        chapter: { type: string, format: uuid }
+        epoch: { type: string, format: uuid }
+        version: { type: integer, minimum: 1 }
+        client: { type: integer, minimum: 0 }
+        counter: { type: integer, minimum: 1 }
+        data: { type: string, maxLength: 699052 }
+
+    DocumentationTextMessage:
+      type: object
+      required: [type, chapter, epoch, seq, content]
+      description: "The Markdown of the confirmed copy of the sender up to `seq`; saved as a chapter version when it covers all updates of the sender. At most 100,000 characters (the 100,001st is answered `text-rejected` `too-long`)."
+      properties:
+        type: { type: string, enum: [text] }
+        chapter: { type: string, format: uuid }
+        epoch: { type: string, format: uuid }
+        seq: { type: integer, minimum: 0 }
+        content: { type: string, maxLength: 100000 }
+
+    DocumentationSnapshotMessage:
+      type: object
+      required: [type, chapter, epoch, seq, data]
+      description: The answer to `snapshot-request`; replaces the updates up to `seq` (at most 8,388,608 bytes of state, else `reject` `state-full`)
+      properties:
+        type: { type: string, enum: [snapshot] }
+        chapter: { type: string, format: uuid }
+        epoch: { type: string, format: uuid }
+        seq: { type: integer, minimum: 0 }
+        data: { type: string }
+
+    DocumentationRenameMessage:
+      type: object
+      required: [type, chapter, title, alias]
+      description: "Title and alias of the chapter with the rules of `updateDocumentChapter`; the last one wins"
+      properties:
+        type: { type: string, enum: [rename] }
+        chapter: { type: string, format: uuid }
+        title: { type: string, minLength: 1, maxLength: 200 }
+        alias: { type: [string, 'null'], minLength: 1, maxLength: 60 }
+
+    DocumentationCursorMessage:
+      type: object
+      required: [type, chapter, anchor, head]
+      description: "The selection of a writer as two relative Yjs positions (Base64 of at most 256 bytes each); relayed to the others, not stored"
+      properties:
+        type: { type: string, enum: [cursor] }
+        chapter: { type: string, format: uuid }
+        anchor: { type: string, maxLength: 344 }
+        head: { type: string, maxLength: 344 }
+
+    DocumentationPointerMessage:
+      type: object
+      required: [type, chapter, block, x, y]
+      description: "The mouse pointer: the index of the top-level block under it, for writers also its relative position, and the place in the block as fractions from 0 to 1; relayed, not stored. At most 30 per second."
+      properties:
+        type: { type: string, enum: [pointer] }
+        chapter: { type: string, format: uuid }
+        block: { type: integer, minimum: 0, maximum: 100000 }
+        position: { type: [string, 'null'], maxLength: 344 }
+        x: { type: [number, 'null'], minimum: 0, maximum: 1 }
+        y: { type: [number, 'null'], minimum: 0, maximum: 1 }
+
+    DocumentationClientMessage:
+      description: |
+        A message of the client (JSON text frame of at most 1,048,576 bytes; a larger one closes with 1009).
+        An invalid message is answered `reject` `invalid` where it names a chapter, else ignored; the 10th
+        invalid message of a connection closes it with 1008 `invalid-messages`.
+      oneOf:
+        - $ref: '#/components/schemas/DocumentationEnterMessage'
+        - $ref: '#/components/schemas/DocumentationLeaveMessage'
+        - $ref: '#/components/schemas/DocumentationUpdateMessage'
+        - $ref: '#/components/schemas/DocumentationSeedMessage'
+        - $ref: '#/components/schemas/DocumentationMergeMessage'
+        - $ref: '#/components/schemas/DocumentationTextMessage'
+        - $ref: '#/components/schemas/DocumentationSnapshotMessage'
+        - $ref: '#/components/schemas/DocumentationRenameMessage'
+        - $ref: '#/components/schemas/DocumentationCursorMessage'
+        - $ref: '#/components/schemas/DocumentationPointerMessage'
+      discriminator:
+        propertyName: type
+        mapping:
+          enter: '#/components/schemas/DocumentationEnterMessage'
+          leave: '#/components/schemas/DocumentationLeaveMessage'
+          update: '#/components/schemas/DocumentationUpdateMessage'
+          seed: '#/components/schemas/DocumentationSeedMessage'
+          merge: '#/components/schemas/DocumentationMergeMessage'
+          text: '#/components/schemas/DocumentationTextMessage'
+          snapshot: '#/components/schemas/DocumentationSnapshotMessage'
+          rename: '#/components/schemas/DocumentationRenameMessage'
+          cursor: '#/components/schemas/DocumentationCursorMessage'
+          pointer: '#/components/schemas/DocumentationPointerMessage'
+
+    DocumentationParticipant:
+      type: object
+      required: [participantId, personId, displayName, colour, writer]
+      properties:
+        participantId: { type: string, format: uuid }
+        personId: { type: [integer, 'null'], format: int64 }
+        displayName: { type: string, maxLength: 255 }
+        colour: { type: integer, minimum: 0, maximum: 11 }
+        writer: { type: boolean }
+        chapter: { type: [string, 'null'], format: uuid, description: "The chapter the participant has open; `null` while none" }
+
+    DocumentationServerMessage:
+      description: |
+        A message of the server (JSON text frame). Every message that concerns a chapter names it in
+        `chapter`. Properties by `type`:
+        `welcome` (`participantId`, `participants`) answers the upgrade; `joined` and `left` (`participant`) and
+        `placed` (`participantId`, `chapter`) keep the list of participants; `state` (`chapter`, `epoch`, `schema`,
+        `seq`, `snapshotSeq`, `snapshot`, `updates`, `writer`, `savedSeq`, `savedVersion`) answers `enter`;
+        `seed-request` (`chapter`, `version`, `content`) asks the first writer for the seed; `update` (an update
+        entry with `chapter` and `epoch`) relays an update to every writer of the chapter, the sender included, in
+        the order of `seq`; `ack` (`chapter`, `epoch`, `seq`, `client`, `counter`, `duplicate`) answers an update,
+        a seed or a merge; `reject` (`chapter`, `epoch`, `client`, `counter`, `reason` one of `forbidden`,
+        `too-large`, `rate-limited`, `state-full`, `stale-epoch`, `refused`, `invalid`); `text-request` and
+        `snapshot-request` ask a writer for its text or its state; `text-rejected` (`reason` `superseded`,
+        `too-long`, `merge-pending` or `forbidden`); `merge-request` (`chapter`, `epoch`, `version`, `base`,
+        `content`) asks a writer to merge the text written elsewhere, `merge-refused` ends that request;
+        `saved` (`chapter`, `epoch`, `version`, `seq`, `participant`, `content` for readers) tells that a version
+        was saved; `epoch-ended` (a restore or write from elsewhere ended the epoch; the client enters again);
+        `chapter-closed` (`reason` `deleted` or `went-live`, `person`); `access` (`writable`) when the permission
+        changes; `structure` (`version`, `participant`) when the chapters of the collection changed; `renamed` and
+        `rename-rejected` (`field`, `reason`); `cursor` and `pointer` relay the messages of a participant with its
+        `participantId`; `end` (`reason`) precedes a close.
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [welcome, joined, left, placed, state, seed-request, update, ack, reject, text-request, text-rejected, snapshot-request, merge-request, merge-refused, saved, epoch-ended, chapter-closed, access, structure, renamed, rename-rejected, cursor, pointer, end]
+        chapter: { type: string, format: uuid }
+        epoch: { type: [string, 'null'], format: uuid }
+        seq: { type: [integer, 'null'], minimum: 0 }
+        version: { type: integer, minimum: 1 }
+        participantId: { type: string, format: uuid }
+        participant: { oneOf: [ { $ref: '#/components/schemas/DocumentationParticipant' }, { type: string, format: uuid }, { type: 'null' } ] }
+        participants: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/DocumentationParticipant' } }
+        updates: { type: array, maxItems: 501, items: { $ref: '#/components/schemas/DocumentationUpdateEntry' } }
+        reason: { type: string }
+        content: { type: [string, 'null'], maxLength: 100000 }
+        base: { type: string, maxLength: 100000 }
+        data: { type: string }
+        client: { type: integer, minimum: 0 }
+        counter: { type: integer, minimum: 1 }
+        writer: { type: boolean }
+        writable: { type: boolean }
+        schema: { type: integer, minimum: 1 }
+        snapshot: { type: [string, 'null'] }
+        snapshotSeq: { type: integer, minimum: 0 }
+        savedSeq: { type: integer, minimum: 0 }
+        savedVersion: { type: integer, minimum: 0 }
+        duplicate: { type: boolean }
+        title: { type: string, maxLength: 200 }
+        alias: { type: [string, 'null'], maxLength: 60 }
+        field: { type: string, enum: [title, alias] }
+        person: { type: [string, 'null'] }
+        anchor: { type: string }
+        head: { type: string }
+        block: { type: integer }
+        position: { type: [string, 'null'] }
+        x: { type: [number, 'null'] }
+        y: { type: [number, 'null'] }
 
     # ── Collaboration session (US-161, WebSocket of getDiagramCollaboration) ──
     CollaborationPointerMessage:
@@ -4436,8 +4663,9 @@ components:
 
     RenderingCapabilities:
       type: object
-      required: [plantuml, drawioEditorUrl, drawioEntitySearch, spellChecking]
+      required: [plantuml, drawioEditorUrl, drawioEntitySearch, spellChecking, documentCollaboration]
       properties:
+        documentCollaboration: { type: boolean, description: "Documents are written together in real time (`oea.collaboration.enabled`, US-178); `false` switches the page to \"Save\"" }
         plantuml:        { type: boolean, description: A PlantUML server is configured }
         spellChecking:   { type: boolean, description: "A LanguageTool server is configured (US-082)" }
         drawioEditorUrl: { type: [string, 'null'], description: "Origin of the Draw.io editor, or null" }
@@ -11189,6 +11417,10 @@ paths:
       operationId: goLivePlateau
       summary: Take a plateau live (US-086, US-088, US-157, UC-11)
       description: |
+        The documents of the solution become read-only after the commit: their sessions end with
+        `went-live`, their open versions close with the reason `go-live`, and a client with text that
+        is not saved says so. The repository chapters it writes are writes from elsewhere for their
+        sessions (see `updateDocumentChapter`).
         In one transaction: every active solution of the plateau goes live as `goLiveSolution`
         does, in the order of the preview; the plateau becomes the baseline from today (UTC); the
         current baseline is realized until today and read-only; other plateaus that succeeded it
@@ -11503,6 +11735,10 @@ paths:
       operationId: goLiveSolution
       summary: Take a solution live in project mode (US-152, SCR-061)
       description: |
+        The documents of the solution become read-only after the commit: their sessions end with
+        `went-live`, their open versions close with the reason `go-live`, and a client with text that
+        is not saved says so. The repository chapters it writes are writes from elsewhere for their
+        sessions (see `updateDocumentChapter`).
         In one transaction: every delta `new` creates its entity, every delta `modified` writes
         its after values, every delta `retiring` soft-deletes its entity and the connections of
         that entity (ADR-019), metamodel violations are stored as open issues, and the solution
@@ -16992,6 +17228,10 @@ paths:
       operationId: updateDocumentChapter
       summary: Save a chapter (SCR-069)
       description: |
+        While people edit the chapter together (US-178, `getEntityDocumentCollaboration`), this write
+        is a write from elsewhere: the open versions of all persons of the chapter are closed before
+        it, and the session asks one writer to merge the new text into the shared text per word, so
+        text typed in the last seconds is kept next to it. The shared text is never overwritten.
         Writes the title, alias and content of the chapter. Needs `If-Match` with the chapter
         version; only the chapter version grows. A save that changes nothing keeps the version,
         writes no version row and audits nothing; otherwise it writes a version and audits
@@ -17172,6 +17412,10 @@ paths:
       operationId: restoreDocumentChapter
       summary: Restore a version of a chapter (SCR-069)
       description: |
+        While people edit the chapter together (US-178, `getEntityDocumentCollaboration`), the restore
+        is a write from elsewhere: the open versions of all persons of the chapter are closed before
+        it, and the session asks one writer to merge the new text into the shared text per word, so
+        text typed in the last seconds is kept next to it. The shared text is never overwritten.
         Writes a new version with the title, alias and content of the version named in the body.
         Needs `If-Match` with the chapter version; only the chapter version grows. An unknown
         version answers 404, an alias taken in the document since then 409 naming `alias`, and a
@@ -17210,6 +17454,108 @@ paths:
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   # ── Documentation in a solution (UC-09, US-071, US-158; change us-071-solution-documentation) ─
+  /entities/{id}/documentation/{collectionId}/collaboration:
+    get:
+      operationId: getEntityDocumentCollaboration
+      summary: Join the session of a document of an entity (US-178, REQ-197)
+      description: |
+        WebSocket upgrade of the session of the chapters of a document (US-178, ADR-047), one connection per
+        document and browser tab for all its chapters. The browser opens it with the subprotocol
+        `oea.documentation.v1` on the host of the page; the session cookie authenticates it. Checks in this
+        order: the filter chain (401, 429), `entity:read` (403), a service account (403
+        `urn:oea:problem:forbidden`), the `Origin` (403 `urn:oea:problem:csrf-rejected` when it is missing, or
+        neither the own origin nor one of `oea.security.cors.allowed-origins`), an unknown or deleted entity or collection or
+        `oea.collaboration.enabled=false` (404), a request without upgrade headers or without the subprotocol
+        (400 `urn:oea:problem:validation-failed`). Otherwise 101 Switching Protocols with
+        `Sec-WebSocket-Protocol: oea.documentation.v1`.
+
+        Messages are JSON text frames of at most 1,048,576 bytes; see `DocumentationClientMessage` and
+        `DocumentationServerMessage`. The shared text of a chapter is a Yjs document that the server stores as
+        updates it does not read (limits: update 524,288 bytes, state 8,388,608 bytes, 20 changes per second
+        and connection, 50 participants per document, 500 connections per instance shared with the diagram
+        sessions). The server never changes the order of the updates of an epoch. A person with
+        `entity:write` writes; others read the saved text (`saved`). Continuous saving (REQ-197): the writers
+        send `text` and the server saves it as the open version of the person (`documentation.chapter-updated`
+        when a version opens, `documentation.chapter-version-closed` when it closes); versions close when idle
+        (the window of the collaboration settings), at the maximum, when the person leaves, and before a
+        restore or a write from elsewhere.
+
+        Writes from elsewhere (`updateDocumentChapter`, the restore, the resolution of a conflict and the go-live of a
+        solution) are merged into the shared text of an open chapter by one asked writer (`merge-request`); the
+        result is saved as a version of its own and ends the epoch only if no writer answers within 5 s.
+
+        Close codes of the server: 1001 `timeout` (no frame for 3 s; the server pings every second) and
+        `shutdown`; 1008 `invalid-messages` and `slow-consumer`; 1009 frame too large; 1013 `document-full` (50
+        participants) and `instance-full`; 4401 `session-ended`; 4403 `access-withdrawn` (`entity:read` lost);
+        4404 `document-deleted`. A session that ends or a permission that is withdrawn closes the connection
+        within 5 s.
+      tags: [Entity Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/EntityDetailsIdParam'
+        - $ref: '#/components/parameters/DocumentCollectionIdParam'
+      responses:
+        '101':
+          description: Switching Protocols; the connection carries the session of the document
+          headers:
+            Sec-WebSocket-Protocol: { schema: { type: string, enum: ['oea.documentation.v1'] } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /solutions/{id}/documents/{documentId}/collaboration:
+    get:
+      operationId: getSolutionDocumentCollaboration
+      summary: Join the session of a solution document (US-178, REQ-197)
+      description: |
+        WebSocket upgrade of the session of the chapters of a document (US-178, ADR-047), one connection per
+        document and browser tab for all its chapters. The browser opens it with the subprotocol
+        `oea.documentation.v1` on the host of the page; the session cookie authenticates it. Checks in this
+        order: the filter chain (401, 429), `entity:read` (403), a service account (403
+        `urn:oea:problem:forbidden`), the `Origin` (403 `urn:oea:problem:csrf-rejected` when it is missing, or
+        neither the own origin nor one of `oea.security.cors.allowed-origins`), an unknown or deleted solution or document or
+        `oea.collaboration.enabled=false` (404), a request without upgrade headers or without the subprotocol
+        (400 `urn:oea:problem:validation-failed`). Otherwise 101 Switching Protocols with
+        `Sec-WebSocket-Protocol: oea.documentation.v1`.
+
+        Messages are JSON text frames of at most 1,048,576 bytes; see `DocumentationClientMessage` and
+        `DocumentationServerMessage`. The shared text of a chapter is a Yjs document that the server stores as
+        updates it does not read (limits: update 524,288 bytes, state 8,388,608 bytes, 20 changes per second
+        and connection, 50 participants per document, 500 connections per instance shared with the diagram
+        sessions). The server never changes the order of the updates of an epoch. A person with
+        `entity:write` writes; others read the saved text (`saved`). Continuous saving (REQ-197): the writers
+        send `text` and the server saves it as the open version of the person (`documentation.chapter-updated`
+        when a version opens, `documentation.chapter-version-closed` when it closes); versions close when idle
+        (the window of the collaboration settings), at the maximum, when the person leaves, and before a
+        restore or a write from elsewhere.
+
+        Writes from elsewhere (`updateDocumentChapter`, the restore, the resolution of a conflict and the go-live of a
+        solution) are merged into the shared text of an open chapter by one asked writer (`merge-request`); the
+        result is saved as a version of its own and ends the epoch only if no writer answers within 5 s.
+
+        Close codes of the server: 1001 `timeout` (no frame for 3 s; the server pings every second) and
+        `shutdown`; 1008 `invalid-messages` and `slow-consumer`; 1009 frame too large; 1013 `document-full` (50
+        participants) and `instance-full`; 4401 `session-ended`; 4403 `access-withdrawn` (`entity:read` lost);
+        4404 `document-deleted`. A session that ends or a permission that is withdrawn closes the connection
+        within 5 s.
+      tags: [Solution Documentation]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/SolutionDocumentIdParam'
+      responses:
+        '101':
+          description: Switching Protocols; the connection carries the session of the document
+          headers:
+            Sec-WebSocket-Protocol: { schema: { type: string, enum: ['oea.documentation.v1'] } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /solutions/{id}/documents:
     get:
       operationId: listSolutionDocuments
@@ -17503,6 +17849,10 @@ paths:
       operationId: updateSolutionDocumentChapter
       summary: Save a chapter of a solution document (SCR-069)
       description: |
+        While people edit the chapter together (US-178, `getSolutionDocumentCollaboration`), this write
+        is a write from elsewhere: the open versions of all persons of the chapter are closed before
+        it, and the session asks one writer to merge the new text into the shared text per word, so
+        text typed in the last seconds is kept next to it. The shared text is never overwritten.
         As `updateDocumentChapter`: needs `If-Match` with the chapter version; a save that changes
         nothing keeps the version and audits nothing. `changed` is set when title, alias or
         content differ from the copied repository text and cleared when they equal it again.
@@ -17674,6 +18024,10 @@ paths:
       operationId: restoreSolutionDocumentChapter
       summary: Restore a version of a chapter of a solution document (SCR-069)
       description: |
+        While people edit the chapter together (US-178, `getSolutionDocumentCollaboration`), the restore
+        is a write from elsewhere: the open versions of all persons of the chapter are closed before
+        it, and the session asks one writer to merge the new text into the shared text per word, so
+        text typed in the last seconds is kept next to it. The shared text is never overwritten.
         As `restoreDocumentChapter`: writes a new version with the text of the named version;
         needs `If-Match` with the chapter version. `changed` is recomputed against the copied
         text. Audits `documentation.chapter-restored` with `solutionId`.
@@ -17745,6 +18099,8 @@ paths:
       operationId: resolveDocumentationConflict
       summary: Resolve a documentation conflict (SCR-070)
       description: |
+        The written text is a write from elsewhere for the sessions of the chapter (see
+        `updateDocumentChapter`): the open versions close and a writer merges it into the shared text.
         Resolves the conflict of one chapter; `chapterId` is the solution chapter, or for
         `deleted-in-solution` the repository chapter the solution deleted (`baseChapterId`). The
         body is chosen by `resolution`:

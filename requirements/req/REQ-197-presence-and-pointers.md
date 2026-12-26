@@ -4,9 +4,9 @@ title: Presence and live pointers of other participants
 type: functional
 priority: should
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-10-28
-last_updated: 2026-10-28
+last_updated: 2026-12-26
 author: requirements-engineer
 references:
   use_cases:
@@ -104,8 +104,8 @@ Presence is transient: it is neither stored nor recorded in the audit trail. A p
 ## Implementation
 
 - ADR(s): ADR-047
-- Implemented by: OpenSpec change `us-161-collaboration-presence` (US-161) for diagrams; OpenSpec change `us-168-presence-and-concurrent-editing` (US-168) for entities, catalogs, dashboards, the portal and the dialog "Modify entity"
-- Tests: `CollaborationPresenceTests`, `CollaborationAccessTests`, `CollaborationHandshakeTests`, `collaboration-presence.feature`, `session.spec.ts`; US-168: `PresenceHandshakeTests`, `PresenceSessionTests`, `PresenceSweepTests`, `PresenceLimitTests`, `presence.feature`, `presenceClient.spec.ts`, `usePresence.spec.ts`, `PresenceParticipants.spec.ts`
+- Implemented by: OpenSpec change `us-161-collaboration-presence` (US-161) for diagrams; OpenSpec change `us-168-presence-and-concurrent-editing` (US-168) for entities, catalogs, dashboards, the portal and the dialog "Modify entity"; [US-178](../user-stories/US-178-write-document-together.md) for documents: people per chapter, text cursors and selections of the writers, mouse pointers of everybody
+- Tests: `CollaborationPresenceTests`, `CollaborationAccessTests`, `CollaborationHandshakeTests`, `collaboration-presence.feature`, `session.spec.ts`; US-168: `PresenceHandshakeTests`, `PresenceSessionTests`, `PresenceSweepTests`, `PresenceLimitTests`, `presence.feature`, `presenceClient.spec.ts`, `usePresence.spec.ts`, `PresenceParticipants.spec.ts`; US-178: `presence.spec.ts`, `pointers.spec.ts`, `EntityDocumentationPage.collab.spec.ts`, `documentation-co-editing.feature`
 - Verification status: verified
 
 ## Notes
@@ -119,3 +119,4 @@ Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the M
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-10-28 | requirements-engineer | Initial draft (UC-24) |
+| 0.2.0 | 2026-12-26 | fullstack-engineer | US-178: presence and pointers in documents |

@@ -20,12 +20,18 @@ const props = defineProps<{
   /** whether the chapter can hold the XML */
   accept?: (xml: string) => boolean
 }>()
-const emit = defineEmits<{ save: [xml: string] }>()
+const emit = defineEmits<{ edit: []; save: [xml: string] }>()
 const { t } = useI18n()
 
 const frame = ref<HTMLIFrameElement>()
 const height = ref(120)
 const editing = ref(false)
+
+/** The window opens; the editor of a shared text then holds the block, wherever others move it. */
+function open() {
+  emit('edit')
+  editing.value = true
+}
 
 const empty = computed(() => props.source.trim() === '')
 const valid = computed(() => !empty.value && isGraphModel(props.source))
@@ -54,7 +60,7 @@ watch(() => props.source, post, { flush: 'post' })
   <figure class="my-3" data-testid="drawio-block">
     <div v-if="empty" class="flex items-center gap-2 rounded-md border border-dashed border-default p-3" data-testid="drawio-empty">
       <UIcon name="i-lucide-shapes" class="size-4 shrink-0 text-muted" />
-      <UButton v-if="canEdit" size="sm" color="neutral" variant="outline" :label="t('documentation.drawio.add')" data-testid="drawio-add" @click="editing = true" />
+      <UButton v-if="canEdit" size="sm" color="neutral" variant="outline" :label="t('documentation.drawio.add')" data-testid="drawio-add" @click="open" />
       <span v-else class="text-sm text-muted">{{ t('documentation.drawio.add') }}</span>
     </div>
     <div v-else-if="!valid" class="rounded-md border border-error p-3" data-testid="drawio-error">
@@ -63,7 +69,7 @@ watch(() => props.source, post, { flush: 'post' })
         {{ t('documentation.drawio.invalidSource') }}
       </p>
       <pre class="overflow-x-auto text-sm"><code>{{ source }}</code></pre>
-      <UButton v-if="canEdit" class="mt-2" size="xs" color="neutral" variant="outline" icon="i-lucide-square-pen" :label="t('documentation.drawio.open')" data-testid="drawio-open" @click="editing = true" />
+      <UButton v-if="canEdit" class="mt-2" size="xs" color="neutral" variant="outline" icon="i-lucide-square-pen" :label="t('documentation.drawio.open')" data-testid="drawio-open" @click="open" />
     </div>
     <template v-else>
       <iframe
@@ -77,7 +83,7 @@ watch(() => props.source, post, { flush: 'post' })
         data-testid="drawio-preview"
         @load="post"
       />
-      <UButton v-if="canEdit" class="mt-2" size="xs" color="neutral" variant="outline" icon="i-lucide-square-pen" :label="t('documentation.drawio.open')" data-testid="drawio-open" @click="editing = true" />
+      <UButton v-if="canEdit" class="mt-2" size="xs" color="neutral" variant="outline" icon="i-lucide-square-pen" :label="t('documentation.drawio.open')" data-testid="drawio-open" @click="open" />
     </template>
     <DrawioEditorModal v-if="canEdit && capabilities.drawioEditorUrl" v-model:open="editing" :editor-url="capabilities.drawioEditorUrl" :xml="valid ? source : ''" :accept="accept" @save="emit('save', $event)" />
   </figure>

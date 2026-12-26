@@ -396,7 +396,12 @@ function createController(router: Router): TabsController {
    * `stay` and `discard` end the question, `save` saves every page that can and asks again for the rest
    */
   function ask(ids: string[], includePanel = false): Promise<'ok' | 'stay'> {
-    const entries = ids.map((id) => ({ id, tab: nameOf(findTab(state.value, id)!), handles: dirtyHandles(id) })).filter((entry) => entry.handles.length > 0)
+    const settling = ids.flatMap(dirtyHandles).flatMap((handle) => (handle.settle ? [handle.settle()] : []))
+    return settling.length > 0 ? Promise.all(settling).then(() => askNow(ids, includePanel)) : askNow(ids, includePanel)
+  }
+
+  function askNow(ids: string[], includePanel: boolean): Promise<'ok' | 'stay'> {
+    const entries = ids.filter((id) => findTab(state.value, id)).map((id) => ({ id, tab: nameOf(findTab(state.value, id)!), handles: dirtyHandles(id) })).filter((entry) => entry.handles.length > 0)
     const panel = includePanel && panelInputsHandle()?.dirty() ? panelInputsHandle() : undefined
     if (entries.length === 0 && !panel) return Promise.resolve('ok')
     // one question at a time: a second one is refused, so that the first keeps its answer and no promise stays unsettled

@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import type { Editor } from '@tiptap/core'
+import type { Node as ProseMirrorNode } from '@tiptap/pm/model'
+import { absolutePositionToRelativePosition, relativePositionToAbsolutePosition, ySyncPluginKey } from '@tiptap/y-tiptap'
 import { useToast } from '@nuxt/ui/composables/useToast'
-import { computed, nextTick, ref, watch } from 'vue'
+import Collaboration from '@tiptap/extension-collaboration'
+import type { Awareness } from 'y-protocols/awareness'
+import * as Y from 'yjs'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Diagram } from '../../diagram/api/diagrams'
 import { DOCUMENTATION_LIMITS } from '../api/entityDocumentation'
@@ -18,6 +23,15 @@ import type { SolutionContext } from '../../../shared/state/entityDetails'
 import { capabilities, ensureCapabilities } from '../state/rendering/capabilities'
 import { session } from '../../../shared/state/session'
 import { usePageInView } from '../../../shared/workspace/inView'
+import { adoptCaret } from '../collab/caret'
+import { FRAGMENT } from '../collab/codec'
+import { presenceCursors } from '../collab/cursors'
+import { lengthLimit } from '../collab/lengthLimit'
+import { encodePosition } from '../collab/presence'
+import type { PointerView } from '../collab/pointers'
+import type { ChapterSession } from '../collab/session'
+import '../collab/presence.css'
+import PointerSurface from './PointerSurface.vue'
 import DrawioEditorModal from './DrawioEditorModal.vue'
 import InsertDiagramDialog from './InsertDiagramDialog.vue'
 import MarkdownView from './MarkdownView.vue'
@@ -48,14 +62,22 @@ const props = withDefaults(
     mentionRevision?: number
     /** the solution whose state the names and the details are in */
     mentionContext?: SolutionContext
+    /** the shared text of the chapter (design D3 of us-178-document-co-editing): without it the editor holds `v-model` */
+    session?: ChapterSession
+    /** the cursors of the other writers */
+    awareness?: Awareness
+    /** the pointers of the others over this chapter */
+    pointers?: PointerView[]
+    revision?: number
   }>(),
   { chapters: () => [] },
 )
-const content = defineModel<string>({ required: true })
-const emit = defineEmits<{ navigate: [chapterId: string] }>()
+const content = defineModel<string>({ default: '' })
+const emit = defineEmits<{ navigate: [chapterId: string]; pointer: [block: number, x: number, y: number]; contentError: [] }>()
 const { t } = useI18n()
 
 const editorRef = ref<{ editor?: Editor }>()
+const shared = computed(() => props.session !== undefined)
 const revision = ref(0)
 const preview = ref(false)
 const linkOpen = ref(false)
@@ -114,6 +136,89 @@ const spell = spellCheckExtension({
   onSuggest: (state) => (spellSuggestion.value = state),
 })
 const extensions = [...tableExtensions(), ...reference.extensions, ...mention.extensions, spell.extension]
+// the shared text (D3): the editor is bound to the Yjs document of the session; its own undo history is off and the one of
+// the binding undoes the own changes only. The editor is created again for a new document (another epoch).
+// the page raises `revision` whenever the session changed (a new document after another epoch, the state of the text)
+const generation = computed(() => {
+  void props.revision
+  return props.session?.generation ?? 0
+})
+const sharedExtensions = computed(() => {
+  // the document of the session is a plain field: `generation` says that it was replaced, and the editor binds to the new one
+  void generation.value
+  return props.session
+    ? [
+        ...extensions,
+        Collaboration.configure({ document: props.session.doc, field: FRAGMENT }),
+        ...(props.awareness ? [presenceCursors(props.awareness)] : []),
+        lengthLimit(() => props.session?.tooLong === true),
+      ]
+    : extensions
+})
+const editorStarterKit = computed(() => (shared.value ? { ...starterKitOptions, undoRedo: false as const } : starterKitOptions))
+const editableNow = computed(() => {
+  void props.revision
+  return props.editable && (props.session ? props.session.editable : true)
+})
+// the editor does not follow `editable` after it was created; a closed chapter or a withdrawn right makes it read-only at once
+// While the session joins, the editor is read-only and then created again for the new document, and both take the focus: a
+// person who was in the text goes on where the cursor was, unless another field was chosen meanwhile.
+/** the shared text ended for this person: it stays for copying, without tools */
+const ended = computed(() => {
+  void props.revision
+  return props.session !== undefined && (props.session.closedReason !== null || !props.session.writable)
+})
+let caret: { from: number; to: number } | undefined
+const takeShownCaret = () => {
+  const current = editorRef.value?.editor
+  if (current && !current.isDestroyed) adoptCaret(current.view)
+}
+watch(
+  () => props.session,
+  (next, previous) => {
+    if (previous?.beforeRemote === takeShownCaret) previous.beforeRemote = undefined
+    if (next) next.beforeRemote = takeShownCaret
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => {
+  if (props.session?.beforeRemote === takeShownCaret) props.session.beforeRemote = undefined
+})
+const holdCaret = () => {
+  const current = editorRef.value?.editor
+  if (shared.value && current?.isFocused) caret = { from: current.state.selection.from, to: current.state.selection.to }
+}
+async function restoreCaret(current: Editor) {
+  const { from, to } = caret!
+  caret = undefined
+  // a new editor is put into the page a moment after it exists; only then it takes the focus
+  for (let tick = 0; tick < 5 && !current.isDestroyed && !current.view.dom.isConnected; tick++) await nextTick()
+  if (current.isDestroyed || (document.activeElement && document.activeElement !== document.body)) return
+  const size = current.state.doc.content.size
+  current.commands.setTextSelection({ from: Math.min(from, size), to: Math.min(to, size) })
+  // at once, not in the next frame as the command `focus` does: keys typed meanwhile would be lost
+  current.view.focus()
+}
+watch(generation, holdCaret, { flush: 'pre' })
+watch(
+  () => [editableNow.value, editorRef.value?.editor] as const,
+  ([value, current]) => {
+    if (!current) return
+    if (!value) holdCaret()
+    if (current.isEditable !== value) current.setEditable(value)
+    if (value && caret) void restoreCaret(current)
+  },
+  { flush: 'post' },
+)
+/** The Markdown the chapter holds now, for the preview and for the limit of a block. */
+const previewSource = computed(() => {
+  void revision.value
+  void props.revision
+  return preview.value ? currentText() : ''
+})
+function currentText(): string {
+  return props.session ? (editor()?.getMarkdown() ?? props.session.text()) : content.value
+}
 const markdown = markdownOptions()
 // a renamed or deleted chapter changes what the nodes show, not the text
 watch(() => props.chapters, () => reference.handle.refresh(), { deep: true })
@@ -255,14 +360,71 @@ function replaced(markdownText: string, index: number, xml: string): string | un
 
 /** A block of the preview: whether the chapter would hold the XML. */
 function accepts(index: number, xml: string): boolean {
-  return replaced(content.value, index, xml) !== undefined
+  return replaced(currentText(), index, xml) !== undefined
+}
+
+interface CodeBlock {
+  pos: number
+  node: ProseMirrorNode
+}
+
+/** The code blocks of a language in the editor, in order. */
+function codeBlocks(language: string): CodeBlock[] {
+  const found: CodeBlock[] = []
+  editor()?.state.doc.descendants((node, pos) => {
+    if (node.type.name === 'codeBlock' && node.attrs.language === language) found.push({ pos, node })
+  })
+  return found
+}
+
+/** Replaces the text of a code block with a transaction of its own, so that the rest of the shared text is not touched. */
+function writeBlock(block: CodeBlock, xml: string): void {
+  editor()
+    ?.chain()
+    .command(({ tr, state }) => {
+      const from = block.pos + 1
+      const to = block.pos + block.node.nodeSize - 1
+      if (xml === '') tr.delete(from, to)
+      else tr.replaceWith(from, to, state.schema.text(xml))
+      return true
+    })
+    .run()
 }
 
 /** A block of the preview was edited in Draw.io. */
 function replaceBlock(index: number, xml: string) {
-  const next = replaced(content.value, index, xml)
-  if (next !== undefined) content.value = next
+  const text = currentText()
+  const next = replaced(text, index, xml)
+  if (next === undefined) return
+  if (!props.session) {
+    content.value = next
+    return
+  }
+  if (inserted.value) {
+    saveInserted(xml)
+    return
+  }
+  // the n-th block of its kind of the preview is the n-th code block of that language in the editor
+  const blocks = renderDocument(text).blocks
+  const kind = blocks[index]?.kind
+  const ordinal = blocks.slice(0, index).filter((block) => block.kind === kind).length
+  const target = kind === undefined ? undefined : codeBlocks(kind)[ordinal]
+  if (target) writeBlock(target, xml)
 }
+
+/** The Draw.io window opened for a block of the preview: the block is held, others may write above it meanwhile. */
+function holdBlock(index: number) {
+  if (!props.session) return
+  const blocks = renderDocument(currentText()).blocks
+  if (blocks[index]?.kind !== 'drawio') return
+  const ordinal = blocks.slice(0, index).filter((block) => block.kind === 'drawio').length
+  const block = codeBlocks('drawio')[ordinal]
+  inserted.value = block ? { relative: heldPosition(block), ordinal, xml: block.node.textContent } : undefined
+}
+
+/** The block the Draw.io window was opened for, held by a position of the shared text and the XML it had when the window opened. */
+const inserted = ref<{ relative: Y.RelativePosition | null; ordinal: number; xml: string }>()
+const drawioChanged = ref<{ xml: string }>()
 
 /** "Insert Draw.io diagram": an empty block at the cursor, and the editor for it. */
 function insertDrawio() {
@@ -275,7 +437,43 @@ function insertDrawio() {
   })
   drawioOrdinal.value = ordinal
   run((chain) => chain.insertContent({ type: 'codeBlock', attrs: { language: 'drawio' } }))
+  inserted.value = { relative: heldPosition(codeBlocks('drawio')[ordinal]), ordinal, xml: '' }
   drawioOpen.value = true
+}
+
+/** The relative position (in the shared text) inside a block, so that it is found again after others typed. */
+function heldPosition(block: CodeBlock | undefined): Y.RelativePosition | null {
+  const current = editor()
+  if (!block || !current || !props.session) return null
+  const sync = ySyncPluginKey.getState(current.state) as { type: Y.XmlFragment; binding: { mapping: Map<Y.AbstractType<unknown>, unknown> } } | undefined
+  return sync ? absolutePositionToRelativePosition(block.pos + 1, sync.type, sync.binding.mapping as never) : null
+}
+
+/** The block held by `relative` now, if it is still a Draw.io block. */
+function heldBlock(): CodeBlock | undefined {
+  const current = editor()
+  const hold = inserted.value
+  if (!current || !hold) return undefined
+  if (!hold.relative || !props.session) return codeBlocks('drawio')[hold.ordinal]
+  const sync = ySyncPluginKey.getState(current.state) as { type: Y.XmlFragment; binding: { mapping: Map<Y.AbstractType<unknown>, unknown> } } | undefined
+  if (!sync) return undefined
+  const position = relativePositionToAbsolutePosition(props.session.doc, sync.type, hold.relative, sync.binding.mapping as never)
+  if (position === null) return undefined
+  const $pos = current.state.doc.resolve(Math.min(position, current.state.doc.content.size))
+  for (let depth = $pos.depth; depth > 0; depth--) {
+    const node = $pos.node(depth)
+    if (node.type.name === 'codeBlock' && node.attrs.language === 'drawio') return { pos: $pos.before(depth), node }
+  }
+  return undefined
+}
+
+function acceptInserted(xml: string): boolean {
+  const block = heldBlock()
+  const text = currentText()
+  if (!props.session) return replaced(content.value, insertedIndex(), xml) !== undefined
+  if (!block) return true
+  // the limit of the content is checked on the Markdown of the result, as before
+  return (text.length - block.node.textContent.length + xml.length) <= DOCUMENTATION_LIMITS.content
 }
 
 /** The index of the inserted block among the blocks of the content: the n-th `drawio` block. */
@@ -284,24 +482,70 @@ function insertedIndex(): number {
   return renderDocument(content.value).blocks.findIndex((block) => block.kind === 'drawio' && ++seen === drawioOrdinal.value)
 }
 
-function acceptInserted(xml: string): boolean {
-  return replaced(content.value, insertedIndex(), xml) !== undefined
-}
-
 function saveInserted(xml: string) {
-  const next = replaced(content.value, insertedIndex(), xml)
-  if (next !== undefined) {
-    content.value = next
-    editorKey.value++
+  if (!props.session) {
+    const next = replaced(content.value, insertedIndex(), xml)
+    if (next !== undefined) {
+      content.value = next
+      editorKey.value++
+    }
+    return
   }
+  const block = heldBlock()
+  const hold = inserted.value
+  // a block that another person changed or removed meanwhile is not overwritten: the person decides
+  if (!block || (hold && block.node.textContent !== hold.xml)) {
+    drawioChanged.value = { xml }
+    return
+  }
+  writeBlock(block, xml)
+  inserted.value = undefined
 }
 
-defineExpose({ editor })
+/** The decision after "the block changed meanwhile": replace what is there, or insert the own drawing below it. */
+function resolveDrawio(replaceIt: boolean) {
+  const xml = drawioChanged.value?.xml
+  drawioChanged.value = undefined
+  const block = heldBlock()
+  inserted.value = undefined
+  if (xml === undefined) return
+  if (replaceIt && block) {
+    writeBlock(block, xml)
+    return
+  }
+  const current = editor()
+  if (!current) return
+  const at = block ? block.pos + block.node.nodeSize : current.state.doc.content.size
+  current.chain().insertContentAt(at, { type: 'codeBlock', attrs: { language: 'drawio' }, content: xml ? [{ type: 'text', text: xml }] : undefined }).run()
+}
+
+/** The index of the top-level block of a position of the shared text; undefined when it does not resolve (design D8). */
+function blockOf(position: Y.RelativePosition): number | undefined {
+  const current = editor()
+  if (!current || !props.session) return undefined
+  const sync = ySyncPluginKey.getState(current.state) as { type: Y.XmlFragment; binding: { mapping: Map<Y.AbstractType<unknown>, unknown> } } | undefined
+  if (!sync) return undefined
+  const absolute = relativePositionToAbsolutePosition(props.session.doc, sync.type, position, sync.binding.mapping as never)
+  if (absolute === null || absolute < 0 || absolute > current.state.doc.content.size) return undefined
+  return current.state.doc.resolve(absolute).index(0)
+}
+
+/** The position of a top-level block in the shared text, so that a pointer over it moves with the text above. */
+function positionOf(block: number): string | undefined {
+  const current = editor()
+  if (!current || !props.session || block < 0 || block >= current.state.doc.childCount) return undefined
+  let pos = 0
+  for (let index = 0; index < block; index++) pos += current.state.doc.child(index).nodeSize
+  const sync = ySyncPluginKey.getState(current.state) as { type: Y.XmlFragment; binding: { mapping: Map<Y.AbstractType<unknown>, unknown> } } | undefined
+  return sync ? encodePosition(absolutePositionToRelativePosition(pos + 1, sync.type, sync.binding.mapping as never)) : undefined
+}
+
+defineExpose({ editor, blockOf, positionOf, holdBlock, insertDrawio, saveInserted, replaceBlock })
 </script>
 
 <template>
   <div class="flex flex-col gap-2" data-testid="chapter-editor">
-    <div v-if="editable" class="flex flex-wrap items-center gap-1" role="toolbar" :aria-label="t('documentation.editor.toolbar')" data-testid="editor-toolbar">
+    <div v-if="editable && !ended" class="flex flex-wrap items-center gap-1" role="toolbar" :aria-label="t('documentation.editor.toolbar')" data-testid="editor-toolbar">
       <template v-if="!preview">
         <UButton v-for="(level, index) in headings" :key="level" size="xs" color="neutral" :variant="active.headings[index] ? 'solid' : 'ghost'" :label="`H${level}`" :title="t('documentation.editor.heading', { level })" :aria-pressed="active.headings[index]" :data-testid="`editor-h${level}`" @click="run((chain) => chain.toggleHeading({ level }))" />
         <UButton size="xs" color="neutral" :variant="active.bold ? 'solid' : 'ghost'" icon="i-lucide-bold" :aria-label="t('documentation.editor.bold')" :aria-pressed="active.bold" data-testid="editor-bold" @click="run((chain) => chain.toggleBold())" />
@@ -338,24 +582,31 @@ defineExpose({ editor })
       <UInput :id="ids['code-language']" :model-value="active.language" size="xs" :maxlength="30" :placeholder="t('documentation.editor.languageHint')" @update:model-value="setLanguage($event as string)" />
     </div>
 
-    <MarkdownView v-if="preview" class="rounded-md border border-default p-3" :source="content" :fetch-fn="fetchFn" :editable="editable" :accept="accepts" :chapters="chapters" :mentions="mentions" :mention-context="mentionContext" @replace="replaceBlock" @navigate="emit('navigate', $event)" />
-    <UEditor
-      v-else
-      :key="editorKey"
-      ref="editorRef"
-      v-model="content"
-      content-type="markdown"
-      :editable="editable"
-      :markdown="markdown"
-      :starter-kit="starterKitOptions"
-      :extensions="extensions"
-      :image="false"
-      :mention="false"
-      :aria-label="t('documentation.editor.content')"
-      :on-transaction="() => revision++"
-      class="min-h-48 rounded-md border border-default p-3"
-      data-testid="editor-content"
-    />
+    <PointerSurface :pointers="pointers" :send="!preview" :revision="revision" @pointer="(block, x, y) => emit('pointer', block, x, y)">
+      <MarkdownView v-if="preview" class="rounded-md border border-default p-3" :source="previewSource" :fetch-fn="fetchFn" :editable="editable" :accept="accepts" :chapters="chapters" :mentions="mentions" :mention-context="mentionContext" @edit="holdBlock" @replace="replaceBlock" @navigate="emit('navigate', $event)" />
+      <!-- in the shared text the editor stays mounted behind the preview, so that its cursor and the changes of others go on (D10) -->
+      <UEditor
+        v-if="!preview || shared"
+        v-show="!preview"
+        :key="`${editorKey}-${generation}`"
+        ref="editorRef"
+        :model-value="shared ? undefined : content"
+        content-type="markdown"
+        :editable="editableNow"
+        :markdown="markdown"
+        :starter-kit="editorStarterKit"
+        :extensions="sharedExtensions"
+        :image="false"
+        :mention="false"
+        :enable-content-check="shared"
+        :on-content-error="() => emit('contentError')"
+        :aria-label="t('documentation.editor.content')"
+        :on-transaction="() => revision++"
+        class="min-h-48 rounded-md border border-default p-3"
+        data-testid="editor-content"
+        @update:model-value="!shared && (content = $event as string)"
+      />
+    </PointerSurface>
     <!-- placed at window coordinates, so they go to the body: the work area is a container and holds `position: fixed` (design D1 of us-170-main-window) -->
     <Teleport to="body">
       <ul
@@ -415,6 +666,14 @@ defineExpose({ editor })
         @close="closeSpell()"
       />
     </Teleport>
+    <UModal :open="drawioChanged !== undefined" :title="t('documentation.collab.drawioChanged.title')" :description="t('documentation.collab.drawioChanged.body')" :dismissible="false">
+      <template #footer>
+        <div class="flex gap-2">
+          <UButton color="neutral" variant="outline" :label="t('documentation.collab.drawioChanged.replace')" data-testid="drawio-replace" @click="resolveDrawio(true)" />
+          <UButton :label="t('documentation.collab.drawioChanged.below')" data-testid="drawio-below" @click="resolveDrawio(false)" />
+        </div>
+      </template>
+    </UModal>
     <InsertDiagramDialog v-model:open="diagramOpen" :fetch-fn="fetchFn" @pick="insertDiagram" />
     <DrawioEditorModal v-if="canInsertDrawio && capabilities.drawioEditorUrl" v-model:open="drawioOpen" :editor-url="capabilities.drawioEditorUrl" xml="" :accept="acceptInserted" :search="mentionSearch" @save="saveInserted" />
   </div>

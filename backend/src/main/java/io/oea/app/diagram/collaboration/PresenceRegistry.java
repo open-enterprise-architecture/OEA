@@ -1,7 +1,7 @@
 package io.oea.app.diagram.collaboration;
 
 import io.oea.app.shared.CollaborationColours;
-
+import io.oea.app.shared.ConnectionBudget;
 import jakarta.annotation.PreDestroy;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -40,10 +40,11 @@ public class PresenceRegistry {
 
 	private final Map<UUID, List<CollaborationConnection>> byDiagram = new HashMap<>();
 
-	private int total;
+	private final ConnectionBudget budget;
 
-	public PresenceRegistry(CollaborationProperties properties) {
+	public PresenceRegistry(CollaborationProperties properties, ConnectionBudget budget) {
 		this.properties = properties;
+		this.budget = budget;
 	}
 
 	/** The colour of a person who joins: the colour of its other connections, or a free one. */
@@ -68,14 +69,21 @@ public class PresenceRegistry {
 		if (present.size() >= this.properties.maxParticipantsPerDiagram()) {
 			return JoinResult.DIAGRAM_FULL;
 		}
-		if (this.total >= this.properties.maxConnections()) {
+		if (!this.budget.acquire(this.properties.maxConnections())) {
 			return JoinResult.INSTANCE_FULL;
 		}
 		// the colour is chosen together with the join, so two joins at once never take the same one
-		CollaborationConnection connection = factory.apply(colourFor(diagramId, identity, personId));
+		CollaborationConnection connection;
+		try {
+			connection = factory.apply(colourFor(diagramId, identity, personId));
+		}
+		catch (RuntimeException ex) {
+			// a connection that could not be created gives its place back
+			this.budget.release();
+			throw ex;
+		}
 		List<CollaborationConnection> others = List.copyOf(present);
 		this.byDiagram.computeIfAbsent(connection.diagramId(), (id) -> new CopyOnWriteArrayList<>()).add(connection);
-		this.total++;
 		connection.canEdit(canEdit);
 		send(connection, CollaborationMessages.welcome(connection.participant(),
 				others.stream().map(CollaborationConnection::participant).toList(), operationSeq, canEdit));
@@ -122,7 +130,7 @@ public class PresenceRegistry {
 		if (present == null || !present.remove(connection)) {
 			return false;
 		}
-		this.total--;
+		this.budget.release();
 		if (present.isEmpty()) {
 			this.byDiagram.remove(connection.diagramId());
 		}
@@ -226,7 +234,7 @@ public class PresenceRegistry {
 	private synchronized void leaveQuietly(CollaborationConnection connection) {
 		List<CollaborationConnection> present = this.byDiagram.get(connection.diagramId());
 		if (present != null && present.remove(connection)) {
-			this.total--;
+			this.budget.release();
 		}
 	}
 

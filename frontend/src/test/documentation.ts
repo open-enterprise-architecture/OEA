@@ -1,6 +1,7 @@
 import type { DocumentChapter, DocumentChapterNode, EntityDocument } from '../features/documentation/api/entityDocumentation'
 import { sapDetails } from './entityDetails'
 import type { RecordedRequest } from './fetch'
+import { renderingApi } from './rendering'
 
 /** Test and story data and a fake backend for the documentation of an entity (SCR-069, SCR-012; us-071-entity-documentation). */
 function me(displayName: string, id: number, permissions: string[]) {
@@ -68,6 +69,8 @@ export function crmChapters(): FakeChapter[] {
 }
 
 export interface DocumentationApiOptions {
+  /** the collaboration of the instance (capabilities): off ("Save") by default */
+  collaboration?: boolean | 'unreadable'
   recorded?: RecordedRequest[]
   me?: unknown
   chapters?: FakeChapter[]
@@ -146,6 +149,8 @@ export function documentationApi(options: DocumentationApiOptions = {}): Documen
     const path = url.pathname
     const method = (init?.method ?? 'GET').toUpperCase()
     options.recorded?.push({ path: path + url.search, init })
+    // the page edits with "Save" in these specs: the instance has the collaboration switched off (design D11 of us-178-document-co-editing)
+    if (path === '/api/v1/rendering/capabilities') return renderingApi({ documentCollaboration: options.collaboration })(input, init)
     if (path === '/api/v1/me') return respond(200, options.me ?? ME_DOC_WRITER)
     if (path === `/api/v1/entities/${DOC_ENTITY}/details`) {
       return options.unknownEntity ? problem(404) : respond(200, sapDetails({ id: DOC_ENTITY, name: 'CRM' }))

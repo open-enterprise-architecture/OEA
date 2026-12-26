@@ -1,8 +1,7 @@
 package io.oea.app.diagram.collaboration;
 
-import io.oea.app.shared.Participant;
-
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doThrow;
@@ -11,6 +10,8 @@ import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 
 import io.oea.app.security.OeaPrincipal;
+import io.oea.app.shared.ConnectionBudget;
+import io.oea.app.shared.Participant;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
@@ -32,7 +33,7 @@ class PresenceRegistryTests {
 	private static final CollaborationProperties PROPERTIES = new CollaborationProperties(true, 50, 500,
 			Duration.ofSeconds(1), Duration.ofSeconds(2), DataSize.ofKilobytes(64));
 
-	private final PresenceRegistry registry = new PresenceRegistry(PROPERTIES);
+	private final PresenceRegistry registry = new PresenceRegistry(PROPERTIES, new ConnectionBudget());
 
 	private CollaborationConnection connection(UUID diagram, long personId, WebSocketSession raw, WebSocketSession out) {
 		OeaPrincipal principal = new OeaPrincipal(OeaPrincipal.Type.PERSON, null, personId, "Person " + personId,
@@ -65,6 +66,16 @@ class PresenceRegistryTests {
 		verify(otherOut).sendMessage(argThat((WebSocketMessage<?> message) -> message instanceof TextMessage text
 				&& text.getPayload().startsWith("{\"type\":\"left\"")
 				&& text.getPayload().contains(slow.participant().participantId().toString())));
+	}
+
+	@Test
+	void aConnectionThatCannotBeCreatedGivesItsPlaceBackToTheSharedCounter() {
+		ConnectionBudget budget = new ConnectionBudget();
+		PresenceRegistry shared = new PresenceRegistry(PROPERTIES, budget);
+		assertThatThrownBy(() -> shared.join(UUID.randomUUID(), 1L, 1L, 0L, true, (colour) -> {
+			throw new IllegalStateException("cannot create");
+		})).isInstanceOf(IllegalStateException.class);
+		assertThat(budget.used()).isZero();
 	}
 
 }

@@ -12,6 +12,8 @@ export interface UnsavedHandle {
   names: () => string[]
   /** saves it; true when it succeeded. Absent when the page cannot save without more input. */
   save?: () => Promise<boolean> | boolean
+  /** saves without a question where the page saves by itself; what stays unsaved after it is asked about */
+  settle?: () => Promise<unknown>
 }
 
 export interface TabContext {
