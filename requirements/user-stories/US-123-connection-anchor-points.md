@@ -2,8 +2,9 @@
 
 **ID**: US-123
 **Story Points**: 5
-**Status**: backlog
+**Status**: done
 **Sprint**: S25
+**Implementation**: OpenSpec change `us-123-bend-points` (owner decision 2026-12-27)
 
 ## Story
 
@@ -19,26 +20,25 @@ As Kurt – Lead Enterprise Architect, I want to set anchor points on connection
 
 **AC1** (Set anchor point):
 
-- When: click on a selected connection line
+- When: click on a selected connection line (the first click on a line only selects it)
 - Then: new anchor point on the nearest grid point; visible as a handle
 
 **AC2** (Snapping always active):
 
 - When: an anchor point is moved via drag & drop
-- Then: snaps to the grid; sub-grid positioning not possible (applies to all routing modes)
+- Then: snaps to the grid; sub-grid positioning not possible (applies to all routing modes); the change is sent once, on release
 
 **AC3** (Remove anchor point):
 
-- When: double-click on anchor point or context menu "Remove"
+- When: click on an anchor point (owner decision 2026-12-27) or context menu "Remove bend point"
 - Then: anchor point removed; connection adjusts its path
 
 **AC4** (Curved + anchor point):
 
-- When: mode = Curved and anchor point set
-- Then: Bézier curve runs through the anchor point; curve handles visible on both sides for curve control
+Moved to [US-122](./US-122-connection-routing-modes.md) (AC5): it needs the routing modes.
 
 ## Definition of Done
 
-- [ ] AC1–AC4 fulfilled
-- [ ] Tests present
-- [ ] Code review; linter green; entered in trace matrix
+- [x] AC1–AC3 fulfilled (AC4 moved to US-122)
+- [x] Tests present
+- [x] Code review; linter green; entered in trace matrix

@@ -179,14 +179,17 @@ import {
   connectionLength,
   connectionOptions,
   edgeBlock,
+  edgeBends,
   edgeLabel,
   edgeLine,
+  labelPoint,
   edgeSubject,
   fromViewEdge,
   nConnectionCountOf,
   hierarchyPath,
   moveBendPoint,
   newEdge,
+  nudgeBendPoint,
   removeBendPoint,
   withoutShapeEdges,
   type CanvasEdge,
@@ -294,7 +297,8 @@ const adding = ref(false)
 const failure = ref<string>()
 const rejected = ref(false)
 const notice = ref<string>()
-const menu = ref<{ x: number; y: number; edge: boolean }>()
+/** `bend` names the bend point of a menu opened on a handle, `at` the place in pt of a menu opened on a line (design D4 of us-123-bend-points) */
+const menu = ref<{ x: number; y: number; edge: boolean; bend?: number; at?: Point }>()
 // drawing connections: the type choice, "Add connected element" and the offer of existing connections
 const typeChoice = ref<{ source: CanvasShape; target: CanvasShape; options: ConnectionOption[] }>()
 const typeOpen = ref(false)
@@ -962,6 +966,7 @@ function finishGesture() {
 
 /** Escape, a lost focus or lost edit access: the drag ends for the others at once and the drop sends nothing (D1). */
 function cancelGesture() {
+  bendDraft.value = undefined
   const gesture = ownDrag.value
   if (!gesture || gesture.cancelled) return
   snapToGrid.value = false
@@ -1093,7 +1098,8 @@ const lineDraws = computed<EdgeDraw[]>(() =>
 const edgeDraws = computed<EdgeDraw[]>(() => [
   ...lineDraws.value,
   ...visibleEdges.value.flatMap((edge) => {
-    const line = edgeLine(edge, drawnShapes(shownShapes.value))
+    const shown = draftOf(edge)
+    const line = edgeLine(shown, drawnShapes(shownShapes.value))
     return line
       ? [
           {
@@ -1101,7 +1107,7 @@ const edgeDraws = computed<EdgeDraw[]>(() => [
             label: edgeLabel(edge, shapes.value),
             hint: visualHint(props.view, edge.metatypeId),
             line,
-            bends: edge.points,
+            bends: shown.points,
             selected: edge.id === selectedEdgeId.value,
             unsaved: isEdgeUnsaved(edge, savedEdges.value, edits.value),
             incomplete: props.interactive ? edge.missingMandatory : [],
@@ -1125,25 +1131,110 @@ function updateEdge(id: string, change: (edge: CanvasEdge) => CanvasEdge) {
   edges.value = edges.value.map((edge) => (edge.id === id ? change(edge) : edge))
 }
 
-function bendAdded(id: string, point: Point) {
+/**
+ * The place of a dragged bend point (design D3 of us-123-bend-points): a draft of the canvas that only the drawing applies, so that the
+ * model changes once, on the release. `start` are the points of the edge when the drag began.
+ */
+const bendDraft = shallowRef<{ id: string; index: number; point: Point; start: Point[] }>()
+
+function draftOf(edge: CanvasEdge): CanvasEdge {
+  const draft = bendDraft.value
+  return draft?.id === edge.id ? moveBendPoint(edge, draft.index, draft.point) : edge
+}
+
+// the draft ends when the points of its edge are not those of its start (the index would name another point), when the edge is gone, or
+// when the person may not edit any more
+watch([edges, canEdit], () => {
+  const draft = bendDraft.value
+  if (!draft) return
+  const edge = edges.value.find((entry) => entry.id === draft.id)
+  if (!canEdit.value || !edge || !samePoints(edge.points, draft.start)) bendDraft.value = undefined
+}, { flush: 'sync' })
+
+function samePoints(a: Point[], b: Point[]): boolean {
+  return a.length === b.length && a.every((point, index) => point.x === b[index]!.x && point.y === b[index]!.y)
+}
+
+/** A comment is placed or a note linked: a click on a line or a handle changes no point. */
+const placing = computed(() => commentMode.value || linkingNote.value !== undefined)
+
+function addBendAt(id: string, point: Point) {
   const edge = edges.value.find((entry) => entry.id === id)
   const line = edge ? edgeLine(edge, drawnShapes(shapes.value)) : undefined
   if (!canEdit.value || !edge || !line) {
     return
   }
-  const added = addBendPoint(edge, line, point)
+  const added = addBendPoint(edge, line, point, edgeBends(edge, drawnShapes(shapes.value)))
   notice.value = added ? undefined : t('diagrams.canvas.tooManyBendPoints', { count: CANVAS_LIMITS.bendPoints })
-  if (added) {
+  if (added && added !== edge) {
     updateEdge(id, () => added)
   }
 }
 
-function bendMoved(id: string, index: number, point: Point) {
-  updateEdge(id, (edge) => moveBendPoint(edge, index, point))
+function bendAdded(id: string, point: Point) {
+  if (placing.value) return
+  addBendAt(id, point)
+}
+
+function bendDragged(id: string, index: number, point: Point) {
+  const edge = edges.value.find((entry) => entry.id === id)
+  if (!canEdit.value || !edge || !edge.points[index]) return
+  const start = bendDraft.value?.id === id ? bendDraft.value.start : edge.points
+  bendDraft.value = { id, index, point: snappedPoint(point), start }
+}
+
+function snappedPoint(point: Point): Point {
+  return { x: snap(point.x), y: snap(point.y) }
+}
+
+function bendDropped(id: string, index: number) {
+  const draft = bendDraft.value
+  bendDraft.value = undefined
+  const edge = edges.value.find((entry) => entry.id === id)
+  const stored = edge?.points[index]
+  if (!draft || draft.id !== id || draft.index !== index || !canEdit.value || !stored) return
+  if (draft.point.x !== stored.x || draft.point.y !== stored.y) {
+    updateEdge(id, (entry) => moveBendPoint(entry, index, draft.point))
+  }
+}
+
+function bendNudged(id: string, index: number, key: 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown', major: boolean) {
+  if (!canEdit.value) return
+  const edge = edges.value.find((entry) => entry.id === id)
+  const next = edge ? nudgeBendPoint(edge, index, key, major) : undefined
+  if (next && next !== edge) updateEdge(id, () => next)
 }
 
 function bendRemoved(id: string, index: number) {
-  updateEdge(id, (edge) => removeBendPoint(edge, index))
+  if (placing.value || !canEdit.value) return
+  updateEdge(id, (edge) => (edge.points[index] ? removeBendPoint(edge, index) : edge))
+}
+
+/** "Remove bend point" of the menu of a handle: the focus goes to the line, which keeps the edge selected. */
+function removeBendFromMenu() {
+  const entry = menu.value
+  const id = selectedEdgeId.value
+  menu.value = undefined
+  if (entry?.bend === undefined || !id) return
+  bendRemoved(id, entry.bend)
+  void nextTick(() => surface.value?.querySelector<HTMLElement>(`[data-testid="edge-hit-${id}"]`)?.focus())
+}
+
+/** "Add bend point" of the menu of a line: at the pointer, or from the keyboard in the middle of the longest segment. */
+function addBendFromMenu() {
+  const entry = menu.value
+  const edge = selectedEdge.value
+  menu.value = undefined
+  if (!edge) return
+  const line = edgeLine(edge, drawnShapes(shapes.value))
+  const at = entry?.at ?? (line ? labelPoint(line) : undefined)
+  if (at) addBendAt(edge.id, at)
+}
+
+function bendMenu(id: string, index: number, x: number, y: number) {
+  if (!props.interactive) return
+  selectEdge(id)
+  menu.value = { x, y, edge: true, bend: index }
 }
 
 /** The center of the visible canvas in pt, moved a little for each shape that already has it. */
@@ -2234,7 +2325,8 @@ function contextMenu(event: NodeMouseEvent) {
 function edgeMenu(id: string, event: MouseEvent) {
   if (!props.interactive) return
   selectEdge(id)
-  menu.value = { x: event.clientX, y: event.clientY, edge: true }
+  const at = toFlow(event.clientX, event.clientY)
+  menu.value = { x: event.clientX, y: event.clientY, edge: true, at: { x: at.x / ptToPx(1), y: at.y / ptToPx(1) } }
 }
 
 function focusIn(event: FocusEvent) {
@@ -2337,7 +2429,7 @@ function keydown(event: KeyboardEvent) {
   // Shift+F10 and the context menu key open the menu of the selected shape or edge at the element (us-066-lineage-view D2)
   if ((event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) && (selectedId.value || selectedEdgeId.value)) {
     event.preventDefault()
-    const box = (event.target instanceof HTMLElement ? event.target : (surface.value as HTMLElement)).getBoundingClientRect()
+    const box = (event.target instanceof Element ? event.target : (surface.value as HTMLElement)).getBoundingClientRect()
     menu.value = { x: box.left, y: box.bottom, edge: selectedId.value === undefined }
     return
   }
@@ -3640,7 +3732,7 @@ function showPanel() {
               <EntityShape :id="nodeProps.id" :data="nodeProps.data" :selected="nodeProps.selected" />
             </template>
             <template #zoom-pane>
-              <ConnectionEdges :edges="edgeDraws" :editable="canEdit" :interactive="interactive" :to-flow="toFlow" :zoom="viewport.zoom" @indicator="openNPanel" @select="selectEdge" @context-menu="edgeMenu" @bend-added="bendAdded" @bend-moved="bendMoved" @bend-removed="bendRemoved" />
+              <ConnectionEdges :edges="edgeDraws" :editable="canEdit" :interactive="interactive" :to-flow="toFlow" :zoom="viewport.zoom" :menu-open="menu !== undefined" :placing="placing" :dragging="bendDraft !== undefined" @indicator="openNPanel" @select="selectEdge" @context-menu="edgeMenu" @bend-added="bendAdded" @bend-drag="bendDragged" @bend-drop="bendDropped" @bend-cancel="bendDraft = undefined" @bend-removed="bendRemoved" @bend-nudged="bendNudged" @bend-menu="bendMenu" />
             </template>
           </VueFlow>
           <NoteLayer
@@ -3733,6 +3825,12 @@ function showPanel() {
     <!-- placed at window coordinates, so it goes to the body: the work area is a container and holds `position: fixed` (design D1 of us-170-main-window) -->
     <Teleport to="body">
       <div v-if="interactive && menu" role="menu" class="fixed z-50 min-w-48 rounded-md border border-accented bg-default p-1 shadow-lg" :style="{ left: `${menu.x}px`, top: `${menu.y}px` }" data-testid="canvas-menu">
+        <button v-if="canEdit && menu.bend !== undefined" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-remove-bend" @click="removeBendFromMenu">
+          {{ t('diagrams.canvas.removeBend') }}
+        </button>
+        <button v-if="canEdit && menu.edge && menu.bend === undefined && selectedEdge" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-add-bend" @click="addBendFromMenu">
+          {{ t('diagrams.canvas.addBend') }}
+        </button>
         <button v-if="canEdit" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-remove" @click="removeSelected">
           {{ t('diagrams.canvas.remove') }}
         </button>

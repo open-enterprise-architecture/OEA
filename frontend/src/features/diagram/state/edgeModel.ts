@@ -2,6 +2,7 @@ import type { AllowedConnectionResult, DiagramEdge, DiagramView } from '../api/d
 import { CANVAS_LIMITS } from '../api/diagramView'
 import type { CanvasLine, CanvasShape, FieldChange } from './canvasModel'
 import { dataRuleAllows, type ConnectionEnds } from './dataObjects'
+import { GRID, GRID_MAJOR, nextLine, snap } from './grid'
 
 // The edges of the canvas editor (design D5 of us-074-diagram-connections), without the canvas library:
 // connections drawn between shapes with bend points, the connection types between two metatypes, the
@@ -284,20 +285,65 @@ function limit(value: number): number {
   return Math.min(CANVAS_LIMITS.position, Math.max(-CANVAS_LIMITS.position, round2(value)))
 }
 
-/** The edge with a bend point added at `point` (pt); `undefined` when it has 50 already. */
-export function addBendPoint(edge: CanvasEdge, line: Point[], point: Point): CanvasEdge | undefined {
-  if (edge.points.length >= CANVAS_LIMITS.bendPoints) {
+const snapped = (point: Point): Point => ({ x: limit(snap(point.x)), y: limit(snap(point.y)) })
+
+/**
+ * The bend points as the edge is drawn: its own, or for a connection of a shape to itself without any the three computed points of the
+ * loop (design D1 of us-123-bend-points).
+ */
+export function edgeBends(edge: CanvasEdge, shapes: CanvasShape[]): Point[] {
+  const source = shapes.find((shape) => shape.id === edge.sourceShapeId)
+  if (edge.points.length === 0 && source && edge.sourceShapeId === edge.targetShapeId) {
+    return loop(source)
+  }
+  return edge.points
+}
+
+/**
+ * The edge with a bend point added at the grid point nearest to `point` (pt), in the segment of the line that `point` is nearest to
+ * (the place before snapping). `bends` are the points the line is drawn through: those of the edge, or the computed loop, which is stored
+ * snapped together with the new point. `undefined` when the edge has 50 already; the edge itself when the point would lie on a neighbour.
+ * Other points that are off the grid stay where they are.
+ */
+export function addBendPoint(edge: CanvasEdge, line: Point[], point: Point, bends: Point[] = edge.points): CanvasEdge | undefined {
+  if (bends.length >= CANVAS_LIMITS.bendPoints) {
     return undefined
   }
-  const points = [...edge.points]
-  points.splice(insertionIndex(line, point), 0, { x: limit(point.x), y: limit(point.y) })
+  const index = insertionIndex(line, point)
+  const added = snapped(point)
+  const own = bends === edge.points
+  const same = (other?: Point) => other !== undefined && other.x === added.x && other.y === added.y
+  if (own && (same(bends[index - 1]) || same(bends[index]))) {
+    return edge
+  }
+  const points = (own ? bends : bends.map(snapped)).map((entry) => ({ ...entry }))
+  points.splice(index, 0, added)
   return { ...edge, points, error: undefined }
 }
 
-/** The edge with a bend point moved to `point` (pt). */
+/** The edge with a bend point moved to the grid point nearest to `point` (pt). */
 export function moveBendPoint(edge: CanvasEdge, index: number, point: Point): CanvasEdge {
-  const points = edge.points.map((entry, i) => (i === index ? { x: limit(point.x), y: limit(point.y) } : entry))
+  const points = edge.points.map((entry, i) => (i === index ? snapped(point) : entry))
   return { ...edge, points, error: undefined }
+}
+
+/**
+ * The edge with a bend point moved to the next grid line in the direction of the arrow key, with `major` to the next stronger line; the edge
+ * itself when the point is at the limit already.
+ */
+export function nudgeBendPoint(edge: CanvasEdge, index: number, key: 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown', major: boolean): CanvasEdge {
+  const current = edge.points[index]
+  if (!current) {
+    return edge
+  }
+  const step = major ? GRID_MAJOR : GRID
+  const direction = key === 'ArrowLeft' || key === 'ArrowUp' ? 'before' : 'after'
+  const next = key === 'ArrowLeft' || key === 'ArrowRight' ? { x: nextLine(current.x, direction, step), y: current.y } : { x: current.x, y: nextLine(current.y, direction, step) }
+  return next.x === current.x && next.y === current.y ? edge : moveBendPointTo(edge, index, next)
+}
+
+function moveBendPointTo(edge: CanvasEdge, index: number, point: Point): CanvasEdge {
+  return { ...edge, points: edge.points.map((entry, i) => (i === index ? point : entry)), error: undefined }
 }
 
 /** The edge without a bend point. */

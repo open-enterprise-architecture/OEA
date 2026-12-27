@@ -4,9 +4,9 @@ title: Connection Routing Modes (Curved, Straight, Orthogonal)
 type: functional
 priority: must
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-06-28
-last_updated: 2026-06-28
+last_updated: 2026-12-27
 author: requirements-engineer
 references:
   use_cases:
@@ -62,6 +62,13 @@ Different diagram types require different connection routing: ArchiMate diagrams
 - When: a new connection is dragged onto the canvas
 - Then: the routing mode corresponds to the default configured in the viewpoint; without configuration = Orthogonal
 
+**AC5** (Anchor points in the modes, taken over from REQ-123 AC4):
+
+- When: connection mode = Curved and an anchor point is set
+- Then: the Bézier curve runs through the anchor point; curve handles appear on both sides of the anchor point for curve control
+- When: connection mode = Orthogonal and an anchor point is set
+- Then: segments run at right angles to the anchor point; the anchor point lies on a grid intersection
+
 ## Dependencies
 
 - **Prerequisites**: REQ-121 (grid for orthogonal mode), REQ-123 (anchor points)
@@ -78,3 +85,4 @@ Different diagram types require different connection routing: ArchiMate diagrams
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-27 | fullstack-engineer | AC5 takes over the behavior of anchor points in the modes from REQ-123 AC4 (OpenSpec change `us-123-bend-points`); the viewpoint default stays AC4 |
