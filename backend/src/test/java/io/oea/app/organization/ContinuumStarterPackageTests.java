@@ -413,7 +413,7 @@ class ContinuumStarterPackageTests {
 		body.putArray("newConnections").add(Api.object().put("key", key).put("metatypeId",
 				this.fixture.metatype("Implements")));
 		body.putArray("edges").add(Api.object().put("id", Api.id()).put("newConnectionKey", key)
-			.put("sourceShapeId", sbbShape).put("targetShapeId", abbShape)
+			.put("sourceShapeId", sbbShape).put("targetShapeId", abbShape).put("routing", "straight")
 			.<ObjectNode>set("points", JsonMapper.shared().createArrayNode()));
 		int version = this.jdbc.queryForObject("SELECT version FROM diagrams WHERE id = ?::uuid", Integer.class, diagram);
 		JsonNode view = this.api.ok(this.api.put("/api/v1/views/diagrams/" + diagram, body, this.anna,

@@ -23,11 +23,10 @@ import {
   edgeBends,
   edgeBlock,
   edgeLabel,
-  edgeLine,
+  edgeRoute,
   edgeSubject,
   fromViewEdge,
-  insertionIndex,
-  labelPoint,
+  labelPointOf,
   moveBendPoint,
   newEdge,
   nudgeBendPoint,
@@ -35,6 +34,7 @@ import {
   withoutShapeEdges,
   type CanvasEdge,
 } from './edgeModel'
+import { straightRoute } from './routing'
 
 // The edges of the canvas editor in pt (spec diagram/diagram-connections)
 describe('edgeModel', () => {
@@ -128,7 +128,7 @@ describe('edgeModel', () => {
     ])('accepts a bend point on an edge with %i bend points: %s', (count, accepted) => {
       const points = Array.from({ length: count }, (_, index) => ({ x: index, y: 0 }))
       const edgeWith = drawn({ points })
-      const line = edgeLine(edgeWith, shapes)!
+      const line = edgeRoute(edgeWith, shapes)!
       expect(addBendPoint(edgeWith, line, { x: 200, y: 10 }) !== undefined).toBe(accepted)
     })
   })
@@ -136,7 +136,7 @@ describe('edgeModel', () => {
   describe('bend points', () => {
     it('adds a bend point into the nearest segment, on the grid', () => {
       const bent = drawn({ points: [{ x: 150, y: 100 }] })
-      const line = edgeLine(bent, shapes)!
+      const line = edgeRoute(bent, shapes)!
       // the line runs down to the bend point, then up to the target: a point near the second segment goes behind the bend point
       expect(addBendPoint(bent, line, { x: 330.126, y: 80 })!.points).toEqual([{ x: 150, y: 100 }, { x: 330, y: 80 }])
       expect(addBendPoint(bent, line, { x: 120, y: 60 })!.points).toEqual([{ x: 120, y: 60 }, { x: 150, y: 100 }])
@@ -157,14 +157,14 @@ describe('edgeModel', () => {
       [-100_003, -100_000],
     ])('snaps the new bend point at x %f to %f, and y alike', (value, expected) => {
       const plain = drawn()
-      const added = addBendPoint(plain, edgeLine(plain, shapes)!, { x: value, y: value })!
+      const added = addBendPoint(plain, edgeRoute(plain, shapes)!, { x: value, y: value })!
       expect(added.points).toEqual([{ x: expected, y: expected }])
     })
 
     it('puts the segment by the place of the click, before snapping', () => {
       // the segment goes from (100, 50) to the border of the target; the point 2.4 below the first bend lies nearest to the first segment
       const bent = drawn({ points: [{ x: 150, y: 100 }, { x: 250, y: 100 }] })
-      const line = edgeLine(bent, shapes)!
+      const line = edgeRoute(bent, shapes)!
       const added = addBendPoint(bent, line, { x: 152.4, y: 61 })!
       expect(added.points.map((point) => point.x)).toEqual([150, 150, 250])
       expect(added.points[0]).toEqual({ x: 150, y: 60 })
@@ -172,7 +172,7 @@ describe('edgeModel', () => {
 
     it('keeps the other bend points where they are, also when they lie off the grid', () => {
       const bent = drawn({ points: [{ x: 12.34, y: 7 }] })
-      const line = edgeLine(bent, shapes)!
+      const line = edgeRoute(bent, shapes)!
       const added = addBendPoint(bent, line, { x: 300, y: 80 })!
       expect(added.points).toEqual([{ x: 12.34, y: 7 }, { x: 300, y: 80 }])
       expect(moveBendPoint(added, 1, { x: 301, y: 83 }).points[0]).toEqual({ x: 12.34, y: 7 })
@@ -180,7 +180,7 @@ describe('edgeModel', () => {
 
     it('does not add a point that would lie on its neighbour', () => {
       const bent = drawn({ points: [{ x: 150, y: 100 }] })
-      const line = edgeLine(bent, shapes)!
+      const line = edgeRoute(bent, shapes)!
       expect(addBendPoint(bent, line, { x: 151, y: 99 })).toBe(bent)
       // five points away it is a point of its own
       expect(addBendPoint(bent, line, { x: 156, y: 99 })!.points).toHaveLength(2)
@@ -190,10 +190,10 @@ describe('edgeModel', () => {
       const plain = drawn()
       let current: CanvasEdge = plain
       for (let index = 0; index < CANVAS_LIMITS.bendPoints; index += 1) {
-        current = addBendPoint(current, edgeLine(current, shapes)!, { x: 200 + index * 10, y: 100 + index * 10 })!
+        current = addBendPoint(current, edgeRoute(current, shapes)!, { x: 200 + index * 10, y: 100 + index * 10 })!
         expect(current.points).toHaveLength(index + 1)
       }
-      expect(addBendPoint(current, edgeLine(current, shapes)!, { x: 900, y: 900 })).toBeUndefined()
+      expect(addBendPoint(current, edgeRoute(current, shapes)!, { x: 900, y: 900 })).toBeUndefined()
     })
 
     it('stores the three points of the loop of a connection to itself, snapped, with the new one', () => {
@@ -201,7 +201,7 @@ describe('edgeModel', () => {
       const loopEdge = drawn({ sourceShapeId: 's3', targetShapeId: 's3' })
       const bends = edgeBends(loopEdge, [own])
       expect(bends).toHaveLength(3)
-      const line = edgeLine(loopEdge, [own])!
+      const line = edgeRoute(loopEdge, [own])!
       const added = addBendPoint(loopEdge, line, { x: 200, y: -30 }, bends)!
       expect(added.points).toHaveLength(4)
       for (const point of added.points) {
@@ -251,11 +251,6 @@ describe('edgeModel', () => {
       expect(nudgeBendPoint(bent, 0, key, true)).toBe(bent)
     })
 
-    it('finds the segment nearest to a point', () => {
-      const line = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }]
-      expect(insertionIndex(line, { x: 50, y: 5 })).toBe(0)
-      expect(insertionIndex(line, { x: 95, y: 60 })).toBe(1)
-    })
   })
 
   describe('geometry', () => {
@@ -266,7 +261,7 @@ describe('edgeModel', () => {
     })
 
     it('draws the line from the border of the source through the bend points to the border of the target', () => {
-      const line = edgeLine(drawn({ points: [{ x: 200, y: 100 }] }), shapes)!
+      const line = edgeRoute(drawn({ points: [{ x: 200, y: 100 }] }), shapes)!.line
       expect(line).toHaveLength(3)
       expect(line[1]).toEqual({ x: 200, y: 100 })
       expect(line[0]!.x).toBeGreaterThan(0)
@@ -274,12 +269,12 @@ describe('edgeModel', () => {
     })
 
     it('draws a connection of a shape to itself as a loop and skips an edge of a shape that is not there', () => {
-      expect(edgeLine(drawn({ targetShapeId: 's1' }), shapes)!.length).toBeGreaterThan(3)
-      expect(edgeLine(drawn({ targetShapeId: 'gone' }), shapes)).toBeUndefined()
+      expect(edgeRoute(drawn({ targetShapeId: 's1' }), shapes)!.line.length).toBeGreaterThan(3)
+      expect(edgeRoute(drawn({ targetShapeId: 'gone' }), shapes)).toBeUndefined()
     })
 
     it('puts the label on the longest segment', () => {
-      expect(labelPoint([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 100 }])).toEqual({ x: 10, y: 50 })
+      expect(labelPointOf(straightRoute([{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 100 }]))).toEqual({ x: 10, y: 50 })
     })
 
     it('removes the edges of a removed shape only', () => {
@@ -291,19 +286,19 @@ describe('edgeModel', () => {
   describe('names and the details panel', () => {
     it('shows the name of a connection, and "Source → Target" for a new one', () => {
       expect(edgeLabel(drawn(), shapes)).toBe('SAP ERP → Salesforce')
-      const created = newEdge('s1', 's2', { metatypeId: METATYPE_FLOW, newKey: 'k' })
+      const created = newEdge('s1', 's2', { metatypeId: METATYPE_FLOW, newKey: 'k' }, 'straight')
       expect(edgeLabel(created, shapes)).toBe('SAP ERP → Salesforce')
       expect(edgeLabel(drawn({ name: 'Orders' }), shapes)).toBe('Orders')
     })
 
     it('hands the connection to the panel as its entity', () => {
       expect(edgeSubject(drawn(), shapes)).toMatchObject({ entityId: 21, metatypeId: METATYPE_FLOW })
-      const created = newEdge('s1', 's2', { metatypeId: METATYPE_FLOW, newKey: 'k' })
+      const created = newEdge('s1', 's2', { metatypeId: METATYPE_FLOW, newKey: 'k' }, 'straight')
       expect(edgeSubject(created, shapes)).toMatchObject({ entityId: undefined, newEntity: { key: 'k' } })
     })
 
     it('enters the description and values of a new connection', () => {
-      let created = newEdge('s1', 's2', { metatypeId: METATYPE_FLOW, newKey: 'k' })
+      let created = newEdge('s1', 's2', { metatypeId: METATYPE_FLOW, newKey: 'k' }, 'straight')
       created = applyNewConnectionEdit(created, { field: 'description', value: 'Orders' })
       created = applyNewConnectionEdit(created, { field: 'property', propertyDefId: 'p', value: 'REST' })
       expect(created.newConnection).toMatchObject({ description: 'Orders', properties: { p: 'REST' } })
@@ -315,17 +310,17 @@ describe('edgeModel', () => {
   describe('the save', () => {
     const named: CanvasShape[] = shapes
     it('writes the edges with their bend points and the new connections once', () => {
-      const created = newEdge('s1', 's2', { metatypeId: METATYPE_FLOW, newKey: 'k1' })
+      const created = newEdge('s1', 's2', { metatypeId: METATYPE_FLOW, newKey: 'k1' }, 'straight')
       const request = writeRequest(named, {}, [{ ...drawn({ points: [{ x: 1.5, y: 2 }] }), id: 'e1' }, created])
       expect(request.edges).toEqual([
-        { id: 'e1', connectionId: 21, sourceShapeId: 's1', targetShapeId: 's2', points: [{ x: 1.5, y: 2 }] },
-        { id: created.id, newConnectionKey: 'k1', sourceShapeId: 's1', targetShapeId: 's2', points: [] },
+        { id: 'e1', connectionId: 21, sourceShapeId: 's1', targetShapeId: 's2', points: [{ x: 1.5, y: 2 }], routing: 'straight' },
+        { id: created.id, newConnectionKey: 'k1', sourceShapeId: 's1', targetShapeId: 's2', points: [], routing: 'straight' },
       ])
       expect(request.newConnections).toEqual([{ key: 'k1', metatypeId: METATYPE_FLOW }])
     })
 
     it('writes the description and values of a new connection, leaving out empty ones', () => {
-      let created = newEdge('s1', 's2', { metatypeId: METATYPE_FLOW, newKey: 'k1' })
+      let created = newEdge('s1', 's2', { metatypeId: METATYPE_FLOW, newKey: 'k1' }, 'straight')
       created = applyNewConnectionEdit(applyNewConnectionEdit(created, { field: 'description', value: 'Orders' }), { field: 'property', propertyDefId: 'p', value: 'REST' })
       created = applyNewConnectionEdit(created, { field: 'property', propertyDefId: 'q', value: '' })
       expect(writeRequest(named, {}, [created]).newConnections).toEqual([
@@ -335,7 +330,7 @@ describe('edgeModel', () => {
 
     it('leaves out an edge of a shape that is not saved, and with it the new connection', () => {
       const unnamed: CanvasShape = { ...fromView(shape({ id: 's3' })), entityId: undefined, newEntity: { key: 'n', metatypeId: METATYPE_COMPONENT }, name: '', editing: true }
-      const created = newEdge('s1', 's3', { metatypeId: METATYPE_FLOW, newKey: 'k1' })
+      const created = newEdge('s1', 's3', { metatypeId: METATYPE_FLOW, newKey: 'k1' }, 'straight')
       const request = writeRequest([...named, unnamed], {}, [created])
       expect(request.edges).toEqual([])
       expect(request.newConnections).toEqual([])
@@ -351,7 +346,7 @@ describe('edgeModel', () => {
       const saved = [drawn()]
       expect(hasUnsavedChanges(named, named, {}, saved, saved)).toBe(false)
       expect(hasUnsavedChanges(named, named, {}, [], saved)).toBe(true)
-      expect(hasUnsavedChanges(named, named, {}, [...saved, newEdge('s1', 's2', { metatypeId: METATYPE_FLOW, newKey: 'k' })], saved)).toBe(true)
+      expect(hasUnsavedChanges(named, named, {}, [...saved, newEdge('s1', 's2', { metatypeId: METATYPE_FLOW, newKey: 'k' }, 'straight')], saved)).toBe(true)
       expect(hasUnsavedChanges(named, named, {}, [drawn({ points: [{ x: 1, y: 1 }] })], saved)).toBe(true)
       expect(hasUnsavedChanges(named, named, applyEdit({}, 21, 2, { field: 'description', value: 'x' }), saved, saved)).toBe(true)
       expect(isEdgeUnsaved(drawn(), saved)).toBe(false)
@@ -359,7 +354,7 @@ describe('edgeModel', () => {
     })
 
     it('marks the edges that a 422 names: by position, by new connection and by change of the connection', () => {
-      const created = newEdge('s1', 's2', { metatypeId: METATYPE_FLOW, newKey: 'k1' })
+      const created = newEdge('s1', 's2', { metatypeId: METATYPE_FLOW, newKey: 'k1' }, 'straight')
       const existing = drawn({ id: 'e1' })
       const request = writeRequest(named, applyEdit({}, 21, 2, { field: 'description', value: 'x' }), [existing, created])
       const marks = rejectedShapes(

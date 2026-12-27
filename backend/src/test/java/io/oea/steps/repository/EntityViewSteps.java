@@ -120,7 +120,7 @@ public class EntityViewSteps {
 				.put("id", UUID.randomUUID().toString())
 				.put("connectionId", this.entities.get(flow))
 				.put("sourceShapeId", source)
-				.put("targetShapeId", target)
+				.put("targetShapeId", target).put("routing", "straight")
 				.<ObjectNode>set("points", JsonMapper.shared().createArrayNode()));
 		this.view = JsonMapper.shared().readTree(save(body).body());
 		assertThat(this.view.path("edges")).hasSize(1);
@@ -349,7 +349,7 @@ public class EntityViewSteps {
 				.put("id", edge.path("id").asString())
 				.put("connectionId", edge.path("connection").path("id").asInt())
 				.put("sourceShapeId", edge.path("sourceShapeId").asString())
-				.put("targetShapeId", edge.path("targetShapeId").asString())
+				.put("targetShapeId", edge.path("targetShapeId").asString()).put("routing", "straight")
 				.<ObjectNode>set("points", JsonMapper.shared().createArrayNode()));
 		}
 		return body;

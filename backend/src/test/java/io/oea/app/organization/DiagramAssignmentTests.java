@@ -297,7 +297,7 @@ class DiagramAssignmentTests {
 		body.putArray("newConnections").add(connection);
 		body.putArray("edges")
 			.add(Api.object().put("id", Api.id()).put("newConnectionKey", key).put("sourceShapeId", first)
-				.put("targetShapeId", second).<ObjectNode>set("points", JsonMapperHolder.array()));
+				.put("targetShapeId", second).put("routing", "straight").<ObjectNode>set("points", JsonMapperHolder.array()));
 		MvcTestResult result = save(diagram, body);
 		assertThat(Api.status(result)).as(() -> Api.content(result)).isEqualTo(422);
 		assertThat(Api.body(result).path("invalidFields").valueStream().map(JsonNode::asString)).contains("newConnections[0]");
@@ -471,7 +471,7 @@ class DiagramAssignmentTests {
 			String unitShape = shape(body, unit, 400, 0, 90, 60, null);
 			body.putArray("edges")
 				.add(Api.object().put("id", Api.id()).put("connectionId", connection).put("sourceShapeId", laneShape)
-					.put("targetShapeId", unitShape).<ObjectNode>set("points", JsonMapperHolder.array()));
+					.put("targetShapeId", unitShape).put("routing", "straight").<ObjectNode>set("points", JsonMapperHolder.array()));
 		}
 		remove(body, removed, version(removed));
 		if ("twice".equals(what)) {

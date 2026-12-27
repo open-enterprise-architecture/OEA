@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { session } from '../../../shared/state/session'
 import { IDS, ME_ARCHITECT, ME_READER } from '../../../test/metamodel'
-import { mountWithMetamodel } from '../../../test/metamodelMount'
+import { choose, mountWithMetamodel, select } from '../../../test/metamodelMount'
 import ViewpointsSection from './ViewpointsSection.vue'
 
 // spec metamodel/viewpoints "Section \"Viewpoints\"" (US-090, US-093 AC2; design D4 of
@@ -68,6 +68,28 @@ describe('ViewpointsSection', () => {
       expect.stringContaining('Application Landscape'),
       expect.stringContaining('Integration View'),
     ])
+  })
+
+  // spec metamodel/viewpoints "Course of new connections" (US-122)
+  it('offers the course of new connections as one field with three options, right-angled preselected, and saves the choice', async () => {
+    const { wrapper, api } = await mountWithMetamodel(ViewpointsSection, { canManage: true }, { me: ME_ARCHITECT })
+    await wrapper.find('[data-testid="viewpoint-new"]').trigger('click')
+    await flushPromises()
+    const field = select(wrapper, 'viewpoint-default-routing')!
+    expect(field.props('modelValue')).toBe('orthogonal')
+    expect((field.props('items') as { label: string }[]).map((item) => item.label)).toEqual(['Right-angled', 'Straight', 'Curved'])
+    await type('viewpoint-name', 'Curvy')
+    await check('viewpoint-metatypes', IDS.component)
+    await choose(wrapper, 'viewpoint-default-routing', 'curved')
+    el<HTMLButtonElement>('viewpoint-submit')!.click()
+    await flushPromises()
+    const post = api.requests.find((request) => request.method === 'POST' && request.path === '/api/v1/admin/viewpoints')
+    expect(post?.body).toMatchObject({ name: 'Curvy', defaultRouting: 'curved' })
+  })
+
+  it('shows the course of new connections in the list', async () => {
+    const { wrapper } = await mountWithMetamodel(ViewpointsSection, { canManage: false }, { me: ME_READER })
+    expect(wrapper.get('[data-testid="viewpoint-list"] [data-testid="viewpoint-default-routing"]').text()).toBe('Course of new connections: Right-angled')
   })
 
   it('shows a taken name at its field', async () => {

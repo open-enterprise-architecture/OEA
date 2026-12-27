@@ -97,7 +97,8 @@ final class MetamodelPackages {
 					.map((size) -> new PackageDefinition.ViewpointSize(size.getMetatypeId(), size.getWidth(),
 							size.getHeight(), size.getLength()))
 					.toList(),
-				viewpoint.getAskNewParent());
+				viewpoint.getAskNewParent(),
+				(viewpoint.getDefaultRouting() == null) ? "orthogonal" : viewpoint.getDefaultRouting().getValue());
 	}
 
 	private static Map<String, Map<String, String>> labels(Map<String, Map<String, String>> bundles) {

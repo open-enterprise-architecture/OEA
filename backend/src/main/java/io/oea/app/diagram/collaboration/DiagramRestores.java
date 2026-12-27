@@ -752,14 +752,14 @@ public class DiagramRestores {
 					plan.count("edge", 0);
 					plan.rows++;
 				}
-				else if (shownDuring.test(is.get("connectionId").asInt())
-						&& !DiagramStates.same(was.get("points"), is.get("points"))) {
-					late.add(DiagramOperations.MAPPER.createObjectNode()
-						.put("kind", "edge.set")
-						.put("target", id)
-						.set("points", was.get("points")));
-					plan.count("edge", 2);
-					plan.rows++;
+				else if (shownDuring.test(is.get("connectionId").asInt())) {
+					ObjectNode set = diffOp("edge.set", id, was, is,
+							Set.of("connectionId", "sourceShapeId", "targetShapeId"));
+					if (set != null) {
+						late.add(set);
+						plan.count("edge", 2);
+						plan.rows += set.size() - 2;
+					}
 				}
 			}
 			else if (is != null && shownDuring.test(is.get("connectionId").asInt())

@@ -425,7 +425,7 @@ public class BpmnProcessSteps {
 			.put("id", UUID.randomUUID().toString())
 			.put("newConnectionKey", key)
 			.put("sourceShapeId", source.shape())
-			.put("targetShapeId", target.shape());
+			.put("targetShapeId", target.shape()).put("routing", "straight");
 		edge.putArray("points");
 		body.putArray("edges").add(edge);
 		this.response = shared.send("PUT", "/api/v1/views/diagrams/" + this.diagram, body.toString(), shared.architect(),

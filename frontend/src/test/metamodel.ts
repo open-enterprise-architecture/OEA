@@ -280,6 +280,7 @@ function seed(): Stored {
         notation: 'archimate3',
         viewpointType: 'user-defined',
         sourcePackage: null,
+        defaultRouting: 'orthogonal',
         mappings: [{ metatypeId: IDS.component, notationElement: 'archimate:ApplicationComponent', visualHint: '#1a2b3c' }],
         sizes: [
           { metatypeId: IDS.component, width: 105, height: 45, length: null },
@@ -306,6 +307,7 @@ function seed(): Stored {
         description: 'Technology components and services.',
         notation: 'archimate3',
         viewpointType: 'system-defined',
+        defaultRouting: 'orthogonal',
         sourcePackage: STARTER_WITH_VIEWPOINTS,
         mappings: [{ metatypeId: IDS.zone, notationElement: 'archimate:ApplicationService', visualHint: null }],
         sizes: [],
@@ -698,6 +700,7 @@ export function metamodelApi(options: MetamodelApiOptions = {}): MetamodelApi {
           allowedMetatypes: ((body?.metatypeIds ?? []) as string[]).map(summary),
           allowedRelations: ((body?.connectionTypeIds ?? []) as string[]).map(summary),
           askNewParent: (body?.askNewParent as boolean | null | undefined) ?? null,
+          defaultRouting: (body?.defaultRouting ?? 'orthogonal') as Viewpoint['defaultRouting'],
         }
       }
       if (viewpointId === 'notations') {

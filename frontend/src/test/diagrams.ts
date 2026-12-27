@@ -114,6 +114,7 @@ export function viewpointConfig(): ViewpointConfig {
     notation: 'bpmn2',
     viewpointType: 'user-defined',
     sourcePackage: null,
+    defaultRouting: 'orthogonal',
     mappings: [],
     sizes: [
       { metatypeId: METATYPE_COMPONENT, width: 120, height: 40, length: null },
@@ -340,6 +341,7 @@ export function edge(overrides: Partial<DiagramEdge> = {}): DiagramEdge {
     sourceShapeId: 'd1000000-0000-4000-8000-000000000001',
     targetShapeId: 'd1000000-0000-4000-8000-000000000002',
     points: [],
+    routing: 'straight',
     missingMandatory: [],
     conflict: false,
     nConnectionCount: 0,
@@ -750,6 +752,7 @@ export function diagramApi(options: DiagramApiOptions): DiagramApi {
             sourceShapeId: entry.sourceShapeId,
             targetShapeId: entry.targetShapeId,
             points: entry.points,
+            routing: entry.routing,
             missingMandatory: connection ? mandatoryMissing(connection) : [],
             conflict: false,
             ...nCounts(connection?.id ?? entry.connectionId ?? -1),

@@ -359,8 +359,8 @@ class DataProblemsTests {
 		UUID shape = shape(diagram, drawn);
 		UUID otherShape = shape(diagram, other);
 		this.jdbc.update("""
-				INSERT INTO diagram_edges (id, diagram_id, connection_id, source_shape_id, target_shape_id)
-				VALUES (gen_random_uuid(), ?, ?, ?, ?)""", diagram, connection, shape, otherShape);
+				INSERT INTO diagram_edges (id, diagram_id, connection_id, source_shape_id, target_shape_id, routing)
+				VALUES (gen_random_uuid(), ?, ?, ?, ?, 'straight')""", diagram, connection, shape, otherShape);
 		assertThat(notDrawn).isPositive();
 		JsonNode result = ok(read(reader(), "?severity=error&diagramId=" + diagram));
 		assertThat(descriptions(result)).containsExactlyInAnyOrder("Drawn/Owner/mandatory-missing/error",

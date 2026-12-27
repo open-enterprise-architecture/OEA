@@ -282,7 +282,7 @@ public class BpmnDataObjectSteps {
 				.put("id", edge.path("id").asString())
 				.put("connectionId", edge.path("connection").path("id").asInt())
 				.put("sourceShapeId", edge.path("sourceShapeId").asString())
-				.put("targetShapeId", edge.path("targetShapeId").asString())
+				.put("targetShapeId", edge.path("targetShapeId").asString()).put("routing", "straight")
 				.putArray("points");
 		}
 		body.withArray("edges")
@@ -290,7 +290,7 @@ public class BpmnDataObjectSteps {
 			.put("id", UUID.randomUUID().toString())
 			.put("newConnectionKey", key)
 			.put("sourceShapeId", shapeOf(view, source).path("id").asString())
-			.put("targetShapeId", shapeOf(view, target).path("id").asString())
+			.put("targetShapeId", shapeOf(view, target).path("id").asString()).put("routing", "straight")
 			.putArray("points");
 		this.response = save(body);
 	}

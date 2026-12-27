@@ -10,6 +10,14 @@ describe('inverseOf', () => {
     expect(inverseOf({ kind: 'shape.set', target: 's1', x: 50 }, { x: 10 }, 7)).toEqual({ kind: 'shape.set', target: 's1', x: 10, undoOf: 7 })
   })
 
+  it.each([
+    [{ routing: 'curved' }, { routing: 'straight', points: [{ x: 1, y: 1 }] }, { routing: 'straight' }],
+    [{ points: [] }, { routing: 'straight', points: [{ x: 1, y: 1 }] }, { points: [{ x: 1, y: 1 }] }],
+    [{ points: [], routing: 'curved' }, { routing: 'straight', points: [{ x: 1, y: 1 }] }, { routing: 'straight', points: [{ x: 1, y: 1 }] }],
+  ])('names for an edge only the attributes the operation set (US-122): %j', (op, old, expected) => {
+    expect(inverseOf({ kind: 'edge.set', target: 'e1', ...op }, old, 4)).toEqual({ kind: 'edge.set', target: 'e1', undoOf: 4, ...expected })
+  })
+
   it('restores the old name of a renamed entity', () => {
     expect(inverseOf({ kind: 'entity.set', target: '5', attribute: 'name', value: 'B' }, { name: 'A' }, 3)).toMatchObject({
       kind: 'entity.set',
@@ -26,6 +34,16 @@ describe('inverseOf', () => {
     ['shape.remove', 'shape.add'],
   ])('undoes %s with %s', (kind, expected) => {
     expect(inverseOf({ kind, target: 't' }, {}, 1)).toMatchObject({ kind: expected, target: 't', undoOf: 1 })
+  })
+
+  it('adds a removed edge again with all it had, its course included (US-122)', () => {
+    const old = { connectionId: 9, sourceShapeId: 'a', targetShapeId: 'b', points: [{ x: 5, y: 10 }], routing: 'curved' }
+    expect(inverseOf({ kind: 'edge.remove', target: 'e1' }, old, 6)).toEqual({ kind: 'edge.add', target: 'e1', undoOf: 6, ...old })
+  })
+
+  it('adds a removed hierarchy line again between its shapes', () => {
+    const old = { parentShapeId: 'a', childShapeId: 'b' }
+    expect(inverseOf({ kind: 'line.remove', target: 'l1' }, old, 6)).toEqual({ kind: 'line.add', target: 'l1', undoOf: 6, ...old })
   })
 
   it('has no inverse for a deletion from the repository', () => {

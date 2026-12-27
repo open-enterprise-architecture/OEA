@@ -201,7 +201,7 @@ final class TrmFixture {
 		String key = Api.id();
 		body.putArray("newConnections").add(Api.object().put("key", key).put("metatypeId", this.continuum.metatype(type)));
 		body.putArray("edges").add(Api.object().put("id", Api.id()).put("newConnectionKey", key)
-			.put("sourceShapeId", shapeSource).put("targetShapeId", shapeTarget)
+			.put("sourceShapeId", shapeSource).put("targetShapeId", shapeTarget).put("routing", "straight")
 			.<ObjectNode>set("points", tools.jackson.databind.json.JsonMapper.shared().createArrayNode()));
 		return save(diagram(), body);
 	}

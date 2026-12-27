@@ -11,8 +11,9 @@ const { t } = useI18n()
 
 const grouped = computed(() => GROUPS.map((group) => ({ group, items: props.items.filter((item) => item.group === group) })).filter((entry) => entry.items.length > 0))
 
-function valueText(value: unknown): string {
+function valueText(value: unknown, attribute = ''): string {
   if (value === null || value === undefined) return '–'
+  if (attribute === 'routing' && typeof value === 'string') return t(`diagrams.routing.${value}`)
   if (typeof value === 'object' && (value as { restricted?: boolean }).restricted) return t('diagramHistory.restricted')
   return typeof value === 'string' ? value : JSON.stringify(value)
 }
@@ -48,7 +49,7 @@ function valueText(value: unknown): string {
               <UBadge v-if="!item.throughDiagram" color="neutral" variant="subtle" :label="t('comparison.elsewhere')" />
             </span>
             <span v-for="attribute in item.attributes" :key="attribute.attribute" class="ps-6 text-muted">
-              {{ attribute.attribute.startsWith('value:') ? t('diagramHistory.value') : attribute.attribute }}: {{ valueText(attribute.oldValue) }} → {{ valueText(attribute.newValue) }}
+              {{ attribute.attribute.startsWith('value:') ? t('diagramHistory.value') : attribute.attribute === 'routing' ? t('comparison.course') : attribute.attribute }}: {{ valueText(attribute.oldValue, attribute.attribute) }} → {{ valueText(attribute.newValue, attribute.attribute) }}
             </span>
           </button>
         </li>

@@ -26,8 +26,12 @@ type Op = Record<string, unknown>
 /** The attributes an operation of the kind writes, by the keys of the old values of `ack`. */
 const SET_ATTRIBUTES: Record<string, string[]> = {
   'shape.set': ['x', 'y', 'width', 'height', 'parentShapeId', 'collapsed', 'orientation'],
-  'edge.set': ['points'],
+  'edge.set': ['points', 'routing'],
   'entity.parent': ['parent'],
+}
+
+function picked(from: Op, keys: string[]): Op {
+  return Object.fromEntries(keys.filter((key) => key in from).map((key) => [key, from[key]]))
 }
 
 /**
@@ -66,9 +70,10 @@ export function inverseOf(op: Op, old: Op, serverSeq: number, created: Record<st
     case 'shape.remove':
       return { kind: 'shape.add', target, undoOf: serverSeq } as WireOperation
     case 'edge.remove':
-      return { kind: 'edge.add', target, undoOf: serverSeq } as WireOperation
+      // the line comes back between the same shapes, with its bend points and its course; the server needs them all (design D1 of us-122)
+      return { ...picked(old, ['connectionId', 'sourceShapeId', 'targetShapeId', 'points', 'routing']), kind: 'edge.add', target, undoOf: serverSeq } as unknown as WireOperation
     case 'line.remove':
-      return { kind: 'line.add', target, undoOf: serverSeq } as WireOperation
+      return { ...picked(old, ['parentShapeId', 'childShapeId']), kind: 'line.add', target, undoOf: serverSeq } as unknown as WireOperation
     default:
       return kind.startsWith('note.') ? inverseOfNote(op, old, serverSeq) : undefined
   }

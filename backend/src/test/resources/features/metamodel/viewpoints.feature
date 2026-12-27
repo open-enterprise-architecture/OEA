@@ -223,6 +223,45 @@ Feature: Viewpoints
     Then the viewpoint answer is 200
     And the viewpoint stores no askNewParent
 
+  # Requirement: Default course of connections per viewpoint (us-122-connection-routing)
+
+  @US-122 @UC-12 @AC4
+  Scenario Outline: Default stored
+    Given the viewpoint "Cloud Security View" allows "VP Application"
+    When the architect sets the course of new connections of "Cloud Security View" to "<course>"
+    Then the viewpoint answer is 200
+    And the viewpoint stores defaultRouting <course> with the version 2
+    And the update of "Cloud Security View" is audited with the changed field "defaultRouting"
+
+    Examples:
+      | course     |
+      | curved     |
+      | straight   |
+
+  @US-122 @UC-12 @AC4
+  Scenario: No default chosen
+    Given the viewpoint "Cloud Security View" allows "VP Application"
+    Then the viewpoint stores defaultRouting orthogonal
+
+  @US-122 @UC-12 @AC4
+  Scenario: Omitted value
+    Given the viewpoint "Cloud Security View" allows "VP Application"
+    And the architect has set the course of new connections of "Cloud Security View" to "curved"
+    When the architect replaces "Cloud Security View" without the new parent question
+    Then the viewpoint answer is 200
+    And the viewpoint stores defaultRouting orthogonal
+
+  @US-122 @UC-12 @AC4
+  Scenario Outline: Invalid value
+    Given the viewpoint "Cloud Security View" allows "VP Application"
+    When the architect sets the course of new connections of "Cloud Security View" to "<course>"
+    Then the viewpoint answer is 400
+
+    Examples:
+      | course |
+      | zigzag |
+      | Curved |
+
   # Requirement: System-defined viewpoints are read-only
 
   @AC1 @US-092 @REQ-092

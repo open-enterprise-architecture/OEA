@@ -84,7 +84,12 @@ export function applyInverse(state: ShownState, entry: UndoEntry): InverseResult
         break
       }
       case 'edge.set':
-        next = { ...next, edges: next.edges.map((edge) => (edge.id === target ? { ...edge, points: (op.points as CanvasEdge['points']) ?? [] } : edge)) }
+        next = {
+          ...next,
+          edges: next.edges.map((edge) =>
+            edge.id === target ? { ...edge, ...('points' in op ? { points: (op.points as CanvasEdge['points']) ?? [] } : {}), ...('routing' in op ? { routing: op.routing as CanvasEdge['routing'] } : {}) } : edge,
+          ),
+        }
         break
       case 'entity.parent': {
         const id = Number(target)

@@ -476,6 +476,7 @@ export function writeRequest(
       sourceShapeId: edge.sourceShapeId,
       targetShapeId: edge.targetShapeId,
       points: edge.points.map((point) => ({ x: limitPosition(point.x), y: limitPosition(point.y) })),
+      routing: edge.routing,
     })),
     newConnections: [...created.values()]
       .map((connection) => {

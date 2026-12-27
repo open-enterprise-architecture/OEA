@@ -562,8 +562,8 @@ class DiagramCheckpointsTests extends CollaborationSessionTestBase {
 		this.jdbc.update("INSERT INTO entity_connections (entity_id, source_entity_id, target_entity_id) VALUES (?, ?, ?)", connection,
 				goneEntity, entityOf(kept));
 		this.jdbc.update("""
-				INSERT INTO diagram_edges (id, diagram_id, connection_id, source_shape_id, target_shape_id)
-				VALUES (?, ?, ?, ?, ?)""", UUID.randomUUID(), this.diagram, connection, gone, kept);
+				INSERT INTO diagram_edges (id, diagram_id, connection_id, source_shape_id, target_shape_id, routing)
+				VALUES (?, ?, ?, ?, ?, 'straight')""", UUID.randomUUID(), this.diagram, connection, gone, kept);
 		UUID checkpoint = checkpointOf(editor, "Before");
 		CollaborationClient client = joinAndWelcome(editor);
 		send(client, 1, "{\"kind\":\"shape.remove\",\"target\":\"" + gone + "\"}");
@@ -619,8 +619,8 @@ class DiagramCheckpointsTests extends CollaborationSessionTestBase {
 				nested, elsewhere);
 		UUID edge = UUID.randomUUID();
 		this.jdbc.update("""
-				INSERT INTO diagram_edges (id, diagram_id, connection_id, source_shape_id, target_shape_id)
-				VALUES (?, ?, ?, ?, ?)""", edge, this.diagram, connection, nestedShape, elsewhereShape);
+				INSERT INTO diagram_edges (id, diagram_id, connection_id, source_shape_id, target_shape_id, routing)
+				VALUES (?, ?, ?, ?, ?, 'straight')""", edge, this.diagram, connection, nestedShape, elsewhereShape);
 		UUID line = UUID.randomUUID();
 		this.jdbc.update("INSERT INTO diagram_hierarchy_lines (id, diagram_id, parent_shape_id, child_shape_id) VALUES (?, ?, ?, ?)", line,
 				this.diagram, containerShape, elsewhereShape);
@@ -698,8 +698,8 @@ class DiagramCheckpointsTests extends CollaborationSessionTestBase {
 							VALUES (?, ?, ?, 0, 0, 100, 40, 0)""", shape, elsewhere, other);
 				}
 				this.jdbc.update("""
-						INSERT INTO diagram_edges (id, diagram_id, connection_id, source_shape_id, target_shape_id)
-						VALUES (?, ?, ?, ?, ?)""", UUID.randomUUID(), elsewhere, shared, first, second);
+						INSERT INTO diagram_edges (id, diagram_id, connection_id, source_shape_id, target_shape_id, routing)
+						VALUES (?, ?, ?, ?, ?, 'straight')""", UUID.randomUUID(), elsewhere, shared, first, second);
 			}
 			case "reference" -> {
 				UUID property = this.jdbc.queryForObject("""
@@ -876,8 +876,8 @@ class DiagramCheckpointsTests extends CollaborationSessionTestBase {
 				entityOf(source), entityOf(target));
 		UUID edge = UUID.randomUUID();
 		this.jdbc.update("""
-				INSERT INTO diagram_edges (id, diagram_id, connection_id, source_shape_id, target_shape_id)
-				VALUES (?, ?, ?, ?, ?)""", edge, this.diagram, connection, source, target);
+				INSERT INTO diagram_edges (id, diagram_id, connection_id, source_shape_id, target_shape_id, routing)
+				VALUES (?, ?, ?, ?, ?, 'straight')""", edge, this.diagram, connection, source, target);
 		HttpResponse<String> saved = save(editor, "{\"shapes\":[" + shapeJson(source, entityOf(source), 0, 0, null) + ","
 				+ shapeJson(target, entityOf(target), 300, 0, null) + "],\"edges\":[]}");
 		assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
@@ -970,7 +970,7 @@ class DiagramCheckpointsTests extends CollaborationSessionTestBase {
 		UUID edge = UUID.randomUUID();
 		HttpResponse<String> saved = save(editor, "{\"shapes\":[" + shapeJson(source, first, 0, 0, null) + "," + shapeJson(target, second, 300, 0, null)
 				+ "],\"edges\":[{\"id\":\"" + edge + "\",\"connectionId\":" + connection + ",\"sourceShapeId\":\"" + source
-				+ "\",\"targetShapeId\":\"" + target + "\",\"points\":[]}],\"removedConnections\":[{\"connectionId\":" + further
+				+ "\",\"targetShapeId\":\"" + target + "\",\"points\":[],\"routing\":\"straight\"}],\"removedConnections\":[{\"connectionId\":" + further
 				+ ",\"expectedVersion\":1}]}");
 		assertThat(saved.statusCode()).as(saved.body()).isEqualTo(200);
 		JsonNode old = oldValue("entity.delete", Integer.toString(further));

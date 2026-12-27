@@ -2,6 +2,7 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { i18n, setLanguage } from '../../../i18n'
 import ConnectionEdges, { type EdgeDraw } from './ConnectionEdges.vue'
+import { straightRoute } from '../state/routing'
 
 // The gestures on a line and on its bend points (US-123, design D2 to D4 of us-123-bend-points), on the component alone
 
@@ -12,7 +13,7 @@ function draw(overrides: Partial<EdgeDraw> = {}, id = ID): EdgeDraw {
   return {
     id,
     label: 'SAP ERP → CRM Cloud',
-    line: [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 200, y: 0 }],
+    route: straightRoute([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 200, y: 0 }]),
     bends: [{ x: 100, y: 0 }],
     selected: true,
     unsaved: false,
@@ -389,5 +390,27 @@ describe('the colours', () => {
     const wrapper = mountEdges([draw()], { zoom: 0.5 })
     expect(bend(wrapper).attributes('transform')).toBe('translate(133.33333333333331 0) scale(2)')
     expect(Number(bend(wrapper).get('circle').attributes('r')) * 2).toBe(24)
+  })
+})
+
+// the arcs at crossings (US-122, design D4 of us-122-connection-routing), drawn on the line with the greater ID
+describe('the crossing of two lines', () => {
+  const across = [draw({ id: 'a', selected: false, route: straightRoute([{ x: 100, y: 0 }, { x: 100, y: 100 }]), bends: [] }), draw({ id: 'b', selected: false, route: straightRoute([{ x: 0, y: 50 }, { x: 200, y: 50 }]), bends: [] })]
+  const pathOf = (wrapper: VueWrapper, id: string) => wrapper.get(`[data-testid="edge-${id}"] path`).attributes('d')
+
+  it('draws a small arc on the line with the greater ID only', () => {
+    const wrapper = mountEdges(across)
+    expect(pathOf(wrapper, 'b')).toMatch(/ A\d/)
+    expect(pathOf(wrapper, 'a')).not.toMatch(/ A\d/)
+  })
+
+  it('draws no arc for lines that do not cross', () => {
+    const wrapper = mountEdges([across[0]!, draw({ id: 'b', selected: false, route: straightRoute([{ x: 0, y: 150 }, { x: 200, y: 150 }]), bends: [] })])
+    expect(pathOf(wrapper, 'b')).not.toMatch(/ A\d/)
+  })
+
+  it('draws the hierarchy line without an arc', () => {
+    const wrapper = mountEdges([across[0]!, { ...across[1]!, hierarchy: true }])
+    expect(pathOf(wrapper, 'b')).not.toMatch(/ A\d/)
   })
 })

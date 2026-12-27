@@ -11,6 +11,7 @@ import io.oea.api.generated.model.DiagramConnectionOffer;
 import io.oea.api.generated.model.DiagramConnectionOfferList;
 import io.oea.api.generated.model.DiagramConnectionQuery;
 import io.oea.api.generated.model.DiagramEdge;
+import io.oea.api.generated.model.DiagramEdgeRouting;
 import io.oea.api.generated.model.DiagramEdgeConnection;
 import io.oea.api.generated.model.DiagramPoint;
 import io.oea.api.generated.model.DiagramChildConnection;
@@ -189,7 +190,8 @@ public class DiagramController implements DiagramsApi {
 							edge.getPoints()
 								.stream()
 								.map((point) -> new DiagramViews.Point(point.getX(), point.getY()))
-								.toList()))
+								.toList(),
+							edge.getRouting().getValue()))
 					.toList();
 		List<DiagramViews.NewConnectionInput> newConnections = (request.getNewConnections() == null) ? List.of()
 				: request.getNewConnections()
@@ -345,7 +347,7 @@ public class DiagramController implements DiagramsApi {
 										edge.metatypeId(), edge.imported()),
 								edge.sourceShapeId(), edge.targetShapeId(),
 								edge.points().stream().map((point) -> new DiagramPoint(point.x(), point.y())).toList(),
-								edge.missingMandatory(), edge.conflict(), edge.nConnectionCount(),
+								DiagramEdgeRouting.fromValue(edge.routing()), edge.missingMandatory(), edge.conflict(), edge.nConnectionCount(),
 								edge.nConnections()
 									.stream()
 									.map((count) -> new io.oea.api.generated.model.DiagramNConnectionCount(

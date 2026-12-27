@@ -256,7 +256,7 @@ public class DiagramViews {
 	 * {@code missingMandatory} names the mandatory properties of the connection without a value.
 	 */
 	public record Edge(UUID id, int connectionId, String connectionName, UUID metatypeId, UUID sourceShapeId,
-			UUID targetShapeId, List<Point> points, List<String> missingMandatory, boolean conflict,
+			UUID targetShapeId, List<Point> points, String routing, List<String> missingMandatory, boolean conflict,
 			int nConnectionCount, List<NConnectionCount> nConnections, boolean imported) {
 	}
 
@@ -297,7 +297,7 @@ public class DiagramViews {
 	 * (checked).
 	 */
 	public record EdgeInput(UUID id, Integer connectionId, UUID newConnectionKey, UUID sourceShapeId,
-			UUID targetShapeId, List<Point> points) {
+			UUID targetShapeId, List<Point> points, String routing) {
 
 		public EdgeInput {
 			points = (points != null) ? List.copyOf(points) : List.of();
@@ -792,7 +792,8 @@ public class DiagramViews {
 			int connectionId = (edge.connectionId() != null) ? edge.connectionId()
 					: createdConnections.get(edge.newConnectionKey());
 			edgeWrites.add(new EdgeWrite(edge.id(), connectionId, edge.sourceShapeId(), edge.targetShapeId(),
-					edge.points().stream().map((point) -> new DiagramEdgeStore.Point(point.x(), point.y())).toList()));
+					edge.points().stream().map((point) -> new DiagramEdgeStore.Point(point.x(), point.y())).toList(),
+					edge.routing()));
 		}
 		// the lines and the note links the write takes away, for the operation log (design D7 of us-166-diagram-checkpoints)
 		List<DiagramHierarchyLineStore.Line> storedLines = this.lines.shown(id);
@@ -868,7 +869,8 @@ public class DiagramViews {
 			StoredEdge before = edgesById.get(edge.id());
 			return before == null || before.connectionId() != edge.connectionId()
 					|| !before.sourceShapeId().equals(edge.sourceShapeId())
-					|| !before.targetShapeId().equals(edge.targetShapeId()) || !samePoints(before.points(), edge.points());
+					|| !before.targetShapeId().equals(edge.targetShapeId()) || !samePoints(before.points(), edge.points())
+					|| !before.routing().equals(edge.routing());
 		}).toList();
 		this.edges.upsert(id, changedEdges);
 	}
@@ -2109,7 +2111,7 @@ public class DiagramViews {
 				.toList();
 			return new Edge(edge.id(), edge.connectionId(), edge.connectionName(), edge.metatypeId(),
 					edge.sourceShapeId(), edge.targetShapeId(),
-					edge.points().stream().map((point) -> new Point(point.x(), point.y())).toList(),
+					edge.points().stream().map((point) -> new Point(point.x(), point.y())).toList(), edge.routing(),
 					missing.getOrDefault(edge.connectionId(), List.of()),
 					!allowedConnections.contains(edge.metatypeId()),
 					counts.stream().mapToInt(NConnectionCount::count).sum(), counts,

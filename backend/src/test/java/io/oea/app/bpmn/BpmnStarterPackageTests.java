@@ -1001,7 +1001,7 @@ class BpmnStarterPackageTests {
 			.put("id", id)
 			.put("newConnectionKey", key)
 			.put("sourceShapeId", source)
-			.put("targetShapeId", target);
+			.put("targetShapeId", target).put("routing", "straight");
 		edge.putArray("points");
 		return edge;
 	}

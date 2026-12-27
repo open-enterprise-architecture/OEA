@@ -603,7 +603,9 @@ public class DiagramReplay {
 						current.putNull(key);
 					}
 					else {
-						ArrayNode points = current.putObject(key).putArray("points");
+						ObjectNode node = current.putObject(key);
+						node.put("routing", edge.routing());
+						ArrayNode points = node.putArray("points");
 						edge.points().forEach((point) -> points.add(DiagramOperations.MAPPER.createObjectNode()
 							.put("x", point.x())
 							.put("y", point.y())));

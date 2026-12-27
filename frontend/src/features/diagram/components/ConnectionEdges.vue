@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { labelPoint, type Point } from '../state/edgeModel'
+import { crossings, labelPointOf, pathOf, type Point, type Route } from '../state/routing'
 import type { FlowStyle } from '../state/bpmnSymbols'
 import { ptToPx } from '../state/canvasModel'
 
-// The edges of the canvas (SCR-021, US-074 AC6; design D5 of us-074-diagram-connections): straight
-// lines through the bend points with an arrow at the target and the name of the connection, drawn into
+// The edges of the canvas (SCR-021, US-074 AC6; design D5 of us-074-diagram-connections): lines in their course (straight, right-angled
+// or curved, US-122) through the bend points with an arrow at the target and the name of the connection, where two lines cross the upper one
+// with a small arc over the lower one (design D4 of us-122-connection-routing), drawn into
 // the viewport of the canvas in px. An edge is reached with Tab, selected with a click, Enter or
 // Space. A click on the selected line sets a bend point, a click on a bend point removes it, dragging moves it, and a handle is reached with
 // Tab and handles the arrow keys, Delete and the context menu key itself (US-123, design D2 to D4 of us-123-bend-points). The lines are
@@ -15,8 +16,8 @@ export interface EdgeDraw {
   id: string
   label: string
   hint?: string
-  /** the line in pt, from the border of the source through the bend points to the border of the target */
-  line: Point[]
+  /** the drawn line in pt, from the source through the bend points to the target, in its course */
+  route: Route
   /** the bend points of the edge in pt */
   bends: Point[]
   selected: boolean
@@ -86,31 +87,32 @@ function px(point: Point): Point {
 }
 
 /** The two wings of the arrowhead at the end of the line, open (a message flow). */
-function openArrowhead(line: Point[]): string {
-  const [tip, left, right] = arrowhead(line).split(' ')
+function openArrowhead(end: Point, angle: number): string {
+  const [tip, left, right] = arrowhead(end, angle).split(' ')
   return `${left} ${tip} ${right}`
 }
 
-/** The triangle at the end of the line, pointing along its last segment. */
-function arrowhead(line: Point[]): string {
-  const end = line.at(-1)!
-  const before = line.at(-2) ?? end
-  const angle = Math.atan2(end.y - before.y, end.x - before.x)
+/** The triangle at the end of the line, pointing along the direction in which the line arrives. */
+function arrowhead(end: Point, angle: number): string {
   const size = 9
   const wing = (turn: number) => `${end.x - size * Math.cos(angle + turn)},${end.y - size * Math.sin(angle + turn)}`
   return `${end.x},${end.y} ${wing(Math.PI / 7)} ${wing(-Math.PI / 7)}`
 }
 
+/** The arcs of the crossings of all lines except hierarchy lines (design D4); the lines are computed anew with every change. */
+const arcs = computed(() => crossings(props.edges.filter((edge) => !edge.hierarchy).map((edge) => ({ id: edge.id, route: edge.route }))))
+
 const drawn = computed<Drawn[]>(() =>
   props.edges.map((edge) => {
-    const line = edge.line.map(px)
+    const end = px(edge.route.line.at(-1)!)
+    const angle = Math.atan2(edge.route.endDirection.y, edge.route.endDirection.x)
     return {
       ...edge,
-      d: line.map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x},${point.y}`).join(' '),
-      arrow: arrowhead(line),
-      openArrow: openArrowhead(line),
-      start: line[0]!,
-      label_: px(labelPoint(edge.line)),
+      d: pathOf(edge.route, arcs.value.get(edge.id), ptToPx(1)),
+      arrow: arrowhead(end, angle),
+      openArrow: openArrowhead(end, angle),
+      start: px(edge.route.line[0]!),
+      label_: px(labelPointOf(edge.route)),
       bendsPx: edge.bends.map(px),
     }
   }),

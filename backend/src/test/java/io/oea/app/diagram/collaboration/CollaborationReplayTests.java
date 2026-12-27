@@ -473,8 +473,8 @@ class CollaborationReplayTests extends CollaborationSessionTestBase {
 	private UUID edgeOf(Shown source, Shown target, int connectionId) {
 		UUID edge = UUID.randomUUID();
 		this.jdbc.update("""
-				INSERT INTO diagram_edges (id, diagram_id, connection_id, source_shape_id, target_shape_id)
-				VALUES (?, ?, ?, ?, ?)""", edge, this.diagram, connectionId, source.shape(), target.shape());
+				INSERT INTO diagram_edges (id, diagram_id, connection_id, source_shape_id, target_shape_id, routing)
+				VALUES (?, ?, ?, ?, ?, 'straight')""", edge, this.diagram, connectionId, source.shape(), target.shape());
 		return edge;
 	}
 

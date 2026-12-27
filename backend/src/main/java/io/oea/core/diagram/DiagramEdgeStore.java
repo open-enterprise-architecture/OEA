@@ -62,16 +62,17 @@ public class DiagramEdgeStore {
 
 	/** A shown edge with the name and metatype of its connection. */
 	public record ShownEdge(UUID id, int connectionId, String connectionName, UUID metatypeId, UUID sourceShapeId,
-			UUID targetShapeId, List<Point> points) {
+			UUID targetShapeId, List<Point> points, String routing) {
 	}
 
 	/** A stored edge; {@code hidden} is true while its connection or one of its shapes' entities is deleted. */
 	public record StoredEdge(UUID id, int connectionId, UUID sourceShapeId, UUID targetShapeId, List<Point> points,
-			boolean hidden) {
+			String routing, boolean hidden) {
 	}
 
 	/** An edge to store. */
-	public record EdgeWrite(UUID id, int connectionId, UUID sourceShapeId, UUID targetShapeId, List<Point> points) {
+	public record EdgeWrite(UUID id, int connectionId, UUID sourceShapeId, UUID targetShapeId, List<Point> points,
+			String routing) {
 	}
 
 	/** The source and target entity of a connection. */
@@ -96,22 +97,23 @@ public class DiagramEdgeStore {
 	/** The edges of the diagram whose connection and shapes' entities are not deleted. */
 	public List<ShownEdge> shown(UUID diagramId) {
 		return this.jdbc.query("SELECT ed.id, ed.connection_id, c.name, c.metatype_id, ed.source_shape_id, "
-				+ "ed.target_shape_id, ed.points::text " + HIDDEN_JOINS
+				+ "ed.target_shape_id, ed.points::text, ed.routing " + HIDDEN_JOINS
 				+ "WHERE ed.diagram_id = ? AND c.deleted_at IS NULL AND se.deleted_at IS NULL "
 				+ "AND te.deleted_at IS NULL ORDER BY ed.id",
 				(rs, n) -> new ShownEdge(rs.getObject(1, UUID.class), rs.getInt(2), rs.getString(3),
 						rs.getObject(4, UUID.class), rs.getObject(5, UUID.class), rs.getObject(6, UUID.class),
-						points(rs.getString(7))),
+						points(rs.getString(7)), rs.getString(8)),
 				diagramId);
 	}
 
 	/** All stored edges of the diagram, the hidden ones included. */
 	public List<StoredEdge> stored(UUID diagramId) {
 		return this.jdbc.query("SELECT ed.id, ed.connection_id, ed.source_shape_id, ed.target_shape_id, "
-				+ "ed.points::text, (c.deleted_at IS NOT NULL OR se.deleted_at IS NOT NULL OR te.deleted_at IS NOT NULL) "
+				+ "ed.points::text, ed.routing, "
+				+ "(c.deleted_at IS NOT NULL OR se.deleted_at IS NOT NULL OR te.deleted_at IS NOT NULL) "
 				+ HIDDEN_JOINS + "WHERE ed.diagram_id = ? ORDER BY ed.id",
 				(rs, n) -> new StoredEdge(rs.getObject(1, UUID.class), rs.getInt(2), rs.getObject(3, UUID.class),
-						rs.getObject(4, UUID.class), points(rs.getString(5)), rs.getBoolean(6)),
+						rs.getObject(4, UUID.class), points(rs.getString(5)), rs.getString(6), rs.getBoolean(7)),
 				diagramId);
 	}
 
@@ -246,14 +248,14 @@ public class DiagramEdgeStore {
 		List<Object[]> rows = new ArrayList<>();
 		for (EdgeWrite edge : edges) {
 			rows.add(new Object[] { edge.id(), diagramId, edge.connectionId(), edge.sourceShapeId(),
-					edge.targetShapeId(), json(edge.points()) });
+					edge.targetShapeId(), json(edge.points()), edge.routing() });
 		}
 		this.jdbc.batchUpdate("""
-				INSERT INTO diagram_edges (id, diagram_id, connection_id, source_shape_id, target_shape_id, points)
-				VALUES (?, ?, ?, ?, ?, ?::jsonb)
+				INSERT INTO diagram_edges (id, diagram_id, connection_id, source_shape_id, target_shape_id, points, routing)
+				VALUES (?, ?, ?, ?, ?, ?::jsonb, ?)
 				ON CONFLICT (id) DO UPDATE SET connection_id = EXCLUDED.connection_id,
 				    source_shape_id = EXCLUDED.source_shape_id, target_shape_id = EXCLUDED.target_shape_id,
-				    points = EXCLUDED.points
+				    points = EXCLUDED.points, routing = EXCLUDED.routing
 				WHERE diagram_edges.diagram_id = EXCLUDED.diagram_id""", rows);
 		usageChanged(usage);
 	}

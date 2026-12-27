@@ -131,6 +131,14 @@ describe('DiagramCanvas connections', () => {
   })
 
   describe('drawing a connection', () => {
+    it.each(['straight', 'curved', 'orthogonal'] as const)('gives a new connection the default %s of the viewpoint (US-122)', async (routing) => {
+      const { wrapper, fetchFn, view } = await mountCanvas({}, [])
+      await wrapper.setProps({ view: { ...view, viewpoint: { ...view.viewpoint, defaultRouting: routing } } })
+      await connect(wrapper, ERP, APPROVAL)
+      await save(wrapper)
+      expect(lastSave(fetchFn).edges).toEqual([expect.objectContaining({ routing })])
+    })
+
     it('says that no connection is allowed and draws no edge', async () => {
       const { wrapper } = await mountCanvas({}, [])
       await connect(wrapper, APPROVAL, REVIEW)
@@ -151,7 +159,7 @@ describe('DiagramCanvas connections', () => {
       const request = lastSave(fetchFn)
       expect(request.newConnections).toEqual([{ key: expect.any(String), metatypeId: METATYPE_FLOW }])
       expect(request.edges).toEqual([
-        { id, newConnectionKey: request.newConnections![0]!.key, sourceShapeId: ERP, targetShapeId: APPROVAL, points: [] },
+        { id, newConnectionKey: request.newConnections![0]!.key, sourceShapeId: ERP, targetShapeId: APPROVAL, points: [], routing: 'orthogonal' },
       ])
     })
 

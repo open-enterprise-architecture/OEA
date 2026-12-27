@@ -88,7 +88,8 @@ A line is saved only while the entity of the child shape has the entity of the c
 | connectionId | reference | required | target: entity (a connection that is not deleted); the same connection may have several edges in one diagram, and a connection between two shown shapes needs no edge | Represented connection |
 | sourceShapeId | reference | required | target: DiagramShape of the same diagram; shows the source entity of the connection (the direction follows the connection); removing the shape removes the edge | Shape the edge starts at |
 | targetShapeId | reference | required | target: DiagramShape of the same diagram; shows the target entity of the connection; removing the shape removes the edge | Shape the edge ends at |
-| points | list of (x, y) | optional | at most 50; in pt with at most two decimals, within ±100 000; empty = a straight line | Bend points from source to target |
+| points | list of (x, y) | optional | at most 50; in pt with at most two decimals, within ±100 000; empty = no bend points | Bend points from source to target |
+| routing | enumeration | required | `straight`, `curved` or `orthogonal`; every write names it, a missing or unknown value is rejected (400, in the session `invalid`); a new edge takes the `defaultRouting` of the viewpoint | The course of the line: direct, a smooth curve through the bend points, or right-angled on the grid (change us-122-connection-routing) |
 
 An edge is **hidden** while its connection is deleted or one of its shapes shows a deleted entity; it stays stored and shows again after a restore (BR-DG-02), like a shape. A new edge, or one that shows another connection than before, needs a connection type that the viewpoint allows; a stored edge that keeps its connection is accepted when the viewpoint changed (conflicts follow with the change of the viewpoint).
 
@@ -216,3 +217,4 @@ Modeled on 2026-10-28 because sticky notes and comment threads (UC-24) need an o
 | 0.9.0 | 2026-11-27 | Fullstack Engineer | Lanes and collapsed sub-processes (change us-074-bpmn-pools-and-lanes): the per-diagram attributes `collapsed` (sub-process) and `orientation` (pool) of a shape, stored in `diagram_shapes` (V52) |
 | 0.10.0 | 2026-12-17 | Fullstack Engineer | Versions and operation log implemented (change us-162-diagram-co-editing): `diagram_versions`, `diagram_operations`, `diagrams.operation_seq`, the windows in `system_settings`; checkpoints stay planned |
 | 0.11.0 | 2026-12-18 | Fullstack Engineer | Checkpoints, comparison and restore implemented (change us-166-diagram-checkpoints): `diagram_checkpoints` with version and rename, `diagram_restores`, `diagrams.reconstructable_from_seq`, the close reason `restore`, the complete operation log, BR-DG-15 |
+| 0.12.0 | 2026-12-27 | Fullstack Engineer | The course of an edge (change us-122-connection-routing): `routing` (`straight`, `curved`, `orthogonal`) required on every edge (V81) |

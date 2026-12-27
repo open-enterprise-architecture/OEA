@@ -36,7 +36,7 @@ public record PackageDefinition(String packageId, String version, String publish
 	 */
 	public record Viewpoint(UUID id, String name, String description, String notation, List<UUID> metatypeIds,
 			List<UUID> connectionTypeIds, List<ViewpointMapping> mappings, List<ViewpointSize> sizes,
-			Boolean askNewParent) {
+			Boolean askNewParent, String defaultRouting) {
 	}
 
 	public record ViewpointMapping(UUID metatypeId, String notationElement, String visualHint) {
