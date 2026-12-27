@@ -213,23 +213,27 @@ describe('DiagramCanvas connections', () => {
       await flushPromises()
     }
 
-    it('adds a bend point with a double click, moves it by dragging and removes it with a double click', async () => {
+    it('sets a bend point with a click on the selected line, moves it by dragging and removes it with a click', async () => {
       const { wrapper, fetchFn } = await mountCanvas()
       await selectEdge(wrapper)
       expect(wrapper.find(`[data-testid="edge-bend-${EDGE}-0"]`).exists()).toBe(false)
-      // 300 px is 225 pt
-      await wrapper.get(`[data-testid="edge-hit-${EDGE}"]`).trigger('dblclick', { clientX: 400, clientY: 300 })
+      const hit = wrapper.get(`[data-testid="edge-hit-${EDGE}"]`)
+      // 300 px is 225 pt; the edge was selected by the click before
+      await hit.trigger('pointerdown', { button: 0, clientX: 400, clientY: 300 })
+      await hit.trigger('click', { button: 0, clientX: 400, clientY: 300 })
       expect(wrapper.find(`[data-testid="edge-bend-${EDGE}-0"]`).exists()).toBe(true)
-      await wrapper.get(`[data-testid="edge-bend-${EDGE}-0"]`).trigger('pointerdown')
+      await wrapper.get(`[data-testid="edge-bend-${EDGE}-0"]`).trigger('pointerdown', { button: 0, clientX: 400, clientY: 300 })
       window.dispatchEvent(new MouseEvent('pointermove', { clientX: 600, clientY: 360 }))
-      window.dispatchEvent(new MouseEvent('pointerup'))
+      window.dispatchEvent(new MouseEvent('pointerup', { clientX: 600, clientY: 360 }))
+      // the click that follows the release of a drag removes nothing
+      await wrapper.get(`[data-testid="edge-bend-${EDGE}-0"]`).trigger('click', { button: 0, clientX: 600, clientY: 360 })
       await flushPromises()
       await save(wrapper)
       expect(lastSave(fetchFn).edges![0]!.points).toEqual([{ x: 450, y: 270 }])
       // the page passes the version of the save on
       await wrapper.setProps({ version: 2 })
       await selectEdge(wrapper)
-      await wrapper.get(`[data-testid="edge-bend-${EDGE}-0"]`).trigger('dblclick')
+      await wrapper.get(`[data-testid="edge-bend-${EDGE}-0"]`).trigger('click', { button: 0 })
       await save(wrapper)
       expect(lastSave(fetchFn).edges![0]!.points).toEqual([])
     })
@@ -238,7 +242,7 @@ describe('DiagramCanvas connections', () => {
       const { wrapper } = await mountCanvas()
       const edges = wrapper.findComponent(ConnectionEdges)
       for (let index = 0; index < CANVAS_LIMITS.bendPoints; index += 1) {
-        edges.vm.$emit('bendAdded', EDGE, { x: 200 + index, y: 100 })
+        edges.vm.$emit('bendAdded', EDGE, { x: 200 + index * 10, y: 100 })
       }
       await flushPromises()
       expect(wrapper.find('[data-testid="canvas-notice"]').exists()).toBe(false)
@@ -253,7 +257,8 @@ describe('DiagramCanvas connections', () => {
     it('does not add or show bend points for a reader', async () => {
       const { wrapper } = await mountCanvas({}, [edge({ points: [{ x: 300, y: 100 }] })], false)
       await selectEdge(wrapper)
-      await wrapper.get(`[data-testid="edge-hit-${EDGE}"]`).trigger('dblclick', { clientX: 400, clientY: 300 })
+      await wrapper.get(`[data-testid="edge-hit-${EDGE}"]`).trigger('pointerdown', { button: 0, clientX: 400, clientY: 300 })
+      await wrapper.get(`[data-testid="edge-hit-${EDGE}"]`).trigger('click', { button: 0, clientX: 400, clientY: 300 })
       expect(wrapper.findAll(`[data-testid^="edge-bend-${EDGE}-"]`)).toHaveLength(0)
     })
   })

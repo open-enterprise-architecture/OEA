@@ -20,6 +20,7 @@ import {
   connectedOptions,
   connectionLength,
   connectionOptions,
+  edgeBends,
   edgeBlock,
   edgeLabel,
   edgeLine,
@@ -29,6 +30,7 @@ import {
   labelPoint,
   moveBendPoint,
   newEdge,
+  nudgeBendPoint,
   removeBendPoint,
   withoutShapeEdges,
   type CanvasEdge,
@@ -132,23 +134,121 @@ describe('edgeModel', () => {
   })
 
   describe('bend points', () => {
-    it('adds a bend point into the nearest segment, rounded to two decimals', () => {
+    it('adds a bend point into the nearest segment, on the grid', () => {
       const bent = drawn({ points: [{ x: 150, y: 100 }] })
       const line = edgeLine(bent, shapes)!
       // the line runs down to the bend point, then up to the target: a point near the second segment goes behind the bend point
-      expect(addBendPoint(bent, line, { x: 330.126, y: 80 })!.points).toEqual([{ x: 150, y: 100 }, { x: 330.13, y: 80 }])
+      expect(addBendPoint(bent, line, { x: 330.126, y: 80 })!.points).toEqual([{ x: 150, y: 100 }, { x: 330, y: 80 }])
       expect(addBendPoint(bent, line, { x: 120, y: 60 })!.points).toEqual([{ x: 120, y: 60 }, { x: 150, y: 100 }])
     })
 
-    it('keeps a new bend point within the limits of the contract', () => {
+    it.each([
+      [2.49, 0],
+      [2.5, 5],
+      [-2.5, 0],
+      [-2.51, -5],
+      [99_997.4, 99_995],
+      [99_997.5, 100_000],
+      [99_998, 100_000],
+      [100_003, 100_000],
+      [200_000, 100_000],
+      [-99_997.5, -99_995],
+      [-99_997.6, -100_000],
+      [-100_003, -100_000],
+    ])('snaps the new bend point at x %f to %f, and y alike', (value, expected) => {
       const plain = drawn()
-      expect(addBendPoint(plain, edgeLine(plain, shapes)!, { x: 200000, y: -200000 })!.points).toEqual([{ x: 100000, y: -100000 }])
+      const added = addBendPoint(plain, edgeLine(plain, shapes)!, { x: value, y: value })!
+      expect(added.points).toEqual([{ x: expected, y: expected }])
     })
 
-    it('moves and removes a bend point', () => {
+    it('puts the segment by the place of the click, before snapping', () => {
+      // the segment goes from (100, 50) to the border of the target; the point 2.4 below the first bend lies nearest to the first segment
+      const bent = drawn({ points: [{ x: 150, y: 100 }, { x: 250, y: 100 }] })
+      const line = edgeLine(bent, shapes)!
+      const added = addBendPoint(bent, line, { x: 152.4, y: 61 })!
+      expect(added.points.map((point) => point.x)).toEqual([150, 150, 250])
+      expect(added.points[0]).toEqual({ x: 150, y: 60 })
+    })
+
+    it('keeps the other bend points where they are, also when they lie off the grid', () => {
+      const bent = drawn({ points: [{ x: 12.34, y: 7 }] })
+      const line = edgeLine(bent, shapes)!
+      const added = addBendPoint(bent, line, { x: 300, y: 80 })!
+      expect(added.points).toEqual([{ x: 12.34, y: 7 }, { x: 300, y: 80 }])
+      expect(moveBendPoint(added, 1, { x: 301, y: 83 }).points[0]).toEqual({ x: 12.34, y: 7 })
+    })
+
+    it('does not add a point that would lie on its neighbour', () => {
+      const bent = drawn({ points: [{ x: 150, y: 100 }] })
+      const line = edgeLine(bent, shapes)!
+      expect(addBendPoint(bent, line, { x: 151, y: 99 })).toBe(bent)
+      // five points away it is a point of its own
+      expect(addBendPoint(bent, line, { x: 156, y: 99 })!.points).toHaveLength(2)
+    })
+
+    it('accepts the 50th and refuses the 51st bend point', () => {
+      const plain = drawn()
+      let current: CanvasEdge = plain
+      for (let index = 0; index < CANVAS_LIMITS.bendPoints; index += 1) {
+        current = addBendPoint(current, edgeLine(current, shapes)!, { x: 200 + index * 10, y: 100 + index * 10 })!
+        expect(current.points).toHaveLength(index + 1)
+      }
+      expect(addBendPoint(current, edgeLine(current, shapes)!, { x: 900, y: 900 })).toBeUndefined()
+    })
+
+    it('stores the three points of the loop of a connection to itself, snapped, with the new one', () => {
+      const own = fromView(shape({ id: 's3', x: 3, y: 2, width: 101, height: 41 }))
+      const loopEdge = drawn({ sourceShapeId: 's3', targetShapeId: 's3' })
+      const bends = edgeBends(loopEdge, [own])
+      expect(bends).toHaveLength(3)
+      const line = edgeLine(loopEdge, [own])!
+      const added = addBendPoint(loopEdge, line, { x: 200, y: -30 }, bends)!
+      expect(added.points).toHaveLength(4)
+      for (const point of added.points) {
+        expect(Math.abs(point.x % 5)).toBe(0)
+        expect(Math.abs(point.y % 5)).toBe(0)
+      }
+      // the last point removed gives the computed loop again
+      let rest = added
+      while (rest.points.length > 0) rest = removeBendPoint(rest, 0)
+      expect(edgeBends(rest, [own])).toEqual(bends)
+    })
+
+    it('moves a bend point onto the grid and removes one', () => {
       const bent = drawn({ points: [{ x: 1, y: 1 }, { x: 2, y: 2 }], error: 'x' })
-      expect(moveBendPoint(bent, 1, { x: 5.555, y: -3 })).toMatchObject({ points: [{ x: 1, y: 1 }, { x: 5.56, y: -3 }], error: undefined })
+      expect(moveBendPoint(bent, 1, { x: 5.555, y: -3 })).toMatchObject({ points: [{ x: 1, y: 1 }, { x: 5, y: -5 }], error: undefined })
       expect(removeBendPoint(bent, 0).points).toEqual([{ x: 2, y: 2 }])
+    })
+
+    it.each([
+      ['ArrowRight', false, { x: 150, y: 85 }, { x: 155, y: 85 }],
+      ['ArrowRight', false, { x: 152, y: 85 }, { x: 155, y: 85 }],
+      ['ArrowLeft', false, { x: 152, y: 85 }, { x: 150, y: 85 }],
+      ['ArrowLeft', false, { x: 150, y: 85 }, { x: 145, y: 85 }],
+      ['ArrowDown', false, { x: 150, y: 85 }, { x: 150, y: 90 }],
+      ['ArrowUp', false, { x: 150, y: 85 }, { x: 150, y: 80 }],
+      ['ArrowRight', true, { x: 150, y: 85 }, { x: 175, y: 85 }],
+      ['ArrowRight', true, { x: 152, y: 85 }, { x: 175, y: 85 }],
+      ['ArrowLeft', true, { x: 150, y: 85 }, { x: 125, y: 85 }],
+      ['ArrowLeft', true, { x: 160, y: 85 }, { x: 150, y: 85 }],
+      ['ArrowRight', false, { x: 99_995, y: 0 }, { x: 100_000, y: 0 }],
+      ['ArrowDown', true, { x: 0, y: 99_980 }, { x: 0, y: 100_000 }],
+      ['ArrowLeft', false, { x: -99_995, y: 0 }, { x: -100_000, y: 0 }],
+    ] as const)('moves a bend point with %s (stronger: %s) from %j to %j', (key, major, from, to) => {
+      const bent = drawn({ points: [{ x: 1, y: 1 }, from] })
+      const moved = nudgeBendPoint(bent, 1, key, major)
+      expect(moved.points).toEqual([{ x: 1, y: 1 }, to])
+    })
+
+    it.each([
+      ['ArrowRight', { x: 100_000, y: 0 }],
+      ['ArrowLeft', { x: -100_000, y: 0 }],
+      ['ArrowDown', { x: 0, y: 100_000 }],
+      ['ArrowUp', { x: 0, y: -100_000 }],
+    ] as const)('does not move a bend point at the limit with %s', (key, at) => {
+      const bent = drawn({ points: [at] })
+      expect(nudgeBendPoint(bent, 0, key, false)).toBe(bent)
+      expect(nudgeBendPoint(bent, 0, key, true)).toBe(bent)
     })
 
     it('finds the segment nearest to a point', () => {

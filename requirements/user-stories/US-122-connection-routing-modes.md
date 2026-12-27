@@ -37,8 +37,13 @@ As Kurt – Lead Enterprise Architect, I want to choose per connection whether i
 - When: a new connection is dragged
 - Then: default routing from viewpoint configuration; fallback = Orthogonal
 
+**AC5** (Curved + anchor point, taken over from US-123 AC4):
+
+- When: mode = Curved and anchor point set
+- Then: Bézier curve runs through the anchor point; curve handles visible on both sides for curve control; in the orthogonal mode the segments run at right angles to the anchor point
+
 ## Definition of Done
 
-- [ ] AC1–AC4 fulfilled
+- [ ] AC1–AC5 fulfilled
 - [ ] Tests present
 - [ ] Code review; linter green; entered in trace matrix

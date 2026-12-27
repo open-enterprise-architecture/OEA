@@ -267,6 +267,67 @@ export const EdgeDetails: Story = {
   },
 }
 
+/** The colour of an element as red, green and blue between 0 and 1, whatever notation the computed style uses (the theme colours are oklch). */
+function rgbOf(color: string): [number, number, number] {
+  const context = document.createElement('canvas').getContext('2d')!
+  context.fillStyle = '#000'
+  context.fillStyle = color
+  context.fillRect(0, 0, 1, 1)
+  const [r, g, b] = context.getImageData(0, 0, 1, 1).data
+  return [r! / 255, g! / 255, b! / 255]
+}
+
+/** The contrast ratio of two colours (WCAG 2.x); axe does not judge the text of an SVG. */
+function contrastOf(foreground: string, background: string): number {
+  const luminance = (rgb: [number, number, number]) => {
+    const [r, g, b] = rgb.map((value) => (value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)) as [number, number, number]
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const [a, b] = [luminance(rgbOf(foreground)), luminance(rgbOf(background))]
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)
+}
+
+/**
+ * Bend points (US-123): a click on the selected line sets a point on the grid, a click on a point removes it, and a point is a button that
+ * the arrow keys move; the name of the connection is drawn in the text colour, readable in light and dark.
+ */
+export const BendPoints: Story = {
+  args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const line = await canvas.findByRole('button', { name: 'Connection SAP ERP → Salesforce' })
+    // the first click only selects: the bend point of the edge shows as a button with its place in the line
+    await userEvent.click(line)
+    const handle = await canvas.findByRole('button', { name: 'Bend point 1 of 1, SAP ERP → Salesforce' })
+    await expect(handle).toHaveAttribute('tabindex', '0')
+    await expect(canvas.getAllByTestId(/^edge-bend-/)).toHaveLength(1)
+    const before = handle.getAttribute('transform')
+    handle.focus()
+    await userEvent.keyboard('{ArrowRight}')
+    await waitFor(() => expect(canvas.getByTestId(/^edge-bend-/).getAttribute('transform')).not.toBe(before))
+    // the name of the connection reads at 4.5:1 against the background, in light and in dark
+    const root = document.documentElement
+    const label = canvas.getByTestId('edge-label')
+    for (const dark of [false, true]) {
+      root.classList.toggle('dark', dark)
+      try {
+        const style = getComputedStyle(label)
+        const probe = document.body.appendChild(document.createElement('div'))
+        probe.style.backgroundColor = 'var(--ui-bg)'
+        const background = getComputedStyle(probe).backgroundColor
+        probe.remove()
+        await expect(contrastOf(style.fill, background)).toBeGreaterThanOrEqual(4.5)
+      } finally {
+        root.classList.remove('dark')
+      }
+    }
+    // a click on the point removes it, and the focus goes to the line
+    await userEvent.click(canvas.getByTestId(/^edge-bend-/))
+    await waitFor(() => expect(canvas.queryAllByTestId(/^edge-bend-/)).toHaveLength(0))
+    await waitFor(() => expect(line).toHaveFocus())
+  },
+}
+
 /** Placing the second end of a connection offers it; nothing is added until "Show all" or "Choose…". */
 export const OfferedConnections: Story = {
   args: {
