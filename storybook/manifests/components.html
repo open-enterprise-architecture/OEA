@@ -620,7 +620,7 @@
 <header>
   <div class="wrap">
     <h1>Manifest Debugger</h1>
-    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/46 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">46/46 infos</a><span class="filter-pill ok" aria-disabled="true">520 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">485/520 incomplete snippets</a></div>
+    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/46 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">46/46 infos</a><span class="filter-pill ok" aria-disabled="true">521 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">486/521 incomplete snippets</a></div>
   </div>
 </header>
 <main>
@@ -3029,7 +3029,7 @@ import DiagramHistoryPanel from &#39;../features/diagram/components/DiagramHisto
       <div class="badges">
         <label for="c-13-screens-scr-021-diagram-editor-props" class="badge ok as-toggle">API description</label>
         <label for="c-13-screens-scr-021-diagram-editor-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-13-screens-scr-021-diagram-editor-stories" class="badge ok as-toggle">61 stories · 61 incomplete</label>
+        <label for="c-13-screens-scr-021-diagram-editor-stories" class="badge ok as-toggle">62 stories · 62 incomplete</label>
         
         
       </div>
@@ -3232,6 +3232,17 @@ description is underlined after a pause, the underline lies under its word, and 
               </div>
               
               <div class="hint">An edge is reached with Tab or a click; its details show the connection with its type, version and values.</div>
+              
+              <div class="snippet-warning">No static snippet: `startSession: () =&gt; editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES })`, `SHAPES`, `EDGES` could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Bend Points</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">Bend points (US-123): a click on the selected line sets a point on the grid, a click on a point removes it, and a point is a button that
+the arrow keys move; the name of the connection is drawn in the text colour, readable in light and dark.</div>
               
               <div class="snippet-warning">No static snippet: `startSession: () =&gt; editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES })`, `SHAPES`, `EDGES` could not be resolved statically.</div>
             </div>

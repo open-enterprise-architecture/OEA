@@ -89,6 +89,12 @@
           "description": "An edge is reached with Tab or a click; its details show the connection with its type, version and values.",
           "warning": "No static snippet: `startSession: () => editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES })`, `SHAPES`, `EDGES` could not be resolved statically."
         },
+        "screens-scr-021-diagram-editor--bend-points": {
+          "id": "screens-scr-021-diagram-editor--bend-points",
+          "name": "Bend Points",
+          "description": "Bend points (US-123): a click on the selected line sets a point on the grid, a click on a point removes it, and a point is a button that\nthe arrow keys move; the name of the connection is drawn in the text colour, readable in light and dark.",
+          "warning": "No static snippet: `startSession: () => editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES })`, `SHAPES`, `EDGES` could not be resolved statically."
+        },
         "screens-scr-021-diagram-editor--offered-connections": {
           "id": "screens-scr-021-diagram-editor--offered-connections",
           "name": "Offered Connections",
