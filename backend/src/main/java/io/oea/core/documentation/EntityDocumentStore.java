@@ -12,7 +12,7 @@ import org.springframework.stereotype.Repository;
 
 /**
  * The documents of entities with their chapters and chapter versions (design D1 of
- * us-071-entity-documentation; V56). The versions of document and chapter are raised by the service,
+ * us-071-entity-documentation). The versions of document and chapter are raised by the service,
  * which also checks the limits and the rules; the unique constraints are the last line of defence.
  */
 @Repository

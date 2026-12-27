@@ -195,7 +195,7 @@ public class DiagramRestores {
 	 * Plans the restore of the state and changes nothing.
 	 *
 	 * @throws PermissionDeniedException for a principal that is no person (403)
-	 * @throws DiagramStateException {@code RESTORE_TOO_LARGE} above 5,000 operation log rows, {@code STATE_NOT_RECONSTRUCTABLE}
+	 * @throws DiagramStateException {@code RESTORE_TOO_LARGE} above 5,000 operation log rows
 	 */
 	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 	public Preview preview(OeaPrincipal principal, UUID diagramId, UUID checkpointId, Long versionId) {

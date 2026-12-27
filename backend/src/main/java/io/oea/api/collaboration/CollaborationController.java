@@ -140,9 +140,8 @@ public class CollaborationController implements CollaborationApi {
 
 	@Override
 	public ResponseEntity<DiagramCheckpointList> listDiagramCheckpoints(UUID id) {
-		DiagramCheckpoints.Listing listing = this.checkpoints.list(id);
-		return ResponseEntity.ok(new DiagramCheckpointList(listing.items().stream().map(CollaborationController::checkpoint).toList(),
-				listing.reconstructableFromSeq()));
+		return ResponseEntity.ok(
+				new DiagramCheckpointList(this.checkpoints.list(id).stream().map(CollaborationController::checkpoint).toList()));
 	}
 
 	@Override

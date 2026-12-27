@@ -15,7 +15,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Migration db/migration/V2__bootstrapping.sql: owners, runtime grants, constraints. */
+/** Schema of bootstrapping: owners, runtime grants, constraints. */
 class BootstrappingSchemaTests {
 
 	private static final List<String> TABLES = List.of("system_admin_accounts", "system_settings", "local_credentials",

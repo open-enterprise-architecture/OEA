@@ -221,7 +221,7 @@ dashboard:
 
 - 2026-11-19 (us-056-kpi-previous-value): no schema change; the comparison `vs-previous-value` is computed on each request from the entity history (`entity_property_value_history`, `entities.created_at` and `deleted_at`) and adds `previousValue` and `previousAt` to the widget data; nothing is stored in the dashboard.
 - 2026-11-19 (us-056-kpi-and-chart-widgets): no schema change; the JSONB configuration of `kpi` is `{dataSource, aggregation, unit?, comparison, targetValue?}` and that of `chart` is `{dataSource, aggregation, unit?, chartType, showLegend, showDataLabels}` (aggregation as above). The metamodel IDs are soft references, checked at write and on each read.
-- 2026-11-18 (us-055-dashboards): `docs/data-model.puml` has the tables `dashboards` and `dashboard_widgets` (V43). The configuration of a widget is stored as JSONB (`text`: `{content}`; `table`: `{catalogId, savedViewId?, pageSize}`) and checked by the service; the grid checks (BR-07 and the limits of `GridPosition`) also hold in the database. `owner` replaces `createdBy` (one person, the creator).
+- 2026-11-18 (us-055-dashboards): `docs/data-model.puml` has the tables `dashboards` and `dashboard_widgets`. The configuration of a widget is stored as JSONB (`text`: `{content}`; `table`: `{catalogId, savedViewId?, pageSize}`) and checked by the service; the grid checks (BR-07 and the limits of `GridPosition`) also hold in the database. `owner` replaces `createdBy` (one person, the creator).
 
 ## Change History
 

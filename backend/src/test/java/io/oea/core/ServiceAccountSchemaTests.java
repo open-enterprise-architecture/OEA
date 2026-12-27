@@ -15,7 +15,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
- * Migration db/migration/V30__service_accounts.sql (us-142-service-accounts D1, D5): owner and
+ * Schema of service accounts (us-142-service-accounts D1, D5): owner and
  * grants of machine_credentials, one active secret per client ID, secrets of service accounts
  * only, the expiry check, the description length and the unique names of service accounts.
  */

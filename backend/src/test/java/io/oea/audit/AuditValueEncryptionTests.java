@@ -32,7 +32,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 /**
  * Spec platform/audit-value-encryption (REQ-160 AC4, ADR-033 §3; design D4 of
- * us-126-role-restricted-enforcement) and migration db/migration-audit/V5__audit_value_keys.sql,
+ * us-126-role-restricted-enforcement) and the table audit.value_keys,
  * on an own database with the runtime role.
  */
 class AuditValueEncryptionTests {
@@ -74,7 +74,7 @@ class AuditValueEncryptionTests {
 		postgres.stop();
 	}
 
-	// Migration V5
+	// Schema
 
 	@Test
 	void valueKeysTableOwnerAndGrants() throws SQLException {

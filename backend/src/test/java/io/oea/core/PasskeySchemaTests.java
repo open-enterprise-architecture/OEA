@@ -13,7 +13,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Migration db/migration/V13__passkeys.sql (design D2 of us-022-passkeys). */
+/** Schema of passkeys (design D2 of us-022-passkeys). */
 class PasskeySchemaTests {
 
 	private static OeaDatabase postgres;

@@ -271,7 +271,7 @@ class ConnectionWriteTests {
 
 	@Test
 	void endpointsCannotBeChangedByTheApplicationRole() {
-		// V19: the runtime role only inserts and reads entity_connections (design D1, D4)
+		// the runtime role only inserts and reads entity_connections (design D1, D4)
 		assertThatThrownBy(() -> this.jdbc.update("UPDATE entity_connections SET target_entity_id = source_entity_id"))
 			.isInstanceOf(org.springframework.dao.DataAccessException.class)
 			.hasStackTraceContaining("permission denied");

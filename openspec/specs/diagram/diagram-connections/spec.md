@@ -223,7 +223,7 @@ Trace: US-123 AC1–AC3, REQ-123 AC1–AC3, owner decision 2026-12-27
 
 #### Scenario: Cancelled drag
 
-- **GIVEN** a bend point at (12.34, 7), saved before the grid existed
+- **GIVEN** a bend point at (12.34, 7), written through the API
 - **WHEN** Anna opens the diagram, drags the point and presses Escape
 - **THEN** it lies at (12.34, 7), and nothing is sent
 

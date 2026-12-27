@@ -11,7 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * Dashboards and their widgets (V43, ADR-051: all SQL of the feature lives here). The names are
+ * Dashboards and their widgets (ADR-051: all SQL of the feature lives here). The names are
  * unique per scope on {@code lower(btrim(name))}; an insert or update with a taken name fails with
  * a {@link org.springframework.dao.DuplicateKeyException} on {@link #INSTANCE_NAME_INDEX} or
  * {@link #PERSONAL_NAME_INDEX}.

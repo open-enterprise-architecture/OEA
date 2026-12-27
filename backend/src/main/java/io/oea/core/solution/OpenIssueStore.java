@@ -11,7 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * The open issues of solutions (design D2 of us-153-open-issues; V35, V36): the metamodel
+ * The open issues of solutions (design D2 of us-153-open-issues): the metamodel
  * violations a go-live took live, their resolution with person and time, and the unresolved
  * issues of entities for the blocking check. An automatic resolution is never stored.
  */

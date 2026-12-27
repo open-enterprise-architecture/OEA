@@ -70,7 +70,6 @@ Backend + frontend generate stubs from specs. Specs are the truth.
 | Use Case | UC-NN | UC-01 |
 | User Story | US-NNN | US-001 |
 | Requirement | REQ-NNN | REQ-042 |
-| NFR (legacy) | NFR-NN | NFR-03 |
 | ADR | ADR-NNN | ADR-006 |
 | Business Object | english-kebab-case | `application-component` |
 | Business Rule | BR-NN | BR-12 |
@@ -121,7 +120,6 @@ Numbers are never reused.
 | `/new-usecase` | Create use case |
 | `/new-requirement` | Create requirement |
 | `/new-story` | Create user story |
-| `/new-nfr` | Create NFR (legacy path) |
 | `/new-adr` | Create ADR |
 | `/trace-check` | Consistency check across all artifacts |
 | `/release` | Bump version |

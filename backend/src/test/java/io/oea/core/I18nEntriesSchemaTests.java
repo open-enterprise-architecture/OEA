@@ -13,7 +13,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Migration db/migration/V17__i18n_entries.sql (design D2 and D6 of us-140-dynamic-labels). */
+/** Schema of i18n entries (design D2 and D6 of us-140-dynamic-labels). */
 class I18nEntriesSchemaTests {
 
 	private static final String ENTITY = "'00000000-0000-0000-0000-0000000000aa'";

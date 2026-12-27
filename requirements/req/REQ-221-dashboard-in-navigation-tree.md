@@ -100,7 +100,7 @@ Owner decision of 2026-12-23.
 
 ## Implementation Notes
 
-- Implemented by the OpenSpec change `us-176-dashboards-in-explorer`: `dashboard` is an item type of the navigation tree (V79) and of the portal tree, placed from the dashboard page with "Place in navigation"
+- Implemented by the OpenSpec change `us-176-dashboards-in-explorer`: `dashboard` is an item type of the navigation tree and of the portal tree, placed from the dashboard page with "Place in navigation"
 
 ## Change History
 

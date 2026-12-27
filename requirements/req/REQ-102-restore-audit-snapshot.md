@@ -56,7 +56,7 @@ Every restore must itself be traceable. Without an audit snapshot, a restore wou
 ## Implementation Notes
 
 - No copy is written: the history stores the value before each change, so version N (the state before the restore) is reconstructed like any other version (owner decision 2026-11-15)
-- `entity_version_headers.restored_from_version` and `change_reason` mark the version written by a restore (change us-101-entity-restore, V32)
+- `entity_version_headers.restored_from_version` and `change_reason` mark the version written by a restore (change us-101-entity-restore)
 - Timeline display: the badge "Restored from vN" and the reason on SCR-026
 
 ## Change History

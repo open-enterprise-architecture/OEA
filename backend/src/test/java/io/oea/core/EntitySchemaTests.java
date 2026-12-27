@@ -16,7 +16,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
- * Migration db/migration/V6__entities.sql: owners, grants (append-only history), the unique
+ * Schema of entities: owners, grants (append-only history), the unique
  * external ID and the one-value checks.
  */
 class EntitySchemaTests {

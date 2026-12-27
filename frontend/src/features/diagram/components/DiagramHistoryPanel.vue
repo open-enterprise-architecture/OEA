@@ -18,14 +18,12 @@ const ids = useIds(['diagram-history-title'])
 // the entities changed through it, newest first, each expandable to its operations in the order of their server numbers. A value
 // the reader may not read shows as "restricted". Reads `entity:read`; changes nothing.
 // US-166 (design D6 of us-166-diagram-checkpoints): the checkpoints stand between the versions by position, with "Compare", "Restore…"
-// (`entity:write`) and "Rename"; "Name current state" opens the dialog. A state below `reconstructableFromSeq` offers neither.
+// (`entity:write`) and "Rename"; "Name current state" opens the dialog.
 const props = defineProps<{ diagramId: string; canWrite?: boolean; fetchFn?: typeof fetch }>()
 const emit = defineEmits<{ compare: [state: StateRef, name: string]; restore: [state: StateRef, name: string] }>()
 const { t } = useI18n()
 
 const checkpoints = ref<DiagramCheckpoint[]>([])
-/** the position from which the log of the diagram is complete; `Infinity` while it is not known */
-const reconstructableFrom = ref(Number.POSITIVE_INFINITY)
 const checkpointsFailed = ref(false)
 const naming = ref(false)
 const renaming = ref<DiagramCheckpoint>()
@@ -35,7 +33,6 @@ async function loadCheckpoints() {
   checkpointsFailed.value = !outcome.ok
   if (outcome.ok) {
     checkpoints.value = outcome.value.items
-    reconstructableFrom.value = outcome.value.reconstructableFromSeq
   }
 }
 
@@ -49,10 +46,6 @@ const entries = computed<Entry[]>(() => {
   ]
   return list.sort((a, b) => b.position - a.position || (a.kind === 'checkpoint' ? -1 : 1) - (b.kind === 'checkpoint' ? -1 : 1))
 })
-
-function comparable(position: number): boolean {
-  return position >= reconstructableFrom.value
-}
 
 function restoreMark(version: DiagramHistoryVersion): string | undefined {
   if (!version.restore) return undefined
@@ -139,8 +132,8 @@ function valueText(value: unknown): string {
           <span class="text-sm">{{ entry.checkpoint.createdBy.name }}</span>
           <time class="text-sm text-toned" :datetime="entry.checkpoint.createdAt">{{ time(entry.checkpoint.createdAt) }}</time>
           <span class="ms-auto flex flex-wrap gap-2">
-            <UButton v-if="comparable(entry.position)" color="neutral" variant="outline" size="xs" icon="i-lucide-git-compare" :label="t('checkpoints.compare')" :data-testid="`checkpoint-compare-${entry.checkpoint.id}`" @click="emit('compare', { checkpointId: entry.checkpoint.id }, entry.checkpoint.name)" />
-            <UButton v-if="canWrite && comparable(entry.position)" color="neutral" variant="outline" size="xs" icon="i-lucide-history" :label="t('checkpoints.restore')" :data-testid="`checkpoint-restore-${entry.checkpoint.id}`" @click="emit('restore', { checkpointId: entry.checkpoint.id }, entry.checkpoint.name)" />
+            <UButton color="neutral" variant="outline" size="xs" icon="i-lucide-git-compare" :label="t('checkpoints.compare')" :data-testid="`checkpoint-compare-${entry.checkpoint.id}`" @click="emit('compare', { checkpointId: entry.checkpoint.id }, entry.checkpoint.name)" />
+            <UButton v-if="canWrite" color="neutral" variant="outline" size="xs" icon="i-lucide-history" :label="t('checkpoints.restore')" :data-testid="`checkpoint-restore-${entry.checkpoint.id}`" @click="emit('restore', { checkpointId: entry.checkpoint.id }, entry.checkpoint.name)" />
             <UButton v-if="canWrite" color="neutral" variant="ghost" size="xs" icon="i-lucide-pencil" :label="t('checkpoints.rename')" :data-testid="`checkpoint-rename-${entry.checkpoint.id}`" @click="renaming = entry.checkpoint" />
           </span>
         </article>
@@ -153,8 +146,8 @@ function valueText(value: unknown): string {
             <UBadge v-if="restoreMark(entry.version)" color="primary" variant="subtle" icon="i-lucide-history" :label="restoreMark(entry.version)" data-testid="diagram-version-restore" />
             <span class="text-sm text-muted" data-testid="diagram-version-count">{{ t('diagramHistory.operations', { count: entry.version.operationCount }, entry.version.operationCount) }}</span>
             <span class="ms-auto flex flex-wrap gap-2">
-              <UButton v-if="comparable(entry.position)" color="neutral" variant="outline" size="xs" icon="i-lucide-git-compare" :label="t('checkpoints.compare')" :data-testid="`version-compare-${entry.version.id}`" @click="emit('compare', { versionId: entry.version.id }, t('comparison.version', { id: entry.version.id }))" />
-              <UButton v-if="canWrite && comparable(entry.position)" color="neutral" variant="outline" size="xs" icon="i-lucide-history" :label="t('checkpoints.restore')" :data-testid="`version-restore-${entry.version.id}`" @click="emit('restore', { versionId: entry.version.id }, t('comparison.version', { id: entry.version.id }))" />
+              <UButton color="neutral" variant="outline" size="xs" icon="i-lucide-git-compare" :label="t('checkpoints.compare')" :data-testid="`version-compare-${entry.version.id}`" @click="emit('compare', { versionId: entry.version.id }, t('comparison.version', { id: entry.version.id }))" />
+              <UButton v-if="canWrite" color="neutral" variant="outline" size="xs" icon="i-lucide-history" :label="t('checkpoints.restore')" :data-testid="`version-restore-${entry.version.id}`" @click="emit('restore', { versionId: entry.version.id }, t('comparison.version', { id: entry.version.id }))" />
               <UButton
                 color="neutral"
                 variant="ghost"

@@ -59,7 +59,7 @@ As Max – Operator of a regulated instance with several administrators, I want 
 - Affected components: authorization module, settings, notification, admin UI (pending requests list)
 - Affected EntityTypes/Relations: `role_assignments` (state, requester, approver), instance settings
 - API endpoints: `listApprovalRequests`, `approveApprovalRequest`, `rejectApprovalRequest`, `getPrivilegedChangeApproval`, `updatePrivilegedChangeApproval`, `listOwnNotifications`, `markOwnNotificationsRead`
-- Database changes: migration V72 (`approval_requests`, `notifications`, `system_settings.approval_timeout_days`), modeled in `docs/data-model.puml`
+- Database changes: `approval_requests`, `notifications`, `system_settings.approval_timeout_days`, modeled in `docs/data-model.puml`
 
 ## Definition of Done
 

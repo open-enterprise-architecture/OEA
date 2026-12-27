@@ -11,7 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * The operation log of the diagrams (V73, change us-162-diagram-co-editing D4): one row per attribute written, append-only
+ * The operation log of the diagrams (change us-162-diagram-co-editing D4): one row per attribute written, append-only
  * for the runtime role (ADR-051: all SQL of the feature lives here). The counter {@code diagrams.operation_seq} gives the
  * gap-free {@code serverSeq}; the caller holds the row lock of the diagram.
  */

@@ -55,7 +55,7 @@ Without a `restoredFields` log, it is not recognizable in the timeline what was 
 
 ## Implementation Notes
 
-- `entity_version_headers.restored_fields TEXT[]`, at least one entry, only with `restored_from_version` (V33, change us-104-partial-restore)
+- `entity_version_headers.restored_fields TEXT[]`, at least one entry, only with `restored_from_version` (change us-104-partial-restore)
 - API: `restoreEntity` with `fields`; an empty or unknown selection gives 422 `validation-failed` naming `fields`
 - Timeline display: the labels of the restored fields; a property the reader may not read is restricted, a hidden one left out
 

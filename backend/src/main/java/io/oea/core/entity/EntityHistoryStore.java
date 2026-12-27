@@ -14,7 +14,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * Reads the version history of an entity (V6, ADR-022; design D1 of us-098-entity-history): the
+ * Reads the version history of an entity (ADR-022; design D1 of us-098-entity-history): the
  * version headers with filters and keyset paging on the version number, the fields each version
  * changed, the persons who made versions and the creation. Values are not read.
  */
@@ -151,7 +151,7 @@ public class EntityHistoryStore {
 
 	/**
 	 * The latest rows of all entities, newest first in the total order (changed_at desc, source, id desc), after
-	 * {@code after} (exclusive) when it is set. Each of the two sources is read by its index (V78) up to {@code limit}
+	 * {@code after} (exclusive) when it is set. Each of the two sources is read by its index up to {@code limit}
 	 * rows and the two are merged, so that no page reads more than twice the page.
 	 */
 	public List<RecentHeader> recent(RecentPosition after, int limit) {

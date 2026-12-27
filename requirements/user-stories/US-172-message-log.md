@@ -66,7 +66,7 @@ As Kurt – Lead Enterprise Architect, I want a log at the bottom of the main wi
 - Validation errors exist today at the field of a form, as "Incomplete" at a shape, as open issues of a solution and on the page "Conformance analysis"; the change defines which of them the log collects
 - The errors are read from the server in pages, computed for the whole repository, so the query needs a target value and a data volume when the change is specified
 - Live update through the event stream of US-167
-- Database changes: V78 `entity_lifecycle_events` (append-only, backfilled) and an index of the version headers; the validation list needs no table
+- Database changes: `entity_lifecycle_events` (append-only) and an index of the version headers; the validation list needs no table
 
 ## Definition of Done
 

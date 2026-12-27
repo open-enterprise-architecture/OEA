@@ -6,8 +6,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * The windows of the versions per author (V73, change us-162-diagram-co-editing D7): columns of the singleton row of
- * {@code system_settings}, like the four-eyes setting (V72). Without a settings row the defaults 2 and 15 apply.
+ * The windows of the versions per author (change us-162-diagram-co-editing D7): columns of the singleton row of
+ * {@code system_settings}, like the four-eyes setting. Without a settings row the defaults 2 and 15 apply.
  */
 @Repository
 public class CollaborationSettingsStore {

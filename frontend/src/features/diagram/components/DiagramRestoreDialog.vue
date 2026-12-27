@@ -42,7 +42,6 @@ async function load() {
 
 function problemMessage(rejection: { status: number; problemType: string; retryAfterSeconds?: number }): string {
   if (rejection.problemType === 'restore-too-large') return t('diagramRestore.tooLarge')
-  if (rejection.problemType === 'state-not-reconstructable') return t('diagramRestore.notReconstructable')
   if (rejection.status === 403) return t('diagramRestore.forbidden')
   if (rejection.status === 404) return t('diagramRestore.gone')
   return rateLimitMessage(rejection as never) ?? t('diagramRestore.failed')

@@ -22,7 +22,7 @@ STORIES_DIR = ROOT / "frontend" / "src" / "screens"
 
 ROW_RE = re.compile(r"^\|\s*(SCR-\d{3})\s*\|.*?\|\s*`([\w-]+)`\s*\|(.*)\|\s*$")
 LINK_RE = re.compile(r"\]\(\./([^)]+)\)")
-STATUSES = {"planned", "legacy-mockup", "prototype", "implemented"}
+STATUSES = {"planned", "prototype", "implemented"}
 
 
 def main():

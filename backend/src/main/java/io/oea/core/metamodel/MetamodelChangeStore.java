@@ -16,7 +16,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class MetamodelChangeStore {
 
-	/** The predicate of the partial index {@code events_metamodel_occurred} (audit V4, design D3). */
+	/** The predicate of the partial index {@code events_metamodel_occurred} (design D3). */
 	private static final String METAMODEL_EVENTS = "e.event_type LIKE 'metamodel.%' AND e.event_category = 'change'";
 
 	private static final String NAMES = """

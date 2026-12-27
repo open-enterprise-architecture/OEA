@@ -17,7 +17,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Migration db/migration/V46__diagrams.sql (US-074; design D1 of us-074-diagrams): the owner and
+ * Schema of diagrams (US-074; design D1 of us-074-diagrams): the owner and
  * the grants, the name check (trimmed, 1 to 200 characters), the unique name ignoring case, the
  * description limit and the foreign key to the viewpoint.
  */

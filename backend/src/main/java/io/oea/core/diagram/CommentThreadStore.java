@@ -14,7 +14,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * The comment threads of the diagrams, their comments and mentions (V74, change us-165-diagram-notes-and-threads D3):
+ * The comment threads of the diagrams, their comments and mentions (change us-165-diagram-notes-and-threads D3):
  * all SQL of the threads lives here (ADR-051). Writes happen under the row lock of the diagram.
  */
 @Repository

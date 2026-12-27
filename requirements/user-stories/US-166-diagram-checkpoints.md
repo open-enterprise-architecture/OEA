@@ -79,7 +79,7 @@ As Michael – Solution Architect, I want to name the agreed state of a diagram 
 - Scope of a restore (owner decision 2026-12-18, following how whiteboards such as Miro restore a board): the diagram and the changes of entities and connections made through this diagram since the state; changes made elsewhere stay and are named in the preview
 - Every state of the history can be compared and restored – a checkpoint or the end of an automatic version (owner decision 2026-12-18)
 - Checkpoints are only renamed, never deleted (owner decision 2026-12-18, BR-DG-06)
-- Database changes: a table for checkpoints, a table marking restores, the position from which the operation log of a diagram is complete; the operation log of `saveDiagramView` gains the old values (design D7 of the change)
+- Database changes: a table for checkpoints, a table marking restores; the operation log of `saveDiagramView` gains the old values (design D7 of the change)
 
 ## Definition of Done
 

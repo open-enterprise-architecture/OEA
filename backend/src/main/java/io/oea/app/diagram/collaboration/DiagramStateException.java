@@ -14,7 +14,6 @@ public class DiagramStateException extends RuntimeException {
 		NAME_TAKEN(409, "name-taken", "Name taken"),
 		RESTORE_PREVIEW_OUTDATED(409, "restore-preview-outdated", "Preview outdated"),
 		LIMIT_REACHED(422, "limit-reached", "Limit reached"),
-		STATE_NOT_RECONSTRUCTABLE(422, "state-not-reconstructable", "State not reconstructable"),
 		COMPARISON_TOO_LARGE(422, "comparison-too-large", "Comparison too large"),
 		RESTORE_TOO_LARGE(422, "restore-too-large", "Restore too large"),
 		RESTORE_FAILED(422, "restore-failed", "Restore failed");

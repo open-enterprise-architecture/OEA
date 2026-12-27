@@ -18,7 +18,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Migration db/migration/V36__open_issue_resolution.sql (design D1 of us-153-open-issues): the
+ * Schema of open issue resolution (design D1 of us-153-open-issues): the
  * resolution and the kept value of open issues, and the snapshots of solutions.
  */
 class OpenIssueSchemaTests {

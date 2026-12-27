@@ -16,9 +16,9 @@ requirements/
 │   ├── README.md
 │   ├── US-001-...md
 │   └── ...
-└── nfr/                         ← non-functional requirements
+└── req/                         ← atomic requirements of all types, non-functional ones included
     ├── README.md
-    ├── NFR-01-...md
+    ├── REQ-001-...md
     └── ...
 ```
 
@@ -28,7 +28,7 @@ Templates are located in `../templates/`:
 
 - `use-case.template.md`
 - `user-story.template.md`
-- `nfr.template.md`
+- `requirement.template.md`
 
 ## Approach
 
@@ -56,5 +56,5 @@ In `.opencode/commands/`:
 
 - `/new-usecase` – creates a new use case
 - `/new-story` – creates a new user story
-- `/new-nfr` – creates a new NFR
+- `/new-requirement` – creates a new requirement, for an NFR with `type: non-functional`
 - `/trace-check` – checks link consistency

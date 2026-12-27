@@ -59,9 +59,9 @@ package "Auth" #FFF8E1 {
     .. service-account: no ui_language/ui_theme required ..
     + name                : TEXT          {NN}
     .. anonymized (REQ-189): replaced by the pseudonym 'anonymized-<id>' ..
-    .. service-account: UNIQUE(lower(name)) WHERE person_type = 'service-account' (V30) ..
+    .. service-account: UNIQUE(lower(name)) WHERE person_type = 'service-account' ..
     + description         : TEXT
-    .. CHECK char_length <= 1000; used by service accounts only (V30, us-142-service-accounts D5) ..
+    .. CHECK char_length <= 1000; used by service accounts only (us-142-service-accounts D5) ..
     + webauthn_user_handle : BYTEA        {UQ}
     .. 64 random bytes, created at the first passkey registration; never the e-mail address ..
     + email               : TEXT          {UQ}
@@ -91,19 +91,19 @@ package "Auth" #FFF8E1 {
     .. (login identity: person_identities); set to NULL on anonymization ..
     == Account link to the EA Person entity (ADR-032 DM-7, REQ-127) ==
     + entity_id           : INTEGER       {UQ} {FK→entities.id}
-    .. nullable (V24, us-127-connection-scoped-visibility D1); unique index WHERE NOT NULL ..
+    .. nullable (us-127-connection-scoped-visibility D1); unique index WHERE NOT NULL ..
     .. target: an active element of visibility_settings.person_metatype_id or a subtype; ..
     .. counts only while that holds, so a changed person metatype keeps the link stored ..
     .. set only with person:manage, never for the own account (SoD-1); audited person.account-linked ..
     + mapped_entity_id    : INTEGER       {UQ} {FK→entities.id}
-    .. V53 (change us-075-lane-assignments D5): the element linked through the account mapping (person_link_mapping), ..
+    .. (change us-075-lane-assignments D5) the element linked through the account mapping (person_link_mapping), ..
     .. written only by the recomputation in the transaction of the change that moves the link; NULL while the account ..
     .. has a manual link (entity_id), no taking-part human account, or no unique match; unique index WHERE NOT NULL ..
     .. the effective link is coalesce(entity_id, mapped_entity_id); audited person.account-linked (source: mapping) ..
     + entity_linked_at    : TIMESTAMPTZ
     + entity_linked_by_person_id : BIGINT {FK→persons.id}
     + entity_linked_by_admin_id  : UUID   {FK→system_admin_accounts.id}
-    .. planned: not created by V24; time and actor of a link are in the audit trail ..
+    .. planned; time and actor of a link are in the audit trail ..
     == UI preferences ==
     + ui_language         : TEXT
     .. BCP 47: 'de' | 'en' | 'fr' | 'it' (CHECK); NULL = language of the browser ..
@@ -111,7 +111,7 @@ package "Auth" #FFF8E1 {
     .. ignored for person_type=service-account ..
     + ui_theme            : TEXT          {NN} DEFAULT 'system'
     .. enum: light | dark | system ..
-    == Spell checking preferences (V65, change us-082-spell-checking) ==
+    == Spell checking preferences (change us-082-spell-checking) ==
     + spell_check_enabled     : BOOLEAN   {NN} DEFAULT TRUE
     .. the check of the chapter editor is on (toolbar button); set by the person (PUT /me/preferences/spell-checking) ..
     .. like ui_language, a change does not raise version ..
@@ -121,7 +121,7 @@ package "Auth" #FFF8E1 {
     .. CHECK: en-US | en-GB | de-DE | de-AT | de-CH | fr | it; NULL = follows the UI language (ui_language) ..
     + created_at          : TIMESTAMPTZ   {NN} DEFAULT NOW()
     + version     : INTEGER               {NN} DEFAULT 1
-    .. CHECK (version >= 1); raised by every change, also by a side effect (V60, ADR-052); the If-Match of every write ..
+    .. CHECK (version >= 1); raised by every change, also by a side effect (ADR-052); the If-Match of every write ..
   }
 
   note right of persons
@@ -154,11 +154,11 @@ package "Auth" #FFF8E1 {
     + scopes           : TEXT             {NN} DEFAULT 'openid profile email'
     + active           : BOOLEAN          {NN} DEFAULT true
     + online_token_validation : BOOLEAN   {NN} DEFAULT false
-    .. userinfo check at login (US-001 AC4, V61) ..
+    .. userinfo check at login (US-001 AC4) ..
     + created_at       : TIMESTAMPTZ      {NN} DEFAULT NOW()
     + updated_at       : TIMESTAMPTZ
     + version     : INTEGER               {NN} DEFAULT 1
-    .. CHECK (version >= 1); raised by every change, also by a side effect (V60, ADR-052); the If-Match of every write ..
+    .. CHECK (version >= 1); raised by every change, also by a side effect (ADR-052); the If-Match of every write ..
   }
 
   note right of auth_providers
@@ -191,7 +191,7 @@ package "Auth" #FFF8E1 {
     + confirmed_by_admin_id  : UUID       {FK→system_admin_accounts.id}
     + last_login_at     : TIMESTAMPTZ
     + version     : INTEGER               {NN} DEFAULT 1
-    .. CHECK (version >= 1); raised by every change, also by a side effect (V60, ADR-052); the If-Match of every write ..
+    .. CHECK (version >= 1); raised by every change, also by a side effect (ADR-052); the If-Match of every write ..
   }
 
   class system_admin_accounts <<Table>> #FFECB3 {
@@ -254,7 +254,7 @@ package "Auth" #FFF8E1 {
     + revoked_by_person_id : BIGINT       {FK→persons.id}
     + revoked_by_admin_id  : UUID         {FK→system_admin_accounts.id}
     .. CHECK (status = 'active') = (revoked_at IS NULL); no DELETE for oea_app ..
-    .. trigger: person_id is a service account; a client_id belongs to one person (V30) ..
+    .. trigger: person_id is a service account; a client_id belongs to one person ..
   }
 
   class passkey_credentials <<Table>> #FFECB3 {
@@ -384,7 +384,7 @@ package "Auth" #FFF8E1 {
   }
 
   note right of access_tokens
-    Access tokens of service accounts (V31, ADR-050,
+    Access tokens of service accounts (ADR-050,
     change s12-client-credentials-token). Opaque, checked
     by hash on every bearer request; revoked at once when
     the secret is rotated or the account deactivated;
@@ -591,7 +591,7 @@ package "Authorization" #FFFDE7 {
     .. UNIQUE(auth_provider_id, claim_type, group_identifier, role_id) ..
     .. WHERE deleted_at IS NULL ..
     + version     : INTEGER               {NN} DEFAULT 1
-    .. CHECK (version >= 1); raised by every change, also by a side effect (V60, ADR-052); the If-Match of every write ..
+    .. CHECK (version >= 1); raised by every change, also by a side effect (ADR-052); the If-Match of every write ..
   }
 
   class approval_requests <<Table>> #FFF59D {
@@ -631,7 +631,7 @@ package "Authorization" #FFFDE7 {
     + person_id          : BIGINT         {NN} {FK→persons.id}
     + kind               : TEXT           {NN}
     .. approval-requested | approval-approved | approval-rejected | approval-expired | approval-cancelled | privileged-change | ..
-    .. comment-mentioned | comment-replied | thread-resolved | thread-reopened (V74, US-165; payload: actor, diagram, diagramId, threadId) ..
+    .. comment-mentioned | comment-replied | thread-resolved | thread-reopened (US-165; payload: actor, diagram, diagramId, threadId) ..
     + approval_request_id : UUID          {FK→approval_requests.id}
     + payload            : JSONB          {NN} DEFAULT '{}'
     .. the server stores no text; the client localizes kind and payload ..
@@ -827,8 +827,8 @@ package "I18N" #FFF3E0 {
     + id           : UUID                 {PK}
     --
     + entity_type  : TEXT                 {NN}
-    .. enum: metatype | property_def | enum_value | property_category (V17) | architecture_layer (V44) ..
-    .. | document_collection | document_chapter (V55, texts of a document collection in another locale) ..
+    .. enum: metatype | property_def | enum_value | property_category | architecture_layer ..
+    .. | document_collection | document_chapter (texts of a document collection in another locale) ..
     .. authorization_role and description fields follow later ..
     .. business roles are EA entities (monolingual), not translated here ..
     + entity_id    : UUID                 {NN}
@@ -836,8 +836,8 @@ package "I18N" #FFF3E0 {
     + locale       : TEXT                 {NN}
     .. BCP 47: 'de' | 'en' | 'fr' | 'it' ..
     + field        : TEXT                 {NN}
-    .. enum: name | label (V17) | description | title | prompt (V55); value 1–200 characters, ..
-    .. 1–2000 for description and prompt (V55) ..
+    .. enum: name | label | description | title | prompt; value 1–200 characters, ..
+    .. 1–2000 for description and prompt ..
     + value        : TEXT                 {NN}
     .. 1–200 characters ..
     + scope        : TEXT                 {NN}
@@ -874,12 +874,12 @@ package "Metamodel" #E8F5E9 {
     .. enum: instance | solution ..
     + parent_id        : UUID             {FK→metamodel_configurations.id}
     + solution_id      : UUID             {FK→solutions.id}
-    .. set exactly for scope=solution (CHECK, V20); FK since V34 (s13-issue-fixes, issue #237) ..
+    .. set exactly for scope=solution (CHECK); FK (s13-issue-fixes, issue #237) ..
     + name             : TEXT             {NN} {UNIQUE lower(name)}
-    .. 1–100 characters; instance: 'Instance metamodel' (V20, us-037-solution-extensions-and-lock-mode) ..
+    .. 1–100 characters; instance: 'Instance metamodel' (us-037-solution-extensions-and-lock-mode) ..
     + version          : INTEGER          {NN} DEFAULT 1
     .. optimistic locking of name and edit_mode (ETag, If-Match) ..
-    .. trigger: the instance row cannot be deleted; extensions without metatypes can (V20) ..
+    .. trigger: the instance row cannot be deleted; extensions without metatypes can ..
     + schema_version   : TEXT             {NN} DEFAULT '1.0'
     + edit_mode        : TEXT             {NN} DEFAULT 'gui-and-import'
     .. enum: gui-and-import | import-only; import-only rejects every content write ..
@@ -887,7 +887,7 @@ package "Metamodel" #E8F5E9 {
     + rules_edit_mode  : TEXT             {NN} DEFAULT 'gui-and-import'
     + reimport_organization_mappings : TEXT {NN} DEFAULT 'keep'
     .. enum: keep | remove; whether a package re-import removes organization ..
-    .. mappings of imported metatypes (V15, us-032-metatype-editing D8) ..
+    .. mappings of imported metatypes (us-032-metatype-editing D8) ..
     + last_modified_at : TIMESTAMPTZ      {NN} DEFAULT NOW()
     + last_modified_by_person_id : BIGINT {FK→persons.id}
     + last_modified_by_admin_id  : UUID   {FK→system_admin_accounts.id}
@@ -897,7 +897,7 @@ package "Metamodel" #E8F5E9 {
     .. mapped via @JdbcTypeCode(SqlTypes.JSON) ..
     .. viewpoints[] ..
     .. constraintRules[], stereotypes[]   ..
-    .. document collection definitions: tables document_collections ... (V55), not JSONB ..
+    .. document collection definitions: tables document_collections ..., not JSONB ..
   }
 
   class metatypes <<Table>> #C8E6C9 {
@@ -910,11 +910,10 @@ package "Metamodel" #E8F5E9 {
     .. max. 10 characters; e.g. 'AC', 'TC' ..
     + is_connection         : BOOLEAN     {NN} DEFAULT false
     + is_composition        : BOOLEAN     {NN} DEFAULT false
-    .. V42, US-135: CHECK NOT is_composition OR is_connection; UNIQUE INDEX metatypes_one_composition ((true)) WHERE is_composition ..
-    .. the built-in metatype "Structuring aid" (scope built-in, id c3f523b8-f07f-5475-9ab0-6f2ea39b537e) is inserted by V42 ..
+    .. US-135: CHECK NOT is_composition OR is_connection; UNIQUE INDEX metatypes_one_composition ((true)) WHERE is_composition ..
+    .. the built-in metatype "Structuring aid" (scope built-in, id c3f523b8-f07f-5475-9ab0-6f2ea39b537e) is part of the initial schema ..
     + architecture_layer_id : UUID        {FK→architecture_layers.id}
-    .. optional; V44 (s17-architecture-layers) converts the former free text, which referenced no layer, ..
-    .. to a reference and clears it; also for metatypes of a solution extension, which use the instance layers ..
+    .. optional (s17-architecture-layers); also for metatypes of a solution extension, which use the instance layers ..
     + sort_order            : INTEGER     {NN} DEFAULT 0
     + scope                 : TEXT        {NN} DEFAULT 'organization'
     .. enum: built-in | imported | organization (ADR-002) ..
@@ -924,20 +923,20 @@ package "Metamodel" #E8F5E9 {
     .. UNIQUE(config_id, name); names compared case-insensitively by the service ..
     + base_metatype_id      : UUID        {FK→metatypes.id}
     .. base type: the metatype inherits the property mappings of all its base types; ..
-    .. CHECK base_metatype_id <> id; cycles rejected by the service (V15) ..
+    .. CHECK base_metatype_id <> id; cycles rejected by the service ..
     + reimport_organization_mappings : TEXT {NN} DEFAULT 'inherit'
     .. enum: inherit | keep | remove; 'inherit' follows the base type, then the ..
-    .. global setting of metamodel_configurations; writable for every scope (V15) ..
+    .. global setting of metamodel_configurations; writable for every scope ..
     + show_parallel_changes : BOOLEAN     {NN} DEFAULT false
     .. the baseline of a solution marks entities of this metatype that another active ..
-    .. solution changes; writable for every scope, kept by a re-import, not inherited (V28) ..
+    .. solution changes; writable for every scope, kept by a re-import, not inherited ..
     + mentionable_before_go_live : BOOLEAN {NN} DEFAULT false
     .. the search for entity mentions in a solution document offers the proposed entities (deltas new) ..
     .. of this element metatype; writable for every scope, set by the first import of a package only, ..
-    .. kept by a re-import, not inherited, element metatypes only (V63) ..
+    .. kept by a re-import, not inherited, element metatypes only ..
     + version               : INTEGER     {NN} DEFAULT 1
     .. CHECK version >= 1; grows with every change of the metatype, its mappings or its ..
-    .. re-import setting, also by a re-import; If-Match of the writes (V18, scr-030-metamodel-configuration D1) ..
+    .. re-import setting, also by a re-import; If-Match of the writes (scr-030-metamodel-configuration D1) ..
     + created_at            : TIMESTAMPTZ {NN} DEFAULT NOW()
     + created_by            : BIGINT      {FK→persons.id}
     .. NULL for content of packages and of the software ..
@@ -961,7 +960,7 @@ package "Metamodel" #E8F5E9 {
     + id                     : UUID       {PK}
     --
     + config_id              : UUID       {NN} {FK→metamodel_configurations.id}
-    .. always the instance configuration (CHECK, V44); layers of solution extensions follow later ..
+    .. always the instance configuration (CHECK); layers of solution extensions follow later ..
     + name                   : TEXT       {NN}
     .. 1–100 characters, stripped (CHECK); UNIQUE(config_id, lower(btrim(name))) ..
     .. corporate language; translations in i18n_entries (key architecture-layer.{id}.name) ..
@@ -982,7 +981,7 @@ package "Metamodel" #E8F5E9 {
     .. s17-architecture-layers D1; US-057 AC4, REQ-053 BR-04, ADR-017 ..
   }
 
-  ' The document collections (V55, change us-070-document-collections D1; US-070, REQ-067, UC-09): documentation types of the metamodel.
+  ' The document collections (change us-070-document-collections D1; US-070, REQ-067, UC-09): documentation types of the metamodel.
   class document_collections <<Table>> #C8E6C9 {
     + id           : UUID        {PK}
     --
@@ -1027,7 +1026,7 @@ package "Metamodel" #E8F5E9 {
     .. at most 100 templates per collection (service); flat, chapters nest only in the documentation of an entity ..
   }
 
-  ' The documentation of entities (V56, change us-071-entity-documentation D1; US-071, US-129, US-130, REQ-069, REQ-132, REQ-133, UC-09).
+  ' The documentation of entities (change us-071-entity-documentation D1; US-071, US-129, US-130, REQ-069, REQ-132, REQ-133, UC-09).
   class entity_documents <<Table>> #C8E6C9 {
     + id            : UUID        {PK}
     --
@@ -1082,16 +1081,16 @@ package "Metamodel" #E8F5E9 {
     + idle_minutes : INTEGER
     + max_minutes  : INTEGER
     + close_reason : TEXT       {CHECK idle|max|left|restore|write|go-live|read-only}
-    .. V80 (US-178, change us-178-document-co-editing D6): an open version (closed_at NULL) is the version of a person who ..
+    .. (US-178, change us-178-document-co-editing D6) an open version (closed_at NULL) is the version of a person who ..
     .. writes the chapter now; it takes the new chapter version number with every save (its primary key changes, so numbers ..
     .. have gaps) and closes with the windows of SCR-038 (idle, max, left) or before a restore or write from elsewhere. ..
-    .. At most one open version per (chapter_id, saved_by) (partial unique index); versions written before V80 are closed ..
-    .. at once (opened_at = closed_at = saved_at). A closed version is immutable ..
+    .. At most one open version per (chapter_id, saved_by) (partial unique index). ..
+    .. A closed version is immutable ..
     + solution_id : UUID       {FK→solutions.id ON DELETE SET NULL}
-    .. V58: the solution whose go-live wrote the version; NULL for every other version ..
+    .. the solution whose go-live wrote the version; NULL for every other version ..
   }
 
-  ' The shared text of a chapter that is written together (V80, change us-178-document-co-editing D4; US-178, REQ-197, REQ-199, REQ-203).
+  ' The shared text of a chapter that is written together (change us-178-document-co-editing D4; US-178, REQ-197, REQ-199, REQ-203).
   ' Technical state without a business meaning: Yjs updates the server stores and relays but does not read.
   class documentation_text_states <<Table>> #C8E6C9 {
     + id                  : UUID        {PK}
@@ -1122,7 +1121,7 @@ package "Metamodel" #E8F5E9 {
     .. UNIQUE (state_id, client, counter): a message is stored once; data is empty once a snapshot replaced the update ..
   }
 
-  ' The documentation in a solution (V58, change us-071-solution-documentation D1; US-071, US-158, REQ-069, REQ-206, UC-09).
+  ' The documentation in a solution (change us-071-solution-documentation D1; US-071, US-158, REQ-069, REQ-206, UC-09).
   class solution_documents <<Table>> #C8E6C9 {
     + id               : UUID        {PK}
     --
@@ -1131,24 +1130,24 @@ package "Metamodel" #E8F5E9 {
     .. a collection with a solution document cannot be deleted; counts as a documented entity ..
     + entity_id        : INTEGER     {FK→entities.id ON DELETE CASCADE}
     + delta_id         : UUID        {FK→entity_deltas.id ON DELETE SET NULL}
-    .. at most one of entity_id and delta_id (CHECK solution_documents_subject); V59: both NULL = an orphaned ..
+    .. at most one of entity_id and delta_id (CHECK solution_documents_subject); both NULL = an orphaned ..
     .. document (its delta was removed): kept read-only, discardable, reassignable, not applied at the go-live ..
     .. UNIQUE(solution_id, entity_id, collection_id) and UNIQUE(solution_id, delta_id, collection_id) ..
     + base_document_id : UUID
     .. the repository document copied (for a copy of a solution document its base_document_id); NULL when seeded ..
-    .. from the templates; no foreign key; V59: a reassigned document without one takes its own ID ..
+    .. from the templates; no foreign key; a reassigned document without one takes its own ID ..
     + source_kind      : TEXT        {NN}
-    .. V59: repository, solution or templates (CHECK solution_documents_source_kind) ..
+    .. repository, solution or templates (CHECK solution_documents_source_kind) ..
     + source_document_id : UUID      {FK→solution_documents.id ON DELETE SET NULL}
-    .. V59: the solution document of a predecessor-plateau solution copied; only with source_kind solution ..
+    .. the solution document of a predecessor-plateau solution copied; only with source_kind solution ..
     + subject_name     : TEXT
     + subject_metatype_id : UUID     {FK→metatypes.id ON DELETE SET NULL}
-    .. V59: the name (1–255) and metatype of the delta, kept for an orphaned document ..
+    .. the name (1–255) and metatype of the delta, kept for an orphaned document ..
     + version          : BIGINT      {NN} DEFAULT 1
     + created_at       : TIMESTAMPTZ {NN} DEFAULT NOW()
     + created_by       : BIGINT      {NN} {FK→persons.id}
     .. read-only is computed (not-in-baseline, solution-completed, retiring, archived, not-assigned) ..
-    .. V59: a solution in plateau mode documents like a project solution ..
+    .. a solution in plateau mode documents like a project solution ..
 
   }
 
@@ -1179,17 +1178,17 @@ package "Metamodel" #E8F5E9 {
     + moved           : BOOLEAN     {NN} DEFAULT FALSE
     .. the chapter itself was moved in the solution ..
     + reference_id    : UUID        {NN}
-    .. V62: the ID chapter references (name#chapter:id in the text) point to; every copy keeps it (the repository chapter's ID, ..
+    .. the ID chapter references (name#chapter:id in the text) point to; every copy keeps it (the repository chapter's ID, ..
     .. or the ID of the chapter first created in a solution); UNIQUE per document; the go-live gives a created chapter ..
     .. its reference ID as repository ID where that is free; a trigger sets it to the chapter's own ID when an insert gives none ..
     + source_chapter_id : UUID
-    .. V59: the chapter of the source solution document copied; no foreign key ..
+    .. the chapter of the source solution document copied; no foreign key ..
     + live_chapter_id : UUID
-    .. V59: the repository chapter this chapter updated, created or matched at its go-live; no foreign key ..
+    .. the repository chapter this chapter updated, created or matched at its go-live; no foreign key ..
     + origin_title    : TEXT
     + origin_alias    : TEXT
     + origin_content  : TEXT
-    .. V59: the repository text a chain of copies started from (CHECK origin_shape: set together, with a source chapter); ..
+    .. the repository text a chain of copies started from (CHECK origin_shape: set together, with a source chapter); ..
     .. used when the source never goes live; base_version may be NULL with a base text (CHECK base_shape) ..
   }
 
@@ -1203,7 +1202,7 @@ package "Metamodel" #E8F5E9 {
     + saved_at   : TIMESTAMPTZ {NN} DEFAULT NOW()
     + saved_by   : BIGINT      {NN} {FK→persons.id}
     .. like entity_document_chapter_versions; the copy writes version 1 with the copied text ..
-    + opened_at, closed_at, idle_minutes, max_minutes, close_reason : as entity_document_chapter_versions (V80)
+    + opened_at, closed_at, idle_minutes, max_minutes, close_reason : as entity_document_chapter_versions
   }
 
   class solution_document_removed_chapters <<Table>> #C8E6C9 {
@@ -1211,7 +1210,7 @@ package "Metamodel" #E8F5E9 {
     + document_id     : UUID   {NN} {FK→solution_documents.id ON DELETE CASCADE}
     + base_chapter_id : UUID
     + source_chapter_id : UUID
-    .. CHECK: at least one of base_chapter_id and source_chapter_id; UNIQUE per document for each where set (V59) ..
+    .. CHECK: at least one of base_chapter_id and source_chapter_id; UNIQUE per document for each where set ..
     --
     + base_version    : BIGINT
     + base_title      : TEXT
@@ -1240,31 +1239,31 @@ package "Metamodel" #E8F5E9 {
 
   metamodel_configurations "0..1" --o{ "0..*" metamodel_configurations       : parent_id
   metamodel_configurations "1"    --o{ "0..*" metatypes                      : defines
-  metamodel_configurations "1"    --o{ "0..*" architecture_layers            : defines (V44)
-  architecture_layers      "0..1" --o{ "0..*" metatypes                      : layer of (V44)
-  document_collections     "1"    --o{ "0..*" document_collection_metatypes   : offered for (V55)
-  metatypes                "1"    --o{ "0..*" document_collection_metatypes   : offered for (V55)
-  document_collections     "1"    --o{ "0..*" document_chapter_templates      : chapters (V55)
-  entities                 "1"    --o{ "0..*" entity_documents                : documented (V56)
-  document_collections     "1"    --o{ "0..*" entity_documents                : documents of (V56)
-  entity_documents         "1"    --o{ "0..*" entity_document_chapters        : chapters (V56)
-  entity_document_chapters "0..1" --o{ "0..*" entity_document_chapters        : parent (V56)
-  document_chapter_templates "0..1" --o{ "0..*" entity_document_chapters      : seeded from (V56)
-  entity_document_chapters "1"    --o{ "1..*" entity_document_chapter_versions : versions (V56)
-  entity_document_chapters "0..1" --o{ "0..1" documentation_text_states : shared text (V80)
-  solution_document_chapters "0..1" --o{ "0..1" documentation_text_states : shared text (V80)
-  documentation_text_states "1" --o{ "0..*" documentation_text_updates : updates (V80)
-  solutions                "1"    --o{ "0..*" solution_documents              : documentation (V58)
-  entities                 "0..1" --o{ "0..*" solution_documents              : documented in solutions (V58)
-  entity_deltas            "0..1" --o{ "0..*" solution_documents              : documents of a new entity (V58)
-  document_collections     "1"    --o{ "0..*" solution_documents              : documents of (V58)
-  solution_documents       "1"    --o{ "0..*" solution_document_chapters      : chapters (V58)
-  solution_document_chapters "0..1" --o{ "0..*" solution_document_chapters    : parent (V58)
-  solution_document_chapters "1"  --o{ "1..*" solution_document_chapter_versions : versions (V58)
-  solution_documents       "1"    --o{ "0..*" solution_document_removed_chapters : removed (V58)
-  solutions                "0..1" --o{ "0..*" entity_document_chapter_versions : written by a go-live (V58)
-  solution_documents       "0..1" --o{ "0..*" solution_documents              : copied from (V59)
-  metatypes                "0..1" --o{ "0..*" solution_documents              : subject type kept (V59)
+  metamodel_configurations "1"    --o{ "0..*" architecture_layers            : defines
+  architecture_layers      "0..1" --o{ "0..*" metatypes                      : layer of
+  document_collections     "1"    --o{ "0..*" document_collection_metatypes   : offered for
+  metatypes                "1"    --o{ "0..*" document_collection_metatypes   : offered for
+  document_collections     "1"    --o{ "0..*" document_chapter_templates      : chapters
+  entities                 "1"    --o{ "0..*" entity_documents                : documented
+  document_collections     "1"    --o{ "0..*" entity_documents                : documents of
+  entity_documents         "1"    --o{ "0..*" entity_document_chapters        : chapters
+  entity_document_chapters "0..1" --o{ "0..*" entity_document_chapters        : parent
+  document_chapter_templates "0..1" --o{ "0..*" entity_document_chapters      : seeded from
+  entity_document_chapters "1"    --o{ "1..*" entity_document_chapter_versions : versions
+  entity_document_chapters "0..1" --o{ "0..1" documentation_text_states : shared text
+  solution_document_chapters "0..1" --o{ "0..1" documentation_text_states : shared text
+  documentation_text_states "1" --o{ "0..*" documentation_text_updates : updates
+  solutions                "1"    --o{ "0..*" solution_documents              : documentation
+  entities                 "0..1" --o{ "0..*" solution_documents              : documented in solutions
+  entity_deltas            "0..1" --o{ "0..*" solution_documents              : documents of a new entity
+  document_collections     "1"    --o{ "0..*" solution_documents              : documents of
+  solution_documents       "1"    --o{ "0..*" solution_document_chapters      : chapters
+  solution_document_chapters "0..1" --o{ "0..*" solution_document_chapters    : parent
+  solution_document_chapters "1"  --o{ "1..*" solution_document_chapter_versions : versions
+  solution_documents       "1"    --o{ "0..*" solution_document_removed_chapters : removed
+  solutions                "0..1" --o{ "0..*" entity_document_chapter_versions : written by a go-live
+  solution_documents       "0..1" --o{ "0..*" solution_documents              : copied from
+  metatypes                "0..1" --o{ "0..*" solution_documents              : subject type kept
   metatypes                "1"    --o{ "0..*" metatype_connection_constraints : constrains
   metatypes                "1"    --o{ "0..*" metatype_connection_constraints : allowed endpoint
 
@@ -1288,7 +1287,7 @@ package "Metamodel – Properties" #E0F2F1 {
     + source_package_version : TEXT
     .. as metatypes (ADR-002) ..
     + version     : INTEGER               {NN} DEFAULT 1
-    .. CHECK version >= 1; grows with every change; If-Match of the writes (V18) ..
+    .. CHECK version >= 1; grows with every change; If-Match of the writes ..
   }
 
   class property_definitions <<Table>> #B2DFDB {
@@ -1325,12 +1324,12 @@ package "Metamodel – Properties" #E0F2F1 {
     .. as metatypes (ADR-002) ..
     + retired_at      : TIMESTAMPTZ
     .. set when a definition referenced by the entity history is deleted: hidden, ..
-    .. not mappable, name stays taken (V15, us-032-metatype-editing D5) ..
+    .. not mappable, name stays taken (us-032-metatype-editing D5) ..
     + created_at      : TIMESTAMPTZ       {NN} DEFAULT NOW()
     + created_by      : BIGINT            {FK→persons.id}
     + version         : INTEGER           {NN} DEFAULT 1
     .. CHECK version >= 1; grows with every change of the definition or its enum values; ..
-    .. If-Match of the writes (V18, scr-030-metamodel-configuration D1) ..
+    .. If-Match of the writes (scr-030-metamodel-configuration D1) ..
   }
 
   class property_visibility_roles <<Table>> #B2DFDB {
@@ -1339,7 +1338,7 @@ package "Metamodel – Properties" #E0F2F1 {
     + access          : TEXT              {PK}
     .. enum: read | write (REQ-124 readRoles / writeRoles) ..
     .. CHECK (app): every 'write' row has a matching 'read' row ..
-    .. V23, us-124-property-visibility D1: oea_app SELECT, INSERT, DELETE; ..
+    .. us-124-property-visibility D1: oea_app SELECT, INSERT, DELETE; ..
     .. a change replaces the rows of the property ..
   }
 
@@ -1355,7 +1354,7 @@ package "Metamodel – Properties" #E0F2F1 {
     + metatype_id : UUID              {PK} {FK→metatypes.id}
     + mode        : TEXT              {NN}
     .. CHECK mode = 'hide'; show-restricted (default) is the absence of a row ..
-    .. V29, us-098-entity-history D3: oea_app SELECT, INSERT, DELETE ..
+    .. us-098-entity-history D3: oea_app SELECT, INSERT, DELETE ..
   }
 
   note right of history_visibility_settings
@@ -1399,7 +1398,7 @@ package "Metamodel – Properties" #E0F2F1 {
     + created_by      : BIGINT            {FK→persons.id}
     + scope           : TEXT              {NN}
     .. enum: built-in | imported | organization; 'organization' for entries of ..
-    .. administrators, also overrides of a package mapping (V16, ADR-049); ..
+    .. administrators, also overrides of a package mapping (ADR-049); ..
     .. a re-import replaces only rows with scope <> 'organization'; on a shared ..
     .. valid_from the organization entry wins ..
     + effective_applied_at : TIMESTAMPTZ
@@ -1433,12 +1432,12 @@ package "Architecture Planning" #E3F2FD {
     .. enum: baseline | transition | target | realized ..
     + valid_from  : DATE
     + valid_to    : DATE
-    .. set by the plateau go-live (V38) ..
+    .. set by the plateau go-live ..
     + succeeds    : UUID                  {FK→plateaus.id}
     + basis       : TEXT
     .. enum: catalog | predecessor; null for a baseline (US-155) ..
     + blueprint_entity_id : INTEGER {FK→entities.id ON DELETE SET NULL}
-    .. V68 (US-110): the approved reference architecture the plateau links to; any plateau that is not realized, kept by the go-live; indexed ..
+    .. (US-110) the approved reference architecture the plateau links to; any plateau that is not realized, kept by the go-live; indexed ..
     .. the check of the approval is the service's, at the write; only the link is stored, nothing is created ..
     .. CHECK: a baseline has neither succeeds nor basis, a target or transition both ..
     .. CHECK: succeeds <> id; longer cycles are refused by the service (BR-04) ..
@@ -1448,27 +1447,27 @@ package "Architecture Planning" #E3F2FD {
     + updated_at  : TIMESTAMPTZ
     + updated_by  : BIGINT                {FK→persons.id}
     + version     : INTEGER               {NN} DEFAULT 1
-    .. CHECK (version >= 1); raised by every change, also by a side effect (V60, ADR-052); the If-Match of every write ..
+    .. CHECK (version >= 1); raised by every change, also by a side effect (ADR-052); the If-Match of every write ..
   }
 
   class solutions <<Table>> #BBDEFB {
     + id                     : UUID       {PK}
     --
     + name                   : TEXT       {NN}
-    .. 1–255 characters, stored trimmed; unique index on lower(name) (V25) ..
+    .. 1–255 characters, stored trimmed; unique index on lower(name) ..
     + description            : TEXT
     + status                 : TEXT       {NN} DEFAULT 'draft'
     .. enum: draft | proposed | approved | in-progress | implemented | archived ..
     + from_plateau_id        : UUID
     + to_plateau_id          : UUID
-    .. FK→plateaus.id (V37); null in project mode; from = the predecessor of to ..
+    .. FK→plateaus.id; null in project mode; from = the predecessor of to ..
     .. CHECK: from IS NULL = to IS NULL ..
     + owner_id               : BIGINT     {NN} {FK→persons.id}
     + created_at             : TIMESTAMPTZ {NN} DEFAULT NOW()
     + created_by             : BIGINT     {NN} {FK→persons.id}
     .. baseline (project mode): the entities of element metatypes ..
     .. with deleted_at IS NULL, read on demand (no table) ..
-    .. status implemented after the go-live (V35, us-152-solution-go-live) ..
+    .. status implemented after the go-live (us-152-solution-go-live) ..
   }
 
   class solution_open_issues <<Table>> #BBDEFB {
@@ -1479,7 +1478,7 @@ package "Architecture Planning" #E3F2FD {
     + field           : TEXT        {NN}
     .. name, description or the ID of a property definition ..
     + property_def_id : UUID
-    .. no FK since V36: a definition no snapshot keeps may be deleted ..
+    .. no FK: a definition no snapshot keeps may be deleted ..
     + kind            : TEXT        {NN}
     .. enum: mandatory-missing | invalid-value | not-in-metamodel ..
     + kept_value      : TEXT
@@ -1495,9 +1494,9 @@ package "Architecture Planning" #E3F2FD {
 
   note right of solution_open_issues
     Metamodel violations a go-live took live
-    (us-152-solution-go-live, V35). An unresolved
+    (us-152-solution-go-live). An unresolved
     issue whose violation still holds blocks its
-    entity (us-153-open-issues, V36).
+    entity (us-153-open-issues).
   end note
 
   class solution_metamodel_snapshots <<Table>> #BBDEFB {
@@ -1516,7 +1515,7 @@ package "Architecture Planning" #E3F2FD {
   note right of solution_metamodel_snapshots
     A property or enumeration value an active solution
     keeps after a metamodel change removed it (decision
-    keep, US-154; us-153-open-issues, V36). Dropped
+    keep, US-154; us-153-open-issues). Dropped
     with the go-live of the solution.
   end note
 
@@ -1541,21 +1540,21 @@ package "Architecture Planning" #E3F2FD {
     + created_by  : BIGINT                {NN} {FK→persons.id}
     + updated_at  : TIMESTAMPTZ
     + updated_by  : BIGINT                {FK→persons.id}
-    .. last edit of a delta modified or new (V77, US-177); oea_app may UPDATE only these two, name, description and the two editors below ..
+    .. last edit of a delta modified or new (US-177); oea_app may UPDATE only these two, name, description and the two editors below ..
     + name_edited_by        : BIGINT       {FK→persons.id}
-    .. new only (V77): the person who last set the name; NULL for rows from before V77 ..
+    .. new only: the person who last set the name ..
     + description_edited_by : BIGINT       {FK→persons.id}
-    .. new only (V77): the person who last set or cleared the description; NULL when none or from before V77 ..
-    .. metatype_id, delta_type, created_by and solution_id never change (V77 grants UPDATE on the four columns only) ..
+    .. new only: the person who last set or cleared the description; NULL when none ..
+    .. metatype_id, delta_type, created_by and solution_id never change (oea_app has UPDATE on the four columns only) ..
     .. CHECK (delta_type = 'new') = (entity_id IS NULL) ..
     .. CHECK (delta_type = 'new') = (metatype_id, name NOT NULL) ..
     .. UNIQUE (solution_id, entity_id) WHERE entity_id IS NOT NULL ..
     .. UNIQUE (solution_id, metatype_id, lower(name)) WHERE delta_type = 'new' ..
     .. any number per solution; the list and the diff are paged (us-043-diff-view) ..
     .. INDEX (entity_id) WHERE entity_id IS NOT NULL: the conflicts with other active ..
-    .. solutions are read by entity and computed, never stored (V28, us-044-conflict-warning) ..
+    .. solutions are read by entity and computed, never stored (us-044-conflict-warning) ..
     + version     : INTEGER               {NN} DEFAULT 1
-    .. CHECK (version >= 1); raised by every change, also by a side effect (V60, ADR-052); the If-Match of every write ..
+    .. CHECK (version >= 1); raised by every change, also by a side effect (ADR-052); the If-Match of every write ..
   }
 
   class entity_delta_property_values <<Table>> #BBDEFB {
@@ -1565,28 +1564,28 @@ package "Architecture Planning" #E3F2FD {
     + property_def_id : UUID              {FK→property_definitions.id}
     + system_field    : TEXT
     .. enum: name | description (values in the text columns) ..
-    .. CHECK exactly one of property_def_id, system_field (V27) ..
+    .. CHECK exactly one of property_def_id, system_field ..
     .. UNIQUE (delta_id, property_def_id); UNIQUE (delta_id, system_field) ..
-    == Value BEFORE the change (AS-IS; recorded by the server, V27) ==
+    == Value BEFORE the change (AS-IS; recorded by the server) ==
     + before_value_text  : TEXT
     + before_value_int   : INT8
     + before_value_bool  : BOOLEAN
     + before_value_date  : DATE
     + before_value_ref   : INTEGER        {FK→entities.id}
     + before_value_enum  : TEXT
-    == Value AFTER the change (TO-BE; V26) ==
+    == Value AFTER the change (TO-BE) ==
     + after_value_text   : TEXT
     + after_value_int    : INT8
     + after_value_bool   : BOOLEAN
     + after_value_date   : DATE
     + after_value_ref    : INTEGER        {FK→entities.id}
     + after_value_enum   : TEXT
-    == Editor (V76, US-168) ==
+    == Editor (US-168) ==
     + edited_by          : BIGINT         {FK→persons.id}
-    .. the person who last set this attribute to its after value; NULL for rows from before V76 and when unknown ..
+    .. the person who last set this attribute to its after value; NULL when unknown ..
     .. kept when an edit sends the value unchanged or hides it, set for an added attribute or another value ..
     .. also for a delta new (US-177): set for a value the capture or edit sent, not for a stored default ..
-    .. CHECK at most one before and one after value (V27); none = no value ..
+    .. CHECK at most one before and one after value; none = no value ..
     .. a delta new has exactly one after value per row (application rule) ..
   }
 
@@ -1595,7 +1594,7 @@ package "Architecture Planning" #E3F2FD {
   plateaus      "0..1" --o{ "0..*" solutions                   : to_plateau_id
   solutions     "1"    --o{ "0..*" entity_deltas               : contains
   entity_deltas "1"    --o{ "0..*" entity_delta_property_values: details
-  persons       "0..1" --o{ "0..*" entity_delta_property_values: edited by (V76)
+  persons       "0..1" --o{ "0..*" entity_delta_property_values: edited by
   solutions     "0..1" --o{ "0..*" metamodel_configurations    : solution_id (no FK yet)
 
 }
@@ -1617,9 +1616,9 @@ package "Repository" #FCE4EC {
     + version          : INTEGER          {NN} DEFAULT 1
     .. optimistic lock counter (ADR-016) ..
     + parent_entity_id : INTEGER          {FK→entities.id}
-    .. only for is_connection=false; ADR-021; set by setEntityParent (a version, history field parent_entity_id, V42); index entities_parent ..
+    .. only for is_connection=false; ADR-021; set by setEntityParent (a version, history field parent_entity_id); index entities_parent ..
     + is_structural_grouper : BOOLEAN     {NN} DEFAULT false
-    .. true exactly for the built-in metatype "Structuring aid" (V42, US-136) ..
+    .. true exactly for the built-in metatype "Structuring aid" (US-136) ..
     + auto_created     : BOOLEAN          {NN} DEFAULT false
     .. the composition connection created with the parent (US-135, REQ-142) ..
     + created_at       : TIMESTAMPTZ      {NN} DEFAULT NOW()
@@ -1635,15 +1634,15 @@ package "Repository" #FCE4EC {
     + deleted_at       : TIMESTAMPTZ
     .. null = active; INDEX WHERE deleted_at IS NULL ..
     .. INDEX entities_active_name (metatype_id, lower(name), id) WHERE deleted_at IS NULL: ..
-    .. default order of a catalog and its keyset seek (V22, s9-catalog-query-performance D7) ..
+    .. default order of a catalog and its keyset seek (s9-catalog-query-performance D7) ..
     + deleted_by       : BIGINT           {FK→persons.id}
     + deletion_reason  : TEXT
     + deleted_with_entity_id : INTEGER    {FK→entities.id}
-    .. s17-entity-delete (V49): the entity whose deletion took this row along (its children on all ..
-    .. levels and the connections of both); NULL for the deleted entity itself, for rows deleted ..
-    .. before V49 and for active rows (CHECK: only on a deleted row). The restore finds its cascade ..
+    .. s17-entity-delete: the entity whose deletion took this row along (its children on all ..
+    .. levels and the connections of both); NULL for the deleted entity itself ..
+    .. and for active rows (CHECK: only on a deleted row). The restore finds its cascade ..
     .. by origin and deleted_at; INDEX entities_deleted_with WHERE deleted_with_entity_id IS NOT NULL ..
-    == Origin marking (US-111, ADR-002, V67) ==
+    == Origin marking (US-111, ADR-002) ==
     + source_package_id      : TEXT
     + source_package_version : TEXT
     + source_package_name    : TEXT
@@ -1655,7 +1654,7 @@ package "Repository" #FCE4EC {
 
   class entity_connections <<Table>> #F8BBD9 {
     + entity_id        : INTEGER          {PK} {FK→entities.id}
-    .. 1:1; only if metatype.is_connection=true (V19, us-036-connection-metatypes D1) ..
+    .. 1:1; only if metatype.is_connection=true (us-036-connection-metatypes D1) ..
     --
     + source_entity_id : INTEGER          {NN} {FK→entities.id}
     + target_entity_id : INTEGER          {NN} {FK→entities.id}
@@ -1686,7 +1685,7 @@ package "Repository" #FCE4EC {
     --
     + marked_at       : TIMESTAMPTZ       {NN} DEFAULT NOW()
     .. entity misses a mandatory property mapped after it was written; cleared when ..
-    .. the entity gets a value or the property is removed (V15, us-032-metatype-editing D7) ..
+    .. the entity gets a value or the property is removed (us-032-metatype-editing D7) ..
   }
 
   class entity_property_value_history <<Table>> #F8BBD9 {
@@ -1734,16 +1733,14 @@ package "Repository" #FCE4EC {
   note right of entity_lifecycle_events
     Deletions and restores of deleted entities as rows of
     their own for the recent changes of the message log
-    (V78, us-172-message-log, REQ-224): a deletion and an
+    (us-172-message-log, REQ-224): a deletion and an
     undeletion write no version (ADR-019). One row per
     operation, for the entity deleted or restored on its own;
     the children and connections the cascade took along are
     only counted in cascaded_count and get no row.
     Written in the transaction of the operation (a rollback
     leaves no row). APPEND-ONLY for oea_app (SELECT, INSERT).
-    V78 backfilled the entities deleted at that time (those
-    without deleted_with_entity_id); earlier restores cannot
-    be reconstructed. V78 also adds
+    Read together with the version headers by the index
     entity_version_headers (changed_at DESC, id DESC).
   end note
 
@@ -1755,11 +1752,10 @@ package "Repository" #FCE4EC {
     Restore: the header gives version/timestamp,
     the deltas give the state.
     A version written by a restore records its
-    target version and the optional reason (V32,
-    us-101-entity-restore); the version before
+    target version and the optional reason (us-101-entity-restore); the version before
     it is the snapshot of the state before.
     A partial restore records its field keys
-    in restored_fields (V33, us-104).
+    in restored_fields (us-104).
   end note
 
   class entity_system_field_history <<Table>> #F8BBD9 {
@@ -1771,7 +1767,7 @@ package "Repository" #FCE4EC {
     + field_name     : TEXT               {NN}
     .. enum: name | description | is_logical | metatype_id ..
     .. | source_entity_id | target_entity_id ..
-    .. | parent_entity_id (V42, US-135; ID as text, a restore does not restore it) ..
+    .. | parent_entity_id (US-135; ID as text, a restore does not restore it) ..
     + old_value      : TEXT
     .. serialized as text; null for newly created fields ..
     + new_value      : TEXT
@@ -1893,7 +1889,7 @@ package "Audit  [Schema: audit]" #EFEBE9 {
     + record_hash    : BYTEA              {NN}
     .. 32 bytes; SHA-256 over canonical serialization (docs/audit-hash-chain.md) ..
     .. index events_metamodel_occurred (occurred_at DESC, id DESC) WHERE event_type LIKE 'metamodel.%' ..
-    .. (audit V4): metamodel changes newest first for metamodel:write (us-034-metamodel-changes) ..
+    .. metamodel changes newest first for metamodel:write (us-034-metamodel-changes) ..
   }
 
   class "audit.event_changes" <<Table>> #D7CCC8 {
@@ -1938,7 +1934,7 @@ package "Audit  [Schema: audit]" #EFEBE9 {
     + kek_id      : TEXT                  {NN}
     .. KEK that wraps it; oea secrets-reencrypt re-wraps with the current KEK ..
     + created_at  : TIMESTAMPTZ           {NN} DEFAULT NOW()
-    .. migration-audit V5, us-126-role-restricted-enforcement D4: not chained, ..
+    .. us-126-role-restricted-enforcement D4: not chained, ..
     .. oea_app SELECT, INSERT, UPDATE(wrapped_key, kek_id) ..
   }
 
@@ -2187,15 +2183,15 @@ package "Settings" #F1F8E9 {
     + privileged_assignment_approval : BOOLEAN {NN} DEFAULT false
     .. the switch of four-eyes approval (US-150); effective for role assignments, IdP group mappings and role permissions ..
     + collaboration_version_idle_minutes : INTEGER {NN} DEFAULT 2
-    .. CHECK 1–60; the idle window of a diagram version (V73, us-162-diagram-co-editing) ..
+    .. CHECK 1–60; the idle window of a diagram version (us-162-diagram-co-editing) ..
     + collaboration_version_max_minutes  : INTEGER {NN} DEFAULT 15
     .. CHECK 5–240 and not below the idle window ..
     + collaboration_versions_version     : INTEGER {NN} DEFAULT 1
     .. grows with every change of the two windows (ETag, If-Match) ..
     + approval_timeout_days  : INTEGER    {NN} DEFAULT 7
-    .. V72; CHECK BETWEEN 1 AND 30; the timeout of new approval requests ..
+    .. CHECK BETWEEN 1 AND 30; the timeout of new approval requests ..
     + privileged_change_approval_version : INTEGER {NN} DEFAULT 1
-    .. V72; CHECK >= 1; the If-Match version of /admin/settings/privileged-change-approval (ADR-052) ..
+    .. CHECK >= 1; the If-Match version of /admin/settings/privileged-change-approval (ADR-052) ..
     + allow_reactivation_of_offboarded : BOOLEAN {NN} DEFAULT false
     + session_retention_days : INTEGER    {NN} DEFAULT 30
     .. CHECK > 0 ..
@@ -2238,12 +2234,12 @@ package "Settings" #F1F8E9 {
     + updated_by_admin_id    : UUID       {FK→system_admin_accounts.id}
     + password_policy_version       : INTEGER {NN} DEFAULT 1
     + second_factor_policy_version  : INTEGER {NN} DEFAULT 1
-    .. the versions of the two policies (V60, ADR-052); each CHECK (>= 1), raised by the update of the policy ..
+    .. the versions of the two policies (ADR-052); each CHECK (>= 1), raised by the update of the policy ..
   }
 
   class visibility_settings <<Table>> #DCEDC8 {
     + id                 : SMALLINT       {PK}
-    .. CHECK (id = 1): single row, seeded by V24 (exists before the setup, unlike system_settings) ..
+    .. CHECK (id = 1): single row, part of the initial schema (exists before the setup, unlike system_settings) ..
     --
     + person_metatype_id : UUID           {FK→metatypes.id}
     .. the person metatype of connection-scoped visibility (REQ-127); NULL = none ..
@@ -2253,11 +2249,11 @@ package "Settings" #F1F8E9 {
     + override_roles_version      : INTEGER {NN} DEFAULT 1
     + person_metatype_version     : INTEGER {NN} DEFAULT 1
     + history_visibility_version  : INTEGER {NN} DEFAULT 1
-    .. one version per independent part (V60, ADR-052): the property visibility (modes and roles of all properties), ..
+    .. one version per independent part (ADR-052): the property visibility (modes and roles of all properties), ..
     .. the override roles, the person metatype and the history visibility; each CHECK (>= 1) ..
   }
 
-  ' The versions of the labels of one language (V60, change api-2-if-match-shared-resources D2, ADR-052).
+  ' The versions of the labels of one language (change api-2-if-match-shared-resources D2, ADR-052).
   class metamodel_label_versions <<Table>> #DCEDC8 {
     + locale  : TEXT     {PK}
     .. CHECK locale IN ('de', 'en', 'fr', 'it'): one row per language, inserted by the migration ..
@@ -2267,7 +2263,7 @@ package "Settings" #F1F8E9 {
     .. the labels themselves are rows of i18n_entries; the runtime role may only read and update ..
   }
 
-  ' The organization model (V53, change us-075-lane-assignments D2): which metatypes play the parts of assignments; one row.
+  ' The organization model (change us-075-lane-assignments D2): which metatypes play the parts of assignments; one row.
   class organization_model <<Table>> #DCEDC8 {
     + id                        : SMALLINT   {PK}
     .. CHECK (id = 1): exactly one row, inserted by the migration; the runtime role may only update it ..
@@ -2286,7 +2282,7 @@ package "Settings" #F1F8E9 {
     + updated_by                : BIGINT     {FK→persons.id}
   }
 
-  ' The lineage model (V54, change us-065-lineage-model-and-query D3): which metatypes play the parts of the data lineage; one row.
+  ' The lineage model (change us-065-lineage-model-and-query D3): which metatypes play the parts of the data lineage; one row.
   class lineage_model <<Table>> #DCEDC8 {
     + id                       : SMALLINT   {PK}
     .. CHECK (id = 1): exactly one row, inserted by the migration; the runtime role may only update it ..
@@ -2304,7 +2300,7 @@ package "Settings" #F1F8E9 {
     + updated_by               : BIGINT     {FK→persons.id}
   }
 
-  ' The continuum model (V66, change us-107-continuum-building-blocks D2): which metatypes, properties and enum values play the parts of the Enterprise Continuum; one row.
+  ' The continuum model (change us-107-continuum-building-blocks D2): which metatypes, properties and enum values play the parts of the Enterprise Continuum; one row.
   class continuum_model <<Table>> #DCEDC8 {
     + id                            : SMALLINT   {PK}
     .. CHECK (id = 1): exactly one row, inserted by the migration; the runtime role may only update it ..
@@ -2321,7 +2317,7 @@ package "Settings" #F1F8E9 {
     + industry_property_id          : UUID       {FK→property_definitions.id ON DELETE SET NULL}
     + governance_status_property_id : UUID       {FK→property_definitions.id ON DELETE SET NULL}
     + prohibited_status_value_id    : UUID       {FK→property_enum_values.id ON DELETE SET NULL}
-    .. V68 (change us-109-patterns-reference-architectures): seven more parts, NULL = unset ..
+    .. (change us-109-patterns-reference-architectures) seven more parts, NULL = unset ..
     + pattern_metatype_id                        : UUID {FK→metatypes.id ON DELETE SET NULL}
     + reference_architecture_metatype_id         : UUID {FK→metatypes.id ON DELETE SET NULL}
     + composed_of_metatype_id                    : UUID {FK→metatypes.id ON DELETE SET NULL}
@@ -2331,10 +2327,10 @@ package "Settings" #F1F8E9 {
     + approved_status_value_id                   : UUID {FK→property_enum_values.id ON DELETE SET NULL}
     .. a package import fills only the unset parts; audited metamodel.continuum-model-updated ..
     .. the approved value decides which reference architectures can be the blueprint of a plateau ..
-    .. V69 (change us-118-abb-coverage D5): the deprecated value of the SBB governance status, NULL = unset ..
+    .. (change us-118-abb-coverage D5) the deprecated value of the SBB governance status, NULL = unset ..
     + deprecated_status_value_id                 : UUID {FK→property_enum_values.id ON DELETE SET NULL}
     .. the standards drift lists the entities that use SBBs with the prohibited or the deprecated value; both values differ ..
-    .. V70 (change us-115-trm-categories D1): the TRM parts, NULL = unset ..
+    .. (change us-115-trm-categories D1) the TRM parts, NULL = unset ..
     + trm_category_metatype_id                   : UUID {FK→metatypes.id ON DELETE SET NULL}
     + classified_in_metatype_id                  : UUID {FK→metatypes.id ON DELETE SET NULL}
     + preferred_standard_metatype_id             : UUID {FK→metatypes.id ON DELETE SET NULL}
@@ -2348,7 +2344,7 @@ package "Settings" #F1F8E9 {
     + updated_by                    : BIGINT     {FK→persons.id}
   }
 
-  ' The content package imports (V71, change us-112-continuum-content-import D6): one row per successful import of a shipped or uploaded package.
+  ' The content package imports (change us-112-continuum-content-import D6): one row per successful import of a shipped or uploaded package.
   class continuum_package_imports <<Table>> #F8BBD9 {
     + id               : BIGSERIAL  {PK}
     + package_id       : TEXT       {NN}
@@ -2368,7 +2364,7 @@ package "Settings" #F1F8E9 {
   }
   continuum_package_imports }o--|| persons
 
-  ' The account mapping (V53, change us-075-lane-assignments D5): the property whose value links accounts to person elements; one row.
+  ' The account mapping (change us-075-lane-assignments D5): the property whose value links accounts to person elements; one row.
   class person_link_mapping <<Table>> #DCEDC8 {
     + id                : SMALLINT   {PK}
     .. CHECK (id = 1): exactly one row, inserted by the migration; the runtime role may only update it ..
@@ -2378,7 +2374,7 @@ package "Settings" #F1F8E9 {
     + account_attribute : TEXT
     .. CHECK IN ('email', 'idp-subject'); NULL while property_def_id is NULL; audited visibility.person-link-mapping-changed ..
     + version     : INTEGER               {NN} DEFAULT 1
-    .. CHECK (version >= 1); raised by every change, also by a side effect (V60, ADR-052); the If-Match of every write ..
+    .. CHECK (version >= 1); raised by every change, also by a side effect (ADR-052); the If-Match of every write ..
   }
 
   note right of system_settings
@@ -2440,7 +2436,7 @@ package "Navigation & Presentation" #EDE7F6 {
     .. filters[] (max. 20), filterMode, joinModeOverrides[{joinDefinitionId, joinMode}], sort?, isDefault} ..
     .. at most one isDefault (US-053, us-053-saved-views, catalog BR-05, BR-06) ..
     + version     : INTEGER               {NN} DEFAULT 1
-    .. CHECK (version >= 1); raised by every change, also by a side effect (V60, ADR-052); the If-Match of every write ..
+    .. CHECK (version >= 1); raised by every change, also by a side effect (ADR-052); the If-Match of every write ..
   }
 
   class dashboards <<Table>> #D1C4E9 {
@@ -2501,18 +2497,17 @@ package "Navigation & Presentation" #EDE7F6 {
     + description : TEXT
     .. max. 500 characters; not shown in the UI yet ..
     + parent_id   : UUID                  {FK→tree_nodes.id ON DELETE CASCADE}
-    .. NULL only for the root "Repository" (created by V21, UNIQUE: exactly one root) ..
+    .. NULL only for the root "Repository" (part of the initial schema, UNIQUE: exactly one root) ..
     .. the root cannot be deleted (trigger) ..
     + sort_order  : INTEGER               {NN} DEFAULT 0
-    .. manual order among siblings (REQ-096, V40): new folders appended with max + 1; ..
+    .. manual order among siblings (REQ-096): new folders appended with max + 1; ..
     .. moves renumber the siblings densely (0 … n-1); read order sort_order, then name; ..
-    .. V40 numbers existing folders per parent by lower(name) ..
     .. moves: no cycles (BR-03), root fixed, deepest subfolder ≤ 10 levels below the root ..
     + created_by  : BIGINT                {FK→persons.id}
     .. NULL only for the root ..
     + created_at  : TIMESTAMPTZ           {NN} DEFAULT NOW()
     + version     : INTEGER               {NN} DEFAULT 1
-    .. CHECK (version >= 1); raised by every change, also by a side effect (V60, ADR-052); the If-Match of every write ..
+    .. CHECK (version >= 1); raised by every change, also by a side effect (ADR-052); the If-Match of every write ..
   }
 
   class tree_node_items <<Table>> #D1C4E9 {
@@ -2520,13 +2515,13 @@ package "Navigation & Presentation" #EDE7F6 {
     --
     + tree_node_id  : UUID                {NN} {FK→tree_nodes.id ON DELETE CASCADE}
     + item_type     : TEXT                {NN}
-    .. CHECK IN (tree-node, entity, solution, diagram, catalog, dashboard) (V40, V79); ..
+    .. CHECK IN (tree-node, entity, solution, diagram, catalog, dashboard); ..
     .. placeable: catalog, entity, solution, diagram, dashboard (REQ-221, US-176) ..
     + reference_id  : UUID
-    .. nullable since V40; soft reference without FK (REQ-095) to a catalog, solution, diagram or dashboard; ..
+    .. nullable; soft reference without FK (REQ-095) to a catalog, solution, diagram or dashboard; ..
     .. UNIQUE(tree_node_id, item_type, reference_id) ..
     + entity_id     : INTEGER             {FK→entities.id}
-    .. new in V40: element entity of an entity entry; the FK never blocks (soft delete, ADR-019); ..
+    .. element entity of an entity entry; the FK never blocks (soft delete, ADR-019); ..
     .. UNIQUE(tree_node_id, entity_id) WHERE entity_id IS NOT NULL; INDEX(entity_id) ..
     .. CHECK (item_type = 'entity') = (entity_id IS NOT NULL AND reference_id IS NULL); ..
     .. every other type: reference_id NOT NULL AND entity_id IS NULL ..
@@ -2535,12 +2530,12 @@ package "Navigation & Presentation" #EDE7F6 {
     .. stored trimmed, 1–255 characters; NULL shows the name of the target ..
     + sort_order    : INTEGER             {NN} DEFAULT 0
     .. manual order in the folder (REQ-096): new entries appended with max + 1; moves ..
-    .. renumber densely (0 … n-1); V40 numbers existing entries by the current target name ..
+    .. renumber densely (0 … n-1) ..
     .. at most 200 entries of all types per folder (service) ..
     + created_by    : BIGINT              {NN} {FK→persons.id}
     + created_at    : TIMESTAMPTZ         {NN} DEFAULT NOW()
     + version     : INTEGER               {NN} DEFAULT 1
-    .. CHECK (version >= 1); raised by every change, also by a side effect (V60, ADR-052); the If-Match of every write ..
+    .. CHECK (version >= 1); raised by every change, also by a side effect (ADR-052); the If-Match of every write ..
   }
 
   class viewpoints <<Table>> #D1C4E9 {
@@ -2551,13 +2546,13 @@ package "Navigation & Presentation" #EDE7F6 {
     + description : TEXT
     .. at most 1000 characters ..
     + notation    : TEXT          {NN} DEFAULT 'generic'
-    .. CHECK IN (generic, archimate3, uml, bpmn2) (V41) ..
+    .. CHECK IN (generic, archimate3, uml, bpmn2) ..
     + viewpoint_type : TEXT       {NN} DEFAULT 'user-defined'
-    .. CHECK IN (system-defined, user-defined) (V41); system-defined only by the ..
+    .. CHECK IN (system-defined, user-defined); system-defined only by the ..
     .. package import, read-only (422 read-only-viewpoint) ..
     + source_package_id      : TEXT
     + source_package_version : TEXT
-    .. origin package (V41); CHECK (viewpoint_type = 'system-defined') = ..
+    .. origin package; CHECK (viewpoint_type = 'system-defined') = ..
     .. (source_package_id IS NOT NULL); a package viewpoint keeps its stable ..
     .. package UUID as id across renames ..
     + version     : INTEGER       {NN} DEFAULT 1
@@ -2568,14 +2563,14 @@ package "Navigation & Presentation" #EDE7F6 {
     + updated_by  : BIGINT        {FK→persons.id}
     .. package viewpoint: the person of the re-import ..
     + ask_new_parent : BOOLEAN
-    .. V51 (change us-074-diagram-nesting): the override of the setting "Ask for a new parent" ..
+    .. (change us-074-diagram-nesting) the override of the setting "Ask for a new parent" ..
     .. true, false, or NULL = the global setting (diagram_settings) applies; a package viewpoint ..
     .. gets it from its package ..
     + default_routing : TEXT        {NN} DEFAULT 'orthogonal'
-    .. V81 (change us-122-connection-routing): the course of new connections, CHECK IN ('straight', 'curved', 'orthogonal'); a write or package may omit it ..
+    .. (change us-122-connection-routing) the course of new connections, CHECK IN ('straight', 'curved', 'orthogonal'); a write or package may omit it ..
   }
 
-  ' The global settings of diagrams (V51, change us-074-diagram-nesting): one row, like visibility_settings.
+  ' The global settings of diagrams (change us-074-diagram-nesting): one row, like visibility_settings.
   class diagram_settings <<Table>> #D1C4E9 {
     + id             : SMALLINT      {PK}
     .. CHECK (id = 1): exactly one row, inserted by the migration; the runtime role may only update it ..
@@ -2587,7 +2582,7 @@ package "Navigation & Presentation" #EDE7F6 {
     + updated_by     : BIGINT        {FK→persons.id}
   }
 
-  ' The settings of the diagram rendering (V57, change us-078-plantuml-drawio): one row, like diagram_settings. Neither URL is
+  ' The settings of the diagram rendering (change us-078-plantuml-drawio): one row, like diagram_settings. Neither URL is
   ' preconfigured (owner decision Q9); the PlantUML server is reached under the outbound request controls (REQ-178).
   class diagram_rendering_settings <<Table>> #D1C4E9 {
     + id                  : SMALLINT      {PK}
@@ -2600,13 +2595,13 @@ package "Navigation & Presentation" #EDE7F6 {
     + drawio_editor_url   : TEXT
     .. NULL = not configured; 1–2000 characters; an origin (https, or http for a loopback host), stored without the trailing slash ..
     + drawio_entity_search : BOOLEAN      {NN} DEFAULT FALSE
-    .. V64, change us-077-drawio-entity-search: "Entity search in Draw.io labels"; CHECK: only with a drawio_editor_url ..
+    .. change us-077-drawio-entity-search: "Entity search in Draw.io labels"; CHECK: only with a drawio_editor_url ..
     + version             : BIGINT        {NN} DEFAULT 1
     + updated_at          : TIMESTAMPTZ
     + updated_by          : BIGINT        {FK→persons.id}
   }
 
-  ' The settings of the spell checking (V65, change us-082-spell-checking): one row, like diagram_rendering_settings. The
+  ' The settings of the spell checking (change us-082-spell-checking): one row, like diagram_rendering_settings. The
   ' LanguageTool server is not preconfigured; it is reached under the outbound request controls (REQ-178), and chapter text is
   ' sent to it only after an administrator set the URL (REQ-075).
   class spell_checking_settings <<Table>> #D1C4E9 {
@@ -2635,7 +2630,7 @@ package "Navigation & Presentation" #EDE7F6 {
     .. CHECK visual_hint ~ '^#[0-9a-fA-F]{6}$' ..
     .. at most 1000 per viewpoint (contract); an unmapped allowed type is rendered as ..
     .. generic:Box (element) or generic:Arrow (connection) ..
-    .. V45: the sizes left the mapping for viewpoint_sizes ..
+    .. sizes: viewpoint_sizes ..
   }
 
   class viewpoint_sizes <<Table>> #D1C4E9 {
@@ -2692,10 +2687,10 @@ package "Navigation & Presentation" #EDE7F6 {
   end note
 
   ' Diagrams, notes and comment threads (BO diagram, diagram-note, comment-thread;
-  ' UC-24, concept §21.10). Implemented with V46 (change us-074-diagrams): name, description,
-  ' viewpoint, version and the soft deletion; with V47 (change us-074-diagram-canvas) the shapes of
-  ' the layout in diagram_shapes, with V48 (change us-074-diagram-connections) the edges in
-  ' diagram_edges, with V51 (change us-074-diagram-nesting) the nesting of shapes (parent_shape_id), the
+  ' UC-24, concept §21.10). Implemented (change us-074-diagrams): name, description,
+  ' viewpoint, version and the soft deletion; with change us-074-diagram-canvas the shapes of
+  ' the layout in diagram_shapes, with change us-074-diagram-connections the edges in
+  ' diagram_edges, with change us-074-diagram-nesting the nesting of shapes (parent_shape_id), the
   ' hierarchy lines in diagram_hierarchy_lines and the setting "Ask for a new parent" (diagram_settings,
   ' viewpoints.ask_new_parent). Planned: plateau_id and the checkpoints follow ADR-047 and the later
   ' changes of the canvas.
@@ -2713,9 +2708,7 @@ package "Navigation & Presentation" #EDE7F6 {
     .. planned; NULL = current state ..
     + version           : INTEGER       {NN} DEFAULT 1
     + operation_seq     : BIGINT        {NN} DEFAULT 0
-    .. the last server_seq of diagram_operations (V73, us-162-diagram-co-editing); gap-free ..
-    + reconstructable_from_seq : BIGINT {NN} DEFAULT 0
-    .. V75 (us-166-diagram-checkpoints): the position from which the operation log is complete; a state below it cannot be read. Existing diagrams: their operation_seq at the migration; new ones: 0 ..
+    .. the last server_seq of diagram_operations (us-162-diagram-co-editing); gap-free ..
     + deleted_at        : TIMESTAMPTZ
     + deleted_by        : BIGINT        {FK→persons.id}
     .. CHECK ((deleted_at IS NULL) = (deleted_by IS NULL)); a deleted diagram is restorable ..
@@ -2725,7 +2718,7 @@ package "Navigation & Presentation" #EDE7F6 {
     + updated_at        : TIMESTAMPTZ   {NN} DEFAULT NOW()
   }
 
-  ' The shapes of a diagram (V47, change us-074-diagram-canvas): position and size in pt with at most two
+  ' The shapes of a diagram (change us-074-diagram-canvas): position and size in pt with at most two
   ' decimals; the layout is replaced as a whole with each save. The shapes of a deleted entity stay and are
   ' hidden from the view (BR-DG-02).
   class diagram_shapes <<Table>> #D1C4E9 {
@@ -2741,23 +2734,23 @@ package "Navigation & Presentation" #EDE7F6 {
     .. CHECK BETWEEN -100000 AND 100000 ..
     + width_pt          : NUMERIC(7,2)  {NN}
     + height_pt         : NUMERIC(7,2)  {NN}
-    .. CHECK BETWEEN 1 AND 10000 (V51; 1 to 2000 before, so that a container can hold many children) ..
+    .. CHECK BETWEEN 1 AND 10000 (1 to 2000 before, so that a container can hold many children) ..
     + z_order           : INTEGER       {NN}
     .. CHECK >= 0; the drawing order, the highest is drawn on top ..
     + parent_shape_id   : UUID          {FK→diagram_shapes.id}
-    .. V51: the container of the shape (the same diagram, earlier in the drawing order, at most 10 levels, ..
+    .. the container of the shape (the same diagram, earlier in the drawing order, at most 10 levels, ..
     .. the shape lies completely within it; checked by the service); positions stay absolute. ..
     .. ON DELETE SET NULL: a nested shape that a save keeps under another container must survive the ..
     .. removal of its former container; nesting alone never changes the parent of the entity ..
     + collapsed         : BOOLEAN       {NN} DEFAULT false
-    .. V52 (change us-074-bpmn-pools-and-lanes): the sub-process is shown collapsed in this diagram (90 x 60 pt, ..
+    .. (change us-074-bpmn-pools-and-lanes) the sub-process is shown collapsed in this diagram (90 x 60 pt, ..
     .. nested shapes hidden); width and height stay the expanded size; true only for a metatype mapped to bpmn:SubProcess ..
     + orientation       : TEXT          {NN} DEFAULT 'horizontal'
-    .. V52: CHECK IN ('horizontal', 'vertical'); the lanes of a pool lie one below the other or side by side; ..
+    .. CHECK IN ('horizontal', 'vertical'); the lanes of a pool lie one below the other or side by side; ..
     .. vertical only for a metatype mapped to bpmn:Pool; both are per diagram and read as false/horizontal when the mapping is gone ..
   }
 
-  ' The hierarchy lines of a diagram (V51, change us-074-diagram-nesting): a line from the shape of a parent
+  ' The hierarchy lines of a diagram (change us-074-diagram-nesting): a line from the shape of a parent
   ' entity to the shape of one of its children that the diagram shows elsewhere; replaced as a whole with
   ' each save; shown only while the entity of the child shape has the entity of the container shape as parent.
   class diagram_hierarchy_lines <<Table>> #D1C4E9 {
@@ -2772,7 +2765,7 @@ package "Navigation & Presentation" #EDE7F6 {
     .. UNIQUE (parent_shape_id, child_shape_id); at most 4000 per diagram (contract) ..
   }
 
-  ' The edges of a diagram (V48, change us-074-diagram-connections): a connection drawn from a shape of its
+  ' The edges of a diagram (change us-074-diagram-connections): a connection drawn from a shape of its
   ' source to a shape of its target entity, with bend points in pt; replaced as a whole with each save.
   ' The edges of a deleted connection or of a shape of a deleted entity stay and are hidden (BR-DG-02).
   class diagram_edges <<Table>> #D1C4E9 {
@@ -2789,10 +2782,10 @@ package "Navigation & Presentation" #EDE7F6 {
     + points            : JSONB         {NN} DEFAULT '[]'
     .. CHECK jsonb_typeof = 'array'; [[x, y], ...] in pt, at most 50 (checked by the service) ..
     + routing           : TEXT          {NN}
-    .. V81 (change us-122-connection-routing): the course of the line, CHECK IN ('straight', 'curved', 'orthogonal'); no default, every write names it ..
+    .. (change us-122-connection-routing) the course of the line, CHECK IN ('straight', 'curved', 'orthogonal'); no default, every write names it ..
   }
 
-  ' Sticky notes and comment threads (V74, change us-165-diagram-notes-and-threads; REQ-200, REQ-201). A note is changed by the
+  ' Sticky notes and comment threads (change us-165-diagram-notes-and-threads; REQ-200, REQ-201). A note is changed by the
   ' note.* operations of the collaboration session and kept by the layout save; a thread is changed through the REST operations and
   ' announced to the session as a message. Neither is part of the versions of the diagram.
   class diagram_notes <<Table>> #D1C4E9 {
@@ -2873,8 +2866,8 @@ package "Navigation & Presentation" #EDE7F6 {
     .. ON DELETE CASCADE from the comment; at most 20 per comment, only persons who hold entity:read ..
   }
 
-  ' Versions and operation log of co-edited diagrams (ADR-047, REQ-199; V73, change us-162-diagram-co-editing).
-  ' The checkpoints and restores below were migrated with V75 (change us-166-diagram-checkpoints, REQ-204).
+  ' Versions and operation log of co-edited diagrams (ADR-047, REQ-199; change us-162-diagram-co-editing).
+  ' The checkpoints and restores below were added with (change us-166-diagram-checkpoints, REQ-204).
   class diagram_versions <<Table>> #D1C4E9 {
     + id                : BIGSERIAL     {PK}
     --
@@ -2889,7 +2882,7 @@ package "Navigation & Presentation" #EDE7F6 {
     + last_operation_at : TIMESTAMPTZ   {NN}
     + closed_at         : TIMESTAMPTZ
     + close_reason      : TEXT
-    .. 'idle' | 'max' | 'left' | 'restore' (V75: the versions a restore closes before and after its operations); NULL while open (CHECK closed_at, close_reason together) ..
+    .. 'idle' | 'max' | 'left' | 'restore' (the versions a restore closes before and after its operations); NULL while open (CHECK closed_at, close_reason together) ..
     + first_seq         : BIGINT        {NN}
     + last_seq          : BIGINT        {NN}
     + operation_count   : INTEGER       {NN}
@@ -2910,8 +2903,8 @@ package "Navigation & Presentation" #EDE7F6 {
     + kind              : TEXT          {NN}
     .. shape.add | shape.set | shape.remove | edge.* | line.* | note.add | note.set | note.remove | note.link | note.unlink | entity.create | connection.create | entity.set | entity.parent | entity.delete ..
     + target_type       : TEXT          {NN}
-    .. shape | edge | line | note | entity | connection (V74 added note) ..
-    .. from V75 on (US-166) a row is complete: shape.remove and edge.remove hold the full old state (shape.remove with the cascade of nested shapes, edges, lines and note links), line.add and line.remove are logged, entity.set and entity.parent hold the old value, entity.delete holds deletedAt in its old value, and a restoration is logged as entity.undelete ..
+    .. shape | edge | line | note | entity | connection ..
+    .. (US-166) a row is complete: shape.remove and edge.remove hold the full old state (shape.remove with the cascade of nested shapes, edges, lines and note links), line.add and line.remove are logged, entity.set and entity.parent hold the old value, entity.delete holds deletedAt in its old value, and a restoration is logged as entity.undelete ..
     + target_id         : TEXT          {NN}
     + attribute         : TEXT
     + old_value         : JSONB
@@ -2949,7 +2942,7 @@ package "Navigation & Presentation" #EDE7F6 {
     + renamed_at        : TIMESTAMPTZ
   }
 
-  ' The marker of a restore (V75, change us-166-diagram-checkpoints D5): the operations of the restore lie between first_seq and last_seq;
+  ' The marker of a restore (change us-166-diagram-checkpoints D5): the operations of the restore lie between first_seq and last_seq;
   ' it drives "Restore to ..." in the history, the undo barrier and the rule that a replay over a restore is a conflict.
   class diagram_restores <<Table>> #D1C4E9 {
     + id                : UUID          {PK}
@@ -3034,14 +3027,14 @@ persons "1" --o{ "0..*" entity_version_headers              : changed_by
 persons "1" --o{ "0..*" entity_lifecycle_events             : changed_by
 persons "1" --o{ "0..*" entity_system_field_history         : changed_by
 persons "0..1" --o| "0..1" entities                         : entity_id (account link, DM-7)
-persons "0..1" --o| "0..1" entities                         : mapped_entity_id (link through the account mapping, V53)
-organization_model "0..*" }o--o| "0..1" metatypes              : the six parts (V53, ON DELETE SET NULL)
-person_link_mapping "0..*" }o--o| "0..1" property_definitions   : property_def_id (V53)
-lineage_model "0..*" }o--o| "0..1" metatypes                 : the five parts (V54, ON DELETE SET NULL)
-continuum_model "0..*" }o--o| "0..1" metatypes              : the fifteen metatype parts (V66, V68, V70, ON DELETE SET NULL)
-continuum_model "0..*" }o--o| "0..1" property_definitions   : the seven property parts (V66, V68, V70)
-continuum_model "0..*" }o--o| "0..1" property_enum_values    : the four value parts (V66, V68, V69)
-plateaus "0..*" }o--o| "0..1" entities                       : blueprint_entity_id, the reference architecture of the blueprint (V68, ON DELETE SET NULL)
+persons "0..1" --o| "0..1" entities                         : mapped_entity_id (link through the account mapping)
+organization_model "0..*" }o--o| "0..1" metatypes              : the six parts (ON DELETE SET NULL)
+person_link_mapping "0..*" }o--o| "0..1" property_definitions   : property_def_id
+lineage_model "0..*" }o--o| "0..1" metatypes                 : the five parts (ON DELETE SET NULL)
+continuum_model "0..*" }o--o| "0..1" metatypes              : the fifteen metatype parts (ON DELETE SET NULL)
+continuum_model "0..*" }o--o| "0..1" property_definitions   : the seven property parts
+continuum_model "0..*" }o--o| "0..1" property_enum_values    : the four value parts
+plateaus "0..*" }o--o| "0..1" entities                       : blueprint_entity_id, the reference architecture of the blueprint (ON DELETE SET NULL)
 authorization_roles "1" --o{ "0..*" property_visibility_roles : read/write role (DM-9)
 authorization_roles "1" --o{ "0..*" history_visibility_settings : history visibility (US-098)
 metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-098)
@@ -3140,13 +3133,13 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   (sessions.required_action already allows enroll-second-factor).
 '   Reason: US-031, US-028, REQ-020, REQ-029.
 ' 2026-11-07 (us-054-catalog-navigation-tree):
-'   tree_nodes and tree_node_items created by V21 with the root "Repository";
+'   tree_nodes and tree_node_items created with the root "Repository";
 '   folder names unique among siblings regardless of case; the root protected;
 '   tree_node_items.reference_id typed UUID with created_by/created_at and one
 '   entry per target and folder; tree_nodes.created_by NULL only for the root.
 '   Reason: US-054, REQ-050, REQ-094, REQ-095, REQ-097.
 ' 2026-11-11 (us-127-connection-scoped-visibility):
-'   persons.entity_id created by V24 with a unique index; its target is an
+'   persons.entity_id created with a unique index; its target is an
 '   element of the configured person metatype (no fixed metatype 'person');
 '   entity_linked_at/by stay planned. New one-row table visibility_settings
 '   with person_metatype_id, because system_settings has its row only after
@@ -3158,7 +3151,7 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   flag authorization_roles.overrides_property_visibility.
 '   Reason: US-128, US-151, REQ-128, UC-23 A5.
 ' 2026-11-12 (us-038-create-solution):
-'   solutions created by V25 (project mode): description at most 2000
+'   solutions created (project mode): description at most 2000
 '   characters, name unique by lower(name) (archiving follows in S12), BR-01 as
 '   a check; the plateau FKs follow with plateaus (S14). metamodel_extension_id
 '   dropped: an extension names its solution in metamodel_configurations.solution_id.
@@ -3166,38 +3159,36 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   Reason: US-038, REQ-038, ADR-032 amendment 2026-11-12.
 ' 2026-11-17 (us-090-viewpoints):
 '   viewpoints, viewpoint_metatypes and viewpoint_connection_types created by
-'   V39: generic viewpoints of the instance with their allowed element and
+'   generic viewpoints of the instance with their allowed element and
 '   connection metatypes; a deleted metatype leaves its viewpoints.
 '   Reason: US-090, US-093, UC-12; owner decisions 2026-11-17.
 ' 2026-11-17 (us-095-navigation-tree-items):
-'   V40 (planned in design D1; the migration file did not exist yet when
-'   modeled): tree_node_items.reference_id nullable, new entity_id with an FK
+'   tree_node_items.reference_id nullable, new entity_id with an FK
 '   to entities (INTEGER IDs do not fit the UUID reference), item type
 '   solution, check that exactly the field fitting the item type is set,
 '   unique index per folder and entity, index on entity_id; sort_order of
 '   folders and entries is the manual order, numbered once by name.
 '   Reason: US-094 to US-097, REQ-094 to REQ-097; owner decisions 2026-11-17.
 ' 2026-11-19 (s17-viewpoint-default-sizes):
-'   V45: new viewpoint_sizes (default size per allowed metatype in pt: width_pt
+'   new viewpoint_sizes (default size per allowed metatype in pt: width_pt
 '   and height_pt for an element metatype, length_pt for a connection metatype,
 '   each 1–2000, cascading with viewpoint and metatype); the sizes stored in
 '   viewpoint_mappings (px) moved there as round(px * 0.75) and the columns
 '   default_width and default_height are dropped.
 '   Reason: UC-10, UC-12, US-091, REQ-091; owner decisions 2026-11-19.
 ' 2026-11-17 (us-091-viewpoint-notations):
-'   V41 (planned in design D1; the migration file did not exist yet when
-'   modeled): viewpoints.notation (default generic), viewpoint_type (default
+'   viewpoints.notation (default generic), viewpoint_type (default
 '   user-defined), source_package_id/version with the check "system-defined
 '   exactly with a package"; new viewpoint_mappings (notation element,
 '   default size 1–2000, visual hint #rrggbb), cascading with viewpoint and
 '   metatype. Reason: US-091, US-092, REQ-091, REQ-092; owner decisions 2026-11-17.
 ' 2026-11-17 (us-086-plateau-go-live):
-'   V38 grants UPDATE on plateaus (status, valid_from, valid_to) and on
+'   UPDATE granted on plateaus (status, valid_from, valid_to) and on
 '   solutions (from_plateau_id) for the plateau go-live; the new baseline loses
 '   succeeds and basis, the old one is realized with valid_to.
 '   Reason: US-088, US-157; owner decisions 2026-11-17.
 ' 2026-11-17 (us-084-plateaus):
-'   plateaus created by V37: succeeds (renamed from succeeds_id) and basis
+'   plateaus created: succeeds (renamed from succeeds_id) and basis
 '   (catalog | predecessor) with the shape checks, one baseline, updated_at/by;
 '   the foreign keys from solutions.from_plateau_id and to_plateau_id; the
 '   permission plateau:write for enterprise-architect.
@@ -3209,7 +3200,7 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   decision 2026-11-12).
 '   Reason: US-039, REQ-039, UC-05.
 ' 2026-11-12 (us-040-entity-deltas):
-'   entity_deltas and entity_delta_property_values created by V26 for the
+'   entity_deltas and entity_delta_property_values created for the
 '   deltas new and retiring. entity_id is nullable: a new delta carries the
 '   proposed entity itself (metatype_id, name, description, property values)
 '   and has no entity row before the go-live (owner decision 2026-11-12).
@@ -3219,7 +3210,7 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   physically (value objects of the solution; the audit keeps the record).
 '   Reason: US-040, US-042, REQ-040.
 ' 2026-11-13 (us-041-modified-delta):
-'   V27: entity_delta_property_values gets system_field (name, description)
+'   entity_delta_property_values gets system_field (name, description)
 '   and the before columns; property_def_id becomes nullable, exactly one of
 '   both; at most one before and one after value, none meaning no value. The
 '   server records the before value from the catalog at capture (owner
@@ -3227,7 +3218,7 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   only columns oea_app may update.
 '   Reason: US-041, REQ-040.
 ' 2026-11-13 (us-044-conflict-warning):
-'   V28: metatypes.show_parallel_changes (default false) controls the marker of
+'   metatypes.show_parallel_changes (default false) controls the marker of
 '   parallel changes in the baseline per metatype (owner decision 2026-11-13);
 '   the partial index entity_deltas (entity_id) serves the conflict read. A
 '   conflict (a delta modified or retiring on the same entity in another
@@ -3235,21 +3226,21 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   not stored, so it disappears with the go-live of the other solution.
 '   Reason: US-044, REQ-042.
 ' 2026-12-07 (us-073-entity-mentions):
-'   V63: metatypes.mentionable_before_go_live (default false) controls whether the search for
+'   metatypes.mentionable_before_go_live (default false) controls whether the search for
 '   entity mentions in the documentation of a solution offers the proposed entities (deltas new) of
 '   the element metatype before the go-live (owner decision 2026-12-07). Mentions themselves are
 '   text in the content of a chapter ([[name#entity:<id>]], [[name#delta:<uuid>]]) and leave no
 '   column; the go-live rewrites the delta form to the entity form.
 '   Reason: US-073, REQ-070.
 ' 2026-11-14 (us-098-entity-history):
-'   V29: history_visibility_settings (role_id, metatype_id, mode = 'hide')
+'   history_visibility_settings (role_id, metatype_id, mode = 'hide')
 '   decides per authorization role and metatype whether a change to a field
 '   the reader may not read is shown as restricted (default, no row) or left
 '   out of the change history (owner decision 2026-11-14). The history tables
 '   stay unchanged; the history read lists the changed fields without values.
 '   Reason: US-098, REQ-098.
 ' 2026-11-18 (us-055-dashboards):
-'   dashboards and dashboard_widgets created by V43: shared (instance) and
+'   dashboards and dashboard_widgets created: shared (instance) and
 '   personal dashboards with a version for If-Match, widgets of the types text
 '   and table (kpi and chart follow in S17) with a grid position (col 1-12,
 '   width 1-12, col + width <= 13, row 1-500, height 1-6) and their
@@ -3265,7 +3256,7 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   metamodel are soft references, checked at write and on each read.
 '   Reason: US-056, US-057, REQ-053; owner decisions 2026-11-18.
 ' 2026-11-27 (us-075-lane-assignments):
-'   V53: organization_model (one row: the metatypes that play organizational unit, role,
+'   organization_model (one row: the metatypes that play organizational unit, role,
 '   person, belongs-to, performs-role and responsible; each part nullable, ON DELETE SET
 '   NULL), person_link_mapping (one row: the string property of the person metatype and the
 '   account attribute email or idp-subject) and persons.mapped_entity_id (the element linked
@@ -3273,14 +3264,14 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   ordinary connection of the belongs-to, performs-role or responsible type, without an edge;
 '   no table for it. Reason: US-075, US-076, REQ-077, REQ-127; owner decisions 2026-11-27.
 ' 2026-11-28 (us-065-lineage-model-and-query):
-'   V54: lineage_model (one row: the metatypes that play data object, data flow, carries-data,
+'   lineage_model (one row: the metatypes that play data object, data flow, carries-data,
 '   data input and data output; each part nullable, ON DELETE SET NULL). A data flow carries
 '   a data object through a "Carries Data" connection that starts at the data flow: an
 '   ordinary entity_connections row whose source is a connection (ADR-010); the write rejects
 '   a connection at a connection that itself connects a connection (CONNECTION_DEPTH_EXCEEDED).
 '   Reason: US-064, US-065, REQ-061, REQ-062; owner decisions 2026-11-28.
 ' 2026-11-29 (us-070-document-collections):
-'   V55: document_collections (name unique ignoring case, description, base_locale, archived_at and
+'   document_collections (name unique ignoring case, description, base_locale, archived_at and
 '   archived_by, version), document_collection_metatypes (the element metatypes a collection is
 '   offered for; an empty assignment means no type) and document_chapter_templates (chapter_id,
 '   title, prompt, position; own UUID). The texts of a collection in another locale are
@@ -3288,7 +3279,7 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   are not architecture entities: the documentation of an entity (change us-071) lives in tables
 '   of its own. Reason: US-070, REQ-067, UC-09; owner decisions 2026-11-29.
 ' 2026-12-05 (us-071-entity-documentation):
-'   V56: entity_documents (one per entity and document collection, version of the structure),
+'   entity_documents (one per entity and document collection, version of the structure),
 '   entity_document_chapters (free, nested, ordered chapters seeded from the templates; the template
 '   link becomes NULL when the template is removed; title, alias, Markdown content, position, version)
 '   and entity_document_chapter_versions (every state of a chapter's text, immutable). Read-only is
@@ -3296,7 +3287,7 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   collection (a collection with a document cannot be deleted). Reason: US-071, US-129, US-130,
 '   REQ-068, REQ-069, REQ-132, REQ-133, UC-09; owner decisions 2026-11-29 and 2026-12-05.
 ' 2026-12-05 (us-071-solution-documentation):
-'   V58: solution_documents (a copy of the repository document of an entity, the seeded templates, or the
+'   solution_documents (a copy of the repository document of an entity, the seeded templates, or the
 '   document of a delta new; one per solution, subject and collection), solution_document_chapters (the chapter
 '   columns plus base_chapter_id, base_version and the copied base text, changed and moved), their versions, and
 '   solution_document_removed_chapters (the copied chapters the solution deleted); solution_id on
@@ -3305,62 +3296,62 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   documents count as documented entities of the collection. Reason: US-071, US-158, REQ-069, REQ-206, UC-09;
 '   owner decisions 2026-12-05.
 ' 2026-12-06 (us-071-plateau-documentation):
-'   V59: solution_documents gets source_kind and source_document_id (the predecessor-plateau document copied),
+'   solution_documents gets source_kind and source_document_id (the predecessor-plateau document copied),
 '   subject_name and subject_metatype_id, and delta_id becomes ON DELETE SET NULL: a document whose delta is removed
 '   stays as an orphaned document. solution_document_chapters gets source_chapter_id, live_chapter_id and the origin
 '   text; base_version may be NULL with a base text. solution_document_removed_chapters gets a key, the base text
 '   and inherited. A plateau go-live applies the documents in order against the state at their turn, by text.
 '   Reason: US-071, US-159, REQ-206, UC-09; owner decisions 2026-12-05 and 2026-12-06.
 ' 2026-12-11 (us-107-continuum-building-blocks):
-'   V66: continuum_model (one row: the metatypes that play ABB, SBB, refines, implements, instance-of and
+'   continuum_model (one row: the metatypes that play ABB, SBB, refines, implements, instance-of and
 '   conforms-to, the properties for the continuum level, the industry and the SBB governance status and the
 '   enum values for the industry level and prohibited; each part nullable, ON DELETE SET NULL). ABB and SBB are
 '   entities of the metatypes of oea-starter-continuum, their attributes property definitions, refines, implements,
 '   instance of and conforms to connection types (entity_connections rows). Reason: US-107, US-108, REQ-107,
 '   REQ-108, ADR-002; owner decisions 2026-12-07 and 2026-12-10.
 ' 2026-12-11 (us-108-sbb-governance-protection):
-'   V67: entities gets source_package_id, source_package_version and source_package_name (nullable, all or none):
+'   entities gets source_package_id, source_package_version and source_package_name (nullable, all or none):
 '   the origin marking of an imported entity or connection, set only by the content import of S21. An ABB refines
 '   any number of ABBs (owner decision 2026-12-11): the refinement graph is acyclic, the rule of one refined ABB
 '   is dropped (no schema change). Reason: US-108 AC2, AC3, US-111 AC1, AC2, REQ-108, REQ-111, ADR-002, ADR-049.
 ' 2026-12-11 (us-109-patterns-reference-architectures):
-'   V68: continuum_model gets seven parts (the metatypes of the pattern and the reference architecture, the connection
+'   continuum_model gets seven parts (the metatypes of the pattern and the reference architecture, the connection
 '   metatypes composed-of and related-to, the problem property, the architecture governance status property and its
 '   approved value); plateaus gets blueprint_entity_id (FK entities.id ON DELETE SET NULL, indexed): the blueprint of a
 '   plateau. Patterns and reference architectures are entities of the metatypes of oea-starter-continuum 1.1.0.
 '   Reason: US-109, US-110, REQ-109, REQ-110, ADR-002; owner decisions 2026-12-11.
 ' 2026-12-11 (us-118-abb-coverage):
-'   V69: continuum_model gets deprecated_status_value_id (FK property_enum_values.id ON DELETE SET NULL): the value of the
+'   continuum_model gets deprecated_status_value_id (FK property_enum_values.id ON DELETE SET NULL): the value of the
 '   SBB governance status that means deprecated, read by the standards drift of the conformance analysis. The coverage of
 '   an ABB, the coverage of the target ABBs of a plateau and the standards drift are derived reads of entities and
 '   entity_connections (conforms-to, implements, instance-of); nothing is stored, no new table, no new index (the plans of
 '   the latency test use entity_connections_target). Reason: US-118, US-119, REQ-118, REQ-119, ADR-002.
 ' 2026-12-14 (us-115-trm-categories):
-'   V70: continuum_model gets seven TRM parts (five FK metatypes.id, two FK property_definitions.id, ON DELETE SET NULL): the
+'   continuum_model gets seven TRM parts (five FK metatypes.id, two FK property_definitions.id, ON DELETE SET NULL): the
 '   TRM category metatype, the connection types classified-in, preferred-standard, accepted-alternative and deprecated-option,
 '   and the properties evaluation criteria (text) and last reviewed (date). A TRM category is an entity (hierarchy =
 '   entities.parent_entity_id, at most 5 levels); the standards and the classification are entity_connections; the
 '   evaluation criteria and the review date are property values of the category. No new table; the tree is read with the
 '   existing indexes. Reason: US-115, US-116, US-117, REQ-115, REQ-116, REQ-117, ADR-002.
 ' 2026-12-17 (us-150-four-eyes-approval):
-'   V72: system_settings gets approval_timeout_days (1..30, default 7) and privileged_change_approval_version; new tables
+'   system_settings gets approval_timeout_days (1..30, default 7) and privileged_change_approval_version; new tables
 '   approval_requests (the requests of four-eyes approval, never deleted, one pending per target) and notifications (in-app,
 '   retention 90 days); oea_app may delete role_permissions rows (pending permissions of a decided request). The switch is
-'   system_settings.privileged_assignment_approval (V2). Reason: US-150, REQ-194.
+'   system_settings.privileged_assignment_approval. Reason: US-150, REQ-194.
 ' ─────────────────────────────────────────────────────
 
 '
-' 2026-12-18 (us-166-diagram-checkpoints, V75):
+' 2026-12-18 (us-166-diagram-checkpoints):
 '   diagram_checkpoints migrated with the rename columns and the version (ADR-052), new diagram_restores (the marker of a restore),
-'   diagrams.reconstructable_from_seq, close reason 'restore' on diagram_versions, completed rows of diagram_operations.
+'   close reason 'restore' on diagram_versions, completed rows of diagram_operations.
 '   Reason: US-166, REQ-204, BR-DG-06, BR-DG-15.
 
-' 2026-12-24 (us-177-edit-proposed-entity, V77):
+' 2026-12-24 (us-177-edit-proposed-entity):
 '   entity_deltas gets name_edited_by and description_edited_by (who last set the name and the description of a delta new); oea_app may
 '   update name, description and both columns, updated_at and updated_by now also for a delta new. edited_by of the values is kept
 '   for a delta new as well. Reason: US-177, REQ-217, REQ-212, BR-06.
 
-' 2026-12-25 (us-176-dashboards-in-explorer, V79):
+' 2026-12-25 (us-176-dashboards-in-explorer):
 '   tree_node_items.item_type also allows 'dashboard' (a soft reference by reference_id, like catalog and diagram); no new column or table.
 '   The browser category Dashboards and the portal tree read dashboards, nothing is stored for them. A dashboard entry is shown to a reader
 '   for a shared dashboard or the reader's own personal one. Reason: US-176, REQ-218, REQ-221, REQ-095.

@@ -4,7 +4,7 @@
 **Story Points**: 5
 **Status**: done
 **Sprint**: S24
-**Implementation**: OpenSpec change `us-177-edit-proposed-entity` – `updateSolutionDelta` for a delta `new` (whole content, `If-Match`), `createdBy` and `fieldEditors` on `SolutionDelta`, migration V77 (`name_edited_by`, `description_edited_by`), the dialog "Edit proposed entity" in SCR-061, the entry of SCR-026 naming proposer and last editor, and version 1 of every entity as the entry "Created" (owner decision 2026-12-24)
+**Implementation**: OpenSpec change `us-177-edit-proposed-entity` – `updateSolutionDelta` for a delta `new` (whole content, `If-Match`), `createdBy` and `fieldEditors` on `SolutionDelta`, the columns (`name_edited_by`, `description_edited_by`), the dialog "Edit proposed entity" in SCR-061, the entry of SCR-026 naming proposer and last editor, and version 1 of every entity as the entry "Created" (owner decision 2026-12-24)
 
 ## Story
 
@@ -60,7 +60,7 @@ As Michael – Solution Architect, I want to change an entity that my solution o
 - The answer of a delta names the person who captured it (`createdBy`) next to `lastEditedBy`, and per field the last editor (`fieldEditors`); without it, the history of a proposed entity loses the proposer after the first change
 - Connections proposed in the solution that lead to the entity stay valid
 - Affected screens: SCR-026 (one entry), SCR-061
-- Database changes: migration V77 adds `name_edited_by` and `description_edited_by` to `entity_deltas` (the delta stored who captured it and who edited a value, but not who last set the name or the description), and `oea_app` may update name, description and both columns
+- Database changes: `name_edited_by` and `description_edited_by` in `entity_deltas` (the delta stored who captured it and who edited a value, but not who last set the name or the description), and `oea_app` may update name, description and both columns
 - Capture, edit and removal lock the solution before the delta, so that they wait for a go-live (D5)
 - The history shows version 1 of every entity as the entry "Created" and no longer "No changes since creation" (D9)
 

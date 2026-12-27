@@ -15,7 +15,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
- * Migration db/migration/V22__catalog_query_indexes.sql (design D7 of
+ * Schema of catalog query indexes (design D7 of
  * s9-catalog-query-performance): the index of the default order and the plans of the default
  * first page and of a page reached through the cursor.
  */

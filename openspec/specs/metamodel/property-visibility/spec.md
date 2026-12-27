@@ -34,8 +34,8 @@ Trace: US-124 AC1–AC4, REQ-124
 
 #### Scenario: Existing properties
 
-- **WHEN** the visibility of the properties of an instance is read for the first time after the upgrade
-- **THEN** every property is `public`, and no value is lost
+- **WHEN** the visibility of the properties of an instance is read before anybody changed it
+- **THEN** every property is `public`
 
 ### Requirement: Reading and changing the visibility
 

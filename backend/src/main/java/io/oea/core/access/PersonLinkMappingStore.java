@@ -8,7 +8,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * SQL of the account mapping and the derived account link (V53, design D5 of
+ * SQL of the account mapping and the derived account link (design D5 of
  * us-075-lane-assignments): the mapping row, the inputs of the recomputation and the column
  * {@code persons.mapped_entity_id}.
  */

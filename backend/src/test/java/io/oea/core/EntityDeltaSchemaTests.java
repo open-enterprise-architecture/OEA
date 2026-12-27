@@ -18,7 +18,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Migrations db/migration/V26__entity_deltas.sql and V27__entity_delta_changes.sql: owner, grants,
+ * Schema of entity deltas: owner, grants,
  * shape checks and unique indexes.
  */
 class EntityDeltaSchemaTests {
@@ -83,7 +83,7 @@ class EntityDeltaSchemaTests {
 		try (Connection app = OeaDatabases.asRole(postgres, "oea_app"); Statement statement = app.createStatement()) {
 			statement.execute(newDelta("Shape New"));
 			statement.execute(retiring(entityId));
-			// a delta new records the entity of its go-live (V35, us-152-solution-go-live D1)
+			// a delta new records the entity of its go-live (us-152-solution-go-live D1)
 			String created;
 			try (ResultSet rs = statement.executeQuery("INSERT INTO entities (metatype_id, name, created_by) VALUES ('"
 					+ metatypeId + "', 'Gone live', " + personId + ") RETURNING id")) {
@@ -136,7 +136,7 @@ class EntityDeltaSchemaTests {
 		try (Connection app = OeaDatabases.asRole(postgres, "oea_app"); Statement statement = app.createStatement()) {
 			String delta = single(statement, newDelta("Valued") + " RETURNING id::text");
 			statement.execute(value(delta, "after_value_int", "250"));
-			// V27: a change without an after value removes the value, with a before value
+			// a change without an after value removes the value, with a before value
 			String target = single(statement, "INSERT INTO entities (metatype_id, name, created_by) VALUES ('"
 					+ metatypeId + "', 'Modified target', " + personId + ") RETURNING id::text");
 			String modified = single(statement,

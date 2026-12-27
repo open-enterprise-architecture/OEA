@@ -11,7 +11,7 @@ import {
   validateSetupForm,
 } from '../state/validation'
 
-// Local bootstrapping (UC-02, US-013). SCR-002 stays `legacy-mockup` until change 6 (screen story).
+// Local bootstrapping (UC-02, US-013). SCR-002.
 const props = defineProps<{ fetchFn?: typeof fetch }>()
 const { t } = useI18n()
 

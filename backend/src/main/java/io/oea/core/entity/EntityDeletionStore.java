@@ -13,7 +13,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * The queries of the deletion cascade and its restore (design D2, D3 of s17-entity-delete; V49):
+ * The queries of the deletion cascade and its restore (design D2, D3 of s17-entity-delete):
  * the children on all levels, the connections of a set, the rows of one cascade and the set-based
  * delete and undelete. Callers run in a transaction.
  */

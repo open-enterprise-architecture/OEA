@@ -3821,7 +3821,6 @@
     "changedAgain": "The diagram changed – compare again.",
     "failed": "The comparison could not be loaded.",
     "tooLarge": "This state differs in more than 20,000 attributes and elements and cannot be compared.",
-    "notReconstructable": "This state can no longer be read from the history.",
     "forbidden": "You may not compare states of this diagram.",
     "version": "version {id}",
     "mark": {
@@ -3857,7 +3856,6 @@
     "title": "Restore {name}",
     "description": "Review what the restore changes. Changes made outside this diagram are kept.",
     "tooLarge": "This state differs in more than 5,000 changes and cannot be restored at once. Restore in steps over intermediate states of the history.",
-    "notReconstructable": "This state can no longer be read from the history.",
     "forbidden": "You may not restore states of this diagram.",
     "gone": "The state or the diagram no longer exists.",
     "failed": "The restore could not be prepared.",

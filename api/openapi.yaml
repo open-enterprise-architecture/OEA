@@ -3371,10 +3371,9 @@ components:
 
     DiagramCheckpointList:
       type: object
-      required: [items, reconstructableFromSeq]
+      required: [items]
       properties:
         items: { type: array, maxItems: 1000, items: { $ref: '#/components/schemas/DiagramCheckpoint' } }
-        reconstructableFromSeq: { type: integer, format: int64, minimum: 0, description: "The position of the operation log from which states can be compared and restored" }
 
     DiagramAttributeDifference:
       type: object
@@ -8754,7 +8753,7 @@ components:
             - $ref: '#/components/schemas/SolutionDeltaValue'
             - type: 'null'
         lastEditedBy:
-          description: "The person who last changed the after value: the one who captured it, or who saved another value or added it; `null` for a redacted change and for a change recorded before this was kept (US-168, design D7)"
+          description: "The person who last changed the after value: the one who captured it, or who saved another value or added it; `null` for a redacted change (US-168, design D7)"
           oneOf:
             - $ref: '#/components/schemas/EntityHistoryActor'
             - type: 'null'
@@ -14005,10 +14004,7 @@ paths:
       operationId: listDiagramCheckpoints
       summary: List the named checkpoints of a diagram (US-166, SCR-072)
       description: |
-        All checkpoints of the diagram (at most 1000), newest position first, with
-        `reconstructableFromSeq`, the position of the operation log from which a state can be compared
-        and restored (an earlier state answers 422 `urn:oea:problem:state-not-reconstructable`). No
-        paging: the list is bounded by the limit. A deleted or unknown diagram answers 404.
+        All checkpoints of the diagram (at most 1000), newest position first. No paging: the list is bounded by the limit. A deleted or unknown diagram answers 404.
       tags: [Collaboration]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
       parameters:
@@ -14127,8 +14123,7 @@ paths:
         through an override role is audited as `property-override-access`. The comparison is not
         audited otherwise. A difference is one added or removed element, or one changed attribute of
         an element, entity or connection; at most 20,000 are answered (422
-        `urn:oea:problem:comparison-too-large` above). A state below `reconstructableFromSeq` answers
-        422 `urn:oea:problem:state-not-reconstructable`. A checkpoint or version of another diagram,
+        `urn:oea:problem:comparison-too-large` above). A checkpoint or version of another diagram,
         an unknown one or one of a deleted diagram answers 404.
       tags: [Collaboration]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:read"]}
@@ -14153,7 +14148,7 @@ paths:
         '422':
           description: |
             The state cannot be compared: `urn:oea:problem:comparison-too-large` (more than 20,000
-            differences) or `urn:oea:problem:state-not-reconstructable`
+            differences)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -14175,7 +14170,7 @@ paths:
         `forbidden-restore`, `forbidden-property`, `read-only`, `blocked`, `not-in-viewpoint`). A
         POST because the body selects a state and the answer is computed; not audited. Needs
         `entity:write` and a person (403 otherwise). 422 `urn:oea:problem:restore-too-large` for more
-        than 5,000 operation log rows and 422 `urn:oea:problem:state-not-reconstructable`.
+        than 5,000 operation log rows.
       tags: [Collaboration]
       x-oea-authorization: {"access": "permission", "permissions": ["entity:write"]}
       parameters:
@@ -14198,8 +14193,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422':
-          description: |
-            `urn:oea:problem:restore-too-large` or `urn:oea:problem:state-not-reconstructable`
+          description: "`urn:oea:problem:restore-too-large`"
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -14256,8 +14250,8 @@ paths:
         '412': { $ref: '#/components/responses/PreconditionFailed' }
         '422':
           description: |
-            `urn:oea:problem:restore-too-large`, `urn:oea:problem:restore-failed` (with `target` and
-            `code`) or `urn:oea:problem:state-not-reconstructable`
+            `urn:oea:problem:restore-too-large` or `urn:oea:problem:restore-failed` (with `target` and
+            `code`)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -22514,8 +22508,8 @@ paths:
         and what its deletion took along are restored in one transaction: its descendants with
         the same cascade origin and deletion time, and the connections of that cascade with an
         endpoint among them, whose endpoints are active afterwards. Versions do not change, and
-        each restored entity is audited as `entity.undeleted`. An entity deleted before the
-        cascade origin existed is restored alone. Rows deleted earlier or by another deletion are
+        each restored entity is audited as `entity.undeleted`.
+        Rows deleted earlier or by another deletion are
         never restored, even in the same instant.
 
         A connection whose other endpoint is still deleted (`endpoint-deleted`), or an automatic

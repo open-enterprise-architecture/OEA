@@ -20,7 +20,7 @@ const CP1 = 'c0000000-0000-4000-8000-000000000001'
 const CP2 = 'c0000000-0000-4000-8000-000000000002'
 
 interface Backend {
-  list: { items: ReturnType<typeof checkpoint>[]; reconstructableFromSeq: number }
+  list: { items: ReturnType<typeof checkpoint>[] }
   versions: ReturnType<typeof version>[]
   post?: (body: { name: string }) => { status: number; body: unknown }
   patch?: (body: { name: string }, ifMatch: string | null) => { status: number; body: unknown }
@@ -54,7 +54,7 @@ const body = (testid: string) => document.body.querySelector<HTMLElement>(`[data
 
 describe('DiagramHistoryPanel with checkpoints', () => {
   const base = (): Backend => ({
-    list: { items: [checkpoint(CP1, 'Before the merge', 3), checkpoint(CP2, 'After the merge', 7)], reconstructableFromSeq: 0 },
+    list: { items: [checkpoint(CP1, 'Before the merge', 3), checkpoint(CP2, 'After the merge', 7)] },
     versions: [version(3, 8, 9), version(2, 4, 7), version(1, 1, 3)],
   })
 
@@ -92,20 +92,12 @@ describe('DiagramHistoryPanel with checkpoints', () => {
     }
   })
 
-  it.each([
-    [3, true],
-    [4, false],
-  ])('with the log complete from %i the checkpoint at 3 offers compare and restore: %s', async (from, offered) => {
-    const backend = base()
-    backend.list.reconstructableFromSeq = from
-    const { wrapper } = mountPanel(backend)
+  it('offers compare and restore for every state, from the first version to the last', async () => {
+    const { wrapper } = mountPanel(base())
     await flushPromises()
-    expect(wrapper.find(`[data-testid="checkpoint-compare-${CP1}"]`).exists()).toBe(offered)
-    expect(wrapper.find(`[data-testid="checkpoint-restore-${CP1}"]`).exists()).toBe(offered)
-    // the version ending at 3 is at the same position
-    expect(wrapper.find('[data-testid="version-compare-1"]').exists()).toBe(offered)
-    // the checkpoint below the position can still be renamed
-    expect(wrapper.find(`[data-testid="checkpoint-rename-${CP1}"]`).exists()).toBe(true)
+    for (const id of [`checkpoint-compare-${CP1}`, `checkpoint-restore-${CP1}`, 'version-compare-1', 'version-restore-1', `checkpoint-compare-${CP2}`, 'version-compare-2', 'version-restore-2']) {
+      expect(wrapper.find(`[data-testid="${id}"]`).exists(), id).toBe(true)
+    }
   })
 
   it('emits the state and its name for "Compare" and "Restore…"', async () => {

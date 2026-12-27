@@ -7,7 +7,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * The continuum model of the instance (V66, design D2 of us-107-continuum-building-blocks): which
+ * The continuum model of the instance (design D2 of us-107-continuum-building-blocks): which
  * metatypes play ABB, SBB, refines, implements, instance-of and conforms-to, which properties play
  * the continuum level, the industry and the SBB governance status, and which enum values mean the
  * industry level and prohibited. One row with a version for optimistic locking, like

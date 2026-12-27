@@ -12,7 +12,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * The architecture layers of the instance metamodel (design D1, D3 of s17-architecture-layers; V44):
+ * The architecture layers of the instance metamodel (design D1, D3 of s17-architecture-layers):
  * a name unique regardless of case, a dense order, an origin and a version for optimistic locking.
  * The version is raised by the callers through {@code MetamodelVersions}; the limits of the
  * number and the rules of the origin are checked by the service.

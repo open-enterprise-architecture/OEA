@@ -13,7 +13,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * The plateaus of plateau mode (design D1, D2 of us-084-plateaus; V37): reading, inserting and
+ * The plateaus of plateau mode (design D1, D2 of us-084-plateaus): reading, inserting and
  * updating them, the chain of predecessors and the number of solutions that target a plateau.
  */
 @Repository

@@ -15,7 +15,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Migration db/migration/V5__metamodel.sql: owners, grants, scope constraints and the instance configuration. */
+/** Schema of metamodel: owners, grants, scope constraints and the instance configuration. */
 class MetamodelSchemaTests {
 
 	private static final List<String> TABLES = List.of("metamodel_configurations", "metatypes",
@@ -44,8 +44,8 @@ class MetamodelSchemaTests {
 
 	@Test
 	void runtimeRoleCannotDeleteTheInstanceConfigurationAndImports() throws SQLException {
-		// metatypes, categories and definitions are deletable since V15 (us-032-metatype-editing),
-		// extensions since V20 (us-037-solution-extensions-and-lock-mode)
+		// metatypes, categories and definitions are deletable (us-032-metatype-editing),
+		// extensions too (us-037-solution-extensions-and-lock-mode)
 		try (Connection app = OeaDatabases.asRole(postgres, "oea_app"); Statement statement = app.createStatement()) {
 			assertThatExceptionOfType(SQLException.class)
 				.isThrownBy(() -> statement.executeUpdate("DELETE FROM metamodel_package_imports"))

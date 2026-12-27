@@ -80,7 +80,7 @@ Without cross-references, authors have to type chapter names manually — renami
 
 - Implemented by change `us-131-chapter-cross-references` (S20): a TipTap node and the `{{` suggestion (`@tiptap/suggestion`) in the chapter editor, a markdown-it rule and a sanitizer rule in the read view
 - No search operation: the editor lists the chapters of the open document, which the page has loaded
-- The reference ID of a chapter of a solution document is `solution_document_chapters.reference_id` (V62, contract `referenceId`)
+- The reference ID of a chapter of a solution document is `solution_document_chapters.reference_id` (contract `referenceId`)
 
 ## Change History
 

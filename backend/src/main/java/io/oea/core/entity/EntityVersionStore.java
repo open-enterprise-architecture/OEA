@@ -16,7 +16,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * Reconstructs the state of an entity at a version (V6, ADR-022; design D1 of
+ * Reconstructs the state of an entity at a version (ADR-022; design D1 of
  * us-099-version-diff). A history row holds the value <em>before</em> the change of its version,
  * so the value of a field at version N is the value of its first history row after N, or the
  * current value when no later row exists. Nothing is stored per version.

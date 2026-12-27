@@ -10,7 +10,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
 /**
- * The versions per author of a diagram (V73, change us-162-diagram-co-editing D7): the operations of one author on one object
+ * The versions per author of a diagram (change us-162-diagram-co-editing D7): the operations of one author on one object
  * while the idle and the maximum window allow. At most one version per diagram, person and object is open.
  */
 @Repository

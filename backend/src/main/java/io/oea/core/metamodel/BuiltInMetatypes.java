@@ -3,7 +3,7 @@ package io.oea.core.metamodel;
 import java.util.UUID;
 
 /**
- * The metatypes the instance metamodel brings itself (scope {@code built-in}, migration V42): they
+ * The metatypes the instance metamodel brings itself (scope {@code built-in}): they
  * cannot be changed, deleted or mapped to, and entities of them are written only through their own
  * operations.
  */

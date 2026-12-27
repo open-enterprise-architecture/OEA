@@ -14,7 +14,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
- * Migration db/migration/V29__history_visibility.sql (us-098-entity-history D3): owner, grants,
+ * Schema of history visibility (us-098-entity-history D3): owner, grants,
  * the stored mode {@code hide} only, one row per role and metatype, and the removal of the rows
  * of a deleted role.
  */

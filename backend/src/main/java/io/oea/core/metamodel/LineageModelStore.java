@@ -7,7 +7,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * The lineage model of the instance (V54, design D3 of us-065-lineage-model-and-query): which
+ * The lineage model of the instance (design D3 of us-065-lineage-model-and-query): which
  * metatypes play the parts data object, data flow, carries-data, data input and data output. One
  * row with a version for optimistic locking, like {@code organization_model}.
  */

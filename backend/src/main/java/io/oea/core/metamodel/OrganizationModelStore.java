@@ -7,7 +7,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * The organization model of the instance (V53, design D2 of us-075-lane-assignments): which
+ * The organization model of the instance (design D2 of us-075-lane-assignments): which
  * metatypes play the parts organizational unit, role, person, belongs-to, performs-role and
  * responsible. One row with a version for optimistic locking, like {@code diagram_settings}.
  */

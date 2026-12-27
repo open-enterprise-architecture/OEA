@@ -17,7 +17,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * The edges of diagrams (V48, ADR-051: all SQL of the feature lives here) and the search of the
+ * The edges of diagrams (ADR-051: all SQL of the feature lives here) and the search of the
  * connections to offer. An edge shows a connection from a shape of its source entity to a shape of
  * its target entity. An edge is hidden while its connection is deleted or one of its shapes shows a
  * deleted entity; it stays stored and shows again after a restore (BR-DG-02). Removing a shape

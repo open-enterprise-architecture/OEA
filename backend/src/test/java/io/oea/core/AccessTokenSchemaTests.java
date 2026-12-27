@@ -15,7 +15,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
- * Migration db/migration/V31__access_tokens.sql (s12-client-credentials-token D2): owner, grants,
+ * Schema of access tokens (s12-client-credentials-token D2): owner, grants,
  * the unique token hash and the lifetime of exactly 900 seconds.
  */
 class AccessTokenSchemaTests {

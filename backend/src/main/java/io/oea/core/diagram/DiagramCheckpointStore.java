@@ -10,7 +10,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
 /**
- * The named checkpoints of the diagrams (V75, change us-166-diagram-checkpoints D1): a checkpoint is only renamed, never deleted
+ * The named checkpoints of the diagrams (change us-166-diagram-checkpoints D1): a checkpoint is only renamed, never deleted
  * (BR-DG-06); ADR-051 keeps all SQL of the feature here.
  */
 @Repository

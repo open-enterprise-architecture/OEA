@@ -3821,7 +3821,6 @@
     "changedAgain": "Das Diagramm hat sich geändert – vergleiche erneut.",
     "failed": "Der Vergleich konnte nicht geladen werden.",
     "tooLarge": "Dieser Stand unterscheidet sich in mehr als 20.000 Attributen und Elementen und kann nicht verglichen werden.",
-    "notReconstructable": "Dieser Stand kann nicht mehr aus dem Verlauf gelesen werden.",
     "forbidden": "Du darfst Stände dieses Diagramms nicht vergleichen.",
     "version": "Version {id}",
     "mark": {
@@ -3857,7 +3856,6 @@
     "title": "{name} wiederherstellen",
     "description": "Prüfe, was die Wiederherstellung ändert. Änderungen außerhalb dieses Diagramms bleiben erhalten.",
     "tooLarge": "Dieser Stand unterscheidet sich in mehr als 5.000 Änderungen und kann nicht auf einmal wiederhergestellt werden. Stelle in Schritten über Zwischenstände des Verlaufs wieder her.",
-    "notReconstructable": "Dieser Stand kann nicht mehr aus dem Verlauf gelesen werden.",
     "forbidden": "Du darfst Stände dieses Diagramms nicht wiederherstellen.",
     "gone": "Der Stand oder das Diagramm existiert nicht mehr.",
     "failed": "Die Wiederherstellung konnte nicht vorbereitet werden.",

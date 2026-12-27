@@ -135,7 +135,7 @@ public class DiagramComparisons {
 	/**
 	 * Compares the state with the current state for the reader.
 	 *
-	 * @throws DiagramStateException {@code COMPARISON_TOO_LARGE} above 20,000 differences, {@code STATE_NOT_RECONSTRUCTABLE}
+	 * @throws DiagramStateException {@code COMPARISON_TOO_LARGE} above 20,000 differences
 	 */
 	@Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
 	public Comparison compare(OeaPrincipal principal, UUID diagramId, UUID checkpointId, Long versionId) {

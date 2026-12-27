@@ -17,7 +17,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * Entities, their property values and the delta history (V6, ADR-022). Callers run in a
+ * Entities, their property values and the delta history (ADR-022). Callers run in a
  * transaction; the history is only ever appended.
  */
 @Repository
@@ -82,7 +82,7 @@ public class EntityStore {
 			Endpoint target) {
 	}
 
-	/** The package an imported entity or connection came from (V67, design D4 of us-108-sbb-governance-protection). */
+	/** The package an imported entity or connection came from (design D4 of us-108-sbb-governance-protection). */
 	public record Origin(String packageId, String version, String name) {
 	}
 
@@ -372,7 +372,7 @@ public class EntityStore {
 
 	/**
 	 * As {@link #softDelete(int, long, Instant, String)}, recording the entity whose deletion takes
-	 * this one along ({@code null} for none), so that its restore restores this one too (V49).
+	 * this one along ({@code null} for none), so that its restore restores this one too.
 	 */
 	public void softDelete(int id, long personId, Instant now, String reason, Integer originId) {
 		this.links.changed();

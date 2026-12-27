@@ -16,7 +16,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
- * Migration db/migration/V37__plateaus.sql (design D1 of us-084-plateaus): one baseline at most,
+ * Schema of plateaus (design D1 of us-084-plateaus): one baseline at most,
  * the shape of predecessor and basis, the column grants, the foreign keys from solutions and the
  * permission plateau:write.
  */
@@ -60,7 +60,7 @@ class PlateauSchemaTests {
 		}
 	}
 
-	/** V37 and V38 (design D1 of us-086-plateau-go-live): the go-live sets status and validity. */
+	/** Design D1 of us-086-plateau-go-live: the go-live sets status and validity. */
 	@Test
 	void runtimeUpdates() throws SQLException {
 		try (Connection su = OeaDatabases.asSuperuser(postgres); Statement statement = su.createStatement()) {
@@ -76,7 +76,7 @@ class PlateauSchemaTests {
 		}
 	}
 
-	/** V68 (design D7 of us-109-patterns-reference-architectures): the blueprint of a plateau. */
+	/** Design D7 of us-109-patterns-reference-architectures: the blueprint of a plateau. */
 	@Test
 	void aPlateauStoresAndClearsItsBlueprintAndTheRemovalOfTheEntityClearsIt() throws SQLException {
 		String type;

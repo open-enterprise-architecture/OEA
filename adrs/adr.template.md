@@ -68,7 +68,7 @@ We choose **Option N**, because {{rationale}}.
 **Use Cases / Requirements**:
 
 - [UC-NN: Title](../requirements/use-cases/UC-NN-shortname.md)
-- [NFR-NN: Title](../requirements/nfr/NFR-NN-shortname.md)
+- [REQ-NNN: Title](../requirements/req/REQ-NNN-shortname.md)
 
 ## Notes
 

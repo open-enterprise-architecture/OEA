@@ -11,7 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * Catalogs (V7, ADR-030). The name is unique on {@code lower(btrim(name))}; an insert with a
+ * Catalogs (ADR-030). The name is unique on {@code lower(btrim(name))}; an insert with a
  * taken name fails with a {@link org.springframework.dao.DuplicateKeyException} on the index
  * {@link #NAME_INDEX}.
  */

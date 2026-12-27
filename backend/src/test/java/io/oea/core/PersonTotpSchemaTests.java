@@ -12,7 +12,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Migration db/migration/V12__person_totp.sql (design D4 of us-021-person-totp). */
+/** Schema of person totp (design D4 of us-021-person-totp). */
 class PersonTotpSchemaTests {
 
 	private static OeaDatabase postgres;

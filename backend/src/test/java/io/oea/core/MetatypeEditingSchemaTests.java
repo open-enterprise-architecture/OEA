@@ -13,7 +13,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Migration db/migration/V15__metatype_editing.sql (design D3 of us-032-metatype-editing). */
+/** Schema of metatype editing (design D3 of us-032-metatype-editing). */
 class MetatypeEditingSchemaTests {
 
 	private static OeaDatabase postgres;

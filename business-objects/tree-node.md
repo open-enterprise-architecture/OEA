@@ -80,7 +80,7 @@ Analogy: TreeNodes behave like bookmarks or shortcuts, not like file system fold
 
 ### Root Node
 
-Every OEA instance has exactly **one root node** (`parentId = null`). All other TreeNodes are descendants of this root node. The root node "Repository" is created by the database migration of the navigation tree (V21) without a creator and cannot be deleted; its name can be changed.
+Every OEA instance has exactly **one root node** (`parentId = null`). All other TreeNodes are descendants of this root node. The root node "Repository" is part of the initial database schema, without a creator and cannot be deleted; its name can be changed.
 
 ---
 
@@ -98,7 +98,7 @@ At most 10 levels below the root, at most 500 folders per instance and at most 2
 
 ### Manual Order
 
-Folders and entries are shown in their manual order (`sortOrder`, REQ-096), with the name as a tie-breaker. A new folder is appended after its siblings and a new entry after the entries of its folder; the order of the others does not change. Moving a folder or an entry places it at a 0-based position and renumbers the siblings densely (0 … n-1); a position past the end places it last. The position of an entry counts the entries the caller sees: entries hidden from the caller (another person's personal catalogs) keep their order relative to the others. The migration of the manual order (V40) numbers existing folders per parent and entries per folder by their current name, regardless of case, so the visible order does not change.
+Folders and entries are shown in their manual order (`sortOrder`, REQ-096), with the name as a tie-breaker. A new folder is appended after its siblings and a new entry after the entries of its folder; the order of the others does not change. Moving a folder or an entry places it at a 0-based position and renumbers the siblings densely (0 … n-1); a position past the end places it last. The position of an entry counts the entries the caller sees: entries hidden from the caller (another person's personal catalogs) keep their order relative to the others.
 
 ---
 
@@ -133,7 +133,7 @@ All three views show the same data set; they are complementary, not competing.
 | instanceId | reference | required | | target: OEA instance | Associated OEA instance |
 | createdBy | reference | required | | target: person; none for the root | Creating person |
 | createdAt | datetime | required | | ISO 8601, UTC | Time of creation |
-| version | integer | required | 1 | >= 1; raised by one by a rename, a move and by the move of the folder only, not by the renumbering of its siblings or the creation or removal of its entries (ADR-052) | Version for optimistic locking: the `If-Match` of the writes of the folder (V60) |
+| version | integer | required | 1 | >= 1; raised by one by a rename, a move and by the move of the folder only, not by the renumbering of its siblings or the creation or removal of its entries (ADR-052) | Version for optimistic locking: the `If-Match` of the writes of the folder |
 
 ### TreeNodeItem (reference to repository content)
 
@@ -148,7 +148,7 @@ All three views show the same data set; they are complementary, not competing.
 | sortOrder | integer | required | 0 | >= 0; dense (0 … n-1) within the folder after every move; a new entry gets `max + 1` | Manual order within the parent TreeNode (REQ-096) |
 | createdBy | reference | required | | target: person | Person who placed the object |
 | createdAt | datetime | required | | ISO 8601, UTC | Time of placement |
-| version | integer | required | 1 | >= 1; raised by one by the move of the entry only (ADR-052) | Version for optimistic locking: the `If-Match` of the writes of the entry (V60) |
+| version | integer | required | 1 | >= 1; raised by one by the move of the entry only (ADR-052) | Version for optimistic locking: the `If-Match` of the writes of the entry |
 
 ## Relationships
 
@@ -179,7 +179,7 @@ All three views show the same data set; they are complementary, not competing.
 
 ## Lifecycle
 
-TreeNodes have no formal status lifecycle. They exist as long as the OEA instance is active. Folders can be created, renamed, moved and deleted; individual items can be added, reordered, moved to another folder and removed. The root node is created by the migration of the navigation tree (V21) and cannot be moved or deleted.
+TreeNodes have no formal status lifecycle. They exist as long as the OEA instance is active. Folders can be created, renamed, moved and deleted; individual items can be added, reordered, moved to another folder and removed. The root node is created by the migration of the navigation tree and cannot be moved or deleted.
 
 ## Examples
 
@@ -230,7 +230,7 @@ Root: "Architecture Repository Sample Company AG"
 
 ## Notes
 
-- Change `us-095-navigation-tree-items` (V40): entities have `INTEGER` IDs, so `reference_id UUID` cannot hold them. `tree_node_items` therefore gets a nullable `reference_id` and a new `entity_id` with a foreign key to `entities`, the item type `solution`, and a check that exactly the field fitting the item type is set. The manual order replaces the order by name, and the limits of depth and entries per folder now also apply to moves. The migration file did not exist when this description was written; columns and constraints follow design D1 of the change.
+- Change `us-095-navigation-tree-items`: entities have `INTEGER` IDs, so `reference_id UUID` cannot hold them. `tree_node_items` therefore gets a nullable `reference_id` and a new `entity_id` with a foreign key to `entities`, the item type `solution`, and a check that exactly the field fitting the item type is set. The manual order replaces the order by name, and the limits of depth and entries per folder now also apply to moves. The migration file did not exist when this description was written; columns and constraints follow design D1 of the change.
 
 ## Change History
 
@@ -238,7 +238,7 @@ Root: "Architecture Repository Sample Company AG"
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | Business Engineer | Initial draft; soft-reference principle, root node, four item types (entity/diagram/catalog/tree-node) |
 | 0.2.0 | 2026-11-07 | Solution Architect | US-054: names unique regardless of case, root "Repository" created by the migration, visibility of personal catalogs, limits, one entry per target and folder, `catalog` implemented |
-| 0.3.0 | 2026-11-17 | Change us-095-navigation-tree-items | Item types `entity` (via `entityId`) and `solution` implemented, `referenceId` nullable, marker of deleted entities, manual order, moving folders and entries; BR-03 extended to moves, BR-07 to BR-11 added (V40) |
-| 0.4.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Attribute `version` of the folder and of the entry (V60, ADR-052) |
+| 0.3.0 | 2026-11-17 | Change us-095-navigation-tree-items | Item types `entity` (via `entityId`) and `solution` implemented, `referenceId` nullable, marker of deleted entities, manual order, moving folders and entries; BR-03 extended to moves, BR-07 to BR-11 added |
+| 0.4.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Attribute `version` of the folder and of the entry (ADR-052) |
 | 0.5.0 | 2026-12-23 | requirements-engineer | Item type `dashboard` planned (REQ-221, US-176) |
-| 0.6.0 | 2026-12-25 | Change us-176-dashboards-in-explorer | Item type `dashboard` implemented (V79); visibility of entries on personal dashboards |
+| 0.6.0 | 2026-12-25 | Change us-176-dashboards-in-explorer | Item type `dashboard` implemented; visibility of entries on personal dashboards |

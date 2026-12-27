@@ -14,7 +14,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
- * Migration db/migration/V7__catalogs.sql: owner, grants, the case-insensitive unique name and
+ * Schema of catalogs: owner, grants, the case-insensitive unique name and
  * the checks of scope, join mode and name.
  */
 class CatalogSchemaTests {

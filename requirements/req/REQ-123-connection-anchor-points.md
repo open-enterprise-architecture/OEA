@@ -42,7 +42,7 @@ Without anchor points, connections cannot be routed precisely around entities. S
 **AC2** (Anchor point always on grid):
 
 - When: an anchor point is moved via drag & drop (any routing mode)
-- Then: the anchor point snaps to the nearest grid point; sub-grid positioning is not possible; the change is sent once, on release, and is one undo step; Escape ends the drag and leaves the point where it was; an anchor point of a diagram saved before stays off the grid until it is moved
+- Then: the anchor point snaps to the nearest grid point; sub-grid positioning is not possible; the change is sent once, on release, and is one undo step; Escape ends the drag and leaves the point where it was; an anchor point written off the grid through the API stays there until it is moved
 
 **AC3** (Remove anchor point):
 

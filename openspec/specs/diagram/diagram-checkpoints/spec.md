@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Named states of diagrams (UC-24, US-166, REQ-204): naming and renaming checkpoints, the reconstructable operation log, comparing a checkpoint or version with the current state on the canvas, and restoring a state with a preview, through the operation path, live and audited.
+Named states of diagrams (UC-24, US-166, REQ-204): naming and renaming checkpoints, the complete operation log, comparing a checkpoint or version with the current state on the canvas, and restoring a state with a preview, through the operation path, live and audited.
 
 ## Requirements
 
@@ -74,28 +74,6 @@ Trace: US-166 AC1, AC5, AC7, AC9, REQ-204 AC1, AC4, owner decision 2026-12-18, d
 
 - **WHEN** Franz opens the history after Kurt restored "Workshop result 2026-12-18"
 - **THEN** the newest version by Kurt reads "Restore to Workshop result 2026-12-18"
-
-### Requirement: Reconstructable operation log
-
-Every operation through a diagram SHALL be logged with the old value of every attribute it writes, the full old state of a removed element and of everything its removal takes along, and the time of a repository deletion, also for `saveDiagramView`. A state before the position from which the log is complete SHALL be answered with 422 `state-not-reconstructable`.
-
-Trace: US-166 AC4, AC5, REQ-199, REQ-204 AC2, AC3, design D2, D7
-
-#### Scenario: Reconstructed at every position
-
-- **GIVEN** a recorded sequence of 30 operations of the session and of `saveDiagramView`: shapes, nested shapes, edges, hierarchy lines, notes, note links, entity renames, parent changes, creations and deletions
-- **WHEN** the state is reconstructed at each of its positions
-- **THEN** it equals the view read at that position
-
-#### Scenario: Removal through a save
-
-- **WHEN** an agent removes a container with a nested shape, an edge and a hierarchy line through `saveDiagramView`, and Anna compares the state before it
-- **THEN** the comparison lists the four elements as removed with their earlier geometry
-
-#### Scenario: Before the complete log
-
-- **WHEN** Anna compares a version that ends before the position from which the log of the diagram is complete
-- **THEN** the response is 422 `state-not-reconstructable`, and the history offers no "Compare" for that version
 
 ### Requirement: Compare a state with the current state
 
@@ -294,3 +272,26 @@ Trace: US-166 AC7, AC8, REQ-204 AC2, REQ-199, REQ-203, design D4, D5
 - **GIVEN** Michael moved "ERP" offline, and Kurt then restored a checkpoint in which "ERP" stands elsewhere
 - **WHEN** Michael reconnects
 - **THEN** Kurt's position of "ERP" stays, and Michael's move is listed in "Changes not applied"
+
+### Requirement: Complete operation log
+
+Every operation through a diagram SHALL be logged with the old value of every attribute it writes, the full old state of a removed element and of everything its removal takes along, and the time of a repository deletion, also for `saveDiagramView`. The state at every position of a diagram SHALL be readable.
+
+Trace: US-166 AC4, AC5, REQ-199, REQ-204 AC2, AC3, design D2, D7, owner decision 2026-12-27
+
+#### Scenario: Reconstructed at every position
+
+- **GIVEN** a recorded sequence of 30 operations of the session and of `saveDiagramView`: shapes, nested shapes, edges, hierarchy lines, notes, note links, entity renames, parent changes, creations and deletions
+- **WHEN** the state is reconstructed at each of its positions
+- **THEN** it equals the view read at that position
+
+#### Scenario: Removal through a save
+
+- **WHEN** an agent removes a container with a nested shape, an edge and a hierarchy line through `saveDiagramView`, and Anna compares the state before it
+- **THEN** the comparison lists the four elements as removed with their earlier geometry
+
+#### Scenario: Every state offered
+
+- **GIVEN** a diagram whose first version Franz created and that has a checkpoint after it
+- **WHEN** Anna opens the history and compares the first version
+- **THEN** every version and the checkpoint offer "Compare", and the comparison lists the differences since the end of Franz's version

@@ -75,23 +75,6 @@ Trace: US-037, US-038, issue #237
 - **WHEN** an extension is created for a solution ID that does not exist
 - **THEN** the request is answered with 422 naming `solutionId`, and no extension is stored
 
-### Requirement: Migration of extensions without a solution
-
-The migration that adds the reference SHALL abort, and SHALL list every extension whose solution does not exist, instead of deleting or inventing data. Without such extensions it SHALL add the reference.
-
-Trace: issue #237, owner decision 2026-11-15
-
-#### Scenario: Orphaned extension
-
-- **GIVEN** an extension whose solution does not exist
-- **WHEN** the migration runs
-- **THEN** it aborts with a message naming the extension, and the schema is unchanged
-
-#### Scenario: No orphaned extension
-
-- **WHEN** every extension names an existing solution and the migration runs
-- **THEN** the reference is added
-
 ### Requirement: Snapshots in the effective metamodel of an extension
 
 The effective metamodel of the extension of a solution SHALL include the snapshots of the solution: a metatype keeps a property, or an enumeration keeps a value, that a snapshot names, marked as `snapshot`.

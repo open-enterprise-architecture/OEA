@@ -162,4 +162,4 @@ Implemented by the change `us-150-four-eyes-approval` (2026-12-17): a pending as
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | Business Engineer | Initial draft from ADR-032 DM-4 and owner decision Q15 |
 | 0.2.0 | 2026-10-29 | Business Engineer | `sodConflict`, `expiryRecordedAt`; API status `scheduled`/`active`/`expired`/`revoked` derived from status and validity (change `us-144-local-role-assignments`) |
-| 0.3.0 | 2026-12-17 | Change us-150-four-eyes-approval | Pending assignments are decided through approval requests (V72, US-150, REQ-194); `decisionComment` holds the reason of the decision |
+| 0.3.0 | 2026-12-17 | Change us-150-four-eyes-approval | Pending assignments are decided through approval requests (US-150, REQ-194); `decisionComment` holds the reason of the decision |

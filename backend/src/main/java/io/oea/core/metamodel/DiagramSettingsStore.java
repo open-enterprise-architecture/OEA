@@ -6,8 +6,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * The global settings of diagrams (V51): one row with the setting "Ask for a new parent" and a version
- * for optimistic locking, like {@code visibility_settings} (V24).
+ * The global settings of diagrams: one row with the setting "Ask for a new parent" and a version
+ * for optimistic locking, like {@code visibility_settings}.
  */
 @Repository
 public class DiagramSettingsStore {
