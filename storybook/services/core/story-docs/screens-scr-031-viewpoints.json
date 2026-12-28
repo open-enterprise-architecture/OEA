@@ -84,6 +84,12 @@
           "name": "Ask New Parent",
           "description": "The field \"Ask 'New parent?'\" in the dialog of a viewpoint: the global setting, \"Ask\" or \"Do not ask\".",
           "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-031-viewpoints--course-of-new-connections": {
+          "id": "screens-scr-031-viewpoints--course-of-new-connections",
+          "name": "Course Of New Connections",
+          "description": "\"Course of new connections\" (US-122): one field with the three courses, right-angled preselected; the list names the course of each\nviewpoint, and a system-defined viewpoint shows it read-only.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
         }
       }
     }

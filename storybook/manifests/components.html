@@ -620,7 +620,7 @@
 <header>
   <div class="wrap">
     <h1>Manifest Debugger</h1>
-    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/46 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">46/46 infos</a><span class="filter-pill ok" aria-disabled="true">521 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">486/521 incomplete snippets</a></div>
+    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/46 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">46/46 infos</a><span class="filter-pill ok" aria-disabled="true">523 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">488/523 incomplete snippets</a></div>
   </div>
 </header>
 <main>
@@ -3029,7 +3029,7 @@ import DiagramHistoryPanel from &#39;../features/diagram/components/DiagramHisto
       <div class="badges">
         <label for="c-13-screens-scr-021-diagram-editor-props" class="badge ok as-toggle">API description</label>
         <label for="c-13-screens-scr-021-diagram-editor-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-13-screens-scr-021-diagram-editor-stories" class="badge ok as-toggle">62 stories · 62 incomplete</label>
+        <label for="c-13-screens-scr-021-diagram-editor-stories" class="badge ok as-toggle">63 stories · 63 incomplete</label>
         
         
       </div>
@@ -3075,7 +3075,7 @@ import DiagramHistoryPanel from &#39;../features/diagram/components/DiagramHisto
 export type DiagramPageProps = {
   id: string;
   fetchFn?: { (input: RequestInfo | URL, init?: RequestInit): Promise&lt;Response&gt;; (input: string | Request | URL, init?: RequestInit | undefined): Promise&lt;Response&gt;; } | undefined;
-  startSession?: ((diagramId: string) =&gt; { state: SessionState; handlers: EditingHandlers; pause: () =&gt; void; resume: () =&gt; void; holdsChanges: () =&gt; boolean; submit: (ops: { kind: &quot;shape.add&quot; | &quot;shape.set&quot; | &quot;shape.remove&quot; | &quot;edge.add&quot; | &quot;edge.set&quot; | &quot;edge.remove&quot; | &quot;line.add&quot; | &quot;line.remove&quot; | &quot;entity.create&quot; | &quot;connection.create&quot; | &quot;entity.set&quot; | &quot;entity.parent&quot; | &quot;entity.delete&quot; | &quot;note.add&quot; | &quot;note.set&quot; | &quot;note.remove&quot; | &quot;note.link&quot; | &quot;note.unlink&quot;; target?: string; undoOf?: number | undefined; entityId?: number | undefined; newEntityKey?: string | undefined; connectionId?: number | undefined; newConnectionKey?: string | undefined; x?: number | undefined; y?: number | undefined; width?: number | undefined; height?: number | undefined; parentShapeId?: string | null | undefined; childShapeId?: string | undefined; collapsed?: boolean | undefined; orientation?: &quot;horizontal&quot; | &quot;vertical&quot; | undefined; after?: string | null | undefined; sourceShapeId?: string | undefined; targetShapeId?: string | undefined; sourceEdgeConnectionId?: number | undefined; targetEntityId?: number | undefined; targetNewEntityKey?: string | undefined; points?: { x: number; y: number; }[] | undefined; metatypeId?: string | undefined; name?: string | undefined; description?: string | null | undefined; values?: { propertyDefId: string; value?: string | null | undefined; valueRef?: string | undefined; }[] | undefined; parentEntityId?: number | null | undefined; parentNewEntityKey?: string | undefined; attribute?: string | undefined; value?: string | null | undefined; valueRef?: string | undefined; expectedVersion?: number | undefined; text?: string | undefined; color?: &quot;yellow&quot; | &quot;blue&quot; | &quot;green&quot; | &quot;pink&quot; | &quot;grey&quot; | undefined; hiddenInExport?: boolean | undefined; z?: number | undefined; shapeId?: string | undefined; }[]) =&gt; Promise&lt;SubmitResult&gt;; replay: (baseSeq: number, groups: { kind: &quot;shape.add&quot; | &quot;shape.set&quot; | &quot;shape.remove&quot; | &quot;edge.add&quot; | &quot;edge.set&quot; | &quot;edge.remove&quot; | &quot;line.add&quot; | &quot;line.remove&quot; | &quot;entity.create&quot; | &quot;connection.create&quot; | &quot;entity.set&quot; | &quot;entity.parent&quot; | &quot;entity.delete&quot; | &quot;note.add&quot; | &quot;note.set&quot; | &quot;note.remove&quot; | &quot;note.link&quot; | &quot;note.unlink&quot;; target?: string | undefined; undoOf?: number | undefined; entityId?: number | undefined; newEntityKey?: string | undefined; connectionId?: number | undefined; newConnectionKey?: string | undefined; x?: number | undefined; y?: number | undefined; width?: number | undefined; height?: number | undefined; parentShapeId?: string | null | undefined; childShapeId?: string | undefined; collapsed?: boolean | undefined; orientation?: &quot;horizontal&quot; | &quot;vertical&quot; | undefined; after?: string | null | undefined; sourceShapeId?: string | undefined; targetShapeId?: string | undefined; sourceEdgeConnectionId?: number | undefined; targetEntityId?: number | undefined; targetNewEntityKey?: string | undefined; points?: { x: number; y: number; }[] | undefined; metatypeId?: string | undefined; name?: string | undefined; description?: string | null | undefined; values?: { propertyDefId: string; value?: string | null | undefined; valueRef?: string | undefined; }[] | undefined; parentEntityId?: number | null | undefined; parentNewEntityKey?: string | undefined; attribute?: string | undefined; value?: string | null | undefined; valueRef?: string | undefined; expectedVersion?: number | undefined; text?: string | undefined; color?: &quot;yellow&quot; | &quot;blue&quot; | &quot;green&quot; | &quot;pink&quot; | &quot;grey&quot; | undefined; hiddenInExport?: boolean | undefined; z?: number | undefined; shapeId?: string | undefined; }[][]) =&gt; Promise&lt;ReplayResult&gt;; viewRead: (operationSeq: number) =&gt; void; pointerMoved: (x: number, y: number) =&gt; void; pointerLeft: () =&gt; void; selectionChanged: (shapeIds: string[]) =&gt; void; dragMoved: (shapes: { id: string; x: number; y: number; width: number; height: number; }[], immediate?: boolean) =&gt; void; dragEnded: () =&gt; void; close: () =&gt; void; }) | undefined;
+  startSession?: ((diagramId: string) =&gt; { state: SessionState; handlers: EditingHandlers; pause: () =&gt; void; resume: () =&gt; void; holdsChanges: () =&gt; boolean; submit: (ops: { kind: &quot;shape.add&quot; | &quot;shape.set&quot; | &quot;shape.remove&quot; | &quot;edge.add&quot; | &quot;edge.set&quot; | &quot;edge.remove&quot; | &quot;line.add&quot; | &quot;line.remove&quot; | &quot;entity.create&quot; | &quot;connection.create&quot; | &quot;entity.set&quot; | &quot;entity.parent&quot; | &quot;entity.delete&quot; | &quot;note.add&quot; | &quot;note.set&quot; | &quot;note.remove&quot; | &quot;note.link&quot; | &quot;note.unlink&quot;; target?: string; undoOf?: number | undefined; entityId?: number | undefined; newEntityKey?: string | undefined; connectionId?: number | undefined; newConnectionKey?: string | undefined; x?: number | undefined; y?: number | undefined; width?: number | undefined; height?: number | undefined; parentShapeId?: string | null | undefined; childShapeId?: string | undefined; collapsed?: boolean | undefined; orientation?: &quot;horizontal&quot; | &quot;vertical&quot; | undefined; after?: string | null | undefined; sourceShapeId?: string | undefined; targetShapeId?: string | undefined; sourceEdgeConnectionId?: number | undefined; targetEntityId?: number | undefined; targetNewEntityKey?: string | undefined; points?: { x: number; y: number; }[] | undefined; routing?: &quot;straight&quot; | &quot;curved&quot; | &quot;orthogonal&quot; | undefined; metatypeId?: string | undefined; name?: string | undefined; description?: string | null | undefined; values?: { propertyDefId: string; value?: string | null | undefined; valueRef?: string | undefined; }[] | undefined; parentEntityId?: number | null | undefined; parentNewEntityKey?: string | undefined; attribute?: string | undefined; value?: string | null | undefined; valueRef?: string | undefined; expectedVersion?: number | undefined; text?: string | undefined; color?: &quot;yellow&quot; | &quot;blue&quot; | &quot;green&quot; | &quot;pink&quot; | &quot;grey&quot; | undefined; hiddenInExport?: boolean | undefined; z?: number | undefined; shapeId?: string | undefined; }[]) =&gt; Promise&lt;SubmitResult&gt;; replay: (baseSeq: number, groups: { kind: &quot;shape.add&quot; | &quot;shape.set&quot; | &quot;shape.remove&quot; | &quot;edge.add&quot; | &quot;edge.set&quot; | &quot;edge.remove&quot; | &quot;line.add&quot; | &quot;line.remove&quot; | &quot;entity.create&quot; | &quot;connection.create&quot; | &quot;entity.set&quot; | &quot;entity.parent&quot; | &quot;entity.delete&quot; | &quot;note.add&quot; | &quot;note.set&quot; | &quot;note.remove&quot; | &quot;note.link&quot; | &quot;note.unlink&quot;; target?: string | undefined; undoOf?: number | undefined; entityId?: number | undefined; newEntityKey?: string | undefined; connectionId?: number | undefined; newConnectionKey?: string | undefined; x?: number | undefined; y?: number | undefined; width?: number | undefined; height?: number | undefined; parentShapeId?: string | null | undefined; childShapeId?: string | undefined; collapsed?: boolean | undefined; orientation?: &quot;horizontal&quot; | &quot;vertical&quot; | undefined; after?: string | null | undefined; sourceShapeId?: string | undefined; targetShapeId?: string | undefined; sourceEdgeConnectionId?: number | undefined; targetEntityId?: number | undefined; targetNewEntityKey?: string | undefined; points?: { x: number; y: number; }[] | undefined; routing?: &quot;straight&quot; | &quot;curved&quot; | &quot;orthogonal&quot; | undefined; metatypeId?: string | undefined; name?: string | undefined; description?: string | null | undefined; values?: { propertyDefId: string; value?: string | null | undefined; valueRef?: string | undefined; }[] | undefined; parentEntityId?: number | null | undefined; parentNewEntityKey?: string | undefined; attribute?: string | undefined; value?: string | null | undefined; valueRef?: string | undefined; expectedVersion?: number | undefined; text?: string | undefined; color?: &quot;yellow&quot; | &quot;blue&quot; | &quot;green&quot; | &quot;pink&quot; | &quot;grey&quot; | undefined; hiddenInExport?: boolean | undefined; z?: number | undefined; shapeId?: string | undefined; }[][]) =&gt; Promise&lt;ReplayResult&gt;; viewRead: (operationSeq: number) =&gt; void; pointerMoved: (x: number, y: number) =&gt; void; pointerLeft: () =&gt; void; selectionChanged: (shapeIds: string[]) =&gt; void; dragMoved: (shapes: { id: string; x: number; y: number; width: number; height: number; }[], immediate?: boolean) =&gt; void; dragEnded: () =&gt; void; close: () =&gt; void; }) | undefined;
 }
 ```</code></pre>
           </div>
@@ -3245,6 +3245,16 @@ description is underlined after a pause, the underline lies under its word, and 
 the arrow keys move; the name of the connection is drawn in the text colour, readable in light and dark.</div>
               
               <div class="snippet-warning">No static snippet: `startSession: () =&gt; editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES })`, `SHAPES`, `EDGES` could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Connection Courses</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              
+              
+              <div class="snippet-warning">No static snippet: `startSession: () =&gt; editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: COURSE_SHAPES, edges: COURSE_EDGES })`, `COURSE_SHAPES`, `COURSE_EDGES` could not be resolved statically.</div>
             </div>
             <div class="note ok">
               <div class="row">
@@ -6473,7 +6483,7 @@ while the metamodel is locked (US-044; design D4 of us-044-conflict-warning).</d
       <div class="badges">
         <label for="c-25-screens-scr-031-viewpoints-props" class="badge ok as-toggle">API description</label>
         <label for="c-25-screens-scr-031-viewpoints-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-25-screens-scr-031-viewpoints-stories" class="badge ok as-toggle">14 stories · 14 incomplete</label>
+        <label for="c-25-screens-scr-031-viewpoints-stories" class="badge ok as-toggle">15 stories · 15 incomplete</label>
         
         
       </div>
@@ -6669,6 +6679,17 @@ export type MetamodelPageProps = {
               </div>
               
               <div class="hint">The field &quot;Ask &#39;New parent?&#39;&quot; in the dialog of a viewpoint: the global setting, &quot;Ask&quot; or &quot;Do not ask&quot;.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Course Of New Connections</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">&quot;Course of new connections&quot; (US-122): one field with the three courses, right-angled preselected; the list names the course of each
+viewpoint, and a system-defined viewpoint shows it read-only.</div>
               
               <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
             </div>

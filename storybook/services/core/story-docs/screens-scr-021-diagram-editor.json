@@ -95,6 +95,11 @@
           "description": "Bend points (US-123): a click on the selected line sets a point on the grid, a click on a point removes it, and a point is a button that\nthe arrow keys move; the name of the connection is drawn in the text colour, readable in light and dark.",
           "warning": "No static snippet: `startSession: () => editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: SHAPES, edges: EDGES })`, `SHAPES`, `EDGES` could not be resolved statically."
         },
+        "screens-scr-021-diagram-editor--connection-courses": {
+          "id": "screens-scr-021-diagram-editor--connection-courses",
+          "name": "Connection Courses",
+          "warning": "No static snippet: `startSession: () => editingSession()`, `id: diagram().id`, `fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: COURSE_SHAPES, edges: COURSE_EDGES })`, `COURSE_SHAPES`, `COURSE_EDGES` could not be resolved statically."
+        },
         "screens-scr-021-diagram-editor--offered-connections": {
           "id": "screens-scr-021-diagram-editor--offered-connections",
           "name": "Offered Connections",
