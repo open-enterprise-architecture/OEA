@@ -2,7 +2,7 @@
 identifier: viewpoint
 name_de: Viewpoint / Architektursicht
 name_en: Viewpoint
-version: 0.6.0
+version: 0.8.0
 status: draft
 maturity: initial
 owner_role: Business Engineer
@@ -212,6 +212,7 @@ The values are recommendations; every user-defined viewpoint can store its own v
 | allowedConnectionTypes | reference[] | required | [] | connection metatypes (`isConnection=true`) of the instance configuration, at most 500 | Connection types allowed as edges in diagrams of this viewpoint |
 | notationMappings | NotationMapping[] | optional | [] | at most one per allowed metatype, at most 1000 (BR-09) | Notation element and visual hint per allowed metatype |
 | sizes | ViewpointSize[] | optional | [] | at most one per allowed metatype, at most 1000 (BR-09, BR-13); omitted on a write = none stored | Default size in pt per allowed metatype |
+| defaultRouting | enumeration | required | `orthogonal` | `straight`, `curved` or `orthogonal`; a write or a package may omit it (then `orthogonal`); a system-defined viewpoint gets it from its package (BR-15) | The course of new connections of a diagram of the viewpoint ("Course of new connections": Right-angled, Straight, Curved) |
 | askNewParent | boolean | optional | null | true, false or null; null means the global setting applies; omitted on a write = null; a package may name it (BR-14) | Whether diagrams of the viewpoint ask "New parent?" when a shape moves into or out of a container |
 | effectiveMappings | EffectiveMapping[] | derived | | read only; one entry per allowed metatype | The mapping, or the generic fallback, with the effective size in pt |
 | version | integer | required | 1 | >= 1; optimistic locking (`If-Match`) | Change counter |
@@ -280,6 +281,7 @@ The values are recommendations; every user-defined viewpoint can store its own v
 | BR-12 | A package viewpoint whose ID or name (regardless of case) belongs to an organization viewpoint or to a viewpoint of another package MUST be rejected as a conflict (409); a re-import MUST only replace or remove viewpoints of the same package | onImport | – |
 | BR-13 | A `ViewpointSize` MUST name an allowed metatype once; an element metatype MUST have `width` and `height` and no `length`, a connection metatype a `length` and neither; every value MUST be 1–2000 pt; without a stored size an element metatype MUST get 90 × 30 pt and a connection metatype 90 pt, whatever the notation element | onCreate, onUpdate, onImport, onRead | – |
 | BR-14 | `askNewParent` MUST be true, false or null; a write replaces it like the other fields (an omitted value stores null); a system-defined viewpoint gets it from its package (omitted = null) and stays read-only; the effective value of a diagram is the one of its viewpoint, else the global setting `diagram_settings.ask_new_parent` (default true, changed with `viewpoint:manage`, audited as `diagram.settings-updated`) | onCreate, onUpdate, onImport | – |
+| BR-15 | `defaultRouting` MUST be `straight`, `curved` or `orthogonal`; a write or package that omits it stores `orthogonal`, an unknown value is rejected (400; a package 422 `invalid-package`); it only sets the course of new edges of the editor and changes no stored edge; a change is audited with `defaultRouting` among the `fields` of `viewpoint.updated` | onCreate, onUpdate, onImport | – |
 
 ## Lifecycle
 
@@ -439,6 +441,7 @@ viewpoint:
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.7.0 | 2026-11-26 | Change us-074-diagram-viewpoint-change | BR-05 extended: a type removed from a viewpoint makes the shapes and edges of its diagrams conflicts (computed, no new column); the count of the affected diagrams of a proposed edit (`countViewpointAffectedDiagrams`) |
+| 0.8.0 | 2026-12-27 | Change us-122-connection-routing | `defaultRouting` added: the course of new connections (V81), BR-15 |
 | 0.6.0 | 2026-11-26 | Change us-074-diagram-nesting | `askNewParent` added: the override of the global setting "Ask for a new parent" per viewpoint (V51), BR-14 |
 | 0.5.0 | 2026-11-19 | Change s17-viewpoint-default-sizes | `ViewpointSize` added: a default size in pt per allowed metatype (width and height, or a length for a connection), also without a mapping, defaults 90 × 30 pt and 90 pt; the size left `NotationMapping` and the element catalog; `EffectiveMapping` carries `width`, `height`, `length` and `sizeStored`; BR-09, BR-11 revised, BR-13 added (V45) |
 | 0.4.0 | 2026-11-17 | Change us-091-viewpoint-notations | Notation `generic` added as the default; `viewpointType` and `sourcePackage` set only by the package import; notation mappings with sizes 1–2000, visual hint `#rrggbb`, at most one per metatype and 1000 per viewpoint; generic fallback and effective mappings; element catalog shipped as a resource; BR-02, BR-06 to BR-08 revised, BR-09 to BR-12 added (V41) |

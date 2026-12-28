@@ -326,8 +326,8 @@ class CollaborationThreadsTests extends CollaborationSessionTestBase {
 				RETURNING id""", Integer.class, this.metatype, "C" + UUID.randomUUID());
 		UUID edge = UUID.randomUUID();
 		this.jdbc.update("""
-				INSERT INTO diagram_edges (id, diagram_id, connection_id, source_shape_id, target_shape_id)
-				VALUES (?, ?, ?, ?, ?)""", edge, this.diagram, connection, source, target);
+				INSERT INTO diagram_edges (id, diagram_id, connection_id, source_shape_id, target_shape_id, routing)
+				VALUES (?, ?, ?, ?, ?, 'straight')""", edge, this.diagram, connection, source, target);
 		TestSession author = viewer();
 		HttpResponse<String> created = send(author, "POST", base(),
 				create("{\"kind\":\"edge\",\"targetId\":\"" + edge + "\",\"x\":0,\"y\":0}", "On edge", "[]"));

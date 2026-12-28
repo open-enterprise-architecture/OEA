@@ -271,6 +271,8 @@ public final class PackageValidator {
 
 	private static final Set<String> NOTATIONS = Set.of("generic", "archimate3", "uml", "bpmn2");
 
+	private static final Set<String> ROUTINGS = Set.of("straight", "curved", "orthogonal");
+
 	/**
 	 * Applies the limits of a viewpoint written through the API, because the package path does not
 	 * pass the contract checks of {@code ViewpointWrite} (design D8 of us-091-viewpoint-notations).
@@ -291,6 +293,8 @@ public final class PackageValidator {
 			require(viewpoint.description() == null || viewpoint.description().length() <= 1000,
 					pointer + "/description", "The description has more than 1000 characters.");
 			require(NOTATIONS.contains(viewpoint.notation()), pointer + "/notation", "Unknown notation.");
+			require(ROUTINGS.contains(viewpoint.defaultRouting()),
+					pointer + "/defaultRouting", "The course is straight, curved or orthogonal.");
 			require(!viewpoint.metatypeIds().isEmpty() && viewpoint.metatypeIds().size() <= 500
 					&& !viewpoint.metatypeIds().contains(null), pointer + "/metatypeIds",
 					"A viewpoint needs 1 to 500 metatypes.");

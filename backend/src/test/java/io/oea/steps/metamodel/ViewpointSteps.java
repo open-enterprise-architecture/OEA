@@ -269,6 +269,27 @@ public class ViewpointSteps {
 		put(name, viewpoint, body);
 	}
 
+	@Given("the architect has set the course of new connections of {string} to {string}")
+	@When("the architect sets the course of new connections of {string} to {string}")
+	public void setDefaultRouting(String name, String course) throws Exception {
+		JsonNode viewpoint = this.viewpoints.get(name);
+		ObjectNode body = replacement(viewpoint);
+		body.put("defaultRouting", course);
+		put(name, viewpoint, body);
+	}
+
+	@Then("the viewpoint stores defaultRouting {word} with the version {int}")
+	public void storesDefaultRouting(String value, int version) {
+		storesDefaultRouting(value);
+		assertThat(json().path("version").asInt()).isEqualTo(version);
+	}
+
+	@Then("the viewpoint stores defaultRouting {word}")
+	public void storesDefaultRouting(String value) {
+		assertThat(this.response.statusCode()).as(this.response.body()).isIn(200, 201);
+		assertThat(json().path("defaultRouting").asString()).isEqualTo(value);
+	}
+
 	@When("the architect replaces {string} without the new parent question")
 	public void replaceWithoutAskNewParent(String name) throws Exception {
 		JsonNode viewpoint = this.viewpoints.get(name);

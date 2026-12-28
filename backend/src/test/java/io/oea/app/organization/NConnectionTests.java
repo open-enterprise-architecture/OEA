@@ -232,8 +232,8 @@ class NConnectionTests {
 					row[0].equals(sapShape) ? 0 : 1);
 		}
 		this.jdbc.update("""
-				INSERT INTO diagram_edges (id, diagram_id, connection_id, source_shape_id, target_shape_id)
-				VALUES (gen_random_uuid(), ?::uuid, ?, ?, ?)""", diagram, atConnection, sapShape, flowShape);
+				INSERT INTO diagram_edges (id, diagram_id, connection_id, source_shape_id, target_shape_id, routing)
+				VALUES (gen_random_uuid(), ?::uuid, ?, ?, ?, 'straight')""", diagram, atConnection, sapShape, flowShape);
 		ObjectNode body = layout();
 		newNConnection(body, "Carries Data", atConnection, object);
 		MvcTestResult result = save(diagram, body);
@@ -526,7 +526,7 @@ class NConnectionTests {
 			.put("id", Api.id())
 			.put("connectionId", connection)
 			.put("sourceShapeId", source)
-			.put("targetShapeId", target)
+			.put("targetShapeId", target).put("routing", "straight")
 			.<ObjectNode>set("points", JsonMapper.shared().createArrayNode()));
 	}
 
@@ -570,7 +570,7 @@ class NConnectionTests {
 				.put("id", edge.path("id").asString())
 				.put("connectionId", edge.path("connection").path("id").asInt())
 				.put("sourceShapeId", edge.path("sourceShapeId").asString())
-				.put("targetShapeId", edge.path("targetShapeId").asString())
+				.put("targetShapeId", edge.path("targetShapeId").asString()).put("routing", "straight")
 				.<ObjectNode>set("points", JsonMapper.shared().createArrayNode()));
 		}
 		return body;

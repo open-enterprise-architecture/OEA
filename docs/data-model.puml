@@ -2571,6 +2571,8 @@ package "Navigation & Presentation" #EDE7F6 {
     .. V51 (change us-074-diagram-nesting): the override of the setting "Ask for a new parent" ..
     .. true, false, or NULL = the global setting (diagram_settings) applies; a package viewpoint ..
     .. gets it from its package ..
+    + default_routing : TEXT        {NN} DEFAULT 'orthogonal'
+    .. V81 (change us-122-connection-routing): the course of new connections, CHECK IN ('straight', 'curved', 'orthogonal'); a write or package may omit it ..
   }
 
   ' The global settings of diagrams (V51, change us-074-diagram-nesting): one row, like visibility_settings.
@@ -2786,6 +2788,8 @@ package "Navigation & Presentation" #EDE7F6 {
     .. ON DELETE CASCADE: removing a shape removes its edges; the shapes show the ends of the connection ..
     + points            : JSONB         {NN} DEFAULT '[]'
     .. CHECK jsonb_typeof = 'array'; [[x, y], ...] in pt, at most 50 (checked by the service) ..
+    + routing           : TEXT          {NN}
+    .. V81 (change us-122-connection-routing): the course of the line, CHECK IN ('straight', 'curved', 'orthogonal'); no default, every write names it ..
   }
 
   ' Sticky notes and comment threads (V74, change us-165-diagram-notes-and-threads; REQ-200, REQ-201). A note is changed by the

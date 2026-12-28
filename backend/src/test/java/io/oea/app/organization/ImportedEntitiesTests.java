@@ -629,7 +629,7 @@ class ImportedEntitiesTests {
 		String target = shape(body, idp.id(), 200, 0);
 		ArrayNode edges = body.putArray("edges");
 		edges.add(Api.object().put("id", Api.id()).put("connectionId", connection).put("sourceShapeId", source)
-			.put("targetShapeId", target).<ObjectNode>set("points", JsonMapper.shared().createArrayNode()));
+			.put("targetShapeId", target).put("routing", "straight").<ObjectNode>set("points", JsonMapper.shared().createArrayNode()));
 		this.api.ok(save(diagram, body));
 		JsonNode view = this.api.ok(this.api.get("/api/v1/views/diagrams/" + diagram, this.anna));
 		assertThat(view.path("edges").get(0).path("connection").path("imported").asBoolean()).isTrue();

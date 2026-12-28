@@ -893,7 +893,7 @@ class DiagramConnectionTests {
 			.put("id", id)
 			.put("connectionId", connectionId)
 			.put("sourceShapeId", source)
-			.put("targetShapeId", target);
+			.put("targetShapeId", target).put("routing", "straight");
 		ArrayNode array = edge.putArray("points");
 		for (ObjectNode point : points) {
 			array.add(point);

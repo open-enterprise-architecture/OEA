@@ -401,7 +401,7 @@ public class PackageImporter {
 						.stream()
 						.map((s) -> new ViewpointStore.SizeRow(s.metatypeId(), s.width(), s.height(), s.length()))
 						.toList(),
-					viewpoint.askNewParent());
+					viewpoint.askNewParent(), viewpoint.defaultRouting());
 			if (this.viewpointStore.upsertSystemDefined(viewpoint.id(), fields, definition.packageId(),
 					definition.version(), principal.personId(), now)) {
 				created++;

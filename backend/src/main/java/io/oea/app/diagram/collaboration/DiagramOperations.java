@@ -531,7 +531,7 @@ public class DiagramOperations {
 						edge.sourceShapeId(), edge.targetShapeId(), edge.points()
 							.stream()
 							.map((point) -> new DiagramViews.Point(point.x(), point.y()))
-							.toList()));
+							.toList(), edge.routing()));
 			}
 		}
 		for (DiagramHierarchyLineStore.Line line : this.lines.shown(diagramId)) {
@@ -911,7 +911,7 @@ public class DiagramOperations {
 			key = null;
 		}
 		state.edges.put(id, new DiagramViews.EdgeInput(id, connectionId, key, op.uuid("sourceShapeId"),
-				op.uuid("targetShapeId"), points(op)));
+				op.uuid("targetShapeId"), points(op), op.string("routing")));
 		state.edgeOp.put(id, op.index());
 	}
 
@@ -924,10 +924,16 @@ public class DiagramOperations {
 		if (edge == null) {
 			throw gone(diagramId, plan, "edge", op.target());
 		}
-		List<DiagramViews.Point> points = points(op);
-		plan.attrs.add(new Attr("points", pointsJson(edge.points()), pointsJson(points)));
+		List<DiagramViews.Point> points = op.has("points") ? points(op) : edge.points();
+		String routing = op.has("routing") ? op.string("routing") : edge.routing();
+		if (op.has("points")) {
+			plan.attrs.add(new Attr("points", pointsJson(edge.points()), pointsJson(points)));
+		}
+		if (op.has("routing")) {
+			plan.attrs.add(new Attr("routing", MAPPER.valueToTree(edge.routing()), MAPPER.valueToTree(routing)));
+		}
 		state.edges.put(id, new DiagramViews.EdgeInput(id, edge.connectionId(), edge.newConnectionKey(),
-				edge.sourceShapeId(), edge.targetShapeId(), points));
+				edge.sourceShapeId(), edge.targetShapeId(), points, routing));
 		state.edgeOp.put(id, op.index());
 	}
 
@@ -1744,15 +1750,24 @@ public class DiagramOperations {
 				plan.json.put("sourceShapeId", write.sourceShapeId().toString());
 				plan.json.put("targetShapeId", write.targetShapeId().toString());
 				plan.json.set("points", pointsJson(points));
+				plan.json.put("routing", write.routing());
 				plan.attrs.add(new Attr(null, null, plan.json.deepCopy()));
 				logged.add(plan);
 			}
 			else {
 				List<DiagramViews.Point> was = before.points().stream().map((p) -> new DiagramViews.Point(p.x(), p.y())).toList();
-				if (!pointsJson(was).equals(pointsJson(points))) {
+				boolean pointsChanged = !pointsJson(was).equals(pointsJson(points));
+				boolean routingChanged = !before.routing().equals(write.routing());
+				if (pointsChanged || routingChanged) {
 					Planned plan = saved("edge.set", "edge", write.id().toString());
-					plan.attrs.add(new Attr("points", pointsJson(was), pointsJson(points)));
-					plan.json.set("points", pointsJson(points));
+					if (pointsChanged) {
+						plan.attrs.add(new Attr("points", pointsJson(was), pointsJson(points)));
+						plan.json.set("points", pointsJson(points));
+					}
+					if (routingChanged) {
+						plan.attrs.add(new Attr("routing", MAPPER.valueToTree(before.routing()), MAPPER.valueToTree(write.routing())));
+						plan.json.put("routing", write.routing());
+					}
 					logged.add(plan);
 				}
 			}
@@ -1765,6 +1780,7 @@ public class DiagramOperations {
 				plan.old.put("sourceShapeId", before.sourceShapeId().toString());
 				plan.old.put("targetShapeId", before.targetShapeId().toString());
 				plan.old.set("points", pointsJson(before.points().stream().map((p) -> new DiagramViews.Point(p.x(), p.y())).toList()));
+				plan.old.put("routing", before.routing());
 				logged.add(plan);
 			}
 		}
@@ -1970,6 +1986,7 @@ public class DiagramOperations {
 		}
 		node.put("sourceShapeId", edge.sourceShapeId().toString()).put("targetShapeId", edge.targetShapeId().toString());
 		node.set("points", pointsJson(edge.points()));
+		node.put("routing", edge.routing());
 		return node;
 	}
 

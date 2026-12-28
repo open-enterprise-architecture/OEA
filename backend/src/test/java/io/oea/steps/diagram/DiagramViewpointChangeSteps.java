@@ -686,7 +686,7 @@ public class DiagramViewpointChangeSteps {
 			.put("id", id)
 			.put("connectionId", connection)
 			.put("sourceShapeId", source)
-			.put("targetShapeId", target);
+			.put("targetShapeId", target).put("routing", "straight");
 		edge.putArray("points");
 		return edge;
 	}

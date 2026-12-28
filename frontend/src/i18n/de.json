@@ -754,7 +754,9 @@
       "askNewParentHint": "Ob der Editor nach neuen Eltern fragt, wenn eine Form in einen Container oder aus ihm heraus verschoben wird.",
       "askNewParentGlobal": "Globale Einstellung",
       "askNewParentAsk": "Fragen",
-      "askNewParentNo": "Nicht fragen"
+      "askNewParentNo": "Nicht fragen",
+      "defaultRoutingLabel": "Verlauf neuer Verbindungen",
+      "defaultRoutingHint": "Der Verlauf, den eine neue Verbindung erhält. Jede Verbindung lässt sich einzeln ändern."
     },
     "diagramSettings": {
       "title": "Diagrammeinstellungen",
@@ -1944,6 +1946,12 @@
       "hintDelete": "Strg+Entf löscht die gewählte Entität aus dem Repository.",
       "showDetails": "Details anzeigen",
       "showLineage": "Herkunft anzeigen"
+    },
+    "routing": {
+      "group": "Verlauf der Verbindung",
+      "orthogonal": "Rechtwinklig",
+      "straight": "Direkt",
+      "curved": "Gebogen"
     },
     "stencils": {
       "title": "Stencils",
@@ -3842,7 +3850,8 @@
       "hierarchyLines": "Hierarchielinien",
       "notes": "Notizen",
       "entities": "Entitäten und Verbindungen"
-    }
+    },
+    "course": "Verlauf"
   },
   "diagramRestore": {
     "title": "{name} wiederherstellen",

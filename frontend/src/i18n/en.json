@@ -754,7 +754,9 @@
       "askNewParentHint": "Whether the editor asks for a new parent when a shape moves into or out of a container.",
       "askNewParentGlobal": "Global setting",
       "askNewParentAsk": "Ask",
-      "askNewParentNo": "Do not ask"
+      "askNewParentNo": "Do not ask",
+      "defaultRoutingLabel": "Course of new connections",
+      "defaultRoutingHint": "The course a new connection takes. Each connection can be changed on its own."
     },
     "diagramSettings": {
       "title": "Diagram settings",
@@ -1944,6 +1946,12 @@
       "hintDelete": "Ctrl+Delete deletes the selected entity from the repository.",
       "showDetails": "Show details",
       "showLineage": "Show lineage"
+    },
+    "routing": {
+      "group": "Course of the connection",
+      "orthogonal": "Right-angled",
+      "straight": "Straight",
+      "curved": "Curved"
     },
     "stencils": {
       "title": "Stencils",
@@ -3842,7 +3850,8 @@
       "hierarchyLines": "Hierarchy lines",
       "notes": "Notes",
       "entities": "Entities and connections"
-    }
+    },
+    "course": "Course"
   },
   "diagramRestore": {
     "title": "Restore {name}",

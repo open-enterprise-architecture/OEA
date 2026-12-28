@@ -668,7 +668,7 @@ class ContinuumRulesTests {
 		((ArrayNode) body.path("newConnections"))
 			.add(Api.object().put("key", key).put("metatypeId", this.fixture.metatype(type)));
 		((ArrayNode) body.path("edges")).add(Api.object().put("id", Api.id()).put("newConnectionKey", key)
-			.put("sourceShapeId", sourceShape).put("targetShapeId", targetShape)
+			.put("sourceShapeId", sourceShape).put("targetShapeId", targetShape).put("routing", "straight")
 			.<ObjectNode>set("points", JsonMapper.shared().createArrayNode()));
 	}
 

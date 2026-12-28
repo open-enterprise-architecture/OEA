@@ -181,21 +181,24 @@ import {
   edgeBlock,
   edgeBends,
   edgeLabel,
-  edgeLine,
-  labelPoint,
+  edgeRoute,
+  labelPointOf,
+  routeBounds,
   edgeSubject,
   fromViewEdge,
   nConnectionCountOf,
-  hierarchyPath,
+  hierarchyRoute,
   moveBendPoint,
   newEdge,
   nudgeBendPoint,
   removeBendPoint,
+  withRouting,
   withoutShapeEdges,
   type CanvasEdge,
   type ConnectedOption,
   type ConnectionOption,
   type Point,
+  type Routing,
 } from '../state/edgeModel'
 import { GRID, snap, snapBox } from '../state/grid'
 import { gridPrefs, setGridShown } from '../state/gridPrefs'
@@ -1075,7 +1078,7 @@ const lineDraws = computed<EdgeDraw[]>(() =>
     if (hiddenIds.value.has(line.parentShapeId) || hiddenIds.value.has(line.childShapeId)) {
       return []
     }
-    const path = hierarchyPath(line, drawnShapes(shownShapes.value))
+    const path = hierarchyRoute(line, drawnShapes(shownShapes.value))
     const parent = shapes.value.find((shape) => shape.id === line.parentShapeId)
     const child = shapes.value.find((shape) => shape.id === line.childShapeId)
     return path
@@ -1083,7 +1086,7 @@ const lineDraws = computed<EdgeDraw[]>(() =>
           {
             id: line.id,
             label: `${parent?.name ?? ''} → ${child?.name ?? ''}`,
-            line: path,
+            route: path,
             bends: [],
             selected: line.id === selectedEdgeId.value,
             unsaved: !savedLines.value.some((entry) => entry.id === line.id),
@@ -1099,14 +1102,14 @@ const edgeDraws = computed<EdgeDraw[]>(() => [
   ...lineDraws.value,
   ...visibleEdges.value.flatMap((edge) => {
     const shown = draftOf(edge)
-    const line = edgeLine(shown, drawnShapes(shownShapes.value))
-    return line
+    const route = edgeRoute(shown, drawnShapes(shownShapes.value))
+    return route
       ? [
           {
             id: edge.id,
             label: edgeLabel(edge, shapes.value),
             hint: visualHint(props.view, edge.metatypeId),
-            line,
+            route,
             bends: shown.points,
             selected: edge.id === selectedEdgeId.value,
             unsaved: isEdgeUnsaved(edge, savedEdges.value, edits.value),
@@ -1125,6 +1128,24 @@ const edgeDraws = computed<EdgeDraw[]>(() => [
 
 function toFlow(x: number, y: number): Point {
   return screenToFlowCoordinate({ x, y })
+}
+
+/** The course of new connections: the default of the viewpoint of the view (design D6 of us-122-connection-routing). */
+const defaultRouting = computed<Routing>(() => props.view.viewpoint.defaultRouting)
+
+/** "Right-angled", "Straight" and "Curved" of the menu and the toolbar, in this order. */
+const ROUTINGS: { routing: Routing; icon: string }[] = [
+  { routing: 'orthogonal', icon: 'i-lucide-corner-down-right' },
+  { routing: 'straight', icon: 'i-lucide-slash' },
+  { routing: 'curved', icon: 'i-lucide-spline' },
+]
+
+/** The edge in another course, with its bend points kept; one step for the undo (design D5). */
+function setRouting(routing: Routing) {
+  const edge = selectedEdge.value
+  menu.value = undefined
+  if (!canEdit.value || !edge || edge.routing === routing) return
+  updateEdge(edge.id, (entry) => withRouting(entry, routing))
 }
 
 function updateEdge(id: string, change: (edge: CanvasEdge) => CanvasEdge) {
@@ -1160,11 +1181,11 @@ const placing = computed(() => commentMode.value || linkingNote.value !== undefi
 
 function addBendAt(id: string, point: Point) {
   const edge = edges.value.find((entry) => entry.id === id)
-  const line = edge ? edgeLine(edge, drawnShapes(shapes.value)) : undefined
-  if (!canEdit.value || !edge || !line) {
+  const route = edge ? edgeRoute(edge, drawnShapes(shapes.value)) : undefined
+  if (!canEdit.value || !edge || !route) {
     return
   }
-  const added = addBendPoint(edge, line, point, edgeBends(edge, drawnShapes(shapes.value)))
+  const added = addBendPoint(edge, route, point, edgeBends(edge, drawnShapes(shapes.value)))
   notice.value = added ? undefined : t('diagrams.canvas.tooManyBendPoints', { count: CANVAS_LIMITS.bendPoints })
   if (added && added !== edge) {
     updateEdge(id, () => added)
@@ -1226,8 +1247,8 @@ function addBendFromMenu() {
   const edge = selectedEdge.value
   menu.value = undefined
   if (!edge) return
-  const line = edgeLine(edge, drawnShapes(shapes.value))
-  const at = entry?.at ?? (line ? labelPoint(line) : undefined)
+  const route = edgeRoute(edge, drawnShapes(shapes.value))
+  const at = entry?.at ?? (route ? labelPointOf(route) : undefined)
   if (at) addBendAt(edge.id, at)
 }
 
@@ -1508,7 +1529,7 @@ async function showChildren(shapeId: string | undefined) {
       if (connection?.allowed) {
         const exists = edges.value.some((edge) => edge.connectionId === connection.connection.id && edge.sourceShapeId === current.id && edge.targetShapeId === there.id)
         if (!exists && !edgeBlock(edges.value, false)) {
-          edges.value = [...edges.value, newEdge(current.id, there.id, { connectionId: connection.connection.id, name: connection.connection.name, metatypeId: connection.connection.metatypeId })]
+          edges.value = [...edges.value, newEdge(current.id, there.id, { connectionId: connection.connection.id, name: connection.connection.name, metatypeId: connection.connection.metatypeId }, defaultRouting.value)]
         }
       } else if (!lines.value.some((line) => line.parentShapeId === current.id && line.childShapeId === there.id) && lines.value.length < CANVAS_LIMITS.hierarchyLines) {
         lines.value = [...lines.value, { id: crypto.randomUUID(), parentShapeId: current.id, childShapeId: there.id }]
@@ -1567,7 +1588,7 @@ function showOffered(ids?: number[]) {
     return
   }
   notice.value = undefined
-  edges.value = [...edges.value, ...chosen.map((entry) => newEdge(entry.source.id, entry.target.id, { connectionId: entry.id, name: entry.name, metatypeId: entry.metatypeId }))]
+  edges.value = [...edges.value, ...chosen.map((entry) => newEdge(entry.source.id, entry.target.id, { connectionId: entry.id, name: entry.name, metatypeId: entry.metatypeId }, defaultRouting.value))]
   offer.value = []
   offerOpen.value = false
 }
@@ -1641,7 +1662,7 @@ function drawConnection(source: CanvasShape, target: CanvasShape, option: Connec
   }
   // a type that runs only from the target to the source is drawn from the shape that was dragged to
   const [from, to] = option.reversed ? [target, source] : [source, target]
-  const edge = newEdge(from.id, to.id, { metatypeId: option.metatypeId, newKey: crypto.randomUUID() })
+  const edge = newEdge(from.id, to.id, { metatypeId: option.metatypeId, newKey: crypto.randomUUID() }, defaultRouting.value)
   edges.value = [...edges.value, edge]
   selectEdge(edge.id)
 }
@@ -1683,7 +1704,7 @@ function addConnected(connectionId: string, targetId: string) {
   const center = connectedCenter(source, connectionLength(props.view, connectionId), defaultSize(props.view, targetId))
   const shape = placeNew(props.view, targetId, center)
   shapes.value = [...shapes.value, shape]
-  edges.value = [...edges.value, newEdge(source.id, shape.id, { metatypeId: connectionId, newKey: crypto.randomUUID() })]
+  edges.value = [...edges.value, newEdge(source.id, shape.id, { metatypeId: connectionId, newKey: crypto.randomUUID() }, defaultRouting.value)]
   selectShape(shape.id)
 }
 
@@ -2602,14 +2623,10 @@ function showEntity(entityId: number): boolean {
     return true
   }
   const edge = edgeOfEntity(entityId)
-  const line = edge ? edgeLine(edge, drawnShapes(shownShapes.value)) : undefined
-  if (!edge || !line) return false
+  const route = edge ? edgeRoute(edge, drawnShapes(shownShapes.value)) : undefined
+  if (!edge || !route) return false
   selectEdge(edge.id)
-  const xs = line.map((point) => point.x)
-  const ys = line.map((point) => point.y)
-  const x = Math.min(...xs)
-  const y = Math.min(...ys)
-  centreOn({ x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y })
+  centreOn(routeBounds(route))
   return true
 }
 
@@ -3191,8 +3208,11 @@ function appliedOperation(operation: AppliedOperation, scope?: ReadScope) {
       return
     case 'edge.set': {
       if (!inScope('edge', target)) return
-      const points = (op.points as { x: number; y: number }[] | undefined) ?? []
-      const apply = (list: CanvasEdge[]) => list.map((edge) => (edge.id === target ? { ...edge, points } : edge))
+      // only the attributes the operation names change (design D1 of us-122-connection-routing)
+      const change: Partial<Pick<CanvasEdge, 'points' | 'routing'>> = {}
+      if (Array.isArray(op.points)) change.points = op.points as { x: number; y: number }[]
+      if (op.routing === 'straight' || op.routing === 'curved' || op.routing === 'orthogonal') change.routing = op.routing
+      const apply = (list: CanvasEdge[]) => list.map((edge) => (edge.id === target ? { ...edge, ...change } : edge))
       edges.value = apply(edges.value)
       savedEdges.value = apply(savedEdges.value)
       return
@@ -3576,6 +3596,20 @@ function showPanel() {
         <UButton data-testid="canvas-add-existing" size="xs" color="neutral" variant="outline" icon="i-lucide-search" :label="t('diagrams.canvas.addExisting')" @click="adding = true" />
         <UButton data-testid="canvas-add-connected" size="xs" color="neutral" variant="outline" icon="i-lucide-git-commit-horizontal" :disabled="!selectedShape || selectedShape.editing" :label="t('diagrams.canvas.addConnected')" @click="openConnected" />
         <UButton data-testid="canvas-remove" size="xs" color="neutral" variant="outline" icon="i-lucide-square-minus" :disabled="!selectedId && !selectedEdgeId" :label="t('diagrams.canvas.remove')" @click="removeSelected" />
+        <div v-if="selectedEdge" role="group" class="flex items-center gap-1" :aria-label="t('diagrams.routing.group')" data-testid="canvas-routing">
+          <UButton
+            v-for="entry in ROUTINGS"
+            :key="entry.routing"
+            :data-testid="`canvas-routing-${entry.routing}`"
+            size="xs"
+            color="neutral"
+            :variant="selectedEdge.routing === entry.routing ? 'solid' : 'outline'"
+            :icon="entry.icon"
+            :aria-pressed="selectedEdge.routing === entry.routing"
+            :label="t(`diagrams.routing.${entry.routing}`)"
+            @click="setRouting(entry.routing)"
+          />
+        </div>
         <UButton
           data-testid="canvas-change-viewpoint"
           size="xs"
@@ -3831,6 +3865,22 @@ function showPanel() {
         <button v-if="canEdit && menu.edge && menu.bend === undefined && selectedEdge" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-add-bend" @click="addBendFromMenu">
           {{ t('diagrams.canvas.addBend') }}
         </button>
+        <template v-if="canEdit && menu.edge && menu.bend === undefined && selectedEdge">
+          <button
+            v-for="entry in ROUTINGS"
+            :key="entry.routing"
+            type="button"
+            role="menuitemradio"
+            :aria-checked="selectedEdge.routing === entry.routing"
+            class="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated"
+            :class="selectedEdge.routing === entry.routing ? 'font-semibold' : ''"
+            :data-testid="`canvas-menu-routing-${entry.routing}`"
+            @click="setRouting(entry.routing)"
+          >
+            <UIcon :name="entry.icon" class="size-4" aria-hidden="true" />
+            {{ t(`diagrams.routing.${entry.routing}`) }}
+          </button>
+        </template>
         <button v-if="canEdit" type="button" role="menuitem" class="w-full rounded-sm px-2 py-1.5 text-start text-sm hover:bg-elevated" data-testid="canvas-menu-remove" @click="removeSelected">
           {{ t('diagrams.canvas.remove') }}
         </button>

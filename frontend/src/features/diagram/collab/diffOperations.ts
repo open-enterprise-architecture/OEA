@@ -112,9 +112,13 @@ export function operationsBetween(before: Request, after: Request, options: Diff
         sourceShapeId: edge.sourceShapeId,
         targetShapeId: edge.targetShapeId,
         points: edge.points,
+        routing: edge.routing,
       })
-    } else if (!sameJson(old.points, edge.points)) {
-      ops.push({ kind: 'edge.set', target: edge.id, points: edge.points })
+    } else {
+      const change: Record<string, unknown> = {}
+      if (!sameJson(old.points, edge.points)) change.points = edge.points
+      if (old.routing !== edge.routing) change.routing = edge.routing
+      if (Object.keys(change).length > 0) ops.push({ kind: 'edge.set', target: edge.id, ...change })
     }
   }
 

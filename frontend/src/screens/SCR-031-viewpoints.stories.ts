@@ -235,3 +235,22 @@ export const AskNewParent: Story = {
     await expect(await body.findByRole('combobox', { name: "Ask 'New parent?'" })).toHaveTextContent('Global setting')
   },
 }
+
+/**
+ * "Course of new connections" (US-122): one field with the three courses, right-angled preselected; the list names the course of each
+ * viewpoint, and a system-defined viewpoint shows it read-only.
+ */
+export const CourseOfNewConnections: Story = {
+  ...page(ME_ARCHITECT),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const group = within(await canvas.findByTestId('viewpoint-group-organization'))
+    await expect(group.getByText('Course of new connections: Right-angled')).toBeInTheDocument()
+    await userEvent.click(await canvas.findByRole('button', { name: 'New viewpoint' }))
+    const body = within(canvasElement.ownerDocument.body)
+    const field = await body.findByRole('combobox', { name: 'Course of new connections' })
+    await expect(field).toHaveTextContent('Right-angled')
+    await userEvent.click(field)
+    await expect((await body.findAllByRole('option')).map((option) => option.textContent?.trim())).toEqual(['Right-angled', 'Straight', 'Curved'])
+  },
+}

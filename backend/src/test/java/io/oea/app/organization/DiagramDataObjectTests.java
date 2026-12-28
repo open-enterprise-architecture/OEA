@@ -191,7 +191,7 @@ class DiagramDataObjectTests {
 		String to = shape(body, two, 300, 0, 90, 60, null);
 		body.putArray("edges")
 			.add(Api.object().put("id", Api.id()).put("connectionId", connection).put("sourceShapeId", from)
-				.put("targetShapeId", to).<ObjectNode>set("points", JsonMapper.shared().createArrayNode()));
+				.put("targetShapeId", to).put("routing", "straight").<ObjectNode>set("points", JsonMapper.shared().createArrayNode()));
 		JsonNode view = this.api.ok(save(diagram, body));
 		assertThat(view.path("edges")).hasSize(1);
 		assertThat(view.path("conflictCount").asInt()).isZero();
@@ -420,7 +420,7 @@ class DiagramDataObjectTests {
 		body.putArray("newConnections").add(connection);
 		body.putArray("edges")
 			.add(Api.object().put("id", Api.id()).put("newConnectionKey", key).put("sourceShapeId", taskShape)
-				.put("targetShapeId", objectShape).<ObjectNode>set("points", JsonMapper.shared().createArrayNode()));
+				.put("targetShapeId", objectShape).put("routing", "straight").<ObjectNode>set("points", JsonMapper.shared().createArrayNode()));
 		JsonNode view = this.api.ok(save(diagram, body));
 		int id = view.path("edges").get(0).path("connection").path("id").asInt();
 		assertThat(this.jdbc.queryForObject("SELECT value_enum FROM entity_property_values WHERE entity_id = ? "
@@ -698,7 +698,7 @@ class DiagramDataObjectTests {
 			String softwareShape = shape(body, software, 300, 0, 90, 60, null);
 			body.putArray("edges")
 				.add(Api.object().put("id", Api.id()).put("connectionId", connection).put("sourceShapeId", storeShape)
-					.put("targetShapeId", softwareShape).<ObjectNode>set("points", JsonMapper.shared().createArrayNode()));
+					.put("targetShapeId", softwareShape).put("routing", "straight").<ObjectNode>set("points", JsonMapper.shared().createArrayNode()));
 		}
 		int removed = switch (what) {
 			case "other type" -> input;
@@ -727,7 +727,7 @@ class DiagramDataObjectTests {
 		body.putArray("newConnections").add(connection);
 		body.putArray("edges")
 			.add(Api.object().put("id", Api.id()).put("newConnectionKey", key).put("sourceShapeId", task)
-				.put("targetShapeId", object).<ObjectNode>set("points", JsonMapper.shared().createArrayNode()));
+				.put("targetShapeId", object).put("routing", "straight").<ObjectNode>set("points", JsonMapper.shared().createArrayNode()));
 		MvcTestResult result = save(diagram, body);
 		if (Api.status(result) != 200) {
 			assertThat(this.jdbc.queryForObject("SELECT count(*) FROM diagram_shapes WHERE diagram_id = ?::uuid",
@@ -833,7 +833,7 @@ class DiagramDataObjectTests {
 		((ArrayNode) body.path("newConnections")).add(Api.object().put("key", key).put("metatypeId", metatype(type)));
 		((ArrayNode) body.path("edges"))
 			.add(Api.object().put("id", Api.id()).put("newConnectionKey", key).put("sourceShapeId", sourceShape)
-				.put("targetShapeId", targetShape).<ObjectNode>set("points", JsonMapper.shared().createArrayNode()));
+				.put("targetShapeId", targetShape).put("routing", "straight").<ObjectNode>set("points", JsonMapper.shared().createArrayNode()));
 	}
 
 	/** A connection without an edge to an entity or a new entity. */

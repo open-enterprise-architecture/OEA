@@ -38,8 +38,8 @@ describe('operationsBetween', () => {
   })
 
   it('removes an edge and a line and draws a new edge with its points', () => {
-    const before = request({ edges: [{ id: 'e1', connectionId: 9, sourceShapeId: 's1', targetShapeId: 's2', points: [] }] } as Partial<DiagramViewWrite>)
-    const after = request({ edges: [{ id: 'e2', connectionId: 10, sourceShapeId: 's1', targetShapeId: 's2', points: [{ x: 1, y: 2 }] }] } as Partial<DiagramViewWrite>)
+    const before = request({ edges: [{ id: 'e1', connectionId: 9, sourceShapeId: 's1', targetShapeId: 's2', points: [], routing: 'straight' }] } as Partial<DiagramViewWrite>)
+    const after = request({ edges: [{ id: 'e2', connectionId: 10, sourceShapeId: 's1', targetShapeId: 's2', points: [{ x: 1, y: 2 }], routing: 'orthogonal' }] } as Partial<DiagramViewWrite>)
     expect(operationsBetween(before, after).map((op) => (op as unknown as { kind: string }).kind)).toEqual(['edge.add', 'edge.remove'])
   })
 })
@@ -54,5 +54,29 @@ describe('the limits of a gesture', () => {
     expect(utf8Bytes('a'.repeat(INLINE_VALUE_BYTES))).toBe(16_384)
     expect(utf8Bytes('ä'.repeat(8192))).toBe(16_384)
     expect(utf8Bytes('a'.repeat(INLINE_VALUE_BYTES) + 'a')).toBeGreaterThan(INLINE_VALUE_BYTES)
+  })
+
+  describe('the course of an edge (US-122)', () => {
+    const edgeOf = (routing: string, points: { x: number; y: number }[] = []) => ({ id: 'e1', connectionId: 9, sourceShapeId: 's1', targetShapeId: 's2', points, routing })
+    const diff = (before: ReturnType<typeof edgeOf>, after: ReturnType<typeof edgeOf>) =>
+      operationsBetween(request({ edges: [before] } as unknown as Partial<DiagramViewWrite>), request({ edges: [after] } as unknown as Partial<DiagramViewWrite>))
+
+    it('writes the course of a new edge', () => {
+      const ops = operationsBetween(request(), request({ edges: [edgeOf('curved', [{ x: 1, y: 2 }])] } as unknown as Partial<DiagramViewWrite>))
+      expect(ops).toEqual([{ kind: 'edge.add', target: 'e1', connectionId: 9, sourceShapeId: 's1', targetShapeId: 's2', points: [{ x: 1, y: 2 }], routing: 'curved' }])
+    })
+
+    it('names only the course when only the course changed', () => {
+      expect(diff(edgeOf('straight', [{ x: 1, y: 2 }]), edgeOf('curved', [{ x: 1, y: 2 }]))).toEqual([{ kind: 'edge.set', target: 'e1', routing: 'curved' }])
+    })
+
+    it('names only the points when only the points changed', () => {
+      expect(diff(edgeOf('curved'), edgeOf('curved', [{ x: 5, y: 5 }]))).toEqual([{ kind: 'edge.set', target: 'e1', points: [{ x: 5, y: 5 }] }])
+    })
+
+    it('names both when both changed, and nothing when nothing changed', () => {
+      expect(diff(edgeOf('straight', [{ x: 1, y: 2 }]), edgeOf('orthogonal', [{ x: 5, y: 5 }]))).toEqual([{ kind: 'edge.set', target: 'e1', points: [{ x: 5, y: 5 }], routing: 'orthogonal' }])
+      expect(diff(edgeOf('straight'), edgeOf('straight'))).toEqual([])
+    })
   })
 })

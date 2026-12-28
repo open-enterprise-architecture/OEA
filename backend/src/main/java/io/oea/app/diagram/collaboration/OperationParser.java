@@ -155,7 +155,11 @@ final class OperationParser {
 			case "edge.add" -> edgeAdd(op);
 			case "edge.set" -> {
 				uuidTarget(op);
-				points(op, true);
+				points(op, false);
+				routing(op, false);
+				if (!op.has("points") && !op.has("routing")) {
+					throw invalid(op.index(), op.target(), "points or routing is required.");
+				}
 			}
 			case "line.add" -> {
 				uuidTarget(op);
@@ -327,6 +331,20 @@ final class OperationParser {
 		requireUuid(op, "sourceShapeId");
 		requireUuid(op, "targetShapeId");
 		points(op, false);
+		routing(op, true);
+	}
+
+	/** The course of an edge (US-122): one of the three values. */
+	private static void routing(Operation op, boolean required) {
+		if ((required || op.has("routing")) && !isRouting(op.json().get("routing"))) {
+			throw invalid(op.index(), op.target(), "routing is straight, curved or orthogonal.");
+		}
+	}
+
+	static boolean isRouting(JsonNode node) {
+		return node != null && node.isString()
+				&& ("straight".equals(node.asString()) || "curved".equals(node.asString())
+						|| "orthogonal".equals(node.asString()));
 	}
 
 	private static void entityCreate(Operation op) {

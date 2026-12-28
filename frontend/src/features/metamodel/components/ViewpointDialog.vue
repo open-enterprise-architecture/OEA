@@ -45,7 +45,14 @@ const form = reactive({
   notation: (props.viewpoint?.notation ?? 'generic') as ViewpointNotation,
   /** the setting "Ask 'New parent?'": the global one, or an override (design D4 of us-074-diagram-nesting) */
   askNewParent: (props.viewpoint?.askNewParent === true ? 'ask' : props.viewpoint?.askNewParent === false ? 'no' : 'global') as 'global' | 'ask' | 'no',
+  /** the course of new connections (US-122): right-angled unless the viewpoint stores another */
+  defaultRouting: (props.viewpoint?.defaultRouting ?? 'orthogonal') as 'orthogonal' | 'straight' | 'curved',
 })
+const routingChoices = computed(() => [
+  { value: 'orthogonal', label: t('diagrams.routing.orthogonal') },
+  { value: 'straight', label: t('diagrams.routing.straight') },
+  { value: 'curved', label: t('diagrams.routing.curved') },
+])
 const askChoices = computed(() => [
   { value: 'global', label: t('metamodel.viewpoint.askNewParentGlobal') },
   { value: 'ask', label: t('metamodel.viewpoint.askNewParentAsk') },
@@ -250,6 +257,7 @@ async function submit(version = props.viewpoint?.version) {
     mappings: mappings(),
     sizes: sizeList(),
     askNewParent: form.askNewParent === 'global' ? null : form.askNewParent === 'ask',
+    defaultRouting: form.defaultRouting,
   }
   try {
     const outcome = props.viewpoint
@@ -312,6 +320,9 @@ async function submit(version = props.viewpoint?.version) {
     </UFormField>
     <UFormField :label="t('metamodel.viewpoint.askNewParentLabel')" name="askNewParent" :help="t('metamodel.viewpoint.askNewParentHint')">
       <USelect v-model="form.askNewParent" data-testid="viewpoint-ask-new-parent" :items="askChoices" class="w-full" :aria-label="t('metamodel.viewpoint.askNewParentLabel')" />
+    </UFormField>
+    <UFormField :label="t('metamodel.viewpoint.defaultRoutingLabel')" name="defaultRouting" :help="t('metamodel.viewpoint.defaultRoutingHint')">
+      <USelect v-model="form.defaultRouting" data-testid="viewpoint-default-routing" :items="routingChoices" class="w-full" :aria-label="t('metamodel.viewpoint.defaultRoutingLabel')" />
     </UFormField>
     <UFormField
       v-if="selected.length > 0"

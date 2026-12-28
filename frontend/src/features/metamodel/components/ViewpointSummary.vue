@@ -19,6 +19,9 @@ const { t } = useI18n()
     <span v-if="viewpoint.askNewParent !== undefined && viewpoint.askNewParent !== null" class="text-xs text-muted" data-testid="viewpoint-ask-new-parent">
       {{ t('metamodel.viewpoint.askNewParentLabel') }}: {{ viewpoint.askNewParent ? t('metamodel.viewpoint.askNewParentAsk') : t('metamodel.viewpoint.askNewParentNo') }}
     </span>
+    <span class="text-xs text-muted" data-testid="viewpoint-default-routing">
+      {{ t('metamodel.viewpoint.defaultRoutingLabel') }}: {{ t(`diagrams.routing.${viewpoint.defaultRouting}`) }}
+    </span>
     <span class="flex flex-wrap gap-1">
       <UBadge
         v-for="metatype in viewpoint.allowedMetatypes"

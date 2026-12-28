@@ -328,6 +328,58 @@ export const BendPoints: Story = {
   },
 }
 
+/**
+ * The course of a connection (US-122): right-angled, straight and curved lines side by side; where a right-angled line crosses another one it
+ * makes a small arc. The toolbar and the context menu of a selected line offer "Right-angled", "Straight" and "Curved".
+ */
+const COURSE_SHAPES = [
+  ...SHAPES,
+  shape({ id: 'd1000000-0000-4000-8000-000000000004', entity: { id: 15, name: 'Reporting', metatypeId: METATYPE_PROCESS, childCount: 0, parentEntityId: null, imported: false }, x: 180, y: 0, width: 90, height: 30 }),
+]
+const COURSE_EDGES = [
+  edge({ id: 'f1000000-0000-4000-8000-000000000001', routing: 'orthogonal', points: [] }),
+  edge({
+    id: 'f1000000-0000-4000-8000-000000000002',
+    connection: { id: 22, name: 'Invoice Approval → Reporting', metatypeId: METATYPE_FLOW, imported: false },
+    sourceShapeId: 'd1000000-0000-4000-8000-000000000003',
+    targetShapeId: 'd1000000-0000-4000-8000-000000000004',
+    routing: 'orthogonal',
+  }),
+  edge({
+    id: 'f1000000-0000-4000-8000-000000000003',
+    connection: { id: 23, name: 'SAP ERP → Invoice Approval', metatypeId: METATYPE_FLOW, imported: false },
+    sourceShapeId: 'd1000000-0000-4000-8000-000000000001',
+    targetShapeId: 'd1000000-0000-4000-8000-000000000003',
+    routing: 'curved',
+    points: [{ x: 90, y: 160 }],
+  }),
+  edge({
+    id: 'f1000000-0000-4000-8000-000000000004',
+    connection: { id: 24, name: 'Salesforce → Invoice Approval', metatypeId: METATYPE_FLOW, imported: false },
+    sourceShapeId: 'd1000000-0000-4000-8000-000000000002',
+    targetShapeId: 'd1000000-0000-4000-8000-000000000003',
+    routing: 'straight',
+  }),
+]
+
+export const ConnectionCourses: Story = {
+  args: { id: ID, fetchFn: diagramApi({ me: ME_DIAGRAM_WRITER, shapes: COURSE_SHAPES, edges: COURSE_EDGES }) },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const line = await canvas.findByRole('button', { name: 'Connection SAP ERP → Salesforce' })
+    // the right-angled lines cross once: the line with the greater ID makes the arc
+    await waitFor(() => expect([...canvasElement.querySelectorAll('g[data-testid^="edge-f"]')].filter((group) => group.querySelector('path[d*=" A"]')).map((group) => group.getAttribute('data-testid'))).toEqual(['edge-f1000000-0000-4000-8000-000000000002']))
+    await expect(canvasElement.querySelector('[data-testid="edge-f1000000-0000-4000-8000-000000000003"] path')!.getAttribute('d')).toContain('C')
+    // a selected line shows its course in the toolbar
+    await userEvent.click(line)
+    const group = await canvas.findByRole('group', { name: 'Course of the connection' })
+    await expect(within(group).getAllByRole('button').map((button) => button.textContent?.trim())).toEqual(['Right-angled', 'Straight', 'Curved'])
+    await expect(within(group).getByRole('button', { name: 'Right-angled' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(within(group).getByRole('button', { name: 'Curved' }))
+    await waitFor(() => expect(within(group).getByRole('button', { name: 'Curved' })).toHaveAttribute('aria-pressed', 'true'))
+  },
+}
+
 /** Placing the second end of a connection offers it; nothing is added until "Show all" or "Choose…". */
 export const OfferedConnections: Story = {
   args: {

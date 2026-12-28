@@ -172,11 +172,11 @@ class DiagramUsageEventsTests {
 		this.recording.events.clear();
 		UUID edge = UUID.randomUUID();
 		this.transactions.executeWithoutResult((status) -> this.edges.upsert(this.diagram,
-				List.of(new EdgeWrite(edge, connection, sa, sb, List.of()))));
+				List.of(new EdgeWrite(edge, connection, sa, sb, List.of(), "straight"))));
 		assertThat(published()).containsExactly(connection);
 		this.recording.events.clear();
 		this.transactions.executeWithoutResult((status) -> this.edges.upsert(this.diagram, List.of(new EdgeWrite(edge,
-				connection, sa, sb, List.of(new DiagramEdgeStore.Point(BigDecimal.TEN, BigDecimal.TEN))))));
+				connection, sa, sb, List.of(new DiagramEdgeStore.Point(BigDecimal.TEN, BigDecimal.TEN)), "straight"))));
 		assertThat(this.recording.events).as("bend points").isEmpty();
 		this.transactions.executeWithoutResult((status) -> this.edges.delete(this.diagram, List.of(edge)));
 		assertThat(published()).containsExactly(connection);
@@ -193,7 +193,7 @@ class DiagramUsageEventsTests {
 		UUID sb = UUID.randomUUID();
 		replace(List.of(shape(sa, a, 0), shape(sb, b, 200)));
 		this.transactions.executeWithoutResult((status) -> this.edges.upsert(this.diagram,
-				List.of(new EdgeWrite(UUID.randomUUID(), connection, sa, sb, List.of()))));
+				List.of(new EdgeWrite(UUID.randomUUID(), connection, sa, sb, List.of(), "straight"))));
 		this.recording.events.clear();
 		this.transactions.executeWithoutResult((status) -> this.shapes.writeChanges(this.diagram, List.of(sa), List.of()));
 		assertThat(published()).containsExactlyInAnyOrder(a, connection);

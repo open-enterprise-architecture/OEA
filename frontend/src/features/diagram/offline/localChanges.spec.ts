@@ -9,7 +9,7 @@ import type { ShownState } from './offlineContent'
 // design D9 and D10 of us-164-offline-diagram-editing: the local deletion of an entity and the inverse of a confirmed gesture applied to the shown state
 
 const shape = (id: string, entityId: number, extra: Partial<CanvasShape> = {}): CanvasShape => ({ id, entityId, name: `E${entityId}`, metatypeId: 'm', x: 10, y: 20, width: 100, height: 40, missingMandatory: [], ...extra })
-const edge = (id: string, source: string, target: string, connectionId?: number): CanvasEdge => ({ id, connectionId, name: 'c', metatypeId: 'm', sourceShapeId: source, targetShapeId: target, points: [], missingMandatory: [] })
+const edge = (id: string, source: string, target: string, connectionId?: number): CanvasEdge => ({ id, connectionId, name: 'c', metatypeId: 'm', sourceShapeId: source, targetShapeId: target, points: [], routing: 'straight', missingMandatory: [] })
 
 function state(): ShownState {
   return {
@@ -78,6 +78,17 @@ describe('applyInverse', () => {
   it('sets back the bend points of an edge', () => {
     const result = applyInverse(state(), entry([{ kind: 'edge.set', target: 'e1', points: [{ x: 1, y: 1 }] }]))
     expect(result.ok && result.state.edges[0]!.points).toEqual([{ x: 1, y: 1 }])
+  })
+
+  it('sets back only the course of an edge and keeps its points (US-122)', () => {
+    const withPoints = { ...state(), edges: [{ ...state().edges[0]!, points: [{ x: 3, y: 3 }], routing: 'curved' as const }] }
+    const result = applyInverse(withPoints, entry([{ kind: 'edge.set', target: 'e1', routing: 'orthogonal' }]))
+    expect(result.ok && result.state.edges[0]).toMatchObject({ routing: 'orthogonal', points: [{ x: 3, y: 3 }] })
+  })
+
+  it('sets back both attributes of an edge when the inverse names both (US-122)', () => {
+    const result = applyInverse(state(), entry([{ kind: 'edge.set', target: 'e1', routing: 'curved', points: [{ x: 2, y: 2 }] }]))
+    expect(result.ok && result.state.edges[0]).toMatchObject({ routing: 'curved', points: [{ x: 2, y: 2 }] })
   })
 
   it.each([

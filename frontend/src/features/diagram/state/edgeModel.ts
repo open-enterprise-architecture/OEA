@@ -3,6 +3,9 @@ import { CANVAS_LIMITS } from '../api/diagramView'
 import type { CanvasLine, CanvasShape, FieldChange } from './canvasModel'
 import { dataRuleAllows, type ConnectionEnds } from './dataObjects'
 import { GRID, GRID_MAJOR, nextLine, snap } from './grid'
+import { routeOf, selfLoop, slotAt, snapBends, type Point, type Route, type Routing } from './routing'
+
+export { borderPoint, labelPointOf, routeBounds, type Point, type Route, type Routing } from './routing'
 
 // The edges of the canvas editor (design D5 of us-074-diagram-connections), without the canvas library:
 // connections drawn between shapes with bend points, the connection types between two metatypes, the
@@ -10,12 +13,6 @@ import { GRID, GRID_MAJOR, nextLine, snap } from './grid'
 
 /** The length of a connection metatype that the viewpoint stores no length for, in pt. */
 export const DEFAULT_LENGTH = 90
-
-/** A bend point or a point of a line, in pt. */
-export interface Point {
-  x: number
-  y: number
-}
 
 /**
  * An edge on the canvas: a connection from a shape of its source to a shape of its target entity. A
@@ -33,6 +30,8 @@ export interface CanvasEdge {
   sourceShapeId: string
   targetShapeId: string
   points: Point[]
+  /** the course of the line (US-122): straight, curved or right-angled */
+  routing: Routing
   missingMandatory: string[]
   /** the reason a save rejected the edge; cleared by the next change of the edge */
   error?: string
@@ -59,6 +58,7 @@ export function fromViewEdge(edge: DiagramEdge): CanvasEdge {
     sourceShapeId: edge.sourceShapeId,
     targetShapeId: edge.targetShapeId,
     points: edge.points.map((point) => ({ x: point.x, y: point.y })),
+    routing: edge.routing,
     missingMandatory: [...edge.missingMandatory],
     ...(edge.conflict ? { conflict: true } : {}),
     ...(edge.connection.imported ? { imported: true } : {}),
@@ -155,8 +155,8 @@ export function connectedCenter(source: CanvasShape, length: number, target: { w
   return { x: source.x + source.width + length + target.width / 2, y: source.y + source.height / 2 }
 }
 
-/** A new edge of an existing connection or of a new one, without bend points. */
-export function newEdge(source: string, target: string, connection: { connectionId?: number; name?: string; metatypeId: string; newKey?: string }): CanvasEdge {
+/** A new edge of an existing connection or of a new one, without bend points, in the course `routing` (the default of the viewpoint). */
+export function newEdge(source: string, target: string, connection: { connectionId?: number; name?: string; metatypeId: string; newKey?: string }, routing: Routing): CanvasEdge {
   return {
     id: crypto.randomUUID(),
     ...(connection.connectionId !== undefined ? { connectionId: connection.connectionId } : {}),
@@ -166,6 +166,7 @@ export function newEdge(source: string, target: string, connection: { connection
     sourceShapeId: source,
     targetShapeId: target,
     points: [],
+    routing,
     missingMandatory: [],
   }
 }
@@ -189,92 +190,33 @@ export function withoutShapeEdges(edges: CanvasEdge[], shapeId: string): CanvasE
   return edges.filter((edge) => edge.sourceShapeId !== shapeId && edge.targetShapeId !== shapeId)
 }
 
-/** The bend points of a connection of a shape to itself, so that it is drawn as a loop. */
-function loop(source: CanvasShape): Point[] {
-  const cx = source.x + source.width / 2
-  const cy = source.y + source.height / 2
-  return [
-    { x: cx + source.width / 2 + 30, y: cy },
-    { x: cx + source.width / 2 + 30, y: cy - source.height / 2 - 30 },
-    { x: cx, y: cy - source.height / 2 - 30 },
-  ]
-}
-
-/** The point where the line from the centre of the shape towards `toward` leaves the shape. */
-export function borderPoint(shape: CanvasShape, toward: Point): Point {
-  const cx = shape.x + shape.width / 2
-  const cy = shape.y + shape.height / 2
-  const dx = toward.x - cx
-  const dy = toward.y - cy
-  if (dx === 0 && dy === 0) {
-    return { x: cx, y: cy }
-  }
-  const scale = Math.min(dx === 0 ? Infinity : shape.width / 2 / Math.abs(dx), dy === 0 ? Infinity : shape.height / 2 / Math.abs(dy), 1)
-  return { x: cx + dx * scale, y: cy + dy * scale }
+/** The box of a shape of the canvas that the lines need. */
+function boxOf(shape: CanvasShape) {
+  return { x: shape.x, y: shape.y, width: shape.width, height: shape.height }
 }
 
 /**
- * The line of an edge in pt: from the border of its source shape through the bend points to the
- * border of its target shape; `undefined` when a shape of the edge is not on the canvas.
+ * The drawn line of an edge in its course (design D2, D3 of us-122-connection-routing): from its source shape through the bend points to
+ * its target shape; `undefined` when a shape of the edge is not on the canvas.
  */
-export function edgeLine(edge: CanvasEdge, shapes: CanvasShape[]): Point[] | undefined {
+export function edgeRoute(edge: CanvasEdge, shapes: CanvasShape[]): Route | undefined {
   const source = shapes.find((shape) => shape.id === edge.sourceShapeId)
   const target = shapes.find((shape) => shape.id === edge.targetShapeId)
   if (!source || !target) {
     return undefined
   }
-  const bends = edge.points.length === 0 && source.id === target.id ? loop(source) : edge.points
-  const centreOf = (shape: CanvasShape): Point => ({ x: shape.x + shape.width / 2, y: shape.y + shape.height / 2 })
-  const start = borderPoint(source, bends[0] ?? centreOf(target))
-  const end = borderPoint(target, bends.at(-1) ?? centreOf(source))
-  return [start, ...bends, end]
+  return routeOf({ routing: edge.routing, source: boxOf(source), target: boxOf(target), selfEdge: source.id === target.id, bends: edge.points })
 }
 
 /**
- * The line of a hierarchy line in pt: from the border of the container to the border of the child's shape;
- * `undefined` when a shape of the line is not on the canvas.
+ * The line of a hierarchy line in pt: straight from the border of the container to the border of the child's shape; `undefined` when a
+ * shape of the line is not on the canvas.
  */
-export function hierarchyPath(line: CanvasLine, shapes: CanvasShape[]): Point[] | undefined {
-  return edgeLine(
-    { id: line.id, name: '', metatypeId: '', sourceShapeId: line.parentShapeId, targetShapeId: line.childShapeId, points: [], missingMandatory: [] },
+export function hierarchyRoute(line: CanvasLine, shapes: CanvasShape[]): Route | undefined {
+  return edgeRoute(
+    { id: line.id, name: '', metatypeId: '', sourceShapeId: line.parentShapeId, targetShapeId: line.childShapeId, points: [], routing: 'straight', missingMandatory: [] },
     shapes,
   )
-}
-
-/** The middle of the longest segment of a line, where the name of the connection is drawn. */
-export function labelPoint(line: Point[]): Point {
-  let best = 0
-  let point = line[0]!
-  for (let i = 0; i + 1 < line.length; i += 1) {
-    const length = Math.hypot(line[i + 1]!.x - line[i]!.x, line[i + 1]!.y - line[i]!.y)
-    if (length >= best) {
-      best = length
-      point = { x: (line[i]!.x + line[i + 1]!.x) / 2, y: (line[i]!.y + line[i + 1]!.y) / 2 }
-    }
-  }
-  return point
-}
-
-function distanceToSegment(p: Point, a: Point, b: Point): number {
-  const dx = b.x - a.x
-  const dy = b.y - a.y
-  const lengthSquared = dx * dx + dy * dy
-  const t = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSquared))
-  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy))
-}
-
-/** The index at which a bend point at `point` is inserted into the bend points of a line: the nearest segment. */
-export function insertionIndex(line: Point[], point: Point): number {
-  let best = 0
-  let distance = Infinity
-  for (let i = 0; i + 1 < line.length; i += 1) {
-    const d = distanceToSegment(point, line[i]!, line[i + 1]!)
-    if (d < distance) {
-      distance = d
-      best = i
-    }
-  }
-  return best
 }
 
 function round2(value: number): number {
@@ -294,22 +236,22 @@ const snapped = (point: Point): Point => ({ x: limit(snap(point.x)), y: limit(sn
 export function edgeBends(edge: CanvasEdge, shapes: CanvasShape[]): Point[] {
   const source = shapes.find((shape) => shape.id === edge.sourceShapeId)
   if (edge.points.length === 0 && source && edge.sourceShapeId === edge.targetShapeId) {
-    return loop(source)
+    return selfLoop(boxOf(source))
   }
   return edge.points
 }
 
 /**
  * The edge with a bend point added at the grid point nearest to `point` (pt), in the segment of the line that `point` is nearest to
- * (the place before snapping). `bends` are the points the line is drawn through: those of the edge, or the computed loop, which is stored
+ * (the place before snapping; for a right-angled line or a curve the drawn piece it is nearest to). `bends` are the points the line is drawn through: those of the edge, or the computed loop, which is stored
  * snapped together with the new point. `undefined` when the edge has 50 already; the edge itself when the point would lie on a neighbour.
  * Other points that are off the grid stay where they are.
  */
-export function addBendPoint(edge: CanvasEdge, line: Point[], point: Point, bends: Point[] = edge.points): CanvasEdge | undefined {
+export function addBendPoint(edge: CanvasEdge, route: Route, point: Point, bends: Point[] = edge.points): CanvasEdge | undefined {
   if (bends.length >= CANVAS_LIMITS.bendPoints) {
     return undefined
   }
-  const index = insertionIndex(line, point)
+  const index = slotAt(route, point)
   const added = snapped(point)
   const own = bends === edge.points
   const same = (other?: Point) => other !== undefined && other.x === added.x && other.y === added.y
@@ -353,7 +295,7 @@ export function removeBendPoint(edge: CanvasEdge, index: number): CanvasEdge {
 
 /** The part of an edge that a save stores; two edges with the same fingerprint are the same. */
 export function edgeFingerprint(edge: CanvasEdge): string {
-  return JSON.stringify([edge.id, edge.connectionId ?? edge.newConnection?.key, edge.sourceShapeId, edge.targetShapeId, edge.points.map((point) => [point.x, point.y])])
+  return JSON.stringify([edge.id, edge.connectionId ?? edge.newConnection?.key, edge.sourceShapeId, edge.targetShapeId, edge.points.map((point) => [point.x, point.y]), edge.routing])
 }
 
 /** The edge of a new connection with one field changed; its name is the one of its ends. */
@@ -369,4 +311,15 @@ export function applyNewConnectionEdit(edge: CanvasEdge, change: FieldChange): C
     newConnection.description = change.value
   }
   return { ...edge, newConnection, error: undefined }
+}
+
+/**
+ * The edge in another course, with its bend points kept. For a right-angled line they move to the nearest grid point, neighbours that fall
+ * together become one (US-122 AC3).
+ */
+export function withRouting(edge: CanvasEdge, routing: Routing): CanvasEdge {
+  if (routing === edge.routing) {
+    return edge
+  }
+  return { ...edge, routing, points: routing === 'orthogonal' ? snapBends(edge.points) : edge.points, error: undefined }
 }

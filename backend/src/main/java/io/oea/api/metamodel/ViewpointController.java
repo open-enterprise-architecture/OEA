@@ -2,6 +2,7 @@ package io.oea.api.metamodel;
 
 import io.oea.api.IfMatch;
 import io.oea.api.generated.ViewpointsApi;
+import io.oea.api.generated.model.DiagramEdgeRouting;
 import io.oea.api.generated.model.DiagramSettings;
 import io.oea.api.generated.model.DiagramSettingsWrite;
 import io.oea.api.generated.model.EffectiveViewpointMapping;
@@ -129,7 +130,7 @@ public class ViewpointController implements ViewpointsApi {
 							.map((size) -> new Viewpoints.Size(size.getMetatypeId(), size.getWidth(), size.getHeight(),
 									size.getLength()))
 							.toList(),
-				request.getAskNewParent());
+				request.getAskNewParent(), (request.getDefaultRouting() == null) ? "orthogonal" : request.getDefaultRouting().getValue());
 	}
 
 	/** The viewpoint as the contract's {@code ViewpointConfig}; shared with the diagram view. */
@@ -162,6 +163,7 @@ public class ViewpointController implements ViewpointsApi {
 			.allowedMetatypes(row.metatypes().stream().map(ViewpointController::summary).toList())
 			.allowedRelations(row.connectionTypes().stream().map(ViewpointController::summary).toList())
 			.askNewParent(row.askNewParent())
+			.defaultRouting(DiagramEdgeRouting.fromValue(row.defaultRouting()))
 			.diagramCount(row.diagramCount())
 			.version(row.version())
 			.createdAt(row.createdAt().atOffset(ZoneOffset.UTC))

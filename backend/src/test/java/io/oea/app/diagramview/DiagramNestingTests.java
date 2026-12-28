@@ -951,7 +951,7 @@ class DiagramNestingTests {
 
 	private static ObjectNode edge(String id, int connection, String source, String target) {
 		ObjectNode edge = JsonMapper.shared().createObjectNode().put("id", id).put("connectionId", connection)
-			.put("sourceShapeId", source).put("targetShapeId", target);
+			.put("sourceShapeId", source).put("targetShapeId", target).put("routing", "straight");
 		edge.putArray("points");
 		return edge;
 	}

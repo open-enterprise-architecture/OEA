@@ -84,6 +84,26 @@ Feature: Import of metamodel packages
     Then the import answer is 200
     And the system-defined viewpoint "Ask Package Landscape" of the package "vp-ask-package" stores askNewParent false
 
+  # Requirement: Default course of connections per viewpoint (metamodel/viewpoints, us-122-connection-routing)
+
+  @US-122 @UC-12 @AC4
+  Scenario Outline: Course from a package
+    When the metamodel administrator imports the package "vp-course-package" with a viewpoint "Course Landscape" whose default course is "<given>"
+    Then the import answer is 200
+    And the system-defined viewpoint "Course Landscape" of the package "vp-course-package" stores defaultRouting <stored>
+
+    Examples:
+      | given    | stored     |
+      | straight | straight   |
+      | curved   | curved     |
+      | omitted  | orthogonal |
+
+  @US-122 @UC-12 @AC4
+  Scenario: Unknown course in a package
+    When the metamodel administrator imports the package "vp-course-bad" with a viewpoint "Course Landscape" whose default course is "zigzag"
+    Then the import answer is 422
+    And no metatype of the package "vp-course-bad" exists
+
   @US-092 @AC3 @REQ-059
   Scenario: Unknown type
     When the metamodel administrator imports the package "vp-unknown" with a viewpoint that allows an unknown metatype

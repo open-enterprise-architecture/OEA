@@ -45,6 +45,8 @@ public class Viewpoints {
 
 	private static final String ASK_NEW_PARENT = "askNewParent";
 
+	private static final String DEFAULT_ROUTING = "defaultRouting";
+
 	private final ViewpointStore store;
 
 	private final NotationCatalog catalog;
@@ -113,7 +115,8 @@ public class Viewpoints {
 	public record Viewpoint(UUID id, String name, String description, String notation, boolean systemDefined,
 			SourcePackage sourcePackage, int version, java.time.Instant createdAt, long createdById,
 			String createdByName, List<Type> metatypes, List<Type> connectionTypes, List<Mapping> mappings,
-			List<Size> sizes, List<EffectiveMapping> effectiveMappings, int diagramCount, Boolean askNewParent) {
+			List<Size> sizes, List<EffectiveMapping> effectiveMappings, int diagramCount, Boolean askNewParent,
+			String defaultRouting) {
 
 		static Viewpoint of(ViewpointRow row, NotationCatalog catalog, int diagramCount) {
 			List<Mapping> mappings = row.mappings().stream().map(Mapping::of).toList();
@@ -128,7 +131,7 @@ public class Viewpoints {
 					(row.sourcePackageId() != null) ? new SourcePackage(row.sourcePackageId(), row.sourcePackageVersion())
 							: null,
 					row.version(), row.createdAt(), row.createdById(), row.createdByName(), metatypes, connections,
-					mappings, sizes, List.copyOf(effective), diagramCount, row.askNewParent());
+					mappings, sizes, List.copyOf(effective), diagramCount, row.askNewParent(), row.defaultRouting());
 		}
 
 		private static EffectiveMapping effective(Type type, List<Mapping> mappings, List<Size> sizes,
@@ -156,7 +159,8 @@ public class Viewpoints {
 
 	/** The input of a write; the contract checks the lengths and the origin is never taken from it. */
 	public record ViewpointInput(String name, String description, String notation, List<UUID> metatypeIds,
-			List<UUID> connectionTypeIds, List<Mapping> mappings, List<Size> sizes, Boolean askNewParent) {
+			List<UUID> connectionTypeIds, List<Mapping> mappings, List<Size> sizes, Boolean askNewParent,
+			String defaultRouting) {
 	}
 
 	/** All viewpoints, ordered by name. */
@@ -246,6 +250,9 @@ public class Viewpoints {
 		if (!Objects.equals(current.askNewParent(), fields.askNewParent())) {
 			changed.add(ASK_NEW_PARENT);
 		}
+		if (!Objects.equals(current.defaultRouting(), fields.defaultRouting())) {
+			changed.add(DEFAULT_ROUTING);
+		}
 		this.store.update(id, fields, person, this.clock.instant());
 		audit(principal, "viewpoint.updated", id,
 				Map.of(NAME, fields.name(), NOTATION, fields.notation(), "fields", changed));
@@ -331,7 +338,7 @@ public class Viewpoints {
 		String description = (input.description() != null && !input.description().isBlank()) ? input.description()
 				: null;
 		return new ViewpointStore.Fields(name, description, notation, metatypes, connections, mappings, sizes,
-				input.askNewParent());
+				input.askNewParent(), input.defaultRouting());
 	}
 
 	private ViewpointRow row(UUID id) {

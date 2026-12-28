@@ -410,7 +410,7 @@ public class DiagramConnectionSteps {
 			.createObjectNode()
 			.put("id", id)
 			.put("sourceShapeId", source)
-			.put("targetShapeId", target);
+			.put("targetShapeId", target).put("routing", "straight");
 		if (connectionId != null) {
 			edge.put("connectionId", connectionId);
 		}

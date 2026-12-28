@@ -141,6 +141,7 @@ public class DiagramStates {
 			element.set("sourceShapeId", new StringNode(edge.sourceShapeId().toString()));
 			element.set("targetShapeId", new StringNode(edge.targetShapeId().toString()));
 			element.set("points", points(edge.points()));
+			element.set("routing", new StringNode(edge.routing()));
 			state.edges.put(element.id, element);
 		}
 		for (DiagramHierarchyLineStore.Line line : this.lines.shown(diagramId)) {

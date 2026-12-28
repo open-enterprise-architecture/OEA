@@ -567,8 +567,8 @@ class EntityDetailsTests {
 
 	private void edge(UUID diagram, int connection, UUID source, UUID target) {
 		this.jdbc.update("""
-				INSERT INTO diagram_edges (id, diagram_id, connection_id, source_shape_id, target_shape_id)
-				VALUES (gen_random_uuid(), ?, ?, ?, ?)""", diagram, connection, source, target);
+				INSERT INTO diagram_edges (id, diagram_id, connection_id, source_shape_id, target_shape_id, routing)
+				VALUES (gen_random_uuid(), ?, ?, ?, ?, 'straight')""", diagram, connection, source, target);
 	}
 
 	private String type(String name) {
