@@ -12,7 +12,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * The open versions of the chapters (US-178, design D6 of us-178-document-co-editing; V80): per person and chapter
+ * The open versions of the chapters (US-178, design D6 of us-178-document-co-editing): per person and chapter
  * at most one version is open; it takes the new number of the chapter with every save and closes when its window
  * ends, when the person leaves, or before a write from elsewhere. SQL only (ADR-051).
  */

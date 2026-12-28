@@ -114,7 +114,7 @@ Solution "Salesforce Introduction" (project mode, no plateau)
 
 ### EntityDelta (value object, no BO of its own)
 
-Stored in `entity_deltas` and `entity_delta_property_values` (V26). A delta is removed physically; the audit events `solution.delta-added`, `solution.delta-updated` and `solution.delta-removed` keep the record, with old and new value of the changed attributes (US-168, `audit.event_changes`; values of properties that are not public are stored encrypted).
+Stored in `entity_deltas` and `entity_delta_property_values`. A delta is removed physically; the audit events `solution.delta-added`, `solution.delta-updated` and `solution.delta-removed` keep the record, with old and new value of the changed attributes (US-168, `audit.event_changes`; values of properties that are not public are stored encrypted).
 
 | Attribute | Type | Description |
 |---|---|---|
@@ -125,12 +125,12 @@ Stored in `entity_deltas` and `entity_delta_property_values` (V26). A delta is r
 | description | string ≤ 2000, `new` only | The description of the proposed entity |
 | properties | PropertyValue[], `new` only | The values of the proposed entity, checked against the metamodel and the property visibility rules like the write of a new entity |
 | changes | Change[], `modified` only | The changed fields – name, description or a property – each with the before value the server records from the catalog at capture and the after value; no value on either side means none (owner decision 2026-11-12) |
-| lastEditedBy (per field) | reference → person, nullable | For a delta `new` (US-177): the person who last set the name (`name_edited_by`), the description (`description_edited_by`, also the one who cleared it) or a value (`edited_by`, set for a value the capture or edit sent and not for a stored default); NULL for rows from before V77 and not exposed for a value the reader may not read. For a delta `modified`: column `edited_by` of the value (V76, US-168): the person who last set the attribute to its after value. Capture names the capturing person; an edit names the editor only for an added attribute or another value and keeps the person for a value sent unchanged, a hidden one and one the editor may not write. NULL for deltas from before V76 and shown as `null` for a redacted change. Not the audit trail: the audit events record old and new value of every save |
+| lastEditedBy (per field) | reference → person, nullable | For a delta `new` (US-177): the person who last set the name (`name_edited_by`), the description (`description_edited_by`, also the one who cleared it) or a value (`edited_by`, set for a value the capture or edit sent and not for a stored default); not exposed for a value the reader may not read. For a delta `modified`: column `edited_by` of the value (US-168): the person who last set the attribute to its after value. Capture names the capturing person; an edit names the editor only for an added attribute or another value and keeps the person for a value sent unchanged, a hidden one and one the editor may not write. Shown as `null` for a redacted change. Not the audit trail: the audit events record old and new value of every save |
 | createdAt | datetime | Time of capture |
 | createdBy | reference → person | The capturing person (`solution:write`) |
 | updatedAt | datetime, nullable | Last edit of a delta `modified` or `new` (an edit without a difference does not set it) |
 | updatedBy | reference → person, nullable | The person of the last edit |
-| version | integer ≥ 1 | Version for optimistic locking (V60, ADR-052): raised by one by every change of the delta, its values included, also by a go-live or a metamodel decision that changes it; the `If-Match` of the edit, the removal and the resolution of its conflicts. A solution itself has no version |
+| version | integer ≥ 1 | Version for optimistic locking (ADR-052): raised by one by every change of the delta, its values included, also by a go-live or a metamodel decision that changes it; the `If-Match` of the edit, the removal and the resolution of its conflicts. A solution itself has no version |
 
 ## Business Rules
 
@@ -213,14 +213,14 @@ TOGAF reference (plateau mode): "Solution Architecture" in phase E/F. The `Entit
 |---|---|---|---|
 | 0.1.0 | 2026-06-25 | Business Engineer | Initial draft |
 | 0.2.0 | 2026-06-25 | Business Engineer | Made `fromPlateauId` + `toPlateauId` optional; introduced project mode (SME); adapted BR-01 (either both set or both null); comparison table of the modes |
-| 0.3.0 | 2026-11-12 | Change us-038-create-solution | Project mode implemented (table `solutions`, V25): name unique case-insensitively after trimming, owner and creator the creating person, BR-01 as a database check; `metamodelExtensionId` removed in favor of the extension's `solutionId`; plateau references without foreign keys until S14 |
+| 0.3.0 | 2026-11-12 | Change us-038-create-solution | Project mode implemented (table `solutions`): name unique case-insensitively after trimming, owner and creator the creating person, BR-01 as a database check; `metamodelExtensionId` removed in favor of the extension's `solutionId`; plateau references without foreign keys until S14 |
 | 0.4.0 | 2026-11-12 | Change us-039-solution-baseline | Baseline in project mode realigned: the current catalog instead of the sum of all `implemented` solutions |
-| 0.5.0 | 2026-11-12 | Change us-040-entity-deltas | EntityDelta stored (V26): `entityId` null for `new`, which carries metatype, name, description and property values; `createdAt`, `createdBy`; BR-03 extended to `archived`; BR-06 (one delta per entity, at most 1000) |
+| 0.5.0 | 2026-11-12 | Change us-040-entity-deltas | EntityDelta stored: `entityId` null for `new`, which carries metatype, name, description and property values; `createdAt`, `createdBy`; BR-03 extended to `archived`; BR-06 (one delta per entity, at most 1000) |
 | 0.6.0 | 2026-11-13 | Change us-041-modified-delta | `changes` of a delta `modified`: name, description and properties with recorded before values; `updatedAt`, `updatedBy` |
 | 0.7.0 | 2026-11-13 | Change us-043-diff-view | BR-06 without the limit of 1000 deltas (owner decision 2026-11-13); the diff of a solution is computed and not stored |
 | 0.8.0 | 2026-11-13 | Change us-044-conflict-warning | BR-05: what conflicts between parallel solutions; the conflicts are computed and not stored (owner decision 2026-11-13) |
-| 0.9.0 | 2026-11-16 | Change us-152-solution-go-live | Go-live in project mode: BR-07, the effects on entities, open issues (V35) |
-| 0.10.0 | 2026-11-17 | Change us-153-open-issues | BR-08 open issues block their entities until resolved; BR-09 snapshots of metamodel changes in active solutions (V36) |
-| 0.11.0 | 2026-11-17 | Change us-084-plateaus | BR-02: the start is the predecessor of the target plateau, the baseline is its basis; BR-09 asked once per plateau (US-156); plateau foreign keys (V37) |
+| 0.9.0 | 2026-11-16 | Change us-152-solution-go-live | Go-live in project mode: BR-07, the effects on entities, open issues |
+| 0.10.0 | 2026-11-17 | Change us-153-open-issues | BR-08 open issues block their entities until resolved; BR-09 snapshots of metamodel changes in active solutions |
+| 0.11.0 | 2026-11-17 | Change us-084-plateaus | BR-02: the start is the predecessor of the target plateau, the baseline is its basis; BR-09 asked once per plateau (US-156); plateau foreign keys |
 | 0.12.0 | 2026-11-17 | Change us-086-plateau-go-live | BR-07: a plateau solution goes live with its plateau, in the order of the go-live |
-| 0.13.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Attribute `version` of the entity delta (V60, ADR-052) |
+| 0.13.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Attribute `version` of the entity delta (ADR-052) |

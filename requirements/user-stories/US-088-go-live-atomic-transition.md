@@ -4,7 +4,7 @@
 **Story Points**: 5
 **Status**: done
 **Sprint**: S14
-**Implementation**: OpenSpec change `us-086-plateau-go-live` – `goLivePlateau` in one transaction: the plateau becomes the baseline, the old baseline is realized, retiring entities are soft-deleted; a failure rolls everything back (V38) (AC1, AC2)
+**Implementation**: OpenSpec change `us-086-plateau-go-live` – `goLivePlateau` in one transaction: the plateau becomes the baseline, the old baseline is realized, retiring entities are soft-deleted; a failure rolls everything back (AC1, AC2)
 
 ## Story
 

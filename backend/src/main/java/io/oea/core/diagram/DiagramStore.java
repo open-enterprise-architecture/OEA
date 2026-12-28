@@ -16,7 +16,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * Diagrams (V46, ADR-051: all SQL of the feature lives here). A deleted diagram keeps its row with
+ * Diagrams (ADR-051: all SQL of the feature lives here). A deleted diagram keeps its row with
  * {@code deleted_at} and {@code deleted_by} and is restorable; the names are unique among the
  * diagrams that are not deleted, compared on {@code lower(name)}: an insert, update or restore with
  * a taken name fails with a {@link org.springframework.dao.DuplicateKeyException}.

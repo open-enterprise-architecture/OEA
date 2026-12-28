@@ -79,7 +79,7 @@ async function startCompare(state: StateRef, name: string) {
     if (!outcome.ok) {
       const type = outcome.rejection.problemType
       compareFailure.value =
-        type === 'comparison-too-large' ? t('comparison.tooLarge') : type === 'state-not-reconstructable' ? t('comparison.notReconstructable') : outcome.rejection.status === 403 ? t('comparison.forbidden') : (rateLimitMessage(outcome.rejection) ?? t('comparison.failed'))
+        type === 'comparison-too-large' ? t('comparison.tooLarge') : outcome.rejection.status === 403 ? t('comparison.forbidden') : (rateLimitMessage(outcome.rejection) ?? t('comparison.failed'))
       return
     }
     comparison.value = outcome.value

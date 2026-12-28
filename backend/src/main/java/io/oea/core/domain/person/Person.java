@@ -53,7 +53,7 @@ public class Person {
 	@Column(name = "entity_id", insertable = false, updatable = false)
 	private Integer entityId;
 
-	/** The element linked through the account mapping (V53); written only by the recomputation. */
+	/** The element linked through the account mapping; written only by the recomputation. */
 	@Column(name = "mapped_entity_id", insertable = false, updatable = false)
 	private Integer mappedEntityId;
 

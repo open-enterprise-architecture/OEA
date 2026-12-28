@@ -67,7 +67,7 @@ The navigation tree is the primary structuring instrument for the EA repository.
 - The root "Repository" is created by the migration `V21__navigation_tree.sql`; no API endpoint for creating the root
 - Limits: at most 10 levels below the root, at most 500 folders; names trimmed, 1–255 characters without control characters
 - Implemented by the OpenSpec change `us-054-catalog-navigation-tree`, commit e44b736 (#197): `POST /tree-nodes`, `PATCH` and `DELETE /tree-nodes/{nodeId}`, and the folder actions of the sidebar SCR-055
-- Realigned by the OpenSpec change `us-095-navigation-tree-items` (owner decisions 2026-11-17): every write of the tree needs `entity:read` in addition to `viewpoint:manage`, because it answers with the tree and the names of its entries (security review us-095-navigation-tree-items); a new folder goes to the end of its siblings (`sortOrder`, migration V40 numbers the existing folders by name once); moving folders is REQ-096
+- Realigned by the OpenSpec change `us-095-navigation-tree-items` (owner decisions 2026-11-17): every write of the tree needs `entity:read` in addition to `viewpoint:manage`, because it answers with the tree and the names of its entries (security review us-095-navigation-tree-items); a new folder goes to the end of its siblings (`sortOrder`); moving folders is REQ-096
 
 ## Change History
 

@@ -1,6 +1,6 @@
 # Requirements Engineering Templates
 
-Seven Markdown templates for the requirements phase: **Stakeholder**, **Business Object**, **Use Cases**, **Requirements** (all types), **User Stories**, **NFRs**, and the ADR template (separate in `adrs/`). They build on each other and reference the concept paper as well as the ADR directory.
+Six Markdown templates for the requirements phase: **Stakeholder**, **Business Object**, **Use Cases**, **Requirements** (all types), **User Stories**, **NFRs**, and the ADR template (separate in `adrs/`). They build on each other and reference the concept paper as well as the ADR directory.
 
 ## Overview
 
@@ -11,7 +11,6 @@ Seven Markdown templates for the requirements phase: **Stakeholder**, **Business
 | `use-case.template.md` | Goal-oriented user scenarios with pre/post conditions, flows, data flow | After stakeholders and business objects | `UC-NN-shortname.md` |
 | `requirement.template.md` | Atomic requirements of all types (functional, NFR, constraint, business-rule, data, interface, compliance) | **After** use cases | `REQ-NNN-shortname.md` |
 | `user-story.template.md` | Granular backlog items, implementable in 1-3 days | During implementation planning | `US-NNN-shortname.md` |
-| `nfr.template.md` | Non-functional requirements with target values (legacy – can be replaced by `requirement.template.md` with `type: non-functional`) | In parallel with use cases | `NFR-NN-shortname.md` |
 
 The ADR template is located separately in `adrs/adr.template.md` (closer to the ADR documents).
 
@@ -57,10 +56,6 @@ requirements/
 ├── user-stories/
 │   ├── US-001-create-entity-cli.md
 │   ├── US-002-show-validation-error.md
-│   └── ...
-├── nfr/
-│   ├── NFR-01-response-time-cli.md
-│   ├── NFR-02-repository-scaling.md
 │   └── ...
 └── traceability.md             ← trace matrix use case × concept × ADR
 ```
@@ -111,18 +106,6 @@ Procedure:
 3. Determine the next free US-NN number (3 digits, because there are more stories than use cases).
 4. Copy the template, replace placeholders.
 5. Add the story in the use case under "Realizing Components".
-```
-
-### `/new-nfr`
-
-```markdown
-Create a new NFR in requirements/nfr/ based on templates/nfr.template.md.
-
-Procedure:
-1. Ask for title and category.
-2. Determine the next free NFR-NN number.
-3. Remind: NFRs without measurable target values are wishful thinking – fill in the target value table.
-4. Copy the template, replace placeholders.
 ```
 
 ### `/trace-check`

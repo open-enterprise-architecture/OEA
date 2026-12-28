@@ -71,7 +71,7 @@ Realigned on 2026-11-29 to the contract of change `us-070-document-collections` 
 
 ## Implementation Notes
 
-- Realized by change `us-070-document-collections` (S19, 1/2): the tables `document_collections`, `document_collection_metatypes` and `document_chapter_templates` (V55, [data model](../../docs/data-model.puml)), the nine operations `listDocumentCollections` to `importDocumentCollectionTemplate` and the section "Document collections" on SCR-030. The documentation of an entity follows with change `us-071-entity-documentation`.
+- Realized by change `us-070-document-collections` (S19, 1/2): the tables `document_collections`, `document_collection_metatypes` and `document_chapter_templates` ([data model](../../docs/data-model.puml)), the nine operations `listDocumentCollections` to `importDocumentCollectionTemplate` and the section "Document collections" on SCR-030. The documentation of an entity follows with change `us-071-entity-documentation`.
 - Collections are not part of the MetamodelConfiguration JSON and not of the package import and the metamodel export in this change (REQ-033, REQ-058 do not carry them yet).
 - The built-in template is a resource of the backend (`document-templates/arc42.json`), not a record in the database; an import copies it. The guiding questions are OEA's own text; the chapter titles are the arc42 chapter names and arc42 (arc42.org) is named as the source, so ADR-043 stays unchanged.
 - Texts per locale: a collection keeps its texts in the locale it was created in; a write in another locale stores labels (`i18n_entries`), a read with `locale` resolves them.

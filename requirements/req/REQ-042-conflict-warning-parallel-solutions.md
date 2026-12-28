@@ -126,7 +126,7 @@ An "active" conflict exists when another solution – regardless of its concrete
 
 - Conflict check: after every delta write (server-side); no client-only check
 - `SELECT s.id, s.name, p.name as owner FROM entity_deltas ed JOIN solutions s ON ed.solution_id = s.id JOIN persons p ON s.owner_id = p.id WHERE ed.entity_id = :entityId AND s.id != :currentSolutionId AND s.status NOT IN ('implemented', 'archived')`
-- Realigned 2026-11-13: computed on the fly on every read of a delta, never stored; one query per page with the index `entity_deltas (entity_id)` (V28)
+- Realigned 2026-11-13: computed on the fly on every read of a delta, never stored; one query per page with the index `entity_deltas (entity_id)`
 - Each conflict carries `solutionId`, `solutionName`, `status`, `ownerId`, `ownerName` and the `deltaType` of the other delta; the delta list carries `conflicted`, the number of conflicting deltas over all pages
 - The baseline marks parallel changes for metatypes whose setting `showParallelChanges` is on (default off; owner decision 2026-11-13)
 

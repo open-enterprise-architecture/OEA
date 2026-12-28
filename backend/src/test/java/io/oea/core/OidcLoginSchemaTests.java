@@ -15,7 +15,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Migration db/migration/V4__oidc_login.sql: columns, constraints, owners and grants. */
+/** Schema of oidc login: columns, constraints, owners and grants. */
 class OidcLoginSchemaTests {
 
 	private static OeaDatabase postgres;

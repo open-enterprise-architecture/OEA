@@ -9,8 +9,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * Folders ({@code tree_nodes}) and their entries ({@code tree_node_items}) of the navigation tree
- * (V21, V40). A taken folder name fails with a {@link org.springframework.dao.DuplicateKeyException}
+ * Folders ({@code tree_nodes}) and their entries ({@code tree_node_items}) of the navigation tree.
+ * A taken folder name fails with a {@link org.springframework.dao.DuplicateKeyException}
  * on {@link #NAME_INDEX}, a second entry of the same target in a folder on {@link #ITEM_INDEX} or
  * {@link #ENTITY_ITEM_INDEX}. Folders and entries carry a dense manual order per parent and per
  * folder (0…n-1); new ones are appended.

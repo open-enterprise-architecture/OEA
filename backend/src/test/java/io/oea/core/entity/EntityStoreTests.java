@@ -24,7 +24,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.SingleConnectionDataSource;
 
 /**
- * The restore header of design D1 of us-101-entity-restore (migration V32, spec
+ * The restore header of design D1 of us-101-entity-restore (spec
  * repository/entity-restore, requirement "Version and result of a restore") and the per-entity
  * mark of D2, on the runtime role.
  */

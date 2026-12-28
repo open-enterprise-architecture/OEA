@@ -100,59 +100,6 @@ Trace: US-172 AC6, REQ-160, REQ-222 AC3, REQ-224, design D2, D4
 - **WHEN** Kurt changes "Cost" of "SAP ERP" and Franz reads the recent changes
 - **THEN** the row shows "Restricted" instead of the field, without a value
 
-### Requirement: Recent changes
-
-With `entity:read`, the system SHALL answer the latest versions of all entities and connections and their deletions and restores, newest first, with time, entity, changed fields and person, in pages of 1 to 100 by cursor. A deletion and a restore of a deleted entity SHALL be rows of their own, one per operation, counting the dependent objects they took along. The rows of a deleted entity SHALL stay and show it as deleted.
-
-Trace: US-172 AC5, REQ-224, design D4
-
-#### Scenario: Latest change
-
-- **WHEN** Michael changes "Owner" of "SAP ERP" and Kurt opens the tab "Recent changes"
-- **THEN** the first row shows the time, "SAP ERP", "Owner" and Michael
-
-#### Scenario: New entity
-
-- **WHEN** Michael creates "Billing"
-- **THEN** the first row says that "Billing" was created
-
-#### Scenario: Deleted entity
-
-- **WHEN** Michael changes "Billing" and then deletes it
-- **THEN** the first row says that Michael deleted "Billing", the row of the change stays below it, and both show "Billing" as deleted
-
-#### Scenario: Deletion with dependent objects
-
-- **GIVEN** "ERP" has 3 children and 4 connections
-- **WHEN** Michael deletes "ERP"
-- **THEN** one row says "Deleted, with 7 dependent objects", and the children and connections have no row of their own
-
-#### Scenario: Restore of a deleted entity
-
-- **GIVEN** Michael deleted "ERP" with 7 dependent objects
-- **WHEN** Kurt restores "ERP"
-- **THEN** a row says that Kurt restored "ERP" after the deletion, with 7 dependent objects, and the row of the deletion stays
-
-#### Scenario: Deleted, restored and deleted again
-
-- **WHEN** Michael deletes "Billing", Kurt restores it and Michael deletes it again
-- **THEN** three rows of "Billing" name the deletion, the restore and the deletion, newest first, each with its person
-
-#### Scenario: Rejected deletion
-
-- **WHEN** a deletion of "ERP" is rejected, e.g. for an open issue or a stale version, or fails and is rolled back
-- **THEN** no row of "ERP" is added
-
-#### Scenario: Deletion before the rows existed
-
-- **GIVEN** "Old Interface" was deleted before the deletions were recorded
-- **THEN** one row shows the deletion with its time and person, and a restore before that time has no row
-
-#### Scenario: Next page
-
-- **WHEN** Kurt loads more while Michael changes further entities
-- **THEN** the next page continues after the last row shown, without a repeated or missing row
-
 ### Requirement: Latency of the log
 
 With 10,000 entities, 1,000 problems and 50 concurrent sessions, the first page of 50 data problems with the number SHALL be answered within 500 ms (p95). With 200 concurrent sessions, a solved problem SHALL disappear from an open log within 2 s (p95).
@@ -312,3 +259,51 @@ Trace: US-172 AC2, AC5, US-153, REQ-223, REQ-224 AC2, design D8
 
 - **WHEN** Kurt double-clicks a row of the tab "Recent changes"
 - **THEN** the history of the entity opens in a tab, and the panel shows the entity
+
+### Requirement: Recent changes of the repository
+
+With `entity:read`, the system SHALL answer the latest versions of all entities and connections and their deletions and restores, newest first, with time, entity, changed fields and person, in pages of 1 to 100 by cursor. A deletion and a restore of a deleted entity SHALL be rows of their own, one per operation, counting the dependent objects they took along. The rows of a deleted entity SHALL stay and show it as deleted.
+
+Trace: US-172 AC5, REQ-224, design D4, owner decision 2026-12-27
+
+#### Scenario: Latest change
+
+- **WHEN** Michael changes "Owner" of "SAP ERP" and Kurt opens the tab "Recent changes"
+- **THEN** the first row shows the time, "SAP ERP", "Owner" and Michael
+
+#### Scenario: New entity
+
+- **WHEN** Michael creates "Billing"
+- **THEN** the first row says that "Billing" was created
+
+#### Scenario: Deleted entity
+
+- **WHEN** Michael changes "Billing" and then deletes it
+- **THEN** the first row says that Michael deleted "Billing", the row of the change stays below it, and both show "Billing" as deleted
+
+#### Scenario: Deletion with dependent objects
+
+- **GIVEN** "ERP" has 3 children and 4 connections
+- **WHEN** Michael deletes "ERP"
+- **THEN** one row says "Deleted, with 7 dependent objects", and the children and connections have no row of their own
+
+#### Scenario: Restore of a deleted entity
+
+- **GIVEN** Michael deleted "ERP" with 7 dependent objects
+- **WHEN** Kurt restores "ERP"
+- **THEN** a row says that Kurt restored "ERP" after the deletion, with 7 dependent objects, and the row of the deletion stays
+
+#### Scenario: Deleted, restored and deleted again
+
+- **WHEN** Michael deletes "Billing", Kurt restores it and Michael deletes it again
+- **THEN** three rows of "Billing" name the deletion, the restore and the deletion, newest first, each with its person
+
+#### Scenario: Rejected deletion
+
+- **WHEN** a deletion of "ERP" is rejected, e.g. for an open issue or a stale version, or fails and is rolled back
+- **THEN** no row of "ERP" is added
+
+#### Scenario: Next page
+
+- **WHEN** Kurt loads more while Michael changes further entities
+- **THEN** the next page continues after the last row shown, without a repeated or missing row

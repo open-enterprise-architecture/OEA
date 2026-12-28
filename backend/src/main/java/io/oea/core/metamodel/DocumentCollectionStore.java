@@ -14,7 +14,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * The document collections of the metamodel (design D1, D3 of us-070-document-collections; V55):
+ * The document collections of the metamodel (design D1, D3 of us-070-document-collections):
  * the collections with their assignment to element metatypes, their chapter templates in order,
  * and the organization labels of their texts in another locale ({@code i18n_entries}). The
  * version is raised by the service, which also checks the limits and the rules.

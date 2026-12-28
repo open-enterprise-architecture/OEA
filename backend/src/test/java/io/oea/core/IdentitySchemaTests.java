@@ -21,7 +21,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-/** Migration db/migration/V3__identity_and_sessions.sql: owners, grants and the seeded catalog. */
+/** Schema of identity and sessions: owners, grants and the seeded catalog. */
 class IdentitySchemaTests {
 
 	private static final List<String> TABLES = List.of("persons", "auth_providers", "person_identities", "permissions",
@@ -57,7 +57,7 @@ class IdentitySchemaTests {
 					.isThrownBy(() -> statement.executeUpdate("DELETE FROM " + table))
 					.withMessageContaining("permission denied");
 			}
-			// V72 (us-150-four-eyes-approval): the pending permissions of a decided request are deleted, so the
+			// us-150-four-eyes-approval: the pending permissions of a decided request are deleted, so the
 			// runtime role may delete rows of role_permissions, and only those
 			assertThat(statement.executeUpdate("DELETE FROM role_permissions WHERE approval_status = 'pending'"))
 				.as("role_permissions").isZero();

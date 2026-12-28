@@ -12,7 +12,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Migration db/migration/V10__person_passwords.sql (design D3 of us-011-local-password). */
+/** Schema of person passwords (design D3 of us-011-local-password). */
 class PersonPasswordSchemaTests {
 
 	private static OeaDatabase postgres;

@@ -91,17 +91,14 @@ public class DiagramStates {
 	}
 
 	/**
-	 * The state at {@code seq}.
-	 *
-	 * @throws DiagramStateException with {@code STATE_NOT_RECONSTRUCTABLE} for a position below the one from which the log is
-	 *         complete, or above the current one
+	 * The state at {@code seq}, from 0 (the new diagram) to the current position; the callers pass the position of a stored
+	 * checkpoint or version.
 	 */
 	@Transactional(readOnly = true)
 	public DiagramState at(UUID diagramId, long seq) {
 		long head = this.restores.operationSeq(diagramId);
-		if (seq < this.restores.reconstructableFrom(diagramId) || seq > head) {
-			throw new DiagramStateException(DiagramStateException.Reason.STATE_NOT_RECONSTRUCTABLE,
-					"The log of the diagram is complete from position " + this.restores.reconstructableFrom(diagramId) + ".");
+		if (seq < 0 || seq > head) {
+			throw new IllegalStateException("Position " + seq + " is not between 0 and " + head);
 		}
 		if (seq == head) {
 			return current(diagramId);

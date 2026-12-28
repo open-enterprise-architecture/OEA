@@ -112,10 +112,6 @@ A diagram has at most 1000 checkpoints. A checkpoint is only renamed, never dele
 
 The marker of one restore of a state (change us-166-diagram-checkpoints): the person, the time, the position of the state restored to and whether it is a checkpoint or the end of a version, the range `firstSeq` to `lastSeq` of the operations the restore wrote, their number (at most 5,000) and what it left as it was with the reason (`skipped`). Immutable; it shows as "Restore to …" in the history and holds the barrier of the undo (BR-DG-15).
 
-### Reconstructable range
-
-`Diagram.reconstructableFromSeq` is the position of the operation log from which a state can be read. It is the `operationSeq` of the diagram at the migration of change us-166-diagram-checkpoints for existing diagrams and 0 for new ones: the rows before it lack the old values a reconstruction needs. A comparison or restore of a state below it is refused (422 `state-not-reconstructable`).
-
 ## Versions and Checkpoints
 
 Continuous co-editing is recorded on two levels ([ADR-047](../adrs/ADR-047-real-time-collaboration.md), owner decision of 2026-10-28):
@@ -214,7 +210,8 @@ Modeled on 2026-10-28 because sticky notes and comment threads (UC-24) need an o
 | 0.6.0 | 2026-11-20 | Fullstack Engineer | Edges of the layout (change us-074-diagram-connections): table `diagram_edges` with source and target shape and bend points, a connection may have several edges, hidden edges, BR-DG-02 (edges of removed shapes and deleted connections), BR-DG-09 (changes of connections shown by an edge), BR-DG-10 (connections created with the save) |
 | 0.7.0 | 2026-11-26 | Fullstack Engineer | Nested shapes and hierarchy lines (change us-074-diagram-nesting): `parentShapeId` of a shape, sizes up to 10 000 pt, table `diagram_hierarchy_lines`, parent changes with the save, BR-DG-11 to BR-DG-13 |
 | 0.8.0 | 2026-11-26 | Fullstack Engineer | Viewpoint change and conflicts (change us-074-diagram-viewpoint-change): the viewpoint changes through `changeDiagramViewpoint`, conflicts are computed (no new column), the save is blocked while a conflict is left, BR-DG-14 |
-| 0.9.0 | 2026-11-27 | Fullstack Engineer | Lanes and collapsed sub-processes (change us-074-bpmn-pools-and-lanes): the per-diagram attributes `collapsed` (sub-process) and `orientation` (pool) of a shape, stored in `diagram_shapes` (V52) |
+| 0.9.0 | 2026-11-27 | Fullstack Engineer | Lanes and collapsed sub-processes (change us-074-bpmn-pools-and-lanes): the per-diagram attributes `collapsed` (sub-process) and `orientation` (pool) of a shape, stored in `diagram_shapes` |
 | 0.10.0 | 2026-12-17 | Fullstack Engineer | Versions and operation log implemented (change us-162-diagram-co-editing): `diagram_versions`, `diagram_operations`, `diagrams.operation_seq`, the windows in `system_settings`; checkpoints stay planned |
-| 0.11.0 | 2026-12-18 | Fullstack Engineer | Checkpoints, comparison and restore implemented (change us-166-diagram-checkpoints): `diagram_checkpoints` with version and rename, `diagram_restores`, `diagrams.reconstructable_from_seq`, the close reason `restore`, the complete operation log, BR-DG-15 |
-| 0.12.0 | 2026-12-27 | Fullstack Engineer | The course of an edge (change us-122-connection-routing): `routing` (`straight`, `curved`, `orthogonal`) required on every edge (V81) |
+| 0.11.0 | 2026-12-18 | Fullstack Engineer | Checkpoints, comparison and restore implemented (change us-166-diagram-checkpoints): `diagram_checkpoints` with version and rename, `diagram_restores`, the close reason `restore`, the complete operation log, BR-DG-15 |
+| 0.12.0 | 2026-12-27 | Fullstack Engineer | The course of an edge (change us-122-connection-routing): `routing` (`straight`, `curved`, `orthogonal`) required on every edge |
+| 0.12.1 | 2026-12-27 | Fullstack Engineer | `reconstructableFromSeq` removed (change initial-schema): the operation log of every diagram is complete, so every state can be read |

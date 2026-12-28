@@ -17,7 +17,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 /**
- * Migration db/migration/V47__diagram_shapes.sql (US-074; design D1 of us-074-diagram-canvas): the
+ * Schema of diagram shapes (US-074; design D1 of us-074-diagram-canvas): the
  * owner and the grants, the limits of position, size and drawing order with both sides of each
  * boundary, the foreign keys and the removal of the shapes with their diagram.
  */

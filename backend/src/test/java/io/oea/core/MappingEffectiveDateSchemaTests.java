@@ -13,7 +13,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Migration db/migration/V16__mapping_effective_dates.sql (design D1 of us-137-mapping-effective-date). */
+/** Schema of mapping effective dates (design D1 of us-137-mapping-effective-date). */
 class MappingEffectiveDateSchemaTests {
 
 	private static OeaDatabase postgres;

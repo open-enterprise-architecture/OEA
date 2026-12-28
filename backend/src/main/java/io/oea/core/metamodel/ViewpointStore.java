@@ -16,7 +16,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * The viewpoints of the instance (design D1, D2 of us-090-viewpoints; V39): a name, a description
+ * The viewpoints of the instance (design D1, D2 of us-090-viewpoints): a name, a description
  * and the allowed element and connection metatypes, with a version for optimistic locking.
  */
 @Repository

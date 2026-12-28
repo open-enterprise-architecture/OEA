@@ -31,7 +31,7 @@ async function mountPage(me: unknown) {
     const path = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost').pathname.replace('/api/v1', '')
     requests.push(`${init?.method ?? 'GET'} ${path}`)
     if (path === `/diagrams/${ID}/history`) return json({ versions: [], nextCursor: null })
-    if (path === `/diagrams/${ID}/checkpoints`) return json({ items: [checkpoint], reconstructableFromSeq: 0 })
+    if (path === `/diagrams/${ID}/checkpoints`) return json({ items: [checkpoint] })
     if (path === `/diagrams/${ID}/comparison`) return json(comparison)
     if (path.includes('/threads')) return json({ items: [], nextCursor: null })
     return base(input, init)

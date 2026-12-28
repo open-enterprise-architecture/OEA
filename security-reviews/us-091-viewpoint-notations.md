@@ -16,7 +16,7 @@
 |---|---|---|---|
 | VN-01 | Package content is not checked by the contract limits of `ViewpointWrite`: `PackageViewpoint` has no lengths or counts, so a package stores names of any length and very large mapping lists | Medium | Package-import requirement "Limits and checks of package viewpoints" with both boundaries; design D8; task 2.5 |
 | VN-02 | A package viewpoint carries the ID of an organization viewpoint or of another package's viewpoint, and an upsert by ID takes it over and makes it read-only | Medium | Requirement "Package viewpoints never take over foreign viewpoints" (409); design D8; task 2.5 |
-| VN-03 | A forged API body with `viewpointType: system-defined` and a `sourcePackage` creates a viewpoint nobody can edit or delete | Medium | Viewpoints requirement "Origin of a viewpoint set only by the import"; design D8 (schema check of V41 as backstop); task 2.5 |
+| VN-03 | A forged API body with `viewpointType: system-defined` and a `sourcePackage` creates a viewpoint nobody can edit or delete | Medium | Viewpoints requirement "Origin of a viewpoint set only by the import"; design D8 (schema check as backstop); task 2.5 |
 | VN-04 | The same metatype mapped twice hits the primary key of `viewpoint_mappings` and answers 500 | Low | Requirement "Limits of the notation mapping" (422 naming `mappings`); task 2.5 |
 | VN-05 | Two package viewpoints whose names differ only in case overwrite each other within one import | Low | Package-import requirement "Limits and checks of package viewpoints"; task 2.5 |
 | VN-06 | A visual hint from a package injects CSS or SVG when the diagrams render it later | Low | Hint pattern applied to packages; scenario "Invalid visual hint in a package"; task 2.5 |

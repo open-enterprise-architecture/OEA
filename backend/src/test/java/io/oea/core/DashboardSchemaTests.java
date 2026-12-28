@@ -18,7 +18,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Migration db/migration/V43__dashboards.sql (US-055, US-060, US-062; design D1 of
+ * Schema of dashboards (US-055, US-060, US-062; design D1 of
  * us-055-dashboards): owners and grants, the unique names per scope and owner, the grid checks and
  * the cascade of widgets.
  */

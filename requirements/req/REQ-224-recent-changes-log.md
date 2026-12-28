@@ -104,7 +104,7 @@ Uses the entity versions and, for deletions and restores, which write no version
 
 ## Notes
 
-Owner decision of 2026-12-23. Owner decision of 2026-12-25: deletions and restores of deleted entities are rows of their own (V78).
+Owner decision of 2026-12-23. Owner decision of 2026-12-25: deletions and restores of deleted entities are rows of their own.
 
 ## Change History
 

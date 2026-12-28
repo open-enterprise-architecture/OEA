@@ -80,7 +80,7 @@ Concretely:
 3. **Screen images are generated, never drawn**: a GitHub Actions workflow renders every screen story in light and dark mode with Playwright to `docs/screens/SCR-NNN-light.png` and `SCR-NNN-dark.png`. Screenshots are PNG; SVG export of rendered HTML is not reliable.
 4. **Publication**: on every pull request that changes `frontend/`, the workflow regenerates the screenshots and commits changed images to the branch of the pull request with `chore(screens): regenerate screenshots` (amended 2026-11-05, see Notes); Storybook is published to GitHub Pages under `/storybook/` (since ADR-045 the site root shows the user manual).
 5. **Consistency check**: `scripts/check_screens.py` runs in CI and fails if a screen in `SCREENS.md` lacks its story or image, or if a story or image has no inventory entry.
-6. **Penpot is retired**: the Penpot scripts are removed. The existing SVG mockups stay as `legacy-mockup` until the screen story exists; the first generated screenshot replaces the SVG.
+6. **Penpot is retired**: the Penpot scripts are removed. The remaining SVG mockups and the status `legacy-mockup` were removed on 2026-12-27; a screen without a story is `planned` and has no image.
 7. **Early sketches** (optional): before a story exists, text wireframes (PlantUML Salt) may be embedded in use cases or OpenSpec designs.
 
 ## Consequences
@@ -95,7 +95,6 @@ Concretely:
 ### Negative Consequences / Trade-offs
 
 - UI design work requires Vue/Storybook skills; the UI Designer role writes stories instead of drawing
-- Until the frontend exists, only the legacy SVGs are available as screen images
 - The screenshot workflow needs write access to the branches of pull requests (a GitHub App token with `contents: write`, see Notes) and GitHub Pages enabled
 
 ### Follow-up Decisions

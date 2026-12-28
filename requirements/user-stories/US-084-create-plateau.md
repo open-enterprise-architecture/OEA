@@ -4,7 +4,7 @@
 **Story Points**: 5
 **Status**: done
 **Sprint**: S14
-**Implementation**: OpenSpec change `us-084-plateaus` – `createPlateau` with `plateau:write` (role `enterprise-architect`), one baseline, a predecessor and a basis for target and transition plateaus, `plateau.created` (V37); the dialog on SCR-065 (AC1–AC3)
+**Implementation**: OpenSpec change `us-084-plateaus` – `createPlateau` with `plateau:write` (role `enterprise-architect`), one baseline, a predecessor and a basis for target and transition plateaus, `plateau.created`; the dialog on SCR-065 (AC1–AC3)
 
 ## Story
 

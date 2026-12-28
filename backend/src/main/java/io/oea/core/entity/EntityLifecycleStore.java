@@ -6,7 +6,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * The deletions and the restores of deleted entities as rows of their own (V78, US-172; design D4 of us-172-message-log).
+ * The deletions and the restores of deleted entities as rows of their own (US-172; design D4 of us-172-message-log).
  * A deletion and an undeletion write no version (ADR-019); this append-only table feeds the recent changes. One row per
  * operation, for the entity deleted or restored on its own; what the cascade took along is only counted. Callers run in
  * the transaction of the deletion or the restore, so that a rollback leaves no row.

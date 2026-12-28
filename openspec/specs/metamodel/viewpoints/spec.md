@@ -199,7 +199,7 @@ Trace: US-090 AC2, US-093 AC1, AC2, UC-12, owner decisions 2026-11-19, 2026-11-2
 
 ### Requirement: Notation of a viewpoint
 
-A viewpoint SHALL have the notation `generic`, `archimate3`, `uml` or `bpmn2`; a viewpoint created without one SHALL get `generic`. An unknown notation SHALL be rejected with 400. Viewpoints created before this requirement SHALL have the notation `generic`.
+A viewpoint SHALL have the notation `generic`, `archimate3`, `uml` or `bpmn2`; a viewpoint created without one SHALL get `generic`. An unknown notation SHALL be rejected with 400.
 
 Trace: US-090, REQ-090, UC-12 step 4, owner decision 2026-11-17
 

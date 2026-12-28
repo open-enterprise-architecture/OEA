@@ -36,7 +36,7 @@ Without the tab as an entry point, the solution architect lacks context: they wo
 
 ## Context
 
-Realigned on 2026-12-05 to the contract of change `us-071-entity-documentation` (owner decisions 2026-11-29 and 2026-12-05): the earlier model of answer entities (`arc42-meta-object`) linked by an `arc42-describes` connection is replaced by the tables `entity_documents`, `entity_document_chapters` and `entity_document_chapter_versions` (V56). The questions of the collections are the guiding questions of the chapters seeded from the templates.
+Realigned on 2026-12-05 to the contract of change `us-071-entity-documentation` (owner decisions 2026-11-29 and 2026-12-05): the earlier model of answer entities (`arc42-meta-object`) linked by an `arc42-describes` connection is replaced by the tables `entity_documents`, `entity_document_chapters` and `entity_document_chapter_versions`. The questions of the collections are the guiding questions of the chapters seeded from the templates.
 
 ## Type-Specific Fields
 

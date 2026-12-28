@@ -46,7 +46,7 @@ The remote system admin mapping of UC-02/REQ-014 is an IdP group mapping with ro
 | createdAt / createdBy | datetime / principal | required | | | Creation |
 | updatedAt / updatedBy | datetime / principal | optional | | | Last change |
 | deletedAt / deletedBy | datetime / principal | optional | | | Soft delete (session records keep referencing the mapping) |
-| version | integer | required | 1 | >= 1; raised by one by every change (ADR-052) | Version for optimistic locking: the `If-Match` of the update and the deletion (V60) |
+| version | integer | required | 1 | >= 1; raised by one by every change (ADR-052) | Version for optimistic locking: the `If-Match` of the update and the deletion |
 
 Uniqueness: (`authProvider`, `claimType`, `groupIdentifier`, `role`) among non-deleted mappings.
 
@@ -130,5 +130,5 @@ Created for ADR-032 DM-5 and DM-6, REQ-167 and owner decision Q16. References an
 | 0.1.0 | 2026-10-13 | Business Engineer | Initial draft from ADR-032 DM-5/DM-6, REQ-167, Q16 |
 | 0.2.0 | 2026-10-13 | Lukas Mathis | BR-07: four-eyes approval for mappings to privileged roles (owner decision Q18) |
 | 0.3.0 | 2026-10-28 | Business Engineer | `lastMatchedAt`; BR-06 counts only matched mappings; BR-08 warning for an unseen admin group (change `us-019-admin-safeguards`) |
-| 0.4.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Attribute `version` (V60, ADR-052) |
-| 0.5.0 | 2026-12-17 | Change us-150-four-eyes-approval | BR-07 implemented: a new or widened mapping to a privileged role is requested through an approval request (V72, US-150); a pending new mapping is inactive and soft-deleted when rejected; deactivating or deleting a mapping cancels its pending request; a role with pending admin permissions cannot be mapped (409 `role-approval-pending`) |
+| 0.4.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Attribute `version` (ADR-052) |
+| 0.5.0 | 2026-12-17 | Change us-150-four-eyes-approval | BR-07 implemented: a new or widened mapping to a privileged role is requested through an approval request (US-150); a pending new mapping is inactive and soft-deleted when rejected; deactivating or deleting a mapping cancels its pending request; a role with pending admin permissions cannot be mapped (409 `role-approval-pending`) |

@@ -13,7 +13,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Migration db/migration/V9__role_assignments.sql (design D1 of us-144-local-role-assignments). */
+/** Schema of role assignments (design D1 of us-144-local-role-assignments). */
 class RoleAssignmentSchemaTests {
 
 	private static OeaDatabase postgres;

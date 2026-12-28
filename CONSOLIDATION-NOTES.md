@@ -54,7 +54,6 @@ These folders have a README with the approach, but are empty in terms of content
 - `requirements/use-cases/*.md` – You formulate them yourself (or with the Solution Architect)
 - `requirements/req/*.md` – Requirements Engineer derives them from UCs
 - `requirements/user-stories/*.md` – During implementation planning
-- `requirements/nfr/*.md` – Legacy, possibly migrate to req/
 - `business-analysis/concerns/*.md` – Cross-persona concerns as needed
 
 This is not a deficiency – it is intentional. The real content comes from your head, not from a template.

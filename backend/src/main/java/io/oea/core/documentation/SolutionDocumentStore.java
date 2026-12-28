@@ -15,7 +15,7 @@ import org.springframework.stereotype.Repository;
 
 /**
  * The documents of solutions with their chapters, chapter versions and removed chapters (design D1 of
- * us-071-solution-documentation; V58), and the reads of the repository documents the copy and the
+ * us-071-solution-documentation), and the reads of the repository documents the copy and the
  * go-live need. The versions of document and chapter are raised by the service, which also checks the
  * limits and the rules; the writes into the repository document go through {@link EntityDocumentStore}.
  */

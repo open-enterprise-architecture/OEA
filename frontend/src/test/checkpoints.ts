@@ -42,14 +42,14 @@ export const PREVIEW = {
 }
 
 /** The history, the checkpoints, the comparison and the restore of one diagram; every other call goes to `base`. */
-export function withCheckpoints(base: typeof fetch, diagramId: string, options: { reconstructableFromSeq?: number } = {}): typeof fetch {
+export function withCheckpoints(base: typeof fetch, diagramId: string): typeof fetch {
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': status >= 400 ? 'application/problem+json' : 'application/json' } })
   const items = [checkpoint(CHECKPOINT_AFTER, 'After the merge', 7), checkpoint(CHECKPOINT_BEFORE, 'Before the merge', 3)]
   return (async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://localhost').pathname.replace('/api/v1', '')
     const method = init?.method ?? 'GET'
     if (path === `/diagrams/${diagramId}/history`) return json({ versions: [checkpointVersion(3, 8, 9, { checkpointName: 'Before the merge', versionId: null }), checkpointVersion(2, 4, 7), checkpointVersion(1, 1, 3)], nextCursor: null })
-    if (path === `/diagrams/${diagramId}/checkpoints` && method === 'GET') return json({ items, reconstructableFromSeq: options.reconstructableFromSeq ?? 0 })
+    if (path === `/diagrams/${diagramId}/checkpoints` && method === 'GET') return json({ items })
     if (path === `/diagrams/${diagramId}/checkpoints` && method === 'POST') {
       const name = (JSON.parse(init!.body as string) as { name: string }).name
       return items.some((item) => item.name.toLowerCase() === name.toLowerCase()) ? json({ type: 'urn:oea:problem:name-taken', title: 'Name taken', status: 409 }, 409) : json(checkpoint('c0000000-0000-4000-8000-000000000003', name, 9), 201)

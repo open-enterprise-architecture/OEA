@@ -8,7 +8,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * The snapshots of solutions (design D1, D9, D10 of us-153-open-issues; V36): a property, or one
+ * The snapshots of solutions (design D1, D9, D10 of us-153-open-issues): a property, or one
  * enumeration value, of a metatype that a solution keeps after a metamodel change removed it
  * (decision {@code keep}, US-154 AC3), until its go-live drops them.
  */

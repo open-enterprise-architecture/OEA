@@ -7,6 +7,7 @@
 **Informed**: –
 **Partially superseded**: 2026-10-13 by [ADR-030](./ADR-030-postgresql-only.md) — multi-database parts no longer apply (PostgreSQL only)
 **Partially superseded**: 2026-10-13 by [ADR-033](./ADR-033-audit-trail-hardening.md) — migrations run as a separate owner-role step (see ADR-033)
+**Amended**: 2026-12-27 — one initial schema per migration set until the first go-live (see [Initial Schema](#initial-schema))
 
 ## Context and Problem
 
@@ -83,6 +84,15 @@ src/main/resources/db/migration/
 ```
 
 Naming scheme: `V{version}__{description}.sql` (Flyway standard).
+
+### Initial Schema
+
+Owner decision of 2026-12-27: OEA is not in operation anywhere, so there is no database to migrate. The migrations written until then are merged into one initial schema per migration set: `db/migration/V1__schema.sql`, `db/migration-audit/V1__audit_schema.sql` and `db/migration-reporting/V1__reporting_schema.sql`.
+
+- **Until the first go-live** a schema change is made in these files; databases of development and tests are created again. The migration step refuses a database created from an earlier state, because the checksum differs.
+- **With the first go-live** the files are frozen, and every schema change is a new migration `V2__…` by the convention above.
+
+Flyway stays: the separate migration step with its owner roles, the history tables and the check at startup are needed from the first go-live on.
 
 ### DB-Specific Migrations
 

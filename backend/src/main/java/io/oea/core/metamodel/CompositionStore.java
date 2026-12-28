@@ -7,7 +7,7 @@ import org.springframework.stereotype.Repository;
 
 /**
  * The composition mark of connection metatypes (design D4 of us-135-component-hierarchy): at most
- * one metatype of the instance is marked ({@code is_composition}, V42); setting the parent of an
+ * one metatype of the instance is marked ({@code is_composition}); setting the parent of an
  * entity creates its automatic connection with it.
  */
 @Repository

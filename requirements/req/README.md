@@ -53,7 +53,3 @@ The requirements engineer (`.opencode/agents/requirements-engineer.md`) derives 
 ## Slash Command
 
 `/new-requirement` creates a new requirement from the template.
-
-## NFR Migration
-
-If the legacy `nfr/` directory is used: NFRs can be migrated to the `req/` directory with `type: non-functional`. Recommendation: use only `req/` from now on.

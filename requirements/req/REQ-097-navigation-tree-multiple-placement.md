@@ -56,7 +56,7 @@ An application cluster can belong to the domain "Finance" and to the initiative 
 - TreeNodeItem has its own ID (`referenceId`) independent of the referenced object
 - No database model duplicate of the object; only the link entry is created multiple times
 - Implemented for catalogs by the OpenSpec change `us-054-catalog-navigation-tree`, commit e44b736 (#197)
-- Implemented for entities and solutions by the OpenSpec change `us-095-navigation-tree-items` (owner decisions 2026-11-17): an entity entry references its entity by `entityId` (entity IDs are integers, so not `referenceId`), with the unique index `(tree_node_id, entity_id)` (V40); the same entity or solution a second time in one folder is rejected with 422 naming `entityId` or `referenceId`, and moving an entry into a folder that already holds its target with 422 naming `nodeId`
+- Implemented for entities and solutions by the OpenSpec change `us-095-navigation-tree-items` (owner decisions 2026-11-17): an entity entry references its entity by `entityId` (entity IDs are integers, so not `referenceId`), with the unique index `(tree_node_id, entity_id)`; the same entity or solution a second time in one folder is rejected with 422 naming `entityId` or `referenceId`, and moving an entry into a folder that already holds its target with 422 naming `nodeId`
 
 ## Change History
 

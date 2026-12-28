@@ -13,7 +13,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * Service accounts and their client secrets (V30; design D1, D5 of us-142-service-accounts). A
+ * Service accounts and their client secrets (design D1, D5 of us-142-service-accounts). A
  * service account is a person with {@code person_type = 'service-account'}; each secret version is
  * a row of {@code machine_credentials} with the stable client ID of the account. A rotation marks
  * the active row {@code rotated} and inserts a new one; at most one row per client ID is active.

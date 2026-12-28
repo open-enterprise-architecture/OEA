@@ -13,7 +13,7 @@ import org.springframework.stereotype.Repository;
 
 /**
  * The reads and writes of the import of continuum content packages (design D4 and D6 of
- * us-112-continuum-content-import; V71): the entities that carry the external IDs of a package, the entities of a
+ * us-112-continuum-content-import): the entities that carry the external IDs of a package, the entities of a
  * package that the package no longer contains, the table of the imports and the lock that serializes the imports of
  * one package. The entities themselves are written through the write path of entities.
  */

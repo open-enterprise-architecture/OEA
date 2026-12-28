@@ -15,7 +15,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * The sticky notes of the diagrams and their links to shapes (V74, change us-165-diagram-notes-and-threads D1): all SQL of
+ * The sticky notes of the diagrams and their links to shapes (change us-165-diagram-notes-and-threads D1): all SQL of
  * the notes lives here (ADR-051). The caller holds the row lock of the diagram when it writes.
  */
 @Repository

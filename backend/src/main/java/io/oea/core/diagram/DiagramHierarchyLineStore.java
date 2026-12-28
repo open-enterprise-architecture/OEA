@@ -10,7 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * The hierarchy lines of diagrams (V51, ADR-051: all SQL of the feature lives here): a line from the
+ * The hierarchy lines of diagrams (ADR-051: all SQL of the feature lives here): a line from the
  * shape of a parent entity to the shape of one of its children that the diagram shows elsewhere. The
  * lines of a diagram are replaced as a whole on each save, like its edges.
  */

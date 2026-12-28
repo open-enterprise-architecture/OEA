@@ -67,7 +67,7 @@ In the EA repository, a person is typically **referenced, not mastered**: master
 | spellCheckLanguage | string | optional | – | `[en-US, en-GB, de-DE, de-AT, de-CH, fr, it]`; no value means the check follows the UI language; as `spellCheckEnabled` | Language override of the spell checking (REQ-080 AC2) |
 | uiTheme | enum | required | system | `[light, dark, system]` | Preferred UI color scheme (REQ-135) |
 | createdAt | datetime | required | | | Creation (invitation) time |
-| version | integer | required | 1 | >= 1; raised by one by every change of the person row (name, description, status, entity link, roles of a service account set through its update), also by the recomputation of `mappedEntityId` (ADR-052) | Version of the person and of the service account for optimistic locking: the `If-Match` of `setPersonEntityLink`, `changePersonStatus`, `updateServiceAccount` and `deleteServiceAccount` (V60) |
+| version | integer | required | 1 | >= 1; raised by one by every change of the person row (name, description, status, entity link, roles of a service account set through its update), also by the recomputation of `mappedEntityId` (ADR-052) | Version of the person and of the service account for optimistic locking: the `If-Match` of `setPersonEntityLink`, `changePersonStatus`, `updateServiceAccount` and `deleteServiceAccount` |
 
 ### Identity Binding (table `person_identities`)
 
@@ -80,7 +80,7 @@ In the EA repository, a person is typically **referenced, not mastered**: master
 | linkedAt | datetime | required | | | Creation |
 | confirmedAt / confirmedBy | datetime / principal | conditional | | required before first use if `linkMethod = email-match` (only with `email_verified = true`, REQ-166 AC4) | Administrator confirmation |
 | lastLoginAt | datetime | optional | | | Last login via this binding |
-| version | integer | required | 1 | >= 1; raised by one by every change (ADR-052); a login does not raise it | Version of the identity binding for optimistic locking: the `If-Match` of its deletion (V60) |
+| version | integer | required | 1 | >= 1; raised by one by every change (ADR-052); a login does not raise it | Version of the identity binding for optimistic locking: the `If-Match` of its deletion |
 
 Uniqueness: (`issuer`, `subject`) across all persons.
 
@@ -211,6 +211,6 @@ Open questions:
 | 0.8.0 | 2026-11-11 | Business Engineer | `entityId` references an element of the configured person metatype instead of a fixed metatype `person`; `entityLinkedAt/By` planned (change `us-127-connection-scoped-visibility`) |
 | 0.9.0 | 2026-11-14 | Business Engineer | `description` for service accounts; unique names of service accounts; deactivation of a service account is final (change `us-142-service-accounts`) |
 | 0.10.0 | 2026-11-27 | Change us-075-lane-assignments | `mappedEntityId`: the account link through the configurable account mapping (a string property of the person metatype and the account attribute `email` or `idp-subject`); a manual link takes precedence; BR-10 (owner decisions 2026-11-27) |
-| 0.11.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Attribute `version` of the person and of the identity binding (V60, ADR-052): the person covers name, description, status, entity link and the roles of a service account set through its update; credentials, bindings and role assignments are rows of their own |
-| 0.12.0 | 2026-12-10 | Change us-082-spell-checking | Spell checking preferences `spellCheckEnabled`, `spellCheckStyleHints` and `spellCheckLanguage` (V65, REQ-080) |
-| 0.13.0 | 2026-12-17 | Change us-150-four-eyes-approval | A person receives in-app notifications (`notifications`, V72, US-150): approval requests, decisions and privileged changes; read with `GET /me/notifications`, kept 90 days |
+| 0.11.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Attribute `version` of the person and of the identity binding (ADR-052): the person covers name, description, status, entity link and the roles of a service account set through its update; credentials, bindings and role assignments are rows of their own |
+| 0.12.0 | 2026-12-10 | Change us-082-spell-checking | Spell checking preferences `spellCheckEnabled`, `spellCheckStyleHints` and `spellCheckLanguage` (REQ-080) |
+| 0.13.0 | 2026-12-17 | Change us-150-four-eyes-approval | A person receives in-app notifications (`notifications`, US-150): approval requests, decisions and privileged changes; read with `GET /me/notifications`, kept 90 days |

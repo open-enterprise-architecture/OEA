@@ -41,7 +41,7 @@ A solution architect who plans a change needs to document the planned state in t
 
 ## Context
 
-Owner decisions 2026-12-05 (change `us-071-solution-documentation`, tables V58) and 2026-12-05 and 2026-12-06 (change `us-071-plateau-documentation`, V59): an entity a predecessor-plateau solution proposes is documentable; a conflict between two solutions of one plateau is resolved in the merge window, solution against solution; a plateau solution copies from the predecessor state, the author chooses between several predecessor versions, and a notice names the chapters the source changed after the copy; chapters copied from a source that never goes live are taken over at the go-live; removing a predecessor's delta `new` keeps the documents of later solutions as orphaned documents, which can be reassigned.
+Owner decisions 2026-12-05 (change `us-071-solution-documentation`) and 2026-12-05 and 2026-12-06 (change `us-071-plateau-documentation`): an entity a predecessor-plateau solution proposes is documentable; a conflict between two solutions of one plateau is resolved in the merge window, solution against solution; a plateau solution copies from the predecessor state, the author chooses between several predecessor versions, and a notice names the chapters the source changed after the copy; chapters copied from a source that never goes live are taken over at the go-live; removing a predecessor's delta `new` keeps the documents of later solutions as orphaned documents, which can be reassigned.
 
 ## Type-Specific Fields
 

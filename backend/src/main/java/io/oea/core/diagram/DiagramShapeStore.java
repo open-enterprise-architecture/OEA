@@ -16,7 +16,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * The shapes of diagrams (V47, ADR-051: all SQL of the feature lives here). A shape shows an
+ * The shapes of diagrams (ADR-051: all SQL of the feature lives here). A shape shows an
  * entity at a position with a size in pt; the drawing order is {@code z_order}. The shapes of an
  * entity that is deleted stay stored and are hidden from the view, so that they show again when
  * the entity is restored (BR-DG-02).

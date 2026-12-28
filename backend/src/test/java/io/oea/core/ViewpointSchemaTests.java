@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/** Migration db/migration/V39__viewpoints.sql (design D1 of us-090-viewpoints). */
+/** Schema of viewpoints (design D1 of us-090-viewpoints). */
 class ViewpointSchemaTests {
 
 	private static OeaDatabase postgres;

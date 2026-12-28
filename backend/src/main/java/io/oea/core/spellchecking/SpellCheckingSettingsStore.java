@@ -8,7 +8,7 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
 /**
- * The settings of the spell checking (V65): one row with the LanguageTool server URL, the allowed internal hosts
+ * The settings of the spell checking: one row with the LanguageTool server URL, the allowed internal hosts
  * and a version for optimistic locking, like {@code diagram_rendering_settings}.
  */
 @Repository

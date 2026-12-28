@@ -24,7 +24,7 @@ import java.util.function.BiPredicate;
  */
 public final class MetatypeRules {
 
-	/** The instance configuration (V5); its metatypes are the ones entities can have. */
+	/** The instance configuration; its metatypes are the ones entities can have. */
 	private static final UUID INSTANCE_CONFIGURATION = UUID.fromString("00000000-0000-0000-0000-000000000001");
 
 	/** A property definition with the constraints of its data type. */

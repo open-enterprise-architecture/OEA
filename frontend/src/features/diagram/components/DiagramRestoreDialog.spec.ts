@@ -93,7 +93,6 @@ describe('DiagramRestoreDialog', () => {
 
   it.each([
     ['restore-too-large', 'This state differs in more than 5,000 changes and cannot be restored at once. Restore in steps over intermediate states of the history.'],
-    ['state-not-reconstructable', 'This state can no longer be read from the history.'],
   ])('a 422 %s of the preview is shown and nothing can be restored', async (type, text) => {
     mountDialog({ preview: [problem(422, type)] })
     await flushPromises()

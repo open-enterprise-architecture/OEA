@@ -115,7 +115,7 @@ expiresAt: 2027-01-11T10:00:00Z
 
 ## Notes
 
-The table is created by migration V30 (change `us-142-service-accounts`); the secret prefix `oea_cs_` lets secret scanners recognize a leaked secret, like the `oea_at_` prefix of access tokens (ADR-050). Rows are never deleted, so the rotation history stays auditable.
+The table came with change `us-142-service-accounts`; the secret prefix `oea_cs_` lets secret scanners recognize a leaked secret, like the `oea_at_` prefix of access tokens (ADR-050). Rows are never deleted, so the rotation history stays auditable.
 
 Business object created for the existing table `machine_credentials` (previously only in `docs/data-model.puml`) to implement REQ-176 (security review SEC-15). Changes against the previous table: surrogate key `id` so that `client_id` stays stable across rotations (the previous design created a new `client_id` on rotation, contradicting "stable agent_id"); `expires_at` mandatory; `active` replaced by `status`.
 
@@ -124,5 +124,5 @@ Business object created for the existing table `machine_credentials` (previously
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | Business Engineer | Initial draft from REQ-155, REQ-176 (SEC-15) |
-| 0.2.0 | 2026-11-14 | Business Engineer | Secret format, configured maximum validity, V30 (change `us-142-service-accounts`) |
-| 0.3.0 | 2026-11-15 | Business Engineer | Access tokens of ADR-050 (V31, change `s12-client-credentials-token`); BR-03 for opaque tokens; `lastUsedAt` set by every token grant |
+| 0.2.0 | 2026-11-14 | Business Engineer | Secret format, configured maximum validity (change `us-142-service-accounts`) |
+| 0.3.0 | 2026-11-15 | Business Engineer | Access tokens of ADR-050 (change `s12-client-credentials-token`); BR-03 for opaque tokens; `lastUsedAt` set by every token grant |

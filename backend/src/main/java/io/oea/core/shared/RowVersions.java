@@ -5,7 +5,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * The version columns of the shared mutable resources (V60, ADR-052). {@link #bump} is a compare-and-set
+ * The version columns of the shared mutable resources (ADR-052). {@link #bump} is a compare-and-set
  * on the row: the check and the increment are one statement, and the row lock it takes lasts until the end of
  * the transaction, so two writes with the same version cannot both succeed.
  */

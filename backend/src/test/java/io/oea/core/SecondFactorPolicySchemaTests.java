@@ -12,7 +12,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Migration db/migration/V14__second_factor_policy.sql (design D1 of us-031-second-factor-enforcement). */
+/** Schema of second factor policy (design D1 of us-031-second-factor-enforcement). */
 class SecondFactorPolicySchemaTests {
 
 	private static OeaDatabase postgres;

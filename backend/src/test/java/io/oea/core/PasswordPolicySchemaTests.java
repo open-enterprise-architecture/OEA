@@ -13,7 +13,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Migration db/migration/V11__password_policy.sql (design D1 of us-027-password-administration). */
+/** Schema of password policy (design D1 of us-027-password-administration). */
 class PasswordPolicySchemaTests {
 
 	private static OeaDatabase postgres;

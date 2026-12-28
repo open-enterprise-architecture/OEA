@@ -26,7 +26,7 @@ As Kurt – Lead Enterprise Architect, I want to see a grid with 4 thin and 1 th
 **AC2** (Snapping):
 
 - When: a shape is placed, moved or resized on the canvas
-- Then: its position and size end on the grid of 5 pt; free positioning is not possible; shapes of a diagram saved before stay where they are until they are moved or resized
+- Then: its position and size end on the grid of 5 pt; free positioning is not possible; shapes that lie off the grid stay where they are until they are moved or resized
 
 **AC3** (Show/hide):
 

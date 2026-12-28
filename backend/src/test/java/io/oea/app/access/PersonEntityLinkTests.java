@@ -36,7 +36,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Spec identity/person-entity-link (REQ-127, ADR-032 SoD-1, DM-7; design D1–D3 of
- * us-127-connection-scoped-visibility) and migration V24. The person metatype is shared state,
+ * us-127-connection-scoped-visibility) and the schema. The person metatype is shared state,
  * so every test sets it itself.
  */
 @SpringBootTest
@@ -93,7 +93,7 @@ class PersonEntityLinkTests {
 		ok(setPersonMetatype(this.actor, this.security));
 	}
 
-	// Migration V24
+	// Schema
 
 	@Test
 	void uniqueLinkAndForeignKeys() {

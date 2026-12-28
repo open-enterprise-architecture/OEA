@@ -10,7 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * Access tokens of service accounts (V31; design D2, D7 of s12-client-credentials-token, ADR-050):
+ * Access tokens of service accounts (design D2, D7 of s12-client-credentials-token, ADR-050):
  * only the SHA-256 hash of a token is stored, with the client, the secret version that obtained
  * it, its issue time, its expiry and its revocation.
  */

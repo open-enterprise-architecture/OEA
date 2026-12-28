@@ -105,7 +105,7 @@ Applies to the server-side portion of the catalog query (`GET /api/v1/catalogs/{
 
 ## Implementation Notes
 
-- Database indexes: `entities_active (metatype_id)`, `entity_connections_source`, `entity_connections_target` and `entities_active_name (metatype_id, lower(name), id)` for the default order and its keyset seek (migration V22, change s9-catalog-query-performance D7); the measured plans needed no further index
+- Database indexes: `entities_active (metatype_id)`, `entity_connections_source`, `entity_connections_target` and `entities_active_name (metatype_id, lower(name), id)` for the default order and its keyset seek (change s9-catalog-query-performance D7); the measured plans needed no further index
 - Keyset paging through the optional `cursor` with `page`, next to `OFFSET` for jumps (design D2, D3); the total is still counted on every query and is part of the measured time
 - Time limit: a catalog or portal query is cancelled after `oea.catalog.query-timeout` (10 s by default) and answered with 503 `query-timeout`; every statement of the application has the limit `oea.database.statement-timeout` (60 s by default, REQ-186)
 

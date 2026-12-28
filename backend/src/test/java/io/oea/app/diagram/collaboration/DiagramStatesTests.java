@@ -130,17 +130,12 @@ class DiagramStatesTests extends CollaborationSessionTestBase {
 	}
 
 	@Test
-	void thePositionFromWhichTheLogIsCompleteIsAcceptedAndTheOneBelowRefused() {
-		this.jdbc.update("UPDATE diagrams SET operation_seq = 10, reconstructable_from_seq = 5 WHERE id = ?", this.diagram);
-		assertThat(this.states.at(this.diagram, 5)).isNotNull();
-		assertThatThrownBy(() -> this.states.at(this.diagram, 4)).isInstanceOfSatisfying(DiagramStateException.class,
-				(ex) -> assertThat(ex.reason()).isEqualTo(DiagramStateException.Reason.STATE_NOT_RECONSTRUCTABLE));
-	}
-
-	@Test
-	void aPositionAfterTheHeadIsRefused() {
-		long head = this.states.head(this.diagram);
-		assertThatThrownBy(() -> this.states.at(this.diagram, head + 1)).isInstanceOf(DiagramStateException.class);
+	void thePositionsFromZeroToTheHeadAreReadAndTheOnesBesideRefused() {
+		this.jdbc.update("UPDATE diagrams SET operation_seq = 10 WHERE id = ?", this.diagram);
+		assertThat(this.states.at(this.diagram, 0)).isNotNull();
+		assertThat(this.states.at(this.diagram, 10)).isNotNull();
+		assertThatThrownBy(() -> this.states.at(this.diagram, -1)).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> this.states.at(this.diagram, 11)).isInstanceOf(IllegalStateException.class);
 	}
 
 	@Test
@@ -160,7 +155,7 @@ class DiagramStatesTests extends CollaborationSessionTestBase {
 				                                person_id, applied_at, version_id)
 				SELECT ?, g, 'shape.set', 'shape', ?, 'x', to_jsonb(g - 1), to_jsonb(g), ?, now(), ? FROM generate_series(1, 100000) g""",
 				this.diagram, shape.toString(), person, version);
-		this.jdbc.update("UPDATE diagrams SET operation_seq = 100000, reconstructable_from_seq = 0 WHERE id = ?", this.diagram);
+		this.jdbc.update("UPDATE diagrams SET operation_seq = 100000 WHERE id = ?", this.diagram);
 		this.jdbc.execute("ANALYZE diagram_operations");
 		String plan = String.join("\n", this.jdbc.queryForList("""
 				EXPLAIN SELECT server_seq FROM diagram_operations WHERE diagram_id = '%s' AND server_seq > 5

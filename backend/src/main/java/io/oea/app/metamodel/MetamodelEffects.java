@@ -238,7 +238,7 @@ public class MetamodelEffects {
 		return marked;
 	}
 
-	/** Metamodel changes need {@code metamodel:write}, which only persons hold (V3, ADR-032). */
+	/** Metamodel changes need {@code metamodel:write}, which only persons hold (ADR-032). */
 	static long author(OeaPrincipal principal) {
 		if (principal.personId() == null) {
 			throw new IllegalStateException("metamodel changes are made by persons");

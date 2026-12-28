@@ -1296,7 +1296,7 @@ The documentation of an entity in a document collection was started, or one of i
 
 ### `documentation.chapter-updated` (open version) / `documentation.chapter-version-closed`
 
-A chapter is written together in real time ([US-178](../requirements/user-stories/US-178-write-document-together.md), [REQ-197](../requirements/req/REQ-197-presence-and-pointers.md), [REQ-203](../requirements/req/REQ-203-collaboration-security.md); change us-178-document-co-editing, V80). A person who writes holds one open version per chapter. `documentation.chapter-updated` is written when the version **opens** (the first save of the person), not on every save that follows; `documentation.chapter-version-closed` when it closes.
+A chapter is written together in real time ([US-178](../requirements/user-stories/US-178-write-document-together.md), [REQ-197](../requirements/req/REQ-197-presence-and-pointers.md), [REQ-203](../requirements/req/REQ-203-collaboration-security.md); change us-178-document-co-editing). A person who writes holds one open version per chapter. `documentation.chapter-updated` is written when the version **opens** (the first save of the person), not on every save that follows; `documentation.chapter-version-closed` when it closes.
 
 | Field | Value |
 |---|---|

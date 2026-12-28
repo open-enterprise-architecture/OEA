@@ -15,7 +15,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/** Migration db/migration/V23__property_visibility_roles.sql: owner, grants, key and checks. */
+/** Schema of property visibility roles: owner, grants, key and checks. */
 class PropertyVisibilitySchemaTests {
 
 	private static OeaDatabase postgres;

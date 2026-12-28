@@ -56,7 +56,7 @@ As Max – Operator, I want to define a custom authorization role with an explic
 ## Technical Notes
 
 - API endpoints: `createAuthorizationRole` (planned → implemented), `listAuthorizationRoles` (implemented)
-- Database changes: none; `authorization_roles` and `role_permissions` exist since V3
+- Database changes: none; `authorization_roles` and `role_permissions` exist already
 - Four-eyes approval of a role with an admin-class permission (`202`) follows with US-150; until then such a role is stored at once and audited with high severity
 - Changing and deleting custom roles (`updateAuthorizationRole`, `deleteAuthorizationRole`) are not part of this story
 

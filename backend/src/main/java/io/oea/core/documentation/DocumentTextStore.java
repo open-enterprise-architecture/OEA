@@ -11,7 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * The shared text of the chapters that are written together (US-178, design D4 of us-178-document-co-editing; V80):
+ * The shared text of the chapters that are written together (US-178, design D4 of us-178-document-co-editing):
  * one state per chapter with its epoch and the Yjs updates the server does not read. SQL only (ADR-051); the
  * rules are in {@code app.documentation.collaboration}.
  */

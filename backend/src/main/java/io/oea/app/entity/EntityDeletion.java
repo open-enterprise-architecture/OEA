@@ -48,7 +48,7 @@ public class EntityDeletion {
 	/**
 	 * Deletes the entity as part of the deletion of another one: {@code originId} is the entity
 	 * whose deletion takes it along, so that restoring that entity restores this one with the
-	 * same deletion time (V49). The go-live passes the retired entity for the connections it
+	 * same deletion time. The go-live passes the retired entity for the connections it
 	 * retires with it.
 	 */
 	public void delete(OeaPrincipal principal, StoredEntity entity, Instant now, String reason,

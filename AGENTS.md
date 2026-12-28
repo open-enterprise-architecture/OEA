@@ -20,8 +20,7 @@ oea/
 ├── requirements/
 │   ├── use-cases/        ← goal-oriented UCs
 │   ├── req/              ← atomic requirements (all types)
-│   ├── user-stories/     ← granular backlog items
-│   └── nfr/              ← legacy NFRs (can be migrated to req/)
+│   └── user-stories/     ← granular backlog items
 ├── adrs/                 ← Architectural Decision Records
 ├── openspec/             ← implementation specs and changes (OpenSpec, see openspec/README.md)
 ├── templates/            ← templates for stakeholder, BO, UC, REQ, US, NFR
@@ -206,7 +205,6 @@ See the individual files for details:
 - `/new-usecase` – creates a use case, checks stakeholder and business object references
 - `/new-requirement` – creates an atomic requirement from the template (all 7 types)
 - `/new-story` – creates a user story, checks the use case reference
-- `/new-nfr` – creates an NFR, reminds of measurable target values (legacy – can be replaced by `/new-requirement` with `type: non-functional`)
 - `/new-adr` – creates an ADR with the next free number
 - `/trace-check` – checks link consistency of all artifacts
 - `/release` – bumps the concept version and updates the CHANGELOG
@@ -304,7 +302,7 @@ UI prototypes are Storybook stories with real Vue/Nuxt UI components (ADR-031, A
 | Event | Action |
 |---|---|
 | New screen identified | Add an entry to SCREENS.md: ID, name, platform, UC reference, priority; status `planned` |
-| Screen story created (`frontend/src/screens/SCR-NNN-*.stories.ts`) | Set status to `prototype`; replace the legacy SVG links by the generated `SCR-NNN-light.png` / `-dark.png` and delete the legacy SVGs |
+| Screen story created (`frontend/src/screens/SCR-NNN-*.stories.ts`) | Set status to `prototype`; link the generated `SCR-NNN-light.png` / `-dark.png` |
 | Screen implemented in the application | Set status to `implemented` |
 | Screen dropped or merged | Remove the entry and its story and images |
 
@@ -333,6 +331,8 @@ The data model consists of two sources that must be kept in sync:
 2. If missing or outdated: add/correct the class, attributes (with type and visibility), relations and SQL constraints
 3. If the corresponding `business-objects/<name>.md` does not know an attribute yet: add it there as well
 4. Briefly note why the change was necessary (e.g. as a comment in `data-model.puml` or in the BO file under "Notes")
+
+**No migrations before the first go-live** (owner decision 2026-12-27, ADR-015): OEA is not in operation anywhere. A schema change is made directly in the initial schema, `backend/src/main/resources/db/migration/V1__schema.sql` (audit: `db/migration-audit/V1__audit_schema.sql`, reporting: `db/migration-reporting/V1__reporting_schema.sql`); no `V2__…` file is added, no data is converted, and no code, contract or test serves data or clients of an earlier state. Local databases are created again; after switching to or from an older branch, run `./mvnw clean`, because `target/classes` keeps deleted migration files. With the first go-live these files are frozen, and every change is a new migration.
 
 **Rule of thumb:** every attribute that appears in a REQ or a user story must also be visible in the data model – at the latest before the corresponding user story is marked `accepted`.
 

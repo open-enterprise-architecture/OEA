@@ -8,8 +8,8 @@ import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
 /**
- * The settings of the diagram rendering (V57): one row with the PlantUML server URL, the allowed internal
- * hosts, the Draw.io editor URL, the entity search switch (V64) and a version for optimistic locking, like {@code diagram_settings}.
+ * The settings of the diagram rendering: one row with the PlantUML server URL, the allowed internal
+ * hosts, the Draw.io editor URL, the entity search switch and a version for optimistic locking, like {@code diagram_settings}.
  */
 @Repository
 public class DiagramRenderingSettingsStore {

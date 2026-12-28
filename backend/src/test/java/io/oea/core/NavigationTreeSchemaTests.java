@@ -15,7 +15,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 /**
- * Migration db/migration/V21__navigation_tree.sql (us-054-catalog-navigation-tree D1): the single
+ * Schema of navigation tree (us-054-catalog-navigation-tree D1): the single
  * root, the folder names unique among siblings regardless of case, one entry per target and
  * folder, the cascade on deleting a folder and the protected root.
  */
@@ -46,7 +46,7 @@ class NavigationTreeSchemaTests {
 	}
 
 	@Test
-	void theMigrationCreatesExactlyOneRoot() throws SQLException {
+	void theSchemaHasExactlyOneRoot() throws SQLException {
 		assertThat(single("SELECT count(*)::text FROM tree_nodes WHERE parent_id IS NULL")).isEqualTo("1");
 		assertThat(single("SELECT name || ':' || (created_by IS NULL) FROM tree_nodes WHERE parent_id IS NULL"))
 			.isEqualTo("Repository:true");

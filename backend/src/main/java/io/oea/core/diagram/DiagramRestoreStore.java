@@ -12,7 +12,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * The marker of a restore of a diagram (V75, change us-166-diagram-checkpoints D5), the position from which its log is complete
+ * The marker of a restore of a diagram (change us-166-diagram-checkpoints D5)
  * and the reads of the restore that concern other tables (ADR-051: all SQL of the feature lives in the stores).
  */
 @Repository
@@ -56,11 +56,6 @@ public class DiagramRestoreStore {
 						rs.getTimestamp(4).toInstant(), rs.getLong(5), rs.getObject(6, UUID.class), rs.getString(7),
 						(Long) rs.getObject(8), rs.getLong(9), rs.getLong(10), rs.getInt(11)),
 				diagramId, fromSeq, toSeq);
-	}
-
-	/** The position of the operation log from which the diagram can be reconstructed. */
-	public long reconstructableFrom(UUID diagramId) {
-		return this.jdbc.queryForObject("SELECT reconstructable_from_seq FROM diagrams WHERE id = ?", Long.class, diagramId);
 	}
 
 	/** The time the operation {@code seq} was applied; {@code null} for the position 0 or when the log has no such row. */

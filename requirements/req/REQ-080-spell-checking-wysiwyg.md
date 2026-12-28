@@ -70,7 +70,7 @@ Scope (owner decision 2026-12-10): the chapter editor (Arc42 chapters) carries b
 
 - ADR(s): –
 - Implemented by: OpenSpec change `us-082-spell-checking` (S20) for the chapter editor and `us-082-spell-checking-text-fields` (S20) for the entity description and free-text properties
-- Tests: `SpellCheckingTests`, `LanguageToolClientTests`, `SpellCheckingMigrationTests`, `OutboundHttpTests`, the feature `spell-checking.feature`, the specs of the plugin `spellCheck.spec.ts`, of the chapter editor and of the section of SCR-038, the stories of SCR-005, SCR-021, SCR-038, SCR-061 and SCR-069; for the text fields the specs `spellScheduler.spec.ts`, `SpellTextarea.spec.ts`, `SpellSuggestionPanel.spec.ts`, `SolutionSpellChecking.spec.ts` and `ProfilePage.spell.spec.ts`
+- Tests: `SpellCheckingTests`, `LanguageToolClientTests`, `SpellCheckingSchemaTests`, `OutboundHttpTests`, the feature `spell-checking.feature`, the specs of the plugin `spellCheck.spec.ts`, of the chapter editor and of the section of SCR-038, the stories of SCR-005, SCR-021, SCR-038, SCR-061 and SCR-069; for the text fields the specs `spellScheduler.spec.ts`, `SpellTextarea.spec.ts`, `SpellSuggestionPanel.spec.ts`, `SolutionSpellChecking.spec.ts` and `ProfilePage.spell.spec.ts`
 - Verification status: verified (chapter editor, entity descriptions and free-text properties)
 
 ## Change History

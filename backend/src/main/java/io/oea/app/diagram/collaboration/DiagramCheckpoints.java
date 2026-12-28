@@ -52,7 +52,6 @@ public class DiagramCheckpoints {
 		this.clock = clock;
 	}
 
-	/** The checkpoints, newest position first, with the position from which the log of the diagram is complete. */
 	/** A checkpoint as the API shows it. */
 	public record Item(UUID id, String name, long operationSeq, int version, long createdBy, String createdByName, java.time.Instant createdAt,
 			Long renamedBy, String renamedByName, java.time.Instant renamedAt) {
@@ -63,13 +62,11 @@ public class DiagramCheckpoints {
 		}
 	}
 
-	public record Listing(List<Item> items, long reconstructableFromSeq) {
-	}
-
+	/** The checkpoints, newest position first. */
 	@Transactional(readOnly = true)
-	public Listing list(UUID diagramId) {
+	public List<Item> list(UUID diagramId) {
 		this.diagrams.get(diagramId);
-		return new Listing(this.store.list(diagramId).stream().map(Item::of).toList(), this.restores.reconstructableFrom(diagramId));
+		return this.store.list(diagramId).stream().map(Item::of).toList();
 	}
 
 	/**
