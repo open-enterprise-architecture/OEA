@@ -5,18 +5,23 @@ import io.oea.api.generated.MetamodelPackagesApi;
 import io.oea.api.generated.model.ImportMetamodelPackageRequest;
 import io.oea.api.generated.model.ImportResult;
 import io.oea.api.generated.model.StarterPackage;
+import io.oea.app.metamodel.MetamodelExporter;
 import io.oea.app.metamodel.PackageImporter;
 import io.oea.app.metamodel.StarterPackages;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.config.security.OeaAuthentication;
 import java.util.List;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Starter packages and the import of metamodel packages (us-033-import-metamodel). Exporting a
- * package is not implemented. Split from the former {@code AdminController} by the change
+ * Starter packages, the import of metamodel packages (us-033-import-metamodel) and the export of the metamodel
+ * configuration (us-078-metamodel-export). Split from the former {@code AdminController} by the change
  * api-admin-tag-split (issue #271).
  */
 @RestController
@@ -26,9 +31,25 @@ public class MetamodelPackageController implements MetamodelPackagesApi {
 
 	private final StarterPackages starterPackages;
 
-	public MetamodelPackageController(PackageImporter packageImporter, StarterPackages starterPackages) {
+	private final MetamodelExporter exporter;
+
+	public MetamodelPackageController(PackageImporter packageImporter, StarterPackages starterPackages,
+			MetamodelExporter exporter) {
 		this.packageImporter = packageImporter;
 		this.starterPackages = starterPackages;
+		this.exporter = exporter;
+	}
+
+	@Override
+	public ResponseEntity<Resource> exportMetamodelPackage(String format, String content) {
+		MetamodelExportFiles.File file = MetamodelExportFiles
+			.file(this.exporter.export(principal(), format, content));
+		return ResponseEntity.ok()
+			.contentType(MediaType.parseMediaType(file.contentType()))
+			.header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + file.filename() + "\"")
+			.header(HttpHeaders.CACHE_CONTROL, "no-store")
+			.contentLength(file.body().length)
+			.body(new ByteArrayResource(file.body()));
 	}
 
 	@Override

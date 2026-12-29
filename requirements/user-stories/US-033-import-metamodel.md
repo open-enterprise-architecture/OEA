@@ -40,8 +40,15 @@ As a Lead Enterprise Architect, I want to be able to import a prepared metamodel
 - When: Kurt confirms only the 3 new ones
 - Then: only these are imported; the conflict remains untouched
 
+**AC5** (file of the metamodel export, owner decision of 2026-12-29):
+
+- Given: a file of the export (US-078, `oea-metamodel-export`) with own types and content of a package
+- When: Kurt imports it into another instance
+- Then: the own types are editable like types created there; the content of packages, which the file names in `packages`, is read-only
+
 ## Technical Notes
 
+- The import reads the own format `MetamodelExport` of US-078 (the schema is its `contentSchema`) next to the package format
 - Affected components: import UI component (file upload + diff preview), backend `POST /metamodel/import` + `POST /metamodel/import/confirm`
 - Database changes: same as US-032 (same target table)
 - Batch UUID is generated at import confirm and used for all audit entries

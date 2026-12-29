@@ -163,6 +163,13 @@ POST /api/v1/metamodel/import   ← same format; strategy: merge | replace
 This format is also the basis for exchangeable metamodel libraries
 (e.g. "ArchiMate 3.2 base metamodel").
 
+**Note 2026-12-29:** the file of `GET /metamodel/export` is not a package. It has its own format
+`oea-metamodel-export` (schema `MetamodelExport`, change `us-078-metamodel-export`): it carries the origin
+of every element (`scope`, package) and the additions of an organization to package types, so that an import
+restores own content as editable and content of packages as read-only. The person chooses `content=all` or
+`content=organization`. The package format (`MetamodelPackage`) remains the format of `POST /metamodel/import`
+and of the shipped starter packages.
+
 **Note 2026-11-19:** the package endpoints lived under `/api/v1/admin/metamodel/...` until the
 OpenSpec change `s17-contract-cleanup`. All metamodel paths now share the root `/metamodel`
 (review finding API-7): `GET /metamodel/export`, `POST /metamodel/import`,

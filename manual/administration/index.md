@@ -12,6 +12,7 @@ Apart from the metamodel configuration, the property visibility, the roles, the 
 - [Identity providers and persons](./identity-providers): connect an OpenID Connect provider and bind persons to their identities
 - [Roles and permissions](./roles-and-permissions): the built-in roles and how you grant them through IdP groups
 - [Metamodel packages](./metamodel-packages): import the starter configuration or your own metamodel
+- [Exporting the metamodel](./metamodel-export): download the metamodel as a YAML or JSON file
 - [Property visibility](./property-visibility): decide who may see and write the values of each property
 - [Four-eyes approval](./four-eyes-approval): require a second administrator for privileged changes, decide on requests and read the notifications
 - [Service accounts](./service-accounts): give external systems access to the API with a client secret that expires

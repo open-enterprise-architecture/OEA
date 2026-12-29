@@ -4,9 +4,9 @@ title: Import metamodel from file
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-25
-last_updated: 2026-10-13
+last_updated: 2026-12-29
 author: requirements-engineer
 references:
   use_cases:
@@ -36,7 +36,7 @@ Many organizations have existing architecture standards as YAML/JSON documents, 
 
 ## Context
 
-YAML is the primary import format (corresponds to the format from §14 of the concept). JSON is an equivalent alternative. ArchiMate XMI is out of scope of this requirement. The import is additive: new types are added; existing, unchanged types are retained; built-in types cannot be overwritten. Conflicts (name collisions with custom types) must be resolved before the import.
+YAML is the primary import format (corresponds to the format from §14 of the concept). JSON is an equivalent alternative. ArchiMate XMI is out of scope of this requirement. Besides the package format, the import reads the file of the metamodel export (REQ-058, `oea-metamodel-export`): own content of the source is imported as editable content of the organization, exactly like content created in the target; content of packages stays read-only (owner decision of 2026-12-29). Whether content of a package is installed from the file or has to be imported as a package first is decided with US-033. The import is additive: new types are added; existing, unchanged types are retained; built-in types cannot be overwritten. Conflicts (name collisions with custom types) must be resolved before the import.
 
 ## Type-Specific Fields
 
@@ -146,3 +146,4 @@ YAML is the primary import format (corresponds to the format from §14 of the co
 |---|---|---|---|
 | 0.1.0 | 2026-06-25 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-21: size limit harmonized with REQ-184 (single configurable limit, default 10 MB); safe parsing referenced |
+| 0.3.0 | 2026-12-29 | fullstack-engineer | The import also reads the export file of REQ-058: own content editable, content of packages read-only (owner decision of 2026-12-29) |

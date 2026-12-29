@@ -66,11 +66,9 @@ public class CollaborationPresenceSteps {
 	public void instance() throws Exception {
 		synchronized (CollaborationPresenceSteps.class) {
 			if (instance == null) {
-				// a small pool that releases idle connections: the instance stays open until the end of
-				// the Cucumber run and must not take connection slots other features need
+				// a small pool: the instance stays open until the end of the Cucumber run
 				instance = OidcTestInstance.start("--oea.web.rate-limit.requests-per-minute=100000",
-						"--spring.datasource.hikari.maximum-pool-size=4", "--spring.datasource.hikari.minimum-idle=0",
-						"--spring.datasource.hikari.idle-timeout=10000");
+						"--spring.datasource.hikari.maximum-pool-size=4");
 				instance.mapping("oea-enterprise-architects", "enterprise-architect");
 				instance.mapping("oea-viewers", "viewer");
 				instance.mapping("oea-analysts", "analyst");

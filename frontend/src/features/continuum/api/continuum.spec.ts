@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { CONTINUUM_LIMITS, fetchAnalysisPlateaus, fetchCoverage, fetchCoverageDetail, fetchDrift, fetchDiversity, fetchDiversityDetail, exportAnalysis, filenameOf } from './continuum'
+import { CONTINUUM_LIMITS, fetchAnalysisPlateaus, fetchCoverage, fetchCoverageDetail, fetchDrift, fetchDiversity, fetchDiversityDetail, exportAnalysis } from './continuum'
+import { filenameOf } from '../../../shared/api/download'
 
 // the client of the conformance analysis (us-118-abb-coverage tasks 4.1): the query strings carry scope, filters, sort and cursor;
 // a name part is cut to 100 characters; 400, 403 and 422 answers become typed rejections

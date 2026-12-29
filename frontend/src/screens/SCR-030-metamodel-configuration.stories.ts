@@ -133,6 +133,20 @@ export const RestrictedProperty: Story = {
 
 export const Translations: Story = page('translations')
 
+/** The tab "Export": everything and YAML are preselected; the button downloads the file and names it (us-078-metamodel-export). */
+export const Export: Story = {
+  ...page('export'),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByRole('radio', { name: /Everything/ })).toBeChecked()
+    await expect(canvas.getByRole('radio', { name: /YAML/ })).toBeChecked()
+    await userEvent.click(canvas.getByRole('radio', { name: /Own content only/ }))
+    await userEvent.click(canvas.getByRole('radio', { name: /JSON/ }))
+    await userEvent.click(canvas.getByRole('button', { name: 'Export metamodel' }))
+    await waitFor(() => expect(canvas.getByText('Exported as oea-metamodel-acme-corp-2026-12-29.json.')).toBeInTheDocument())
+  },
+}
+
 /** The starter packages shipped with OEA: TOGAF is imported, BPMN can be imported next to it (us-074-bpmn-process-diagrams). */
 export const StarterPackages: Story = {
   ...page('starter'),

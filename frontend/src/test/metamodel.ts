@@ -742,6 +742,15 @@ export function metamodelApi(options: MetamodelApiOptions = {}): MetamodelApi {
     }
     const [, kind, id, sub, subId] = parts
 
+    // the export of the metamodel (us-078-metamodel-export): a file named like the API names it
+    if (kind === 'export') {
+      const format = url.searchParams.get('format') === 'json' ? 'json' : 'yaml'
+      return new Response('format: "oea-metamodel-export"\n', {
+        status: 200,
+        headers: { 'Content-Type': `application/${format}`, 'Content-Disposition': `attachment; filename="oea-metamodel-acme-corp-2026-12-29.${format}"` },
+      })
+    }
+
     // the organization model of the instance (us-075-lane-assignments): one setting with a version
     if (kind === 'organization-model') {
       const nameOf = (metatypeId: string | null) => (metatypeId ? (state.metatypes.find((metatype) => metatype.id === metatypeId)?.name ?? null) : null)

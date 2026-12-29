@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { exportAnalysis, type AnalysisScope, type ExportRequest } from '../api/continuum'
+import { saveFile } from '../../../shared/api/download'
 import { currentLanguage } from '../../../i18n'
 
 // The menu "Export" of SCR-036 (US-119 AC2, US-120; design D4 and D5 of us-120-technology-diversity): the PDF report and the CSV of
@@ -21,14 +22,7 @@ async function run(request: Omit<ExportRequest, 'plateauId' | 'solutionId' | 'lo
       message.value = { kind: 'error', text: outcome.rejection.status === 429 ? t('continuum.analysis.export.throttled') : t('continuum.analysis.export.failed') }
       return
     }
-    const url = URL.createObjectURL(outcome.value.blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = outcome.value.filename
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-    URL.revokeObjectURL(url)
+    saveFile(outcome.value)
     message.value = { kind: 'success', text: t('continuum.analysis.export.done', { name: outcome.value.filename }) }
   } catch {
     message.value = { kind: 'error', text: t('continuum.analysis.export.failed') }

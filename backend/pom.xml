@@ -343,6 +343,15 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+				<executions>
+					<!-- META-INF/build-info.properties: the OEA version of the metamodel export (US-078) -->
+					<execution>
+						<id>build-info</id>
+						<goals>
+							<goal>build-info</goal>
+						</goals>
+					</execution>
+				</executions>
 			</plugin>
 			<!-- Third-party license report of the runtime libraries (ADR-043); run with
 			     ./mvnw license:add-third-party, read by scripts/generate_third_party_licenses.py -->

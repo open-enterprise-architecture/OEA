@@ -358,6 +358,28 @@ describe('MetamodelPage changes', () => {
     expect(api.requests.at(-1)?.path).toContain('kind=package')
     expect(wrapper.findAll('[data-testid="change-row"]')).toHaveLength(3)
   })
+
+  // spec metamodel/metamodel-export "Export tab" (design D8 of us-078-metamodel-export)
+  it('shows the tab "Export" before "Starter packages" to a metamodel administrator', async () => {
+    const { wrapper } = await open('/metamodel/export')
+    const labels = wrapper.get('[data-testid="metamodel-sections"]').text()
+    expect(labels.indexOf('Export')).toBeGreaterThan(labels.indexOf('Translations'))
+    expect(labels.indexOf('Export')).toBeLessThan(labels.indexOf('Starter packages'))
+    expect(wrapper.find('[data-testid="export-section"]').exists()).toBe(true)
+  })
+
+  it('keeps the tab "Export" for a locked metamodel', async () => {
+    const { wrapper } = await open('/metamodel/export', { locked: true })
+    expect(wrapper.find('[data-testid="export-section"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="export-button"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('hides the tab "Export" and its route from a reader', async () => {
+    const { wrapper } = await open('/metamodel/export', { me: ME_READER })
+    expect(wrapper.get('[data-testid="metamodel-sections"]').text()).not.toContain('Export')
+    expect(wrapper.find('[data-testid="export-section"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="metatype-list"]').exists()).toBe(true)
+  })
 })
 
 function lockSwitch(wrapper: ReturnType<typeof mount>) {
