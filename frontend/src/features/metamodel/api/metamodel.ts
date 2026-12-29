@@ -1,5 +1,6 @@
 import type { components } from '../../../shared/api/generated/schema'
 import { api, orThrow, type ContractLocale, type Outcome } from '../../../shared/api/client'
+import { filenameOf, type Download } from '../../../shared/api/download'
 import { etagVersion } from '../../../shared/api/ifMatch'
 import { readRejection, RequestRejected, type Rejection } from '../../../shared/api/problem'
 
@@ -94,6 +95,24 @@ export async function importStarterPackage(
     return { ok: false, rejection: await readRejection(response), conflicts: problem.conflictList ?? [] }
   }
   return { ok: false, rejection: await readRejection(response) }
+}
+
+/** The content of the export of the metamodel (US-078): everything with the origin of every element, or the own content only. */
+export type MetamodelExportContent = 'all' | 'organization'
+export type MetamodelExportFormat = 'yaml' | 'json'
+
+/** GET /metamodel/export: the file of the metamodel; 400, 403 and 429 come back as rejections (change us-078-metamodel-export). */
+export async function exportMetamodel(
+  request: { format: MetamodelExportFormat; content: MetamodelExportContent },
+  fetchFn: typeof fetch = fetch,
+): Promise<Outcome<Download>> {
+  const response = await api(fetchFn).raw('get', '/metamodel/export', {
+    query: { format: request.format, content: request.content },
+    accept: 'application/yaml, application/json, application/problem+json',
+  })
+  if (response.status < 200 || response.status > 299) return { ok: false, rejection: await readRejection(response) }
+  const fallback = `oea-metamodel.${request.format}`
+  return { ok: true, value: { blob: await response.blob(), filename: filenameOf(response.headers.get('Content-Disposition'), fallback) } }
 }
 
 /** The outcome of a metamodel write: the answer, or the rejection with its problem type. */

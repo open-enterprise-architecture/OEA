@@ -785,6 +785,17 @@ public class ApiExceptionHandler {
 		return ResponseEntity.unprocessableContent().body(problem);
 	}
 
+	/** A format or content of the metamodel export that is not offered (design D5 of us-078-metamodel-export). */
+	@ExceptionHandler(io.oea.app.metamodel.MetamodelExporter.InvalidRequestException.class)
+	ResponseEntity<ProblemDetail> metamodelExportRequest(
+			io.oea.app.metamodel.MetamodelExporter.InvalidRequestException ex) {
+		ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "validation-failed", "Invalid request",
+				ex.getMessage());
+		problem.setProperty("invalidFields", List.of(ex.getField()));
+		// a problem even if the caller asks for application/yaml
+		return ResponseEntity.badRequest().contentType(MediaType.APPLICATION_PROBLEM_JSON).body(problem);
+	}
+
 	@ExceptionHandler(MetamodelChanges.InvalidQueryException.class)
 	ResponseEntity<ProblemDetail> invalidChangeQuery(MetamodelChanges.InvalidQueryException ex) {
 		return invalidRequest();

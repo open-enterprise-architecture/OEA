@@ -45,6 +45,7 @@ const chapters: Chapter[] = [
       { path: 'identity-providers', title: { en: 'Identity providers and persons', de: 'Identity-Provider und Personen' } },
       { path: 'roles-and-permissions', title: { en: 'Roles and permissions', de: 'Rollen und Berechtigungen' } },
       { path: 'metamodel-packages', title: { en: 'Metamodel packages', de: 'Metamodell-Pakete' } },
+      { path: 'metamodel-export', title: { en: 'Exporting the metamodel', de: 'Metamodell exportieren' } },
       { path: 'continuum-packages', title: { en: 'Content packages', de: 'Inhaltspakete' } },
       { path: 'metamodel-editing', title: { en: 'Editing the metamodel', de: 'Metamodell bearbeiten' } },
       { path: 'property-visibility', title: { en: 'Property visibility', de: 'Sichtbarkeit von Eigenschaften' } },

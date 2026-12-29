@@ -601,6 +601,17 @@ A metamodel package was imported ([US-033](../requirements/user-stories/US-033-i
 | Target | `metamodel-package`, package identifier |
 | Details | `packageId`, `version`, `batchId`, `metatypesCreated`, `metatypesUpdated`, `labels` (package labels stored from `i18nBundles`, US-140), `entitiesWithRemovedValues`, `entitiesMarked`, `skippedPackageEntries` (IDs of package entries not stored because an organization entry has the same date, ADR-049); for a metamodel package also `viewpointsCreated` and `viewpointsUpdated` (the numbers of system-defined viewpoints of the package created and changed) and `viewpointsDeleted` (the IDs of the viewpoints of the package a re-import deleted because the package no longer carries them; [US-092](../requirements/user-stories/US-092-system-viewpoint-readonly.md), change us-091-viewpoint-notations D8); also `diagramsDeleted` (the number of diagrams that were not deleted before and were removed with the deleted viewpoints; change us-074-diagrams); also `architectureLayersCreated`, `architectureLayersUpdated` and `architectureLayersDeleted` (the numbers of architecture layers of the package created, renamed and deleted by a re-import) and `layerAssignmentsCleared` (the number of metatypes, of the package or of the organization, that had a layer the re-import deleted and lost it; change s17-architecture-layers). A layer written by an import has no event of its own |
 
+### `metamodel.exported`
+
+The metamodel of the instance was exported as a file ([US-078](../requirements/user-stories/US-078-export-metamodel-configuration.md), [REQ-058](../requirements/req/REQ-058-export-metamodel.md); change us-078-metamodel-export D6). The event is written in its own transaction after the file is built and before it is sent; when it cannot be written, the answer is `500` and no file is sent. A rejected request (`400`, `401`, `403`) writes no event.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `access` / `info` / `success` |
+| Actor | the exporting person with `metamodel:write` |
+| Target | `metamodel`, `instance` |
+| Details | `format` (`yaml` or `json`), `content` (`all` or `organization`) and the numbers `metatypes`, `propertyDefinitions`, `viewpoints` and `documentCollections` of the file |
+
 ### `continuum.package-imported`
 
 A content package of the Enterprise Continuum was imported, shipped or uploaded ([US-112](../requirements/user-stories/US-112-activate-builtin-packages.md), [US-113](../requirements/user-stories/US-113-package-file-upload.md), [US-114](../requirements/user-stories/US-114-atomic-import-conflict-handling.md); change us-112-continuum-content-import D6). Previews are not audited. The entity events of the import carry the same batch ID.

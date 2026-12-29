@@ -65,7 +65,10 @@ public final class OeaApplications {
 				"--spring.datasource.username=oea_app",
 				"--spring.datasource.password=" + OeaPostgres.ROLE_PASSWORDS.get("oea_app"),
 				"--oea.bootstrap.setup-token-file=" + setupTokenFile,
-				"--spring.main.banner-mode=off"));
+				"--spring.main.banner-mode=off",
+				// an instance that stays open until the end of the run gives back the connections it does not use,
+				// so that many instances share the connection slots of the one test server
+				"--spring.datasource.hikari.minimum-idle=0", "--spring.datasource.hikari.idle-timeout=10000"));
 		if (Arrays.stream(extra).noneMatch((arg) -> arg.startsWith("--oea.security.kek.current="))) {
 			args.add("--oea.security.kek.current=" + OeaTestKeys.sharedKeyFile());
 		}

@@ -7326,6 +7326,333 @@ components:
         borderColor:   { type: [string, 'null'] }
         iconKey:       { type: [string, 'null'] }
 
+    # ── Export of the metamodel configuration (change us-078-metamodel-export) ─────────────
+    MetamodelExport:
+      type: object
+      required: [format, formatVersion, exportedAt, oeaVersion, sourceInstance, content, packages, architectureLayers, propertyCategories, propertyDefinitions, metatypes, viewpoints, packageAdditions, organizationModel, lineageModel, continuumModel, documentCollections, organizationI18nBundles]
+      description: |
+        The file of `exportMetamodelPackage`, an own format next to the package format
+        (`MetamodelPackage`), without `packageId`: it holds the content of one instance with the
+        origin of every element, so that an import can restore own content as editable and
+        content of packages as read-only. References are by the IDs of the source instance; an
+        ID that is not in the file belongs to one of `packages` or is built-in. Lists are
+        ordered: named elements by lower-case name, then ID; mappings by property ID and
+        `validFrom`; chapters by position; IDs and label keys alphabetically. The keys of an
+        object are written in the order of the schema, the required ones first. Empty lists are
+        present. Absent optional fields are left out.
+      properties:
+        format:         { type: string, maxLength: 40, description: "Always `oea-metamodel-export`", example: oea-metamodel-export }
+        formatVersion:  { type: string, maxLength: 16, description: "Version of this format", example: "1.0" }
+        exportedAt:     { type: string, format: date-time, description: "Time of the export (UTC)" }
+        oeaVersion:     { type: string, maxLength: 64, description: "Version of the exporting OEA build" }
+        sourceInstance: { type: string, maxLength: 63, description: "The slug of the exporting instance" }
+        content:
+          type: string
+          enum: [all, organization]
+          description: "`all`: the whole metamodel; `organization`: only the content with the scope `organization`"
+        packages:
+          type: array
+          description: The packages whose content the file carries or refers to, with the version of their last import
+          items: { $ref: '#/components/schemas/MetamodelExportPackage' }
+        architectureLayers:
+          type: array
+          maxItems: 20
+          items: { $ref: '#/components/schemas/MetamodelExportLayer' }
+        propertyCategories:
+          type: array
+          items: { $ref: '#/components/schemas/MetamodelExportCategory' }
+        propertyDefinitions:
+          type: array
+          description: Property definitions with their enumeration values; retired ones are left out
+          items: { $ref: '#/components/schemas/MetamodelExportPropertyDefinition' }
+        metatypes:
+          type: array
+          description: Entity and connection metatypes of the instance configuration (not of solution extensions)
+          items: { $ref: '#/components/schemas/MetamodelExportMetatype' }
+        viewpoints:
+          type: array
+          items: { $ref: '#/components/schemas/MetamodelExportViewpoint' }
+        packageAdditions:
+          type: array
+          description: |
+            The property mappings of the organization on built-in and imported metatypes (new
+            mappings and overrides of the necessity, ADR-049), in both contents; the mappings
+            of a package are in the metatype
+          items: { $ref: '#/components/schemas/MetamodelExportAddition' }
+        organizationModel:  { $ref: '#/components/schemas/MetamodelExportOrganizationModel' }
+        lineageModel:       { $ref: '#/components/schemas/MetamodelExportLineageModel' }
+        continuumModel:     { $ref: '#/components/schemas/MetamodelExportContinuumModel' }
+        documentCollections:
+          type: array
+          maxItems: 50
+          items: { $ref: '#/components/schemas/MetamodelExportCollection' }
+        organizationI18nBundles:
+          type: object
+          description: Labels of the organization by locale and label key, also those of package and built-in elements
+          propertyNames: { enum: [de, en, fr, it] }
+          additionalProperties: { $ref: '#/components/schemas/I18nBundle' }
+        i18nBundles:
+          type: object
+          description: Labels of packages and built-in content by locale and label key; only with `content=all`
+          propertyNames: { enum: [de, en, fr, it] }
+          additionalProperties: { $ref: '#/components/schemas/I18nBundle' }
+
+    MetamodelExportPackage:
+      type: object
+      required: [packageId, version]
+      properties:
+        packageId: { type: string, pattern: '^[a-z0-9][a-z0-9-]{1,62}$', maxLength: 63 }
+        version:   { type: string, maxLength: 32, description: "Version of the last import of the package into the instance" }
+
+    MetamodelExportLayer:
+      type: object
+      required: [id, name, sortOrder, scope]
+      properties:
+        id:        { type: string, format: uuid }
+        name:      { type: string, minLength: 1, maxLength: 100 }
+        sortOrder: { type: integer, minimum: 0 }
+        scope:     { $ref: '#/components/schemas/MetamodelScope' }
+        packageId: { type: string, maxLength: 63, description: "Only for `imported`" }
+
+    MetamodelExportCategory:
+      type: object
+      required: [id, name, sortOrder, scope]
+      properties:
+        id:          { type: string, format: uuid }
+        name:        { type: string, minLength: 1, maxLength: 100 }
+        description: { type: string }
+        sortOrder:   { type: integer }
+        scope:       { $ref: '#/components/schemas/MetamodelScope' }
+        packageId:   { type: string, maxLength: 63, description: "Only for `imported`" }
+
+    MetamodelExportEnumValue:
+      type: object
+      required: [id, value, sortOrder]
+      properties:
+        id:        { type: string, format: uuid }
+        value:     { type: string, minLength: 1, maxLength: 100 }
+        sortOrder: { type: integer }
+
+    MetamodelExportPropertyDefinition:
+      type: object
+      required: [id, name, dataType, enumValues, scope]
+      description: A property definition without its visibility (not part of the export) and its derived storage name
+      properties:
+        id:            { type: string, format: uuid }
+        name:          { type: string, minLength: 1, maxLength: 100 }
+        dataType:
+          type: string
+          enum: [string, integer, boolean, enum, reference, date, url, text]
+        categoryId:    { type: string, format: uuid }
+        refMetatypeId: { type: string, format: uuid, description: "Only for `reference`" }
+        maxLength:     { type: integer }
+        minValue:      { type: number }
+        maxValue:      { type: number }
+        pattern:       { type: string }
+        enumValues:
+          type: array
+          description: Ordered by `sortOrder`, then value
+          items: { $ref: '#/components/schemas/MetamodelExportEnumValue' }
+        scope:         { $ref: '#/components/schemas/MetamodelScope' }
+        packageId:     { type: string, maxLength: 63, description: "Only for `imported`" }
+
+    MetamodelExportMapping:
+      type: object
+      required: [id, propertyDefinitionId, necessity, validFrom, sortOrder]
+      description: |
+        An entry of the mappings of a metatype: past and future entries are part of the
+        configuration (ADR-022). A default value of the types text, integer, boolean, date and
+        enumeration is carried in its text form (a number as digits, a boolean as `true` or
+        `false`, a date as `yyyy-mm-dd`), as the type of the property definition says how to read
+        it; one that refers to an entity is not carried.
+      properties:
+        id:                   { type: string, format: uuid }
+        propertyDefinitionId: { type: string, format: uuid }
+        necessity:            { type: string, enum: [mandatory, warning, optional] }
+        validFrom:            { type: string, format: date }
+        sortOrder:            { type: integer }
+        defaultValue:         { type: string, maxLength: 2000 }
+
+    MetamodelExportConstraint:
+      type: object
+      required: [direction, allowedMetatypeId]
+      properties:
+        direction:         { type: string, enum: [source, target] }
+        allowedMetatypeId: { type: string, format: uuid }
+
+    MetamodelExportMetatype:
+      type: object
+      required: [id, name, isConnection, isComposition, mentionableBeforeGoLive, sortOrder, scope, connectionConstraints, propertyMappings]
+      properties:
+        id:                      { type: string, format: uuid }
+        name:                    { type: string, minLength: 1, maxLength: 100 }
+        abbreviation:            { type: string, maxLength: 10 }
+        isConnection:            { type: boolean }
+        isComposition:           { type: boolean }
+        mentionableBeforeGoLive: { type: boolean }
+        architectureLayerId:     { type: string, format: uuid }
+        baseMetatypeId:          { type: string, format: uuid }
+        sortOrder:               { type: integer }
+        scope:                   { $ref: '#/components/schemas/MetamodelScope' }
+        packageId:               { type: string, maxLength: 63, description: "Only for `imported`" }
+        connectionConstraints:
+          type: array
+          description: Ordered by direction, then the ID of the allowed metatype
+          items: { $ref: '#/components/schemas/MetamodelExportConstraint' }
+        propertyMappings:
+          type: array
+          description: The mappings with the scope of the metatype; mappings of the organization on a package or built-in type are in `packageAdditions`
+          items: { $ref: '#/components/schemas/MetamodelExportMapping' }
+
+    MetamodelExportAddition:
+      type: object
+      required: [metatypeId, propertyMappings]
+      properties:
+        metatypeId: { type: string, format: uuid }
+        propertyMappings:
+          type: array
+          items: { $ref: '#/components/schemas/MetamodelExportMapping' }
+
+    MetamodelExportViewpoint:
+      type: object
+      required: [id, name, notation, scope, metatypeIds, connectionTypeIds, mappings, sizes, defaultRouting]
+      description: |
+        A viewpoint with the scope `imported` (system-defined, of a package) or `organization`
+        (user-defined). Also the element of the file of a single viewpoint (US-079).
+      properties:
+        id:          { type: string, format: uuid }
+        name:        { type: string, minLength: 1, maxLength: 255 }
+        description: { type: string, maxLength: 1000 }
+        notation:    { $ref: '#/components/schemas/ViewpointNotation' }
+        scope:       { type: string, enum: [imported, organization] }
+        packageId:   { type: string, maxLength: 63, description: "Only for `imported`" }
+        metatypeIds:
+          type: array
+          maxItems: 500
+          items: { type: string, format: uuid }
+        connectionTypeIds:
+          type: array
+          maxItems: 500
+          items: { type: string, format: uuid }
+        mappings:
+          type: array
+          maxItems: 1000
+          items: { $ref: '#/components/schemas/ViewpointMapping' }
+        sizes:
+          type: array
+          maxItems: 1000
+          items: { $ref: '#/components/schemas/ViewpointSize' }
+        askNewParent:   { type: boolean, description: "Omitted when the global setting applies" }
+        defaultRouting: { $ref: '#/components/schemas/DiagramEdgeRouting' }
+
+    MetamodelExportOrganizationModel:
+      type: object
+      description: The assigned parts of the organization model; an unset part is left out
+      additionalProperties: false
+      properties:
+        orgUnit:      { type: string, format: uuid }
+        role:         { type: string, format: uuid }
+        person:       { type: string, format: uuid }
+        belongsTo:    { type: string, format: uuid }
+        performsRole: { type: string, format: uuid }
+        responsible:  { type: string, format: uuid }
+
+    MetamodelExportLineageModel:
+      type: object
+      description: The assigned parts of the lineage model; an unset part is left out
+      additionalProperties: false
+      properties:
+        dataObject:  { type: string, format: uuid }
+        dataFlow:    { type: string, format: uuid }
+        carriesData: { type: string, format: uuid }
+        dataInput:   { type: string, format: uuid }
+        dataOutput:  { type: string, format: uuid }
+
+    MetamodelExportContinuumModel:
+      type: object
+      description: |
+        The assigned parts of the continuum model (the twenty-six parts of `getContinuumModel`);
+        an unset part is left out. A part that names a retired property definition is unset.
+      additionalProperties: false
+      properties:
+        abb:              { type: string, format: uuid }
+        sbb:              { type: string, format: uuid }
+        refines:          { type: string, format: uuid }
+        implements:       { type: string, format: uuid }
+        instanceOf:       { type: string, format: uuid }
+        conformsTo:       { type: string, format: uuid }
+        continuumLevel:   { type: string, format: uuid }
+        industryLevel:    { type: string, format: uuid }
+        industry:         { type: string, format: uuid }
+        governanceStatus: { type: string, format: uuid }
+        prohibitedStatus: { type: string, format: uuid }
+        pattern:          { type: string, format: uuid }
+        referenceArchitecture: { type: string, format: uuid }
+        composedOf:       { type: string, format: uuid }
+        relatedTo:        { type: string, format: uuid }
+        problem:          { type: string, format: uuid }
+        architectureGovernanceStatus: { type: string, format: uuid }
+        approvedStatus:   { type: string, format: uuid }
+        deprecatedStatus: { type: string, format: uuid }
+        trmCategory:      { type: string, format: uuid }
+        classifiedIn:     { type: string, format: uuid }
+        preferredStandard: { type: string, format: uuid }
+        acceptedAlternative: { type: string, format: uuid }
+        deprecatedOption: { type: string, format: uuid }
+        evaluationCriteria: { type: string, format: uuid }
+        lastReviewed:     { type: string, format: uuid }
+
+    MetamodelExportCollection:
+      type: object
+      required: [id, name, description, baseLocale, archived, metatypeIds, chapters, translations]
+      description: A document collection with its chapter templates and the translations of its texts
+      properties:
+        id:          { type: string, format: uuid }
+        name:        { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, maxLength: 2000 }
+        baseLocale:  { type: string, enum: [de, en, fr, it], description: "Locale of `name`, `description` and the chapter texts" }
+        archived:    { type: boolean }
+        metatypeIds:
+          type: array
+          description: The element metatypes the collection is assigned to
+          items: { type: string, format: uuid }
+        chapters:
+          type: array
+          maxItems: 100
+          items: { $ref: '#/components/schemas/MetamodelExportChapter' }
+        translations:
+          type: array
+          description: Translations of the texts of the collection and its chapters, ordered by locale
+          items: { $ref: '#/components/schemas/MetamodelExportCollectionTranslation' }
+
+    MetamodelExportChapter:
+      type: object
+      required: [chapterId, title, prompt, position]
+      properties:
+        chapterId: { type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', minLength: 1, maxLength: 60 }
+        title:     { type: string, minLength: 1, maxLength: 200 }
+        prompt:    { type: string, maxLength: 2000 }
+        position:  { type: integer, minimum: 0, maximum: 99 }
+
+    MetamodelExportCollectionTranslation:
+      type: object
+      required: [locale, chapters]
+      properties:
+        locale:      { type: string, enum: [de, en, fr, it] }
+        name:        { type: string, minLength: 1, maxLength: 200 }
+        description: { type: string, minLength: 1, maxLength: 2000 }
+        chapters:
+          type: array
+          items: { $ref: '#/components/schemas/MetamodelExportChapterTranslation' }
+
+    MetamodelExportChapterTranslation:
+      type: object
+      required: [chapterId]
+      properties:
+        chapterId: { type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', minLength: 1, maxLength: 60 }
+        title:     { type: string, minLength: 1, maxLength: 200 }
+        prompt:    { type: string, minLength: 1, maxLength: 2000 }
+
     # ── Service-Accounts (ADR-026) ────────────────────────────────────────────
     ServiceAccount:
       type: object
@@ -23098,34 +23425,74 @@ paths:
   /metamodel/export:
     get:
       operationId: exportMetamodelPackage
-      summary: Export metamodel package (ADR-026)
+      summary: Export of the metamodel configuration as YAML or JSON (SCR-030)
       description: |
-        Exports the complete metamodel as a portable JSON package:
-        metatypes, property definitions, viewpoints, shape assignments, i18n labels.
-        Serves as the basis for metamodel libraries and the upsert workflow
-        of external systems (externalId namespace, metatype IDs).
+        Exports the metamodel of the instance as a file of its own format `oea-metamodel-export`
+        (change us-078-metamodel-export, US-078, REQ-058, UC-04): layers, property categories,
+        property definitions with their values, entity and connection metatypes with base types,
+        constraints and property mappings with past and future entries, viewpoints, the
+        assignments of the organization, lineage and continuum models, document collections with
+        their translations, the labels, and the additions of the organization to package and
+        built-in types (`packageAdditions`). Every element names its origin (`scope` and, for
+        `imported`, `packageId`). Not exported: retired property definitions, the content of
+        solution extensions, persons, creators and times of change, the visibility of
+        properties, and the settings of the instance (lock mode, re-import setting, parallel
+        changes, history visibility, diagram and spell checking settings).
+
+        `content=all` (default when omitted) exports the whole metamodel. `content=organization`
+        exports only the content with `scope=organization`, the additions, the model assignments,
+        the document collections and the labels of the organization, and lists in `packages` the
+        packages (with the version of their last import) that this content refers to. `format`
+        takes `yaml` (default when omitted) or `json`, both with the same data. An unknown or
+        empty `format` or `content` is a 400 as `application/problem+json`, whatever the `Accept`
+        header says. The format is chosen by `format`, not by `Accept`.
+
+        Two exports of an unchanged metamodel differ only in `exportedAt` and the comment line
+        of the YAML file; the lists are ordered (named elements by lower-case name, then ID) and
+        the file shows one state of the metamodel (one read transaction). YAML strings are quoted,
+        so that `no`, `1.0` or `2026-01-01` stay texts. The lock mode of the metamodel does not
+        block the export. The export is audited as `metamodel.exported` (format, content and the
+        numbers of metatypes, property definitions, viewpoints and document collections) before
+        the file is sent; if the event cannot be written, no file is sent. Nothing is cached.
+        Requires `metamodel:write` (ADR-032).
       tags: [Metamodel Packages]
       x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
-      x-oea-status: planned
       parameters:
-        - name: configId
+        - name: format
           in: query
-          schema: { type: string, format: uuid }
-          description: "Specific metamodel config; without parameter → instance-wide configuration"
-        - name: includeI18n
+          description: File format; `yaml` when omitted
+          schema: { type: string, enum: [yaml, json] }
+        - name: content
           in: query
-          schema: { type: boolean, default: true }
-          description: "Include i18n bundles in the package"
+          description: "`all` (the whole metamodel) or `organization` (own content with the packages it needs); `all` when omitted"
+          schema: { type: string, enum: [all, organization] }
       responses:
         '200':
-          description: Metamodel package
+          description: The metamodel as a file
+          headers:
+            Content-Disposition:
+              description: "`attachment; filename=\"oea-metamodel-<instance slug>-<yyyy-mm-dd>.yaml\"` or `.json` (date in UTC)"
+              schema: { type: string, maxLength: 200 }
+            Cache-Control:
+              description: "`no-store`"
+              schema: { type: string, maxLength: 50 }
           content:
+            application/yaml:
+              schema:
+                type: string
+                format: binary
+                contentMediaType: application/yaml
+                contentSchema: { $ref: '#/components/schemas/MetamodelExport' }
             application/json:
-              schema: { $ref: '#/components/schemas/MetamodelPackage' }
+              schema:
+                type: string
+                format: binary
+                contentMediaType: application/json
+                contentSchema: { $ref: '#/components/schemas/MetamodelExport' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /metamodel/import:
     post:

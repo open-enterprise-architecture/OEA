@@ -392,6 +392,7 @@
       "categories": "Categories",
       "layers": "Layers",
       "translations": "Translations",
+      "export": "Export",
       "starter": "Starter packages",
       "changes": "Changes",
       "settings": "Settings",
@@ -766,6 +767,24 @@
       "loadFailed": "The diagram settings could not be loaded.",
       "on": "Yes",
       "off": "No"
+    },
+    "export": {
+      "title": "Export metamodel",
+      "intro": "Downloads the metamodel of this instance as a file, for a backup, for Git or to move it to another instance. The file holds no persons and no settings of the instance.",
+      "content": "Content",
+      "contentAll": "Everything",
+      "contentAllHint": "The whole metamodel with the origin of every element: own content, content of packages and built-in types.",
+      "contentOrganization": "Own content only",
+      "contentOrganizationHint": "What your organization created, its additions to packages, the model assignments and the document collections, with the list of the packages it needs.",
+      "format": "Format",
+      "formatYaml": "YAML",
+      "formatYamlHint": "Readable, suited for Git.",
+      "formatJson": "JSON",
+      "formatJsonHint": "The same data, for programs.",
+      "button": "Export metamodel",
+      "done": "Exported as {name}.",
+      "throttled": "Too many exports. Please try again later.",
+      "failed": "The metamodel could not be exported."
     },
     "starter": {
       "title": "Starter packages",

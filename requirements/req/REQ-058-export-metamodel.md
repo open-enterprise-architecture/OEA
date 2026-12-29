@@ -4,9 +4,9 @@ title: Export metamodel configuration
 type: functional
 priority: should
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-06-26
-last_updated: 2026-06-26
+last_updated: 2026-12-29
 author: requirements-engineer
 references:
   use_cases:
@@ -29,7 +29,7 @@ superseded_by: []
 
 ## Statement
 
-The system MUST enable persons with metamodel editor permission to download the complete MetamodelConfiguration of their own instance as a YAML file or JSON file; the exported file MUST be usable as input for the import according to REQ-033 of another OEA instance.
+The system MUST enable persons with metamodel editor permission to download the MetamodelConfiguration of their own instance as a YAML file or JSON file, as the whole metamodel or as the own content only; the file MUST name the origin of every element, so that the import according to REQ-033 of another OEA instance restores own content as editable and content of packages as read-only.
 
 ## Rationale
 
@@ -37,17 +37,19 @@ Organizations with multiple OEA instances (e.g., a corporate standards instance 
 
 ## Context
 
-The export contains all configurable elements of MetamodelConfiguration v0.6.0:
+The file is an own format (`oea-metamodel-export`, version 1.0), not a metamodel package: a package carries the content of one publisher under one `packageId` and the import marks all of it read-only. The export carries:
 
-- EntityTypeDefinitions (built-in + custom)
-- Stereotypes
-- ConstraintRules
-- Viewpoints (including NotationMappings and the default sizes in pt; cf. REQ-059)
-- ArchitectureLayerDefinitions
-- ArchitectureDomainDefinitions
-- MandatoryConnectionConstraints
+- layers, categories, property definitions with enum values, entity types and connection types with their mappings (past and future entries included, default values as text), constraints, composition and mentionable flags
+- viewpoints with notation, element and connection types, mappings, default sizes and routing (cf. REQ-059)
+- the additions an organization made to the types of packages (`packageAdditions`)
+- the assignments of the organization, lineage and continuum model
+- the document collections with their chapter templates and translations
+- the labels (translations) of the elements
+- the `packages` the content comes from or refers to, with their version
 
-The exported format is the same as the import format from REQ-033, so that export → editing → import is possible without format conversion.
+Not in the file: the content of solution extensions, retired property definitions, persons, creators and the visibility of properties, and the settings of the instance (lock mode, re-import settings, diagram and spell checking settings).
+
+The person chooses the content: `all` (default; every element with its scope and, for imported ones, its package) or `organization` (own elements, additions, model assignments, document collections and organization labels, with the list of the packages that the file refers to). A reference leads to an ID in the file, to one of `packages` or to a built-in element.
 
 ## Type-Specific Fields
 
@@ -56,23 +58,25 @@ The exported format is the same as the import format from REQ-033, so that expor
 **Inputs**:
 
 - Format selection: YAML (default) or JSON
-- Optional: scope filter (`includeBuiltins: true|false`; default `true`)
+- Content: `all` (default) or `organization`
 
 **Processing**:
 
 1. Read the instance's current MetamodelConfiguration from the database
-2. Serialize into the chosen format (YAML/JSON); key order deterministic (alphabetical)
-3. Insert a header comment with export timestamp, OEA version and instance ID
+2. Serialize into the chosen format (YAML/JSON); the order of lists and keys is fixed (named elements by name, then ID; keys in the order of the schema), so that two exports of an unchanged metamodel differ only in the export time
+3. Insert a header comment with export timestamp, OEA version and instance slug (YAML); the same values are fields of the file (JSON and YAML)
 4. Deliver as a file download
 
 **Outputs**:
 
-- File download; filename: `oea-metamodel-{instanceId}-{ISO8601date}.yaml` (or `.json`)
+- File download; filename: `oea-metamodel-{instance-slug}-{yyyy-mm-dd}.yaml` (or `.json`)
 - HTTP header: `Content-Disposition: attachment`
 
 **Error Cases**:
 
 - No permission → HTTP 403
+- Unknown `format` or `content` → HTTP 400 (`application/problem+json`)
+- The audit event `metamodel.exported` cannot be written → HTTP 500, no file
 - Internal serialization errors → HTTP 500 with log entry (no stack trace in the response)
 
 ## Acceptance Criteria
@@ -89,10 +93,10 @@ The exported format is the same as the import format from REQ-033, so that expor
 - When: Kurt exports as JSON
 - Then: Download starts; JSON is structurally equivalent to the YAML version
 
-**AC3** (Roundtrip compatibility):
+**AC3** (Roundtrip compatibility; verified with REQ-033):
 
 - When: Kurt imports the exported YAML file into another OEA instance via REQ-033
-- Then: All non-built-in types are imported correctly (diff shows: X new types, 0 syntax errors)
+- Then: Own types are imported as editable, content of packages as read-only (diff shows: X new types, 0 syntax errors). Until the import exists, a test reads the YAML and the JSON back into the format and checks that every reference resolves
 
 **AC4** (Without permission):
 
@@ -100,10 +104,10 @@ The exported format is the same as the import format from REQ-033, so that expor
 - When: Franz calls the export endpoint
 - Then: HTTP 403; no download
 
-**AC5** (includeBuiltins=false):
+**AC5** (own content only):
 
-- When: Kurt exports with `includeBuiltins=false`
-- Then: Exported file contains only custom EntityTypes and user-defined configuration elements; no built-in EntityTypes
+- When: Kurt exports with `content=organization`
+- Then: The file contains only own elements, the additions to packages, the model assignments, the document collections and the organization labels; no element of a package or built-in; `packages` lists the packages it refers to
 
 ## Verification Method
 
@@ -126,19 +130,20 @@ The exported format is the same as the import format from REQ-033, so that expor
 
 ## Implementation Notes
 
-- Backend: `GET /metamodel/export?format=yaml&includeBuiltins=true`
-- Streaming recommended for large configurations (> 100 EntityTypes)
+- Backend: `GET /metamodel/export?format=yaml&content=all` (operation `exportMetamodelPackage`, change us-078-metamodel-export)
+- The file is built in memory once per request (the metamodel is configuration, bounded by what administrators enter); the audit event is written before the file is sent
 - Header comment: `# OEA Metamodel Export | instance: {id} | exported: {ISO8601} | oea-version: {version}`
 
 ## Implementation
 
-- ADR(s): –
-- Implemented by: –
-- Tests: –
-- Verification status: not-verified
+- ADR(s): [ADR-026](../../adrs/ADR-026-external-system-integration.md) §9
+- Implemented by: OpenSpec change `us-078-metamodel-export` (AC1, AC2, AC4, AC5; AC3 with REQ-033)
+- Tests: `MetamodelExportTests`, `MetamodelExportFilesTests`, `MetamodelExportStoreTests`, `metamodel-export.feature`, `ExportSection.spec.ts`
+- Verification status: partly verified (AC3 open until the import of REQ-033)
 
 ## Change History
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-29 | fullstack-engineer | Own format with the origin of every element instead of the package format; `content=all\|organization` instead of `includeBuiltins`; fixed order of lists and keys; instance slug in the file name; document collections, additions to packages, viewpoints; settings of the instance left out (owner decisions of 2026-12-29) |

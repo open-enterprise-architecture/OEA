@@ -392,6 +392,7 @@
       "categories": "Kategorien",
       "layers": "Schichten",
       "translations": "Übersetzungen",
+      "export": "Export",
       "starter": "Starterpakete",
       "changes": "Änderungen",
       "settings": "Einstellungen",
@@ -766,6 +767,24 @@
       "loadFailed": "Die Diagrammeinstellungen konnten nicht geladen werden.",
       "on": "Ja",
       "off": "Nein"
+    },
+    "export": {
+      "title": "Metamodell exportieren",
+      "intro": "Lädt das Metamodell dieser Instanz als Datei herunter, für eine Sicherung, für Git oder um es in eine andere Instanz zu übernehmen. Die Datei enthält keine Personen und keine Einstellungen der Instanz.",
+      "content": "Inhalt",
+      "contentAll": "Alles",
+      "contentAllHint": "Das ganze Metamodell mit der Herkunft jedes Elements: eigene Inhalte, Inhalte von Paketen und eingebaute Typen.",
+      "contentOrganization": "Nur eigene Inhalte",
+      "contentOrganizationHint": "Was die Organisation angelegt hat, ihre Ergänzungen zu Paketen, die Zuordnungen der Modelle und die Dokumentsammlungen, mit der Liste der Pakete, die sie braucht.",
+      "format": "Format",
+      "formatYaml": "YAML",
+      "formatYamlHint": "Gut lesbar, geeignet für Git.",
+      "formatJson": "JSON",
+      "formatJsonHint": "Dieselben Daten, für Programme.",
+      "button": "Metamodell exportieren",
+      "done": "Exportiert als {name}.",
+      "throttled": "Zu viele Exporte. Bitte später noch einmal versuchen.",
+      "failed": "Das Metamodell konnte nicht exportiert werden."
     },
     "starter": {
       "title": "Starterpakete",

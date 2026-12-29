@@ -1,4 +1,5 @@
 import { api, type Outcome } from '../../../shared/api/client'
+import { filenameOf, type Download } from '../../../shared/api/download'
 import { readRejection } from '../../../shared/api/problem'
 import type { components } from '../../../shared/api/generated/schema'
 
@@ -191,18 +192,6 @@ export interface ExportRequest extends AnalysisScope {
   /** required for CSV, not allowed for PDF */
   section?: ExportSection
   locale?: 'en' | 'de' | 'fr' | 'it'
-}
-
-/** A downloaded file with the name the server gave it. */
-export interface Download {
-  blob: Blob
-  filename: string
-}
-
-/** The file name of a `Content-Disposition: attachment; filename="..."` header, or the fallback. */
-export function filenameOf(disposition: string | null, fallback: string): string {
-  const match = /filename="([^"\\]+)"/.exec(disposition ?? '')
-  return match?.[1] ?? fallback
 }
 
 /** GET /continuum/analysis/export: the CSV of a section or the PDF report; 400, 403, 422 and 429 come back as rejections. */
