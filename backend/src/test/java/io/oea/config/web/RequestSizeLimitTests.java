@@ -171,6 +171,69 @@ class RequestSizeLimitTests {
 		assertThat(result.getResponse().getStatus()).isBetween(400, 499);
 	}
 
+	// us-033-metamodel-file-import: the upload of a metamodel file has the limit of the package import, and the file
+	// part itself is limited to it, whatever the envelope of the multipart request
+
+	@ParameterizedTest
+	@CsvSource({ "/api/v1/metamodel/import/file/preview", "/api/v1/metamodel/import/file" })
+	void aMetamodelFileOfTheLimitIsReadAndOneByteMoreIsTooLarge(String path) throws Exception {
+		TestSession metamodelAdmin = this.principals.personWithIdpRole("metamodel-admin");
+		int limit = 64 * 1024;
+
+		// exactly 64 KB: not a metamodel file, but read, so the answer is 422 and not 413
+		HttpResponse<String> atLimit = upload(path, new byte[limit], metamodelAdmin);
+		assertThat(atLimit.statusCode()).as(atLimit.body()).isEqualTo(422);
+
+		// one byte more: 413 before the file is read
+		HttpResponse<String> above = upload(path, new byte[limit + 1], metamodelAdmin);
+		assertThat(above.statusCode()).isEqualTo(413);
+		assertThat(JsonMapper.shared().readTree(above.body()).path("type").asString())
+			.isEqualTo("urn:oea:problem:package-too-large");
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "/api/v1/metamodel/import/file/preview", "/api/v1/metamodel/import/file" })
+	void anOversizedMetamodelFileWithDeclaredLengthIsTooLarge(String path) {
+		TestSession metamodelAdmin = this.principals.personWithIdpRole("metamodel-admin");
+		int before = count("SELECT count(*) FROM metatypes");
+
+		// the whole request is above the limit and its envelope, as the filter sees it by the declared length
+		MvcTestResult result = post(path, new byte[64 * 1024 + 1024 * 1024 + 1], metamodelAdmin);
+
+		assertTooLarge(result, "package-too-large");
+		assertThat(count("SELECT count(*) FROM metatypes")).isEqualTo(before);
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "/api/v1/metamodel/import/file/preview", "/api/v1/metamodel/import/file" })
+	void aPrincipalWithoutThePermissionGets403ForANormalFileAnd413ForAnOversizedOne(String path) throws Exception {
+		TestSession noPermission = this.principals.personWithIdpRole("viewer");
+
+		assertThat(upload(path, new byte[100], noPermission).statusCode()).isEqualTo(403);
+		assertThat(upload(path, new byte[64 * 1024 + 1], noPermission).statusCode()).isEqualTo(413);
+	}
+
+	/** A multipart request with the one part {@code file}, sent as a client does (the length is not declared). */
+	private HttpResponse<String> upload(String path, byte[] content, TestSession session) throws Exception {
+		String boundary = "----oea" + UUID.randomUUID();
+		java.io.ByteArrayOutputStream body = new java.io.ByteArrayOutputStream();
+		body.write(("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"file.json\"\r\n"
+				+ "Content-Type: application/json\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+		body.write(content);
+		if (path.endsWith("/file")) {
+			body.write(("\r\n--" + boundary + "\r\nContent-Disposition: form-data; name=\"entries\"\r\n"
+					+ "Content-Type: application/json\r\n\r\n[]").getBytes(StandardCharsets.UTF_8));
+		}
+		body.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
+		HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + this.port + path + "?fingerprint=" + "a".repeat(64)))
+			.header("Cookie", SessionCookie.NAME + "=" + session.token())
+			.header(CsrfOriginFilter.HEADER, session.csrfToken())
+			.header("Content-Type", "multipart/form-data; boundary=" + boundary)
+			.POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray()))
+			.build();
+		return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+	}
+
 	// s17-contract-cleanup (API-7): the package paths left /admin/metamodel without an alias
 
 	@ParameterizedTest

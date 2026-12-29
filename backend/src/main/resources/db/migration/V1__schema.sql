@@ -689,12 +689,14 @@ CREATE TABLE metamodel_package_imports (
     package_id            TEXT        NOT NULL,
     package_version       TEXT        NOT NULL,
     publisher             TEXT        NOT NULL,
-    batch_id              UUID        NOT NULL UNIQUE,
+    batch_id              UUID        NOT NULL,
     imported_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
     imported_by_person_id BIGINT      REFERENCES persons (id),
     imported_by_admin_id  UUID        REFERENCES system_admin_accounts (id),
     metatypes_created     INTEGER     NOT NULL CHECK (metatypes_created >= 0),
     metatypes_updated     INTEGER     NOT NULL CHECK (metatypes_updated >= 0),
+    -- the packages of one metamodel file import share its batch ID (us-033-metamodel-file-import D11)
+    CONSTRAINT metamodel_package_imports_batch_package UNIQUE (batch_id, package_id),
     CONSTRAINT metamodel_package_imports_one_actor
         CHECK ((imported_by_person_id IS NULL) <> (imported_by_admin_id IS NULL))
 );

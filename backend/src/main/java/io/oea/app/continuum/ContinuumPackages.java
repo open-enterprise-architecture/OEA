@@ -1,13 +1,15 @@
 package io.oea.app.continuum;
 
+import io.oea.app.shared.ContinuumPackageReader;
+import io.oea.app.shared.ContinuumPackageRejectedException;
 import io.oea.app.continuum.ContinuumContent.Connection;
 import io.oea.app.continuum.ContinuumContent.ConnectionPart;
 import io.oea.app.continuum.ContinuumContent.Content;
 import io.oea.app.continuum.ContinuumContent.Element;
 import io.oea.app.continuum.ContinuumContent.ElementPart;
-import io.oea.app.continuum.ContinuumPackageReader.Parsed;
-import io.oea.app.continuum.ContinuumPackageRejectedException.PackageError;
-import io.oea.app.continuum.ContinuumPackageRejectedException.Reason;
+import io.oea.app.shared.ContinuumPackageReader.Parsed;
+import io.oea.app.shared.ContinuumPackageRejectedException.PackageError;
+import io.oea.app.shared.ContinuumPackageRejectedException.Reason;
 import io.oea.app.continuum.ContinuumPackageValidator.CheckedConnection;
 import io.oea.app.continuum.ContinuumPackageValidator.CheckedElement;
 import io.oea.app.continuum.ContinuumPackageValidator.Validated;

@@ -115,6 +115,17 @@ public class PropertyValueStore {
 	}
 
 	/**
+	 * The number of entities of the metatype that have a value of the property: those {@link #removeValues} would
+	 * remove, counted without a write (design D6 of us-033-metamodel-file-import).
+	 */
+	public int countEntitiesWithValue(UUID propertyDefId, UUID metatypeId) {
+		Integer count = this.jdbc.queryForObject("""
+				SELECT count(*) FROM entity_property_values v JOIN entities e ON e.id = v.entity_id
+				WHERE v.property_def_id = ? AND e.metatype_id = ?""", Integer.class, propertyDefId, metatypeId);
+		return (count != null) ? count : 0;
+	}
+
+	/**
 	 * Marks the active entities of the metatypes that have no value for the mandatory property.
 	 *
 	 * @return the number of newly marked entities

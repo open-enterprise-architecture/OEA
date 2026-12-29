@@ -2,7 +2,7 @@
 identifier: metamodel-configuration
 name_de: Metamodell-Konfiguration
 name_en: Metamodel Configuration
-version: 1.18.0
+version: 1.19.0
 status: draft
 maturity: initial
 owner_role: Business Engineer
@@ -455,6 +455,8 @@ Version 1.15.0 (change `us-075-lane-assignments`, owner decisions 2026-11-27) ad
 
 Version 1.16.0 (change `us-065-lineage-model-and-query`, owner decisions 2026-11-28) adds the **lineage model**: one setting (`lineage_model`) naming the metatypes that play data object, data flow, carries-data, data input and data output, each unset until set, like the organization model. A connection part must allow the part it has to reach (carries-data: the data flow as source and the data object as target; data input: the data object as source; data output: the data object as target), unless its list is empty. The TOGAF starter package 1.5.0 fills the first three parts and the BPMN package 1.2.0 the last two; a package fills only unset parts.
 
+Version 1.19.0 (change `us-033-metamodel-file-import`, owner decisions 2026-12-29) lets content with `scope=organization` come from a file of the metamodel export (REQ-033): it is created and changed like content entered on the screen and stays editable. Content of packages stays read-only: a package the instance lacks is installed from the file, a package in another version, also an older one, is brought to the version of the file, with the losses named in the preview. Overwriting an own element changes the fields the file carries and keeps what only the instance has; the import never deletes own content. The packages of one import share its `batchId`, so `metamodel_package_imports` is unique per `(batch_id, package_id)`.
+
 ## Change History
 
 | Version | Date | Author | Change |
@@ -487,3 +489,4 @@ Version 1.16.0 (change `us-065-lineage-model-and-query`, owner decisions 2026-11
 | 1.16.0 | 2026-11-28 | Change us-065-lineage-model-and-query | The lineage model setting (five nullable parts, version) and the package section `lineageModel` that fills the unset parts |
 | 1.17.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Versions of the property visibility, the override roles, the person metatype, the history visibility and the labels per language; `If-Match` is required on all writes of the metamodel (ADR-052) |
 | 1.18.0 | 2026-12-07 | Change us-073-entity-mentions | `mentionableBeforeGoLive` per element EntityType: the search for entity mentions offers the proposed entities of the type before the go-live, off by default, not inherited, kept by a re-import (owner decision 2026-12-07) |
+| 1.19.0 | 2026-12-29 | Change us-033-metamodel-file-import | Own content can come from a file of the export; packages of the file are installed or brought to its version; overwriting keeps what only the instance has; `metamodel_package_imports` unique per `(batch_id, package_id)` |

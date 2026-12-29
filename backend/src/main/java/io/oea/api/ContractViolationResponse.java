@@ -32,7 +32,13 @@ public @interface ContractViolationResponse {
 		 * {@code invalid-package} with {@code errors} and {@code truncated} for a content package
 		 * (us-112-continuum-content-import): a list {@code update} above its limit answers 422 naming {@code update}.
 		 */
-		CONTINUUM_PACKAGE
+		CONTINUUM_PACKAGE,
+
+		/**
+		 * {@code invalid-metamodel-file} with {@code errors} and {@code truncated} for the import of a metamodel file
+		 * (us-033-metamodel-file-import): a choice or fingerprint that violates the contract answers 422 naming the part.
+		 */
+		METAMODEL_FILE
 
 	}
 

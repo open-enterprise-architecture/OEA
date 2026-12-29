@@ -1,4 +1,4 @@
-package io.oea.app.continuum;
+package io.oea.app.shared;
 
 import java.util.List;
 

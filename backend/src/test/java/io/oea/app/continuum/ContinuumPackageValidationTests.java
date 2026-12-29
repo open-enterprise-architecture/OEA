@@ -1,9 +1,10 @@
 package io.oea.app.continuum;
 
+import io.oea.app.shared.ContinuumPackageReader;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.oea.app.continuum.ContinuumPackageReader.Format;
-import io.oea.app.continuum.ContinuumPackageReader.Parsed;
+import io.oea.app.shared.ContinuumPackageReader.Format;
+import io.oea.app.shared.ContinuumPackageReader.Parsed;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;

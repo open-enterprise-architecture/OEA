@@ -214,6 +214,49 @@ public class LineageModels {
 		return filled;
 	}
 
+	/**
+	 * Sets the parts that the metamodel file names and keeps the others (design D5 of us-033-metamodel-file-import):
+	 * the lock mode and the version of the screen do not apply, the merged parts are checked like an edit and the change
+	 * is audited with the batch of the import.
+	 *
+	 * @return the parts that changed
+	 * @throws PermissionDeniedException for a principal without a person (403)
+	 * @throws MetamodelChangeException naming the part when the merged parts violate a rule (422)
+	 */
+	@Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+	public List<Part> setByImport(OeaPrincipal principal, Parts fromFile, UUID batchId) {
+		Long person = principal.personId();
+		if (person == null) {
+			throw new PermissionDeniedException();
+		}
+		Row current = this.store.lock();
+		Parts now = Parts.of(current.parts());
+		UUID[] values = new UUID[Part.values().length];
+		for (Part part : Part.values()) {
+			values[part.ordinal()] = (part.of(fromFile) != null) ? part.of(fromFile) : part.of(now);
+		}
+		Parts merged = new Parts(values[0], values[1], values[2], values[3], values[4]);
+		check(merged);
+		List<Part> changed = new ArrayList<>();
+		for (Part part : Part.values()) {
+			if (!Objects.equals(part.of(now), part.of(merged))) {
+				changed.add(part);
+			}
+		}
+		if (changed.isEmpty()) {
+			return changed;
+		}
+		Row updated = this.store.update(merged.toStore(), person, this.clock.instant());
+		Map<String, Object> details = new LinkedHashMap<>();
+		details.put("parts", changes(now, merged));
+		details.put("version", updated.version());
+		details.put("cause", "file-import");
+		details.put("batchId", batchId.toString());
+		this.audit.append(new AuditEvent("metamodel.lineage-model-updated", AuditEvent.Category.CHANGE, AuditEvent.Severity.INFO,
+				AuditEvent.Outcome.SUCCESS, AuditEvent.Source.API, Sessions.actor(principal), "lineage-model", "1", details));
+		return changed;
+	}
+
 	private void check(Parts requested) {
 		for (Part part : Part.values()) {
 			UUID id = part.of(requested);

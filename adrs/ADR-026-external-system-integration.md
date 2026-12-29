@@ -170,6 +170,11 @@ restores own content as editable and content of packages as read-only. The perso
 `content=organization`. The package format (`MetamodelPackage`) remains the format of `POST /metamodel/import`
 and of the shipped starter packages.
 
+`POST /metamodel/import/file` imports such a file, or a package as a YAML or JSON file (change
+`us-033-metamodel-file-import`). `POST /metamodel/import/file/preview` compares the file with the instance first; the
+import takes the keys of the chosen entries and the fingerprint of that preview. Packages of the file are installed or
+brought to the version of the file; own content is created or overwritten and never deleted.
+
 **Note 2026-11-19:** the package endpoints lived under `/api/v1/admin/metamodel/...` until the
 OpenSpec change `s17-contract-cleanup`. All metamodel paths now share the root `/metamodel`
 (review finding API-7): `GET /metamodel/export`, `POST /metamodel/import`,

@@ -8,9 +8,9 @@ Defines how a metamodel package – metatypes, property categories and property 
 
 ### Requirement: Validated and limited package input
 
-The system SHALL accept a package only if it is valid JSON, conforms to the package schema of the contract, and stays within the instance limits for size (default 10 MB), nesting depth and element count. A rejected package SHALL change nothing; the response SHALL name the first problem with its location.
+The system SHALL accept a package only if it is valid JSON, or valid JSON or YAML when uploaded as a metamodel file, conforms to the package schema of the contract, and stays within the instance limits for size (default 10 MB), nesting depth and element count. A rejected package SHALL change nothing; the response SHALL name the first problem with its location.
 
-Trace: REQ-033, REQ-184 AC1, REQ-184 AC2
+Trace: REQ-033, REQ-184 AC1, REQ-184 AC2, US-033
 
 #### Scenario: Syntactically faulty package
 

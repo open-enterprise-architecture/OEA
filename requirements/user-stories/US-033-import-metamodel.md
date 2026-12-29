@@ -2,9 +2,9 @@
 
 **ID**: US-033
 **Story Points**: 5
-**Status**: in-progress
+**Status**: done
 **Sprint**: S2
-**Implementation**: OpenSpec change `us-033-import-metamodel`, commit 37828e6 (#40) – package import and the shipped starter package `oea-starter-togaf-classic` (AC1 for packages); AC2–AC4 (file upload with preview, conflict display, partial import, YAML) follow later
+**Implementation**: OpenSpec change `us-033-import-metamodel`, commit 37828e6 (#40) – package import and the shipped starter package `oea-starter-togaf-classic` (AC1 for packages); and OpenSpec change `us-033-metamodel-file-import` (AC1 to AC5 for files: upload with preview, conflict display, partial import, YAML and JSON, the export file of US-078); the commit hash is recorded with the archive of that change
 
 ## Story
 
@@ -49,17 +49,17 @@ As a Lead Enterprise Architect, I want to be able to import a prepared metamodel
 ## Technical Notes
 
 - The import reads the own format `MetamodelExport` of US-078 (the schema is its `contentSchema`) next to the package format
-- Affected components: import UI component (file upload + diff preview), backend `POST /metamodel/import` + `POST /metamodel/import/confirm`
-- Database changes: same as US-032 (same target table)
-- Batch UUID is generated at import confirm and used for all audit entries
+- Affected components: tab "Import" of SCR-030 (file upload, preview, choice of entries), backend `POST /metamodel/import/file/preview` and `POST /metamodel/import/file` (preview with a fingerprint, then the import of the chosen entries)
+- Database changes: same as US-032 (same target tables); `metamodel_package_imports` is unique per `(batch_id, package_id)`, because the packages of one file share its batch ID
+- The batch UUID is generated at the import and used for all audit entries of it (the file, its packages and its types)
 
 ## Definition of Done
 
-- [ ] Acceptance criteria met
+- [x] Acceptance criteria met
 - [ ] Code review by a second person
-- [ ] Tests: valid YAML, valid JSON, syntax error, built-in conflict, partial import
-- [ ] Linter and type checks green
-- [ ] Entered in trace matrix
+- [x] Tests: valid YAML, valid JSON, syntax error, built-in conflict, partial import
+- [x] Linter and type checks green
+- [x] Entered in trace matrix
 
 ## Dependencies
 

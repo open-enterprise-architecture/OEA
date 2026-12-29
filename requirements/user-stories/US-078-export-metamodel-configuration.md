@@ -4,7 +4,7 @@ title: Export Metamodel Configuration
 use_case: UC-04
 requirement: REQ-058
 priority: should
-status: in-progress
+status: done
 story_points: 3
 created: 2026-06-26
 ---
@@ -22,7 +22,7 @@ created: 2026-06-26
 - [x] Export contains all connection types and the document collections (and the additions to packages, the viewpoints and the model assignments)
 - [x] Format: JSON and YAML selectable
 - [x] Every element carries its scope; built-in and imported types are included with `content=all` and read-only in the target
-- [ ] The exported file can be re-imported via US-033: own content as editable, content of packages as read-only (open until US-033 imports the own format; until then a test reads the file back into the format)
+- [x] The exported file can be re-imported via US-033: own content as editable, content of packages as read-only (verified by `MetamodelFileRoundTripTests` of change `us-033-metamodel-file-import`)
 - [x] File name: `oea-metamodel-{instance-slug}-{date}.json` (or `.yaml`)
 
 ## Technical Notes

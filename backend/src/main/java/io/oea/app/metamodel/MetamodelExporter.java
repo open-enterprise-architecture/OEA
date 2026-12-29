@@ -72,6 +72,9 @@ public class MetamodelExporter {
 
 	private static final String IMPORTED_SCOPE = "imported";
 
+	/** The publisher of a package whose import is not recorded (content that was not installed by an import). */
+	static final String UNKNOWN_PUBLISHER = "unknown";
+
 	private static final Comparator<String> BY_TEXT = Comparator.naturalOrder();
 
 	private final MetamodelExportStore store;
@@ -131,8 +134,8 @@ public class MetamodelExporter {
 	public record Origin(String scope, String packageId) {
 	}
 
-	/** A package the file carries or refers to, with the version of its last import. */
-	public record PackageRef(String packageId, String version) {
+	/** A package the file carries or refers to, with the version and the publisher of its last import. */
+	public record PackageRef(String packageId, String version, String publisher) {
 	}
 
 	/** An architecture layer. */
@@ -248,6 +251,14 @@ public class MetamodelExporter {
 		return export;
 	}
 
+	/**
+	 * The metamodel as an export of the whole instance, without an audit event; for the comparison of the metamodel
+	 * file import (change us-033-metamodel-file-import). Runs in the transaction of the caller.
+	 */
+	Export snapshot() {
+		return read(FORMATS.getFirst(), ALL);
+	}
+
 	private Export read(String format, String content) {
 		boolean all = ALL.equals(content);
 		Instant now = this.clock.instant();
@@ -262,7 +273,7 @@ public class MetamodelExporter {
 		List<ViewpointRow> viewpointRows = this.store.viewpoints();
 
 		// the origin of every element of the instance, to resolve references and to name the packages
-		Origins origins = new Origins(this.imports.importedVersions());
+		Origins origins = new Origins(this.imports.importedVersions(), this.imports.importedPublishers());
 		layerRows.forEach((row) -> origins.add(row.id(), row.scope(), row.packageId(), row.packageVersion()));
 		categoryRows.forEach((row) -> origins.add(row.id(), row.scope(), row.packageId(), row.packageVersion()));
 		propertyRows.forEach((row) -> origins.add(row.id(), row.scope(), row.packageId(), row.packageVersion()));
@@ -406,7 +417,7 @@ public class MetamodelExporter {
 		}
 		List<PackageRef> packages = packageIds.stream()
 			.sorted(BY_TEXT)
-			.map((packageId) -> new PackageRef(packageId, origins.version(packageId)))
+			.map((packageId) -> new PackageRef(packageId, origins.version(packageId), origins.publisher(packageId)))
 			.toList();
 
 		return new Export(format, content, now, this.oeaVersion, slug, packages, layers, categories, properties,
@@ -590,8 +601,16 @@ public class MetamodelExporter {
 
 		private final Map<String, String> imported;
 
-		Origins(Map<String, String> imported) {
+		private final Map<String, String> publishers;
+
+		Origins(Map<String, String> imported, Map<String, String> publishers) {
 			this.imported = imported;
+			this.publishers = publishers;
+		}
+
+		/** The publisher recorded at the last import of the package. */
+		String publisher(String packageId) {
+			return this.publishers.getOrDefault(packageId, UNKNOWN_PUBLISHER);
 		}
 
 		void add(UUID id, String scope, String packageId, String packageVersion) {

@@ -1,6 +1,6 @@
-package io.oea.app.continuum;
+package io.oea.app.shared;
 
-import io.oea.app.continuum.ContinuumPackageRejectedException.PackageError;
+import io.oea.app.shared.ContinuumPackageRejectedException.PackageError;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

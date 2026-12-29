@@ -33,6 +33,17 @@ public class PackageImportStore {
 		return versions;
 	}
 
+	/** The publisher recorded at the last import of each package that was imported (us-033-metamodel-file-import D6). */
+	public java.util.Map<String, String> importedPublishers() {
+		java.util.Map<String, String> publishers = new java.util.HashMap<>();
+		this.jdbc.query("""
+				SELECT DISTINCT ON (package_id) package_id, publisher FROM metamodel_package_imports
+				ORDER BY package_id, imported_at DESC""", (rs) -> {
+			publishers.put(rs.getString(1), rs.getString(2));
+		});
+		return publishers;
+	}
+
 	public void record(String packageId, String packageVersion, String publisher, UUID batchId, Instant importedAt,
 			Long personId, UUID adminId, int metatypesCreated, int metatypesUpdated) {
 		this.jdbc.update("""

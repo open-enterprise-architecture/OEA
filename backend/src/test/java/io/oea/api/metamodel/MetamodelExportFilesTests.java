@@ -222,7 +222,7 @@ class MetamodelExportFilesTests {
 		Map<String, Map<String, String>> labels = new TreeMap<>();
 		labels.put("de", new TreeMap<>(Map.of("metatype." + TYPE + ".name", "Nein")));
 		return new Export(format, "all", Instant.parse("2026-12-29T10:15:30Z"), "1.2.3", "acme-corp",
-				List.of(new PackageRef("oea-starter-togaf-classic", "1.0.0")), List.of(), List.of(), List.of(status),
+				List.of(new PackageRef("oea-starter-togaf-classic", "1.0.0", "OEA")), List.of(), List.of(), List.of(status),
 				List.of(type), List.of(), List.of(), new OrganizationModels.Parts(null, null, null, null, null, null),
 				new LineageModels.Parts(null, null, null, null, null), noContinuum(), List.of(collection), labels,
 				new TreeMap<>());

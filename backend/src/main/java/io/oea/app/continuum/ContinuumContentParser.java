@@ -1,14 +1,16 @@
 package io.oea.app.continuum;
 
+import io.oea.app.shared.ContinuumPackageReader;
+import io.oea.app.shared.ContinuumPackageRejectedException;
 import io.oea.app.continuum.ContinuumContent.Connection;
 import io.oea.app.continuum.ContinuumContent.ConnectionPart;
 import io.oea.app.continuum.ContinuumContent.Content;
 import io.oea.app.continuum.ContinuumContent.Element;
 import io.oea.app.continuum.ContinuumContent.ElementPart;
-import io.oea.app.continuum.ContinuumPackageReader.Kind;
-import io.oea.app.continuum.ContinuumPackageReader.Node;
-import io.oea.app.continuum.ContinuumPackageReader.Parsed;
-import io.oea.app.continuum.ContinuumPackageRejectedException.PackageError;
+import io.oea.app.shared.ContinuumPackageReader.Kind;
+import io.oea.app.shared.ContinuumPackageReader.Node;
+import io.oea.app.shared.ContinuumPackageReader.Parsed;
+import io.oea.app.shared.ContinuumPackageRejectedException.PackageError;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;

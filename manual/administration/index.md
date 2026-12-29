@@ -13,6 +13,7 @@ Apart from the metamodel configuration, the property visibility, the roles, the 
 - [Roles and permissions](./roles-and-permissions): the built-in roles and how you grant them through IdP groups
 - [Metamodel packages](./metamodel-packages): import the starter configuration or your own metamodel
 - [Exporting the metamodel](./metamodel-export): download the metamodel as a YAML or JSON file
+- [Importing a metamodel file](./metamodel-import): read an export or a package file with a preview and a choice of the entries
 - [Property visibility](./property-visibility): decide who may see and write the values of each property
 - [Four-eyes approval](./four-eyes-approval): require a second administrator for privileged changes, decide on requests and read the notifications
 - [Service accounts](./service-accounts): give external systems access to the API with a client secret that expires

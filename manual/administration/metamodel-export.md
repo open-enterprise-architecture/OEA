@@ -40,4 +40,4 @@ curl "${auth[@]}" -OJ "$OEA/metamodel/export?format=json&content=organization"
 
 `format` is `yaml` or `json` (default `yaml`), `content` is `all` or `organization` (default `all`). Any other value answers `400`; without the permission the answer is `403`. Every export writes the audit event `metamodel.exported` with the format, the content and the number of exported elements. If the event cannot be written, no file is sent.
 
-Reading the file in another instance is not available yet; it follows with the import of own files.
+Another instance reads the file with the import, see [Importing a metamodel file](./metamodel-import). The round trip is tested: an export that is imported again gives the same export.

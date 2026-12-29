@@ -380,6 +380,28 @@ describe('MetamodelPage changes', () => {
     expect(wrapper.find('[data-testid="export-section"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="metatype-list"]').exists()).toBe(true)
   })
+
+  // spec metamodel/metamodel-file-import "Import on the metamodel screen" (design D10 of us-033-metamodel-file-import)
+  it('shows the tab "Import" between "Export" and "Starter packages" to a metamodel administrator', async () => {
+    const { wrapper } = await open('/metamodel/import')
+    const labels = wrapper.get('[data-testid="metamodel-sections"]').text()
+    expect(labels.indexOf('Import')).toBeGreaterThan(labels.indexOf('Export'))
+    expect(labels.indexOf('Import')).toBeLessThan(labels.indexOf('Starter packages'))
+    expect(wrapper.find('[data-testid="import-section"]').exists()).toBe(true)
+  })
+
+  it('keeps the tab "Import" for a locked metamodel, because an import is the way to change it', async () => {
+    const { wrapper } = await open('/metamodel/import', { locked: true })
+    expect(wrapper.find('[data-testid="import-section"]').exists()).toBe(true)
+    expect(wrapper.get('[data-testid="import-file"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('hides the tab "Import" and its route from a reader', async () => {
+    const { wrapper } = await open('/metamodel/import', { me: ME_READER })
+    expect(wrapper.get('[data-testid="metamodel-sections"]').text()).not.toContain('Import')
+    expect(wrapper.find('[data-testid="import-section"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="metatype-list"]').exists()).toBe(true)
+  })
 })
 
 function lockSwitch(wrapper: ReturnType<typeof mount>) {

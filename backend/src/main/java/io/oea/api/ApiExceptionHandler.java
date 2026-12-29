@@ -18,7 +18,8 @@ import io.oea.app.entity.AtomicBatchFailedException;
 import io.oea.app.entity.BatchRejectedException;
 import io.oea.app.entity.ConnectionRejectedException;
 import io.oea.app.continuum.ContinuumPackageConflictException;
-import io.oea.app.continuum.ContinuumPackageRejectedException;
+import io.oea.app.metamodel.MetamodelFileRejectedException;
+import io.oea.app.shared.ContinuumPackageRejectedException;
 import io.oea.app.login.InvalidCredentialsException;
 import io.oea.app.login.InvalidPasskeyException;
 import io.oea.app.login.InvalidTotpCodeException;
@@ -80,6 +81,7 @@ import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
@@ -556,6 +558,7 @@ public class ApiExceptionHandler {
 				yield packageRejected(response, problem);
 			}
 			case CONTINUUM_PACKAGE -> continuumPackageViolation(response);
+			case METAMODEL_FILE -> metamodelFileViolation(response, errors.stream().map(FieldError::getField));
 		};
 	}
 
@@ -606,6 +609,14 @@ public class ApiExceptionHandler {
 		if (response.shape() == ContractViolationResponse.Shape.CONTINUUM_PACKAGE) {
 			return continuumPackageViolation(response);
 		}
+		if (response.shape() == ContractViolationResponse.Shape.METAMODEL_FILE) {
+			return metamodelFileViolation(response, ex.getParameterValidationResults().stream().map((result) -> {
+				RequestParam param = result.getMethodParameter().getParameterAnnotation(RequestParam.class);
+				RequestPart part = result.getMethodParameter().getParameterAnnotation(RequestPart.class);
+				return (param != null) ? param.value() : (part != null) ? part.value()
+						: result.getMethodParameter().getParameterName();
+			}));
+		}
 		// the rejected parameters by their contract names
 		return invalidFields(response, fields(ex.getParameterValidationResults().stream().map((result) -> {
 			RequestParam param = result.getMethodParameter().getParameterAnnotation(RequestParam.class);
@@ -619,6 +630,17 @@ public class ApiExceptionHandler {
 		ContractViolationResponse response = declared(request);
 		if (response != null && response.shape() == ContractViolationResponse.Shape.CONTINUUM_PACKAGE) {
 			return continuumPackageViolation(response);
+		}
+		if (response != null && response.shape() == ContractViolationResponse.Shape.METAMODEL_FILE) {
+			return metamodelFileViolation(response, ex.getConstraintViolations().stream().map((violation) -> {
+				String name = null;
+				for (Path.Node node : violation.getPropertyPath()) {
+					if (node.getKind() == ElementKind.PARAMETER) {
+						name = node.getName();
+					}
+				}
+				return name;
+			}));
 		}
 		if (response == null || response.shape() != ContractViolationResponse.Shape.INVALID_FIELDS) {
 			return invalidRequest();
@@ -965,6 +987,45 @@ public class ApiExceptionHandler {
 				"The list update may contain at most 25000 IDs.")));
 		problem.setProperty("truncated", false);
 		return ResponseEntity.status(response.status()).body(problem);
+	}
+
+	/** A choice or fingerprint outside its contract: 422 {@code invalid-metamodel-file} naming the part. */
+	private static ResponseEntity<ProblemDetail> metamodelFileViolation(ContractViolationResponse response,
+			Stream<String> names) {
+		ProblemDetail problem = declaredProblem(response, "invalid-metamodel-file");
+		problem.setProperty("errors", fields(names).stream()
+			.map((name) -> Map.of("field", (Object) name, "code", "CONTRACT_VIOLATION", "message",
+					"The part " + name + " does not meet the contract."))
+			.toList());
+		problem.setProperty("truncated", false);
+		return ResponseEntity.status(response.status()).body(problem);
+	}
+
+	/**
+	 * A metamodel file or choice that is not accepted: 422 {@code invalid-metamodel-file} with the errors, or 409
+	 * {@code preview-outdated} when the metamodel changed since the preview (us-033-metamodel-file-import, design D8).
+	 */
+	@ExceptionHandler(MetamodelFileRejectedException.class)
+	ResponseEntity<ProblemDetail> metamodelFileRejected(MetamodelFileRejectedException ex) {
+		if (ex.getReason() == MetamodelFileRejectedException.Reason.PREVIEW_OUTDATED) {
+			return ResponseEntity.status(HttpStatus.CONFLICT)
+				.body(problem(HttpStatus.CONFLICT, "preview-outdated", "Preview outdated",
+						"The metamodel changed since the preview. Preview the file again."));
+		}
+		ProblemDetail problem = problem(HttpStatus.UNPROCESSABLE_CONTENT, "invalid-metamodel-file",
+				"Invalid metamodel file", ex.getMessage());
+		List<Map<String, Object>> errors = new ArrayList<>();
+		for (ContinuumPackageRejectedException.PackageError error : ex.getErrors()) {
+			Map<String, Object> entry = new LinkedHashMap<>();
+			entry.put("line", error.line());
+			entry.put("field", error.field());
+			entry.put("code", error.code());
+			entry.put("message", error.message());
+			errors.add(entry);
+		}
+		problem.setProperty("errors", errors);
+		problem.setProperty("truncated", ex.isTruncated());
+		return ResponseEntity.unprocessableContent().body(problem);
 	}
 
 	/** A rejected content package: 422 {@code invalid-package} with the errors (design D2 of us-112-continuum-content-import). */

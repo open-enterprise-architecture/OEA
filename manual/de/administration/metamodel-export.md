@@ -24,7 +24,7 @@ Die Datei hat ein eigenes Format, `oea-metamodel-export` in Version 1.0. Es unte
 
 - die Schichten, Kategorien, Eigenschaften mit ihren Werten, Entitätstypen und Verbindungstypen mit ihren Eigenschaften, vergangenen und künftigen Einträgen und Standardwerten sowie die erlaubten Verbindungen;
 - die Viewpoints mit Notation, Entitätstypen, Verbindungstypen, Zuordnungen und Standardgrößen;
-- die Dokumentsammlungen mit Kapitelvorlagen und Übersetzungen;
+- die Dokumentensammlungen mit Kapitelvorlagen und Übersetzungen;
 - die Beschriftungen (Übersetzungen) der Elemente.
 
 Nicht in der Datei steht, was zur Instanz und nicht zum Metamodell gehört: der Sperrmodus, die Einstellungen zum erneuten Import, die Einstellungen für Diagramme und Rechtschreibprüfung, die Sichtbarkeit von Eigenschaften, Personen und die Inhalte von Solutions. Stillgelegte Eigenschaften werden ebenfalls nicht exportiert.
@@ -40,4 +40,4 @@ curl "${auth[@]}" -OJ "$OEA/metamodel/export?format=json&content=organization"
 
 `format` ist `yaml` oder `json` (Standard `yaml`), `content` ist `all` oder `organization` (Standard `all`). Jeder andere Wert ergibt `400`; ohne die Berechtigung lautet die Antwort `403`. Jeder Export schreibt das Audit-Ereignis `metamodel.exported` mit Format, Inhalt und der Anzahl der exportierten Elemente. Kann das Ereignis nicht geschrieben werden, wird keine Datei gesendet.
 
-Die Datei in einer anderen Instanz einzulesen ist noch nicht möglich; das folgt mit dem Import eigener Dateien.
+Eine andere Instanz liest die Datei mit dem Import ein, siehe [Metamodell-Datei importieren](./metamodel-import). Der Rundlauf ist getestet: Ein Export, der wieder importiert wird, ergibt denselben Export.

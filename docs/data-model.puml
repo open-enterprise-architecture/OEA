@@ -1228,8 +1228,8 @@ package "Metamodel" #E8F5E9 {
     + package_id            : TEXT        {NN}
     + package_version       : TEXT        {NN}
     + publisher             : TEXT        {NN}
-    + batch_id              : UUID        {NN} {UQ}
-    .. shared by the audit events of the import (US-033 AC1) ..
+    + batch_id              : UUID        {NN}
+    .. shared by the audit events of the import (US-033 AC1); the packages of one metamodel file share it, so UNIQUE (batch_id, package_id) ..
     + imported_at           : TIMESTAMPTZ {NN} DEFAULT NOW()
     + imported_by_person_id : BIGINT      {FK→persons.id}
     + imported_by_admin_id  : UUID        {FK→system_admin_accounts.id}
@@ -3355,5 +3355,10 @@ metatypes "1" --o{ "0..*" history_visibility_settings : history visibility (US-0
 '   tree_node_items.item_type also allows 'dashboard' (a soft reference by reference_id, like catalog and diagram); no new column or table.
 '   The browser category Dashboards and the portal tree read dashboards, nothing is stored for them. A dashboard entry is shown to a reader
 '   for a shared dashboard or the reader's own personal one. Reason: US-176, REQ-218, REQ-221, REQ-095.
+
+' 2026-12-29 (us-033-metamodel-file-import):
+'   metamodel_package_imports.batch_id is no longer unique alone but together with package_id: the packages of one metamodel file
+'   share its batch ID. Own content (scope organization) can come from a file of the export; no other table or column changes.
+'   Reason: US-033, REQ-033, REQ-058.
 
 @enduml
