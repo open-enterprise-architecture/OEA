@@ -74,6 +74,12 @@
           "id": "screens-scr-030-metamodel-configuration--translations",
           "name": "Translations"
         },
+        "screens-scr-030-metamodel-configuration--export": {
+          "id": "screens-scr-030-metamodel-configuration--export",
+          "name": "Export",
+          "description": "The tab \"Export\": everything and YAML are preselected; the button downloads the file and names it (us-078-metamodel-export).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
         "screens-scr-030-metamodel-configuration--starter-packages": {
           "id": "screens-scr-030-metamodel-configuration--starter-packages",
           "name": "Starter Packages",

@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-Dxh6kD9_.js";function t(e,t){return/filename="([^"\\]+)"/.exec(e??``)?.[1]??t}function n(e){let t=URL.createObjectURL(e.blob),n=document.createElement(`a`);n.href=t,n.download=e.filename,document.body.appendChild(n),n.click(),n.remove(),URL.revokeObjectURL(t)}function r(){return(r=e((()=>{})))()}export{r as n,n as r,t};
