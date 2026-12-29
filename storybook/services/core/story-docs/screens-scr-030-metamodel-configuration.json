@@ -80,6 +80,12 @@
           "description": "The tab \"Export\": everything and YAML are preselected; the button downloads the file and names it (us-078-metamodel-export).",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
+        "screens-scr-030-metamodel-configuration--import": {
+          "id": "screens-scr-030-metamodel-configuration--import",
+          "name": "Import",
+          "description": "The tab \"Import\": every status of the preview, a package that deletes data, the confirmation and the result (us-033-metamodel-file-import).",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
         "screens-scr-030-metamodel-configuration--starter-packages": {
           "id": "screens-scr-030-metamodel-configuration--starter-packages",
           "name": "Starter Packages",

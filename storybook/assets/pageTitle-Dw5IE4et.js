@@ -1,1 +1,0 @@
-import{n as e}from"./rolldown-runtime-Dxh6kD9_.js";import{Dt as t,it as n,j as r,t as i}from"./vue.esm-bundler-CGD4NrNH.js";import{o as a,s as o}from"./inView-C0oMhm7d.js";function s(e){let i=r(a,void 0);i&&n(()=>{let n=t(e);n&&i.setTitle(n)})}function c(){return(c=e((()=>{i(),o()})))()}export{s as n,c as t};
