@@ -4,7 +4,7 @@ title: Export metamodel configuration
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-26
 last_updated: 2026-12-29
 author: requirements-engineer
@@ -96,7 +96,7 @@ The person chooses the content: `all` (default; every element with its scope and
 **AC3** (Roundtrip compatibility; verified with REQ-033):
 
 - When: Kurt imports the exported YAML file into another OEA instance via REQ-033
-- Then: Own types are imported as editable, content of packages as read-only (diff shows: X new types, 0 syntax errors). Until the import exists, a test reads the YAML and the JSON back into the format and checks that every reference resolves
+- Then: Own types are imported as editable, content of packages as read-only (diff shows: X new types, 0 syntax errors). Verified by the round-trip test of the import (`MetamodelFileRoundTripTests`: export, delete, import, export again; the two exports are equal apart from the head)
 
 **AC4** (Without permission):
 
@@ -137,9 +137,9 @@ The person chooses the content: `all` (default; every element with its scope and
 ## Implementation
 
 - ADR(s): [ADR-026](../../adrs/ADR-026-external-system-integration.md) §9
-- Implemented by: OpenSpec change `us-078-metamodel-export` (AC1, AC2, AC4, AC5; AC3 with REQ-033)
-- Tests: `MetamodelExportTests`, `MetamodelExportFilesTests`, `MetamodelExportStoreTests`, `metamodel-export.feature`, `ExportSection.spec.ts`
-- Verification status: partly verified (AC3 open until the import of REQ-033)
+- Implemented by: OpenSpec changes `us-078-metamodel-export` (AC1, AC2, AC4, AC5) and `us-033-metamodel-file-import` (AC3)
+- Tests: `MetamodelExportTests`, `MetamodelExportFilesTests`, `MetamodelExportStoreTests`, `MetamodelFileRoundTripTests` (AC3), `metamodel-export.feature`, `ExportSection.spec.ts`
+- Verification status: verified
 
 ## Change History
 
@@ -147,3 +147,4 @@ The person chooses the content: `all` (default; every element with its scope and
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-29 | fullstack-engineer | Own format with the origin of every element instead of the package format; `content=all\|organization` instead of `includeBuiltins`; fixed order of lists and keys; instance slug in the file name; document collections, additions to packages, viewpoints; settings of the instance left out (owner decisions of 2026-12-29) |
+| 0.3.0 | 2026-12-29 | fullstack-engineer | AC3 verified by the round-trip test of the import (change us-033-metamodel-file-import); the publisher of every package is part of the file (`publisher`, at most 200 characters) |

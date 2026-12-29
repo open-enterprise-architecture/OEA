@@ -23,6 +23,11 @@ public class RequestSizeConfiguration {
 
 	public static final String CONTINUUM_IMPORT_PATH = "/api/v1/continuum/packages/import";
 
+	/** The paths of the uploads of a metamodel file (us-033-metamodel-file-import). */
+	public static final String METAMODEL_FILE_PREVIEW_PATH = "/api/v1/metamodel/import/file/preview";
+
+	public static final String METAMODEL_FILE_IMPORT_PATH = "/api/v1/metamodel/import/file";
+
 	/** What the multipart envelope and the part {@code update} of an upload may add to the file. */
 	static final long UPLOAD_ENVELOPE_BYTES = 1024 * 1024;
 
@@ -52,7 +57,8 @@ public class RequestSizeConfiguration {
 										"Request too large"),
 								IMPORT_PATH, new RequestSizeLimitFilter.Limit(packageSize.toBytes(), "package-too-large",
 										"Package too large"),
-								CONTINUUM_PREVIEW_PATH, uploadLimit, CONTINUUM_IMPORT_PATH, uploadLimit),
+								CONTINUUM_PREVIEW_PATH, uploadLimit, CONTINUUM_IMPORT_PATH, uploadLimit,
+								METAMODEL_FILE_PREVIEW_PATH, uploadLimit, METAMODEL_FILE_IMPORT_PATH, uploadLimit),
 						List.of(new RequestSizeLimitFilter.PatternLimit(DIAGRAM_VIEW_PATH,
 								new RequestSizeLimitFilter.Limit(diagramViewSize.toBytes(), "request-too-large",
 										"Request too large")),

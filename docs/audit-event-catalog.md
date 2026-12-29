@@ -656,6 +656,30 @@ A metatype was created or changed by a package import; one event per metatype wi
 | Target | `metatype`, ID of the metatype |
 | Details | `batchId`, `packageId`, `action` (`created` or `updated`) |
 
+An own type that a metamodel file creates or changes ([US-033](../requirements/user-stories/US-033-import-metamodel.md), change us-033-metamodel-file-import D9) has this event too, with the batch ID of the file and without `packageId`.
+
+### `metamodel.file-imported`
+
+A metamodel file was imported ([US-033](../requirements/user-stories/US-033-import-metamodel.md), [REQ-033](../requirements/req/REQ-033-metamodel-import.md); change us-033-metamodel-file-import D9). One event per import, in the transaction of the import, with the batch ID that also marks the events `metamodel.package-imported` of its packages and `metamodel.metatype-imported` of its own types. The change history of the metamodel (US-034) lists it under the kind `package`.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `change` / `info` / `success` |
+| Actor | the importing person |
+| Target | `metamodel`, `instance` |
+| Details | `batchId`, `kind` (`export` or `package`), `sourceInstance` (also as `name`, for the change history) and `content` for an export, `counts` (per kind of entry the numbers `created` and `updated`), `entitiesWithRemovedValues`, `entitiesMarked`, `viewpointsDeleted`, `diagramsDeleted` |
+
+### `metamodel.file-rejected`
+
+The import of a metamodel file by an authorized person was rejected; nothing was stored. Written independently, after the rollback of the import. A preview, a file above the size limit (413) and a refusal for a missing permission write no event.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `change` / `warning` / `failure` |
+| Actor | the importing person |
+| Target | `metamodel`, `instance` |
+| Details | `reason` (`invalid-file`, `invalid-choice`, `invalid-entry` or `preview-outdated`) and `errors` (the number of errors found) |
+
 ### `metamodel.package-rejected`
 
 A package import by an authorized principal was rejected; nothing was stored. Written independently of the rolled-back import.

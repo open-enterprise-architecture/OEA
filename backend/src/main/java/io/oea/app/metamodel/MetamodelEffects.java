@@ -132,10 +132,17 @@ public class MetamodelEffects {
 
 	/** The effective mappings on the date. */
 	Snapshot snapshot(LocalDate date) {
-		Map<UUID, Map<UUID, String>> own = ownMappings(date);
-		Map<UUID, UUID> bases = bases();
+		return effective(ownMappings(date), bases(), this.metatypes.ids());
+	}
+
+	/**
+	 * The effective mappings of the metatypes: their own active mappings and those of their base types, the nearest
+	 * one winning. A pure function of the rows, so that the preview of an import computes what the import will do
+	 * (design D6 of us-033-metamodel-file-import).
+	 */
+	static Snapshot effective(Map<UUID, Map<UUID, String>> own, Map<UUID, UUID> bases, Collection<UUID> metatypeIds) {
 		Map<UUID, Map<UUID, String>> effective = new HashMap<>();
-		for (UUID metatype : this.metatypes.ids()) {
+		for (UUID metatype : metatypeIds) {
 			Map<UUID, String> mappings = new LinkedHashMap<>();
 			for (UUID type : chain(metatype, bases)) {
 				own.getOrDefault(type, Map.of()).forEach(mappings::putIfAbsent);

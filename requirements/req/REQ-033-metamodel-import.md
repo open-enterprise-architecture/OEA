@@ -4,7 +4,7 @@ title: Import metamodel from file
 type: functional
 priority: should
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-25
 last_updated: 2026-12-29
 author: requirements-engineer
@@ -36,7 +36,7 @@ Many organizations have existing architecture standards as YAML/JSON documents, 
 
 ## Context
 
-YAML is the primary import format (corresponds to the format from §14 of the concept). JSON is an equivalent alternative. ArchiMate XMI is out of scope of this requirement. Besides the package format, the import reads the file of the metamodel export (REQ-058, `oea-metamodel-export`): own content of the source is imported as editable content of the organization, exactly like content created in the target; content of packages stays read-only (owner decision of 2026-12-29). Whether content of a package is installed from the file or has to be imported as a package first is decided with US-033. The import is additive: new types are added; existing, unchanged types are retained; built-in types cannot be overwritten. Conflicts (name collisions with custom types) must be resolved before the import.
+YAML is the primary import format (corresponds to the format from §14 of the concept). JSON is an equivalent alternative. ArchiMate XMI is out of scope of this requirement. Besides the package format, the import reads the file of the metamodel export (REQ-058, `oea-metamodel-export`): own content of the source is imported as editable content of the organization, exactly like content created in the target; content of packages stays read-only (owner decision of 2026-12-29). A package the instance lacks is installed from the file (read-only); a package in another version, also an older one, is brought to the version of the file, and the preview names what that deletes (values, viewpoints, diagrams, assignments) and asks for a confirmation. Overwriting an own element changes what the file carries and keeps what only the instance has; the import never deletes own content (that is possible on the screen only). Built-in types cannot be overwritten. An own element whose name an element of a package or of another kind has is not importable until the file is corrected.
 
 ## Type-Specific Fields
 
@@ -52,22 +52,19 @@ YAML is the primary import format (corresponds to the format from §14 of the co
 1. Upload: accept the file; maximum size is the single instance-wide import limit of REQ-184 (default 10 MB); larger files are rejected with HTTP 413 before parsing
 2. Parsing: convert YAML/JSON into an internal data structure with a safely configured parser (no type instantiation, bounded alias expansion and nesting depth, REQ-184); syntax errors → immediate error message
 3. Schema validation: mandatory fields present, types correct, cardinality format valid, enum values not empty
-4. Diff calculation:
-   - New types (green): name not in built-in and not in existing custom types
-   - Conflicts (red): name collides with built-in → not importable; name collides with custom type → overwrite possible (with warning)
-   - Unchanged types (gray): exactly the same name and same definition already present
-5. User confirms the import
-6. Import: all conflict-free new types are persisted; for overwritable conflicts only those explicitly confirmed
+4. Diff calculation per entry (types, properties, categories, layers, viewpoints, document collections, additions to packages, the models and packages): matched by ID, then by name; status new, changed (with the changed fields), unchanged or not importable (with the reason, e.g. built-in or other package)
+5. The user chooses the entries to import; choosing an entry chooses what it needs; the preselection holds the new entries and the packages that are new or changed
+6. Import in one transaction on the previewed state (fingerprint of the preview; otherwise 409 and a new preview) under one batch ID
 
 **Outputs**:
 
 - Preview diff (before the import)
-- Summary after import: X types imported, Y conflicts skipped
+- Summary after import: the entries created and changed by kind, the batch ID, and what was deleted
 - Audit log entries for each imported/updated type
 
 **Error Cases**:
 
-- File not parseable (invalid YAML/JSON) → syntax error with line and column
+- File not parseable (invalid YAML/JSON) → 422 with the line and column of the error
 - Schema violation (e.g., missing mandatory field `name`) → list of all validation errors
 - All entries of the file are conflicts → import not possible without confirmation; the user must correct the file
 - File too large → error message with size limit
@@ -129,16 +126,16 @@ YAML is the primary import format (corresponds to the format from §14 of the co
 
 ## Implementation Notes
 
-- Backend: `POST /metamodel/import` with multipart form data; response: diff object; `POST /metamodel/import/confirm` with the selection of entries to import
+- Backend: `POST /metamodel/import/file/preview` (multipart `file`) answers the preview with a fingerprint; `POST /metamodel/import/file` (multipart `file`, `entries`, query `fingerprint`) imports the chosen entries (change us-033-metamodel-file-import, design D8). `POST /metamodel/import` stays the import of a package of the starter format
 - YAML parsing: established library (e.g., Jackson `jackson-dataformat-yaml` / SnakeYAML in the Java backend, ADR-012)
 - Diff: calculated server-side, not client-side (file is never parsed directly in the browser)
 
 ## Implementation
 
-- ADR(s): –
-- Implemented by: –
-- Tests: –
-- Verification status: not-verified
+- ADR(s): [ADR-026](../../adrs/ADR-026-external-system-integration.md) §9
+- Implemented by: OpenSpec change `us-033-metamodel-file-import` (next to `us-033-import-metamodel`, the package import)
+- Tests: `MetamodelFileImportTests`, `MetamodelFileImportExecutionTests`, `MetamodelFilePackageTests`, `MetamodelFileLimitsTests`, `MetamodelFileRoundTripTests`, `RequestSizeLimitTests`, `metamodel-file-import.feature`, `ImportSection.spec.ts`, `fileChoice.spec.ts`
+- Verification status: verified
 
 ## Change History
 
@@ -147,3 +144,4 @@ YAML is the primary import format (corresponds to the format from §14 of the co
 | 0.1.0 | 2026-06-25 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-21: size limit harmonized with REQ-184 (single configurable limit, default 10 MB); safe parsing referenced |
 | 0.3.0 | 2026-12-29 | fullstack-engineer | The import also reads the export file of REQ-058: own content editable, content of packages read-only (owner decision of 2026-12-29) |
+| 0.4.0 | 2026-12-29 | fullstack-engineer | Implemented: preview with status per entry and fingerprint, choice of entries, one transaction under one batch ID, packages installed or brought to the version of the file, overwriting keeps what only the instance has (owner decisions of 2026-12-29) |

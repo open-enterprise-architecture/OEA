@@ -29,6 +29,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -124,7 +125,8 @@ public class PackageImporter {
 	public record Outcome(UUID batchId, int created, int updated, int labels, int viewpointsCreated,
 			int viewpointsUpdated, int viewpointsDeleted, int diagramsDeleted, int layersCreated, int layersUpdated, int layersDeleted,
 			int layerAssignmentsCleared, List<String> organizationModelFilled, List<String> lineageModelFilled,
-			List<String> continuumModelFilled) {
+			List<String> continuumModelFilled, int entitiesWithRemovedValues, int entitiesMarked,
+			int organizationMappingsRemoved) {
 	}
 
 	/** Existing content with an identifier or a name of the package. */
@@ -148,23 +150,65 @@ public class PackageImporter {
 		}
 		// one import at a time: the instance configuration is the lock
 		this.configurationStore.lock(INSTANCE_CONFIGURATION);
-		List<PackageConflictException.Conflict> conflicts = conflicts(definition);
-		if (!conflicts.isEmpty()) {
-			rejected(principal, definition, "conflict");
-			throw new PackageConflictException(conflicts);
-		}
 		try {
-			checkBaseTypes(definition);
-			checkConnections(definition);
-			checkComposition(definition);
-			checkLayerLimit(definition);
+			checkContent(definition, Map.of());
+		}
+		catch (PackageConflictException ex) {
+			rejected(principal, definition, "conflict");
+			throw ex;
 		}
 		catch (InvalidPackageException ex) {
 			rejected(principal, definition, ex.getType());
 			throw ex;
 		}
+		try {
+			return install(principal, definition, UUID.randomUUID());
+		}
+		catch (InvalidPackageException ex) {
+			rejected(principal, definition, ex.getType());
+			throw ex;
+		}
+	}
+
+	/**
+	 * Checks the package against the instance without writing and without an audit event (design D6 of
+	 * us-033-metamodel-file-import): the format, conflicts with content of others, base types, connections, the
+	 * composition, the layer limit and the types of its viewpoints. The preview and the import of a metamodel file use it.
+	 *
+	 * @param installedTogether the metatypes (ID to {@code isConnection}) that other packages of the same import
+	 *        install, which the viewpoints of this package may allow
+	 * @throws InvalidPackageException if the package violates a rule
+	 * @throws PackageConflictException if it collides with content of others
+	 */
+	// no @Transactional: the caller holds the transaction, and a rejection thrown through the transactional proxy would
+	// mark that transaction rollback-only even when the caller handles it (the preview of a file reads many packages)
+	public void check(PackageDefinition definition, Map<UUID, Boolean> installedTogether) {
+		PackageValidator.validate(definition, this.catalog);
+		checkContent(definition, installedTogether);
+	}
+
+	private void checkContent(PackageDefinition definition, Map<UUID, Boolean> installedTogether) {
+		List<PackageConflictException.Conflict> conflicts = conflicts(definition);
+		if (!conflicts.isEmpty()) {
+			throw new PackageConflictException(conflicts);
+		}
+		checkBaseTypes(definition);
+		checkConnections(definition);
+		checkComposition(definition);
+		checkLayerLimit(definition);
+		checkViewpointTypes(definition, installedTogether);
+	}
+
+	/**
+	 * Installs the package under the lock of the instance configuration: the writes, the effects on the entities and the
+	 * audit events {@code metamodel.package-imported} and {@code metamodel.metatype-imported} with the given batch ID.
+	 * The package was checked before; a rejection is not audited here.
+	 *
+	 * @throws InvalidPackageException if a property is mapped twice in a base type chain
+	 */
+	@Transactional(propagation = Propagation.MANDATORY)
+	public Outcome install(OeaPrincipal principal, PackageDefinition definition, UUID batchId) {
 		Instant now = this.clock.instant();
-		UUID batchId = UUID.randomUUID();
 		MetamodelEffects.Snapshot before = this.effects.snapshot();
 		LayerImport layerImport = importLayers(principal, definition, now);
 		for (PackageDefinition.Category category : definition.categories()) {
@@ -202,7 +246,7 @@ public class PackageImporter {
 			String action = replaceMappings(metatype, actions.get(metatype.id()), skipped);
 			actions.put(metatype.id(), action);
 		}
-		uniqueInChains(principal, definition);
+		uniqueInChains(definition);
 		int cleared = dropLayers(definition, layerImport);
 		ViewpointImport viewpoints = importViewpoints(principal, definition, now);
 		List<String> filled = this.organizationModels.fillUnset(principal, definition.organizationModel(), definition.packageId())
@@ -220,9 +264,12 @@ public class PackageImporter {
 			.toList();
 		// organization mappings are kept or removed by the re-import setting (us-032-metatype-editing D8)
 		Map<UUID, String> policies = this.policies.effective();
+		int organizationMappingsRemoved = 0;
 		for (PackageDefinition.Metatype metatype : definition.metatypes()) {
-			boolean removed = "remove".equals(policies.get(metatype.id()))
-					&& this.mappings.removeForReimport(principal, metatype.id(), batchId) > 0;
+			int removedMappings = "remove".equals(policies.get(metatype.id()))
+					? this.mappings.removeForReimport(principal, metatype.id(), batchId) : 0;
+			boolean removed = removedMappings > 0;
+			organizationMappingsRemoved += removedMappings;
 			// a re-import counts as a change of the metatype (scr-030-metamodel-configuration D1)
 			if (removed || "updated".equals(actions.get(metatype.id()))) {
 				this.versions.increment(MetamodelVersions.Element.METATYPE, metatype.id());
@@ -273,7 +320,8 @@ public class PackageImporter {
 		}
 		return new Outcome(batchId, created, updated, labelCount, viewpoints.created(), viewpoints.updated(),
 				viewpoints.deleted().size(), viewpoints.diagramsDeleted(), layerImport.created(), layerImport.updated(),
-				layerImport.dropped().size(), cleared, filled, lineageFilled, continuumFilled);
+				layerImport.dropped().size(), cleared, filled, lineageFilled, continuumFilled,
+				sum(effects.removed()), sum(effects.marked()), organizationMappingsRemoved);
 	}
 
 	/** What the import did to the layers of the package; {@code dropped} holds the IDs the package no longer has. */
@@ -352,24 +400,6 @@ public class PackageImporter {
 	private ViewpointImport importViewpoints(OeaPrincipal principal, PackageDefinition definition, Instant now) {
 		Set<UUID> wanted = new HashSet<>();
 		definition.viewpoints().forEach((viewpoint) -> wanted.add(viewpoint.id()));
-		for (int i = 0; i < definition.viewpoints().size(); i++) {
-			PackageDefinition.Viewpoint viewpoint = definition.viewpoints().get(i);
-			List<UUID> all = new ArrayList<>(viewpoint.metatypeIds());
-			all.addAll(viewpoint.connectionTypeIds());
-			Map<UUID, ViewpointStore.Kind> kinds = this.viewpointStore.kinds(all, INSTANCE_CONFIGURATION);
-			for (UUID id : new HashSet<>(viewpoint.metatypeIds())) {
-				ViewpointStore.Kind kind = kinds.get(id);
-				fail(kind == null || kind.connection() || !kind.instance(), principal, definition,
-						"/viewpoints/" + i + "/metatypeIds", "A metatype of the viewpoint is not an element metatype "
-								+ "of the instance or of the package.");
-			}
-			for (UUID id : new HashSet<>(viewpoint.connectionTypeIds())) {
-				ViewpointStore.Kind kind = kinds.get(id);
-				fail(kind == null || !kind.connection() || !kind.instance(), principal, definition,
-						"/viewpoints/" + i + "/connectionTypeIds", "A connection type of the viewpoint is not a "
-								+ "connection metatype of the instance or of the package.");
-			}
-		}
 		List<UUID> deleted = new ArrayList<>();
 		int diagramsDeleted = 0;
 		for (UUID id : this.viewpointStore.packageViewpointIds(definition.packageId())) {
@@ -413,12 +443,34 @@ public class PackageImporter {
 		return new ViewpointImport(created, updated, List.copyOf(deleted), diagramsDeleted);
 	}
 
-	private void fail(boolean condition, OeaPrincipal principal, PackageDefinition definition, String pointer,
-			String message) {
-		if (condition) {
-			InvalidPackageException ex = new InvalidPackageException("invalid-package", pointer, message);
-			rejected(principal, definition, ex.getType());
-			throw ex;
+	/**
+	 * Referenced types must be element or connection metatypes of the instance configuration, including those the
+	 * package installs (design D4 of us-091-viewpoint-notations).
+	 */
+	private void checkViewpointTypes(PackageDefinition definition, Map<UUID, Boolean> installedTogether) {
+		Map<UUID, Boolean> own = new HashMap<>(installedTogether);
+		definition.metatypes().forEach((metatype) -> own.put(metatype.id(), metatype.connection()));
+		for (int i = 0; i < definition.viewpoints().size(); i++) {
+			PackageDefinition.Viewpoint viewpoint = definition.viewpoints().get(i);
+			List<UUID> all = new ArrayList<>(viewpoint.metatypeIds());
+			all.addAll(viewpoint.connectionTypeIds());
+			Map<UUID, ViewpointStore.Kind> kinds = this.viewpointStore.kinds(all, INSTANCE_CONFIGURATION);
+			for (UUID id : new HashSet<>(viewpoint.metatypeIds())) {
+				boolean valid = own.containsKey(id) ? !own.get(id)
+						: kinds.get(id) != null && !kinds.get(id).connection() && kinds.get(id).instance();
+				if (!valid) {
+					throw new InvalidPackageException("invalid-package", "/viewpoints/" + i + "/metatypeIds",
+							"A metatype of the viewpoint is not an element metatype of the instance or of the package.");
+				}
+			}
+			for (UUID id : new HashSet<>(viewpoint.connectionTypeIds())) {
+				boolean valid = own.containsKey(id) ? own.get(id)
+						: kinds.get(id) != null && kinds.get(id).connection() && kinds.get(id).instance();
+				if (!valid) {
+					throw new InvalidPackageException("invalid-package", "/viewpoints/" + i + "/connectionTypeIds",
+							"A connection type of the viewpoint is not a connection metatype of the instance or of the package.");
+				}
+			}
 		}
 	}
 
@@ -617,17 +669,15 @@ public class PackageImporter {
 	}
 
 	/** A property may be mapped once in the base type chain of every metatype (design D4). */
-	private void uniqueInChains(OeaPrincipal principal, PackageDefinition definition) {
+	private void uniqueInChains(PackageDefinition definition) {
 		Map<UUID, UUID> bases = this.effects.bases();
 		for (int i = 0; i < definition.metatypes().size(); i++) {
 			UUID id = definition.metatypes().get(i).id();
 			Set<UUID> related = new HashSet<>(MetamodelEffects.chain(id, bases));
 			related.addAll(MetamodelEffects.subtree(id, bases));
 			if (this.mappingStore.sharesPropertyWith(id, related)) {
-				InvalidPackageException ex = new InvalidPackageException("invalid-package",
-						"/metatypes/" + i + "/propertyMappings", "A property is mapped twice in the base type chain.");
-				rejected(principal, definition, ex.getType());
-				throw ex;
+				throw new InvalidPackageException("invalid-package", "/metatypes/" + i + "/propertyMappings",
+						"A property is mapped twice in the base type chain.");
 			}
 		}
 	}

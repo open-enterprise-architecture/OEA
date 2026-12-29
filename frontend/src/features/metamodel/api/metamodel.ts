@@ -1,6 +1,7 @@
 import type { components } from '../../../shared/api/generated/schema'
 import { api, orThrow, type ContractLocale, type Outcome } from '../../../shared/api/client'
 import { filenameOf, type Download } from '../../../shared/api/download'
+import { currentCsrfToken } from '../../../shared/api/csrf'
 import { etagVersion } from '../../../shared/api/ifMatch'
 import { readRejection, RequestRejected, type Rejection } from '../../../shared/api/problem'
 
@@ -113,6 +114,70 @@ export async function exportMetamodel(
   if (response.status < 200 || response.status > 299) return { ok: false, rejection: await readRejection(response) }
   const fallback = `oea-metamodel.${request.format}`
   return { ok: true, value: { blob: await response.blob(), filename: filenameOf(response.headers.get('Content-Disposition'), fallback) } }
+}
+
+export type MetamodelFilePreview = components['schemas']['MetamodelFilePreview']
+export type MetamodelFileEntry = components['schemas']['MetamodelFileEntry']
+export type MetamodelFileEntryKind = MetamodelFileEntry['kind']
+export type MetamodelFileEntryStatus = MetamodelFileEntry['status']
+export type MetamodelFileReason = NonNullable<MetamodelFileEntry['reason']>
+export type MetamodelFileImportResult = components['schemas']['MetamodelFileImportResult']
+
+/** The limits of the contract for an uploaded metamodel file (US-033). */
+export const METAMODEL_FILE = {
+  /** the accepted file types of an upload */
+  extensions: ['.json', '.yaml', '.yml'] as const,
+  /** the errors listed of a rejected file */
+  errors: 100,
+} as const
+
+/** Whether the file name has an accepted extension (case-insensitive). */
+export function hasMetamodelFileExtension(name: string): boolean {
+  const lower = name.toLowerCase()
+  return METAMODEL_FILE.extensions.some((extension) => lower.endsWith(extension))
+}
+
+async function uploadMetamodelFile<T>(
+  path: string,
+  file: File,
+  choice: { entries: string[]; fingerprint: string } | undefined,
+  fetchFn: typeof fetch,
+): Promise<Outcome<T>> {
+  const form = new FormData()
+  form.append('file', file, file.name)
+  if (choice !== undefined) {
+    form.append('entries', new Blob([JSON.stringify(choice.entries)], { type: 'application/json' }))
+    form.append('fingerprint', choice.fingerprint)
+  }
+  const headers: Record<string, string> = { Accept: 'application/json, application/problem+json' }
+  const csrf = currentCsrfToken()
+  if (csrf) {
+    headers['X-XSRF-TOKEN'] = csrf
+  }
+  // no Content-Type: the browser sets the multipart boundary
+  const response = await fetchFn(`/api/v1${path}`, { method: 'POST', credentials: 'same-origin', headers, body: form })
+  if (response.status < 200 || response.status > 299) {
+    return { ok: false, rejection: await readRejection(response) }
+  }
+  return { ok: true, value: (await response.json()) as T }
+}
+
+/** POST /metamodel/import/file/preview (multipart): 413 `package-too-large`, 422 `invalid-metamodel-file` with the errors; nothing is stored. */
+export function previewMetamodelFile(file: File, fetchFn: typeof fetch = fetch): Promise<Outcome<MetamodelFilePreview>> {
+  return uploadMetamodelFile('/metamodel/import/file/preview', file, undefined, fetchFn)
+}
+
+/**
+ * POST /metamodel/import/file (multipart): the chosen entries of the preview with its fingerprint; 409 `preview-outdated` when the
+ * instance changed since, 413, 422 `invalid-metamodel-file` (also for a choice that misses a required entry).
+ */
+export function importMetamodelFile(
+  file: File,
+  fingerprint: string,
+  entries: string[],
+  fetchFn: typeof fetch = fetch,
+): Promise<Outcome<MetamodelFileImportResult>> {
+  return uploadMetamodelFile('/metamodel/import/file', file, { entries, fingerprint }, fetchFn)
 }
 
 /** The outcome of a metamodel write: the answer, or the rejection with its problem type. */

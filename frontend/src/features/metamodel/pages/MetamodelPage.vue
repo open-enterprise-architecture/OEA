@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import ArchitectureLayersSection from '../components/ArchitectureLayersSection.vue'
 import ExportSection from '../components/ExportSection.vue'
+import ImportSection from '../components/ImportSection.vue'
 import DocumentCollectionsSection from '../components/DocumentCollectionsSection.vue'
 import CategoriesSection from '../components/CategoriesSection.vue'
 import ChangesSection from '../components/ChangesSection.vue'
@@ -28,9 +29,9 @@ const props = defineProps<{ fetchFn?: typeof fetch; section?: string; id?: strin
 const router = useRouter()
 const { t } = useI18n()
 
-const SECTIONS = ['metatypes', 'properties', 'categories', 'layers', 'organization', 'lineage', 'continuum', 'collections', 'viewpoints', 'translations', 'export', 'starter', 'changes', 'settings'] as const
-// sections for metamodel administrators only (changes: US-034; starter packages: us-074-bpmn-process-diagrams; export: US-078)
-const ADMINISTRATION: readonly Section[] = ['export', 'starter', 'changes', 'settings']
+const SECTIONS = ['metatypes', 'properties', 'categories', 'layers', 'organization', 'lineage', 'continuum', 'collections', 'viewpoints', 'translations', 'export', 'import', 'starter', 'changes', 'settings'] as const
+// sections for metamodel administrators only (changes: US-034; starter packages: us-074-bpmn-process-diagrams; export: US-078; import: US-033)
+const ADMINISTRATION: readonly Section[] = ['export', 'import', 'starter', 'changes', 'settings']
 type Section = (typeof SECTIONS)[number]
 
 const permissions = computed(() => new Set(session.me?.permissions.map((entry) => entry.permission) ?? []))
@@ -138,6 +139,7 @@ async function select(section: string | number) {
       <ViewpointsSection v-else-if="active === 'viewpoints'" :can-manage="canManageViewpoints" :fetch-fn="fetchFn" />
       <TranslationsSection v-else-if="active === 'translations'" :can-write="canWrite" :fetch-fn="fetchFn" />
       <ExportSection v-else-if="active === 'export' && canAdminister" :fetch-fn="fetchFn" />
+      <ImportSection v-else-if="active === 'import' && canAdminister" :fetch-fn="fetchFn" />
       <StarterPackagesSection v-else-if="active === 'starter' && canAdminister" :fetch-fn="fetchFn" />
       <ChangesSection v-else-if="active === 'changes' && canAdminister" :fetch-fn="fetchFn" />
       <SettingsSection v-else-if="active === 'settings' && canAdminister" :can-write="canAdminister" :fetch-fn="fetchFn" />

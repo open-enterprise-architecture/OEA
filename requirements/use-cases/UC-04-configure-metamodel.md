@@ -254,7 +254,7 @@ When Kurt removes a property from an EntityType, deletes a value of a selection 
 ## Open Questions
 
 - [ ] Which role authorizes metamodel editing? A separate "Metamodel Editor" role or a property of the "Lead Architect" role?
-- [ ] Partial import: Should the user be able to choose which entries of a conflicting file are imported (checkbox per entry), or is it all-or-nothing?
+- [x] Partial import: the person chooses the entries of the file to import (checkbox per entry, with what an entry needs); answered with US-033, change `us-033-metamodel-file-import`
 - [ ] Constraint expression language: Which syntax for rule expressions? Own DSL, JSONPath, or CEL (Common Expression Language)?
 
 ## Notes

@@ -147,6 +147,35 @@ export const Export: Story = {
   },
 }
 
+/** The tab "Import": every status of the preview, a package that deletes data, the confirmation and the result (us-033-metamodel-file-import). */
+export const Import: Story = {
+  ...page('import'),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const input = await canvas.findByLabelText('Metamodel file')
+    await userEvent.upload(input, new File(['format: oea-metamodel-export'], 'metamodel.yaml'))
+    await expect(await canvas.findByText('3 new, 2 changed, 1 unchanged, 1 not importable')).toBeInTheDocument()
+    // the status is written out next to its icon
+    for (const status of ['New', 'Changed', 'Unchanged', 'Not importable']) {
+      await expect(canvas.getAllByText(status).length).toBeGreaterThan(0)
+    }
+    await expect(canvas.getByText(/Version 1.0.0 replaces version 1.1.0/)).toBeInTheDocument()
+    // choosing an entry chooses what it needs; the status line says so
+    await userEvent.click(canvas.getByRole('checkbox', { name: 'Cost centre' }))
+    await expect(canvas.getByRole('checkbox', { name: 'SaaS Application' })).not.toBeChecked()
+    await userEvent.click(canvas.getByRole('checkbox', { name: 'SaaS Application' }))
+    await expect(canvas.getByRole('checkbox', { name: 'Cost centre' })).toBeChecked()
+    await expect(canvas.getByRole('status')).toHaveTextContent('Cost centre was chosen as well')
+    await userEvent.click(canvas.getByRole('button', { name: 'Import 4 entries' }))
+    // the package deletes data: the dialog names the numbers
+    const body = within(canvasElement.ownerDocument.body)
+    const dialog = within(await body.findByRole('dialog', { name: 'Delete data with this import?' }))
+    await expect(await dialog.findByText('The values of 12 entities are deleted.')).toBeInTheDocument()
+    await userEvent.click(body.getByRole('button', { name: 'Import and delete' }))
+    await waitFor(() => expect(canvas.getByText('The entries were imported')).toBeInTheDocument())
+  },
+}
+
 /** The starter packages shipped with OEA: TOGAF is imported, BPMN can be imported next to it (us-074-bpmn-process-diagrams). */
 export const StarterPackages: Story = {
   ...page('starter'),

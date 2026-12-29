@@ -100,7 +100,7 @@ final class MetamodelExportFiles {
 		MetamodelExport model = new MetamodelExport(FORMAT, FORMAT_VERSION,
 				OffsetDateTime.ofInstant(export.exportedAt().truncatedTo(ChronoUnit.SECONDS), ZoneOffset.UTC),
 				export.oeaVersion(), export.sourceInstance(), MetamodelExport.ContentEnum.fromValue(export.content()),
-				list(export.packages(), (ref) -> new MetamodelExportPackage(ref.packageId(), ref.version())),
+				list(export.packages(), (ref) -> new MetamodelExportPackage(ref.packageId(), ref.version(), ref.publisher())),
 				list(export.layers(), MetamodelExportFiles::layer),
 				list(export.categories(), MetamodelExportFiles::category),
 				list(export.properties(), MetamodelExportFiles::property),

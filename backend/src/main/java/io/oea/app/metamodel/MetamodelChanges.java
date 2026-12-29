@@ -33,7 +33,7 @@ public class MetamodelChanges {
 			Map.entry("document-collection", List.of("metamodel.document-collection-%")),
 			Map.entry("labels", List.of("metamodel.labels-changed")),
 			Map.entry("reimport", List.of("metamodel.reimport-policy-changed")),
-			Map.entry("package", List.of("metamodel.package-%", "metamodel.metatype-imported")),
+			Map.entry("package", List.of("metamodel.package-%", "metamodel.file-%", "metamodel.metatype-imported")),
 			Map.entry("configuration", List.of("metamodel.configuration-%", "metamodel.edit-mode-changed")));
 
 	private final MetamodelChangeStore store;

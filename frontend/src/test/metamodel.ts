@@ -751,6 +751,63 @@ export function metamodelApi(options: MetamodelApiOptions = {}): MetamodelApi {
       })
     }
 
+    // the import of a metamodel file (us-033-metamodel-file-import): a preview of every status and a result
+    if (kind === 'import' && id === 'file') {
+      if (sub === 'preview') {
+        const entry = (key: string, kind: string, name: string, status: string, extra: Record<string, unknown> = {}) => ({
+          key,
+          kind,
+          id: null,
+          name,
+          status,
+          reason: null,
+          message: null,
+          changedFields: [],
+          requires: [],
+          selected: status === 'new',
+          version: null,
+          installedVersion: null,
+          losses: null,
+          ...extra,
+        })
+        const entries = [
+          entry('package:oea-starter-bpmn', 'package', 'oea-starter-bpmn', 'changed', {
+            selected: true,
+            version: '1.0.0',
+            installedVersion: '1.1.0',
+            losses: { entitiesWithRemovedValues: 12, viewpointsDeleted: 1, diagramsDeleted: 3, organizationMappingsRemoved: 0, layerAssignmentsCleared: 0 },
+          }),
+          entry('propertyDefinition:p1', 'propertyDefinition', 'Cost centre', 'new'),
+          entry('metatype:t1', 'metatype', 'SaaS Application', 'new', { requires: ['propertyDefinition:p1'] }),
+          entry('metatype:t2', 'metatype', 'Cloud Service', 'new'),
+          entry('metatype:t3', 'metatype', 'Application Component', 'blocked', { reason: 'other-package', message: 'The package oea-starter-togaf-classic has a type with this name' }),
+          entry('metatype:t4', 'metatype', 'Server', 'changed', { changedFields: ['abbreviation', 'description'] }),
+          entry('metatype:t5', 'metatype', 'Database', 'unchanged'),
+        ]
+        return json({
+          kind: 'export',
+          sourceInstance: 'acme-corp',
+          exportedAt: '2026-12-29T10:00:00Z',
+          oeaVersion: '1.0.0',
+          content: 'all',
+          fingerprint: 'a'.repeat(64),
+          counts: { new: 3, changed: 2, unchanged: 1, blocked: 1 },
+          entries,
+        })
+      }
+      return json({
+        batchId: IMPORT_BATCH,
+        counts: [
+          { kind: 'package', created: 0, updated: 1 },
+          { kind: 'metatype', created: 2, updated: 1 },
+        ],
+        entitiesWithRemovedValues: 12,
+        entitiesMarked: 0,
+        viewpointsDeleted: 1,
+        diagramsDeleted: 3,
+      })
+    }
+
     // the organization model of the instance (us-075-lane-assignments): one setting with a version
     if (kind === 'organization-model') {
       const nameOf = (metatypeId: string | null) => (metatypeId ? (state.metatypes.find((metatype) => metatype.id === metatypeId)?.name ?? null) : null)

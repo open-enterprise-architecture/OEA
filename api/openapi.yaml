@@ -387,6 +387,35 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
+    MetamodelFileRejected:
+      description: |
+        The metamodel file or the choice is rejected (problem type `urn:oea:problem:invalid-metamodel-file`, change
+        us-033-metamodel-file-import, D1, D4, D8): the member `errors` lists at most 100 errors with `line`, `field` (a
+        JSON pointer), `code` and `message`, and `truncated` is true when there are more. Codes: `SYNTAX_ERROR`,
+        `NESTING_TOO_DEEP`, `DUPLICATE_KEY`, `YAML_ANCHOR`, `YAML_ALIAS`, `YAML_TAG`, `YAML_MERGE_KEY`,
+        `UNSUPPORTED_FILE_TYPE`, `SCHEMA_VIOLATION`, `UNKNOWN_FILE` (neither an export nor a package),
+        `UNSUPPORTED_FORMAT_VERSION`, `INVALID_VALUE`, `CONTRACT_VIOLATION`, `DUPLICATE_ID` (an element occurs twice),
+        `TOO_MANY_ENTRIES`, `INVALID_CHOICE` (a key that is unknown, unchanged or not importable, a missing required entry,
+        or no entry; the field names the keys) and `INVALID_ENTRY` (a check over the merged result failed; the field is
+        the key). Nothing is stored.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/MetamodelFileProblem' }
+    MetamodelFileTooLarge:
+      description: |
+        The uploaded file is larger than `oea.metamodel.import.max-size` (problem type
+        `urn:oea:problem:package-too-large`); the request is rejected before the file is parsed, whatever the
+        permission of the caller.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    MetamodelFilePreviewOutdated:
+      description: |
+        The file or the metamodel changed since the preview so that an entry would get another result (problem type
+        `urn:oea:problem:preview-outdated`). Nothing is stored; the client previews the file again.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
     PreconditionRequired:
       description: |
         The operation requires `If-Match` with the version the client has read and the header is
@@ -7352,6 +7381,7 @@ components:
           description: "`all`: the whole metamodel; `organization`: only the content with the scope `organization`"
         packages:
           type: array
+          maxItems: 10000
           description: The packages whose content the file carries or refers to, with the version of their last import
           items: { $ref: '#/components/schemas/MetamodelExportPackage' }
         architectureLayers:
@@ -7360,20 +7390,25 @@ components:
           items: { $ref: '#/components/schemas/MetamodelExportLayer' }
         propertyCategories:
           type: array
+          maxItems: 10000
           items: { $ref: '#/components/schemas/MetamodelExportCategory' }
         propertyDefinitions:
           type: array
+          maxItems: 10000
           description: Property definitions with their enumeration values; retired ones are left out
           items: { $ref: '#/components/schemas/MetamodelExportPropertyDefinition' }
         metatypes:
           type: array
+          maxItems: 10000
           description: Entity and connection metatypes of the instance configuration (not of solution extensions)
           items: { $ref: '#/components/schemas/MetamodelExportMetatype' }
         viewpoints:
           type: array
+          maxItems: 10000
           items: { $ref: '#/components/schemas/MetamodelExportViewpoint' }
         packageAdditions:
           type: array
+          maxItems: 10000
           description: |
             The property mappings of the organization on built-in and imported metatypes (new
             mappings and overrides of the necessity, ADR-049), in both contents; the mappings
@@ -7399,10 +7434,11 @@ components:
 
     MetamodelExportPackage:
       type: object
-      required: [packageId, version]
+      required: [packageId, version, publisher]
       properties:
         packageId: { type: string, pattern: '^[a-z0-9][a-z0-9-]{1,62}$', maxLength: 63 }
         version:   { type: string, maxLength: 32, description: "Version of the last import of the package into the instance" }
+        publisher: { type: string, maxLength: 200, description: "The publisher of the package as recorded at its last import; the import of the file installs a package with it" }
 
     MetamodelExportLayer:
       type: object
@@ -7451,6 +7487,7 @@ components:
         pattern:       { type: string }
         enumValues:
           type: array
+          maxItems: 10000
           description: Ordered by `sortOrder`, then value
           items: { $ref: '#/components/schemas/MetamodelExportEnumValue' }
         scope:         { $ref: '#/components/schemas/MetamodelScope' }
@@ -7497,10 +7534,12 @@ components:
         packageId:               { type: string, maxLength: 63, description: "Only for `imported`" }
         connectionConstraints:
           type: array
+          maxItems: 10000
           description: Ordered by direction, then the ID of the allowed metatype
           items: { $ref: '#/components/schemas/MetamodelExportConstraint' }
         propertyMappings:
           type: array
+          maxItems: 10000
           description: The mappings with the scope of the metatype; mappings of the organization on a package or built-in type are in `packageAdditions`
           items: { $ref: '#/components/schemas/MetamodelExportMapping' }
 
@@ -7511,6 +7550,7 @@ components:
         metatypeId: { type: string, format: uuid }
         propertyMappings:
           type: array
+          maxItems: 10000
           items: { $ref: '#/components/schemas/MetamodelExportMapping' }
 
     MetamodelExportViewpoint:
@@ -7614,6 +7654,7 @@ components:
         archived:    { type: boolean }
         metatypeIds:
           type: array
+          maxItems: 10000
           description: The element metatypes the collection is assigned to
           items: { type: string, format: uuid }
         chapters:
@@ -7622,6 +7663,7 @@ components:
           items: { $ref: '#/components/schemas/MetamodelExportChapter' }
         translations:
           type: array
+          maxItems: 4
           description: Translations of the texts of the collection and its chapters, ordered by locale
           items: { $ref: '#/components/schemas/MetamodelExportCollectionTranslation' }
 
@@ -7643,6 +7685,7 @@ components:
         description: { type: string, minLength: 1, maxLength: 2000 }
         chapters:
           type: array
+          maxItems: 100
           items: { $ref: '#/components/schemas/MetamodelExportChapterTranslation' }
 
     MetamodelExportChapterTranslation:
@@ -7652,6 +7695,122 @@ components:
         chapterId: { type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', minLength: 1, maxLength: 60 }
         title:     { type: string, minLength: 1, maxLength: 200 }
         prompt:    { type: string, minLength: 1, maxLength: 2000 }
+
+    # ── Import of a metamodel file (change us-033-metamodel-file-import) ───────────────────
+    MetamodelFileError:
+      type: object
+      required: [line, field, code, message]
+      properties:
+        line:    { type: [integer, 'null'], description: "The line in the file; null when the error has none" }
+        field:   { type: string, description: "A JSON pointer into the file, or the keys of the choice" }
+        code:    { type: string }
+        message: { type: string }
+
+    MetamodelFileProblem:
+      description: Problem type `urn:oea:problem:invalid-metamodel-file` of a rejected metamodel file or choice
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [errors, truncated]
+          properties:
+            errors:
+              type: array
+              maxItems: 100
+              items: { $ref: '#/components/schemas/MetamodelFileError' }
+            truncated: { type: boolean, description: True when the file has more errors than listed }
+
+    MetamodelFilePackageLosses:
+      type: object
+      required: [entitiesWithRemovedValues, viewpointsDeleted, diagramsDeleted, organizationMappingsRemoved, layerAssignmentsCleared]
+      description: |
+        What bringing an installed package to the version of the file deletes, computed without a trial import (design
+        D6): the entities that lose a property value, the package viewpoints and their diagrams that the file lacks, the
+        organization mappings that the re-import setting removes, and the metatypes that lose a layer the file lacks
+      properties:
+        entitiesWithRemovedValues:   { type: integer, minimum: 0 }
+        viewpointsDeleted:           { type: integer, minimum: 0 }
+        diagramsDeleted:             { type: integer, minimum: 0 }
+        organizationMappingsRemoved: { type: integer, minimum: 0 }
+        layerAssignmentsCleared:     { type: integer, minimum: 0 }
+
+    MetamodelFileEntry:
+      type: object
+      required: [key, kind, id, name, status, reason, message, changedFields, requires, selected, version, installedVersion, losses]
+      description: One entry of the preview, chosen as a whole (design D2)
+      properties:
+        key:
+          type: string
+          maxLength: 80
+          pattern: '^[a-zA-Z0-9:_.-]{1,80}$'
+          description: "The kind and the ID in the file (`metatype:<uuid>`, `package:<packageId>`), or the kind alone for the single entries"
+        kind:
+          type: string
+          enum: [package, architectureLayer, propertyCategory, propertyDefinition, metatype, viewpoint, documentCollection, packageAddition, packageLabels, organizationModel, lineageModel, continuumModel]
+        id:   { type: [string, 'null'], format: uuid, description: "The ID in the file; null for a package and the single entries" }
+        name: { type: string, description: "The name of the element, the ID of the package, or the name of the kind" }
+        status: { type: string, enum: [new, changed, unchanged, blocked] }
+        reason:
+          type: [string, 'null']
+          enum: [built-in, other-package, name-taken, retired, extension, missing-reference, would-delete, other-kind, data-type-in-use, composition-taken, permission, invalid, conflict, null]
+          description: "Why the entry is not importable; null for the other statuses"
+        message:       { type: [string, 'null'], description: "The reason in words, naming what is missing or in conflict" }
+        changedFields: { type: array, items: { type: string }, description: "The fields an overwrite changes, for the status `changed`" }
+        requires:      { type: array, items: { type: string }, description: "The keys of the entries this entry needs directly" }
+        selected:      { type: boolean, description: "Whether the entry is preselected" }
+        version:          { type: [string, 'null'], description: "The version of a package in the file" }
+        installedVersion: { type: [string, 'null'], description: "The version of the package the instance has, or null" }
+        losses:
+          oneOf:
+            - $ref: '#/components/schemas/MetamodelFilePackageLosses'
+            - type: 'null'
+          description: "What the import of a package in another version deletes; null for the other entries"
+
+    MetamodelFileCounts:
+      type: object
+      required: [new, changed, unchanged, blocked]
+      properties:
+        new:       { type: integer, minimum: 0 }
+        changed:   { type: integer, minimum: 0 }
+        unchanged: { type: integer, minimum: 0 }
+        blocked:   { type: integer, minimum: 0 }
+
+    MetamodelFilePreview:
+      type: object
+      required: [kind, sourceInstance, exportedAt, oeaVersion, content, fingerprint, counts, entries]
+      properties:
+        kind:           { type: string, enum: [export, package] }
+        sourceInstance: { type: [string, 'null'], description: "The exporting instance; null for a package file" }
+        exportedAt:     { type: [string, 'null'], format: date-time }
+        oeaVersion:     { type: [string, 'null'] }
+        content:        { type: [string, 'null'], enum: [all, organization, null] }
+        fingerprint:    { type: string, pattern: '^[0-9a-f]{64}$', description: "SHA-256 of the file and the result of the comparison; the import sends it back" }
+        counts:         { $ref: '#/components/schemas/MetamodelFileCounts' }
+        entries:
+          type: array
+          maxItems: 10000
+          items: { $ref: '#/components/schemas/MetamodelFileEntry' }
+
+    MetamodelFileKindCount:
+      type: object
+      required: [kind, created, updated]
+      properties:
+        kind:    { type: string, enum: [package, architectureLayer, propertyCategory, propertyDefinition, metatype, viewpoint, documentCollection, packageAddition, packageLabels, organizationModel, lineageModel, continuumModel] }
+        created: { type: integer, minimum: 0 }
+        updated: { type: integer, minimum: 0 }
+
+    MetamodelFileImportResult:
+      type: object
+      required: [batchId, counts, entitiesWithRemovedValues, entitiesMarked, viewpointsDeleted, diagramsDeleted]
+      properties:
+        batchId: { type: string, format: uuid, description: "Shared by the audit events of the import, its packages and its types" }
+        counts:
+          type: array
+          description: The entries created and updated by kind; kinds without any are left out
+          items: { $ref: '#/components/schemas/MetamodelFileKindCount' }
+        entitiesWithRemovedValues: { type: integer, minimum: 0 }
+        entitiesMarked:            { type: integer, minimum: 0 }
+        viewpointsDeleted:         { type: integer, minimum: 0 }
+        diagramsDeleted:           { type: integer, minimum: 0 }
 
     # ── Service-Accounts (ADR-026) ────────────────────────────────────────────
     ServiceAccount:
@@ -23550,6 +23709,119 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /metamodel/import/file/preview:
+    post:
+      operationId: previewMetamodelFile
+      summary: Preview of a metamodel file (SCR-030, tab Import)
+      description: |
+        Reads an uploaded export file of `exportMetamodelPackage` or a metamodel package (`.json`, `.yaml`, `.yml`, at
+        most `oea.metamodel.import.max-size`) and lists what an import would do (change us-033-metamodel-file-import,
+        US-033, REQ-033, UC-04 A1). The kind of the file is chosen by its content: `format: oea-metamodel-export` with
+        `formatVersion: "1.0"` is an export, a document with `packageId` is a `MetamodelPackage`. The preview
+        compares every own element, addition, model assignment and package of the file with the instance, by ID and
+        then by name, and answers each as `new`, `changed` (with the changed fields), `unchanged` or `blocked` (with
+        the reason). Entries that need each other are named in `requires`; new entries and packages are preselected.
+        For an installed package in another version the entry names both versions and what bringing it to the version of
+        the file deletes (`losses`), computed without a trial import. The preview changes nothing, locks nothing and is
+        not audited. The `fingerprint` is sent back with the import. The lock mode does not block it. A file above the
+        limit is answered 413 before it is parsed. Requires `metamodel:write` (ADR-032). Order of the answers: 401, 413,
+        403, 422.
+      tags: [Metamodel Packages]
+      x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  contentMediaType: application/octet-stream
+                  contentSchema:
+                    oneOf:
+                      - $ref: '#/components/schemas/MetamodelExport'
+                      - $ref: '#/components/schemas/MetamodelPackage'
+                  description: The export file or the metamodel package, a JSON or YAML document
+      responses:
+        '200':
+          description: The entries of the file
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MetamodelFilePreview' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '413': { $ref: '#/components/responses/MetamodelFileTooLarge' }
+        '422': { $ref: '#/components/responses/MetamodelFileRejected' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /metamodel/import/file:
+    post:
+      operationId: importMetamodelFile
+      summary: Import the chosen entries of a metamodel file (SCR-030, tab Import)
+      description: |
+        Imports the chosen entries of an uploaded file in one transaction (change us-033-metamodel-file-import, US-033,
+        REQ-033). The server keeps no staged file: the file is sent again with `entries`, the keys of the chosen
+        entries, and the `fingerprint` of the preview. The server computes the comparison again under the lock of the
+        metamodel; a different fingerprint is answered 409 (`preview-outdated`) and nothing is stored. A key that is
+        unknown, unchanged or `blocked`, a choice that lacks an entry a chosen one `requires`, or an empty choice is a 422
+        (`INVALID_CHOICE`). Own content becomes editable content of the organization; overwriting an own element takes the
+        fields of the file and keeps what only the instance has, it never deletes an element, a property, a value, an
+        allowed connection or entity data. A package the instance lacks is installed read-only, an installed one in
+        another version is brought to the version of the file, which can delete property values, viewpoints and their
+        diagrams, organization mappings and layer assignments; the preview names them and the client asks for a
+        confirmation. All audit events of the import carry one batch ID: `metamodel.file-imported`, per package
+        `metamodel.package-imported` and per created or changed metatype `metamodel.metatype-imported`. A rejected import
+        is audited as `metamodel.file-rejected` after the rollback. The lock mode `import-only` does not block it.
+        Requires `metamodel:write` (ADR-032). Order of the answers: 401, 413, 403, 422, 409.
+      tags: [Metamodel Packages]
+      x-oea-authorization: {"access": "permission", "permissions": ["metamodel:write"]}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, entries, fingerprint]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  contentMediaType: application/octet-stream
+                  contentSchema:
+                    oneOf:
+                      - $ref: '#/components/schemas/MetamodelExport'
+                      - $ref: '#/components/schemas/MetamodelPackage'
+                  description: The export file or the metamodel package, the file of the preview
+                entries:
+                  type: array
+                  minItems: 1
+                  maxItems: 10000
+                  items: { type: string, maxLength: 80, pattern: '^[a-zA-Z0-9:_.-]{1,80}$' }
+                  description: The keys of the chosen entries of the preview, without duplicates (a duplicate is a 422 `INVALID_CHOICE`; `uniqueItems` would generate a `Set`, which the generated interface cannot import)
+                fingerprint:
+                  type: string
+                  maxLength: 64
+                  pattern: '^[0-9a-f]{64}$'
+                  description: The fingerprint of the preview
+            encoding:
+              entries:
+                contentType: application/json
+      responses:
+        '200':
+          description: What the import stored
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MetamodelFileImportResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/MetamodelFilePreviewOutdated' }
+        '413': { $ref: '#/components/responses/MetamodelFileTooLarge' }
+        '422': { $ref: '#/components/responses/MetamodelFileRejected' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /metamodel/starter-packages:

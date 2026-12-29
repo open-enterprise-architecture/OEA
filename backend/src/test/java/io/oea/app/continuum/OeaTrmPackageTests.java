@@ -1,5 +1,6 @@
 package io.oea.app.continuum;
 
+import io.oea.app.shared.ContinuumPackageReader;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.InputStream;
