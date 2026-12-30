@@ -1,7 +1,7 @@
 // Renders the screen images of docs/screens/ from a static Storybook build (ADR-031 §3).
 // For every screen story file (title "Screens/SCR-NNN <Name>") the first story is rendered in
 // light and dark mode to SCR-NNN-light.png and SCR-NNN-dark.png; further stories of the file
-// are variants and not rendered.
+// are variants and not rendered. An image that shows the same as the existing file keeps that file (screen-image.mjs).
 //
 // Usage (in frontend/, after `npm run build-storybook`):
 //   npx playwright install chromium   # once
@@ -10,6 +10,7 @@ import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
 import { chromium } from 'playwright'
+import { visiblyDifferent } from './screen-image.mjs'
 
 const [root = 'storybook-static', out = '../docs/screens'] = process.argv.slice(2)
 const VIEWPORT = { width: 1280, height: 800 }
@@ -60,12 +61,16 @@ try {
       await page.evaluate(() => document.fonts.ready)
       await page.waitForTimeout(500)
       const file = path.join(out, `${screen}-${colorScheme}.png`)
-      await page.screenshot({ path: file, fullPage: true, animations: 'disabled' })
+      const rendered = await page.screenshot({ fullPage: true, animations: 'disabled' })
+      const changed = !fs.existsSync(file) || visiblyDifferent(fs.readFileSync(file), rendered)
+      if (changed) {
+        fs.writeFileSync(file, rendered)
+      }
       if (errors.length > 0) {
         failed = true
         console.error(`${screen} ${colorScheme}: ${errors.join('; ')}`)
       } else {
-        console.log(`${screen} ${colorScheme} → ${file}`)
+        console.log(`${screen} ${colorScheme} → ${file}${changed ? '' : ' (unchanged)'}`)
       }
       await page.close()
     }
