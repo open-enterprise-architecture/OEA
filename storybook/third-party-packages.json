@@ -113,26 +113,26 @@
   },
   {
     "name": "@storybook/addon-a11y",
-    "version": "11.0.7",
+    "version": "11.1.0",
     "license": "MIT",
     "repository": "https://github.com/storybookjs/storybook",
-    "licenseFile": false,
+    "licenseFile": true,
     "noticeFile": false
   },
   {
     "name": "@storybook/vue3",
-    "version": "11.0.7",
+    "version": "11.1.0",
     "license": "MIT",
     "repository": "https://github.com/storybookjs/storybook",
-    "licenseFile": false,
+    "licenseFile": true,
     "noticeFile": false
   },
   {
     "name": "@storybook/vue3-vite",
-    "version": "11.0.7",
+    "version": "11.1.0",
     "license": "MIT",
     "repository": "https://github.com/storybookjs/storybook",
-    "licenseFile": false,
+    "licenseFile": true,
     "noticeFile": false
   },
   {
@@ -1009,10 +1009,10 @@
   },
   {
     "name": "storybook",
-    "version": "11.0.7",
+    "version": "11.1.0",
     "license": "MIT",
     "repository": "https://github.com/storybookjs/storybook",
-    "licenseFile": false,
+    "licenseFile": true,
     "noticeFile": false
   },
   {
