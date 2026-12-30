@@ -258,7 +258,7 @@ Fonts and other files the backend jar contains as resources; the license texts a
 | linkify-it (`linkify-it`) | 6.1.2 | MIT | – | <https://github.com/markdown-it/linkify-it> |
 | linkifyjs (`linkifyjs`) | 4.4.0 | MIT | – | <https://github.com/nfrasser/linkifyjs> |
 | lodash-es (`lodash-es`) | 4.18.1 | MIT | – | lodash/lodash |
-| markdown-it (`markdown-it`) | 15.1.1 | MIT | – | markdown-it/markdown-it |
+| markdown-it (`markdown-it`) | 15.2.2 | MIT | – | markdown-it/markdown-it |
 | marked (`marked`) | 16.4.2 | MIT | – | git://github.com/markedjs/marked |
 | marked (`marked`) | 17.0.6 | MIT | – | git://github.com/markedjs/marked |
 | mdurl (`mdurl`) | 2.1.0 | MIT | – | <https://github.com/markdown-it/mdurl> |
@@ -309,5 +309,5 @@ The container images of OEA are built on the first image below, and OEA does not
 | Eclipse Temurin JRE (OpenJDK) on Ubuntu | `docker.io/library/eclipse-temurin:25-jre-noble` | GPL-2.0-with-classpath-exception (JRE); operating system packages under their own licenses |
 | PostgreSQL on Alpine Linux | `docker.io/library/postgres:19-alpine` | PostgreSQL (database); operating system packages under their own licenses |
 | PlantUML server (service `plantuml`, diagram rendering) | `docker.io/plantuml/plantuml-server:jetty-v1.2026.10` | GPL-3.0 (PlantUML server); PlantUML under its own licenses; operating system packages under their own licenses |
-| Draw.io (service `drawio`, diagram editor) | `docker.io/jgraph/drawio:33.0.3` | Apache-2.0 (Draw.io); operating system packages under their own licenses |
+| Draw.io (service `drawio`, diagram editor) | `docker.io/jgraph/drawio:33.0.8` | Apache-2.0 (Draw.io); operating system packages under their own licenses |
 | LanguageTool server (service `languagetool`, spell checking) | `docker.io/erikvl87/languagetool:6.8-dockerupdate-1` | LGPL-2.1-or-later (LanguageTool); packaging under its own licence (LGPL-2.1); operating system packages under their own licenses |
