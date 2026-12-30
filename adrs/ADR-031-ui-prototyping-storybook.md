@@ -133,6 +133,10 @@ The screenshot workflow `.github/workflows/screens.yml` is implemented with the 
 - Storybook is published by `.github/workflows/pages.yml` together with the user manual, under `/storybook/` of the Pages site (<https://open-enterprise-architecture.github.io/OEA/storybook/>, change `s2c-manual-site`); the repository variable `STORYBOOK_PAGES` of the first implementation is no longer read
 - A change that adds a screen story commits the first images itself, rendered with the same script, because `scripts/check_screens.py` checks them before the merge; the workflow then keeps them current
 
+### Rendering noise (2026-12-30)
+
+Chromium renders a few pixels differently from run to run, so the workflow committed images that showed nothing new, and two pull requests of Dependabot conflicted over them. `render-screens.mjs` now keeps the committed file unless the size differs, more than 50 pixels differ, or more than 5 pixels differ by more than 8 of 255 levels. In the images committed until then, noise had at most 21 pixels (3 of them clear), and the smallest real change had 498.
+
 ### Amendment: images committed in the pull request (2026-11-05)
 
 Decided by the repository owner. Since the repository rules allow changes to `main` only through a pull request with the required checks, the commit job could no longer push the images to `main`; the workflow failed on every push from #161 on, and the images fell behind the stories.

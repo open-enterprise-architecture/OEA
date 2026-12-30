@@ -93,7 +93,7 @@ The frontend bundles its icons at build time (REQ-075): the Content Security Pol
 
 ## Screen Images in Pull Requests
 
-On a pull request that changes `frontend/` or `api/openapi.yaml`, the workflow `screens.yml` renders the screen images (ADR-031) and, if they changed, commits them to the branch of the pull request with `chore(screens): regenerate screenshots`, using the token of the GitHub App "OEA license bot" (see below); the push starts the regular checks for the new commit. Pull the branch before pushing further commits to it. Pull requests from forks get no images committed.
+On a pull request that changes `frontend/` or `api/openapi.yaml`, the workflow `screens.yml` renders the screen images (ADR-031) and, if they changed visibly, commits them to the branch of the pull request with `chore(screens): regenerate screenshots`, using the token of the GitHub App "OEA license bot" (see below); the push starts the regular checks for the new commit. Pull the branch before pushing further commits to it. Pull requests from forks get no images committed. An image that differs from the committed one only by rendering noise (a few pixels, limits in `frontend/scripts/screen-image.mjs`) keeps the committed file, so that pull requests do not conflict over it.
 
 ## Dependabot Pull Requests
 
