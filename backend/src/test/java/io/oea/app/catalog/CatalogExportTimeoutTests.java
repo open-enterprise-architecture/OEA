@@ -256,7 +256,9 @@ class CatalogExportTimeoutTests {
 		List<CompletableFuture<MvcTestResult>> running = new ArrayList<>();
 		for (int i = 0; i < CatalogExports.MAX_CONCURRENT; i++) {
 			TestSession reader = readers.get(i);
-			running.add(CompletableFuture.supplyAsync(() -> export(shared, reader)));
+			// a thread per export: the common pool has fewer than four threads on a machine with four cores
+			running.add(CompletableFuture.supplyAsync(() -> export(shared, reader),
+					(task) -> Thread.ofPlatform().daemon().start(task)));
 		}
 		assertThat(entered.await(30, TimeUnit.SECONDS)).as("four exports are being built").isTrue();
 		MvcTestResult fifth = export(shared, readers.get(4));

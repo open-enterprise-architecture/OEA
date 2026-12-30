@@ -48,7 +48,7 @@ _Concept: v0.20.1 · Last update: 2026-12-30._
 <!-- AUTO-GENERATED: code -->
 | Language | Files | Code | Tests and stories | Total |
 |---|---:|---:|---:|---:|
-| Java | 1,300 | 80,079 | 146,952 | 227,031 |
+| Java | 1,300 | 80,079 | 146,953 | 227,032 |
 | TypeScript | 701 | 23,891 | 84,369 | 108,260 |
 | Vue | 236 | 40,330 | 0 | 40,330 |
 | Gherkin (Cucumber) | 281 | 0 | 15,519 | 15,519 |
@@ -60,7 +60,7 @@ _Concept: v0.20.1 · Last update: 2026-12-30._
 | CSS | 4 | 156 | 0 | 156 |
 | Dockerfile | 1 | 33 | 0 | 33 |
 | HTML | 2 | 30 | 0 | 30 |
-| **Total** | **2,565** | **153,103** | **247,469** | **400,572** |
+| **Total** | **2,565** | **153,103** | **247,470** | **400,573** |
 
 _Lines without blank lines and comments, counted with [cloc](https://github.com/AlDanial/cloc). In addition 132,327 lines of documentation (Markdown, PlantUML) and 55,695 lines of data and configuration (YAML, JSON, XML, SVG)._
 <!-- /AUTO-GENERATED: code -->
