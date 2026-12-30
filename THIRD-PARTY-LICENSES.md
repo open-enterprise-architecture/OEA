@@ -207,7 +207,7 @@ Fonts and other files the backend jar contains as resources; the license texts a
 | @tiptap/starter-kit (`@tiptap/starter-kit`) | 3.35.3 | MIT | – | <https://github.com/ueberdosis/tiptap> |
 | @tiptap/suggestion (`@tiptap/suggestion`) | 3.35.3 | MIT | – | <https://github.com/ueberdosis/tiptap> |
 | @tiptap/vue-3 (`@tiptap/vue-3`) | 3.35.3 | MIT | – | <https://github.com/ueberdosis/tiptap> |
-| @tiptap/y-tiptap (`@tiptap/y-tiptap`) | 3.3.1 | MIT | – | <https://github.com/ueberdosis/tiptap> |
+| @tiptap/y-tiptap (`@tiptap/y-tiptap`) | 3.3.3 | MIT | – | <https://github.com/ueberdosis/tiptap> |
 | @unhead/vue (`@unhead/vue`) | 3.4.3 | MIT | – | <https://github.com/unjs/unhead> |
 | @upsetjs/venn.js (`@upsetjs/venn.js`) | 2.0.0 | MIT | – | <https://github.com/upsetjs/venn.js> |
 | @vue-flow/core (`@vue-flow/core`) | 1.48.2 | MIT | – | <https://github.com/bcakmakoglu/vue-flow> |
