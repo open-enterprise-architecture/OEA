@@ -3548,7 +3548,7 @@ terms above.
 
 ------------------------------------------------------------------------
 
-markdown-it 15.1.1 (MIT)
+markdown-it 15.2.2 (MIT)
 markdown-it/markdown-it
 
 Copyright (c) 2014 Vitaly Puzrin, Alex Kocharin.
