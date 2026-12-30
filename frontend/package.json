@@ -41,7 +41,7 @@
     "@vue-flow/node-resizer": "^1.5.1",
     "dompurify": "^3.5.2",
     "echarts": "^6.1.0",
-    "markdown-it": "^15.1.1",
+    "markdown-it": "^15.2.2",
     "marked": "^17.0.6",
     "mermaid": "^11.17.2",
     "node-diff3": "4.0.0",
@@ -54,12 +54,12 @@
     "yjs": "13.6.33"
   },
   "devDependencies": {
-    "@iconify-json/lucide": "^1.2.168",
+    "@iconify-json/lucide": "^1.2.169",
     "@storybook/addon-a11y": "^11.1.0",
     "@storybook/addon-vitest": "^11.1.0",
     "@storybook/vue3-vite": "^11.1.0",
     "@types/node": "^25.9.13",
-    "@vitejs/plugin-vue": "^6.1.1",
+    "@vitejs/plugin-vue": "^6.1.2",
     "@vitest/browser-playwright": "^5.1.2",
     "@vue/test-utils": "^2.6.0",
     "@vue/tsconfig": "^0.9.1",
