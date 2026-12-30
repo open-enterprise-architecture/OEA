@@ -25,7 +25,7 @@
 		<!-- parallel JVMs of the unit tests and the heap of each (design D8 of us-165-diagram-notes-and-threads) -->
 		<oea.test.forks>2</oea.test.forks>
 		<oea.test.heap>3g</oea.test.heap>
-		<openapi-generator.version>7.28.0</openapi-generator.version>
+		<openapi-generator.version>7.29.0</openapi-generator.version>
 		<archunit.version>1.5.1</archunit.version>
 		<cucumber.version>8.1.0</cucumber.version>
 		<bouncycastle.version>1.87</bouncycastle.version>
