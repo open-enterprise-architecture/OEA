@@ -82,12 +82,17 @@ final class MetamodelExportFiles {
 		boolean yaml = "yaml".equals(export.format());
 		String date = export.exportedAt().atOffset(ZoneOffset.UTC).toLocalDate().toString();
 		String name = "oea-metamodel-" + export.sourceInstance() + "-" + date + (yaml ? ".yaml" : ".json");
-		if (!yaml) {
-			return new File(name, "application/json", JSON.writeValueAsBytes(model));
-		}
 		String comment = "# OEA metamodel export | instance: " + export.sourceInstance() + " | exported: "
 				+ DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(model.getExportedAt()) + " | oea-version: "
 				+ export.oeaVersion().replaceAll("[\\r\\n]", " ") + "\n";
+		return write(model, yaml, name, comment);
+	}
+
+	/** The model as a JSON file, or as a YAML file that starts with the comment line. */
+	static File write(Object model, boolean yaml, String name, String comment) {
+		if (!yaml) {
+			return new File(name, "application/json", JSON.writeValueAsBytes(model));
+		}
 		byte[] content = YAML.writeValueAsBytes(model);
 		byte[] head = comment.getBytes(StandardCharsets.UTF_8);
 		byte[] body = new byte[head.length + content.length];
@@ -164,7 +169,7 @@ final class MetamodelExportFiles {
 			.packageId(metatype.origin().packageId());
 	}
 
-	private static MetamodelExportViewpoint viewpoint(MetamodelExporter.Viewpoint viewpoint) {
+	static MetamodelExportViewpoint viewpoint(MetamodelExporter.Viewpoint viewpoint) {
 		MetamodelExportViewpoint result = new MetamodelExportViewpoint(viewpoint.id(), viewpoint.name(),
 				ViewpointNotation.fromValue(viewpoint.notation()),
 				MetamodelExportViewpoint.ScopeEnum.fromValue(viewpoint.origin().scope()), viewpoint.metatypeIds(),
@@ -249,11 +254,11 @@ final class MetamodelExportFiles {
 			.description(text.description());
 	}
 
-	private static MetamodelScope scope(Origin origin) {
+	static MetamodelScope scope(Origin origin) {
 		return MetamodelScope.fromValue(origin.scope());
 	}
 
-	private static <S, T> List<T> list(List<S> source, Function<S, T> mapper) {
+	static <S, T> List<T> list(List<S> source, Function<S, T> mapper) {
 		return source.stream().map(mapper).toList();
 	}
 

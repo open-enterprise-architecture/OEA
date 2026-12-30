@@ -1504,102 +1504,52 @@ public class MetamodelFilePlanner {
 				}
 				Viewpoint target = match.target();
 				version(entry, "viewpoint", (target != null) ? target.id() : null, target);
-				LinkedHashSet<UUID> metatypeIds = new LinkedHashSet<>();
-				LinkedHashSet<UUID> connectionIds = new LinkedHashSet<>();
-				Map<UUID, ViewpointStore.MappingRow> mappings = new LinkedHashMap<>();
-				Map<UUID, ViewpointStore.SizeRow> sizes = new LinkedHashMap<>();
-				if (target != null) {
-					metatypeIds.addAll(target.metatypeIds());
-					connectionIds.addAll(target.connectionTypeIds());
-					target.mappings().forEach((m) -> mappings.put(m.metatypeId(),
-							new ViewpointStore.MappingRow(m.metatypeId(), m.notationElement(), m.visualHint())));
-					target.sizes().forEach((s) -> sizes.put(s.metatypeId(),
-							new ViewpointStore.SizeRow(s.metatypeId(), s.width(), s.height(), s.length())));
-				}
-				file.metatypeIds().forEach((id) -> metatypeIds.add(use(entry, id)));
-				file.connectionTypeIds().forEach((id) -> connectionIds.add(use(entry, id)));
-				file.mappings().forEach((m) -> mappings.put(use(entry, m.metatypeId()),
-						new ViewpointStore.MappingRow(use(entry, m.metatypeId()), m.notationElement(), m.visualHint())));
-				file.sizes().forEach((s) -> sizes.put(use(entry, s.metatypeId()), new ViewpointStore.SizeRow(
-						use(entry, s.metatypeId()), s.width(), s.height(), s.length())));
+				List<UUID> metatypeIds = file.metatypeIds().stream().map((id) -> use(entry, id)).toList();
+				List<UUID> connectionIds = file.connectionTypeIds().stream().map((id) -> use(entry, id)).toList();
+				List<ViewpointStore.MappingRow> mappings = file.mappings()
+					.stream()
+					.map((m) -> new ViewpointStore.MappingRow(use(entry, m.metatypeId()), m.notationElement(),
+							m.visualHint()))
+					.toList();
+				List<ViewpointStore.SizeRow> sizes = file.sizes()
+					.stream()
+					.map((s) -> new ViewpointStore.SizeRow(use(entry, s.metatypeId()), s.width(), s.height(),
+							s.length()))
+					.toList();
 				if (entry.blocked()) {
 					continue;
 				}
-				String problem = viewpointProblem(file, metatypeIds, connectionIds, mappings.values(), sizes.values());
-				if (problem != null) {
-					entry.block("invalid", problem);
+				ViewpointStore.Fields fileFields = new ViewpointStore.Fields(file.name(), file.description(),
+						file.notation(), metatypeIds, connectionIds, mappings, sizes, file.askNewParent(),
+						file.defaultRouting());
+				ViewpointUnion.Result merged = ViewpointUnion.merge(MetamodelFilePlanner.this.catalog,
+						this::connectionOfId, fileFields, fields(target));
+				if (merged.problem() != null) {
+					entry.block("invalid", merged.problem());
 					continue;
 				}
-				String description = (file.description() != null && !file.description().isBlank()) ? file.description()
-						: (target != null) ? target.description() : null;
-				Boolean ask = (file.askNewParent() != null) ? file.askNewParent()
-						: (target != null) ? target.askNewParent() : null;
-				ViewpointStore.Fields fields = new ViewpointStore.Fields(file.name().strip(), description,
-						file.notation(), List.copyOf(metatypeIds), List.copyOf(connectionIds),
-						List.copyOf(mappings.values()), List.copyOf(sizes.values()), ask, file.defaultRouting());
-				if (target != null) {
-					diff(entry, "name", target.name(), fields.name());
-					diff(entry, "description", target.description(), description);
-					diff(entry, "notation", target.notation(), fields.notation());
-					diff(entry, "metatypeIds", new TreeSet<>(target.metatypeIds()), new TreeSet<>(metatypeIds));
-					diff(entry, "connectionTypeIds", new TreeSet<>(target.connectionTypeIds()),
-							new TreeSet<>(connectionIds));
-					diff(entry, "mappings", mappingSet(target), new LinkedHashSet<>(fields.mappings()));
-					diff(entry, "sizes", sizeSet(target), new LinkedHashSet<>(fields.sizes()));
-					diff(entry, "askNewParent", target.askNewParent(), ask);
-					diff(entry, "defaultRouting", target.defaultRouting(), fields.defaultRouting());
-				}
-				entry.operation = new ViewpointOp(file.id(), (target != null) ? target.id() : null, fields);
+				entry.changed.addAll(merged.changed());
+				entry.operation = new ViewpointOp(file.id(), (target != null) ? target.id() : null, merged.fields());
 				classify(entry, target != null);
 			}
 		}
 
-		Set<ViewpointStore.MappingRow> mappingSet(Viewpoint viewpoint) {
-			Set<ViewpointStore.MappingRow> rows = new LinkedHashSet<>();
-			viewpoint.mappings().forEach((m) -> rows.add(new ViewpointStore.MappingRow(m.metatypeId(),
-					m.notationElement(), m.visualHint())));
-			return rows;
-		}
-
-		Set<ViewpointStore.SizeRow> sizeSet(Viewpoint viewpoint) {
-			Set<ViewpointStore.SizeRow> rows = new LinkedHashSet<>();
-			viewpoint.sizes().forEach((s) -> rows.add(new ViewpointStore.SizeRow(s.metatypeId(), s.width(), s.height(),
-					s.length())));
-			return rows;
-		}
-
-		String viewpointProblem(Viewpoint file, Set<UUID> metatypes, Set<UUID> connections,
-				Collection<ViewpointStore.MappingRow> mappings, Collection<ViewpointStore.SizeRow> sizes) {
-			String name = file.name().strip();
-			if (name.isEmpty() || name.length() > 255) {
-				return "The name must have 1 to 255 characters.";
+		/** The viewpoint of the instance as the fields of a write; {@code null} for none. */
+		ViewpointStore.Fields fields(Viewpoint viewpoint) {
+			if (viewpoint == null) {
+				return null;
 			}
-			if (metatypes.isEmpty()) {
-				return "A viewpoint needs at least one metatype.";
-			}
-			if (metatypes.size() > 500 || connections.size() > 500) {
-				return "A viewpoint allows at most 500 element types and 500 connection types.";
-			}
-			if (mappings.size() > 1000 || sizes.size() > 1000) {
-				return "A viewpoint has at most 1000 mappings and 1000 sizes.";
-			}
-			for (UUID id : metatypes) {
-				Boolean connection = connectionOfId(id);
-				if (connection == null || connection) {
-					return "The metatype " + id + " is not an element metatype of the instance.";
-				}
-			}
-			for (UUID id : connections) {
-				Boolean connection = connectionOfId(id);
-				if (connection == null || !connection) {
-					return "The metatype " + id + " is not a connection metatype of the instance.";
-				}
-			}
-			String notation = file.notation();
-			return ViewpointMappings
-				.problem(MetamodelFilePlanner.this.catalog, notation, metatypes, connections, List.copyOf(mappings))
-				.or(() -> ViewpointSizes.problem(metatypes, connections, List.copyOf(sizes)))
-				.orElse(null);
+			return new ViewpointStore.Fields(viewpoint.name(), viewpoint.description(), viewpoint.notation(),
+					viewpoint.metatypeIds(), viewpoint.connectionTypeIds(),
+					viewpoint.mappings()
+						.stream()
+						.map((m) -> new ViewpointStore.MappingRow(m.metatypeId(), m.notationElement(), m.visualHint()))
+						.toList(),
+					viewpoint.sizes()
+						.stream()
+						.map((s) -> new ViewpointStore.SizeRow(s.metatypeId(), s.width(), s.height(), s.length()))
+						.toList(),
+					viewpoint.askNewParent(), viewpoint.defaultRouting());
 		}
 
 		/** The kind of a metatype by its ID in the instance after the import; null if unknown. */

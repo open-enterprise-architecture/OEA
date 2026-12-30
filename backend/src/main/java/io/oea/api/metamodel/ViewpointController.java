@@ -1,5 +1,6 @@
 package io.oea.api.metamodel;
 
+import io.oea.api.ContractViolationResponse;
 import io.oea.api.IfMatch;
 import io.oea.api.generated.ViewpointsApi;
 import io.oea.api.generated.model.DiagramEdgeRouting;
@@ -11,13 +12,18 @@ import io.oea.api.generated.model.MetatypeSummary;
 import io.oea.api.generated.model.NotationElement;
 import io.oea.api.generated.model.ViewpointAffectedCount;
 import io.oea.api.generated.model.ViewpointAffectedQuery;
+import io.oea.api.generated.model.ViewpointFilePreview;
 import io.oea.api.generated.model.ViewpointNotation;
 import io.oea.api.generated.model.ViewpointSize;
 import io.oea.api.generated.model.SourcePackage;
 import io.oea.api.generated.model.ViewpointConfig;
 import io.oea.api.generated.model.ViewpointMapping;
 import io.oea.api.generated.model.ViewpointWrite;
+import io.oea.app.metamodel.MetamodelFileRejectedException;
 import io.oea.app.metamodel.NotationCatalog;
+import io.oea.app.metamodel.ViewpointExporter;
+import io.oea.app.metamodel.ViewpointFile;
+import io.oea.app.metamodel.ViewpointFileImporter;
 import io.oea.app.metamodel.Viewpoints;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.config.security.OeaAuthentication;
@@ -25,9 +31,14 @@ import java.net.URI;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 /** The generic viewpoints of the instance (US-090, US-093; design D3 of us-090-viewpoints). */
 @RestController
@@ -42,11 +53,87 @@ public class ViewpointController implements ViewpointsApi {
 
 	private final io.oea.app.metamodel.DiagramSettings settings;
 
+	private final ViewpointExporter exporter;
+
+	private final ViewpointFileImporter importer;
+
+	private final ViewpointFiles files;
+
 	public ViewpointController(Viewpoints viewpoints, NotationCatalog catalog,
-			io.oea.app.metamodel.DiagramSettings settings) {
+			io.oea.app.metamodel.DiagramSettings settings, ViewpointExporter exporter, ViewpointFileImporter importer,
+			ViewpointFiles files) {
 		this.viewpoints = viewpoints;
 		this.catalog = catalog;
 		this.settings = settings;
+		this.exporter = exporter;
+		this.importer = importer;
+		this.files = files;
+	}
+
+	@Override
+	public ResponseEntity<Resource> exportViewpoint(UUID id, String format) {
+		ViewpointFiles.Download file = ViewpointFiles.file(this.exporter.export(principal(), id, format));
+		return ResponseEntity.ok()
+			.contentType(MediaType.parseMediaType(file.contentType()))
+			.header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + file.filename() + "\"")
+			.header(HttpHeaders.CACHE_CONTROL, "no-store")
+			.contentLength(file.body().length)
+			.body(new ByteArrayResource(file.body()));
+	}
+
+	@Override
+	@ContractViolationResponse(shape = ContractViolationResponse.Shape.METAMODEL_FILE, status = 422,
+			title = "Invalid metamodel file", detail = "The request does not meet the contract.")
+	public ResponseEntity<ViewpointFilePreview> previewViewpointFile(MultipartFile file) {
+		return ResponseEntity.ok(ViewpointFileViews.preview(this.importer.preview(read(file))));
+	}
+
+	@Override
+	@ContractViolationResponse(shape = ContractViolationResponse.Shape.METAMODEL_FILE, status = 422,
+			title = "Invalid metamodel file", detail = "The choice does not meet the contract.")
+	public ResponseEntity<ViewpointConfig> importViewpointFile(MultipartFile file, String mode, String name,
+			UUID targetId, Integer targetVersion) {
+		OeaPrincipal principal = principal();
+		this.importer.requirePerson(principal);
+		boolean overwrite = ViewpointFileImporter.OVERWRITE.equals(mode);
+		// a part that does not fit the mode is a violation of the contract: checked before the file is read, not audited
+		if (overwrite ? (name != null) : (targetId != null || targetVersion != null)) {
+			throw MetamodelFileRejectedException.of(MetamodelFileRejectedException.Reason.INVALID_CHOICE,
+					overwrite ? "name" : (targetId != null) ? "targetId" : "targetVersion", "INVALID_CHOICE",
+					overwrite ? "The part name belongs to the mode create."
+							: "The parts targetId and targetVersion belong to the mode overwrite.");
+		}
+		if (overwrite && (targetId == null || targetVersion == null)) {
+			throw MetamodelFileRejectedException.of(MetamodelFileRejectedException.Reason.INVALID_CHOICE,
+					(targetId == null) ? "targetId" : "targetVersion", "INVALID_CHOICE",
+					"The mode overwrite needs targetId and targetVersion.");
+		}
+		ViewpointFile read;
+		try {
+			read = read(file);
+		}
+		catch (MetamodelFileRejectedException ex) {
+			this.importer.rejectedFile(principal, ex.getErrors().size());
+			throw ex;
+		}
+		ViewpointFileImporter.Result result = this.importer.importFile(principal, read, file.getOriginalFilename(),
+				new ViewpointFileImporter.Choice(mode, name, targetId, targetVersion));
+		ViewpointConfig stored = viewpoint(result.viewpoint());
+		if (!result.created()) {
+			return ResponseEntity.ok().eTag(etag(stored.getVersion())).body(stored);
+		}
+		return ResponseEntity.created(URI.create(VIEWPOINTS_PATH + "/" + stored.getId()))
+			.eTag(etag(stored.getVersion()))
+			.body(stored);
+	}
+
+	private ViewpointFile read(MultipartFile file) {
+		try {
+			return this.files.read(file.getBytes(), file.getOriginalFilename());
+		}
+		catch (java.io.IOException ex) {
+			throw new java.io.UncheckedIOException(ex);
+		}
 	}
 
 	@Override

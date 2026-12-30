@@ -23,6 +23,7 @@ import io.oea.app.metamodel.MetamodelFileRejectedException;
 import io.oea.app.metamodel.MetamodelFileRejectedException.Reason;
 import io.oea.app.metamodel.OrganizationModels;
 import io.oea.app.metamodel.PackageDefinition;
+import io.oea.app.metamodel.ViewpointFile;
 import io.oea.app.shared.ContinuumPackageReader;
 import io.oea.app.shared.ContinuumPackageReader.Kind;
 import io.oea.app.shared.ContinuumPackageReader.Node;
@@ -78,16 +79,7 @@ public class MetamodelFiles {
 	 * @throws MetamodelFileRejectedException with the errors if the file is not a valid export or package
 	 */
 	public MetamodelFile read(byte[] content, String fileName) {
-		Parsed parsed;
-		try {
-			parsed = this.reader.read(content, fileName);
-		}
-		catch (ContinuumPackageRejectedException ex) {
-			throw MetamodelFileRejectedException.of(Reason.INVALID_FILE, ex.getErrors());
-		}
-		if (!parsed.errors().isEmpty()) {
-			throw MetamodelFileRejectedException.of(Reason.INVALID_FILE, parsed.errors());
-		}
+		Parsed parsed = parse(content, fileName);
 		Node root = parsed.root();
 		if (root.kind() != Kind.OBJECT) {
 			throw reject(parsed, "/", "INVALID_VALUE", "The file must hold one object.");
@@ -100,8 +92,31 @@ public class MetamodelFiles {
 		if (root.get("packageId") != null) {
 			return packageFile(content, parsed, tree);
 		}
+		if (format != null && ViewpointFile.FORMAT.equals(format.scalar())) {
+			throw reject(parsed, "/format", "UNKNOWN_FILE", "The file holds one viewpoint (format: "
+					+ ViewpointFile.FORMAT + "). Import it with \"Import viewpoint\" in the section Viewpoints.");
+		}
 		throw reject(parsed, "/", "UNKNOWN_FILE",
 				"The file is neither an OEA metamodel export (format: " + EXPORT_FORMAT + ") nor a metamodel package.");
+	}
+
+	/**
+	 * Reads the bytes with the safe reader.
+	 *
+	 * @throws MetamodelFileRejectedException with the errors if the file is not readable
+	 */
+	Parsed parse(byte[] content, String fileName) {
+		Parsed parsed;
+		try {
+			parsed = this.reader.read(content, fileName);
+		}
+		catch (ContinuumPackageRejectedException ex) {
+			throw MetamodelFileRejectedException.of(Reason.INVALID_FILE, ex.getErrors());
+		}
+		if (!parsed.errors().isEmpty()) {
+			throw MetamodelFileRejectedException.of(Reason.INVALID_FILE, parsed.errors());
+		}
+		return parsed;
 	}
 
 	private MetamodelFile export(byte[] content, Parsed parsed, JsonNode tree) {
@@ -126,7 +141,7 @@ public class MetamodelFiles {
 
 	// ── binding and validation ────────────────────────────────────────────────
 
-	private static JsonNode tree(Node node) {
+	static JsonNode tree(Node node) {
 		JsonNodeFactory factory = JSON.getNodeFactory();
 		return switch (node.kind()) {
 			case OBJECT -> {
@@ -146,7 +161,12 @@ public class MetamodelFiles {
 		};
 	}
 
-	private <T> T bind(Parsed parsed, JsonNode tree, Class<T> type) {
+	<T> T bind(Parsed parsed, JsonNode tree, Class<T> type) {
+		List<PackageError> empty = new ArrayList<>();
+		emptyItems(parsed, tree, "", empty);
+		if (!empty.isEmpty()) {
+			throw MetamodelFileRejectedException.of(Reason.INVALID_FILE, empty);
+		}
 		try {
 			return JSON.treeToValue(tree, type);
 		}
@@ -159,7 +179,27 @@ public class MetamodelFiles {
 		}
 	}
 
-	private void validate(Parsed parsed, Object model, String prefix) {
+	/** No list of the formats holds an empty item; the bean validation of the generated model does not check it. */
+	private static void emptyItems(Parsed parsed, JsonNode node, String pointer, List<PackageError> errors) {
+		if (node.isArray()) {
+			for (int i = 0; i < node.size(); i++) {
+				String item = pointer + "/" + i;
+				if (node.get(i).isNull()) {
+					errors.add(new PackageError(parsed.lineOf(item), item, "INVALID_VALUE",
+							"A list must not hold an empty item."));
+				}
+				else {
+					emptyItems(parsed, node.get(i), item, errors);
+				}
+			}
+		}
+		else if (node.isObject()) {
+			node.properties()
+				.forEach((member) -> emptyItems(parsed, member.getValue(), pointer + "/" + member.getKey(), errors));
+		}
+	}
+
+	void validate(Parsed parsed, Object model, String prefix) {
 		List<PackageError> errors = new ArrayList<>();
 		for (ConstraintViolation<Object> violation : this.validator.validate(model)) {
 			String pointer = pointer(violation.getPropertyPath());
@@ -219,7 +259,7 @@ public class MetamodelFiles {
 		}
 	}
 
-	private static MetamodelFileRejectedException reject(Parsed parsed, String pointer, String code, String message) {
+	static MetamodelFileRejectedException reject(Parsed parsed, String pointer, String code, String message) {
 		return MetamodelFileRejectedException.of(Reason.INVALID_FILE,
 				List.of(new PackageError(parsed.lineOf(pointer), pointer, code, message)));
 	}
@@ -288,7 +328,7 @@ public class MetamodelFiles {
 				origin(metatype.getScope().getValue(), metatype.getPackageId()));
 	}
 
-	private static MetamodelExporter.Viewpoint viewpoint(MetamodelExportViewpoint viewpoint) {
+	static MetamodelExporter.Viewpoint viewpoint(MetamodelExportViewpoint viewpoint) {
 		return new MetamodelExporter.Viewpoint(viewpoint.getId(), viewpoint.getName(), viewpoint.getDescription(),
 				viewpoint.getNotation().getValue(), origin(viewpoint.getScope().getValue(), viewpoint.getPackageId()),
 				viewpoint.getMetatypeIds(), viewpoint.getConnectionTypeIds(),
@@ -347,7 +387,7 @@ public class MetamodelFiles {
 				model.getLastReviewed());
 	}
 
-	private static <S, T> List<T> list(List<S> source, Function<S, T> mapper) {
+	static <S, T> List<T> list(List<S> source, Function<S, T> mapper) {
 		return (source != null) ? source.stream().filter(Objects::nonNull).map(mapper).toList() : List.of();
 	}
 

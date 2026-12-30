@@ -2,7 +2,7 @@
 identifier: viewpoint
 name_de: Viewpoint / Architektursicht
 name_en: Viewpoint
-version: 0.8.0
+version: 0.9.0
 status: draft
 maturity: initial
 owner_role: Business Engineer
@@ -274,9 +274,9 @@ The values are recommendations; every user-defined viewpoint can store its own v
 | BR-05 | A diagram MUST only contain entities and connections of the type listed in the linked viewpoint's `allowedEntityTypes`/`allowedConnectionTypes`; a shape or edge whose exact type the viewpoint stops allowing (a viewpoint edit, a package re-import, or the change of the viewpoint of the diagram) stays as a conflict that blocks the save of the diagram until it is removed or the type is allowed again (change us-074-diagram-viewpoint-change; Diagram BR-DG-14) | onDiagramEdit | – |
 | BR-06 | A `NotationMapping.entityTypeId` MUST be contained in `allowedEntityTypes` or `allowedConnectionTypes` of this viewpoint | onCreate, onUpdate | – |
 | BR-07 | `NotationMapping.notationElement` MUST be an element of the catalog and match the prefix of the viewpoint's `notation` (archimate3 → `archimate:*`, uml → `uml:*`, bpmn2 → `bpmn:*`, generic → none) or be generic (`generic:Box` / `generic:Arrow`); an element metatype MUST map to an element shape, a connection metatype to a relationship shape | onCreate, onUpdate | – |
-| BR-08 | When importing a viewpoint, all IDs in `allowedEntityTypes` and `allowedConnectionTypes` MUST be metatypes of the package or of the instance configuration; unknown IDs are reported as validation errors (no partial import) | onImport | – |
+| BR-08 | When importing a viewpoint, all IDs in `allowedEntityTypes` and `allowedConnectionTypes` MUST be metatypes of the package or of the instance configuration; unknown IDs are reported as validation errors (no partial import). In the import of a viewpoint file (US-079) the types of the file are matched by ID, then by name with the same kind, and all missing types are named | onImport | – |
 | BR-09 | A viewpoint MUST hold at most one mapping per metatype and at most 1000 mappings; a visual hint MUST be of the form `#rrggbb` | onCreate, onUpdate, onImport | – |
-| BR-10 | Only the package import MUST make a viewpoint `system-defined` and set its `sourcePackage`; a viewpoint created or updated through the API is always `user-defined` without a package | onCreate, onUpdate | – |
+| BR-10 | Only the package import MUST make a viewpoint `system-defined` and set its `sourcePackage`; a viewpoint created or updated through the API, also by the import of a viewpoint file, is always `user-defined` without a package (US-079: the file of a viewpoint of a package becomes an own viewpoint) | onCreate, onUpdate | – |
 | BR-11 | An allowed metatype without a mapping MUST be rendered as `generic:Box` (element) or `generic:Arrow` (connection) | onRead | – |
 | BR-12 | A package viewpoint whose ID or name (regardless of case) belongs to an organization viewpoint or to a viewpoint of another package MUST be rejected as a conflict (409); a re-import MUST only replace or remove viewpoints of the same package | onImport | – |
 | BR-13 | A `ViewpointSize` MUST name an allowed metatype once; an element metatype MUST have `width` and `height` and no `length`, a connection metatype a `length` and neither; every value MUST be 1–2000 pt; without a stored size an element metatype MUST get 90 × 30 pt and a connection metatype 90 pt, whatever the notation element | onCreate, onUpdate, onImport, onRead | – |
@@ -434,12 +434,14 @@ viewpoint:
 
 ## Notes
 
+- Change `us-079-viewpoint-exchange`: the file of a single viewpoint (format `oea-viewpoint-export`) is exported and imported; the import stores the viewpoint like a write through the API (`user-defined`, no package), so no attribute, relation or constraint changes and `docs/data-model.puml` stays as it is.
 - Change `us-091-viewpoint-notations`: the notation, the viewpoint type and the source package become columns of `viewpoints`, and the notation mappings the table `viewpoint_mappings`, so that system-defined viewpoints can be installed by metamodel packages and protected against changes, and so that a viewpoint states how its types are rendered. The notation `generic` was added as the default, so existing viewpoints keep a valid notation. The migration file did not exist when this description was written; columns and constraints follow design D1 of the change.
 
 ## Change History
 
 | Version | Date | Author | Change |
 |---|---|---|---|
+| 0.9.0 | 2026-12-30 | Change us-079-viewpoint-exchange | BR-08 and BR-10 for the import of a viewpoint file: types matched by ID and name, the import always creates an own viewpoint (also from the file of a package viewpoint), overwriting keeps what only the instance has. No attribute and no relation changed |
 | 0.7.0 | 2026-11-26 | Change us-074-diagram-viewpoint-change | BR-05 extended: a type removed from a viewpoint makes the shapes and edges of its diagrams conflicts (computed, no new column); the count of the affected diagrams of a proposed edit (`countViewpointAffectedDiagrams`) |
 | 0.8.0 | 2026-12-27 | Change us-122-connection-routing | `defaultRouting` added: the course of new connections, BR-15 |
 | 0.6.0 | 2026-11-26 | Change us-074-diagram-nesting | `askNewParent` added: the override of the global setting "Ask for a new parent" per viewpoint, BR-14 |

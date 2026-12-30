@@ -153,41 +153,20 @@ A viewpoint defines: which entity and connection types may appear in diagrams of
 3. **Kurt**: confirms the deletion
 4. **System**: removes the viewpoint from the MetamodelConfiguration; affected diagrams no longer reference a valid viewpoint (UI shows a notice when opening these diagrams)
 
-### A3 – Export viewpoints (REQ-058, US-078)
+### A3 – Export a viewpoint (REQ-059, US-079)
 
-1. **Kurt**: clicks "Export viewpoints" in the viewpoint overview
-2. **System**: opens selection dialog: all viewpoints, user-defined preselected; system-defined optionally selectable
-3. **Kurt**: selects the viewpoints to export and clicks "Export"
-4. **System**: generates JSON file in viewpoint format and starts download
+1. **Kurt**: opens the menu "Export" at a viewpoint in the viewpoint overview (own or of a package) and chooses "YAML" or "JSON"
+2. **System**: generates the file of this one viewpoint in the format `oea-viewpoint-export` – the viewpoint with its notation mappings and sizes, and the name, kind and package of every type it uses – and starts the download
 
-Exported format (example):
+The export of several viewpoints at once is the export of the metamodel with the own content (UC-04, REQ-058).
 
-```json
-{
-  "schemaVersion": "1.0",
-  "exportedAt": "2026-06-27T10:00:00Z",
-  "viewpoints": [
-    {
-      "id": "cloud-security-view",
-      "name": "Cloud Security View",
-      "notation": "archimate3",
-      "viewpointType": "user-defined",
-      "allowedEntityTypes": ["application-component", "security-zone"],
-      "allowedConnectionTypes": ["data-flow"],
-      "notationMappings": [...]
-    }
-  ]
-}
-```
+### A4 – Import a viewpoint (REQ-059, US-079)
 
-### A4 – Import viewpoints (REQ-059, US-079)
-
-1. **Kurt**: clicks "Import viewpoints" and selects a JSON file
-2. **System**: validates the file (BR-08: all referenced EntityType IDs must exist in the instance)
-   - Error for unknown IDs: list of missing types; no partial import
-3. **System**: shows preview: new viewpoints (will be created), conflicting names (option: overwrite or rename)
-4. **Kurt**: confirms the import
-5. **System**: creates new viewpoints; on confirmation overwrites existing user-defined viewpoints of the same name; system-defined viewpoints are never overwritten
+1. **Kurt**: clicks "Import viewpoint" and chooses a YAML or JSON file
+2. **System**: reads the file safely and shows a preview: the viewpoint, the types it uses and how each is matched in the instance (by ID, by name, or missing), and an existing viewpoint of the same ID or name
+   - Missing types (BR-08): the preview names all of them with their packages; "Import" stays disabled; no partial import
+3. **Kurt**: if no viewpoint of the name exists, presses "Import". Otherwise he chooses between overwriting the own viewpoint (the preview names the changed fields and the diagrams that stay), importing under another name (prefilled with a free name) and cancelling
+4. **System**: stores the viewpoint as an own, editable viewpoint (`user-defined`, without a package, also when the file comes from a viewpoint of a package); overwriting takes the fields of the file and keeps what only the instance has; a viewpoint of a package is never overwritten
 
 ## Exception Flows
 
@@ -230,8 +209,8 @@ Exported format (example):
 | 6–7 | allowedEntityTypes[], allowedConnectionTypes[] | Kurt → System | Checkbox selection from MetamodelConfiguration |
 | 8–9 | notationMappings[] (entityTypeId, notationElement, visualHint), sizes[] (metatypeId, width and height or length, in pt) | Kurt → System | Per selected EntityType |
 | 11 | ViewpointDefinition (complete) | System internal | Persisted in MetamodelConfiguration |
-| A3 | JSON export (viewpoint definitions) | System → File | Download |
-| A4 | JSON import + validation report | File → System | No partial import on validation error |
+| A3 | YAML or JSON export (one viewpoint with the types it uses) | System → File | Download |
+| A4 | YAML or JSON import + preview | File → System | No partial import on validation error |
 
 ## Involved Business Objects
 
@@ -251,8 +230,8 @@ Exported format (example):
 - [ ] System-defined viewpoints are neither editable nor deletable (BR-02); buttons disabled
 - [ ] A1: Existing user-defined viewpoint editable; warning when removing a used EntityType
 - [ ] A2: Deletion with warning for used viewpoints; confirmation required
-- [ ] A3: Export produces a valid JSON file with the selected viewpoints
-- [ ] A4: Import validates all EntityType IDs against the MetamodelConfiguration (BR-08); no partial import on error; preview before adoption
+- [ ] A3: Export produces a valid YAML or JSON file of the chosen viewpoint
+- [ ] A4: Import matches all types of the file against the MetamodelConfiguration (BR-08); no partial import on error; preview before adoption; the result is an own viewpoint
 - [ ] E5: Without metamodel permission, no access to create/edit/delete (403)
 
 ## Out of Scope
@@ -269,3 +248,4 @@ Exported format (example):
 - 2026-11-17, OpenSpec change `us-090-viewpoints` (owner decisions 2026-11-17): viewpoints are generic for now – the basic flow and A1, A2 without the notation steps (steps 4 notation, 8, 9): a viewpoint names the allowed element and connection metatypes of the instance; it needs `viewpoint:manage`, and the metamodel lock does not apply; the section "Viewpoints" of the metamodel page is SCR-031 at `/metamodel/viewpoints`. Notations, notation mappings, system-defined viewpoints and the diagram counts follow with the diagrams; export and import (A3, A4) are not implemented yet.
 - 2026-11-17, OpenSpec change `us-091-viewpoint-notations` (owner decisions 2026-11-17, later the same day): the notation steps follow before the diagrams. Step 4 offers the notations `generic`, `archimate3`, `uml` and `bpmn2`; `generic` is the default, and viewpoints created before have it. Steps 8–9: the notation mapping is optional – per allowed entity or connection type an element of the shipped catalog (`listNotationElements`: ArchiMate 3.2, the UML component and class elements, the BPMN 2.0 core elements, and `generic:Box` and `generic:Arrow`, which fit every notation), a default size of 1–2000 and a visual hint `#rrggbb`; an unmapped type renders as the generic element. Keys carry the prefix `archimate:`, `uml:` or `bpmn:`. E3: a key of another notation, an unknown key or a shape of the wrong kind is rejected with 422 naming `mappings`, and changing the notation clears the elements that no longer fit. Step 2, E4: system-defined viewpoints come from metamodel packages (the starter package carries "Application Landscape" and "Technology Landscape"), are imported with `metamodel:write` alone and are read-only (422 `read-only-viewpoint`); SCR-031 shows them in their own group without "Edit" and "Delete". A4 is realized only as the package section `viewpoints` of the metamodel package import (UC-04): a re-import updates and deletes only the viewpoints of the same package, and an ID or name of an organization viewpoint or of another package is a conflict (409). The export (A3) and the import of viewpoint files outside packages are not implemented; the diagram counts (A1 step 3, A2 step 2) and the revalidation of diagrams (BR-05) follow with the diagrams.
 - 2026-11-19, OpenSpec change `us-074-diagrams` (owner decisions 2026-11-19): the diagram counts follow with the diagrams. A1 step 3: removing an allowed type from a viewpoint that diagrams use warns "N diagrams affected" without blocking; until diagrams have shapes N is the number of diagrams of the viewpoint. A2 steps 2–4: deleting a viewpoint warns "N diagrams will be deleted", and after the confirmation the viewpoint and its diagrams are deleted in one transaction, each diagram audited, while the entities stay – the diagrams no longer keep a reference to a deleted viewpoint. The same applies to a package re-import that drops a system-defined viewpoint (A4; `diagramsDeleted` in the result). Reading, listing, creating and updating viewpoints return `diagramCount`.
+- 2026-12-30, OpenSpec change `us-079-viewpoint-exchange` (owner decisions 2026-12-30): A3 exports one viewpoint, own or of a package, as YAML or JSON through the menu "Export" at each viewpoint of SCR-031 (the selection dialog and the export of several viewpoints are dropped; the metamodel export with the own content carries them all). A4 imports the file of such a viewpoint through "Import viewpoint" with a preview; the import always creates an own, editable viewpoint, also from the file of a viewpoint of a package (name taken: another name is needed), and a viewpoint of a package is never overwritten. E2: all missing types are named with their packages.

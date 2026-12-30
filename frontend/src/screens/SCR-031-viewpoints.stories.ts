@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { expect, userEvent, within } from 'storybook/test'
+import { expect, userEvent, within, waitFor } from 'storybook/test'
 import type { Me } from '../shared/api/session'
 import MetamodelPage from '../features/metamodel/pages/MetamodelPage.vue'
 import { session } from '../shared/state/session'
@@ -252,5 +252,139 @@ export const CourseOfNewConnections: Story = {
     await expect(field).toHaveTextContent('Right-angled')
     await userEvent.click(field)
     await expect((await body.findAllByRole('option')).map((option) => option.textContent?.trim())).toEqual(['Right-angled', 'Straight', 'Curved'])
+  },
+}
+
+// US-079 (design D6 of us-079-viewpoint-exchange): the menu "Export" at each viewpoint and the dialog "Import viewpoint".
+function exchangePreview(extra: Record<string, unknown> = {}, types: unknown[] = []) {
+  const found = (id: string, name: string, isConnection = false) => ({
+    id,
+    name,
+    isConnection,
+    scope: 'organization',
+    packageId: null,
+    packageVersion: null,
+    match: { id, name, missing: false, byName: false },
+  })
+  return {
+    sourceInstance: 'acme-corp',
+    exportedAt: '2026-12-30T10:00:00Z',
+    oeaVersion: '1.0',
+    viewpoint: {
+      id: 'c0000000-0000-4000-8000-000000000001',
+      name: 'Application Landscape',
+      description: 'Applications and the data flows between them.',
+      notation: 'archimate3',
+      scope: 'organization',
+      packageId: null,
+      metatypeCount: 2,
+      connectionTypeCount: 1,
+      mappingCount: 1,
+      sizeCount: 2,
+    },
+    importable: true,
+    message: null,
+    types: [found('t1', 'Application Component'), found('t2', 'Application Service'), found('t3', 'Data Flow', true), ...types],
+    existing: null,
+    suggestedName: null,
+    ...extra,
+  }
+}
+
+function exchange(preview: unknown): Story {
+  return {
+    render: () => ({
+      components: { MetamodelPage },
+      setup: () => {
+        session.me = ME_ARCHITECT as Me
+        session.loaded = true
+        const api = metamodelApi({ me: ME_ARCHITECT })
+        const fetchFn: typeof fetch = async (input, init) => {
+          const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, 'http://fake')
+          if (url.pathname.endsWith('/import/preview')) {
+            return new Response(JSON.stringify(preview), { status: 200, headers: { 'Content-Type': 'application/json' } })
+          }
+          return api.fetch(input, init)
+        }
+        return { fetchFn }
+      },
+      template: '<MetamodelPage section="viewpoints" :fetch-fn="fetchFn" />',
+    }),
+  }
+}
+
+async function choosePreviewFile(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement)
+  await userEvent.click(await canvas.findByRole('button', { name: 'Import viewpoint' }))
+  const body = within(canvasElement.ownerDocument.body)
+  await userEvent.upload(await body.findByTestId('viewpoint-import-file'), new File(['format: oea-viewpoint-export'], 'viewpoint.yaml'))
+  await body.findByTestId('viewpoint-import-preview')
+  return body
+}
+
+/** The menu "Export" of a viewpoint with YAML and JSON, at the viewpoints of packages as well. */
+export const ExportMenu: Story = {
+  ...page(ME_ARCHITECT),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const group = within(await canvas.findByTestId('viewpoint-group-organization'))
+    // before the menu opens: an open menu hides the rest of the page from assistive technology
+    await expect(within(canvas.getByTestId('viewpoint-group-system')).getAllByRole('button', { name: /^Export / }).length).toBeGreaterThan(0)
+    await userEvent.click(group.getByRole('button', { name: 'Export Application Landscape' }))
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(await body.findByRole('menuitem', { name: 'YAML' })).toBeInTheDocument()
+    await expect(body.getByRole('menuitem', { name: 'JSON' })).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(body.queryByRole('menuitem')).toBeNull())
+  },
+}
+
+/** The preview of a file whose viewpoint exists already: no choice preselected, the import disabled, another name prefilled. */
+export const ImportConflict: Story = {
+  ...exchange(
+    exchangePreview({
+      existing: {
+        id: 'b0000000-0000-4000-8000-000000000001',
+        name: 'Application Landscape',
+        version: 1,
+        packageId: null,
+        diagramCount: 5,
+        changedFields: ['description', 'metatypeIds'],
+        overwritable: true,
+        reason: null,
+        message: null,
+      },
+      suggestedName: 'Application Landscape (2)',
+    }),
+  ),
+  play: async ({ canvasElement }) => {
+    const body = await choosePreviewFile(canvasElement)
+    await expect(body.getByRole('button', { name: /^Import$/ })).toBeDisabled()
+    await expect(body.getByText(/Its 5 diagrams stay/)).toBeInTheDocument()
+    await userEvent.click(body.getByRole('radio', { name: /Import under another name/ }))
+    await expect(body.getByRole('textbox', { name: /Name of the new viewpoint/ })).toHaveValue('Application Landscape (2)')
+    await expect(body.getByRole('button', { name: /^Import$/ })).toBeEnabled()
+  },
+}
+
+/** The preview of a file that uses types the instance lacks: they are listed with their packages, and the import is disabled. */
+export const ImportMissingTypes: Story = {
+  ...exchange(
+    exchangePreview({ importable: false }, [
+      {
+        id: 't9',
+        name: 'Pool',
+        isConnection: false,
+        scope: 'imported',
+        packageId: 'oea-starter-bpmn',
+        packageVersion: '1.2.0',
+        match: { id: null, name: null, missing: true, byName: false },
+      },
+    ]),
+  ),
+  play: async ({ canvasElement }) => {
+    const body = await choosePreviewFile(canvasElement)
+    await expect(body.getByTestId('viewpoint-import-missing-note')).toHaveTextContent('Pool (oea-starter-bpmn 1.2.0)')
+    await expect(body.getByRole('button', { name: /^Import$/ })).toBeDisabled()
   },
 }

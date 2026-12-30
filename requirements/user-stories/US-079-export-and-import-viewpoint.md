@@ -4,7 +4,7 @@ title: Export and Import a Viewpoint
 use_case: UC-04
 requirement: REQ-059
 priority: should
-status: proposed
+status: done
 story_points: 3
 created: 2026-06-26
 ---
@@ -17,14 +17,19 @@ created: 2026-06-26
 
 ## Acceptance Criteria
 
-- [ ] A single viewpoint can be exported via the context menu in the viewpoint manager
-- [ ] Export contains: viewpoint metadata, allowedEntityTypes, allowedConnectionTypes, NotationMappings
-- [ ] Import via `POST /api/v1/metamodel/viewpoints/import` (JSON upload)
-- [ ] On name conflict: the user chooses between overwrite, rename, or cancel
-- [ ] All built-in viewpoints (bpmn-process-view etc.) are exportable but read-only on import (scope=built-in is preserved)
+- [x] A single viewpoint can be exported via the menu "Export" at each viewpoint in the viewpoint manager (SCR-031), as YAML or JSON
+- [x] Export contains: viewpoint metadata, the allowed entity and connection types with their names and packages, the notation mappings and the default sizes
+- [x] Import via `POST /api/v1/admin/viewpoints/import` (multipart upload of the YAML or JSON file) with a preview before anything is stored
+- [x] On name conflict: the user chooses between overwrite, rename, or cancel
+- [x] A viewpoint of a package is exportable; its file is imported as an own viewpoint under another name and is editable (owner decision 2026-12-30, replaces "read-only on import")
 
 ## Technical Notes
 
-- `GET /api/v1/metamodel/viewpoints/{id}/export`
-- `POST /api/v1/metamodel/viewpoints/import`
-- Consistent with metamodel export (US-078): same package format (ADR-002)
+- `GET /api/v1/admin/viewpoints/{id}/export`
+- `POST /api/v1/admin/viewpoints/import/preview` and `POST /api/v1/admin/viewpoints/import`
+- Own format `oea-viewpoint-export`, consistent with the metamodel export (US-078) in its header and the origin of the types; only single viewpoints are exported (no ZIP, owner decision 2026-12-30)
+
+## Implementation
+
+- Implemented by: OpenSpec change `us-079-viewpoint-exchange`
+- Verification status: verified
