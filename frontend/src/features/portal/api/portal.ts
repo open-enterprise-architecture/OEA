@@ -4,6 +4,7 @@ import type { DashboardConfig, DashboardData, DashboardSummary, WidgetData } fro
 import type { DocumentChapter, EntityDocument, EntityDocumentList } from '../../documentation/api/entityDocumentation'
 import type { DiagramView } from '../../diagram/api/diagramView'
 import { api, orThrow, type ContractLocale, type Outcome } from '../../../shared/api/client'
+import { fileOutcome, type CatalogFile } from '../../../shared/api/download'
 import type { HistoryQuery, HistoryReader } from '../../entity/api/history'
 import type { LineageDirection, LineageResult } from '../../lineage/api/lineage'
 import { ENTITY_VIEW_LIMITS, type EntityConnectionPage, type EntityDetails, type EntityNameList, type EntityNameQuery } from '../../../shared/api/entityDetails'
@@ -43,6 +44,20 @@ export function queryPortalCatalog(
       cursor: query.cursor || undefined,
     },
   })
+}
+
+/** GET /portal/catalogs/{id}/export: the CSV file of a shared catalog, all rows; 404 for a personal or unknown catalog (US-181). */
+export async function exportPortalCatalog(
+  id: string,
+  query: { sort?: CatalogSort; locale: ContractLocale },
+  fetchFn: typeof fetch = fetch,
+): Promise<Outcome<CatalogFile>> {
+  const response = await api(fetchFn).raw('get', '/portal/catalogs/{id}/export', {
+    path: { id },
+    query: { sort: query.sort ? `${query.sort.column}:${query.sort.direction}` : undefined, locale: query.locale },
+    accept: 'text/csv, application/problem+json',
+  })
+  return fileOutcome(response, 'catalog.csv')
 }
 
 /** GET /portal/dashboards: the shared dashboards and the caller's own personal ones, ordered by name (US-061). */

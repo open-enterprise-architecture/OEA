@@ -188,6 +188,8 @@ public class SecurityConfiguration implements WebMvcConfigurer {
 			configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE"));
 			configuration.setAllowedHeaders(List.of("Content-Type", CsrfOriginFilter.HEADER, "X-Request-Id",
 					OeaSessionFilter.BACKGROUND_HEADER));
+			// the file name and the cut of an export (US-181 D7); neither is a CORS-safelisted response header
+			configuration.setExposedHeaders(List.of("Content-Disposition", "X-OEA-Truncated"));
 			configuration.setAllowCredentials(true);
 			source.registerCorsConfiguration("/**", configuration);
 		}

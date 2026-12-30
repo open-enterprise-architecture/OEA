@@ -60,6 +60,14 @@ export function portalApi(
     if (url.pathname === '/api/v1/portal/catalogs') {
       return options.failing ? problem(500, 'Internal error') : json(catalogs)
     }
+    const exported = /^\/api\/v1\/portal\/catalogs\/([^/]+)\/export$/.exec(url.pathname)
+    if (exported) {
+      return catalogs.some((catalog) => catalog.id === exported[1])
+        ? new Response('\uFEFFName,Status\r\n', {
+            headers: { 'Content-Type': 'text/csv', 'Content-Disposition': 'attachment; filename="application-inventory-2026-12-30.csv"' },
+          })
+        : problem(404, 'Not found')
+    }
     const match = /^\/api\/v1\/portal\/catalogs\/([^/]+)\/query$/.exec(url.pathname)
     if (match) {
       if (!catalogs.some((catalog) => catalog.id === match[1])) {

@@ -2,7 +2,7 @@
 
 **ID**: US-068
 **Story Points**: 3
-**Status**: in-progress
+**Status**: done
 **Sprint**: S18
 
 ## Story
@@ -32,7 +32,7 @@ As a Data Architect, I want to filter out in the catalog all data flows that tra
 
 - Given: Catalog shows 3 DataFlows after filtering
 - When: Lukas clicks "Export as CSV"
-- Then: CSV download; contains header + 3 data rows; fields: id, name, protocol, personalDataCategories, source, target; UTF-8 encoding
+- Then: CSV download; contains header + 3 data rows with the visible columns of the catalog; UTF-8 encoding (owner decision 2026-12-30: no fixed field list, the file holds exactly the shown columns)
 
 **AC4** (empty result is not an error):
 
@@ -47,12 +47,12 @@ As a Data Architect, I want to filter out in the catalog all data flows that tra
 
 ## Implementation Notes
 
-AC1 and AC2 (and the empty result of AC4) are realized by the existing catalog filters and tested in the change `us-065-lineage-model-and-query`. **AC3 and AC4 (CSV export) leave S18** (owner decision 2026-11-28) and become a general catalog export, [US-181](US-181-export-catalog-csv.md) (S27).
+AC1 and AC2 (and the empty result of AC4) are realized by the existing catalog filters and tested in the change `us-065-lineage-model-and-query`. **AC3 and AC4 (CSV export) leave S18** (owner decision 2026-11-28) and become a general catalog export, [US-181](US-181-export-catalog-csv.md) (S27), realized by the change `us-181-catalog-csv-export`.
 
 ## Definition of Done
 
-- [ ] AC1–AC4 met
-- [ ] Tests: filter, combination, CSV export, empty state
+- [x] AC1–AC4 met
+- [x] Tests: filter, combination, CSV export, empty state
 - [ ] Code review
 - [ ] Linter and type checks green
 - [ ] Entered in trace matrix

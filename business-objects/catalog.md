@@ -2,7 +2,7 @@
 identifier: catalog
 name_de: Katalog
 name_en: Catalog
-version: 0.8.0
+version: 0.9.0
 status: draft
 maturity: initial
 owner_role: Lead Enterprise Architect
@@ -284,7 +284,7 @@ savedViews:
 ## Delimitation
 
 - **NOT** [Viewpoint](./viewpoint.md): A viewpoint controls the graphical diagram presentation; a catalog is a tabular data query.
-- **NOT** a report: Reports (PDF, export) can be generated from catalogs but are not a BO of their own.
+- **NOT** a report: Reports (PDF) can be generated from catalogs but are not a BO of their own. The result of a catalog can be exported as a CSV file (US-181, REQ-227): the shown columns and all rows up to 50,000, written by the server on request and not stored; the file is no BO.
 - **NOT** a [Solution](./solution.md): A solution describes change deltas; a catalog shows the current (or historical) state.
 
 ## Usage in Use Cases
@@ -304,3 +304,4 @@ savedViews:
 | 0.4.0 | 2026-11-05 | Change us-048-catalog-joins | JoinDefinition as implemented: metatype IDs, `aggregateLabel` dropped, limits; BR-02, BR-03 sharpened, BR-10 |
 | 0.3.0 | 2026-11-05 | Change us-047-configure-columns | ColumnConfig as implemented: `field` or `propertyDefId` instead of `attributeName`, list order instead of `sortOrder`; BR-07 to BR-09; stale columns |
 | 0.8.0 | 2026-12-06 | Change api-2-if-match-shared-resources | Attribute `version` of the catalog (ADR-052) |
+| 0.9.0 | 2026-12-30 | Change us-181-catalog-csv-export | Delimitation: the CSV export of the result; the column of the query result names its property definition and whether its header was configured (no stored attribute) |

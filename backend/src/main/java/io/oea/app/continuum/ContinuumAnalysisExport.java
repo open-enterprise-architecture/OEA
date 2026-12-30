@@ -9,13 +9,13 @@ import io.oea.app.continuum.ContinuumAnalysis.Row;
 import io.oea.app.entity.Issue;
 import io.oea.app.security.OeaPrincipal;
 import io.oea.app.security.Sessions;
+import io.oea.app.shared.CsvFile;
 import io.oea.audit.AuditEvent;
 import io.oea.audit.AuditWriter;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -252,46 +252,20 @@ public class ContinuumAnalysisExport {
 	// CSV
 
 	private static byte[] csv(Section section, ExportTexts texts) {
-		StringBuilder out = new StringBuilder("﻿");
-		line(out, new ArrayList<Object>(section.header()));
+		CsvFile file = new CsvFile();
+		file.append(new ArrayList<Object>(section.header()));
 		int written = 0;
 		for (List<Object> row : section.rows()) {
 			if (written == MAX_CSV_ROWS) {
 				break;
 			}
-			line(out, row);
+			file.append(row);
 			written++;
 		}
 		if (section.total() > MAX_CSV_ROWS) {
-			line(out, List.of(texts.t("truncated", MAX_CSV_ROWS)));
+			file.append(List.of(texts.t("truncated", MAX_CSV_ROWS)));
 		}
-		return out.toString().getBytes(StandardCharsets.UTF_8);
-	}
-
-	private static void line(StringBuilder out, List<Object> cells) {
-		for (int i = 0; i < cells.size(); i++) {
-			if (i > 0) {
-				out.append(',');
-			}
-			out.append(cell(cells.get(i)));
-		}
-		out.append("\r\n");
-	}
-
-	/** A cell: a number as is, a text with a formula prefix escaped and quoted as RFC 4180 asks. */
-	static String cell(Object value) {
-		if (value instanceof Number) {
-			return value.toString();
-		}
-		String text = String.valueOf(value);
-		if (!text.isEmpty() && "=+-@\t\r".indexOf(text.charAt(0)) >= 0) {
-			text = "'" + text;
-		}
-		if (text.indexOf(',') >= 0 || text.indexOf('"') >= 0 || text.indexOf('\r') >= 0 || text.indexOf('\n') >= 0
-				|| text.indexOf('\t') >= 0) {
-			return "\"" + text.replace("\"", "\"\"") + "\"";
-		}
-		return text;
+		return file.toBytes();
 	}
 
 	// ---------------------------------------------------------------------------------------------------------

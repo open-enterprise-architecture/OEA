@@ -149,7 +149,7 @@ class CatalogColumns {
 				key = side.key() + "." + key;
 			}
 			columns.add(new Column(query, key, (column.displayLabel() != null) ? column.displayLabel() : name,
-					column.sortable(), column.defaultSortDirection()));
+					column.sortable(), column.defaultSortDirection(), column.displayLabel() != null));
 		}
 		return resolve(columns);
 	}
@@ -196,7 +196,12 @@ class CatalogColumns {
 
 	/** A column before its enum values are known. */
 	private record Column(QueryColumn column, String key, String label, boolean sortable,
-			String defaultSortDirection) {
+			String defaultSortDirection, boolean custom) {
+
+		Column(QueryColumn column, String key, String label, boolean sortable, String defaultSortDirection) {
+			this(column, key, label, sortable, defaultSortDirection, false);
+		}
+
 	}
 
 	/** The columns with their filter types and the values of their enum properties, read at once. */
@@ -213,7 +218,8 @@ class CatalogColumns {
 					? values.getOrDefault(column.column().property().propertyDefId(), List.of()) : null;
 			return new Resolved(column.column(), new CatalogQueries.Column(column.key(), column.label(),
 					column.sortable(), type.name().toLowerCase(Locale.ROOT), enumValues, true,
-					(type == ValueType.ENUM) ? column.column().property().propertyDefId() : null),
+					(column.column().property() != null) ? column.column().property().propertyDefId() : null,
+					column.custom()),
 					column.defaultSortDirection());
 		}).toList();
 	}

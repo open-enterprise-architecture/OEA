@@ -183,19 +183,28 @@ class CatalogFilterTests {
 		assertThat(values).containsExactly("active", "planned", "retired");
 	}
 
-	/** The enum column names its property, so that a client reads the translated values (US-172, design D9). */
+	/**
+	 * Every property column names its property, so that a client reads the translated header and the values of an enum
+	 * (US-172, design D9; us-181-catalog-csv-export, design D3); the name column and the system fields name none.
+	 */
 	@Test
-	void onlyTheEnumColumnNamesItsPropertyDefinition() {
+	void everyPropertyColumnNamesItsPropertyDefinition() {
 		JsonNode result = ok(query(applicationCatalog(), ""));
-		assertThat(result.path("columns").get(1).path("propertyDefId").asString()).isEqualTo(this.status.toString());
-		List<String> others = new ArrayList<>();
-		for (int i = 0; i < result.path("columns").size(); i++) {
-			if (i != 1 && !result.path("columns").get(i).path("propertyDefId").isMissingNode()
-					&& !result.path("columns").get(i).path("propertyDefId").isNull()) {
-				others.add(result.path("columns").get(i).path("key").asString());
+		List<String> keys = new ArrayList<>();
+		List<String> withoutDefinition = new ArrayList<>();
+		for (JsonNode column : result.path("columns")) {
+			String key = column.path("key").asString();
+			keys.add(key);
+			if (column.path("propertyDefId").isMissingNode() || column.path("propertyDefId").isNull()) {
+				withoutDefinition.add(key);
 			}
 		}
-		assertThat(others).isEmpty();
+		assertThat(result.path("columns").get(1).path("propertyDefId").asString()).isEqualTo(this.status.toString());
+		assertThat(keys).hasSize(8);
+		assertThat(withoutDefinition).containsExactly("name", "createdAt", "entityVersion");
+		for (JsonNode column : result.path("columns")) {
+			assertThat(column.path("customLabel").asBoolean()).as(column.path("key").asString()).isFalse();
+		}
 	}
 
 	// Operators

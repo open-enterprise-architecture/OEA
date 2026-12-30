@@ -20,14 +20,16 @@ public class RateLimitConfiguration {
 	FilterRegistrationBean<RateLimitFilter> rateLimitFilter(RateLimiter limiter, AuditWriter audit,
 			@Value("${oea.web.rate-limit.requests-per-minute:600}") int requestsPerMinute,
 			@Value("${oea.web.rate-limit.entity-batch-per-minute:10}") int batchesPerMinute,
-			@Value("${oea.web.rate-limit.analysis-export-per-minute:10}") int exportsPerMinute) {
-		if (requestsPerMinute < 1 || batchesPerMinute < 1 || exportsPerMinute < 1) {
+			@Value("${oea.web.rate-limit.analysis-export-per-minute:10}") int exportsPerMinute,
+			@Value("${oea.web.rate-limit.catalog-export-per-minute:10}") int catalogExportsPerMinute) {
+		if (requestsPerMinute < 1 || batchesPerMinute < 1 || exportsPerMinute < 1 || catalogExportsPerMinute < 1) {
 			throw new IllegalStateException("oea.web.rate-limit.requests-per-minute, "
-					+ "oea.web.rate-limit.entity-batch-per-minute and oea.web.rate-limit.analysis-export-per-minute "
-					+ "must be at least 1");
+					+ "oea.web.rate-limit.entity-batch-per-minute, oea.web.rate-limit.analysis-export-per-minute "
+					+ "and oea.web.rate-limit.catalog-export-per-minute must be at least 1");
 		}
 		FilterRegistrationBean<RateLimitFilter> registration = new FilterRegistrationBean<>(
-				new RateLimitFilter(limiter, audit, requestsPerMinute, batchesPerMinute, exportsPerMinute));
+				new RateLimitFilter(limiter, audit, requestsPerMinute, batchesPerMinute, exportsPerMinute,
+						catalogExportsPerMinute));
 		registration.addUrlPatterns("/api/v1/*");
 		// after the security filter chain (principal known), before the request-size filter reads the body
 		registration.setOrder(-1);

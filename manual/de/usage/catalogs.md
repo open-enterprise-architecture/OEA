@@ -2,7 +2,7 @@
 title: Kataloge
 covers:
   screens: [SCR-020, SCR-028]
-  stories: [US-046, US-047, US-048, US-049, US-050, US-051, US-052, US-053, US-080, US-167, US-168]
+  stories: [US-046, US-047, US-048, US-049, US-050, US-051, US-052, US-053, US-080, US-167, US-168, US-181]
 ---
 
 # Kataloge
@@ -86,6 +86,20 @@ Mit der Berechtigung `entity:restore` (Rolle `enterprise-architect`) fügt der S
 - Portale, Dashboards und jeder Katalog ohne den Schalter zeigen nur aktive Zeilen.
 
 Über die API liefert `GET /catalogs/{id}/query?includeDeleted=true` die gelöschten Zeilen mit; sie braucht `entity:restore` und antwortet ohne diese Berechtigung mit 403. Eine gelöschte Zeile trägt `deleted: true`, `deletedAt` und ihre `version`, die das `If-Match` von `POST /entities/{id}/undelete` ist; aktive Zeilen tragen keines der drei. Ein Cursor einer Abfrage mit anderem `includeDeleted` wird mit 400 abgelehnt, der `cursor` nennt.
+
+## Als CSV exportieren {#export}
+
+Die Schaltfläche *Als CSV exportieren* über der Tabelle lädt das, was die Seite zeigt, als CSV-Datei herunter, für Menschen ohne Zugang zu OEA. Du brauchst `entity:read`, wie für den Katalog selbst.
+
+- **Inhalt der Datei:** die angezeigten Spalten in ihrer Reihenfolge, ohne Spalte für die ID, und die Zeilen **aller** Seiten, mit der gespeicherten Ansicht, den Filtern, den Join-Modi und der Sortierung der Seite. Ohne passende Zeile enthält die Datei nur die Kopfzeile. Ist *Gelöschte anzeigen* eingeschaltet, enthält die Datei die gelöschten Zeilen und als letzte Spalte *Gelöscht* mit dem Zeitpunkt des Löschens; das braucht `entity:restore`.
+- **Joins:** Eine Spalte eines Joins heißt *Join-Name: Spalte*. Im Modus *Zusammengefasst* stehen die verknüpften Werte in einer Zelle, getrennt durch ein Semikolon und ein Leerzeichen (`;`); im Modus *Zeilen* hat jede verknüpfte Entität eine Zeile, wie auf der Seite.
+- **Sprache:** Überschriften und Werte von Aufzählungen stehen in der Sprache der Oberfläche, wie die Seite sie zeigt (Französisch und Italienisch fallen bei den festen Überschriften wie *Name* und *Beschreibung* auf Englisch zurück); eine Überschrift, die du für die Spalte festgelegt hast, steht so in der Datei, wie du sie festgelegt hast.
+- **Format:** UTF-8 mit Byte Order Mark, durch Kommas getrennt, ein Zeilenumbruch (CRLF) je Zeile; Zellen mit einem Komma, einem Anführungszeichen oder einem Zeilenumbruch stehen in Anführungszeichen. Ein Text, der mit `=`, `+`, `-`, `@`, einem Tabulator oder einem Wagenrücklauf beginnt, erhält ein Apostroph davor, damit eine Tabellenkalkulation ihn nicht als Formel ausführt; eine Spalte mit Zahlen bleibt unverändert. Die Datei heißt nach dem Katalog und dem Datum, zum Beispiel `application-inventory-2026-12-30.csv`.
+- **Eingeschränkte Werte:** Die Datei folgt wie die Seite der [Sichtbarkeit von Eigenschaften](../administration/property-visibility): Eine Spalte zu einer Eigenschaft, die du nicht lesen darfst, steht mit ihrer Überschrift und leeren Zellen in der Datei. Mit einer [Override-Rolle](../administration/property-visibility#override-roles) enthält die Datei die Werte, und der Export wird wie eine Abfrage im Audit-Log festgehalten.
+- **Grenzen:** Eine Datei enthält höchstens 50.000 Zeilen und 50 MB. Ein längeres Ergebnis wird abgeschnitten; die letzte Zeile lautet *Abgeschnitten nach N Zeilen*, und eine Meldung nennt den Schnitt. Ein Export, der insgesamt länger als 50 Sekunden dauert, wird mit einer Meldung abgebrochen; schränke die Filter ein oder schalte die Joins auf *Zusammengefasst*. Vier Exporte können gleichzeitig auf einer Instanz laufen, der fünfte wird mit der Meldung *Zu viele Exporte* abgewiesen, und eine Person darf 10 Mal pro Minute exportieren (eine [Betreiberin oder ein Betreiber kann das ändern](../administration/operations#rate-limits)).
+- **Audit:** Jeder Export wird als `catalog.exported` mit dem Katalog, der Zahl der Zeilen und der Sprache festgehalten, ohne die Werte. Lässt sich das Ereignis nicht schreiben, wird keine Datei gesendet.
+
+Über die API nimmt `GET /catalogs/{id}/export` die Parameter der Abfrage (`sort`, `filter`, `filterMode`, `joinMode`, `view`, `includeDeleted`) und `locale` (`de`, `en`, `fr` oder `it`; ohne Angabe Englisch), aber kein Blättern. Der Header `X-OEA-Truncated: true` kennzeichnet eine abgeschnittene Datei.
 
 ## Filter {#filters}
 

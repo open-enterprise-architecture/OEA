@@ -1,5 +1,6 @@
 package io.oea.app.portal;
 
+import io.oea.app.catalog.CatalogExports;
 import io.oea.app.catalog.CatalogQueries;
 import io.oea.app.catalog.Catalogs;
 import io.oea.app.security.OeaPrincipal;
@@ -26,9 +27,12 @@ public class PortalCatalogs {
 
 	private final CatalogQueries queries;
 
+	private final CatalogExports exports;
+
 	private final CatalogStore store;
 
-	PortalCatalogs(Catalogs catalogs, CatalogQueries queries, CatalogStore store) {
+	PortalCatalogs(Catalogs catalogs, CatalogQueries queries, CatalogStore store, CatalogExports exports) {
+		this.exports = exports;
 		this.catalogs = catalogs;
 		this.queries = queries;
 		this.store = store;
@@ -89,6 +93,21 @@ public class PortalCatalogs {
 		return this.queries.query(principal, id,
 				new CatalogQueries.Request(page, pageSize, sort, Map.of(), List.of(), null, null, cursor),
 				CatalogQueries.Channel.PORTAL);
+	}
+
+	/**
+	 * The file of a shared catalog (US-181, design D1 of us-181-catalog-csv-export): the configured columns, the
+	 * default join modes and the sort of the request, the rows of all pages. A personal or unknown catalog is
+	 * answered with 404.
+	 */
+	public CatalogExports.Export export(OeaPrincipal principal, UUID id, String sort, String locale) {
+		Catalogs.Catalog catalog = this.catalogs.get(principal, id);
+		if (!INSTANCE.equals(catalog.scope())) {
+			throw new NoSuchElementException("catalog " + id);
+		}
+		return this.exports.export(principal, id,
+				new CatalogQueries.Request(0, 1, sort, Map.of(), List.of(), null, null, null),
+				CatalogQueries.Channel.PORTAL, locale);
 	}
 
 }

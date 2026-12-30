@@ -2,7 +2,7 @@
 title: Portal
 covers:
   screens: [SCR-050, SCR-051, SCR-053]
-  stories: [US-060, US-061, US-065, US-071, US-072, US-098, US-127, US-128, US-167, US-168, US-175, US-176]
+  stories: [US-060, US-061, US-065, US-071, US-072, US-098, US-127, US-128, US-167, US-168, US-175, US-176, US-181]
 ---
 
 # Portal
@@ -33,6 +33,7 @@ Wähle einen Katalog in der Liste. Er öffnet sich mit den Spalten, der Standard
 
 - **Sortieren:** Wähle eine Spaltenüberschrift. Der erste Klick sortiert aufsteigend, der zweite absteigend, der dritte stellt die Standardreihenfolge wieder her.
 - **Blättern:** Die Tabelle zeigt 50 Zeilen pro Seite; mit den Seitenzahlen unter der Tabelle wechselst du die Seite.
+- **Exportieren:** *Als CSV exportieren* lädt den Katalog mit allen Zeilen in der gezeigten Sortierung herunter, höchstens 50.000; die Datei folgt den Regeln des [Exports im Client](./catalogs#export), und die Überschriften und Werte von Aufzählungen stehen in der Sprache der Oberfläche.
 - **Zurück:** *Zurück zum Portal* führt zur Liste.
 
 Sortierung und Seite stehen in der Adresse, du kannst eine sortierte Seite also als Lesezeichen speichern oder weitergeben. Das Portal bietet keine Aktion, die den Katalog ändert: keine Spalten, Joins, Filter, Ansichten und keinen Navigationsbaum. Ist ein Katalog nicht mehr geteilt oder gibt es ihn nicht, zeigt die Seite *Katalog nicht gefunden*.

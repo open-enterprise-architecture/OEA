@@ -1,6 +1,6 @@
 import ui from '@nuxt/ui/vue-plugin'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router'
 import { defineComponent, h } from 'vue'
 import { clearSelection, selectionState } from '../../../shared/state/selection'
@@ -198,5 +198,35 @@ describe('PortalCatalogPage names its tab', () => {
     } finally {
       tab.restore()
     }
+  })
+
+  // spec portal/portal-catalogs "Export of a shared catalog" (US-181)
+  describe('export as CSV', () => {
+    const saved: string[] = []
+    const original = { create: URL.createObjectURL, revoke: URL.revokeObjectURL, click: HTMLAnchorElement.prototype.click }
+
+    beforeEach(() => {
+      saved.length = 0
+      URL.createObjectURL = () => 'blob:file'
+      URL.revokeObjectURL = () => undefined
+      HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+        saved.push(this.download)
+      }
+    })
+
+    afterEach(() => {
+      URL.createObjectURL = original.create
+      URL.revokeObjectURL = original.revoke
+      HTMLAnchorElement.prototype.click = original.click
+    })
+
+    it('sends the sort of the page to the portal export and downloads the file', async () => {
+      const recorded: string[] = []
+      const { wrapper } = await open(`${PATH}?sort=name:desc&page=1`, manyApplications(120), recorded)
+      await click(wrapper, '[data-testid="catalog-export-button"]')
+      expect(recorded.filter((path) => path.includes('/export'))).toEqual([`/api/v1/portal/catalogs/${INVENTORY_ID}/export?sort=name%3Adesc&locale=en`])
+      expect(saved).toEqual(['application-inventory-2026-12-30.csv'])
+      expect(wrapper.get('[data-testid="catalog-export-message"]').text()).toContain('application-inventory-2026-12-30.csv')
+    })
   })
 })

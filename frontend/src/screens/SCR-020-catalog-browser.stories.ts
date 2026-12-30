@@ -92,6 +92,22 @@ export const SortByClicking: Story = {
   },
 }
 
+/** US-181: "Export as CSV" downloads the shown view; a status message names the file. */
+export const ExportAsCsv: Story = {
+  ...catalog(APPLICATIONS),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const original = HTMLAnchorElement.prototype.click
+    HTMLAnchorElement.prototype.click = () => undefined
+    try {
+      await userEvent.click(await canvas.findByTestId('catalog-export-button'))
+      await expect(await canvas.findByTestId('catalog-export-message')).toHaveTextContent('application-inventory-2026-12-30.csv')
+    } finally {
+      HTMLAnchorElement.prototype.click = original
+    }
+  },
+}
+
 export const EmptyCatalog: Story = catalog([])
 
 // an entity with open issues of a solution is marked next to "History" (US-153 AC5)

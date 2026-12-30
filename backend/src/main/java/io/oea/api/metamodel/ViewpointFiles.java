@@ -9,11 +9,11 @@ import io.oea.app.metamodel.MetamodelFileRejectedException;
 import io.oea.app.metamodel.MetamodelFileRejectedException.Reason;
 import io.oea.app.metamodel.ViewpointExporter;
 import io.oea.app.metamodel.ViewpointFile;
+import io.oea.app.shared.FileNames;
 import io.oea.app.shared.ContinuumPackageReader.Kind;
 import io.oea.app.shared.ContinuumPackageReader.Node;
 import io.oea.app.shared.ContinuumPackageReader.Parsed;
 import io.oea.app.shared.ContinuumPackageRejectedException.PackageError;
-import java.text.Normalizer;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -21,7 +21,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -35,8 +34,6 @@ import tools.jackson.databind.JsonNode;
  */
 @Component
 public class ViewpointFiles {
-
-	private static final int MAXIMUM_NAME = 60;
 
 	private final MetamodelFiles files;
 
@@ -84,12 +81,7 @@ public class ViewpointFiles {
 	 * characters one hyphen, at most 60 characters, no hyphen at either end), the ID when nothing is left.
 	 */
 	static String fileName(String viewpointName, UUID id, String date) {
-		String ascii = Normalizer.normalize(viewpointName, Normalizer.Form.NFD)
-			.replaceAll("\\p{M}+", "")
-			.toLowerCase(Locale.ROOT)
-			.replaceAll("[^a-z0-9]+", "-");
-		String cut = ascii.substring(0, Math.min(ascii.length(), MAXIMUM_NAME)).replaceAll("^-+|-+$", "");
-		return "oea-viewpoint-" + (cut.isEmpty() ? id.toString() : cut) + "-" + date;
+		return "oea-viewpoint-" + FileNames.slug(viewpointName, id.toString()) + "-" + date;
 	}
 
 	// ── reading ───────────────────────────────────────────────────────────────

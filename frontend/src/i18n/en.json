@@ -148,6 +148,14 @@
     "prohibitedProduct": "Product in use is prohibited – migration required",
     "trmDeviation": "Deviates from the standard of a TRM category",
     "showDeleted": "Show deleted",
+    "export": {
+      "button": "Export as CSV",
+      "done": "The file {name} was downloaded.",
+      "truncated": "The file {name} was downloaded, but does not hold all rows: a file is cut at {count} rows or 50 MB.",
+      "throttled": "Too many exports. Try again in {seconds} seconds.",
+      "timeout": "The export took too long. Narrow the filters or the joins and try again.",
+      "failed": "The export failed."
+    },
     "deletedMarker": "Deleted",
     "deletedAt": "Deleted {date}",
     "restore": "Restore",

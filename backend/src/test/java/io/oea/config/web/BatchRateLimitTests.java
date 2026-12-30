@@ -175,21 +175,93 @@ class BatchRateLimitTests {
 			.exchange();
 	}
 
-	/** the export limit and whether the application starts: 1 is the least, 0 is no limit */
+	/** the export limits and whether the application starts: 1 is the least, 0 is no limit */
 	@ParameterizedTest
-	@CsvSource({ "1, true", "10, true", "0, false", "-1, false" })
-	void theExportLimitIsAtLeast1OrTheStartFails(int limit, boolean starts) {
+	@CsvSource({ "1, 10, true", "10, 10, true", "0, 10, false", "-1, 10, false", "10, 1, true", "10, 0, false",
+			"10, -1, false" })
+	void theExportLimitsAreAtLeast1OrTheStartFails(int analysis, int catalog, boolean starts) {
 		RateLimitConfiguration configuration = new RateLimitConfiguration();
 		if (starts) {
-			assertThat(configuration.rateLimitFilter(new RateLimiter(java.time.Clock.systemUTC()), null, 600, 10, limit))
+			assertThat(configuration.rateLimitFilter(new RateLimiter(java.time.Clock.systemUTC()), null, 600, 10,
+					analysis, catalog))
 				.isNotNull();
 		}
 		else {
 			assertThatThrownBy(() -> configuration.rateLimitFilter(new RateLimiter(java.time.Clock.systemUTC()), null,
-					600, 10, limit))
+					600, 10, analysis, catalog))
 				.isInstanceOf(IllegalStateException.class)
-				.hasMessageContaining("oea.web.rate-limit.analysis-export-per-minute");
+				.hasMessageContaining("oea.web.rate-limit.analysis-export-per-minute")
+				.hasMessageContaining("oea.web.rate-limit.catalog-export-per-minute");
 		}
+	}
+
+	/** Spec platform/request-limits: Rate limit of catalog exports (us-181-catalog-csv-export, task 2.8). */
+	@Test
+	void eleventhCatalogExportWithinAMinuteIsRejectedAcrossBothOperationsWithoutAnExportEvent() {
+		TestPrincipals principals = new TestPrincipals(this.sessions, this.accounts, this.jdbc);
+		TestSession reader = principals.personWithIdpRoles("viewer", "portal-reader");
+		String catalog = sharedCatalog(principals);
+		int before = catalogExportEvents();
+		for (int i = 1; i <= 10; i++) {
+			String path = (i % 2 == 0) ? "/api/v1/portal/catalogs/" + catalog + "/export"
+					: "/api/v1/catalogs/" + catalog + "/export";
+			assertThat(export(reader, path)).as("export " + i).hasStatus(HttpStatus.OK);
+		}
+		assertThat(catalogExportEvents()).isEqualTo(before + 10);
+		MvcTestResult rejected = export(reader, "/api/v1/catalogs/" + catalog + "/export");
+		assertThat(rejected).hasStatus(HttpStatus.TOO_MANY_REQUESTS)
+			.bodyJson()
+			.extractingPath("$.type")
+			.isEqualTo("urn:oea:problem:too-many-requests");
+		assertThat(rejected.getResponse().getHeader("Retry-After")).isNotBlank();
+		assertThat(rejected).bodyText().doesNotContain("Name");
+		assertThat(catalogExportEvents()).isEqualTo(before + 10);
+		assertThat(this.jdbc.queryForObject("""
+				SELECT count(*) FROM audit.events e JOIN sessions s ON s.person_id = e.actor_person_id
+				WHERE e.event_type = 'auth.throttled' AND e.details ->> 'limit' = 'catalog-export' AND s.id = ?""",
+				Integer.class, reader.sessionId())).isOne();
+		assertThat(export(reader, "/api/v1/portal/catalogs/" + catalog + "/export"))
+			.as("the portal operation shares the limit")
+			.hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+		assertThat(export(reader, "/api/v1/catalogs/" + catalog + "/expo%72t"))
+			.as("the percent-encoded path counts")
+			.hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+		assertThat(export(reader, "/api/v1/catalogs/" + catalog + "/query"))
+			.as("the query and the other reads of the catalog are not counted")
+			.hasStatus(HttpStatus.OK);
+		assertThat(export(reader, "/api/v1/catalogs/" + catalog)).hasStatus(HttpStatus.OK);
+		TestSession other = principals.personWithIdpRoles("viewer");
+		assertThat(export(other, "/api/v1/catalogs/" + catalog + "/export")).as("the limit is per principal")
+			.hasStatus(HttpStatus.OK);
+	}
+
+	private int catalogExportEvents() {
+		return this.jdbc.queryForObject("SELECT count(*) FROM audit.events WHERE event_type = 'catalog.exported'",
+				Integer.class);
+	}
+
+	private String sharedCatalog(TestPrincipals principals) {
+		TestSession architect = principals.personWithIdpRole("enterprise-architect");
+		UUID type = this.jdbc.queryForObject("""
+				INSERT INTO metatypes (config_id, name) VALUES ('00000000-0000-0000-0000-000000000001', ?)
+				RETURNING id""", UUID.class, "Export Type " + UUID.randomUUID().toString().substring(0, 8));
+		Long personId = this.jdbc.queryForObject("SELECT person_id FROM sessions WHERE id = ?", Long.class,
+				architect.sessionId());
+		this.jdbc.update("INSERT INTO entities (metatype_id, name, created_by) VALUES (?, 'CRM System', ?)", type,
+				personId);
+		MvcTestResult created = this.mvc.post()
+			.uri("/api/v1/catalogs")
+			.cookie(new Cookie(SessionCookie.NAME, architect.token()))
+			.header(CsrfOriginFilter.HEADER, architect.csrfToken())
+			.contentType(MediaType.APPLICATION_JSON)
+			.content("""
+					{"name": "Export %s", "primaryMetatypeId": "%s", "scope": "instance"}""".formatted(UUID.randomUUID(),
+					type))
+			.exchange();
+		assertThat(created).hasStatus(HttpStatus.CREATED);
+		return tools.jackson.databind.json.JsonMapper.shared().readTree(created.getResponse().getContentAsByteArray())
+			.path("id")
+			.asString();
 	}
 
 	private UUID component(TestPrincipals principals) {

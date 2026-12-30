@@ -1,8 +1,12 @@
 package io.oea.app.catalog;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.doThrow;
 
 import io.oea.app.security.Sessions;
+import io.oea.audit.AuditEvent;
+import io.oea.audit.AuditWriter;
 import io.oea.config.security.CsrfOriginFilter;
 import io.oea.config.security.SessionCookie;
 import io.oea.core.repository.SystemAdminAccountRepository;
@@ -20,6 +24,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,6 +35,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import tools.jackson.databind.JsonNode;
@@ -80,6 +86,9 @@ class OverrideReadTests {
 	@Autowired
 	private SystemAdminAccountRepository accounts;
 
+	@MockitoSpyBean
+	private AuditWriter audit;
+
 	private TestPrincipals principals;
 
 	private TestSession kurt;
@@ -109,6 +118,11 @@ class OverrideReadTests {
 	private int crm;
 
 	private int portal;
+
+	@AfterEach
+	void restoreAudit() {
+		org.mockito.Mockito.reset(this.audit);
+	}
 
 	@BeforeEach
 	void instance() {
@@ -297,6 +311,160 @@ class OverrideReadTests {
 		ok(query(catalog, "pageSize=200", this.anna));
 		assertThat(events(catalog)).isEqualTo(1);
 		assertThat(entityIds(lastEvent(catalog), this.cost)).hasSize(200);
+	}
+
+
+	// Requirement: Visibility of the export (change us-181-catalog-csv-export, design D5)
+
+	@Test
+	void exportOfARestrictedColumnHasItsHeaderAndEmptyCells() {
+		String catalog = catalog(this.application, this.classification, this.cost);
+		TestSession reader = this.principals.personWithIdpRole("viewer");
+		int before = events(catalog);
+
+		MvcTestResult result = export(catalog, "sort=name:asc", reader);
+
+		assertThat(result).hasStatus(HttpStatus.OK);
+		assertThat(ExportCsv.parse(result.getResponse().getContentAsByteArray())).containsExactly(
+				List.of("Name", propertyName(this.classification), propertyName(this.cost)),
+				List.of("CRM Sales", "", ""), List.of("ERP Warehouse", "", ""), List.of("Portal", "", ""));
+		assertThat(events(catalog)).isEqualTo(before);
+	}
+
+	@Test
+	void exportThroughTheOverrideHasTheValuesAndOneEventWithExportAndTheBlock() {
+		String catalog = catalog(this.application, this.classification, this.cost);
+		int before = events(catalog);
+
+		MvcTestResult result = export(catalog, "sort=name:asc", this.anna);
+
+		assertThat(ExportCsv.parse(result.getResponse().getContentAsByteArray())).containsExactly(
+				List.of("Name", propertyName(this.classification), propertyName(this.cost)),
+				List.of("CRM Sales", "secret", "200"), List.of("ERP Warehouse", "internal", "100"),
+				List.of("Portal", "public", "300"));
+		assertThat(events(catalog)).isEqualTo(before + 1);
+		JsonNode details = lastEvent(catalog);
+		assertThat(details.path("channel").asString()).isEqualTo("catalog");
+		assertThat(details.path("page").asInt()).isZero();
+		assertThat(details.path("export").asBoolean()).isTrue();
+		assertThat(entityIds(details, this.cost)).containsExactlyInAnyOrder(this.erp, this.crm, this.portal);
+		assertThat(entityIds(details, this.classification)).containsExactlyInAnyOrder(this.erp, this.crm, this.portal);
+		// the event of a query carries no such detail
+		ok(query(catalog, "", this.anna));
+		assertThat(lastEvent(catalog).has("export")).isFalse();
+	}
+
+	@Test
+	void exportInTheScopeIsNoOverrideReadAndOutOfTheScopeIsThroughIt() {
+		String catalog = catalog(this.application, this.classification);
+		TestSession michael = this.principals.personWithIdpRoles("enterprise-architect", this.migration);
+		int element = entity(this.actor, "Michael");
+		this.jdbc.update("UPDATE persons SET entity_id = ? WHERE id = ?", element, personOf(michael));
+		connect(this.assignment, element, this.erp);
+		connect(this.assignment, this.portal, element);
+
+		MvcTestResult result = export(catalog, "sort=name:asc", michael);
+
+		assertThat(ExportCsv.parse(result.getResponse().getContentAsByteArray()).subList(1, 4)).containsExactly(
+				List.of("CRM Sales", "secret"), List.of("ERP Warehouse", "internal"), List.of("Portal", "public"));
+		JsonNode details = lastEvent(catalog);
+		assertThat(entityIds(details, this.classification)).containsExactly(this.crm);
+		assertThat(details.path("export").asBoolean()).isTrue();
+	}
+
+	@Test
+	void exportWithoutTheOverrideShowsOnlyTheValuesInTheScope() {
+		String catalog = catalog(this.application, this.classification);
+		TestSession michael = this.principals.personWithIdpRoles("enterprise-architect");
+		int element = entity(this.actor, "Michael");
+		this.jdbc.update("UPDATE persons SET entity_id = ? WHERE id = ?", element, personOf(michael));
+		connect(this.assignment, element, this.erp);
+		connect(this.assignment, this.portal, element);
+		int before = events(catalog);
+
+		MvcTestResult result = export(catalog, "sort=name:asc", michael);
+
+		assertThat(ExportCsv.parse(result.getResponse().getContentAsByteArray()).subList(1, 4)).containsExactly(
+				List.of("CRM Sales", ""), List.of("ERP Warehouse", "internal"), List.of("Portal", "public"));
+		assertThat(events(catalog)).isEqualTo(before);
+	}
+
+	@Test
+	void exportWritesOneEventPerBlockWithValuesReadThroughTheOverride() {
+		UUID many = metatype("Server", false);
+		map(many, this.cost);
+		// 1,200 rows in two blocks; only the last 200 have a value
+		this.jdbc.update("""
+				WITH created AS (
+				    INSERT INTO entities (metatype_id, name, created_by)
+				    SELECT ?, 'Server ' || lpad(n::text, 4, '0'), ? FROM generate_series(1, 1200) n RETURNING id, name)
+				INSERT INTO entity_property_values (entity_id, property_def_id, value_text)
+				SELECT id, ?, 'x' FROM created WHERE name > 'Server 1000'""", many, this.kurtId, this.cost);
+		String catalog = catalog(many, this.cost);
+
+		MvcTestResult result = export(catalog, "sort=name:asc", this.anna);
+
+		assertThat(ExportCsv.parse(result.getResponse().getContentAsByteArray())).hasSize(1201);
+		assertThat(events(catalog)).as("no event for the block without values").isEqualTo(1);
+		JsonNode details = lastEvent(catalog);
+		assertThat(details.path("page").asInt()).isEqualTo(1);
+		assertThat(details.path("export").asBoolean()).isTrue();
+		assertThat(entityIds(details, this.cost)).hasSize(200);
+		// values in both blocks: one event each
+		this.jdbc.update("""
+				INSERT INTO entity_property_values (entity_id, property_def_id, value_text)
+				SELECT id, ?, 'y' FROM entities WHERE metatype_id = ? AND name <= 'Server 1000'""", this.cost, many);
+		export(catalog, "sort=name:asc", this.anna);
+		assertThat(events(catalog)).isEqualTo(3);
+		assertThat(entityIds(lastEvent(catalog), this.cost)).hasSize(200);
+		assertThat(this.jdbc.queryForList("""
+				SELECT (details ->> 'page')::int FROM audit.events WHERE event_type = 'property-override-access'
+				AND target_id = ? ORDER BY chain_seq DESC LIMIT 2""", Integer.class, catalog))
+			.containsExactlyInAnyOrder(0, 1);
+	}
+
+	@Test
+	void exportInThePortalIsAuditedWithItsChannel() {
+		String catalog = catalog(this.application, this.cost);
+		TestSession petra = this.principals.personWithIdpRoles("portal-reader", this.migration);
+
+		MvcTestResult result = call(HttpMethod.GET, "/api/v1/portal/catalogs/" + catalog + "/export?sort=name:asc", null,
+				petra);
+
+		assertThat(ExportCsv.parse(result.getResponse().getContentAsByteArray()).get(3))
+			.containsExactly("Portal", "300");
+		JsonNode details = lastEvent(catalog);
+		assertThat(details.path("channel").asString()).isEqualTo("portal");
+		assertThat(details.path("export").asBoolean()).isTrue();
+	}
+
+	@Test
+	void noFileIsSentWhenTheOverrideEventCannotBeWritten() {
+		String catalog = catalog(this.application, this.cost);
+		doThrow(new IllegalStateException("audit down")).when(this.audit)
+			.appendIndependently(argThat((AuditEvent event) -> event != null
+					&& "property-override-access".equals(event.eventType())));
+		int exported = exportedEvents(catalog);
+
+		MvcTestResult result = export(catalog, "", this.anna);
+
+		assertThat(result).failure().hasRootCauseMessage("audit down");
+		assertThat(exportedEvents(catalog)).isEqualTo(exported);
+	}
+
+	private int exportedEvents(String catalog) {
+		return this.jdbc.queryForObject(
+				"SELECT count(*) FROM audit.events WHERE event_type = 'catalog.exported' AND target_id = ?",
+				Integer.class, catalog);
+	}
+
+	private String propertyName(UUID property) {
+		return this.jdbc.queryForObject("SELECT name FROM property_definitions WHERE id = ?", String.class, property);
+	}
+
+	private MvcTestResult export(String catalog, String parameters, TestSession session) {
+		return call(HttpMethod.GET, CATALOGS + "/" + catalog + "/export" + (parameters.isEmpty() ? "" : "?" + parameters),
+				null, session);
 	}
 
 	private int events(String catalog) {

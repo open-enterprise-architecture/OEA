@@ -36,6 +36,12 @@ public class OverrideAccessAudit {
 	 */
 	public void append(OeaPrincipal principal, String channel, int page, String targetType, String targetId,
 			Map<UUID, String> names, Map<UUID, ? extends Collection<Integer>> entities) {
+		append(principal, channel, page, targetType, targetId, names, entities, Map.of());
+	}
+
+	/** As above, with {@code extra} details after those of the event, e.g. {@code export: true} (US-181). */
+	public void append(OeaPrincipal principal, String channel, int page, String targetType, String targetId,
+			Map<UUID, String> names, Map<UUID, ? extends Collection<Integer>> entities, Map<String, Object> extra) {
 		if (entities.isEmpty()) {
 			return;
 		}
@@ -51,6 +57,7 @@ public class OverrideAccessAudit {
 		details.put("channel", channel);
 		details.put("page", page);
 		details.put("properties", properties);
+		details.putAll(extra);
 		this.audit.appendIndependently(new AuditEvent("property-override-access", AuditEvent.Category.SECURITY,
 				AuditEvent.Severity.WARNING, AuditEvent.Outcome.SUCCESS, AuditEvent.Source.API, Sessions.actor(principal),
 				targetType, targetId, details));

@@ -116,23 +116,30 @@ public class CatalogQueries {
 	 * A column of the result; the key names the value in each row. {@code filterType} is
 	 * {@code text}, {@code enum}, {@code boolean}, {@code number} or {@code date};
 	 * {@code enumValues} lists the values of an enum column and is {@code null} for other types.
+	 * {@code propertyDefId} is set on every property column and {@code customLabel} says that the header
+	 * was configured (design D3 of us-181-catalog-csv-export).
 	 */
 	public record Column(String key, String label, boolean sortable, String filterType, List<String> enumValues,
-			boolean readable, UUID propertyDefId) {
+			boolean readable, UUID propertyDefId, boolean customLabel) {
 
 		public Column(String key, String label, boolean sortable, String filterType, List<String> enumValues) {
-			this(key, label, sortable, filterType, enumValues, true, null);
+			this(key, label, sortable, filterType, enumValues, true, null, false);
 		}
 
 		public Column(String key, String label, boolean sortable, String filterType, List<String> enumValues,
 				boolean readable) {
-			this(key, label, sortable, filterType, enumValues, readable, null);
+			this(key, label, sortable, filterType, enumValues, readable, null, false);
+		}
+
+		public Column(String key, String label, boolean sortable, String filterType, List<String> enumValues,
+				boolean readable, UUID propertyDefId) {
+			this(key, label, sortable, filterType, enumValues, readable, propertyDefId, false);
 		}
 
 		/** The column for a reader who may not see its values: not readable and not sortable. */
 		Column redacted() {
 			return new Column(this.key, this.label, false, this.filterType, this.enumValues, false,
-					this.propertyDefId);
+					this.propertyDefId, this.customLabel);
 		}
 
 	}
@@ -177,7 +184,7 @@ public class CatalogQueries {
 	}
 
 	/** An available join with its store definition, its result, its columns and whether it expands rows. */
-	private record ResolvedJoin(Catalogs.Join join, CatalogQueryStore.Join store, QueryJoin result, boolean rows,
+	record ResolvedJoin(Catalogs.Join join, CatalogQueryStore.Join store, QueryJoin result, boolean rows,
 			List<Resolved> columns) {
 
 		/** The join with its results narrowed by the conditions, if any. */
@@ -262,13 +269,6 @@ public class CatalogQueries {
 	private Result read(OeaPrincipal principal, UUID catalogId, Request request, Channel channel) {
 		int page = request.page();
 		int pageSize = request.pageSize();
-		String sort = request.sort();
-		Map<String, String> joinModes = request.joinModes();
-		List<String> filters = request.filters();
-		String filterMode = request.filterMode();
-		UUID view = request.view();
-		Catalogs.Catalog catalog = this.catalogs.get(principal, catalogId);
-		PropertyAccess.Snapshot access = this.access.of(principal);
 		List<String> invalid = new ArrayList<>();
 		if (page < 0) {
 			invalid.add("page");
@@ -276,6 +276,64 @@ public class CatalogQueries {
 		if (pageSize < 1 || pageSize > MAX_PAGE_SIZE) {
 			invalid.add("pageSize");
 		}
+		Resolution resolution = resolve(principal, catalogId, request, invalid);
+		Catalogs.Catalog catalog = resolution.catalog();
+		List<Resolved> resolved = resolution.columns();
+		List<ResolvedJoin> joins = resolution.joins();
+		String fingerprint = fingerprint(catalog, channel, resolved, request.view(), resolution.applied(), joins,
+				request.filters(), resolution.or(), pageSize, request.includeDeleted());
+		List<Object> after = null;
+		if (request.cursor() != null && !request.cursor().isEmpty()) {
+			after = this.cursors
+				.decode(request.cursor(), fingerprint, page,
+						this.store.keyTypes(resolution.queryColumns(), resolution.storeRowsJoins(),
+								resolution.storeSort()))
+				.orElseThrow(() -> new InvalidCatalogQueryException(List.of("cursor")));
+		}
+		long total = this.store.count(catalog.primaryMetatypeId(), resolution.storeRowsJoins(), resolution.filter());
+		List<CatalogQueryStore.Row> page0 = this.store.page(catalog.primaryMetatypeId(), resolution.queryColumns(),
+				resolution.storeRowsJoins(), resolution.filter(), resolution.storeSort(), (long) page * pageSize,
+				pageSize, after);
+		String nextCursor = (!page0.isEmpty() && (long) (page + 1) * pageSize < total)
+				? this.cursors.encode(fingerprint, page + 1, page0.get(page0.size() - 1).keys()) : null;
+		if (nextCursor != null && nextCursor.length() > CatalogCursors.MAX_LENGTH) {
+			nextCursor = null; // sort values too long for a cursor, e.g. long descriptions: page applies
+		}
+		List<Row> rows = rows(resolution, page0);
+		auditOverride(principal, catalogId, channel, page, resolution.access(), resolved, joins, rows);
+		return new Result(resolved.stream().map(Resolved::result).toList(),
+				joins.stream().map(ResolvedJoin::result).toList(), rows, page, pageSize, total,
+				Math.toIntExact((total + pageSize - 1) / pageSize), resolution.applied(), nextCursor);
+	}
+
+	/**
+	 * What a request resolves to: the catalog, the access of the caller, the columns, the joins with their
+	 * modes, the applied sort and the filter, as the store reads them. The query and the export of a catalog
+	 * (design D4 of us-181-catalog-csv-export) share it, so that both show the same rows.
+	 */
+	record Resolution(Catalogs.Catalog catalog, PropertyAccess.Snapshot access, List<Resolved> columns,
+			List<ResolvedJoin> joins, Sort applied, CatalogQueryStore.Sort storeSort,
+			List<CatalogQueryStore.Join> storeRowsJoins, CatalogQueryStore.Filter filter, boolean or) {
+
+		List<CatalogQueryStore.QueryColumn> queryColumns() {
+			return this.columns.stream().map(Resolved::column).toList();
+		}
+
+	}
+
+	/**
+	 * Resolves the catalog (404 for one that is not visible) and the columns, view, joins, sort, filters and filter
+	 * mode of the request. {@code invalid} holds the parameters the caller found invalid already; it is extended
+	 * and, if not empty, thrown as {@link InvalidCatalogQueryException}. Paging and cursor are not part of it.
+	 */
+	Resolution resolve(OeaPrincipal principal, UUID catalogId, Request request, List<String> invalid) {
+		String sort = request.sort();
+		Map<String, String> joinModes = request.joinModes();
+		List<String> filters = request.filters();
+		String filterMode = request.filterMode();
+		UUID view = request.view();
+		Catalogs.Catalog catalog = this.catalogs.get(principal, catalogId);
+		PropertyAccess.Snapshot access = this.access.of(principal);
 		List<Resolved> columns = this.columns.primary(catalog.primaryMetatypeId(), catalog.columns())
 			.stream()
 			.map((column) -> readable(column, access))
@@ -342,7 +400,6 @@ public class CatalogQueries {
 		List<ResolvedJoin> joins = available.stream()
 			.map((join) -> join.narrowed(joinConditions.get(join.join().id()), any))
 			.toList();
-		List<Resolved> resolved = columns;
 		List<CatalogQueryStore.Join> storeRowsJoins = joins.stream()
 			.filter(ResolvedJoin::rows)
 			.map(ResolvedJoin::store)
@@ -353,32 +410,21 @@ public class CatalogQueries {
 					.map(ResolvedJoin::store)
 					.toList(),
 				or, request.includeDeleted());
-		List<CatalogQueryStore.QueryColumn> queryColumns = resolved.stream().map(Resolved::column).toList();
-		String fingerprint = fingerprint(catalog, channel, resolved, view, applied, joins, filters, or, pageSize,
-				request.includeDeleted());
-		List<Object> after = null;
-		if (request.cursor() != null && !request.cursor().isEmpty()) {
-			after = this.cursors
-				.decode(request.cursor(), fingerprint, page,
-						this.store.keyTypes(queryColumns, storeRowsJoins, storeSort))
-				.orElseThrow(() -> new InvalidCatalogQueryException(List.of("cursor")));
-		}
-		long total = this.store.count(catalog.primaryMetatypeId(), storeRowsJoins, filter);
-		List<CatalogQueryStore.Row> page0 = this.store.page(catalog.primaryMetatypeId(), queryColumns, storeRowsJoins,
-				filter, storeSort, (long) page * pageSize, pageSize, after);
-		String nextCursor = (!page0.isEmpty() && (long) (page + 1) * pageSize < total)
-				? this.cursors.encode(fingerprint, page + 1, page0.get(page0.size() - 1).keys()) : null;
-		if (nextCursor != null && nextCursor.length() > CatalogCursors.MAX_LENGTH) {
-			nextCursor = null; // sort values too long for a cursor, e.g. long descriptions: page applies
-		}
-		List<Integer> ids = page0.stream().map(CatalogQueryStore.Row::entityId).distinct().toList();
+		return new Resolution(catalog, access, columns, joins, applied, storeSort, storeRowsJoins, filter, or);
+	}
+
+	/** The rows of a block as the result shows them; aggregate joins are read for the entities of the block. */
+	List<Row> rows(Resolution resolution, List<CatalogQueryStore.Row> block) {
+		List<Resolved> resolved = resolution.columns();
+		List<ResolvedJoin> joins = resolution.joins();
+		List<Integer> ids = block.stream().map(CatalogQueryStore.Row::entityId).distinct().toList();
 		Map<UUID, Map<Integer, List<CatalogQueryStore.JoinRow>>> aggregated = new LinkedHashMap<>();
 		for (ResolvedJoin join : joins) {
 			if (!join.rows()) {
 				aggregated.put(join.join().id(), this.store.aggregate(join.store(), ids));
 			}
 		}
-		List<Row> rows = page0.stream().map((row) -> {
+		return block.stream().map((row) -> {
 			Map<String, String> values = new LinkedHashMap<>();
 			for (int i = 0; i < resolved.size(); i++) {
 				values.put(resolved.get(i).result().key(), row.values().get(i));
@@ -405,10 +451,6 @@ public class CatalogQueries {
 			return new Row(row.entityId(), Collections.unmodifiableMap(values), Collections.unmodifiableMap(results),
 					row.deletedAt(), row.version());
 		}).toList();
-		auditOverride(principal, catalogId, channel, page, access, resolved, joins, rows);
-		return new Result(resolved.stream().map(Resolved::result).toList(),
-				joins.stream().map(ResolvedJoin::result).toList(), rows, page, pageSize, total,
-				Math.toIntExact((total + pageSize - 1) / pageSize), applied, nextCursor);
 	}
 
 	/**
@@ -469,7 +511,8 @@ public class CatalogQueries {
 			List<Column> results = columns.stream()
 				.map((column) -> new Column(column.result().key(), column.result().label(),
 						rows && column.result().sortable(), column.result().filterType(),
-						column.result().enumValues(), column.result().readable(), column.result().propertyDefId()))
+						column.result().enumValues(), column.result().readable(), column.result().propertyDefId(),
+						column.result().customLabel()))
 				.toList();
 			joins.add(new ResolvedJoin(join,
 					new CatalogQueryStore.Join(join.connectionMetatypeId(),
@@ -562,8 +605,28 @@ public class CatalogQueries {
 	 */
 	private void auditOverride(OeaPrincipal principal, UUID catalogId, Channel channel, int page,
 			PropertyAccess.Snapshot access, List<Resolved> columns, List<ResolvedJoin> joins, List<Row> rows) {
+		OverrideReads found = findOverride(access, columns, joins, rows);
+		if (found != null) {
+			this.overrideAudit.append(principal, channel.tag(), page, "catalog", catalogId.toString(), found.names(),
+					found.entities());
+		}
+	}
+
+	/** The properties and entities of a block whose values the caller reads through the override. */
+	record OverrideReads(Map<UUID, String> names, Map<UUID, Set<Integer>> entities) {
+	}
+
+	/** Writes the event of {@code found} for the block {@code page} of an export, in its own transaction. */
+	void appendOverride(OeaPrincipal principal, UUID catalogId, Channel channel, int page, OverrideReads found) {
+		this.overrideAudit.append(principal, channel.tag(), page, "catalog", catalogId.toString(), found.names(),
+				found.entities(), Map.of("export", true));
+	}
+
+	/** The values of {@code rows} the caller reads only through the override, {@code null} if there are none. */
+	OverrideReads findOverride(PropertyAccess.Snapshot access, List<Resolved> columns, List<ResolvedJoin> joins,
+			List<Row> rows) {
 		if (!access.override() || rows.isEmpty()) {
-			return;
+			return null;
 		}
 		Map<UUID, String> names = new LinkedHashMap<>();
 		Map<UUID, Set<Integer>> entities = new LinkedHashMap<>();
@@ -607,7 +670,7 @@ public class CatalogQueries {
 				collect(query, access, found, names, entities);
 			}
 		}
-		this.overrideAudit.append(principal, channel.tag(), page, "catalog", catalogId.toString(), names, entities);
+		return entities.isEmpty() ? null : new OverrideReads(names, entities);
 	}
 
 	/** Whether the column's values are read through the override, for all or (scoped) some entities. */

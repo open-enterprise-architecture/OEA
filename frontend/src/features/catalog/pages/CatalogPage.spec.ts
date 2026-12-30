@@ -1261,3 +1261,47 @@ describe('CatalogPage names its tab', () => {
     }
   })
 })
+
+// spec catalog/catalog-export "Export button" (US-181)
+describe('CatalogPage exports the view as CSV', () => {
+  const saved: string[] = []
+  const original = { create: URL.createObjectURL, revoke: URL.revokeObjectURL, click: HTMLAnchorElement.prototype.click }
+
+  beforeEach(() => {
+    saved.length = 0
+    setLanguage('en')
+    URL.createObjectURL = () => 'blob:file'
+    URL.revokeObjectURL = () => undefined
+    HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+      saved.push(this.download)
+    }
+  })
+
+  afterEach(() => {
+    URL.createObjectURL = original.create
+    URL.revokeObjectURL = original.revoke
+    HTMLAnchorElement.prototype.click = original.click
+  })
+
+  it('sends the sort and the filters of the URL without the page and downloads the file', async () => {
+    const { wrapper, recorded } = await open(`${CATALOG_PATH}?sort=name:desc&page=1&filter=status:eq:active`, manyApplications(120))
+    await wrapper.get('[data-testid="catalog-export-button"]').trigger('click')
+    await flushPromises()
+    const request = recorded.find((entry) => entry.path === `/api/v1/catalogs/${CATALOG.id}/export`)
+    expect(request).toBeDefined()
+    expect(request!.query).toMatchObject({ sort: 'name:desc', locale: 'en' })
+    expect(request!.filters).toEqual(['status:eq:active'])
+    expect(request!.query.page).toBeUndefined()
+    expect(request!.query.pageSize).toBeUndefined()
+    expect(saved).toEqual(['application-inventory-2026-12-30.csv'])
+    expect(wrapper.get('[data-testid="catalog-export-message"]').text()).toContain('does not hold all rows')
+    wrapper.unmount()
+  })
+
+  it('is offered to a reader without the rights to configure the catalog', async () => {
+    const { wrapper } = await open(CATALOG_PATH, APPLICATIONS, undefined, { me: ME_VIEWER })
+    expect(wrapper.find('[data-testid="configure-columns"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="catalog-export-button"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+})

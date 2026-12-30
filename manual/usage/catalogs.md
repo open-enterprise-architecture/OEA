@@ -2,7 +2,7 @@
 title: Catalogs
 covers:
   screens: [SCR-020, SCR-028]
-  stories: [US-046, US-047, US-048, US-049, US-050, US-051, US-052, US-053, US-080, US-167, US-168]
+  stories: [US-046, US-047, US-048, US-049, US-050, US-051, US-052, US-053, US-080, US-167, US-168, US-181]
 ---
 
 # Catalogs
@@ -86,6 +86,20 @@ With the permission `entity:restore` (role `enterprise-architect`) the switch *S
 - Portals, dashboards and every catalog without the switch show active rows only.
 
 Through the API, `GET /catalogs/{id}/query?includeDeleted=true` returns the deleted rows as well; it needs `entity:restore` and answers 403 without it. A deleted row carries `deleted: true`, `deletedAt` and its `version`, which is the `If-Match` of `POST /entities/{id}/undelete`; active rows carry none of the three. A cursor of a query with another `includeDeleted` is rejected with 400 naming `cursor`.
+
+## Export as CSV {#export}
+
+The button *Export as CSV* above the table downloads what the page shows as a CSV file, for people without access to OEA. You need `entity:read`, like for the catalog itself.
+
+- **What is in the file:** the shown columns in their order, without a column for the ID, and the rows of **all** pages, with the saved view, filters, join modes and sorting of the page. Without a matching row the file holds the header row only. With *Show deleted* switched on, the file holds the deleted rows and a last column *Deleted* with the time of the deletion; this needs `entity:restore`.
+- **Joins:** a column of a join is headed *Join name: column*. In the mode *Aggregate* the linked values stand in one cell, separated by a semicolon and a space; in the mode *Rows* every linked entity has a row, as on the page.
+- **Language:** headers and values of enumerations are written in the language of the interface, as the page shows them (French and Italian fall back to English for the fixed headers *Name*, *Description* and the like); a header you configured for the column is written as you configured it.
+- **Format:** UTF-8 with a byte order mark, comma-separated, one line break per row (CRLF); cells with a comma, a quote or a line break are quoted. A text that starts with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading apostrophe, so that a spreadsheet does not run it as a formula; a column of numbers stays unchanged. The file is named after the catalog and the date, for example `application-inventory-2026-12-30.csv`.
+- **Restricted values:** the file follows the [property visibility](../administration/property-visibility) like the page: a column on a property you may not read is in the file with its header and empty cells. With an [override role](../administration/property-visibility#override-roles) the file holds the values, and the export is recorded in the audit log like a query.
+- **Limits:** a file holds at most 50,000 rows and 50 MB. A longer result is cut; the last line says *Truncated after N rows*, and a message names the cut. An export that takes longer than 50 seconds in total is cancelled with a message; narrow the filters or switch the joins to *Aggregate*. Four exports can run at the same time on one instance, a fifth is rejected with the message *Too many exports*, and one person may export 10 times per minute (an [operator can change this](../administration/operations#rate-limits)).
+- **Audit:** every export is recorded as `catalog.exported` with the catalog, the number of rows and the language, without the values. If the event cannot be written, no file is sent.
+
+Through the API, `GET /catalogs/{id}/export` takes the parameters of the query (`sort`, `filter`, `filterMode`, `joinMode`, `view`, `includeDeleted`) and `locale` (`de`, `en`, `fr` or `it`; English without it), and no paging. The header `X-OEA-Truncated: true` marks a cut file.
 
 ## Filters {#filters}
 

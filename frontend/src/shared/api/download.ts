@@ -1,5 +1,7 @@
 // The download of a file the server sends as an attachment (the exports of SCR-030 and SCR-036): the file name the server
 // gave it and the temporary link that hands the file to the browser.
+import type { Outcome } from './client'
+import { readRejection } from './problem'
 
 /** A downloaded file with the name the server gave it. */
 export interface Download {
@@ -23,4 +25,24 @@ export function saveFile(file: Download): void {
   link.click()
   link.remove()
   URL.revokeObjectURL(url)
+}
+
+/** A downloaded catalog export: the file and whether the server cut it (`X-OEA-Truncated`, US-181). */
+export interface CatalogFile extends Download {
+  truncated: boolean
+}
+
+/** The file of a successful export response, or the rejection of an error response. */
+export async function fileOutcome(response: Response, fallback: string): Promise<Outcome<CatalogFile>> {
+  if (response.status < 200 || response.status > 299) {
+    return { ok: false, rejection: await readRejection(response) }
+  }
+  return {
+    ok: true,
+    value: {
+      blob: await response.blob(),
+      filename: filenameOf(response.headers.get('Content-Disposition'), fallback),
+      truncated: response.headers.get('X-OEA-Truncated') === 'true',
+    },
+  }
 }

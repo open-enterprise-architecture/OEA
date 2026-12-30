@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { routedFetch, type RecordedRequest } from '../../../test/fetch'
 import {
   createCatalog,
+  exportCatalog,
   expressionOf,
   fetchCatalog,
   filterOf,
@@ -90,7 +91,7 @@ describe('catalogs API', () => {
 
   describe('queryCatalog', () => {
     const RESULT: CatalogQueryResult = {
-      columns: [{ key: 'name', label: 'Name', sortable: true, readable: true, filterType: 'text' }],
+      columns: [{ key: 'name', label: 'Name', customLabel: false, sortable: true, readable: true, filterType: 'text' }],
       rows: [{ entityId: 1, openIssues: false, prohibitedProductInUse: false, trmDeviation: false, values: { name: 'CRM System' } }],
       page: { page: 0, pageSize: 50, totalElements: 1, totalPages: 1 },
       sort: null,
@@ -179,5 +180,68 @@ describe('catalogs API', () => {
       expect(expressionOf({ key: 'name', operator: 'isNull', values: [] })).toEqual({ attributePath: 'name', operator: 'isNull' })
       expect(filterOf({ attributePath: 'status', operator: 'eq', value: 'active' })).toEqual({ key: 'status', operator: 'eq', values: ['active'] })
     })
+  })
+})
+
+describe('exportCatalog', () => {
+  const PATH = `/api/v1/catalogs/${CATALOG.id}/export`
+
+  function csv(status = 200, headers: Record<string, string> = {}, recorded: string[] = []): typeof fetch {
+    return async (input) => {
+      recorded.push(typeof input === 'string' ? input : input instanceof URL ? input.pathname + input.search : input.url)
+      return new Response(status === 200 ? 'a,b\r\n' : JSON.stringify({ type: 'urn:oea:problem:query-timeout', status }), {
+        status,
+        headers: { 'Content-Type': status === 200 ? 'text/csv' : 'application/problem+json', ...headers },
+      })
+    }
+  }
+
+  it('sends the full state of the view and the language, without paging', async () => {
+    const recorded: string[] = []
+    const outcome = await exportCatalog(
+      CATALOG.id,
+      {
+        sort: { column: 'name', direction: 'desc' },
+        joinModes: { 'j-1': 'rows' },
+        filters: ['status:eq:active', 'name:isNotNull'],
+        filterMode: 'or',
+        view: 'v-1',
+        includeDeleted: true,
+        locale: 'de',
+      },
+      csv(200, {}, recorded),
+    )
+    expect(outcome.ok).toBe(true)
+    const url = new URL(recorded[0]!, 'http://oea.test')
+    expect(url.pathname).toBe(PATH)
+    expect(url.searchParams.get('sort')).toBe('name:desc')
+    expect(url.searchParams.get('joinMode[j-1]')).toBe('rows')
+    expect(url.searchParams.getAll('filter')).toEqual(['status:eq:active', 'name:isNotNull'])
+    expect(url.searchParams.get('filterMode')).toBe('or')
+    expect(url.searchParams.get('view')).toBe('v-1')
+    expect(url.searchParams.get('includeDeleted')).toBe('true')
+    expect(url.searchParams.get('locale')).toBe('de')
+    expect(url.searchParams.has('page')).toBe(false)
+  })
+
+  it('sends only the language for the default view', async () => {
+    const recorded: string[] = []
+    await exportCatalog(CATALOG.id, { locale: 'en' }, csv(200, {}, recorded))
+    expect(recorded[0]).toBe(`${PATH}?locale=en`)
+  })
+
+  it('reads the file name and the cut from the headers', async () => {
+    const cut = await exportCatalog(CATALOG.id, { locale: 'en' }, csv(200, { 'Content-Disposition': 'attachment; filename="apps-2026-12-30.csv"', 'X-OEA-Truncated': 'true' }))
+    expect(cut.ok && cut.value.filename).toBe('apps-2026-12-30.csv')
+    expect(cut.ok && cut.value.truncated).toBe(true)
+    const whole = await exportCatalog(CATALOG.id, { locale: 'en' }, csv())
+    expect(whole.ok && whole.value).toMatchObject({ filename: 'catalog.csv', truncated: false })
+  })
+
+  it('reports a rejection with its status and Retry-After', async () => {
+    const outcome = await exportCatalog(CATALOG.id, { locale: 'en' }, csv(503))
+    expect(outcome).toMatchObject({ ok: false, rejection: { status: 503, problemType: 'query-timeout' } })
+    const throttled = await exportCatalog(CATALOG.id, { locale: 'en' }, csv(429, { 'Retry-After': '5' }))
+    expect(throttled).toMatchObject({ ok: false, rejection: { status: 429, retryAfterSeconds: 5 } })
   })
 })

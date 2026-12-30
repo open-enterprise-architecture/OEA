@@ -4,9 +4,9 @@ title: GDPR catalog filter on data flows (personalDataCategories)
 type: functional
 priority: should
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-26
-last_updated: 2026-11-28
+last_updated: 2026-12-30
 author: requirements-engineer
 references:
   use_cases:
@@ -54,14 +54,16 @@ In v1.0, variant 1 is supported (direct property on data-flow, easier to impleme
 | entityTypeId | `data-flow` |
 | Filter | `personalDataCategories IS NOT NULL AND personalDataCategories != ''` |
 | Combination | AND with further filters from REQ-047 (e.g., `dataClassification=confidential`) |
-| Export | CSV with columns: id, name, protocol, frequency, personalDataCategories, dataOwner (if present), sourceEntityName, targetEntityName |
+| Export | CSV with the visible columns of the catalog (REQ-227; owner decision 2026-12-30: no fixed field list) |
 
 ### Export Format (CSV)
 
+The file is the CSV export of the catalog (REQ-227): the visible columns in their order, for example
+
 ```text
-id,name,entityTypeId,protocol,personalDataCategories,source,target
-5,ERP→DWH Customer master data,data-flow,JDBC,"Name,Address,Email",SAP ERP,Data Warehouse
-6,DWH→BI Customer master data,data-flow,REST,"Name,Email",Data Warehouse,BI Tool
+Name,Protocol,Personal data categories,Source,Target
+ERP→DWH Customer master data,JDBC,"Name,Address,Email",SAP ERP,Data Warehouse
+DWH→BI Customer master data,REST,"Name,Email",Data Warehouse,BI Tool
 ```
 
 ## Acceptance Criteria
@@ -81,7 +83,7 @@ id,name,entityTypeId,protocol,personalDataCategories,source,target
 
 - Given: Catalog shows 3 DataFlows after filtering
 - When: Lukas clicks "Export as CSV"
-- Then: CSV download with 3 rows + header; fields as described above; encoding UTF-8
+- Then: CSV download with 3 rows + header; the visible columns of the catalog; encoding UTF-8
 
 **AC4** (Empty result):
 
@@ -110,7 +112,7 @@ id,name,entityTypeId,protocol,personalDataCategories,source,target
 ## Implementation
 
 - ADR(s): –
-- Implemented by: –
+- Implemented by: OpenSpec changes `us-065-lineage-model-and-query` (AC1, AC2, AC4) and `us-181-catalog-csv-export` (AC3)
 - Tests: –
 - Verification status: not-verified
 
@@ -121,3 +123,4 @@ id,name,entityTypeId,protocol,personalDataCategories,source,target
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-05 | Change us-051-catalog-filters | Implementation note: the filter parameters of the catalog query |
 | 0.3.0 | 2026-11-28 | Change us-065-lineage-model-and-query | AC1, AC2 realized by the catalog filter; the CSV export moves to a later general catalog export |
+| 0.4.0 | 2026-12-30 | Change us-181-catalog-csv-export | AC3 realized by the CSV export of REQ-227: the visible columns instead of a fixed field list (owner decision) |
