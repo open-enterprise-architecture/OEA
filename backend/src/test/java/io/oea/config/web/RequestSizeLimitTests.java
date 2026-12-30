@@ -213,6 +213,47 @@ class RequestSizeLimitTests {
 		assertThat(upload(path, new byte[64 * 1024 + 1], noPermission).statusCode()).isEqualTo(413);
 	}
 
+	// us-079-viewpoint-exchange: the uploads of a viewpoint file have the same limit
+
+	@ParameterizedTest
+	@CsvSource({ "/api/v1/admin/viewpoints/import/preview", "/api/v1/admin/viewpoints/import" })
+	void aViewpointFileOfTheLimitIsReadAndOneByteMoreIsTooLarge(String path) throws Exception {
+		int limit = 64 * 1024;
+
+		// exactly 64 KB: not a viewpoint file, but read, so the answer is 422 and not 413
+		HttpResponse<String> atLimit = upload(path, new byte[limit], this.architect);
+		assertThat(atLimit.statusCode()).as(atLimit.body()).isEqualTo(422);
+		assertThat(JsonMapper.shared().readTree(atLimit.body()).path("type").asString())
+			.isEqualTo("urn:oea:problem:invalid-metamodel-file");
+
+		// one byte more: 413 before the file is read
+		HttpResponse<String> above = upload(path, new byte[limit + 1], this.architect);
+		assertThat(above.statusCode()).isEqualTo(413);
+		assertThat(JsonMapper.shared().readTree(above.body()).path("type").asString())
+			.isEqualTo("urn:oea:problem:package-too-large");
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "/api/v1/admin/viewpoints/import/preview", "/api/v1/admin/viewpoints/import" })
+	void aViewpointRequestWithDeclaredLengthAboveTheLimitIsTooLargeAndStoresNothing(String path) {
+		int before = count("SELECT count(*) FROM viewpoints");
+
+		MvcTestResult result = post(path, new byte[64 * 1024 + 1024 * 1024 + 1], this.architect);
+
+		assertTooLarge(result, "package-too-large");
+		assertThat(count("SELECT count(*) FROM viewpoints")).isEqualTo(before);
+	}
+
+	@ParameterizedTest
+	@CsvSource({ "/api/v1/admin/viewpoints/import/preview", "/api/v1/admin/viewpoints/import" })
+	void aPersonWithoutViewpointManageGets403ForANormalViewpointFileAnd413ForAnOversizedOne(String path)
+			throws Exception {
+		TestSession noPermission = this.principals.personWithIdpRole("viewer");
+
+		assertThat(upload(path, new byte[100], noPermission).statusCode()).isEqualTo(403);
+		assertThat(upload(path, new byte[64 * 1024 + 1], noPermission).statusCode()).isEqualTo(413);
+	}
+
 	/** A multipart request with the one part {@code file}, sent as a client does (the length is not declared). */
 	private HttpResponse<String> upload(String path, byte[] content, TestSession session) throws Exception {
 		String boundary = "----oea" + UUID.randomUUID();
@@ -223,6 +264,10 @@ class RequestSizeLimitTests {
 		if (path.endsWith("/file")) {
 			body.write(("\r\n--" + boundary + "\r\nContent-Disposition: form-data; name=\"entries\"\r\n"
 					+ "Content-Type: application/json\r\n\r\n[]").getBytes(StandardCharsets.UTF_8));
+		}
+		if (path.equals("/api/v1/admin/viewpoints/import")) {
+			body.write(("\r\n--" + boundary + "\r\nContent-Disposition: form-data; name=\"mode\"\r\n\r\ncreate")
+				.getBytes(StandardCharsets.UTF_8));
 		}
 		body.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
 		HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + this.port + path + "?fingerprint=" + "a".repeat(64)))

@@ -2,7 +2,7 @@
 title: Metamodell bearbeiten
 covers:
   screens: [SCR-030, SCR-031]
-  stories: [US-075, US-076, US-032, US-057, US-034, US-035, US-036, US-037, US-135, US-090, US-091, US-092, US-093, US-137, US-140, US-154, US-156, US-070, US-073]
+  stories: [US-075, US-076, US-032, US-057, US-034, US-035, US-036, US-037, US-135, US-090, US-091, US-092, US-093, US-137, US-140, US-154, US-156, US-070, US-073, US-079]
 ---
 
 # Metamodell bearbeiten
@@ -174,6 +174,26 @@ Zum Ändern von Viewpoints brauchst du die Berechtigung `viewpoint:manage` (zum 
 Wird ein Entitätstyp gelöscht, verschwindet er mit seiner Zuordnung aus den Viewpoints, die ihn nannten.
 
 Über die API liest `GET /admin/diagram-settings` die globale Einstellung `askNewParent` mit ihrer Version als `ETag` (`entity:read` oder `viewpoint:manage`), und `PUT /admin/diagram-settings` mit `If-Match` ändert sie (`viewpoint:manage`; 412 bei veralteter Version, 428 ohne). Eine Änderung steht als `diagram.settings-updated` mit altem und neuem Wert im Audit-Trail; das Schreiben des aktuellen Werts ändert nichts. Ein Viewpoint trägt `defaultRouting` (`orthogonal`, `straight` oder `curved`; ein Schreiben ohne Angabe speichert `orthogonal`, ein unbekannter Wert antwortet mit 400; eine Änderung steht unter den `fields` von `viewpoint.updated`) und `askNewParent`: `true`, `false` oder `null` für die globale Einstellung; ein Schreiben ersetzt ihn wie die anderen Felder, ein weggelassener Wert speichert also `null`. Ein Paket kann ihn je Viewpoint nennen. `GET /admin/viewpoints/notations` listet die Elemente aller Notationen mit Schlüssel (zum Beispiel `archimate:ApplicationComponent`), Notation, Bezeichnung und Art. Ein Viewpoint trägt `diagramCount` (die Zahl der Diagramme, die ihn nutzen und nicht gelöscht sind), `notation`, `mappings`, `sizes` (`metatypeId` mit `width` und `height` oder `length`, in pt) und pro erlaubtem Typ die `effectiveMappings` mit dem tatsächlich verwendeten Element und seiner wirksamen Grösse (`width`, `height` oder `length` sowie `sizeStored`, das beim Standard `false` ist). Eine Grösse der falschen Art, für einen Typ, den der Viewpoint nicht erlaubt, oder zwei Grössen für einen Typ werden mit 422 abgelehnt und nennen `sizes`; Werte ausserhalb von 1 bis 2000 ergeben 400. Eine Zuordnung, die noch `defaultWidth` oder `defaultHeight` trägt, wird angenommen, diese Felder werden ignoriert. Ein Element einer anderen Notation oder der falschen Art wird mit 422 abgelehnt und nennt `mappings`; das Ändern oder Löschen eines systemdefinierten Viewpoints wird mit 422 und dem Problemtyp `urn:oea:problem:read-only-viewpoint` abgelehnt.
+
+### Viewpoint exportieren und importieren {#viewpoint-exchange}
+
+Um einen Viewpoint an ein anderes Team oder eine andere OEA-Instanz weiterzugeben, exportierst du ihn als Datei und importierst die Datei dort. Für beides brauchst du die Berechtigung `viewpoint:manage`; der [Sperrmodus](#lock-mode) gilt nicht. Um viele Viewpoints auf einmal zu übertragen, nutze den [Export des ganzen Metamodells](./metamodel-export) mit den eigenen Inhalten.
+
+**Export.** Jeder Viewpoint in der Liste, auch die aus Paketen, hat die Schaltfläche *Export* mit dem Menü *YAML* und *JSON*. Die Datei enthält genau diesen Viewpoint mit seinen Notationszuordnungen und Größen sowie Name, Art und Paket jedes Typs, den er nutzt, damit eine andere Instanz sie finden kann. Sie heißt `oea-viewpoint-<Name>-<Datum>.yaml` (oder `.json`). Der Export steht im Audit-Trail.
+
+**Import.**
+
+1. Wähle *Viewpoint importieren* neben *Neuer Viewpoint*, dann eine YAML- oder JSON-Datei, oder ziehe sie in den Dialog. Es wird noch nichts gespeichert.
+2. Die Vorschau nennt den Viewpoint, seine Notation und die Anzahl seiner Typen und listet jeden Typ der Datei: *Gefunden*, *Über den Namen gefunden* (die Instanz hat keinen Typ mit dieser ID, aber einen mit gleichem Namen und gleicher Art) oder *Fehlt*. Stammt die Datei aus einem Metamodell-Export, verweist der Dialog auf den Reiter *Import* der Metamodell-Seite.
+3. Fehlt ein Typ, nennt der Dialog alle fehlenden Typen mit ihren Paketen, und *Importieren* bleibt gesperrt. Importiere zuerst das [Metamodell-Paket](./metamodel-packages) oder die [Metamodell-Datei](./metamodel-import), die sie enthält. Ein Viewpoint wird nie teilweise importiert.
+4. Gibt es keinen Viewpoint mit diesem Namen, drücke *Importieren*. Der Viewpoint erscheint in der Liste, und eine Meldung nennt ihn.
+5. Gibt es einen Viewpoint mit gleicher ID oder gleichem Namen, wähle zwischen zwei Möglichkeiten; keine ist vorgewählt, und *Importieren* bleibt gesperrt, bis du wählst:
+   - *Den vorhandenen Viewpoint überschreiben* übernimmt die Felder der Datei und nennt sie, zum Beispiel *Beschreibung, Entitätstypen*, sowie wie viele Diagramme bleiben. Was nur die Instanz hat, bleibt: Entitätstypen, Verbindungstypen, Zuordnungen und Größen, die die Datei nicht nennt, und alle Diagramme. Diese Möglichkeit wird nicht angeboten, wenn beide Viewpoints gleich sind oder der vorhandene aus einem Paket stammt.
+   - *Unter einem anderen Namen importieren* legt einen zweiten Viewpoint an. Das Feld ist mit einem freien Namen wie *Cloud View (2)* gefüllt; der Name hat 1 bis 255 Zeichen.
+
+Der Import legt immer einen **eigenen** Viewpoint an, den du bearbeiten und löschen kannst, auch wenn die Datei von einem Viewpoint eines Pakets stammt: Ein solcher Viewpoint braucht einen anderen Namen, weil der Name des Paket-Viewpoints vergeben ist. Der Viewpoint des Pakets bleibt unverändert. Ändert jemand anderes den Viewpoint zwischen Vorschau und *Importieren*, sagt der Dialog das und zeigt eine neue Vorschau; prüfe sie und wähle erneut. Eine Datei, die sich nicht lesen lässt, wird mit der Zeile jedes Fehlers aufgelistet (bis zu 100); eine Datei über der Größengrenze für Importe oder zu viele Anfragen ergeben eine Meldung.
+
+Über die API lädt `GET /admin/viewpoints/{id}/export?format=yaml|json` die Datei herunter; `POST /admin/viewpoints/import/preview` (multipart, Teil `file`) liefert die Vorschau, und `POST /admin/viewpoints/import` importiert mit den Teilen `file`, `mode` (`create` oder `overwrite`), bei `create` einem optionalen `name` und bei `overwrite` `targetId` und `targetVersion` aus der Vorschau. Die Antwort ist 201 für einen neuen und 200 für einen überschriebenen Viewpoint; 422 nennt fehlende Typen (`UNKNOWN_TYPE`) oder ein ungültiges Ergebnis (`INVALID_VIEWPOINT`), 409 einen vergebenen Namen (`urn:oea:problem:viewpoint-name-taken` mit `suggestedName`) oder einen seit der Vorschau geänderten Viewpoint (`preview-outdated`). Im Audit-Trail stehen `viewpoint.exported`, `viewpoint.imported` und für einen abgelehnten Import `viewpoint.import-rejected`.
 
 ## Labels übersetzen {#translating-labels}
 

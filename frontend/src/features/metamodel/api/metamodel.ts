@@ -180,6 +180,68 @@ export function importMetamodelFile(
   return uploadMetamodelFile('/metamodel/import/file', file, { entries, fingerprint }, fetchFn)
 }
 
+export type ViewpointFilePreview = components['schemas']['ViewpointFilePreview']
+export type ViewpointFileType = components['schemas']['ViewpointFileType']
+export type ViewpointFileExisting = components['schemas']['ViewpointFileExisting']
+export type ViewpointExportFormat = 'yaml' | 'json'
+
+/** The choice of the viewpoint import: a new viewpoint (under a name, if the file's is taken) or the overwrite of one. */
+export type ViewpointImportChoice = { mode: 'create'; name?: string } | { mode: 'overwrite'; targetId: string; targetVersion: number }
+
+/** The stored viewpoint and whether the import created it (201) or overwrote an existing one (200). */
+export interface ViewpointImported {
+  viewpoint: Viewpoint
+  created: boolean
+}
+
+/** The limits of the contract for the name of an imported viewpoint (US-079). */
+export const VIEWPOINT_IMPORT_NAME_MAX = 255
+
+/** GET /admin/viewpoints/{id}/export (US-079): the file of one viewpoint; 400, 403, 404 and 429 come back as rejections. */
+export async function exportViewpoint(id: string, format: ViewpointExportFormat, fetchFn: typeof fetch = fetch): Promise<Outcome<Download>> {
+  const response = await api(fetchFn).raw('get', '/admin/viewpoints/{id}/export', {
+    path: { id },
+    query: { format },
+    accept: 'application/yaml, application/json, application/problem+json',
+  })
+  if (response.status < 200 || response.status > 299) return { ok: false, rejection: await readRejection(response) }
+  return { ok: true, value: { blob: await response.blob(), filename: filenameOf(response.headers.get('Content-Disposition'), `oea-viewpoint.${format}`) } }
+}
+
+async function uploadViewpointFile(path: string, file: File, parts: Record<string, string>, fetchFn: typeof fetch): Promise<{ status: number; body: unknown } | Rejection> {
+  const form = new FormData()
+  form.append('file', file, file.name)
+  for (const [name, value] of Object.entries(parts)) form.append(name, value)
+  const headers: Record<string, string> = { Accept: 'application/json, application/problem+json' }
+  const csrf = currentCsrfToken()
+  if (csrf) headers['X-XSRF-TOKEN'] = csrf
+  // no Content-Type: the browser sets the multipart boundary
+  const response = await fetchFn(`/api/v1${path}`, { method: 'POST', credentials: 'same-origin', headers, body: form })
+  if (response.status < 200 || response.status > 299) return readRejection(response)
+  return { status: response.status, body: await response.json() }
+}
+
+/** POST /admin/viewpoints/import/preview (multipart): 413, 422 `invalid-metamodel-file` with the errors; nothing is stored. */
+export async function previewViewpointFile(file: File, fetchFn: typeof fetch = fetch): Promise<Outcome<ViewpointFilePreview>> {
+  const answer = await uploadViewpointFile('/admin/viewpoints/import/preview', file, {}, fetchFn)
+  return 'body' in answer ? { ok: true, value: answer.body as ViewpointFilePreview } : { ok: false, rejection: answer }
+}
+
+/**
+ * POST /admin/viewpoints/import (multipart): 201 for a new viewpoint, 200 for an overwrite; 409 `viewpoint-name-taken` (with
+ * `suggestedName`) or `preview-outdated`, 413, 422 `invalid-metamodel-file`.
+ */
+export async function importViewpointFile(file: File, choice: ViewpointImportChoice, fetchFn: typeof fetch = fetch): Promise<Outcome<ViewpointImported>> {
+  const parts: Record<string, string> = { mode: choice.mode }
+  if (choice.mode === 'create' && choice.name !== undefined) parts.name = choice.name
+  if (choice.mode === 'overwrite') {
+    parts.targetId = choice.targetId
+    parts.targetVersion = String(choice.targetVersion)
+  }
+  const answer = await uploadViewpointFile('/admin/viewpoints/import', file, parts, fetchFn)
+  return 'body' in answer ? { ok: true, value: { viewpoint: answer.body as Viewpoint, created: answer.status === 201 } } : { ok: false, rejection: answer }
+}
+
 /** The outcome of a metamodel write: the answer, or the rejection with its problem type. */
 export type WriteOutcome<T> = Outcome<T>
 

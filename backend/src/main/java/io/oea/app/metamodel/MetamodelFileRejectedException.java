@@ -17,7 +17,11 @@ public class MetamodelFileRejectedException extends RuntimeException {
 	public enum Reason {
 
 		INVALID_FILE("invalid-file"), INVALID_CHOICE("invalid-choice"), INVALID_ENTRY("invalid-entry"),
-		PREVIEW_OUTDATED("preview-outdated");
+		PREVIEW_OUTDATED("preview-outdated"),
+
+		/** The reasons of a rejected viewpoint file (change us-079-viewpoint-exchange, design D5). */
+		UNKNOWN_TYPE("unknown-type"), INVALID_VIEWPOINT("invalid-viewpoint"),
+		READ_ONLY_VIEWPOINT("read-only-viewpoint");
 
 		private final String text;
 

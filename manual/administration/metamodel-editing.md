@@ -2,7 +2,7 @@
 title: Editing the metamodel
 covers:
   screens: [SCR-030, SCR-031]
-  stories: [US-075, US-076, US-032, US-057, US-034, US-035, US-036, US-037, US-135, US-090, US-091, US-092, US-093, US-137, US-140, US-154, US-156, US-070, US-073]
+  stories: [US-075, US-076, US-032, US-057, US-034, US-035, US-036, US-037, US-135, US-090, US-091, US-092, US-093, US-137, US-140, US-154, US-156, US-070, US-073, US-079]
 ---
 
 # Editing the metamodel
@@ -174,6 +174,26 @@ You need the permission `viewpoint:manage` (for example the role `enterprise-arc
 When an entity type is deleted, it disappears from the viewpoints that named it, together with its mapping.
 
 Through the API, `GET /admin/diagram-settings` reads the global setting `askNewParent` with its version as `ETag` (`entity:read` or `viewpoint:manage`), and `PUT /admin/diagram-settings` with `If-Match` changes it (`viewpoint:manage`; 412 for a stale version, 428 without one). A change is recorded as `diagram.settings-updated` with the old and the new value; writing the current value changes nothing. A viewpoint carries `defaultRouting` (`orthogonal`, `straight` or `curved`; a write that omits it stores `orthogonal`, an unknown value answers 400; a change is named among the `fields` of `viewpoint.updated`) and `askNewParent`: `true`, `false` or `null` for the global setting; a write replaces it like the other fields, so an omitted value stores `null`. A package may name it per viewpoint. `GET /admin/viewpoints/notations` lists the elements of all notations with key (for example `archimate:ApplicationComponent`), notation, label and kind. A viewpoint carries `diagramCount` (the number of diagrams that use it and are not deleted), `notation`, `mappings`, `sizes` (`metatypeId` with `width` and `height`, or `length`, in pt) and, per allowed type, the `effectiveMappings` with the element actually used and its effective size (`width`, `height` or `length`, and `sizeStored`, which is `false` for the default). A size of the wrong kind, for a type the viewpoint does not allow, or two sizes for one type are rejected with 422 naming `sizes`; values outside 1 to 2000 answer 400. A mapping that still carries `defaultWidth` or `defaultHeight` is accepted, and these fields are ignored. An element of another notation or of the wrong kind is rejected with 422 naming `mappings`; changing or deleting a system-defined viewpoint is rejected with 422 and the problem type `urn:oea:problem:read-only-viewpoint`.
+
+### Exporting and importing a viewpoint {#viewpoint-exchange}
+
+To hand a viewpoint to another team or another OEA instance, export it as a file and import the file there. You need the permission `viewpoint:manage` for both; the [lock mode](#lock-mode) does not apply. To move many viewpoints at once, use the [export of the whole metamodel](./metamodel-export) with the own content.
+
+**Export.** Every viewpoint in the list, those of packages included, has the button *Export* with the menu *YAML* and *JSON*. The file holds exactly this viewpoint with its notation mappings and sizes, and the name, kind and package of every type it uses, so that another instance can find them. It is named `oea-viewpoint-<name>-<date>.yaml` (or `.json`). The export is recorded in the audit trail.
+
+**Import.**
+
+1. Choose *Import viewpoint* beside *New viewpoint*, then choose a YAML or JSON file or drop it into the dialog. Nothing is stored yet.
+2. The preview names the viewpoint, its notation and the numbers of its types, and lists every type of the file: *Found*, *Found by name* (the instance has no type with this ID, but one of the same name and kind) or *Missing*. If the file comes from a metamodel export, the dialog points you to the tab *Import* of the metamodel page.
+3. If a type is missing, the dialog names all missing types with their packages, and *Import* stays disabled. Import the [metamodel package](./metamodel-packages) or the [metamodel file](./metamodel-import) that holds them first. A viewpoint is never imported partly.
+4. If no viewpoint of this name exists, press *Import*. The viewpoint appears in the list, and a message names it.
+5. If a viewpoint with the same ID or name exists, choose between two options; none is preselected, and *Import* stays disabled until you choose:
+   - *Overwrite the existing viewpoint* takes the fields of the file and names them, for example *description, entity types*, and how many diagrams stay. What only the instance has stays: entity types, connection types, mappings and sizes that the file does not mention, and all diagrams. This option is not offered if both viewpoints are the same, or if the existing viewpoint comes from a package.
+   - *Import under another name* creates a second viewpoint. The field is filled with a free name such as *Cloud View (2)*; the name has 1 to 255 characters.
+
+The import always creates an **own** viewpoint, which you can edit and delete, also when the file comes from a viewpoint of a package: such a viewpoint needs another name, because the name of the package viewpoint is taken. The viewpoint of the package stays unchanged. If the viewpoint is changed by someone else between the preview and *Import*, the dialog says so and shows a new preview; check it and choose again. A file that cannot be read is listed with the line of each error (up to 100); a file above the size limit of imports or too many requests give a message.
+
+Through the API, `GET /admin/viewpoints/{id}/export?format=yaml|json` downloads the file; `POST /admin/viewpoints/import/preview` (multipart, part `file`) returns the preview, and `POST /admin/viewpoints/import` imports it with the parts `file`, `mode` (`create` or `overwrite`), for `create` an optional `name`, and for `overwrite` `targetId` and `targetVersion` from the preview. The answer is 201 for a new viewpoint and 200 for an overwrite; 422 names missing types (`UNKNOWN_TYPE`) or an invalid result (`INVALID_VIEWPOINT`), 409 a taken name (`urn:oea:problem:viewpoint-name-taken` with `suggestedName`) or a viewpoint changed since the preview (`preview-outdated`). The audit trail holds `viewpoint.exported`, `viewpoint.imported` and, for a rejected import, `viewpoint.import-rejected`.
 
 ## Translating labels {#translating-labels}
 

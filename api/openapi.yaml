@@ -397,7 +397,9 @@ components:
         `UNSUPPORTED_FORMAT_VERSION`, `INVALID_VALUE`, `CONTRACT_VIOLATION`, `DUPLICATE_ID` (an element occurs twice),
         `TOO_MANY_ENTRIES`, `INVALID_CHOICE` (a key that is unknown, unchanged or not importable, a missing required entry,
         or no entry; the field names the keys) and `INVALID_ENTRY` (a check over the merged result failed; the field is
-        the key). Nothing is stored.
+        the key). The import of a viewpoint file (change us-079-viewpoint-exchange) adds `UNKNOWN_TYPE` (a type of the
+        file the instance lacks; one error per type), `INVALID_VIEWPOINT` (the viewpoint breaks a rule of a viewpoint) and
+        `READ_ONLY_VIEWPOINT` (overwriting a viewpoint of a package). Nothing is stored.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/MetamodelFileProblem' }
@@ -7789,6 +7791,138 @@ components:
           type: array
           maxItems: 10000
           items: { $ref: '#/components/schemas/MetamodelFileEntry' }
+
+    ViewpointExportMetatype:
+      type: object
+      required: [id, name, isConnection, scope]
+      description: |
+        A type a viewpoint uses, in the file of a single viewpoint (US-079): the ID, name, kind and origin that let another
+        instance find the type by ID or by name. The kind is where the viewpoint uses the type.
+      properties:
+        id:           { type: string, format: uuid }
+        name:         { type: string, minLength: 1, maxLength: 100 }
+        isConnection: { type: boolean }
+        scope:        { $ref: '#/components/schemas/MetamodelScope' }
+        packageId:    { type: string, maxLength: 63, description: "Only for `imported`" }
+
+    ViewpointExport:
+      type: object
+      required: [format, formatVersion, exportedAt, oeaVersion, sourceInstance, packages, viewpoint, metatypes]
+      description: |
+        The file of `exportViewpoint`, an own format next to the metamodel export (`MetamodelExport`) and the package
+        format (change us-079-viewpoint-exchange, design D1): one viewpoint with its origin, the packages it refers to
+        and the types it uses. The keys of an object are written in the order of the schema, the required ones first.
+        Empty lists are present. Absent optional fields are left out.
+      properties:
+        format:         { type: string, maxLength: 40, description: "Always `oea-viewpoint-export`", example: oea-viewpoint-export }
+        formatVersion:  { type: string, maxLength: 16, description: "Version of this format", example: "1.0" }
+        exportedAt:     { type: string, format: date-time, description: "Time of the export (UTC)" }
+        oeaVersion:     { type: string, maxLength: 64, description: "Version of the exporting OEA build" }
+        sourceInstance: { type: string, maxLength: 63, description: "The slug of the exporting instance" }
+        packages:
+          type: array
+          maxItems: 1000
+          description: The packages the viewpoint and its types come from, with the version of their last import
+          items: { $ref: '#/components/schemas/MetamodelExportPackage' }
+        viewpoint: { $ref: '#/components/schemas/MetamodelExportViewpoint' }
+        metatypes:
+          type: array
+          maxItems: 1000
+          description: Every type the viewpoint uses (500 element and 500 connection types), each ID once, ordered by lower-case name, then ID
+          items: { $ref: '#/components/schemas/ViewpointExportMetatype' }
+
+    ViewpointFileSummary:
+      type: object
+      required: [id, name, description, notation, scope, packageId, metatypeCount, connectionTypeCount, mappingCount, sizeCount]
+      description: The viewpoint of a file in numbers
+      properties:
+        id:          { type: string, format: uuid }
+        name:        { type: string }
+        description: { type: [string, 'null'] }
+        notation:    { $ref: '#/components/schemas/ViewpointNotation' }
+        scope:       { type: string, enum: [imported, organization], description: "The origin in the file; the import creates an own viewpoint in any case" }
+        packageId:   { type: [string, 'null'] }
+        metatypeCount:       { type: integer, minimum: 0 }
+        connectionTypeCount: { type: integer, minimum: 0 }
+        mappingCount:        { type: integer, minimum: 0 }
+        sizeCount:           { type: integer, minimum: 0 }
+
+    ViewpointFileTypeMatch:
+      type: object
+      required: [id, name, missing, byName]
+      description: The type of the instance a type of the file is matched with (ID before name; a type of the instance is matched at most once)
+      properties:
+        id:      { type: [string, 'null'], format: uuid, description: "The ID in the instance; null when missing" }
+        name:    { type: [string, 'null'], description: "The name in the instance; null when missing" }
+        missing: { type: boolean }
+        byName:  { type: boolean, description: "True when the type was found by its name, not by its ID" }
+
+    ViewpointFileType:
+      type: object
+      required: [id, name, isConnection, scope, packageId, match]
+      properties:
+        id:           { type: string, format: uuid, description: "The ID in the file" }
+        name:         { type: string, description: "The name in the file; the ID when the file does not list the type" }
+        isConnection: { type: boolean }
+        scope:        { oneOf: [ { $ref: '#/components/schemas/MetamodelScope' }, { type: 'null' } ], description: "Null when the file does not list the type" }
+        packageId:    { type: [string, 'null'], description: "The package of an `imported` type; with the version in `packageVersion`" }
+        packageVersion: { type: [string, 'null'] }
+        match:        { $ref: '#/components/schemas/ViewpointFileTypeMatch' }
+
+    ViewpointFileExisting:
+      type: object
+      required: [id, name, version, packageId, diagramCount, changedFields, overwritable, reason, message]
+      description: The viewpoint of the instance the file conflicts with
+      properties:
+        id:        { type: string, format: uuid }
+        name:      { type: string }
+        version:   { type: integer, minimum: 1, description: "Sent back as `targetVersion`" }
+        packageId: { type: [string, 'null'], description: "Set for a viewpoint of a package, which is never overwritten" }
+        diagramCount: { type: integer, minimum: 0, description: "The diagrams that use the viewpoint and are not deleted" }
+        changedFields:
+          type: array
+          description: The fields an overwrite changes; empty when both are the same
+          items: { type: string, enum: [name, description, notation, metatypeIds, connectionTypeIds, mappings, sizes, askNewParent, defaultRouting] }
+        overwritable: { type: boolean }
+        reason:
+          type: [string, 'null']
+          enum: [read-only, name-taken, invalid, missing-type, null]
+          description: "Why it cannot be overwritten; null when it can"
+        message: { type: [string, 'null'], description: "The reason in words, naming the other viewpoint or the rule" }
+
+    ViewpointFilePreview:
+      type: object
+      required: [sourceInstance, exportedAt, oeaVersion, viewpoint, importable, types, existing, suggestedName]
+      properties:
+        sourceInstance: { type: string }
+        exportedAt:     { type: string, format: date-time }
+        oeaVersion:     { type: string }
+        viewpoint:      { $ref: '#/components/schemas/ViewpointFileSummary' }
+        importable:
+          type: boolean
+          description: True when no type is missing and the viewpoint meets the checks of a viewpoint; it can then be imported as a new one (under a free name) or overwritten where `existing.overwritable`
+        message: { type: [string, 'null'], description: "The first rule the viewpoint violates, when it is not importable for another reason than a missing type" }
+        types:
+          type: array
+          maxItems: 1000
+          items: { $ref: '#/components/schemas/ViewpointFileType' }
+        existing:
+          oneOf:
+            - $ref: '#/components/schemas/ViewpointFileExisting'
+            - type: 'null'
+        suggestedName:
+          type: [string, 'null']
+          maxLength: 255
+          description: "A free name (`<name> (2)`, `(3)` and so on) when the name of the file is taken; null otherwise"
+
+    ViewpointNameTakenProblem:
+      description: Problem type `urn:oea:problem:viewpoint-name-taken`; nothing is stored
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [suggestedName]
+          properties:
+            suggestedName: { type: string, maxLength: 255, description: A free name }
 
     MetamodelFileKindCount:
       type: object
@@ -19197,6 +19331,205 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
         '428': { $ref: '#/components/responses/PreconditionRequired' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/viewpoints/import/preview:
+    post:
+      operationId: previewViewpointFile
+      summary: Preview of a viewpoint file (SCR-031)
+      description: |
+        Reads an uploaded file of `exportViewpoint` (`.json`, `.yaml`, `.yml`, at most
+        `oea.metamodel.import.max-size`) and compares it with the instance (change
+        us-079-viewpoint-exchange, US-079, REQ-059, UC-12 A4, E2). Each type the viewpoint uses is matched
+        with a metatype of the instance configuration of the same kind, by ID and then by the stripped
+        name regardless of case; one that is missing is named with its package, and the viewpoint is
+        then not `importable`. `existing` names the own viewpoint with the ID of the file, otherwise
+        the viewpoint with the name of the file, with its diagrams, the fields an overwrite changes and
+        whether it can be overwritten (never a viewpoint of a package); `suggestedName` is a free name
+        when the name of the file is taken. The preview changes nothing, locks nothing and is not
+        audited. A file above the limit is answered 413 before it is parsed. A metamodel export is
+        rejected with the hint to import it on the tab "Import" of SCR-030. Requires `viewpoint:manage`
+        (ADR-032). Order of the answers: 401, 413, 403, 422.
+      tags: [Viewpoints]
+      x-oea-authorization: {"access": "permission", "permissions": ["viewpoint:manage"]}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  contentMediaType: application/octet-stream
+                  contentSchema: { $ref: '#/components/schemas/ViewpointExport' }
+                  description: The file of `exportViewpoint`, a JSON or YAML document
+      responses:
+        '200':
+          description: The comparison of the file with the instance
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ViewpointFilePreview' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '413': { $ref: '#/components/responses/MetamodelFileTooLarge' }
+        '422': { $ref: '#/components/responses/MetamodelFileRejected' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/viewpoints/import:
+    post:
+      operationId: importViewpointFile
+      summary: Import a viewpoint file as an own viewpoint (SCR-031)
+      description: |
+        Imports the viewpoint of an uploaded file in one transaction (change us-079-viewpoint-exchange,
+        US-079, REQ-059, UC-12 A4). The server keeps no staged file: the file is sent again. The
+        result is always an own, editable viewpoint of the organization, whatever origin the file
+        names. Everything is computed again from the file; a type that is missing answers 422
+        `UNKNOWN_TYPE` for each of them and stores nothing.
+
+        `mode=create` stores a new viewpoint with the ID of the file if the file names it as own and
+        the ID is free, otherwise with a new one; `name` replaces the name of the file. A taken name
+        answers 409 `urn:oea:problem:viewpoint-name-taken` with `suggestedName`. `mode=overwrite`
+        needs `targetId` and `targetVersion` of the preview: the viewpoint of the file (the own one
+        with its ID, otherwise the one with its name) must be `targetId` in `targetVersion`, else 409
+        `preview-outdated`. Overwriting takes the fields of the file and keeps what only the
+        instance has (a field the file leaves out, types, mappings and sizes only the instance has);
+        a viewpoint of a package is 422 `READ_ONLY_VIEWPOINT`, a name held by a third viewpoint is 409
+        `viewpoint-name-taken`. Without a difference nothing is written, the answer is 200 and no
+        event is audited. `name` belongs to `create` and `targetId` and `targetVersion` to
+        `overwrite`; a part that does not fit the mode or is outside its limits is a 422
+        (`INVALID_CHOICE`, `CONTRACT_VIOLATION`) naming the part, checked before the file is read and
+        not audited. The checks of a viewpoint hold (422 `INVALID_VIEWPOINT`, field `/viewpoint`).
+
+        The import writes `viewpoint.imported`; a rejected one is audited as `viewpoint.import-rejected`
+        after the rollback. The lock mode of the metamodel does not block it. A principal without a
+        person is refused with 403 before the file is read. Requires `viewpoint:manage` (ADR-032).
+        Order of the answers: 401, 413, 403, 422, 409.
+      tags: [Viewpoints]
+      x-oea-authorization: {"access": "permission", "permissions": ["viewpoint:manage"]}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file, mode]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  contentMediaType: application/octet-stream
+                  contentSchema: { $ref: '#/components/schemas/ViewpointExport' }
+                  description: The file of `exportViewpoint`, the file of the preview
+                mode:
+                  type: string
+                  enum: [create, overwrite]
+                  pattern: '^(create|overwrite)$'
+                  maxLength: 9
+                  description: "`create` stores a new viewpoint, `overwrite` takes the fields of the file into `targetId`"
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 255
+                  description: "Only with `create`: the name of the new viewpoint instead of the name of the file; stripped, blank after stripping is a 422 `INVALID_VIEWPOINT`"
+                targetId:
+                  type: string
+                  format: uuid
+                  description: "Only with `overwrite`, required there: the viewpoint of the preview (`existing.id`)"
+                targetVersion:
+                  type: integer
+                  minimum: 1
+                  description: "Only with `overwrite`, required there: its version in the preview (`existing.version`)"
+      responses:
+        '201':
+          description: A new own viewpoint was created
+          headers:
+            Location:
+              schema: { type: string }
+              description: URL of the viewpoint
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ViewpointConfig' }
+        '200':
+          description: An own viewpoint was overwritten, or the file held no difference and nothing was written
+          headers:
+            ETag: { $ref: '#/components/headers/VersionETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ViewpointConfig' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: |
+            The name is taken (problem type `urn:oea:problem:viewpoint-name-taken` with `suggestedName`), or the
+            file, the viewpoint or the types changed since the preview, or a parallel import took the ID (problem
+            type `urn:oea:problem:preview-outdated`). Nothing is stored.
+          content:
+            application/problem+json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/ViewpointNameTakenProblem'
+                  - $ref: '#/components/schemas/Problem'
+        '413': { $ref: '#/components/responses/MetamodelFileTooLarge' }
+        '422': { $ref: '#/components/responses/MetamodelFileRejected' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /admin/viewpoints/{id}/export:
+    get:
+      operationId: exportViewpoint
+      summary: Export of one viewpoint as YAML or JSON (SCR-031)
+      description: |
+        Exports one viewpoint, own or of a package, as a file of the own format `oea-viewpoint-export`
+        (change us-079-viewpoint-exchange, US-079, REQ-059, UC-12 A3): all fields of the viewpoint
+        (`MetamodelExportViewpoint`, with its ID, its origin `scope` and the package), the packages it
+        or its types come from, and every type it uses with ID, name, kind, scope and package
+        (`metatypes`), so that another instance finds the types by ID or by name. No person, creator
+        or time of change is in the file. `format` takes `yaml` (default when omitted) or `json`, both
+        with the same data; an unknown or empty `format` is a 400, an unknown viewpoint a 404. YAML
+        strings are quoted and the file starts with a comment line. The file is named
+        `oea-viewpoint-<name>-<yyyy-mm-dd>.<ext>` with the name in lower-case ASCII (accents removed,
+        every other run of characters a hyphen, at most 60 characters), the ID of the viewpoint when
+        nothing is left. The lock mode of the metamodel does not block the export. It is audited as
+        `viewpoint.exported` before the file is sent; if the event cannot be written, no file is sent.
+        Nothing is cached. Requires `viewpoint:manage` (ADR-032).
+      tags: [Viewpoints]
+      x-oea-authorization: {"access": "permission", "permissions": ["viewpoint:manage"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - name: format
+          in: query
+          description: File format; `yaml` when omitted
+          schema: { type: string, enum: [yaml, json] }
+      responses:
+        '200':
+          description: The viewpoint as a file
+          headers:
+            Content-Disposition:
+              description: "`attachment; filename=\"oea-viewpoint-<name>-<yyyy-mm-dd>.yaml\"` or `.json` (date in UTC)"
+              schema: { type: string, maxLength: 200 }
+            Cache-Control:
+              description: "`no-store`"
+              schema: { type: string, maxLength: 50 }
+          content:
+            application/yaml:
+              schema:
+                type: string
+                format: binary
+                contentMediaType: application/yaml
+                contentSchema: { $ref: '#/components/schemas/ViewpointExport' }
+            application/json:
+              schema:
+                type: string
+                format: binary
+                contentMediaType: application/json
+                contentSchema: { $ref: '#/components/schemas/ViewpointExport' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /admin/viewpoints/{id}/affected-diagrams/query:

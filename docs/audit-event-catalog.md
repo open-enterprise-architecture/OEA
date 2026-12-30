@@ -1095,7 +1095,7 @@ Display labels of entries and names of entities are free text that may hold pers
 
 ### `viewpoint.created` / `viewpoint.updated` / `viewpoint.deleted`
 
-A viewpoint was created, edited or deleted ([US-090](../requirements/user-stories/US-090-viewpoint-crud.md), [REQ-090](../requirements/req/REQ-090-create-edit-delete-viewpoint.md); change us-090-viewpoints). Rejected writes (validation error, stale or missing version, missing permission, the read-only rejection of a system-defined viewpoint) are not audited. System-defined viewpoints are created, changed and deleted only by a package import, which audits them in `metamodel.package-imported`.
+A viewpoint was created, edited or deleted ([US-090](../requirements/user-stories/US-090-viewpoint-crud.md), [REQ-090](../requirements/req/REQ-090-create-edit-delete-viewpoint.md); change us-090-viewpoints). Rejected writes (validation error, stale or missing version, missing permission, the read-only rejection of a system-defined viewpoint) are not audited. System-defined viewpoints are created, changed and deleted only by a package import, which audits them in `metamodel.package-imported`. The import of a viewpoint file (change us-079-viewpoint-exchange) writes `viewpoint.imported` instead of `viewpoint.created` and `viewpoint.updated`.
 
 | Field | Value |
 |---|---|
@@ -1103,6 +1103,39 @@ A viewpoint was created, edited or deleted ([US-090](../requirements/user-storie
 | Actor | the person with `viewpoint:manage` |
 | Target | `viewpoint`, ID of the viewpoint |
 | Details | `name` and `notation` (`generic`, `archimate3`, `uml` or `bpmn2`); for `viewpoint.updated` also `fields`, the changed fields among `name`, `description`, `notation`, `metatypeIds`, `connectionTypeIds`, `mappings`, `sizes`, `askNewParent` (change us-074-diagram-nesting) and `defaultRouting` (change us-122-connection-routing). Mapping values (notation elements, sizes, visual hints) are not copied ([US-091](../requirements/user-stories/US-091-viewpoint-notation-mapping.md), [REQ-091](../requirements/req/REQ-091-viewpoint-notation-mapping.md); change us-091-viewpoint-notations D8) |
+
+### `viewpoint.exported`
+
+One viewpoint was exported as a file ([US-079](../requirements/user-stories/US-079-export-and-import-viewpoint.md), [REQ-059](../requirements/req/REQ-059-viewpoint-import-export.md); change us-079-viewpoint-exchange D5). The event is written in its own transaction after the file is built and before it is sent; when it cannot be written, the answer is `500` and no file is sent. A rejected request (`400`, `401`, `403`, `404`) writes no event.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `access` / `info` / `success` |
+| Actor | the exporting person with `viewpoint:manage` |
+| Target | `viewpoint`, ID of the viewpoint |
+| Details | `format` (`yaml` or `json`) and `name` |
+
+### `viewpoint.imported`
+
+A viewpoint file was imported ([US-079](../requirements/user-stories/US-079-export-and-import-viewpoint.md), [REQ-059](../requirements/req/REQ-059-viewpoint-import-export.md); change us-079-viewpoint-exchange D5). One event per import, in the transaction of the import, instead of `viewpoint.created` and `viewpoint.updated`. An overwrite that changes nothing writes no event; a preview writes none.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `change` / `info` / `success` |
+| Actor | the importing person with `viewpoint:manage` |
+| Target | `viewpoint`, ID of the new or overwritten viewpoint |
+| Details | `name`, `notation`, `action` (`created` or `overwritten`), `fields` (the changed fields of an overwrite), `fileName` (cut to 255 characters), `sourceInstance` and, for the file of a viewpoint of a package, `package` |
+
+### `viewpoint.import-rejected`
+
+The import of a viewpoint file by an authorized person was rejected; nothing was stored. Written independently, after the rollback of the import. A preview, a file above the size limit (413), a part that does not fit the contract and a refusal for a missing permission write no event.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `change` / `warning` / `failure` |
+| Actor | the importing person |
+| Target | `viewpoint`, ID of the viewpoint in the file (`file` when the file could not be read) |
+| Details | `reason` (`invalid-file`, `unknown-type`, `invalid-viewpoint`, `read-only-viewpoint`, `name-taken` or `preview-outdated`), `errors` (the numbers of the listed errors), `name` and `fileName` |
 
 ### `diagram.created` / `diagram.updated` / `diagram.deleted` / `diagram.restored`
 

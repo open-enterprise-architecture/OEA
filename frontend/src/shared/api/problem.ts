@@ -15,6 +15,8 @@ type Problem = components['schemas']['Problem'] & {
   reason?: string
   persons?: { id: number; displayName: string }[]
   deltaId?: string
+  /** `viewpoint-name-taken` (409): a free name for the file's viewpoint (US-079) */
+  suggestedName?: string
 }
 
 /** An entity with open issues of a solution (409 `entity-blocked`, US-153). */
@@ -68,6 +70,8 @@ export interface Rejection {
   persons?: { id: number; displayName: string }[]
   /** `validation-failed` of a capture with the code `DELTA_EXISTS`: the delta that exists already (US-168) */
   deltaId?: string
+  /** `viewpoint-name-taken` (409): a free name for the file's viewpoint (US-079) */
+  suggestedName?: string
 }
 
 const PROBLEM_PREFIX = 'urn:oea:problem:'
@@ -124,5 +128,6 @@ export async function readRejection(response: Response): Promise<Rejection> {
     detail: problem?.detail,
     persons: problem?.persons,
     deltaId: problem?.deltaId,
+    suggestedName: problem?.suggestedName,
   }
 }

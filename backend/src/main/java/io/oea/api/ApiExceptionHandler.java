@@ -19,6 +19,7 @@ import io.oea.app.entity.BatchRejectedException;
 import io.oea.app.entity.ConnectionRejectedException;
 import io.oea.app.continuum.ContinuumPackageConflictException;
 import io.oea.app.metamodel.MetamodelFileRejectedException;
+import io.oea.app.metamodel.ViewpointNameTakenException;
 import io.oea.app.shared.ContinuumPackageRejectedException;
 import io.oea.app.login.InvalidCredentialsException;
 import io.oea.app.login.InvalidPasskeyException;
@@ -1010,7 +1011,8 @@ public class ApiExceptionHandler {
 		if (ex.getReason() == MetamodelFileRejectedException.Reason.PREVIEW_OUTDATED) {
 			return ResponseEntity.status(HttpStatus.CONFLICT)
 				.body(problem(HttpStatus.CONFLICT, "preview-outdated", "Preview outdated",
-						"The metamodel changed since the preview. Preview the file again."));
+						ex.getErrors().isEmpty() ? "The metamodel changed since the preview. Preview the file again."
+								: ex.getErrors().get(0).message()));
 		}
 		ProblemDetail problem = problem(HttpStatus.UNPROCESSABLE_CONTENT, "invalid-metamodel-file",
 				"Invalid metamodel file", ex.getMessage());
@@ -1026,6 +1028,15 @@ public class ApiExceptionHandler {
 		problem.setProperty("errors", errors);
 		problem.setProperty("truncated", ex.isTruncated());
 		return ResponseEntity.unprocessableContent().body(problem);
+	}
+
+	/** An imported viewpoint whose name another viewpoint holds: 409 {@code viewpoint-name-taken} with a free name. */
+	@ExceptionHandler(ViewpointNameTakenException.class)
+	ResponseEntity<ProblemDetail> viewpointNameTaken(ViewpointNameTakenException ex) {
+		ProblemDetail problem = problem(HttpStatus.CONFLICT, "viewpoint-name-taken", "Viewpoint name taken",
+				ex.getMessage());
+		problem.setProperty("suggestedName", ex.getSuggestedName());
+		return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
 	}
 
 	/** A rejected content package: 422 {@code invalid-package} with the errors (design D2 of us-112-continuum-content-import). */

@@ -93,6 +93,20 @@ class MetamodelFileImportTests extends MetamodelFileImportBase {
 	}
 
 	@Test
+	void anEmptyItemOfAListIsAnswered422NamingIt() {
+		ObjectNode file = (ObjectNode) JsonMapper.shared().readTree(exported("json", "all"));
+		ArrayNode metatypes = (ArrayNode) file.get("metatypes");
+		metatypes.addNull();
+
+		MvcTestResult result = preview("empty.json", JsonMapper.shared().writeValueAsBytes(file));
+
+		assertThat(result.getResponse().getStatus()).as(() -> content(result)).isEqualTo(422);
+		JsonNode problem = JsonMapper.shared().readTree(result.getResponse().getContentAsByteArray());
+		assertThat(problem.path("errors").get(0).path("field").asString())
+			.isEqualTo("/metatypes/" + (metatypes.size() - 1));
+	}
+
+	@Test
 	void theSameContentAsYamlAndAsJsonHasTheSameEntries() {
 		byte[] json = exported("json", "all");
 		byte[] yaml = exported("yaml", "all");
