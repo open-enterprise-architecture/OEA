@@ -86,8 +86,6 @@ class CatalogLabelsTests {
 	void theLastLinesAreInTheLanguage() {
 		assertThat(new CatalogLabels("en", Map.of()).truncated(50000)).isEqualTo("Truncated after 50000 rows");
 		assertThat(new CatalogLabels("de", Map.of()).truncated(7)).isEqualTo("Abgeschnitten nach 7 Zeilen");
-		assertThat(new CatalogLabels("de", Map.of()).deleted()).isEqualTo("Gelöscht");
-		assertThat(new CatalogLabels("it", Map.of()).deleted()).isEqualTo("Deleted");
 	}
 
 }

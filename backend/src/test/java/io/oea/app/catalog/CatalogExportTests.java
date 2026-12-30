@@ -599,20 +599,15 @@ class CatalogExportTests {
 	// Requirement: Deleted rows in the export
 
 	@Test
-	void showDeletedAddsTheDeletedRowsAndTheColumnDeleted() {
+	void showDeletedAddsTheDeletedRowsAndNoColumn() {
 		UUID type = metatype("Application");
 		entity(type, "CRM");
 		int legacy = entity(type, "Legacy CRM");
 		this.jdbc.update("UPDATE entities SET deleted_at = now() WHERE id = ?", legacy);
-		String deletedAt = this.jdbc.queryForObject(
-				"SELECT to_char(deleted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') FROM entities WHERE id = ?",
-				String.class, legacy);
 		String catalog = catalog(type, "Applications");
 
 		assertThat(ExportCsv.parse(bytes(exportAs(catalog, "includeDeleted=true&sort=name:asc", this.architect, null))))
-			.containsExactly(List.of("Name", "Deleted"), List.of("CRM", ""), List.of("Legacy CRM", deletedAt));
-		assertThat(ExportCsv.parse(bytes(exportAs(catalog, "includeDeleted=true&locale=de&sort=name:asc",
-				this.architect, null))).get(0)).containsExactly("Name", "Gelöscht");
+			.containsExactly(List.of("Name"), List.of("CRM"), List.of("Legacy CRM"));
 		assertThat(ExportCsv.parse(bytes(export(catalog, "sort=name:asc")))).containsExactly(List.of("Name"),
 				List.of("CRM"));
 		assertThat(ExportCsv.parse(bytes(export(catalog, "includeDeleted=false")))).containsExactly(List.of("Name"),

@@ -56,7 +56,7 @@ Feature: Export a catalog as CSV
   Scenario: Deleted rows need entity:restore
     Given the export application "Legacy CRM" is deleted
     When the enterprise architect exports the export catalog with "includeDeleted=true&sort=name:asc"
-    Then the export file has the header "Name,Deleted" and a deleted row "Legacy CRM"
+    Then the export file has the header "Name" and a row "Legacy CRM"
     When the viewer exports the export catalog with "includeDeleted=true"
     Then the export is answered with 403
 

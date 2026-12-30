@@ -13451,8 +13451,8 @@ paths:
         values of enumerations are in `locale` (`de`, `en`, `fr`, `it`, default `en`), a
         configured header as configured. Visibility is that of the query: a value the caller may
         not read is empty; values read through an override role write `property-override-access`
-        with `export: true`. With `includeDeleted` a last column "Deleted" holds the time of
-        deletion.
+        with `export: true`. With `includeDeleted` the deleted rows are in the file
+        without a mark.
 
         UTF-8 with a byte order mark, comma, CRLF line ends, RFC 4180 quoting; a text starting
         with `=`, `+`, `-`, `@`, tab or CR is prefixed with `'`, headers included, a column of
@@ -13498,7 +13498,7 @@ paths:
           schema: { type: string, format: uuid }
         - name: includeDeleted
           in: query
-          description: With `true`, deleted entities are rows as well and the file has the column "Deleted"; needs `entity:restore`
+          description: With `true`, deleted entities are rows as well, without a mark; needs `entity:restore`
           schema: { type: boolean, default: false }
         - $ref: '#/components/parameters/ExportLocaleParam'
       responses:

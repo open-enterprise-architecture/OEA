@@ -152,15 +152,15 @@ Trace: US-181 AC4, REQ-227 AC3, REQ-126, REQ-127, REQ-128, REQ-160
 
 ### Requirement: Deleted rows in the export
 
-With `includeDeleted` the export SHALL hold the deleted rows too and a last column "Deleted" with the time of deletion, empty for active rows; it SHALL need `entity:restore`. Without it the file SHALL have neither.
+With `includeDeleted` the export SHALL hold the rows of the deleted entities too, without a mark or a column of their own; it SHALL need `entity:restore`. Without it the file SHALL hold no deleted row.
 
-Trace: ADR-019, US-181 AC1
+Trace: ADR-019, US-181 AC1, owner decision 2026-12-30
 
 #### Scenario: Show deleted
 
 - **GIVEN** "Legacy CRM" is deleted, and Petra, holding `entity:restore`, has "Show deleted" switched on
 - **WHEN** Petra exports the catalog
-- **THEN** the file has the row "Legacy CRM" with its time of deletion in the column "Deleted"
+- **THEN** the file has the row "Legacy CRM" and exactly the shown columns
 
 #### Scenario: Without entity:restore
 
@@ -170,7 +170,7 @@ Trace: ADR-019, US-181 AC1
 #### Scenario: Without "Show deleted"
 
 - **WHEN** Petra exports the catalog with "Show deleted" switched off
-- **THEN** the file has neither the row "Legacy CRM" nor the column "Deleted"
+- **THEN** the file does not have the row "Legacy CRM"
 
 ### Requirement: Export in the portal
 

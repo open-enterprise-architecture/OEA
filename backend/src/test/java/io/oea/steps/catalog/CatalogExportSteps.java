@@ -122,12 +122,11 @@ public class CatalogExportSteps {
 		assertThat(disposition).endsWith(".csv\"");
 	}
 
-	@Then("the export file has the header {string} and a deleted row {string}")
-	public void deletedRow(String header, String name) throws Exception {
+	@Then("the export file has the header {string} and a row {string}")
+	public void row(String header, String name) throws Exception {
 		List<String> lines = lines();
 		assertThat(lines.get(0)).isEqualTo(header);
-		assertThat(lines.stream().filter((line) -> line.startsWith(name + ",")).toList()).hasSize(1)
-			.allSatisfy((line) -> assertThat(line).matches(".+,\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z"));
+		assertThat(lines).containsOnlyOnce(name);
 	}
 
 	@Then("the export is answered with {int}")

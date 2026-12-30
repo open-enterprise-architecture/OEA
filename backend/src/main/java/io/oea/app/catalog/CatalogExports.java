@@ -14,7 +14,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -52,9 +51,6 @@ public class CatalogExports {
 	static final int BLOCK = 1000;
 
 	private static final List<String> LOCALES = List.of("de", "en", "fr", "it");
-
-	private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss'Z'")
-		.withZone(ZoneOffset.UTC);
 
 	private final CatalogQueries queries;
 
@@ -230,7 +226,7 @@ public class CatalogExports {
 		List<Resolved> columns = resolution.columns();
 		List<CatalogQueries.QueryJoin> joins = resolution.joins().stream().map(CatalogQueries.ResolvedJoin::result).toList();
 		CsvFile file = new CsvFile();
-		file.append(header(columns, joins, request.includeDeleted(), texts));
+		file.append(header(columns, joins, texts));
 		List<CatalogQueryStore.QueryColumn> queryColumns = resolution.queryColumns();
 		UUID primary = resolution.catalog().primaryMetatypeId();
 		List<Block> overrides = new ArrayList<>();
@@ -247,7 +243,7 @@ public class CatalogExports {
 			List<CatalogQueries.Row> rows = this.queries.rows(resolution, block);
 			int fitting = 0;
 			for (CatalogQueries.Row row : rows) {
-				if (!file.append(cells(row, columns, resolution.joins(), request.includeDeleted(), texts),
+				if (!file.append(cells(row, columns, resolution.joins(), texts),
 						this.maxBytes)) {
 					truncated = true;
 					break;
@@ -282,7 +278,7 @@ public class CatalogExports {
 	}
 
 	private static List<Object> header(List<Resolved> columns, List<CatalogQueries.QueryJoin> joins,
-			boolean includeDeleted, CatalogLabels texts) {
+			CatalogLabels texts) {
 		List<Object> header = new ArrayList<>();
 		for (Resolved column : columns) {
 			header.add(texts.header(column.result()));
@@ -292,14 +288,11 @@ public class CatalogExports {
 				header.add(join.name() + ": " + texts.header(column));
 			}
 		}
-		if (includeDeleted) {
-			header.add(texts.deleted());
-		}
 		return header;
 	}
 
 	private static List<Object> cells(CatalogQueries.Row row, List<Resolved> columns,
-			List<CatalogQueries.ResolvedJoin> joins, boolean includeDeleted, CatalogLabels texts) {
+			List<CatalogQueries.ResolvedJoin> joins, CatalogLabels texts) {
 		List<Object> cells = new ArrayList<>();
 		for (Resolved column : columns) {
 			cells.add(cell(column.result(), texts.value(column.result(), row.values().get(column.result().key()))));
@@ -319,9 +312,6 @@ public class CatalogExports {
 					cells.add(values.stream().allMatch(String::isEmpty) ? "" : String.join("; ", values));
 				}
 			}
-		}
-		if (includeDeleted) {
-			cells.add(row.deletedAt() != null ? TIME.format(row.deletedAt()) : "");
 		}
 		return cells;
 	}

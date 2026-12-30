@@ -62,11 +62,6 @@ final class CatalogLabels {
 		return this.bundle.getOrDefault(PROPERTY_PREFIX + column.propertyDefId() + ".value." + value, value);
 	}
 
-	/** The header of the column of deleted rows. */
-	String deleted() {
-		return this.german ? "Gelöscht" : "Deleted";
-	}
-
 	/** The last line of a cut file. */
 	String truncated(int rows) {
 		return (this.german ? "Abgeschnitten nach " : "Truncated after ") + rows + (this.german ? " Zeilen" : " rows");
