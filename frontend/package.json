@@ -54,7 +54,7 @@
     "yjs": "13.6.33"
   },
   "devDependencies": {
-    "@iconify-json/lucide": "^1.2.168",
+    "@iconify-json/lucide": "^1.2.169",
     "@storybook/addon-a11y": "^11.0.7",
     "@storybook/addon-vitest": "^11.0.7",
     "@storybook/vue3-vite": "^11.0.7",
