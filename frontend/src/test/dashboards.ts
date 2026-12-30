@@ -343,8 +343,8 @@ export function tablePage(page: number, restricted = false): WidgetData['table']
   const count = Math.max(Math.min(PAGE_SIZE, ENTITIES - first), 0)
   return {
     columns: [
-      { key: 'name', label: 'Name', sortable: true, filterType: 'text', readable: true },
-      { key: 'status', label: 'Status', sortable: true, filterType: 'text', readable: !restricted },
+      { key: 'name', label: 'Name', customLabel: false, sortable: true, filterType: 'text', readable: true },
+      { key: 'status', label: 'Status', customLabel: false, sortable: true, filterType: 'text', readable: !restricted },
     ],
     rows: Array.from({ length: count }, (_, index) => ({
       entityId: first + index + 1,

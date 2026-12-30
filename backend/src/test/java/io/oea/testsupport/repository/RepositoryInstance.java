@@ -115,6 +115,7 @@ public final class RepositoryInstance implements AutoCloseable {
 		raised.add("--oea.web.rate-limit.requests-per-minute=100000");
 		raised.add("--oea.web.rate-limit.entity-batch-per-minute=100000");
 		raised.add("--oea.web.rate-limit.analysis-export-per-minute=100000");
+		raised.add("--oea.web.rate-limit.catalog-export-per-minute=100000");
 		return raised.toArray(String[]::new);
 	}
 

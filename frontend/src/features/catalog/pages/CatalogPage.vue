@@ -2,11 +2,11 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
+  exportCatalog,
   fetchCatalog,
   filterOf,
+  filterText,
   type Catalog,
-  type CatalogColumn,
-  type CatalogColumnConfig,
   type CatalogFilter,
   type CatalogFilterMode,
   type CatalogQueryResult,
@@ -14,6 +14,7 @@ import {
   type CatalogSavedFilter,
   type CatalogSavedView,
 } from '../api/catalogs'
+import type { ContractLocale } from '../../../shared/api/client'
 import { rateLimitMessage, RequestRejected } from '../../../shared/api/problem'
 import { fetchMetatypes, fetchPropertyDefinitions, type PropertyDefinitionDetail } from '../../metamodel/api/metamodel'
 import { backgroundFetch } from '../../../shared/live/backgroundFetch'
@@ -32,9 +33,11 @@ import PlaceInNavigation from '../../../shared/components/PlaceInNavigation.vue'
 import type { Placement } from '../../../shared/api/navigation'
 import CatalogTable from '../components/CatalogTable.vue'
 import CatalogViews from '../components/CatalogViews.vue'
+import CatalogExportButton from '../components/CatalogExportButton.vue'
 import RestoreEntityDialog from '../../entity/components/RestoreEntityDialog.vue'
 import RestoreNotice from '../../entity/components/RestoreNotice.vue'
 import { useCatalogQuery } from '../state/useCatalogQuery'
+import { translatedResult } from '../state/translateResult'
 import { label, labelKeys } from '../../../i18n/labels'
 import { refreshSession, session } from '../../../shared/state/session'
 import { onObjectSaved } from '../../../shared/editing/objectSaved'
@@ -227,6 +230,16 @@ function viewsChanged(changed: Catalog) {
   catalog.value = changed
 }
 
+/** The export of the view in the URL with all its rows (US-181). */
+function exportRun(locale: ContractLocale) {
+  const { sort, modes, filters, filterMode, viewId, deleted } = view.value
+  return exportCatalog(
+    props.id,
+    { sort, joinModes: modes, filters: filters.map(filterText), filterMode, view: viewId, includeDeleted: deleted || undefined, locale },
+    props.fetchFn,
+  )
+}
+
 /** The primary columns of the table, for the column selection of a new view. */
 const viewColumns = computed(() => (shown.value?.columns ?? []).map((column) => ({ key: column.key, label: column.label })))
 
@@ -237,79 +250,8 @@ function filterSaved(saved: Catalog) {
 
 const byColumn = computed(() => new Map(definitions.value.map((definition) => [definition.sqlColumnName, definition])))
 
-/** Headers in the user's language; a configured header is shown as written (US-047, US-140). */
-function translatedColumns(columns: CatalogColumn[], configured: CatalogColumnConfig[]): CatalogColumn[] {
-  const ownLabels = new Set(
-    configured
-      .filter((column) => column.displayLabel)
-      .map((column) => {
-        const key = column.field ?? definitions.value.find((definition) => definition.id === column.propertyDefId)?.sqlColumnName
-        return column.endpoint ? `${column.endpoint}.${key}` : key
-      }),
-  )
-  return columns.map((column) => {
-    if (ownLabels.has(column.key)) {
-      return column
-    }
-    const endpoint = /^(source|target)\.(.+)$/.exec(column.key)
-    if (endpoint) {
-      // the source or target of a connection catalog (US-080): "Source", else "Source: <attribute>"
-      const side = t(`catalog.columns.endpoint.${endpoint[1]}`)
-      if (endpoint[2] === 'name') {
-        return { ...column, label: side }
-      }
-      const definition = byColumn.value.get(endpoint[2]!)
-      const attribute = definition
-        ? label(labelKeys.property(definition.id), definition.name)
-        : te(`catalog.columns.field.${endpoint[2]}`)
-          ? t(`catalog.columns.field.${endpoint[2]}`)
-          : column.label
-      return { ...column, label: t('catalog.columns.endpointAttribute', { side, name: attribute }) }
-    }
-    const definition = byColumn.value.get(column.key)
-    if (column.key === 'name') {
-      return { ...column, label: t('catalog.nameColumn') }
-    }
-    if (!definition && te(`catalog.columns.field.${column.key}`)) {
-      return { ...column, label: t(`catalog.columns.field.${column.key}`) }
-    }
-    return definition ? { ...column, label: label(labelKeys.property(definition.id), column.label) } : column
-  })
-}
-
-/** Values with enum values in the user's language. */
-function translatedValues(values: Record<string, string | null>): Record<string, string | null> {
-  return Object.fromEntries(
-    Object.entries(values).map(([key, value]) => {
-      const enumValue = byColumn.value.get(key.replace(/^(source|target)\./, ''))?.enumValues?.find((candidate) => candidate.value === value)
-      return [key, enumValue && value ? label(labelKeys.enumValue(enumValue.id), value) : value]
-    }),
-  )
-}
-
-/** The rows with translated column headers and enum values (design D7 of us-140-dynamic-labels). */
-const shown = computed<CatalogQueryResult | undefined>(() => {
-  if (!result.value) {
-    return undefined
-  }
-  return {
-    ...result.value,
-    columns: translatedColumns(result.value.columns, catalog.value?.columns ?? []),
-    joins: (result.value.joins ?? []).map((join) => ({
-      ...join,
-      columns: translatedColumns(join.columns, catalog.value?.joinDefinitions.find((definition) => definition.id === join.id)?.targetColumns ?? []),
-    })),
-    rows: result.value.rows.map((row) => ({
-      ...row,
-      values: translatedValues(row.values),
-      joinResults: Object.fromEntries(
-        Object.entries(row.joinResults ?? {}).map(([joinId, results]) =>
-          [joinId, results.map((joined) => ({ ...joined, values: translatedValues(joined.values) }))],
-        ),
-      ),
-    })),
-  }
-})
+/** The rows with translated column headers and enum values (design D7 of us-140-dynamic-labels, rules in `translateResult.ts`). */
+const shown = computed<CatalogQueryResult | undefined>(() => (result.value ? translatedResult(result.value, t, te) : undefined))
 
 const metatypeName = computed(() =>
   catalog.value ? label(labelKeys.metatype(catalog.value.primaryMetatypeId), catalog.value.primaryMetatypeName) : '',
@@ -523,13 +465,14 @@ watch(() => props.id, loadCatalog)
             :label="catalog.scope === 'personal' ? t('catalogs.personal') : t('catalogs.shared')"
           />
           <PresenceParticipants :people="presence.people.value" />
-          <div v-if="canConfigure || canPlace" class="ms-auto flex flex-wrap gap-2">
+          <div class="ms-auto flex flex-wrap items-start gap-2">
             <PlaceInNavigation
               v-if="canPlace"
               :placement="{ itemType: 'catalog', referenceId: catalog.id, name: catalog.name }"
               :fetch-fn="fetchFn"
             />
             <PlaceInNavigation v-if="rowPlacement" ref="rowPlace" :placement="rowPlacement" :trigger="false" :fetch-fn="fetchFn" />
+            <CatalogExportButton :run="exportRun" />
             <UButton
               v-if="canConfigure"
               data-testid="configure-columns"

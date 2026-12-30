@@ -90,7 +90,8 @@ public final class CatalogQueryMapping {
 				CatalogColumn.FilterTypeEnum.fromValue(column.filterType()))
 			.readable(column.readable())
 			.enumValues((column.enumValues() != null) ? List.copyOf(column.enumValues()) : null)
-			.propertyDefId(column.propertyDefId());
+			.propertyDefId(column.propertyDefId())
+			.customLabel(column.customLabel());
 	}
 
 	private static Map<String, List<CatalogJoinResult>> joinResults(

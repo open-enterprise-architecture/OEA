@@ -88,6 +88,22 @@ export const Catalog: Story = {
   },
 }
 
+/** US-181: a reader of the portal exports the shared catalog as CSV. */
+export const ExportAsCsv: Story = {
+  ...screen('catalog', portalApi()),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    const original = HTMLAnchorElement.prototype.click
+    HTMLAnchorElement.prototype.click = () => undefined
+    try {
+      await userEvent.click(await canvas.findByTestId('catalog-export-button'))
+      await expect(await canvas.findByTestId('catalog-export-message')).toHaveTextContent('The file application-inventory-2026-12-30.csv was downloaded.')
+    } finally {
+      HTMLAnchorElement.prototype.click = original
+    }
+  },
+}
+
 export const NotFound: Story = {
   ...screen('catalog', portalApi(), 'c0000000-0000-4000-8000-000000000003'),
   play: async ({ canvasElement }) => {

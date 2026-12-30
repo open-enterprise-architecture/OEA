@@ -199,7 +199,7 @@ This UC is the basis for:
 ### A3 – GDPR record of processing activities (side flow)
 
 - After step 9: Lukas opens a catalog (UC-06) with filter `entityTypeId=data-flow` AND `personalDataCategories ≠ empty`
-- **System**: lists all data flows with personal data; Lukas exports as CSV/Excel for the data protection officer
+- **System**: lists all data flows with personal data; Lukas exports it as CSV for the data protection officer ([US-181](../user-stories/US-181-export-catalog-csv.md))
 - Optional (future): dashboard (UC-07) with `PropertyAggregation` on `data-flow`, grouped by `dataClassification`
 
 ### A4 – Import existing Avolution lineage
@@ -341,3 +341,4 @@ The decision to store `carriedDataObjectIds` as a PropertyValue string instead o
 | 0.1.0 | 2026-06-26 | Requirements Engineer | Initial draft; data lineage as traversable graph; lineage API; GDPR side flow; cycle detection |
 | 0.2.0 | 2026-11-28 | Change us-065-lineage-model-and-query | Realizing components: lineage model and query |
 | 0.3.0 | 2026-11-28 | Change us-066-lineage-view | Realizing components: lineage page, entity details, indicator and panel |
+| 0.4.0 | 2026-12-30 | Change us-181-catalog-csv-export | A3: the CSV export of the catalog (US-181, completes US-068) |

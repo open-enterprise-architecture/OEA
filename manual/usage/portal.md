@@ -2,7 +2,7 @@
 title: Portal
 covers:
   screens: [SCR-050, SCR-051, SCR-053]
-  stories: [US-060, US-061, US-065, US-071, US-072, US-098, US-127, US-128, US-167, US-168, US-175, US-176]
+  stories: [US-060, US-061, US-065, US-071, US-072, US-098, US-127, US-128, US-167, US-168, US-175, US-176, US-181]
 ---
 
 # Portal
@@ -33,6 +33,7 @@ Choose a catalog in the list. It opens with the columns, the default sort and th
 
 - **Sort:** choose a column header. The first click sorts ascending, the second descending, the third returns to the default order.
 - **Page:** the table shows 50 rows per page; the page numbers below the table move between pages.
+- **Export:** *Export as CSV* downloads the catalog with all its rows in the sort shown, at most 50,000; the file follows the rules of the [export in the client](./catalogs#export), and the headers and values of enumerations are in the language of the interface.
 - **Back:** *Back to the portal* returns to the list.
 
 Sort and page are part of the address, so you can bookmark a sorted page or send it to someone. The portal offers no action that changes the catalog: no columns, joins, filters, views or navigation tree. If a catalog is no longer shared or does not exist, the page says *Catalog not found*.

@@ -4,7 +4,10 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter, type LocationQuery } from 'vue-router'
 import type { CatalogQueryResult, CatalogSort } from '../../catalog/api/catalogs'
 import { PageCursors, rejectsCursor } from '../../../shared/api/cursors'
-import { fetchPortalCatalogs, queryPortalCatalog } from '../api/portal'
+import { exportPortalCatalog, fetchPortalCatalogs, queryPortalCatalog } from '../api/portal'
+import type { ContractLocale } from '../../../shared/api/client'
+import CatalogExportButton from '../../catalog/components/CatalogExportButton.vue'
+import { translatedResult } from '../../catalog/state/translateResult'
 import { queryTimeoutMessage, rateLimitMessage, RequestRejected } from '../../../shared/api/problem'
 import CatalogTable from '../../catalog/components/CatalogTable.vue'
 import { ENTITY_DETAILS_ENABLED, PORTAL_ENTITY_LINK } from '../../../shared/components/EntityName.vue'
@@ -32,7 +35,7 @@ provide(ENTITY_DETAILS_ENABLED, false)
 provide(PORTAL_ENTITY_LINK, true)
 const route = useRoute()
 const router = useRouter()
-const { t } = useI18n()
+const { t, te } = useI18n()
 
 const name = ref<string>()
 // the tab is named after the catalog (US-173, design D3)
@@ -213,6 +216,14 @@ useLiveView({
   },
 })
 
+/** The result with the headers and enumeration values in the language of the reader, as on the catalog page (US-181). */
+const shown = computed(() => (result.value ? translatedResult(result.value, t, te) : undefined))
+
+/** The export of the shared catalog in the sort of the URL, all rows (US-181). */
+function exportRun(locale: ContractLocale) {
+  return exportPortalCatalog(props.id, { sort: view.value.sort, locale }, props.fetchFn)
+}
+
 async function load() {
   await refreshSession(props.fetchFn)
   state.value = 'loading'
@@ -277,12 +288,13 @@ watch(
         <div class="flex flex-wrap items-center gap-3">
           <h1 data-testid="portal-catalog-name" class="text-2xl font-semibold text-highlighted">{{ name }}</h1>
           <PresenceParticipants :people="presence.people.value" />
+          <div class="ms-auto"><CatalogExportButton :run="exportRun" /></div>
         </div>
         <p class="text-muted">{{ metatype }}</p>
       </header>
       <CatalogTable
-        v-if="result"
-        :result="result"
+        v-if="shown"
+        :result="shown"
         :loading="querying"
         :primary-label="metatype"
         read-only

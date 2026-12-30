@@ -1,5 +1,6 @@
 package io.oea.api.portal;
 
+import io.oea.api.catalog.CatalogExportResponse;
 import io.oea.api.catalog.CatalogMarks;
 import io.oea.api.ContractViolationResponse;
 import io.oea.api.catalog.CatalogQueryMapping;
@@ -112,6 +113,13 @@ public class PortalController implements PortalApi {
 		return ResponseEntity
 			.ok(CatalogQueryMapping.result(this.catalogs.query(principal(), id, page, pageSize, sort, cursor),
 					this.blocks.of(principal())));
+	}
+
+	@Override
+	@ContractViolationResponse(title = "Invalid export", detail = "The sort or locale parameters are invalid.")
+	public ResponseEntity<org.springframework.core.io.Resource> exportPortalCatalog(UUID id, String sort,
+			String locale) {
+		return CatalogExportResponse.of(this.catalogs.export(principal(), id, sort, locale));
 	}
 
 	@Override

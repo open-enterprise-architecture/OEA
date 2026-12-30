@@ -5,9 +5,9 @@ status: draft
 priority: must
 target_release: v1.0
 complexity: large
-version: 0.1.1
+version: 0.1.2
 created: 2026-06-26
-last_updated: 2026-10-19
+last_updated: 2026-12-30
 primary_actor: SH-03
 secondary_actors:
   - SH-01
@@ -289,7 +289,7 @@ Every actor with read permission on the repository (`entity:read`) can create pe
 ## Out of Scope
 
 - **Delete / archive catalog**: admin function; separate UC or admin panel
-- **Export (PDF, CSV) of the catalog content**: separate export UC; the catalog itself is the persistable query
+- **Export as PDF of the catalog content**: not planned; the export as CSV is part of the catalog page ([US-181](../user-stories/US-181-export-catalog-csv.md), change `us-181-catalog-csv-export`)
 - **Permissions per catalog** (e.g., excluding certain users): permission concept still open; currently instance = everyone, personal = creator only
 - **Aggregation functions in `aggregate` mode** (e.g., COUNT, SUM): currently only list aggregation; numeric aggregation is an extension candidate
 - **Full-text search across several catalogs**: repository-wide search is a separate UC
@@ -321,7 +321,6 @@ Every actor with read permission on the repository (`entity:read`) can create pe
 ## Open Questions
 
 - [ ] Can joins be multi-level (e.g., ApplicationComponent → DataFlow → Interface → UsedBy → Role)? Multi-hop joins would make the configurator considerably more complex. V1.0: max. one join level (direct connections only).
-- [ ] Should catalogs enforce a maximum result set (pagination mandatory), or are unlimited exports allowed? Relevant for large repositories.
 - [ ] Can SavedViews also set join mode overrides for all joins at once (global override), or only per join?
 - [ ] Does the CIO (SH-05) need simple chart/KPI widgets (e.g., "Number of applications = 47") in addition to the table? That would be a separate "dashboard" concept.
 
@@ -337,3 +336,4 @@ The join logic (rows vs. aggregate) is the central differentiating feature compa
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | Requirements Engineer | Initial draft; basic flow Catalog Manager, A1–A5 visitor flows, all 7 stakeholders as actors |
 | 0.1.1 | 2026-10-19 | Change us-046-create-catalog | A4: permission rule of ADR-032 for personal and shared catalogs |
+| 0.1.2 | 2026-12-30 | Change us-181-catalog-csv-export | Export of the shown result as CSV (at most 50,000 rows; also for readers of the web portal); the open question on unlimited exports is answered |

@@ -99,7 +99,7 @@ A login name or a source address reached its throttling threshold (REQ-168), or 
 | Category / severity / outcome | `security` / `warning` / `denied` |
 | Actor | `unauthenticated` for the scopes `account` and `address`; the throttled principal for the scope `principal` |
 | Target | – |
-| Details | `scope` (`account`: 5 failures of one login name within 15 minutes; `address`: 100 failures of local logins and setup-token attempts from one source address within 10 minutes; `principal`: the principal reached a rate limit), for `principal` also `limit` (`requests`, `entity-batch` or `analysis-export`) and `limitPerMinute` |
+| Details | `scope` (`account`: 5 failures of one login name within 15 minutes; `address`: 100 failures of local logins and setup-token attempts from one source address within 10 minutes; `principal`: the principal reached a rate limit), for `principal` also `limit` (`requests`, `entity-batch`, `analysis-export` or `catalog-export`) and `limitPerMinute` |
 
 ### `auth.logout`
 
@@ -979,7 +979,18 @@ A catalog or portal query took longer than its time limit `oea.catalog.query-tim
 | Category / severity / outcome | `security` / `warning` / `failure` |
 | Actor | the querying person |
 | Target | `catalog`, ID of the catalog |
-| Details | `channel` (`catalog`, `portal` or `dashboard`), `limitMillis` (the applied limit) |
+| Details | `channel` (`catalog`, `portal` or `dashboard`), `limitMillis` (the applied limit); `export` (`true`) when the query was an export (`exportCatalog`, `exportPortalCatalog`, [US-181](../requirements/user-stories/US-181-export-catalog-csv.md)): `limitMillis` is then the limit that was exceeded, `oea.catalog.query-timeout` for one statement or 50000 for the whole export |
+
+### `catalog.exported`
+
+The result of a catalog was exported as a CSV file ([US-181](../requirements/user-stories/US-181-export-catalog-csv.md), [REQ-227](../requirements/req/REQ-227-catalog-csv-export.md); change us-181-catalog-csv-export D6). The event is written before the file is sent; if it cannot be written, no file is sent and the caller gets 500. A rejected export (400, 403, 404, 429, 503) writes no `catalog.exported`; a query above its time limit writes `catalog.query-timeout`. The event holds no filter values and no column values.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `access` / `info` / `success` |
+| Actor | the exporting person |
+| Target | `catalog`, ID of the catalog |
+| Details | `channel` (`catalog` or `portal`), `locale`, `rows` (the number of data rows in the file), `truncated` (`true` when the file was cut at 50,000 rows or 50 MB), `filters` (the number of filters), `includeDeleted`, and `view` (ID of the saved view, when one was used) |
 
 ### `dashboard.created`, `dashboard.updated`, `dashboard.deleted`
 
@@ -1034,7 +1045,7 @@ A catalog or portal query, or a read of a version's state or diff (in the web po
 | Category / severity / outcome | `security` / `warning` / `success` |
 | Actor | the reader |
 | Target | `catalog`, ID of the catalog; `entity`, ID of the entity for the channels `history` and `portal-history`; `diagram`, ID of the diagram for the channel `diagram`; `entity`, ID of the start entity for the channels `lineage` and `portal-lineage`; `entity`, ID of the entity for the channels `entity-details` and `portal-entity-details`; `solution`, ID of the solution for the channel `solution-entity-details` |
-| Details | `channel` (`catalog`, `portal`, `dashboard`, `history`, `portal-history`, `diagram`, `lineage`, `portal-lineage`, `entity-details`, `portal-entity-details` or `solution-entity-details`), `page` (`0` for `history`, `portal-history`, `lineage`, `portal-lineage`, `diagram`, `entity-details`, `portal-entity-details` and `solution-entity-details`), `properties`: per property `propertyDefId`, `property` (name) and `entityIds` (the entities of rows, join results or connection endpoints whose value was returned through the override) |
+| Details | `channel` (`catalog`, `portal`, `dashboard`, `history`, `portal-history`, `diagram`, `lineage`, `portal-lineage`, `entity-details`, `portal-entity-details` or `solution-entity-details`), `page` (the number of the block of 1,000 rows of an export, which writes one event per block with such values, `export` = `true`; `0` for `history`, `portal-history`, `lineage`, `portal-lineage`, `diagram`, `entity-details`, `portal-entity-details` and `solution-entity-details`), `properties`: per property `propertyDefId`, `property` (name) and `entityIds` (the entities of rows, join results or connection endpoints whose value was returned through the override) |
 
 ### `visibility.person-metatype-changed`
 

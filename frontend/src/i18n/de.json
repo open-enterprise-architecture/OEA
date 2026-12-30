@@ -148,6 +148,14 @@
     "prohibitedProduct": "Eingesetztes Produkt ist verboten – Migration erforderlich",
     "trmDeviation": "Weicht vom Standard einer TRM-Kategorie ab",
     "showDeleted": "Gelöschte anzeigen",
+    "export": {
+      "button": "Als CSV exportieren",
+      "done": "Die Datei {name} wurde heruntergeladen.",
+      "truncated": "Die Datei {name} wurde heruntergeladen, enthält aber nicht alle Zeilen: Eine Datei wird nach {count} Zeilen oder 50 MB abgeschnitten.",
+      "throttled": "Zu viele Exporte. Versuche es in {seconds} Sekunden noch einmal.",
+      "timeout": "Der Export hat zu lange gedauert. Schränke die Filter oder die Joins ein und versuche es erneut.",
+      "failed": "Der Export ist fehlgeschlagen."
+    },
     "deletedMarker": "Gelöscht",
     "deletedAt": "Gelöscht {date}",
     "restore": "Wiederherstellen",

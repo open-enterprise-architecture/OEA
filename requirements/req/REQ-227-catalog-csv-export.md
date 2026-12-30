@@ -3,10 +3,10 @@ id: REQ-227
 title: Export of a catalog as CSV
 type: functional
 priority: should
-status: proposed
-version: 0.1.0
+status: accepted
+version: 0.2.0
 created: 2026-12-26
-last_updated: 2026-12-26
+last_updated: 2026-12-30
 author: requirements-engineer
 references:
   use_cases:
@@ -31,7 +31,7 @@ superseded_by: []
 
 ## Statement
 
-The system SHOULD export the result of a catalog as a CSV file: the visible columns in their order, the rows of all pages with the active filters and sorting. Values the reader may not read MUST be empty, and values a spreadsheet program would evaluate as a formula MUST be neutralized.
+The system SHOULD export the result of a catalog as a CSV file: the visible columns in their order, the rows of all pages with the active filters and sorting, at most 50,000 rows. Values the reader may not read MUST be empty, and values a spreadsheet program would evaluate as a formula MUST be neutralized. Readers of the web portal export shared catalogs too.
 
 ## Rationale
 
@@ -51,7 +51,7 @@ Generalizes the CSV export of REQ-064 (AC3, AC4), which left S18 by owner decisi
 
 **Output / Behavior**: a UTF-8 file with a header row and one row per result row
 
-**Error cases**: without permission to read the catalog 403; an empty result gives a file with the header row only
+**Error cases**: without permission to read the catalog 403; invalid parameters 400; too many exports 429; an export above the time limit 503; an empty result gives a file with the header row only
 
 ## Acceptance Criteria
 
@@ -84,7 +84,7 @@ Generalizes the CSV export of REQ-064 (AC3, AC4), which left S18 by owner decisi
 - [ ] Method: test (automated)
 - [ ] Test setup: integration tests of the server, component and story tests of the client
 - [ ] Pass criterion: all acceptance criteria green
-- [ ] Integrated in CI: planned with the implementing change
+- [x] Integrated in CI: change us-181-catalog-csv-export
 
 ## Dependencies
 
@@ -108,3 +108,4 @@ Planned for S27 (owner decision 2026-12-26).
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-12-26 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-30 | Change us-181-catalog-csv-export | Limit of 50,000 rows, export in the web portal, no ID column (owner decisions); implemented |

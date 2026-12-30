@@ -168,6 +168,8 @@ export const GERMAN_LABELS: Record<string, string> = {
   'property-def.fc59811d-d59e-539e-877a-c9164435eba7.label': 'Status',
   'enum-value.a3474cb3-3251-5979-82c0-1684659d9d39.label': 'Geplant',
   'enum-value.9fc16c24-3814-5c3a-aa99-7aba8ef9ede9.label': 'Aktiv',
+  'property-def.fc59811d-d59e-539e-877a-c9164435eba7.value.planned': 'Geplant',
+  'property-def.fc59811d-d59e-539e-877a-c9164435eba7.value.active': 'Aktiv',
 }
 
 /** An application row of the catalog query (US-049). */
@@ -356,7 +358,7 @@ export function catalogApi(
         const name = definition?.name ?? key[0]!.toUpperCase() + key.slice(1)
         const label = column.endpoint ? (key === 'name' ? side(column.endpoint) : `${side(column.endpoint)}: ${name}`) : name
         const restricted = options.unreadable?.includes(key) ? { readable: false, sortable: false } : {}
-        return { key: column.endpoint ? `${column.endpoint}.${key}` : key, label: column.displayLabel ?? label, sortable: column.sortable !== false, ...typeOf(key), ...restricted }
+        return { key: column.endpoint ? `${column.endpoint}.${key}` : key, label: column.displayLabel ?? label, customLabel: Boolean(column.displayLabel), sortable: column.sortable !== false, ...typeOf(key), ...restricted }
       })
     if (configured.length > 0) {
       return configured
@@ -375,8 +377,10 @@ export function catalogApi(
       : defaults
   }
   // the status is the only enum; every other column of the fake is text (US-051)
-  function typeOf(key: string): { filterType: string; enumValues?: string[] } {
-    return key === 'status' ? { filterType: 'enum', enumValues: STATUS_DEFINITION.enumValues.map((value) => value.value) } : { filterType: 'text' }
+  function typeOf(key: string): { filterType: string; enumValues?: string[]; propertyDefId?: string } {
+    const definition = definitions.find((candidate) => candidate.sqlColumnName === key)
+    const own = definition ? { propertyDefId: definition.id } : {}
+    return key === 'status' ? { filterType: 'enum', enumValues: STATUS_DEFINITION.enumValues.map((value) => value.value), ...own } : { filterType: 'text', ...own }
   }
   const valueOf = (row: Application, key: string): string | undefined => {
     const endpoint = /^(source|target)\.(.+)$/.exec(key)
@@ -542,6 +546,11 @@ export function catalogApi(
         headers: { 'Content-Type': 'application/problem+json', 'Retry-After': String(options.throttledFor) },
       })
     }
+    if (url.pathname === `/api/v1/catalogs/${catalog.id}/export`) {
+      return new Response('\uFEFFName,Status\r\n', {
+        headers: { 'Content-Type': 'text/csv', 'Content-Disposition': 'attachment; filename="application-inventory-2026-12-30.csv"', 'X-OEA-Truncated': 'true' },
+      })
+    }
     if (url.pathname !== `/api/v1/catalogs/${catalog.id}/query`) {
       return json({ type: 'urn:oea:problem:not-found', title: 'Not found', status: 404 }, 404)
     }
@@ -581,7 +590,7 @@ export function catalogApi(
         .filter((column) => column.visible !== false)
         .map((column) => {
           const key = column.field ?? 'protocol'
-          return { key, label: column.displayLabel ?? (column.field ? 'Name' : 'Protocol'), sortable: mode === 'rows' && column.sortable !== false, filterType: 'text' }
+          return { key, label: column.displayLabel ?? (column.field ? 'Name' : 'Protocol'), customLabel: Boolean(column.displayLabel), sortable: mode === 'rows' && column.sortable !== false, filterType: 'text', ...(column.field ? {} : { propertyDefId: PROTOCOL_DEFINITION.id }) }
         })
       return { id: join.id, name: join.name, mode, columns: joinColumns }
     })

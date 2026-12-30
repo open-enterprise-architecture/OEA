@@ -31,6 +31,7 @@ import io.oea.api.generated.model.JoinMode;
 import io.oea.api.generated.model.PageMeta;
 import io.oea.api.generated.model.PrincipalRef;
 import io.oea.app.catalog.CatalogColumnSettings;
+import io.oea.app.catalog.CatalogExports;
 import io.oea.app.catalog.CatalogFilters;
 import io.oea.app.catalog.CatalogJoins;
 import io.oea.app.catalog.CatalogQueries;
@@ -49,6 +50,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.beans.propertyeditors.CustomCollectionEditor;
+import org.springframework.core.io.Resource;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.WebDataBinder;
@@ -88,10 +90,14 @@ public class CatalogController implements CatalogsApi {
 
 	private final CatalogQueries queries;
 
+	private final CatalogExports exports;
+
 	private final CatalogMarks blocks;
 
 	public CatalogController(Catalogs catalogs, CatalogColumnSettings columnSettings, CatalogJoins joins,
-			CatalogFilters filters, CatalogViews views, CatalogQueries queries, CatalogMarks blocks) {
+			CatalogFilters filters, CatalogViews views, CatalogQueries queries, CatalogMarks blocks,
+			CatalogExports exports) {
+		this.exports = exports;
 		this.blocks = blocks;
 		this.catalogs = catalogs;
 		this.columnSettings = columnSettings;
@@ -251,6 +257,25 @@ public class CatalogController implements CatalogsApi {
 				new CatalogQueries.Request(page, pageSize, sort, joinModes(joinMode),
 						(filter != null) ? filter : List.of(), filterMode, view, cursor, deleted),
 				CatalogQueries.Channel.CATALOG), this.blocks.of(principal())));
+	}
+
+	@Override
+	@ContractViolationResponse(title = "Invalid export",
+			detail = "The sort, join mode, filter, view or locale parameters are invalid.")
+	@ConditionsEnforcedByHandler(value = "CatalogController.exportCatalog requires entity:restore for includeDeleted=true; "
+			+ "checked before the catalog is looked up, so an unknown catalog answers 403 as well", probeRole = "viewer",
+			probeBody = "{}",
+			probePath = "/api/v1/catalogs/00000000-0000-0000-0000-000000000000/export?includeDeleted=true")
+	public ResponseEntity<Resource> exportCatalog(UUID id, String sort, Map<String, JoinMode> joinMode,
+			List<String> filter, String filterMode, UUID view, Boolean includeDeleted, String locale) {
+		boolean deleted = Boolean.TRUE.equals(includeDeleted);
+		if (deleted) {
+			this.catalogs.requireRestore(principal());
+		}
+		return CatalogExportResponse.of(this.exports.export(principal(), id,
+				new CatalogQueries.Request(0, 1, sort, joinModes(joinMode), (filter != null) ? filter : List.of(),
+						filterMode, view, null, deleted),
+				CatalogQueries.Channel.CATALOG, locale));
 	}
 
 	/**

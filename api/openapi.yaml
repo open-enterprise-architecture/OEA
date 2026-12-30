@@ -488,6 +488,11 @@ components:
       in: query
       schema: { type: string, example: "name:asc" }
       description: "`{field}:{asc|desc}`, multiple comma-separated"
+    ExportLocaleParam:
+      name: locale
+      in: query
+      description: Language of the headers and of the values of enumerations of an export; English without it, an empty value is rejected
+      schema: { type: string, enum: [de, en, fr, it] }
     CursorParam:
       name: cursor
       in: query
@@ -984,7 +989,16 @@ components:
         propertyDefId:
           type: string
           format: uuid
-          description: The property definition of an `enum` column, so that a client reads the translated text of a value in the label bundle (`property-def.{id}.value.{value}`, US-172); missing for other columns
+          description: |
+            The property definition of every property column, also a redacted one and one of the
+            connection's source or target, so that a client reads the translated header
+            (`property-def.{id}.label`) and, for an `enum` column, the translated text of a value
+            (`property-def.{id}.value.{value}`) in the label bundle (US-172, US-181); missing for
+            the name column and the system fields
+        customLabel:
+          type: boolean
+          default: false
+          description: "`true` if `label` was configured as the header of the column (`displayLabel`); a client then shows it as it is and translates the header of other columns (US-181)"
 
     CatalogRow:
       type: object
@@ -1103,7 +1117,7 @@ components:
           properties:
             invalidFields:
               type: array
-              items: { type: string, enum: [page, pageSize, sort, joinMode, filter, filterMode, view] }
+              items: { type: string, enum: [page, pageSize, sort, joinMode, filter, filterMode, view, locale] }
 
     # ── Metatype ───────────────────────────────────────────────────────────────
     MetamodelScope:
@@ -13421,6 +13435,112 @@ paths:
   # ╚═════════════════════════════════════════════════════════════════════════╝
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '503': { $ref: '#/components/responses/QueryTimeout' }
+
+  /catalogs/{id}/export:
+    get:
+      operationId: exportCatalog
+      summary: Export the result of a catalog as CSV (US-181, SCR-020)
+      description: |
+        The result of the catalog as a CSV file: a header row, the shown columns in their order
+        (the configured columns or those of `view`), then per join its columns headed
+        `<join name>: <column>`, and the rows of all pages (US-181, change
+        us-181-catalog-csv-export). `sort`, `joinMode`, `filter`, `filterMode`, `view` and
+        `includeDeleted` have the rules and errors of `queryCatalog`; there is no `page`,
+        `pageSize` or `cursor`. In mode `rows` every join result is a row; in mode `aggregate` a
+        cell holds the values of all results separated by a semicolon and a space. Headers and
+        values of enumerations are in `locale` (`de`, `en`, `fr`, `it`, default `en`), a
+        configured header as configured. Visibility is that of the query: a value the caller may
+        not read is empty; values read through an override role write `property-override-access`
+        with `export: true`. With `includeDeleted` the deleted rows are in the file
+        without a mark.
+
+        UTF-8 with a byte order mark, comma, CRLF line ends, RFC 4180 quoting; a text starting
+        with `=`, `+`, `-`, `@`, tab or CR is prefixed with `'`, headers included, a column of
+        type number stays as it is. At most 50,000 rows and 50 MB: a longer result is cut, a
+        last line says after how many rows, and the answer carries `X-OEA-Truncated: true`. All
+        rows come from one state of the repository. A statement above the query time limit or an
+        export above 50 seconds in total is answered with 503 `query-timeout` without a file and
+        audited as `catalog.query-timeout`. Every export is audited as `catalog.exported`
+        before the file is sent. At most 10 exports per principal and minute
+        (`oea.web.rate-limit.catalog-export-per-minute`, limit `catalog-export`), at most 4
+        being built at the same time per backend instance, else 429. Needs `entity:read`; with
+        `includeDeleted=true` also `entity:restore`, checked before the catalog is looked up. A
+        personal catalog of another person answers 404.
+      tags: [Catalogs]
+      x-oea-authorization: {"access": "permission", "permissions": ["entity:read"], "conditions": [{"when": "includeDeleted=true", "permissions": ["entity:restore"]}]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/SortParam'
+        - name: joinMode
+          in: query
+          style: deepObject
+          explode: true
+          description: "Join mode per join ID, e.g. `joinMode[{joinId}]=rows`"
+          schema:
+            type: object
+            additionalProperties: { $ref: '#/components/schemas/JoinMode' }
+        - name: filter
+          in: query
+          style: form
+          explode: true
+          description: "A filter `{key}:{operator}[:{value}]`, repeated per filter, as in `queryCatalog`"
+          schema:
+            type: array
+            maxItems: 20
+            items: { type: string, maxLength: 2000 }
+        - name: filterMode
+          in: query
+          description: "How the filters combine: `and` (every filter holds) or `or` (any holds)"
+          schema: { type: string, enum: [and, or] }
+        - name: view
+          in: query
+          description: A saved view of the catalog whose columns the file shows
+          schema: { type: string, format: uuid }
+        - name: includeDeleted
+          in: query
+          description: With `true`, deleted entities are rows as well, without a mark; needs `entity:restore`
+          schema: { type: boolean, default: false }
+        - $ref: '#/components/parameters/ExportLocaleParam'
+      responses:
+        '200':
+          description: The CSV file as an attachment
+          headers:
+            Content-Disposition:
+              description: "`attachment; filename=\"<catalog>-<yyyy-mm-dd>.csv\"`: the name of the catalog in lower-case ASCII (at most 60 characters, `catalog` when nothing is left) and the date in UTC"
+              schema: { type: string, maxLength: 200 }
+            Cache-Control:
+              description: "`no-store`"
+              schema: { type: string, maxLength: 50 }
+            X-OEA-Truncated:
+              description: "`true` if the file was cut at 50,000 rows or 50 MB and ends with a line that says so; absent otherwise"
+              schema: { type: string, enum: ['true'] }
+          content:
+            text/csv:
+              schema: { type: string, format: binary }
+        '400':
+          description: |
+            Invalid parameters (problem type `urn:oea:problem:validation-failed`); `invalidFields`
+            names the rejected parameters. Always `application/problem+json`, whatever the
+            `Accept` header.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/CatalogQueryProblem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429':
+          description: |
+            The limit of 10 exports per principal and minute is exceeded (`auth.throttled` naming
+            `catalog-export`), or 4 exports are being built already (D4 of change
+            us-181-catalog-csv-export): problem type `urn:oea:problem:too-many-requests`,
+            `Retry-After` in seconds. No file, no export event.
+          headers:
+            Retry-After: { $ref: '#/components/headers/RetryAfter' }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '503': { $ref: '#/components/responses/QueryTimeout' }
+
   /views/explorer:
     get:
       operationId: getExplorerView
@@ -24407,6 +24527,63 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/QueryTimeout' }
+
+  /portal/catalogs/{id}/export:
+    get:
+      operationId: exportPortalCatalog
+      summary: Export a shared catalog as CSV (SCR-050, US-181)
+      description: |
+        The CSV file of a catalog with scope `instance` for the web portal: the configured
+        columns, the default join modes, the default filters (none) and the `sort` of the
+        request, with the rules, limits, audit (`catalog.exported` with the channel `portal`) and
+        rate limit of `exportCatalog`; the rows are those of `queryPortalCatalog` on all pages,
+        without deleted entities. A personal or unknown catalog is answered with 404, also for
+        its creator.
+      tags: [Portal]
+      x-oea-authorization: {"access": "permission", "permissions": ["portal:read"]}
+      parameters:
+        - $ref: '#/components/parameters/UuidIdParam'
+        - $ref: '#/components/parameters/SortParam'
+        - $ref: '#/components/parameters/ExportLocaleParam'
+      responses:
+        '200':
+          description: The CSV file as an attachment
+          headers:
+            Content-Disposition:
+              description: "`attachment; filename=\"<catalog>-<yyyy-mm-dd>.csv\"`: the name of the catalog in lower-case ASCII (at most 60 characters, `catalog` when nothing is left) and the date in UTC"
+              schema: { type: string, maxLength: 200 }
+            Cache-Control:
+              description: "`no-store`"
+              schema: { type: string, maxLength: 50 }
+            X-OEA-Truncated:
+              description: "`true` if the file was cut at 50,000 rows or 50 MB and ends with a line that says so; absent otherwise"
+              schema: { type: string, enum: ['true'] }
+          content:
+            text/csv:
+              schema: { type: string, format: binary }
+        '400':
+          description: |
+            Invalid parameters (problem type `urn:oea:problem:validation-failed`); `invalidFields`
+            names the rejected parameters. Always `application/problem+json`, whatever the
+            `Accept` header.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/CatalogQueryProblem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429':
+          description: |
+            The limit of 10 exports per principal and minute is exceeded (`auth.throttled` naming
+            `catalog-export`), or 4 exports are being built already (D4 of change
+            us-181-catalog-csv-export): problem type `urn:oea:problem:too-many-requests`,
+            `Retry-After` in seconds. No file, no export event.
+          headers:
+            Retry-After: { $ref: '#/components/headers/RetryAfter' }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
         '503': { $ref: '#/components/responses/QueryTimeout' }
 
   /portal/entities/{id}:

@@ -1,5 +1,6 @@
 import type { components } from '../../../shared/api/generated/schema'
-import { api, orThrow, type Outcome } from '../../../shared/api/client'
+import { api, orThrow, type ContractLocale, type Outcome } from '../../../shared/api/client'
+import { fileOutcome, type CatalogFile } from '../../../shared/api/download'
 
 export type Catalog = components['schemas']['Catalog']
 export type CatalogSummary = components['schemas']['CatalogSummary']
@@ -250,4 +251,29 @@ export function queryCatalog(
       cursor: query.cursor || undefined,
     },
   })
+}
+
+/** The state an export of a catalog is requested with: the query without paging, and the language of the file (US-181). */
+export type CatalogExportQuery = Omit<CatalogQuery, 'page' | 'pageSize' | 'cursor'> & { locale: ContractLocale }
+
+/**
+ * GET /catalogs/{id}/export: the result of the catalog as a CSV file, all rows (US-181). A foreign personal catalog is the
+ * rejection with status 404, invalid parameters `validation-failed` (400), a limit of exports 429 with `Retry-After`, an
+ * export above its time limit `query-timeout` (503).
+ */
+export async function exportCatalog(id: string, query: CatalogExportQuery, fetchFn: typeof fetch = fetch): Promise<Outcome<CatalogFile>> {
+  const response = await api(fetchFn).raw('get', '/catalogs/{id}/export', {
+    path: { id },
+    query: {
+      sort: query.sort ? `${query.sort.column}:${query.sort.direction}` : undefined,
+      joinMode: query.joinModes,
+      filter: query.filters,
+      filterMode: query.filterMode === 'or' ? 'or' : undefined,
+      view: query.view || undefined,
+      includeDeleted: query.includeDeleted ? true : undefined,
+      locale: query.locale,
+    },
+    accept: 'text/csv, application/problem+json',
+  })
+  return fileOutcome(response, 'catalog.csv')
 }

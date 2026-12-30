@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Map;
+import java.util.regex.Pattern;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -19,7 +20,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 /**
  * Per-principal rate limits (REQ-186 AC1; design D3 of s3-throttling-and-denials): every
  * request of an authenticated principal counts against the request limit, an entity batch
- * additionally against the batch limit and an export of the conformance analysis against the export limit. A request above a limit is answered with 429 and
+ * additionally against the batch limit and an export of the conformance analysis against the export limit and an export of a catalog against the catalog export limit. A request above a limit is answered with 429 and
  * {@code Retry-After} before its body is read; the first rejection of a window is audited as
  * {@code auth.throttled}. Unauthenticated requests are left to the security chain and the
  * login and setup throttling.
@@ -38,6 +39,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
 	/** The path of the conformance export, below the API prefix. */
 	static final String ANALYSIS_EXPORT_PATH = "/api/v1/continuum/analysis/export";
 
+	/** Limit name of the exports of a catalog (change us-181-catalog-csv-export). */
+	static final String CATALOG_EXPORT = "catalog-export";
+
+	/** The paths of the catalog export of the client and of the portal, below the API prefix. */
+	static final Pattern CATALOG_EXPORT_PATH = Pattern.compile("^/api/v1/(portal/)?catalogs/[^/]+/export$");
+
 	private final RateLimiter limiter;
 
 	private final AuditWriter audit;
@@ -48,8 +55,11 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
 	private final int exportsPerMinute;
 
+	private final int catalogExportsPerMinute;
+
 	public RateLimitFilter(RateLimiter limiter, AuditWriter audit, int requestsPerMinute, int batchesPerMinute,
-			int exportsPerMinute) {
+			int exportsPerMinute, int catalogExportsPerMinute) {
+		this.catalogExportsPerMinute = catalogExportsPerMinute;
 		this.limiter = limiter;
 		this.audit = audit;
 		this.requestsPerMinute = requestsPerMinute;
@@ -84,6 +94,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
 			decision = this.limiter.acquire(key, ANALYSIS_EXPORT, this.exportsPerMinute);
 			limit = this.exportsPerMinute;
 			limitName = ANALYSIS_EXPORT;
+		}
+		else if (decision.allowed() && "GET".equals(request.getMethod())
+				&& CATALOG_EXPORT_PATH.matcher(RequestPaths.normalized(request)).matches()) {
+			decision = this.limiter.acquire(key, CATALOG_EXPORT, this.catalogExportsPerMinute);
+			limit = this.catalogExportsPerMinute;
+			limitName = CATALOG_EXPORT;
 		}
 		if (decision.allowed()) {
 			chain.doFilter(request, response);
