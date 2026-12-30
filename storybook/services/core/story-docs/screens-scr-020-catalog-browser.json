@@ -22,6 +22,12 @@
           "name": "Sort By Clicking",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
+        "screens-scr-020-catalog-browser--export-as-csv": {
+          "id": "screens-scr-020-catalog-browser--export-as-csv",
+          "name": "Export As Csv",
+          "description": "US-181: \"Export as CSV\" downloads the shown view; a status message names the file.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
         "screens-scr-020-catalog-browser--empty-catalog": {
           "id": "screens-scr-020-catalog-browser--empty-catalog",
           "name": "Empty Catalog"

@@ -25,6 +25,12 @@
           "name": "Catalog",
           "warning": "No static snippet: the `render` function could not be resolved statically."
         },
+        "screens-scr-050-portal-home--export-as-csv": {
+          "id": "screens-scr-050-portal-home--export-as-csv",
+          "name": "Export As Csv",
+          "description": "US-181: a reader of the portal exports the shared catalog as CSV.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
         "screens-scr-050-portal-home--not-found": {
           "id": "screens-scr-050-portal-home--not-found",
           "name": "Not Found",
