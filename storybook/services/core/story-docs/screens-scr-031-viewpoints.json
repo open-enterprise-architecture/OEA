@@ -90,6 +90,24 @@
           "name": "Course Of New Connections",
           "description": "\"Course of new connections\" (US-122): one field with the three courses, right-angled preselected; the list names the course of each\nviewpoint, and a system-defined viewpoint shows it read-only.",
           "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-031-viewpoints--export-menu": {
+          "id": "screens-scr-031-viewpoints--export-menu",
+          "name": "Export Menu",
+          "description": "The menu \"Export\" of a viewpoint with YAML and JSON, at the viewpoints of packages as well.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-031-viewpoints--import-conflict": {
+          "id": "screens-scr-031-viewpoints--import-conflict",
+          "name": "Import Conflict",
+          "description": "The preview of a file whose viewpoint exists already: no choice preselected, the import disabled, another name prefilled.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-031-viewpoints--import-missing-types": {
+          "id": "screens-scr-031-viewpoints--import-missing-types",
+          "name": "Import Missing Types",
+          "description": "The preview of a file that uses types the instance lacks: they are listed with their packages, and the import is disabled.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
         }
       }
     }

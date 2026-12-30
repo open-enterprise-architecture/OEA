@@ -620,7 +620,7 @@
 <header>
   <div class="wrap">
     <h1>Manifest Debugger</h1>
-    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/46 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">46/46 infos</a><span class="filter-pill ok" aria-disabled="true">525 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">490/525 incomplete snippets</a></div>
+    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/46 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">46/46 infos</a><span class="filter-pill ok" aria-disabled="true">528 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">493/528 incomplete snippets</a></div>
   </div>
 </header>
 <main>
@@ -6503,7 +6503,7 @@ while the metamodel is locked (US-044; design D4 of us-044-conflict-warning).</d
       <div class="badges">
         <label for="c-25-screens-scr-031-viewpoints-props" class="badge ok as-toggle">API description</label>
         <label for="c-25-screens-scr-031-viewpoints-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-25-screens-scr-031-viewpoints-stories" class="badge ok as-toggle">15 stories · 15 incomplete</label>
+        <label for="c-25-screens-scr-031-viewpoints-stories" class="badge ok as-toggle">18 stories · 18 incomplete</label>
         
         
       </div>
@@ -6710,6 +6710,36 @@ export type MetamodelPageProps = {
               
               <div class="hint">&quot;Course of new connections&quot; (US-122): one field with the three courses, right-angled preselected; the list names the course of each
 viewpoint, and a system-defined viewpoint shows it read-only.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Export Menu</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The menu &quot;Export&quot; of a viewpoint with YAML and JSON, at the viewpoints of packages as well.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Import Conflict</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The preview of a file whose viewpoint exists already: no choice preselected, the import disabled, another name prefilled.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Import Missing Types</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">The preview of a file that uses types the instance lacks: they are listed with their packages, and the import is disabled.</div>
               
               <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
             </div>
