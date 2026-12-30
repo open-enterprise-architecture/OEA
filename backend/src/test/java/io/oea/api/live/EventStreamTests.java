@@ -1,7 +1,12 @@
 package io.oea.api.live;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 
+import io.oea.app.live.EventStreams;
+import io.oea.app.live.LiveStreams;
+import io.oea.app.live.StreamAccess;
 import io.oea.app.security.PermissionResolver;
 import io.oea.audit.AuditEvent;
 import io.oea.audit.AuditWriter;
@@ -39,6 +44,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -87,6 +93,12 @@ class EventStreamTests {
 	private PermissionResolver permissions;
 
 	@Autowired
+	private EventStreams streams;
+
+	@MockitoSpyBean
+	private StreamAccess access;
+
+	@Autowired
 	private TransactionTemplate transactions;
 
 	@Autowired
@@ -115,7 +127,7 @@ class EventStreamTests {
 	}
 
 	private SseClient open(TestSession session, Map<String, String> headers) throws Exception {
-		SseClient client = SseClient.open(this.port, session.token(), headers);
+		SseClient client = LiveStreams.open(this.streams, this.port, session.sessionId(), session.token(), headers);
 		this.clients.add(client);
 		return client;
 	}
@@ -279,13 +291,12 @@ class EventStreamTests {
 		SseClient reader = open(this.principals.personWithIdpRole("viewer"));
 		SseClient portal = open(this.principals.personWithIdpRole("portal-reader"));
 		SseClient nothing = open(this.principals.personWithoutRole());
-		Thread.sleep(300);
 		UUID type = type();
 		Instant before = Instant.now();
 		JsonNode written = write(writer, createBody(type, "SAP ERP"));
 		int id = written.path("items").get(0).path("id").asInt();
 		SseClient.Received received = reader.next("changes", Duration.ofSeconds(5));
-		assertThat(received).isNotNull();
+		assertThat(received).as("a hint for the reader; stream ended: " + reader.ended(Duration.ofMillis(1))).isNotNull();
 		assertThat(Duration.between(before, received.at())).isLessThan(Duration.ofSeconds(2));
 		JsonNode event = received.event();
 		assertThat(event.path("entities")).hasSize(1);
@@ -293,15 +304,28 @@ class EventStreamTests {
 		assertThat(event.path("entities").get(0).path("metatypeId").asString()).isEqualTo(type.toString());
 		// identifiers only: nothing of the name, the values or the author
 		assertThat(event.toString()).doesNotContain("SAP ERP").doesNotContain("name").doesNotContain("author");
-		assertThat(portal.next("changes", Duration.ofSeconds(2))).isNotNull();
+		SseClient.Received inPortal = portal.next("changes", Duration.ofSeconds(2));
+		assertThat(inPortal).as("a hint for the portal; stream ended: " + portal.ended(Duration.ofMillis(1))).isNotNull();
 		assertThat(nothing.next("changes", Duration.ofSeconds(1))).isNull();
+	}
+
+	@Test
+	void openWaitsForAStreamThatIsRegisteredLate() throws Exception {
+		// longer than the 500 ms in which the hub collects changes, so a change made too early would be lost (#489)
+		doAnswer((invocation) -> {
+			Thread.sleep(1500);
+			return invocation.callRealMethod();
+		}).when(this.access).attach(any(), any(), any());
+		TestSession writer = this.principals.personWithIdpRole("enterprise-architect");
+		SseClient reader = open(this.principals.personWithIdpRole("viewer"));
+		write(writer, createBody(type(), "SAP ERP"));
+		assertThat(reader.next("changes", Duration.ofSeconds(5))).isNotNull();
 	}
 
 	@Test
 	void rejectedChangeIsNotAnnounced() throws Exception {
 		TestSession writer = this.principals.personWithIdpRole("enterprise-architect");
 		SseClient reader = open(this.principals.personWithIdpRole("viewer"));
-		Thread.sleep(300);
 		// an unknown entity type is rejected and changes nothing
 		MvcTestResult result = this.mvc.post()
 			.uri("/api/v1/entities/batch")
@@ -320,7 +344,6 @@ class EventStreamTests {
 	void changesWithinTheWindowAreOneEvent() throws Exception {
 		TestSession writer = this.principals.personWithIdpRole("enterprise-architect");
 		SseClient reader = open(this.principals.personWithIdpRole("viewer"));
-		Thread.sleep(300);
 		UUID type = type();
 		write(writer, createBody(type, "One"));
 		write(writer, createBody(type, "Two"));
@@ -335,7 +358,6 @@ class EventStreamTests {
 	void endedSessionGetsSessionEndedAndTheStreamCloses() throws Exception {
 		TestSession viewer = this.principals.personWithIdpRole("viewer");
 		SseClient client = open(viewer);
-		Thread.sleep(300);
 		this.jdbc.update("UPDATE sessions SET revoked_at = now(), revoked_reason = 'logout' WHERE id = ?",
 				viewer.sessionId());
 		SseClient.Received ended = client.next("session_ended", Duration.ofSeconds(5));
@@ -350,7 +372,6 @@ class EventStreamTests {
 		TestSession writer = this.principals.personWithIdpRole("enterprise-architect");
 		TestSession franz = this.principals.personWithIdpRole("viewer");
 		SseClient client = open(franz);
-		Thread.sleep(300);
 		this.jdbc.update("DELETE FROM session_idp_roles WHERE session_id = ?", franz.sessionId());
 		this.permissions.evictAll();
 		SseClient.Received changed = client.next("access_changed", Duration.ofSeconds(5));
@@ -369,7 +390,6 @@ class EventStreamTests {
 	@Test
 	void labelChangeAndMetamodelChangeReachEveryStream() throws Exception {
 		SseClient nobody = open(this.principals.personWithoutRole());
-		Thread.sleep(300);
 		commitEvent("metamodel.labels-changed", AuditEvent.Category.CHANGE, Map.of("locale", "de"));
 		SseClient.Received invalidated = nobody.next("i18n_invalidated", Duration.ofSeconds(5));
 		assertThat(invalidated).isNotNull();
@@ -381,7 +401,6 @@ class EventStreamTests {
 	@Test
 	void visibilityChangeSendsAccessChangedToEveryStream() throws Exception {
 		SseClient nobody = open(this.principals.personWithoutRole());
-		Thread.sleep(300);
 		commitEvent("visibility.changed", AuditEvent.Category.SECURITY, Map.of());
 		assertThat(nobody.next("access_changed", Duration.ofSeconds(5))).isNotNull();
 	}
@@ -389,7 +408,6 @@ class EventStreamTests {
 	@Test
 	void rolledBackEventIsNotAnnounced() throws Exception {
 		SseClient nobody = open(this.principals.personWithoutRole());
-		Thread.sleep(300);
 		this.transactions.executeWithoutResult((status) -> {
 			this.audit.append(new AuditEvent("metamodel.metatype-updated", AuditEvent.Category.CHANGE,
 					AuditEvent.Severity.INFO, AuditEvent.Outcome.SUCCESS, AuditEvent.Source.API,
