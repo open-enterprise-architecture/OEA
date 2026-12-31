@@ -453,9 +453,9 @@ class CollaborationRepositoryTests extends CollaborationSessionTestBase {
 		sender.next("ack");
 		sender.send(rename(3, entity.id(), "Billing 3"));
 		sender.next("ack");
-		// the window ends: the next change opens another group
+		// the window ends: the next change closes the version and opens another group. No sweep here: it would close the
+		// connection too, which sent nothing for more than 3 seconds of the moved clock
 		this.clock.advance(Duration.ofMinutes(3));
-		this.sweep.sweep();
 		sender.send(rename(4, entity.id(), "Billing 4"));
 		sender.next("ack");
 		JsonNode all = versionsOf(session, "/entities/" + entity.id() + "/history?pageSize=50");

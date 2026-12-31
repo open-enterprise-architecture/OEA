@@ -2,6 +2,8 @@ package io.oea.api.live;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.oea.app.live.EventStreams;
+import io.oea.app.live.LiveStreams;
 import io.oea.app.security.Sessions;
 import io.oea.config.security.CsrfOriginFilter;
 import io.oea.config.security.SessionCookie;
@@ -76,6 +78,9 @@ class LiveCoverageTests {
 	@Autowired
 	private SystemAdminAccountRepository accounts;
 
+	@Autowired
+	private EventStreams streams;
+
 	private TestSession architect;
 
 	private TestSession viewer;
@@ -100,9 +105,8 @@ class LiveCoverageTests {
 			assertThat(result.getResponse().getStatus()).as(result.getResponse().getContentAsString()).isEqualTo(200);
 			imported = true;
 		}
-		this.stream = SseClient.open(this.port, this.viewer.token(), Map.of());
+		this.stream = LiveStreams.open(this.streams, this.port, this.viewer.sessionId(), this.viewer.token(), Map.of());
 		this.clients.add(this.stream);
-		Thread.sleep(300);
 	}
 
 	@AfterEach
@@ -159,7 +163,7 @@ class LiveCoverageTests {
 	/** Waits for the next hint and gives its entities, catalogs and dashboards. */
 	private JsonNode hint() throws Exception {
 		SseClient.Received received = this.stream.next("changes", Duration.ofSeconds(5));
-		assertThat(received).as("a hint").isNotNull();
+		assertThat(received).as("a hint; stream ended: " + this.stream.ended(Duration.ofMillis(1))).isNotNull();
 		return received.event();
 	}
 
@@ -292,9 +296,8 @@ class LiveCoverageTests {
 
 	@Test
 	void personalCatalogIsAnnouncedToItsOwnerOnly() throws Exception {
-		SseClient owner = SseClient.open(this.port, this.architect.token(), Map.of());
+		SseClient owner = LiveStreams.open(this.streams, this.port, this.architect.sessionId(), this.architect.token(), Map.of());
 		this.clients.add(owner);
-		Thread.sleep(300);
 		JsonNode catalog = createCatalog("personal", this.architect);
 		SseClient.Received received = owner.next("changes", Duration.ofSeconds(5));
 		assertThat(received).isNotNull();
@@ -304,9 +307,8 @@ class LiveCoverageTests {
 
 	@Test
 	void dashboardCreateChangeAndDeleteAreAnnouncedAsTheScopeAllows() throws Exception {
-		SseClient owner = SseClient.open(this.port, this.architect.token(), Map.of());
+		SseClient owner = LiveStreams.open(this.streams, this.port, this.architect.sessionId(), this.architect.token(), Map.of());
 		this.clients.add(owner);
-		Thread.sleep(300);
 		JsonNode shared = ok(send("POST", "/api/v1/dashboards", "{\"name\":\"Shared " + UUID.randomUUID()
 				+ "\",\"scope\":\"instance\"}", this.architect, Map.of()));
 		assertThat(hint().path("dashboards").get(0).asString()).isEqualTo(shared.path("id").asString());
