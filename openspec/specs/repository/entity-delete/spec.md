@@ -10,7 +10,7 @@ Defines deleting entities: the preview of a deletion, the soft delete with the c
 
 A principal with `entity:delete` SHALL read what deleting an entity would do: the number of its children on all levels, the number of connections deleted with it and with the children, and the active solutions with a delta `modified` or `retiring` on any of them. An unknown or deleted entity SHALL answer 404, a structuring aid or an automatic composition connection 422.
 
-Trace: REQ-146, US-074, ADR-019, owner decisions 2026-11-20
+Trace: REQ-231, REQ-146, US-074, ADR-019, owner decisions 2026-11-20
 
 #### Scenario: Entity with children and connections
 
@@ -28,7 +28,7 @@ Trace: REQ-146, US-074, ADR-019, owner decisions 2026-11-20
 
 A principal with `entity:delete` SHALL soft-delete an element entity with `If-Match`: the entity, its children on all levels and every connection of one of them SHALL be deleted with one time, actor and the entity as cascade origin, each audited, and their IDs answered. A connection SHALL be deleted alone. Open issues on any of them SHALL give 409 `entity-blocked`; a structuring aid or an automatic composition connection 422.
 
-Trace: REQ-146, US-074, ADR-019, owner decisions 2026-11-20
+Trace: REQ-231, REQ-146, US-074, ADR-019, owner decisions 2026-11-20
 
 #### Scenario: Deleted with children and connections
 
@@ -76,7 +76,7 @@ Trace: REQ-146, US-074, ADR-019, owner decisions 2026-11-20
 
 A principal with `entity:restore` SHALL restore a deleted entity with `If-Match`: the entity and the descendants and connections its deletion took along SHALL be restored with unchanged versions, each audited as `entity.undeleted`. A connection with a deleted endpoint or a changed parent SHALL stay deleted and be named. An element whose parent is deleted SHALL go to the top level. An active entity SHALL give 409.
 
-Trace: REQ-159, ADR-019 (cascade restore), owner decisions 2026-11-20
+Trace: REQ-231, REQ-159, ADR-019 (cascade restore), owner decisions 2026-11-20
 
 #### Scenario: Restored with its cascade
 
@@ -114,7 +114,7 @@ Trace: REQ-159, ADR-019 (cascade restore), owner decisions 2026-11-20
 
 Restoring a version of a deleted entity, or reading its restore preview, SHALL be rejected with 409 `entity-deleted`, and nothing SHALL change; the entity SHALL be undeleted first.
 
-Trace: ADR-019, REQ-101, owner decision 2026-11-20
+Trace: REQ-231, ADR-019, REQ-101, owner decision 2026-11-20
 
 #### Scenario: Version restore of a deleted entity
 

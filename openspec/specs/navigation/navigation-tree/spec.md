@@ -323,7 +323,7 @@ Trace: REQ-094, REQ-096, tree-node BR-01, BR-06, security review us-095-navigati
 
 Changes of the tree SHALL be applied one after the other, each checked against the tree left by the one before, so that concurrent moves cannot form a cycle or exceed a limit. An entry SHALL be addressed by its own folder: an unknown folder or entry, an entry of another folder and an entry the caller cannot see SHALL answer 404.
 
-Trace: tree-node BR-03, security review us-095-navigation-tree-items
+Trace: REQ-096, tree-node BR-03, security review us-095-navigation-tree-items
 
 #### Scenario: Two opposite moves at the same time
 

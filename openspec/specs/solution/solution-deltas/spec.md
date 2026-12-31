@@ -568,7 +568,7 @@ Trace: owner decision 2026-11-13, REQ-071
 
 The area "Changes" SHALL show the first page of the deltas and the total. While a following page exists, it SHALL offer "Load more", which appends the next page. After a delta is captured, edited or removed, the area SHALL load its first page again.
 
-Trace: owner decision 2026-11-13, SCR-061
+Trace: REQ-040, owner decision 2026-11-13, SCR-061
 
 #### Scenario: Load more
 

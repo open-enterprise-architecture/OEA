@@ -10,7 +10,7 @@ Defines the go-live of a solution in project mode: its preview, the field confli
 
 A principal with `solution:write` SHALL read the preview of the go-live of a solution: the number of entities that become new, modified and retired, including the connections retired with an endpoint, the field conflicts and the metamodel violations. A value the caller may not read SHALL be redacted.
 
-Trace: US-152 AC5
+Trace: REQ-234, US-152 AC5
 
 #### Scenario: Counts of a solution
 
@@ -21,7 +21,7 @@ Trace: US-152 AC5
 
 A field conflict SHALL exist when a field a delta `modified` changes has, in the entity, a value other than the before value the delta recorded. A change of a field the delta does not change SHALL NOT be a conflict.
 
-Trace: US-152 AC2, AC3, issue #69
+Trace: REQ-234, US-152 AC2, AC3, issue #69
 
 #### Scenario: Field changed after the capture
 
@@ -37,7 +37,7 @@ Trace: US-152 AC2, AC3, issue #69
 
 A principal with `solution:write` SHALL resolve the conflicts of a delta per field by taking the current value, the delta value or an own value. The delta SHALL then record the current value as its before value and the chosen value as its after value; taking the current value SHALL remove the field from the delta. A field without a conflict SHALL be answered with 422 naming the field.
 
-Trace: US-152 AC2
+Trace: REQ-234, US-152 AC2
 
 #### Scenario: Delta value taken
 
@@ -63,7 +63,7 @@ Trace: US-152 AC2
 
 A principal with `solution:write` SHALL take a solution live. With an unresolved field conflict, the request SHALL be answered with 409 `merge-required` listing the conflicts, and nothing SHALL change. A solution in status `implemented` or `archived` SHALL be answered with 409. Every other status SHALL be accepted.
 
-Trace: US-152 AC1, AC2, owner decisions 2026-11-16
+Trace: REQ-234, US-152 AC1, AC2, owner decisions 2026-11-16
 
 #### Scenario: Unresolved conflict
 
@@ -91,7 +91,7 @@ In one transaction, a go-live SHALL:
 
 On an error, nothing SHALL change.
 
-Trace: US-152 AC1, ADR-019
+Trace: REQ-234, US-152 AC1, ADR-019
 
 #### Scenario: New, modified and retired
 
@@ -112,7 +112,7 @@ Trace: US-152 AC1, ADR-019
 
 A metamodel violation of a delta, such as an empty mandatory property or a value the current definition no longer accepts, SHALL NOT block the go-live. The value SHALL be taken as captured where its column can hold it, and the violation SHALL be stored as an open issue of the solution, naming the entity, the field and the kind of violation.
 
-Trace: US-152 AC4, owner decision 2026-11-16
+Trace: REQ-234, US-152 AC4, owner decision 2026-11-16
 
 #### Scenario: Mandatory property missing
 
@@ -128,7 +128,7 @@ Trace: US-152 AC4, owner decision 2026-11-16
 
 A go-live SHALL write the event `solution.went-live` with the solution and the counts of new, modified and retired entities and of open issues. Every created, changed and deleted entity SHALL write its own event.
 
-Trace: US-152, ADR-033
+Trace: REQ-234, US-152, ADR-033
 
 #### Scenario: Events of a go-live
 
@@ -139,7 +139,7 @@ Trace: US-152, ADR-033
 
 The page "Solution" (SCR-061) SHALL offer "Go live" to a holder of `solution:write` while the solution is not `implemented` or `archived`. The action SHALL show a dialog with the counts, the notice that the go-live cannot be undone, and a confirmation. With conflicts, it SHALL first open the merge dialog SCR-063. After the go-live, the page SHALL show the status `implemented` and the open issues.
 
-Trace: US-152 AC2, AC5
+Trace: REQ-234, US-152 AC2, AC5
 
 #### Scenario: Confirmation dialog
 
@@ -160,7 +160,7 @@ Trace: US-152 AC2, AC5
 
 Every open issue SHALL have the status `open` or `resolved`. A resolved issue SHALL name its resolution: `value` or `removed` with the person and time that resolved it, or `automatic` when its violation no longer holds against the current metamodel and values. The automatic resolution SHALL be evaluated on every read and every blocking check, without being stored. `openIssueCount` SHALL count only open issues.
 
-Trace: US-153 AC2, AC4, owner decision 2026-11-17
+Trace: REQ-234, US-153 AC2, AC4, owner decision 2026-11-17
 
 #### Scenario: Resolved automatically by a metamodel change
 
@@ -176,7 +176,7 @@ Trace: US-153 AC2, AC4, owner decision 2026-11-17
 
 `resolveSolutionOpenIssues` SHALL take per open issue a value, or the removal of the value for an `invalid-value` issue of an optional property. In one transaction, it SHALL write the values with a new version, mark the issues resolved with person and time, and audit `solution.open-issues-resolved`. A rejected value, the removal of a mandatory value, or an issue that is resolved or of another solution SHALL give 422 naming the issue, and nothing changes.
 
-Trace: US-153 AC2, AC3
+Trace: REQ-234, US-153 AC2, AC3
 
 #### Scenario: Resolve with a valid value
 
@@ -212,7 +212,7 @@ Trace: US-153 AC2, AC3
 
 Resolving open issues SHALL need `solution:write` or `entity:write`. With `solution:write`, the values SHALL be taken without a check of write roles, as in the go-live. With only `entity:write`, the write roles and the scope of a catalog write SHALL apply, and a value the person may not write SHALL give 403. Without either permission the answer SHALL be 403.
 
-Trace: US-153 Technical Notes, REQ-162, owner decision 2026-11-17
+Trace: REQ-234, US-153 Technical Notes, REQ-162, owner decision 2026-11-17
 
 #### Scenario: Catalog writer resolves
 
@@ -233,7 +233,7 @@ Trace: US-153 Technical Notes, REQ-162, owner decision 2026-11-17
 
 An entity with an open issue SHALL be blocked until all its issues are resolved: a write of it other than resolving its issues, and the go-live of another solution with a delta `modified` or `retiring` of it, SHALL be rejected with 409 of type `entity-blocked` naming the entity, its open issues and their solution, and nothing changes. Reads SHALL NOT be blocked.
 
-Trace: US-153 AC1, owner decision 2026-11-17
+Trace: REQ-234, US-153 AC1, owner decision 2026-11-17
 
 #### Scenario: Go-live of another solution
 
@@ -249,7 +249,7 @@ Trace: US-153 AC1, owner decision 2026-11-17
 
 The list "Open issues" of the page "Solution" (SCR-061) SHALL show the status of every issue and, to a holder of `solution:write` or `entity:write`, "Resolve" while an issue is open. It SHALL open the dialog SCR-064, grouped by entity, with per issue the field, the kind, the current value, an input and, where allowed, "Remove value". "Apply" SHALL be enabled once every issue has a value or a removal.
 
-Trace: US-153 AC2, AC3
+Trace: REQ-234, US-153 AC2, AC3
 
 #### Scenario: Dialog of the open issues
 
@@ -270,7 +270,7 @@ Trace: US-153 AC2, AC3
 
 A value of a delta whose property or enumeration value exists only in a snapshot of the solution SHALL be a conflict of the kind `not-in-metamodel` in the preview and in the merge dialog SCR-063, with the choices "Discard value" and "Resolve later". Such a conflict SHALL NOT stop the go-live. A value not discarded SHALL become an open issue `not-in-metamodel` keeping the value; the go-live SHALL drop the snapshots of the solution.
 
-Trace: US-154 AC4, owner decision 2026-11-17
+Trace: REQ-234, US-154 AC4, owner decision 2026-11-17
 
 #### Scenario: Value resolved later
 
@@ -286,7 +286,7 @@ Trace: US-154 AC4, owner decision 2026-11-17
 
 An open issue `not-in-metamodel` SHALL be resolved by discarding its value, with the resolution `removed`, or, once the property is mapped again or the enumeration value exists again, by writing the kept or another valid value. Writing a value while the property is still not in the metamodel SHALL give 422 naming the issue. It SHALL NOT be resolved automatically.
 
-Trace: US-154 AC4
+Trace: REQ-234, US-154 AC4
 
 #### Scenario: Discard the kept value
 
@@ -307,7 +307,7 @@ Trace: US-154 AC4
 
 The go-live of a single solution that targets a plateau SHALL be refused with 409 `plateau-solution`, and nothing SHALL change. Its preview SHALL stay readable. The page "Solution" SHALL offer no "Go live" for it and SHALL link its plateau.
 
-Trace: US-157 AC3
+Trace: REQ-234, US-157 AC3
 
 #### Scenario: Single go-live of a plateau solution
 
@@ -325,7 +325,7 @@ Trace: US-157 AC3
 
 For a delta of a solution that targets a plateau, the current value of a field conflict, and the value a resolution records as the before value, SHALL be the value at its turn in the go-live of the plateau.
 
-Trace: US-157 AC2
+Trace: REQ-234, US-157 AC2
 
 #### Scenario: Resolved against the earlier solution
 
@@ -337,7 +337,7 @@ Trace: US-157 AC2
 
 A delta `modified` or `retiring` whose entity is deleted SHALL be a deletion conflict: the delta list SHALL mark it, the go-live preview SHALL list it, and the go-live SHALL be rejected with 409 `entity-deleted` naming the deltas while one exists, and nothing SHALL change. Removing the delta or restoring the entity SHALL resolve it. A delta `new` SHALL NOT be affected.
 
-Trace: US-152, owner decision 2026-11-20, ADR-019
+Trace: REQ-234, US-152, owner decision 2026-11-20, ADR-019
 
 #### Scenario: Conflict after a deletion
 
@@ -370,7 +370,7 @@ Trace: US-152, owner decision 2026-11-20, ADR-019
 
 In the go-live transaction, every solution document SHALL be applied to its repository document, created for a new entity or a missing document: chapters changed, added, moved or deleted in the solution take effect; repository chapters the solution did not change, and those added after the copy, stay. The preview and the event SHALL count the changed documents.
 
-Trace: REQ-206, US-158, owner decisions 2026-12-05
+Trace: REQ-234, REQ-206, US-158, owner decisions 2026-12-05
 
 #### Scenario: Changed chapter
 
@@ -396,7 +396,7 @@ Trace: REQ-206, US-158, owner decisions 2026-12-05
 
 A documentation conflict SHALL exist when a chapter changed in the solution was changed or deleted in the repository after the copy, a chapter the solution deleted was changed there, or an alias of the solution is taken in the merged document. A conflict SHALL block the go-live with 409 `merge-required` listing it, and nothing SHALL change.
 
-Trace: REQ-206, owner decision 2026-12-05
+Trace: REQ-234, REQ-206, owner decision 2026-12-05
 
 #### Scenario: Both changed
 
@@ -417,7 +417,7 @@ Trace: REQ-206, owner decision 2026-12-05
 
 `solution:write` SHALL resolve a conflict of a chapter with a merged title, alias and content, naming the repository version merged against, or by keeping or dropping the chapter or the deletion for a deletion. A repository version that changed again SHALL give 409. A resolved chapter SHALL record that version, the conflict SHALL be gone, and the resolution SHALL be audited.
 
-Trace: REQ-206, owner decision 2026-12-05
+Trace: REQ-234, REQ-206, owner decision 2026-12-05
 
 #### Scenario: Merged text
 
@@ -443,7 +443,7 @@ Trace: REQ-206, owner decision 2026-12-05
 
 SCR-070 SHALL show each conflicting chapter with a three-way merge of the copied, repository and solution text: merged changes taken, overlapping changes as conflict markers with "Accept solution", "Accept repository" and "Accept both", and free editing. "Mark as resolved" SHALL be enabled once no marker is left.
 
-Trace: REQ-206, owner decision 2026-12-05
+Trace: REQ-234, REQ-206, owner decision 2026-12-05
 
 #### Scenario: Overlapping change
 

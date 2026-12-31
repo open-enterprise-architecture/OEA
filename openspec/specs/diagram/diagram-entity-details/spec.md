@@ -10,7 +10,7 @@ Defines the details of an entity shown in a diagram: reading them, searching ref
 
 A principal with `entity:read` SHALL read an entity shown by a shape or edge: name, description, metatype, version, values (unreadable ones redacted), per property whether it may be read and changed, and missing mandatory properties. Otherwise, or for a deleted entity or diagram, the answer SHALL be 404.
 
-Trace: UC-10 step 6, US-074, REQ-160, owner decisions 2026-11-19 and 2026-11-20, diagram/diagram-connections
+Trace: REQ-236, UC-10 step 6, US-074, REQ-160, owner decisions 2026-11-19 and 2026-11-20, diagram/diagram-connections
 
 #### Scenario: Details of a shown entity
 
@@ -39,7 +39,7 @@ Trace: UC-10 step 6, US-074, REQ-160, owner decisions 2026-11-19 and 2026-11-20,
 
 A principal with `entity:read` SHALL search, for a reference property, the entities that are not deleted and have its referenced metatype, by name, in pages. A property definition that is not a reference property SHALL answer 422 naming it.
 
-Trace: UC-10 step 6, US-074, repository/entity-write (property values checked against the mapped definitions)
+Trace: REQ-236, UC-10 step 6, US-074, repository/entity-write (property values checked against the mapped definitions)
 
 #### Scenario: Reference targets
 
@@ -56,7 +56,7 @@ Trace: UC-10 step 6, US-074, repository/entity-write (property values checked ag
 
 A diagram save or an operation of the session SHALL change entities shown by a shape or edge (name, description, values; not endpoints) and set values of new entities and connections, written like every entity write – checked, mandatory values required, blocked by open issues, versioned, audited. The changes of one batch on one entity SHALL be one entity write.
 
-Trace: UC-10 step 6, US-074, US-162, repository/entity-write, owner decisions 2026-11-19, 2026-11-20, 2026-12-17
+Trace: REQ-236, UC-10 step 6, US-074, US-162, repository/entity-write, owner decisions 2026-11-19, 2026-11-20, 2026-12-17
 
 #### Scenario: Value completed
 
@@ -112,7 +112,7 @@ Trace: UC-10 step 6, US-074, US-162, repository/entity-write, owner decisions 20
 
 An entity change saved through `saveDiagramView` SHALL be written only if the entity still has the version read; otherwise the save SHALL be rejected with 409 `entity-version-conflict` naming every such entity with its current version, and nothing SHALL change. An operation of the session SHALL follow the merge per attribute instead. The batch API SHALL keep writing without a version check.
 
-Trace: #69, repository/entity-write, owner decision 2026-11-19, US-162
+Trace: REQ-236, #69, repository/entity-write, owner decision 2026-11-19, US-162
 
 #### Scenario: Changed meanwhile
 
@@ -136,7 +136,7 @@ Trace: #69, repository/entity-write, owner decision 2026-11-19, US-162
 
 Selecting a shape or edge of a diagram SHALL show its entity in the properties panel: name, description, metatype and the values in the form of its metatype. Holders of `entity:write` SHALL change what they may write; a change SHALL be sent when its field is left. Missing mandatory values SHALL be marked. Changes of others SHALL show. Readers SHALL see it read-only.
 
-Trace: UC-10 step 6, US-074, US-162 AC2, AC9, US-170, owner decisions 2026-11-19, 2026-11-20, 2026-12-23
+Trace: REQ-236, UC-10 step 6, US-074, US-162 AC2, AC9, US-170, owner decisions 2026-11-19, 2026-11-20, 2026-12-23
 
 #### Scenario: Edit and save
 

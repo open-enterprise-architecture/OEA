@@ -10,7 +10,7 @@ The documentation of an entity in the web portal (tab "Documentation" of SCR-051
 
 A holder of `portal:read` SHALL list the documents of an entity in the current state and read a document with its chapters and their content, read-only, without offered collections, templates or revising solutions. Solution documentation SHALL NOT be offered. An unknown entity, document or chapter SHALL answer 404; without `portal:read` 403.
 
-Trace: US-071 AC5, REQ-069, owner decision 2026-12-10
+Trace: REQ-229, US-071 AC5, REQ-069, owner decision 2026-12-10
 
 #### Scenario: Read a document
 
@@ -38,7 +38,7 @@ Trace: US-071 AC5, REQ-069, owner decision 2026-12-10
 
 A holder of `portal:read` SHALL resolve the names of mentioned entities through `resolvePortalEntityNames` in the repository, 1 to 200 IDs per request, and SHALL call `getRenderingCapabilities` and `renderPlantuml` with their limits and outbound controls. A mention in the portal SHALL link to the portal view of its entity.
 
-Trace: US-072 AC5, REQ-068, REQ-070, REQ-178
+Trace: REQ-229, US-072 AC5, REQ-068, REQ-070, REQ-178
 
 #### Scenario: Name resolution limits
 
@@ -66,7 +66,7 @@ Trace: US-072 AC5, REQ-068, REQ-070, REQ-178
 
 A holder of `portal:read` SHALL read a diagram of the repository through `getPortalDiagramView` with the reader's visibility, without shapes of deleted entities; an unknown or deleted diagram SHALL answer 404, an ID that is no UUID 400. An OEA diagram block in the portal SHALL draw it read-only with pan and zoom only, and SHALL call no work-area operation.
 
-Trace: US-072 AC5, REQ-160, owner decision 2026-12-10
+Trace: REQ-229, US-072 AC5, REQ-160, owner decision 2026-12-10
 
 #### Scenario: Diagram in a chapter
 
@@ -94,7 +94,7 @@ Trace: US-072 AC5, REQ-160, owner decision 2026-12-10
 
 SCR-051 SHALL show the tab "Documentation" only when the entity has documents: the documents, the chapter tree and the selected chapter rendered read-only. Tab, document and chapter SHALL be kept in the URL. A reader without `entity:read` who opens a work-area documentation link SHALL be taken to this tab.
 
-Trace: US-071 AC5, US-072 AC5, SCR-051, owner decision 2026-12-10
+Trace: REQ-229, US-071 AC5, US-072 AC5, SCR-051, owner decision 2026-12-10
 
 #### Scenario: No documents
 

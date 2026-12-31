@@ -125,7 +125,7 @@ Trace: REQ-178, REQ-078 AC10, owner decision 2026-12-05
 
 SCR-038 "System settings" SHALL show the section "Diagram rendering" to holders of `settings:manage`, with the PlantUML server URL, the allowed internal hosts, the Draw.io editor URL, a "Test connection" for each URL, "Save" and the 412 dialog. The Draw.io test SHALL be disabled while its field holds an unsaved change.
 
-Trace: owner decision 2026-12-05
+Trace: REQ-178, owner decision 2026-12-05
 
 #### Scenario: Section
 

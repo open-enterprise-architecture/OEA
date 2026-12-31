@@ -126,7 +126,7 @@ Trace: US-090 AC3, US-093 AC1, AC2, UC-12 A2, owner decision 2026-11-19
 
 When a metatype is deleted, the viewpoints that allow it SHALL no longer name it.
 
-Trace: viewpoint BO BR-03
+Trace: REQ-090, viewpoint BO BR-03
 
 #### Scenario: Metatype deleted
 
@@ -249,7 +249,7 @@ Trace: US-091 AC2, REQ-091, viewpoint BO BR-06, BR-07, owner decisions 2026-11-1
 
 An allowed metatype without a mapping SHALL be rendered as `generic:Box` (a connection type as `generic:Arrow`); the viewpoint SHALL return per allowed metatype the effective element and the effective default size.
 
-Trace: viewpoint BO NotationMapping, owner decisions 2026-11-17 and 2026-11-19
+Trace: REQ-091, viewpoint BO NotationMapping, owner decisions 2026-11-17 and 2026-11-19
 
 #### Scenario: Unmapped entity type
 
@@ -425,7 +425,7 @@ Trace: US-090 AC2, US-093 AC1, owner decision 2026-11-19
 
 A viewpoint SHALL store `askNewParent` as true, false or null; null means the global setting applies. A write SHALL replace it like the other fields; an omitted value stores null. The package section `viewpoints` SHALL carry it for system-defined viewpoints, which stay read-only. SCR-031 SHALL show it as "Ask 'New parent?'" with "Global setting", "Ask" and "Do not ask".
 
-Trace: owner decisions 2026-11-26
+Trace: REQ-090, REQ-237, owner decisions 2026-11-26
 
 #### Scenario: Override stored
 

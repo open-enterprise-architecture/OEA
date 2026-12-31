@@ -10,7 +10,7 @@ Defines how readers of the web portal see the shared catalogs: which catalogs th
 
 A reader with `portal:read` SHALL list the catalogs with scope `instance`, sorted by name ignoring case. The list SHALL NOT contain personal catalogs, not even the reader's own. A caller without `portal:read` SHALL be rejected with 403.
 
-Trace: #67, UC-06, ADR-032 §8, owner decision 2026-11-07
+Trace: REQ-229, #67, UC-06, ADR-032 §8, owner decision 2026-11-07
 
 #### Scenario: Shared catalogs only
 
@@ -32,7 +32,7 @@ Trace: #67, UC-06, ADR-032 §8, owner decision 2026-11-07
 
 A reader with `portal:read` SHALL query a catalog with scope `instance` and SHALL get the result of the catalog query with the catalog's configured columns, default sort and default join mode. Paging, sorting, the cursor to the next page and the query time limit SHALL behave as in the catalog query. A personal catalog or an unknown catalog SHALL be answered with 404.
 
-Trace: #67, #66, REQ-046, REQ-071, UC-06, ADR-032 §8, owner decisions 2026-11-07
+Trace: REQ-229, #67, #66, REQ-046, REQ-071, UC-06, ADR-032 §8, owner decisions 2026-11-07
 
 #### Scenario: Rows of a shared catalog
 
@@ -64,7 +64,7 @@ Trace: #67, #66, REQ-046, REQ-071, UC-06, ADR-032 §8, owner decisions 2026-11-0
 
 The portal query SHALL apply the same property visibility as the catalog query: a column on a property the reader cannot read SHALL be returned as not readable with empty values, and soft-deleted entities SHALL NOT be returned. A sort on a property that is not a readable column SHALL be rejected. A holder of an override role SHALL read every column with all values, as in the catalog query.
 
-Trace: REQ-160, REQ-124, REQ-126, ADR-019, owner decision 2026-11-08, US-128 AC1, REQ-128 AC1
+Trace: REQ-229, REQ-160, REQ-124, REQ-126, ADR-019, owner decision 2026-11-08, US-128 AC1, REQ-128 AC1
 
 #### Scenario: Restricted property
 
@@ -87,7 +87,7 @@ Trace: REQ-160, REQ-124, REQ-126, ADR-019, owner decision 2026-11-08, US-128 AC1
 
 The web portal SHALL show the shared catalogs on the page "Portal" (SCR-050) to every reader with `portal:read`. A click on a catalog SHALL open it read-only with its columns, paging and sorting, and with no actions that change the catalog. A reader without `entity:read` SHALL land on the page "Portal" after login and SHALL see the portal as the only entry in the header.
 
-Trace: #67, UC-06, SCR-050, owner decision 2026-11-07
+Trace: REQ-229, #67, UC-06, SCR-050, owner decision 2026-11-07
 
 #### Scenario: Opening a shared catalog
 
@@ -109,7 +109,7 @@ Trace: #67, UC-06, SCR-050, owner decision 2026-11-07
 
 The portal query SHALL show connection-scoped values per row like the catalog query: only for entities in the reader's scope.
 
-Trace: REQ-127, REQ-160
+Trace: REQ-229, REQ-127, REQ-160
 
 #### Scenario: Portal reader with a linked account
 
@@ -121,7 +121,7 @@ Trace: REQ-127, REQ-160
 
 In a shared catalog opened in the portal, the name of an entity in a row SHALL select it for the properties panel by a click and open its portal view (SCR-051) by a double click or Enter, also the name of a joined entity.
 
-Trace: US-175, owner decisions 2026-12-10 and 2026-12-25, SCR-050, SCR-051
+Trace: REQ-229, US-175, owner decisions 2026-12-10 and 2026-12-25, SCR-050, SCR-051
 
 #### Scenario: Open an entity from a catalog
 

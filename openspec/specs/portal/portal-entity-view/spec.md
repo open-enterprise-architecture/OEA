@@ -10,7 +10,7 @@ The read-only detail view of one entity in the web portal (SCR-051) for readers 
 
 A holder of `portal:read` SHALL read an entity of the current repository state through `getPortalEntityDetail`: name, metatype, version, last change, description, values and connection counts as in the entity details, a value the reader may not read redacted (REQ-160). A deleted or unknown entity SHALL answer 404, also for `entity:restore`; an ID below 1 400; without `portal:read` 403.
 
-Trace: UC-06, UC-21, REQ-160, owner decision 2026-12-10
+Trace: REQ-229, UC-06, UC-21, REQ-160, owner decision 2026-12-10
 
 #### Scenario: Read an entity
 
@@ -49,7 +49,7 @@ Trace: UC-06, UC-21, REQ-160, owner decision 2026-12-10
 
 A holder of `portal:read` SHALL list the active connections of an entity of one connection type and direction in the current state, paged as `listEntityConnections`: pages of 1 to 200 (default 50) from page 0 with a cursor, each with the connection and the entity at the other end. A missing type or direction SHALL answer 400, a type that is no connection type 422.
 
-Trace: owner decision 2026-12-10, UC-06
+Trace: REQ-229, owner decision 2026-12-10, UC-06
 
 #### Scenario: Connections
 
@@ -66,7 +66,7 @@ Trace: owner decision 2026-12-10, UC-06
 
 The web portal SHALL show an entity on `/portal/entities/:id` with a header (name, metatype, version, last change) and the tabs "Overview" and "Connections", without any action that changes data. The other end of a connection, and the source and target of a connection entity, SHALL be selected by a click and open their portal view by a double click or Enter. The selected tab SHALL be kept in the URL.
 
-Trace: US-175, SCR-051, UC-06, owner decisions 2026-12-10, 2026-12-25
+Trace: REQ-229, US-175, SCR-051, UC-06, owner decisions 2026-12-10, 2026-12-25
 
 #### Scenario: Open the view
 

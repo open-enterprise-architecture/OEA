@@ -28,7 +28,7 @@ Trace: US-150 AC1, AC2, REQ-194 AC1, AC2, AC6, owner decision 2026-12-17, design
 
 A logged-in person SHALL list the own notifications newest first, at most 50 per page, with the unread count, and SHALL mark 1 to 100 of them or all as read. Notifications older than 90 days SHALL be deleted.
 
-Trace: design D7
+Trace: US-150, REQ-194, design D7
 
 #### Scenario: Only own notifications
 

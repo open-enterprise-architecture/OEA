@@ -10,7 +10,7 @@ Defines the architecture layers of the instance metamodel: their maintenance and
 
 Holders of `metamodel:write` SHALL create, rename, reorder and delete the architecture layers of the instance metamodel: a name of 1 to 100 characters, unique regardless of case (409 `name-taken`), at most 20 layers. Readers with `entity:read` or `metamodel:write` SHALL list them in their order. In `import-only` writes SHALL give 403 `metamodel-locked`. Each change SHALL be audited.
 
-Trace: US-057 AC4, REQ-053 BR-04, US-035, ADR-017, owner decision 2026-11-18
+Trace: REQ-232, US-057 AC4, REQ-053 BR-04, US-035, ADR-017, owner decision 2026-11-18
 
 #### Scenario: Create a layer
 
@@ -54,7 +54,7 @@ Trace: US-057 AC4, REQ-053 BR-04, US-035, ADR-017, owner decision 2026-11-18
 
 A layer SHALL be an element of the metamodel labels with the key `architecture-layer.{id}.name`: administrators SHALL set its organization labels per locale, packages SHALL bring package labels, and the label bundle SHALL carry it like a metatype.
 
-Trace: REQ-152, US-140, ADR-025, ADR-049
+Trace: REQ-232, REQ-152, US-140, ADR-025, ADR-049
 
 #### Scenario: German label of an organization layer
 
@@ -65,7 +65,7 @@ Trace: REQ-152, US-140, ADR-025, ADR-049
 
 A metatype of any configuration SHALL have at most one layer of the instance metamodel, or none. An unknown layer SHALL give 422 naming `architectureLayerId`. A layer still assigned SHALL NOT be deleted (409 `in-use` with the number of metatypes); an imported layer SHALL be read-only (409).
 
-Trace: US-057 AC4, REQ-053 BR-04, ADR-017
+Trace: REQ-232, US-057 AC4, REQ-053 BR-04, ADR-017
 
 #### Scenario: Assign a layer
 
@@ -92,7 +92,7 @@ Trace: US-057 AC4, REQ-053 BR-04, ADR-017
 
 A package SHALL bring layers in `architectureLayers`, referenced by its metatypes (422 outside the package); an ID or name of another origin SHALL be a conflict (409). A re-import SHALL replace its own layers, clear assignments to dropped ones and keep organization layers. The starter package 1.4.0 SHALL bring Business, Data, Application and Technology.
 
-Trace: US-057 AC4, REQ-114, ADR-002, ADR-049, owner decision 2026-11-18
+Trace: REQ-232, US-057 AC4, REQ-114, ADR-002, ADR-049, owner decision 2026-11-18
 
 #### Scenario: Starter package with layers
 

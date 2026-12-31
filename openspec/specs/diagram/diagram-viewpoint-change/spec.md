@@ -10,7 +10,7 @@ Changing the viewpoint of an existing diagram, and the conflicts that arise when
 
 A principal with `entity:write` SHALL change the viewpoint of a diagram to another existing viewpoint with `changeDiagramViewpoint`; the change SHALL be saved at once with `If-Match` (428, 412), SHALL raise the version, SHALL keep all shapes, edges and hierarchy lines as they are, SHALL make every participant of its session read the view again, and SHALL be audited as `diagram.viewpoint-changed`.
 
-Trace: US-074, UC-10, US-162, owner decisions 2026-11-19
+Trace: REQ-238, US-074, UC-10, US-162, owner decisions 2026-11-19
 
 #### Scenario: Viewpoint changed
 
@@ -37,7 +37,7 @@ Trace: US-074, UC-10, US-162, owner decisions 2026-11-19
 
 A shown shape or edge whose entity's metatype is not among the allowed types of the diagram's viewpoint (exact metatype, as in the save) SHALL be a conflict, however it arose (a viewpoint change or edit, a package re-import). The view SHALL mark each conflict with `conflict` and carry `conflictCount`. Shapes and edges of deleted entities SHALL NOT be conflicts while hidden.
 
-Trace: US-074, owner decisions 2026-11-19 and 2026-11-26
+Trace: REQ-238, US-074, owner decisions 2026-11-19 and 2026-11-26
 
 #### Scenario: Conflict after a viewpoint change
 
@@ -72,7 +72,7 @@ Trace: US-074, owner decisions 2026-11-19 and 2026-11-26
 
 `saveDiagramView` SHALL answer 409 `diagram-conflicts`, after the 422 of the layout and before the 403 of the visibility, naming every conflict of the saved layout, and change nothing. In the session, a diagram with conflicts SHALL accept only removals of shapes and edges and reject other operations with `diagram-conflicts`. The editor SHALL list the conflicts with "Remove from diagram".
 
-Trace: US-074, US-162, owner decisions 2026-11-19, design D3
+Trace: REQ-238, US-074, US-162, owner decisions 2026-11-19, design D3
 
 #### Scenario: Save blocked
 
@@ -119,7 +119,7 @@ Trace: US-074, US-162, owner decisions 2026-11-19, design D3
 
 The diagram page SHALL offer holders of `entity:write` "Change viewpoint" with the viewpoints to choose from and, before the change, the number of shapes and edges that will become conflicts; after the change the canvas SHALL reload with the new viewpoint, its palette and its default sizes for new shapes.
 
-Trace: US-074, UC-10
+Trace: REQ-238, US-074, UC-10
 
 #### Scenario: Preview of conflicts
 

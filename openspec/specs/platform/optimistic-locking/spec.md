@@ -80,7 +80,7 @@ Trace: #257, ADR-052
 
 The requirement of `If-Match` SHALL apply to plateaus, solution deltas, the configuration of catalogs, personal ones included, the folders and entries of the navigation tree, the metamodel with its labels and re-import policy, persons, service accounts and the administration settings. Only the own resources under `/me/` SHALL be exempt.
 
-Trace: #257, owner decisions 2026-12-06
+Trace: ADR-052, #257, owner decisions 2026-12-06
 
 #### Scenario: Personal catalog
 
