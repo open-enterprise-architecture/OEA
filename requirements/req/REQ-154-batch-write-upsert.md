@@ -4,9 +4,9 @@ title: Batch Write for Entities and Connections
 type: functional
 priority: should
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-29
-last_updated: 2026-10-13
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -91,6 +91,26 @@ Security review SEC-04, SEC-13, SEC-23 (2026-10-13): the limit of 500 entities a
 - When: the batch is persisted
 - Then: the audit `agent_id` equals the authenticated `client_id`; the header value is stored only in the informational field `agent_label`
 
+**AC6** (Strategies):
+
+- When: an external ID exists already
+- Then: `upsert` updates the entity, `create-only` reports an error, `skip-existing` leaves it unchanged; a repeated identical upsert is reported as unchanged
+
+**AC7** (Duplicate in one batch):
+
+- When: the same external ID occurs twice in a batch
+- Then: the second occurrence is an error
+
+**AC8** (Blocked entity):
+
+- When: a batch updates an entity with an open issue of a solution
+- Then: this item fails with `OPEN_ISSUES`; with `atomic=true` nothing is written
+
+**AC9** (Protected value):
+
+- When: a batch names a property the caller may not write, or a connection of a scoping type without `visibility-scope:assign`
+- Then: the whole batch is rejected with 403, and the denial is audited
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -110,3 +130,4 @@ Security review SEC-04, SEC-13, SEC-23 (2026-10-13): the limit of 500 entities a
 | 0.1.0 | 2026-06-29 | requirements-engineer | Initial draft from ADR-026 |
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-04/13/23: 500 as single max batch size (AC4); write protection; `agent_id` from authenticated client only (AC5) |
 | 0.3.0 | 2026-10-13 | requirements-engineer | ADR-033 §7: `agent_id` = `client_id`; `X-Agent-Id` only informational as `agent_label` (Context, AC5) |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added |

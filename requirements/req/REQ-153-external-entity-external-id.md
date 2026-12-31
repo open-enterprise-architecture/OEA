@@ -4,9 +4,9 @@ title: Create and Update Entities Idempotently via external_id
 type: functional
 priority: should
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-06-29
-last_updated: 2026-06-29
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -29,7 +29,7 @@ External systems (scanners, CI/CD pipelines, import tools) do not know internal 
 
 ## Context
 
-`entities.external_id TEXT` (nullable, UNIQUE WHERE NOT NULL). Upsert endpoint: `PUT /api/v1/entities/by-external-id/{externalId}`. (ADR-026)
+`entities.external_id TEXT` (nullable, UNIQUE WHERE NOT NULL). Upsert endpoint: `PUT /api/v1/entities/by-external-id/{externalId}`. (ADR-026) Implemented today is the batch (`batchWriteEntities`, strategies in REQ-154); this endpoint is planned in the contract and has no story.
 
 ## Type-Specific Fields
 
@@ -74,6 +74,16 @@ External systems (scanners, CI/CD pipelines, import tools) do not know internal 
 - When: second call
 - Then: 200 OK; data unchanged; version counter not incremented (no no-op write)
 
+**AC4** (External ID of a deleted entity):
+
+- When: an entity with the external ID is deleted
+- Then: the identifier is written again: with `entity:restore` the entity is restored and updated, otherwise the write is rejected with `EXTERNAL_ID_DELETED`; the identifier is never given to another entity
+
+**AC5** (Partial data):
+
+- When: an existing entity is written with only a new name
+- Then: its other values stay; an empty value removes a value
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -91,3 +101,4 @@ External systems (scanners, CI/CD pipelines, import tools) do not know internal 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-29 | requirements-engineer | Initial draft from ADR-026 |
+| 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added; state of the endpoint noted |

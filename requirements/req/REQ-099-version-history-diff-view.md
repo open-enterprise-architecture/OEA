@@ -4,9 +4,9 @@ title: Version history field-by-field diff
 type: functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-28
-last_updated: 2026-11-14
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -49,6 +49,16 @@ A JSON blob diff is unreadable for business users. A field-by-field diff allows 
 - When: versions v2 and v7 are selected for comparison
 - Then: the system shows the fields whose value differs between the state of v2 and the state of v7; a field changed and changed back between them is not shown
 
+**AC4** (Range of the comparison):
+
+- When: an entity has 7 versions and 1 with 7, 6 with 7, 7 with 7 and 1 with 8 are compared
+- Then: the first two are shown, the third is rejected with 400, the fourth with 404
+
+**AC5** (Override read):
+
+- When: a value is shown only because of an override role
+- Then: the read is recorded as `property-override-access` with the channel `history`
+
 ## Dependencies
 
 - **Prerequisites**: REQ-098 (timeline), REQ-100 (snapshots)
@@ -66,3 +76,4 @@ A JSON blob diff is unreadable for business users. A field-by-field diff allows 
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-14 | Change us-099-version-diff | Implemented: the predecessor instead of the successor, labels instead of the dot notation, the net diff of two states instead of the cumulative transitions (owner decisions 2026-11-14) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added |

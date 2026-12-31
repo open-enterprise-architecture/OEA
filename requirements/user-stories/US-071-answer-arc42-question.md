@@ -27,8 +27,8 @@ Realigned on 2026-12-05 to change `us-071-entity-documentation` (owner decisions
 
 **AC2** (create answer):
 
-- When: Michael opens a chapter, writes text and saves
-- Then: the chapter has a new version and shows a green checkmark icon in the tree; the progress indicator is updated
+- When: Michael opens a chapter and writes text
+- Then: the text is saved continuously (US-178), and the chapter shows a green checkmark icon in the tree; the progress indicator is updated
 
 **AC3** (edit answer):
 

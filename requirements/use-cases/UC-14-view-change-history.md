@@ -5,9 +5,9 @@ status: draft
 priority: must
 target_release: v1.0
 complexity: medium
-version: 0.1.0
+version: 0.2.0
 created: 2026-06-27
-last_updated: 2026-06-27
+last_updated: 2026-12-31
 primary_actor: SH-03
 secondary_actors:
   - SH-02
@@ -100,9 +100,9 @@ OEA stores an immutable snapshot of the previous state in `entity_versions` befo
 
 *Default case: Kurt opens the version history of an entity and looks at a change in detail.*
 
-1. **Kurt**: opens the detail view of an entity (e.g., "SAP ERP", id=42)
-2. **System**: shows the entity details; a "History" tab is visible in the header (provided `entity_versions` entries exist)
-3. **Kurt**: clicks "History"
+1. **Kurt**: double-clicks an entity (e.g., "SAP ERP", id=42) in the explorer or a table, or chooses "History" in a catalog
+2. **System**: opens the page "Change history" in a tab of the work area
+3. **System**: shows the newest version selected, its complete state on the left and the versions on the right
 4. **System**: shows a chronological timeline of all versions, newest first:
    - Version number (v1, v2, v3 …)
    - Timestamp (UTC)
@@ -110,10 +110,10 @@ OEA stores an immutable snapshot of the previous state in `entity_versions` befo
    - Change reason (if specified at update; otherwise empty)
    - Brief overview of changed fields (e.g., "name, description" or "properties.owner")
 5. **Kurt**: clicks a version (e.g., v4)
-6. **System**: shows a diff between v4 and v5 (its successor):
+6. **System**: shows the differences between v3 (its predecessor) and v4:
    - Changed fields with before/after values (highlighted in color: red = removed, green = added)
    - Unchanged fields are not shown (focus on changes)
-7. **Kurt**: can optionally expand "Complete state v4" to see the entire entity state at that point in time
+7. **Kurt**: sees the complete state of v4 on the left; the properties panel still shows the current state
 
 ## Alternative Flows
 
@@ -125,8 +125,8 @@ OEA stores an immutable snapshot of the previous state in `entity_versions` befo
 
 ### A2 – Compare two versions directly
 
-1. **Kurt**: selects two versions in the timeline via checkbox (e.g., v2 and v7)
-2. **System**: shows diff between v2 and v7 — all changes over the entire period cumulated
+1. **Kurt**: chooses "Compare" and selects two versions (e.g., v2 and v7)
+2. **System**: shows the fields whose value differs between v2 and v7; a field changed and changed back is not shown
 
 ### A3 – Switch from history directly to restore
 

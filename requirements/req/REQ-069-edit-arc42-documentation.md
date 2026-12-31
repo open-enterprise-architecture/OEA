@@ -4,9 +4,9 @@ title: Edit and display the documentation of an entity
 type: functional
 priority: should
 status: accepted
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-26
-last_updated: 2026-12-05
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -51,7 +51,7 @@ Documentation
 └── Security Review      (8 chapters)      [Start]       ← offered; Start only with entity:write
 ```
 
-"Open" leads to SCR-069 `/entities/{id}/documentation/{collectionId}`: the chapter tree on the left, the selected chapter with its guiding question, the editor, "Save" and "Versions" on the right.
+"Open" leads to SCR-069 `/entities/{id}/documentation/{collectionId}`: the chapter tree on the left, the selected chapter with its guiding question, the editor, the state of saving and "Versions" on the right.
 
 ### API
 
@@ -80,8 +80,8 @@ Writes need `If-Match` (the version of the chapter for a save and a restore, of 
 
 **AC3** (Write a chapter):
 
-- When: Michael opens a chapter, writes content and clicks "Save"
-- Then: the chapter has a new version and counts as written; the save is audited without the content
+- When: Michael opens a chapter, writes content
+- Then: the text is saved continuously without a "Save" button (US-178; with the collaboration switched off by "Save"), the chapter counts as written, and the audit names person and chapter without the content
 
 **AC4** (Edit a chapter):
 
@@ -108,6 +108,26 @@ Writes need `If-Match` (the version of the chapter for a save and a restore, of 
 - When: Michael deletes a chapter with 3 subchapters and confirms the warning naming 3
 - Then: the chapter, its subchapters and their versions are deleted; a chapter seeded from a template is offered again in "New chapter"
 
+**AC9** (One version per person):
+
+- When: two persons write in a chapter for 5 minutes with pauses below 2 minutes
+- Then: one version per person arises; it closes after the times of the system settings (2 and 15 minutes by default), when the person leaves, and before a restore or a go-live
+
+**AC10** (Versions):
+
+- When: the versions of a chapter are opened
+- Then: they are listed newest first with person and time, a version of a go-live also with the solution; restoring one writes a new version with its text
+
+**AC11** (Read-only collection):
+
+- When: the collection is archived or no longer assigned to the type
+- Then: the document stays readable and names the reason; every write is rejected
+
+**AC12** (Removed template):
+
+- When: a template is removed from the collection
+- Then: chapters made from it keep title and text and lose only the guiding question
+
 ## Dependencies
 
 - **Prerequisites**: REQ-067 (collections), REQ-068 (editor)
@@ -125,3 +145,4 @@ Writes need `If-Match` (the version of the chapter for a save and a restore, of 
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-05 | change us-071-entity-documentation | Realigned to documents, chapters and versions in tables of their own instead of answer entities and the `arc42-describes` connection; the paths of `/entities/{id}/documentation`; permissions `entity:read` and `entity:write` |
 | 0.3.0 | 2026-12-05 | change us-071-solution-documentation | The tab "Documentation" in the state of a solution (REQ-206) |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added; continuous saving (US-178) taken over |

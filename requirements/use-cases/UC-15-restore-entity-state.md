@@ -5,9 +5,9 @@ status: draft
 priority: should
 target_release: v1.0
 complexity: medium
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-27
-last_updated: 2026-11-15
+last_updated: 2026-12-31
 primary_actor: SH-03
 secondary_actors: []
 references:
@@ -112,12 +112,11 @@ Important: A restore creates a **new** version entry. The state before the resto
 
 ## Alternative Flows
 
-### A1 – Restore directly from the entity detail view
+### A1 – Restore from the entity details
 
-1. **Kurt**: is on the detail view of an entity (not in the history)
-2. **Kurt**: clicks "Reset to earlier version"
-3. **System**: opens a compact version selection (timeline without diff detail)
-4. **Kurt**: selects a version; continue from step 3 of the basic flow
+1. **Kurt**: has the details of an entity open and chooses the tab "History"
+2. **System**: shows the versions
+3. **Kurt**: chooses "Restore this version" on one of them; continue from step 3 of the basic flow
 
 ## Exception Flows
 
@@ -143,6 +142,12 @@ Important: A restore creates a **new** version entry. The state before the resto
 - Condition: Someone else changed the entity between Kurt's view and his confirmation
 - Expected reaction: the restore requires `If-Match` with the version Kurt has seen: HTTP 412 `stale-version` (428 without `If-Match`); the dialog stays open with the notice that the entity was changed meanwhile and shows the reloaded preview
 - Resumption: Kurt checks the reloaded preview and confirms again, or cancels
+
+### E5 – Entity deleted or blocked
+
+- Condition: The entity is deleted, or it has an open issue of a solution
+- Expected reaction: 409; nothing changes
+- Resumption: Kurt restores the deleted entity first (REQ-231), or the open issue is resolved
 
 ## Data Flow
 

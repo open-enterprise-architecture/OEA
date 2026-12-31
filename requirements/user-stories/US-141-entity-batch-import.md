@@ -42,6 +42,11 @@ As an external system (scanner, CI/CD pipeline, import script), I want to create
 - When: batch request executed
 - Then: audit log contains `agent_id = <client_id>`, `agent_run = <X-Agent-Run header>` for every event
 
+**AC5** (Deleted entity):
+
+- When: the external ID belongs to a deleted entity
+- Then: with `entity:restore` the entity is restored and updated; otherwise the item is an error (owner decision 2026-11-20)
+
 ## Technical Notes
 
 - Endpoint: POST /api/v1/entities/batch

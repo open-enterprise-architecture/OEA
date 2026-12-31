@@ -37,6 +37,16 @@ As a Solution Architect, I want to place a component under another component in 
 - When: B is detached from the hierarchy (via drag to root level)
 - Then: B appears at root level again; autoCreated connection disappears
 
+**AC4** (Not possible):
+
+- When: I place a component under itself, one of its children or more than 10 levels deep
+- Then: it is rejected, and nothing changes
+
+**AC5** (No allowed composition):
+
+- When: the metamodel has no composition or does not allow the two types
+- Then: only the place in the hierarchy is stored
+
 ## Technical Notes
 
 - `parentEntityId` set/deleted on entity B

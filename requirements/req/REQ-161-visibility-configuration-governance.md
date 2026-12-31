@@ -4,9 +4,9 @@ title: Governance of visibility configuration and scoping connections
 type: business-rule
 priority: must
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-10-13
-last_updated: 2026-11-11
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -82,7 +82,7 @@ every such change -> audit event; if the change benefits the actor -> flag selfB
 
 - Given: a service account with `integration-writer`
 - When: it creates a connection of a scoping type in a batch
-- Then: that item is rejected with 403 (or the batch fails if atomic)
+- Then: the whole batch is rejected with 403, and nothing is written
 
 ## Verification Method
 
@@ -113,3 +113,4 @@ every such change -> audit event; if the change benefits the actor -> flag selfB
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-03 (PR-05), owner decision Q4 |
 | 0.2.0 | 2026-11-07 | Change us-124-property-visibility | Implementation notes (AC1, AC2, AC4) |
 | 0.3.0 | 2026-11-11 | Change us-128-override-role-list | Implementation note (AC3) |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added; AC4 corrected: the whole batch is rejected |

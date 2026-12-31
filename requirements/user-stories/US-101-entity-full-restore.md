@@ -33,8 +33,18 @@ As Kurt – Lead Enterprise Architect, I want to reset an entity to any earlier 
 - When: I cancel the dialog
 - Then: the entity remains unchanged
 
+**AC4** (Not restorable):
+
+- When: a value cannot be restored, because I may not write it, the property is no longer mapped or the value is no longer valid
+- Then: it keeps its current value and is listed with the reason
+
+**AC5** (Changed meanwhile):
+
+- When: somebody changed the entity while the dialog is open
+- Then: nothing is restored, and the dialog shows the new differences
+
 ## Definition of Done
 
-- [ ] AC1–AC3 fulfilled
+- [ ] AC1–AC5 fulfilled
 - [ ] Tests present
 - [ ] Code review; linter green; entered in trace matrix

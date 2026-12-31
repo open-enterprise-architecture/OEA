@@ -4,9 +4,9 @@ title: Implicit Composition Connection When Nesting Instantiated Components
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-28
-last_updated: 2026-11-18
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -46,12 +46,12 @@ The hierarchy of components has semantic meaning in ArchiMate: a parent-child re
 2. Check: at least one entity `isStructuralGrouper=true`? → no connection
 3. Creation: new ArchitectureEntity of type `composition` with `autoCreated=true`, `source=A.id`, `target=B.id`
 4. On detaching (setting B.`parentEntityId=null`): delete the autoCreated connection
-5. Manual change of the connection (e.g. switching to aggregation) → `autoCreated=false`; survives detaching
+5. A connection that a person created is never removed by detaching; the type of an existing connection cannot be changed
+6. The connection type is the one marked as composition in the metamodel (ADR-021). Without one, or when it does not allow the two types, only the parent is stored, and the answer names the reason
 
 **Output**:
 
-- New connection visible under "Connections" with the label "[auto] Composition: A → B"
-- Clearly marked as automatically created in the connection UI
+- New connection visible under "Connections" and marked as `autoCreated` in the contract
 
 ## Acceptance Criteria
 
@@ -73,11 +73,22 @@ The hierarchy of components has semantic meaning in ArchiMate: a parent-child re
 - When: B.parentEntityId is set to null
 - Then: the autoCreated connection is removed automatically
 
-**AC4** — Manually changed connection survives:
+**AC4** — Manually created connection survives:
 
-- Given: autoCreated connection from AC1; user changes the type to aggregation (`autoCreated=false`)
+- Given: a person created a composition connection from A to B, and B is a child of A
 - When: B.parentEntityId is set to null
-- Then: the aggregation connection is retained (autoCreated=false)
+- Then: this connection is retained
+
+**AC5** — Move to another parent:
+
+- Given: the automatic connection from A to B
+- When: B is placed under C
+- Then: the connection from A is deleted and one from C to B is created
+
+**AC6** — Not deletable alone:
+
+- When: the automatic connection is to be deleted by itself
+- Then: this is rejected with 422; detaching the child removes it
 
 ## Verification Method
 
@@ -99,3 +110,4 @@ The hierarchy of components has semantic meaning in ArchiMate: a parent-child re
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft; derived from ADR-021 |
 | 0.2.0 | 2026-11-18 | fullstack-engineer | Implementation note and realignment (change `us-135-component-hierarchy`) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added; a connection type cannot be changed (AC4) |
