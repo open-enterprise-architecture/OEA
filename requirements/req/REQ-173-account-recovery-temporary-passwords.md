@@ -4,9 +4,9 @@ title: Account recovery and temporary password lifecycle
 type: functional
 priority: must
 status: proposed
-version: 0.6.0
+version: 0.7.0
 created: 2026-10-13
-last_updated: 2026-10-30
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -55,7 +55,7 @@ Source: security review SEC-12 (proposal PR-17). REQ-024 and REQ-031 were aligne
 - After login with a temporary password: only the password change is reachable
 - Resets of accounts holding `admin`-class permissions only by the system admin account
 - Lost second factor: recovery code (single use) or admin-initiated factor reset followed by re-enrollment at next login
-- Break-glass: a host-side command creates a time-limited recovery credential for the system admin account
+- Break-glass: a command inside the backend container sets a new password of the system admin account
 
 **Outputs**:
 
@@ -89,14 +89,31 @@ Source: security review SEC-12 (proposal PR-17). REQ-024 and REQ-031 were aligne
 **AC4**:
 
 - Given: complete admin lockout (UC-02 E4)
-- When: the documented break-glass command is run on the host
-- Then: it creates a time-limited recovery credential and writes an audit event
+- When: the operator runs `admin recover` inside the backend container and types a new password of 12 to 128 characters twice
+- Then: the account is active, its sessions have ended, the old password no longer works, and `system.admin-recovered` is audited with the source `CLI`, without password or secret
 
 **AC5**:
 
-- Given: a person who lost their only second factor
+- Given: a person who lost every second factor
 - When: an administrator performs a factor reset
-- Then: the old factor is revoked, the person must enroll a new factor at the next login, sessions are revoked (REQ-164) and an audit event exists
+- Then: every factor is revoked, all sessions of the person end, `person.second-factors-reset` is audited, and the next password login offers the setup of a new factor, or requires it while a second factor is enforced
+
+**AC6** (Second factor of the recovery):
+
+- Given: the setup phase has ended
+- When: `admin recover` is run
+- Then: it replaces the second factor and shows the new secret once; three wrong codes end the command, and nothing is changed; during the setup phase it asks for no second factor
+
+**AC7** (Not bootstrapped):
+
+- Given: an instance without a system admin account
+- When: `admin recover` is run
+- Then: it points to the setup and changes nothing
+
+**AC8** (Limits of the factor reset):
+
+- When: the person is the administrator; the person has no second factor; the target is a service account; the target holds an administrative permission and the caller is not the system admin account
+- Then: 403 `self-administration`; 409; 422; 403; nothing changes
 
 ## Verification Method
 
@@ -135,3 +152,4 @@ Source: security review SEC-12 (proposal PR-17). REQ-024 and REQ-031 were aligne
 | 0.4.0 | 2026-10-30 | requirements-engineer | AC3 realized for password resets (change `us-027-password-administration`) |
 | 0.5.0 | 2026-10-30 | requirements-engineer | AC5 realized (change `us-021-person-totp`) |
 | 0.6.0 | 2026-10-30 | requirements-engineer | AC5 completed with the enforcement (change `us-031-second-factor-enforcement`) |
+| 0.7.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; AC4 and AC5 follow the owner decisions of 2026-10-28 and 2026-10-30 |

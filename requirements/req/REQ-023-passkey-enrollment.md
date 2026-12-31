@@ -4,9 +4,9 @@ title: Passkey enrollment (WebAuthn credential registration)
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-25
-last_updated: 2026-10-30
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -66,7 +66,7 @@ Triggered as a required action during the first login (UC-03 Alternative A1): af
 
 **Error Cases**:
 
-- User cancels the authenticator confirmation (E3 from UC-03) → no credential persisted, token remains valid, error message
+- User cancels the authenticator confirmation (E3 from UC-03) → no credential persisted, error message
 - RP ID/origin mismatch → technical error, no credential persisted
 - Authenticator not compatible → generic error message; Kurt can choose an alternative method
 
@@ -82,7 +82,7 @@ Triggered as a required action during the first login (UC-03 Alternative A1): af
 
 - Given: Kurt cancels the authenticator confirmation
 - When: the cancellation occurs
-- Then: no credential is stored, the enrollment token remains valid
+- Then: no credential is stored, and the started registration expires after 10 minutes
 
 **AC3**:
 
@@ -95,6 +95,22 @@ Triggered as a required action during the first login (UC-03 Alternative A1): af
 - Given: a registration response with a wrong origin or RP ID
 - When: the system processes it
 - Then: it is rejected, no credential persisted
+
+**AC5** (Discoverable with user verification):
+
+- When: a passkey is registered
+- Then: the authenticator has verified the user, and the passkey can be used without a login name; without this it is rejected
+
+**AC6** (Label):
+
+- When: no label is entered
+- Then: the passkey is called "Passkey" with the date of the registration
+
+**AC7** (Address of the instance):
+
+- Given: neither a public URL nor the passkey settings of the operator are set
+- When: a registration or a login with a passkey is started
+- Then: it is rejected with 409, because passkeys are bound to the address of the instance
 
 ## Verification Method
 
@@ -145,3 +161,4 @@ Derived from UC-03 Alternative A1 and Exception Flow E3. That multiple passkeys 
 |---|---|---|---|
 | 0.1.0 | 2026-06-25 | requirements-engineer | Initial draft from UC-03 |
 | 0.2.0 | 2026-10-30 | requirements-engineer | Implementation note (change `us-022-passkeys`) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; there is no enrollment token (AC2) |

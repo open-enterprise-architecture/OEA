@@ -4,9 +4,9 @@ title: Set initial password by administrator
 type: functional
 priority: must
 status: proposed
-version: 0.4.0
+version: 0.5.0
 created: 2026-06-25
-last_updated: 2026-10-29
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -29,7 +29,7 @@ superseded_by: []
 
 ## Statement
 
-The system MUST allow an administrator to set an initial password when creating a person for local authentication; this password MUST be persisted as an argon2id hash (parameters per REQ-169) immediately after being set, MUST be displayed to the administrator in plain text exactly once and not be retrievable afterwards, MUST expire after a configurable period (default 72 hours, REQ-173) and MUST only allow reaching the mandatory password change.
+The system MUST allow an administrator to set an initial password when creating a person for local authentication; this password MUST be persisted as an argon2id hash (parameters per REQ-169) immediately after being set, MUST be displayed to the administrator in plain text exactly once if the system generated it, and not be retrievable afterwards, MUST expire after a configurable period (default 72 hours, REQ-173) and MUST only allow reaching the mandatory password change.
 
 ## Rationale
 
@@ -73,9 +73,9 @@ Security review SEC-12 (2026-10-13): an initial password without expiry and with
 
 **AC1**:
 
-- Given: an administrator creates a person and sets an initial password
+- Given: an administrator sets an initial password for an existing person
 - When: the request is processed successfully
-- Then: the password hash is persisted as `LocalCredential (type=password)`; the plain text is displayed exactly once
+- Then: only the hash is stored; a generated password is returned exactly once, an entered one is not returned
 
 **AC2**:
 
@@ -86,8 +86,8 @@ Security review SEC-12 (2026-10-13): an initial password without expiry and with
 **AC3**:
 
 - Given: the initial password is set
-- When: the person logs in with this password (UC-01 A5)
-- Then: the login succeeds and UC-03 (required action) is triggered if 2FA is enforced
+- When: the person logs in with it (UC-01 A5)
+- Then: the login leads to the mandatory password change, and after it to UC-03 if a second factor is enforced
 
 **AC4**:
 
@@ -112,6 +112,17 @@ Security review SEC-12 (2026-10-13): an initial password without expiry and with
 - Given: a person logs in successfully with the initial password
 - When: the login completes
 - Then: no application access is possible until the person has set a new password (required action `password_change`)
+
+**AC8** (Rejected cases):
+
+- When: the variant is off or the person has a password already; the person is the administrator; the target is a service account; the password violates the policy
+- Then: 409; 403 `self-administration`; 422; 422 `password-policy-violation`; nothing changes
+
+**AC9** (Only while changing):
+
+- Given: a session with a temporary password
+- When: the person calls anything but the own principal, the own password rules, the logout and the password change
+- Then: it is rejected with 403 `password-change-required`
 
 ## Verification Method
 
@@ -166,3 +177,4 @@ v0.2.0: Completely rewritten. v0.1.0 (password enrollment by the user themselves
 | 0.2.0 | 2026-06-25 | requirements-engineer | Complete revision: admin sets initial password; token approach rejected |
 | 0.3.0 | 2026-10-13 | requirements-engineer | Security review SEC-12/SEC-09: expiry (default 72 h), mandatory password change (AC6, AC7); argon2id only per REQ-169 |
 | 0.4.0 | 2026-10-29 | requirements-engineer | Implementation note (change `us-011-local-password`) |
+| 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; an entered password is not returned |

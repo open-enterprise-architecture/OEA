@@ -4,9 +4,9 @@ title: Controls for server-side outbound requests
 type: constraint
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-10-13
-last_updated: 2026-12-05
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -76,6 +76,21 @@ Source: security review SEC-16, SEC-18 (proposal PR-22). Owner decision Q9: exte
 - When: the operator adds it to the allowlist
 - Then: rendering requests to it succeed, while other private addresses remain blocked
 
+**AC5** (Limits):
+
+- When: the server does not answer within 10 seconds, redirects, or answers with more than 2 MB
+- Then: the rendering or check fails with `timeout` or `invalid-response`; an answer of exactly 2 MB is accepted
+
+**AC6** (Addresses):
+
+- When: an absolute `https` address of at most 2,000 characters, or `http` for an allowed host; at most 20 allowed hosts of 1 to 253 characters; no user name, query or fragment
+- Then: anything else is rejected with 422 or 400 naming the field
+
+**AC7** (Connection test):
+
+- When: an administrator tests an address, also before saving
+- Then: the test reports success or one reason (`address-not-allowed`, `unreachable`, `timeout`, `invalid-response`, `not-https`), never the answer of the server
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -98,3 +113,4 @@ Source: security review SEC-16, SEC-18 (proposal PR-22). Owner decision Q9: exte
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-16/SEC-18 (PR-22) |
 | 0.2.0 | 2026-12-05 | change us-078-plantuml-drawio | The controls are implemented for the PlantUML server (`OutboundHttp`); webhooks and LanguageTool follow with their changes |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |

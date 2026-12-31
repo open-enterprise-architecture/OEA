@@ -28,7 +28,7 @@ As a person signing in for the first time with my initial password, I want to re
 
 - Given: Kurt cancels the authenticator confirmation
 - When: the cancellation occurs
-- Then: no credential is stored; the enrollment token remains valid
+- Then: no credential is stored; the started registration expires after 10 minutes
 
 **AC3**:
 

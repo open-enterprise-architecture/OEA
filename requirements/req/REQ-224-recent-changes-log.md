@@ -4,9 +4,9 @@ title: Recent changes in the log
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-12-23
-last_updated: 2026-12-25
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -82,6 +82,15 @@ Uses the entity versions and, for deletions and restores, which write no version
 - When: Kurt restores it and opens the tab
 - Then: a row says that Kurt restored "ERP", the row of the deletion stays, and a deletion that was rejected or rolled back has no row
 
+**AC5** (Pages):
+
+- Then: pages have 1 to 100 rows and continue after the last row shown, also when changes are made meanwhile
+
+**AC6** (Deleted entity):
+
+- When: an entity is deleted, restored and deleted again
+- Then: three rows name this with their persons, and earlier rows of the entity stay
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -112,3 +121,4 @@ Owner decision of 2026-12-23. Owner decision of 2026-12-25: deletions and restor
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-25 | fullstack-engineer | Deletions and restores of deleted entities as rows of their own (owner decision of 2026-12-25; AC3, AC4) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |

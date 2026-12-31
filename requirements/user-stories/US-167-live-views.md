@@ -74,6 +74,11 @@ As Franz – Junior Domain Architect, I want an open catalog, dashboard or entit
 - When: the idle timeout is reached
 - Then: his session ends as without live updates, and the stream closes
 
+**AC10** (Many changes):
+
+- When: 50 changes that concern an open catalog are made within 2 seconds
+- Then: the catalog reads at most twice
+
 ## Technical Notes
 
 - Affected components: event stream, audit writer (origin of the hints), session filter, catalog page, dashboard page, entity details, portal pages, installation guide (reverse proxy)

@@ -4,9 +4,9 @@ title: Connection EntityType in the metamodel
 type: functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-25
-last_updated: 2026-11-04
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -59,7 +59,7 @@ Connection types are full EntityTypes with all features: properties, own ID, lif
 - System enforces the presence of `source` (reference to an existing entity of any type – unless `allowedSourceTypes` restricts it)
 - System enforces the presence of `target` (analogous)
 - Validation: `source` and `target` must reference existing entities of the allowed types
-- `source` or `target` may be a connection instance → T-relationship; no recursive circularity check in MVP (cycles are permitted, presentation is the responsibility of the view layer)
+- `source` or `target` may be a connection instance → T-relationship; one level deep only: a connection whose own source or target is a connection cannot be connected again (422 `CONNECTION_DEPTH_EXCEEDED`, REQ-061)
 - A connection instance can additionally have its own properties (like any other EntityType)
 
 **Error Cases** (on instance creation):
@@ -111,6 +111,21 @@ Connection types are full EntityTypes with all features: properties, own ID, lif
 - When: Kurt imports the file
 - Then: `DataFlow` is imported correctly as a connection type; `isConnection=true` is visible in the GUI
 
+**AC7** (Default name):
+
+- When: a connection from "CRM" to "ERP" is created without a name
+- Then: it is named "CRM → ERP"
+
+**AC8** (Fixed ends):
+
+- When: an existing connection is written with another source or target
+- Then: the write is rejected, and nothing changes; another end needs a new connection
+
+**AC9** (Created with its ends):
+
+- When: a batch creates two elements and a connection between them by external ID
+- Then: all three are created, the elements first
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -159,3 +174,4 @@ Derived from requirement: "Connections between 2 components can be captured as o
 |---|---|---|---|
 | 0.1.0 | 2026-06-25 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-04 | requirements-engineer | Implementation note (change `us-036-connection-metatypes`) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added |

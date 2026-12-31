@@ -4,9 +4,9 @@ title: Authorization and audit of collaboration sessions
 type: non-functional
 priority: should
 status: proposed
-version: 0.4.0
+version: 0.5.0
 created: 2026-10-28
-last_updated: 2026-12-26
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -100,6 +100,15 @@ Applies to the collaboration session (WebSocket) and to the live updates through
 - When: the handshake reaches the server
 - Then: it is refused
 
+**AC7** (End of the event stream):
+
+- When: the session ends, or permissions or visibility change
+- Then: the stream closes, or applies the new permissions, within 5 seconds
+
+**AC8** (No activity):
+
+- Then: an open stream or presence connection does not count as activity of the session
+
 ## Verification Method
 
 - [x] Method: test (automated security tests), review by the security engineer
@@ -142,3 +151,4 @@ Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the M
 | 0.2.0 | 2026-12-17 | fullstack-engineer | US-162: authorization and audit of operations (Notes) |
 | 0.3.0 | 2026-12-26 | fullstack-engineer | US-178: sessions of documents |
 | 0.4.0 | 2026-12-26 | fullstack-engineer | US-179: kept text of documents |
+| 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |

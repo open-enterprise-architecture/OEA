@@ -33,9 +33,14 @@ As Kurt – Lead Enterprise Architect, I want to view the complete change histor
 - When: I open an entity without change history
 - Then: the page shows version 1 as the entry "Created" with its time and person and its state, and offers no comparison
 
+**AC4** (Changes in one diagram session):
+
+- When: I changed an entity several times within one session of a diagram
+- Then: I see one entry with the number of versions and the diagram, which I can expand (owner decision 2026-12-17)
+
 ## Definition of Done
 
-- [ ] AC1–AC3 fulfilled
+- [ ] AC1–AC4 fulfilled
 - [ ] Tests present
 - [ ] Code review; linter green; entered in trace matrix
 

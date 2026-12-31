@@ -4,9 +4,9 @@ title: Full restore of an entity to an earlier state
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-28
-last_updated: 2026-10-13
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -62,6 +62,36 @@ Security review SEC-04 (2026-10-13): a restore that rewrites every property lets
 - When: the confirmation dialog is shown
 - Then: no current or historical value of P is displayed or contained in the response (`redacted`)
 
+**AC6** (Values that cannot come back):
+
+- When: a property is no longer mapped, did not exist at the target version, or its old value is no longer accepted by the metamodel
+- Then: the property keeps its current value and is listed as not restored with the reason
+
+**AC7** (Empty mandatory value):
+
+- When: a property that is mandatory today was empty in the target version
+- Then: the dialog warns; the restore succeeds, and the entity is marked as incomplete
+
+**AC8** (Target version and reason):
+
+- When: an entity at version 5 is restored to version 4 or 1 with a reason of 1000 characters, and then to version 5 or 0 or with 1001 characters
+- Then: the first are accepted, the others rejected with 400, and nothing changes
+
+**AC9** (Nothing to restore):
+
+- When: every restorable field already has the value of the target version
+- Then: "Restore" is disabled, and the API answers 422 `nothing-to-restore`
+
+**AC10** (Changed meanwhile):
+
+- When: another person changed the entity after the preview
+- Then: the restore is rejected with 412, and the dialog shows the new preview
+
+**AC11** (Permissions and open issues):
+
+- When: a person lacks `entity:write` or `entity:restore`, or the entity has an open issue of a solution
+- Then: the restore is not offered or answered with 403, and with 409 `entity-blocked`
+
 ## Dependencies
 
 - **Prerequisites**: REQ-102 (snapshot backup before restore), REQ-103 (atomic transaction), REQ-160 (visibility on all read channels), REQ-162 (write protection on all write paths)
@@ -70,7 +100,7 @@ Security review SEC-04 (2026-10-13): a restore that rewrites every property lets
 ## Implementation Notes
 
 - Immutable fields: `id`, `entityTypeId`, `sourceEntityId`, `targetEntityId`, `createdAt`, `createdBy` — ignore from snapshot
-- Diff calculation as in REQ-099 (dot notation, field by field)
+- Diff calculation as in REQ-099 (field by field, named by label)
 - Persist the change reason in `EntityVersion.changeReason`
 
 ## Change History
@@ -79,3 +109,4 @@ Security review SEC-04 (2026-10-13): a restore that rewrites every property lets
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-04: restore respects property write and read permissions (AC4, AC5) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added |

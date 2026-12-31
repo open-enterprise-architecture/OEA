@@ -4,9 +4,9 @@ title: TOTP secret enrollment (setting up an authenticator app)
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-25
-last_updated: 2026-10-30
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -83,9 +83,9 @@ Triggered as a required action during the first login (UC-03 Basic Flow): after 
 
 **AC3**:
 
-- Given: Kurt enters a wrong TOTP code
-- When: verification fails
-- Then: no secret is persisted, the enrollment token remains valid, Kurt can try again
+- Given: Kurt enters a wrong code
+- When: the verification fails
+- Then: the setup stays open and he can try again; the failure is audited with the reason `invalid-code`
 
 **AC4**:
 
@@ -98,6 +98,23 @@ Triggered as a required action during the first login (UC-03 Basic Flow): after 
 - Given: the TOTP secret is persisted
 - When: it is stored in the database
 - Then: it is encrypted (not readable in plain text without the decryption key)
+
+**AC6** (Expiry):
+
+- Given: the setup was started more than 10 minutes ago
+- When: it is confirmed
+- Then: it is rejected with 404, and the audit entry names `enrollment-expired`
+
+**AC7** (Fresh login):
+
+- Given: the last authentication is more than 5 minutes ago
+- When: the setup is started
+- Then: it is rejected with `reauthentication-required`
+
+**AC8** (Session confirmed):
+
+- When: the setup is confirmed with a valid code
+- Then: the running session counts as confirmed with a second factor
 
 ## Verification Method
 
@@ -147,3 +164,4 @@ Derived from UC-03 Basic Flow (steps 3–8) and Exception Flow E2.
 |---|---|---|---|
 | 0.1.0 | 2026-06-25 | requirements-engineer | Initial draft from UC-03 |
 | 0.2.0 | 2026-10-30 | requirements-engineer | Implementation note (change `us-021-person-totp`) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; there is no enrollment token (AC3) |

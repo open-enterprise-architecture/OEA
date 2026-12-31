@@ -4,7 +4,7 @@ title: Components Can Be Nested Hierarchically in the Browser
 type: functional
 priority: should
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-28
 last_updated: 2026-12-31
 author: requirements-engineer
@@ -88,8 +88,23 @@ Real enterprise architectures are hierarchical: an "ERP system" contains modules
 
 **AC5** (Parent deleted):
 
-- When: the parent of a component is deleted
-- Then: the component is shown at the root level
+- When: a parent is deleted
+- Then: the children of an element are deleted with it (REQ-231); the children of a structuring aid move to the root level
+
+**AC6** (Limits of the hierarchy):
+
+- When: a component is placed 10, and then 11 levels below the root, under itself, a descendant, a connection or a deleted element
+- Then: the first is accepted, the others are rejected with 422, and nothing changes
+
+**AC7** (Version and history):
+
+- When: the parent of a component is changed
+- Then: the component has a new version whose history names the field "Parent"; the parent has none, and a restore of a version does not change the parent
+
+**AC8** (Structuring aid):
+
+- When: a structuring aid is created with 255, with 256 characters or only blanks as name
+- Then: the first is created, the others are rejected; it has no properties and no connections, and only `entity:write` with `entity:delete` deletes it
 
 ## Verification Method
 
@@ -113,3 +128,4 @@ Real enterprise architectures are hierarchical: an "ERP system" contains modules
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-18 | fullstack-engineer | Implementation note and realignment (change `us-135-component-hierarchy`) |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | AC4 and AC5 from the specification `navigation/solution-browser` |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added; deletion of a parent corrected (ADR-019) |

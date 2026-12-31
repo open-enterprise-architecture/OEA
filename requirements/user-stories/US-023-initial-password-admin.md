@@ -20,9 +20,9 @@ As an administrator, I want to set (or have generated) an initial password when 
 
 **AC1**:
 
-- Given: Max creates a new person and enables local authentication
+- Given: Max opens an existing person, and password login of persons is on
 - When: he chooses "Generate password" or enters his own
-- Then: the hash is stored as `LocalCredential (type=password)` and the plaintext is displayed once
+- Then: the hash is stored; a generated password is displayed once
 
 **AC2**:
 

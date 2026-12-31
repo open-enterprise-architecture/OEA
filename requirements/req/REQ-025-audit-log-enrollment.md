@@ -4,9 +4,9 @@ title: Audit log entry for every enrollment process
 type: compliance
 priority: must
 status: proposed
-version: 0.4.0
+version: 0.5.0
 created: 2026-06-25
-last_updated: 2026-10-30
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -72,9 +72,9 @@ Concerns all enrollment paths from UC-03: TOTP (REQ-022), passkey (REQ-023), pas
 
 **AC4**:
 
-- Given: an enrollment request is submitted without a valid required-action state (no login transaction with a pending enrollment required action, or an expired one)
-- When: the request is rejected
-- Then: the audit log contains an entry with timestamp, result `failure`, failure reason `invalid_required_action_state`, and the person ID only if the login transaction identifies one
+- Given: a confirmation arrives for a setup that has expired
+- When: it is rejected
+- Then: the audit log contains the person, the method and the reason `enrollment-expired`
 
 ## Verification Method
 
@@ -106,6 +106,7 @@ Concerns all enrollment paths from UC-03: TOTP (REQ-022), passkey (REQ-023), pas
 - The audit log schema should be consistent with REQ-005 (login audit): same fields, same formats
 - Method type as an enum value, not free text (avoids typos in log analysis)
 - AC4 (invalid required-action state): repeated attempts are additionally subject to throttling (REQ-168)
+- The event of a success is `auth.factor-added`, the one of a failure `auth.factor-enrollment-failed`; initial passwords are audited as `person.password-set`, own changes as `auth.password-changed`.
 
 ## Implementation
 
@@ -126,3 +127,4 @@ Derived from UC-03 postconditions (audit log entry) and analogous to REQ-005 (au
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-14: AC4 no longer references the rejected enrollment token (REQ-021); replaced by invalid required-action state |
 | 0.3.0 | 2026-10-30 | requirements-engineer | Implementation note (change `us-021-person-totp`) |
 | 0.4.0 | 2026-10-30 | requirements-engineer | Implementation note (change `us-022-passkeys`) |
+| 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; there is no enrollment token (AC4) |

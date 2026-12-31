@@ -4,9 +4,9 @@ title: Live display of changes in every view
 type: functional
 priority: should
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-10-28
-last_updated: 2026-10-28
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -82,6 +82,25 @@ Diagrams and documents receive changes through the collaboration session (REQ-19
 - When: an application changes its status
 - Then: the figures of the dashboard update without reloading
 
+**AC5** (Place is kept):
+
+- Then: filter, sorting, page, scroll position, focus and tab stay; new and changed parts are highlighted for 3 seconds and announced to assistive technology
+
+**AC6** (Work in progress):
+
+- Given: a dialog is open, a save runs, a dashboard is arranged or the page is out of view
+- When: the object changes
+- Then: the view reads once when that ends
+
+**AC7** (Interrupted):
+
+- When: the connection is lost for more than 10 seconds
+- Then: the view says so and stays usable; after the return it reads once
+
+**AC8** (Hints without content):
+
+- Then: the event stream names only identifiers, of objects the reader may read; a personal catalog or dashboard is named only to those who may see it; more than 200 objects of a kind become "anything may have changed"
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -120,3 +139,4 @@ Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the M
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-10-28 | requirements-engineer | Initial draft (UC-24) |
+| 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |

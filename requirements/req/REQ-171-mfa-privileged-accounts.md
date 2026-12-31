@@ -4,9 +4,9 @@ title: Mandatory MFA for privileged accounts
 type: business-rule
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-10-13
-last_updated: 2026-10-15
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -88,6 +88,17 @@ exempt(person) only if all active roles are exempt
 - When: the person next logs in locally without an enrolled second factor
 - Then: the enrollment required action (UC-03) is triggered and no administrative action is possible until a second factor is set up
 
+**AC5** (Role from an IdP group):
+
+- Given: a privileged role derived from a mapping of an IdP group
+- When: the identity token shows no second factor (`amr`)
+- Then: the role is listed as not effective with the reason `mfa-required` and grants nothing; with one it is effective
+
+**AC6** (Role of a local assignment):
+
+- When: a session without a second factor
+- Then: a privileged local role grants nothing in it
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -110,3 +121,4 @@ exempt(person) only if all active roles are exempt
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-10 (PR-15) with owner decision of 2026-10-13 (no exemption for privileged accounts) |
 | 0.2.0 | 2026-10-15 | requirements-engineer | Statement and AC1 aligned with ADR-042: setup phase of the local system admin account without second factor until the first access of another identity (owner decision of 2026-10-15) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |

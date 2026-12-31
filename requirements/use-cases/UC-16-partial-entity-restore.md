@@ -5,9 +5,9 @@ status: draft
 priority: should
 target_release: v1.0
 complexity: large
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-27
-last_updated: 2026-11-15
+last_updated: 2026-12-31
 primary_actor: SH-03
 secondary_actors: []
 references:
@@ -160,11 +160,11 @@ As with UC-15, the partial restore is itself a traceable change: the current sta
    |---|---|---|
    | ERP→Cloud-DB DataFlow (id=105) | 2026-05-10 | Did not yet exist in v4 |
 
-   **Connections removed since v4** (informational; follows with the deletion of entities, #70):
+   **Connections removed since v4** (not listed; they are found on the page "Deleted entities", REQ-231):
 
    | Connection | Removed on | Note |
    |---|---|---|
-   | ERP→Legacy-FTP (id=77) | 2026-04-01 | Removed connections can only be retrieved via soft-delete restore (not yet available) |
+   | ERP→Legacy-FTP (id=77) | 2026-04-01 | Restored on the page "Deleted entities" |
 
    Connections cannot be restored in this step — Kurt opens the history of a connection and restores it there, separately from this run (owner decision 2026-11-15).
 
@@ -216,8 +216,8 @@ As with UC-15, the partial restore is itself a traceable change: the current sta
 ### E1 – Validation error due to restoring a field value
 
 - Condition: A restored property value violates the current metamodel (e.g., enum value no longer exists)
-- Expected reaction: Warning in the summary; no block — Kurt decides; after the restore the field appears with a validation warning
-- Resumption: Kurt corrects the field after the restore
+- Expected reaction: The field is not selectable and names the reason; a mandatory property that would become empty gets a warning, no block
+- Resumption: Kurt sets a valid value himself
 
 ### E2 – Optimistic lock conflict
 
@@ -258,7 +258,7 @@ As with UC-15, the partial restore is itself a traceable change: the current sta
 | BR-01 | Before the partial restore, a complete snapshot of the current state MUST be secured in `entity_versions` (identical to UC-15 BR-01) | onRestore |
 | BR-02 | The transaction is atomic: snapshot + selective update + new `entity_versions` entry in one DB transaction; complete rollback on error | onRestore |
 | BR-03 | A partial restore without selected fields (`restoredFields` empty) MUST be rejected — it produces no new version state (no empty commits) | onRestore |
-| BR-04 | `restoredFields` in the new `entity_versions` entry contains the exact dot-notation list of the restored fields (e.g., `["description", "properties.owner"]`); non-selected fields do not appear in the list | onRestore |
+| BR-04 | `restoredFields` in the new `entity_versions` entry contains the keys of the restored fields (`name`, `description`, `isLogical` or the ID of a property); non-selected fields do not appear in the list | onRestore |
 | BR-05 | Immutable fields (`id`, `entityTypeId`, connection endpoints, `createdAt`, `createdBy`) can be neither selected nor restored — they do not appear in the wizard | UI + API |
 | BR-06 | Connections are not restored in UC-16; the wizard lists them informatively and links each changed connection to its own history, where it is restored separately | Step 3 |
 | BR-07 | Properties that did not yet exist in the metamodel in the source version (added after a later metamodel extension) are not selectable; they are shown as "(not present in source version)" | Step 2 |
@@ -269,7 +269,7 @@ UC-16 requires an additional attribute on `EntityVersion`:
 
 | New Attribute | Type | Optional | Description |
 |---|---|---|---|
-| `restoredFields` | string[] | optional | Dot-notation list of the fields actually restored in a partial restore; null for full restore (UC-15) or regular updates |
+| `restoredFields` | string[] | optional | Keys of the fields actually restored in a partial restore; null for full restore (UC-15) or regular updates |
 
 ## Acceptance Criteria
 

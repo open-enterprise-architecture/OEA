@@ -4,9 +4,9 @@ title: Presence and live pointers of other participants
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.4.0
 created: 2026-10-28
-last_updated: 2026-12-26
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -80,6 +80,35 @@ Presence is transient: it is neither stored nor recorded in the audit trail. A p
 - When: the audit trail and the database are inspected
 - Then: they contain no pointer positions, selections or focus events
 
+**AC5** (Pointer in a document):
+
+- Given: Anna's window is narrower than Michael's, and both have the same chapter open
+- When: she points at a paragraph
+- Then: Michael sees her pointer at the same paragraph; a person in another chapter is marked in the chapter tree only, and readers are shown without a text cursor
+
+**AC6** (Once per person):
+
+- When: a person has the same object open in several windows, in the client or the portal
+- Then: the others see the person once, in one colour; nobody else there: no list is shown
+
+**AC7** (Out of view):
+
+- Given: the object is in a tab in the background
+- When: 60 seconds have passed
+- Then: the person leaves, and is present again when the object comes into view
+
+**AC8** (Limits):
+
+- Given: 50 connections to an object, or 1,000 to the instance (configurable)
+- When: another person opens it
+- Then: the view works without presence
+
+**AC9** (Access):
+
+- Given: the object does not exist, is deleted or may not be read
+- When: a person joins
+- Then: the answer is 404 in every case; a service account gets 403
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -120,3 +149,5 @@ Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the M
 |---|---|---|---|
 | 0.1.0 | 2026-10-28 | requirements-engineer | Initial draft (UC-24) |
 | 0.2.0 | 2026-12-26 | fullstack-engineer | US-178: presence and pointers in documents |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |

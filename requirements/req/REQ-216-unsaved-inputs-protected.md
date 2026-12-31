@@ -4,9 +4,9 @@ title: Unsaved inputs are never lost silently
 type: functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-12-23
-last_updated: 2026-12-24
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -76,6 +76,26 @@ The inputs are kept in memory only, with the person who typed them: a session en
 - When: Kurt chose "Save"
 - Then: the panel keeps "SAP ERP", his input and the message
 
+**AC4** (Logout):
+
+- Given: a tab or the panel holds inputs
+- When: the person logs out
+- Then: the question names what is not saved; "Stay" keeps session and inputs
+
+**AC5** (Browser):
+
+- When: the browser tab is closed or reloaded with unsaved inputs
+- Then: the browser asks
+
+**AC6** (No question):
+
+- Then: switching tabs, collapsing the panel and navigating keep the inputs without a question
+
+**AC7** (End of the session):
+
+- When: the session ends
+- Then: the same person finds the inputs of the panel after the login; another person finds nothing
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -105,3 +125,4 @@ Owner decision of 2026-12-23.
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |

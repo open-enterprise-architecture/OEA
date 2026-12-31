@@ -4,9 +4,9 @@ title: Property write protection on all write paths
 type: business-rule
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-10-13
-last_updated: 2026-11-11
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -78,7 +78,7 @@ for each property P in write request:
 
 - Given: a service account without write permission on P
 - When: a batch item sets P
-- Then: that item fails with status `error` (or the whole batch fails if `atomic=true`) and P is unchanged
+- Then: the whole batch is rejected with 403, nothing is written, and the denial is audited
 
 ## Verification Method
 
@@ -107,3 +107,4 @@ for each property P in write request:
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-04 (PR-06) |
 | 0.2.0 | 2026-11-11 | Change us-127-connection-scoped-visibility | Implementation note for batch and connection writes |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added; AC3 corrected: the whole batch is rejected |

@@ -4,9 +4,9 @@ title: Set up an additional authentication method for a logged-in person
 type: functional
 priority: should
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-25
-last_updated: 2026-10-30
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -99,6 +99,23 @@ Requires a valid session (UC-01 Basic Flow or A1–A5 successful). No enrollment
 - When: the request arrives
 - Then: it is rejected with a corresponding error
 
+**AC6** (Overview):
+
+- When: a person lists the own second factors
+- Then: it sees type, label, creation and last use of each one, never a secret or a key
+
+**AC7** (Remove a second factor):
+
+- Given: the person logged in within the last 5 minutes
+- When: a second factor is removed
+- Then: it no longer works, the other sessions of the person end, and `auth.factor-removed` is audited
+
+**AC8** (Last second factor):
+
+- Given: a second factor is enforced for the person, or it is the system admin account after the setup phase
+- When: the last second factor is to be removed
+- Then: this is rejected with 409
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -147,3 +164,4 @@ Derived from UC-03 Alternative A3. Prioritized as `should` instead of `must` bec
 | 0.1.0 | 2026-06-25 | requirements-engineer | Initial draft from UC-03 |
 | 0.2.0 | 2026-10-30 | requirements-engineer | Implementation note (change `us-021-person-totp`) |
 | 0.3.0 | 2026-10-30 | requirements-engineer | Implementation note (change `us-022-passkeys`) |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |

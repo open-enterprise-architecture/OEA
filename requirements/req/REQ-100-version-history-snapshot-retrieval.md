@@ -4,9 +4,9 @@ title: Historical entity state as an immutable snapshot
 type: functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-28
-last_updated: 2026-11-14
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -26,7 +26,7 @@ superseded_by: []
 
 ## Statement
 
-The system MUST make the complete entity state of every historical version retrievable, reconstructed from the history tables (ADR-022). The complete state MUST be expandable in the UI ("Show complete state vN") and contain all fields, including the properties mapped to the metatype at the time of the version that were empty. The versions MUST be immutable — no deleting, no editing.
+The system MUST make the complete entity state of every historical version retrievable, reconstructed from the history tables (ADR-022). The complete state MUST be shown beside the timeline for the selected version (REQ-212) and contain all fields, including the properties mapped to the metatype at the time of the version that were empty. The versions MUST be immutable — no deleting, no editing.
 
 ## Rationale
 
@@ -34,10 +34,10 @@ The diff alone is not sufficient for compliance evidence. Sometimes it must be p
 
 ## Acceptance Criteria
 
-**AC1** (Complete state expandable):
+**AC1** (Complete state):
 
-- When: "Show complete state v4" is clicked in the timeline
-- Then: all fields of the snapshot, including empty properties, are displayed
+- When: version v4 is selected in the timeline
+- Then: all fields of this version are displayed, an empty property as "—"
 
 **AC2** (Deletion rejected):
 
@@ -66,3 +66,4 @@ The diff alone is not sufficient for compliance evidence. Sometimes it must be p
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-14 | Change us-099-version-diff | Implemented: reconstruction from the history tables instead of `entity_versions.snapshot`, the property set from the mappings at the time, the version path `/entities/{id}/versions/{version}` (owner decisions 2026-11-14) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added; the state is shown beside the timeline (owner decision 2026-12-23) |

@@ -4,9 +4,9 @@ title: Session timeouts and client token storage
 type: non-functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-10-13
-last_updated: 2026-10-13
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -98,8 +98,20 @@ Owner decision Q16 (2026-10-13), ADR-032 §7: IdP group claims are re-evaluated 
 **AC6** (Re-evaluation fails closed):
 
 - Given: a person holding roles from an IdP group mapping and from a local assignment
-- When: the re-evaluation of the group claims fails because the IdP rejects the refresh or returns no or a truncated groups claim
-- Then: the IdP-derived roles no longer apply from that point on, the locally assigned role still applies, and a warning event is written
+- When: the re-evaluation fails because the IdP cannot be reached, or the groups claim is missing or truncated
+- Then: the roles from the IdP no longer apply until a later re-evaluation succeeds, the local role still applies, and `auth.idp-groups-unusable` is audited
+
+**AC7** (IdP rejects the refresh):
+
+- Given: the refresh token has expired or the IdP rejects it
+- When: the re-evaluation takes place
+- Then: the session ends with the reason `idp-refresh-failed`, and the next request gets 401
+
+**AC8** (Background reads):
+
+- Given: an open view or the notification bell reads in the background without input of the person
+- When: the idle timeout is reached
+- Then: the session ends; background reads and the event stream do not count as activity
 
 ## Verification Method
 
@@ -117,9 +129,14 @@ Owner decision Q16 (2026-10-13), ADR-032 §7: IdP group claims are re-evaluated 
 
 - Risk 1: long-lived stolen tokens after XSS or device loss – high
 
+## Implementation Notes
+
+- OEA itself issues no refresh tokens to persons: the portal and the client use a session on the server (cookie). AC2 therefore has no case today.
+
 ## Change History
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-06 (PR-09) |
 | 0.2.0 | 2026-10-13 | requirements-engineer | ADR-032 / owner decision Q16: IdP group claims re-evaluated at every token refresh and at the latest every 15 min; local role changes stay within 60 s; target values, AC5–AC6 added |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; a rejected refresh ends the session (AC6, AC7) |

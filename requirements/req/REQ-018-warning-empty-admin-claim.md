@@ -4,9 +4,9 @@ title: Warning on empty or non-existent remote admin claim
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-24
-last_updated: 2026-10-28
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -28,7 +28,7 @@ superseded_by: []
 
 ## Statement
 
-When configuring a remote bootstrapping mapping (REQ-014), the system SHOULD warn if the specified group/role verifiably does not exist at the identity provider at configuration time or has no members.
+When configuring a remote bootstrapping mapping (REQ-014), the system SHOULD warn if the mapping has never matched in a login and no current session of the provider carries the group, so that it grants access to nobody known.
 
 ## Rationale
 
@@ -48,8 +48,8 @@ Takes effect during configuration of the remote mapping (UC-02, A1, step 2), not
 
 **Processing**:
 
-- Where technically possible (depending on provider API access): check whether the specified group/role exists and has at least one member
-- Display a warning if the check is negative or cannot be performed
+- Check whether the mapping has matched in a login or a current session of the same provider carries the group
+- Return the warning `group-not-seen` if neither is the case
 
 **Outputs**:
 
@@ -57,21 +57,27 @@ Takes effect during configuration of the remote mapping (UC-02, A1, step 2), not
 
 **Error Cases**:
 
-- Provider API for the check unreachable → warning is output as "check not possible", configuration is not blocked (no hard stop)
+- None; the check uses no interface of the provider and never blocks the change
 
 ## Acceptance Criteria
 
 **AC1**:
 
-- Given: a remote mapping to a group that is empty or non-existent at configuration time
-- When: Max saves the configuration
-- Then: he receives a warning that this mapping currently grants nobody access
+- Given: a mapping to `system-admin` for a group that no login at this instance has presented
+- When: Max saves it
+- Then: the mapping is stored, and he receives the warning that it currently grants access to nobody known
 
 **AC2**:
 
 - Given: the same situation
 - When: Max acknowledges the warning
 - Then: he can still save the configuration (no hard block), ideally with an active local fallback (REQ-013)
+
+**AC3** (Group seen):
+
+- Given: a current session of the same provider carries the group
+- When: the mapping is saved
+- Then: no warning is returned
 
 ## Verification Method
 
@@ -117,3 +123,4 @@ Derived from UC-02, Exception Flow E2.
 |---|---|---|---|
 | 0.1.0 | 2026-06-24 | requirements-engineer | Initial draft from UC-02 |
 | 0.2.0 | 2026-10-28 | requirements-engineer | Realigned: warning based on logins seen at the instance instead of a provider API check (change `us-019-admin-safeguards`) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; statement and AC1 follow the owner decision of 2026-10-28 |

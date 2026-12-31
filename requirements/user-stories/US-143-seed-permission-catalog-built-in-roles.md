@@ -22,13 +22,13 @@ As Max – Operator acting as security administrator, I want every instance to s
 
 - Given: a freshly installed instance
 - When: a principal with `role:assign` calls `GET /admin/permissions`
-- Then: the response lists exactly the 20 permissions of ADR-032 §3, each with its identifier and the flag `adminClass`; `metamodel:write`, `visibility:configure`, `visibility-scope:assign`, `role:assign`, `person:manage`, `service-account:manage`, `auth-config:manage` and `settings:manage` are flagged admin-class
+- Then: the response lists exactly the 23 permissions of ADR-032 §3 with its amendments, each with its identifier and the flag `adminClass`; `metamodel:write`, `visibility:configure`, `visibility-scope:assign`, `role:assign`, `person:manage`, `service-account:manage`, `auth-config:manage` and `settings:manage` are flagged admin-class
 
 **AC2** (Built-in roles and matrix):
 
 - Given: a freshly installed instance
 - When: a principal with `role:assign` calls `GET /admin/roles`
-- Then: the nine built-in roles `portal-reader`, `viewer`, `analyst`, `enterprise-architect`, `integration-writer`, `auditor`, `metamodel-admin`, `security-admin`, `system-admin` are returned with `isBuiltin=true`, their permission sets, `privileged` and `assignableToServiceAccounts` exactly as in the ADR-032 §4 matrix
+- Then: the ten built-in roles `portal-reader`, `viewer`, `analyst`, `solution-architect`, `enterprise-architect`, `integration-writer`, `auditor`, `metamodel-admin`, `security-admin`, `system-admin` are returned with `isBuiltin=true`, their permission sets, `privileged` and `assignableToServiceAccounts` exactly as in the ADR-032 §4 matrix
 
 **AC3** (Built-in roles immutable):
 

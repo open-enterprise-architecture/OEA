@@ -4,9 +4,9 @@ title: Deny-by-default authorization on every API operation
 type: constraint
 priority: must
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-10-13
-last_updated: 2026-10-13
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -69,6 +69,18 @@ Source: security review SEC-01 and SEC-31 (proposal PR-02). The contract current
 - When: the integration test suite runs
 - Then: a generated authorization matrix test fails for that operation, and a request to it is rejected for every principal
 
+**AC4** (Planned operations):
+
+- Given: an operation of the contract that the release does not implement
+- When: an authorized principal calls it
+- Then: the answer is 501 `not-implemented` and nothing changes; without session or permission it is 401 or 403 as for every operation
+
+**AC5** (Contract and release agree):
+
+- Given: an operation or a security scheme is marked as planned although it is implemented, or the other way round
+- When: the instance starts
+- Then: it does not start and names the operation or scheme
+
 ## Verification Method
 
 - [ ] Method: test (automated, generated per operation from the contract) + CI lint of the contract
@@ -95,3 +107,4 @@ Source: security review SEC-01 and SEC-31 (proposal PR-02). The contract current
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-01/SEC-31 (PR-02) |
+| 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |

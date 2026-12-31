@@ -18,10 +18,10 @@ As Kurt – Lead Enterprise Architect, I want to retrieve the complete entity st
 
 ## Acceptance Criteria
 
-**AC1** (Complete state expandable):
+**AC1** (Complete state):
 
-- When: I click "Show complete state v4"
-- Then: all fields of the snapshot, including empty properties, are displayed
+- When: I select version v4
+- Then: all fields of this version, including empty properties, are displayed beside the timeline (owner decision 2026-12-23)
 
 **AC2** (Delete rejected):
 

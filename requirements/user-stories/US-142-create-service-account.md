@@ -42,6 +42,17 @@ As a system administrator, I want to create service accounts and assign them the
 - When: PUT /entities/by-external-id/...
 - Then: 403 Forbidden (with a token from change `s12-client-credentials-token`; change `us-142-service-accounts` shows that such an account holds no `entity:write`)
 
+**AC5** (Own secret prefix and expiry):
+
+- When: a secret is created without a validity
+- Then: it starts with `oea_cs_`, is stored only as a hash and expires after 90 days
+
+**AC6** (Fresh login):
+
+- Given: the last authentication of Max is more than 5 minutes ago
+- When: he creates or deactivates an account or rotates a secret
+- Then: the response is 401 `reauthentication-required` and nothing changes
+
 ## Technical Notes
 
 - `persons.person_type TEXT NN DEFAULT 'human'` (enum: human | service-account)

@@ -32,9 +32,9 @@ As an operator, I want every enrollment process to be recorded in the audit log,
 
 **AC3**:
 
-- Given: an invalid enrollment token is submitted
-- When: the failure occurs
-- Then: the audit log contains an entry with timestamp, result `failure`, failure reason `invalid_token`; no person ID (cannot be determined)
+- Given: the setup of a method has expired
+- When: it is confirmed
+- Then: the audit log contains an entry with timestamp, person ID, result `failure` and the reason `enrollment-expired`
 
 **AC4**:
 

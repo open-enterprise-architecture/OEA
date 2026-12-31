@@ -4,9 +4,9 @@ title: Security event logging
 type: compliance
 priority: must
 status: proposed
-version: 0.4.0
+version: 0.5.0
 created: 2026-10-13
-last_updated: 2026-11-13
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -101,6 +101,11 @@ ADR-034 §6: raw analytics produce exactly one event per authenticated request, 
 - When: the audit log is inspected
 - Then: it contains one `analytics.query.executed` and one `analytics.query.rejected` event, each with principal, query hash, query fingerprint and outcome
 
+**AC7** (Every denial):
+
+- When: an operation is refused with 403 for a missing permission, a condition of the contract, the second factor of the setup phase or a separation of duties
+- Then: `authz.denied` names principal, operation, target, source address and request ID
+
 ## Verification Method
 
 - [ ] Method: test (automated) + log scan in CI
@@ -125,3 +130,4 @@ ADR-034 §6: raw analytics produce exactly one event per authenticated request, 
 | 0.2.0 | 2026-10-13 | requirements-engineer | ADR-033: reference to the audit event catalog and common fields; suppression rule for repeated events (statement, AC5). ADR-034: analytics event types `analytics.query.executed`/`analytics.query.rejected` (AC6) |
 | 0.3.0 | 2026-10-28 | Change s3-throttling-and-denials | AC1 and AC5 implemented for permission denials (security re-review WS-01, #75); summary event as `authz.denied` record |
 | 0.4.0 | 2026-11-13 | Change s11-review-hardening | Source address behind a trusted reverse proxy is the forwarded client address (AA-01) |
+| 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |

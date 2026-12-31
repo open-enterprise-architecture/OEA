@@ -4,9 +4,9 @@ title: Partial Restore restoredFields Log
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-28
-last_updated: 2026-11-15
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -48,6 +48,16 @@ Without a `restoredFields` log, it is not recognizable in the timeline what was 
 - When: the timeline is displayed after a partial restore
 - Then: the entry shows "Partially restored from v4 (Description, Owner)"
 
+**AC4** (Unknown or identical field):
+
+- When: the API is called with a field that does not differ from the source version
+- Then: the answer is 422 naming `fields`, and nothing changes
+
+**AC5** (Nothing restorable):
+
+- When: none of the selected fields can be restored
+- Then: the answer is 422 `nothing-to-restore`, and no version is written
+
 ## Dependencies
 
 - **Prerequisites**: REQ-102 (audit snapshot), REQ-103 (atomic transaction), REQ-105 (field selection)
@@ -65,3 +75,4 @@ Without a `restoredFields` log, it is not recognizable in the timeline what was 
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-15 | Change us-104-partial-restore | Realigned: field keys instead of dot notation, labels in the timeline, storage in the version header (statement, AC1, AC3, implementation notes) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added |

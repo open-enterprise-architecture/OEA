@@ -4,9 +4,9 @@ title: Latency and scale of real-time collaboration
 type: non-functional
 priority: should
 status: proposed
-version: 0.5.0
+version: 0.6.0
 created: 2026-10-28
-last_updated: 2026-12-26
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -91,6 +91,11 @@ Measured between two clients in the same region as the server, from the action o
 - When: all operations are applied
 - Then: all participants end with identical states in 100 % of runs
 
+**AC6** (Full object):
+
+- When: 50 persons have a document open, and another one opens it
+- Then: the 51st reads the saved text without a session and is told so
+
 ## Verification Method
 
 - [x] Method: test (automated load and latency test)
@@ -141,3 +146,4 @@ US-178 (2026-12-26): `DocumentationEditingLatencyIT` measures 20 participants in
 | 0.3.0 | 2026-12-17 | fullstack-engineer | US-162: latency with persistence (Notes) |
 | 0.4.0 | 2026-12-18 | fullstack-engineer | US-163: latency of drag messages (Notes) |
 | 0.5.0 | 2026-12-26 | fullstack-engineer | US-178: latency in documents (Notes) |
+| 0.6.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added |

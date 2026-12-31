@@ -20,15 +20,20 @@ As an operator, I want to be warned when configuring a remote bootstrapping mapp
 
 **AC1**:
 
-- Given: a remote mapping to a group that is empty or non-existent at configuration time
+- Given: a mapping to `system-admin` for a group that no login at this instance has presented
 - When: Max saves the configuration
-- Then: he receives a warning that this mapping currently grants access to nobody
+- Then: he receives a warning that this mapping currently grants access to nobody known
 
 **AC2**:
 
 - Given: the same situation
 - When: Max acknowledges the warning
 - Then: he can still save the configuration (no hard block)
+
+**AC3** (Last match):
+
+- When: the mappings are listed
+- Then: each shows when it last granted its role, or no time if it never did
 
 ## Technical Notes
 

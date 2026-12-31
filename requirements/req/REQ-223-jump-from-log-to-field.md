@@ -4,9 +4,9 @@ title: Jump from the log to the entity and the field
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-12-23
-last_updated: 2026-12-25
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -74,6 +74,23 @@ The work area opens the history of the entity as on every double click (REQ-210)
 - When: Kurt presses Enter
 - Then: the result is the same
 
+**AC4** (Open issue of a solution):
+
+- Given: the row names an open issue
+- When: it is double-clicked
+- Then: the solution opens with the dialog of its open issues and the cursor at this one; without permission it is shown in the list of the solution
+
+**AC5** (Not in view):
+
+- Given: no diagram in view shows the entity
+- When: the row is double-clicked
+- Then: the change history opens in a tab, and the properties panel expands
+
+**AC6** (Unsaved inputs):
+
+- When: the panel holds unsaved inputs
+- Then: it asks first; with "Stay" nothing opens
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -104,3 +121,4 @@ Owner decision of 2026-12-23. Exception (design D8 of us-172-message-log): an op
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-25 | fullstack-engineer | Exception for open issues recorded (D8 of us-172-message-log) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |

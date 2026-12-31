@@ -4,9 +4,9 @@ title: Instance-wide enforcement of a second factor for regular logins
 type: business-rule
 priority: should
 status: proposed
-version: 0.4.0
+version: 0.5.0
 created: 2026-06-24
-last_updated: 2026-10-30
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -55,21 +55,21 @@ Concerns the instance configuration from UC-01 (regular person logins: REQ-001 O
 
 ```text
 if instanceConfig.enforceSecondFactor == true:
-    disallow(REQ-011 for any Person login)
-    require(login.factorCount >= 2) for OIDC-Logins (e.g., via amr/acr claim check, if provided by the IdP)
+    after a password login without a second factor: allow only the setup of one
+# OIDC logins follow the identity provider
 # SystemAdminAccount (UC-02): exempt only during the setup phase (ADR-042);
 # afterwards a second factor is always required (REQ-171), independent of this setting
 ```
 
-**Example**: An operator with elevated security requirements activates "enforce second factor" at commissioning. Afterwards REQ-011 (password without TOTP) can no longer be enabled for regular persons, even if an admin tries. The system admin account from bootstrapping logs in without a second factor during the setup phase and must enroll one before the first action that gives another identity access (REQ-171, ADR-042).
+**Example**: An operator with elevated security requirements activates "enforce second factor" at commissioning. Afterwards a person who logs in with a password only gets nowhere but to the setup of a second factor. The system admin account from bootstrapping logs in without a second factor during the setup phase and must enroll one before the first action that gives another identity access (REQ-171, ADR-042).
 
 ## Acceptance Criteria
 
 **AC1**:
 
-- Given: an instance on which "enforce second factor" was activated at commissioning
-- When: an attempt is made to enable REQ-011 (username/password without second factor) for regular persons
-- Then: this is rejected as long as the enforcement is active
+- Given: an instance on which a second factor is enforced
+- When: a person without one logs in with a password
+- Then: the session allows only the own principal, the logout, and the overview and setup of second factors; everything else is rejected with 403 `second-factor-enrollment-required` until one is set up
 
 **AC2**:
 
@@ -82,6 +82,20 @@ if instanceConfig.enforceSecondFactor == true:
 - Given: an instance without activated enforcement (default)
 - When: the authentication setup is checked
 - Then: REQ-011 can still be enabled according to its own conditions (no default compulsion)
+
+**AC4** (Administration):
+
+- Then: a principal with `settings:manage` switches the enforcement and sets the exempt roles; every change is audited
+
+**AC5** (Forced by the operator):
+
+- Given: the operator forces the enforcement at startup
+- When: an administrator switches it off
+- Then: this is rejected with 422
+
+**AC6** (Scope):
+
+- Then: the enforcement applies to the password login of persons; logins through an identity provider follow that provider
 
 ## Verification Method
 
@@ -133,3 +147,4 @@ The exclusion of the system admin account is an explicit business decision (not 
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-10: system admin exemption limited to the first bootstrap login; AC2 rewritten; reference to REQ-171 |
 | 0.3.0 | 2026-10-15 | requirements-engineer | ADR-042: system admin exemption covers the setup phase instead of the first bootstrap login |
 | 0.4.0 | 2026-10-30 | requirements-engineer | Implementation note (change `us-031-second-factor-enforcement`) |
+| 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; AC1 follows the owner decision of 2026-10-30 |

@@ -4,9 +4,9 @@ title: Embed Draw.io diagrams in the WYSIWYG editor
 type: functional
 priority: should
 status: proposed
-version: 0.5.0
+version: 0.6.0
 created: 2026-06-26
-last_updated: 2026-12-26
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -161,6 +161,18 @@ The integration requires a small JavaScript bridge between the draw.io iframe an
 - When: a message in the draw.io protocol format is posted to the application window from an origin other than the configured draw.io origin
 - Then: the message is ignored and the code block is unchanged
 
+**AC11** (Settings):
+
+- Given: a principal with `settings:manage`
+- When: the address of the editor is saved
+- Then: it is accepted as a pure origin with `https`, or `http` on the own machine; anything else gives 422; the change is audited with old and new value
+
+**AC12** (Entity search):
+
+- Given: the setting "Entity search in Draw.io labels" (off by default)
+- When: it is switched on without an address of the editor
+- Then: this is rejected with 422; with an address the connection test also checks the extension of OEA and reports `plugin-missing`
+
 ## Verification Method
 
 - [x] Method: test (Playwright E2E for AC1–AC5, AC7–AC10, XSS payload corpus for AC6/AC9) + manual security review
@@ -201,3 +213,4 @@ The integration requires a small JavaScript bridge between the draw.io iframe an
 | 0.3.0 | 2026-12-05 | change us-078-plantuml-drawio | Preview with maxGraph in an isolated frame, the editor URL as a system setting instead of `MetamodelConfiguration`, AC8 for the preview without configuration, AC5 and AC7 moved to later changes; owner decision 2026-12-05: container and admin UI |
 | 0.4.0 | 2026-12-10 | change us-077-drawio-entity-search | AC5 realized by a plugin in the shipped container; AC8 held by a strict CSP when the plugin is on |
 | 0.5.0 | 2026-12-26 | change us-180-drawio-label-names | AC5: the mention of the chosen entity is stored with the shape and the name follows renames; the preview shows the label of a shape with custom data |
+| 0.6.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |

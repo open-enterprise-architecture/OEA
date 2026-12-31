@@ -4,9 +4,9 @@ title: Platform independence and cloud operability
 type: non-functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-26
-last_updated: 2026-10-13
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -118,6 +118,26 @@ Operator vs. development Compose file (ADR-036 §3, §8): the repository root `c
 - When: OEA started without AWS_ACCESS_KEY, AZURE_CLIENT_ID or similar cloud-specific env variables
 - Then: System starts (configured with an S3-compatible alternative); no exception
 
+**AC8** (Optional services):
+
+- When: the operator Compose file
+- Then: PlantUML and Draw.io start with it, LanguageTool only with the profile `spellcheck`; all three have fixed image versions and ports on the own machine only, and none is used before an administrator enters its address
+
+**AC9** (Readable logs):
+
+- When: the operator selects a JSON log format (`ecs`, `logstash` or `gelf`)
+- Then: every entry is one line with time, level, logger, message and the request ID that the audit record carries too; the default is plain text
+
+**AC10** (Portal included):
+
+- When: the operator setup is started
+- Then: the backend serves the web portal from the same address as the API, also for a direct link into it; unknown paths below `/api` stay 404
+
+**AC11** (Icons offline):
+
+- When: an icon is used that the bundle does not contain
+- Then: the build fails; the client loads no icon from the network
+
 ## Verification Method
 
 - [x] Method: test (automated for AC1, AC1a, AC3–AC6) + manual (AC2, AC7)
@@ -163,3 +183,4 @@ Operator vs. development Compose file (ADR-036 §3, §8): the repository root `c
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-10-13 | requirements-engineer | ADR-036 CH-3: operator Compose file requires all secrets explicitly and ships no IdP; AC1 rewritten, AC1a added; operator vs. development Compose file in Context |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |

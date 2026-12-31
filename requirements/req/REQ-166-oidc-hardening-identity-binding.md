@@ -4,9 +4,9 @@ title: OIDC relying-party hardening with mandatory PKCE and immutable identity b
 type: constraint
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-10-13
-last_updated: 2026-10-13
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -83,6 +83,18 @@ Source: security review SEC-07 (proposal PR-10); owner decision (2026-10-13, add
 - When: it starts a login
 - Then: it opens the system browser and receives the code on a loopback redirect URI; no embedded web view handles IdP credentials
 
+**AC6** (Issuer):
+
+- Given: outside the development profile
+- When: a provider with an `http` issuer or an issuer on a loopback address is saved
+- Then: it is rejected with 422 naming the issuer
+
+**AC7** (Administration of providers):
+
+- Given: a principal with `auth-config:manage`
+- When: it creates, changes or deactivates a provider
+- Then: an authentication within the last 5 minutes is needed, the client secret is never returned, and `auth-provider.changed` is audited
+
 ## Verification Method
 
 - [ ] Method: test (automated, against the development IdP – Keycloak Testcontainer with the versioned dev realm, ADR-036 – plus crafted invalid tokens) + inspection of the Electron login flow
@@ -103,6 +115,7 @@ Source: security review SEC-07 (proposal PR-10); owner decision (2026-10-13, add
 ## Implementation Notes
 
 - Identity binding (`iss`, `sub`) needs persistent fields on the person (follow-up for business engineer: `person.md`, `docs/data-model.puml`; candidates `external_ref_system/external_ref_id`)
+- AC4 has no effect today: a binding is created only by an administrator with issuer and subject, never from an e-mail address.
 
 ## Change History
 
@@ -110,3 +123,4 @@ Source: security review SEC-07 (proposal PR-10); owner decision (2026-10-13, add
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-07 (PR-10) with owner decision on mandatory PKCE |
 | 0.2.0 | 2026-10-13 | requirements-engineer | ADR-036 CH-4: verification against the Keycloak Testcontainer plus crafted invalid tokens instead of a mock IdP; test setup added |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |

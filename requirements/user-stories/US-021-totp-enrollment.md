@@ -34,13 +34,19 @@ As a person signing in for the first time with my initial password, I want to se
 
 - Given: Kurt enters a wrong code
 - When: he submits the form
-- Then: the token remains valid, no secret is stored, Kurt can try again
+- Then: the setup stays open for 10 minutes after its start, no secret is stored, and he can try again
 
 **AC4**:
 
 - Given: enrollment has been completed
 - When: server logs and database entries are present
 - Then: the TOTP secret is contained neither in plaintext nor as a hash in logs; in the database it is stored encrypted
+
+**AC5** (Offer after the login):
+
+- Given: a person without a second factor logs in with a password
+- When: after a required password change
+- Then: the portal offers the setup, which can be skipped unless a second factor is enforced
 
 ## Technical Notes
 

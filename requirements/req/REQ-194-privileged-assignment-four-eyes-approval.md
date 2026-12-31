@@ -4,9 +4,9 @@ title: Optional four-eyes approval for privileged role assignments
 type: business-rule
 priority: should
 status: realized
-version: 0.3.0
+version: 0.4.0
 created: 2026-10-13
-last_updated: 2026-12-17
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -95,13 +95,13 @@ on now >= a.requestedAt + approvalTimeout and a.state = pending:
 
 - Given: `privilegedAssignmentApproval` is enabled
 - When: Max assigns `system-admin` to Erika
-- Then: the assignment has the state `pending`, Erika's effective permissions are unchanged (403 on an operation requiring `settings:manage`), the audit event `role.assignment-requested` exists, and all eligible approvers are notified
+- Then: the assignment has the state `pending`, Erika's effective permissions are unchanged (403 on an operation requiring `settings:manage`), the audit event `approval.requested` exists, and all eligible approvers are notified
 
 **AC3** (Approval by a second administrator):
 
 - Given: a pending assignment of `system-admin` to Erika requested by Max
 - When: a third principal Paul, holding `role:assign` and logged in with a second factor, approves it
-- Then: the assignment becomes active with `approvedBy = Paul`, Erika's next request after at most 60 s is authorized with `settings:manage`, and the audit event `role.assignment-approved` exists
+- Then: the assignment becomes active with `approvedBy = Paul`, Erika's next request after at most 60 s is authorized with `settings:manage`, and the audit event `approval.approved` exists
 
 **AC4** (Requester and assignee cannot approve):
 
@@ -113,13 +113,13 @@ on now >= a.requestedAt + approvalTimeout and a.state = pending:
 
 - Given: a pending privileged assignment
 - When: an eligible approver or the requester rejects it with a reason
-- Then: the assignment has the state `rejected`, never grants permissions, cannot be approved afterwards (409), and the audit event `role.assignment-rejected` with the reason exists
+- Then: the assignment has the state `rejected`, never grants permissions, cannot be approved afterwards (409), and the audit event `approval.rejected` with the reason exists
 
 **AC6** (Expiry):
 
 - Given: a pending privileged assignment and the approval timeout (default 7 days)
 - When: the timeout elapses without approval or rejection
-- Then: the assignment has the state `expired`, never grants permissions, cannot be approved afterwards (409), the audit event `role.assignment-expired` exists, and the requester is notified
+- Then: the assignment has the state `expired`, never grants permissions, cannot be approved afterwards (409), the audit event `approval.expired` exists, and the requester is notified
 
 **AC7** (Non-privileged roles unaffected):
 
@@ -141,15 +141,52 @@ on now >= a.requestedAt + approvalTimeout and a.state = pending:
 
 **AC11** (Admin-class permission on a custom role):
 
-- Given: `privilegedAssignmentApproval` is enabled and a custom role `data-steward` without admin-class permissions
-- When: an administrator adds `visibility:configure` to `data-steward`
-- Then: the permission is `pending`, holders of `data-steward` do not gain it, and it becomes effective only after approval by a second administrator
+- Given: four-eyes approval is on
+- When: an administrator creates the custom role `data-steward` with `entity:read` and `visibility:configure`
+- Then: the role exists with `entity:read`, `visibility:configure` waits for approval, and the role can neither be assigned nor mapped until the request is decided
 
 **AC9** (Revocation not delayed):
 
 - Given: `privilegedAssignmentApproval` is enabled
 - When: a principal with `role:assign` revokes a privileged assignment
 - Then: the revocation takes effect without approval (at the latest after 60 s, REQ-164)
+
+**AC12** (Limits):
+
+- Then: the timeout is 1 to 30 days (default 7) and the reason of a rejection 1 to 500 characters; anything else is rejected with 400
+
+**AC13** (Who can approve):
+
+- Then: a person with `role:assign` who neither requested the change nor is the assignee, is in the mapped group or holds the role of the request; the local system admin account cannot approve
+
+**AC14** (Checked again):
+
+- Given: the assignee was offboarded meanwhile
+- When: the request is approved
+- Then: the answer is 409, nothing is granted, and the request stays pending
+
+**AC15** (Decided at the same time):
+
+- When: two administrators approve at the same moment
+- Then: one approval succeeds, the other gets 409
+
+**AC16** (Change of a mapping):
+
+- Given: a mapping to `viewer` is to become one to `system-admin`
+- When: the request is pending
+- Then: the mapping still grants `viewer`; deactivating or deleting it takes effect at once and cancels the request, any other change gets 409
+
+**AC17** (Switched off):
+
+- Given: requests are pending
+- When: an administrator switches the approval off
+- Then: a confirmation names their number; they are cancelled without effect, and the requesters are notified
+
+**AC18** (Second request):
+
+- Given: a request for the same role and person is pending
+- When: it is requested again
+- Then: the answer is 409
 
 ## Verification Method
 
@@ -198,3 +235,4 @@ Decided by the owner on 2026-12-17 (change `us-150-four-eyes-approval`):
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from UC-23, ADR-032 §6 and owner decision Q15 |
 | 0.2.0 | 2026-10-13 | Lukas Mathis | Scope extended to IdP group mappings to privileged roles and admin-class permissions on custom roles (owner decision Q18); AC10, AC11 |
 | 0.3.0 | 2026-12-17 | Lukas Mathis | Realized by the change `us-150-four-eyes-approval`; the open points are decided (see Notes) |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; names of the audit events and AC11 follow the implementation |

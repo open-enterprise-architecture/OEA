@@ -26,9 +26,9 @@ As Max – Operator acting as security administrator, I want to assign a built-i
 
 **AC2** (Preview before confirmation):
 
-- Given: Max has selected `metamodel-admin` for Anna
-- When: the assignment dialog shows the preview
-- Then: it lists the permissions Anna will receive and marks the role as privileged (MFA required, REQ-171)
+- Given: Max wants to assign `metamodel-admin` to Anna
+- When: he reads the role before the assignment
+- Then: it lists the permissions Anna will receive and is marked as privileged (MFA required, REQ-171)
 
 **AC3** (Expiry by `validTo`):
 
@@ -53,6 +53,22 @@ As Max – Operator acting as security administrator, I want to assign a built-i
 - Given: a principal holding only `metamodel-admin`
 - When: it calls the assignment or revocation operation
 - Then: the response is 403 with a generic problem body and an audit event `authz.denied` exists
+
+**AC7** (Validity):
+
+- When: `validTo` is not after `validFrom`, or the role does not exist
+- Then: the response is 422 and nothing is stored
+
+**AC8** (Own roles):
+
+- When: Max assigns a role to himself or revokes one of his own
+- Then: the response is 403 `self-administration`, and `authz.denied` is audited
+
+**AC9** (Metamodel and visibility administration):
+
+- Given: Anna holds `metamodel-admin`
+- When: Max assigns `security-admin`
+- Then: the response is 409 `sod-conflict` until Max acknowledges the conflict; the assignment is then flagged
 
 ## Technical Notes
 

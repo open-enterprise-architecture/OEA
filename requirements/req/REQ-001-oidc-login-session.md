@@ -4,9 +4,9 @@ title: OIDC-based login and session creation
 type: functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-24
-last_updated: 2026-10-13
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -55,7 +55,7 @@ Concept §21.8 defines OAuth 2.0/OIDC as the standard authentication mechanism. 
 - Check for an existing valid session; if present, no new redirect (A1)
 - Redirect to the configured OIDC provider with state/nonce protection
 - Redeem the authorization code for an identity token (access token, ID token)
-- Token validation: by default a local signature check against the provider's JWKS; optionally (configurable) an additional online check with the IdP for real-time revocation detection
+- Token validation: by default a local signature check against the provider's JWKS; optionally (a setting per provider, default off) an additional check at the userinfo endpoint of the IdP for real-time revocation detection
 - Match the identity claims against the referenced [Person](../../business-objects/person.md) object
 - Load the active role assignments (RoleAssignment with `validFrom <= today <= validTo`)
 - Create a session bound to the person and active roles
@@ -96,6 +96,29 @@ Concept §21.8 defines OAuth 2.0/OIDC as the standard authentication mechanism. 
 - Given: a token issued by the external IdP with a validity period set by the IdP
 - When: OEA creates the session
 - Then: OEA never extends this validity period; the OEA session additionally ends at the idle timeout or absolute lifetime of REQ-165, whichever comes first
+
+**AC5** (Generic failure):
+
+- Given: a login that is refused because of an unknown identity, a person who is not active, an invalid token, a provider error or a cancellation
+- When: the person returns to the login page
+- Then: every case shows the same message, and the audit entry names the internal reason
+
+**AC6** (Provider unreachable):
+
+- When: the provider cannot be reached
+- Then: a technical error is shown that allows a retry
+
+**AC7** (Online validation):
+
+- Given: a provider with online token validation switched on (default: off)
+- When: the userinfo endpoint answers 401 or another `sub`, or it does not answer within 5 seconds, answers with another error or is not named by the provider
+- Then: no session is created; the first two cases show the generic failure, the others the technical error
+
+**AC8** (Offered providers):
+
+- Given: one of the stored providers is disabled
+- When: the login page is opened
+- Then: it offers only the enabled providers, by name and without their client settings
 
 ## Verification Method
 
@@ -144,3 +167,4 @@ Derived from UC-01 Login, Basic Flow and Alternative A1.
 | 0.1.0 | 2026-06-24 | requirements-engineer | Initial draft from UC-01 |
 | 0.2.0 | 2026-10-13 | Lukas Mathis | AC4: IdP token lifetime is an upper bound; OEA session limits (REQ-165) may shorten it (security review SEC-06) |
 | 0.3.0 | 2026-10-15 | Lukas Mathis | Token validity: the session ends at the first of OEA idle timeout, OEA absolute lifetime and the IdP refresh token (change `us-001-oidc-login`) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; online validation uses the userinfo endpoint |

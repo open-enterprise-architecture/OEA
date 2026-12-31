@@ -48,6 +48,16 @@ As Max – Operator, I want to offboard a leaving person in one step, so that al
 - When: it sets Anna's status to `offboarded`
 - Then: the response is 403
 
+**AC6** (Inactive instead of offboarded):
+
+- When: Anna is set to `inactive` and later back to `active`
+- Then: her sessions end, her assignments are kept and apply again
+
+**AC7** (Transitions):
+
+- When: an `offboarded` person is to be set to another status, or an `invited` person to `active`
+- Then: the response is 409 `invalid-status-transition`
+
 ## Technical Notes
 
 - Affected components: person lifecycle, session store, authorization module

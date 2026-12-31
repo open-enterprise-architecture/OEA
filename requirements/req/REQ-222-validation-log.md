@@ -4,9 +4,9 @@ title: Log of data problems in the main window
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-12-23
-last_updated: 2026-12-25
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -75,6 +75,22 @@ Contents are missing mandatory and recommended values (REQ-149) and the open iss
 - When: "Cost" is missing at "SAP ERP" and he opens the log
 - Then: no row and no count refers to it
 
+**AC4** (What is a problem):
+
+- Then: missing mandatory values and open issues of solutions are errors, missing recommended values are warnings; also for entities proposed in an open solution; errors stand first
+
+**AC5** (Filters):
+
+- Then: the log is filtered by severity, type and "Only this view" (the diagram, solution, catalog or entity of the active tab); the number counts the matching rows
+
+**AC6** (Limits):
+
+- Then: pages have 1 to 200 rows; the log shows at most 1,000 rows and then asks to filter; collapsed it reads nothing
+
+**AC7** (Portal):
+
+- Then: a reader with only `portal:read` has no log
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -105,3 +121,4 @@ Owner decision of 2026-12-23.
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-25 | fullstack-engineer | Implemented by change us-172-message-log: conformance findings are not listed (owner decision 2026-12-25); the log reads a list shared by all open logs |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |

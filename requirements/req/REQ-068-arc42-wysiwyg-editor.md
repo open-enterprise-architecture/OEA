@@ -4,9 +4,9 @@ title: Arc42 WYSIWYG editor with Mermaid and PlantUML rendering
 type: functional
 priority: should
 status: accepted
-version: 0.4.0
+version: 0.5.0
 created: 2026-06-26
-last_updated: 2026-12-05
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -138,6 +138,16 @@ Security review SEC-18 (2026-10-13) and owner decision Q9: Markdown links, Merma
 - When: it is rendered in the editor and the web portal
 - Then: no script executes; the link is not clickable and the HTML is shown as text or removed
 
+**AC11** (Limit of a PlantUML source):
+
+- When: a PlantUML source of 100,000 and one of 100,001 characters is rendered
+- Then: the first is sent to the server, the second is rejected and shown as code
+
+**AC12** (Embedded diagram):
+
+- When: a diagram of the repository is inserted through the diagram search
+- Then: the chapter shows it read-only with its name and a link; when it is deleted, "Diagram not available" is shown
+
 ## Dependencies
 
 - **Prerequisites**: REQ-067 (collections); REQ-069 (create Arc42 entity); REQ-180 (safe rendering, CSP)
@@ -158,3 +168,4 @@ Security review SEC-18 (2026-10-13) and owner decision Q9: Markdown links, Merma
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-18 / owner decision Q9: Mermaid strict mode without init directives, safe Markdown links, local PlantUML rendering by default, external server only if configured by the operator (AC8–AC10) |
 | 0.3.0 | 2026-12-05 | change us-071-entity-documentation | Realization split: Mermaid and OEA diagrams with change us-071-entity-documentation, PlantUML and Draw.io with change us-078-plantuml-drawio; the content is the Markdown of a chapter |
 | 0.4.0 | 2026-12-05 | change us-078-plantuml-drawio | PlantUML through a configured server, no WASM; the server URL and its allowed hosts are system settings; owner decision 2026-12-05: container and admin UI |
+| 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added |

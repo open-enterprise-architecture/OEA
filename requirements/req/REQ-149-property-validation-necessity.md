@@ -4,9 +4,9 @@ title: Property Validation by Necessity
 type: functional
 priority: must
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-06-29
-last_updated: 2026-06-29
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -74,6 +74,21 @@ The active necessity is determined via a "latest valid_from ≤ today" query (AD
 - When: several entities, some with a mandatory violation
 - Then: ValidationResult.valid=false; all errors listed per item; no persistence
 
+**AC4** (Property the writer cannot change):
+
+- When: a mandatory property is empty and the writer may not write it
+- Then: the entity is written, and the missing value is not reported to this writer
+
+**AC5** (Default value):
+
+- When: an entity is created without a value for a property with a default value
+- Then: the default value is stored
+
+**AC6** (Property not mapped):
+
+- When: a value is sent for a property that is not mapped to the type
+- Then: it is ignored with a warning
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -89,6 +104,7 @@ The active necessity is determined via a "latest valid_from ≤ today" query (AD
 ## Notes on the Implementation
 
 - OpenSpec change `us-032-metatype-editing` (owner decision 2026-10-31): the mandatory check covers only properties the writer can change (today properties with visibility `public`); a mandatory property mapped after entities were written marks the entities without a value instead of failing, and such an entity is rejected only when it is written again without the value.
+- AC3 (`dryRun`) is not implemented: `dryRun=true` is answered with 422, and nothing is written (US-141 AC3)
 
 ## Change History
 
@@ -96,3 +112,4 @@ The active necessity is determined via a "latest valid_from ≤ today" query (AD
 |---|---|---|---|
 | 0.1.0 | 2026-06-29 | requirements-engineer | Initial draft from ADR-022 |
 | 0.2.0 | 2026-10-31 | requirements-engineer | Note on the mandatory check and marks (change `us-032-metatype-editing`) |
+| 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added; state of AC3 noted |

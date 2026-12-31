@@ -4,9 +4,9 @@ title: Username/password login without second factor (minimal variant)
 type: functional
 priority: could
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-24
-last_updated: 2026-10-29
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -81,6 +81,17 @@ Concerns exclusively instances that explicitly forgo a second factor and passkey
 - When: the audit log entry is created (see REQ-005)
 - Then: the entry shows that no second factor was used
 
+**AC4** (Two switches):
+
+- Given: the operator permits the password login of persons with `oea.auth.person-password.enabled`
+- When: an administrator switches it off, and later on again
+- Then: it is off for everybody meanwhile; without the permission of the operator an administrator cannot switch it on
+
+**AC5** (Login name and generic failure):
+
+- When: a login fails because of an unknown name, a wrong or expired password, a person who is not active, or because the variant is off
+- Then: the answer is the same in every case and takes one password check; the login name is the e-mail address of the person
+
 ## Verification Method
 
 - [x] Method: test (automated) + inspection (Default-Konfiguration)
@@ -127,3 +138,4 @@ Derived from UC-01 Login, Alternative A5. Priority deliberately `could` instead 
 |---|---|---|---|
 | 0.1.0 | 2026-06-24 | requirements-engineer | Initial draft from UC-01 |
 | 0.2.0 | 2026-10-29 | requirements-engineer | Implementation note (change `us-011-local-password`) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |

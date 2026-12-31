@@ -4,9 +4,9 @@ title: Login latency
 type: non-functional
 priority: should
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-24
-last_updated: 2026-10-30
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -67,6 +67,11 @@ Applies to the server-side portion of the login process (token redemption, perso
 - When: 95% of client credentials token requests are measured (server-side portion)
 - Then: the processing time is below 300ms
 
+**AC3** (Measured):
+
+- When: a login or a token request is processed
+- Then: the metrics `oea.login.processing` (method, outcome) and `oea.token.processing` (outcome) record its time on the server, without the requests to the identity provider; CI measures the budget, for password logins too
+
 ## Verification Method
 
 - [x] Method: test (automatisiert, Lasttest)
@@ -113,3 +118,4 @@ Target values are a first estimate for the walking skeleton scope, not validated
 | 0.1.0 | 2026-06-24 | requirements-engineer | Initial draft from UC-01 |
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-15 / owner decision Q5: API key validation target replaced by client credentials token issuance |
 | 0.3.0 | 2026-10-30 | requirements-engineer | AC1 measured (change `us-008-login-latency`) |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |

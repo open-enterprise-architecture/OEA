@@ -4,9 +4,9 @@ title: Rejection of session creation for unknown or offboarded persons
 type: functional
 priority: must
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-24
-last_updated: 2026-10-13
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -94,6 +94,23 @@ Security review SEC-06 and SEC-07: only `offboarded` was rejected, so persons in
 - When: a principal with `person:manage` tries to reactivate the person
 - Then: the request is rejected; with the setting enabled the person returns to `invited` without role assignments and without local credentials, and the login is still rejected until the invitation is completed
 
+**AC6** (One binding per identity):
+
+- Given: an identity (`iss`, `sub`) that is bound to a person
+- When: it is bound to a second person
+- Then: this is rejected with 409, and the first binding stays
+
+**AC7** (Status transitions):
+
+- Given: `active` and `inactive` can be changed into each other, and `invited`, `active` and `inactive` to `offboarded`, with an optional reason
+- When: another transition is requested, e.g. from `invited` to `active`
+- Then: it is rejected with 409 `invalid-status-transition`; allowed changes are stored with principal and time and audited
+
+**AC8** (Own status and service accounts):
+
+- When: a principal changes its own status, or the status of a service account with this operation
+- Then: the first is rejected with 403 `self-administration`, the second with 422
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -120,6 +137,7 @@ Security review SEC-06 and SEC-07: only `offboarded` was rejected, so persons in
 
 - The lookup should be indexed via the identity binding (`iss`, `sub`) to keep login latency low (see performance note in UC-01)
 - The person lifecycle status (not only a boolean `active`) and the identity binding must exist in the data model (follow-up for the business engineer)
+- The setting `allowReactivationOfOffboarded` of AC5 exists in the planned contract only; today every reactivation of an offboarded person is rejected with 409.
 
 ## Implementation
 
@@ -139,3 +157,4 @@ Derived from UC-01 Login, Exception Flow E2.
 | 0.1.0 | 2026-06-24 | requirements-engineer | Initial draft from UC-01 |
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-06/SEC-07: reject every status other than `active`/`invited`; match on (`iss`, `sub`) only; AC3, AC4 added |
 | 0.3.0 | 2026-10-13 | Lukas Mathis | AC5: reactivation of offboarded persons only if `allowReactivationOfOffboarded` is enabled (owner decision Q19) |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; state of AC5 noted |

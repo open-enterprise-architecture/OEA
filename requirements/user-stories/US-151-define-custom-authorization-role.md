@@ -53,6 +53,10 @@ As Max – Operator, I want to define a custom authorization role with an explic
 - When: he opens the page "Authorization roles"
 - Then: all built-in and custom roles are listed with their permissions and markers for built-in, privileged and override roles, and he can create a custom role in a dialog
 
+**AC7** (Limits):
+
+- Then: a name of 100 characters, an ID of 63 characters and 50 permissions are accepted; 101 characters, an ID of 1 or 64 characters, or 51 permissions are rejected with 400
+
 ## Technical Notes
 
 - API endpoints: `createAuthorizationRole` (planned → implemented), `listAuthorizationRoles` (implemented)

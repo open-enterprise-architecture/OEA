@@ -4,9 +4,9 @@ title: HTTP security headers, CORS, CSRF and cookie attributes
 type: interface
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-10-13
-last_updated: 2026-11-07
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -81,6 +81,19 @@ Source: security review SEC-24 (proposal PR-31); owner decision Q2 (priority mus
 - When: inspected
 - Then: it has the `__Host-` prefix and the attributes `HttpOnly`, `Secure` and `SameSite=Lax` or `Strict`
 
+**AC5** (Policy of the portal):
+
+- When: the portal is delivered
+- Then: its policy allows only the own origin, frames also from the configured Draw.io origin, and the built portal runs without a violation
+
+**AC6** (Caching):
+
+- Then: `index.html` is checked again on every load, files with a hash in the name are kept for a year, and answers of the API are not stored
+
+**AC7** (Viewer of Draw.io):
+
+- Then: the page of the viewer has its own policy and may be framed only by the own origin; every other page may not be framed
+
 ## Verification Method
 
 - [ ] Method: test (automated) + scan (e.g. OWASP ZAP baseline in CI)
@@ -108,3 +121,4 @@ Source: security review SEC-24 (proposal PR-31); owner decision Q2 (priority mus
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-24 (PR-31), owner decision Q2 |
 | 0.2.0 | 2026-11-07 | Solution Architect | Implementation note for the web portal responses (s9-portal-catalogs, WS-03) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |

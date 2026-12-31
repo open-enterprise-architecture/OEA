@@ -4,9 +4,9 @@ title: Configure role-based 2FA exemption by the operator
 type: functional
 priority: should
 status: proposed
-version: 0.4.0
+version: 0.5.0
 created: 2026-06-25
-last_updated: 2026-10-30
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -106,6 +106,12 @@ Applies only if REQ-020 is active (`enforce2FA=true`). If enforcement is inactiv
 - When: the operator wants to save
 - Then: the configuration is rejected with a specific error message
 
+**AC7** (Only local roles count):
+
+- Given: a person without a local role assignment
+- When: the enforcement is on
+- Then: the person is not exempt
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -157,3 +163,4 @@ Derived from operator requirement (SH-06). Version 0.1.0 allowed exempting admin
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-10: "all roles exempt" semantics; roles with `admin`-class permissions not exemptable (AC6); system admin subject to REQ-171 |
 | 0.3.0 | 2026-10-15 | requirements-engineer | AC5 aligned with ADR-042 (setup phase instead of first bootstrap login) |
 | 0.4.0 | 2026-10-30 | requirements-engineer | Implementation note (change `us-031-second-factor-enforcement`) |
+| 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |

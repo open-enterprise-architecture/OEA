@@ -80,6 +80,12 @@ As Kurt – Lead Enterprise Architect, I want to see who else has the same catal
 - When: the audit trail is inspected
 - Then: it holds both saves with person, time, attribute, old and new value, and each save only the attributes it changed; restricted values are encrypted
 
+**AC11** (Limits):
+
+- Given: 50 connections to an object exist
+- When: another person opens it
+- Then: the view opens without a list of the participants, and the others are not affected
+
 ## Technical Notes
 
 - Affected components: presence connection (WebSocket), event stream, catalog, dashboard, entity details, portal pages, solution page, dialog "Modify entity"

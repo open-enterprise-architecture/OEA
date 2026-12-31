@@ -20,9 +20,9 @@ As an operator, I want to be able to define instance-wide that all regular perso
 
 **AC1**:
 
-- Given: Max enables `enforce2FA=true` in the instance configuration
-- When: a person tries to log in via REQ-011 (password without second factor)
-- Then: the login is rejected
+- Given: Max switches the enforcement on
+- When: a person without a second factor logs in with a password
+- Then: the login gives no access except to the setup of a second factor
 
 **AC2**:
 

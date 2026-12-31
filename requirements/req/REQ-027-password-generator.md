@@ -4,9 +4,9 @@ title: Password generator for secure local passwords
 type: functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-25
-last_updated: 2026-10-30
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -99,6 +99,17 @@ The generator produces passwords in plain text that are hashed immediately after
 - When: the generator is called
 - Then: it returns an error instead of creating a non-compliant password
 
+**AC6** (Unsatisfiable policy):
+
+- Given: no password can satisfy the policy
+- When: one is to be generated
+- Then: the answer is 409 `password-policy-unsatisfiable`
+
+**AC7** (Suggestion):
+
+- When: a person changes the own password
+- Then: it can ask for a suggestion that satisfies the policy
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -147,3 +158,4 @@ Derived from operator requirement (SH-06): password generator with the full spec
 |---|---|---|---|
 | 0.1.0 | 2026-06-25 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-10-30 | requirements-engineer | Implementation note (change `us-027-password-administration`) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |

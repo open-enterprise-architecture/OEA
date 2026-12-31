@@ -4,9 +4,9 @@ title: Concurrent editing of diagrams and documents with automatic merge
 type: functional
 priority: should
 status: proposed
-version: 0.7.0
+version: 0.8.0
 created: 2026-10-28
-last_updated: 2026-12-26
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -101,6 +101,31 @@ Applies to the layout and diagram-only elements of diagrams, to the entities and
 - When: the change history of the diagram is opened
 - Then: it shows two versions by Kurt – the first with the three moves, the second with the rename – and the audit trail shows all four operations
 
+**AC8** (Same paragraph of a document):
+
+- When: two persons type in the same paragraph at the same time
+- Then: both see the same text with every character of both, and it is saved at the latest 1 s after a pause and every 2 s while someone writes
+
+**AC9** (Author disconnects):
+
+- When: the last words of a person reached the server, and the person disconnects before they were saved
+- Then: they are saved by another participant or when the chapter is opened next
+
+**AC10** (Changed elsewhere):
+
+- When: a chapter is restored or changed through the API while others write
+- Then: the change is merged into the open text once, and what they typed is kept
+
+**AC11** (Length of a chapter):
+
+- When: the shared text reaches 100,000, and then 100,001 characters
+- Then: the first is saved; the second is not saved and cannot grow, and the page says so
+
+**AC12** (Text written offline):
+
+- When: a person wrote in a document without a connection
+- Then: the text is kept encrypted on the device (at most 200 chapters per person) and merged on the next connection with a login of this person, no word twice; what cannot be applied is listed with its reason to resolve, copy or discard (US-179)
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -150,3 +175,4 @@ US-163 (2026-12-18): the canvas merges `line.add`, `entity.parent` and `entity.d
 | 0.5.0 | 2026-12-18 | fullstack-engineer | US-163: structural changes of others without a reload (Notes) |
 | 0.6.0 | 2026-12-26 | fullstack-engineer | US-178: documents |
 | 0.7.0 | 2026-12-26 | fullstack-engineer | US-179: text of documents kept on the device and merged on return |
+| 0.8.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added |
