@@ -4,9 +4,9 @@ title: Re-authentication and notification for sensitive account actions
 type: functional
 priority: should
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-10-13
-last_updated: 2026-10-13
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -99,8 +99,14 @@ Source: security review SEC-11 (proposal PR-16). REQ-026 states that the session
 
 - Risk 1: persistent account compromise from a short-lived session theft – medium
 
+## Implementation Notes
+
+- Implemented are the fresh authentication (401 `reauthentication-required`, limit exactly 5 minutes) and the audit events. The notice to the person about an added or removed method (AC3) is not implemented and has no story.
+- Changing the own password asks for the current password instead of a fresh login.
+
 ## Change History
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-11 (PR-16) |
+| 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; state of AC3 noted |

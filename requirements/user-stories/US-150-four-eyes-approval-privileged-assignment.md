@@ -28,13 +28,13 @@ As Max – Operator of a regulated instance with several administrators, I want 
 
 - Given: `privilegedAssignmentApproval` is enabled
 - When: Max assigns `system-admin` to Erika
-- Then: the assignment is `pending`, Erika's permissions are unchanged, eligible approvers are notified, and an audit event `role.assignment-requested` exists
+- Then: the assignment is `pending`, Erika's permissions are unchanged, eligible approvers are notified, and an audit event `approval.requested` exists
 
 **AC3** (Approval):
 
 - Given: the pending request of AC2
 - When: Paul (holding `role:assign`, logged in with a second factor, neither requester nor assignee) approves it
-- Then: the assignment is active with `approvedBy=Paul` and effective within 60 s; an audit event `role.assignment-approved` exists
+- Then: the assignment is active with `approvedBy=Paul` and effective within 60 s; an audit event `approval.approved` exists
 
 **AC4** (Self-approval rejected):
 
@@ -53,6 +53,23 @@ As Max – Operator of a regulated instance with several administrators, I want 
 - Given: only one active person holds `role:assign`
 - When: a principal with `settings:manage` tries to enable the setting
 - Then: the change is rejected with 422
+
+**AC7** (Page "Approval requests"):
+
+- Given: requests exist
+- When: Paul opens SCR-071
+- Then: he filters them by status and kind and approves, or rejects with a reason of 1 to 500 characters; for own requests "Approve" is disabled and "Withdraw" is offered
+
+**AC8** (Switching off):
+
+- Given: 3 requests are pending
+- When: the approval is switched off in the instance settings
+- Then: a confirmation says that 3 requests will be cancelled; they then grant nothing
+
+**AC9** (Notification):
+
+- When: a request is decided by somebody else, expires or is cancelled
+- Then: the requester is notified at the bell in the header
 
 ## Technical Notes
 
@@ -77,4 +94,4 @@ As Max – Operator of a regulated instance with several administrators, I want 
 
 ## Notes
 
-Not part of the walking skeleton. Resolved by the owner decisions of 2026-12-17 (REQ-194 Notes): IdP group mappings and the administrative permissions of new roles are covered, the timeout is configurable (1 to 30 days, default 7), notifications are in-app only. The event names of the acceptance criteria are realized as `approval.requested`, `approval.approved`, `approval.rejected` and the effect events `role.assigned` and `idp-mapping.*` with `approvalRequestId` (audit event catalog).
+Not part of the walking skeleton. Resolved by the owner decisions of 2026-12-17 (REQ-194 Notes): IdP group mappings and the administrative permissions of new roles are covered, the timeout is configurable (1 to 30 days, default 7), notifications are in-app only. The effect of an approval is audited with the events `role.assigned` and `idp-mapping.*` with `approvalRequestId` (audit event catalog).

@@ -4,9 +4,9 @@ title: Permission model with explicit permission matrix
 type: functional
 priority: must
 status: proposed
-version: 0.4.0
+version: 0.5.0
 created: 2026-10-13
-last_updated: 2026-11-12
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -116,6 +116,27 @@ Owner decision Q13 (2026-10-13): one person may hold `metamodel-admin` and `secu
 - When: a security administrator additionally assigns `security-admin` to that person
 - Then: the assignment is stored, the audit event `role.assigned` carries `sodConflict: true`, and the access review lists the person as SoD conflict
 
+**AC7** (Limits of a custom role):
+
+- When: a custom role is created
+- Then: ID of 2 to 63 characters, name of 1 to 100 characters, at most 50 permissions; anything else is rejected with 400, a taken ID with 409, an unknown permission with 422
+
+**AC8** (Assignable to service accounts):
+
+- When: a custom role with an administrative permission is marked as assignable to service accounts
+- Then: this is rejected with 422
+
+**AC9** (Rules of an assignment):
+
+- When: `validTo` is not after `validFrom`; the principal assigns or revokes an own role; an assignment that has ended is revoked
+- Then: 422; 403 `self-administration`; 409
+
+**AC10** (Confirmed conflict):
+
+- Given: a person would hold metamodel and visibility administration together
+- When: the assignment is requested
+- Then: it is rejected with 409 `sod-conflict` until the request acknowledges the conflict
+
 ## Verification Method
 
 - [ ] Method: test (automated) + inspection of the matrix document
@@ -149,3 +170,4 @@ Owner decision Q13 (2026-10-13): one person may hold `metamodel-admin` and `secu
 | 0.2.0 | 2026-10-13 | requirements-engineer | Aligned with ADR-032: permissions `portal:read` and `viewpoint:manage` and built-in role `analyst` added to the minimum lists; owner decision Q13 (combined `metamodel-admin` + `security-admin` allowed but flagged, SoD-3) noted; reference to UC-23; AC5–AC6 added |
 | 0.3.0 | 2026-11-11 | Change us-128-override-role-list | Implementation note for custom roles (AC3) |
 | 0.4.0 | 2026-11-12 | Change us-038-create-solution | Permission `solution:write` and built-in role `solution-architect` noted |
+| 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |

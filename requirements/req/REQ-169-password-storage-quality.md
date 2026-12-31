@@ -4,9 +4,9 @@ title: Password storage and password quality
 type: non-functional
 priority: must
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-10-13
-last_updated: 2026-10-13
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -101,9 +101,11 @@ Source: security review SEC-09 (proposal PR-13). REQ-024 and REQ-031 were aligne
 
 - The breached-password list must be available offline (no external service by default, consistent with owner decision Q9)
 - `business-objects/local-credential.md` ("argon2id or bcrypt") needs alignment (follow-up for business engineer)
+- AC4 (list of breached passwords) is not implemented and has no story. The maximum length is 128 characters.
 
 ## Change History
 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-09 (PR-13) |
+| 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; state of AC4 noted |

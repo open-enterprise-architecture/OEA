@@ -20,9 +20,9 @@ As an administrator, I want to reset a person's local password and hand over a n
 
 **AC1**:
 
-- Given: Max opens the user management and selects a person
-- When: he chooses "Reset password" and enters (or generates) a new password
-- Then: the old password becomes invalid; the new password appears once; Max can pass it on to the person
+- Given: Max has `person:manage` and selects a person with a local password
+- When: he chooses "Reset password"
+- Then: the old password becomes invalid and all sessions of the person end; a generated password appears once, which Max can pass on
 
 **AC2**:
 
@@ -40,6 +40,18 @@ As an administrator, I want to reset a person's local password and hand over a n
 
 - Given: Max performs a password reset
 - Then: an audit log entry appears with Max's ID, the person ID and the timestamp; no password plaintext in the log
+
+**AC5** (Second factor stays):
+
+- Given: the person has an active second factor
+- When: it logs in with the new password
+- Then: the second factor is needed first, then the password change
+
+**AC6** (Administrators):
+
+- Given: the target holds an administrative permission through a local assignment
+- When: a person other than the system admin account resets the password
+- Then: the response is 403 and nothing changes
 
 ## Technical Notes
 

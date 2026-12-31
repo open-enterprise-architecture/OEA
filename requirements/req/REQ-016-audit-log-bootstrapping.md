@@ -4,9 +4,9 @@ title: Audit log entry for the bootstrapping process
 type: compliance
 priority: must
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-06-24
-last_updated: 2026-06-24
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -62,7 +62,7 @@ Applies to the Basic Flow (local), Alternative A1 (remote) and A2 (combined), as
 
 - Given: a rejected bootstrapping attempt (e.g., due to REQ-015)
 - When: the rejection occurs
-- Then: the audit log contains an entry with timestamp and result `rejected`
+- Then: the audit log contains an entry with timestamp, mode, result `denied` and reason, without the setup token
 
 ## Verification Method
 
@@ -106,3 +106,4 @@ Derived from UC-02, postconditions on success.
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-24 | requirements-engineer | Initial draft from UC-02 |
+| 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |

@@ -38,9 +38,9 @@ As an operator, I want to define instance-wide which character types passwords m
 
 **AC4**:
 
-- Given: Max tries to enable `minLength=2` with all four character types
+- Given: Max enters a value below the floor of the operator, e.g. `minLength=10`, or a minimum length shorter than the number of required character types
 - When: he wants to save
-- Then: a validation error appears; the configuration is not saved
+- Then: a validation error names the rule; the configuration is not saved
 
 ## Technical Notes
 

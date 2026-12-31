@@ -4,9 +4,9 @@ title: Immutable claim values for remote admin mapping
 type: business-rule
 priority: must
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-10-13
-last_updated: 2026-10-13
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -76,6 +76,22 @@ onLogin: grantAdmin = token.iss == mapping.issuer
 - When: login completes
 - Then: no admin permission is granted
 
+**AC4** (Own group):
+
+- Given: a group that is contained in the own current session
+- When: the person creates or changes a mapping for it
+- Then: this is rejected with 403 `self-administration` and audited
+
+**AC5** (Missing claim recorded):
+
+- When: the groups claim is missing or replaced by an overage indicator
+- Then: no role is derived, the session records the state of the claim, and `auth.idp-groups-unusable` is audited as a warning
+
+**AC6** (Last match):
+
+- When: a mapping derives an effective role at a login or a re-evaluation
+- Then: the mapping shows this time as its last match; a role without effect does not count, and a mapping that never matched shows no time
+
 ## Verification Method
 
 - [ ] Method: test (automated, mock IdP)
@@ -98,3 +114,4 @@ onLogin: grantAdmin = token.iss == mapping.issuer
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-08 (PR-11) |
+| 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |

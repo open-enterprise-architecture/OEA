@@ -4,9 +4,9 @@ title: Session termination and server-side revocation
 type: functional
 priority: must
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-10-13
-last_updated: 2026-10-29
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -56,7 +56,7 @@ Source: security review SEC-06, SEC-12, SEC-25 (proposal PR-08). REQ-083 already
 
 **Outputs**:
 
-- Audit events `auth.logout` and `auth.session-revoked`
+- Audit events `auth.logout` and `session.revoked`
 
 **Error cases**:
 
@@ -88,6 +88,16 @@ Source: security review SEC-06, SEC-12, SEC-25 (proposal PR-08). REQ-083 already
 - When: it completes
 - Then: all existing sessions of the target person are revoked
 
+**AC5** (Immediate end):
+
+- When: a person becomes `inactive` or `offboarded`, a role assignment is revoked, or an administrator resets the password or the second factors
+- Then: all sessions of the person end at once, each audited as `session.revoked` with the reason
+
+**AC6** (Offboarding):
+
+- When: a person is set to `offboarded`
+- Then: every local role assignment is revoked with the principal and the reason "offboarding"; at `inactive` the assignments stay and apply again later
+
 ## Verification Method
 
 - [ ] Method: test (automated, controlled clock)
@@ -116,3 +126,4 @@ Source: security review SEC-06, SEC-12, SEC-25 (proposal PR-08). REQ-083 already
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-06/12/25 (PR-08) |
 | 0.2.0 | 2026-10-29 | requirements-engineer | Implementation note: AC3 for local role assignments (change `us-144-local-role-assignments`) |
 | 0.3.0 | 2026-10-29 | requirements-engineer | Implementation note: AC2 (change `us-148-person-lifecycle`) |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; name of the event corrected |

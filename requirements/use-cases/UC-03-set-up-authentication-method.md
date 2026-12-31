@@ -5,9 +5,9 @@ status: draft
 priority: must
 target_release: walking-skeleton
 complexity: medium
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-25
-last_updated: 2026-06-25
+last_updated: 2026-12-31
 primary_actor: SH-03
 secondary_actors:
   - SH-06
@@ -94,19 +94,19 @@ Instances without an external identity provider use local authentication (userna
 
 - No credential is persisted
 - The required-action flag remains set
-- Kurt receives no session; he can try again or close the browser
+- The session of Kurt allows nothing but the setup; he can try again or close the browser
 
 ## Basic Flow
 
 *Default case: TOTP setup as a required action, triggered by first login.*
 
 1. **Kurt**: enters username and initial password in the login form (UC-01 A5, steps 1–2)
-2. **System**: validates the password; determines that the required action "2FA setup" is pending; redirects Kurt to the setup page – without a session and without access to the application
+2. **System**: validates the password; determines that the required action "2FA setup" is pending; redirects Kurt to the setup page – with a session that allows only the setup and the logout, without access to the application. A temporary password is changed first
 3. **Kurt**: selects TOTP as the method (or the system shows TOTP directly if it is the only available method)
 4. **System**: generates a new TOTP secret, displays it as a QR code (`otpauth://` URI format) and in plain text for manual entry
 5. **Kurt**: scans the QR code with an authenticator app and enters the currently displayed 6-digit code for verification
 6. **System**: verifies the code against the secret (time tolerance ±1 window of 30 s); on success it persists the secret encrypted, clears the required-action flag, writes an audit log entry
-7. **System**: creates the session with Kurt's permissions, redirects him to the role-based entry area; lifecycle transition `invited → active`
+7. **System**: lifts the restriction of the session, which now counts as confirmed with a second factor, and redirects him to the role-based entry area; lifecycle transition `invited → active`
 
 ## Alternative Flows
 
@@ -121,7 +121,7 @@ Instances without an external identity provider use local authentication (userna
 **A2 – 2FA not enforced**: If REQ-020 is inactive:
 
 - UC-03 is not triggered; UC-01 A5 grants access directly after password verification
-- Kurt optionally sets up a further method via his profile settings (A3)
+- The portal offers the setup after the login; Kurt can skip it and set up a method later in his profile (A3)
 
 **A3 – Additional method for an already logged-in person**: If Kurt is already authenticated and wants to set up an additional local method:
 
@@ -129,6 +129,8 @@ Instances without an external identity provider use local authentication (userna
 2. System shows available methods that have not been set up yet
 3. Method-specific flow as in the basic flow (TOTP) or A1 (passkey); no required-action context
 4. System persists the new method; session remains active
+- The last login must not be older than 5 minutes; a started setup expires after 10 minutes
+- In the same place Kurt sees his second factors with label and last use and removes one, but not the last one while a second factor is enforced
 
 ## Exception Flows
 
@@ -147,7 +149,7 @@ Instances without an external identity provider use local authentication (userna
 **E3 – Kurt cancels the required action**:
 
 - Condition: Kurt closes the browser or explicitly cancels the setup
-- Expected reaction: no session, no credential; at the next login attempt UC-03 starts over
+- Expected reaction: no credential; at the next login UC-03 starts over
 - Resumption: Kurt logs in again
 
 ## Data Flow
@@ -176,7 +178,7 @@ Instances without an external identity provider use local authentication (userna
 - [ ] A1 (passkey as required action) works; passkey login (UC-01 A3) is possible afterwards
 - [ ] A2 (2FA not enforced): UC-03 is not triggered; login (UC-01 A5) grants access directly
 - [ ] A3 (additional method in profile settings) works without required-action context
-- [ ] Without a completed required action, Kurt receives no session (no partial access)
+- [ ] Without a completed required action, the session of Kurt allows only the setup and the logout
 - [ ] E1 (TOTP error): error message, no credential, required-action flag remains set
 - [ ] E2 (passkey error): error message, no credential, required-action flag remains set
 - [ ] After completion, the audit log contains: person ID, timestamp, method set up (`totp` or `passkey`)
@@ -233,3 +235,4 @@ v0.2.0: Fundamental architectural decision revised. The original enrollment toke
 |---|---|---|---|
 | 0.1.0 | 2026-06-25 | Requirements Engineer | Initial draft (enrollment via invitation link) |
 | 0.2.0 | 2026-06-25 | Requirements Engineer | Architecture revision: enrollment token approach rejected; required action at first login as new basic flow |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; during the setup there is a restricted session |

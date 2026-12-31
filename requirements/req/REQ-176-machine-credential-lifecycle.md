@@ -4,9 +4,9 @@ title: Machine credential lifecycle and scoping (OAuth2 client credentials only)
 type: functional
 priority: must
 status: proposed
-version: 0.2.2
+version: 0.3.0
 created: 2026-10-13
-last_updated: 2026-11-14
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -95,6 +95,38 @@ Source: security review SEC-15 (proposal PR-20); owner decision Q5: machine acce
 - When: processed
 - Then: it is rejected with 401
 
+**AC5** (Refused token requests):
+
+- When: an unknown client, a wrong or an expired secret, and a deactivated account
+- Then: all get the same 401 `invalid_client` and are audited as `token.denied`
+
+**AC6** (Request form):
+
+- When: another grant type, or the secret in the body or the address instead of HTTP Basic
+- Then: 400 `unsupported_grant_type`, or 401; no token is issued
+
+**AC7** (Throttling):
+
+- Given: 5 failures of a client within 15 minutes, or 100 of one source address within 10 minutes
+- When: another request arrives
+- Then: it gets 429 with `Retry-After`; at most 4 secrets are checked at once, a request that waits longer than 2 seconds gets 429
+
+**AC8** (Revocation):
+
+- Given: the secret is rotated or the account deactivated
+- When: a token issued before is used
+- Then: it is rejected with 401 on the next request
+
+**AC9** (Transport):
+
+- When: a token in the address or a cookie, or together with a session cookie
+- Then: the answer is 401; only the header `Authorization` counts, and such a request needs no CSRF token
+
+**AC10** (Own account operations):
+
+- When: a service account calls an operation of the own account other than reading the current principal
+- Then: the answer is 403
+
 ## Verification Method
 
 - [ ] Method: test (automated) + DB inspection
@@ -126,3 +158,4 @@ Source: security review SEC-15 (proposal PR-20); owner decision Q5: machine acce
 | 0.2.0 | 2026-11-14 | solution-architect | AC3 reworded to the token response and the stored token record, since the access token is opaque (ADR-050) |
 | 0.2.1 | 2026-11-14 | solution-architect | Implementation notes: secret expiry, 14-day marker and role restriction implemented by change us-142-service-accounts |
 | 0.2.2 | 2026-11-15 | solution-architect | Implementation notes: token endpoint and bearer tokens implemented by change s12-client-credentials-token |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |

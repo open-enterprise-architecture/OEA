@@ -66,6 +66,18 @@ As Max – Operator, I want to map an immutable IdP group identifier to an autho
 - When: tokens of the service account are evaluated
 - Then: no role is derived from IdP group mappings (SoD-4)
 
+**AC9** (Second factor for privileged roles):
+
+- Given: a group is mapped to `system-admin`
+- When: a member logs in without a second factor at the IdP
+- Then: the role is shown as not effective and grants nothing
+
+**AC10** (IdP rejects the refresh):
+
+- Given: the re-evaluation is due
+- When: the IdP rejects it, or cannot be reached
+- Then: the session ends in the first case; in the second only the roles from the IdP stop applying
+
 ## Technical Notes
 
 - Affected components: authorization module, OIDC login and token refresh, session store

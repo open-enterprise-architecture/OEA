@@ -4,9 +4,9 @@ title: Brute-force protection for local authentication
 type: non-functional
 priority: must
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-10-13
-last_updated: 2026-11-13
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -94,6 +94,16 @@ Source: security review SEC-09 (proposal PR-12); owner decisions Q2 (priority mu
 - When: inspected
 - Then: it recommends a rate-limiting reverse proxy as an additional layer for internet exposure and states that it does not replace the in-application protection
 
+**AC6** (Token endpoint):
+
+- When: failed token requests of service accounts
+- Then: they are limited like local logins, per client ID and per source address (REQ-176)
+
+**AC7** (Waiting time shown):
+
+- When: a throttled login or setup
+- Then: the answer is 429 with `Retry-After`, without a check of the credentials
+
 ## Verification Method
 
 - [ ] Method: test (automated, controlled clock) + inspection (operator documentation)
@@ -117,3 +127,4 @@ Source: security review SEC-09 (proposal PR-12); owner decisions Q2 (priority mu
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-09 (PR-12) with owner decisions Q2 and 2026-10-13 (in-application protection) |
 | 0.2.0 | 2026-10-28 | Change s3-throttling-and-denials | Setup-token endpoint throttled per source address (security re-review WS-04, #61) |
 | 0.3.0 | 2026-11-13 | Change s11-review-hardening | Source address behind a trusted reverse proxy is the forwarded client address (AA-01) |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |

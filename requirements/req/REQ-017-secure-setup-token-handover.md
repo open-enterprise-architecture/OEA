@@ -4,9 +4,9 @@ title: Secure handover of the setup token
 type: constraint
 priority: must
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-06-24
-last_updated: 2026-06-24
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -56,13 +56,25 @@ Concerns REQ-013 (local bootstrapping): the way Max receives the setup token or 
 
 - Given: a freshly installed instance
 - When: the setup token is generated
-- Then: it is retrievable only via a channel that already requires privileged access (e.g., CLI output at startup, local log file, container exec)
+- Then: it is retrievable only via a channel that already requires privileged access (a file inside the container that only the user of OEA can read; the log names the place but never the token)
 
 **AC2**:
 
 - Given: the initial setup web interface (if UI-based)
 - When: it is called without a valid setup token
 - Then: it refuses password assignment
+
+**AC3** (Expired or used token):
+
+- Given: the token is missing, wrong, expired or was used already
+- When: a bootstrapping is requested
+- Then: it is rejected, and no account is created
+
+**AC4** (Too many attempts):
+
+- Given: 100 failed attempts of one source address within 10 minutes, logins included
+- When: another attempt arrives, even with the correct token
+- Then: the answer is 429 with the waiting time, which the setup page shows; other addresses are not affected
 
 ## Verification Method
 
@@ -106,3 +118,4 @@ Derived from UC-02, Implementation Notes and the open question on setup token ha
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-24 | requirements-engineer | Initial draft from UC-02 |
+| 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; the log does not contain the token (AC1) |

@@ -4,9 +4,9 @@ title: Username/password login with TOTP as second factor
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-24
-last_updated: 2026-10-30
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -77,6 +77,17 @@ Assumes that the person has previously set a password and registered a TOTP secr
 - When: the login attempt is completed
 - Then: no session is created, and the error message does not reveal that the password was correct
 
+**AC3** (Methods named):
+
+- Given: a person with an authenticator app and a passkey
+- When: the password was correct
+- Then: the answer names both methods and creates no session; a passkey completes the login like a code
+
+**AC4** (Five failures):
+
+- When: five wrong codes or passkeys were presented in one login
+- Then: the login has to start again with the password
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -122,3 +133,4 @@ Derived from UC-01 Login, Alternative A4.
 |---|---|---|---|
 | 0.1.0 | 2026-06-24 | requirements-engineer | Initial draft from UC-01 |
 | 0.2.0 | 2026-10-30 | requirements-engineer | Implementation note (change `us-021-person-totp`) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |

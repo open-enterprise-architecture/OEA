@@ -4,9 +4,9 @@ title: Passkey login (local authentication without an external IdP)
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-24
-last_updated: 2026-10-30
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -83,6 +83,16 @@ Assumes that the person has previously registered a passkey (enrollment is a sep
 - When: they log in
 - Then: no prior entry of a username or password is required
 
+**AC4** (Second factor included):
+
+- When: a person logs in with a passkey
+- Then: the session counts as confirmed with a second factor, so privileged roles are effective; a pending password change stays required
+
+**AC5** (Failures):
+
+- When: the passkey is unknown, the signature is wrong, the user was not verified, or the signature counter goes backwards
+- Then: the answer is that of a wrong password, `auth.login-failed` is audited, and the attempt counts for the limit per source address
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -128,3 +138,4 @@ Derived from UC-01 Login, Alternative A3.
 |---|---|---|---|
 | 0.1.0 | 2026-06-24 | requirements-engineer | Initial draft from UC-01 |
 | 0.2.0 | 2026-10-30 | requirements-engineer | Implementation note (change `us-022-passkeys`) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |

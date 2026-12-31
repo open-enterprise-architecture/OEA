@@ -26,9 +26,9 @@ As Max – Operator, I want the system to reject any change that would leave the
 
 **AC2** (Setting `validTo` on the last holder):
 
-- Given: the same situation as AC1
-- When: Max sets `validTo` on Erika's `system-admin` assignment
-- Then: the response is 409 and the assignment is unchanged
+- Given: an active person holds `system-admin` with a `validTo`, and Erika is the only other path
+- When: Max revokes the assignment of Erika
+- Then: the response is 409: an assignment that ends by itself does not count as a path
 
 **AC3** (Deactivating the local system admin account):
 
@@ -47,6 +47,18 @@ As Max – Operator, I want the system to reject any change that would leave the
 - Given: Erika is the only path to `system-admin`
 - When: a principal with `person:manage` sets Erika to `inactive` or `offboarded`
 - Then: the response is 409 and Erika's status is unchanged
+
+**AC6** (Mapping as the last path):
+
+- Given: a mapping to `system-admin` that has matched is the only path
+- When: it is deleted, deactivated or given another role
+- Then: the response is 409 and the mapping is unchanged
+
+**AC7** (At the same time):
+
+- Given: two persons are the only paths
+- When: both assignments are revoked at the same moment
+- Then: exactly one revocation succeeds
 
 ## Technical Notes
 

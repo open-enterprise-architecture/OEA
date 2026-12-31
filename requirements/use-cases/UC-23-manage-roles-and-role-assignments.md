@@ -5,9 +5,9 @@ status: draft
 priority: must
 target_release: walking-skeleton
 complexity: large
-version: 0.2.0
+version: 0.3.0
 created: 2026-10-13
-last_updated: 2026-10-13
+last_updated: 2026-12-31
 primary_actor: SH-06
 secondary_actors:
   - SH-03
@@ -108,7 +108,7 @@ Grant a new architect the access she needs.
 
 1. Max sets the person's status to `offboarded` (requires `person:manage`)
 2. System revokes all sessions and refresh tokens of the person within 60 s (REQ-164) and ends all local assignments with `revokedAt`/`revokedBy`
-3. System writes `role.revoked` per assignment and `auth.session-revoked`
+3. System writes `role.revoked` per assignment and `session.revoked` per session
 4. IdP-derived roles no longer apply because no session can be established; history and audit events of the person are retained
 
 - Ends here
@@ -139,8 +139,8 @@ Grant a new architect the access she needs.
 
 **A6 – Combined administrative roles in a small organization**: At step 4, if the target person would hold `metamodel-admin` and `security-admin` at the same time, then:
 
-1. System warns that the combination joins metamodel and security administration (SoD-3)
-2. Max confirms
+1. System rejects the assignment with the notice that the combination joins metamodel and security administration (SoD-3)
+2. Max acknowledges the conflict and repeats the assignment
 3. System stores the assignment and flags the audit event with `sodConflict: true`; the access review lists the conflict
 
 - Rejoins at step 7
@@ -149,7 +149,7 @@ Grant a new architect the access she needs.
 
 1. System informs Max that the role requires a second factor (REQ-171)
 2. After confirmation, the assignment is stored and audited with high severity; all administrators are notified
-3. If the operator has enabled four-eyes approval (`privilegedAssignmentApproval`, owner decision Q15, REQ-194), the assignment stays `pending` without effect until a second administrator who is neither Max nor the target approves it; it can be rejected and expires if not decided in time
+3. If the operator has enabled four-eyes approval (`privilegedAssignmentApproval`, owner decision Q15, REQ-194), the assignment stays `pending` without effect until a second administrator who is neither Max nor the target approves it; it can be rejected or withdrawn with a reason and expires after 1 to 30 days (default 7). Mappings of IdP groups to privileged roles and administrative permissions of new custom roles wait the same way; the administrators see the requests on the page "Approval requests" (SCR-071) and at the notification bell
 4. The role becomes effective in the target's sessions only after login with a second factor; without it the target is led to enrollment (UC-03)
 
 - Rejoins at step 8
@@ -290,3 +290,4 @@ Created as a follow-up of security review SEC-01 (recommendation 5) and UC-01 "O
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | solution-architect | Initial draft based on ADR-032 and security review SEC-01 |
 | 0.2.0 | 2026-10-13 | requirements-engineer | Owner decisions Q13, Q15, Q16 applied (A1 15-minute re-evaluation, A7 optional four-eyes approval, open questions closed); REQ-128, REQ-165, REQ-194 and user stories US-143 to US-150 linked |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |

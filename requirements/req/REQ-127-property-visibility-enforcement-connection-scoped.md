@@ -4,9 +4,9 @@ title: Enforcement of connection-scoped Property Visibility (ABAC)
 type: functional
 priority: must
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-28
-last_updated: 2026-11-11
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -77,6 +77,32 @@ Security review SEC-02, SEC-03 (2026-10-13): if any user with entity write permi
 - When: the user creates a `DomainAssignment` connection from their own Person entity to entity B
 - Then: the request is rejected with 403 and `securityClassification` of B remains `null` for the user
 
+**AC7** (Entity type of persons):
+
+- When: a principal with `visibility:configure` sets the entity type whose elements are persons
+- Then: without it no account can be linked; links to elements of another type grant nothing but stay stored
+
+**AC8** (Link an account):
+
+- Given: a principal with `person:manage`
+- When: it links an account to an active element of this type or a subtype
+- Then: the link is audited; an element of another type or a service account is rejected with 422, an element that is linked already with 409, the own account with 403
+
+**AC9** (Mapping by a property):
+
+- When: a principal with `visibility:configure` sets a text property with restricted write access and the account attribute `email` or `idp-subject`
+- Then: an account without a manual link is linked to the only active person element with the same value; the link follows imports, deletions, restores and changes of the account
+
+**AC10** (Conflict):
+
+- When: two person elements carry the same value
+- Then: there is no link, and the person shows both elements as a conflict
+
+**AC11** (Own account through the mapping):
+
+- When: a write would link the own account of the acting principal
+- Then: it is rejected with 403 `self-administration`, and nothing changes
+
 ## Dependencies
 
 - **Prerequisites**: REQ-124 (data model), REQ-036 (connection types), REQ-126 (enforcement pattern), REQ-161 (governance of scoping connections)
@@ -98,3 +124,4 @@ Security review SEC-02, SEC-03 (2026-10-13): if any user with entity write permi
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-02/SEC-03/SEC-04: all read channels and write paths; no self-granted scope (AC6); references REQ-160, REQ-161, REQ-162 |
 | 0.3.0 | 2026-11-11 | Change us-127-connection-scoped-visibility | Implementation notes; the cache of AC5 dropped (evaluation in the query) |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |

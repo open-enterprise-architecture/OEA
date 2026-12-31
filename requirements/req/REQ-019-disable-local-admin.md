@@ -4,9 +4,9 @@ title: Ability to deactivate the local system admin account when a remote mappin
 type: business-rule
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-24
-last_updated: 2026-10-28
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -29,7 +29,7 @@ superseded_by: []
 
 ## Statement
 
-As soon as at least one functional remote bootstrapping mapping (REQ-014) is configured for an instance, the local system admin account (REQ-013) SHOULD be deliberately deactivatable by a system admin.
+As soon as another usable path to `system-admin` exists, the local system admin account (REQ-013) SHOULD be deliberately deactivatable by a principal with `auth-config:manage`. A change after which no usable path would remain MUST be rejected.
 
 ## Rationale
 
@@ -66,9 +66,30 @@ if SystemAdminAccount.mode == "remote" and mapping.isFunctional:
 
 **AC2**:
 
-- Given: no functional remote mapping is configured
-- When: an attempt is made to deactivate the local account
-- Then: the system warns of a possible complete lockout but does not necessarily block the action (operator decision)
+- Given: the local account is the only usable path to `system-admin`
+- When: it is to be deactivated
+- Then: this is rejected with 409 `last-admin-path`, the account stays usable, and the attempt is audited
+
+**AC3** (Effect of the deactivation):
+
+- When: a deactivation succeeds
+- Then: the sessions of the account end, and its password fails like a wrong password
+
+**AC4** (Usable path):
+
+- Then: usable paths are: the local account while it is not deactivated; an active, approved mapping of an enabled provider to `system-admin` that has matched at least once; an assignment of `system-admin` without `validTo` to an active person
+
+**AC5** (Every way to lose the last path):
+
+- Given: one usable path is left
+- When: the assignment is revoked, the person becomes `inactive` or `offboarded`, or the mapping is deleted, deactivated or given another role
+- Then: it is rejected with 409 `last-admin-path` and nothing changes
+
+**AC6** (At the same time):
+
+- Given: two persons are the only paths
+- When: both assignments are revoked at the same moment
+- Then: exactly one revocation succeeds, the other is rejected with 409
 
 ## Verification Method
 
@@ -90,7 +111,7 @@ if SystemAdminAccount.mode == "remote" and mapping.isFunctional:
 
 ## Trade-offs
 
-- vs. lockout risk (E4): deactivation without consideration and without functional remote access can make the instance completely unadministrable – hence warning instead of prohibition
+- vs. lockout risk (E4): deactivation without consideration and without functional remote access can make the instance completely unadministrable – hence the rejection when no other usable path exists
 
 ## Implementation Notes
 
@@ -114,3 +135,4 @@ Derived from UC-02, open question on BR-02 implementation, and ADR-006, Follow-u
 |---|---|---|---|
 | 0.1.0 | 2026-06-24 | requirements-engineer | Initial draft from UC-02 |
 | 0.2.0 | 2026-10-28 | requirements-engineer | Realigned: 409 instead of a warning for the last path to `system-admin` (SoD-7, change `us-019-admin-safeguards`) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; statement and AC2 follow the owner decision of 2026-10-28 (409 instead of a warning) |

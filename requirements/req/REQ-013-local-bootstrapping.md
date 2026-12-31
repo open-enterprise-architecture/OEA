@@ -4,9 +4,9 @@ title: Local bootstrapping when no system admin account exists
 type: functional
 priority: must
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-06-24
-last_updated: 2026-06-24
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -77,6 +77,17 @@ Concerns exclusively the state "no system admin account present" of an instance.
 - When: the operator logs in with the chosen credential
 - Then: they gain access with system admin permissions
 
+**AC3** (Input):
+
+- Given: a password of 12 to 128 characters and the short name of the instance
+- When: the bootstrapping completes
+- Then: the account is `bootstrapped`, and the short name is stored and cannot be changed this way again; a password outside the limits is rejected and creates no account
+
+**AC4** (State after the first login):
+
+- When: the operator logs in for the first time
+- Then: the account changes from `bootstrapped` to `active`
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -120,3 +131,4 @@ Derived from UC-02, Basic Flow.
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-24 | requirements-engineer | Initial draft from UC-02 |
+| 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |

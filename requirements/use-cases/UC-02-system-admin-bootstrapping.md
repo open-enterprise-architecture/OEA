@@ -5,9 +5,9 @@ status: draft
 priority: must
 target_release: walking-skeleton
 complexity: small
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-24
-last_updated: 2026-10-28
+last_updated: 2026-12-31
 primary_actor: SH-06
 secondary_actors:
   - SH-03
@@ -125,7 +125,7 @@ A freshly installed OEA instance contains neither persons nor roles nor an IdP c
 **E2 – Remote mapping points to a non-existent or empty group**:
 
 - Condition: The configured claim (A1, step 2) does not correspond to an actually populated group at the IdP
-- Expected reaction: Nobody receives system admin rights via this path; the system already warns at configuration time if the group is verifiably empty at that time
+- Expected reaction: Nobody receives system admin rights via this path; the system warns at configuration time if no login at this instance has presented the group yet (REQ-018)
 - Resumption: Max corrects the mapping or alternatively uses the local mode (basic flow) so as not to be locked out
 
 **E3 – Repeated bootstrapping attempt despite existing system admin account**:
@@ -137,8 +137,8 @@ A freshly installed OEA instance contains neither persons nor roles nor an IdP c
 **E4 – Neither local access nor remote mapping usable anymore (complete lockout)**:
 
 - Condition: Password/setup token lost and IdP mapping no longer valid (e.g., group deleted)
-- Expected reaction: System offers no regular self-service way back into the instance; a documented recovery procedure (e.g., CLI command with access to the server/database) is necessary
-- Resumption: outside the scope of this use case (see "Open Questions")
+- Expected reaction: System offers no way back through the application. The operator runs the command `admin recover` inside the backend container: it reactivates the local account, sets a new password typed in the terminal, ends the sessions of the account and, after the setup phase, replaces the second factor (REQ-173)
+- Resumption: Max logs in with the new password; the recovery is recorded in the audit log
 
 ## Data Flow
 
@@ -211,3 +211,4 @@ UC-02 closes the gap named as a follow-up decision in [ADR-006](../../adrs/ADR-0
 |---|---|---|---|
 | 0.1.0 | 2026-06-24 | Requirements Engineer | Initial draft, resolves follow-up decision from ADR-006 |
 | 0.2.0 | 2026-10-28 | Requirements Engineer | E4 break-glass procedure decided: command `admin recover` (change `us-019-admin-safeguards`) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; E4 describes the command `admin recover` |

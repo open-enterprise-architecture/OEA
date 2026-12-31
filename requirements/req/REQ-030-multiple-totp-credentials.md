@@ -4,9 +4,9 @@ title: Multiple active TOTP credentials per person
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-25
-last_updated: 2026-10-30
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -62,7 +62,7 @@ Applies to `LocalCredential.type=totp`. Password credentials (`type=password`) r
 
 **Error Cases**:
 
-- Label empty → permitted; the system assigns a default label (e.g., "TOTP authenticator 2026-06-25")
+- Label empty → permitted; the system assigns a default label ("Authenticator app" with the date)
 - Label longer than 255 characters → validation error at enrollment
 - No active TOTP credential → login behavior per REQ-010 (no second factor available)
 
@@ -90,7 +90,7 @@ Applies to `LocalCredential.type=totp`. Password credentials (`type=password`) r
 
 - Given: a person sets up a TOTP without a label
 - When: the credential is created
-- Then: it receives a sensible default label (e.g., "TOTP authenticator" + date)
+- Then: it is called "Authenticator app" with the date of the setup
 
 **AC5**:
 
@@ -147,3 +147,4 @@ Derived from operator requirement (SH-06): "store multiple 2nd factors of the sa
 |---|---|---|---|
 | 0.1.0 | 2026-06-25 | requirements-engineer | Initial draft; lifts BR-02 in local-credential.md |
 | 0.2.0 | 2026-10-30 | requirements-engineer | Implementation note (change `us-021-person-totp`) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |

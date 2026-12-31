@@ -4,9 +4,9 @@ title: Configure password policies by the operator
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-25
-last_updated: 2026-10-30
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -92,9 +92,9 @@ The policies apply instance-wide to all persons with a local password credential
 
 **AC4**:
 
-- Given: the operator sets an inconsistent configuration (`minLength=3`, all 4 character types enforced)
-- When: the configuration is to be saved
-- Then: it is rejected with a specific error message (minimum length must be ≥ 4)
+- Given: an administrator enters a value below the floor of the operator, or a minimum length shorter than the number of required character types
+- When: the policy is to be saved
+- Then: it is rejected with 422 naming every rule concerned, and the policy is unchanged
 
 **AC5**:
 
@@ -107,6 +107,27 @@ The policies apply instance-wide to all persons with a local password credential
 - Given: `requireSpecialChars=true`
 - When: a password is checked
 - Then: all printable ASCII special characters are accepted as valid (no restricted subset check)
+
+**AC7** (Floors of the operator):
+
+- Given: the operator sets a floor for each rule at startup; the floor of the minimum length is never below 12
+- When: the policy of the administrators is weaker, e.g. 14 characters with a floor of 16
+- Then: the stricter value applies
+
+**AC8** (Permission):
+
+- Then: a principal with `settings:manage` reads the policy with its floors and changes it; `settings.password-policy-changed` is audited
+
+**AC9** (Own password rules):
+
+- Given: a person with a local password, also while a change is required
+- When: the page "Change password" is opened
+- Then: it reads the minimum and maximum length (128) and the required character types, and names every unmet rule before sending; the server still checks every rule
+
+**AC10** (Without a local password):
+
+- When: a person who logs in only through the identity provider reads the rules
+- Then: the answer is 403
 
 ## Verification Method
 
@@ -157,3 +178,4 @@ Derived from operator requirement (SH-06). The policies are deliberately all opt
 |---|---|---|---|
 | 0.1.0 | 2026-06-25 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-10-30 | requirements-engineer | Realigned and implemented (change `us-027-password-administration`) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added; administrators maintain the policy within the floors of the operator (AC4) |
