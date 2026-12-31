@@ -4,9 +4,9 @@ title: Show the current IT landscape as the solution baseline
 type: functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-26
-last_updated: 2026-11-12
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -30,7 +30,7 @@ superseded_by: []
 
 ## Statement
 
-Within a solution, the system MUST show the current state of the IT landscape as a searchable and filterable baseline; in **project mode** this state MUST be the current catalog, that is the entities of element metatypes that are not deleted, in **plateau mode** from the entities of the solution's `fromPlateau`.
+Within a solution, the system MUST show the current state of the IT landscape as a searchable and filterable baseline; in **project mode** this state MUST be the current catalog, that is the entities of element metatypes that are not deleted, in **plateau mode** the basis of the target plateau: the current catalog or the content of its predecessor (US-155).
 
 ## Rationale
 
@@ -42,7 +42,7 @@ The baseline is context-bound: it appears only within a concrete solution and se
 
 **Computation rules (project mode)**: the baseline is the current catalog: every entity of an element metatype that is not deleted, in its current version. The go-live of a solution (S14) applies its deltas to the catalog, so implemented changes appear in the baseline without an aggregation over solutions (owner decision 2026-11-12).
 
-**Computation rules (plateau mode)**: Entities are read directly from the linked `fromPlateau` (including all inherited entities, if the plateau itself inherits from a previous plateau).
+**Computation rules (plateau mode)**: the basis of the target plateau (REQ-084): the current catalog, or the content of the predecessor, that is its own basis with the deltas of its active solutions applied.
 
 ## Type-Specific Fields
 
@@ -58,7 +58,7 @@ The baseline is context-bound: it appears only within a concrete solution and se
 
 - Determine the mode: `solution.fromPlateauId == null` → project mode; otherwise plateau mode
 - Project mode: read the entities of element metatypes that are not deleted from the catalog
-- Plateau mode: load the entities of the `fromPlateau` (including plateau inheritance)
+- Plateau mode: read the basis of the target plateau
 - Restrict the result by search term (part of the name, case-insensitive, at most 255 characters) and metatype filter, server-side; order by name case-insensitively, then by ID
 - Special case empty baseline: output a notice; disable the `modified` and `retiring` options in delta capture
 
@@ -93,9 +93,9 @@ The baseline is context-bound: it appears only within a concrete solution and se
 
 **AC4**:
 
-- Given: plateau P0 (baseline) with entities `ERP-Core` and `CRM-Legacy`; solution with `fromPlateauId=P0` (plateau mode)
+- Given: the target plateau of a solution has the basis "predecessor", and a solution of the predecessor retires `CRM-Legacy` and proposes `Salesforce`
 - When: Michael loads the baseline
-- Then: exactly the entities of P0 are shown (including inherited entities, if any)
+- Then: `CRM-Legacy` is marked as retiring and `Salesforce` as proposed, each naming the solution; modified values show their planned value
 
 **AC5**:
 
@@ -108,6 +108,25 @@ The baseline is context-bound: it appears only within a concrete solution and se
 - Given: baseline with 50 entities of various types
 - When: Michael filters by `ApplicationComponent`
 - Then: only entities of type `ApplicationComponent` are shown
+
+**AC7** (Proposed entry):
+
+- Then: a proposed entry of a predecessor has no entity yet; it cannot get a delta before that solution went live
+
+**AC8** (Markers):
+
+- When: an entity has a delta in this solution
+- Then: its entry shows "Modified" or "Retiring", however many deltas are loaded
+
+**AC9** (Limits):
+
+- When: page sizes of 1, 200, 0 and 201 and search terms of 255 and 256 characters are sent
+- Then: 1, 200 and 255 are accepted, the others are rejected
+
+**AC10** (Restricted value):
+
+- When: a person opens an entry with a value they may not read
+- Then: the value is redacted
 
 ## Verification Method
 
@@ -151,3 +170,4 @@ The baseline is context-bound: it appears only within a concrete solution and se
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft from UC-05 |
 | 0.2.0 | 2026-11-12 | Change us-039-solution-baseline | Project mode implemented; the baseline is the current catalog; plateau mode deferred to S14 |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `solution` added; baseline in plateau mode corrected |

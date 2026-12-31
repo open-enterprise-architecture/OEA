@@ -5,7 +5,7 @@
 Traceability from use cases through requirements to user stories, derived from the
 frontmatter and reference sections of the artifacts.
 
-**Total UCs**: 26 | **Total REQs**: 233 | **Total USs**: 182
+**Total UCs**: 26 | **Total REQs**: 234 | **Total USs**: 182
 
 ---
 
@@ -172,6 +172,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-147](req/REQ-147-api-completeness-automation.md) | API Completeness and Automation Suitability (API-First) | interface | must | – |
 | [REQ-181](req/REQ-181-electron-hardening-local-data.md) | Electron runtime hardening and local data protection | constraint | must | – |
 | [REQ-206](req/REQ-206-documentation-in-solutions.md) | Documentation in solutions | functional | should | [US-158](user-stories/US-158-document-within-a-solution.md), [US-159](user-stories/US-159-document-within-a-plateau-solution.md) |
+| [REQ-234](req/REQ-234-solution-go-live.md) | Go-live of a solution and its open issues | functional | must | [US-152](user-stories/US-152-solution-go-live.md), [US-153](user-stories/US-153-resolve-open-issues.md) |
 
 ### [UC-06](use-cases/UC-06-create-and-use-catalog.md): Create, Configure and Use an Architecture Catalog
 
@@ -289,6 +290,7 @@ frontmatter and reference sections of the artifacts.
 | [REQ-140](req/REQ-140-plateau-free-solutions-current-state.md) | Plateau-Free Solutions Visible Only in the Current State Node | functional | must | [US-134](user-stories/US-134-current-state-node.md) |
 | [REQ-147](req/REQ-147-api-completeness-automation.md) | API Completeness and Automation Suitability (API-First) | interface | must | – |
 | [REQ-217](req/REQ-217-edit-proposed-entity.md) | Change a proposed entity of a solution | functional | should | [US-177](user-stories/US-177-change-proposed-entity.md) |
+| [REQ-234](req/REQ-234-solution-go-live.md) | Go-live of a solution and its open issues | functional | must | [US-152](user-stories/US-152-solution-go-live.md), [US-153](user-stories/US-153-resolve-open-issues.md) |
 
 ### [UC-12](use-cases/UC-12-manage-viewpoints.md): Create and Manage Viewpoints
 
@@ -527,7 +529,7 @@ frontmatter and reference sections of the artifacts.
 | [UC-08](use-cases/UC-08-model-data-lineage.md) | [§6 Core Entity Types](../concept/20-entities/06-core-entity-types.md), [§13 Linking the Business and Technology Levels](../concept/30-dynamics/13-business-technology-linking.md), [§14 Extensibility](../concept/40-extensibility/14-extensibility.md), [§15 Schema Evolution](../concept/40-extensibility/15-schema-evolution.md), [§20 GRC, GDPR, and ISMS Integration](../concept/60-integrations/20-grc-gdpr-isms-integration.md) | [ADR-010](../adrs/ADR-010-n-connection-data-lineage.md) |
 | [UC-09](use-cases/UC-09-document-solution-architecture-arc42.md) | [§14 Extensibility](../concept/40-extensibility/14-extensibility.md) | – |
 | [UC-10](use-cases/UC-10-model-business-processes.md) | [§9 Process Architecture](../concept/20-entities/09-process-architecture.md), [§6 Core Entity Types](../concept/20-entities/06-core-entity-types.md) | – |
-| [UC-11](use-cases/UC-11-define-plateau-and-go-live.md) | [§6 Core Entity Types](../concept/20-entities/06-core-entity-types.md), [§11 Temporal Model](../concept/30-dynamics/11-temporal-model.md) | [ADR-017](../adrs/ADR-017-architecture-layer-strategy.md), [ADR-018](../adrs/ADR-018-business-rule-engine.md) |
+| [UC-11](use-cases/UC-11-define-plateau-and-go-live.md) | [§6 Core Entity Types](../concept/20-entities/06-core-entity-types.md), [§11 Temporal Model](../concept/30-dynamics/11-temporal-model.md) | [ADR-018](../adrs/ADR-018-business-rule-engine.md) |
 | [UC-12](use-cases/UC-12-manage-viewpoints.md) | [§12 Domain Concept and Views](../concept/30-dynamics/12-domain-views.md) | – |
 | [UC-13](use-cases/UC-13-manage-navigation-tree.md) | [§6 Core Entity Types](../concept/20-entities/06-core-entity-types.md) | – |
 | [UC-14](use-cases/UC-14-view-change-history.md) | [§6 Core Entity Types](../concept/20-entities/06-core-entity-types.md) | [ADR-016](../adrs/ADR-016-persistence-strategy.md) |
@@ -548,7 +550,7 @@ frontmatter and reference sections of the artifacts.
 
 | Type | Count |
 |---|---|
-| functional | 168 |
+| functional | 169 |
 | non-functional | 22 |
 | constraint | 16 |
 | business-rule | 12 |

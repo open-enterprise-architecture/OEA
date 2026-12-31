@@ -42,6 +42,11 @@ As a Solution Architect, I want to be able to create a new entity (deltaType=new
 - When: he saves
 - Then: validation error; only typed entities from the metamodel are allowed
 
+**AC5** (Restricted value):
+
+- When: Michael enters a value of a property he may not write
+- Then: it is rejected, and nothing is stored
+
 ## Technical Notes
 
 - Affected components: page "Solution" (SCR-061, dialog "New entity"), backend `POST /api/v1/solutions/{id}/deltas` (`createSolutionDelta`, `solution:write`)

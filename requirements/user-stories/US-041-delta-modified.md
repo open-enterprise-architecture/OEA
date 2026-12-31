@@ -48,6 +48,11 @@ As a Solution Architect, I want to be able to mark an existing entity from the I
 - When: Michael tries to additionally capture `ERP-Core` as `modified`
 - Then: validation error "A delta already exists for this entity in this solution"
 
+**AC6** (Without a difference):
+
+- When: Michael saves the form with the current values
+- Then: it is rejected, since the delta has no change
+
 ## Technical Notes
 
 - Affected components: page "Solution" (SCR-061, dialog "Modify entity"), backend `POST /api/v1/solutions/{id}/deltas`, `PUT /api/v1/solutions/{id}/deltas/{deltaId}` (`updateSolutionDelta`), `GET /api/v1/solutions/{id}/landscape/{entityId}` (`getSolutionLandscapeEntity`)

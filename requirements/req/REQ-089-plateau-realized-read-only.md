@@ -4,9 +4,9 @@ title: Realized plateau read-only
 type: functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-28
-last_updated: 2026-11-17
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -43,6 +43,11 @@ Realized plateaus represent immutable architecture history. Subsequent changes w
 - When: a realized plateau is displayed in the overview
 - Then: no edit button is visible
 
+**AC3** (Status):
+
+- When: an edit changes the status of a plateau
+- Then: it is rejected with 422; the status changes only through the go-live
+
 ## Dependencies
 
 - **Prerequisites**: REQ-088 (go-live transition sets plateau to realized)
@@ -60,3 +65,4 @@ Realized plateaus represent immutable architecture history. Subsequent changes w
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-17 | Change us-084-plateaus | Implemented: `updatePlateau` answers 422 "Realized plateau is read-only"; SCR-065 shows no "Edit" for a realized plateau |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `solution` added |

@@ -42,6 +42,12 @@ As a Solution Architect, I want to be able to mark an existing entity from the I
 - When: Michael tries to mark an entity as retiring
 - Then: 409 Conflict "This solution is completed and can no longer be changed"
 
+**AC5** (Deleted afterwards):
+
+- Given: `CRM-Legacy` has a delta, and is deleted in the catalog
+- When: Michael opens the solution
+- Then: the delta is marked, and the solution cannot go live until it is removed or the entity is restored
+
 ## Technical Notes
 
 - Affected components: solution detail view (delta capture, action "Retire" directly in the baseline list), backend `POST /api/v1/solutions/{id}/deltas`

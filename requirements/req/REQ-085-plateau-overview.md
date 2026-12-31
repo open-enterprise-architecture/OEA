@@ -4,9 +4,9 @@ title: Plateau overview grouped by status
 type: functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-28
-last_updated: 2026-11-17
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -45,6 +45,14 @@ Without a structured overview, Kurt cannot quickly see which state is currently 
 - When: no target plateaus exist
 - Then: the target section is displayed with the note "No target plateau planned yet"
 
+**AC3** (Action):
+
+- Then: "Go live" is offered only on the plateau that succeeds the baseline, and only to holders of `plateau:go-live`
+
+**AC4** (Order):
+
+- Then: the baseline comes first, then the planned plateaus by date and name, then the realized ones, newest first
+
 ## Dependencies
 
 - **Prerequisites**: REQ-084 (plateau must be creatable)
@@ -62,3 +70,4 @@ Without a structured overview, Kurt cannot quickly see which state is currently 
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-17 | Change us-084-plateaus | Realigned: SCR-065, transition plateaus with the targets |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `solution` added |

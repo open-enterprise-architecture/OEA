@@ -54,6 +54,12 @@ As a Solution Architect, I want to see a diff view that shows me which entities 
 - When: he saves another delta (in US-040–042) and opens the diff view again, or chooses "Refresh" in it
 - Then: the diff view shows the new delta without a full page reload
 
+**AC7** (Changed since capture):
+
+- Given: "Release" of `ERP-Core` was changed in the catalog after the delta
+- When: Michael opens the diff view
+- Then: the field reads "Changed in the repository since capture"
+
 ## Technical Notes
 
 - Affected components: the screen SCR-062 "Solution comparison" at `/solutions/{id}/diff`, linked from SCR-061 with "Compare" (realigned 2026-11-13; not a tab of the solution page), backend `GET /api/v1/solutions/{id}/diff` (`getSolutionDiff`)

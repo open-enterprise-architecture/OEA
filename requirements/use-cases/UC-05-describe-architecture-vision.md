@@ -5,9 +5,9 @@ status: draft
 priority: must
 target_release: v1.0
 complexity: large
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-26
-last_updated: 2026-11-16
+last_updated: 2026-12-31
 primary_actor: SH-04
 secondary_actors:
   - SH-03
@@ -130,10 +130,10 @@ OEA solves this problem by having the solution architect create a **Solution** f
 **A1 – Plateau mode (enterprise)**:
 If the instance works in plateau mode:
 
-1. Step 4: The form additionally contains the fields `fromPlateau` (dropdown: existing plateaus with status=`baseline`) and `toPlateau` (dropdown: plateaus with status=`target`; or "Create new target plateau")
-2. Step 8: System shows the entities of the `fromPlateau` (including all inherited entities) as the current state
+1. Step 4: The form additionally offers the target plateau (`target` or `transition`, not realized); its predecessor is shown as the start. A solution without a plateau stays possible
+2. Step 8: System shows the basis of the target plateau as the current state: the catalog, or the content of its predecessor with retiring and proposed entries marked (US-155)
 3. EntityDeltas describe the delta from the baseline plateau to the target plateau
-4. Otherwise identical flow
+4. Otherwise identical flow; the solution goes live with its plateau (UC-11)
 
 **A2 – Continue editing an existing solution draft**:
 If a solution draft has already been created for the initiative, but the scope has not yet been elaborated:
@@ -148,6 +148,16 @@ If many entities are affected:
 2. For the whole selection, Michael chooses the delta type (e.g., pre-mark all as `modified`)
 3. Michael then refines each delta individually
 4. System validates and accepts all deltas
+
+*Not implemented: deltas are captured one by one; no user story covers the selection of several entities.*
+
+**A4 – Change a captured delta or a proposed entity** (US-177, US-168): Michael edits or removes a delta until the solution is completed; when two persons edit the same one, different fields are merged, and for the same field the last save wins with a notice.
+
+**A5 – Document in the solution** (REQ-206): Michael documents an affected or proposed entity in the solution; the repository stays unchanged until the go-live.
+
+**A6 – Work without a connection** (US-169): changes are kept encrypted on the device and transferred later; what someone else changed meanwhile is listed under "Changes not applied".
+
+**A7 – Go live in project mode** (REQ-234): Michael checks the preview, resolves conflicts and takes the solution live; what violates the metamodel is left as an open issue.
 
 ## Exception Flows
 
@@ -171,7 +181,7 @@ If many entities are affected:
 
 **E4 – Missing permission**:
 
-- Condition: Michael does not have the role "Solution Architect" or a comparable permission
+- Condition: Michael does not hold `solution:write` (roles `solution-architect` and `enterprise-architect`)
 - Expected reaction: 403 Forbidden with a concrete error message; no data access
 - Resumption: Michael contacts the admin (UC-02)
 
@@ -180,7 +190,7 @@ If many entities are affected:
 | Step | Data | Direction | Remark |
 |---|---|---|---|
 | 4–5 | Name, description (architecture vision text) | Michael → System | Free text; no structure enforced |
-| 8 | Entity list of the current state | System → Michael | The current catalog (project) or fromPlateau (plateau) |
+| 8 | Entity list of the current state | System → Michael | The current catalog (project) or the basis of the target plateau |
 | 9a–c | EntityDelta (entityId, deltaType, changes) | Michael → System | Value object; no BO of its own |
 | 10 | Diff view (current state vs. target state) | System → Michael | Live calculation; not persisted |
 | 12 | Solution (status=draft, with deltas) | System internal | Persisted |
@@ -197,19 +207,19 @@ If many entities are affected:
 ## Acceptance Criteria
 
 - [ ] Solution can be created with name and architecture vision text (description)
-- [ ] The current state of the landscape is shown as the baseline: project mode = the current catalog; plateau mode = entities of the `fromPlateau`
+- [ ] The current state of the landscape is shown as the baseline: project mode = the current catalog; plateau mode = the basis of the target plateau
 - [ ] EntityDeltas of all three types (`new`, `modified`, `retiring`) can be captured
 - [ ] Diff view shows affected entities: current state left/top, target state right/bottom; changes visually distinguishable
 - [ ] E1: In case of an overlapping EntityDelta with another solution, a warning appears (non-blocking)
 - [ ] E2: With an empty landscape, an explanatory notice appears; `modified` and `retiring` are disabled
-- [ ] A1: In plateau mode, entities of the `fromPlateau` serve as the baseline; `toPlateauId` is selectable
+- [ ] A1: In plateau mode, the basis of the target plateau serves as the baseline; `toPlateauId` is selectable
 - [ ] E4: Access without permission is rejected with 403; no data leak
 
 ## Out of Scope
 
 - **Status transitions of the solution** (draft → proposed → approved → in-progress): this is a review and approval process; separate use case
 - **Go-live process in plateau mode** (triggering the plateau transition): [UC-11](./UC-11-define-plateau-and-go-live.md). The go-live of a solution in project mode (completing it as `implemented` and writing its deltas into the catalog) is [US-152](../user-stories/US-152-solution-go-live.md) (owner decision 2026-11-16)
-- **Creating and managing plateaus**: future UC (number TBD)
+- **Creating and managing plateaus**: [UC-11](./UC-11-define-plateau-and-go-live.md)
 - **Metamodel extension to solution scope** (custom EntityTypes only for this solution): UC-04 / REQ-037
 - **Deleting or archiving a solution**: separate UC or admin function
 - **Conflict resolution for parallel solutions**: review process (after this UC)
@@ -232,8 +242,8 @@ If many entities are affected:
 
 ## Realizing Components
 
-- Requirements: [REQ-038](../req/REQ-038-create-solution.md), [REQ-039](../req/REQ-039-landscape-baseline.md), [REQ-040](../req/REQ-040-capture-entity-deltas.md), [REQ-041](../req/REQ-041-diff-view.md), [REQ-042](../req/REQ-042-conflict-warning-parallel-solutions.md)
-- User Stories: [US-038](../user-stories/US-038-create-solution.md), [US-039](../user-stories/US-039-show-landscape-baseline.md), [US-040](../user-stories/US-040-delta-new-entity.md), [US-041](../user-stories/US-041-delta-modified.md), [US-042](../user-stories/US-042-delta-retiring.md), [US-043](../user-stories/US-043-diff-view.md), [US-044](../user-stories/US-044-conflict-warning.md)
+- Requirements: [REQ-038](../req/REQ-038-create-solution.md), [REQ-039](../req/REQ-039-landscape-baseline.md), [REQ-040](../req/REQ-040-capture-entity-deltas.md), [REQ-041](../req/REQ-041-diff-view.md), [REQ-042](../req/REQ-042-conflict-warning-parallel-solutions.md), [REQ-206](../req/REQ-206-documentation-in-solutions.md), [REQ-234](../req/REQ-234-solution-go-live.md)
+- User Stories: [US-038](../user-stories/US-038-create-solution.md), [US-039](../user-stories/US-039-show-landscape-baseline.md), [US-040](../user-stories/US-040-delta-new-entity.md), [US-041](../user-stories/US-041-delta-modified.md), [US-042](../user-stories/US-042-delta-retiring.md), [US-043](../user-stories/US-043-diff-view.md), [US-044](../user-stories/US-044-conflict-warning.md), [US-152](../user-stories/US-152-solution-go-live.md), [US-168](../user-stories/US-168-presence-and-concurrent-editing.md)
 - ADRs: –
 - Test Cases: none yet
 - Implementation: none yet
@@ -243,7 +253,7 @@ If many entities are affected:
 - [ ] How is the "current state" calculated on first access if entities are not yet modeled in OEA but only exist in Sparx or another tool? (Dependency: import UC / XMI integration)
 - [ ] Should the diff view be exportable (e.g., as PDF or Markdown for stakeholder presentations)? Or is this a separate export UC?
 - [ ] Does each EntityDelta need an optional rationale (free text "Why this change?")? That would be valuable for reviews, but increases the capture effort.
-- [ ] Should `deltaType=modified` automatically prefill the previous property values from the landscape (before state), or does Michael enter both states manually?
+- [x] Should `deltaType=modified` automatically prefill the previous property values from the landscape (before state), or does Michael enter both states manually? – The server records the before values (owner decision 2026-11-12)
 
 ## Notes
 
@@ -258,3 +268,4 @@ Project mode (SME) is the basic flow because it is the simpler entry point and a
 | 0.1.0 | 2026-06-26 | Requirements Engineer | Initial draft |
 | 0.2.0 | 2026-11-12 | Change us-039-solution-baseline | The baseline in project mode is the current catalog (main flow step 8, E2, data, acceptance criteria, implementation notes) |
 | 0.3.0 | 2026-11-16 | Change us-152-solution-go-live | Out of scope: the go-live in project mode is US-152, the plateau go-live UC-11 |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `solution` added; plateau mode realigned with US-155, A4 to A7 added, A3 marked as not implemented |

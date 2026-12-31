@@ -4,9 +4,9 @@ title: Create plateau
 type: functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-28
-last_updated: 2026-11-17
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -50,6 +50,37 @@ Without plateau creation, no strategic architecture planning can take place in p
 - When: a further plateau with `status=baseline` is created although a baseline plateau already exists
 - Then: the API responds with HTTP 422 ("A baseline plateau already exists")
 
+**AC4** (Fields):
+
+- When: names of 255 and 256 characters, blank or taken in any case, and descriptions of 2,000 and 2,001 characters are saved
+- Then: 255 and 2,000 are accepted, the others are rejected
+
+**AC5** (Predecessor):
+
+- When: a target or transition plateau is created without a predecessor, with a realized one, or so that a cycle arises
+- Then: it is rejected naming `succeeds`; without any baseline the message asks to create it first
+
+**AC6** (Predecessor in use):
+
+- Given: a solution targets the plateau
+- When: its predecessor is to be changed
+- Then: this is rejected with 409
+
+**AC7** (Basis):
+
+- Given: a plateau has the basis "predecessor"
+- When: two solutions of the predecessor change the same field
+- Then: the value changed last is shown in its content
+
+**AC8** (Blueprint):
+
+- When: an approved reference architecture is chosen as blueprint
+- Then: the plateau shows which of its building blocks are covered and which are a gap (at most 200 each); nothing is created, and the plateau keeps the blueprint when it is no longer approved, saying so
+
+**AC9** (Permissions):
+
+- Then: creating and editing need `plateau:write`; reading needs `plateau:write`, `plateau:go-live` or `solution:write`; both writes are audited
+
 ## Dependencies
 
 - **Prerequisites**: UC-11 active (plateau mode enabled for the instance)
@@ -71,3 +102,4 @@ Without plateau creation, no strategic architecture planning can take place in p
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-17 | Change us-084-plateaus | Realigned: permission, predecessor and basis required for target and transition, plateau mode implicit |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `solution` added |

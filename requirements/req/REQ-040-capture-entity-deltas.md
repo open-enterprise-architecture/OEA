@@ -4,9 +4,9 @@ title: Capture the EntityDeltas of a solution
 type: functional
 priority: must
 status: proposed
-version: 0.6.0
+version: 0.7.0
 created: 2026-06-26
-last_updated: 2026-11-13
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -128,6 +128,53 @@ An `EntityDelta` is a value object (not a business object of its own) and part o
 - When: he saves
 - Then: validation error "Entity not found in the current landscape"
 
+**AC7** (Checks as for a write):
+
+- Given: a delta holds an invalid value or misses a mandatory value
+- When: it is saved
+- Then: it is rejected with 422 naming the fields, and nothing is stored; a delta without any change is rejected too
+
+**AC8** (Restricted values):
+
+- Given: the person may not write a property
+- When: a delta changes it
+- Then: the answer is 403; a value the reader may not read is redacted in list, difference and comparison
+
+**AC9** (Blocked entity):
+
+- Given: the entity has an open issue of a go-live
+- When: a delta "modified" or "retiring" is captured
+- Then: it is rejected with 409 naming the issues and their solution; deltas captured before stay editable
+
+**AC10** (Edit and remove):
+
+- When: a delta is edited
+- Then: recorded before values stay, added fields take the current value; removing a delta changes no entity
+
+**AC11** (Editors):
+
+- Then: every delta names who captured it and who edited it last, and each changed field the person who set it
+
+**AC12** (Audit):
+
+- Then: capturing, editing and removing write `solution.delta-added`, `-updated` and `-removed` with old and new values of exactly the changed fields, restricted ones encrypted; a rejected request writes nothing
+
+**AC13** (At the moment of the go-live):
+
+- When: a delta is saved while the solution goes live
+- Then: it either goes live with it or is rejected; it is never lost silently
+
+**AC14** (Snapshots):
+
+- When: a metamodel change was not applied to the solution (US-154)
+- Then: the solution still accepts the removed property or value, other solutions do not
+
+**AC15** (Without connection):
+
+- Given: the server cannot be reached
+- When: a person with `solution:write` saves, retires or removes
+- Then: the change is kept encrypted on the device, at most 5,000 per person and solution, and transferred later (US-169)
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -168,3 +215,4 @@ An `EntityDelta` is a value object (not a business object of its own) and part o
 | 0.4.0 | 2026-11-13 | Change us-041-modified-delta | `modified` implemented: before values recorded by the server, name, description and properties, editing in place; AC3 realigned to a property "Release" |
 | 0.5.0 | 2026-11-13 | Change us-043-diff-view | No limit of deltas per solution; the delta list is paged by cursor with the counts per type (owner decision 2026-11-13) |
 | 0.6.0 | 2026-12-25 | Change us-169-offline-solution-saving | Saving without a connection: a change of a solution is kept on the device when no answer arrives and merged on reconnect, per attribute (owner decisions 2026-12-23 and 2026-12-25, US-169) |
+| 0.7.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `solution` added |

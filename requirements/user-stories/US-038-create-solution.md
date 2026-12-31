@@ -48,6 +48,11 @@ As a Solution Architect, I want to be able to create a new solution with a name 
 - When: they open the creation form
 - Then: 403 Forbidden; no access to the form
 
+**AC6** (Limits):
+
+- When: Michael saves a name of 255 and then of 256 characters
+- Then: the first is accepted, the second is rejected
+
 ## Technical Notes
 
 - Affected components: solution overview (list + "New solution" button), solution creation form, backend `POST /api/v1/solutions`

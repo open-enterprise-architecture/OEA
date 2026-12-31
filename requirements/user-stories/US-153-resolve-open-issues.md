@@ -14,7 +14,7 @@ As Michael – Solution Architect, I want the open issues a go-live left behind 
 
 **Use Case**: [UC-05: Describe the Architecture Vision of a Change Initiative](../use-cases/UC-05-describe-architecture-vision.md) (project mode, after the go-live of [US-152](./US-152-solution-go-live.md))
 **Persona**: [SH-04: Michael – Solution Architect](../../business-analysis/stakeholders/SH-04-michael-solution-architect.md)
-**Requirements**: [REQ-040: Capture EntityDeltas of a Solution](../req/REQ-040-capture-entity-deltas.md), [REQ-162: Property write protection on all paths](../req/REQ-162-property-write-protection-all-paths.md)
+**Requirements**: [REQ-234: Go-live of a solution and its open issues](../req/REQ-234-solution-go-live.md), [REQ-040: Capture EntityDeltas of a Solution](../req/REQ-040-capture-entity-deltas.md), [REQ-162: Property write protection on all paths](../req/REQ-162-property-write-protection-all-paths.md)
 
 ## Acceptance Criteria
 
