@@ -5,6 +5,7 @@ use_case: UC-04
 requirement: REQ-079
 priority: should
 status: proposed
+sprint: S32
 story_points: 8
 created: 2026-06-26
 ---
