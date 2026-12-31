@@ -4,9 +4,9 @@ title: Edit the selected entity in the properties panel
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-12-23
-last_updated: 2026-12-24
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -84,6 +84,28 @@ The panel sends only the changed fields with the version it read (`patchEntity`)
 - When: Kurt clears it and saves
 - Then: nothing is stored, and the message stands at "Owner"
 
+**AC5** (One version per save):
+
+- Given: several fields are changed
+- When: "Save" is chosen
+- Then: they are stored as one new version
+
+**AC6** (Changed by others):
+
+- Given: another person saved the same field
+- When: Kurt saves
+- Then: his value is kept, a notice shows the other one with "Take over" and "Keep mine", and a conflict not shown yet stops the save once
+
+**AC7** (Never writable):
+
+- Then: deleted entities, retiring entities, connections and proposals of another solution are read-only; imported ones except for the properties of the organization; in a completed solution everything
+
+**AC8** (Diagram, catalog, dashboard):
+
+- Given: a person who may change it
+- When: name or description are changed in the panel
+- Then: tab, page and explorer show the new name; a name that is taken is rejected at the field
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -113,3 +135,4 @@ Owner decision of 2026-12-23.
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |

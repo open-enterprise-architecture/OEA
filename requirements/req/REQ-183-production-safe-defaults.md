@@ -4,9 +4,9 @@ title: Production-safe defaults without development authentication bypass
 type: constraint
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-10-13
-last_updated: 2026-10-13
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -90,6 +90,21 @@ Startup guards (ADR-036 §6): outside the Spring profile `dev`, startup fails if
 - When: the CI check extracts all secret literals and compares their SHA-256 hashes with the known-development-secrets list
 - Then: the build fails if any development secret is missing from the list
 
+**AC7** (Unsafe settings):
+
+- Given: a profile other than the development profile
+- When: CORS allows a wildcard, `http` or the own machine, Swagger UI is on, or an enabled stored provider has an `http` or loopback issuer
+- Then: the start fails and names the setting or provider; a disabled provider is ignored
+
+**AC8** (Provider unreachable):
+
+- When: an identity provider cannot be reached at the start
+- Then: the application starts, and logins through it show the technical error until it is reachable
+
+**AC9** (Development ports):
+
+- Then: the development environment publishes ports on the own machine only, and starts only with its profile
+
 ## Verification Method
 
 - [ ] Method: test (automated startup tests) + image inspection in CI
@@ -112,3 +127,4 @@ Startup guards (ADR-036 §6): outside the Spring profile `dev`, startup fails if
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-20 (PR-27) with owner decision of 2026-10-13 (no stub, real IdP in dev/test) |
 | 0.2.0 | 2026-10-13 | requirements-engineer | ADR-036 CH-5: ADR-036 referenced, ADR-027 §4 conflict marked resolved; reverse guard for the `dev` profile (statement, AC5); known development secret hashes (AC2, AC6) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |

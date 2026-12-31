@@ -4,9 +4,9 @@ title: Property visibility enforced on every read channel
 type: functional
 priority: must
 status: proposed
-version: 0.6.0
+version: 0.7.0
 created: 2026-10-13
-last_updated: 2026-11-11
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -100,6 +100,10 @@ Raw analytics (ADR-034): masking happens in the projection of the reporting view
 - When: they query the reporting views with a filter, `GROUP BY` or aggregate on `securityClassification`
 - Then: the property values are `NULL` with the redaction marker set, and the result does not reveal the unmasked values
 
+**AC6** (Log and event stream):
+
+- Then: the log of the main window, the event stream and the presence name neither a value nor a property the reader may not read; a missing value of such a property is not counted either
+
 ## Verification Method
 
 - [ ] Method: test (automated; one parametrized test per read endpoint, maintained with the authorization matrix of REQ-158)
@@ -137,3 +141,4 @@ Raw analytics (ADR-034): masking happens in the projection of the reporting view
 | 0.4.0 | 2026-11-09 | Change us-126-role-restricted-enforcement | Implementation notes for AC2 (catalog, portal) and AC4 |
 | 0.5.0 | 2026-11-11 | Change us-127-connection-scoped-visibility | Implementation note for connection-scoped columns |
 | 0.6.0 | 2026-11-11 | Change us-128-override-role-list | Implementation note for the override role list |
+| 0.7.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |

@@ -4,7 +4,7 @@ title: Rate limiting and resource quotas
 type: non-functional
 priority: must
 status: proposed
-version: 0.5.0
+version: 0.6.0
 created: 2026-10-13
 last_updated: 2026-12-31
 author: requirements-engineer
@@ -54,14 +54,16 @@ Source: security review SEC-23 (proposal PR-30); owner decision Q2 (portal may b
 |---|---|---|---|---|
 | Requests per principal | 600 / min | – | – | all API operations |
 | Search/autocomplete requests per principal | 60 / min | – | – | search endpoints |
-| Batch write requests per service account | 10 / min | – | – | batch endpoints |
+| Batch write requests per principal | 10 / min | – | – | batch endpoints |
 | Items per batch | max 500 entities and 500 connections | – | – | all batch endpoints |
 | Request body size | 1 MB; 10 MB for the entity batch and the package import; larger bodies are answered with 413 before they are parsed | – | – | all operations with a request body |
 | Page size | max 200 | – | – | all list endpoints |
 | Graph traversal depth | max 5 | – | – | impact and traversal endpoints; the lineage query has its own limits (depth 1 to 100, 5,000 nodes, 10,000 edges, [REQ-062](REQ-062-lineage-graph-api.md)) |
 | Concurrent CSV exports of catalogs | max 4 per backend instance | – | – | catalog export (REQ-227); a further one is answered with 429 |
 | Duration of a catalog query / of an export | 10 s / 50 s | – | – | answered with 503 `query-timeout` and audited |
-| Concurrent event streams per principal | max 5 | – | – | event stream endpoint |
+| Concurrent event streams | max 10 per session (429), max 1,000 per instance (503) | – | – | event stream endpoint; the operator can switch it off (404) |
+| Exports of catalogs / of the conformance analysis per principal | 10 / min each | – | – | CSV exports |
+| Duration of any database statement | 60 s | – | – | application, not the migration step |
 | Analytics queries per principal | 30 / min | – | – | raw analytics endpoint (REQ-179) |
 | Concurrent analytics queries per principal | max 2 | – | – | raw analytics endpoint (REQ-179) |
 | Analytics connection pool (global concurrency) | 4 connections; waiting > 5 s → 429 | – | – | raw analytics endpoint, separate from the application pool |
@@ -99,6 +101,27 @@ Source: security review SEC-23 (proposal PR-30); owner decision Q2 (portal may b
 - When: it submits the next analytics query
 - Then: the response is 429 with `Retry-After`, and catalog queries of other principals stay within REQ-071
 
+**AC6** (Body size):
+
+- Given: a body above the limit
+- When: it is sent with or without a stated length
+- Then: the answer is 413 `request-too-large` and nothing changes; without a valid session it is 401 first
+
+**AC7** (Same limits for every spelling):
+
+- When: the path is written with percent encoding
+- Then: the limits of the decoded path apply
+
+**AC8** (Audit):
+
+- When: a principal reaches a limit
+- Then: one event `auth.throttled` per principal, limit and minute is written, not one per rejected request
+
+**AC9** (Configuration):
+
+- When: the operator changes a limit
+- Then: every rate limit is at least 1; with 0 the backend does not start and names the setting
+
 ## Verification Method
 
 - [ ] Method: test (automated, load test)
@@ -124,3 +147,4 @@ Source: security review SEC-23 (proposal PR-30); owner decision Q2 (portal may b
 | 0.3.0 | 2026-10-23 | Change s2b-backend-hardening | Request body size row (security re-review WS-02, #73); implemented with spec `platform/request-limits` |
 | 0.4.0 | 2026-10-28 | Change s3-throttling-and-denials | Per-principal request and batch limits implemented (security re-review WS-02, #74); batch limit per principal until service accounts exist |
 | 0.5.0 | 2026-12-31 | Comparison with the specifications | Limits of the lineage query, the catalog query and the catalog export |
+| 0.6.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added; limits of the event stream follow the owner-approved specification `platform/event-stream` |

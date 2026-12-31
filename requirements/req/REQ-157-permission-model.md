@@ -4,7 +4,7 @@ title: Permission model with explicit permission matrix
 type: functional
 priority: must
 status: proposed
-version: 0.5.0
+version: 0.6.0
 created: 2026-10-13
 last_updated: 2026-12-31
 author: requirements-engineer
@@ -60,9 +60,9 @@ Owner decision Q13 (2026-10-13): one person may hold `metamodel-admin` and `secu
 
 **Processing**:
 
-- Minimum permission catalog: `portal:read`, `entity:read`, `entity:write`, `entity:delete`, `entity:restore`, `metamodel:write`, `visibility:configure`, `visibility-scope:assign`, `catalog:manage`, `dashboard:manage`, `viewpoint:manage`, `plateau:go-live`, `audit:read`, `analytics:query`, `webhook:manage`, `role:assign`, `person:manage`, `service-account:manage`, `auth-config:manage`, `settings:manage`
+- Minimum permission catalog: `portal:read`, `entity:read`, `entity:write`, `entity:delete`, `entity:restore`, `metamodel:write`, `visibility:configure`, `visibility-scope:assign`, `catalog:manage`, `dashboard:manage`, `viewpoint:manage`, `solution:write`, `solution-metamodel:write`, `plateau:write`, `plateau:go-live`, `audit:read`, `analytics:query`, `webhook:manage`, `role:assign`, `person:manage`, `service-account:manage`, `auth-config:manage`, `settings:manage`
 - `admin`-class permissions (privileged): `metamodel:write`, `visibility:configure`, `visibility-scope:assign`, `role:assign`, `person:manage`, `service-account:manage`, `auth-config:manage`, `settings:manage`; `portal:read` and `viewpoint:manage` are not admin-class
-- Minimum built-in roles: `portal-reader`, `viewer`, `analyst`, `enterprise-architect`, `integration-writer`, `auditor`, `metamodel-admin`, `security-admin`, `system-admin`
+- Minimum built-in roles: `portal-reader`, `viewer`, `analyst`, `solution-architect`, `enterprise-architect`, `integration-writer`, `auditor`, `metamodel-admin`, `security-admin`, `system-admin`
 - `portal-reader` holds only `portal:read`; `viewer` holds `portal:read` and `entity:read`; `analyst` holds `portal:read`, `entity:read` and `analytics:query`; `enterprise-architect` holds, among others, `viewpoint:manage` (full matrix: ADR-032 §4)
 - `metamodel-admin` holds `metamodel:write` but not `visibility:configure`; `security-admin` holds `visibility:configure` and `visibility-scope:assign` but not `metamodel:write`
 - No single role (built-in or custom) contains `metamodel:write` together with `visibility:configure` or `visibility-scope:assign` (SoD-2); a person holding `metamodel-admin` and `security-admin` together is allowed, and the assignment that creates the combination is flagged as SoD conflict (Q13, SoD-3)
@@ -171,3 +171,4 @@ Owner decision Q13 (2026-10-13): one person may hold `metamodel-admin` and `secu
 | 0.3.0 | 2026-11-11 | Change us-128-override-role-list | Implementation note for custom roles (AC3) |
 | 0.4.0 | 2026-11-12 | Change us-038-create-solution | Permission `solution:write` and built-in role `solution-architect` noted |
 | 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `identity` added |
+| 0.6.0 | 2026-12-31 | Comparison with the specifications | List of permissions and built-in roles completed with the amendments of ADR-032 |

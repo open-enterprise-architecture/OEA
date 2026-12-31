@@ -64,6 +64,11 @@ Not affected (content layer, no automatic translation):
 
 - Language packs are loaded and cached at app start; no external CDN access at runtime (REQ-075)
 
+**AC8** (Implemented so far):
+
+- When: a person chooses `de`, `en`, `fr` or `it`, or none
+- Then: the interface is shown in English or German, for `fr` and `it` in English; without a choice, and before the login, the language of the browser applies; names of entity types and values follow the metamodel in all four languages
+
 ## Technical Notes
 
 - Frontend: **vue-i18n** (MIT, official Vue 3 i18n plugin)

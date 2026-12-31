@@ -129,6 +129,7 @@ Instances without an external identity provider use local authentication (userna
 2. System shows available methods that have not been set up yet
 3. Method-specific flow as in the basic flow (TOTP) or A1 (passkey); no required-action context
 4. System persists the new method; session remains active
+
 - The last login must not be older than 5 minutes; a started setup expires after 10 minutes
 - In the same place Kurt sees his second factors with label and last use and removes one, but not the last one while a second factor is enforced
 

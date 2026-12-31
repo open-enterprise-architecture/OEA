@@ -4,9 +4,9 @@ title: Multilingual user manual per release
 type: non-functional
 priority: must
 status: approved
-version: 0.3.0
+version: 0.4.0
 created: 2026-10-23
-last_updated: 2026-10-26
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -102,6 +102,21 @@ The decision on tooling, structure and publication is [ADR-045](../../adrs/ADR-0
 - Given: the releases v0.1 and v0.2 are published
 - When: a reader opens the site root
 - Then: it shows the manual of v0.2, the version selector offers v0.1 and v0.2, and `/v0.1/` still shows the unchanged manual of v0.1
+
+**AC7** (Development state):
+
+- When: a change is merged into `main`
+- Then: the manual of `main` is published with a notice that it describes the unreleased state: at the root until the first release, below `/next/` afterwards; Storybook is published below `/storybook/`
+
+**AC8** (Patch release):
+
+- When: v0.2.1 is published after v0.2.0
+- Then: it replaces the manual of v0.2 and, as the latest one, the root; other versions stay unchanged
+
+**AC9** (Newer versions listed):
+
+- When: a version is published after an older manual was built
+- Then: the version selector of the older one offers it too
 
 ## Verification Method
 

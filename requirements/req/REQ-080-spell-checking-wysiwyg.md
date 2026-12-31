@@ -4,10 +4,10 @@ title: Spell checking in the WYSIWYG editor
 type: functional
 priority: could
 status: accepted
-version: 0.3.0
+version: 0.4.0
 use_case: UC-09
 created: 2026-06-26
-last_updated: 2026-12-10
+last_updated: 2026-12-31
 author: requirements-engineer
 ---
 
@@ -58,6 +58,32 @@ Scope (owner decision 2026-12-10): the chapter editor (Arc42 chapters) carries b
 
 - User can disable spell checking in the editor via a toolbar button (preference is saved)
 
+**AC8** (Limits):
+
+- When: a holder of `entity:write` or `solution:write` checks a text
+- Then: 1 to 20,000 characters are accepted; the answer holds at most 200 matches with at most 5 suggestions each; other texts and unknown languages give 400 and are not sent
+
+**AC9** (When it checks):
+
+- Given: a person types in a chapter, an entity description or a free-text property
+- When: 500 ms have passed since the last input
+- Then: the changed text is checked; code, mentions and references are not marked, and read-only text is never sent
+
+**AC10** (Failure):
+
+- When: no server is configured, or it fails
+- Then: the answer is 409 or 502, without the answer of the server; the check of the browser stays on
+
+**AC11** (Own preferences):
+
+- When: a person switches the check or the style hints off or chooses another language in the editor or the profile
+- Then: this is stored for the person; switched off, nothing is sent and the browser does not check either
+
+**AC12** (Settings):
+
+- When: the settings are changed
+- Then: `settings.spell-checking-changed` is audited; the text itself is never logged
+
 ## Technical Notes
 
 - TipTap natively supports the `spellcheck` attribute on the editor root element
@@ -80,3 +106,4 @@ Scope (owner decision 2026-12-10): the chapter editor (Arc42 chapters) carries b
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-10 | fullstack-engineer | Scope split (chapter editor now, plain text fields in `us-082-spell-checking-text-fields`); the idle pause is "after 500 ms"; language codes `en-US`, `en-GB`, `de-DE`, `de-AT`, `de-CH`, `fr`, `it`; the image is the pinned community image instead of `languagetool/languagetool`; AC2 complemented by the `lang` attribute; external `https` servers allowed as with PlantUML |
 | 0.3.0 | 2026-12-10 | fullstack-engineer | Scope realigned: entity descriptions and free-text properties get the LanguageTool check (`us-082-spell-checking-text-fields`); AC3 notice names descriptions and free-text properties; the preferences are also on the profile page; verification complete |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |

@@ -4,9 +4,9 @@ title: Audit Data Storage Immutable and Schema-Separated
 type: compliance
 priority: must
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-29
-last_updated: 2026-10-13
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -76,6 +76,17 @@ Role model (ADR-033 §1, default names): `oea_owner` owns the schema `audit` and
 - When: the application starts outside the local development profile
 - Then: startup fails with a message naming the offending privilege or ownership
 
+**AC6** (Roles of the database):
+
+- When: a freshly provisioned database
+- Then: `oea_owner`, `oea_reporting_owner`, `oea_app`, `oea_audit_cleanup`, `oea_auditor` and `oea_analytics` exist; none is superuser, can create roles or databases, or is a member of another one
+
+**AC7** (Separate schema step):
+
+- Given: the schema is not up to date
+- When: the application starts
+- Then: it changes nothing and says that the migration step must run first
+
 ## Verification Method
 
 - [ ] Method: test (automated) + inspection
@@ -95,3 +106,4 @@ Role model (ADR-033 §1, default names): `oea_owner` owns the schema `audit` and
 | 0.1.0 | 2026-06-29 | requirements-engineer | Initial draft from ADR-024 |
 | 0.2.0 | 2026-10-13 | requirements-engineer | Security review SEC-13 / owner decision Q3: owner role separate from runtime role, no TRUNCATE/ALTER/DROP, deletion only via retention policy (AC4); tamper-evidence claim of denormalized fields corrected |
 | 0.3.0 | 2026-10-13 | requirements-engineer | ADR-033: role model (owner, runtime, cleanup, auditor) in Context; `actor_name` no longer denormalized (pseudonymous actor, REQ-189); tamper evidence is hash chain and checkpoints; fail-closed startup check (AC5) |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |

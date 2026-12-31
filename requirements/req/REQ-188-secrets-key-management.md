@@ -4,9 +4,9 @@ title: Secrets and encryption key management
 type: constraint
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-10-13
-last_updated: 2026-10-13
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -78,6 +78,17 @@ Source: security review SEC-26, SEC-27 (proposal PR-32). Client secrets of servi
 - When: a backup is created
 - Then: the key-encryption key is not part of the backup output
 
+**AC5** (Check at the start):
+
+- Given: outside the development profile
+- When: the key file is missing, unreadable, shorter than 256 bit or a known development key
+- Then: the application does not start and names the setting, never the key
+
+**AC6** (Audit values):
+
+- When: the key is changed with the re-encryption command
+- Then: the keys of the encrypted audit values are wrapped again, so old values stay readable
+
 ## Verification Method
 
 - [ ] Method: test (automated) + DB inspection
@@ -100,3 +111,4 @@ Source: security review SEC-26, SEC-27 (proposal PR-32). Client secrets of servi
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-26/SEC-27 (PR-32) |
 | 0.2.0 | 2026-10-13 | Lukas Mathis | Documented exception for the analytics context key (ADR-037 §5) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |

@@ -30,6 +30,11 @@ As an operator, I want the login process to stay within a defined latency budget
 - When: 95% of client credentials token requests are measured (server-side portion)
 - Then: the processing time is below 300ms
 
+**AC3** (Password logins):
+
+- When: password logins of persons are measured under the conditions of AC1
+- Then: the processing time is below 300ms as well
+
 ## Technical Notes
 
 - Affected components: auth module, caching layer for role assignments

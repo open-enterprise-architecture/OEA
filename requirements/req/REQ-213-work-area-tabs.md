@@ -4,9 +4,9 @@ title: Opened objects stay in tabs of the work area
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-12-23
-last_updated: 2026-12-24
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -83,6 +83,24 @@ Every page gets its own tab, lists and administration pages included; opening on
 - When: Kurt reloads the page
 - Then: the three tabs are open and the same one is active
 
+**AC5** (Close):
+
+- Then: a tab closes by its button, the middle mouse button, the Delete key or its menu, which offers "Close others" too; the tab used last becomes active, and after the last one the start page shows
+
+**AC6** (In the background):
+
+- Then: a tab out of view reacts to no key and reads nothing; when it is shown it shows its state at once and reads again
+
+**AC7** (Another person):
+
+- Then: a logout or the login of another person forgets the tabs; after the end of a session the same person finds them again
+
+**AC8** (Object gone):
+
+- Given: an object of a tab was deleted
+- When: the page is reloaded
+- Then: its tab says that it is not available, and the others work
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -113,3 +131,4 @@ Owner decision of 2026-12-23: everything stays in the same browser tab. Owner de
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-24 | requirements-engineer | Tab for every page, no limit (owner decisions of 2026-12-24), ADR-053 |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |

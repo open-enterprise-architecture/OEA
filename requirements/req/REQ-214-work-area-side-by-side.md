@@ -4,9 +4,9 @@ title: Tabs side by side in the work area
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-12-23
-last_updated: 2026-12-24
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -77,6 +77,20 @@ There are at most two areas (ADR-053). One of the areas is the active one; menus
 - When: Kurt clicks an entity in the one that is not active
 - Then: the panel shows it, and this area becomes the active one
 
+**AC4** (Width):
+
+- Then: each side is at least 360 px wide; the border moves by mouse and keyboard; a side without tabs disappears
+
+**AC5** (Not loaded again):
+
+- When: a tab is moved to the other side
+- Then: it keeps its state, inputs and visible part
+
+**AC6** (Too narrow):
+
+- When: the window becomes too narrow and then wide again
+- Then: the tabs show in one area meanwhile and return to their sides
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -107,3 +121,4 @@ Owner decision of 2026-12-23: tabs are placed side by side by hand, not automati
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-24 | requirements-engineer | ADR-053: two areas at most |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |

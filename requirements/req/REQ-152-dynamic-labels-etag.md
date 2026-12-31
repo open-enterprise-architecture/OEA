@@ -4,9 +4,9 @@ title: Dynamic Labels with ETag Caching
 type: interface
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-29
-last_updated: 2026-11-04
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -65,6 +65,12 @@ Two label categories: static UI labels (vue-i18n bundle, no API call) and dynami
 - When: admin saves a label change
 - Then: SSE event `{"type":"i18n_invalidated","locale":"de"}` received within 2s
 
+**AC4** (Follow changes):
+
+- Given: the portal is open
+- When: a label is changed
+- Then: it is shown without a reload, at the latest after 5 minutes when the event stream is not available
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -91,3 +97,4 @@ Two label categories: static UI labels (vue-i18n bundle, no API call) and dynami
 |---|---|---|---|
 | 0.1.0 | 2026-06-29 | requirements-engineer | Initial draft from ADR-025 |
 | 0.2.0 | 2026-11-04 | requirements-engineer | Implementation note (change `us-140-dynamic-labels`) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |

@@ -4,9 +4,9 @@ title: Select with one click, open with a double click
 type: functional
 priority: should
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-12-23
-last_updated: 2026-12-23
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -75,6 +75,27 @@ Catalogs, diagrams and dashboards open and are selected with one click. Names in
 - When: Kurt opens another page from the menu
 - Then: "SAP ERP" stays selected
 
+**AC4** (Names elsewhere):
+
+- When: a name in a dialog or in the properties panel is clicked
+- Then: the selection does not change
+
+**AC5** (Two quick clicks):
+
+- Given: two entities are clicked one after the other
+- When: the answer for the first arrives last
+- Then: the panel shows the second
+
+**AC6** (End of the selection):
+
+- Then: a logout or the login of another person clears the selection; the end of a session does not
+
+**AC7** (Collapsed panel):
+
+- Given: the properties panel is collapsed
+- When: an entity is clicked
+- Then: nothing is read until the panel is expanded
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -105,3 +126,4 @@ Owner decision of 2026-12-23.
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `platform` added |

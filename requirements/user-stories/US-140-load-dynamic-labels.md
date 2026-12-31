@@ -36,6 +36,11 @@ As a user, I want to see MetaType names, property labels, and enum values in my 
 - When: `i18n_invalidated` event received
 - Then: store reloads bundle; affected labels in the UI updated without reload
 
+**AC4** (Own language):
+
+- When: a person chooses a language on the profile page
+- Then: it applies from the next page load in all sessions of the person; without a choice the language of the browser applies
+
 ## Technical Notes
 
 - Pinia store `useI18nStore` manages bundle + ETag
