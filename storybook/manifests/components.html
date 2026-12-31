@@ -620,7 +620,7 @@
 <header>
   <div class="wrap">
     <h1>Manifest Debugger</h1>
-    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/46 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">46/46 infos</a><span class="filter-pill ok" aria-disabled="true">530 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">495/530 incomplete snippets</a></div>
+    <div class="summary"><a class="filter-pill all" data-k="all" href="#filter-all">All</a><a class="filter-pill err" data-k="errors" href="#filter-errors">1/47 API error</a><a class="filter-pill info" data-k="infos" href="#filter-infos">47/47 infos</a><span class="filter-pill ok" aria-disabled="true">537 stories ok</span><a class="filter-pill info" data-k="story-warnings" href="#filter-story-warnings">502/537 incomplete snippets</a></div>
   </div>
 </header>
 <main>
@@ -781,6 +781,155 @@ export type ApprovalRequestsPageProps = {
   </div>
 </article>
 <article
+  id="screens-scr-074-audit-log"
+  class="card 
+  no-error
+  has-info
+  no-story-error
+  has-story-warning
+  
+  no-doc-error"
+  role="listitem"
+  aria-label="AuditLogPage">
+  <div class="head">
+    <div class="title">
+      <h2><span class="status-dot dot-ok"></span> AuditLogPage</h2>
+      <div class="badges">
+        <label for="c-1-screens-scr-074-audit-log-props" class="badge ok as-toggle">API description</label>
+        <label for="c-1-screens-scr-074-audit-log-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-1-screens-scr-074-audit-log-stories" class="badge ok as-toggle">7 stories · 7 incomplete</label>
+        
+        
+      </div>
+    </div>
+    <div class="meta" title="./src/screens/SCR-074-audit-log.stories.ts">screens-scr-074-audit-log · ./src/screens/SCR-074-audit-log.stories.ts</div>
+    
+    
+    
+  </div>
+
+  <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
+  
+  <input id="c-1-screens-scr-074-audit-log-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-1-screens-scr-074-audit-log-stories" class="tg tg-stories" type="checkbox" hidden />
+  
+  
+  <input id="c-1-screens-scr-074-audit-log-props" class="tg tg-props" type="checkbox" hidden />
+
+  <div class="panels">
+    
+    
+        <div class="panel panel-info">
+          
+    <div class="note info">
+      <div class="note-title">Info</div>
+      <div class="note-body">No description found. Write a jsdoc comment such as /** Component description */.</div>
+    </div>
+    <div class="note info">
+      <div class="note-title">Info</div>
+      <div class="note-body">Specify an @import jsdoc tag on your component or your stories meta such as @import import { AuditLogPage } from &#39;my-design-system&#39;;</div>
+    </div>
+        </div>
+    
+        <div class="panel panel-props">
+          <div class="note ok">
+            <div class="row">
+              <span class="ex-name">API description</span>
+              <span class="badge ok">vue3</span>
+            </div>
+            <pre><code>## Props
+
+```
+export type AuditLogPageProps = {
+  fetchFn?: { (input: RequestInfo | URL, init?: RequestInit): Promise&lt;Response&gt;; (input: string | Request | URL, init?: RequestInit | undefined): Promise&lt;Response&gt;; } | undefined;
+}
+```</code></pre>
+          </div>
+        </div>
+    
+        <div class="panel panel-stories">
+          
+          
+          
+          
+          
+          
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">List</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Details</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Technical Details</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Filter Without Result</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">No Access</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">In Portal Frame</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">A reader of the portal who holds `audit:read`: the page shows in the portal frame with its explorer on the left.</div>
+              
+              <div class="snippet-warning">No static snippet: the `setup` return value could not be read statically.</div>
+            </div>
+            <div class="note ok">
+              <div class="row">
+                <span class="ex-name">Auditor Only</span>
+                <span class="badge info">incomplete example</span>
+              </div>
+              
+              <div class="hint">A person whose only role is the Auditor: no frame, the menu offers the audit log.</div>
+              
+              <div class="snippet-warning">No static snippet: the `render` function could not be resolved statically.</div>
+            </div>
+        </div>
+    
+    
+  </div>
+</article>
+<article
   id="screens-scr-039-authorization-roles"
   class="card 
   no-error
@@ -795,9 +944,9 @@ export type ApprovalRequestsPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> AuthorizationRolesPage</h2>
       <div class="badges">
-        <label for="c-1-screens-scr-039-authorization-roles-props" class="badge ok as-toggle">API description</label>
-        <label for="c-1-screens-scr-039-authorization-roles-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-1-screens-scr-039-authorization-roles-stories" class="badge ok as-toggle">5 stories · 5 incomplete</label>
+        <label for="c-2-screens-scr-039-authorization-roles-props" class="badge ok as-toggle">API description</label>
+        <label for="c-2-screens-scr-039-authorization-roles-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-2-screens-scr-039-authorization-roles-stories" class="badge ok as-toggle">5 stories · 5 incomplete</label>
         
         
       </div>
@@ -810,11 +959,11 @@ export type ApprovalRequestsPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-1-screens-scr-039-authorization-roles-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-1-screens-scr-039-authorization-roles-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-2-screens-scr-039-authorization-roles-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-2-screens-scr-039-authorization-roles-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-1-screens-scr-039-authorization-roles-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-2-screens-scr-039-authorization-roles-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -924,9 +1073,9 @@ export type AuthorizationRolesPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> CatalogsPage</h2>
       <div class="badges">
-        <label for="c-2-screens-scr-020-catalog-browser-props" class="badge ok as-toggle">API description</label>
-        <label for="c-2-screens-scr-020-catalog-browser-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-2-screens-scr-020-catalog-browser-stories" class="badge ok as-toggle">29 stories · 25 incomplete</label>
+        <label for="c-3-screens-scr-020-catalog-browser-props" class="badge ok as-toggle">API description</label>
+        <label for="c-3-screens-scr-020-catalog-browser-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-3-screens-scr-020-catalog-browser-stories" class="badge ok as-toggle">29 stories · 25 incomplete</label>
         
         
       </div>
@@ -939,11 +1088,11 @@ export type AuthorizationRolesPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-2-screens-scr-020-catalog-browser-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-2-screens-scr-020-catalog-browser-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-3-screens-scr-020-catalog-browser-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-3-screens-scr-020-catalog-browser-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-2-screens-scr-020-catalog-browser-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-3-screens-scr-020-catalog-browser-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -1293,9 +1442,9 @@ export type CatalogsPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> ChangePasswordPage</h2>
       <div class="badges">
-        <label for="c-3-screens-scr-004-change-password-props" class="badge ok as-toggle">API description</label>
-        <label for="c-3-screens-scr-004-change-password-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-3-screens-scr-004-change-password-stories" class="badge ok as-toggle">6 stories · 4 incomplete</label>
+        <label for="c-4-screens-scr-004-change-password-props" class="badge ok as-toggle">API description</label>
+        <label for="c-4-screens-scr-004-change-password-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-4-screens-scr-004-change-password-stories" class="badge ok as-toggle">6 stories · 4 incomplete</label>
         
         
       </div>
@@ -1308,11 +1457,11 @@ export type CatalogsPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-3-screens-scr-004-change-password-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-3-screens-scr-004-change-password-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-4-screens-scr-004-change-password-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-4-screens-scr-004-change-password-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-3-screens-scr-004-change-password-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-4-screens-scr-004-change-password-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -1432,9 +1581,9 @@ export type ChangePasswordPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> ContinuumAnalysisPage</h2>
       <div class="badges">
-        <label for="c-4-screens-scr-036-conformance-analysis-props" class="badge ok as-toggle">API description</label>
-        <label for="c-4-screens-scr-036-conformance-analysis-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-4-screens-scr-036-conformance-analysis-stories" class="badge ok as-toggle">9 stories · 9 incomplete</label>
+        <label for="c-5-screens-scr-036-conformance-analysis-props" class="badge ok as-toggle">API description</label>
+        <label for="c-5-screens-scr-036-conformance-analysis-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-5-screens-scr-036-conformance-analysis-stories" class="badge ok as-toggle">9 stories · 9 incomplete</label>
         
         
       </div>
@@ -1447,11 +1596,11 @@ export type ChangePasswordPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-4-screens-scr-036-conformance-analysis-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-4-screens-scr-036-conformance-analysis-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-5-screens-scr-036-conformance-analysis-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-5-screens-scr-036-conformance-analysis-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-4-screens-scr-036-conformance-analysis-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-5-screens-scr-036-conformance-analysis-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -1601,9 +1750,9 @@ export type ContinuumAnalysisPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> ContinuumImportPage</h2>
       <div class="badges">
-        <label for="c-5-screens-scr-035-import-package-props" class="badge ok as-toggle">API description</label>
-        <label for="c-5-screens-scr-035-import-package-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-5-screens-scr-035-import-package-stories" class="badge ok as-toggle">5 stories · 5 incomplete</label>
+        <label for="c-6-screens-scr-035-import-package-props" class="badge ok as-toggle">API description</label>
+        <label for="c-6-screens-scr-035-import-package-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-6-screens-scr-035-import-package-stories" class="badge ok as-toggle">5 stories · 5 incomplete</label>
         
         
       </div>
@@ -1616,11 +1765,11 @@ export type ContinuumAnalysisPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-5-screens-scr-035-import-package-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-5-screens-scr-035-import-package-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-6-screens-scr-035-import-package-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-6-screens-scr-035-import-package-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-5-screens-scr-035-import-package-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-6-screens-scr-035-import-package-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -1730,9 +1879,9 @@ export type ContinuumImportPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> ContinuumLibraryPage</h2>
       <div class="badges">
-        <label for="c-6-screens-scr-034-enterprise-continuum-props" class="badge ok as-toggle">API description</label>
-        <label for="c-6-screens-scr-034-enterprise-continuum-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-6-screens-scr-034-enterprise-continuum-stories" class="badge ok as-toggle">11 stories · 11 incomplete</label>
+        <label for="c-7-screens-scr-034-enterprise-continuum-props" class="badge ok as-toggle">API description</label>
+        <label for="c-7-screens-scr-034-enterprise-continuum-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-7-screens-scr-034-enterprise-continuum-stories" class="badge ok as-toggle">11 stories · 11 incomplete</label>
         
         
       </div>
@@ -1745,11 +1894,11 @@ export type ContinuumImportPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-6-screens-scr-034-enterprise-continuum-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-6-screens-scr-034-enterprise-continuum-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-7-screens-scr-034-enterprise-continuum-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-7-screens-scr-034-enterprise-continuum-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-6-screens-scr-034-enterprise-continuum-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-7-screens-scr-034-enterprise-continuum-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -1919,9 +2068,9 @@ export type ContinuumLibraryPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> CreateCatalogForm</h2>
       <div class="badges">
-        <label for="c-7-screens-scr-028-create-catalog-props" class="badge ok as-toggle">API description</label>
-        <label for="c-7-screens-scr-028-create-catalog-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-7-screens-scr-028-create-catalog-stories" class="badge ok as-toggle">3 stories · 3 incomplete</label>
+        <label for="c-8-screens-scr-028-create-catalog-props" class="badge ok as-toggle">API description</label>
+        <label for="c-8-screens-scr-028-create-catalog-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-8-screens-scr-028-create-catalog-stories" class="badge ok as-toggle">3 stories · 3 incomplete</label>
         
         
       </div>
@@ -1934,11 +2083,11 @@ export type ContinuumLibraryPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-7-screens-scr-028-create-catalog-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-7-screens-scr-028-create-catalog-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-8-screens-scr-028-create-catalog-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-8-screens-scr-028-create-catalog-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-7-screens-scr-028-create-catalog-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-8-screens-scr-028-create-catalog-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -2083,9 +2232,9 @@ import UCard from &#39;@nuxt/ui/components/Card.vue&#39;;
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> DashboardPage</h2>
       <div class="badges">
-        <label for="c-8-screens-scr-024-dashboard-editor-props" class="badge ok as-toggle">API description</label>
-        <label for="c-8-screens-scr-024-dashboard-editor-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-8-screens-scr-024-dashboard-editor-stories" class="badge ok as-toggle">29 stories · 20 incomplete</label>
+        <label for="c-9-screens-scr-024-dashboard-editor-props" class="badge ok as-toggle">API description</label>
+        <label for="c-9-screens-scr-024-dashboard-editor-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-9-screens-scr-024-dashboard-editor-stories" class="badge ok as-toggle">29 stories · 20 incomplete</label>
         
         
       </div>
@@ -2098,11 +2247,11 @@ import UCard from &#39;@nuxt/ui/components/Card.vue&#39;;
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-8-screens-scr-024-dashboard-editor-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-8-screens-scr-024-dashboard-editor-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-9-screens-scr-024-dashboard-editor-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-9-screens-scr-024-dashboard-editor-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-8-screens-scr-024-dashboard-editor-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-9-screens-scr-024-dashboard-editor-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -2453,9 +2602,9 @@ export type DashboardPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> DashboardsPage</h2>
       <div class="badges">
-        <label for="c-9-screens-scr-056-dashboards-props" class="badge ok as-toggle">API description</label>
-        <label for="c-9-screens-scr-056-dashboards-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-9-screens-scr-056-dashboards-stories" class="badge ok as-toggle">5 stories · 5 incomplete</label>
+        <label for="c-10-screens-scr-056-dashboards-props" class="badge ok as-toggle">API description</label>
+        <label for="c-10-screens-scr-056-dashboards-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-10-screens-scr-056-dashboards-stories" class="badge ok as-toggle">5 stories · 5 incomplete</label>
         
         
       </div>
@@ -2468,11 +2617,11 @@ export type DashboardPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-9-screens-scr-056-dashboards-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-9-screens-scr-056-dashboards-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-10-screens-scr-056-dashboards-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-10-screens-scr-056-dashboards-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-9-screens-scr-056-dashboards-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-10-screens-scr-056-dashboards-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -2582,9 +2731,9 @@ export type DashboardsPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> DeletedEntitiesPage</h2>
       <div class="badges">
-        <label for="c-10-screens-scr-068-deleted-entities-props" class="badge ok as-toggle">API description</label>
-        <label for="c-10-screens-scr-068-deleted-entities-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-10-screens-scr-068-deleted-entities-stories" class="badge ok as-toggle">5 stories · 5 incomplete</label>
+        <label for="c-11-screens-scr-068-deleted-entities-props" class="badge ok as-toggle">API description</label>
+        <label for="c-11-screens-scr-068-deleted-entities-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-11-screens-scr-068-deleted-entities-stories" class="badge ok as-toggle">5 stories · 5 incomplete</label>
         
         
       </div>
@@ -2597,11 +2746,11 @@ export type DashboardsPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-10-screens-scr-068-deleted-entities-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-10-screens-scr-068-deleted-entities-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-11-screens-scr-068-deleted-entities-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-11-screens-scr-068-deleted-entities-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-10-screens-scr-068-deleted-entities-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-11-screens-scr-068-deleted-entities-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -2711,9 +2860,9 @@ export type DeletedEntitiesPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> DeltaMergeDialog</h2>
       <div class="badges">
-        <label for="c-11-screens-scr-063-resolve-conflicts-props" class="badge ok as-toggle">API description</label>
-        <label for="c-11-screens-scr-063-resolve-conflicts-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-11-screens-scr-063-resolve-conflicts-stories" class="badge ok as-toggle">4 stories · 4 incomplete</label>
+        <label for="c-12-screens-scr-063-resolve-conflicts-props" class="badge ok as-toggle">API description</label>
+        <label for="c-12-screens-scr-063-resolve-conflicts-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-12-screens-scr-063-resolve-conflicts-stories" class="badge ok as-toggle">4 stories · 4 incomplete</label>
         
         
       </div>
@@ -2726,11 +2875,11 @@ export type DeletedEntitiesPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-11-screens-scr-063-resolve-conflicts-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-11-screens-scr-063-resolve-conflicts-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-12-screens-scr-063-resolve-conflicts-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-12-screens-scr-063-resolve-conflicts-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-11-screens-scr-063-resolve-conflicts-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-12-screens-scr-063-resolve-conflicts-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -2842,9 +2991,9 @@ export type DeltaMergeDialogEvents = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> DiagramHistoryPanel</h2>
       <div class="badges">
-        <label for="c-12-screens-scr-072-diagram-history-props" class="badge ok as-toggle">API description</label>
-        <label for="c-12-screens-scr-072-diagram-history-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-12-screens-scr-072-diagram-history-stories" class="badge ok as-toggle">6 stories · 6 incomplete</label>
+        <label for="c-13-screens-scr-072-diagram-history-props" class="badge ok as-toggle">API description</label>
+        <label for="c-13-screens-scr-072-diagram-history-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-13-screens-scr-072-diagram-history-stories" class="badge ok as-toggle">6 stories · 6 incomplete</label>
         
         
       </div>
@@ -2857,11 +3006,11 @@ export type DeltaMergeDialogEvents = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-12-screens-scr-072-diagram-history-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-12-screens-scr-072-diagram-history-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-13-screens-scr-072-diagram-history-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-13-screens-scr-072-diagram-history-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-12-screens-scr-072-diagram-history-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-13-screens-scr-072-diagram-history-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -3037,9 +3186,9 @@ import DiagramHistoryPanel from &#39;../features/diagram/components/DiagramHisto
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> DiagramPage</h2>
       <div class="badges">
-        <label for="c-13-screens-scr-021-diagram-editor-props" class="badge ok as-toggle">API description</label>
-        <label for="c-13-screens-scr-021-diagram-editor-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-13-screens-scr-021-diagram-editor-stories" class="badge ok as-toggle">63 stories · 63 incomplete</label>
+        <label for="c-14-screens-scr-021-diagram-editor-props" class="badge ok as-toggle">API description</label>
+        <label for="c-14-screens-scr-021-diagram-editor-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-14-screens-scr-021-diagram-editor-stories" class="badge ok as-toggle">63 stories · 63 incomplete</label>
         
         
       </div>
@@ -3052,11 +3201,11 @@ import DiagramHistoryPanel from &#39;../features/diagram/components/DiagramHisto
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-13-screens-scr-021-diagram-editor-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-13-screens-scr-021-diagram-editor-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-14-screens-scr-021-diagram-editor-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-14-screens-scr-021-diagram-editor-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-13-screens-scr-021-diagram-editor-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-14-screens-scr-021-diagram-editor-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -3830,9 +3979,9 @@ editingSession((ops) =&gt;
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> DiagramsPage</h2>
       <div class="badges">
-        <label for="c-14-screens-scr-067-diagrams-props" class="badge ok as-toggle">API description</label>
-        <label for="c-14-screens-scr-067-diagrams-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-14-screens-scr-067-diagrams-stories" class="badge ok as-toggle">8 stories · 8 incomplete</label>
+        <label for="c-15-screens-scr-067-diagrams-props" class="badge ok as-toggle">API description</label>
+        <label for="c-15-screens-scr-067-diagrams-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-15-screens-scr-067-diagrams-stories" class="badge ok as-toggle">8 stories · 8 incomplete</label>
         
         
       </div>
@@ -3845,11 +3994,11 @@ editingSession((ops) =&gt;
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-14-screens-scr-067-diagrams-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-14-screens-scr-067-diagrams-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-15-screens-scr-067-diagrams-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-15-screens-scr-067-diagrams-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-14-screens-scr-067-diagrams-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-15-screens-scr-067-diagrams-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -3989,9 +4138,9 @@ export type DiagramsPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> DocumentationConflictsPage</h2>
       <div class="badges">
-        <label for="c-15-screens-scr-070-resolve-documentation-conflicts-props" class="badge ok as-toggle">API description</label>
-        <label for="c-15-screens-scr-070-resolve-documentation-conflicts-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-15-screens-scr-070-resolve-documentation-conflicts-stories" class="badge ok as-toggle">4 stories · 4 incomplete</label>
+        <label for="c-16-screens-scr-070-resolve-documentation-conflicts-props" class="badge ok as-toggle">API description</label>
+        <label for="c-16-screens-scr-070-resolve-documentation-conflicts-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-16-screens-scr-070-resolve-documentation-conflicts-stories" class="badge ok as-toggle">4 stories · 4 incomplete</label>
         
         
       </div>
@@ -4004,11 +4153,11 @@ export type DiagramsPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-15-screens-scr-070-resolve-documentation-conflicts-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-15-screens-scr-070-resolve-documentation-conflicts-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-16-screens-scr-070-resolve-documentation-conflicts-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-16-screens-scr-070-resolve-documentation-conflicts-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-15-screens-scr-070-resolve-documentation-conflicts-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-16-screens-scr-070-resolve-documentation-conflicts-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -4109,9 +4258,9 @@ export type DocumentationConflictsPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-err"></span> Draw.ioviewer</h2>
       <div class="badges">
-        <label for="c-16-components-draw-io-viewer-err" class="badge err as-toggle">API error</label>
-        <label for="c-16-components-draw-io-viewer-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-16-components-draw-io-viewer-stories" class="badge ok as-toggle">6 stories</label>
+        <label for="c-17-components-draw-io-viewer-err" class="badge err as-toggle">API error</label>
+        <label for="c-17-components-draw-io-viewer-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-17-components-draw-io-viewer-stories" class="badge ok as-toggle">6 stories</label>
         
         
       </div>
@@ -4123,9 +4272,9 @@ export type DocumentationConflictsPageProps = {
   </div>
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
-  <input id="c-16-components-draw-io-viewer-err" class="tg tg-err" type="checkbox" hidden />
-  <input id="c-16-components-draw-io-viewer-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-16-components-draw-io-viewer-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-17-components-draw-io-viewer-err" class="tg tg-err" type="checkbox" hidden />
+  <input id="c-17-components-draw-io-viewer-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-17-components-draw-io-viewer-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
   
@@ -4410,9 +4559,9 @@ export const IgnoresOtherSenders: Story = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> EntityDetailsModal</h2>
       <div class="badges">
-        <label for="c-17-screens-scr-012-entity-details-props" class="badge ok as-toggle">API description</label>
-        <label for="c-17-screens-scr-012-entity-details-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-17-screens-scr-012-entity-details-stories" class="badge ok as-toggle">10 stories · 10 incomplete</label>
+        <label for="c-18-screens-scr-012-entity-details-props" class="badge ok as-toggle">API description</label>
+        <label for="c-18-screens-scr-012-entity-details-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-18-screens-scr-012-entity-details-stories" class="badge ok as-toggle">10 stories · 10 incomplete</label>
         
         
       </div>
@@ -4425,11 +4574,11 @@ export const IgnoresOtherSenders: Story = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-17-screens-scr-012-entity-details-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-17-screens-scr-012-entity-details-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-18-screens-scr-012-entity-details-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-18-screens-scr-012-entity-details-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-17-screens-scr-012-entity-details-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-18-screens-scr-012-entity-details-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -4589,9 +4738,9 @@ export type EntityDetailsModalProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> EntityDocumentationPage</h2>
       <div class="badges">
-        <label for="c-18-screens-scr-069-entity-documentation-props" class="badge ok as-toggle">API description</label>
-        <label for="c-18-screens-scr-069-entity-documentation-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-18-screens-scr-069-entity-documentation-stories" class="badge ok as-toggle">34 stories · 34 incomplete</label>
+        <label for="c-19-screens-scr-069-entity-documentation-props" class="badge ok as-toggle">API description</label>
+        <label for="c-19-screens-scr-069-entity-documentation-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-19-screens-scr-069-entity-documentation-stories" class="badge ok as-toggle">34 stories · 34 incomplete</label>
         
         
       </div>
@@ -4604,11 +4753,11 @@ export type EntityDetailsModalProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-18-screens-scr-069-entity-documentation-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-18-screens-scr-069-entity-documentation-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-19-screens-scr-069-entity-documentation-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-19-screens-scr-069-entity-documentation-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-18-screens-scr-069-entity-documentation-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-19-screens-scr-069-entity-documentation-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -5017,9 +5166,9 @@ has the switch, the menu and, when the server does not answer, the indicator.</d
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> EntityHistoryPage</h2>
       <div class="badges">
-        <label for="c-19-screens-scr-026-change-history-props" class="badge ok as-toggle">API description</label>
-        <label for="c-19-screens-scr-026-change-history-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-19-screens-scr-026-change-history-stories" class="badge ok as-toggle">16 stories · 16 incomplete</label>
+        <label for="c-20-screens-scr-026-change-history-props" class="badge ok as-toggle">API description</label>
+        <label for="c-20-screens-scr-026-change-history-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-20-screens-scr-026-change-history-stories" class="badge ok as-toggle">16 stories · 16 incomplete</label>
         
         
       </div>
@@ -5032,11 +5181,11 @@ has the switch, the menu and, when the server does not answer, the indicator.</d
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-19-screens-scr-026-change-history-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-19-screens-scr-026-change-history-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-20-screens-scr-026-change-history-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-20-screens-scr-026-change-history-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-19-screens-scr-026-change-history-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-20-screens-scr-026-change-history-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -5257,9 +5406,9 @@ export type EntityHistoryPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> KeptTextsPage</h2>
       <div class="badges">
-        <label for="c-20-screens-scr-073-texts-not-applied-props" class="badge ok as-toggle">API description</label>
-        <label for="c-20-screens-scr-073-texts-not-applied-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-20-screens-scr-073-texts-not-applied-stories" class="badge ok as-toggle">5 stories · 5 incomplete</label>
+        <label for="c-21-screens-scr-073-texts-not-applied-props" class="badge ok as-toggle">API description</label>
+        <label for="c-21-screens-scr-073-texts-not-applied-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-21-screens-scr-073-texts-not-applied-stories" class="badge ok as-toggle">5 stories · 5 incomplete</label>
         
         
       </div>
@@ -5272,11 +5421,11 @@ export type EntityHistoryPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-20-screens-scr-073-texts-not-applied-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-20-screens-scr-073-texts-not-applied-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-21-screens-scr-073-texts-not-applied-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-21-screens-scr-073-texts-not-applied-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-20-screens-scr-073-texts-not-applied-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-21-screens-scr-073-texts-not-applied-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -5386,9 +5535,9 @@ export type KeptTextsPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> LineagePage</h2>
       <div class="badges">
-        <label for="c-21-screens-scr-023-data-lineage-props" class="badge ok as-toggle">API description</label>
-        <label for="c-21-screens-scr-023-data-lineage-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-21-screens-scr-023-data-lineage-stories" class="badge ok as-toggle">5 stories · 3 incomplete</label>
+        <label for="c-22-screens-scr-023-data-lineage-props" class="badge ok as-toggle">API description</label>
+        <label for="c-22-screens-scr-023-data-lineage-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-22-screens-scr-023-data-lineage-stories" class="badge ok as-toggle">5 stories · 3 incomplete</label>
         
         
       </div>
@@ -5401,11 +5550,11 @@ export type KeptTextsPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-21-screens-scr-023-data-lineage-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-21-screens-scr-023-data-lineage-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-22-screens-scr-023-data-lineage-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-22-screens-scr-023-data-lineage-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-21-screens-scr-023-data-lineage-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-22-screens-scr-023-data-lineage-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -5515,9 +5664,9 @@ export type LineagePageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> LoginPage</h2>
       <div class="badges">
-        <label for="c-22-screens-scr-001-login-props" class="badge ok as-toggle">API description</label>
-        <label for="c-22-screens-scr-001-login-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-22-screens-scr-001-login-stories" class="badge ok as-toggle">4 stories · 4 incomplete</label>
+        <label for="c-23-screens-scr-001-login-props" class="badge ok as-toggle">API description</label>
+        <label for="c-23-screens-scr-001-login-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-23-screens-scr-001-login-stories" class="badge ok as-toggle">4 stories · 4 incomplete</label>
         
         
       </div>
@@ -5530,11 +5679,11 @@ export type LineagePageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-22-screens-scr-001-login-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-22-screens-scr-001-login-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-23-screens-scr-001-login-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-23-screens-scr-001-login-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-22-screens-scr-001-login-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-23-screens-scr-001-login-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -5667,9 +5816,9 @@ const navigate = () =&gt; undefined;
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> MainWindow</h2>
       <div class="badges">
-        <label for="c-23-screens-scr-010-main-window-props" class="badge ok as-toggle">API description</label>
-        <label for="c-23-screens-scr-010-main-window-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-23-screens-scr-010-main-window-stories" class="badge ok as-toggle">34 stories · 34 incomplete</label>
+        <label for="c-24-screens-scr-010-main-window-props" class="badge ok as-toggle">API description</label>
+        <label for="c-24-screens-scr-010-main-window-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-24-screens-scr-010-main-window-stories" class="badge ok as-toggle">34 stories · 34 incomplete</label>
         
         
       </div>
@@ -5682,11 +5831,11 @@ const navigate = () =&gt; undefined;
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-23-screens-scr-010-main-window-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-23-screens-scr-010-main-window-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-24-screens-scr-010-main-window-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-24-screens-scr-010-main-window-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-23-screens-scr-010-main-window-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-24-screens-scr-010-main-window-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -6099,9 +6248,9 @@ numbers stay as the story sets them.</div>
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> MetamodelPage</h2>
       <div class="badges">
-        <label for="c-24-screens-scr-030-metamodel-configuration-props" class="badge ok as-toggle">API description</label>
-        <label for="c-24-screens-scr-030-metamodel-configuration-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-24-screens-scr-030-metamodel-configuration-stories" class="badge ok as-toggle">33 stories · 26 incomplete</label>
+        <label for="c-25-screens-scr-030-metamodel-configuration-props" class="badge ok as-toggle">API description</label>
+        <label for="c-25-screens-scr-030-metamodel-configuration-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-25-screens-scr-030-metamodel-configuration-stories" class="badge ok as-toggle">33 stories · 26 incomplete</label>
         
         
       </div>
@@ -6114,11 +6263,11 @@ numbers stay as the story sets them.</div>
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-24-screens-scr-030-metamodel-configuration-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-24-screens-scr-030-metamodel-configuration-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-25-screens-scr-030-metamodel-configuration-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-25-screens-scr-030-metamodel-configuration-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-24-screens-scr-030-metamodel-configuration-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-25-screens-scr-030-metamodel-configuration-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -6511,9 +6660,9 @@ while the metamodel is locked (US-044; design D4 of us-044-conflict-warning).</d
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> MetamodelPage</h2>
       <div class="badges">
-        <label for="c-25-screens-scr-031-viewpoints-props" class="badge ok as-toggle">API description</label>
-        <label for="c-25-screens-scr-031-viewpoints-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-25-screens-scr-031-viewpoints-stories" class="badge ok as-toggle">18 stories · 18 incomplete</label>
+        <label for="c-26-screens-scr-031-viewpoints-props" class="badge ok as-toggle">API description</label>
+        <label for="c-26-screens-scr-031-viewpoints-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-26-screens-scr-031-viewpoints-stories" class="badge ok as-toggle">18 stories · 18 incomplete</label>
         
         
       </div>
@@ -6526,11 +6675,11 @@ while the metamodel is locked (US-044; design D4 of us-044-conflict-warning).</d
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-25-screens-scr-031-viewpoints-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-25-screens-scr-031-viewpoints-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-26-screens-scr-031-viewpoints-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-26-screens-scr-031-viewpoints-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-25-screens-scr-031-viewpoints-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-26-screens-scr-031-viewpoints-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -6773,9 +6922,9 @@ viewpoint, and a system-defined viewpoint shows it read-only.</div>
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> OpenIssuesDialog</h2>
       <div class="badges">
-        <label for="c-26-screens-scr-064-resolve-open-issues-props" class="badge ok as-toggle">API description</label>
-        <label for="c-26-screens-scr-064-resolve-open-issues-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-26-screens-scr-064-resolve-open-issues-stories" class="badge ok as-toggle">2 stories · 2 incomplete</label>
+        <label for="c-27-screens-scr-064-resolve-open-issues-props" class="badge ok as-toggle">API description</label>
+        <label for="c-27-screens-scr-064-resolve-open-issues-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-27-screens-scr-064-resolve-open-issues-stories" class="badge ok as-toggle">2 stories · 2 incomplete</label>
         
         
       </div>
@@ -6788,11 +6937,11 @@ viewpoint, and a system-defined viewpoint shows it read-only.</div>
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-26-screens-scr-064-resolve-open-issues-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-26-screens-scr-064-resolve-open-issues-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-27-screens-scr-064-resolve-open-issues-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-27-screens-scr-064-resolve-open-issues-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-26-screens-scr-064-resolve-open-issues-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-27-screens-scr-064-resolve-open-issues-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -6884,9 +7033,9 @@ export type OpenIssuesDialogEvents = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> OverrideRolesPage</h2>
       <div class="badges">
-        <label for="c-27-screens-scr-040-override-roles-props" class="badge ok as-toggle">API description</label>
-        <label for="c-27-screens-scr-040-override-roles-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-27-screens-scr-040-override-roles-stories" class="badge ok as-toggle">4 stories · 4 incomplete</label>
+        <label for="c-28-screens-scr-040-override-roles-props" class="badge ok as-toggle">API description</label>
+        <label for="c-28-screens-scr-040-override-roles-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-28-screens-scr-040-override-roles-stories" class="badge ok as-toggle">4 stories · 4 incomplete</label>
         
         
       </div>
@@ -6899,11 +7048,11 @@ export type OpenIssuesDialogEvents = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-27-screens-scr-040-override-roles-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-27-screens-scr-040-override-roles-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-28-screens-scr-040-override-roles-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-28-screens-scr-040-override-roles-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-27-screens-scr-040-override-roles-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-28-screens-scr-040-override-roles-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -7003,9 +7152,9 @@ export type OverrideRolesPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> PartialRestoreWizard</h2>
       <div class="badges">
-        <label for="c-28-screens-scr-029-partially-restore-props" class="badge ok as-toggle">API description</label>
-        <label for="c-28-screens-scr-029-partially-restore-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-28-screens-scr-029-partially-restore-stories" class="badge ok as-toggle">5 stories · 5 incomplete</label>
+        <label for="c-29-screens-scr-029-partially-restore-props" class="badge ok as-toggle">API description</label>
+        <label for="c-29-screens-scr-029-partially-restore-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-29-screens-scr-029-partially-restore-stories" class="badge ok as-toggle">5 stories · 5 incomplete</label>
         
         
       </div>
@@ -7018,11 +7167,11 @@ export type OverrideRolesPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-28-screens-scr-029-partially-restore-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-28-screens-scr-029-partially-restore-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-29-screens-scr-029-partially-restore-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-29-screens-scr-029-partially-restore-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-28-screens-scr-029-partially-restore-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-29-screens-scr-029-partially-restore-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -7156,9 +7305,9 @@ export type PartialRestoreWizardEvents = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> PlateausPage</h2>
       <div class="badges">
-        <label for="c-29-screens-scr-065-plateaus-props" class="badge ok as-toggle">API description</label>
-        <label for="c-29-screens-scr-065-plateaus-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-29-screens-scr-065-plateaus-stories" class="badge ok as-toggle">8 stories · 8 incomplete</label>
+        <label for="c-30-screens-scr-065-plateaus-props" class="badge ok as-toggle">API description</label>
+        <label for="c-30-screens-scr-065-plateaus-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-30-screens-scr-065-plateaus-stories" class="badge ok as-toggle">8 stories · 8 incomplete</label>
         
         
       </div>
@@ -7171,11 +7320,11 @@ export type PartialRestoreWizardEvents = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-29-screens-scr-065-plateaus-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-29-screens-scr-065-plateaus-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-30-screens-scr-065-plateaus-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-30-screens-scr-065-plateaus-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-29-screens-scr-065-plateaus-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-30-screens-scr-065-plateaus-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -7315,9 +7464,9 @@ export type PlateausPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> PlateausPage</h2>
       <div class="badges">
-        <label for="c-30-screens-scr-066-take-plateau-live-props" class="badge ok as-toggle">API description</label>
-        <label for="c-30-screens-scr-066-take-plateau-live-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-30-screens-scr-066-take-plateau-live-stories" class="badge ok as-toggle">9 stories · 8 incomplete</label>
+        <label for="c-31-screens-scr-066-take-plateau-live-props" class="badge ok as-toggle">API description</label>
+        <label for="c-31-screens-scr-066-take-plateau-live-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-31-screens-scr-066-take-plateau-live-stories" class="badge ok as-toggle">9 stories · 8 incomplete</label>
         
         
       </div>
@@ -7330,11 +7479,11 @@ export type PlateausPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-30-screens-scr-066-take-plateau-live-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-30-screens-scr-066-take-plateau-live-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-31-screens-scr-066-take-plateau-live-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-31-screens-scr-066-take-plateau-live-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-30-screens-scr-066-take-plateau-live-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-31-screens-scr-066-take-plateau-live-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -7484,9 +7633,9 @@ export type PlateausPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> PortalDashboardPage</h2>
       <div class="badges">
-        <label for="c-31-screens-scr-053-portal-dashboard-props" class="badge ok as-toggle">API description</label>
-        <label for="c-31-screens-scr-053-portal-dashboard-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-31-screens-scr-053-portal-dashboard-stories" class="badge ok as-toggle">6 stories · 6 incomplete</label>
+        <label for="c-32-screens-scr-053-portal-dashboard-props" class="badge ok as-toggle">API description</label>
+        <label for="c-32-screens-scr-053-portal-dashboard-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-32-screens-scr-053-portal-dashboard-stories" class="badge ok as-toggle">6 stories · 6 incomplete</label>
         
         
       </div>
@@ -7499,11 +7648,11 @@ export type PlateausPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-31-screens-scr-053-portal-dashboard-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-31-screens-scr-053-portal-dashboard-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-32-screens-scr-053-portal-dashboard-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-32-screens-scr-053-portal-dashboard-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-31-screens-scr-053-portal-dashboard-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-32-screens-scr-053-portal-dashboard-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -7624,9 +7773,9 @@ export type PortalDashboardPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> PortalEntityPage</h2>
       <div class="badges">
-        <label for="c-32-screens-scr-051-portal-entity-props" class="badge ok as-toggle">API description</label>
-        <label for="c-32-screens-scr-051-portal-entity-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-32-screens-scr-051-portal-entity-stories" class="badge ok as-toggle">9 stories · 9 incomplete</label>
+        <label for="c-33-screens-scr-051-portal-entity-props" class="badge ok as-toggle">API description</label>
+        <label for="c-33-screens-scr-051-portal-entity-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-33-screens-scr-051-portal-entity-stories" class="badge ok as-toggle">9 stories · 9 incomplete</label>
         
         
       </div>
@@ -7639,11 +7788,11 @@ export type PortalDashboardPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-32-screens-scr-051-portal-entity-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-32-screens-scr-051-portal-entity-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-33-screens-scr-051-portal-entity-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-33-screens-scr-051-portal-entity-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-32-screens-scr-051-portal-entity-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-33-screens-scr-051-portal-entity-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -7794,9 +7943,9 @@ export type PortalEntityPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> PortalPage</h2>
       <div class="badges">
-        <label for="c-33-screens-scr-050-portal-home-props" class="badge ok as-toggle">API description</label>
-        <label for="c-33-screens-scr-050-portal-home-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-33-screens-scr-050-portal-home-stories" class="badge ok as-toggle">7 stories · 7 incomplete</label>
+        <label for="c-34-screens-scr-050-portal-home-props" class="badge ok as-toggle">API description</label>
+        <label for="c-34-screens-scr-050-portal-home-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-34-screens-scr-050-portal-home-stories" class="badge ok as-toggle">7 stories · 7 incomplete</label>
         
         
       </div>
@@ -7809,11 +7958,11 @@ export type PortalEntityPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-33-screens-scr-050-portal-home-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-33-screens-scr-050-portal-home-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-34-screens-scr-050-portal-home-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-34-screens-scr-050-portal-home-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-33-screens-scr-050-portal-home-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-34-screens-scr-050-portal-home-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -7943,9 +8092,9 @@ export type PortalPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> ProfilePage</h2>
       <div class="badges">
-        <label for="c-34-screens-scr-005-profile-props" class="badge ok as-toggle">API description</label>
-        <label for="c-34-screens-scr-005-profile-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-34-screens-scr-005-profile-stories" class="badge ok as-toggle">3 stories · 3 incomplete</label>
+        <label for="c-35-screens-scr-005-profile-props" class="badge ok as-toggle">API description</label>
+        <label for="c-35-screens-scr-005-profile-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-35-screens-scr-005-profile-stories" class="badge ok as-toggle">3 stories · 3 incomplete</label>
         
         
       </div>
@@ -7958,11 +8107,11 @@ export type PortalPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-34-screens-scr-005-profile-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-34-screens-scr-005-profile-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-35-screens-scr-005-profile-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-35-screens-scr-005-profile-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-34-screens-scr-005-profile-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-35-screens-scr-005-profile-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -8052,9 +8201,9 @@ export type ProfilePageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> PropertyVisibilityPage</h2>
       <div class="badges">
-        <label for="c-35-screens-scr-032-property-visibility-props" class="badge ok as-toggle">API description</label>
-        <label for="c-35-screens-scr-032-property-visibility-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-35-screens-scr-032-property-visibility-stories" class="badge ok as-toggle">8 stories · 8 incomplete</label>
+        <label for="c-36-screens-scr-032-property-visibility-props" class="badge ok as-toggle">API description</label>
+        <label for="c-36-screens-scr-032-property-visibility-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-36-screens-scr-032-property-visibility-stories" class="badge ok as-toggle">8 stories · 8 incomplete</label>
         
         
       </div>
@@ -8067,11 +8216,11 @@ export type ProfilePageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-35-screens-scr-032-property-visibility-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-35-screens-scr-032-property-visibility-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-36-screens-scr-032-property-visibility-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-36-screens-scr-032-property-visibility-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-35-screens-scr-032-property-visibility-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-36-screens-scr-032-property-visibility-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -8211,9 +8360,9 @@ export type PropertyVisibilityPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> RestoreEntityModal</h2>
       <div class="badges">
-        <label for="c-36-screens-scr-027-restore-entity-props" class="badge ok as-toggle">API description</label>
-        <label for="c-36-screens-scr-027-restore-entity-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-36-screens-scr-027-restore-entity-stories" class="badge ok as-toggle">5 stories · 5 incomplete</label>
+        <label for="c-37-screens-scr-027-restore-entity-props" class="badge ok as-toggle">API description</label>
+        <label for="c-37-screens-scr-027-restore-entity-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-37-screens-scr-027-restore-entity-stories" class="badge ok as-toggle">5 stories · 5 incomplete</label>
         
         
       </div>
@@ -8226,11 +8375,11 @@ export type PropertyVisibilityPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-36-screens-scr-027-restore-entity-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-36-screens-scr-027-restore-entity-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-37-screens-scr-027-restore-entity-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-37-screens-scr-027-restore-entity-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-36-screens-scr-027-restore-entity-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-37-screens-scr-027-restore-entity-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -8361,9 +8510,9 @@ export type RestoreEntityModalEvents = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> SecondFactorPage</h2>
       <div class="badges">
-        <label for="c-37-screens-scr-003-second-factor-props" class="badge ok as-toggle">API description</label>
-        <label for="c-37-screens-scr-003-second-factor-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-37-screens-scr-003-second-factor-stories" class="badge ok as-toggle">5 stories · 3 incomplete</label>
+        <label for="c-38-screens-scr-003-second-factor-props" class="badge ok as-toggle">API description</label>
+        <label for="c-38-screens-scr-003-second-factor-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-38-screens-scr-003-second-factor-stories" class="badge ok as-toggle">5 stories · 3 incomplete</label>
         
         
       </div>
@@ -8376,11 +8525,11 @@ export type RestoreEntityModalEvents = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-37-screens-scr-003-second-factor-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-37-screens-scr-003-second-factor-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-38-screens-scr-003-second-factor-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-38-screens-scr-003-second-factor-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-37-screens-scr-003-second-factor-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-38-screens-scr-003-second-factor-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -8490,9 +8639,9 @@ export type SecondFactorPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> ServiceAccountsPage</h2>
       <div class="badges">
-        <label for="c-38-screens-scr-041-service-accounts-props" class="badge ok as-toggle">API description</label>
-        <label for="c-38-screens-scr-041-service-accounts-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-38-screens-scr-041-service-accounts-stories" class="badge ok as-toggle">6 stories · 6 incomplete</label>
+        <label for="c-39-screens-scr-041-service-accounts-props" class="badge ok as-toggle">API description</label>
+        <label for="c-39-screens-scr-041-service-accounts-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-39-screens-scr-041-service-accounts-stories" class="badge ok as-toggle">6 stories · 6 incomplete</label>
         
         
       </div>
@@ -8505,11 +8654,11 @@ export type SecondFactorPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-38-screens-scr-041-service-accounts-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-38-screens-scr-041-service-accounts-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-39-screens-scr-041-service-accounts-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-39-screens-scr-041-service-accounts-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-38-screens-scr-041-service-accounts-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-39-screens-scr-041-service-accounts-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -8629,9 +8778,9 @@ export type ServiceAccountsPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> SidebarPanels</h2>
       <div class="badges">
-        <label for="c-39-screens-scr-055-navigation-sidebar-props" class="badge ok as-toggle">API description</label>
-        <label for="c-39-screens-scr-055-navigation-sidebar-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-39-screens-scr-055-navigation-sidebar-stories" class="badge ok as-toggle">28 stories · 28 incomplete</label>
+        <label for="c-40-screens-scr-055-navigation-sidebar-props" class="badge ok as-toggle">API description</label>
+        <label for="c-40-screens-scr-055-navigation-sidebar-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-40-screens-scr-055-navigation-sidebar-stories" class="badge ok as-toggle">28 stories · 28 incomplete</label>
         
         
       </div>
@@ -8644,11 +8793,11 @@ export type ServiceAccountsPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-39-screens-scr-055-navigation-sidebar-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-39-screens-scr-055-navigation-sidebar-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-40-screens-scr-055-navigation-sidebar-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-40-screens-scr-055-navigation-sidebar-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-39-screens-scr-055-navigation-sidebar-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-40-screens-scr-055-navigation-sidebar-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -8997,9 +9146,9 @@ export type SidebarPanelsEvents = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> SolutionDiffPage</h2>
       <div class="badges">
-        <label for="c-40-screens-scr-062-solution-comparison-props" class="badge ok as-toggle">API description</label>
-        <label for="c-40-screens-scr-062-solution-comparison-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-40-screens-scr-062-solution-comparison-stories" class="badge ok as-toggle">4 stories · 4 incomplete</label>
+        <label for="c-41-screens-scr-062-solution-comparison-props" class="badge ok as-toggle">API description</label>
+        <label for="c-41-screens-scr-062-solution-comparison-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-41-screens-scr-062-solution-comparison-stories" class="badge ok as-toggle">4 stories · 4 incomplete</label>
         
         
       </div>
@@ -9012,11 +9161,11 @@ export type SidebarPanelsEvents = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-40-screens-scr-062-solution-comparison-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-40-screens-scr-062-solution-comparison-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-41-screens-scr-062-solution-comparison-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-41-screens-scr-062-solution-comparison-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-40-screens-scr-062-solution-comparison-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-41-screens-scr-062-solution-comparison-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -9117,9 +9266,9 @@ export type SolutionDiffPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> SolutionPage</h2>
       <div class="badges">
-        <label for="c-41-screens-scr-061-solution-props" class="badge ok as-toggle">API description</label>
-        <label for="c-41-screens-scr-061-solution-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-41-screens-scr-061-solution-stories" class="badge ok as-toggle">27 stories · 27 incomplete</label>
+        <label for="c-42-screens-scr-061-solution-props" class="badge ok as-toggle">API description</label>
+        <label for="c-42-screens-scr-061-solution-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-42-screens-scr-061-solution-stories" class="badge ok as-toggle">27 stories · 27 incomplete</label>
         
         
       </div>
@@ -9132,11 +9281,11 @@ export type SolutionDiffPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-41-screens-scr-061-solution-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-41-screens-scr-061-solution-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-42-screens-scr-061-solution-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-42-screens-scr-061-solution-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-41-screens-scr-061-solution-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-42-screens-scr-061-solution-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -9467,9 +9616,9 @@ export type SolutionPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> SolutionsPage</h2>
       <div class="badges">
-        <label for="c-42-screens-scr-060-solutions-props" class="badge ok as-toggle">API description</label>
-        <label for="c-42-screens-scr-060-solutions-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-42-screens-scr-060-solutions-stories" class="badge ok as-toggle">6 stories · 6 incomplete</label>
+        <label for="c-43-screens-scr-060-solutions-props" class="badge ok as-toggle">API description</label>
+        <label for="c-43-screens-scr-060-solutions-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-43-screens-scr-060-solutions-stories" class="badge ok as-toggle">6 stories · 6 incomplete</label>
         
         
       </div>
@@ -9482,11 +9631,11 @@ export type SolutionPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-42-screens-scr-060-solutions-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-42-screens-scr-060-solutions-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-43-screens-scr-060-solutions-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-43-screens-scr-060-solutions-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-42-screens-scr-060-solutions-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-43-screens-scr-060-solutions-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -9606,9 +9755,9 @@ export type SolutionsPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> StartPage</h2>
       <div class="badges">
-        <label for="c-43-pages-startpage-props" class="badge ok as-toggle">API description</label>
-        <label for="c-43-pages-startpage-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-43-pages-startpage-stories" class="badge ok as-toggle">2 stories · 2 incomplete</label>
+        <label for="c-44-pages-startpage-props" class="badge ok as-toggle">API description</label>
+        <label for="c-44-pages-startpage-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-44-pages-startpage-stories" class="badge ok as-toggle">2 stories · 2 incomplete</label>
         
         
       </div>
@@ -9621,11 +9770,11 @@ export type SolutionsPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-43-pages-startpage-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-43-pages-startpage-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-44-pages-startpage-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-44-pages-startpage-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-43-pages-startpage-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-44-pages-startpage-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -9705,9 +9854,9 @@ export type StartPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> SystemSettingsPage</h2>
       <div class="badges">
-        <label for="c-44-screens-scr-038-system-settings-props" class="badge ok as-toggle">API description</label>
-        <label for="c-44-screens-scr-038-system-settings-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-44-screens-scr-038-system-settings-stories" class="badge ok as-toggle">15 stories · 13 incomplete</label>
+        <label for="c-45-screens-scr-038-system-settings-props" class="badge ok as-toggle">API description</label>
+        <label for="c-45-screens-scr-038-system-settings-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-45-screens-scr-038-system-settings-stories" class="badge ok as-toggle">15 stories · 13 incomplete</label>
         
         
       </div>
@@ -9720,11 +9869,11 @@ export type StartPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-44-screens-scr-038-system-settings-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-44-screens-scr-038-system-settings-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-45-screens-scr-038-system-settings-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-45-screens-scr-038-system-settings-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-44-screens-scr-038-system-settings-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-45-screens-scr-038-system-settings-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     
@@ -9938,9 +10087,9 @@ export type SystemSettingsPageProps = {
     <div class="title">
       <h2><span class="status-dot dot-ok"></span> TrmPage</h2>
       <div class="badges">
-        <label for="c-45-screens-scr-033-technical-reference-model-props" class="badge ok as-toggle">API description</label>
-        <label for="c-45-screens-scr-033-technical-reference-model-info" class="badge info as-toggle">2 infos</label>
-        <label for="c-45-screens-scr-033-technical-reference-model-stories" class="badge ok as-toggle">7 stories · 7 incomplete</label>
+        <label for="c-46-screens-scr-033-technical-reference-model-props" class="badge ok as-toggle">API description</label>
+        <label for="c-46-screens-scr-033-technical-reference-model-info" class="badge info as-toggle">2 infos</label>
+        <label for="c-46-screens-scr-033-technical-reference-model-stories" class="badge ok as-toggle">7 stories · 7 incomplete</label>
         
         
       </div>
@@ -9953,11 +10102,11 @@ export type SystemSettingsPageProps = {
 
   <!-- ⬇️ Hidden toggles must be siblings BEFORE .panels -->
   
-  <input id="c-45-screens-scr-033-technical-reference-model-info" class="tg tg-info" type="checkbox" hidden />
-  <input id="c-45-screens-scr-033-technical-reference-model-stories" class="tg tg-stories" type="checkbox" hidden />
+  <input id="c-46-screens-scr-033-technical-reference-model-info" class="tg tg-info" type="checkbox" hidden />
+  <input id="c-46-screens-scr-033-technical-reference-model-stories" class="tg tg-stories" type="checkbox" hidden />
   
   
-  <input id="c-45-screens-scr-033-technical-reference-model-props" class="tg tg-props" type="checkbox" hidden />
+  <input id="c-46-screens-scr-033-technical-reference-model-props" class="tg tg-props" type="checkbox" hidden />
 
   <div class="panels">
     

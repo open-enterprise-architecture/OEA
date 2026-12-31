@@ -460,6 +460,16 @@
       "stories": {
         "$ref": "../services/core/story-docs/screens-scr-073-texts-not-applied.json#/components/screens-scr-073-texts-not-applied"
       }
+    },
+    "screens-scr-074-audit-log": {
+      "id": "screens-scr-074-audit-log",
+      "name": "AuditLogPage",
+      "docgen": {
+        "$ref": "../services/core/docgen/screens-scr-074-audit-log.json#/components/screens-scr-074-audit-log"
+      },
+      "stories": {
+        "$ref": "../services/core/story-docs/screens-scr-074-audit-log.json#/components/screens-scr-074-audit-log"
+      }
     }
   },
   "meta": {

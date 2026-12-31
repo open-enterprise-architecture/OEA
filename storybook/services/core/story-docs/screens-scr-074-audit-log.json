@@ -1,0 +1,49 @@
+{
+  "components": {
+    "screens-scr-074-audit-log": {
+      "id": "screens-scr-074-audit-log",
+      "name": "AuditLogPage",
+      "path": "./src/screens/SCR-074-audit-log.stories.ts",
+      "stories": {
+        "screens-scr-074-audit-log--list": {
+          "id": "screens-scr-074-audit-log--list",
+          "name": "List",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-074-audit-log--details": {
+          "id": "screens-scr-074-audit-log--details",
+          "name": "Details",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-074-audit-log--technical-details": {
+          "id": "screens-scr-074-audit-log--technical-details",
+          "name": "Technical Details",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-074-audit-log--filter-without-result": {
+          "id": "screens-scr-074-audit-log--filter-without-result",
+          "name": "Filter Without Result",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-074-audit-log--no-access": {
+          "id": "screens-scr-074-audit-log--no-access",
+          "name": "No Access",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        },
+        "screens-scr-074-audit-log--in-portal-frame": {
+          "id": "screens-scr-074-audit-log--in-portal-frame",
+          "name": "In Portal Frame",
+          "description": "A reader of the portal who holds `audit:read`: the page shows in the portal frame with its explorer on the left.",
+          "warning": "No static snippet: the `setup` return value could not be read statically."
+        },
+        "screens-scr-074-audit-log--auditor-only": {
+          "id": "screens-scr-074-audit-log--auditor-only",
+          "name": "Auditor Only",
+          "description": "A person whose only role is the Auditor: no frame, the menu offers the audit log.",
+          "warning": "No static snippet: the `render` function could not be resolved statically."
+        }
+      }
+    }
+  },
+  "nonManifestStories": {}
+}
