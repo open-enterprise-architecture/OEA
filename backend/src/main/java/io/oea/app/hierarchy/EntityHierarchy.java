@@ -201,7 +201,7 @@ public class EntityHierarchy {
 		int version = this.entities.updateParent(entity, parentId, principal.personId(), now);
 		Composition composition = (parent == null) ? new Composition(false, null, CLEARED)
 				: composition(principal, rules, parent, entity, agent);
-		audit(principal, rules, entity, version, entity.parentEntityId(), parentId, composition.connectionId(),
+		audit(principal, entity, version, entity.parentEntityId(), parentId, composition.connectionId(),
 				removed, agent);
 		return new ParentResult(entity.id(), version, parentId, composition, removed);
 	}
@@ -279,11 +279,10 @@ public class EntityHierarchy {
 		// the children move to the root level: a parent change of each
 		this.imported.rejectAll(children.stream().map(StoredEntity::id).toList(), "entityId");
 		this.blocks.check(principal, affected);
-		MetatypeRules rules = rules();
 		Instant now = this.clock.instant();
 		for (StoredEntity child : children) {
 			int version = this.entities.updateParent(child, null, principal.personId(), now);
-			audit(principal, rules, child, version, aidId, null, null, null, AuditEvent.Agent.NONE);
+			audit(principal, child, version, aidId, null, null, null, AuditEvent.Agent.NONE);
 		}
 		this.deletion.delete(principal, aid, now, "Structuring aid deleted",
 				Map.entry("cause", "structuring-aid-deleted"));
@@ -401,7 +400,7 @@ public class EntityHierarchy {
 		}
 	}
 
-	private void audit(OeaPrincipal principal, MetatypeRules rules, StoredEntity entity, int version,
+	private void audit(OeaPrincipal principal, StoredEntity entity, int version,
 			Integer fromParentId, Integer toParentId, Integer createdConnectionId, Integer removedConnectionId,
 			AuditEvent.Agent agent) {
 		Map<String, Object> details = new LinkedHashMap<>();
@@ -411,9 +410,7 @@ public class EntityHierarchy {
 		putIfPresent(details, "toParentId", toParentId);
 		putIfPresent(details, "createdConnectionId", createdConnectionId);
 		putIfPresent(details, "removedConnectionId", removedConnectionId);
-		MetatypeRules.Metatype metatype = rules.metatype(entity.metatypeId());
-		// ADR-033 §3: no names of modeled persons in the audit schema
-		String name = (metatype != null && "person".equalsIgnoreCase(metatype.name())) ? null : entity.name();
+		String name = entity.name();
 		List<AuditEvent.Change> changes = new ArrayList<>();
 		changes.add(new AuditEvent.Change(null, "parent_entity_id", true,
 				(fromParentId != null) ? fromParentId.toString() : null,

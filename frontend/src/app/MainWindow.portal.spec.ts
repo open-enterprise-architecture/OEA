@@ -6,6 +6,7 @@ import { knownPrincipal } from '../shared/state/principal'
 import { clearBrowser, clearTree, sidebarTab } from '../shared/state/navigation'
 import { clearSelection, selectionState } from '../shared/state/selection'
 import { session } from '../shared/state/session'
+import { ME_AUDITOR, ME_PORTAL_AUDITOR } from '../test/auditLog'
 import { ME_TREE_MANAGER } from '../test/navigation'
 import { ME_PORTAL_READER, INVENTORY_ID } from '../test/portal'
 import { portalFrameApi } from '../test/portalFrame'
@@ -87,5 +88,32 @@ describe('the frame of a reader of the portal', () => {
     const second = await windowFor(ME_PORTAL_READER, portalFrameApi())
     expect(second.wrapper.find('[data-testid="properties-nothing"]').exists()).toBe(true)
     expect(second.wrapper.text()).not.toContain('Kurt')
+  })
+})
+
+// design D6 of us-182-read-audit-log: the audit log is reached from the menu in the client and in the portal; a session with the role
+// Auditor only gets the page without the frame
+describe('the audit log for a reader of the portal and for an auditor', () => {
+  it('opens in the portal frame for a reader of the portal who holds audit:read, from the menu', async () => {
+    const { wrapper, router } = await windowFor(ME_PORTAL_AUDITOR, portalFrameApi({ me: ME_PORTAL_AUDITOR }), '/portal')
+    expect(wrapper.find('[data-testid="app-sidebar"]').exists()).toBe(true)
+    await wrapper.get('[data-testid="menu-administration"]').trigger('click')
+    await flushPromises()
+    const entry = document.body.querySelector('[data-testid="header-audit-log"]') as HTMLElement
+    expect(entry).not.toBeNull()
+    entry.click()
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/admin/audit-log')
+    expect(wrapper.find('[data-testid="app-sidebar"]').exists()).toBe(true)
+  })
+
+  it('shows the page without the frame for a session whose only permission is audit:read, and the menu offers it', async () => {
+    const { wrapper, router } = await windowFor(ME_AUDITOR, portalFrameApi({ me: ME_AUDITOR }), '/admin/audit-log')
+    expect(router.currentRoute.value.fullPath).toBe('/admin/audit-log')
+    expect(wrapper.find('[data-testid="app-sidebar"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="work-area"]').exists()).toBe(true)
+    await wrapper.get('[data-testid="menu-administration"]').trigger('click')
+    await flushPromises()
+    expect(document.body.querySelector('[data-testid="header-audit-log"]')).not.toBeNull()
   })
 })

@@ -17,6 +17,7 @@ Apart from the metamodel configuration, the property visibility, the roles, the 
 - [Property visibility](./property-visibility): decide who may see and write the values of each property
 - [Four-eyes approval](./four-eyes-approval): require a second administrator for privileged changes, decide on requests and read the notifications
 - [Service accounts](./service-accounts): give external systems access to the API with a client secret that expires
+- [Reading the audit log](./audit-log): filter the audit events and read what changed, in the client and in the portal
 - [Diagram rendering](./diagram-rendering): switch on the PlantUML and Draw.io services and test them in the system settings
 - [Spell checking](./spell-checking): start the optional LanguageTool service and enter its URL in the system settings
 - [Operations](./operations): database roles, request limits, key rotation, audit trail verification and PostgreSQL upgrades

@@ -851,7 +851,8 @@ public class SolutionDeltas {
 			}
 			String systemField = (now != null) ? now.systemField() : was.systemField();
 			UUID property = (now != null) ? now.propertyDefId() : was.propertyDefId();
-			String label = (now != null) ? now.label() : (systemField != null) ? systemField : was.propertyName();
+			// a system field is named by its key ("name"), not by its label: the audit trail leaves out values of the key (D7 of us-182)
+			String label = (systemField != null) ? systemField : (now != null) ? now.label() : was.propertyName();
 			result.add(new AuditEvent.Change(property, label, systemField != null, oldText, newText));
 		}
 		return result;

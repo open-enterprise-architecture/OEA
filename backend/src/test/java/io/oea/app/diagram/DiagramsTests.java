@@ -148,7 +148,7 @@ class DiagramsTests {
 	@Test
 	void principalWithoutPersonGetsPermissionDenied() {
 		OeaPrincipal admin = new OeaPrincipal(OeaPrincipal.Type.SYSTEM_ADMIN_ACCOUNT, UUID.randomUUID(), null, "admin",
-				UUID.randomUUID(), true, Instant.now(), null, null);
+				UUID.randomUUID(), true, Instant.now(), null);
 		assertThatExceptionOfType(PermissionDeniedException.class)
 			.isThrownBy(() -> this.diagrams.create(admin, unique("No person"), null, this.viewpoint));
 	}

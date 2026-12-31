@@ -17,9 +17,11 @@ import java.util.UUID;
  * issue time of its access token
  * @param requiredAction action the session must complete first, or null
  * @param clientId client ID of a service account principal (its audit agent ID), null otherwise
+ * @param accessTokenId access token of a service account principal (it takes the place of the session), null otherwise
  */
 public record OeaPrincipal(Type type, UUID systemAdminAccountId, Long personId, String displayName, UUID sessionId,
-		boolean secondFactorVerified, Instant authenticatedAt, String requiredAction, UUID clientId) {
+		boolean secondFactorVerified, Instant authenticatedAt, String requiredAction, UUID clientId,
+		UUID accessTokenId) {
 
 	/** Action the session must complete first; {@code change-password} after a temporary password (REQ-173). */
 	public static final String CHANGE_PASSWORD = "change-password";
@@ -30,7 +32,7 @@ public record OeaPrincipal(Type type, UUID systemAdminAccountId, Long personId, 
 	public OeaPrincipal(Type type, UUID systemAdminAccountId, Long personId, String displayName, UUID sessionId,
 			boolean secondFactorVerified, Instant authenticatedAt, String requiredAction) {
 		this(type, systemAdminAccountId, personId, displayName, sessionId, secondFactorVerified, authenticatedAt,
-				requiredAction, null);
+				requiredAction, null, null);
 	}
 
 	public OeaPrincipal(Type type, UUID systemAdminAccountId, Long personId, String displayName, UUID sessionId,
@@ -43,7 +45,14 @@ public record OeaPrincipal(Type type, UUID systemAdminAccountId, Long personId, 
 	 * no session, no second factor; its roles come from its local assignments.
 	 */
 	public static OeaPrincipal serviceAccount(long personId, UUID clientId, String name, Instant issuedAt) {
-		return new OeaPrincipal(Type.SERVICE_ACCOUNT, null, personId, name, null, false, issuedAt, null, clientId);
+		return serviceAccount(personId, clientId, name, issuedAt, null);
+	}
+
+	/** A service account authenticated by the access token with the ID (US-182: the token takes the place of the session). */
+	public static OeaPrincipal serviceAccount(long personId, UUID clientId, String name, Instant issuedAt,
+			UUID accessTokenId) {
+		return new OeaPrincipal(Type.SERVICE_ACCOUNT, null, personId, name, null, false, issuedAt, null, clientId,
+				accessTokenId);
 	}
 
 	public enum Type {

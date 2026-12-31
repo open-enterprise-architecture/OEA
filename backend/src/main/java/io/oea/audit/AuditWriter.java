@@ -63,12 +63,16 @@ public class AuditWriter {
 
 	private final ApplicationEventPublisher publisher;
 
+	private final ModeledPersons persons;
+
 	public AuditWriter(JdbcTemplate jdbc, AuditValueCipher values) {
-		this(jdbc, values, null);
+		this(jdbc, values, null, new ModeledPersons(jdbc));
 	}
 
 	@Autowired
-	public AuditWriter(JdbcTemplate jdbc, AuditValueCipher values, ApplicationEventPublisher publisher) {
+	public AuditWriter(JdbcTemplate jdbc, AuditValueCipher values, ApplicationEventPublisher publisher,
+			ModeledPersons persons) {
+		this.persons = persons;
 		this.jdbc = jdbc;
 		this.values = values;
 		this.publisher = publisher;
@@ -90,7 +94,7 @@ public class AuditWriter {
 	/** Appends the event in the current transaction, or in a new one if none is active. */
 	@Transactional(propagation = Propagation.REQUIRED)
 	public AppendedLink append(AuditEvent event) {
-		return insert(event, sourceIp(), MDC.get(REQUEST_ID));
+		return insert(namesRemoved(event), sourceIp(), MDC.get(REQUEST_ID));
 	}
 
 	/**
@@ -102,6 +106,12 @@ public class AuditWriter {
 	@Transactional(propagation = Propagation.REQUIRED)
 	public AppendedLink append(AuditEvent event, AuditEvent.EntityTarget entity, AuditEvent.Agent agent,
 			List<AuditEvent.Change> changes) {
+		// the rule of modeled persons applies to every event about an entity (design D7 of us-182-read-audit-log)
+		if (!this.persons.personsAmong(List.of(entity.entityId())).isEmpty()) {
+			entity = new AuditEvent.EntityTarget(entity.entityId(), null);
+			event = ModeledPersons.withoutNames(event);
+			changes = ModeledPersons.withoutNames(changes);
+		}
 		AppendedLink link = this.jdbc.queryForObject(INSERT_FOR_ENTITY,
 				(ResultSet rs, int rowNum) -> new AppendedLink(rs.getLong(1), rs.getLong(2), rs.getBytes(3)),
 				event.eventType(), event.category().dbValue(), event.severity().dbValue(), event.outcome().dbValue(),
@@ -123,7 +133,10 @@ public class AuditWriter {
 	 */
 	@Transactional(propagation = Propagation.REQUIRED)
 	public AppendedLink append(AuditEvent event, List<AuditEvent.Change> changes) {
-		AppendedLink link = insert(event, sourceIp(), MDC.get(REQUEST_ID));
+		if (this.persons.namesPerson(event.details())) {
+			changes = ModeledPersons.withoutNames(changes);
+		}
+		AppendedLink link = insert(namesRemoved(event), sourceIp(), MDC.get(REQUEST_ID));
 		writeChanges(link, changes);
 		return link;
 	}
@@ -174,7 +187,15 @@ public class AuditWriter {
 	 * multi-row statements, the changes in batches. The chain links follow the order of the list.
 	 */
 	@Transactional(propagation = Propagation.REQUIRED)
-	public List<AppendedLink> appendAll(List<EntityEvent> events) {
+	public List<AppendedLink> appendAll(List<EntityEvent> original) {
+		Set<Integer> people = this.persons.personsAmong(original.stream().map((item) -> item.entity().entityId()).toList());
+		List<EntityEvent> events = original.stream()
+			.map((item) -> people.contains(item.entity().entityId())
+					? new EntityEvent(ModeledPersons.withoutNames(item.event()),
+							new AuditEvent.EntityTarget(item.entity().entityId(), null), item.agent(),
+							ModeledPersons.withoutNames(item.changes()))
+					: item)
+			.toList();
 		List<AppendedLink> links = new ArrayList<>();
 		String ip = sourceIp();
 		String requestId = MDC.get(REQUEST_ID);
@@ -260,6 +281,11 @@ public class AuditWriter {
 	@Transactional(propagation = Propagation.REQUIRES_NEW)
 	public AppendedLink appendIndependently(AuditEvent event, String sourceAddress) {
 		return insert(event, sourceAddress, null);
+	}
+
+	/** The event without the names of modeled persons its details hold. */
+	private AuditEvent namesRemoved(AuditEvent event) {
+		return this.persons.namesPerson(event.details()) ? ModeledPersons.withoutNames(event) : event;
 	}
 
 	private AppendedLink insert(AuditEvent event, String sourceAddress, String requestId) {

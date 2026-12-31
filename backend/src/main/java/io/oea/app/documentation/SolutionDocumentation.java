@@ -629,6 +629,10 @@ public class SolutionDocumentation implements SharedChapters {
 				(target.deltaId() != null) ? target.metatypeId() : null);
 		Map<String, Object> details = details(solutionId, target.entityId(), target.deltaId(), collection.id());
 		details.put("subjectName", (document.subjectName() != null) ? document.subjectName() : "");
+		if (context.metatypeId() != null) {
+			// names the metatype of the old subject: the audit writer leaves the name of a modeled person out (D7 of us-182)
+			details.put("metatypeId", context.metatypeId().toString());
+		}
 		audit("documentation.document-reassigned", principal, documentId, details);
 		DocumentRow row = this.store.document(solutionId, documentId).orElseThrow();
 		return view(context(solution, row), locale);

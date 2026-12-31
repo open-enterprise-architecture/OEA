@@ -2,7 +2,7 @@
 identifier: machine-credential
 name_de: Maschinen-Credential
 name_en: Machine Credential
-version: 0.3.0
+version: 0.4.0
 status: draft
 maturity: initial
 owner_role: Business Engineer
@@ -56,6 +56,7 @@ A machine credential obtains short-lived access tokens at the token endpoint (`P
 | credential | reference | required | target: machine credential | The secret version that obtained the token |
 | issuedAt / expiresAt | datetime | required | `expiresAt = issuedAt + 900 s` | Lifetime of 900 seconds, no refresh token |
 | revokedAt / revocationReason | datetime / enum | optional | `[rotation, deactivation]` | Revoked at once when the secret is rotated or the account deactivated |
+| auditReadRecordedAt | datetime | optional | set once, by the first read of the audit log with the token | Mark that the read was recorded as `audit.read`: one event per access token (US-182) |
 
 Lifecycle: issued → expired or revoked → deleted one day after the expiry.
 
@@ -126,3 +127,4 @@ Business object created for the existing table `machine_credentials` (previously
 | 0.1.0 | 2026-10-13 | Business Engineer | Initial draft from REQ-155, REQ-176 (SEC-15) |
 | 0.2.0 | 2026-11-14 | Business Engineer | Secret format, configured maximum validity (change `us-142-service-accounts`) |
 | 0.3.0 | 2026-11-15 | Business Engineer | Access tokens of ADR-050 (change `s12-client-credentials-token`); BR-03 for opaque tokens; `lastUsedAt` set by every token grant |
+| 0.4.0 | 2026-12-31 | Fullstack Engineer | `auditReadRecordedAt` of the access token: one `audit.read` event per token (change `us-182-read-audit-log`) |

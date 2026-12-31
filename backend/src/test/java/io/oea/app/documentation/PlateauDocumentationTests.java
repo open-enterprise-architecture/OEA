@@ -1030,6 +1030,29 @@ class PlateauDocumentationTests {
 		assertThat(event.details().path("subjectName").asString()).isEqualTo(this.salesforce);
 	}
 
+	/** Design D7 of us-182-read-audit-log: the document of a proposed person, started, kept, reassigned and taken live, leaves no name. */
+	@Test
+	void theDocumentOfAProposedPersonLeavesNoNameInTheAuditTrail() {
+		this.jdbc.update("UPDATE visibility_settings SET person_metatype_id = ? WHERE id = 1", this.s.type);
+		repository("Repository text");
+		JsonNode orphan = orphan();
+		goLive(this.t1);
+		int target = this.s.entity(this.s.type, "Target " + this.salesforce);
+		MvcTestResult result = reassign(orphan, json().put("entityId", target), orphan.path("version").asLong());
+		assertThat(result).as(() -> content(result)).hasStatus(HttpStatus.OK);
+		goLive(this.t2);
+		Event event = this.s.events().stream().filter((e) -> e.type().equals("documentation.document-reassigned")).findFirst()
+			.orElseThrow();
+		assertThat(event.details().has("subjectName")).isFalse();
+		assertThat(this.jdbc.queryForObject("SELECT count(*) FROM audit.events e WHERE e::text LIKE '%' || ? || '%'",
+				Integer.class, this.salesforce)).isZero();
+		assertThat(this.jdbc.queryForObject("SELECT count(*) FROM audit.event_changes c WHERE c::text LIKE '%' || ? || '%'",
+				Integer.class, this.salesforce)).isZero();
+		assertThat(this.jdbc.queryForObject("SELECT count(*) FROM audit.events WHERE event_type LIKE 'documentation.%'",
+				Integer.class)).isPositive();
+		this.jdbc.update("UPDATE visibility_settings SET person_metatype_id = NULL WHERE id = 1");
+	}
+
 	@Test
 	void anOrphanedDocumentIsAssignedToAnOwnDeltaAndToADeltaOfALayer() {
 		JsonNode orphan = orphan();

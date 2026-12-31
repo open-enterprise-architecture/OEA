@@ -447,6 +447,10 @@ public class SolutionGoLive {
 		if (delta.entityId() != null) {
 			details.put("entityId", delta.entityId());
 		}
+		else if (delta.metatypeId() != null) {
+			// names the metatype, so that no value of the name of a modeled person is recorded (design D7 of us-182)
+			details.put("metatypeId", delta.metatypeId().toString());
+		}
 		details.put("resolvedFields", choices.stream().map(Choice::field).toList());
 		this.audit.append(new AuditEvent("solution.delta-updated", AuditEvent.Category.CHANGE,
 				AuditEvent.Severity.INFO, AuditEvent.Outcome.SUCCESS, AuditEvent.Source.API, Sessions.actor(principal),

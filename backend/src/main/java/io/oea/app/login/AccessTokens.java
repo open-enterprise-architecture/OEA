@@ -177,7 +177,7 @@ public class AccessTokens {
 		}
 		return this.tokens.findValid(hash(token), this.clock.instant())
 			.map((valid) -> OeaPrincipal.serviceAccount(valid.personId(), valid.clientId(), valid.name(),
-					valid.issuedAt()));
+					valid.issuedAt(), valid.id()));
 	}
 
 	/** SHA-256 of a token, the only form in which a token is stored (ADR-050 rule 2). */

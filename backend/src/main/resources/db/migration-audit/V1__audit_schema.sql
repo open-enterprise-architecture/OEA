@@ -41,6 +41,15 @@ CREATE TABLE audit.events (
 CREATE INDEX events_metamodel_occurred ON audit.events (occurred_at DESC, id DESC)
     WHERE event_type LIKE 'metamodel.%';
 
+-- Reading the audit log, latest first (us-182-read-audit-log, design D2): the whole log, by actor and
+-- by event type. Filters of severity, outcome and category are applied on the first of them.
+CREATE INDEX events_occurred ON audit.events (occurred_at DESC, id DESC);
+CREATE INDEX events_actor_person ON audit.events (actor_person_id, occurred_at DESC, id DESC)
+    WHERE actor_person_id IS NOT NULL;
+CREATE INDEX events_actor_admin ON audit.events (actor_admin_id, occurred_at DESC, id DESC)
+    WHERE actor_admin_id IS NOT NULL;
+CREATE INDEX events_type ON audit.events (event_type, occurred_at DESC, id DESC);
+
 CREATE TABLE audit.event_changes (
     id               BIGSERIAL PRIMARY KEY,
     event_id         BIGINT    NOT NULL REFERENCES audit.events (id),

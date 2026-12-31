@@ -2,7 +2,7 @@
 
 **ID**: US-182
 **Story Points**: 8
-**Status**: backlog
+**Status**: done
 **Sprint**: S27
 
 ## Story
@@ -46,17 +46,23 @@ As Max – Operator responsible for demonstrable access controls, I want to read
 
 ## Technical Notes
 
-- The contract describes `listAuditEvents` and `getAuditEventChanges` as planned; the events are written since S1 (ADR-024, ADR-033)
+- Implemented by the change `us-182-read-audit-log` (`listAuditEvents`, `getAuditEventChanges`, `searchAuditActors`, screen SCR-074); the events are written since S1 (ADR-024, ADR-033)
+- Owner decisions of 2026-12-31: `audit:read` alone shows old and new values; the first read of a session is recorded as `audit.read`; the page is available in the client and in the web portal; the IP address is shown only in the details; the audit trail holds no names of modeled persons
 - `audit:read` belongs to the role `auditor` (ADR-032)
 - Not part of this story: the export for a SIEM, the check of the hash chain and the retention settings, which are planned operations of their own
 - The log of the main window (US-172) stays as it is: it lists recent changes for every reader, not the audit log
 
 ## Definition of Done
 
-- [ ] Acceptance criteria met
+- [x] Acceptance criteria met
 - [ ] Code review by a second person
-- [ ] Tests written (unit, integration, story)
-- [ ] Documentation updated (manual, `docs/screens/SCREENS.md`)
+- [x] Tests written (unit, integration, story)
+- [x] Documentation updated (manual, `docs/screens/SCREENS.md`)
+
+## Implementation
+
+- Implemented by: OpenSpec change `us-182-read-audit-log`
+- Verification status: verified
 
 ## Dependencies
 

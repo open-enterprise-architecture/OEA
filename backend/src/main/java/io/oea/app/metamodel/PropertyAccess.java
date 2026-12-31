@@ -234,6 +234,11 @@ public class PropertyAccess {
 			return visibility != null && !PropertyVisibility.PUBLIC.equals(visibility.mode());
 		}
 
+		/** Whether a definition with this ID exists, retired ones included; a deleted one does not (US-182). */
+		public boolean known(UUID propertyDefId) {
+			return this.visibilities.containsKey(propertyDefId);
+		}
+
 		/** Whether the property is {@code connection-scoped}. */
 		public boolean connectionScoped(UUID propertyDefId) {
 			PropertyVisibility.Visibility visibility = this.visibilities.get(propertyDefId);

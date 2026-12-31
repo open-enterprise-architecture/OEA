@@ -128,6 +128,42 @@ class CollaborationRepositoryTests extends CollaborationSessionTestBase {
 		assertThat(this.jdbc.queryForObject("SELECT name FROM entities WHERE id = ?", String.class, id)).isEqualTo("Billing");
 	}
 
+	/**
+	 * Design D7 of us-182-read-audit-log: an element of the person metatype, created and renamed on the canvas, leaves no name in any
+	 * column of the audit trail, for the metatype named "person" and for one configured as the person metatype.
+	 */
+	@ParameterizedTest
+	@org.junit.jupiter.params.provider.ValueSource(strings = { "named", "configured" })
+	void aPersonCreatedAndRenamedOnTheCanvasLeavesNoNameInTheAuditTrail(String kind) {
+		if (kind.equals("named")) {
+			this.jdbc.update("UPDATE metatypes SET name = 'Person' WHERE id = ?", this.metatype);
+		}
+		else {
+			this.jdbc.update("UPDATE visibility_settings SET person_metatype_id = ? WHERE id = 1", this.metatype);
+		}
+		String first = "Petra Canvas " + UUID.randomUUID();
+		String second = "Petra Renamed " + UUID.randomUUID();
+		CollaborationClient sender = joinAndWelcome(editor());
+		UUID key = UUID.randomUUID();
+		sender.send(createShown(1, key, first));
+		int id = sender.next("ack").path("created").path(key.toString()).asInt();
+		sender.send(rename(2, id, second));
+		sender.next("ack");
+		for (String name : new String[] { first, second }) {
+			assertThat(this.jdbc.queryForObject("SELECT count(*) FROM audit.events e WHERE e::text LIKE '%' || ? || '%'",
+					Integer.class, name)).as("audit.events holding " + name).isZero();
+			assertThat(this.jdbc.queryForObject("SELECT count(*) FROM audit.event_changes c WHERE c::text LIKE '%' || ? || '%'",
+					Integer.class, name)).as("audit.event_changes holding " + name).isZero();
+		}
+		assertThat(this.jdbc.queryForObject("SELECT count(*) FROM audit.events WHERE entity_id = ?", Integer.class, id))
+			.isGreaterThanOrEqualTo(2);
+		assertThat(this.jdbc.queryForObject("""
+				SELECT count(*) FROM audit.event_changes c JOIN audit.events e ON e.id = c.event_id
+				WHERE e.entity_id = ? AND c.property_name = 'name' AND c.old_value IS NULL AND c.new_value IS NULL""",
+				Integer.class, id)).isGreaterThanOrEqualTo(2);
+		this.jdbc.update("UPDATE visibility_settings SET person_metatype_id = NULL WHERE id = 1");
+	}
+
 	@ParameterizedTest(name = "name of {0} characters -> {1}")
 	@CsvSource({ "255,ack", "256,reject" })
 	void aNameOf255CharactersIsAcceptedAndOneOf256IsRejected(int length, String answer) {

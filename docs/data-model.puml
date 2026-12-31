@@ -381,6 +381,8 @@ package "Auth" #FFF8E1 {
     + revoked_at          : TIMESTAMPTZ
     + revocation_reason   : TEXT
     .. enum: rotation | deactivation; CHECK set together with revoked_at ..
+    + audit_read_recorded_at : TIMESTAMPTZ
+    .. set by the first read of the audit log with this token; one audit.read event per token (us-182-read-audit-log D4) ..
   }
 
   note right of access_tokens
@@ -713,6 +715,8 @@ package "Sessions" #FFF3E0 {
     .. password-reset | factor-reset | refresh-token-reuse | idp-refresh-failed | admin-action ..
     + revoked_by_person_id : BIGINT       {FK→persons.id}
     + revoked_by_admin_id  : UUID         {FK→system_admin_accounts.id}
+    + audit_read_recorded_at : TIMESTAMPTZ
+    .. set by the first read of the audit log in this session; one audit.read event per session (us-182-read-audit-log D4) ..
     == Retention (Q20) ==
     .. on end (revoked or expired): idp_refresh_token_encrypted set to NULL and ..
     .. refresh_tokens of the session deleted immediately; the session row is ..

@@ -1,4 +1,387 @@
 {
+  "auditLog": {
+    "title": "Audit-Log",
+    "intro": "Wer hat wann was getan. Die Ereignisse werden vom System aufgezeichnet und lassen sich nicht ändern.",
+    "noAccess": "Du hast keinen Zugriff auf das Audit-Log. Bitte eine Administratorin oder einen Administrator um die Rolle Auditor.",
+    "loadFailed": "Das Audit-Log konnte nicht geladen werden.",
+    "timeout": "Die Abfrage hat zu lange gedauert. Grenze den Zeitraum oder die Filter ein und versuche es erneut.",
+    "detailsFailed": "Das Ereignis konnte nicht geladen werden.",
+    "detailsNotFound": "Das Ereignis existiert nicht.",
+    "refresh": "Aktualisieren",
+    "loadMore": "Mehr laden",
+    "loading": "Lädt…",
+    "empty": "Noch keine Ereignisse aufgezeichnet.",
+    "emptyFiltered": "Kein Ereignis passt zu den Filtern.",
+    "resetFilters": "Filter zurücksetzen",
+    "listLabel": "Audit-Ereignisse",
+    "columns": {
+      "time": "Zeit",
+      "actor": "Akteur",
+      "event": "Ereignis",
+      "object": "Objekt",
+      "severity": "Schweregrad",
+      "outcome": "Ergebnis"
+    },
+    "filters": {
+      "heading": "Filter",
+      "from": "Von",
+      "to": "Bis",
+      "actor": "Akteur",
+      "actorKind": "Art des Akteurs",
+      "actorSearch": "Nach Name suchen",
+      "actorSearchHint": "Gib mindestens 2 Zeichen ein.",
+      "actorNoResults": "Kein Akteur gefunden.",
+      "actorClear": "Akteur entfernen",
+      "actorAny": "Beliebiger Akteur",
+      "eventTypes": "Ereignisarten",
+      "eventTypesHint": "Höchstens 20 Ereignisarten.",
+      "eventTypesPlaceholder": "Beliebige Ereignisart",
+      "periodReversed": "Der Zeitraum beginnt nach seinem Ende.",
+      "category": "Kategorie",
+      "severity": "Schweregrad",
+      "outcome": "Ergebnis",
+      "any": "Beliebig"
+    },
+    "actorTypes": {
+      "person": "Person",
+      "service-account": "Service-Account",
+      "system-admin-account": "Lokaler Administrator",
+      "system": "System",
+      "unauthenticated": "Nicht angemeldet"
+    },
+    "categories": {
+      "change": "Änderung",
+      "security": "Sicherheit",
+      "access": "Zugriff",
+      "system": "System"
+    },
+    "severities": {
+      "info": "Info",
+      "warning": "Warnung",
+      "high": "Hoch",
+      "critical": "Kritisch"
+    },
+    "outcomes": {
+      "success": "Erfolg",
+      "failure": "Fehler",
+      "denied": "Verweigert"
+    },
+    "targetTypes": {
+      "entity": "Entität",
+      "person": "Person",
+      "role": "Rolle",
+      "role-assignment": "Rollenzuweisung",
+      "authorization-role": "Rolle",
+      "setting": "Einstellung",
+      "settings": "Einstellungen",
+      "service-account": "Service-Account",
+      "session": "Sitzung",
+      "solution": "Lösung",
+      "plateau": "Plateau",
+      "diagram": "Diagramm",
+      "catalog": "Katalog",
+      "dashboard": "Dashboard",
+      "viewpoint": "Viewpoint",
+      "metatype": "Entitätstyp",
+      "metamodel": "Metamodell",
+      "metamodel-package": "Metamodell-Paket",
+      "property-definition": "Eigenschaft",
+      "organization-model": "Organisationsmodell",
+      "lineage-model": "Lineage-Modell",
+      "continuum-model": "Kontinuum-Modell",
+      "idp-group-mapping": "Gruppenzuordnung",
+      "credential": "Zugangsdaten",
+      "access-token": "Zugriffstoken",
+      "system-admin-account": "Lokaler Administrator",
+      "login": "Anmeldung",
+      "audit-log": "Audit-Log",
+      "audit-event": "Audit-Ereignis",
+      "approval-request": "Genehmigungsanfrage",
+      "architecture-layer": "Architekturschicht",
+      "auth-provider": "Anmeldeanbieter",
+      "continuum-analysis": "Kontinuum-Analyse",
+      "continuum-package": "Kontinuum-Paket",
+      "diagram-rendering": "Einstellungen zur Diagrammdarstellung",
+      "diagram-settings": "Diagrammeinstellungen",
+      "document-collection": "Dokumentensammlung",
+      "entity-document": "Dokumentation einer Entität",
+      "history-visibility": "Sichtbarkeit des Verlaufs",
+      "metamodel-configuration": "Metamodell-Konfiguration",
+      "property-category": "Eigenschaftskategorie",
+      "spell-checking": "Einstellungen zur Rechtschreibprüfung",
+      "system-settings": "Systemeinstellungen",
+      "tree-node": "Navigationsknoten"
+    },
+    "details": {
+      "title": "Ereignis {id}",
+      "close": "Details schließen",
+      "time": "Zeit",
+      "actor": "Akteur",
+      "object": "Objekt",
+      "openHistory": "Verlauf der Entität öffnen",
+      "changes": "Geänderte Eigenschaften",
+      "noChanges": "Keine Eigenschaften geändert.",
+      "property": "Eigenschaft",
+      "oldValue": "Alter Wert",
+      "newValue": "Neuer Wert",
+      "empty": "(leer)",
+      "systemField": "Systemfeld",
+      "restricted": "Eingeschränkt",
+      "restrictedHint": "Die Werte dieser Eigenschaft sind eingeschränkt; deine Rollen erlauben nicht, sie zu lesen.",
+      "unreadable": "Nicht mehr lesbar",
+      "unreadableHint": "Die Werte wurden verschlüsselt gespeichert und lassen sich nicht mehr entschlüsseln.",
+      "notRecorded": "Nicht aufgezeichnet",
+      "notRecordedHint": "Die Änderung ist ohne Werte aufgezeichnet.",
+      "technical": "Technische Details",
+      "ip": "IP-Adresse",
+      "requestId": "Request-ID",
+      "agent": "Agent",
+      "agentRun": "Agent-Lauf",
+      "source": "Quelle",
+      "chainSeq": "Kettenposition",
+      "recordHash": "Kettenhash",
+      "details": "Details",
+      "none": "Keine"
+    },
+    "events": {
+      "approval": {
+        "approved": "Genehmigungsanfrage genehmigt",
+        "cancelled": "Genehmigungsanfrage abgebrochen",
+        "expired": "Genehmigungsanfrage abgelaufen",
+        "rejected": "Genehmigungsanfrage abgelehnt",
+        "requested": "Genehmigung beantragt"
+      },
+      "audit": {
+        "checkpoint": "Audit-Prüfpunkt",
+        "read": "Audit-Log gelesen"
+      },
+      "auth-provider": {
+        "changed": "Anmeldeanbieter geändert"
+      },
+      "auth": {
+        "factor-added": "Zweiter Faktor hinzugefügt",
+        "factor-enrollment-failed": "Einrichtung des zweiten Faktors fehlgeschlagen",
+        "factor-removed": "Zweiter Faktor entfernt",
+        "idp-groups-unusable": "Gruppen des Identitätsanbieters unbrauchbar",
+        "idp-roles-derived": "Rollen vom Identitätsanbieter abgeleitet",
+        "login": "Anmeldung",
+        "login-failed": "Anmeldung fehlgeschlagen",
+        "logout": "Abmeldung",
+        "password-changed": "Passwort geändert",
+        "throttled": "Zu viele Anfragen abgewiesen"
+      },
+      "authz": {
+        "denied": "Zugriff verweigert"
+      },
+      "catalog": {
+        "columns-changed": "Katalogspalten geändert",
+        "created": "Katalog erstellt",
+        "exported": "Katalog exportiert",
+        "filter-added": "Katalog: Filter hinzugefügt",
+        "filter-removed": "Katalog: Filter entfernt",
+        "join-added": "Katalog: Verknüpfung hinzugefügt",
+        "join-changed": "Katalog: Verknüpfung geändert",
+        "join-removed": "Katalog: Verknüpfung entfernt",
+        "query-timeout": "Katalogabfrage überschritt das Zeitlimit",
+        "updated": "Katalog geändert",
+        "view-added": "Katalog: Ansicht hinzugefügt",
+        "view-changed": "Katalog: Ansicht geändert",
+        "view-removed": "Katalog: Ansicht entfernt"
+      },
+      "comment-thread": {
+        "created": "Kommentarthread erstellt",
+        "reopened": "Kommentarthread wieder geöffnet",
+        "resolved": "Kommentarthread gelöst"
+      },
+      "comment": {
+        "added": "Kommentar hinzugefügt",
+        "deleted": "Kommentar gelöscht",
+        "edited": "Kommentar bearbeitet"
+      },
+      "continuum": {
+        "analysis-exported": "Kontinuum-Analyse exportiert",
+        "package-imported": "Kontinuum: Paket importiert",
+        "package-rejected": "Kontinuum: Paket abgelehnt"
+      },
+      "dashboard": {
+        "created": "Dashboard erstellt",
+        "deleted": "Dashboard gelöscht",
+        "updated": "Dashboard geändert"
+      },
+      "diagram": {
+        "checkpoint-created": "Diagramm: Prüfpunkt erstellt",
+        "checkpoint-renamed": "Diagramm: Prüfpunkt umbenannt",
+        "created": "Diagramm erstellt",
+        "deleted": "Diagramm gelöscht",
+        "layout-saved": "Diagrammlayout gespeichert",
+        "restored": "Diagramm wiederhergestellt",
+        "settings-updated": "Diagrammeinstellungen geändert",
+        "state-restored": "Diagrammzustand wiederhergestellt",
+        "updated": "Diagramm geändert",
+        "viewpoint-changed": "Viewpoint eines Diagramms geändert"
+      },
+      "documentation": {
+        "chapter-created": "Dokumentation: Kapitel erstellt",
+        "chapter-deleted": "Dokumentation: Kapitel gelöscht",
+        "chapter-moved": "Dokumentation: Kapitel verschoben",
+        "chapter-restored": "Dokumentation: Kapitel wiederhergestellt",
+        "chapter-updated": "Dokumentation: Kapitel geändert",
+        "chapter-version-closed": "Kapitelversion abgeschlossen",
+        "conflict-resolved": "Dokumentationskonflikt gelöst",
+        "document-discarded": "Dokument verworfen",
+        "document-reassigned": "Dokument neu zugeordnet",
+        "document-started": "Dokument begonnen",
+        "taken-live": "Go-live der Dokumentation durchgeführt"
+      },
+      "entity": {
+        "cascade-deleted": "Entität mit abhängigen Objekten gelöscht",
+        "created": "Entität erstellt",
+        "deleted": "Entität gelöscht",
+        "parent-changed": "Übergeordnetes Objekt geändert",
+        "restored": "Entität wiederhergestellt",
+        "undeleted": "Entität nach Löschung wiederhergestellt",
+        "updated": "Entität geändert"
+      },
+      "idp-mapping": {
+        "changed": "Zuordnung des Identitätsanbieters geändert",
+        "created": "Zuordnung des Identitätsanbieters erstellt",
+        "deleted": "Zuordnung des Identitätsanbieters gelöscht"
+      },
+      "metamodel": {
+        "category-created": "Metamodell: Kategorie erstellt",
+        "category-deleted": "Metamodell: Kategorie gelöscht",
+        "category-updated": "Metamodell: Kategorie geändert",
+        "configuration-created": "Metamodell: Konfiguration erstellt",
+        "configuration-deleted": "Metamodell: Konfiguration gelöscht",
+        "configuration-updated": "Metamodell: Konfiguration geändert",
+        "continuum-model-updated": "Kontinuum-Modell geändert",
+        "document-collection-archived": "Dokumentensammlung archiviert",
+        "document-collection-created": "Metamodell: Dokumentensammlung erstellt",
+        "document-collection-deleted": "Metamodell: Dokumentensammlung gelöscht",
+        "document-collection-unarchived": "Dokumentensammlung wieder aktiviert",
+        "document-collection-updated": "Metamodell: Dokumentensammlung geändert",
+        "edit-mode-changed": "Bearbeitungsmodus geändert",
+        "enum-value-created": "Aufzählungswert erstellt",
+        "enum-value-deleted": "Aufzählungswert gelöscht",
+        "exported": "Metamodell exportiert",
+        "file-imported": "Metamodell: Datei importiert",
+        "file-rejected": "Metamodell: Datei abgelehnt",
+        "labels-changed": "Beschriftungen geändert",
+        "layer-created": "Metamodell: Schicht erstellt",
+        "layer-deleted": "Metamodell: Schicht gelöscht",
+        "layer-updated": "Metamodell: Schicht geändert",
+        "lineage-model-updated": "Lineage-Modell geändert",
+        "mapping-created": "Metamodell: Zuordnung erstellt",
+        "mapping-deleted": "Metamodell: Zuordnung gelöscht",
+        "mapping-effective": "Zuordnung wirksam geworden",
+        "metatype-created": "Metamodell: Entitätstyp erstellt",
+        "metatype-deleted": "Metamodell: Entitätstyp gelöscht",
+        "metatype-imported": "Entitätstyp importiert",
+        "metatype-mention-before-go-live-changed": "Einstellung zur Erwähnung vor dem Go-live geändert",
+        "metatype-parallel-changes-changed": "Einstellung zu parallelen Änderungen eines Entitätstyps geändert",
+        "metatype-updated": "Metamodell: Entitätstyp geändert",
+        "organization-model-updated": "Organisationsmodell geändert",
+        "package-imported": "Metamodell: Paket importiert",
+        "package-rejected": "Metamodell: Paket abgelehnt",
+        "property-created": "Metamodell: Eigenschaft erstellt",
+        "property-deleted": "Metamodell: Eigenschaft gelöscht",
+        "property-updated": "Metamodell: Eigenschaft geändert",
+        "reimport-policy-changed": "Reimport-Richtlinie geändert"
+      },
+      "person": {
+        "account-linked": "Konto mit Person verknüpft",
+        "activated": "Person aktiviert",
+        "created": "Person erstellt",
+        "identity-bound": "Identität verknüpft",
+        "identity-unbound": "Identität gelöst",
+        "password-reset": "Passwort zurückgesetzt",
+        "password-set": "Passwort gesetzt",
+        "second-factors-reset": "Zweite Faktoren zurückgesetzt",
+        "status-changed": "Status der Person geändert"
+      },
+      "plateau": {
+        "created": "Plateau erstellt",
+        "updated": "Plateau geändert",
+        "went-live": "Go-live des Plateaus durchgeführt"
+      },
+      "property-override-access": "Geschützte Werte mit Override-Rolle gelesen",
+      "role": {
+        "assigned": "Rolle zugewiesen",
+        "assignment-expired": "Rollenzuweisung abgelaufen",
+        "created": "Rolle erstellt",
+        "permissions-approved": "Rollenberechtigungen genehmigt",
+        "revoked": "Rolle entzogen"
+      },
+      "service-account": {
+        "created": "Service-Account erstellt",
+        "deactivated": "Service-Account deaktiviert",
+        "secret-rotated": "Secret des Service-Accounts erneuert",
+        "updated": "Service-Account geändert"
+      },
+      "session": {
+        "revoked": "Sitzung beendet"
+      },
+      "settings": {
+        "diagram-rendering-changed": "Einstellungen zur Diagrammdarstellung geändert",
+        "password-policy-changed": "Passwortrichtlinie geändert",
+        "privileged-change-approval-changed": "Genehmigung privilegierter Änderungen geändert",
+        "second-factor-policy-changed": "Richtlinie zum zweiten Faktor geändert",
+        "spell-checking-changed": "Einstellungen zur Rechtschreibprüfung geändert"
+      },
+      "solution": {
+        "created": "Lösung erstellt",
+        "delta-added": "Delta zu Lösung hinzugefügt",
+        "delta-removed": "Delta aus Lösung entfernt",
+        "delta-updated": "Delta einer Lösung geändert",
+        "open-issues-resolved": "Offene Probleme gelöst",
+        "went-live": "Go-live der Lösung durchgeführt"
+      },
+      "system-admin-account": {
+        "deactivated": "Lokales Administratorkonto deaktiviert"
+      },
+      "system": {
+        "admin-recovered": "Administratorkonto wiederhergestellt",
+        "bootstrap-rejected": "Initialisierung abgelehnt",
+        "bootstrapped": "System initialisiert",
+        "setup-phase-ended": "Einrichtungsphase beendet"
+      },
+      "token": {
+        "denied": "Token verweigert",
+        "issued": "Token ausgestellt",
+        "revoked": "Token widerrufen"
+      },
+      "tree-node": {
+        "created": "Navigationsknoten erstellt",
+        "deleted": "Navigationsknoten gelöscht",
+        "item-added": "Eintrag zu Navigationsknoten hinzugefügt",
+        "item-moved": "Navigationseintrag verschoben",
+        "item-removed": "Eintrag aus Navigationsknoten entfernt",
+        "moved": "Navigationsknoten verschoben",
+        "renamed": "Navigationsknoten umbenannt"
+      },
+      "viewpoint": {
+        "created": "Viewpoint erstellt",
+        "deleted": "Viewpoint gelöscht",
+        "exported": "Viewpoint exportiert",
+        "import-rejected": "Viewpoint-Import abgelehnt",
+        "imported": "Viewpoint importiert",
+        "updated": "Viewpoint geändert"
+      },
+      "visibility": {
+        "changed": "Sichtbarkeit geändert",
+        "history-changed": "Sichtbarkeit des Verlaufs geändert",
+        "override-changed": "Override-Rollen geändert",
+        "person-link-mapping-changed": "Personenverknüpfung geändert",
+        "person-metatype-changed": "Entitätstyp der Personen geändert"
+      }
+    },
+    "systemFields": {
+      "name": "Name",
+      "description": "Beschreibung",
+      "is_logical": "Logisches Element",
+      "parent_entity_id": "Übergeordnete Entität"
+    }
+  },
   "catalog": {
     "loadFailed": "Der Katalog konnte nicht geladen werden.",
     "queryTimeout": "Die Abfrage hat zu lange gedauert. Schränke die Filter ein oder schalte Joins auf kompakt und versuche es erneut.",

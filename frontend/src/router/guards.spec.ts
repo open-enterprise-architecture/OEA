@@ -39,6 +39,15 @@ describe('passwordChangeTarget', () => {
 describe('portalTarget', () => {
   const reader = (permissions: string[]): Me => ({ ...ME, permissions: permissions.map((permission) => ({ permission, grantedBy: [] })) })
 
+  // design D6 of us-182-read-audit-log: one route for the client and the portal, not redirected
+  it.each([['portal:read'], ['portal:read', 'audit:read'], ['audit:read'], ['portal:read', 'entity:read', 'audit:read']])(
+    'leaves the audit log to a session with %s',
+    (...permissions) => {
+      expect(portalTarget('/admin/audit-log', reader(permissions))).toBe(true)
+      expect(portalTarget('/admin/audit-log', reader(permissions), { from: '2026-11-01', outcome: 'denied' })).toBe(true)
+    },
+  )
+
   it('sends a reader without entity:read from the start page and the catalogs to the portal', () => {
     const petra = reader(['portal:read'])
     expect(portalTarget('/', petra)).toBe('/portal')

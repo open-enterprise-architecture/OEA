@@ -70,6 +70,7 @@ The authorization model is defined in [ADR-032](../../adrs/ADR-032-authorization
 - Changes are effective at the target's next request, at the latest after 60 seconds (REQ-003 AC2, REQ-164)
 - When access is reduced, all sessions of the target person are revoked (REQ-164)
 - Every change is recorded in the audit log with actor, target, role, source, validity and flags (`sodConflict`, privileged) (REQ-175)
+- Holders of `audit:read` read and filter this audit log in the application, in the client and in the web portal (US-182, REQ-228, SCR-074); reading it is recorded once per session
 - The access review shows the current state, including the source of every assignment (local, IdP group, system admin account)
 
 ### On Failure
