@@ -58,6 +58,17 @@ As a catalog visitor, I want to see the entities of a catalog as a sortable tabl
 - When: Franz opens the catalog overview and navigates back, or reloads the page
 - Then: The catalog shows page 2 sorted descending by name; sort and page changes add no browser history entry; invalid sort or page values in the URL fall back to the default view
 
+**AC8** (show deleted entities):
+
+- Given: Petra holds `entity:restore`
+- When: she switches on "Show deleted"
+- Then: deleted entities are shown with their deletion time and can be restored; other readers do not see the switch
+
+**AC9** (mark of open issues):
+
+- When: an entity has an open issue of a solution
+- Then: its row shows a mark that leads to its history
+
 ## Technical Notes
 
 - Affected components: catalog detail view (table component), backend `GET /api/v1/catalogs/{id}/query`

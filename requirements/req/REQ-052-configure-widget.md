@@ -4,9 +4,9 @@ title: Add, configure, and remove a widget
 type: functional
 priority: should
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-26
-last_updated: 2026-11-19
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -61,23 +61,23 @@ Widget configuration takes place in the **client app**. The **web portal** rende
 **Remove**:
 
 - `DELETE /api/v1/dashboards/{dashboardId}/widgets/{widgetId}`
-- Response 204; no block if the dashboard thereby has 0 widgets (empty dashboard allowed)
+- Response 200 with the dashboard and its new version; no block if the dashboard thereby has 0 widgets (empty dashboard allowed)
 
 ### Widget Types and Mandatory Fields
 
 | widgetType | Mandatory fields | Optional fields |
 |---|---|---|
-| `kpi` | title, dataSource (PropertyAggregation) | unit, comparisonMode, targetValue, numberFormat |
-| `chart` | title, chartType, dataSource, yAxis | xAxis (not for pie/donut/treemap), colorScheme, showLegend, showDataLabels |
-| `table` | title, dataSource (CatalogQuery) | pageSize, columnOverrides |
-| `text` | title, content | – |
+| `kpi` | title, dataSource (PropertyAggregation) | unit (at most 20 characters), comparisonMode, targetValue |
+| `chart` | title, chartType, dataSource (PropertyAggregation with groupBy) | showLegend, showDataLabels |
+| `table` | title, dataSource (CatalogQuery) | savedViewId, pageSize (5 to 100, default 10) |
+| `text` | title, content (0 to 10,000 characters) | – |
 
 ## Business Rules
 
 | Rule-ID | Statement | Trigger |
 |---|---|---|
 | BR-01 | `widgetType` is immutable after creation | onUpdate |
-| BR-02 | `chartType=pie` or `chartType=donut` may configure exactly one Y axis | onCreate, onUpdate |
+| BR-02 | A `chart` widget shows exactly one series | onCreate, onUpdate |
 | BR-03 | A `kpi` widget must have a `dataSource` of type `PropertyAggregation`; `CatalogQuery` is invalid | onCreate, onUpdate |
 | BR-04 | A `table` widget must have a `dataSource` of type `CatalogQuery`; `PropertyAggregation` is invalid | onCreate, onUpdate |
 | BR-05 | A `kpi` widget with `comparisonMode=vs-target` requires `targetValue` | onCreate, onUpdate |
@@ -88,12 +88,12 @@ Widget configuration takes place in the **client app**. The **web portal** rende
 **AC1** (Create KPI widget):
 
 - When: `POST /api/v1/dashboards/{id}/widgets` with type=kpi, title="Total costs", dataSource={PropertyAggregation, entityType=plateau, propertyName=investmentCostForecast, aggregationFn=sum}, gridPosition={col:1,row:1,width:3,height:1}
-- Then: HTTP 201; widget stored in DB; GET /api/v1/dashboards/{id} contains the widget
+- Then: HTTP 200 with the dashboard; widget stored in DB; GET /api/v1/dashboards/{id} contains the widget
 
-**AC2** (Chart widget, chartType=pie → no xAxis allowed):
+**AC2** (Chart without grouping):
 
-- When: POST with type=chart, chartType=pie, two yAxis entries
-- Then: HTTP 422 "pie/donut allows exactly one Y axis"
+- When: POST with type=chart without `groupBy`
+- Then: HTTP 422 naming `groupBy`
 
 **AC3** (Type change rejected):
 
@@ -109,13 +109,30 @@ Widget configuration takes place in the **client app**. The **web portal** rende
 **AC5** (Remove):
 
 - When: DELETE /api/v1/dashboards/{id}/widgets/{widgetId}
-- Then: HTTP 204; the widget is no longer contained in GET /api/v1/dashboards/{id}
+- Then: HTTP 200; the widget is no longer contained in GET /api/v1/dashboards/{id}
 
 **AC6** (Someone else's dashboard):
 
 - Given: Franz tries to add a widget to Kurt's dashboard
 - When: POST without permission
 - Then: HTTP 403
+
+**AC7** (Number of widgets):
+
+- Given: a dashboard has 49 widgets
+- When: a widget is added, and then another one
+- Then: the 50th is added, the 51st is rejected with 422
+
+**AC8** (Text content is safe):
+
+- Given: a text widget contains scripts, event handlers or a `javascript:` link
+- When: it is shown
+- Then: nothing is executed; only links with `http`, `https` or `mailto` can be clicked
+
+**AC9** (Unit at the limit):
+
+- When: a unit of 20, and then of 21 characters is set
+- Then: 20 is accepted, 21 is rejected with 422 naming `unit`
 
 ## Dependencies
 
@@ -130,3 +147,4 @@ Widget configuration takes place in the **client app**. The **web portal** rende
 | 0.1.0 | 2026-06-26 | Requirements Engineer | Initial draft; all 4 widget types, type immutability, BR-01–06 |
 | 0.2.0 | 2026-11-18 | Fullstack Engineer | us-055-dashboards: who changes widgets; versions; the first implementation (text and table) |
 | 0.3.0 | 2026-11-19 | Fullstack Engineer | us-056-kpi-and-chart-widgets: KPI and chart widgets accepted; fields per type |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Responses, mandatory fields and AC2 as implemented; AC7 to AC9 from the specification `dashboard/widgets` |

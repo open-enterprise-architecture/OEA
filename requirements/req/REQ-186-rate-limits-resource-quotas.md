@@ -4,9 +4,9 @@ title: Rate limiting and resource quotas
 type: non-functional
 priority: must
 status: proposed
-version: 0.4.0
+version: 0.5.0
 created: 2026-10-13
-last_updated: 2026-10-28
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -58,7 +58,9 @@ Source: security review SEC-23 (proposal PR-30); owner decision Q2 (portal may b
 | Items per batch | max 500 entities and 500 connections | – | – | all batch endpoints |
 | Request body size | 1 MB; 10 MB for the entity batch and the package import; larger bodies are answered with 413 before they are parsed | – | – | all operations with a request body |
 | Page size | max 200 | – | – | all list endpoints |
-| Graph traversal depth | max 5 | – | – | impact, lineage, traversal endpoints |
+| Graph traversal depth | max 5 | – | – | impact and traversal endpoints; the lineage query has its own limits (depth 1 to 100, 5,000 nodes, 10,000 edges, [REQ-062](REQ-062-lineage-graph-api.md)) |
+| Concurrent CSV exports of catalogs | max 4 per backend instance | – | – | catalog export (REQ-227); a further one is answered with 429 |
+| Duration of a catalog query / of an export | 10 s / 50 s | – | – | answered with 503 `query-timeout` and audited |
 | Concurrent event streams per principal | max 5 | – | – | event stream endpoint |
 | Analytics queries per principal | 30 / min | – | – | raw analytics endpoint (REQ-179) |
 | Concurrent analytics queries per principal | max 2 | – | – | raw analytics endpoint (REQ-179) |
@@ -121,3 +123,4 @@ Source: security review SEC-23 (proposal PR-30); owner decision Q2 (portal may b
 | 0.2.0 | 2026-10-13 | requirements-engineer | ADR-034 §5: analytics rows (30 queries/min, 2 concurrent per principal, pool 4) in the target value table; AC5 added |
 | 0.3.0 | 2026-10-23 | Change s2b-backend-hardening | Request body size row (security re-review WS-02, #73); implemented with spec `platform/request-limits` |
 | 0.4.0 | 2026-10-28 | Change s3-throttling-and-denials | Per-principal request and batch limits implemented (security re-review WS-02, #74); batch limit per principal until service accounts exist |
+| 0.5.0 | 2026-12-31 | Comparison with the specifications | Limits of the lineage query, the catalog query and the catalog export |

@@ -47,6 +47,12 @@ As a Data Architect, I want to create a `carries-data` connection between a data
 - When: Lukas tries to change sourceEntityId to 6
 - Then: HTTP 422; sourceEntityId remains 5
 
+**AC6** (own types):
+
+- Given: the instance uses its own connection type "Interface" for data flows
+- When: a metamodel administrator sets it as data flow in the lineage model
+- Then: the lineage follows "Interface"; importing a package later does not replace the choice
+
 ## Technical Notes
 
 - `POST /api/v1/entities` with entityTypeId=`carries-data`, sourceEntityId, targetEntityId

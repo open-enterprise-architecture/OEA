@@ -4,9 +4,9 @@ title: Create a SavedView and apply it on open
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-26
-last_updated: 2026-11-06
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -29,7 +29,7 @@ superseded_by: []
 
 ## Statement
 
-The system MUST allow the catalog manager to create named `SavedView` entries within a [Catalog](../../business-objects/catalog.md). A SavedView bundles: `columnOrder` (ordered list of visible attribute names, BR-05), `activeFilterIds` (IDs of SavedFilters of this catalog), and `joinModeOverrides` (optional mode overrides per JoinDefinition). At most one SavedView per catalog MAY have `isDefault=true` (BR-06). When a catalog is opened, the default SavedView – if present – MUST be applied automatically. If a new SavedView is marked as default, an existing default SavedView MUST automatically be set to `isDefault=false`.
+The system MUST allow the catalog manager to create named `SavedView` entries within a [Catalog](../../business-objects/catalog.md). A SavedView bundles: `columnOrder` (ordered list of visible attribute names, BR-05), filter expressions with their combination, `joinModeOverrides` (optional mode overrides per JoinDefinition), and an optional sort. At most one SavedView per catalog MAY have `isDefault=true` (BR-06). When a catalog is opened, the default SavedView – if present – MUST be applied automatically. If a new SavedView is marked as default, an existing default SavedView MUST automatically be set to `isDefault=false`.
 
 ## Rationale
 
@@ -109,6 +109,22 @@ Realigned 2026-11-06 (change us-053-saved-views, owner decisions): a SavedView i
 - When: `DELETE /api/v1/catalogs/{id}/views/{viewId}` for the default view
 - Then: HTTP 200; view deleted; no other default is set automatically; the next open uses no default
 
+**AC7** (Boundaries):
+
+- When: a view has a name of 100 and of 101 characters, or is the 20th and the 21st of the catalog
+- Then: the first of each is stored, the second is rejected with 422
+
+**AC8** (View not available):
+
+- When: a view names a column, a join or a sort column the catalog no longer has
+- Then: it is offered as not available, and the query rejects it with 400; removing a join removes its mode, filters and sort from the views
+
+**AC9** (State in the URL wins):
+
+- Given: a link to the catalog holds its own view state
+- When: it is opened
+- Then: the default view is not applied; "All columns" leaves a chosen view
+
 ## Dependencies
 
 - Blocked by: REQ-043, REQ-044, REQ-047 (SavedViews reference columns and filters)
@@ -127,3 +143,4 @@ Realigned 2026-11-06 (change us-053-saved-views, owner decisions): a SavedView i
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | Requirements Engineer | Initial draft; BR-05/BR-06, default view mechanism |
 | 0.2.0 | 2026-11-06 | Change us-053-saved-views | Views as snapshots: column keys, `filters` and `filterMode` instead of `activeFilterIds`, `sort`; default view only without view state in the URL; permission rule of the columns; implementation note |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Statement aligned with the snapshot of a view; AC7 to AC9 from the specification `catalog/catalog-views` |

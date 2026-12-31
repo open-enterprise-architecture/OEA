@@ -4,9 +4,9 @@ title: Create a catalog
 type: functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-26
-last_updated: 2026-10-19
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -99,6 +99,21 @@ A catalog is a configuration object – it stores the query definition, not the 
 - When: Franz tries to create a catalog with `scope=instance`
 - Then: HTTP 403 Forbidden; with `scope=personal` the catalog is created (HTTP 201)
 
+**AC6** (Boundaries):
+
+- When: a name of 255 and of 256 characters, a description of 1,000 and of 1,001 characters are sent
+- Then: the first of each is stored, the second is rejected with 422 naming the field
+
+**AC7** (Change name and description):
+
+- When: a holder of `catalog:manage` renames an instance catalog, or the creator a personal one, with the version read
+- Then: name and description are replaced under the checks of the creation; columns, joins, filters and views stay; a missing or stale version gives 428 or 412
+
+**AC8** (Audit):
+
+- When: a catalog is created or changed
+- Then: `catalog.created` or `catalog.updated` names the person and the catalog; a rejected request and a write without a difference write no event
+
 ## Dependencies
 
 - Blocked by: UC-04 / REQ-032 (MetamodelConfiguration must contain EntityTypes)
@@ -116,3 +131,4 @@ A catalog is a configuration object – it stores the query definition, not the 
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | Requirements Engineer | Initial draft |
 | 0.2.0 | 2026-10-19 | Change us-046-create-catalog | AC5 and 403 output aligned with ADR-032 (personal catalogs with `entity:read`, owner decision 2026-10-19) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | AC6 to AC8 (boundaries, change, audit) from the specification `catalog/catalog-definition` |

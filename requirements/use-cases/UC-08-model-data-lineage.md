@@ -5,9 +5,9 @@ status: draft
 priority: should
 target_release: v1.0
 complexity: large
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-26
-last_updated: 2026-11-28
+last_updated: 2026-12-31
 primary_actor: SH-02
 secondary_actors:
   - SH-03
@@ -102,7 +102,8 @@ This UC is the basis for:
 - [ ] Lukas is logged in (UC-01) and has permission to create and edit entities
 - [ ] The following exist in the metamodel (or are created as part of this UC, basic flow steps 1–3):
   - EntityType `data-object` (`isConnection=false`) with PropertyDefinitions: `dataClassification`, `personalDataCategories`, `dataOwner`, `description`
-  - EntityType `data-flow` (`isConnection=true`) with PropertyDefinitions: `protocol`, `frequency`, `transformationDescription`, `carriedDataObjectIds`
+  - EntityType `data-flow` (`isConnection=true`) with PropertyDefinitions: `protocol`, `frequency`, `transformationDescription`
+  - EntityType `carries-data` (`isConnection=true`) from `data-flow` to `data-object`
 - [ ] At least two application components (ArchitectureEntities with EntityType `application-component`) already exist or are created in parallel
 
 ## Postconditions
@@ -110,8 +111,8 @@ This UC is the basis for:
 ### On Success
 
 - At least one `data-object` entity with a stable integer ID exists and is filled with properties
-- At least one `data-flow` entity connects two `application-component` entities and references the data object via integer ID in `carriedDataObjectIds`
-- The lineage query `GET /api/v1/lineage?entityId={dataObjectId}&direction=both` returns the complete path (sources and consumers)
+- At least one `data-flow` entity connects two `application-component` entities and carries the data object through a `carries-data` connection ([ADR-010](../../adrs/ADR-010-n-connection-data-lineage.md))
+- The lineage query (`queryLineage`, [REQ-062](../req/REQ-062-lineage-graph-api.md)) returns the complete path (sources and consumers)
 - A data lineage viewpoint shows the graph visually
 - Optional: GDPR catalog shows all data flows with `personalDataCategories ≠ empty`
 
@@ -136,7 +137,7 @@ This UC is the basis for:
    - PropertyDefinition `protocol` (enum: `REST | SOAP | JDBC | FTP | Kafka | SFTP | other`; validationMode=warning; category=Technology)
    - PropertyDefinition `frequency` (enum: `realtime | hourly | daily | weekly | on-demand`; validationMode=optional; category=Technology)
    - PropertyDefinition `transformationDescription` (varchar(1000); validationMode=optional; category=Technology)
-   - PropertyDefinition `carriedDataObjectIds` (varchar(500); validationMode=optional; category=Lineage) — comma-separated integer IDs of the referenced DataObjects
+   - and EntityType `carries-data` (`isConnection=true`, from `data-flow` to `data-object`), and sets the three types in the lineage model of the instance; the TOGAF package brings the types and fills the lineage model on import
 5. **Lukas**: creates a lineage viewpoint (notation: `archimate3`; `allowedEntityTypes: [application-component, data-object]`; `allowedConnectionTypes: [data-flow]`) with matching NotationMappings and default sizes
 
 ### Phase 2 – Create data objects
@@ -155,34 +156,20 @@ This UC is the basis for:
 8. **Lukas**: creates DataFlow connection: `SAP ERP → Data Warehouse` (entityTypeId=`data-flow`):
    - `protocol`: `JDBC`
    - `frequency`: `daily`
-   - `carriedDataObjectIds`: `42,43`
+   - carries 42 and 43, each through a `carries-data` connection
    - → System assigns integer ID, e.g., **101**
 9. **Lukas**: creates DataFlow connection: `Data Warehouse → BI Tool` (entityTypeId=`data-flow`):
    - `protocol`: `REST`
    - `frequency`: `on-demand`
-   - `carriedDataObjectIds`: `42`
+   - carries 42 through a `carries-data` connection
    - → System assigns integer ID, e.g., **102**
 
 ### Phase 4 – Query lineage
 
-10. **Lukas**: calls the lineage query: `GET /api/v1/lineage?entityId=42&direction=both`
-11. **System**: traverses the graph along all DataFlows whose `carriedDataObjectIds` contain the ID `42`; returns:
-
-    ```json
-    {
-      "dataObjectId": 42,
-      "dataObjectName": "Customer Master",
-      "upstream": [],
-      "downstream": [
-        { "via": 101, "system": { "id": 10, "name": "SAP ERP" } },
-        { "via": 102, "system": { "id": 12, "name": "Data Warehouse" } },
-        { "via": 102, "system": { "id": 14, "name": "BI Tool" } }
-      ]
-    }
-    ```
-
-12. **Lukas**: opens the lineage viewpoint; the diagram shows SAP ERP → Data Warehouse → BI Tool with `Customer Master` annotations on the edges
-13. **System**: renders data flows with `personalDataCategories ≠ empty` in a different color (via `visualHint` in the viewpoint)
+10. **Lukas**: queries the lineage of 42 in both directions
+11. **System**: walks the data flows that carry 42 and returns the systems SAP ERP (origin), Data Warehouse and BI Tool (sink) with their depth, the data flows between them and the path
+12. **Lukas**: opens the page "Data lineage"; the graph shows SAP ERP → Data Warehouse → BI Tool with `Customer Master` annotations on the edges
+13. **System**: names each data flow by its carried data objects and marks origin, sink and cycles by text
 
 ## Alternative Flows
 
@@ -193,7 +180,7 @@ This UC is the basis for:
 
 ### A2 – Impact analysis: schema change
 
-- **Step 10alt**: Lukas queries `GET /api/v1/lineage?entityId=42&direction=downstream&mode=impact`
+- **Step 10alt**: Lukas queries the lineage of 42 with the direction `impact`
 - **System**: returns all systems that consume `Customer Master` directly or transitively; these are potentially affected by a schema change
 
 ### A3 – GDPR record of processing activities (side flow)
@@ -214,21 +201,25 @@ This UC is the basis for:
 - **Step 4**: Lukas tries to create `data-flow`; the name collides with an existing custom type
 - **System**: shows conflict warning with diff (REQ-033); Lukas chooses: rename or use the existing type
 
-### E2 – `carriedDataObjectIds` references an invalid ID
+### E2 – The lineage model is incomplete
 
-- **Step 8**: Lukas specifies `carriedDataObjectIds: "42,999"`; ID 999 does not exist
-- **System**: saves the DataFlow, but marks ID 999 as an unresolved reference; the lineage query ignores unresolved IDs and returns a warning
-- Rationale: referential integrity for `carriedDataObjectIds` is soft-enforced (no FK at DB level), since the value is stored as a property string
+- **Step 10**: no type is set for data object, data flow or carries-data
+- **System**: returns no lineage and says that the lineage model is incomplete; a metamodel administrator completes it
 
 ### E3 – Lineage query yields a cyclic graph
 
 - **Step 10**: Data flows form a cycle (A→B→C→A)
-- **System**: detects the cycle during traversal (max. depth = 50 hops); aborts; returns the path traversed so far + warning `cycle_detected`
+- **System**: detects the cycle during traversal (depth 1 to 100, 50 by default), visits every node once and returns the complete graph with `cycleDetected`
 
 ### E4 – No DataFlow references the DataObject
 
-- **Step 10**: `carriedDataObjectIds` does not contain the ID anywhere
-- **System**: returns empty upstream/downstream list; notice: "No data flow references this data object"
+- **Step 10**: no `carries-data` connection ends at the data object
+- **System**: returns an empty result; the page says "No lineage for this entity"
+
+### E5 – The result is too large
+
+- **Step 11**: the walk reaches more than 5,000 nodes or 10,000 edges
+- **System**: returns the result up to the limit and says that it is incomplete
 
 ## Data Flow
 
@@ -237,7 +228,7 @@ Lukas (SH-02)
   │
   ├──[Step 3–5]──► MetamodelConfiguration: EntityTypeDefinition(data-object, data-flow), Viewpoint
   ├──[Step 6–7]──► ArchitectureEntity(data-object): id=42 (Customer Master), id=43 (Order Item)
-  ├──[Step 8–9]──► ArchitectureEntity(data-flow): id=101, id=102 (with carriedDataObjectIds)
+  ├──[Step 8–9]──► ArchitectureEntity(data-flow): id=101, id=102 and their carries-data connections
   └──[Step 10]──► Lineage API: traverses DataFlow graph → returns path
 ```
 
@@ -258,16 +249,16 @@ Lukas (SH-02)
 - When: entity saved
 - Then: System assigns integer ID ≥ 1; this ID is immutable; `entityTypeId=data-object` is set
 
-**AC2** (DataFlow references DataObject via ID):
+**AC2** (DataFlow carries DataObject):
 
 - Given: DataObject with ID 42 exists
-- When: Lukas creates DataFlow with `carriedDataObjectIds="42"`
-- Then: DataFlow is persisted with the correct property; lineage query for ID 42 returns this DataFlow
+- When: Lukas creates a DataFlow and a `carries-data` connection from it to 42
+- Then: the lineage query for ID 42 returns this DataFlow
 
 **AC3** (downstream lineage end-to-end):
 
-- Given: chain SAP ERP →(101)→ DWH →(102)→ BI Tool; both DataFlows contain `carriedDataObjectIds="42"`
-- When: `GET /api/v1/lineage?entityId=42&direction=downstream`
+- Given: chain SAP ERP →(101)→ DWH →(102)→ BI Tool; both DataFlows carry 42
+- When: the lineage of 42 is queried downstream
 - Then: Response contains SAP ERP, DWH and BI Tool in the correct order; no system is missing
 
 **AC4** (upstream lineage):
@@ -280,7 +271,7 @@ Lukas (SH-02)
 
 - Given: data flows A→B, B→C, C→A (cycle) with DataObject 42
 - When: lineage query
-- Then: Response contains `cycle_detected=true`; no infinite loop
+- Then: Response contains `cycleDetected=true`; no infinite loop
 
 **AC6** (GDPR filter via catalog):
 
@@ -308,31 +299,25 @@ Lukas (SH-02)
 
 ## Implementation Notes
 
-- **Lineage graph API** (`GET /api/v1/lineage`): traverses ArchitectureEntity graphs along DataFlow edges (BFS), with `carriedDataObjectIds` parsed as a property string; max. depth configurable; cycle detection via visited set
-- **carriedDataObjectIds format**: comma-separated integer string in PropertyValue; parsed server-side on query; no FK constraint at DB level (soft reference)
-- **[ADR-010](../../adrs/ADR-010-n-connection-data-lineage.md) (draft)**: The question property string vs. n-connection (`carries-data`) is open. The current basic flow uses a property string (option A); if n-connection is chosen (option B), `carriedDataObjectIds` is dropped and replaced by a standalone `carries-data` EntityType that models DataFlow→DataObject as a connection-of-connection.
+- The lineage query walks the `carries-data` connections and data flows ([REQ-062](../req/REQ-062-lineage-graph-api.md)); the property `carriedDataObjectIds` of the first draft was dropped with [ADR-010](../../adrs/ADR-010-n-connection-data-lineage.md) (option B)
 
 ## Realizing Components
 
 - Change `us-065-lineage-model-and-query` (S18, 2026-11-28): TOGAF starter package 1.5.0 with "Data Flow", "Carries Data" and the data properties, the lineage model setting, the depth rule for connections of connections and `POST /views/lineage/query` (AC1 to AC5; AC6 by the catalog filters). The data flow carries its data objects through "Carries Data" (the n-connection of ADR-010), not through the property `carriedDataObjectIds`. The lineage page follows in `us-066-lineage-view`.
 - Change `us-066-lineage-view` (S18, 2026-11-28): the page SCR-023 "Data lineage", the entity details modal SCR-012 with its tabs "Connections", "Diagrams" and "Lineage", the n-connection indicator and the connection panel of the canvas (SCR-021). Open: the web portal, "Open in diagram" and the CSV export.
 
-- REQ: still to be derived (REQ-060 ff.)
-- US: still to be derived
-- Implementation: none yet
+- REQ: [REQ-061](../req/REQ-061-n-connection-carries-data.md) to [REQ-065](../req/REQ-065-n-connection-catalog-join.md)
+- US: [US-064](../user-stories/US-064-carries-data-connection.md) to [US-068](../user-stories/US-068-gdpr-catalog-filter.md)
 
 ## Open Questions
 
 - [ ] Should the lineage API also traverse transitively through `data-object`-to-`data-object` transformations (e.g., if a DataObject is derived from several others), or only system-to-system paths?
 - [ ] How are Avolution data models (XMI/ArchiMate) mapped to `data-object`/`data-flow` EntityTypes? Import mapping must be defined (concept §13).
 - [ ] Does `data-flow` need an additional property `transformationRule` for column-level lineage as preparation for v2.0?
-- [ ] Is `carriedDataObjectIds` as a property string the right modeling choice, or should the relationship be modeled as an n-connection (`carries-data`, connection-of-connection)? → Captured in [ADR-010](../../adrs/ADR-010-n-connection-data-lineage.md) (draft); decision pending. The UC interim uses a property string (option A/C); if n-connection (option B) is chosen, an adjustment of the REQ is necessary.
 
 ## Notes
 
-The difference to a static lineage diagram (as in Avolution) is fundamental: In OEA, lineage is **queryable**, not just visualizable. The combination of stable integer IDs (entity.md), typed connections (isConnection=true in metamodel-configuration.md) and the lineage query API (`/api/v1/lineage`) makes lineage a first-class feature.
-
-The decision to store `carriedDataObjectIds` as a PropertyValue string instead of a standalone relation is a pragmatic trade-off for v1.0. It allows lineage semantics to be introduced without a schema extension; a later upgrade to a real join table is possible without discarding the BO model.
+The difference to a static lineage diagram (as in Avolution) is fundamental: In OEA, lineage is **queryable**, not just visualizable. The combination of stable integer IDs (entity.md), typed connections (isConnection=true in metamodel-configuration.md) and the lineage query makes lineage a first-class feature.
 
 ## Change History
 
@@ -342,3 +327,4 @@ The decision to store `carriedDataObjectIds` as a PropertyValue string instead o
 | 0.2.0 | 2026-11-28 | Change us-065-lineage-model-and-query | Realizing components: lineage model and query |
 | 0.3.0 | 2026-11-28 | Change us-066-lineage-view | Realizing components: lineage page, entity details, indicator and panel |
 | 0.4.0 | 2026-12-30 | Change us-181-catalog-csv-export | A3: the CSV export of the catalog (US-181, completes US-068) |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Flow, exceptions and criteria aligned with ADR-010 (`carries-data` instead of `carriedDataObjectIds`) and the specifications `lineage/*`; E2 and E5 |

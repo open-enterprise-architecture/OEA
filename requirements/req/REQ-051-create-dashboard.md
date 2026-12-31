@@ -4,9 +4,9 @@ title: Create a dashboard
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-26
-last_updated: 2026-11-18
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -30,7 +30,7 @@ superseded_by: []
 
 ## Statement
 
-The system MUST allow authorized users to create a new [Dashboard](../../business-objects/dashboard.md) object with a name, optional description, and scope (`instance` or `personal`). Dashboards with `scope=instance` MAY only be created by users who have the role "Enterprise Architect" or an equivalent dashboard write permission. A newly created dashboard contains no widgets and is immediately visible to authorized viewers. Only persons use dashboards; service accounts get 403. Shared dashboards are maintained by every holder of `dashboard:manage` (owner decision 2026-11-18).
+The system MUST allow authorized users to create a new [Dashboard](../../business-objects/dashboard.md) object with a name (1 to 200 characters), optional description (at most 1,000 characters), and scope (`instance` or `personal`). Dashboards with `scope=instance` MAY only be created by users who have the role "Enterprise Architect" or an equivalent dashboard write permission. A newly created dashboard contains no widgets and is immediately visible to authorized viewers. Only persons use dashboards; service accounts get 403. Shared dashboards are maintained by every holder of `dashboard:manage` (owner decision 2026-11-18).
 
 ## Rationale
 
@@ -111,6 +111,31 @@ Dashboard management actions take place exclusively in the **client app** (ADR-0
 - When: PUT with scope=instance
 - Then: HTTP 200; the dashboard is visible to everyone from now on
 
+**AC6** (Boundaries):
+
+- When: names of 200 and 201 characters, a blank name, and descriptions of 1,000 and 1,001 characters are sent
+- Then: 200 and 1,000 are accepted, the others are rejected with 422 naming the field
+
+**AC7** (Concurrent change):
+
+- When: the dashboard, a widget or the layout is changed with an outdated version, or without a version
+- Then: 412 or 428, and nothing changes; a successful change raises the version
+
+**AC8** (Delete):
+
+- When: a holder of `dashboard:manage` deletes a shared dashboard
+- Then: it and its widgets are gone, and its ID answers 404
+
+**AC9** (Audit):
+
+- When: a dashboard is created, changed or deleted
+- Then: `dashboard.created`, `dashboard.updated` (with the changed fields) or `dashboard.deleted` is recorded
+
+**AC10** (Actions of a reader):
+
+- When: a person who may not change a dashboard opens it
+- Then: no action to edit, to add a widget or to delete is offered
+
 ## Dependencies
 
 - Prerequisite: UC-01 (login, REQ-001–007)
@@ -123,3 +148,4 @@ Dashboard management actions take place exclusively in the **client app** (ADR-0
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | Requirements Engineer | Initial draft |
 | 0.2.0 | 2026-11-18 | Fullstack Engineer | us-055-dashboards: 422 `dashboard-name-taken` instead of 409; every holder of `dashboard:manage` changes shared dashboards, the owner personal ones; version and `If-Match`; administrators read personal dashboards |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Limits, AC6 to AC10 (boundaries, concurrent change, deletion, audit, actions of a reader) from the specification `dashboard/dashboards` |

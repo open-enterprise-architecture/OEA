@@ -4,9 +4,9 @@ title: Add a join definition to a catalog
 type: functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-26
-last_updated: 2026-11-05
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -105,6 +105,17 @@ The join logic in OEA is not based on SQL JOINs across database tables but on th
 - When: targetColumns contains `propertyDefId: <nonExistingProp>`
 - Then: HTTP 422 naming the column, e.g. `targetColumns[0].propertyDefId`
 
+**AC6** (Number of joins):
+
+- Given: a catalog has 9 joins
+- When: a join is added, and then another one
+- Then: the 10th is added, the 11th is rejected with 422
+
+**AC7** (Edit):
+
+- When: a join is changed
+- Then: its definition is replaced and its ID stays, so that views and filters still find it
+
 ## Dependencies
 
 - Blocked by: REQ-043 (the catalog must exist), REQ-036 (connection EntityTypes must be defined in the metamodel)
@@ -123,3 +134,4 @@ The join logic in OEA is not based on SQL JOINs across database tables but on th
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | Requirements Engineer | Initial draft |
 | 0.2.0 | 2026-11-05 | Change us-048-catalog-joins | Metatype IDs instead of names, target columns as in REQ-044, `aggregateLabel` dropped, 422 naming the field, DELETE answers the catalog; implementation note |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | AC6 and AC7 from the specification `catalog/catalog-joins` |

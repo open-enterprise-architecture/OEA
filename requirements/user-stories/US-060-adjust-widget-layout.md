@@ -43,6 +43,11 @@ As a Lead Enterprise Architect, I want to position the widgets on a dashboard vi
 - When: CIO opens dashboard in the web portal
 - Then: Widgets are displayed in the saved GridPosition; no drag and drop; no edit mode
 
+**AC6** (keyboard):
+
+- When: Kurt moves or resizes a widget with the keyboard in edit mode
+- Then: the position is saved as with the mouse
+
 ## Technical Notes
 
 - Drag and drop only in the **client app** (Electron); web portal renders statically

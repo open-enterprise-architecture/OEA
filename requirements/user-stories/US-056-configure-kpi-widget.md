@@ -52,6 +52,12 @@ As a Lead Enterprise Architect, I want to add a KPI widget to a dashboard that d
 - When: Franz opens a KPI that counts applications with the comparison `vs-previous-value`
 - Then: the KPI shows 14, the previous value 12 labelled "30 days ago", the difference +2 and an arrow up; without any value 30 days ago a sum shows "No comparison value"
 
+**AC7** (restricted property):
+
+- Given: the property "Investment" is readable only for the role `finance`
+- When: Franz, without this role, opens the dashboard
+- Then: the KPI shows that the value is restricted instead of a number; a holder of `finance` sees the sum
+
 ## Technical Notes
 
 - Widget type: `kpi`; DataSource must be `property-aggregation` (CatalogQuery → 422 naming `dataSource`)

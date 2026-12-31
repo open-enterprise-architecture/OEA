@@ -4,9 +4,9 @@ title: Configure widget grid layout (GridPosition)
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-26
-last_updated: 2026-11-18
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -95,6 +95,16 @@ GridPosition is set and validated on widget creation (REQ-052 POST) and widget u
 - When: Two widgets are created with overlapping GridPositions
 - Then: both widgets are accepted; overlap is a client problem (the editor marks both widgets)
 
+**AC7** (Keyboard):
+
+- When: a widget is selected in edit mode and moved or resized with the keyboard
+- Then: the new position is saved as by drag and drop
+
+**AC8** (Several positions):
+
+- When: several widgets are moved at once
+- Then: all positions are saved in one request with one new version, or none
+
 ## Dependencies
 
 - Part of: REQ-052 (create/configure widget) – GridPosition is a mandatory field of every widget
@@ -106,3 +116,4 @@ GridPosition is set and validated on widget creation (REQ-052 POST) and widget u
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | Requirements Engineer | Initial draft; 12-column grid, width validation, overlap handled client-side |
 | 0.2.0 | 2026-11-18 | Fullstack Engineer | us-055-dashboards: row limit 500; several positions change in one layout request (`PUT /dashboards/{id}/layout`); names of the contract |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | AC7 and AC8 (keyboard, several positions) from the specification `dashboard/widgets` |

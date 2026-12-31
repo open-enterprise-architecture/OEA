@@ -47,6 +47,11 @@ As a Lead Enterprise Architect, I want to create a named view for a catalog that
 - When: Max opens the catalog
 - Then: All configured columns visible; no filter preselected; join modes as in the configuration
 
+**AC6** (column of a view removed):
+
+- When: Kurt removes the column "status" from the catalog, and "Compact view" shows it
+- Then: the view is kept and offered as not available, until the column is back or the view is saved again
+
 ## Technical Notes
 
 - Affected components: the view selection, "Save view" and the dialog "Views" in SCR-020 (realigned 2026-11-06), backend `POST /api/v1/catalogs/{id}/views`, `PUT` and `DELETE /api/v1/catalogs/{id}/views/{viewId}`

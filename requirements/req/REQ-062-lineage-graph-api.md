@@ -4,9 +4,9 @@ title: Lineage graph API (traversable paths, upstream/downstream/impact)
 type: functional
 priority: should
 status: accepted
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-26
-last_updated: 2026-11-28
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -29,7 +29,7 @@ superseded_by: []
 
 ## Statement
 
-The system MUST provide a dedicated lineage endpoint (`GET /api/v1/lineage`) that, for a given ArchitectureEntity ID, calculates all upstream and/or downstream connected entities by traversing the ArchitectureEntity graph via `carries-data` connections and adjacent `data-flow` connections; the traversal MUST detect cycles (max. 50 hops) and return a complete path as a structured JSON graph.
+The system MUST provide a dedicated lineage query (`queryLineage`, `POST /views/lineage/query`) that, for a given ArchitectureEntity ID, calculates all upstream and/or downstream connected entities by traversing the ArchitectureEntity graph via `carries-data` connections and adjacent `data-flow` connections; the traversal MUST detect cycles, MUST be limited in depth (1 to 100 hops, 50 by default) and return a complete path as a structured JSON graph.
 
 ## Rationale
 
@@ -83,7 +83,9 @@ The traversal follows this pattern:
 **Error Cases**:
 
 - `entityId` not found → HTTP 404
-- `maxDepth` exceeded → HTTP 400
+- `maxDepth` outside 1 to 100, or more than 50 metatypes in the filter → HTTP 400
+- A connection as start → HTTP 422 naming `startEntityId`
+- The part data object, data flow or carries-data of the lineage model is unset → HTTP 422 `LINEAGE_MODEL_INCOMPLETE` naming `lineageModel`
 - No permission for the entity → HTTP 403
 
 ## Acceptance Criteria
@@ -117,6 +119,44 @@ The traversal follows this pattern:
 - When: Lineage query for id=42
 - Then: `nodes=[]`, `edges=[]`, HTTP 200; no error
 
+**AC6** (Lineage model):
+
+- When: the metamodel administrator (`metamodel:write`) sets which element type plays the data object and which connection types play data flow, carries-data, data input and data output
+- Then: the choice is stored for the instance and audited as `metamodel.lineage-model-updated`; a type of the wrong kind, a carries-data type that cannot start at the data flow or a data output that cannot reach the data object is rejected with 422 naming the part; deleting a type unsets its part
+
+**AC7** (Lineage model in a package):
+
+- Given: one part is set by the instance, the others are unset
+- When: a package that names its own types for the parts is imported
+- Then: only the unset parts are filled, listed in the import result and audited; a type of another package gives 422, and nothing is stored
+
+**AC8** (Lineage from a system):
+
+- Given: DWH → BI Tool carries "Customer Master" and "Invoice", CRM → BI Tool only "Invoice"
+- When: the lineage of BI Tool is queried upstream for the data object "Customer Master"
+- Then: DWH and its sources are nodes, CRM is not; `both` is the union of the two directions and never turns around at a node; an edge names at most 50 carried data objects and says when there are more
+
+**AC9** (Limits):
+
+- When: a walk reaches 5,000 and 5,001 nodes, or 10,000 and 10,001 edges
+- Then: the first result is complete, the second is cut to the limit with `truncated=true`
+
+**AC10** (Subtypes in the filter):
+
+- When: the filter names "Application Component", and DWH belongs to a subtype of it
+- Then: DWH is a node; the edges stay complete
+
+**AC11** (Visibility):
+
+- Given: a reader may not read "Transformation type"
+- When: the lineage contains a data output association
+- Then: the edge has no transformation type and says that it is restricted; a value read only through an override role is recorded as `property-override-access` with the channel `lineage` (REQ-128)
+
+**AC12** (Start and result on the page):
+
+- When: a person searches the start by a part of its name and opens the lineage
+- Then: elements are offered, connections are not (names up to 255 characters, 1 to 200 hits per page); start, direction, depth, filter and data object are part of the URL; origin, sink, impact and cycle are marked by text and not by colour alone; more than 500 nodes are listed in a table; without a flow the page says "No lineage for this entity"
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -138,6 +178,7 @@ The traversal follows this pattern:
 - The carries-data connection is the key: the traversal follows `carries-data.source → dataFlow → dataFlow.target`
 - No ORM joins over n levels; graph traversal in the service layer (not in SQL)
 - Caching: no cache in v1.0 (live query); in case of performance problems, optionally a Redis cache with TTL
+- The parts of the lineage model (AC6, AC7) are types of the instance: TOGAF 1.5.0 fills data object, data flow and carries-data, BPMN 1.2.0 fills data input and data output. Without the input or output part, the tasks are left out of the result; the other three parts are required (owner decisions 2026-11-28).
 
 ## Implementation
 
@@ -153,3 +194,4 @@ The traversal follows this pattern:
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-28 | Change us-065-lineage-model-and-query | Implementation note: `queryLineage` |
 | 0.3.0 | 2026-11-28 | Change us-066-lineage-view | Implementation note: the page SCR-023, `searchEntities` |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Statement aligned with `queryLineage`; error cases and AC6 to AC12 from the specifications `lineage/*`: lineage model, start at a system, limits, visibility, page |

@@ -4,9 +4,9 @@ title: Export of a catalog as CSV
 type: functional
 priority: should
 status: accepted
-version: 0.2.0
+version: 0.3.0
 created: 2026-12-26
-last_updated: 2026-12-30
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -79,6 +79,46 @@ Generalizes the CSV export of REQ-064 (AC3, AC4), which left S18 by owner decisi
 - When: the file is opened in a spreadsheet program
 - Then: the value is not evaluated
 
+**AC5** (Boundaries):
+
+- When: a result has 50,000 and 50,001 rows
+- Then: the first file is complete; the second holds 50,000 rows and a last line that names the cut, and the client says so; a file has at most 50 MB
+
+**AC6** (Joins):
+
+- When: a join is shown in mode `aggregate`, or in mode `rows`
+- Then: a cell holds all values separated by a semicolon and a space, or every join result is a row; the header names the join and the column
+
+**AC7** (Language):
+
+- When: the interface is German
+- Then: headers and values of enumerations are written in German, as the page shows them; without a language the file is English, an unknown one gives 400
+
+**AC8** (Numbers stay numbers):
+
+- When: a cell of a number column holds -5
+- Then: it is written as `-5`, without the protection against formulas
+
+**AC9** (Deleted entities):
+
+- When: "Show deleted" is on
+- Then: the file holds the deleted rows without a mark or a column of their own; `entity:restore` is needed
+
+**AC10** (Web portal):
+
+- When: a holder of `portal:read` exports a shared catalog in the portal
+- Then: the file holds what the portal shows; a personal catalog gives 404
+
+**AC11** (Audit):
+
+- When: an export starts
+- Then: `catalog.exported` records the catalog, the channel, the number of rows and the cut, without filter values; if this is not possible, no file is sent
+
+**AC12** (Load):
+
+- When: 4 exports are being built, or an export takes longer than 50 seconds
+- Then: the fifth is answered with 429, the slow one with 503; no file is sent
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -109,3 +149,4 @@ Planned for S27 (owner decision 2026-12-26).
 |---|---|---|---|
 | 0.1.0 | 2026-12-26 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-30 | Change us-181-catalog-csv-export | Limit of 50,000 rows, export in the web portal, no ID column (owner decisions); implemented |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | AC5 to AC12 from the specification `catalog/catalog-export` (owner decisions 2026-12-30) |
