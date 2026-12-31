@@ -5,6 +5,7 @@ use_case: UC-10
 requirement: REQ-077
 priority: must
 status: in-progress
+sprint: S29
 story_points: 3
 created: 2026-06-26
 ---

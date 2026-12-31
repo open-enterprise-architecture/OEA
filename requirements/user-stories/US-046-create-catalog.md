@@ -2,7 +2,7 @@
 
 **ID**: US-046
 **Story Points**: 3
-**Status**: realized
+**Status**: done
 **Sprint**: S2
 **Implementation**: OpenSpec change `us-046-create-catalog`, commit 6476fc1 (#46) – AC1–AC4; AC4 follows ADR-032 (owner decision 2026-10-19): shared catalogs need `catalog:manage`, personal catalogs `entity:read`; after saving, the client opens the catalog page until the column configurator exists (US-047)
 

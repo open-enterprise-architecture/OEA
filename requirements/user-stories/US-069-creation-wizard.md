@@ -3,7 +3,7 @@
 **ID**: US-069
 **Story Points**: 8
 **Status**: backlog
-**Sprint**: unassigned
+**Sprint**: S30
 
 ## Story
 
