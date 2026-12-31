@@ -1,6 +1,7 @@
 # ADR-033: Audit Trail Hardening – Owner/Runtime Role Separation, Hash Chain in All Editions, Retention Floor and Pseudonymous Actors
 
 **Status**: accepted
+**Amended**: 2026-12-31 – reading the audit log and names of modeled persons, see the amendment at the end
 **Date**: 2026-10-13
 **Deciders**: [Lukas Mathis – Repository Owner](../MAINTAINERS.md)
 **Consulted**: Solution Architect, Security Engineer (security review 2026-10, SEC-13/SEC-14/SEC-28), Requirements Engineer (REQ-083, REQ-151, REQ-174, REQ-175, REQ-189)
@@ -169,7 +170,7 @@ Flyway no longer runs inside the application process at startup. Migrations run 
 - `actor_type` (`person | service-account | system-admin-account | system | unauthenticated`) plus the surrogate key of the principal as a soft reference: `actor_person_id` (persons, including service accounts) or `actor_admin_id` (local system admin account), following the actor-pair convention of `docs/data-model.puml`. Both are NULL for `system` and `unauthenticated`.
 - The **protected identity mapping** is the set of identity tables (`persons`, `system_admin_accounts`) in the application schema. Names and e-mail addresses are resolved at read time and only for principals holding `audit:read` (REQ-189 AC3). When a person is anonymized (REQ-189), the identity tables lose name and e-mail; the audit records stay unchanged and keep linking to the now pseudonymous key. No append-only record has to be modified for erasure.
 - Events without an authenticated principal (failed login with an unknown identifier, throttling) store the attempted login identifier only as a keyed HMAC-SHA-256 (key outside the database, REQ-188). This correlates password sprays without storing typos that may contain passwords and without an enumeration aid.
-- `entity_name` stays denormalized for completeness, except for entities of metatype `person` (modeled persons), for which it is NULL; `entity_id` suffices.
+- `entity_name` stays denormalized for completeness, except for entities of metatype `person` (modeled persons), for which it is NULL; `entity_id` suffices. See [Amendment 2026-12-31](#amendment-2026-12-31-reading-the-audit-log-and-names-of-modeled-persons) for the changed values and the details.
 - Free-text fields (`reason`, comments) may contain names typed by users; they are kept like any other record content and are covered by the record of processing in the operator documentation.
 
 **Restricted property values are encrypted.** When a change of a property whose `visibilityMode` is not `public` at the time of the event is recorded, `old_value` and `new_value` are stored as AES-256-GCM ciphertext (`value_protection = encrypted`, `key_id` of the audit value key) instead of plaintext (REQ-160 AC4). The audit value key is a data key wrapped by the key-encryption key of REQ-188 (outside the database, never in backups). The application decrypts a value only for a caller holding `audit:read` **and** read permission on the property under the current visibility configuration; otherwise the change is returned with `redacted: true`. Keys are rotated by introducing a new `key_id` for new records; old keys stay in the keyring as long as records encrypted with them exist (append-only records are never re-encrypted). Deliberately destroying an old key renders the affected values unreadable (crypto-shredding) without touching the chain. A keyed MAC was rejected because auditors with the right permissions must be able to see the values.
@@ -277,7 +278,7 @@ REQ-083 refers to `entity_versions` and `audit_events` (ADR-016 terminology). Th
 - Legal hold that suspends the retention purge for selected records or periods (pending)
 - Push forwarding to SIEM (syslog over TLS, OTLP) (pending)
 - External anchoring of checkpoints via RFC 3161 timestamping or object storage with object lock (pending; Enterprise candidate)
-- Handling of personal data of **modeled** persons (EA content) in `old_value`/`new_value` of audit changes beyond the `entity_name` rule (pending, with the business engineer and REQ-189)
+- Handling of personal data of **modeled** persons (EA content) in `old_value`/`new_value` of audit changes beyond their name (pending, with the business engineer and REQ-189; the name is settled by the amendment of 2026-12-31)
 - Monthly partitioning of `audit.events` (REQ-083 trade-off, v2.0) and its interaction with the chain and the purge function (pending)
 
 ## Required Changes to Other Artifacts
@@ -353,6 +354,16 @@ The business engineer updates `docs/data-model.puml` and the business objects; t
 **Security Review**:
 
 - [Security review requirements baseline 2026-10](../security-reviews/requirements-baseline-2026-10.md) – SEC-13, SEC-14, SEC-28 (and SEC-02 for restricted values); owner decisions Q3, Q10 (and Q2, Q5, Q20)
+
+## Amendment 2026-12-31: Reading the audit log and names of modeled persons
+
+Owner decisions with the change `us-182-read-audit-log` (US-182, REQ-228):
+
+- **Portal (§8):** the operation `/portal/audit/events` is removed. Client and portal use `GET /audit/events`, `GET /audit/events/{id}/changes` and `GET /audit/actors`, all with `audit:read`; the page needs no other permission.
+- **Values (§3):** `audit:read` suffices for the old and new values of public properties and system fields. The current visibility decides, also for values stored before a restriction; an encrypted value of a deleted property is never returned, as no rule can allow it any more.
+- **IP address:** returned with a single event, not in the list.
+- **Reading is recorded:** the first read of a session, or of an access token, writes `audit.read` before events are returned. One event per request was rejected, because it would fill the log with its own readers.
+- **Names of modeled persons (§3):** the rule for `entity_name` also holds for the change of the field `name`, recorded without values, and for the details of an event. The audit writer applies it to every event about an entity, whose metatype is named `person` or is the configured person metatype. The name stays in the entity history.
 
 ## Notes
 

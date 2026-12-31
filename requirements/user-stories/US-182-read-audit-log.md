@@ -44,6 +44,21 @@ As Max – Operator responsible for demonstrable access controls, I want to read
 - When: Max looks at an event
 - Then: no action changes or deletes it, neither in the interface nor in the API
 
+**AC6** (Reading is recorded):
+
+- When: Max opens the audit log, filters it and opens an event in one session
+- Then: the audit log contains one event "Audit log read" by Max; the next session adds another
+
+**AC7** (IP address):
+
+- When: Max looks at the list and opens the event of a login
+- Then: the IP address is shown in the details only
+
+**AC8** (Client and portal):
+
+- When: Max opens the audit log in the web portal
+- Then: he finds the same page as in the client
+
 ## Technical Notes
 
 - Implemented by the change `us-182-read-audit-log` (`listAuditEvents`, `getAuditEventChanges`, `searchAuditActors`, screen SCR-074); the events are written since S1 (ADR-024, ADR-033)

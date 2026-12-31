@@ -4,9 +4,9 @@ title: Audit store tamper resistance
 type: compliance
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-10-13
-last_updated: 2026-10-13
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -87,10 +87,21 @@ Source: security review SEC-13 (proposal PR-18); owner decisions Q3 (audit recor
 - When: a superuser deletes the newest records and recomputes the chain, or restores a database backup older than the checkpoint, and the verification command runs with the exported checkpoint as input
 - Then: the verification command reports that the database chain head is behind or diverges from the checkpoint
 
+**AC6** (Checkpoints in every log format):
+
+- Given: an application log with checkpoints as plain text and in the JSON formats `ecs`, `logstash` and `gelf`, also mixed in one file
+- When: the verification command reads it
+- Then: it uses every checkpoint, ignores all other lines, and its result does not depend on the format; every checkpoint names the event, the sequence number, the hash of the chain head and the time
+
+**AC7** (Chain values from the database):
+
+- When: the application appends a record and supplies its own sequence number or hash
+- Then: the database ignores them and stores its own values
+
 ## Verification Method
 
 - [ ] Method: test (automated, Testcontainers with production DB roles) + inspection of grants and owners
-- [ ] Pass criterion: AC1–AC5 green
+- [ ] Pass criterion: AC1–AC7 green
 - [ ] Integrated in CI: yes
 
 ## Dependencies
@@ -113,3 +124,4 @@ Source: security review SEC-13 (proposal PR-18); owner decisions Q3 (audit recor
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | requirements-engineer | Initial draft from security review SEC-13 (PR-18), owner decisions Q3 and Q10 |
 | 0.2.0 | 2026-10-13 | requirements-engineer | ADR-033: tamper evidence is the mandatory hash chain **and** external checkpoints (AC3 reworded, AC5 added); 30-day delay for retention reductions (statement, AC2); `agent_label` as informational field (AC4); ADR-024/ADR-026 conflicts marked resolved |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | AC6 and AC7 from the specification `audit/hash-chain` (checkpoints in JSON logs, issue #63; chain values computed by the database) |
