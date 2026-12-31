@@ -5,7 +5,7 @@ status: draft
 priority: must
 target_release: v1.0
 complexity: large
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-26
 last_updated: 2026-12-31
 primary_actor: SH-03
@@ -212,6 +212,12 @@ Every actor with read permission on the repository (`entity:read`) can create pe
 2. **System**: also lists the deleted entities with their deletion time
 3. Actor chooses "Restore"; the entity is active again
 
+**A8 – Read a shared catalog in the web portal (`portal:read`)**:
+
+1. Reader opens the page "Portal" and chooses a shared catalog
+2. **System**: shows the catalog read-only with its columns, default sorting and default join modes ([REQ-229](../req/REQ-229-portal-catalogs-and-entities.md))
+3. Reader sorts, pages or exports the catalog, and opens an entity with its values, connections, documentation, history and lineage
+
 ## Exception Flows
 
 **E1 – Primary entity type no longer present in the metamodel**:
@@ -349,3 +355,4 @@ The join logic (rows vs. aggregate) is the central differentiating feature compa
 | 0.1.1 | 2026-10-19 | Change us-046-create-catalog | A4: permission rule of ADR-032 for personal and shared catalogs |
 | 0.1.2 | 2026-12-30 | Change us-181-catalog-csv-export | Export of the shown result as CSV (at most 50,000 rows; also for readers of the web portal); the open question on unlimited exports is answered |
 | 0.2.0 | 2026-12-31 | Comparison with the specifications | A2, A3 and A4 as decided and implemented; A6 (CSV export) and A7 (deleted entities) added |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | A8 (web portal, REQ-229) added |

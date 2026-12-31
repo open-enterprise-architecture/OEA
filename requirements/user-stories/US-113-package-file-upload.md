@@ -30,7 +30,7 @@ As Kurt – Lead Enterprise Architect, I want to upload a `.json` or `.yaml` pac
 **AC3** (Import after confirmation):
 
 - When: I confirm the preview
-- Then: the import is executed; all imported building blocks have `scope=imported`
+- Then: the import is executed; all imported building blocks carry the package and its version as origin
 
 ## Definition of Done
 

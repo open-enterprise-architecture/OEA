@@ -4,9 +4,9 @@ title: Plateau-Free Solutions Visible Only in the Current State Node
 type: functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-28
-last_updated: 2026-11-18
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -29,7 +29,7 @@ superseded_by: []
 
 ## Statement
 
-Solutions in project mode (both plateau IDs `null`) MUST NOT appear as standalone top-level nodes in the browser. Their implemented contents MUST flow into the virtual "Current State" node. Solutions in plateau mode additionally appear under their respective plateau node.
+Solutions in project mode (without a plateau) MUST NOT appear as top-level nodes of the browser. While they are active, they MUST appear in the group "Projects" (owner decision 2026-11-18); once implemented, they MUST NOT be listed any more, and their contents MUST be found under "Current state".
 
 ## Rationale
 
@@ -39,32 +39,24 @@ The "Current State" is the aggregated overall state of the architecture — rega
 
 **Processing**:
 
-1. Solution with `fromPlateauId=null` AND `toPlateauId=null` (project mode):
-   - `status=implemented`: contents flow into "Current State" → no top-level node of its own
-   - `status ∈ {draft, proposed, approved, in-progress}`: the solution does NOT appear in the browser (only in the solution management view)
-2. Solution with plateau references (plateau mode):
-   - Appears under the corresponding plateau node
-   - Additionally, implemented contents flow into "Current State"
+1. Active solution without a plateau: listed under "Projects"
+2. Active solution with a target plateau: listed under this plateau
+3. Implemented solution of either mode: not listed; its contents are part of the repository, i.e. of "Current state"
+4. Archived solution: not listed
 
 ## Acceptance Criteria
 
-**AC1** — Project mode: no node of its own:
+**AC1** — Active project solution:
 
-- Given: solution A (project mode, `status=implemented`), solution B (plateau mode, CURRENT→TARGET)
-- When: the browser panel is opened
-- Then: solution A does NOT appear as a node of its own; solution B appears under the plateau node
+- Given: solution C in project mode with the status `in-progress`
+- When: the browser is opened
+- Then: it is listed under "Projects" and not as a top-level node
 
-**AC2** — Contents in Current State:
+**AC2** — Contents in "Current state":
 
-- Given: solution A (project mode, `status=implemented`) with 3 components
-- When: "Current State" is expanded in the browser
-- Then: the 3 components are visible under "Current State → Components"
-
-**AC3** — Non-implemented project solutions invisible:
-
-- Given: solution C (project mode, `status=in-progress`)
-- When: the browser panel is displayed
-- Then: solution C is visible neither in "Current State" nor elsewhere in the browser
+- Given: solution A in project mode with 3 new components is implemented
+- When: "Current state" is expanded
+- Then: the 3 components are found under "Components", and solution A is not listed any more
 
 ## Verification Method
 
@@ -86,3 +78,4 @@ The "Current State" is the aggregated overall state of the architecture — rega
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-18 | fullstack-engineer | Implementation note and realignment (change `us-132-solution-browser`) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Realigned with the owner decision of 2026-11-18: active project solutions appear in the group "Projects" |

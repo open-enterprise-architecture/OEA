@@ -4,9 +4,9 @@ title: Compose Reference Architecture from Building Blocks
 type: functional
 priority: must
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-06-28
-last_updated: 2026-06-28
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -50,6 +50,26 @@ Reference architectures without building blocks are empty phrases. Linking with 
 - When: a reference architecture with `continuumLevel=industry` is to be saved without `targetIndustry`
 - Then: the system responds with HTTP 422
 
+**AC4** (Composition limits):
+
+- When: a reference architecture is created with 100, and one with 101 ABBs and patterns, or with an SBB in the composition
+- Then: the first is stored, the others are rejected naming the list, and nothing of them is stored
+
+**AC5** (Place of the warning):
+
+- When: no active ABB or pattern belongs to the composition
+- Then: "Reference architecture without ABBs and patterns is an empty blueprint" is shown in the form, permanently in the details and on the card of the library, not in the portal
+
+**AC6** (Industry on every way):
+
+- When: a reference architecture of the level `industry` without industry is written by form, diagram, batch, restore or solution
+- Then: the write is rejected with 422 `INDUSTRY_REQUIRED`
+
+**AC7** (Imported reference architecture):
+
+- When: an imported reference architecture is used
+- Then: its composition is locked; own ABBs and patterns can be added, and it can be chosen as blueprint
+
 ## Dependencies
 
 - **Prerequisites**: REQ-107 (ABBs), REQ-109 (patterns), REQ-111 (scope protection)
@@ -57,7 +77,7 @@ Reference architectures without building blocks are empty phrases. Linking with 
 
 ## Implementation Notes
 
-- `composedOf` and `basedOnPatterns` as separate many-to-many relations
+- ABBs and patterns are both connected by "Composed Of"
 - Blueprint link to UC-11: reference architectures with `governanceStatus=approved` retrievable via an API endpoint for the plateau dropdown
 - Governance warning for an empty composition: UI banner, no API error
 
@@ -66,3 +86,4 @@ Reference architectures without building blocks are empty phrases. Linking with 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `continuum` added |

@@ -4,9 +4,9 @@ title: Navigation tree items as soft references
 type: functional
 priority: must
 status: proposed
-version: 0.4.0
+version: 0.5.0
 created: 2026-06-28
-last_updated: 2026-12-25
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -27,7 +27,7 @@ superseded_by: []
 
 ## Statement
 
-The system MUST enable adding and removing repository contents (element entities, catalogs, solutions; diagrams once they exist) as TreeNodeItems to folders. Removing an item MUST delete exclusively the navigation entry (TreeNodeItem); the referenced object MUST NOT be changed or deleted in the process. The system MUST mark orphaned items (target object has since been deleted) with a warning symbol and enable cleanup.
+The system MUST enable adding and removing repository contents (element entities, catalogs, solutions, diagrams and dashboards) as TreeNodeItems to folders. Removing an item MUST delete exclusively the navigation entry (TreeNodeItem); the referenced object MUST NOT be changed or deleted in the process. The system MUST mark orphaned items (target object has since been deleted) with a warning symbol and enable cleanup.
 
 ## Rationale
 
@@ -44,6 +44,16 @@ The navigation tree is a pure navigation aid (soft-reference principle). Couplin
 
 - When: an entity that is referenced as an item in 2 folders is deleted
 - Then: both items show a warning symbol; the entity is not restorable by removing the item
+
+**AC3** (Restored entity):
+
+- When: a deleted entity is restored
+- Then: the mark disappears from its entries
+
+**AC4** (Targets without a mark):
+
+- When: a diagram or dashboard in the tree is deleted, or belongs to another person as a personal catalog or dashboard
+- Then: its entry is left out of the tree of the reader; the entry of a deleted diagram returns when the diagram is restored
 
 ## Dependencies
 
@@ -67,3 +77,4 @@ The navigation tree is a pure navigation aid (soft-reference principle). Couplin
 | 0.2.0 | 2026-11-07 | Solution Architect | Implementation note for catalogs (us-054-catalog-navigation-tree) |
 | 0.3.0 | 2026-11-17 | Solution Architect | Realigned with us-095-navigation-tree-items: entities and solutions as entries, the marker of a deleted entity |
 | 0.4.0 | 2026-12-25 | Fullstack Engineer | Dashboards as entries (us-176-dashboards-in-explorer) |
+| 0.5.0 | 2026-12-31 | Comparison with the specifications | Diagrams and dashboards in the statement; AC3 and AC4 from the specification `navigation/navigation-tree` |

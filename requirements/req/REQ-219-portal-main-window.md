@@ -4,9 +4,9 @@ title: The web portal uses the frame of the main window, read-only
 type: functional
 priority: should
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-12-23
-last_updated: 2026-12-25
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -69,6 +69,22 @@ Readers with only `portal:read` see shared content. What the frame may contain f
 - When: she looks at the panel
 - Then: it has no input field and no action that changes data
 
+**AC3** (Tabs in the portal):
+
+- When: two objects are open in tabs, and the last tab is closed
+- Then: they can stand side by side and keep their page and sorting; after the last one the page "Portal" opens
+
+**AC4** (Neither permission):
+
+- When: a person holds neither `portal:read` nor `entity:read`
+- Then: the pages are shown without explorer and properties panel
+
+**AC5** (Another person on the same device):
+
+- Given: Kurt had a solution open and logged out
+- When: a portal reader logs in in the same browser
+- Then: neither the tab nor its name is shown
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -98,3 +114,4 @@ Owner decision of 2026-12-23.
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-31 | Comparison with the specifications | AC3 to AC5 from the specification `portal/portal-main-window` |

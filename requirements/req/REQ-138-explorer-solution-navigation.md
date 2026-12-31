@@ -4,9 +4,9 @@ title: Browser Panel Shows Solutions as the Primary Navigation Level
 type: functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-28
-last_updated: 2026-11-18
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -27,7 +27,7 @@ superseded_by: []
 
 ## Statement
 
-The browser panel in the native client MUST display solutions as primary navigation nodes at the top level. A virtual "Current State" node MUST appear as the first node, representing the aggregated contents of all realized solutions. Below it follow plateau-bound solutions, grouped by plateau.
+The tab "Browser" of the explorer MUST show the virtual node "Current state" first, then one node per plateau with status `transition` or `target` in the order of the plateau overview, then the group "Projects". Every solution that is neither `implemented` nor `archived` MUST appear exactly once: a plateau solution under its target plateau, a project solution under "Projects".
 
 ## Rationale
 
@@ -35,42 +35,44 @@ Solution architects work primarily in the context of a solution. The navigation 
 
 ## Type-Specific Fields
 
-**Inputs**:
-
-- All solutions with `status ∈ {draft, proposed, approved, in-progress, implemented}` (not `archived`)
-- Plateau information (fromPlateauId, toPlateauId) from the solution object
+**Inputs**: the solutions and plateaus of the instance
 
 **Processing**:
 
-1. Always display the "Current State" node as the first element (aggregates all `status=implemented` solutions and plateau-free contents)
-2. Solutions with plateau mapping are grouped under the corresponding plateau node
-3. Solutions without plateau mapping (`fromPlateauId=null`, `toPlateauId=null`) appear ONLY in the "Current State" node — not as their own top-level node (→ REQ-140)
-4. Within a plateau: solutions sorted alphabetically
-5. Solutions with `status=archived` are not displayed
+1. "Current state" is always the first node; it stands for the repository and thereby for everything taken over from implemented solutions
+2. The baseline and realized plateaus have no node; a plateau or "Projects" without solutions stays visible with 0, greyed out
+3. Solutions are sorted by name, ignoring case
+4. "Browser" is the active tab when the explorer opens; the tab chosen last stays active while the person moves between pages
 
-**Outputs**:
+**Outputs**: [Current state] → [plateau] → [solution], and [Projects] → [solution]
 
-- Hierarchical tree view: [Current State] → [Plateau A] → [Solution 1] → [Base Structure]
+**Error cases**: without `entity:read` 403; a holder of only `portal:read` sees the explorer of the portal (REQ-220)
 
 ## Acceptance Criteria
 
-**AC1** — Current State node:
+**AC1** — Order of the top level:
 
-- Given: at least one implemented solution exists
-- When: the browser panel is opened
-- Then: "Current State" appears as the first node
+- Given: the baseline "AS-IS 2026", the transition plateau "2027" and the target plateau "TO-BE 2030"
+- When: the browser is opened
+- Then: the top level is "Current state", "2027", "TO-BE 2030", "Projects"; without plateaus it is "Current state", "Projects"
 
-**AC2** — Plateau grouping:
+**AC2** — Place of a solution:
 
-- Given: solution with `fromPlateauId=P1, toPlateauId=P2`
-- When: the browser panel is loaded
-- Then: the solution appears under the plateau node (e.g. "CURRENT → TARGET 2027")
+- Given: the plateau solution "CRM Migration" with target plateau "2027" and the project solution "ERP Upgrade", both `draft`
+- When: the browser is opened
+- Then: "CRM Migration" is listed under "2027" and "ERP Upgrade" under "Projects"
 
-**AC3** — No archived solutions:
+**AC3** — Finished solutions:
 
-- Given: solution with `status=archived`
-- When: the browser panel is displayed
-- Then: the archived solution is not visible
+- Given: a solution with the status `implemented` and one with the status `archived`
+- When: the browser is opened
+- Then: neither is listed
+
+**AC4** — Empty plateau:
+
+- Given: "TO-BE 2030" has no solution
+- When: the browser is opened
+- Then: it is shown with 0, greyed out
 
 ## Verification Method
 
@@ -94,3 +96,4 @@ Solution architects work primarily in the context of a solution. The navigation 
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft; derived from ADR-020 and mockup feedback |
 | 0.2.0 | 2026-11-18 | fullstack-engineer | Implementation note and realignment (change `us-132-solution-browser`) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Realigned with the owner decision of 2026-11-18 and the specification `navigation/solution-browser`: group "Projects", implemented solutions not listed, plateaus without a node |

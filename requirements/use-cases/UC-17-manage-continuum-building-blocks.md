@@ -5,9 +5,9 @@ status: draft
 priority: must
 target_release: v1.0
 complexity: large
-version: 0.1.0
+version: 0.2.0
 created: 2026-06-28
-last_updated: 2026-06-28
+last_updated: 2026-12-31
 primary_actor: SH-03
 secondary_actors:
   - SH-04
@@ -105,12 +105,12 @@ The TOGAF Enterprise Continuum separates reusable blueprints from concrete organ
 *Default case: Kurt creates a new organization-specific ABB and the associated SBB.*
 
 1. **Kurt**: opens the continuum library (navigation area "Enterprise Continuum")
-2. **System**: shows the library divided into four areas: ABBs, SBBs, patterns, reference architectures; each with filters by `continuumLevel`, `maturityLevel`, `governanceStatus`
-3. **Kurt**: clicks "New ABB" in the ABB area
-4. **System**: opens the ABB form with fields: name, description, `continuumLevel`, `maturityLevel`, `governanceStatus`, specifications (Markdown), optional `refines` (dropdown of existing ABBs), optional `industry`
+2. **System**: shows the library with one column per continuum level and "No level"; filters by kind (ABB, SBB, pattern, reference architecture) and name
+3. **Kurt**: clicks "New building block" and selects ABB
+4. **System**: opens the ABB form with fields: name, description, `continuumLevel`, `maturityLevel`, `governanceStatus`, specifications (Markdown), optional `refines` (up to 50 existing ABBs), optional `industry`
 5. **Kurt**: fills in the form: name = "Enterprise IAM", `continuumLevel = organization`, `maturityLevel = established`, refines `common-systems` ABB "Identity Provider"
 6. **System**: saves the ABB; shows the ABB in the refinement hierarchy under "Identity Provider"
-7. **Kurt**: navigates to "New SBB"
+7. **Kurt**: clicks "New building block" and selects SBB
 8. **System**: opens the SBB form: name, vendor, version, description, `continuumLevel`, `maturityLevel`, `governanceStatus`, `evaluationNotes`, fields for `implements` ABBs (multi-select)
 9. **Kurt**: fills in: name = "Keycloak", vendor = "Red Hat", version = "23.x", `governanceStatus = approved`, selects implemented ABBs: "Enterprise IAM" and "Identity Provider"
 10. **System**: saves the SBB; shows it in the ABB detail view under "implementedBy"
@@ -119,15 +119,15 @@ The TOGAF Enterprise Continuum separates reusable blueprints from concrete organ
 
 ### A1 – Create architecture pattern
 
-1. **Kurt**: selects "New pattern" in the pattern area
-2. **System**: opens the form with fields: name, problem (Markdown), solution (Markdown), applicability, consequences, `maturityLevel`, tags
+1. **Kurt**: clicks "New building block" and selects pattern
+2. **System**: opens the form with fields: name, problem (Markdown, mandatory), solution (Markdown), applicability, consequences, `maturityLevel`, tags
 3. **Kurt**: fills in the pattern (e.g., "Strangler Fig" for legacy replacement)
 4. **Kurt**: links the pattern to existing patterns via "Related patterns" (multi-select)
 5. **System**: saves; pattern is visible to all users in the library
 
 ### A2 – Compose reference architecture from ABBs and patterns
 
-1. **Kurt**: selects "New reference architecture"
+1. **Kurt**: clicks "New building block" and selects reference architecture
 2. **System**: opens the form; then multi-select for `composedOf` (ABBs) and `basedOnPatterns` (patterns)
 3. **Kurt**: selects 5 ABBs and 2 patterns; sets `continuumLevel = organization`, `governanceStatus = approved`
 4. **System**: saves; reference architecture appears as a blueprint for plateau creation (UC-11)
@@ -136,18 +136,18 @@ The TOGAF Enterprise Continuum separates reusable blueprints from concrete organ
 
 1. **Kurt**: searches for the SBB "Oracle Database 11g" in the library
 2. **Kurt**: opens the SBB and sets `governanceStatus = prohibited`, enters `evaluationNotes` (EOL October 2023, no more security updates)
-3. **System**: saves; all entities with `instanceOfSBBId = Oracle-11g-UUID` receive a notice in the UI "Product used is prohibited; migration required"
+3. **System**: saves; all entities connected to it by "Instance Of" show "Product in use is prohibited – migration required" in the details, the portal and the catalogs
 
 ### A4 – Edit ABB refinement hierarchy
 
 1. **Kurt**: edits an existing ABB
-2. **Kurt**: changes the `refines` field (dropdown: only ABBs without cycle risk selectable)
+2. **Kurt**: adds or removes "Refines" connections (an ABB may refine several)
 3. **System**: checks cycle freedom (BR-03 in architecture-building-block.md); on a cycle → HTTP 422 with notice
 
 **A5 – Open `imported` building block (read-only)**
 
 1. **Kurt**: opens an ABB imported from a continuum package (recognizable by the badge "Imported")
-2. **System**: shows all fields read-only; edit and delete buttons not visible
+2. **System**: shows the package content read-only; rename, parent change and delete are not offered; the values of organization-own properties stay editable (ADR-049)
 3. **Kurt**: can read the building block and use it as a `refines` basis for own ABBs
 
 ## Exception Flows
@@ -155,7 +155,7 @@ The TOGAF Enterprise Continuum separates reusable blueprints from concrete organ
 ### E1 – Cycle in ABB refinement
 
 - Condition: Kurt sets `refines` to an ABB that itself (directly or indirectly) refines this ABB
-- Expected reaction: HTTP 422 "Refinement cycle detected: [ABB-A] → [ABB-B] → [ABB-A]"; no change
+- Expected reaction: HTTP 422 "Cycle detected: [ABB-A] → [ABB-B] → [ABB-A]"; no change
 - Resumption: Kurt selects a different base ABB
 
 ### E2 – Deleting an ABB with dependent SBBs or entities
@@ -194,10 +194,10 @@ The TOGAF Enterprise Continuum separates reusable blueprints from concrete organ
 
 | Rule ID | Statement | Trigger |
 |---|---|---|
-| BR-01 | `imported` and `built-in` building blocks of all types are read-only; no editing or deleting | onUpdate, onDelete |
-| BR-02 | ABB refinement graph is acyclic (no direct or indirect cycle) | onABBCreate, onABBUpdate |
+| BR-01 | The package content of imported building blocks of all types is read-only; organization-own values, the documentation and own connections stay writable | onUpdate, onDelete |
+| BR-02 | ABB refinement graph is acyclic (no direct or indirect cycle), on every way of writing including restore | onABBCreate, onABBUpdate |
 | BR-03 | SBB `governanceStatus=prohibited` generates a blocking warning on new entity creation (no hard block; decision lies with the architect) | onEntityCreate |
-| BR-04 | Reference architecture `composedOf` list must not be empty (BR-03 from reference-architecture.md) | onCreate |
+| BR-04 | A reference architecture without ABBs and patterns gets a warning, no block (BR-03 from reference-architecture.md) | onCreate |
 
 ## Acceptance Criteria
 

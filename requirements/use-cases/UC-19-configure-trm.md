@@ -5,9 +5,9 @@ status: draft
 priority: must
 target_release: v1.0
 complexity: medium
-version: 0.1.0
+version: 0.2.0
 created: 2026-06-28
-last_updated: 2026-06-28
+last_updated: 2026-12-31
 primary_actor: SH-03
 secondary_actors: []
 references:
@@ -107,7 +107,7 @@ Kurt must build the TRM initially (possibly based on an imported TOGAF TRM packa
 7. **Kurt**: selects `preferredStandard = SBB "PostgreSQL 17"`, adds `acceptedAlternatives = [SBB "MySQL 8.x"]`, `deprecatedOptions = [SBB "Oracle Database 11g"]`
 8. **Kurt**: enters evaluation criteria: "Open source preferred; license costs < 10k/year; PostgreSQL compatibility required"
 9. **Kurt**: clicks "Save" — `lastReviewedAt` is automatically set to today
-10. **System**: saves; updates governance notices for all entities with `instanceOfSBBId = Oracle-11g-UUID` (deprecated) and all without SBB classification in this category (warning "no SBB set")
+10. **System**: saves; shows "Deviation from TRM standard" on all entities of the category whose SBB is neither the preferred standard nor an accepted alternative; entities without SBB are found in UC-20
 
 ## Alternative Flows
 
@@ -121,7 +121,7 @@ Kurt must build the TRM initially (possibly based on an imported TOGAF TRM packa
 ### A2 – Reorganize TRM tree structure via drag & drop
 
 1. **Kurt**: drags an own (`scope=organization`) category via drag & drop under another node
-2. **System**: checks: target must not be a descendant of the category being moved (BR-02 in trm-category.md); `level` is adjusted automatically
+2. **System**: checks: target must not be a descendant of the category being moved (BR-02 in trm-category.md), and no category may get below level 5; `level` is adjusted automatically
 3. **System**: moves the node; `level` field of all affected descendants is updated
 
 ### A3 – Keep review date current
@@ -147,7 +147,7 @@ Kurt must build the TRM initially (possibly based on an imported TOGAF TRM packa
 ### E3 – Deleting a category with assigned entities
 
 - Condition: Kurt tries to delete a category to which entities are assigned (`classifiedEntities` not empty)
-- Expected reaction: Warning "N entities are assigned to this category"; no automatic block
+- Expected reaction: The preview names the subcategories and connections that are deleted too and warns "N entities are assigned to this category"; no automatic block
 - Resumption: Kurt cleans up the assignments or deletes despite the warning
 
 ## Data Flow
@@ -178,6 +178,7 @@ Kurt must build the TRM initially (possibly based on an imported TOGAF TRM packa
 | BR-03 | An SBB must not be simultaneously `preferredStandard` AND in `acceptedAlternatives` AND in `deprecatedOptions` in the same category | onTRMUpdate |
 | BR-04 | `imported` categories: hierarchy (name, parent) is read-only; SBB assignments and `evaluationCriteria` are editable | onTRMUpdate |
 | BR-05 | `lastReviewedAt` is automatically set to `today` when the form is completed with Save | onTRMUpdate |
+| BR-06 | A category is on level 5 at most; only a category can be its parent | onTRMCreate, onTRMUpdate |
 
 ## Acceptance Criteria
 

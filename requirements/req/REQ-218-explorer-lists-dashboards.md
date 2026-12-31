@@ -4,9 +4,9 @@ title: Dashboards in the explorer
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-12-23
-last_updated: 2026-12-25
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -75,6 +75,11 @@ As for catalogs, the category contains shared dashboards and the personal ones o
 - When: Kurt clicks it
 - Then: it opens in the work area, and the properties panel shows it
 
+**AC4** (Changes of others):
+
+- When: a dashboard the reader may see is created, renamed, shared or deleted by someone
+- Then: the explorer shows it without a reload within 2 seconds (p95), keeps what is expanded, and waits while a dialog is open or an entry is dragged; a collapsed explorer reads once when it is shown
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -109,3 +114,4 @@ Owner decision of 2026-12-23.
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-25 | Fullstack Engineer | Implementation note (us-176-dashboards-in-explorer) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | AC4 from the specification `navigation/solution-browser` (US-176 AC5) |

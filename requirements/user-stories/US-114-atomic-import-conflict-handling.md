@@ -32,8 +32,13 @@ As Kurt – Lead Enterprise Architect, I want the package import to run as an at
 - When: a database error occurs after the import of 20 of 50 building blocks
 - Then: a full rollback is executed; 0 building blocks are imported
 
+**AC4** (Update):
+
+- When: I choose "Update" for a conflict of the same package
+- Then: only the package content is replaced, and our own additions stay; for own, deleted, blocked or foreign building blocks "Update" is disabled with the reason
+
 ## Definition of Done
 
-- [ ] AC1–AC3 fulfilled
+- [ ] AC1–AC4 fulfilled
 - [ ] Tests present
 - [ ] Code review; linter green; entered in trace matrix

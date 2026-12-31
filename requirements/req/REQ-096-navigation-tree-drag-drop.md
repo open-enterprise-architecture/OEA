@@ -4,9 +4,9 @@ title: Navigation tree drag & drop with cycle protection
 type: functional
 priority: must
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-28
-last_updated: 2026-11-17
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -49,6 +49,26 @@ Drag & drop is the most ergonomic form of tree reorganization. Without cycle pro
 - When: an item is moved from folder A to folder B via drag & drop
 - Then: the item is present in B and no longer in A
 
+**AC4** (Keyboard and touch):
+
+- When: a person chooses "Move up", "Move down" or "Move to…" instead of dragging
+- Then: the entry or folder is moved in the same way
+
+**AC5** (Concurrent moves):
+
+- When: two persons move two folders under each other at the same time
+- Then: one move succeeds, the other is rejected with 422, and the tree has no cycle
+
+**AC6** (Entries the person does not see):
+
+- When: a folder holds a personal catalog of another person
+- Then: positions count the visible entries only, and the hidden entry keeps its place among the others
+
+**AC7** (Full folder and depth):
+
+- When: an entry is moved into a folder with 200 entries, or a folder so that its deepest subfolder would be 11 levels below the root
+- Then: 422, and nothing changes; reordering within a full folder is possible
+
 ## Dependencies
 
 - **Prerequisites**: REQ-094 (folder CRUD), REQ-095 (items)
@@ -67,3 +87,4 @@ Drag & drop is the most ergonomic form of tree reorganization. Without cycle pro
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-17 | Solution Architect | Implementation note (us-095-navigation-tree-items) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | AC4 to AC7 from the specification `navigation/navigation-tree` |

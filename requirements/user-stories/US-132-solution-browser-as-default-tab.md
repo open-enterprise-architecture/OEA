@@ -29,7 +29,7 @@ As a Solution Architect, I want to see all solutions in a hierarchical overview 
 
 - Given: instance has solutions in plateau mode (AS-IS→TO-BE) and project mode
 - When: browser panel is displayed
-- Then: plateau solutions appear under their plateau node; project solutions do not appear as separate nodes (only in "Current State")
+- Then: plateau solutions appear under their plateau node; active project solutions appear in the group "Projects", not as top-level nodes (owner decision 2026-11-18)
 
 **AC3**:
 

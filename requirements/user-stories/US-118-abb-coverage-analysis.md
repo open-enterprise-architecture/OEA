@@ -30,10 +30,20 @@ As Kurt – Lead Enterprise Architect, I want to see for all approved ABBs how m
 **AC3** (Empty state):
 
 - When: no ABBs are configured yet
-- Then: the system shows the note "No ABBs configured yet; start with UC-17"
+- Then: the system shows "No architecture building blocks yet. Create them in the Enterprise Continuum library first."
+
+**AC4** (Coverage through a product):
+
+- When: an entity is an instance of an SBB that implements the ABB
+- Then: the ABB is covered
+
+**AC5** (Scope):
+
+- When: I choose a plateau or an active solution
+- Then: the analysis shows the planned state (owner decision 2026-12-11)
 
 ## Definition of Done
 
-- [ ] AC1–AC3 fulfilled
+- [ ] AC1–AC5 fulfilled
 - [ ] Tests present
 - [ ] Code review; linter green; entered in trace matrix

@@ -5,9 +5,9 @@ status: draft
 priority: must
 target_release: v1.0
 complexity: medium
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-27
-last_updated: 2026-11-17
+last_updated: 2026-12-31
 primary_actor: SH-03
 secondary_actors:
   - SH-04
@@ -194,7 +194,7 @@ Important: The navigation tree is pure navigation. It stores no content; it refe
 ### E4 – Referenced object no longer exists (BR-04)
 
 - Condition: A `TreeNodeItem` refers to an object that has been deleted in the meantime (e.g., catalog deleted)
-- Expected reaction: Item is shown in the tree with "[Content no longer available]" and warning symbol; Kurt can clean it up via "Remove"
+- Expected reaction: the entry of a deleted entity stays, marked "Deleted", and Kurt can remove it; the entry of a catalog, diagram or dashboard that no longer exists is left out of the tree
 - Resumption: Kurt removes the orphaned item (A3) or restores the object
 
 ### E5 – Missing permission
@@ -202,6 +202,18 @@ Important: The navigation tree is pure navigation. It stores no content; it refe
 - Condition: Logged-in person has no repository organization permission
 - Expected reaction: Tree is readable (read-only); editing options (new folder, move, delete) not visible
 - Resumption: Person contacts the admin (UC-02)
+
+### E6 – Limit reached
+
+- Condition: a folder would be deeper than 10 levels, the tree would have more than 500 folders, or a folder more than 200 entries
+- Expected reaction: 422 with the limit; nothing changes
+- Resumption: Kurt uses another folder
+
+### E7 – Someone else changes the tree at the same time
+
+- Condition: two persons move folders or entries at the same time
+- Expected reaction: the changes are applied one after the other; a move that would now form a cycle or exceed a limit is rejected
+- Resumption: Kurt sees the current tree and repeats his change if necessary
 
 ## Data Flow
 
@@ -227,14 +239,14 @@ Important: The navigation tree is pure navigation. It stores no content; it refe
 
 - [ ] Create a new folder under any parent node; inline editing of the name
 - [ ] E1: Duplicate name among siblings is rejected with an inline error (BR-01)
-- [ ] Add items via search dialog (entity, diagram, catalog); multi-select
+- [ ] Place an entity, a solution, a catalog, a diagram or a dashboard with "Place in navigation" on its page, one at a time (realigned 2026-11-17)
 - [ ] A5: The same object can be referenced in several folders at the same time (BR-06)
 - [ ] A1: Rename folder via double-click / inline edit
 - [ ] A2: Move folders and items via drag & drop; BR-03 (cycle) visually prevented
 - [ ] A3: Remove item from folder with notice about soft reference; referenced object is retained
 - [ ] A4: Delete folder with warning (N children, M items affected); referenced objects are retained (BR-05)
 - [ ] E3: Root node has no delete option (BR-02); renaming possible via A6
-- [ ] E4: Orphaned items (target deleted) are shown with a warning symbol and can be removed
+- [ ] E4: Entries of deleted entities are marked "Deleted" and can be removed; entries of other deleted objects are left out
 - [ ] E5: Without permission, the tree is read-only; editing options not visible
 - [ ] US-054: Structuring the navigation tree is fully covered by this UC
 

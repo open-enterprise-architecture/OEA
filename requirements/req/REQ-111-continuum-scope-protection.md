@@ -4,9 +4,9 @@ title: Write Protection for Imported and Built-in Continuum Building Blocks
 type: functional
 priority: must
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-06-28
-last_updated: 2026-06-28
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -28,7 +28,7 @@ superseded_by: []
 
 ## Statement
 
-All continuum building blocks (ABB, SBB, pattern, reference architecture) with `scope=imported` or `scope=built-in` MUST be locked for all write operations. In the UI, edit and delete actions MUST NOT be visible for these building blocks; API attempts MUST be rejected with HTTP 422. Building blocks with `scope=imported` MUST be recognizable by a badge "Imported – [sourcePackage]".
+The package content of imported continuum building blocks (ABB, SBB, pattern, reference architecture, TRM category) and connections – name, description, parent, values of package properties and existence – MUST be locked on every write path; attempts MUST be rejected with HTTP 422 `IMPORTED_READ_ONLY`. Values of organization-own properties (ADR-049), the documentation and own connections MUST stay writable. The UI MUST offer only the actions that are allowed. Imported building blocks MUST be recognizable by a badge "Imported – [sourcePackage]".
 
 ## Rationale
 
@@ -38,18 +38,39 @@ Imported building blocks are the immutable foundation of the continuum library. 
 
 **AC1** (API write protection):
 
-- When: a PUT or DELETE request is issued on an ABB with `scope=imported`
-- Then: the system responds with HTTP 422
+- When: the name, the description or a package value of an imported ABB is changed, or the ABB is deleted, restored, moved or retired
+- Then: the system responds with HTTP 422 `IMPORTED_READ_ONLY`; nothing changes, also when an own parent of the ABB is deleted
 
 **AC2** (UI write protection and badge):
 
 - When: a building block with `scope=imported` is displayed in the UI
-- Then: edit and delete buttons are not visible; a badge "Imported – TOGAF 10 TRM" is visible
+- Then: rename, parent change and delete are not offered, and editing is limited to organization-own properties; a badge "Imported – TOGAF 10 TRM" is visible
 
 **AC3** (SBB assignments editable):
 
 - When: a TRM category with `scope=imported` is opened
 - Then: SBB assignments (`preferredStandard`, `acceptedAlternatives`, `deprecatedOptions`) are editable; name and parent category are locked
+
+**AC4** (Organization-own property):
+
+- Given: the organization mapped its own property "Owner" to the ABB type
+- When: "Owner" of an imported ABB is changed in the details, in a diagram, in a batch or in a solution
+- Then: it is stored; together with a locked value in one change, neither is stored
+
+**AC5** (Package property made mandatory):
+
+- When: the organization makes a package property mandatory by an override
+- Then: the value of an imported building block stays locked
+
+**AC6** (Restore of a version):
+
+- When: an earlier version of an imported building block is restored
+- Then: only organization-own values are restored; the locked fields are listed as not restored with the reason "Imported – read-only"
+
+**AC7** (Own connections):
+
+- When: an own ABB refines, or an own SBB implements an imported ABB
+- Then: the connection is own and can be deleted; deleting the own building block leaves the imported one unchanged
 
 ## Dependencies
 
@@ -58,8 +79,8 @@ Imported building blocks are the immutable foundation of the continuum library. 
 
 ## Implementation Notes
 
-- Middleware guard on all PUT/PATCH/DELETE endpoints: check `scope` before the database operation
-- UI: the `scope` field from the API response determines visible actions (no client-side security alone)
+- The origin (package ID, version, name) is stored with the entity and the connection; only the content import sets it
+- UI: `sourcePackage` from the API response determines the visible actions (no client-side security alone)
 - Badge content: `sourcePackage` field from the building block record
 
 ## Change History
@@ -67,3 +88,4 @@ Imported building blocks are the immutable foundation of the continuum library. 
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `continuum` added; lock limited to the package content (ADR-049, owner decisions 2026-12-10 and 2026-12-11) |

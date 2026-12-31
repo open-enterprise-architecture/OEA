@@ -48,6 +48,16 @@ As Kurt – Lead Enterprise Architect, I want the web portal to have the same fr
 - When: the explorer, the panel or a menu is loaded
 - Then: the answers of the server contain neither the object nor its name
 
+**AC6** (Open and select):
+
+- When: Petra clicks an entity in a catalog of the portal, and then double-clicks it
+- Then: the click shows it in the panel and leaves page and sorting of the catalog; the double click opens its portal view in a tab of its own
+
+**AC7** (Follow changes):
+
+- When: someone deletes the selected object or changes a dashboard
+- Then: the panel says that the object is not available, and the explorer shows the current state without a reload
+
 ## Technical Notes
 
 - Owner decision 2026-12-23: the web portal gets the frame as well

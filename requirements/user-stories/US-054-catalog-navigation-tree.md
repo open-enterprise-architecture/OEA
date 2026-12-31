@@ -45,6 +45,16 @@ As a Lead Enterprise Architect, I want to be able to place a catalog in a folder
 - When: Kurt attaches the catalog with displayLabel "System Inventory"
 - Then: "System Inventory" appears in the navigation tree; the catalog itself is still called "Application Inventory"
 
+**AC6** (manual order):
+
+- When: Kurt creates a folder or places an entry
+- Then: it goes to the end; the order of the others stays
+
+**AC7** (delete a folder):
+
+- When: Kurt deletes a folder with subfolders and entries
+- Then: folders and entries are gone, the catalogs stay; the root cannot be deleted
+
 ## Technical Notes
 
 - Affected components (realigned 2026-11-06): the sidebar SCR-055 with the navigation tree on every page of the web portal, "Place in navigation" on the catalog page (SCR-020), backend `GET /api/v1/views/explorer`, `POST /api/v1/tree-nodes/{nodeId}/items` and `DELETE /api/v1/tree-nodes/{nodeId}/items/{itemId}`

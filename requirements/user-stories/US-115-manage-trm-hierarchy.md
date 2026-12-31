@@ -22,18 +22,23 @@ As Kurt – Lead Enterprise Architect, I want to create, rename, delete, and reo
 - When: I create a subcategory under "Security Services"
 - Then: the `level` field is automatically set to `parent.level + 1`
 
-**AC2** (Delete with child nodes):
+**AC2** (Delete with subcategories):
 
-- When: I want to delete a category with 3 child nodes
-- Then: I receive HTTP 422 "Child nodes must be removed first"
+- When: I delete a category with 3 subcategories
+- Then: a preview names the subcategories, connections and classified entities; the subcategories and connections are deleted with it and restored with it, the entities stay (owner decision 2026-12-14)
 
 **AC3** (Drag & drop cycle protection):
 
 - When: I drag a category via drag & drop under one of its own descendants
 - Then: the drop is visually blocked; an API attempt responds with HTTP 422
 
+**AC4** (At most five levels):
+
+- When: I create or move a category below level 5
+- Then: it is rejected with HTTP 422
+
 ## Definition of Done
 
-- [x] AC1–AC3 fulfilled
+- [x] AC1–AC4 fulfilled
 - [x] Tests present
 - [ ] Code review; linter green; entered in trace matrix
