@@ -177,8 +177,8 @@ public class EntityWriter {
 				details.put("restoredFields", context.restore().fields());
 			}
 		}
-		// ADR-033 §3: no names of modeled persons in the audit schema
-		String entityName = "person".equalsIgnoreCase(checked.metatype().name()) ? null : checked.fields().name();
+		// ADR-033 §3: the audit writer leaves the name of a modeled person out (ModeledPersons)
+		String entityName = checked.fields().name();
 		return new AuditWriter.EntityEvent(new AuditEvent(eventType, AuditEvent.Category.CHANGE, AuditEvent.Severity.INFO,
 				AuditEvent.Outcome.SUCCESS, AuditEvent.Source.API, Sessions.actor(principal), "entity",
 				Integer.toString(entityId), details), new AuditEvent.EntityTarget(entityId, entityName), context.agent(), changes);

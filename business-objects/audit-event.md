@@ -2,7 +2,7 @@
 identifier: audit-event
 name_de: Audit-Ereignis
 name_en: Audit Event
-version: 0.2.0
+version: 0.3.0
 status: draft
 maturity: initial
 owner_role: Business Engineer
@@ -127,7 +127,7 @@ recorded ──► purged (only after the effective retention period, by audit.p
 |---|---|---|---|
 | BR-01 | Audit events cannot be changed or deleted through any API or UI operation and by no permission; the only operations are read, export and verify, all requiring `audit:read`; reading the metamodel events alone requires `metamodel:write` instead (US-034) | always | ADR-033 §8, REQ-083, Q3 |
 | BR-02 | Audit events contain no names or e-mail addresses of OEA users; actors are stored as actor type plus key | onCreate | ADR-033 §3, REQ-189, GDPR Art. 5(1)(c) |
-| BR-03 | `entityName` is empty for entities of metatype `person` (modeled persons) | onCreate | ADR-033 §3, owner confirmation 2026-10-13 |
+| BR-03 | `entityName` is empty for entities of metatype `person` (modeled persons: a metatype named "person" or the configured person metatype). The same holds for the values of the change of the system field `name` (recorded without old and new value) and for names in `details`; the audit writer applies the rule to every event about an entity | onCreate | ADR-033 §3, owner confirmation 2026-10-13, owner decision 2026-12-31 (us-182-read-audit-log D7) |
 | BR-04 | `agentId` is taken only from the authenticated service account's `client_id`; the `X-Agent-Id` header is stored only as `agentLabel` and is never used for decisions | onCreate | ADR-033 §7, Q5 |
 | BR-05 | Values of a property whose visibility mode is not `public` at the time of the event are stored encrypted and decrypted only for principals with `audit:read` and read permission on the property; otherwise the change is returned as redacted | onCreate, onRead | REQ-160 AC4 |
 | BR-06 | Every audit event, change and retention setting row is a link of one hash chain computed by the database; a scheduled verification reports the first broken link (`audit.integrity-violation`) | onCreate, daily | ADR-033 §5, REQ-174 |
@@ -202,7 +202,8 @@ Open questions:
 
 - The detailed analytics outcome of ADR-034 §6 (`ok`, `truncated-rows`, `timeout`, `rejected-<rule>`, …) does not match the common `outcome` enum; modeled as `details.analyticsOutcome` with the mapping `ok`/`truncated-*` → `success`, `rejected-*`/`rate-limited` → `denied`, `timeout`/`execution-error` → `failure`, to be confirmed in the event catalog.
 - ADR-034 §6 lists the session ID and client among the principal fields; there is no session column, so it is kept in `details`.
-- Personal data of modeled persons in `oldValue`/`newValue` beyond the `entityName` rule (ADR-033 follow-up).
+- Personal data of modeled persons in `oldValue`/`newValue` of other fields than `name`: they follow the visibility of their property (ADR-033 follow-up).
+- The event `audit.read` (reading the audit log, once per session, US-182): category `access`, severity `info`, target `audit-log`; see the [event catalog](../docs/audit-event-catalog.md).
 
 ## Change History
 
@@ -210,3 +211,4 @@ Open questions:
 |---|---|---|---|
 | 0.1.0 | 2026-10-13 | Business Engineer | Initial draft from ADR-033 (DM-A1 to DM-A10) and ADR-034 (DM-4) |
 | 0.2.0 | 2026-11-05 | Business Engineer | Metamodel administrators read the metamodel events with resolved names; BR-01 names this read (change `us-034-metamodel-changes`) |
+| 0.3.0 | 2026-12-31 | Fullstack Engineer | BR-03 extended to the change of the field `name` and to names in the details; event `audit.read` (change `us-182-read-audit-log`, owner decision 2026-12-31) |

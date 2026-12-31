@@ -17,6 +17,7 @@ Abgesehen von der Metamodell-Konfiguration, der Sichtbarkeit von Eigenschaften, 
 - [Sichtbarkeit von Eigenschaften](./property-visibility): festlegen, wer die Werte jeder Eigenschaft sehen und schreiben darf
 - [Vier-Augen-Genehmigung](./four-eyes-approval): einen zweiten Administrator für privilegierte Änderungen verlangen, über Anfragen entscheiden und Benachrichtigungen lesen
 - [Service-Accounts](./service-accounts): externen Systemen mit einem ablaufenden Client-Secret Zugriff auf die API geben
+- [Audit-Log lesen](./audit-log): Audit-Ereignisse filtern und lesen, was sich geändert hat, im Client und im Portal
 - [Diagramm-Rendering](./diagram-rendering): die Dienste PlantUML und Draw.io in den Systemeinstellungen einschalten und testen
 - [Rechtschreibprüfung](./spell-checking): den optionalen Dienst LanguageTool starten und seine URL in den Systemeinstellungen eintragen
 - [Betrieb](./operations): Datenbankrollen, Größenlimits für Requests, Schlüsselrotation, Prüfung des Audit-Trails und PostgreSQL-Upgrades

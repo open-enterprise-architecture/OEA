@@ -2,6 +2,7 @@ package io.oea.app.recovery;
 
 import io.oea.audit.AuditValueCipher;
 import io.oea.audit.AuditWriter;
+import io.oea.audit.ModeledPersons;
 import io.oea.core.access.CredentialStore;
 import io.oea.core.access.IdentitySettingsStore;
 import io.oea.core.access.LoginStateStore;
@@ -222,7 +223,7 @@ public final class AdminRecoverCommand {
 			DataSourceTransactionManagerAutoConfiguration.class })
 	@Import({ SecretsConfiguration.class, SystemAdminAccountStore.class, CredentialStore.class, SessionStore.class,
 			LoginStateStore.class, LoginThrottleStore.class, IdentitySettingsStore.class, AuditValueCipher.class,
-			AuditWriter.class })
+			AuditWriter.class, ModeledPersons.class })
 	static class RecoverConfiguration {
 
 	}

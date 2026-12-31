@@ -6,7 +6,6 @@ import io.oea.app.entity.EntityUndeletion;
 import io.oea.app.entity.ImportedEntities;
 import io.oea.app.entity.ImportedReadOnlyException;
 import io.oea.app.entity.InvalidDeletionException;
-import io.oea.app.entity.MetatypeRules;
 import io.oea.app.history.PreconditionRequiredException;
 import io.oea.app.history.StaleEntityVersionException;
 import io.oea.app.metamodel.PropertyVisibility;
@@ -20,11 +19,9 @@ import io.oea.core.entity.EntityHierarchyStore;
 import io.oea.core.entity.EntityLifecycleStore;
 import io.oea.core.entity.EntityStore;
 import io.oea.core.entity.EntityStore.StoredEntity;
-import io.oea.core.entity.MetatypeRuleStore;
 import io.oea.core.solution.GoLiveStore;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -62,8 +59,6 @@ public class EntityDeletions {
 
 	private final GoLiveStore solutions;
 
-	private final MetatypeRuleStore ruleStore;
-
 	private final AuditWriter audit;
 
 	private final Clock clock;
@@ -74,8 +69,7 @@ public class EntityDeletions {
 
 	EntityDeletions(EntityStore entities, EntityDeletionStore deletions, EntityHierarchyStore hierarchy,
 			EntityLifecycleStore lifecycle, EntityBlocks blocks, PropertyVisibility visibility,
-			EntityUndeletion undeletion, GoLiveStore solutions,
-			MetatypeRuleStore ruleStore, AuditWriter audit, Clock clock, ImportedEntities imported) {
+			EntityUndeletion undeletion, GoLiveStore solutions, AuditWriter audit, Clock clock, ImportedEntities imported) {
 		this.imported = imported;
 		this.lifecycle = lifecycle;
 		this.entities = entities;
@@ -85,7 +79,6 @@ public class EntityDeletions {
 		this.visibility = visibility;
 		this.undeletion = undeletion;
 		this.solutions = solutions;
-		this.ruleStore = ruleStore;
 		this.audit = audit;
 		this.clock = clock;
 	}
@@ -226,7 +219,6 @@ public class EntityDeletions {
 		// one row for the entity deleted on its own; the cascade is only counted (design D4 of us-172-message-log)
 		this.lifecycle.record(entityId, EntityLifecycleStore.Kind.DELETED, person, now, cascaded.size());
 		this.deletions.softDeleteAll(cascaded, person, now, CASCADE_REASON.formatted(entityId), entityId);
-		MetatypeRules rules = MetatypeRules.load(this.ruleStore, LocalDate.now(this.clock));
 		Map<Integer, Row> byId = new LinkedHashMap<>();
 		rows.forEach((candidate) -> byId.put(candidate.id(), candidate));
 		Map<String, Object> details = new LinkedHashMap<>();
@@ -235,14 +227,14 @@ public class EntityDeletions {
 		details.put("childCount", cascade.children().size());
 		details.put("connectionCount", cascade.connections().size());
 		details.putAll(extraDetails);
-		audit("entity.deleted", principal, row, details, rules);
+		audit("entity.deleted", principal, row, details);
 		for (int id : cascaded) {
 			Row cascadedRow = byId.get(id);
 			Map<String, Object> cascadeDetails = new LinkedHashMap<>();
 			cascadeDetails.put("triggeredByEntityId", entityId);
 			cascadeDetails.put("metatypeId", cascadedRow.metatypeId().toString());
 			cascadeDetails.put("version", cascadedRow.version());
-			audit("entity.cascade-deleted", principal, cascadedRow, cascadeDetails, rules);
+			audit("entity.cascade-deleted", principal, cascadedRow, cascadeDetails);
 		}
 		return cascade.all();
 	}
@@ -308,11 +300,8 @@ public class EntityDeletions {
 		return new Cascade(row, children, this.deletions.activeConnectionsOf(members));
 	}
 
-	private void audit(String type, OeaPrincipal principal, Row row, Map<String, Object> details,
-			MetatypeRules rules) {
-		MetatypeRules.Metatype metatype = rules.metatype(row.metatypeId());
-		// ADR-033 §3: no names of modeled persons in the audit schema
-		String name = (metatype != null && "person".equalsIgnoreCase(metatype.name())) ? null : row.name();
+	private void audit(String type, OeaPrincipal principal, Row row, Map<String, Object> details) {
+		String name = row.name();
 		this.audit.append(new AuditEvent(type, AuditEvent.Category.CHANGE, AuditEvent.Severity.INFO,
 				AuditEvent.Outcome.SUCCESS, AuditEvent.Source.API, Sessions.actor(principal), "entity",
 				Integer.toString(row.id()), details), new AuditEvent.EntityTarget(row.id(), name),

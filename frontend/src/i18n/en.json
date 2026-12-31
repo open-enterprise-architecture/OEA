@@ -1,4 +1,387 @@
 {
+  "auditLog": {
+    "title": "Audit log",
+    "intro": "Who did what, and when. Events are recorded by the system and cannot be changed.",
+    "noAccess": "You have no access to the audit log. Ask an administrator for the role Auditor.",
+    "loadFailed": "The audit log could not be loaded.",
+    "timeout": "The query took too long. Narrow the period or the filters and try again.",
+    "detailsFailed": "The event could not be loaded.",
+    "detailsNotFound": "The event does not exist.",
+    "refresh": "Refresh",
+    "loadMore": "Load more",
+    "loading": "Loading…",
+    "empty": "No events recorded yet.",
+    "emptyFiltered": "No events match the filters.",
+    "resetFilters": "Reset filters",
+    "listLabel": "Audit events",
+    "columns": {
+      "time": "Time",
+      "actor": "Actor",
+      "event": "Event",
+      "object": "Object",
+      "severity": "Severity",
+      "outcome": "Outcome"
+    },
+    "filters": {
+      "heading": "Filters",
+      "from": "From",
+      "to": "To",
+      "actor": "Actor",
+      "actorKind": "Kind of actor",
+      "actorSearch": "Search by name",
+      "actorSearchHint": "Type at least 2 characters.",
+      "actorNoResults": "No actor found.",
+      "actorClear": "Remove the actor",
+      "actorAny": "Any actor",
+      "eventTypes": "Event types",
+      "eventTypesHint": "At most 20 event types.",
+      "eventTypesPlaceholder": "Any event type",
+      "periodReversed": "The period starts after it ends.",
+      "category": "Category",
+      "severity": "Severity",
+      "outcome": "Outcome",
+      "any": "Any"
+    },
+    "actorTypes": {
+      "person": "Person",
+      "service-account": "Service account",
+      "system-admin-account": "Local administrator",
+      "system": "System",
+      "unauthenticated": "Not logged in"
+    },
+    "categories": {
+      "change": "Change",
+      "security": "Security",
+      "access": "Access",
+      "system": "System"
+    },
+    "severities": {
+      "info": "Info",
+      "warning": "Warning",
+      "high": "High",
+      "critical": "Critical"
+    },
+    "outcomes": {
+      "success": "Success",
+      "failure": "Failure",
+      "denied": "Denied"
+    },
+    "targetTypes": {
+      "entity": "Entity",
+      "person": "Person",
+      "role": "Role",
+      "role-assignment": "Role assignment",
+      "authorization-role": "Role",
+      "setting": "Setting",
+      "settings": "Settings",
+      "service-account": "Service account",
+      "session": "Session",
+      "solution": "Solution",
+      "plateau": "Plateau",
+      "diagram": "Diagram",
+      "catalog": "Catalog",
+      "dashboard": "Dashboard",
+      "viewpoint": "Viewpoint",
+      "metatype": "Entity type",
+      "metamodel": "Metamodel",
+      "metamodel-package": "Metamodel package",
+      "property-definition": "Property",
+      "organization-model": "Organization model",
+      "lineage-model": "Lineage model",
+      "continuum-model": "Continuum model",
+      "idp-group-mapping": "Group mapping",
+      "credential": "Credential",
+      "access-token": "Access token",
+      "system-admin-account": "Local administrator",
+      "login": "Login",
+      "audit-log": "Audit log",
+      "audit-event": "Audit event",
+      "approval-request": "Approval request",
+      "architecture-layer": "Architecture layer",
+      "auth-provider": "Login provider",
+      "continuum-analysis": "Continuum analysis",
+      "continuum-package": "Continuum package",
+      "diagram-rendering": "Diagram rendering settings",
+      "diagram-settings": "Diagram settings",
+      "document-collection": "Document collection",
+      "entity-document": "Entity documentation",
+      "history-visibility": "History visibility",
+      "metamodel-configuration": "Metamodel configuration",
+      "property-category": "Property category",
+      "spell-checking": "Spell checking settings",
+      "system-settings": "System settings",
+      "tree-node": "Navigation node"
+    },
+    "details": {
+      "title": "Event {id}",
+      "close": "Close the details",
+      "time": "Time",
+      "actor": "Actor",
+      "object": "Object",
+      "openHistory": "Open the history of the entity",
+      "changes": "Changed properties",
+      "noChanges": "No properties changed.",
+      "property": "Property",
+      "oldValue": "Old value",
+      "newValue": "New value",
+      "empty": "(empty)",
+      "systemField": "System field",
+      "restricted": "Restricted",
+      "restrictedHint": "The values of this property are restricted; your roles do not allow reading them.",
+      "unreadable": "No longer readable",
+      "unreadableHint": "The values were stored encrypted and can no longer be decrypted.",
+      "notRecorded": "Not recorded",
+      "notRecordedHint": "The change is recorded without values.",
+      "technical": "Technical details",
+      "ip": "IP address",
+      "requestId": "Request ID",
+      "agent": "Agent",
+      "agentRun": "Agent run",
+      "source": "Source",
+      "chainSeq": "Chain position",
+      "recordHash": "Chain hash",
+      "details": "Details",
+      "none": "None"
+    },
+    "events": {
+      "approval": {
+        "approved": "Approval request approved",
+        "cancelled": "Approval request cancelled",
+        "expired": "Approval request expired",
+        "rejected": "Approval request rejected",
+        "requested": "Approval requested"
+      },
+      "audit": {
+        "checkpoint": "Audit checkpoint",
+        "read": "Audit log read"
+      },
+      "auth-provider": {
+        "changed": "Authentication provider changed"
+      },
+      "auth": {
+        "factor-added": "Second factor added",
+        "factor-enrollment-failed": "Second factor enrollment failed",
+        "factor-removed": "Second factor removed",
+        "idp-groups-unusable": "Groups of the identity provider unusable",
+        "idp-roles-derived": "Roles derived from the identity provider",
+        "login": "Login",
+        "login-failed": "Login failed",
+        "logout": "Logout",
+        "password-changed": "Password changed",
+        "throttled": "Too many requests rejected"
+      },
+      "authz": {
+        "denied": "Access denied"
+      },
+      "catalog": {
+        "columns-changed": "Catalog columns changed",
+        "created": "Catalog created",
+        "exported": "Catalog exported",
+        "filter-added": "Catalog: filter added",
+        "filter-removed": "Catalog: filter removed",
+        "join-added": "Catalog: join added",
+        "join-changed": "Catalog: join changed",
+        "join-removed": "Catalog: join removed",
+        "query-timeout": "Catalog query timed out",
+        "updated": "Catalog updated",
+        "view-added": "Catalog: view added",
+        "view-changed": "Catalog: view changed",
+        "view-removed": "Catalog: view removed"
+      },
+      "comment-thread": {
+        "created": "Comment thread created",
+        "reopened": "Comment thread reopened",
+        "resolved": "Comment thread resolved"
+      },
+      "comment": {
+        "added": "Comment added",
+        "deleted": "Comment deleted",
+        "edited": "Comment edited"
+      },
+      "continuum": {
+        "analysis-exported": "Continuum analysis exported",
+        "package-imported": "Continuum: package imported",
+        "package-rejected": "Continuum: package rejected"
+      },
+      "dashboard": {
+        "created": "Dashboard created",
+        "deleted": "Dashboard deleted",
+        "updated": "Dashboard updated"
+      },
+      "diagram": {
+        "checkpoint-created": "Diagram: checkpoint created",
+        "checkpoint-renamed": "Diagram: checkpoint renamed",
+        "created": "Diagram created",
+        "deleted": "Diagram deleted",
+        "layout-saved": "Diagram layout saved",
+        "restored": "Diagram restored",
+        "settings-updated": "Diagram settings changed",
+        "state-restored": "Diagram state restored",
+        "updated": "Diagram updated",
+        "viewpoint-changed": "Viewpoint of a diagram changed"
+      },
+      "documentation": {
+        "chapter-created": "Documentation: chapter created",
+        "chapter-deleted": "Documentation: chapter deleted",
+        "chapter-moved": "Documentation: chapter moved",
+        "chapter-restored": "Documentation: chapter restored",
+        "chapter-updated": "Documentation: chapter updated",
+        "chapter-version-closed": "Chapter version closed",
+        "conflict-resolved": "Documentation conflict resolved",
+        "document-discarded": "Document discarded",
+        "document-reassigned": "Document reassigned",
+        "document-started": "Document started",
+        "taken-live": "Documentation taken live"
+      },
+      "entity": {
+        "cascade-deleted": "Entity deleted with dependents",
+        "created": "Entity created",
+        "deleted": "Entity deleted",
+        "parent-changed": "Parent of an entity changed",
+        "restored": "Entity restored",
+        "undeleted": "Entity restored after deletion",
+        "updated": "Entity updated"
+      },
+      "idp-mapping": {
+        "changed": "Identity provider mapping changed",
+        "created": "Identity provider mapping created",
+        "deleted": "Identity provider mapping deleted"
+      },
+      "metamodel": {
+        "category-created": "Metamodel: category created",
+        "category-deleted": "Metamodel: category deleted",
+        "category-updated": "Metamodel: category updated",
+        "configuration-created": "Metamodel: configuration created",
+        "configuration-deleted": "Metamodel: configuration deleted",
+        "configuration-updated": "Metamodel: configuration updated",
+        "continuum-model-updated": "Continuum model changed",
+        "document-collection-archived": "Document collection archived",
+        "document-collection-created": "Metamodel: document collection created",
+        "document-collection-deleted": "Metamodel: document collection deleted",
+        "document-collection-unarchived": "Document collection unarchived",
+        "document-collection-updated": "Metamodel: document collection updated",
+        "edit-mode-changed": "Edit mode changed",
+        "enum-value-created": "Enumeration value created",
+        "enum-value-deleted": "Enumeration value deleted",
+        "exported": "Metamodel exported",
+        "file-imported": "Metamodel: file imported",
+        "file-rejected": "Metamodel: file rejected",
+        "labels-changed": "Labels changed",
+        "layer-created": "Metamodel: layer created",
+        "layer-deleted": "Metamodel: layer deleted",
+        "layer-updated": "Metamodel: layer updated",
+        "lineage-model-updated": "Lineage model changed",
+        "mapping-created": "Metamodel: mapping created",
+        "mapping-deleted": "Metamodel: mapping deleted",
+        "mapping-effective": "Mapping became effective",
+        "metatype-created": "Metamodel: entity type created",
+        "metatype-deleted": "Metamodel: entity type deleted",
+        "metatype-imported": "Entity type imported",
+        "metatype-mention-before-go-live-changed": "Mention before go-live setting changed",
+        "metatype-parallel-changes-changed": "Parallel changes setting of a entity type changed",
+        "metatype-updated": "Metamodel: entity type updated",
+        "organization-model-updated": "Organization model changed",
+        "package-imported": "Metamodel: package imported",
+        "package-rejected": "Metamodel: package rejected",
+        "property-created": "Metamodel: property created",
+        "property-deleted": "Metamodel: property deleted",
+        "property-updated": "Metamodel: property updated",
+        "reimport-policy-changed": "Reimport policy changed"
+      },
+      "person": {
+        "account-linked": "Account linked to a person",
+        "activated": "Person activated",
+        "created": "Person created",
+        "identity-bound": "Identity bound",
+        "identity-unbound": "Identity unbound",
+        "password-reset": "Password reset",
+        "password-set": "Password set",
+        "second-factors-reset": "Second factors reset",
+        "status-changed": "Person status changed"
+      },
+      "plateau": {
+        "created": "Plateau created",
+        "updated": "Plateau updated",
+        "went-live": "Plateau went live"
+      },
+      "property-override-access": "Restricted values read with an override role",
+      "role": {
+        "assigned": "Role assigned",
+        "assignment-expired": "Role assignment expired",
+        "created": "Role created",
+        "permissions-approved": "Role permissions approved",
+        "revoked": "Role revoked"
+      },
+      "service-account": {
+        "created": "Service account created",
+        "deactivated": "Service account deactivated",
+        "secret-rotated": "Service account secret rotated",
+        "updated": "Service account updated"
+      },
+      "session": {
+        "revoked": "Session revoked"
+      },
+      "settings": {
+        "diagram-rendering-changed": "Diagram rendering settings changed",
+        "password-policy-changed": "Password policy changed",
+        "privileged-change-approval-changed": "Approval of privileged changes changed",
+        "second-factor-policy-changed": "Second factor policy changed",
+        "spell-checking-changed": "Spell checking settings changed"
+      },
+      "solution": {
+        "created": "Solution created",
+        "delta-added": "Delta added to a solution",
+        "delta-removed": "Delta removed from a solution",
+        "delta-updated": "Delta of a solution changed",
+        "open-issues-resolved": "Open issues resolved",
+        "went-live": "Solution went live"
+      },
+      "system-admin-account": {
+        "deactivated": "Local administrator account deactivated"
+      },
+      "system": {
+        "admin-recovered": "Administrator account recovered",
+        "bootstrap-rejected": "Bootstrap rejected",
+        "bootstrapped": "System bootstrapped",
+        "setup-phase-ended": "Setup phase ended"
+      },
+      "token": {
+        "denied": "Token denied",
+        "issued": "Token issued",
+        "revoked": "Token revoked"
+      },
+      "tree-node": {
+        "created": "Navigation node created",
+        "deleted": "Navigation node deleted",
+        "item-added": "Item added to a navigation node",
+        "item-moved": "Navigation item moved",
+        "item-removed": "Item removed from a navigation node",
+        "moved": "Navigation node moved",
+        "renamed": "Navigation node renamed"
+      },
+      "viewpoint": {
+        "created": "Viewpoint created",
+        "deleted": "Viewpoint deleted",
+        "exported": "Viewpoint exported",
+        "import-rejected": "Viewpoint import rejected",
+        "imported": "Viewpoint imported",
+        "updated": "Viewpoint updated"
+      },
+      "visibility": {
+        "changed": "Visibility changed",
+        "history-changed": "History visibility changed",
+        "override-changed": "Override roles changed",
+        "person-link-mapping-changed": "Person link mapping changed",
+        "person-metatype-changed": "Person entity type changed"
+      }
+    },
+    "systemFields": {
+      "name": "Name",
+      "description": "Description",
+      "is_logical": "Logical element",
+      "parent_entity_id": "Parent entity"
+    }
+  },
   "catalog": {
     "loadFailed": "The catalog could not be loaded.",
     "queryTimeout": "The query took too long. Narrow the filters or switch joins to compact mode and try again.",

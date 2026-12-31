@@ -27,7 +27,7 @@ All audit records are rows of `audit.events` (with optional details in `audit.ev
 
 ## Readers
 
-The whole audit log is read with `audit:read`. The events of metamodel changes (`metamodel.*`, category `change`) are also read by metamodel administrators (`metamodel:write`) through `GET /metamodel/changes`, with the names of their actors ([US-034](../requirements/user-stories/US-034-audit-log-metamodel.md), ADR-032 amendment 2026-11-05).
+The whole audit log is read with `audit:read`: in the client and in the web portal (SCR-074, `GET /audit/events`, `GET /audit/events/{id}/changes`, `GET /audit/actors`). The role `auditor` sees the changed properties of every event with old and new values, except those of properties that are restricted for it; restricted values are shown as "Restricted" unless a role of the reader may read the property, and the IP address only in the details of an event. Reading is recorded once per session as `audit.read`. The events of metamodel changes (`metamodel.*`, category `change`) are also read by metamodel administrators (`metamodel:write`) through `GET /metamodel/changes`, with the names of their actors ([US-034](../requirements/user-stories/US-034-audit-log-metamodel.md), ADR-032 amendment 2026-11-05).
 
 ## Flood Suppression
 
@@ -67,6 +67,17 @@ Checkpoint of the chain head; its `chain_seq` and `record_hash` are also written
 | Actor | `system` |
 | Source | `Job` |
 | Target / details | – |
+
+### `audit.read`
+
+The audit log was read ([US-182](../requirements/user-stories/US-182-read-audit-log.md), [REQ-228](../requirements/req/REQ-228-audit-log-view.md), [REQ-175](../requirements/req/REQ-175-security-event-logging.md); change us-182-read-audit-log D4). Recorded **once per session** (service accounts: once per access token), by the first valid `listAuditEvents` or `getAuditEventChanges` request after the permission check and the validation of the parameters and before the read, so that the first page contains the event. A 404 or a time limit (503) after that keeps the event; a rejected request (400, 401, 403) records none, and `searchAuditActors` records none. The session mark (`sessions.audit_read_recorded_at`, `access_tokens.audit_read_recorded_at`) and the event are written in one transaction; when it fails the answer is 500 and the next read records again.
+
+| Field | Value |
+|---|---|
+| Category / severity / outcome | `access` / `info` / `success` |
+| Actor | the reader (person, service account or local administrator) |
+| Target | `audit-log`, no target ID |
+| Details | – |
 
 ### `auth.login`
 
@@ -888,9 +899,9 @@ An entity was created or changed ([US-141](../requirements/user-stories/US-141-e
 |---|---|
 | Category / severity / outcome | `change` / `info` / `success` |
 | Actor | the writing person |
-| Target | `entity`, ID of the entity; `entity_id` and `entity_name` |
+| Target | `entity`, ID of the entity; `entity_id` and `entity_name`; `entity_name` is empty for an entity of the person metatype (a metatype named "person" or the configured person metatype) |
 | Details | `batchId` (one per request), `metatypeId`, `externalId` if set, `version` (after the write) |
-| Changes | one `audit.event_changes` row per changed system field (`name`, `description`, `is_logical`) and property with old and new value as text; on create the old values are empty. Values of properties whose visibility is not `public` are stored encrypted (`value_protection` `encrypted`, `key_id` of `audit.value_keys`; change us-126-role-restricted-enforcement) |
+| Changes | one `audit.event_changes` row per changed system field (`name`, `description`, `is_logical`) and property with old and new value as text; on create the old values are empty. Values of properties whose visibility is not `public` are stored encrypted (`value_protection` `encrypted`, `key_id` of `audit.value_keys`; change us-126-role-restricted-enforcement). For an entity of the person metatype the change of the system field `name` is recorded without old and new value, and no event about such an entity holds its name, neither as `entity_name` nor in the changes or the details (change us-182-read-audit-log D7; the audit writer applies this to every event about an entity) |
 
 ### `entity.restored`
 
@@ -1044,8 +1055,8 @@ A catalog or portal query, or a read of a version's state or diff (in the web po
 |---|---|
 | Category / severity / outcome | `security` / `warning` / `success` |
 | Actor | the reader |
-| Target | `catalog`, ID of the catalog; `entity`, ID of the entity for the channels `history` and `portal-history`; `diagram`, ID of the diagram for the channel `diagram`; `entity`, ID of the start entity for the channels `lineage` and `portal-lineage`; `entity`, ID of the entity for the channels `entity-details` and `portal-entity-details`; `solution`, ID of the solution for the channel `solution-entity-details` |
-| Details | `channel` (`catalog`, `portal`, `dashboard`, `history`, `portal-history`, `diagram`, `lineage`, `portal-lineage`, `entity-details`, `portal-entity-details` or `solution-entity-details`), `page` (the number of the block of 1,000 rows of an export, which writes one event per block with such values, `export` = `true`; `0` for `history`, `portal-history`, `lineage`, `portal-lineage`, `diagram`, `entity-details`, `portal-entity-details` and `solution-entity-details`), `properties`: per property `propertyDefId`, `property` (name) and `entityIds` (the entities of rows, join results or connection endpoints whose value was returned through the override) |
+| Target | `catalog`, ID of the catalog; `entity`, ID of the entity for the channels `history` and `portal-history`; `diagram`, ID of the diagram for the channel `diagram`; `entity`, ID of the start entity for the channels `lineage` and `portal-lineage`; `entity`, ID of the entity for the channels `entity-details` and `portal-entity-details`; `solution`, ID of the solution for the channel `solution-entity-details`; `audit-event`, ID of the event for the channel `audit-log` |
+| Details | `channel` (`catalog`, `portal`, `dashboard`, `history`, `portal-history`, `diagram`, `lineage`, `portal-lineage`, `entity-details`, `portal-entity-details`, `solution-entity-details` or `audit-log`, a read of the changes of an event, written once per read with page `0`), `page` (the number of the block of 1,000 rows of an export, which writes one event per block with such values, `export` = `true`; `0` for `history`, `portal-history`, `lineage`, `portal-lineage`, `diagram`, `entity-details`, `portal-entity-details` and `solution-entity-details`), `properties`: per property `propertyDefId`, `property` (name) and `entityIds` (the entities of rows, join results or connection endpoints whose value was returned through the override) |
 
 ### `visibility.person-metatype-changed`
 

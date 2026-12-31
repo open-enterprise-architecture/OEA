@@ -395,6 +395,8 @@ CREATE TABLE sessions (
         'idp-refresh-failed', 'admin-action', 'expired')),
     revoked_by_person_id        BIGINT      REFERENCES persons (id),
     revoked_by_admin_id         UUID        REFERENCES system_admin_accounts (id),
+    -- The first read of the audit log in this session was recorded as audit.read (us-182-read-audit-log, D4)
+    audit_read_recorded_at      TIMESTAMPTZ,
     -- Key ID of the encrypted IdP refresh token (REQ-188, rotation), group identifiers of the last
     -- evaluation (SoD-1, access review) and the expiry of the
     -- IdP refresh token, which bounds the session (owner decision 2026-10-15, REQ-001, REQ-165)
@@ -1338,6 +1340,8 @@ CREATE TABLE access_tokens (
     expires_at        TIMESTAMPTZ NOT NULL,
     revoked_at        TIMESTAMPTZ,
     revocation_reason TEXT        CHECK (revocation_reason IN ('rotation', 'deactivation')),
+    -- The first read of the audit log with this token was recorded as audit.read (us-182-read-audit-log, D4)
+    audit_read_recorded_at TIMESTAMPTZ,
     CONSTRAINT access_tokens_lifetime CHECK (expires_at = issued_at + interval '900 seconds'),
     CONSTRAINT access_tokens_revocation CHECK ((revoked_at IS NULL) = (revocation_reason IS NULL))
 );

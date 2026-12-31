@@ -2,7 +2,7 @@
 identifier: session
 name_de: Sitzung
 name_en: Session
-version: 0.3.0
+version: 0.5.0
 status: draft
 maturity: initial
 owner_role: Business Engineer
@@ -60,6 +60,7 @@ Service accounts have no sessions; their client-credentials access tokens are sh
 | revokedAt | datetime | optional | | | Revocation time |
 | revokedReason | enum | conditional | | `[logout, person-status-change, role-change, credential-revoked, password-reset, factor-reset, refresh-token-reuse, idp-refresh-failed, admin-action]` | Reason |
 | revokedBy | principal | optional | | | Acting principal (none for automatic revocation) |
+| auditReadRecordedAt | datetime | optional | | set once, by the first read of the audit log in the session | Mark that the read was recorded as `audit.read`; later reads of the session record nothing (US-182) |
 
 ### Derived IdP Role (per session)
 
@@ -160,3 +161,4 @@ Created for REQ-164, REQ-165, ADR-032 DM-10 and owner decision Q16 (security rev
 | 0.2.0 | 2026-10-13 | Lukas Mathis | BR-07: retention of ended sessions (secrets immediately, record 30 days configurable; owner decision Q20) |
 | 0.3.0 | 2026-10-15 | Business Engineer | `tokenHash` for the web session cookie; the CSRF token is derived from the cookie value and not stored (change `us-013-system-admin-login`, REQ-187) |
 | 0.4.0 | 2026-10-15 | Business Engineer | `idpRefreshTokenKeyId`, `idpGroupIdentifiers`, `idpTokenExpiresAt`; session lifetime bounded by the IdP refresh token, BR-04/BR-05 clarified (change `us-001-oidc-login`, owner decision 2026-10-15) |
+| 0.5.0 | 2026-12-31 | Fullstack Engineer | `auditReadRecordedAt`: the read of the audit log is recorded once per session (change `us-182-read-audit-log`) |

@@ -25,6 +25,7 @@ import OverrideRolesPage from '../features/access/pages/OverrideRolesPage.vue'
 import ApprovalRequestsPage from '../features/access/pages/ApprovalRequestsPage.vue'
 import AuthorizationRolesPage from '../features/access/pages/AuthorizationRolesPage.vue'
 import ServiceAccountsPage from '../features/access/pages/ServiceAccountsPage.vue'
+import AuditLogPage from '../features/audit/pages/AuditLogPage.vue'
 import SolutionDiffPage from '../features/solution/pages/SolutionDiffPage.vue'
 import SolutionPage from '../features/solution/pages/SolutionPage.vue'
 import SolutionsPage from '../features/solution/pages/SolutionsPage.vue'
@@ -66,6 +67,7 @@ export const ROUTE_TITLES: Record<string, string> = {
   'authorization-roles': 'roles.title',
   'approval-requests': 'approvals.title',
   'service-accounts': 'serviceAccounts.title',
+  'audit-log': 'auditLog.title',
   'system-settings': 'systemSettings.title',
   'plateaus': 'plateaus.title',
   'solutions': 'solutions.title',
@@ -118,6 +120,8 @@ export const router = createRouter({
     { path: '/admin/roles', name: 'authorization-roles', component: AuthorizationRolesPage },
     { path: '/admin/approval-requests', name: 'approval-requests', component: ApprovalRequestsPage },
     { path: '/admin/service-accounts', name: 'service-accounts', component: ServiceAccountsPage },
+    // the audit log for readers with audit:read, in the client and in the portal (SCR-074, us-182-read-audit-log)
+    { path: '/admin/audit-log', name: 'audit-log', component: AuditLogPage },
     // the system settings with the section "Diagram rendering" (SCR-038, us-078-plantuml-drawio)
     { path: '/admin/settings', name: 'system-settings', component: SystemSettingsPage },
     // the plateaus of plateau mode (SCR-065, us-084-plateaus)

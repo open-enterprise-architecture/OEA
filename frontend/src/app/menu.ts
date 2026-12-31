@@ -36,6 +36,7 @@ export const MENU_ENTRIES: MenuEntry[] = [
   { id: 'roles', group: 'administration', to: '/admin/roles', label: 'roles.title', testId: 'header-roles', allowed: has('role:assign') },
   { id: 'approvals', group: 'administration', to: '/admin/approval-requests', label: 'approvals.title', testId: 'header-approvals', allowed: has('role:assign') },
   { id: 'service-accounts', group: 'administration', to: '/admin/service-accounts', label: 'serviceAccounts.title', testId: 'header-service-accounts', allowed: has('service-account:manage') },
+  { id: 'audit-log', group: 'administration', to: '/admin/audit-log', label: 'auditLog.title', testId: 'header-audit-log', allowed: has('audit:read') },
   { id: 'settings', group: 'administration', to: '/admin/settings', label: 'systemSettings.title', testId: 'header-settings', allowed: has('settings:manage') },
 ]
 

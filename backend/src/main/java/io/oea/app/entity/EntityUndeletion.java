@@ -197,13 +197,13 @@ public class EntityUndeletion {
 		List<Integer> restored = new ArrayList<>();
 		for (Row row : elements) {
 			restored.add(row.id());
-			audit(principal, row, versions.getOrDefault(row.id(), row.version()), root, batchId, rules);
+			audit(principal, row, versions.getOrDefault(row.id(), row.version()), root, batchId);
 		}
 		Map<Integer, Row> byId = new HashMap<>();
 		connections.forEach((row) -> byId.put(row.id(), row));
 		for (int id : restoredConnections) {
 			restored.add(id);
-			audit(principal, byId.get(id), byId.get(id).version(), root, batchId, rules);
+			audit(principal, byId.get(id), byId.get(id).version(), root, batchId);
 		}
 		return new Result(List.copyOf(restored), List.copyOf(moved), List.copyOf(notRestored));
 	}
@@ -302,12 +302,11 @@ public class EntityUndeletion {
 				new AuditEvent.Change(null, "parent_entity_id", true, root.parentEntityId().toString(), null));
 		this.audit.append(new AuditEvent("entity.parent-changed", AuditEvent.Category.CHANGE, AuditEvent.Severity.INFO,
 				AuditEvent.Outcome.SUCCESS, AuditEvent.Source.API, Sessions.actor(principal), "entity",
-				Integer.toString(root.id()), details), new AuditEvent.EntityTarget(root.id(), name(root, rules)),
+				Integer.toString(root.id()), details), new AuditEvent.EntityTarget(root.id(), root.name()),
 				AuditEvent.Agent.NONE, changes);
 	}
 
-	private void audit(OeaPrincipal principal, Row row, int version, Row root, UUID batchId,
-			MetatypeRules rules) {
+	private void audit(OeaPrincipal principal, Row row, int version, Row root, UUID batchId) {
 		Map<String, Object> details = new LinkedHashMap<>();
 		if (batchId != null) {
 			details.put("batchId", batchId.toString());
@@ -322,14 +321,8 @@ public class EntityUndeletion {
 		}
 		this.audit.append(new AuditEvent("entity.undeleted", AuditEvent.Category.CHANGE, AuditEvent.Severity.INFO,
 				AuditEvent.Outcome.SUCCESS, AuditEvent.Source.API, Sessions.actor(principal), "entity",
-				Integer.toString(row.id()), details), new AuditEvent.EntityTarget(row.id(), name(row, rules)),
+				Integer.toString(row.id()), details), new AuditEvent.EntityTarget(row.id(), row.name()),
 				AuditEvent.Agent.NONE, List.of());
-	}
-
-	/** ADR-033 §3: no names of modeled persons in the audit schema. */
-	static String name(Row row, MetatypeRules rules) {
-		MetatypeRules.Metatype metatype = rules.metatype(row.metatypeId());
-		return (metatype != null && "person".equalsIgnoreCase(metatype.name())) ? null : row.name();
 	}
 
 }

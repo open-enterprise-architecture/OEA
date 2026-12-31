@@ -3,10 +3,10 @@ id: REQ-228
 title: Audit log view
 type: functional
 priority: should
-status: proposed
+status: accepted
 version: 0.1.0
 created: 2026-12-26
-last_updated: 2026-12-26
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -39,7 +39,7 @@ The events are recorded since the first version, but reading them needs access t
 
 ## Context
 
-The contract describes the operations `listAuditEvents` and `getAuditEventChanges` (planned). The names of persons are resolved when reading (ADR-033).
+The operations `listAuditEvents`, `getAuditEventChanges` and `searchAuditActors` are implemented (change `us-182-read-audit-log`, SCR-074). The names of persons are resolved when reading (ADR-033). Owner decisions of 2026-12-31: `audit:read` alone shows the old and new values of a changed entity, values of restricted properties as "Restricted"; reading the audit log is recorded once per session (`audit.read`); the view is available in the client and in the web portal; the IP address is shown only in the details of an event; names of modeled persons are not part of the audit trail.
 
 ## Type-Specific Fields
 

@@ -504,6 +504,12 @@ components:
         restarts or the catalog changes; otherwise the query is answered with 400 `cursor`
         and the client repeats it without the cursor.
       schema: { type: string, maxLength: 2000 }
+    AuditEventIdParam:
+      name: id
+      in: path
+      required: true
+      description: The ID of the audit event (`audit.events.id`)
+      schema: { type: integer, format: int64, minimum: 1 }
     JoinIdParam:
       name: joinId
       in: path
@@ -8055,8 +8061,8 @@ components:
           description: Property definition (soft reference); visibility is evaluated on it, not on `propertyName`
         propertyName:  { type: string }
         isSystemField: { type: boolean }
-        oldValue:      { type: [string, 'null'], description: "`null` if redacted" }
-        newValue:      { type: [string, 'null'], description: "`null` if redacted" }
+        oldValue:      { type: [string, 'null'], description: "`null` if redacted or unreadable" }
+        newValue:      { type: [string, 'null'], description: "`null` if redacted or unreadable" }
         redacted:
           type: boolean
           default: false
@@ -8064,7 +8070,14 @@ components:
             `true` = old and new value withheld. Values of properties that were restricted
             at the time of the event are stored encrypted and decrypted only for callers
             who may read the property under the current visibility configuration
-            (ADR-033 §3, REQ-160 AC4).
+            (ADR-033 §3, REQ-160 AC4). Also `true` when the property is restricted now but was
+            public when the event was written, and for an encrypted value of a deleted property.
+        unreadable:
+          type: boolean
+          default: false
+          description: |
+            `true` = the caller may read the property, but the encrypted value cannot be read
+            any more (the key row was destroyed or the ciphertext is damaged); no values.
 
     AuditEvent:
       type: object
@@ -8136,6 +8149,58 @@ components:
         changes:
           type: array
           items: { $ref: '#/components/schemas/AuditEventChange' }
+
+    AuditEventSummary:
+      type: object
+      required: [id, occurredAt, eventType, category, severity, outcome, actorType, changeCount]
+      description: |
+        One line of the audit log list (US-182). Names are resolved at read time. It carries
+        neither the IP address nor the details, request ID, agent or chain fields; they are
+        part of `getAuditEventChanges`.
+      properties:
+        id:          { type: integer, format: int64, minimum: 1 }
+        occurredAt:  { type: string, format: date-time }
+        eventType:   { type: string, description: Stable event type name from the event catalog (`docs/audit-event-catalog.md`) }
+        category:
+          type: string
+          enum: [change, security, access, system]
+        severity:
+          type: string
+          enum: [info, warning, high, critical]
+        outcome:
+          type: string
+          enum: [success, failure, denied]
+        actorType:   { $ref: '#/components/schemas/AuditActorType' }
+        actorRef:    { type: [string, 'null'], description: "Pseudonymous key as in `AuditEvent.actorRef`" }
+        actorDisplayName:
+          type: [string, 'null']
+          description: "Name of the person, the service account or the login name of the local administrator, read when listing; `null` for `system` and `unauthenticated`"
+        targetType:  { type: [string, 'null'] }
+        targetId:    { type: [string, 'null'] }
+        targetName:
+          type: [string, 'null']
+          description: "Name of the object: the entity name, the name of the person or service account, or `details.name`; `null` when none is known"
+        entityId:    { type: [integer, 'null'], format: int64 }
+        changeCount: { type: integer, minimum: 0, description: Number of changed properties stored with the event }
+
+    AuditEventPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AuditEventSummary' }
+        nextCursor:
+          type: [string, 'null']
+          description: Opaque cursor of the following page; null on the last page. There is no total.
+
+    AuditActor:
+      type: object
+      required: [actorType, actorRef, name]
+      properties:
+        actorType: { $ref: '#/components/schemas/AuditActorType' }
+        actorRef:  { type: string, description: "`persons.id` (decimal) for `person` and `service-account`, the UUID of the account for `system-admin-account`" }
+        name:      { type: string, description: "Name of the person or service account, or the login name of the local administrator" }
 
     AuditExportRecord:
       type: object
@@ -22894,104 +22959,165 @@ paths:
               schema: { $ref: '#/components/schemas/Problem' }
 
   # ╔═════════════════════════════════════════════════════════════════════════╗
-  # ║  AUDIT (Schema: audit.*, ADR-024, SCR-026/054)                        ║
+  # ║  AUDIT (Schema: audit.*, ADR-024, SCR-074)                            ║
   # ╚═════════════════════════════════════════════════════════════════════════╝
   /audit/events:
     get:
       operationId: listAuditEvents
-      summary: Compliance audit log (SCR-054)
+      summary: Audit log, latest first (SCR-074)
       description: |
-        Reads from `audit.events` + `audit.event_changes` (ADR-024, ADR-033).
-        Actor names are resolved at read time (`actorDisplayName`); restricted property
-        values are decrypted only if the caller may read the property, otherwise the
-        change is returned with `redacted: true` (REQ-160).
-        Read-only: there is no operation that modifies or deletes audit records.
+        The audit events (ADR-024, ADR-033), latest first (`occurredAt`, then `id`), page by page
+        with a cursor and without a total (US-182). Each item has time, actor, event, object,
+        severity and outcome; names of actors and objects are resolved at read time. Neither the
+        IP address nor the details are part of an item (`getAuditEventChanges`). All filters are
+        combined with AND: `from` and `to` (inclusive; `from` after `to` answers 400 naming
+        `from`), `actorType` with `actorRef` (`actorRef` needs `actorType` and must fit it: a
+        number for `person` and `service-account`, a UUID for `system-admin-account`, none for
+        `system` and `unauthenticated`; otherwise 400 naming `actorRef`), `eventType` (1 to 20
+        values of at most 100 characters; an unknown type matches nothing), `category`,
+        `severity` (at most 4 values) and `outcome`. `pageSize` is 1 to 100 (default 50); a
+        `cursor` of other filters or of another `pageSize`, or a malformed one, answers 400
+        naming `cursor`. An event written after the first page is not shown until the list is
+        loaded again. The first authorized and valid read of a session (of an access token for a
+        service account) writes the audit event `audit.read` before the events are returned;
+        when it cannot be written the answer is 500. The read is cancelled after
+        `oea.catalog.query-timeout` and answered with 503. No operation modifies or deletes
+        audit records.
       tags: [Audit]
       x-oea-authorization: {"access": "permission", "permissions": ["audit:read"]}
-      x-oea-status: planned
       parameters:
-        - name: entityId
+        - name: from
           in: query
-          schema: { type: integer }
+          description: Earliest time of a listed event, inclusive (ISO 8601)
+          schema: { type: string, format: date-time }
+        - name: to
+          in: query
+          description: Latest time of a listed event, inclusive (ISO 8601)
+          schema: { type: string, format: date-time }
         - name: actorType
           in: query
-          schema: { $ref: '#/components/schemas/AuditActorType' }
+          description: The kind of actor, as `AuditActorType`
+          schema: { type: string, enum: [person, service-account, system-admin-account, system, unauthenticated] }
         - name: actorRef
           in: query
-          schema: { type: string }
-          description: Pseudonymous actor key (see `AuditEvent.actorRef`)
-        - name: agentId
-          in: query
-          schema: { type: string, format: uuid }
-          description: "`client_id` of a service account"
+          description: Pseudonymous actor key (see `AuditEvent.actorRef`); needs `actorType`
+          schema: { type: string, maxLength: 64 }
         - name: eventType
           in: query
-          schema: { type: string }
+          description: One or more event types (at most 20, repeated)
+          style: form
+          explode: true
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 20
+            items: { type: string, maxLength: 100 }
         - name: category
           in: query
           schema: { type: string, enum: [change, security, access, system] }
         - name: severity
           in: query
-          schema: { type: string, enum: [info, warning, high, critical] }
+          description: One or more severities (at most 4, repeated)
+          style: form
+          explode: true
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 4
+            items: { type: string, enum: [info, warning, high, critical] }
         - name: outcome
           in: query
           schema: { type: string, enum: [success, failure, denied] }
-        - name: source
+        - name: pageSize
           in: query
-          schema: { type: string, enum: [UI, API, Job, Import, CLI] }
-        - name: from
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - name: cursor
           in: query
-          schema: { type: string, format: date }
-        - name: to
-          in: query
-          schema: { type: string, format: date }
-        - $ref: '#/components/parameters/PageParam'
-        - $ref: '#/components/parameters/PageSizeParam'
+          description: The `nextCursor` of the previous page of the same query
+          schema: { type: string, maxLength: 2000 }
       responses:
         '200':
-          description: Audit events
+          description: One page of audit events
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  items:
-                    type: array
-                    items: { $ref: '#/components/schemas/AuditEvent' }
-                  page: { $ref: '#/components/schemas/PageMeta' }
+              schema: { $ref: '#/components/schemas/AuditEventPage' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/QueryTimeout' }
 
   /audit/events/{id}/changes:
     get:
       operationId: getAuditEventChanges
-      summary: Change detail of an audit event (SCR-027)
-      description: 'Returns the property changes recorded with one audit event. Not implemented yet. Requires audit:read.'
+      summary: Details of an audit event with its changes (SCR-074)
+      description: |
+        One audit event with its details, IP address, request ID, agent, chain position and
+        hash and the changed properties in the order they were stored, with old and new value.
+        `audit:read` suffices for the values of public properties and system fields; no role
+        that reads entities is needed. A change of a property the caller may not read now is
+        returned with `redacted: true` and without values, also when it was public when the
+        event was written, and an encrypted value of a deleted property always; an encrypted
+        value whose key is gone or whose ciphertext is damaged is returned with
+        `unreadable: true` and the rest of the event. A value read only through an override
+        role is audited as `property-override-access` with the channel `audit-log`. The first
+        valid read of a session writes `audit.read` as described at `listAuditEvents`. An
+        unknown event answers 404, an ID below 1 answers 400.
       tags: [Audit]
       x-oea-authorization: {"access": "permission", "permissions": ["audit:read"]}
-      x-oea-status: planned
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema: { type: integer }
+        - $ref: '#/components/parameters/AuditEventIdParam'
       responses:
         '200':
-          description: Change detail
+          description: The event with its changes
           content:
             application/json:
               schema: { $ref: '#/components/schemas/AuditEvent' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
-        '404':
-          description: Not found
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/QueryTimeout' }
+
+  /audit/actors:
+    get:
+      operationId: searchAuditActors
+      summary: Search the actors of the audit log for the filter (SCR-074)
+      description: |
+        Persons, service accounts and local administrators with at least one audit event whose
+        name contains `q`, ignoring case (`%`, `_` and `\` are taken literally), ordered by name,
+        at most 20, without e-mail addresses. `q` has 2 to 100 characters after trimming;
+        otherwise 400 naming `q`. `actorType` limits the search to one kind of actor before
+        the 20 are chosen (otherwise all three kinds); `system` and `unauthenticated` are no
+        actors of this search and give 400 naming `actorType`.
+        Read only; the search is not recorded as a read of the audit log.
+      tags: [Audit]
+      x-oea-authorization: {"access": "permission", "permissions": ["audit:read"]}
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 120 }
+        - name: actorType
+          in: query
+          required: false
+          description: Search only this kind of actor
+          schema: { type: string, enum: [person, service-account, system-admin-account] }
+      responses:
+        '200':
+          description: The matching actors
           content:
-            application/problem+json:
-              schema: { $ref: '#/components/schemas/Problem' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
+            application/json:
+              schema:
+                type: array
+                maxItems: 20
+                items: { $ref: '#/components/schemas/AuditActor' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/QueryTimeout' }
 
   /audit/events/export:
     get:
@@ -25065,46 +25191,6 @@ paths:
         '429': { $ref: '#/components/responses/TooManyRequests' }
         '503': { $ref: '#/components/responses/QueryTimeout' }
 
-  /portal/audit/events:
-    get:
-      operationId: getPortalAuditEvents
-      summary: Portal change history (SCR-054)
-      description: |
-        Read-only view of audit events for the portal. No restore button.
-        Requires `audit:read` like `/audit/events`; property values the caller may not
-        read are redacted (REQ-160).
-      tags: [Portal]
-      x-oea-authorization: {"access": "permission", "permissions": ["audit:read"]}
-      x-oea-status: planned
-      parameters:
-        - name: entityId
-          in: query
-          schema: { type: integer }
-        - name: from
-          in: query
-          schema: { type: string, format: date }
-        - name: to
-          in: query
-          schema: { type: string, format: date }
-        - $ref: '#/components/parameters/PageParam'
-        - $ref: '#/components/parameters/PageSizeParam'
-      responses:
-        '200':
-          description: Audit events
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  items:
-                    type: array
-                    items: { $ref: '#/components/schemas/AuditEvent' }
-                  page: { $ref: '#/components/schemas/PageMeta' }
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '501': { $ref: '#/components/responses/NotImplemented' }
-
   # ╔═════════════════════════════════════════════════════════════════════════╗
   # ║  SSE – invalidation channel (ADR-025)                                  ║
   # ╚═════════════════════════════════════════════════════════════════════════╝
@@ -25269,9 +25355,9 @@ tags:
   - name: System Settings
     description: Instance-wide system settings (planned, SCR-038)
   - name: Audit
-    description: Compliance audit log, SIEM export, integrity status and retention (ADR-024, ADR-033, SCR-054)
+    description: Compliance audit log, SIEM export, integrity status and retention (ADR-024, ADR-033, SCR-074)
   - name: Portal
-    description: Web portal read-only endpoints; the shared catalogs (SCR-050), the dashboards (SCR-053), the entity view with its connections, documentation, history and lineage (SCR-051) and the diagram view for embedded diagrams are implemented, the diagram viewer page and audit events (SCR-052, SCR-054) are planned
+    description: Web portal read-only endpoints; the shared catalogs (SCR-050), the dashboards (SCR-053), the entity view with its connections, documentation, history and lineage (SCR-051) and the diagram view for embedded diagrams are implemented, the diagram viewer page (SCR-052) is planned
   - name: I18N
     description: Dynamic labels with ETag caching (ADR-025)
   - name: Events

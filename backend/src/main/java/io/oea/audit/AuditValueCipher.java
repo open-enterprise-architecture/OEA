@@ -11,11 +11,13 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.crypto.Cipher;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
+import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -108,13 +110,56 @@ public class AuditValueCipher {
 		}
 	}
 
+	/**
+	 * A stored value that cannot be read any more: its key row is gone ({@code keyMissing}) or the
+	 * ciphertext does not match its key and context.
+	 */
+	public static class UnreadableValueException extends RuntimeException {
+
+		private static final long serialVersionUID = 1L;
+
+		private final boolean keyMissing;
+
+		UnreadableValueException(boolean keyMissing, Throwable cause) {
+			super(keyMissing ? "audit value key missing" : "audit value cannot be decrypted", cause);
+			this.keyMissing = keyMissing;
+		}
+
+		/** Whether the key row does not exist, as opposed to a damaged ciphertext or a key that cannot be unwrapped. */
+		public boolean keyMissing() {
+			return this.keyMissing;
+		}
+
+	}
+
+	/**
+	 * Decrypts the old or new value of a stored change for a reader (design D3 of us-182-read-audit-log); the context
+	 * stays inside the audit layer. {@code null} for a value that was never set.
+	 *
+	 * @throws UnreadableValueException if the key or the ciphertext is gone or damaged
+	 */
+	public String open(long eventId, UUID propertyDefId, String keyId, byte[] stored, boolean old) {
+		if (stored == null) {
+			return null;
+		}
+		try {
+			return decrypt(keyId, stored, context(eventId, propertyDefId, old));
+		}
+		catch (EmptyResultDataAccessException ex) {
+			throw new UnreadableValueException(true, ex);
+		}
+		catch (RuntimeException ex) {
+			throw new UnreadableValueException(false, ex);
+		}
+	}
+
 	/** The context of an old or new value of a change. */
 	static String context(long eventId, Object propertyDefId, boolean old) {
 		return "audit.event_changes:" + eventId + ":" + propertyDefId + ":" + (old ? "old" : "new");
 	}
 
-	/** Forgets the unwrapped keys, e.g. after a rotation in tests. */
-	void forget() {
+	/** Forgets the unwrapped keys, e.g. after a rotation or the destruction of a key in tests. */
+	public void forget() {
 		this.unwrapped.clear();
 	}
 

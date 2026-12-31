@@ -42,7 +42,6 @@ EXEMPT_FORMATS = {"uuid", "date", "date-time", "uri", "email", "binary"}
 ID_PARAMETER_ALLOWLIST = {
     "getShapePalette": "planned; the id is the viewpoint key (a slug), not a UUID",
     "updateShapePalette": "planned; the id is the viewpoint key (a slug), not a UUID",
-    "getAuditEventChanges": "planned; the id is an integer sequence number, not a UUID",
 }
 
 # Rule 3: page envelopes that keep their list name. Renaming changes the client and gains nothing.
