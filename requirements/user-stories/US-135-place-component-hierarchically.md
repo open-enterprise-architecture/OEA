@@ -13,7 +13,7 @@ As a Solution Architect, I want to place a component under another component in 
 ## Reference
 
 **Use Case**: [UC-13: Manage Navigation Tree](../use-cases/UC-13-manage-navigation-tree.md)
-**Requirements**: REQ-141, REQ-142
+**Requirements**: REQ-141, REQ-142, [REQ-237](../req/REQ-237-nested-shapes.md)
 **Persona**: [SH-04: Michael – Solution Architect](../../business-analysis/stakeholders/SH-04-michael-solution-architect.md)
 **ADR**: ADR-021
 

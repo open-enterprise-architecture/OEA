@@ -4,9 +4,9 @@ title: Named checkpoints of diagrams
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-10-28
-last_updated: 2026-12-18
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -84,6 +84,35 @@ Owner decisions of 2026-12-18 (change us-166-diagram-checkpoints): every state o
 - When: she opens the change history
 - Then: she sees the checkpoints and can compare them, but cannot name or restore one
 
+**AC5** (Names):
+
+- When: names of 1, 200 and 201 characters, blank or taken in any case are given
+- Then: 1 and 200 are accepted, the others rejected; a diagram has at most 1,000 checkpoints, and none can be deleted
+
+**AC6** (Preview):
+
+- When: Kurt chooses "Restore"
+- Then: a preview lists layout, values, deletions and restorations, other diagrams concerned and what is skipped with the reason; it changes nothing
+
+**AC7** (Changed elsewhere):
+
+- When: a value was changed outside the diagram since the checkpoint
+- Then: it stays, and the preview names it; what the diagram created since and somebody else uses stays too
+
+**AC8** (Outdated preview):
+
+- Given: the diagram or a value of the preview changed meanwhile
+- When: Kurt confirms
+- Then: nothing changes, and he sees the new preview
+
+**AC9** (Limits):
+
+- Then: a comparison with 20,000 differences and a restore with 5,000 operations are accepted, one more is rejected
+
+**AC10** (No undo):
+
+- Then: a restore cannot be undone; an earlier state can be restored instead
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -121,3 +150,4 @@ Owner decision of 2026-10-28: version granularity with automatic versions per au
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-10-28 | requirements-engineer | Initial draft (owner decision on version granularity) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |

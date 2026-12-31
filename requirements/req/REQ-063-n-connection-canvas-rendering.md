@@ -4,9 +4,9 @@ title: n-Connection canvas rendering (3-dot indicator + connection panel)
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-26
-last_updated: 2026-11-28
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -111,6 +111,23 @@ The indicator is precalculated server-side when a diagram is loaded: for each co
 - When: Diagram loaded
 - Then: A single indicator (not 5 separate ones); panel shows both types in the filter bar; total count visible (e.g., `•••  5`)
 
+**AC7** (Add and remove):
+
+- When: Lukas adds a connection of an allowed type to an allowed target
+- Then: it exists with the drawn connection as its source, and the indicator shows one more; removing needs `entity:delete` and is restorable
+
+**AC8** (Depth):
+
+- Given: the drawn connection itself starts at a connection
+- When: a further one is added to it
+- Then: it is rejected with 422
+
+**AC9** (Keyboard):
+
+- Given: the indicator has the focus
+- When: Enter or Space is pressed
+- Then: the panel opens, and the line gets no bend point
+
 ## Verification Method
 
 - [x] Method: manual (UI test in the client app)
@@ -151,3 +168,4 @@ The indicator is precalculated server-side when a diagram is loaded: for each co
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft; 3-dot indicator + panel with type filter; Obsidian as reference |
 | 0.2.0 | 2026-11-28 | Change us-066-lineage-view | Implementation note: indicator, panel and n-connections in the save |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |

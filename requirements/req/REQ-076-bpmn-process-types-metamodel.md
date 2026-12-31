@@ -4,7 +4,7 @@ title: BPMN process elements and OrganizationalUnit in the metamodel
 type: functional
 priority: must
 status: proposed
-version: 0.4.0
+version: 0.5.0
 created: 2026-06-26
 last_updated: 2026-12-31
 author: requirements-engineer
@@ -171,6 +171,29 @@ Elements beyond Descriptive (send/receive/business-rule/script tasks, intermedia
 - When: User collapses an expanded `bpmn-sub-process` in a diagram (change `us-074-bpmn-pools-and-lanes`)
 - Then: The sub-process is shown with the collapsed marker; its contained elements remain unchanged in the repository; the display state is stored per diagram
 
+**AC9** (Symbols):
+
+- When: a diagram uses the notation `bpmn2`
+- Then: the types mapped to a BPMN element are drawn with its symbol, a type without a mapping as a box, a connection as an arrow
+
+**AC10** (Stacked lanes):
+
+- When: a lane is added to a pool, made higher or moved
+- Then: the lanes stay without gaps and at least 30 pt high and as high as their content, and the pool grows with them; an icon at a selected lane inserts one next to it
+
+**AC11** (Warnings):
+
+- When: a sequence flow crosses pools, or a message flow stays within one
+- Then: it is marked with a text, the number of warnings is shown, and the diagram is saved
+
+**AC12** (Containers):
+
+- Then: only pools, lanes and sub-processes take shapes; a new element dropped into one becomes a child of its entity
+
+**AC13** (Per diagram):
+
+- Then: collapsing a sub-process and turning a pool vertical apply to this diagram only; on another type both are rejected
+
 ## Verification Method
 
 - [x] Method: test (automated, API and integration tests)
@@ -196,3 +219,4 @@ Elements beyond Descriptive (send/receive/business-rule/script tasks, intermedia
 | 0.2.0 | 2026-10-13 | Lukas Mathis | Scope set to full BPMN 2.0.2 Descriptive conformance: call activity, message/timer start events, message/terminate end events, text annotation, group, association, nested lanes, pool processRef; conformance mapping table added |
 | 0.3.0 | 2026-11-27 | Lukas Mathis | Realigned with owner decisions of 2026-11-27: the types come in the starter package `oea-starter-bpmn` instead of being built in, containment is the entity hierarchy instead of the connections `bpmn-contained-in`, `bpmn-lane-in-pool` and `bpmn-lane-in-lane`, base types for the variants, sequence and message flows break the pool rules with a warning only |
 | 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added; number of types and origin of the organizational unit corrected |
+| 0.5.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |

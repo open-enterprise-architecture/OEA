@@ -4,7 +4,7 @@ title: Latency and scale of real-time collaboration
 type: non-functional
 priority: should
 status: proposed
-version: 0.6.0
+version: 0.7.0
 created: 2026-10-28
 last_updated: 2026-12-31
 author: requirements-engineer
@@ -96,6 +96,16 @@ Measured between two clients in the same region as the server, from the action o
 - When: 50 persons have a document open, and another one opens it
 - Then: the 51st reads the saved text without a session and is told so
 
+**AC7** (Drag positions):
+
+- When: 20 participants each send 20 drag positions per second
+- Then: a drag is displayed at the others within 150 ms (p95), and none is lost
+
+**AC8** (Flood protection):
+
+- When: a connection sends more than 20 messages or 500 operations per second
+- Then: the excess is rejected, and the connection stays open
+
 ## Verification Method
 
 - [x] Method: test (automated load and latency test)
@@ -147,3 +157,4 @@ US-178 (2026-12-26): `DocumentationEditingLatencyIT` measures 20 participants in
 | 0.4.0 | 2026-12-18 | fullstack-engineer | US-163: latency of drag messages (Notes) |
 | 0.5.0 | 2026-12-26 | fullstack-engineer | US-178: latency in documents (Notes) |
 | 0.6.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `repository` added |
+| 0.7.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |

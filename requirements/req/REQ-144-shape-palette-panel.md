@@ -4,9 +4,9 @@ title: Collapsible Shape Palette Panel in Diagram Editor
 type: functional
 priority: must
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-29
-last_updated: 2026-12-24
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -59,14 +59,14 @@ The shape palette is the primary input tool for manual diagram creation:
 
 | Field | Type | Description |
 |---|---|---|
-| activeViewpoint | Viewpoint \| null | current viewpoint; null = all types allowed |
+| activeViewpoint | Viewpoint | viewpoint of the diagram |
 | collapseState | boolean | true = panel collapsed (only toggle button visible) |
 
 **Processing**:
 
 1. When opening the diagram editor: palette shown by default
 2. Active viewpoint → only allowed metamodel types are displayed
-3. No viewpoint → display all configured metamodel types
+3. Every diagram has a viewpoint (REQ-235); without a match in the search the list says so
 4. Toggle button (◀/▶) switches between expanded and collapsed
 5. Collapsed state: panel reduced to a narrow strip with a toggle icon, as the side panels of the main window (REQ-208)
 6. Width and collapsed state are kept per device (REQ-208)
@@ -88,8 +88,8 @@ The shape palette is the primary input tool for manual diagram creation:
 
 **AC2** (No viewpoint = all types):
 
-- Given: diagram editor without an active viewpoint (free-form)
-- Then: all configured metamodel types appear in the palette
+- When: a diagram is opened
+- Then: the palette follows its viewpoint; a diagram without a viewpoint does not exist
 
 **AC3** (Collapse/expand):
 
@@ -102,6 +102,15 @@ The shape palette is the primary input tool for manual diagram creation:
 
 - When: the user collapses the palette and closes the editor
 - Then: the next time it is opened, the palette is still collapsed
+
+**AC5** (Limits):
+
+- When: the edge of the palette is dragged
+- Then: its width stays between 160 and 360 px, a double click restores 200 px, and the canvas keeps 280 px; with less than 440 px for both, the palette lies over the canvas
+
+**AC6** (Readers):
+
+- Then: a person without `entity:write`, a comparison and an embedded diagram have no palette
 
 ## Implementation Notes
 
@@ -121,3 +130,4 @@ The shape palette is the primary input tool for manual diagram creation:
 |---|---|---|---|
 | 0.1.0 | 2026-06-29 | Requirements Engineer | Initial draft |
 | 0.2.0 | 2026-12-23 | requirements-engineer | Aligned with the owner request of 2026-12-23 (US-171): hidden instead of grayed out, search, width and state per device |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added; AC2 corrected: every diagram has a viewpoint |

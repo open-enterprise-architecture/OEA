@@ -4,7 +4,7 @@ title: Assign roles, organizational units and persons to process elements
 type: functional
 priority: must
 status: accepted
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-26
 last_updated: 2026-12-31
 author: requirements-engineer
@@ -137,6 +137,23 @@ An assignment is a connection without an edge: it is saved with "Save" in the la
 - When: `oea-starter-organization` is imported
 - Then: "Department" stays, and the empty parts name the types of the package
 
+**AC12** (One organizational unit):
+
+- Given: a lane or pool belongs to an organizational unit
+- When: a second one is added
+- Then: the save is rejected naming the shape; replacing it is accepted. A second responsible person of a user task gives a warning only
+
+**AC13** (Lane of a role or unit):
+
+- Given: a viewpoint draws roles or organizational units as lanes
+- When: a task is dropped into such a lane
+- Then: it is assigned to the role or unit instead of becoming its child; moving it out removes the assignment and needs `entity:delete`
+
+**AC14** (Deleted target):
+
+- When: the assigned role is deleted
+- Then: the lane does not show it, and shows it again after a restore
+
 ## Verification Method
 
 - [x] Method: test (integration test + Playwright E2E)
@@ -160,3 +177,4 @@ An assignment is a connection without an edge: it is saved with "Save" in the la
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
 | 0.3.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `metamodel` added |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |

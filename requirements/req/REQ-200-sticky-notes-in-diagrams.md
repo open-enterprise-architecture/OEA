@@ -4,9 +4,9 @@ title: Sticky notes in diagrams
 type: functional
 priority: should
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-10-28
-last_updated: 2026-12-18
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -80,6 +80,26 @@ A note is a [DiagramNote](../../business-objects/diagram-note.md) with text (Mar
 - When: the diagram is exported
 - Then: the export contains only the note without hiddenInExport
 
+**AC5** (Limits):
+
+- Then: a note has 1 to 4,000 characters, one of five colours and at most 20 links, a diagram at most 500 notes; anything beyond is rejected
+
+**AC6** (Linked shape removed):
+
+- Given: a note is linked to a shape
+- When: the shape is removed
+- Then: the note stays without the link; undoing the removal restores it
+
+**AC7** (Safe text):
+
+- When: a note contains HTML or a script link
+- Then: it is shown as text and is not active
+
+**AC8** (Same time):
+
+- When: one person colours a note while another changes its text
+- Then: both changes are kept
+
 ## Verification Method
 
 - [x] Method: test (automated)
@@ -118,3 +138,4 @@ Owner request and decisions of 2026-10-28 (UC-24): priority *should* after the M
 |---|---|---|---|
 | 0.1.0 | 2026-10-28 | requirements-engineer | Initial draft (UC-24) |
 | 0.3.0 | 2026-12-18 | fullstack-engineer | US-165: context of the export switch and the limits |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |

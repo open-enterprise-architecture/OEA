@@ -5,9 +5,9 @@ status: draft
 priority: should
 target_release: v1.x
 complexity: xl
-version: 0.3.0
+version: 0.4.0
 created: 2026-10-28
-last_updated: 2026-12-26
+last_updated: 2026-12-31
 primary_actor: SH-03
 secondary_actors:
   - SH-04
@@ -101,7 +101,11 @@ Architecture is shaped in workshops, reviews and parallel work of several archit
 
 - Ends here
 
-**A3 – Undo**: A participant undoes a change; only their own changes are undone, changes of others stay.
+**A3 – Undo**: A participant undoes a change; only their own changes are undone, changes of others stay. An own change that somebody else changed since is not undone, and the system names the person.
+
+**A4 – Compare and restore a state** (REQ-204): A participant compares a checkpoint or a version with the current state. With edit permission they restore it after a preview: changes made elsewhere stay, and everyone sees the restored state at once.
+
+**A5 – Changes made offline** (REQ-199): Where somebody else changed the same element meanwhile, the online state stays, and the own change is listed under "Changes not applied" to apply or discard.
 
 ## Exception Flows
 
@@ -199,3 +203,4 @@ Owner decisions of 2026-10-28: priority *should* after the MVP; presence and liv
 | 0.1.0 | 2026-10-28 | requirements-engineer | Initial draft (owner request of 2026-10-28) |
 | 0.2.0 | 2026-10-28 | requirements-engineer | Owner decisions: ADR-047 accepted, commenting with read access, version granularity and checkpoints (REQ-204) |
 | 0.3.0 | 2026-12-26 | fullstack-engineer | E1: text of documents kept on the device (US-179) |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added; A4 and A5 added |

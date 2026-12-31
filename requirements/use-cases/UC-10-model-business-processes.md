@@ -1,7 +1,7 @@
 ---
 id: UC-10
 title: Model Business Processes According to BPMN 2.0
-version: 0.1.0
+version: 0.2.0
 status: draft
 priority: must
 created: 2026-06-26
@@ -76,7 +76,7 @@ The business analyst persona can model business processes directly in the OEA to
 
 ## Preconditions
 
-1. OEA instance is running; Anna is logged in with role "Modeler" or higher
+1. OEA instance is running; Anna is logged in and holds `entity:write`
 2. The viewpoint "Process Model (BPMN 2.0)" is in the metamodel: it comes with the starter package `oea-starter-bpmn`, which a metamodel administrator imports (also next to the TOGAF package) and can adapt by subtypes
 3. OrganizationalUnit and role entities exist in the repository (may also be empty)
 
@@ -91,7 +91,7 @@ The business analyst persona can model business processes directly in the OEA to
 
 1. Anna opens an existing diagram or creates a new diagram and selects the viewpoint "Process Model (BPMN 2.0)"
 2. The canvas palette shows BPMN-specific elements: pool, lane, task variants, events, gateways — according to the metamodel configuration
-3. Anna drags a **pool** onto the canvas; the pool wizard opens: enter name, assign participant OrgUnit (`bpmn-pool-represents-org-unit`)
+3. Anna drags a **pool** onto the canvas and enters its name in the pop-up, where an existing entity can be chosen instead; "Set participant" in its context menu assigns the organizational unit ("Belongs To")
 4. Anna inserts one or more **lanes** into the pool; for each lane she can:
    - Assign an **organizational unit** ("Belongs To"; a lane has one at most)
    - Assign one or more **roles** ("Performs Role")
@@ -99,8 +99,8 @@ The business analyst persona can model business processes directly in the OEA to
 5. Anna places **tasks** (UserTask, ServiceTask, BusinessRuleTask etc.) within the lanes; a task dropped into a lane is nested in the lane and becomes a child of the lane's entity (the entity hierarchy replaces the connection `bpmn-contained-in`; change `us-074-bpmn-process-diagrams`)
 6. For UserTasks, Anna opens the detail panel and assigns a **person** from the repository ("Responsible") and, for every task, a required role ("Performs Role"), each with "Add" in the detail panel; the user task shows the person as an avatar. The detail panel of every shape shows the name, description and property values of its entity; Anna changes them there and saves them with the diagram (change `us-074-diagram-entity-details`; the assignment of persons, roles and organizational units comes with `us-075-lane-assignments`)
 7. Anna connects elements with **SequenceFlow** connections (generic connections between shapes, with bend points, are drawn by handle drag from change `us-074-diagram-connections`; existing connections are shown only on request, and "Add connected element" places a new element at the default length of the connection type; change `us-074-diagram-nesting` nests shapes in containers, so that the pools and lanes of BPMN can follow); gateways (exclusive, parallel, inclusive) are inserted via the palette; the BPMN symbols, the grouped palette and the flow lines come with change `us-074-bpmn-process-diagrams`, which marks a sequence flow across pools or a message flow within one pool with a warning without blocking the save; change `us-074-bpmn-pools-and-lanes` stacks the lanes of a pool automatically (also side by side in a vertical pool), offers icons to insert a lane next to a lane and collapses sub-processes per diagram
-8. Anna optionally selects "Link to application": a task-to-application connection links the process step with the supporting system in the EA repository
-9. Anna saves the diagram; all entities and connections are persisted atomically
+8. Anna optionally draws a connection from a task to an application, if the viewpoint allows both: it links the process step with the supporting system in the EA repository
+9. System saves every change when its gesture ends; there is no "Save" (US-162). A save of the whole layout through the API is atomic
 
 Data (change `us-083-bpmn-data-objects`): between steps 6 and 7 Anna places **data objects** and **data stores** in the process – a viewpoint decides which entity type is drawn as one, so an existing TOGAF "Data Object" is placed with "Add existing" – and connects them to tasks: a drag from a data object to a task draws a data input association, from a task to a data object a data output association, whose details panel records what the task does with the data ("Transformation type", "Affected attributes", "Condition"). A data store names the element that realizes it with "Realized by…". Data objects do not nest in lanes and are not assigned by them. The lineage through processes follows with the lineage API and view.
 
@@ -109,7 +109,7 @@ Data (change `us-083-bpmn-data-objects`): between steps 6 and 7 Anna places **da
 **A1 — OrganizationalUnit does not exist**:
 
 - Step 3/4: Assignment dropdown shows an empty list
-- Anna selects "Create new OrgUnit": mini wizard (name, type) creates the `organizational-unit` entity directly in the assignment dialog
+- Anna selects "Create new" with the typed name and the type; the organizational unit is created with the assignment, without a shape
 - Flow continues as in the basic flow
 
 **A2 — Person does not exist in the repository**:
@@ -120,6 +120,18 @@ Data (change `us-083-bpmn-data-objects`): between steps 6 and 7 Anna places **da
 **A3 — Viewpoint with standard BPMN types only**:
 
 - Steps 1–9 run without company-specific subtypes; all tasks appear as `bpmn-task` or standard subtype
+
+**A4 — Change the viewpoint** (REQ-238): Anna chooses another viewpoint; the dialog names the shapes that become conflicts, and she removes them before she changes anything else.
+
+**A5 — Reuse an existing entity** (REQ-145, REQ-237): Anna chooses the entity in the pop-up or with "Add existing"; the editor offers its children and its connections to shown entities.
+
+## Exception Flows
+
+**E1 — Rule of BPMN violated**: a sequence flow to a non-BPMN element or a data association in the wrong direction is not offered; a flow that crosses a pool boundary is marked with a warning and saved.
+
+**E2 — Mandatory value missing**: the new element is saved and marked "Incomplete"; Anna fills the value in the properties panel.
+
+**E3 — Somebody else changes the same element**: see [UC-24](./UC-24-collaborate-in-real-time.md).
 
 ## Acceptance Criteria
 
@@ -171,7 +183,6 @@ Data (change `us-083-bpmn-data-objects`): between steps 6 and 7 Anna places **da
 - BPMN 2.0 XML export/import (separate, priority: medium — SH-08 concern)
 - Simulation / process execution
 - DMN integration (decision tables)
-- Collaboration diagrams with message flows between different pool participants (v2.0)
 
 ## Concept Reference
 
@@ -189,3 +200,4 @@ Data (change `us-083-bpmn-data-objects`): between steps 6 and 7 Anna places **da
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added; continuous saving, message flows between pools and the pop-up realigned, A4, A5 and exception flows added |

@@ -4,9 +4,9 @@ title: Connection Routing Modes (Curved, Straight, Orthogonal)
 type: functional
 priority: must
 status: proposed
-version: 0.3.0
+version: 0.4.0
 created: 2026-06-28
-last_updated: 2026-12-27
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -74,6 +74,16 @@ Different diagram types require different connection routing: ArchiMate diagrams
 - When: two lines cross
 - Then: the upper line (the one with the greater ID, the same for everybody) makes a small arc over the lower one; two curved lines make none; a hierarchy line makes none
 
+**AC7** (Two persons):
+
+- When: one person changes the course while another moves a bend point of the same line
+- Then: both changes are kept
+
+**AC8** (Invalid course):
+
+- When: a line is saved through the API with an unknown course or without one
+- Then: it is rejected, and nothing changes
+
 ## Dependencies
 
 - **Prerequisites**: REQ-121 (grid for orthogonal mode), REQ-123 (anchor points)
@@ -92,3 +102,4 @@ Different diagram types require different connection routing: ArchiMate diagrams
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-27 | fullstack-engineer | AC5 takes over the behavior of anchor points in the modes from REQ-123 AC4 (OpenSpec change `us-123-bend-points`); the viewpoint default stays AC4 |
 | 0.3.0 | 2026-12-27 | fullstack-engineer | Owner decisions of OpenSpec change `us-122-connection-routing`: curves automatically soft without handles, right-angled lines take the simple way, AC6 arcs at crossings, a viewpoint always has a default course |
+| 0.4.0 | 2026-12-31 | Comparison with the specifications | Details of the specifications of the domain `diagram` added |
