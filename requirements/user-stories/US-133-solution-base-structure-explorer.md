@@ -23,13 +23,13 @@ As an Enterprise Architect, I want to expand a solution in the browser and immed
 
 - Given: any solution in the browser
 - When: solution node is expanded
-- Then: exactly six child nodes appear: Components, Connections, Catalogs, Functional Building Blocks, Solution Building Blocks, Diagrams
+- Then: the category Components with its deltas appears (owner decision 2026-11-18); "Current state" has the categories Components, Connections, Catalogs, Diagrams and Dashboards (US-176); the building blocks follow with AC3
 
 **AC2**:
 
-- Given: solution with 0 catalogs and 4 components
-- When: solution expanded
-- Then: "Components (4)" and "Catalogs (0)" (grayed out) visible; all six categories present
+- Given: the repository has 0 catalogs and 4 components
+- When: "Current state" is expanded
+- Then: "Components (4)" and "Catalogs (0)" (grayed out) visible; an empty category is never hidden
 
 **AC3**:
 

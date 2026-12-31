@@ -4,9 +4,9 @@ title: Place a catalog in the navigation tree
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-26
-last_updated: 2026-11-07
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -61,7 +61,7 @@ The navigation tree is a shared structure for all repository content: entities, 
 1. Check the permission `viewpoint:manage`; 403 otherwise
 2. Check that the target TreeNode exists; 404 otherwise
 3. Check that the catalog exists and is visible to the person (BR-04); 422 naming `referenceId` otherwise, so that another person's personal catalog is not revealed
-4. Create the TreeNodeItem `{ itemType: "catalog", referenceId, displayLabel }`; `sortOrder` stays 0 until manual ordering (REQ-096)
+4. Create the TreeNodeItem `{ itemType: "catalog", referenceId, displayLabel }`; it is placed after the other entries of the folder (REQ-096)
 5. Soft reference: the same catalog can be attached to several nodes, but only once per node (422 naming `referenceId`); a node has at most 200 entries
 
 **Processing (remove catalog from tree)**:
@@ -106,6 +106,16 @@ The navigation tree is a shared structure for all repository content: entities, 
 - When: `{ itemType: "catalog", referenceId: "{catalogId}", displayLabel: "System inventory" }`
 - Then: in the navigation tree the catalog appears under the name "System inventory"; the name of the catalog object itself remains "Application Inventory"
 
+**AC6** (Boundaries):
+
+- When: a display label of 255 and of 256 characters is given, or a folder with 199 and then 200 entries gets another entry
+- Then: the first is accepted, the second is rejected with 422
+
+**AC7** (Names are text):
+
+- When: the name or label of an entry contains markup
+- Then: it is shown literally, and nothing is executed
+
 ## Dependencies
 
 - Blocked by: REQ-043 (the catalog must exist), REQ-094 (folders; implemented in the same change)
@@ -124,3 +134,4 @@ The navigation tree is a shared structure for all repository content: entities, 
 |---|---|---|---|
 | 0.1.0 | 2026-06-26 | Requirements Engineer | Initial draft |
 | 0.2.0 | 2026-11-07 | Solution Architect | Realigned with us-054-catalog-navigation-tree: inputs `itemType`/`referenceId` under the folder path, permission `viewpoint:manage`, once per node, personal catalogs visible only to their creator, the response with the whole tree |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | AC6 and AC7 from the specification `navigation/navigation-tree`; position of a new entry |

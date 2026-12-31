@@ -4,9 +4,9 @@ title: Dashboards as entries of the navigation tree
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-12-23
-last_updated: 2026-12-25
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -74,6 +74,16 @@ The rules of REQ-095 to REQ-097 apply: a soft reference, an optional display lab
 - When: the tree is read
 - Then: the entry is left out
 
+**AC4** (Own personal dashboard):
+
+- When: Michael places his own personal dashboard
+- Then: his tree lists it, the tree of others does not
+
+**AC5** (Not visible or unknown):
+
+- When: a person places the personal dashboard of another person, also with `settings:manage`, or an unknown one
+- Then: both are rejected alike with 422, so that the dashboard is not revealed
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -108,3 +118,4 @@ Owner decision of 2026-12-23.
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-12-25 | Fullstack Engineer | Implementation note (us-176-dashboards-in-explorer) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | AC4 and AC5 from the specification `navigation/navigation-tree` |

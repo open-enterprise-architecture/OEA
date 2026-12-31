@@ -4,9 +4,9 @@ title: Components Can Be Nested Hierarchically in the Browser
 type: functional
 priority: should
 status: proposed
-version: 0.2.0
+version: 0.3.0
 created: 2026-06-28
-last_updated: 2026-11-18
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -81,6 +81,16 @@ Real enterprise architectures are hierarchical: an "ERP system" contains modules
 - When: "Components" is expanded
 - Then: entity D appears at the first indentation level
 
+**AC4** (Arrange):
+
+- When: a holder of `entity:write` drags a component onto another one or onto "Components", or chooses "Move to…"
+- Then: it gets this parent or none; a component cannot be placed under itself or a descendant, and readers without the permission are not offered the action
+
+**AC5** (Parent deleted):
+
+- When: the parent of a component is deleted
+- Then: the component is shown at the root level
+
 ## Verification Method
 
 - [ ] Method: test (automated) + demonstration
@@ -102,3 +112,4 @@ Real enterprise architectures are hierarchical: an "ERP system" contains modules
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | requirements-engineer | Initial draft |
 | 0.2.0 | 2026-11-18 | fullstack-engineer | Implementation note and realignment (change `us-135-component-hierarchy`) |
+| 0.3.0 | 2026-12-31 | Comparison with the specifications | AC4 and AC5 from the specification `navigation/solution-browser` |

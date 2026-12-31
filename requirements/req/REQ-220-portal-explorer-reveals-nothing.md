@@ -4,9 +4,9 @@ title: The explorer of the portal reveals nothing hidden
 type: compliance
 priority: must
 status: proposed
-version: 0.1.0
+version: 0.2.0
 created: 2026-12-23
-last_updated: 2026-12-25
+last_updated: 2026-12-31
 author: requirements-engineer
 references:
   use_cases:
@@ -73,6 +73,26 @@ Folder names and counts can reveal a project as well as an entity can. The explo
 - When: she reads it through an operation of the portal
 - Then: the answer is the same as for an ID that does not exist
 
+**AC4** (Folder kept by its subfolder):
+
+- When: a folder holds only a subfolder with a shared catalog
+- Then: both are shown
+
+**AC5** (Entities of the tree):
+
+- When: the navigation tree holds an entity that no shared catalog lists
+- Then: it is left out; an entity of a shared catalog is shown
+
+**AC6** (Nothing visible):
+
+- When: the tree holds nothing the reader may see
+- Then: the answer contains no folder name, also not the one of the root
+
+**AC7** (No refused request):
+
+- When: the reader uses the explorer, the menus, the tabs and the properties panel
+- Then: the frame calls only operations they may call, so that no request is answered with 403
+
 ## Verification Method
 
 - [ ] Method: test (automated)
@@ -102,3 +122,4 @@ Owner decision of 2026-12-23.
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-12-23 | requirements-engineer | Initial draft |
+| 0.2.0 | 2026-12-31 | Comparison with the specifications | AC4 to AC7 from the specification `portal/portal-main-window` |

@@ -90,3 +90,12 @@ The browser panel shows solutions as the primary navigation level. Each solution
 | Version | Date | Author | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-06-28 | Solution Architect | Initial draft |
+
+## Amendment 2026-12-31: The browser as decided by the owner
+
+The implementation (`us-132-solution-browser`, `us-074-diagrams`, `us-176-dashboards-in-explorer`) differs from option A as described above, by owner decisions of 2026-11-18, 2026-11-19 and 2026-12-23:
+
+- Active solutions without a plateau appear in the group "Projects" and not only in "Current state"; implemented solutions are not listed any more, as their contents are part of the repository
+- The baseline and realized plateaus have no node
+- "Current state" has the categories Components, Connections, Catalogs, Diagrams and Dashboards; a solution has Components (its deltas); the categories of the building blocks follow (US-133 AC3)
+- The browser is computed for each reader; counts and lists contain only what the reader may see. The web portal has an explorer of its own for `portal:read` (REQ-220)
